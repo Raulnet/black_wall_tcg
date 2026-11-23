@@ -1,29 +1,33 @@
 # Les limites de l'analyse de deck One Piece
 
 Quatorze KPI comptent ce que le règlement impose à toute partie ([`game-model.md`](game-model.md#ce-qui-n-est-pas-compte)) ;
-cinq lisent l'effet compilé, tel que l'index des effets et les artefacts le portent ([`kpi-effect.md`](kpi-effect.md#lecture)).
+dix lisent l'effet compilé, tel que l'index des effets et les artefacts le portent ([`kpi-effect.md`](kpi-effect.md#lecture)).
 Chaque ligne ci-dessous dit ce qui n'est pas mesuré et ce qui le débloquerait. Les numéros sont ceux de
 `../OnePiece_Regles_completes_fr_FR.md`, à points.
 
 **Un KPI de l'effet n'en sait pas plus que le compilateur** : une carte qu'il ne lit pas en entier est listée à part
 (`unread`), une lecture `resolved: true` fausse est comptée comme juste, et une famille que l'index ne range pas n'est
 lue nulle part. Ce qui débloque ces lignes est un Set du compilateur
-([README de E4](../../../../../docs/tasks/one-piece/E4-compilateur/README.md)), ou le second lot de KPI de
-l'[ADR 0322](../../../../../docs/adr/0322-l-analyse-de-deck-one-piece-ouvre-les-kpi-qui-lisent-l-effet-compile.md).
+([README de E4](../../../../../docs/tasks/one-piece/E4-compilateur/README.md)) ; une description qu'un KPI ne lit
+pas avec certitude est nommée, jamais devinée.
 
 <a id="effets"></a>
 ## Ce qu'un effet change
 
 | Ce qui n'est pas mesuré | Règle | Ce qui le débloquerait |
 |---|---|---|
-| <a id="pioche-par-effet"></a>ce que la pioche et la recherche par effet ajoutent aux cartes vues : `effect_draw_search` dit qui pioche ou cherche et combien, mais `seen_by_turn` et les autres tirages restent ceux de la phase de Pioche ; ce que la recherche rapporte n'est pas lu | 6.3.1, 11.3.1 | un modèle de pioche qui rejoue les effets (une simulation), et la source d'une révélation dans l'index (second lot, les cibles de recherche) |
+| <a id="pioche-par-effet"></a>ce que la pioche et la recherche par effet ajoutent aux cartes vues : `effect_draw_search` dit qui pioche ou cherche et combien, mais `seen_by_turn` et les autres tirages restent ceux de la phase de Pioche ; ce que la recherche rapporte n'est pas lu | 6.3.1, 11.3.1 | un modèle de pioche qui rejoue les effets (une simulation) ; ce que la recherche vise est lu par `effect_search_targets` |
 | <a id="retrait-cible"></a>si un retrait trouve sa cible : `effect_removal` lit la borne imprimée, jamais le deck adverse ; un retrait de Leader ou de Lieu, un malus de puissance ne sont pas comptés | 4.11, 2.6 | une analyse « contre » un deck adverse, hors de l'étape |
 | <a id="don-par-effet"></a>les DON!! d'un effet au-delà d'une résolution : `effect_don_acceleration.at_best` est un plafond — une résolution d'un seul effet, au premier tour payable, quelle que soit sa fenêtre — ; deux gains cumulés, les DON!! données et `[DON!! −X]` ne sont pas modélisés | 6.4.1, 6.5.5, 10.2.10 | une simulation de partie ; `[DON!! −X]` est un coût, lisible dans l'entrée de l'index |
 | <a id="reduction-de-cout"></a>la réduction de coût : une carte est jouable sur son coût imprimé | 2.7.6 | une famille de l'index pour les effets qui modifient un coût, et leur condition |
-| <a id="leader"></a>la capacité du Leader au-delà de ses lignes d'effet : ses gains de DON!! entrent au plafond, ses pioches sont listées à part (`leader`), le reste ne pèse pas | 2.9 | le second lot (enchaînements entre cartes) |
+| <a id="leader"></a>la capacité du Leader au-delà de ses lignes d'effet : ses gains de DON!! entrent au plafond, ses pioches sont listées à part (`leader`), le reste ne pèse pas | 2.9 | ses enchaînements sont relevés (`effect_chains`), pas pesés : une simulation |
 | <a id="condition-non-lue"></a>une condition de Leader de forme non lue — la puissance ou l'état du Leader, une référence à alternatives — : comptée `unread` et nommée dans `unread_forms`, jamais supposée remplie ni fausse ; un Leader qui change de type ou de nom en partie | 8.3.3 | une forme de plus dans `OnePieceLeaderConditions`, quand une carte du corpus la demande |
 | <a id="portee-du-si"></a>la portée d'un « si » : une ligne hérite de la condition de chaque instruction qui la précède dans l'effet (8.3.3, FAQ EB05-033) ; une carte dont le « si » ne porterait que sur sa phrase serait comptée conditionnelle à tort | 8.3.3 | la portée écrite par le compilateur dans l'artefact ([ADR 0324](../../../../../docs/adr/0324-la-condition-d-un-si-one-piece-porte-sur-les-instructions-qui-la-suivent.md)) |
-| <a id="synergies-de-type"></a>les synergies de type entre cartes : `leader_conditions` dit quel type le Leader doit porter, pas quel type une carte cherche ou renforce chez une autre | 2.4 | les sélecteurs de type des effets compilés (second lot, enchaînements entre cartes) |
+| <a id="synergies-de-type"></a>les synergies de type entre cartes : `leader_conditions` dit quel type le Leader doit porter, pas quel type une carte cherche ou renforce chez une autre | 2.4 | `effect_chains` relève qui cherche, joue ou demande quel type ; un renforcement de type (« your {X} Characters gain ») reste à lire |
+| <a id="cible-de-recherche"></a>la cible d'une recherche au tour où l'on cherche : `effect_search_targets` tire les cartes regardées dans le deck moins la carte qui cherche, sans retirer la main, la Vie ni les cartes déjà piochées ; une description à filtre non lu (`rested`, `no_base_effect`) n'est pas comptée | 11.3.1, 3.2.2 | un modèle de partie (une simulation) ; une forme de filtre de plus dans `OnePieceCardDescription`, quand une carte du corpus la demande |
+| <a id="enchainement-valeur-modifiee"></a>une carte qui répondrait par une valeur modifiée : `effect_chains` et `effect_search_targets` lisent le coût et la puissance **imprimés**, si bien qu'« a Character with a cost of 12 or more » ne trouve pas les cartes qui gagnent +12 de coût sur le terrain (`unmatched`) | 2.7, 2.7.6 | une lecture des effets permanents qui modifient la caractéristique de leur propre carte |
+| <a id="declenchement-deux-sources"></a>le `[Déclenchement]` compté de deux sources : `life_triggers` lit le texte de l'impression jouée (corpus fusionné, souvent français), `effect_triggers` l'artefact anglais ; une impression sans texte de `[Déclenchement]` les fait diverger (`trigger_copies` contre `copies.all`) | 10.1.5.1 | un `hasTrigger` lu sur la face anglaise — une décision sur `life_triggers`, hors de cette task |
+| <a id="defausse-en-partie"></a>quand une condition de Défausse ou de Vie tient : `effect_trash_life` lit le seuil et ce qui alimente la zone, jamais le nombre de cartes qu'elle porte à un tour donné | 3.1.4, 8.3.3 | une simulation de partie |
 | <a id="valeurs-modifiees"></a>la Vie, le coût ou le Contre modifiés par un effet : chacun est lu tel qu'imprimé | 2.9.4, 2.7.6, 2.10.3 | une famille de l'index pour les effets qui modifient ces valeurs |
 
 <a id="partie"></a>
@@ -57,7 +61,7 @@ l'[ADR 0322](../../../../../docs/adr/0322-l-analyse-de-deck-one-piece-ouvre-les-
 ## Ce que le contrat refuse ou emprunte
 
 - <a id="artefacts-absents"></a>**Les KPI de l'effet dépendent de fichiers ignorés par git** : sans artefacts ni index,
-  quatre disent « non mesuré » ([ADR 0323](../../../../../docs/adr/0323-un-kpi-one-piece-qui-lit-l-effet-compile-dit-non-mesure-sans-artefacts.md)).
+  neuf disent « non mesuré » ([ADR 0323](../../../../../docs/adr/0323-un-kpi-one-piece-qui-lit-l-effet-compile-dit-non-mesure-sans-artefacts.md)).
   `make db` les génère ; un `app:deck:analyse` lancé seul sur un poste neuf ne le fait pas. Des artefacts plus anciens
   que le compilateur sont lus tels quels. *Débloquerait* : rien côté analyse — c'est la stance de tout rapport du
   compilateur ([`../ast/README.md`](../ast/README.md#discipline)).

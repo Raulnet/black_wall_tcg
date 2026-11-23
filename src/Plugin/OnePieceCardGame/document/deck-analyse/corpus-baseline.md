@@ -1,6 +1,6 @@
 # La ligne de base du corpus One Piece
 
-La ligne de base distribue, champ par champ, ce que les decks du corpus font sur les dix-neuf KPI, et permet de
+La ligne de base distribue, champ par champ, ce que les decks du corpus font sur les vingt-quatre KPI, et permet de
 situer un deck dans cette distribution par un **rang et son dénominateur**. Elle est entièrement générique : le
 balayage, les quantiles et le fichier sont ceux de [`docs/DECK_ANALYSE.md`](../../../../../docs/DECK_ANALYSE.md#ligne-de-base),
 dont les quatre décisions s'appliquent ici sans exception ; ce document ne dit que ce qu'elles donnent sur le corpus
@@ -68,8 +68,12 @@ la [task](../../../../../docs/tasks/one-piece/E3-analyse-de-deck/4.2-la-ligne-de
   `effect_removal`) ; `effect_don_acceleration.by_cost.….without` est une fonction du seul coût et du siège, et
   `….by` est un numéro de carte (une chaîne, non distribuée) ou `null` (compté « non défini ») ; un chemin `by_cost.{c}`
   ou `by_bound.{borne}` n'existe que sur les decks qui ont ce coût ou cette borne. Un deck analysé sans artefacts n'a
-  **aucun** chemin de ces quatre KPI : « non mesuré » n'est pas un zéro
-  ([ADR 0323](../../../../../docs/adr/0323-un-kpi-one-piece-qui-lit-l-effet-compile-dit-non-mesure-sans-artefacts.md)).
+  **aucun** chemin des neuf KPI qui lisent les artefacts : « non mesuré » n'est pas un zéro
+  ([ADR 0323](../../../../../docs/adr/0323-un-kpi-one-piece-qui-lit-l-effet-compile-dit-non-mesure-sans-artefacts.md)) ;
+- **le second lot** n'est distribué que par ses tables : les sites, les paires, les déclenchements et les conditions
+  sont des **listes** (non distribuées) ; restent `copies`, `by_kind`, `by_timing`, `by_duration`, `by_genre`,
+  `by_relation`, `distinct_pairs`, `feeds.by_kind` et `seen_by_turn` d'`effect_defense` — un `by_timing.{moment}` ou un
+  `by_duration.{durée}` n'existe que sur les decks qui ont ce moment ou cette durée.
 
 Le reste des champs plats est une **observation** et non une construction : une probabilité saturée à 1 sur les six
 decks (`playability.….playable.probability` aux derniers tours), `composition.leader.power` à 5 000 sur les six

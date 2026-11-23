@@ -1,8 +1,8 @@
 {
     "schemaVersion": "1.0",
     "game": "one_piece",
-    "algorithmVersion": "1.1",
-    "generatedAt": "2026-11-22T23:19:28+00:00",
+    "algorithmVersion": "1.2",
+    "generatedAt": "2026-11-23T00:07:53+00:00",
     "corpus": {
         "deckCount": 6,
         "provenance": "6 liste(s) mesurée(s) sur 6 en base (6 importée(s), 0 construite(s) dans l’application). Échantillon de construction, pas un échantillon de méta : les quantiles décrivent ces listes-là.",
@@ -6357,6 +6357,1765 @@
                 10
             ]
         },
+        "effect_chains.by_relation.play_from_deck": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        "effect_chains.by_relation.play_from_hand": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 3,
+            "q3": 17,
+            "max": 22,
+            "values": [
+                0,
+                0,
+                3,
+                5,
+                17,
+                22
+            ]
+        },
+        "effect_chains.by_relation.play_from_trash": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 15,
+            "max": 23,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                15,
+                23
+            ]
+        },
+        "effect_chains.by_relation.recover_from_trash": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 13,
+            "max": 15,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                13,
+                15
+            ]
+        },
+        "effect_chains.by_relation.requires_in_play": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 1,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                1
+            ]
+        },
+        "effect_chains.by_relation.search": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 10,
+            "median": 24,
+            "q3": 36,
+            "max": 42,
+            "values": [
+                0,
+                10,
+                24,
+                26,
+                36,
+                42
+            ]
+        },
+        "effect_chains.distinct_pairs": {
+            "count": 6,
+            "undefined": 0,
+            "min": 3,
+            "q1": 32,
+            "median": 37,
+            "q3": 61,
+            "max": 66,
+            "values": [
+                3,
+                32,
+                37,
+                47,
+                61,
+                66
+            ]
+        },
+        "effect_defense.by_duration.continuous.all": {
+            "count": 5,
+            "undefined": 0,
+            "min": 4,
+            "q1": 7,
+            "median": 8,
+            "q3": 10,
+            "max": 23,
+            "values": [
+                4,
+                7,
+                8,
+                10,
+                23
+            ]
+        },
+        "effect_defense.by_duration.continuous.possible": {
+            "count": 5,
+            "undefined": 0,
+            "min": 4,
+            "q1": 7,
+            "median": 8,
+            "q3": 10,
+            "max": 23,
+            "values": [
+                4,
+                7,
+                8,
+                10,
+                23
+            ]
+        },
+        "effect_defense.by_duration.continuous.unconditional": {
+            "count": 5,
+            "undefined": 0,
+            "min": 0,
+            "q1": 3,
+            "median": 4,
+            "q3": 8,
+            "max": 8,
+            "values": [
+                0,
+                3,
+                4,
+                8,
+                8
+            ]
+        },
+        "effect_defense.by_duration.this_battle.all": {
+            "count": 5,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 2,
+            "q3": 4,
+            "max": 8,
+            "values": [
+                2,
+                2,
+                2,
+                4,
+                8
+            ]
+        },
+        "effect_defense.by_duration.this_battle.possible": {
+            "count": 5,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 2,
+            "q3": 4,
+            "max": 8,
+            "values": [
+                2,
+                2,
+                2,
+                4,
+                8
+            ]
+        },
+        "effect_defense.by_duration.this_battle.unconditional": {
+            "count": 5,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 2,
+            "q3": 4,
+            "max": 8,
+            "values": [
+                2,
+                2,
+                2,
+                4,
+                8
+            ]
+        },
+        "effect_defense.by_duration.this_turn.all": {
+            "count": 2,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 2,
+            "q3": 3,
+            "max": 3,
+            "values": [
+                2,
+                3
+            ]
+        },
+        "effect_defense.by_duration.this_turn.possible": {
+            "count": 2,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 3,
+            "max": 3,
+            "values": [
+                0,
+                3
+            ]
+        },
+        "effect_defense.by_duration.this_turn.unconditional": {
+            "count": 2,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 3,
+            "max": 3,
+            "values": [
+                0,
+                3
+            ]
+        },
+        "effect_defense.by_duration.until_end_of_opponents_next_end_phase.all": {
+            "count": 1,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4
+            ]
+        },
+        "effect_defense.by_duration.until_end_of_opponents_next_end_phase.possible": {
+            "count": 1,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4
+            ]
+        },
+        "effect_defense.by_duration.until_end_of_opponents_next_end_phase.unconditional": {
+            "count": 1,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4
+            ]
+        },
+        "effect_defense.by_kind.grants_blocker.all": {
+            "count": 3,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 3,
+            "q3": 3,
+            "max": 3,
+            "values": [
+                2,
+                3,
+                3
+            ]
+        },
+        "effect_defense.by_kind.grants_blocker.possible": {
+            "count": 3,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 3,
+            "q3": 3,
+            "max": 3,
+            "values": [
+                2,
+                3,
+                3
+            ]
+        },
+        "effect_defense.by_kind.grants_blocker.unconditional": {
+            "count": 3,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 3,
+            "max": 3,
+            "values": [
+                0,
+                0,
+                3
+            ]
+        },
+        "effect_defense.by_kind.power_gain.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 2,
+            "q1": 5,
+            "median": 6,
+            "q3": 14,
+            "max": 25,
+            "values": [
+                2,
+                5,
+                6,
+                8,
+                14,
+                25
+            ]
+        },
+        "effect_defense.by_kind.power_gain.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 2,
+            "q1": 5,
+            "median": 6,
+            "q3": 12,
+            "max": 25,
+            "values": [
+                2,
+                5,
+                6,
+                8,
+                12,
+                25
+            ]
+        },
+        "effect_defense.by_kind.power_gain.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 2,
+            "median": 2,
+            "q3": 8,
+            "max": 8,
+            "values": [
+                0,
+                2,
+                2,
+                2,
+                8,
+                8
+            ]
+        },
+        "effect_defense.by_kind.protection.all": {
+            "count": 4,
+            "undefined": 0,
+            "min": 3,
+            "q1": 3,
+            "median": 4,
+            "q3": 8,
+            "max": 8,
+            "values": [
+                3,
+                4,
+                8,
+                8
+            ]
+        },
+        "effect_defense.by_kind.protection.possible": {
+            "count": 4,
+            "undefined": 0,
+            "min": 3,
+            "q1": 3,
+            "median": 4,
+            "q3": 8,
+            "max": 8,
+            "values": [
+                3,
+                4,
+                8,
+                8
+            ]
+        },
+        "effect_defense.by_kind.protection.unconditional": {
+            "count": 4,
+            "undefined": 0,
+            "min": 3,
+            "q1": 3,
+            "median": 4,
+            "q3": 8,
+            "max": 8,
+            "values": [
+                3,
+                4,
+                8,
+                8
+            ]
+        },
+        "effect_defense.by_timing.counter.all": {
+            "count": 5,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 2,
+            "q3": 4,
+            "max": 8,
+            "values": [
+                2,
+                2,
+                2,
+                4,
+                8
+            ]
+        },
+        "effect_defense.by_timing.counter.possible": {
+            "count": 5,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 2,
+            "q3": 4,
+            "max": 8,
+            "values": [
+                2,
+                2,
+                2,
+                4,
+                8
+            ]
+        },
+        "effect_defense.by_timing.counter.unconditional": {
+            "count": 5,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 2,
+            "q3": 4,
+            "max": 8,
+            "values": [
+                2,
+                2,
+                2,
+                4,
+                8
+            ]
+        },
+        "effect_defense.by_timing.opponents_attack.all": {
+            "count": 1,
+            "undefined": 0,
+            "min": 3,
+            "q1": 3,
+            "median": 3,
+            "q3": 3,
+            "max": 3,
+            "values": [
+                3
+            ]
+        },
+        "effect_defense.by_timing.opponents_attack.possible": {
+            "count": 1,
+            "undefined": 0,
+            "min": 3,
+            "q1": 3,
+            "median": 3,
+            "q3": 3,
+            "max": 3,
+            "values": [
+                3
+            ]
+        },
+        "effect_defense.by_timing.opponents_attack.unconditional": {
+            "count": 1,
+            "undefined": 0,
+            "min": 3,
+            "q1": 3,
+            "median": 3,
+            "q3": 3,
+            "max": 3,
+            "values": [
+                3
+            ]
+        },
+        "effect_defense.by_timing.opponents_turn.all": {
+            "count": 2,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4,
+                4
+            ]
+        },
+        "effect_defense.by_timing.opponents_turn.possible": {
+            "count": 2,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4,
+                4
+            ]
+        },
+        "effect_defense.by_timing.opponents_turn.unconditional": {
+            "count": 2,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0,
+                0
+            ]
+        },
+        "effect_defense.by_timing.permanent.all": {
+            "count": 5,
+            "undefined": 0,
+            "min": 3,
+            "q1": 4,
+            "median": 8,
+            "q3": 10,
+            "max": 19,
+            "values": [
+                3,
+                4,
+                8,
+                10,
+                19
+            ]
+        },
+        "effect_defense.by_timing.permanent.possible": {
+            "count": 5,
+            "undefined": 0,
+            "min": 3,
+            "q1": 4,
+            "median": 8,
+            "q3": 10,
+            "max": 19,
+            "values": [
+                3,
+                4,
+                8,
+                10,
+                19
+            ]
+        },
+        "effect_defense.by_timing.permanent.unconditional": {
+            "count": 5,
+            "undefined": 0,
+            "min": 0,
+            "q1": 3,
+            "median": 4,
+            "q3": 8,
+            "max": 8,
+            "values": [
+                0,
+                3,
+                4,
+                8,
+                8
+            ]
+        },
+        "effect_defense.by_timing.trigger.all": {
+            "count": 1,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 2,
+            "q3": 2,
+            "max": 2,
+            "values": [
+                2
+            ]
+        },
+        "effect_defense.by_timing.trigger.possible": {
+            "count": 1,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0
+            ]
+        },
+        "effect_defense.by_timing.trigger.unconditional": {
+            "count": 1,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0
+            ]
+        },
+        "effect_defense.by_timing.until_opponents_turn.all": {
+            "count": 1,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4
+            ]
+        },
+        "effect_defense.by_timing.until_opponents_turn.possible": {
+            "count": 1,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4
+            ]
+        },
+        "effect_defense.by_timing.until_opponents_turn.unconditional": {
+            "count": 1,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4
+            ]
+        },
+        "effect_defense.copies.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 2,
+            "q1": 9,
+            "median": 10,
+            "q3": 17,
+            "max": 25,
+            "values": [
+                2,
+                9,
+                10,
+                16,
+                17,
+                25
+            ]
+        },
+        "effect_defense.copies.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 2,
+            "q1": 9,
+            "median": 10,
+            "q3": 16,
+            "max": 25,
+            "values": [
+                2,
+                9,
+                10,
+                15,
+                16,
+                25
+            ]
+        },
+        "effect_defense.copies.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 2,
+            "q1": 5,
+            "median": 6,
+            "q3": 11,
+            "max": 16,
+            "values": [
+                2,
+                5,
+                6,
+                8,
+                11,
+                16
+            ]
+        },
+        "effect_defense.population": {
+            "count": 6,
+            "undefined": 0,
+            "min": 50,
+            "q1": 50,
+            "median": 50,
+            "q3": 50,
+            "max": 50,
+            "values": [
+                50,
+                50,
+                50,
+                50,
+                50,
+                50
+            ]
+        },
+        "effect_defense.seen_by_turn.first.1.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 5,
+            "q1": 5,
+            "median": 5,
+            "q3": 5,
+            "max": 5,
+            "values": [
+                5,
+                5,
+                5,
+                5,
+                5,
+                5
+            ]
+        },
+        "effect_defense.seen_by_turn.first.1.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.191837,
+            "q1": 0.646303,
+            "median": 0.689437,
+            "q3": 0.86867,
+            "max": 0.974924,
+            "values": [
+                0.191837,
+                0.646303,
+                0.689437,
+                0.846782,
+                0.86867,
+                0.974924
+            ]
+        },
+        "effect_defense.seen_by_turn.first.1.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.191837,
+            "q1": 0.423361,
+            "median": 0.487432,
+            "q3": 0.728258,
+            "max": 0.86867,
+            "values": [
+                0.191837,
+                0.423361,
+                0.487432,
+                0.598507,
+                0.728258,
+                0.86867
+            ]
+        },
+        "effect_defense.seen_by_turn.first.10.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 14,
+            "q1": 14,
+            "median": 14,
+            "q3": 14,
+            "max": 14,
+            "values": [
+                14,
+                14,
+                14,
+                14,
+                14,
+                14
+            ]
+        },
+        "effect_defense.seen_by_turn.first.10.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.485714,
+            "q1": 0.962424,
+            "median": 0.975255,
+            "q3": 0.998516,
+            "max": 0.999995,
+            "values": [
+                0.485714,
+                0.962424,
+                0.975255,
+                0.997526,
+                0.998516,
+                0.999995
+            ]
+        },
+        "effect_defense.seen_by_turn.first.10.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.485714,
+            "q1": 0.82207,
+            "median": 0.877426,
+            "q3": 0.983916,
+            "max": 0.998516,
+            "values": [
+                0.485714,
+                0.82207,
+                0.877426,
+                0.943637,
+                0.983916,
+                0.998516
+            ]
+        },
+        "effect_defense.seen_by_turn.first.2.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 6,
+            "q1": 6,
+            "median": 6,
+            "q3": 6,
+            "max": 6,
+            "values": [
+                6,
+                6,
+                6,
+                6,
+                6,
+                6
+            ]
+        },
+        "effect_defense.seen_by_turn.first.2.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.227755,
+            "q1": 0.717043,
+            "median": 0.758451,
+            "q3": 0.915365,
+            "max": 0.988855,
+            "values": [
+                0.227755,
+                0.717043,
+                0.758451,
+                0.897855,
+                0.915365,
+                0.988855
+            ]
+        },
+        "effect_defense.seen_by_turn.first.2.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.227755,
+            "q1": 0.487432,
+            "median": 0.555775,
+            "q3": 0.794683,
+            "max": 0.915365,
+            "values": [
+                0.227755,
+                0.487432,
+                0.555775,
+                0.669883,
+                0.794683,
+                0.915365
+            ]
+        },
+        "effect_defense.seen_by_turn.first.3.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 7,
+            "q1": 7,
+            "median": 7,
+            "q3": 7,
+            "max": 7,
+            "values": [
+                7,
+                7,
+                7,
+                7,
+                7,
+                7
+            ]
+        },
+        "effect_defense.seen_by_turn.first.3.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.262857,
+            "q1": 0.77492,
+            "median": 0.813349,
+            "q3": 0.946142,
+            "max": 0.995187,
+            "values": [
+                0.262857,
+                0.77492,
+                0.813349,
+                0.932677,
+                0.946142,
+                0.995187
+            ]
+        },
+        "effect_defense.seen_by_turn.first.3.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.262857,
+            "q1": 0.545679,
+            "median": 0.616351,
+            "q3": 0.846013,
+            "max": 0.946142,
+            "values": [
+                0.262857,
+                0.545679,
+                0.616351,
+                0.729904,
+                0.846013,
+                0.946142
+            ]
+        },
+        "effect_defense.seen_by_turn.first.4.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 8,
+            "q1": 8,
+            "median": 8,
+            "q3": 8,
+            "max": 8,
+            "values": [
+                8,
+                8,
+                8,
+                8,
+                8,
+                8
+            ]
+        },
+        "effect_defense.seen_by_turn.first.4.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.297143,
+            "q1": 0.82203,
+            "median": 0.856756,
+            "q3": 0.966182,
+            "max": 0.997985,
+            "values": [
+                0.297143,
+                0.82203,
+                0.856756,
+                0.956162,
+                0.966182,
+                0.997985
+            ]
+        },
+        "effect_defense.seen_by_turn.first.4.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.297143,
+            "q1": 0.598507,
+            "median": 0.669883,
+            "q3": 0.885405,
+            "max": 0.966182,
+            "values": [
+                0.297143,
+                0.598507,
+                0.669883,
+                0.780155,
+                0.885405,
+                0.966182
+            ]
+        },
+        "effect_defense.seen_by_turn.first.5.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 9,
+            "q1": 9,
+            "median": 9,
+            "q3": 9,
+            "max": 9,
+            "values": [
+                9,
+                9,
+                9,
+                9,
+                9,
+                9
+            ]
+        },
+        "effect_defense.seen_by_turn.first.5.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.330612,
+            "q1": 0.860166,
+            "median": 0.890862,
+            "q3": 0.979065,
+            "max": 0.999185,
+            "values": [
+                0.330612,
+                0.860166,
+                0.890862,
+                0.971818,
+                0.979065,
+                0.999185
+            ]
+        },
+        "effect_defense.seen_by_turn.first.5.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.330612,
+            "q1": 0.646303,
+            "median": 0.717043,
+            "q3": 0.915418,
+            "max": 0.979065,
+            "values": [
+                0.330612,
+                0.646303,
+                0.717043,
+                0.82203,
+                0.915418,
+                0.979065
+            ]
+        },
+        "effect_defense.seen_by_turn.first.6.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 10,
+            "q1": 10,
+            "median": 10,
+            "q3": 10,
+            "max": 10,
+            "values": [
+                10,
+                10,
+                10,
+                10,
+                10,
+                10
+            ]
+        },
+        "effect_defense.seen_by_turn.first.6.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.363265,
+            "q1": 0.890862,
+            "median": 0.917481,
+            "q3": 0.987235,
+            "max": 0.999682,
+            "values": [
+                0.363265,
+                0.890862,
+                0.917481,
+                0.982129,
+                0.987235,
+                0.999682
+            ]
+        },
+        "effect_defense.seen_by_turn.first.6.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.363265,
+            "q1": 0.689437,
+            "median": 0.758451,
+            "q3": 0.938111,
+            "max": 0.987235,
+            "values": [
+                0.363265,
+                0.689437,
+                0.758451,
+                0.856756,
+                0.938111,
+                0.987235
+            ]
+        },
+        "effect_defense.seen_by_turn.first.7.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 11,
+            "q1": 11,
+            "median": 11,
+            "q3": 11,
+            "max": 11,
+            "values": [
+                11,
+                11,
+                11,
+                11,
+                11,
+                11
+            ]
+        },
+        "effect_defense.seen_by_turn.first.7.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.395102,
+            "q1": 0.915418,
+            "median": 0.938111,
+            "q3": 0.992341,
+            "max": 0.999881,
+            "values": [
+                0.395102,
+                0.915418,
+                0.938111,
+                0.98883,
+                0.992341,
+                0.999881
+            ]
+        },
+        "effect_defense.seen_by_turn.first.7.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.395102,
+            "q1": 0.728258,
+            "median": 0.794683,
+            "q3": 0.95513,
+            "max": 0.992341,
+            "values": [
+                0.395102,
+                0.728258,
+                0.794683,
+                0.885405,
+                0.95513,
+                0.992341
+            ]
+        },
+        "effect_defense.seen_by_turn.first.8.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 12,
+            "q1": 12,
+            "median": 12,
+            "q3": 12,
+            "max": 12,
+            "values": [
+                12,
+                12,
+                12,
+                12,
+                12,
+                12
+            ]
+        },
+        "effect_defense.seen_by_turn.first.8.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.426122,
+            "q1": 0.934937,
+            "median": 0.95398,
+            "q3": 0.995483,
+            "max": 0.999957,
+            "values": [
+                0.426122,
+                0.934937,
+                0.95398,
+                0.993126,
+                0.995483,
+                0.999957
+            ]
+        },
+        "effect_defense.seen_by_turn.first.8.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.426122,
+            "q1": 0.763096,
+            "median": 0.826271,
+            "q3": 0.967786,
+            "max": 0.995483,
+            "values": [
+                0.426122,
+                0.763096,
+                0.826271,
+                0.908911,
+                0.967786,
+                0.995483
+            ]
+        },
+        "effect_defense.seen_by_turn.first.9.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 13,
+            "q1": 13,
+            "median": 13,
+            "q3": 13,
+            "max": 13,
+            "values": [
+                13,
+                13,
+                13,
+                13,
+                13,
+                13
+            ]
+        },
+        "effect_defense.seen_by_turn.first.9.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.456327,
+            "q1": 0.950346,
+            "median": 0.96609,
+            "q3": 0.997385,
+            "max": 0.999985,
+            "values": [
+                0.456327,
+                0.950346,
+                0.96609,
+                0.99584,
+                0.997385,
+                0.999985
+            ]
+        },
+        "effect_defense.seen_by_turn.first.9.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.456327,
+            "q1": 0.794268,
+            "median": 0.853702,
+            "q3": 0.977111,
+            "max": 0.997385,
+            "values": [
+                0.456327,
+                0.794268,
+                0.853702,
+                0.928088,
+                0.977111,
+                0.997385
+            ]
+        },
+        "effect_defense.seen_by_turn.second.1.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 6,
+            "q1": 6,
+            "median": 6,
+            "q3": 6,
+            "max": 6,
+            "values": [
+                6,
+                6,
+                6,
+                6,
+                6,
+                6
+            ]
+        },
+        "effect_defense.seen_by_turn.second.1.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.227755,
+            "q1": 0.717043,
+            "median": 0.758451,
+            "q3": 0.915365,
+            "max": 0.988855,
+            "values": [
+                0.227755,
+                0.717043,
+                0.758451,
+                0.897855,
+                0.915365,
+                0.988855
+            ]
+        },
+        "effect_defense.seen_by_turn.second.1.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.227755,
+            "q1": 0.487432,
+            "median": 0.555775,
+            "q3": 0.794683,
+            "max": 0.915365,
+            "values": [
+                0.227755,
+                0.487432,
+                0.555775,
+                0.669883,
+                0.794683,
+                0.915365
+            ]
+        },
+        "effect_defense.seen_by_turn.second.10.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 15,
+            "q1": 15,
+            "median": 15,
+            "q3": 15,
+            "max": 15,
+            "values": [
+                15,
+                15,
+                15,
+                15,
+                15,
+                15
+            ]
+        },
+        "effect_defense.seen_by_turn.second.10.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.514286,
+            "q1": 0.971818,
+            "median": 0.982129,
+            "q3": 0.999175,
+            "max": 0.999999,
+            "values": [
+                0.514286,
+                0.971818,
+                0.982129,
+                0.998557,
+                0.999175,
+                0.999999
+            ]
+        },
+        "effect_defense.seen_by_turn.second.10.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.514286,
+            "q1": 0.846782,
+            "median": 0.897855,
+            "q3": 0.98883,
+            "max": 0.999175,
+            "values": [
+                0.514286,
+                0.846782,
+                0.897855,
+                0.956162,
+                0.98883,
+                0.999175
+            ]
+        },
+        "effect_defense.seen_by_turn.second.2.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 7,
+            "q1": 7,
+            "median": 7,
+            "q3": 7,
+            "max": 7,
+            "values": [
+                7,
+                7,
+                7,
+                7,
+                7,
+                7
+            ]
+        },
+        "effect_defense.seen_by_turn.second.2.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.262857,
+            "q1": 0.77492,
+            "median": 0.813349,
+            "q3": 0.946142,
+            "max": 0.995187,
+            "values": [
+                0.262857,
+                0.77492,
+                0.813349,
+                0.932677,
+                0.946142,
+                0.995187
+            ]
+        },
+        "effect_defense.seen_by_turn.second.2.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.262857,
+            "q1": 0.545679,
+            "median": 0.616351,
+            "q3": 0.846013,
+            "max": 0.946142,
+            "values": [
+                0.262857,
+                0.545679,
+                0.616351,
+                0.729904,
+                0.846013,
+                0.946142
+            ]
+        },
+        "effect_defense.seen_by_turn.second.3.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 8,
+            "q1": 8,
+            "median": 8,
+            "q3": 8,
+            "max": 8,
+            "values": [
+                8,
+                8,
+                8,
+                8,
+                8,
+                8
+            ]
+        },
+        "effect_defense.seen_by_turn.second.3.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.297143,
+            "q1": 0.82203,
+            "median": 0.856756,
+            "q3": 0.966182,
+            "max": 0.997985,
+            "values": [
+                0.297143,
+                0.82203,
+                0.856756,
+                0.956162,
+                0.966182,
+                0.997985
+            ]
+        },
+        "effect_defense.seen_by_turn.second.3.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.297143,
+            "q1": 0.598507,
+            "median": 0.669883,
+            "q3": 0.885405,
+            "max": 0.966182,
+            "values": [
+                0.297143,
+                0.598507,
+                0.669883,
+                0.780155,
+                0.885405,
+                0.966182
+            ]
+        },
+        "effect_defense.seen_by_turn.second.4.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 9,
+            "q1": 9,
+            "median": 9,
+            "q3": 9,
+            "max": 9,
+            "values": [
+                9,
+                9,
+                9,
+                9,
+                9,
+                9
+            ]
+        },
+        "effect_defense.seen_by_turn.second.4.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.330612,
+            "q1": 0.860166,
+            "median": 0.890862,
+            "q3": 0.979065,
+            "max": 0.999185,
+            "values": [
+                0.330612,
+                0.860166,
+                0.890862,
+                0.971818,
+                0.979065,
+                0.999185
+            ]
+        },
+        "effect_defense.seen_by_turn.second.4.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.330612,
+            "q1": 0.646303,
+            "median": 0.717043,
+            "q3": 0.915418,
+            "max": 0.979065,
+            "values": [
+                0.330612,
+                0.646303,
+                0.717043,
+                0.82203,
+                0.915418,
+                0.979065
+            ]
+        },
+        "effect_defense.seen_by_turn.second.5.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 10,
+            "q1": 10,
+            "median": 10,
+            "q3": 10,
+            "max": 10,
+            "values": [
+                10,
+                10,
+                10,
+                10,
+                10,
+                10
+            ]
+        },
+        "effect_defense.seen_by_turn.second.5.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.363265,
+            "q1": 0.890862,
+            "median": 0.917481,
+            "q3": 0.987235,
+            "max": 0.999682,
+            "values": [
+                0.363265,
+                0.890862,
+                0.917481,
+                0.982129,
+                0.987235,
+                0.999682
+            ]
+        },
+        "effect_defense.seen_by_turn.second.5.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.363265,
+            "q1": 0.689437,
+            "median": 0.758451,
+            "q3": 0.938111,
+            "max": 0.987235,
+            "values": [
+                0.363265,
+                0.689437,
+                0.758451,
+                0.856756,
+                0.938111,
+                0.987235
+            ]
+        },
+        "effect_defense.seen_by_turn.second.6.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 11,
+            "q1": 11,
+            "median": 11,
+            "q3": 11,
+            "max": 11,
+            "values": [
+                11,
+                11,
+                11,
+                11,
+                11,
+                11
+            ]
+        },
+        "effect_defense.seen_by_turn.second.6.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.395102,
+            "q1": 0.915418,
+            "median": 0.938111,
+            "q3": 0.992341,
+            "max": 0.999881,
+            "values": [
+                0.395102,
+                0.915418,
+                0.938111,
+                0.98883,
+                0.992341,
+                0.999881
+            ]
+        },
+        "effect_defense.seen_by_turn.second.6.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.395102,
+            "q1": 0.728258,
+            "median": 0.794683,
+            "q3": 0.95513,
+            "max": 0.992341,
+            "values": [
+                0.395102,
+                0.728258,
+                0.794683,
+                0.885405,
+                0.95513,
+                0.992341
+            ]
+        },
+        "effect_defense.seen_by_turn.second.7.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 12,
+            "q1": 12,
+            "median": 12,
+            "q3": 12,
+            "max": 12,
+            "values": [
+                12,
+                12,
+                12,
+                12,
+                12,
+                12
+            ]
+        },
+        "effect_defense.seen_by_turn.second.7.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.426122,
+            "q1": 0.934937,
+            "median": 0.95398,
+            "q3": 0.995483,
+            "max": 0.999957,
+            "values": [
+                0.426122,
+                0.934937,
+                0.95398,
+                0.993126,
+                0.995483,
+                0.999957
+            ]
+        },
+        "effect_defense.seen_by_turn.second.7.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.426122,
+            "q1": 0.763096,
+            "median": 0.826271,
+            "q3": 0.967786,
+            "max": 0.995483,
+            "values": [
+                0.426122,
+                0.763096,
+                0.826271,
+                0.908911,
+                0.967786,
+                0.995483
+            ]
+        },
+        "effect_defense.seen_by_turn.second.8.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 13,
+            "q1": 13,
+            "median": 13,
+            "q3": 13,
+            "max": 13,
+            "values": [
+                13,
+                13,
+                13,
+                13,
+                13,
+                13
+            ]
+        },
+        "effect_defense.seen_by_turn.second.8.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.456327,
+            "q1": 0.950346,
+            "median": 0.96609,
+            "q3": 0.997385,
+            "max": 0.999985,
+            "values": [
+                0.456327,
+                0.950346,
+                0.96609,
+                0.99584,
+                0.997385,
+                0.999985
+            ]
+        },
+        "effect_defense.seen_by_turn.second.8.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.456327,
+            "q1": 0.794268,
+            "median": 0.853702,
+            "q3": 0.977111,
+            "max": 0.997385,
+            "values": [
+                0.456327,
+                0.794268,
+                0.853702,
+                0.928088,
+                0.977111,
+                0.997385
+            ]
+        },
+        "effect_defense.seen_by_turn.second.9.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 14,
+            "q1": 14,
+            "median": 14,
+            "q3": 14,
+            "max": 14,
+            "values": [
+                14,
+                14,
+                14,
+                14,
+                14,
+                14
+            ]
+        },
+        "effect_defense.seen_by_turn.second.9.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.485714,
+            "q1": 0.962424,
+            "median": 0.975255,
+            "q3": 0.998516,
+            "max": 0.999995,
+            "values": [
+                0.485714,
+                0.962424,
+                0.975255,
+                0.997526,
+                0.998516,
+                0.999995
+            ]
+        },
+        "effect_defense.seen_by_turn.second.9.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.485714,
+            "q1": 0.82207,
+            "median": 0.877426,
+            "q3": 0.983916,
+            "max": 0.998516,
+            "values": [
+                0.485714,
+                0.82207,
+                0.877426,
+                0.943637,
+                0.983916,
+                0.998516
+            ]
+        },
         "effect_don_acceleration.by_cost.1.first.at_best": {
             "count": 6,
             "undefined": 0,
@@ -10041,6 +11800,1655 @@
                 0.877426,
                 0.943637,
                 0.98969
+            ]
+        },
+        "effect_search_targets.copies.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 8,
+            "median": 8,
+            "q3": 8,
+            "max": 12,
+            "values": [
+                0,
+                8,
+                8,
+                8,
+                8,
+                12
+            ]
+        },
+        "effect_search_targets.copies.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 4,
+            "median": 8,
+            "q3": 8,
+            "max": 12,
+            "values": [
+                0,
+                4,
+                8,
+                8,
+                8,
+                12
+            ]
+        },
+        "effect_search_targets.copies.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 4,
+            "median": 6,
+            "q3": 8,
+            "max": 12,
+            "values": [
+                0,
+                4,
+                6,
+                8,
+                8,
+                12
+            ]
+        },
+        "effect_search_targets.population": {
+            "count": 6,
+            "undefined": 0,
+            "min": 50,
+            "q1": 50,
+            "median": 50,
+            "q3": 50,
+            "max": 50,
+            "values": [
+                50,
+                50,
+                50,
+                50,
+                50,
+                50
+            ]
+        },
+        "effect_trash_life.feeds.by_kind.leave_trash.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 7,
+            "max": 14,
+            "values": [
+                0,
+                0,
+                0,
+                3,
+                7,
+                14
+            ]
+        },
+        "effect_trash_life.feeds.by_kind.leave_trash.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 7,
+            "max": 14,
+            "values": [
+                0,
+                0,
+                0,
+                3,
+                7,
+                14
+            ]
+        },
+        "effect_trash_life.feeds.by_kind.leave_trash.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 7,
+            "max": 14,
+            "values": [
+                0,
+                0,
+                0,
+                3,
+                7,
+                14
+            ]
+        },
+        "effect_trash_life.feeds.by_kind.life_add:opponents.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        "effect_trash_life.feeds.by_kind.life_add:opponents.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        "effect_trash_life.feeds.by_kind.life_add:opponents.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        "effect_trash_life.feeds.by_kind.life_add:your.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 4,
+            "max": 12,
+            "values": [
+                0,
+                0,
+                0,
+                4,
+                4,
+                12
+            ]
+        },
+        "effect_trash_life.feeds.by_kind.life_add:your.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 4,
+            "max": 10,
+            "values": [
+                0,
+                0,
+                0,
+                4,
+                4,
+                10
+            ]
+        },
+        "effect_trash_life.feeds.by_kind.life_add:your.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 2,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                2
+            ]
+        },
+        "effect_trash_life.feeds.by_kind.life_remove:opponents.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 2,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                2
+            ]
+        },
+        "effect_trash_life.feeds.by_kind.life_remove:opponents.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 2,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                2
+            ]
+        },
+        "effect_trash_life.feeds.by_kind.life_remove:opponents.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 2,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                2
+            ]
+        },
+        "effect_trash_life.feeds.by_kind.life_remove:your.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        "effect_trash_life.feeds.by_kind.life_remove:your.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        "effect_trash_life.feeds.by_kind.life_remove:your.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        "effect_trash_life.feeds.by_kind.trash_from_deck.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 4,
+            "max": 9,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                4,
+                9
+            ]
+        },
+        "effect_trash_life.feeds.by_kind.trash_from_deck.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 4,
+            "max": 9,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                4,
+                9
+            ]
+        },
+        "effect_trash_life.feeds.by_kind.trash_from_deck.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 4,
+            "max": 9,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                4,
+                9
+            ]
+        },
+        "effect_trash_life.feeds.by_kind.trash_from_field.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 2,
+            "q3": 4,
+            "max": 8,
+            "values": [
+                0,
+                0,
+                2,
+                4,
+                4,
+                8
+            ]
+        },
+        "effect_trash_life.feeds.by_kind.trash_from_field.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 2,
+            "q3": 4,
+            "max": 8,
+            "values": [
+                0,
+                0,
+                2,
+                4,
+                4,
+                8
+            ]
+        },
+        "effect_trash_life.feeds.by_kind.trash_from_field.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 2,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                0,
+                0,
+                2,
+                4,
+                4,
+                4
+            ]
+        },
+        "effect_trash_life.feeds.by_kind.trash_from_hand.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 7,
+            "median": 12,
+            "q3": 14,
+            "max": 19,
+            "values": [
+                0,
+                7,
+                12,
+                13,
+                14,
+                19
+            ]
+        },
+        "effect_trash_life.feeds.by_kind.trash_from_hand.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 7,
+            "median": 8,
+            "q3": 13,
+            "max": 14,
+            "values": [
+                0,
+                7,
+                8,
+                8,
+                13,
+                14
+            ]
+        },
+        "effect_trash_life.feeds.by_kind.trash_from_hand.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 4,
+            "median": 6,
+            "q3": 8,
+            "max": 14,
+            "values": [
+                0,
+                4,
+                6,
+                7,
+                8,
+                14
+            ]
+        },
+        "effect_triggers.by_genre.don_gain.copies.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 4,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                4
+            ]
+        },
+        "effect_triggers.by_genre.don_gain.copies.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 4,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                4
+            ]
+        },
+        "effect_triggers.by_genre.don_gain.copies.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 4,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                4
+            ]
+        },
+        "effect_triggers.by_genre.don_gain.possible.in_life": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0.35304,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.35304
+            ]
+        },
+        "effect_triggers.by_genre.don_gain.possible.per_damage": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0.08,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.08
+            ]
+        },
+        "effect_triggers.by_genre.don_gain.unconditional.in_life": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0.35304,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.35304
+            ]
+        },
+        "effect_triggers.by_genre.don_gain.unconditional.per_damage": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0.08,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.08
+            ]
+        },
+        "effect_triggers.by_genre.draw.copies.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 7,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                7
+            ]
+        },
+        "effect_triggers.by_genre.draw.copies.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 7,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                7
+            ]
+        },
+        "effect_triggers.by_genre.draw.copies.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 4,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                4
+            ]
+        },
+        "effect_triggers.by_genre.draw.possible.in_life": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0.464134,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.464134
+            ]
+        },
+        "effect_triggers.by_genre.draw.possible.per_damage": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0.14,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.14
+            ]
+        },
+        "effect_triggers.by_genre.draw.unconditional.in_life": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0.291424,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.291424
+            ]
+        },
+        "effect_triggers.by_genre.draw.unconditional.per_damage": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0.08,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.08
+            ]
+        },
+        "effect_triggers.by_genre.life.copies.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 2,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                2
+            ]
+        },
+        "effect_triggers.by_genre.life.copies.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 2,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                2
+            ]
+        },
+        "effect_triggers.by_genre.life.copies.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        "effect_triggers.by_genre.life.possible.in_life": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0.155102,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.155102
+            ]
+        },
+        "effect_triggers.by_genre.life.possible.per_damage": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0.04,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.04
+            ]
+        },
+        "effect_triggers.by_genre.life.unconditional.in_life": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        "effect_triggers.by_genre.life.unconditional.per_damage": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        "effect_triggers.by_genre.other.copies.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 4,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                4
+            ]
+        },
+        "effect_triggers.by_genre.other.copies.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 4,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                4
+            ]
+        },
+        "effect_triggers.by_genre.other.copies.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 4,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                4
+            ]
+        },
+        "effect_triggers.by_genre.other.possible.in_life": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0.291424,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.291424
+            ]
+        },
+        "effect_triggers.by_genre.other.possible.per_damage": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0.08,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.08
+            ]
+        },
+        "effect_triggers.by_genre.other.unconditional.in_life": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0.291424,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.291424
+            ]
+        },
+        "effect_triggers.by_genre.other.unconditional.per_damage": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0.08,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.08
+            ]
+        },
+        "effect_triggers.by_genre.play.copies.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 15,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                15
+            ]
+        },
+        "effect_triggers.by_genre.play.copies.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 15,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                15
+            ]
+        },
+        "effect_triggers.by_genre.play.copies.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 7,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                7
+            ]
+        },
+        "effect_triggers.by_genre.play.possible.in_life": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0.772644,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.772644
+            ]
+        },
+        "effect_triggers.by_genre.play.possible.per_damage": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0.3,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.3
+            ]
+        },
+        "effect_triggers.by_genre.play.unconditional.in_life": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0.464134,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.464134
+            ]
+        },
+        "effect_triggers.by_genre.play.unconditional.per_damage": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0.14,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.14
+            ]
+        },
+        "effect_triggers.by_genre.power.copies.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 2,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                2
+            ]
+        },
+        "effect_triggers.by_genre.power.copies.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 2,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                2
+            ]
+        },
+        "effect_triggers.by_genre.power.copies.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 2,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                2
+            ]
+        },
+        "effect_triggers.by_genre.power.possible.in_life": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0.191837,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.191837
+            ]
+        },
+        "effect_triggers.by_genre.power.possible.per_damage": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0.04,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.04
+            ]
+        },
+        "effect_triggers.by_genre.power.unconditional.in_life": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0.191837,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.191837
+            ]
+        },
+        "effect_triggers.by_genre.power.unconditional.per_damage": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0.04,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.04
+            ]
+        },
+        "effect_triggers.by_genre.protection.copies.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        "effect_triggers.by_genre.protection.copies.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        "effect_triggers.by_genre.protection.copies.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        "effect_triggers.by_genre.protection.possible.in_life": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        "effect_triggers.by_genre.protection.possible.per_damage": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        "effect_triggers.by_genre.protection.unconditional.in_life": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        "effect_triggers.by_genre.protection.unconditional.per_damage": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        "effect_triggers.by_genre.removal.copies.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 3,
+            "max": 8,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                3,
+                8
+            ]
+        },
+        "effect_triggers.by_genre.removal.copies.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 3,
+            "max": 8,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                3,
+                8
+            ]
+        },
+        "effect_triggers.by_genre.removal.copies.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 3,
+            "max": 4,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                3,
+                4
+            ]
+        },
+        "effect_triggers.by_genre.removal.possible.in_life": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0.27602,
+            "max": 0.513982,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0.27602,
+                0.513982
+            ]
+        },
+        "effect_triggers.by_genre.removal.possible.per_damage": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0.06,
+            "max": 0.16,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0.06,
+                0.16
+            ]
+        },
+        "effect_triggers.by_genre.removal.unconditional.in_life": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0.27602,
+            "max": 0.291424,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0.27602,
+                0.291424
+            ]
+        },
+        "effect_triggers.by_genre.removal.unconditional.per_damage": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0.06,
+            "max": 0.08,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0.06,
+                0.08
+            ]
+        },
+        "effect_triggers.by_genre.search.copies.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 4,
+            "max": 8,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                4,
+                8
+            ]
+        },
+        "effect_triggers.by_genre.search.copies.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 4,
+            "max": 8,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                4,
+                8
+            ]
+        },
+        "effect_triggers.by_genre.search.copies.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 4,
+            "max": 8,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                4,
+                8
+            ]
+        },
+        "effect_triggers.by_genre.search.possible.in_life": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0.35304,
+            "max": 0.513982,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0.35304,
+                0.513982
+            ]
+        },
+        "effect_triggers.by_genre.search.possible.per_damage": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0.08,
+            "max": 0.16,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0.08,
+                0.16
+            ]
+        },
+        "effect_triggers.by_genre.search.unconditional.in_life": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0.35304,
+            "max": 0.513982,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0.35304,
+                0.513982
+            ]
+        },
+        "effect_triggers.by_genre.search.unconditional.per_damage": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0.08,
+            "max": 0.16,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0.08,
+                0.16
+            ]
+        },
+        "effect_triggers.copies.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 2,
+            "median": 4,
+            "q3": 7,
+            "max": 40,
+            "values": [
+                0,
+                2,
+                4,
+                4,
+                7,
+                40
+            ]
+        },
+        "effect_triggers.copies.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 2,
+            "median": 4,
+            "q3": 7,
+            "max": 40,
+            "values": [
+                0,
+                2,
+                4,
+                4,
+                7,
+                40
+            ]
+        },
+        "effect_triggers.copies.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 2,
+            "median": 4,
+            "q3": 7,
+            "max": 23,
+            "values": [
+                0,
+                2,
+                4,
+                4,
+                7,
+                23
+            ]
+        },
+        "effect_triggers.life": {
+            "count": 6,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 5,
+            "max": 5,
+            "values": [
+                4,
+                4,
+                4,
+                5,
+                5,
+                5
+            ]
+        },
+        "effect_triggers.population": {
+            "count": 6,
+            "undefined": 0,
+            "min": 50,
+            "q1": 50,
+            "median": 50,
+            "q3": 50,
+            "max": 50,
+            "values": [
+                50,
+                50,
+                50,
+                50,
+                50,
+                50
+            ]
+        },
+        "effect_triggers.trigger_copies": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 2,
+            "q3": 7,
+            "max": 40,
+            "values": [
+                0,
+                0,
+                2,
+                4,
+                7,
+                40
             ]
         },
         "engine_coverage.by_state.jouable_en_entier.cards": {

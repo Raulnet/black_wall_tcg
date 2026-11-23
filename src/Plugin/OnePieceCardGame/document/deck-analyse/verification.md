@@ -16,7 +16,7 @@ remesure. Les tests vivent dans `tests/Plugin/OnePieceCardGame/Kpi/` et passent 
   identiques.
 
 <a id="kpi"></a>
-## Les dix-neuf KPI
+## Les vingt-quatre KPI
 
 `N` la taille du deck, `k` les exemplaires visés, `n` les cartes vues ([tables](game-model.md#tables)), `V` la Vie.
 
@@ -41,13 +41,18 @@ remesure. Les tests vivent dans `tests/Plugin/OnePieceCardGame/Kpi/` et passent 
 | `effect_don_acceleration` | Compiled · `test_don_acceleration_reads_the_amounts_and_the_turn_at_best` | le premier tour où `D(T) ≥ c`, ou `min(D(T) + a, 10) ≥ c` après résolution | un gain `amount_unread` ou `no_cost` |
 | `leader_conditions` | Compiled · `test_leader_conditions_are_read_against_the_decks_leader` | `share = with / total`, l'arbre à trois valeurs | les formes `type_including`, `name_including`, `color`, `attribute` hors des six decks |
 | `engine_coverage` | Compiled · `test_engine_coverage_copies_the_engine_ledger_card_by_card` | une recopie, des sommes par état | — |
+| `effect_search_targets` | SecondLot · `test_search_targets_count_the_answering_cards_and_draw_none_among_the_looked_ones` | `C(pool − k, n) / C(pool, n)`, `pool = N − 1` | un `reveal_from_deck`, un `looked_unread` |
+| `effect_defense` | SecondLot · `test_defense_counts_protection_power_and_blocker_by_timing` | des sommes d'exemplaires par genre, moment, durée ; `1 − C(N−k, n) / C(N, n)` | les moments `block`, `until_opponents_turn`, `when_unread` |
+| `effect_triggers` | SecondLot · `test_triggers_take_the_genre_of_their_first_useful_instruction` | `t / N` ; `1 − C(N − t, V) / C(N, V)` | les genres `draw`, `search`, `don_gain`, `life`, `protection` |
+| `effect_chains` | SecondLot · `test_chains_pair_distinct_cards_by_relation` | un relevé, des comptes par relation | `play_from_trash`, `play_from_deck`, une condition d'absence |
+| `effect_trash_life` | SecondLot · `test_trash_and_life_read_the_thresholds_and_the_feeds` | des sommes d'exemplaires par genre | `life_remove`, `trash_from_field`, une valeur comptée |
 
 Les cas limites ont leur test à côté : un deck de 49 cartes mesuré sur 49
 (`test_a_deck_of_forty_nine_cards_is_measured_as_it_is`), un deck sans Contre, sans `[Bloqueur]`, sans
-`[Déclenchement]`, sans carte de coût 1. L'analyseur (`OnePieceDeckAnalyseTest`) tient les dix-neuf identifiants
+`[Déclenchement]`, sans carte de coût 1. L'analyseur (`OnePieceDeckAnalyseTest`) tient les vingt-quatre identifiants
 triés dans `payloads`, l'identité au octet de deux passages, le refus d'un deck que la population refuse et d'un
 paramètre inconnu (`test_an_unknown_parameter_is_refused_not_echoed`) ; `OnePieceDeckAnalysePersistenceTest` tient
-l'écriture des dix-neuf payloads par le Core.
+l'écriture des vingt-quatre payloads par le Core.
 
 **Les cinq KPI de l'effet compilé** (`OnePieceCompiledKpiTest`) se mesurent sur des artefacts **synthétiques**, écrits à
 la main dans un dossier temporaire par `OnePieceCompiledFixture` pour toucher chaque branche (une condition de Leader
@@ -57,6 +62,16 @@ absentes du registre) ; **l'index est construit par le vrai `EffectIndexBuilder`
 si bien que les familles sont celles de l'index et jamais celles du test. Deux tests tiennent le cas « non mesuré » :
 sans index (`test_without_the_index_the_four_effect_families_are_not_measured_and_nothing_throws`) et sans aucun
 fichier (`test_without_any_file_every_new_family_is_not_measured`).
+
+**Les cinq KPI du second lot** (`OnePieceSecondLotKpiTest`) se mesurent de même, sur les artefacts synthétiques de
+`OnePieceSecondLotFixture` et un index construit par le vrai `EffectIndexBuilder` : le deck de démonstration y reçoit
+des noms et des types anglais, pour que les descriptions répondent sur la face que le compilateur lit. Chaque carte
+porte une branche — une recherche qui prend un Personnage de coût 2 ou moins, un choix qui nomme une autre carte ou la
+carte elle-même, un filtre non lu, un regard qui ne prend rien, un `[Contre]`, un `[Tour adverse]`, un `[Votre tour]`
+écarté, un remplacement qui protège, un `[Bloqueur]` accordé sous une condition de Défausse, trois `[Déclenchement]`
+(puissance, retrait par « activate », jouer sous une condition de Vie), une carte jouée, reprise de la Défausse avec un
+coût qui défausse, demandée sur le terrain, une Vie ajoutée et un deck défaussé, une carte `partial`. Le cas « non
+mesuré » des cinq : `test_without_the_artifacts_the_five_are_not_measured`.
 
 <a id="ligne-de-base"></a>
 ## Le garde de la ligne de base

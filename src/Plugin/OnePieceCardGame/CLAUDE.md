@@ -27,9 +27,9 @@ la guidance de Riftbound, jamais celle-ci.
   un deck importé ; une liste que le parseur ne lit pas telle quelle, ou qui nomme un numéro inconnu, est refusée
   entière, et la commande sort en erreur. Le dossier suit deux listes de démonstration et quatre listes réelles exportées de
   onepiecetopdecks ([fiche E2/2.1.1](../../../docs/tasks/one-piece/E2-construction-de-deck/2.1.1-le-format-de-liste-de-onepiecetopdecks.md)).
-- **L'analyse de deck existe** : `Kpi/OnePieceDeckAnalyse` (`DeckAnalyseInterface`) mesure dix-neuf KPI
+- **L'analyse de deck existe** : `Kpi/OnePieceDeckAnalyse` (`DeckAnalyseInterface`) mesure vingt-quatre KPI
   hypergéométriques, que `make db` calcule pour chaque deck importé et que la ligne de base suivie
-  (`resources/deck-baseline/one_piece.json`) distribue ; cinq lisent l'effet compilé, dont quatre disent « non mesuré » sans
+  (`resources/deck-baseline/one_piece.json`) distribue ; dix lisent l'effet compilé, dont neuf disent « non mesuré » sans
   les artefacts ([`kpi-effect.md`](document/deck-analyse/kpi-effect.md#lecture)). Elle est documentée dans
   [`document/deck-analyse/`](document/deck-analyse/README.md), ses limites dans
   [`limits.md`](document/deck-analyse/limits.md).

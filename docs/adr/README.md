@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**322 ADR.**
+**323 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -328,3 +328,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0323](0323-un-kpi-one-piece-qui-lit-l-effet-compile-dit-non-mesure-sans-artefacts.md) | 2026-11-23 | acceptée | Un KPI One Piece qui lit l'effet compilé dit « non mesuré » sans artefacts |
 | [0324](0324-la-condition-d-un-si-one-piece-porte-sur-les-instructions-qui-la-suivent.md) | 2026-11-23 | acceptée | La condition d'un « si » One Piece porte sur les instructions qui la suivent dans l'effet |
 | [0325](0325-la-couverture-d-un-deck-one-piece-par-le-moteur-se-lit-dans-son-registre-suivi.md) | 2026-11-23 | acceptée | La couverture d'un deck One Piece par le moteur se lit dans son registre suivi |
+| [0329](0329-une-description-de-carte-one-piece-se-decide-sur-les-caracteristiques-imprimees.md) | 2026-11-23 | acceptée | Une description de carte One Piece se décide sur les caractéristiques imprimées de sa face anglaise |
