@@ -21,7 +21,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 21/21 | [README](one-piece/E2-construction-de-deck/README.md) |
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 16/16 | [README](one-piece/E3-analyse-de-deck/README.md) |
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 64/64 | [README](one-piece/E4-compilateur/README.md) |
-| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 43/44 | [README](one-piece/E5-moteur/README.md) |
+| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 44/45 | [README](one-piece/E5-moteur/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -235,7 +235,8 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [3.6.20](one-piece/E5-moteur/3.6.20-le-corpus-entier-troisieme-lot-permanents-et-protections.md) — Le corpus entier, troisième lot : les effets permanents et les protections · V3
 - [x] [3.6.21](one-piece/E5-moteur/3.6.21-le-corpus-entier-quatrieme-lot.md) — Le corpus entier, quatrième lot : la Vie retournée, révéler du deck, activer un effet, les événements de fenêtre, « Choose a cost » · V3
 - [x] [3.6.22](one-piece/E5-moteur/3.6.22-le-corpus-entier-cinquieme-lot.md) — Le corpus entier, cinquième lot : les événements « depuis », la Vie par un effet, les coûts restants, les DON!!, les filtres, les permanents non lus · V3
-- [ ] [3.6.23](one-piece/E5-moteur/3.6.23-le-corpus-entier-sixieme-lot.md) — Le corpus entier, sixième lot : les événements « depuis », les interdictions, les remplacements non exécutés, les fenêtres restantes, les valeurs fixées · V3
+- [x] [3.6.23](one-piece/E5-moteur/3.6.23-le-corpus-entier-sixieme-lot.md) — Le corpus entier, sixième lot : les événements « depuis », les interdictions, les remplacements non exécutés, les fenêtres restantes, les valeurs fixées · V3
+- [ ] [3.6.24](one-piece/E5-moteur/3.6.24-le-corpus-entier-septieme-lot.md) — Le corpus entier, septième lot : ce que le sixième a laissé — les permanents non lus, les fenêtres restantes, les valeurs fixées, les sélecteurs, les remplacements · V3
 - [x] [4.1](one-piece/E5-moteur/4.1-onepiece-game-draft.md) — `onepiece:game:draft` · V4
 - [x] [4.2](one-piece/E5-moteur/4.2-ce-qu-une-partie-n-a-pas-execute.md) — Ce qu'une partie n'a pas exécuté · V4
 - [x] [5.1](one-piece/E5-moteur/5.1-la-mesure-du-draft.md) — La mesure du Draft · V5
