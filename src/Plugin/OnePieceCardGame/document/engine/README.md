@@ -493,7 +493,10 @@ destinataire ne change rien ; sur plusieurs (« give up to 3 of your Characters 
 destinataires se désignent d'abord, puis une DON!! chacun, les premières, sans choix (`GiveDonByEffect#chacun`) — plus
 d'une DON!! chacun reste un manque ; les DON!! épuisées de l'adversaire se donnent à l'un de ses
 Personnages, au choix du joueur de l'effet (`8.4.4.3`), comme une DON!! adverse s'épuise (« Rest up to 1 of your
-opponent's DON!! cards »).
+opponent's DON!! cards »). Un destinataire qui n'imprime pas de propriétaire est une carte du joueur de l'effet
+(`GiveDonByEffect#sans-proprietaire`, [ADR 0359](../../../../../docs/adr/0359-le-personnage-sans-proprietaire-d-op13-044-one-piece-est-un-des-votres.md)) ;
+« to its owner's Leader or 1 of their Characters » donne une DON!! épuisée de l'une ou l'autre zone de Coût à une carte de
+**son** propriétaire (FAQ `qa_op15`, `GiveDonByEffect#son-proprietaire`).
 
 <a id="les-don-suivent-la-carte"></a>
 
@@ -891,7 +894,9 @@ est jugé par les lecteurs d'une couche du dessous qui portent tous les permanen
 et un tel groupe ne modifie jamais un coût ; un filtre `power` n'est pas lu.
 <a id="ne-peut-pas-attaquer"></a>**Un permanent qui interdit d'attaquer** — « This Character cannot attack unless there is
 a Character with 12000 base power or more » — tient tant que son `unless` ne tient pas ; `Battle/AttackRights` le lit à
-la déclaration (`7.1.1.1`) par `Effect/CurrentKeywords::forbids()`, là où les permanents sont lus.
+la déclaration (`7.1.1.1`) par `Effect/CurrentKeywords::forbids()`, là où les permanents sont lus. « This Character
+cannot attack a Leader on the turn in which it is played » limite la carte, le tour de son arrivée, aux Personnages
+(`Effect/PermanentReading#pas-le-leader-le-tour-joue`).
 <a id="peut-aussi-attaquer"></a>**Un permanent qui permet d'attaquer** — « [DON!! x1] This Character can also attack
 active Characters » — ajoute les Personnages adverses actifs aux cibles de cet attaquant (`7.1.1.2`, « sauf indication
 contraire ») tant qu'il est valide : une modification `can`, relue à chaque instant par `CurrentKeywords::allows()`,
@@ -1086,7 +1091,8 @@ Tout autre filtre, tout autre mot-clef, fait sauter l'effet, cause `moteur`, « 
 | `rest`, `set_active` | `4.4.1` | la carte ou la DON!! désignée est épuisée ou redressée ; déjà dans cet état, elle ne change pas (`1.3.2.1`) |
 | `give_modifier`, prédicat `gains` | `8.1.4.2`, `2.6.3`, `2.7.6`, `10.1` | un effet en cours par modification — la puissance ou le coût d'un montant signé, chaque mot-clef accordé —, sur les cartes désignées (identités fixées, `8.4.4`), pour sa durée ; une durée sans règle ou absente, une valeur calculée font sauter l'effet |
 | `set_value`, prédicat `becomes` | `4.9.2.1`, `4.9.2.2` | un effet en cours `base_power` ou `base_cost` du nombre de `Instruction.value`, sur les cartes désignées, pour sa durée ; « becomes the same as your opponent's Leader / the selected Character's power » copie la puissance **actuelle**, lue une fois à la résolution (ADR 0305, `Resolve/CopiedPower`) ; une autre caractéristique fixée fait sauter l'effet |
-| `place` d'une carte du terrain | `3.1.6`, `3.1.7` | « Place up to 1 Character … at the bottom of the owner's deck » : le `return` vers le dessous du deck (ci-dessous), même déplacement, même protection de `leave` ; plusieurs cartes du joueur, imprimé « in any order » ou non, dans l'ordre de leur sélection, une réponse vérifiée (ADR 0302, 0310) ; plusieurs qui peuvent être à l'adversaire, que leur propriétaire rangerait (`3.1.7`), sont un manque nommé (`Resolve/FieldVerbForms#placer`) |
+| `place` d'une carte du terrain | `3.1.6`, `3.1.7` | « Place up to 1 Character … at the bottom of the owner's deck » : le `return` vers le dessous du deck (ci-dessous), même déplacement, même protection de `leave` ; plusieurs cartes du joueur, imprimé « in any order » ou non, dans l'ordre de leur sélection, une réponse vérifiée (ADR 0302, 0310) ; plusieurs qui peuvent être à l'adversaire : le joueur de l'effet les désigne, puis chaque propriétaire range les siennes, le joueur du tour d'abord (`3.1.7`, FAQ `qa_op05`, `qa_op06`, `Resolve/OwnersOrder#rangees-par-leur-proprietaire`) ; d'une anaphore, un manque nommé (`Resolve/FieldVerbForms#placer`) |
+| `change_attack_target` | `7.1.1.2` | « Change the attack target to the selected Character » : son propre Leader ou Personnage désigné devient la cible de l'attaque en cours ; sans attaque, ou la carte partie, rien ne change (`1.3.2`, `Resolve/FieldVerbForms#changer-la-cible`) |
 | `choose` de cartes du terrain | `8.4.4` | « Select up to 1 of your opponent's Characters … » : la demande `target`, rien n'arrive à la carte ; ce qui est désigné reste pour l'anaphore (« The selected Character cannot attack … », `Resolve/FieldVerbForms#choisir`) |
 | `return` | `3.1.6`, `6.5.5.4` | un Personnage ou un Lieu désigné quitte le terrain pour la **main de son propriétaire**, ou le **dessous du deck** de son propriétaire (le dernier renvoyé en est la carte du dessous), par `Move/MoveCard::inGame()` : ses DON!! vont épuisées en zone de Coût, c'est une nouvelle carte — ses effets en cours tombent, ses `[Une fois par tour]` et ses combats sont oubliés. Ce n'est pas un K.O. : aucune fenêtre de K.O. ne s'ouvre. Un Leader ne se renvoie pas ; toute autre destination est un manque nommé. Le renvoi d'un Personnage passe par `Resolve/KnockOut::leaving()`, qui lit ses protections de `leave` comme au K.O. ([Remplacer un K.O.](#remplacer-un-ko), [ADR 0331](../../../../../docs/adr/0331-une-protection-de-leave-one-piece-s-applique-au-renvoi-comme-au-ko.md)) |
 | `add` d'un Personnage du terrain à la Vie | `3.10.2`, `3.10.2.1`, `3.1.6` | « Add up to 1 of your opponent's Characters … to the top or bottom of your opponent's Life cards face-up » : un `character` sans `from` est du terrain, la convention de `return`, `place` et `trash` ; le joueur de l'effet le désigne, choisit le dessus ou le dessous (une réponse vérifiée, ADR 0277) ; il quitte le terrain pour la Vie de son **propriétaire**, face visible ou cachée comme imprimé, par `KnockOut::leaving()` — ses protections de `leave` lues (ADR 0331), aucune fenêtre de K.O. (`Resolve/LifeVerbForms#ajouter-a-la-vie`) |
@@ -1363,6 +1369,12 @@ Event » reste un manque nommé : les deux cartes l'impriment sous `[Your Turn]`
 du joueur actif, que `8.6.1` résout d'abord — l'inverse de la FAQ. **« When your opponent activates [Blocker] »**
 s'ouvre au blocage, avec l'`[En bloquant]` (`Battle/BattleEffects::whenBlocking()`).
 
+<a id="degats-infliges"></a>**« When this Character's attack deals damage to your opponent's Life »**, « When you deal
+damage to your opponent's Life » (`Resolve/DamageEvents`, `8.1.3.1.1`) : s'ouvre au dernier dégât d'un combat gagné qui
+prend une carte de Vie (`7.1.4.1.1.2`), une fois même avec `[Double attaque]`, jamais pour une Vie qu'un effet déplace ;
+ses effets se résolvent **avant** le `[Déclenchement]` de la carte de Vie prise, la demande `trigger` attendant sur le
+combat (`State/Battle#verifiee`, FAQ `qa_op03`).
+
 <a id="quand-un-personnage-est-joue"></a>
 
 **« … when your opponent plays a Character … »** (`3.7.3`, `8.1.3.1.1`, `Play/PlayedEvents`) : une carte Personnage est
@@ -1460,7 +1472,9 @@ leur propriétaire, sans dégât ni `[Déclenchement]` (`10.1.5.1` ; une Vie vid
 choisie et filtrée au-dessus de sa Vie (ADR 0298), ou au-dessous si le joueur le dit, face cachée ou face visible
 (`3.10.2.1`) — plus d'une carte reste un manque, leur ordre n'est pas imprimé ; « look at up to 1 card from the top of
 your or your opponent's Life cards and place it at the top or bottom of the Life cards » laisse choisir la carte du
-dessus de l'une des deux Vies, puis la remet au-dessus ou au-dessous de la même Vie, sa face inchangée (`3.10.3`).
+dessus de l'une des deux Vies, puis la remet au-dessus ou au-dessous de la même Vie, sa face inchangée (`3.10.3`) ;
+« look at all of your Life cards and place them back in your Life area in any order » laisse le joueur ranger toute sa
+Vie, une réponse vérifiée, chaque carte gardant sa face (`Resolve/LifeLooks#toute-la-vie`).
 
 <a id="defausser"></a>
 
@@ -1680,8 +1694,14 @@ Défausse filtrées (« place 3 cards from your trash at the bottom of your deck
 sélection, `3.1.7`, ADR 0302) ; renvoyer cette carte dans la main de son propriétaire ou la placer au-dessous du deck
 (`3.1.6`) ; donner l'une de ses DON!! actives à son Leader ou à l'un de ses Personnages que le destinataire désigne
 (`6.5.5.1`) ; donner à son Leader actif le modificateur imprimé pour la durée imprimée. Un Personnage choisi sans
-propriétaire imprimé est le sien quand il part pour **son** deck. « Other than this Character » se juge contre la carte
-de l'effet que le coût active (`8.4.4.3`). <a id="placer-de-la-main"></a>**Placer des cartes de sa main** au-dessous (ou
+propriétaire imprimé est le sien quand il part pour **son** deck ; « place 1 Stage with a cost of 1 at the bottom of the
+owner's deck » prend un Lieu de l'un ou l'autre joueur (FAQ `qa_op06`, `Cost/FieldCosts#l-un-ou-l-autre`). « K.O. 1 of
+your Stages » est un placement à la Défausse (ADR 0346, `Cost/FieldCosts#ko-d-un-lieu`) ; « K.O. 1 of your {…} type
+Characters » est un K.O. (`10.2.1.2`) payé par `Resolve/KnockOut`, dont l'`[En cas de KO]` attend **après** l'effet que
+le coût active (FAQ `qa_op14_eb04`, `Cost/CostApplier#apres`), une protection du K.O. en jeu faisant sauter l'effet,
+nommé (`Cost/FieldCosts#mettre-ko`). « Return N of your active DON!! cards to your DON!! deck » renvoie N DON!!
+redressées de la zone de Coût, interchangeables (`Cost/CostPart#don-redressees`) ; « 1 or more » est un manque nommé.
+« Other than this Character » se juge contre la carte de l'effet que le coût active (`8.4.4.3`). <a id="placer-de-la-main"></a>**Placer des cartes de sa main** au-dessous (ou
 une au-dessus) de son deck — « You may place 1 card from your hand at the bottom of your deck » — se paie des cartes
 choisies, dans l'ordre de leur sélection (`Cost/CostReading#placer-de-la-main`) ; « place this card and 1 card from
 your hand at the bottom of your deck in any order » est une seule réponse vérifiée qui nomme la carte elle-même, requise,
@@ -2116,6 +2136,9 @@ questions dans la [fiche 5.1](../../../../../docs/tasks/one-piece/E5-moteur/5.1-
   [E5/3.6.27](../../../../../docs/tasks/one-piece/E5-moteur/3.6.27-l-origine-que-l-artefact-dit-deja.md#mesures) ;
 - le corpus entier, avant et après les champs du schéma 1.10, carte par carte : la fiche
   [E5/3.6.28](../../../../../docs/tasks/one-piece/E5-moteur/3.6.28-le-moteur-lit-le-schema-1-10.md#mesures) ;
+- le corpus entier, avant et après le neuvième lot — destinataires de `give_don`, cartes rangées au deck adverse, coûts
+  qui mettent K.O., DON!! redressées rendues, dégât infligé, `change_attack_target`, la Vie rangée —, par point : la
+  fiche [E5/3.6.29](../../../../../docs/tasks/one-piece/E5-moteur/3.6.29-le-corpus-entier-neuvieme-lot.md#mesures) ;
 - le coût proposé avant le « si », les coûts payés pour une condition restée fausse et celles que le coût a rendues vraies : la fiche [E5/3.6.14](../../../../../docs/tasks/one-piece/E5-moteur/3.6.14-le-cout-avant-le-si.md#mesures) ;
 - le compte de noms, la clause en deux parties, le dégât de 2 remplacé en entier, la carte immobilisée et « les seuls Personnages » : la fiche [E5/3.6.12](../../../../../docs/tasks/one-piece/E5-moteur/3.6.12-le-compte-de-noms-et-la-clause-en-deux-parties.md#mesures) ;
 - la condition de tour d'un permanent, la somme désignée, deux comptes comparés, l'instruction différée et les coûts
