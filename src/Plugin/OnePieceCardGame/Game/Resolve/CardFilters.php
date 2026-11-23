@@ -239,13 +239,48 @@ final readonly class CardFilters
     }
 
     /**
+     * <a id="plusieurs-descriptions"></a>
+     * What keeps the DESCRIPTIONS of a selector off the field (`Selector.any`, 8.4.4 — « reveal up to 1 [Sanji] or
+     * Event card ») from being read in `$zone`, or null: each a printed category (`categoryGap()`) or a name alone
+     * (2.1.2, any category), its filters judged there, no side of its own. The selector designates the cards ANY of
+     * them designates, each once (`candidates()`).
+     */
+    public static function descriptionsGap(Node $target, ZoneKind $zone): ?string
+    {
+        foreach ($target->nodes('any') as $description) {
+            $named = [] === $description->strings('categories') && self::nameOnly($description);
+            $gap = [] === array_diff($description->filled(), ['id', 'resolved', 'source', 'categories', 'filters'])
+                ? ($named ? null : self::categoryGap($description->strings('categories')))
+                : 'champ d\'une description';
+            foreach ($description->nodes('filters') as $filter) {
+                $gap ??= self::gap($filter, $zone);
+            }
+            if (null !== $gap) {
+                return $gap;
+            }
+        }
+
+        return [] === $target->nodes('any') ? 'filtre `any`' : null;
+    }
+
+    /**
      * The cards of the seat's `$zone` (outside the field) that `$target` designates — its printed category
-     * (`categoryGap()` read first), then every filter —, in zone order.
+     * (`categoryGap()` read first), then every filter —, in zone order; [several descriptions](#plusieurs-descriptions)
+     * designate the cards any of them does.
      *
      * @return list<string>
      */
     public function candidates(GameState $state, int $seat, ZoneKind $zone, Node $target): array
     {
+        if (isset($target->data['any'])) { // #plusieurs-descriptions: the cards of any of them, each once
+            $ids = [];
+            foreach ($target->nodes('any') as $description) {
+                $ids = [...$ids, ...array_diff($this->candidates($state, $seat, $zone, $description), $ids)];
+            }
+            $order = $state->seat($seat)->zone($zone)->ids();
+
+            return array_values(array_intersect($order, $ids));
+        }
         $category = self::PRINTED[$target->strings('categories')[0] ?? 'card'] ?? null;
         $ids = [];
         foreach ($state->seat($seat)->zone($zone)->cards as $card) {

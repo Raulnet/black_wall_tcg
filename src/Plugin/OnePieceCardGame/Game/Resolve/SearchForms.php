@@ -182,9 +182,11 @@ final class SearchForms
             return '`reveal` hors d\'une recherche';
         }
         $named = [] === $target->strings('categories') && CardFilters::nameOnly($target); // 2.1.2, any category
+        $described = isset($target->data['any']); // CardFilters#plusieurs-descriptions
         $gap = self::extra($instruction, self::INSTRUCTION)
-            ?? self::extraSelector($target, [...self::SELECTOR, 'filters', 'refersTo'], 'reveal')
-            ?? ($named ? null : CardFilters::categoryGap($target->strings('categories')));
+            ?? self::extraSelector($target, [...self::SELECTOR, 'filters', 'refersTo', 'any'], 'reveal')
+            ?? ($described ? CardFilters::descriptionsGap($target, ZoneKind::Deck) : null)
+            ?? ($named || $described ? null : CardFilters::categoryGap($target->strings('categories')));
         foreach ($target->nodes('filters') as $filter) {
             $gap ??= CardFilters::gap($filter, ZoneKind::Deck);
         }

@@ -80,10 +80,49 @@ final readonly class FieldTargets
                 ? null
                 : sprintf('anaphore `%s` sur `%s`', implode('`, `', $target->strings('categories')), $verb);
         }
+        if (isset($target->data['any'])) {
+            return self::anyGap($target, $verb);
+        }
         $extra = array_values(array_diff($target->filled(), self::SELECTOR));
         if ([] !== $extra) {
             return sprintf('`%s` d\'un sélecteur de `%s`', implode('`, `', $extra), $verb);
         }
+
+        return self::describedGap($target, $verb)
+            ?? (null === $target->node('total') ? self::quantityGap($target, $verb) : self::totalGap($target, $verb));
+    }
+
+    /**
+     * <a id="plusieurs-descriptions"></a>
+     * **Several descriptions** (`Selector.any`, 8.4.4 — « Up to 1 of your Characters or [Silvers Rayleigh] », « Rest up
+     * to 1 of your opponent's DON!! cards or Characters with a cost of 4 or less »): ONE quantity, on the cards any of
+     * its descriptions designates — each read as a selector of its own (its side, its category, its filters), the
+     * cards designated by two of them counted once, in the order of the descriptions. A DON!! among them is chosen
+     * like a card, by its identity. Each description must be read whole, or the selector is a gap.
+     */
+    private static function anyGap(Node $target, string $verb): ?string
+    {
+        $descriptions = $target->nodes('any');
+        $fields = ['id', 'resolved', 'source', 'quantity', 'any'];
+        if ([] === $descriptions || [] !== array_diff($target->filled(), $fields)
+            || null !== self::quantityGap($target, $verb)) {
+            return sprintf('`any` d\'un sélecteur de `%s`', $verb);
+        }
+        foreach ($descriptions as $description) {
+            $plain = [] === array_diff($description->filled(), ['id', 'resolved', 'source', 'owner', 'categories',
+                'filters']) && in_array($description->string('owner'), ['your', 'opponents'], true);
+            $gap = $plain ? self::describedGap($description, $verb) : '`any` d\'un sélecteur';
+            if (null !== $gap) {
+                return sprintf('`any` d\'un sélecteur de `%s` (%s)', $verb, $gap);
+            }
+        }
+
+        return null;
+    }
+
+    /** The side, the category and the filters of a selector or of one of its descriptions: their gap, or null. */
+    private static function describedGap(Node $target, string $verb): ?string
+    {
         $category = self::category($target);
         $owner = $target->string('owner');
         $don = 'don_card' === $category && in_array($owner, ['your', 'opponents'], true)
@@ -101,7 +140,7 @@ final readonly class FieldTargets
             }
         }
 
-        return null === $target->node('total') ? self::quantityGap($target, $verb) : self::totalGap($target, $verb);
+        return null;
     }
 
     /** [La somme](#somme) — a total read: the quantity `chosen`, a cost or a power `or_less` a number, cards. */
@@ -207,11 +246,12 @@ final readonly class FieldTargets
 
             return Pick::exactly(count($still), $still, false);
         }
-        $seat = $current->effect->seat;
-        $categories = self::category($target);
-        $candidates = 'don_card' === $categories
-            ? self::dons($state, 'opponents' === $target->string('owner') ? 1 - $seat : $seat, $verb)
-            : $this->cards($state, $current, $target, self::CATEGORIES[$categories] ?? []);
+        $categories = isset($target->data['any']) ? 'any' : self::category($target);
+        $candidates = [];
+        foreach ('any' === $categories ? $target->nodes('any') : [$target] as $description) {
+            $candidates = [...$candidates, ...array_diff($this->described($state, $current, $description, $verb),
+                $candidates)];
+        }
         if (null !== $target->node('total')) {
             return $this->totalPick($state, $current, $target, $candidates);
         }
@@ -223,6 +263,22 @@ final readonly class FieldTargets
             'exactly_n' => Pick::exactly((int) $value, $candidates, 'don_card' === $categories),
             default => Pick::exactly(count($candidates), $candidates, false),
         };
+    }
+
+    /**
+     * The cards (or DON!!) one selector — or one of its descriptions
+     * ([plusieurs descriptions](#plusieurs-descriptions)) — designates now.
+     *
+     * @return list<string>
+     */
+    private function described(GameState $state, ResolvingEffect $current, Node $target, string $verb): array
+    {
+        $seat = $current->effect->seat;
+        $categories = self::category($target);
+
+        return 'don_card' === $categories
+            ? self::dons($state, 'opponents' === $target->string('owner') ? 1 - $seat : $seat, $verb)
+            : $this->cards($state, $current, $target, self::CATEGORIES[$categories] ?? []);
     }
 
     /** The categories of a selector, joined; a name alone (ADR 0256) is `card`, a card of the field of any category. */
