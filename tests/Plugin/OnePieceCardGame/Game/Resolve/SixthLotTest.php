@@ -25,7 +25,11 @@ final class SixthLotTest extends TestCase
 {
     private const string GAINS_MORE = 'OP11-059'; // [Counter] … +2000 … if 4 or less cards in hand, … additional +2000
     private const string SABO = 'OP04-083';  // [On Play] None of your Characters can be K.O.'d by effects until …
-    private const string WEAK = 'EB01-017';  // [Blocker], 2000 power
+    private const string WEAK = 'EB01-017';  // [Blocker], 2000 power, cost 2
+    private const string SHIRAHOSHI = 'OP12-102'; // If your Character … would be removed … turn 1 … Life … face-up instead
+    private const string LEO = 'OP15-052';   // If your Character … would be removed … place 1 of your Characters …
+    private const string KILLER = 'EB01-049'; // [On Play] K.O. up to 1 of your opponent's Characters with a cost of 2 …
+    private const string RAKUYO = 'OP17-016'; // [On Play] K.O. up to 2 of your opponent's Characters with 2000 base …
 
     /** OP11-059 — « that card gains an additional +2000 power »: one more modification of the card chosen. */
     public function test_an_additional_power_is_one_more_modification(): void
@@ -78,15 +82,73 @@ final class SixthLotTest extends TestCase
         self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
     }
 
+    /** OP12-102 — the top Life card turned face up instead: the Character stays; a face-up top card, and no offer. */
+    public function test_a_life_card_turned_face_up_instead(): void
+    {
+        $game = FieldGames::allDon(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0);
+        [$game] = FieldGames::place($game, 1, self::SHIRAHOSHI);
+        [$game, $weak] = FieldGames::place($game, 1, self::WEAK);
+        [$game, $card] = ResolveGames::inHand($game, 0, self::KILLER);
+
+        $threatened = self::aimed(ResolveGames::play($game, $card), $weak);
+        self::assertSame([RequestKind::Choice, 1], [ResolveGames::offerKind($threatened),
+            $threatened->state->pending?->seat]);
+        $done = PlayGames::effectAnswers(ResolveGames::answer($threatened, self::replacing($threatened, '')));
+
+        self::assertContains($weak, $done->state->seat(1)->zone(ZoneKind::Character)->ids());
+        self::assertTrue($done->state->seat(1)->zone(ZoneKind::Life)->cards[0]->faceUp);
+        self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
+    }
+
+    /** OP15-052 — another of the player's Characters placed at the bottom of its deck instead: the threatened stays. */
+    public function test_one_of_your_characters_placed_at_the_bottom_instead(): void
+    {
+        $game = FieldGames::allDon(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0);
+        [$game, $leo] = FieldGames::place($game, 1, self::LEO);
+        [$game, $other] = FieldGames::place($game, 1, 'OP09-107');
+        [$game, $card] = ResolveGames::inHand($game, 0, self::RAKUYO);
+
+        $threatened = self::aimed(ResolveGames::play($game, $card), $leo);
+        $done = PlayGames::effectAnswers(ResolveGames::answer($threatened, self::replacing($threatened, $other)));
+
+        $side = $done->state->seat(1);
+        self::assertContains($leo, $side->zone(ZoneKind::Character)->ids());
+        self::assertNotContains($other, $side->zone(ZoneKind::Character)->ids());
+        self::assertSame($other, $side->zone(ZoneKind::Deck)->cards[count($side->zone(ZoneKind::Deck)->cards) - 1]->id);
+    }
+
     /** The cards of the corpus read in full, without a game. */
     public function test_cards_printing_the_forms_are_read_in_full(): void
     {
         $coverage = StaticCoverage::create(new TrackedCorpus(), new ArtefactFiles());
         $numbers = [self::GAINS_MORE, 'EB03-020', 'OP04-095', 'OP07-035', self::SABO, 'EB05-059',
-            'OP06-030', 'OP08-038', 'OP10-070'];
+            'OP06-030', 'OP08-038', 'OP10-070', self::SHIRAHOSHI, self::LEO, 'OP13-109', 'OP07-029', 'OP07-042',
+            'ST29-008'];
         foreach ($numbers as $number) {
             self::assertSame([], $coverage->card($number)->remainders, $number);
         }
+    }
+
+    /** The target request of the K.O. answered by the one choice that names only `$id`. */
+    private static function aimed(LiveGame $asked, string $id): LiveGame
+    {
+        $chosen = array_values(array_filter(
+            ResolveGames::ids($asked),
+            static fn (string $option): bool => str_ends_with($option, ':' . $id),
+        ));
+
+        return ResolveGames::answer($asked, $chosen[0] ?? self::fail('no choice of ' . $id));
+    }
+
+    /** The first `apply_replacement` answer, naming `$id` when it is not empty. */
+    private static function replacing(LiveGame $game, string $id): string
+    {
+        foreach (ResolveGames::ids($game) as $option) {
+            if (str_starts_with($option, 'apply_replacement') && ('' === $id || str_contains($option, $id))) {
+                return $option;
+            }
+        }
+        self::fail('no replacement among ' . implode(', ', ResolveGames::ids($game)));
     }
 
     /**

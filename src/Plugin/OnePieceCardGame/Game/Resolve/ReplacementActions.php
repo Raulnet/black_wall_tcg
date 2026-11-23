@@ -37,7 +37,13 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - `give_power` — « give this Character / your Leader −2000 power during this turn »: the card on the field, an
  *   effect in progress `this_turn` (2.6.3);
  * - `rest_yours` — « rest N of your cards / Characters / DON!! cards »: each set of N of the player's ACTIVE cards —
- *   Leader, Character, Stage and DON!! for « cards » (FAQ `qa_op14_eb04`), the K.O.'d card included (FAQ `qa_op16`).
+ *   Leader, Character, Stage and DON!! for « cards » (FAQ `qa_op14_eb04`), the K.O.'d card included (FAQ `qa_op16`);
+ * - `rest_theirs` — « rest 1 of your opponent's Characters »: each ACTIVE Character of the opponent nothing forbids
+ *   resting (FAQ `qa_op07`: none active, or one that cannot be rested, and the replacement cannot be used);
+ * - `turn_life` — « turn 1 card from the top of your Life cards face-up »: the top card, face down (FAQ `qa_op13`: a
+ *   top card already face-up, and it cannot be used; 3.10.2.1);
+ * - `place_yours` — « place 1 of your Characters [other than X] at the bottom of the owner's deck »: each of the
+ *   player's Characters its filters keep, the one threatened included (FAQ `faq_op15-eb04`), to the bottom (3.1.7).
  *
  * Several Characters K.O.'d by one instruction are replaced one after the other, each asked (`PendingKnockOut::$then`):
  * the FAQ answers that one application keeps both (`qa_op17`) — a gap named in fiche 3.6.20, not written.
@@ -51,6 +57,9 @@ final readonly class ReplacementActions
     public const string LIFE = 'life';
     public const string GIVE_POWER = 'give_power';
     public const string REST_YOURS = 'rest_yours';
+    public const string REST_THEIRS = 'rest_theirs';
+    public const string TURN_LIFE = 'turn_life';
+    public const string PLACE_YOURS = 'place_yours';
 
     private const array PLAIN = ['id', 'resolved', 'source', 'optional', 'verb', 'target'];
     private const array SELF = ['id', 'resolved', 'source', 'owner', 'categories'];
@@ -77,6 +86,9 @@ final readonly class ReplacementActions
             self::life($instruction) => self::LIFE,
             'give_modifier' === $verb && self::givenPower($instruction) => self::GIVE_POWER,
             [] === $fields && 'rest' === $verb && null !== self::restedKind($target) => self::REST_YOURS,
+            [] === $fields && 'rest' === $verb && self::one($target, 'opponents', false) => self::REST_THEIRS,
+            'turn_face' === $verb && self::turnedLife($instruction) => self::TURN_LIFE,
+            ['to'] === array_values($fields) && 'place' === $verb && self::placedYours($instruction) => self::PLACE_YOURS,
             default => null,
         };
     }
@@ -103,6 +115,10 @@ final readonly class ReplacementActions
             self::LIFE => self::lifeWays($state, $queued->seat, $instruction),
             self::GIVE_POWER => null === self::givenTo($state, $queued, $instruction) ? [] : [[]],
             self::REST_YOURS => self::sets($this->restable($state, $queued, $instruction), self::count($instruction)),
+            self::REST_THEIRS => self::sets(self::activeOf($state, 1 - $queued->seat), 1),
+            self::TURN_LIFE => false === ($side->zone(ZoneKind::Life)->cards[0]->faceUp ?? true)
+                ? [[$side->zone(ZoneKind::Life)->cards[0]->id]] : [],
+            self::PLACE_YOURS => self::sets($this->placeable($state, $queued, $instruction), 1),
             default => [],
         };
     }
@@ -134,6 +150,9 @@ final readonly class ReplacementActions
             self::LIFE => self::moved($state, $seat, $designated, ZoneKind::Life, self::lifeTo($instruction)),
             self::GIVE_POWER => self::given($state, $queued, $instruction),
             self::REST_YOURS => self::rested($state, $seat, $designated),
+            self::REST_THEIRS => self::rested($state, 1 - $seat, $designated),
+            self::TURN_LIFE => self::turned($state, $seat, $designated),
+            self::PLACE_YOURS => MoveCard::inGame($state, $seat, $designated[0], ZoneKind::Character, ZoneKind::Deck),
             default => throw new \LogicException('A replacement is applied once its form is read.'),
         };
     }
@@ -296,6 +315,83 @@ final readonly class ReplacementActions
                 : $don,
             $side->dons,
         )));
+    }
+
+    /** « 1 of your opponent's Characters » / « 1 of your Characters »: one Character of that side, `$filtered` or not. */
+    private static function one(Node $target, string $owner, bool $filtered): bool
+    {
+        $quantity = $target->node('quantity');
+        $read = $owner === $target->string('owner') && ['character'] === $target->strings('categories')
+            && null !== $quantity && 'exactly_n' === $quantity->string('quantity') && 1 === $quantity->int('value')
+            && [] === array_diff($target->filled(), self::COUNTED);
+        foreach ($read ? $target->nodes('filters') : [] as $filter) {
+            $read = $read && $filtered && null === CardFilters::gap($filter, null, true);
+        }
+
+        return $read;
+    }
+
+    /** « turn 1 card from the top of your Life cards face-up » */
+    private static function turnedLife(Node $instruction): bool
+    {
+        $from = $instruction->node('from');
+        $target = self::target($instruction);
+
+        return 'face_up' === $instruction->string('state') && 'life_zone' === $from?->string('zone')
+            && 'your' === $from->string('owner') && 'top' === $from->string('position')
+            && [] === array_diff($instruction->filled(), [...self::PLAIN, 'from', 'state'])
+            && ['card'] === $target->strings('categories') && null === $target->string('owner')
+            && 1 === self::count($instruction) && [] === $target->nodes('filters');
+    }
+
+    /** « place 1 of your Characters [other than X] at the bottom of the owner's deck » */
+    private static function placedYours(Node $instruction): bool
+    {
+        $to = $instruction->node('to');
+
+        return self::one(self::target($instruction), 'your', true) && 'deck_zone' === $to?->string('zone')
+            && 'owners' === $to->string('owner') && 'bottom' === $to->string('position')
+            && null === $to->string('order');
+    }
+
+    /** @return list<string> the active Characters of `$seat` nothing forbids resting */
+    private static function activeOf(GameState $state, int $seat): array
+    {
+        $ids = [];
+        foreach ($state->seat($seat)->zone(ZoneKind::Character)->cards as $card) {
+            if (Orientation::Active === $card->orientation && !Prohibitions::restForbidden($state, $card->id)) {
+                $ids[] = $card->id;
+            }
+        }
+
+        return $ids;
+    }
+
+    /** @return list<string> the player's Characters `place_yours` may place */
+    private function placeable(GameState $state, QueuedEffect $queued, Node $instruction): array
+    {
+        $filters = self::target($instruction)->nodes('filters');
+        $ids = [];
+        foreach ($state->seat($queued->seat)->zone(ZoneKind::Character)->cards as $card) {
+            if ($this->filters->hold($state, $queued->seat, $card, $filters, $queued->card)) {
+                $ids[] = $card->id;
+            }
+        }
+
+        return $ids;
+    }
+
+    /** @param list<string> $ids the top Life card, turned face up (3.10.2.1) */
+    private static function turned(GameState $state, int $seat, array $ids): GameState
+    {
+        $side = $state->seat($seat);
+
+        return $state->withSeat($side->withZone(new CardZone(ZoneKind::Life, array_map(
+            static fn (CardInstance $card): CardInstance => in_array($card->id, $ids, true)
+                ? $card->withFaceUp(true)
+                : $card,
+            $side->zone(ZoneKind::Life)->cards,
+        ))));
     }
 
     /** @param list<string> $ids */
