@@ -188,7 +188,7 @@ par le parseur du règlement.
 | `pay` | `2.7.2` | les DON!! qui règlent un coût, pendant que le tampon les montre ([ADR 0224](../../../../../docs/adr/0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md)) | `2.7.3`, `2.7.4`, `8.3.1.5`, `8.3.1.6`, `10.2.10.1`, `8.4.1.3` |
 | `target` | `8.4.4` | ce qu'un effet qui se résout choisit : cartes, joueurs, autres éléments — l'ordre de cartes placées ensemble compris | `8.4.4.1`, `4.8.1`, `3.1.7` |
 | `order` | `8.6.1.1` | plusieurs effets d'un même joueur ouverts par un même événement attendent : lequel se résout d'abord ([L'ordre](#l-ordre-de-resolution)) | `8.6.1` |
-| `choice` | `8.1.2` | un effet ou un coût facultatif (« peut », « pouvez »), l'action facultative d'un effet automatique à coût `DON!! −X` ou d'une fenêtre déclarée « This effect can be activated when … » ([plus bas](#action-facultative)), l'une de plusieurs options, ou un remplacement à appliquer ou non ([plus bas](#remplacer-un-ko)) | `8.3.1.4`, `8.1.3.4.1`, `4.5.4.1` |
+| `choice` | `8.1.2` | un effet ou un coût facultatif (« peut », « pouvez »), l'action facultative d'un effet automatique à coût `DON!! −X` ou d'une fenêtre déclarée « This effect can be activated when … » ([plus bas](#action-facultative)), l'une de plusieurs options, un nombre (« Choose a cost », de 0 à 10, [plus bas](#un-nombre)), ou un remplacement à appliquer ou non ([plus bas](#remplacer-un-ko)) | `8.3.1.4`, `8.1.3.4.1`, `4.5.4.1` |
 
 **Ce que la demande porte** (`State/PendingRequest`) : son genre, le siège qui répond, `about` — les **identités**
 (`s1-c17`, `s0-d03`, jamais un numéro de carte) de ce sur quoi elle porte et que l'état ne dit pas déjà : la carte de
@@ -1074,8 +1074,16 @@ l'autre joueur, une désignation gardée pour l'anaphore qui suit — « trash t
 propriétaire), « your opponent reveals those cards » (rien ne bouge, `11.2.2`) — (`Resolve/SearchForms#le-choisi`).
 Dans la main de l'autre joueur le choix se fait faces cachées (`8.4.4.2`, FAQ `qa_op01` : « Your opponent is to choose
 a card without seeing the faces of the cards in your hand ») : les identités offertes ne sont pas secrètes ici, la
-projection par siège (E6) cachera les faces. « Choose a cost » (un nombre) reste un manque nommé
-([plus bas](#questions-de-regle-ouvertes)).
+projection par siège (E6) cachera les faces.
+
+<a id="un-nombre"></a>**Annoncer un nombre** (`Resolve/ChosenValues`, `8.4.4`, [ADR 0327](../../../../../docs/adr/0327-choose-a-cost-one-piece-le-joueur-annonce-un-cout-de-0-a-10.md)) —
+« Choose a cost and reveal 1 card from the top of your opponent's deck. If the revealed card has the chosen cost, … » :
+le `choose` d'une valeur (`chosen: cost`), aucune carte. Le joueur de l'effet annonce un coût de 0 à 10 : une demande
+`choice` de onze réponses énumérées, « Choisir ce nombre » (`choose_value=n`), jugée contre l'offre comme toute autre ;
+le fait `respond_to_effect` porte le nombre (`v{n}`), la résolution le garde (`ResolvingEffect::$chosen`, écrit
+seulement quand il y en a un) et la condition « has the chosen cost » le lit comme la valeur de son filtre
+([La carte désignée](#la-carte-designee)). Le rejeu rejuge le fait contre l'offre de l'état où il a été donné ; une
+politique y répond depuis sa chance propre (la même graine rend le même nombre). Une autre valeur nommée reste un manque.
 
 <a id="activer-un-effet"></a>
 
@@ -1116,6 +1124,19 @@ du même effet) dit que la carte révélée est l'une des cartes regardées ; un
 `top_or_bottom` sans « carte par carte » (`perCard`), et un `look_at` d'une autre zone que le dessus du deck du joueur,
 sont des manques.
 
+<a id="reveler-du-dessus"></a>**Révéler le dessus d'un deck** (`Resolve/SearchForms#reveler-du-dessus`, `11.2.1`, `11.2.2`) — « Reveal 1 card
+from the top of your deck », « … of your opponent's deck » : les N cartes du dessus, par leur nombre, sans choix ; elles
+**restent** où elles sont et la résolution les garde comme des cartes regardées, pour ce qui suit — le « si » qui la lit
+([La carte désignée](#la-carte-designee)), « play up to 1 Character card with … » (la carte jouée **depuis le deck**,
+parmi les cartes révélées encore là, `Resolve/PlayForms#la-carte-revelee`), « add up to 1 {FILM} type card to your
+hand », « place the rest / the revealed card / it at the bottom (or the top or bottom) of your deck » (une seule carte
+révélée n'a pas d'ordre à donner). Une carte non déplacée reste sur le dessus (FAQ `qa_st-22` : « you will return the
+revealed card to the top of your deck face-down ») ; un « si » échoué bloque aussi la clause qui la place (FAQ `qa_eb01`).
+**Les deux joueurs l'ont vue** : la résolution la note révélée depuis le dernier fait (`EffectResolution::$revealed`,
+[ADR 0337](../../../../../docs/adr/0337-une-carte-one-piece-revelee-sans-demande-est-nommee-par-l-etat-qui-suit-le-fait.md)), si bien que l'état qui suit le fait la nomme ; le fait suivant la
+vide (`11.2.2` : « non révélée » après la résolution). Une carte du deck adverse est seulement révélée, rien ne la
+déplace. Tout autre `reveal` avec un `from` (« reveal up to 1 [X] from your deck ») reste un manque.
+
 <a id="recherche-et-projection"></a>
 
 **Ce que la recherche impose à la projection par siège (E6)** : l'état complet porte, pendant la résolution, les identités
@@ -1134,6 +1155,20 @@ l'objet étant le filtre lui-même, jugé par [la seule lecture des filtres](#fi
 (`CardInstance::$arrivedOnTurn`, que lit `3.7.4`) ; le lecteur reçoit la carte de l'effet. « If the only Characters on your field are {X} type Characters » tient quand le joueur a **au moins un** Personnage et
 que **tous** tiennent le filtre (`2.2.4.1`, le type `2.4`) ; sans aucun Personnage, rien ne la remplit : elle est
 fausse ([ADR 0262](../../../../../docs/adr/0262-les-seuls-personnages-one-piece-sur-un-terrain-sans-personnage-la-condition-est-fausse.md)).
+
+<a id="la-carte-designee"></a>**Ce que l'effet a fait** (`Resolve/DesignatedConditions`, `4.10.1`) — deux « si » qui lisent la résolution, pas le
+terrain : **la carte désignée** — « If the revealed card has a cost of 4 or more », « If that card is a {X} type
+Character card with a cost of 4 or less », « If that card's type includes "Whitebeard Pirates" », « If the trashed card
+has a cost of 6 or more » : le sujet une anaphore vers la cible d'une instruction précédente du même effet, trois
+prédicats (`has` un filtre, `is` une catégorie imprimée et des filtres, `includes` un type), jugés par
+[la seule lecture des filtres](#filtres) hors du terrain, où que soit la carte et quel qu'en soit le propriétaire ;
+elle tient quand chaque carte désignée la tient et qu'une l'a été. <a id="si-vous-le-faites"></a>**« If you do, … »**,
+« If they do not, … » (prédicat `did`) : l'instruction juste avant, un « you may » (ou « Your opponent may », ou « up to
+N »), a été faite — « Appliquer » répondu et, quand elle désigne, autant de cartes qu'elle en nomme : un adversaire qui
+défausse les 2 cartes de sa main pour « may trash 3 cards » ne l'a pas fait (FAQ `qa_op17`), « play up to 1 » qui ne joue
+rien non plus (FAQ `qa_op09`). Lue seulement comme la condition de son instruction, jamais dans un `and` / `or`.
+**Le lien `if`** est celui d'une instruction qui ouvre sa clause par son « si » : une nouvelle clause, lue comme les
+autres ([Une instruction](#une-instruction)).
 
 <a id="a-combattu"></a>
 
@@ -1220,6 +1255,14 @@ sujet `this`, un auteur de la cause — s'ouvre et est sautée, nommée.
 attaque de l'adversaire. Elle s'ouvre avant l'étape de Blocage (`7.1.1.3`, puis `7.1.2`) : un `[Bloqueur]` qu'elle
 donne « during this turn » sert au blocage de cette attaque-là. « This effect **can** be activated when … » est une action
 facultative de son joueur, demandée à chaque événement ([Qui décide de payer](#action-facultative)).
+
+<a id="don-renvoyee"></a>**« When a DON!! card on your field is returned to your DON!! deck »** (`Resolve/DonReturnedEvents`, `8.1.3.1.1`) :
+s'ouvre chaque fois que des DON!! du terrain d'un siège reviennent à son deck DON!! **ensemble** — un coût `DON!! −2` est
+un événement, deux coûts `DON!! −1` en sont deux (FAQ `qa_eb02`, `qa_op09`, `qa_op02`) — par un coût `DON!! −X`
+(`Cost/CostApplier`) ou par une instruction qui renvoie des DON!! (`Resolve/DonReturns`, comparée avant et après dans
+`ResolveEffects`, qui que soit son auteur). Se lisent : le côté (`your`, ou aucun : les DON!! de l'un ou l'autre siège,
+FAQ `qa_op02`), le nombre (« 2 or more »), la cause (aucune, ou l'effet de `your` / `opponents` : un coût est celui de
+l'effet qu'il active, FAQ `qa_op04`). Les effets ouverts attendent la fin de la résolution en cours (`8.6.3`).
 
 <a id="quand-un-personnage-est-joue"></a>
 
@@ -1358,7 +1401,13 @@ choisit **par origine** (zone de Coût redressée ou épuisée, ou la carte qui 
 (`Cost/ReturnChoices`) — et « K.O. this Character », un K.O. par l'effet de son propre joueur (`8.1.3.4.7`), qui passe par
 `KnockOut` et ouvre son `[En cas de KO]`. Impossible (pas assez de DON!! sur le terrain, la carte n'est plus dans sa zone
 ou ne peut pas être mise K.O.), le remplacement n'est pas offert (`8.1.3.4.5`). Les Personnages qu'une même instruction
-met K.O. ensuite (« up to 2 ») attendent avec le premier (`PendingKnockOut::$then`). Un siège CPU reçoit la demande comme
+met K.O. ensuite (« up to 2 ») attendent avec le premier (`PendingKnockOut::$then`). <a id="une-fois-pour-tous"></a>**Ils
+quittent le terrain en même temps** : un remplacement appliqué une fois garde chacun d'eux qu'il pouvait remplacer, sans
+autre demande (`Resolve/ReplacementAnswer#une-fois-pour-tous`, [ADR 0338](../../../../../docs/adr/0338-un-remplacement-one-piece-applique-une-fois-garde-tous-les-personnages-qui-quittent-ensemble.md), FAQ `qa_op17` : « rest 1 of your cards, and neither
+Character leaves the field » ; `faq_op15-eb04`), ce qu'il pouvait remplacer lu avant que son action soit faite. Refusé
+pour le premier, il est encore demandé pour le suivant. La carte qui imprime le remplacement peut être l'une de celles
+que son action désigne (« rest 2 of your cards », elle comprise) : la réponse la nomme une fois
+(`KoReplacements::named()`). Un siège CPU reçoit la demande comme
 toute autre et choisit dans l'offre : la mécanique n'applique jamais un remplacement facultatif à sa place.
 
 **À quels gestes c'est branché** : à `KnockOut`, seul endroit où un Personnage quitte le terrain par un combat ou par un
@@ -1418,6 +1467,14 @@ un effet en cours `cannot` de verbe `set_active`, d'une durée `next_refresh_pha
 dictionnaire ; la première phase de Recharge du propriétaire de ces cartes qui vient ne les redresse pas
 (`Turn/RefreshPhase`, `6.2.4`) et l'effet prend fin sur elles là. Une DON!! désignée, une phase des deux côtés ou
 `up_to_total_n` restent des manques nommés.
+<a id="ne-peut-pas-bloquer"></a>**« Your opponent cannot activate [Blocker] during this battle »** (`Resolve/BlockProhibitions`, `1.3.3`,
+`10.1.4.1` — prédicat `cannot`, verbe `activate`, le mot-clef `[Bloqueur]`) : sur le **joueur** quand rien d'autre n'est
+nommé (un effet en cours `cannot` de verbe `block` sur ce joueur, `ActiveEffect::$player` : aucune de ses cartes, un
+Personnage joué ensuite compris) ; sur les Personnages adverses que la cible (« a [Blocker] Character that has 2000 or
+less power », « up to 1 … », « the [Blocker] of any Character with a cost of 5 or less ») ou l'acteur (« All of your
+opponent's Characters with 2000 power or less cannot activate [Blocker] ») désigne sur le terrain — tous, ou ceux que le
+joueur de l'effet choisit —, fixés à la résolution (ADR 0297). `Battle/DefenderChoices::blockers()` ne les offre pas. Une
+condition sur une attaque à venir (« if that Leader attacks during this turn ») reste un manque.
 
 <a id="invalider"></a>
 
@@ -1455,13 +1512,17 @@ un coût se paie en entier avant l'effet, et ce qui précède son paiement n'éc
 
 <a id="lire-un-cout"></a>
 
-**Lire un coût** (`CostReading`, `CostPart`) : les actions de `Effect.cost`, dans l'ordre imprimé (`8.3.1.1`), dans neuf
+**Lire un coût** (`CostReading`, `CostPart`) : les actions de `Effect.cost`, dans l'ordre imprimé (`8.3.1.1`), dans dix
 formes — épuiser des DON!! (le symbole ① ou « rest N of your DON!! cards », `8.3.1.5`), `DON!! −X` (`8.3.1.6`,
 `10.2.10.1`), épuiser cette carte, défausser cette carte, défausser N cartes de sa main (`10.2.14.1`), révéler N cartes
 de sa main (`11.2.2`), renvoyer N de ses Personnages dans la main de leur propriétaire ou sur le dessus ou le dessous de
 son deck (`3.1.6`), défausser N cartes du dessus de son deck, ajouter à sa main la carte du dessus de sa Vie — ou celle du
 dessus ou du dessous, au choix, pour « from the top or bottom of your Life cards » —, sans dégât donc sans
-`[Déclenchement]` (`3.10.2`, `Cost/CostPart#la-vie`). Les cartes de la main et les Personnages se choisissent
+`[Déclenchement]` (`3.10.2`, `Cost/CostPart#la-vie`), retourner face visible ou face cachée les N cartes du dessus de sa
+Vie (ou celle du dessus ou du dessous, ou l'une de ses cartes de Vie face visible) : une carte déjà sur la face que le
+coût lui donne ne se retourne pas, le coût n'est pas payable (`8.3.1.3`, FAQ `qa_eb01`, `qa_op08`, `qa_eb05`,
+`qa_st-36`), et une carte face visible reste à sa place, dans une zone ouverte par exception (`3.10.2.1`,
+`Cost/CostPart#la-vie-retournee`). Les cartes de la main et les Personnages se choisissent
 par la catégorie imprimée et les filtres du sélecteur, par [la lecture des filtres](#filtres) ; un coût en choisit au
 plus une fois. Toute autre forme, tout filtre que cette lecture ne juge pas, est un manque `moteur` « coût : … » au
 grain de la forme (« renvoyer au deck » sans position est un manque de l'AST), et l'effet est sauté **avant** qu'un coût
@@ -1482,7 +1543,9 @@ activer) — l'activation est la décision. Tout autre coût se règle quand l'e
 demande : avant la première instruction, une demande `choice` au joueur de l'effet, « Appliquer cet effet » (payer) ou
 « Ne pas activer cet effet » (refuser : l'effet n'est pas activé, `8.3.1.4`) —
 
-- un coût marqué `optional` (« You may », `8.3.1.4`) ;
+- un coût marqué `optional` (« You may », `8.3.1.4`), ou dont **une action** l'est (« ① You may rest this Character: »,
+  « DON!! −1, You may rest this Character: ») : `8.3.1.4` rend le coût entier facultatif (`Cost/CostReading::optional()`),
+  et l'activation d'un `[Activation : Principale]` le paie ;
 - <a id="action-facultative"></a>le coût d'un **effet automatique** fait des seuls symboles de DON!! — `DON!! −X`
   ([ADR 0251](../../../../../docs/adr/0251-l-effet-automatique-one-piece-a-cout-don-x-est-facultatif-son-cout-ne-l-est-pas.md))
   et le symbole ① ([ADR 0294](../../../../../docs/adr/0294-le-symbole-de-don-one-piece-devant-un-effet-automatique-est-un-cout-facultatif.md)),
@@ -1774,7 +1837,6 @@ sauts et ce que chaque réponse changerait dans la [fiche 5.1](../../../../../do
 |---|---|---|
 | une deuxième clause après la clause suivante d'un « si » échoué (une seconde « puis ») | `4.10.2` | l'effet est sauté, sauf quand chaque instruction au-delà ne désigne, par anaphore, que ce qu'une clause bloquée aurait désigné ([Une instruction](#une-instruction), [fiche 3.6.12](../../../../../docs/tasks/one-piece/E5-moteur/3.6.12-le-compte-de-noms-et-la-clause-en-deux-parties.md#ce-que-fixe-4-10-2)) |
 | l'état d'une DON!! ajoutée sans état imprimé | `3.9.3` | redressée |
-| « Choose a cost and reveal 1 card from the top of your opponent's deck » : quels nombres le joueur peut-il choisir ? | `8.4.4` | l'effet est sauté, manque nommé « `choose` d'une valeur (`cost`) » ([fiche 3.6.19](../../../../../docs/tasks/one-piece/E5-moteur/3.6.19-le-corpus-entier-deuxieme-lot.md#questions-raulnet)) |
 
 <a id="questions-tranchees"></a>
 
@@ -1800,6 +1862,9 @@ sauts et ce que chaque réponse changerait dans la [fiche 5.1](../../../../../do
 | une instruction que l'adversaire fait : qui choisit ce qu'elle désigne, qui décide de son « may » ? | `8.4.4.3` | l'adversaire, ses demandes posées à son siège, son « si » lu pour le joueur de l'effet (FAQ `qa_op17`, [L'acteur](#acteur)) | [0326](../../../../../docs/adr/0326-une-instruction-one-piece-que-l-adversaire-fait-est-la-sienne-il-choisit-et-decide-de-son-may.md) |
 | une instruction différée dont la carte a quitté le terrain | — | elle s'applique : l'effet résolu a créé l'obligation ([L'instruction différée](#instruction-differee)) | [0292](../../../../../docs/adr/0292-une-instruction-differee-one-piece-s-applique-meme-si-la-carte-a-quitte-le-terrain.md) |
 | « will not become active in your opponent's next Refresh Phase » : jusqu'à quand ? | `6.2.4` | la première phase de Recharge du propriétaire des cartes qui vient ([Interdire](#ne-se-redresse-pas)) | [0330](../../../../../docs/adr/0330-will-not-become-active-one-piece-tombe-a-la-premiere-phase-de-recharge-du-proprietaire.md) |
+| « Choose a cost » : quels nombres le joueur peut-il choisir ? | `8.4.4` | un coût de 0 à 10, une demande `choice` de onze réponses ([Annoncer un nombre](#un-nombre)) | [0327](../../../../../docs/adr/0327-choose-a-cost-one-piece-le-joueur-annonce-un-cout-de-0-a-10.md) |
+| une carte révélée du dessus d'un deck, sans demande : quel fait la nomme ? | `11.2.1`, `11.2.2` | l'état qui suit le fait (`resolution.revealed`), vidé au fait suivant ([Révéler le dessus d'un deck](#reveler-du-dessus)) | [0337](../../../../../docs/adr/0337-une-carte-one-piece-revelee-sans-demande-est-nommee-par-l-etat-qui-suit-le-fait.md) |
+| plusieurs Personnages qu'une instruction fait quitter le terrain ensemble, un remplacement | `8.1.3.4`, `8.1.3.4.3` | appliqué une fois, il garde chacun de ceux qu'il pouvait remplacer (FAQ `qa_op17`, `faq_op15-eb04`, [Remplacer un K.O.](#une-fois-pour-tous)) | [0338](../../../../../docs/adr/0338-un-remplacement-one-piece-applique-une-fois-garde-tous-les-personnages-qui-quittent-ensemble.md) |
 | une protection de `leave` devant un renvoi | `1.3.3`, `8.1.3.4`, `4.11.2` | appliquée comme au K.O. : interdit, le renvoi n'a pas lieu ; remplaçable, la demande est posée ([Remplacer un K.O.](#remplacer-un-ko)) | [0331](../../../../../docs/adr/0331-une-protection-de-leave-one-piece-s-applique-au-renvoi-comme-au-ko.md) |
 
 <a id="restrictions-provisoires"></a>
@@ -1815,8 +1880,9 @@ deck, et renomme les identités cachées ([La recherche et la projection](#reche
 [`trigger`](#trigger-cache)) ; le tampon de paiement à côté de l'état, servi aux deux sièges (`LiveGame::served()`) ;
 une demande, la liste complète de ses actions légales et ses réponses vérifiées ([Les demandes](#demandes),
 [La réponse vérifiée](#reponse-verifiee)) ; les faits qui nomment une carte
-révélée — `respond_to_effect` pour une recherche, `payment.cards` pour un coût — et la carte de `[Déclenchement]`
-activée, publique par sa place (`outside`).
+révélée — `respond_to_effect` pour une recherche, `payment.cards` pour un coût —, les cartes révélées du dessus d'un deck
+nommées par l'état qui suit le fait (`resolution.revealed`), les cartes de Vie face visible (`faceUp`), et la carte de
+`[Déclenchement]` activée, publique par sa place (`outside`).
 
 **Sortir du Draft est un ADR** ([plus haut](#draft)) ; les décisions qu'il demande — la persistance, le tampon, les
 routes, les contrats du Core, la version d'état, le défaut du plugin, l'attribut `#[Draft]` — sont posées comme des
@@ -1857,6 +1923,9 @@ questions dans la [fiche 5.1](../../../../../docs/tasks/one-piece/E5-moteur/5.1-
   `choose`, par capacité : la fiche [E5/3.6.19](../../../../../docs/tasks/one-piece/E5-moteur/3.6.19-le-corpus-entier-deuxieme-lot.md#mesures) ;
 - le corpus entier, avant et après les permanents relus à chaque instant, les protections et leurs actions de
   remplacement, le renvoi protégé et `will_not`, par groupe : la fiche [E5/3.6.20](../../../../../docs/tasks/one-piece/E5-moteur/3.6.20-le-corpus-entier-troisieme-lot-permanents-et-protections.md#mesures) ;
+- le corpus entier, avant et après la Vie retournée, révéler du deck, « cannot activate [Blocker] », la DON!! renvoyée,
+  le « You may » d'une action du coût, l'ajout depuis sa Vie, « If you do », « Choose a cost » et le remplacement une
+  fois pour tous, par point : la fiche [E5/3.6.21](../../../../../docs/tasks/one-piece/E5-moteur/3.6.21-le-corpus-entier-quatrieme-lot.md#mesures) ;
 - le coût proposé avant le « si », les coûts payés pour une condition restée fausse et celles que le coût a rendues vraies : la fiche [E5/3.6.14](../../../../../docs/tasks/one-piece/E5-moteur/3.6.14-le-cout-avant-le-si.md#mesures) ;
 - le compte de noms, la clause en deux parties, le dégât de 2 remplacé en entier, la carte immobilisée et « les seuls Personnages » : la fiche [E5/3.6.12](../../../../../docs/tasks/one-piece/E5-moteur/3.6.12-le-compte-de-noms-et-la-clause-en-deux-parties.md#mesures) ;
 - la condition de tour d'un permanent, la somme désignée, deux comptes comparés, l'instruction différée et les coûts
