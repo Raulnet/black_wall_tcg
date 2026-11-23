@@ -24,8 +24,25 @@ final class DraftGuardTest extends TestCase
 {
     private const string GAME_NAMESPACE = 'App\\Plugin\\OnePieceCardGame\\Game';
 
-    /** The files outside `Game/` that may name the Draft engine — the seat contracts of the Core (ADR 0364). */
-    private const array DOORS = ['src/Plugin/OnePieceCardGame/Service/GameSetup/OnePieceSessionSetup.php'];
+    private const string DOOR_DIRECTORY = 'src/Plugin/OnePieceCardGame/Service/GameSetup/';
+
+    /**
+     * The files outside `Game/` that may name the Draft engine — the seat contracts of the Core (ADR 0364) and the
+     * classes they delegate to (one-piece E5/4.4), each with the contract file that reaches it (null: it is one).
+     */
+    private const array DOORS = [
+        self::DOOR_DIRECTORY . 'OnePieceSessionSetup.php' => null,
+        self::DOOR_DIRECTORY . 'OnePieceSessionLifecycle.php' => null,
+        self::DOOR_DIRECTORY . 'OnePieceEngine.php' => 'OnePieceSessionPlay.php',
+        self::DOOR_DIRECTORY . 'OnePieceSessionState.php' => 'OnePieceSessionPlay.php',
+        self::DOOR_DIRECTORY . 'OnePieceProjection.php' => 'OnePieceSessionPlay.php',
+        self::DOOR_DIRECTORY . 'OnePieceSessionAnswer.php' => 'OnePieceSessionPlay.php',
+        self::DOOR_DIRECTORY . 'OnePieceSessionAdvance.php' => 'OnePieceSessionPlay.php',
+        self::DOOR_DIRECTORY . 'OnePieceCpuAnswer.php' => 'OnePieceSessionPlay.php',
+        self::DOOR_DIRECTORY . 'OnePieceCpuDecision.php' => 'OnePieceSessionPlay.php',
+        self::DOOR_DIRECTORY . 'OnePieceDecisionRow.php' => 'OnePieceSessionPlay.php',
+        self::DOOR_DIRECTORY . 'OnePieceRefused.php' => 'OnePieceSessionPlay.php',
+    ];
 
     public function test_every_class_of_game_carries_draft_with_its_reason(): void
     {
@@ -56,15 +73,34 @@ final class DraftGuardTest extends TestCase
         self::assertSame([], $offenders, 'Draft code is imported only from inside Game/ (ADR 0250).');
     }
 
-    /** Each door exists, implements a seat contract of the Core and names the Draft engine — else it is no door. */
-    public function test_each_door_is_a_seat_contract_that_names_the_draft(): void
+    /**
+     * Each door exists and names the Draft engine — else it is no door —, and it is a seat contract of the Core or a
+     * class of `Service/GameSetup/` that a seat contract reaches: the contract named beside it implements one, and the
+     * door's class is named in it or in a door it delegates to.
+     */
+    public function test_each_door_is_a_seat_contract_or_serves_one_and_names_the_draft(): void
     {
-        foreach (self::DOORS as $door) {
-            $path = dirname(__DIR__, 4) . '/' . $door;
-            self::assertFileExists($path);
-            $source = (string) file_get_contents($path);
-            self::assertStringContainsString('implements GameSessionSetupInterface', $source, $door);
-            self::assertNotSame([], $this->draftNamesIn($source), $door);
+        $root = dirname(__DIR__, 4) . '/';
+        $sources = array_map(
+            static fn (string $door): string => (string) file_get_contents($root . $door),
+            array_combine(array_keys(self::DOORS), array_keys(self::DOORS)),
+        );
+        foreach (self::DOORS as $door => $contract) {
+            self::assertFileExists($root . $door);
+            self::assertNotSame([], $this->draftNamesIn($sources[$door]), $door);
+            $served = null === $contract
+                ? $sources[$door]
+                : (string) file_get_contents($root . self::DOOR_DIRECTORY . $contract);
+            self::assertMatchesRegularExpression('/implements GameSession\w+Interface/', $served, $door);
+            if (null === $contract) {
+                continue;
+            }
+            $others = array_diff_key($sources, [$door => true]);
+            $named = array_filter(
+                [$served, ...array_values($others)],
+                static fn (string $source): bool => 1 === preg_match('/\b' . basename($door, '.php') . '\b/', $source),
+            );
+            self::assertNotSame([], $named, $door . ' is reached by no seat contract.');
         }
     }
 
@@ -142,7 +178,7 @@ final class DraftGuardTest extends TestCase
 
     private function isDoor(string $file): bool
     {
-        return in_array(substr($file, strlen(dirname(__DIR__, 4)) + 1), self::DOORS, true);
+        return array_key_exists(substr($file, strlen(dirname(__DIR__, 4)) + 1), self::DOORS);
     }
 
     private function isDraft(string $name): bool

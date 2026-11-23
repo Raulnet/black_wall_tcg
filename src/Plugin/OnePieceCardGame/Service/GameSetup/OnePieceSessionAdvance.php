@@ -1,0 +1,159 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Service\GameSetup;
+
+use App\Core\Session\AdvancedStep;
+use App\Core\Session\Entity\GameSession;
+use App\Core\Session\Entity\GameSessionSeat;
+use App\Core\Session\Entity\SeatController;
+use App\Core\Session\Exception\SessionActionRefusedException;
+use App\Core\Session\Service\DecisionJournal;
+use App\Plugin\OnePieceCardGame\Game\LiveGame;
+use App\Plugin\OnePieceCardGame\Game\Policy\PolicyChance;
+use App\Plugin\OnePieceCardGame\Game\Policy\PolicyName;
+use App\Plugin\OnePieceCardGame\Game\Procedure\ImposedStep;
+use App\Plugin\OnePieceCardGame\Game\Referee;
+use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Repository\SessionDecisionRepository;
+
+/**
+ * `GameSessionPlayInterface::advance()` for One Piece (one-piece E5/4.4): ONE step of the game that nobody has to ask
+ * for — an imposed step, or the answer of a CPU seat.
+ *
+ * <a id="le-pas-impose"></a>
+ * **An imposed step writes ONE snapshot and no journal line.** Before the first turn (turn 0) a step is ONE procedure
+ * of the setup — `shuffle_and_designate`, `opening_hands`, `life_and_first_turn`: three snapshots, the requests to the
+ * seats between them (ADR 0369). From the first turn on, a step is the whole run of imposed steps up to the next
+ * request or the end (`Referee::step()` repeated): the phases, the effects resolving, the battle steps.
+ *
+ * <a id="le-cpu"></a>
+ * **A request pending for a CPU seat is answered by its policy** (`OnePieceCpuAnswer`): one fact, one snapshot, one
+ * journal line (`controller: cpu`, `decided_by` the policy's full name, the offer as alternatives). **The policy's
+ * chance is the Draft's** — `PolicyChance(seed, seat, picks)` — and its counter, which no state holds, is read back
+ * from the seat's last journal line (`detail.chance`): the same seed plays the same game as `onepiece:game:draft`.
+ * A request for a HUMAN seat: nothing, `null` — `project()` says who is awaited.
+ */
+final readonly class OnePieceSessionAdvance
+{
+    /** The longest run of imposed steps a request may take — `Procedure/Advance`'s own limit. */
+    private const int LIMIT = 10000;
+
+    public function __construct(
+        private OnePieceEngine $engine,
+        private OnePieceSessionState $states,
+        private DecisionJournal $journal,
+        private SessionDecisionRepository $decisions,
+    ) {
+    }
+
+    /** @throws SessionActionRefusedException */
+    public function advance(GameSession $session): ?AdvancedStep
+    {
+        $state = $this->states->latest($session)[1];
+        $referee = $this->engine->referee();
+        $step = $referee->step($state);
+        if (null !== $step) {
+            return $this->imposed($session, $referee, $state, $step);
+        }
+        if (null !== $state->outcome) {
+            return null;
+        }
+        $pending = $state->pending ?? throw new SessionActionRefusedException(
+            'No request is pending and the game is not over: the engine has not finished advancing.',
+            'ADR 0364',
+            OnePieceRefusal::EngineDefect->value,
+        );
+        $seat = self::seat($session, $pending->seat);
+
+        return $seat->isHuman() ? null : $this->cpu($session, $referee, $state, $seat);
+    }
+
+    private function imposed(GameSession $session, Referee $referee, GameState $state, ImposedStep $step): AdvancedStep
+    {
+        $steps = [$step];
+        $next = $step->state;
+        while (0 < $state->turn && null !== ($more = $referee->step($next)) && count($steps) < self::LIMIT) {
+            $steps[] = $more;
+            $next = $more->state;
+        }
+        $snapshot = $this->states->write($session, $next);
+        $this->states->commit($session, $next);
+
+        return new AdvancedStep(
+            snapshot: $snapshot,
+            actionId: 'imposed:' . $step->name(),
+            kind: 'imposed',
+            rule: $step->procedure->rule(),
+            seatIndex: $next->pending->seat ?? $next->activeSeat ?? $next->firstPlayer ?? 0,
+            detail: ['steps' => array_map(
+                static fn (ImposedStep $one): array => ['procedure' => $one->name(), 'rule' => $one->procedure->rule()],
+                $steps,
+            )],
+            endsTurn: $next->turn !== $state->turn,
+        );
+    }
+
+    /** @throws SessionActionRefusedException */
+    private function cpu(GameSession $session, Referee $referee, GameState $state, GameSessionSeat $seat): AdvancedStep
+    {
+        $index = $seat->getPosition();
+        $policy = PolicyName::tryFrom((string) $seat->getBehaviour()) ?? throw new SessionActionRefusedException(
+            sprintf('The CPU at seat %d plays "%s", which One Piece does not offer.', $index, $seat->getBehaviour()),
+            'ADR 0365',
+            OnePieceRefusal::UnknownBehaviour->value,
+        );
+        $game = new LiveGame($state);
+        $offer = $referee->offer($game) ?? throw new \LogicException('A pending request has an offer.');
+        $chance = $this->chance($session, $state, $index);
+        $decision = OnePieceCpuAnswer::answer($referee, $game, $offer, $policy->policy(), $chance);
+        $fact = $decision->fact();
+        $after = $decision->game->state;
+        $snapshot = $this->states->write($session, $after);
+        $row = OnePieceDecisionRow::of(
+            $state,
+            $fact,
+            $decision->answers[0],
+            SeatController::Cpu,
+            $policy->value,
+            $offer,
+            ['answers' => $decision->answers, 'chance' => $decision->chance->picks],
+        );
+        $this->journal->record($session, $snapshot, $row);
+        $this->states->commit($session, $after);
+
+        return new AdvancedStep(
+            snapshot: $snapshot,
+            actionId: $decision->answers[0],
+            kind: $fact->kind->value,
+            rule: $fact->kind->rule(),
+            seatIndex: $index,
+            decidedBy: $policy->value,
+            detail: $row->detail,
+            endsTurn: $after->turn !== $state->turn,
+        );
+    }
+
+    /** [Above](#le-cpu) — the seat's policy chance, its counter read from its last journal line. */
+    private function chance(GameSession $session, GameState $state, int $seat): PolicyChance
+    {
+        $picks = $this->decisions->lastOfSeat($session, $seat)?->getDetail()['chance'] ?? 0;
+        if (!is_int($picks)) {
+            throw new \UnexpectedValueException(sprintf('The last journal line of seat %d carries no chance.', $seat));
+        }
+
+        return new PolicyChance($state->seed, $seat, $picks);
+    }
+
+    private static function seat(GameSession $session, int $position): GameSessionSeat
+    {
+        foreach ($session->getSeats() as $seat) {
+            if ($seat->getPosition() === $position) {
+                return $seat;
+            }
+        }
+
+        throw new \LogicException(sprintf('This session has no seat %d.', $position));
+    }
+}

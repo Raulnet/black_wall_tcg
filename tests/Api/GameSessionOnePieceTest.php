@@ -12,61 +12,19 @@ use App\Plugin\OnePieceCardGame\Game\Card\TrackedCorpus;
 use App\Plugin\OnePieceCardGame\Game\DraftRules;
 use App\Plugin\OnePieceCardGame\Game\State\GameStateVersion;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
-use App\Plugin\OnePieceCardGame\OnePieceGame;
 use App\Plugin\OnePieceCardGame\Schema\JsonSchemaSubset;
-use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardImporter;
-use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardImporterSets;
-use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardImporterValidator;
-use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardImportOptions;
-use App\Plugin\OnePieceCardGame\Service\DeckImport\OnePieceDeckImporter;
-use App\Plugin\OnePieceCardGame\Service\DeckImport\OnePieceDeckListParser;
 use App\Repository\DeckRepository;
-use App\Repository\UserRepository;
-use App\User\Entity\User;
-use Doctrine\DBAL\Connection;
-use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * One-piece E5/4.3 — `POST /api/sessions` on two One Piece decks: `OnePieceSessionSetup`, through the generic route.
  *
- * `make db-test` loads no One Piece game: the game, the cards of the two demonstration lists (taken from the tracked
- * corpus) and the decks those lists import into are written inside a transaction rolled back after each test, through
- * the client's own kernel, never rebooted — the technique of `CardListOnePieceFixture`. The CardAst artefacts must be
- * on disk (`make onepiece-ast-generate`), as for every test of the engine.
+ * The fixture — the game, the cards of the two demonstration lists and their decks, in a transaction rolled back after
+ * each test — is `OnePieceSessions`, shared with the play test of E5/4.4.
  */
 final class GameSessionOnePieceTest extends WebTestCase
 {
-    private const string DECKS = __DIR__ . '/../../src/Plugin/OnePieceCardGame/Resources/Decks/';
-    private const string SCHEMA = __DIR__ . '/../../src/Plugin/OnePieceCardGame/Resources/Schema/GameState.schema.json';
-    private const array LISTS = ['demonstration-ace-rouge', 'demonstration-luffy-vert-bleu'];
-    private const string ILLEGAL = "# Illégal\n1xOP16-001 Portgas D. Ace\n4xOP16-002 Izo\n";
-
-    private KernelBrowser $client;
-
-    private Connection $connection;
-
-    /** @var array<string, int> deck id by list name */
-    private array $decks = [];
-
-    protected function setUp(): void
-    {
-        $this->client = static::createClient();
-        $this->client->disableReboot();
-        $this->connection = $this->entityManager()->getConnection();
-        $this->connection->beginTransaction();
-        $this->decks = $this->importDecks($this->importCards());
-    }
-
-    protected function tearDown(): void
-    {
-        if ($this->connection->isTransactionActive()) {
-            $this->connection->rollBack();
-        }
-
-        parent::tearDown();
-    }
+    use OnePieceSessions;
 
     public function test_a_game_starts_on_two_decks_and_its_snapshot_0_is_the_state_before_the_setup(): void
     {
@@ -121,7 +79,8 @@ final class GameSessionOnePieceTest extends WebTestCase
         self::assertNotSame(json_encode($one['data']['state']), json_encode($this->post($seats, 43)['data']['state']));
     }
 
-    public function test_the_state_route_serves_the_snapshot_0_without_a_projection(): void
+    /** Since E5/4.4 the play contract projects it — not masked, and saying so: nothing awaited, a step to take. */
+    public function test_the_state_route_serves_the_snapshot_0_and_its_unmasked_projection(): void
     {
         $body = $this->post([['deck' => $this->decks[self::LISTS[0]]], [
             'deck' => $this->decks[self::LISTS[1]], 'controller' => 'cpu',
@@ -132,7 +91,10 @@ final class GameSessionOnePieceTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $state = json_decode((string) $this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame(json_encode($body['data']['state']), json_encode($state['data']['state']));
-        self::assertNull($state['data']['projection']);
+        $projection = $state['data']['projection'];
+        self::assertFalse($projection['masked']);
+        self::assertNull($projection['awaiting']);
+        self::assertTrue($projection['advance']);
     }
 
     public function test_an_illegal_deck_is_refused_with_its_lines(): void
@@ -170,107 +132,5 @@ final class GameSessionOnePieceTest extends WebTestCase
         $this->expectException(SessionSetupRefusedException::class);
         $seats = [SeatRequest::human(0, $decks->find($deck0)), SeatRequest::cpu(1, 'keep', $decks->find($deck1))];
         $sessions->start($game, $seats, 7, 'm');
-    }
-
-    /**
-     * @param list<array<string, mixed>> $seats
-     *
-     * @return array<string, mixed>
-     */
-    private function post(array $seats, int $seed): array
-    {
-        $this->client->loginUser($this->player());
-        $this->client->request(
-            'POST',
-            '/api/sessions',
-            server: ['CONTENT_TYPE' => 'application/json'],
-            content: json_encode(['seats' => $seats, 'seed' => $seed], JSON_THROW_ON_ERROR),
-        );
-
-        $content = (string) $this->client->getResponse()->getContent();
-
-        return (array) json_decode($content, true, flags: JSON_THROW_ON_ERROR);
-    }
-
-    /** The cards of the two demonstration lists, from the tracked corpus, every Set kept. */
-    private function importCards(): Game
-    {
-        $entityManager = $this->entityManager();
-        $game = (new Game())->setName(OnePieceGame::NAME)->setSlug(OnePieceGame::SLUG);
-        $entityManager->persist($game);
-        $entityManager->flush();
-
-        $parser = new OnePieceDeckListParser();
-        $numbers = [];
-        foreach (self::LISTS as $list) {
-            foreach ($parser->parse($this->text($list))->lines as $line) {
-                $numbers[$line->cardNumber] = true;
-            }
-        }
-        $document = json_decode((string) file_get_contents(TrackedCorpus::PATH), true, flags: JSON_THROW_ON_ERROR);
-        \assert(is_array($document) && is_array($document['cards']));
-        $document['cards'] = array_values(array_filter(
-            $document['cards'],
-            static fn (array $card): bool => isset($numbers[$card['number']]),
-        ));
-        $importer = new OnePieceCardImporter(
-            $entityManager,
-            new OnePieceCardImporterValidator(),
-            new OnePieceCardImporterSets($entityManager),
-        );
-        $importer->import($game, $document, new OnePieceCardImportOptions());
-
-        return $game;
-    }
-
-    /** @return array<string, int> */
-    private function importDecks(Game $game): array
-    {
-        $importer = static::getContainer()->get(OnePieceDeckImporter::class);
-        \assert($importer instanceof OnePieceDeckImporter);
-        $repository = static::getContainer()->get(DeckRepository::class);
-        \assert($repository instanceof DeckRepository);
-        $parser = new OnePieceDeckListParser();
-        $decks = [];
-        foreach ([...array_map($this->text(...), self::LISTS), self::ILLEGAL] as $text) {
-            $parsed = $parser->parse($text);
-            $importer->import($parsed, $game);
-            $this->entityManager()->flush();
-            $deck = $repository->findOneBy(['name' => $parsed->name, 'game' => $game]);
-            self::assertNotNull($deck, $parsed->name);
-            $decks[$parsed->name] = (int) $deck->getId();
-        }
-        $decks[self::LISTS[0]] = $decks['Démonstration — Portgas D. Ace, rouge'];
-        $decks[self::LISTS[1]] = $decks['Démonstration — Monkey D. Luffy, vert et bleu'];
-
-        return $decks;
-    }
-
-    private function text(string $list): string
-    {
-        return (string) file_get_contents(self::DECKS . $list . '.txt');
-    }
-
-    private function player(): User
-    {
-        $users = static::getContainer()->get(UserRepository::class);
-        \assert($users instanceof UserRepository);
-
-        return $users->findOneBy(['username' => 'player'])
-            ?? self::markTestSkipped('Fixtures absentes — `make db-test`.');
-    }
-
-    /** @return array<mixed> */
-    private static function schema(): array
-    {
-        return (array) json_decode((string) file_get_contents(self::SCHEMA), true, flags: JSON_THROW_ON_ERROR);
-    }
-
-    private function entityManager(): EntityManagerInterface
-    {
-        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
-        \assert($entityManager instanceof EntityManagerInterface);
-
-        return $entityManager;
     }
 }
