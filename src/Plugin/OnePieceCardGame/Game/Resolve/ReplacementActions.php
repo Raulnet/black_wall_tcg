@@ -31,7 +31,10 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - `trash_this` — « trash this Character / this Stage »: the card still in its area; a trash, no K.O. (10.2.1.3);
  * - `rest_this` — « rest this Character »: the card active, nothing forbids resting it (4.4.1, ADR 0261);
  * - `trash_hand` — « trash N card(s) [Event, Character card with …] from your hand »: each set of N cards of the
- *   hand its one printed category and its filters keep (8.4.4);
+ *   hand its printed category — or one of its categories, « 1 Event or Stage card » (2.2) — and its filters keep
+ *   (8.4.4);
+ * - <a id="renvoyer-cette-carte"></a>`return_this` — « return this Character to the owner's hand »: the card that
+ *   prints the replacement, still in its area, to its owner's hand — a return, no K.O. (10.2.1.3; 3.1.6: a new card);
  * - `life` — « add 1 card from the top of your Life cards to your hand », « trash 1 card from the top (or bottom) of
  *   your Life cards »: the top card, or the bottom one (3.10.2: no damage, no `[Trigger]`);
  * - `give_power` — « give this Character / your Leader −2000 power during this turn »: the card on the field, an
@@ -60,6 +63,7 @@ final readonly class ReplacementActions
     public const string REST_THEIRS = 'rest_theirs';
     public const string TURN_LIFE = 'turn_life';
     public const string PLACE_YOURS = 'place_yours';
+    public const string RETURN_THIS = 'return_this';
 
     private const array PLAIN = ['id', 'resolved', 'source', 'optional', 'verb', 'target'];
     private const array SELF = ['id', 'resolved', 'source', 'owner', 'categories'];
@@ -89,6 +93,8 @@ final readonly class ReplacementActions
             [] === $fields && 'rest' === $verb && self::one($target, 'opponents', false) => self::REST_THEIRS,
             'turn_face' === $verb && self::turnedLife($instruction) => self::TURN_LIFE,
             ['to'] === array_values($fields) && 'place' === $verb && self::placedYours($instruction) => self::PLACE_YOURS,
+            ['to'] === array_values($fields) && 'return' === $verb && self::returnedThis($instruction)
+                => self::RETURN_THIS,
             default => null,
         };
     }
@@ -109,9 +115,10 @@ final readonly class ReplacementActions
             self::REST_THIS => null !== $where && Orientation::Active === $side->cardsById()[$queued->card]->orientation
                 && !Prohibitions::restForbidden($state, $queued->card) ? [[]] : [],
             self::TRASH_HAND => self::sets(
-                $this->filters->candidates($state, $queued->seat, ZoneKind::Hand, self::target($instruction)),
+                $this->filters->candidates($state, $queued->seat, ZoneKind::Hand, self::described($instruction)),
                 self::count($instruction),
             ),
+            self::RETURN_THIS => null === $where ? [] : [[]],
             self::LIFE => self::lifeWays($state, $queued->seat, $instruction),
             self::GIVE_POWER => null === self::givenTo($state, $queued, $instruction) ? [] : [[]],
             self::REST_YOURS => self::sets($this->restable($state, $queued, $instruction), self::count($instruction)),
@@ -153,6 +160,13 @@ final readonly class ReplacementActions
             self::REST_THEIRS => self::rested($state, 1 - $seat, $designated),
             self::TURN_LIFE => self::turned($state, $seat, $designated),
             self::PLACE_YOURS => MoveCard::inGame($state, $seat, $designated[0], ZoneKind::Character, ZoneKind::Deck),
+            self::RETURN_THIS => MoveCard::inGame(
+                $state,
+                $seat,
+                $queued->card,
+                self::areaOf($state, $seat, $queued->card) ?? throw new \LogicException('The card is in no area.'),
+                ZoneKind::Hand,
+            ),
             default => throw new \LogicException('A replacement is applied once its form is read.'),
         };
     }
@@ -172,8 +186,11 @@ final readonly class ReplacementActions
         $read = 'hand_zone' === $from?->string('zone') && 'your' === $from->string('owner')
             && [] === array_diff($from->filled(), ['zone', 'owner', 'source'])
             && null === $target->string('owner') && self::count($instruction) >= 1
-            && [] === array_diff($target->filled(), self::COUNTED)
-            && null === CardFilters::categoryGap($target->strings('categories'));
+            && [] === array_diff($target->filled(), self::COUNTED) && [] !== $target->strings('categories')
+            && [] === array_filter(
+                $target->strings('categories'),
+                static fn (string $category): bool => null !== CardFilters::categoryGap([$category]),
+            );
         foreach ($read ? $target->nodes('filters') : [] as $filter) {
             $read = $read && null === CardFilters::gap($filter, ZoneKind::Hand);
         }
@@ -446,6 +463,35 @@ final readonly class ReplacementActions
     private static function count(Node $instruction): int
     {
         return (int) self::target($instruction)->node('quantity')?->int('value');
+    }
+
+    /** [Renvoyer cette carte](#renvoyer-cette-carte) — « return this Character to the owner's hand ». */
+    private static function returnedThis(Node $instruction): bool
+    {
+        $to = $instruction->node('to');
+
+        return self::self(self::target($instruction), ['character']) && 'hand_zone' === $to?->string('zone')
+            && in_array($to->string('owner'), ['owners', 'your'], true)
+            && [] === array_diff($to->filled(), ['zone', 'owner', 'source']);
+    }
+
+    /**
+     * The target of a `trash_hand`, several printed categories read as one description each
+     * (`CardFilters#plusieurs-descriptions`), its filters kept on every one.
+     */
+    private static function described(Node $instruction): Node
+    {
+        $target = self::target($instruction);
+        $categories = $target->strings('categories');
+        if (count($categories) < 2) {
+            return $target;
+        }
+        $filters = $target->data['filters'] ?? [];
+
+        return new Node(['any' => array_map(
+            static fn (string $category): array => ['categories' => [$category], 'filters' => $filters],
+            $categories,
+        )] + $target->data);
     }
 
     private static function target(Node $instruction): Node
