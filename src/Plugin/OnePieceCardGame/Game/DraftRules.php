@@ -58,6 +58,7 @@ use App\Plugin\OnePieceCardGame\Game\Procedure\Advance;
 use App\Plugin\OnePieceCardGame\Game\Request\LegalActionSource;
 use App\Plugin\OnePieceCardGame\Game\Request\LegalActionSources;
 use App\Plugin\OnePieceCardGame\Game\Resolve\ChoiceSource;
+use App\Plugin\OnePieceCardGame\Game\Resolve\DamageEvents;
 use App\Plugin\OnePieceCardGame\Game\Resolve\DonReturnedEvents;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectAnswerApplier;
@@ -183,6 +184,7 @@ final class DraftRules
                     $readers->knockOut,
                     $readers->damages,
                     $zones,
+                    new DamageEvents($texts),
                 ),
                 new EndOfBattle($battle),
                 new EndPhase($effects),

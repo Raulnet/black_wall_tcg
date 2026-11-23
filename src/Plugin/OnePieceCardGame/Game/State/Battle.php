@@ -28,6 +28,12 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * `Battle/BattleEffects::whenBlocking()`): the step stays at Block, its request is not posed again, and it hands over
  * once those effects are resolved, the guard of a changed zone read then (7.1.2.3). Cleared by the next step; written
  * only when true.
+ *
+ * <a id="verifiee"></a>
+ * `checked` is the Life card a damage took whose [Déclenchement] is asked only once the « When … deals damage to your
+ * opponent's Life » effects that damage opened have resolved (the FAQ, `qa_op03`: « your opponent checks their Life …,
+ * and then this effect activates. After that, … your opponent can choose to activate it », `Resolve/DamageEvents`).
+ * The card stays on top of its Life meanwhile. Written only when it is not null.
  */
 #[Draft]
 final readonly class Battle
@@ -43,6 +49,7 @@ final readonly class Battle
         public ?string $replacement = null,
         public bool $blocked = false,
         public bool $ending = false,
+        public ?string $checked = null,
     ) {
         if (null !== $damages && $damages < 0) {
             throw new \InvalidArgumentException('A battle deals no negative number of damages (4.6.2.2).');
@@ -95,6 +102,21 @@ final readonly class Battle
         return new self($this->step, $this->attacker, $this->target, $damages, $this->replacement);
     }
 
+    /** [Above](#verifiee) — the Life card whose [Déclenchement] is asked after the effects of the damage, or none. */
+    public function withChecked(?string $checked): self
+    {
+        return new self(
+            $this->step,
+            $this->attacker,
+            $this->target,
+            $this->damages,
+            $this->replacement,
+            $this->blocked,
+            $this->ending,
+            $checked,
+        );
+    }
+
     /** 8.1.3.4.1 — the replacement of the damage asked about, then settled. */
     public function withReplacement(string $replacement): self
     {
@@ -109,6 +131,7 @@ final readonly class Battle
         $data = null === $this->replacement ? $data : $data + ['replacement' => $this->replacement];
 
         $data = $this->blocked ? $data + ['blocked' => true] : $data;
+        $data = null === $this->checked ? $data : $data + ['checked' => $this->checked];
 
         return $this->ending ? $data + ['ending' => true] : $data;
     }
@@ -124,6 +147,7 @@ final readonly class Battle
             array_key_exists('replacement', $data) ? ArrayReader::string($data, 'replacement') : null,
             true === ($data['blocked'] ?? false),
             true === ($data['ending'] ?? false),
+            array_key_exists('checked', $data) ? ArrayReader::string($data, 'checked') : null,
         );
     }
 }

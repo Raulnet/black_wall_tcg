@@ -8,12 +8,16 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Effect\CurrentKeywords;
 use App\Plugin\OnePieceCardGame\Game\Effect\EffectKeyword;
 use App\Plugin\OnePieceCardGame\Game\Procedure\Procedure;
+use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
+use App\Plugin\OnePieceCardGame\Game\Resolve\DamageEvents;
 use App\Plugin\OnePieceCardGame\Game\Resolve\KnockOut;
 use App\Plugin\OnePieceCardGame\Game\Resolve\ZoneEvents;
 use App\Plugin\OnePieceCardGame\Game\State\Battle;
 use App\Plugin\OnePieceCardGame\Game\State\BattleStep;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\PendingRequest;
+use App\Plugin\OnePieceCardGame\Game\State\StateResolution;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
 /**
@@ -56,6 +60,7 @@ final readonly class DamageStep implements Procedure
         private KnockOut $knockOut,
         private ?DamageReplacements $replacing = null,
         private ?ZoneEvents $zones = null,
+        private ?DamageEvents $events = null,
     ) {
     }
 
@@ -102,6 +107,11 @@ final readonly class DamageStep implements Procedure
     /** 7.1.4.1.1, 7.1.4.1.1.3 — one more damage to the Leader, or the End when none is left. */
     private function dealing(GameState $state, Battle $battle, int $active): ?GameState
     {
+        if (null !== $battle->checked) { // DamageEvents#apres-le-dommage: its effects resolved, the trigger asked
+            $request = new PendingRequest(1 - $active, RequestKind::Trigger, [$battle->checked]);
+
+            return $state->withBattle($battle->withChecked(null))->withPending($request);
+        }
         $left = (int) $battle->damages;
         if (0 === $left) {
             return self::end($state, $battle);
@@ -113,9 +123,36 @@ final readonly class DamageStep implements Procedure
         $attacker = $state->seat($active)->cardsById()[$battle->attacker] ?? null;
         $banish = null !== $attacker && $this->keywords->has($state, $active, $attacker, EffectKeyword::Banish);
         $dealt = $battle->withDamages($left - 1);
+        $life = $state->seat(1 - $active)->zone(ZoneKind::Life)->count();
         $state = $this->damage->deal($state->withBattle($dealt), 1 - $active, $banish);
+        $state = 1 === $left && $life > 0 ? $this->damaged($state, $active, $dealt) : $state; // DamageEvents
 
-        return null === $state->pending && 1 === $left ? self::end($state, $dealt) : $state;
+        return null === $state->pending && 1 === $left && null === $state->battle?->checked
+            ? self::end($state, $dealt)
+            : $state;
+    }
+
+    /**
+     * `Resolve/DamageEvents#degats-infliges` — the last damage of the battle dealt to a Life: the windows it opens on
+     * the attacking side join the queue, and the [Déclenchement] it asked waits for them (`#apres-le-dommage`).
+     */
+    private function damaged(GameState $state, int $active, Battle $dealt): GameState
+    {
+        $opened = $this->events?->opened($state, $active, $dealt->attacker) ?? [];
+        if ([] === $opened) {
+            return $state;
+        }
+        $resolution = $state->resolution;
+        foreach ($opened as $queued) {
+            $resolution = $resolution->queued($queued);
+        }
+        $state = StateResolution::replaced($state, $resolution);
+        $pending = $state->pending;
+        if (RequestKind::Trigger !== $pending?->kind) {
+            return $state;
+        }
+
+        return $state->withPending(null)->withBattle($dealt->withChecked($pending->about[0]));
     }
 
     /**

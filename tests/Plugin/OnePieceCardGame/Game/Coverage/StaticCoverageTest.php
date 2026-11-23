@@ -123,7 +123,7 @@ final class StaticCoverageTest extends TestCase
         // `name_including` (OP16-015 t0) sits in the condition of a permanent of the hand, which this ledger does not
         // judge: the engine leaves it unapplied (`FieldPermanents`, the gap « condition `includes` ») — see the fiche.
         // One-piece E4/5.1.25 — the events and the conditions of the 1.9, none in a deck list.
-        yield 'ConditionLeaf.recipient, damage' => ['OP03-043', 't0'];
+        // `ConditionLeaf.recipient`, a damage (OP03-043 t0), is read since fiche 3.6.29 (`DamageEvents`).
         yield 'ConditionLeaf.recipient, a DON!! given' => ['OP02-002', 't0'];
         yield 'ConditionLeaf.count, an event' => ['OP05-098', 't0'];
         yield 'ConditionLeaf.count, a sum' => ['OP10-022', 't0'];

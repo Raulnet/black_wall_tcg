@@ -51,6 +51,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   of 8 or more », opened by `Play/Placement` — the one place a card is placed — and read by `Play/PlayedEvents`,
  *   the cause of the play included (« using a Character's effect », `Cause.of`).
  *
+ * - **this card's attack, or you, deal damage to your opponent's Life** (`DamageEvents#degats-infliges`), opened by
+ *   `Battle/DamageStep` at the damage, before the [Déclenchement] of the Life card taken;
  * - **your Leader attacks, or is attacked** (`LeaderAttackEvents`): « When your Leader with a type including "…"
  *   attacks or is attacked », opened by `Battle/BattleEffects::whenAttacking()` on either side.
  *
@@ -151,6 +153,9 @@ final readonly class WindowEvents
         }
         if (EventActivations::is($event)) {
             return EventActivations::gap($event);
+        }
+        if (DamageEvents::is($event)) {
+            return DamageEvents::gap($event);
         }
         if (EventActivations::blocker($event)) {
             return EventActivations::blockerGap($event);
@@ -270,6 +275,7 @@ final readonly class WindowEvents
             DonReturnedEvents::is($event) => DonReturnedEvents::KIND,
             RestedEvents::is($event) => self::BECOMES_RESTED,
             EventActivations::is($event) => EventActivations::KIND,
+            DamageEvents::is($event) => DamageEvents::KIND,
             EventActivations::blocker($event) => EventActivations::BLOCKER,
             null !== ZoneEventForms::kind($event) => ZoneEventForms::kind($event),
             'is' === $event->string('predicate') && self::KO === $event->string('verb') => self::KO,
