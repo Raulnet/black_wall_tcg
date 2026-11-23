@@ -1055,9 +1055,9 @@ l'effet, que seule la désignation sur le terrain connaît (`8.4.4.3`, la conven
 (« {Fish-Man} or {Merfolk} type ») — sur la face anglaise (`2.1.2`, `2.4`), le nom qu'un texte donne à sa carte compris
 (« Also treat this card's name as [X] according to the rules », `2.1.3`, hors de la construction d'un deck) ; `attribute` (`2.5`), `color` (`2.3`), `multicolored` —
 sans valeur, deux couleurs imprimées ou plus (`2.3.6`, `2.3.5`) ; une alternative (`FilterAny`, « with the <Special>
-or <Wisdom> attribute »), tenue quand l'un de ses filtres l'est ; `has_keyword` `[Déclenchement]` hors du
-terrain seulement, lu sur le texte **imprimé** (la carte a une section `trigger`, `10.1.5.1`) et non sur un mot-clef
-porté maintenant ; un nombre comparé `or_less`, `or_more`, entre deux bornes (« a cost of 3 to 5 ») ou exactement, et
+or <Wisdom> attribute »), tenue quand l'un de ses filtres l'est ; `has_keyword` `[Déclenchement]`, lu sur le texte
+**imprimé** (la carte a une section `trigger`, `10.1.5.1`) et non sur un mot-clef porté maintenant — sur le terrain, un
+Personnage dont les effets sont invalidés ne l'a plus (FAQ `qa_op17`, `8.2.1.1`) ; un nombre comparé `or_less`, `or_more`, entre deux bornes (« a cost of 3 to 5 ») ou exactement, et
 **un nombre compté** (« a cost equal to or less than the total of your and your opponent's Life cards ») au moment où
 le filtre se juge, pour le joueur de la carte de l'effet, que seule la désignation sur le terrain connaît ; chacun peut
 être nié. **Une condition sur les DON!!** compte celles du terrain, ou celles d'un état (« If you have 2 or more active
@@ -1085,6 +1085,7 @@ Tout autre filtre, tout autre mot-clef, fait sauter l'effet, cause `moteur`, « 
 | `place` d'une carte du terrain | `3.1.6`, `3.1.7` | « Place up to 1 Character … at the bottom of the owner's deck » : le `return` vers le dessous du deck (ci-dessous), même déplacement, même protection de `leave` ; plusieurs cartes du joueur, imprimé « in any order » ou non, dans l'ordre de leur sélection, une réponse vérifiée (ADR 0302, 0310) ; plusieurs qui peuvent être à l'adversaire, que leur propriétaire rangerait (`3.1.7`), sont un manque nommé (`Resolve/FieldVerbForms#placer`) |
 | `choose` de cartes du terrain | `8.4.4` | « Select up to 1 of your opponent's Characters … » : la demande `target`, rien n'arrive à la carte ; ce qui est désigné reste pour l'anaphore (« The selected Character cannot attack … », `Resolve/FieldVerbForms#choisir`) |
 | `return` | `3.1.6`, `6.5.5.4` | un Personnage ou un Lieu désigné quitte le terrain pour la **main de son propriétaire**, ou le **dessous du deck** de son propriétaire (le dernier renvoyé en est la carte du dessous), par `Move/MoveCard::inGame()` : ses DON!! vont épuisées en zone de Coût, c'est une nouvelle carte — ses effets en cours tombent, ses `[Une fois par tour]` et ses combats sont oubliés. Ce n'est pas un K.O. : aucune fenêtre de K.O. ne s'ouvre. Un Leader ne se renvoie pas ; toute autre destination est un manque nommé. Le renvoi d'un Personnage passe par `Resolve/KnockOut::leaving()`, qui lit ses protections de `leave` comme au K.O. ([Remplacer un K.O.](#remplacer-un-ko), [ADR 0331](../../../../../docs/adr/0331-une-protection-de-leave-one-piece-s-applique-au-renvoi-comme-au-ko.md)) |
+| `add` d'un Personnage du terrain à la Vie | `3.10.2`, `3.10.2.1`, `3.1.6` | « Add up to 1 of your opponent's Characters … to the top or bottom of your opponent's Life cards face-up » : un `character` sans `from` est du terrain, la convention de `return`, `place` et `trash` ; le joueur de l'effet le désigne, choisit le dessus ou le dessous (une réponse vérifiée, ADR 0277) ; il quitte le terrain pour la Vie de son **propriétaire**, face visible ou cachée comme imprimé, par `KnockOut::leaving()` — ses protections de `leave` lues (ADR 0331), aucune fenêtre de K.O. (`Resolve/LifeVerbForms#ajouter-a-la-vie`) |
 | `return` de N DON!! | `1.3.2`, `4.4.1`, ADR 0230 | « return 1 DON!! card from your field to your DON!! deck » : autant que possible, choisies comme ci-dessous parmi toutes ses DON!! du terrain, ou parmi ses DON!! redressées de la zone de Coût pour « 1 of your active DON!! cards » (`Resolve/DonReturns#un-nombre`) |
 | `return` de DON!! « until … » | `1.3.2`, ADR 0230 | « return DON!! cards from your field to your DON!! deck until you have the same number … as your opponent » (`Instruction.until`, `Resolve/DonReturns`) : le moins de DON!! après lequel la condition `until` tient — « les miennes − les siennes », rien quand elle tient déjà ou qu'aucun nombre ne la fait tenir ; le joueur choisit parmi **toutes** ses DON!! du terrain, données comprises, une réponse par répartition sur les origines (`Cost/ReturnChoices`, l'offre de `DON!! −X`) |
 
@@ -1298,7 +1299,9 @@ K.O. de la carte elle-même, sa cause comprise, et se résout **depuis la Défau
 **« When this Leader attacks … »** : la fenêtre `when` dont l'événement est l'attaque de sa carte s'ouvre avec les
 `[En attaquant]` (`7.1.1.3`, `Battle/BattleEffects::whenAttacking()`), sa cible choisie lue contre l'objet de l'événement.
 **« … when your opponent attacks »** s'ouvre sur le terrain du joueur attaqué, avec ses `[Attaque adverse]`, à toute
-attaque de l'adversaire. Elle s'ouvre avant l'étape de Blocage (`7.1.1.3`, puis `7.1.2`) : un `[Bloqueur]` qu'elle
+attaque de l'adversaire. **« When your Leader with a type including "…" attacks or is attacked »** s'ouvre, pour
+toute carte du terrain de ce joueur, avec les `[En attaquant]` quand ce Leader attaque et avec les `[Attaque adverse]`
+quand il est la cible (FAQ `qa_op17`, `Resolve/LeaderAttackEvents`). Elle s'ouvre avant l'étape de Blocage (`7.1.1.3`, puis `7.1.2`) : un `[Bloqueur]` qu'elle
 donne « during this turn » sert au blocage de cette attaque-là. « This effect **can** be activated when … » est une action
 facultative de son joueur, demandée à chaque événement ([Qui décide de payer](#action-facultative)).
 
@@ -1382,6 +1385,7 @@ n'est pas l'action de `6.5.3`. « With a cost of 2 or less » est un filtre, jam
 |---|---|---|
 | « Play this card » d'un `[Déclenchement]` | sa carte, tenue dans aucune zone | `10.1.5.3` |
 | « Play this Character card from your trash » | la carte de l'effet, dans cette zone de son propriétaire | `10.2.17.1` |
+| « … and add this card to your hand » d'un `[Déclenchement]`, « [On K.O.] You may add this Character card to your hand » | la carte de l'effet, là où elle est — aucune zone, la Défausse —, vers la main : elle ne va pas à la Défausse après son `[Déclenchement]` (`Resolve/ThisCardToHand#cette-carte`) | `10.1.5.3`, `10.2.17.1` |
 | « Play up to 1 Character card with … from your hand / trash » | une carte de cette zone, par sa catégorie imprimée (`character_card`, `stage_card`, `event`) et [ses filtres](#filtres) ; une demande `target` au joueur de l'effet, « up to 1 » de 0 à 1 | `3.7.3`, `3.8.3`, `8.4.4` |
 | « Play up to 1 card with … from your hand » | une carte de cette zone, **de toute catégorie** que ses filtres retiennent ; un Événement est activé ([plus bas](#evenement-joue-par-un-effet)) | ADR 0254, `2.7.3` |
 | « Play up to 1 [King], [Queen], or [Jack] from your hand » | une carte de cette zone qui porte **l'un** des noms, de toute catégorie ; la zone est celle du `from` | `2.1.2` |
@@ -1584,6 +1588,19 @@ less power », « up to 1 … », « the [Blocker] of any Character with a cost 
 opponent's Characters with 2000 power or less cannot activate [Blocker] ») désigne sur le terrain — tous, ou ceux que le
 joueur de l'effet choisit —, fixés à la résolution (ADR 0297). `Battle/DefenderChoices::blockers()` ne les offre pas. Une
 condition sur une attaque à venir (« if that Leader attacks during this turn ») reste un manque.
+
+<a id="interdiction-au-joueur"></a>**« Then, you cannot play Character cards during this turn »**, **« you cannot add
+Life cards to your hand using your own effects during this turn »** (`Resolve/PlayerProhibitions`, `1.3.3` — prédicat
+`cannot`, l'acteur `self_player`) : une interdiction ne déplace rien et n'a pas d'origine à lire ; un effet en cours
+`cannot` sur le **joueur** de l'effet (`play_character`, `add_life`), pour sa durée. Aucun Personnage de sa main n'est
+offert ni accepté, aucun n'est joué par un effet (FAQ `qa_op14_eb04`) ; aucun de ses effets n'ajoute une carte de sa Vie
+à sa main — une instruction, un coût, qui ne peut donc pas être payé (FAQ `qa_op02`), l'action d'un remplacement ; le
+dégât n'est pas un effet. Une interdiction filtrée (« Character cards with a base cost of 7 or more ») reste un manque
+nommé, de cause moteur.
+
+**Un remplacement qui s'invalide lui-même** — « If there is a [Monkey.D.Luffy] Character, this effect is negated » en
+dernière instruction (`Resolve/SelfNegations#cet-effet-est-invalide`) : tant que la condition tient, le remplacement
+est invalide et n'est pas offert (`8.2.1.1`) ; son action est l'instruction d'avant.
 
 <a id="invalider"></a>
 
@@ -2075,6 +2092,9 @@ questions dans la [fiche 5.1](../../../../../docs/tasks/one-piece/E5-moteur/5.1-
 - le corpus entier, avant et après le « K.O. » d'un Lieu, « up to 1 » d'un remplacement, « in any order » d'un coût et
   l'Événement joué par un effet : la fiche
   [E5/3.6.26](../../../../../docs/tasks/one-piece/E5-moteur/3.6.26-les-reponses-du-23-novembre.md#mesures) ;
+- le corpus entier, avant et après l'origine que l'artefact dit déjà (`add` du terrain à la Vie, « this card »,
+  l'interdiction faite au joueur) et les trois cartes démasquées, carte par carte : la fiche
+  [E5/3.6.27](../../../../../docs/tasks/one-piece/E5-moteur/3.6.27-l-origine-que-l-artefact-dit-deja.md#mesures) ;
 - le coût proposé avant le « si », les coûts payés pour une condition restée fausse et celles que le coût a rendues vraies : la fiche [E5/3.6.14](../../../../../docs/tasks/one-piece/E5-moteur/3.6.14-le-cout-avant-le-si.md#mesures) ;
 - le compte de noms, la clause en deux parties, le dégât de 2 remplacé en entier, la carte immobilisée et « les seuls Personnages » : la fiche [E5/3.6.12](../../../../../docs/tasks/one-piece/E5-moteur/3.6.12-le-compte-de-noms-et-la-clause-en-deux-parties.md#mesures) ;
 - la condition de tour d'un permanent, la somme désignée, deux comptes comparés, l'instruction différée et les coûts
