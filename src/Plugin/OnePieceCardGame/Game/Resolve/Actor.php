@@ -39,7 +39,7 @@ final class Actor
     /** Whether the instruction is performed by the opponent of the effect's player, read here. */
     public static function opponent(Node $instruction): bool
     {
-        return VerbForms::opponentActs($instruction) && !VerbForms::fromOpponentsLife($instruction)
+        return VerbForms::opponentActs($instruction) && !LifeVerbForms::fromOpponentsLife($instruction)
             && !BlockProhibitions::handles($instruction); // a prohibition on them, produced by the effect's player
     }
 

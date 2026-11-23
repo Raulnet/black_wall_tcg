@@ -118,7 +118,7 @@ final class StaticCoverageTest extends TestCase
         yield 'Count.sum' => ['OP15-119', 't1'];
         yield 'ZoneRef.orderBy' => ['OP17-041', 't1'];
         yield 'filter given_don' => ['OP15-027', 't0'];
-        yield 'filter no_base_effect' => ['EB03-009', 't0'];
+        // `no_base_effect` (EB03-009 t0) is read since fiche 3.6.23 (`CardFilters#sans-effet-de-base`).
         // `name_including` (OP16-015 t0) sits in the condition of a permanent of the hand, which this ledger does not
         // judge: the engine leaves it unapplied (`FieldPermanents`, the gap « condition `includes` ») — see the fiche.
         // One-piece E4/5.1.25 — the events and the conditions of the 1.9, none in a deck list.

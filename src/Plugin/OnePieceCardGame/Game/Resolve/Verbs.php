@@ -33,16 +33,16 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   (`Pick::inSelectionOrder()`), the last one selected on top.
  * - **`trash`** from the top of the deck (3.2.3, `VerbForms#defausser-du-deck`) — the top cards, by number only, one at
  *   a time on top of the trash.
- * - **`trash`** from the top of a Life (3.10.2, `VerbForms#defausser-de-la-vie`) — the top cards of the player's or
+ * - **`trash`** from the top of a Life (3.10.2, `LifeVerbForms#defausser-de-la-vie`) — the top cards of the player's or
  *   the opponent's Life, by number only, on top of its owner's trash; no damage, no `[Déclenchement]` (10.1.5.1).
  * - **`trash`** from the opponent's hand (`VerbForms#de-la-main-adverse`) — the player of the effect chooses the cards,
  *   face down (FAQ `qa_op03`, `qa_op17`), each on top of the opponent's trash in the order of the selection.
- * - **`add`** of a card of the hand or the trash to the top of the Life (`VerbForms#poser-en-vie`) — chosen, filtered,
+ * - **`add`** of a card of the hand or the trash to the top of the Life (`LifeVerbForms#poser-en-vie`) — chosen, filtered,
  *   placed on top (ADR 0298), face down or, printed « face-up », face up (3.10.2.1).
  * - **`add`** from the top of the deck — the top cards, by number only (the deck is secret): to the TOP of the Life,
  *   face down (3.10.2), or to the hand. Moving a card from a secret zone to another reveals it (11.2.1): the state does
  *   not model a reveal, the projection of E6 will.
- * - **`add`** from the top of the player's own Life to their hand (`VerbForms#sa-vie`) — by number, or the top or the
+ * - **`add`** from the top of the player's own Life to their hand (`LifeVerbForms#sa-vie`) — by number, or the top or the
  *   bottom one to choose from; no damage, so no `[Déclenchement]` (10.1.5.1).
  * - **`add`** from the top of the opponent's Life to its owner's hand (3.10.2: the top card) — by number only, the
  *   Life being secret; no damage, so no `[Déclenchement]` (10.1.5.1).
@@ -186,8 +186,8 @@ final readonly class Verbs
         $value = (int) $quantity?->int('value');
         $upTo = 'up_to_n' === $quantity?->string('quantity');
         $side = $state->seat($seat);
-        $life = VerbForms::lifeTrashed($instruction);
-        $toLife = VerbForms::toLife($instruction);
+        $life = LifeVerbForms::lifeTrashed($instruction);
+        $toLife = LifeVerbForms::toLife($instruction);
         [$candidates, $byCount] = match (true) {
             'don_card' === VerbForms::category($instruction) => [
                 array_map(static fn (DonCard $don): string => $don->id, $side->donsIn(DonState::Deck)), true],
@@ -201,13 +201,13 @@ final readonly class Verbs
                 => [$this->filters->candidates($state, $seat, $toLife, $target), false],
             null !== $target && VerbForms::fromTrash($instruction)
                 => [$this->filters->candidates($state, $seat, ZoneKind::Trash, $target), false],
-            VerbForms::fromOpponentsLife($instruction) => [$state->seat(1 - $seat)->zone(ZoneKind::Life)->ids(), true],
-            VerbForms::fromOwnLife($instruction) => self::ownLife($side->zone(ZoneKind::Life)->ids(), $instruction),
+            LifeVerbForms::fromOpponentsLife($instruction) => [$state->seat(1 - $seat)->zone(ZoneKind::Life)->ids(), true],
+            LifeVerbForms::fromOwnLife($instruction) => self::ownLife($side->zone(ZoneKind::Life)->ids(), $instruction),
             default => [$side->zone(ZoneKind::Deck)->ids(), true],
         };
 
         $pick = $upTo ? Pick::upTo($value, $candidates, $byCount) : Pick::exactly($value, $candidates, $byCount);
-        if (null !== $toLife && VerbForms::eitherEnd($instruction)) { // VerbForms#poser-en-vie: top or bottom, asked
+        if (null !== $toLife && LifeVerbForms::eitherEnd($instruction)) { // LifeVerbForms#poser-en-vie: top or bottom, asked
             return $pick->withSides();
         }
 
@@ -251,8 +251,8 @@ final readonly class Verbs
             return Prohibitions::produced($state, $current->effect, $instruction, $ids);
         }
         $seat = $current->effect->seat;
-        $life = VerbForms::lifeTrashed($instruction);
-        $toLife = VerbForms::toLife($instruction);
+        $life = LifeVerbForms::lifeTrashed($instruction);
+        $toLife = LifeVerbForms::toLife($instruction);
 
         return match (true) {
             null !== VerbForms::chosenHand($instruction) => $state, // 8.4.4: designated, kept for the anaphora
@@ -266,19 +266,19 @@ final readonly class Verbs
                 $ids,
                 $toLife,
                 $instruction,
-                VerbForms::eitherEnd($instruction) ? self::tops($current, $instruction) : $ids,
+                LifeVerbForms::eitherEnd($instruction) ? self::tops($current, $instruction) : $ids,
             ),
             'trash' === $instruction->string('verb') => self::trashed($state, $seat, $ids, ZoneKind::Hand),
             'don_card' === VerbForms::category($instruction) => self::dons($state, $seat, $ids, $instruction),
             VerbForms::fromTrash($instruction) => self::fromTrash($state, $seat, $ids),
-            VerbForms::fromOpponentsLife($instruction) => self::lifeToHand($state, 1 - $seat, $ids),
-            VerbForms::fromOwnLife($instruction) => self::lifeToHand($state, $seat, $ids),
+            LifeVerbForms::fromOpponentsLife($instruction) => self::lifeToHand($state, 1 - $seat, $ids),
+            LifeVerbForms::fromOwnLife($instruction) => self::lifeToHand($state, $seat, $ids),
             default => self::added($state, $seat, $ids, $instruction),
         };
     }
 
     /**
-     * `VerbForms#sa-vie` — the cards of the player's own Life an `add` may take: the top ones by number (3.10.2), or
+     * `LifeVerbForms#sa-vie` — the cards of the player's own Life an `add` may take: the top ones by number (3.10.2), or
      * the top and the bottom one to choose from (`top_or_bottom`).
      *
      * @param list<string> $life
@@ -295,7 +295,7 @@ final readonly class Verbs
     }
 
     /**
-     * `VerbForms#poser-en-vie` — the card chosen in `$from` (the hand, the trash) on TOP of the seat's Life (3.10.2,
+     * `LifeVerbForms#poser-en-vie` — the card chosen in `$from` (the hand, the trash) on TOP of the seat's Life (3.10.2,
      * ADR 0298) — or at the bottom, « to the top or bottom » answered so —, face up when the instruction says so
      * (3.10.2.1).
      *

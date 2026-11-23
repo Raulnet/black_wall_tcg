@@ -15,7 +15,7 @@ use App\Tests\Plugin\OnePieceCardGame\Game\Setup\SetupGames;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Fiche 3.6.22, first slice — the Life by an effect (`Resolve/VerbForms#defausser-de-la-vie`, `#poser-en-vie`,
+ * Fiche 3.6.22, first slice — the Life by an effect (`Resolve/LifeVerbForms#defausser-de-la-vie`, `#poser-en-vie`,
  * `Resolve/LifeLooks`, `Cost/CostPart#la-vie-defaussee`) and `trash` (`Resolve/FieldVerbForms#defausser-du-terrain`,
  * `Resolve/VerbForms#de-la-main-adverse`), on REAL cards and their REAL artefacts.
  */

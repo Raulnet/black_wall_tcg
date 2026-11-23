@@ -420,7 +420,7 @@ final readonly class EffectCheck
         if (Actor::opponent($instruction)) { // Actor#l-acteur: read as its performer reads it
             return $this->instructionGap(Actor::transposed($instruction), $earlier);
         }
-        if (null !== $instruction->node('actor') && !VerbForms::fromOpponentsLife($instruction)) {
+        if (null !== $instruction->node('actor') && !LifeVerbForms::fromOpponentsLife($instruction)) {
             $actor = implode('`, `', $instruction->node('actor')->strings('categories'));
 
             return Gap::engine(sprintf('acteur `%s` d\'une instruction', $actor), $id); // not `Actor`'s

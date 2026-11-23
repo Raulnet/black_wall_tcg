@@ -27,7 +27,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - the Damage step (`Battle/DamageStep`): a Character K.O.'d in battle, a Life card taken by a damage — no effect;
  * - the answer to a `[Déclenchement]` (`Battle/TriggerApplier`): the Life card leaves then — no effect.
  * A Character trashed for a sixth one never comes here: « un traitement lié aux règles, et aucun effet ne peut y être
- * appliqué » (3.7.6.1.1; FAQ `qa_op16`, OP16-041: it does not open « removed from the field »). Nor does a card
+ * appliqué » (3.7.6.1.1; FAQ `qa_op16`: it does not open « removed from the field »). Nor does a card
  * played — an Event placed in the trash is played, not trashed (4.7.1): `$playing` leaves the hand out.
  *
  * The windows wait on the cards in play AFTER the step (a card that left with the others waits for nothing,

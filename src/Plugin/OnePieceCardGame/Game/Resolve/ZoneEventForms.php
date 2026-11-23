@@ -15,7 +15,7 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * - **a Character removed from the field** (`left_field`: predicate `is`, verb `leave`, `from` the field): « When your
  *   {Straw Hat Crew} type Character is removed from the field by your opponent's effect ». The subject a Character of
  *   either side (`your`, `opponents`, none), its filters (`CardFilters`); the cause none (any removal: a K.O. in battle
- *   or by an effect, a return, a trash — FAQ `qa_op02`, OP02-027: « removed from the field » is K.O.'d, moved to the
+ *   or by an effect, a return, a trash — FAQ `qa_op02`: « removed from the field » is K.O.'d, moved to the
  *   hand, the deck or the trash), or `card_effect` of `your` / `opponents` / either seat;
  * - **a card trashed from the hand by an effect** (`hand_trashed`: predicate `is`, verb `trash`, `from` the hand): « When
  *   a card is trashed from your hand by an effect »; the subject « a card », the hand `your` / `opponents` / either,

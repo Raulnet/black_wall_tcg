@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Fiche 3.6.21, first slice — a Life card turned as a cost (`Cost/CostPart#la-vie-retournee`), a « You may » on one
  * action of a cost (`Cost/CostReading#une-action-facultative`) and `add` from the player's own Life
- * (`Resolve/VerbForms#sa-vie`), on REAL cards and their REAL artefacts.
+ * (`Resolve/LifeVerbForms#sa-vie`), on REAL cards and their REAL artefacts.
  */
 final class FourthLotTest extends TestCase
 {

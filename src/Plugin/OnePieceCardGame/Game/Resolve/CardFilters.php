@@ -82,9 +82,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *
  * <a id="sans-effet-de-base"></a>
  * **« with no base effect »** (`no_base_effect`, 4.9.2: « de base » is the card text as it is printed): the card prints
- * no effect — neither a text nor a [Trigger] (its artefact compiles none). FAQ `qa_promotion-cards` (P-011): a card with
+ * no effect — neither a text nor a [Trigger] (its artefact compiles none). FAQ `qa_promotion-cards`: a card with
  * only a [Trigger] has a base effect, one with only a [Counter +1000] none, and a power modified by an effect changes
- * nothing; `qa_op06` (OP06-074): a Character whose effect is negated still has its base effect — the printed text is
+ * nothing; `qa_op06`: a Character whose effect is negated still has its base effect — the printed text is
  * read, never what applies now.
  *
  * <a id="le-tiret"></a>
