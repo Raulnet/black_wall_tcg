@@ -36,7 +36,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - ADR 0254, 2.7.3, 4.7.1 — `playedByEffect()`: an Event a `play` instruction played (`Resolve/PlayByEffect`) is
  *   activated without paying its cost (ADR 0252) and is now in the trash; what resolves is its effect whose window
  *   is met NOW, opened in the window `played_by_effect` — it names how it was opened, as `trigger` does for an
- *   effect a [Déclenchement] activates:
+ *   effect a [Déclenchement] activates —, then the windows « When you activate an Event » (ADR 0349):
  *   - its `[Principale]`, always: 10.2.3.1.1 « peut également être activé par d'autres effets », outside the Main
  *     phase too. Its cost, if any, is read when it resolves — a « You may » one asked as for any effect; one with no
  *     « You may » is a gap of the engine (`Resolve/ResolveEffects`): no rule says who pays it there, nor whether;
@@ -105,10 +105,14 @@ final readonly class PlayEffects
         return $this->activations?->opened($state, $seat) ?? $state; // EventActivations#apres-l-evenement
     }
 
-    /** ADR 0254, 2.7.3 — the Event `$cardId`, played by an effect and now in `$seat`'s trash, is activated. */
+    /**
+     * ADR 0254, 2.7.3 — the Event `$cardId`, played by an effect and now in `$seat`'s trash, is activated: the windows
+     * « When you activate an Event » of `$seat`'s cards open after its effect (ADR 0349, `Resolve/EventActivations`).
+     */
     public function playedByEffect(GameState $state, int $seat, string $cardId): GameState
     {
         $state = $this->opening($state, $this->opened($state, $seat, $cardId, self::MAIN, self::BY_EFFECT));
+        $state = $this->activations?->opened($state, $seat) ?? $state; // EventActivations#joue-par-un-effet
         $countering = BattleStep::Counter === $state->battle?->step && $seat !== $state->activeSeat;
         $rule = $countering ? '10.2.4.1.2' : '10.2.4.1';
         $resolution = $state->resolution;

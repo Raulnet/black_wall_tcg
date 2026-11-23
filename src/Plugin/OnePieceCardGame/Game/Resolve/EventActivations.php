@@ -14,8 +14,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 /**
  * 8.1.3.1.1 — the `when` window « When you activate an Event » (verb `activate`, no predicate, the subject the player
  * `self_player`, the object « an Event », no filter): opened when the player of the waiting card ACTIVATES an Event
- * from the hand — in the Main phase (6.5.3.1, 2.7.3, `Play/PlayEffects::eventActivated()`) or as a [Contre] (7.1.3.1.2,
- * `Battle/CounterApplier`).
+ * — from the hand in the Main phase (6.5.3.1, 2.7.3, `Play/PlayEffects::eventActivated()`), as a [Contre] (7.1.3.1.2,
+ * `Battle/CounterApplier`), or [played by an effect](#joue-par-un-effet).
  *
  * <a id="apres-l-evenement"></a>
  * **The Event's effect first** (FAQ `qa_op11`, on « When your opponent activates an Event »: « The Event's effect
@@ -25,9 +25,12 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * is still activated (FAQ `qa_op10`).
  *
  * <a id="ce-qui-n-ouvre-pas"></a>
+ * <a id="joue-par-un-effet"></a>
+ * **An Event PLAYED by an effect** (« play up to 1 card … », `Resolve/PlayByEffect`, ADR 0254) is activated (ADR 0349,
+ * 2.7.3, 4.7.1): the windows open after its effect, as from the hand (`Play/PlayEffects::playedByEffect()`).
+ *
  * **What does not open it**: a [Déclenchement] of an Event (FAQ `qa_op04`, `qa_op10`: « Activating a [Trigger] is not
- * the same as activating an Event »); an Event PLAYED by an effect (`Resolve/PlayByEffect`, ADR 0254), which 2.7.3 does not
- * describe — a question recorded in the fiche 3.6.25.
+ * the same as activating an Event »).
  *
  * <a id="le-bloqueur-adverse"></a>
  * **« When your opponent activates [Blocker] »** (10.1.4.1, 7.1.2.1) — the subject the opponent of the waiting card,

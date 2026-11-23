@@ -17,6 +17,7 @@ use App\Plugin\OnePieceCardGame\Game\Resolve\CardFilters;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Conditions;
 use App\Plugin\OnePieceCardGame\Game\Resolve\DonReturns;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
+use App\Plugin\OnePieceCardGame\Game\Resolve\EventActivations;
 use App\Plugin\OnePieceCardGame\Game\Resolve\FieldTargets;
 use App\Plugin\OnePieceCardGame\Game\Resolve\GiveDonByEffect;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
@@ -79,7 +80,7 @@ final readonly class Readers
         $replacements = new KoReplacements($guards, $texts, new ReplacementActions($filters));
         $knockOut = new KnockOut($texts, new Interference($texts, $guards), $events, $guards, $replacements);
         $field = new FieldTargets($filters);
-        $played = new PlayEffects($texts, new PlayedEvents($texts, $cards, $filters));
+        $played = new PlayEffects($texts, new PlayedEvents($texts, $cards, $filters), new EventActivations($texts));
 
         return new self(
             $cost,
