@@ -36,6 +36,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - **`add`** from the top of the deck — the top cards, by number only (the deck is secret): to the TOP of the Life,
  *   face down (3.10.2), or to the hand. Moving a card from a secret zone to another reveals it (11.2.1): the state does
  *   not model a reveal, the projection of E6 will.
+ * - **`add`** from the top of the player's own Life to their hand (`VerbForms#sa-vie`) — by number, or the top or the
+ *   bottom one to choose from; no damage, so no `[Déclenchement]` (10.1.5.1).
  * - **`add`** from the top of the opponent's Life to its owner's hand (3.10.2: the top card) — by number only, the
  *   Life being secret; no damage, so no `[Déclenchement]` (10.1.5.1).
  * - **`add`** from the trash to the hand (3.5.2) — the trash is an open zone: the player chooses among the cards the
@@ -171,6 +173,7 @@ final readonly class Verbs
             null !== $target && VerbForms::fromTrash($instruction)
                 => [$this->filters->candidates($state, $seat, ZoneKind::Trash, $target), false],
             VerbForms::fromOpponentsLife($instruction) => [$state->seat(1 - $seat)->zone(ZoneKind::Life)->ids(), true],
+            VerbForms::fromOwnLife($instruction) => self::ownLife($side->zone(ZoneKind::Life)->ids(), $instruction),
             default => [$side->zone(ZoneKind::Deck)->ids(), true],
         };
 
@@ -219,8 +222,26 @@ final readonly class Verbs
             'don_card' === VerbForms::category($instruction) => self::dons($state, $seat, $ids, $instruction),
             VerbForms::fromTrash($instruction) => self::fromTrash($state, $seat, $ids),
             VerbForms::fromOpponentsLife($instruction) => self::lifeToHand($state, 1 - $seat, $ids),
+            VerbForms::fromOwnLife($instruction) => self::lifeToHand($state, $seat, $ids),
             default => self::added($state, $seat, $ids, $instruction),
         };
+    }
+
+    /**
+     * `VerbForms#sa-vie` — the cards of the player's own Life an `add` may take: the top ones by number (3.10.2), or the
+     * top and the bottom one to choose from (`top_or_bottom`).
+     *
+     * @param list<string> $life
+     *
+     * @return array{0: list<string>, 1: bool} the candidates, and whether they are taken by number
+     */
+    private static function ownLife(array $life, Node $instruction): array
+    {
+        if ('top_or_bottom' !== $instruction->node('from')?->string('position') || [] === $life) {
+            return [$life, true];
+        }
+
+        return [array_values(array_unique([$life[0], $life[count($life) - 1]])), false];
     }
 
     /** @param list<string> $ids the cards chosen in the trash, each to the hand in the order chosen */

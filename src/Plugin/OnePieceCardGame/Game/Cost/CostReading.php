@@ -27,7 +27,14 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   its cost is not: the player of the card does the action or not, and doing it settles the cost in full (8.3.1.3).
  *   The symbol reads for any number it prints (①, ②…), as `DON!! −X` for any X.
  *
- * A Life card added to the hand (`CostPart#la-vie`) is one more form, `life_to_hand`.
+ * A Life card added to the hand (`CostPart#la-vie`) is one more form, `life_to_hand`, and a Life card turned face up
+ * or face down (`CostPart#la-vie-retournee`) another, `turn_life`.
+ *
+ * <a id="une-action-facultative"></a>
+ * **« You may » on one action of the cost** (« ① You may rest this Character: », « DON!! −1, You may rest this
+ * Character: », the artefact marking the action `optional` rather than the cost): 8.3.1.4 makes the COST optional —
+ * declined, the effect after « : » is not activated —, so it is read as a « You may » cost (`optional()`): paid in full
+ * by the activation of an `[Activation : Principale]`, asked as one `choice` otherwise.
  *
  * Any other cost with no « You may » there — « rest N of your DON!! cards » written out, a card to trash… — is a gap,
  * « coût obligatoire hors d'une activation »: no card of the decks prints one outside an activation.
@@ -42,7 +49,10 @@ final class CostReading
     /** The two DON!! symbols that make an automatic effect's cost an optional action (ADR 0251, ADR 0294). */
     private const array DON_SYMBOLS = ['don_minus_x', 'don_rest_symbol'];
 
-    private const array INSTRUCTION = ['id', 'resolved', 'source', 'link', 'verb', 'target', 'from', 'to'];
+    private const array INSTRUCTION = ['id', 'resolved', 'source', 'link', 'optional', 'verb', 'target', 'from',
+        'to'];
+    /** The faces a `turn_face` turns a Life card to (`CostPart#la-vie-retournee`). */
+    private const array FACES = ['face_up' => true, 'face_down' => false];
     private const array SELECTOR = ['id', 'resolved', 'source', 'quantity', 'owner', 'categories', 'filters'];
 
     /** The gap of the effect's cost, or null when it has none or when every action is one this engine pays. */
@@ -56,8 +66,7 @@ final class CostReading
         if ($parts instanceof Gap) {
             return $parts;
         }
-        if (self::paidByActivation($effect) || true === ($cost->data['optional'] ?? false)
-            || self::optionalAction($effect)) {
+        if (self::paidByActivation($effect) || self::optional($cost) || self::optionalAction($effect)) {
             return null;
         }
 
@@ -77,9 +86,27 @@ final class CostReading
             $action->string('symbol') ?? $action->string('keyword'),
             self::DON_SYMBOLS,
             true,
-        ));
+        ) || true === ($action->node('instruction')?->data['optional'] ?? false));
 
         return 'automatic' === $effect->string('category') && [] !== $actions && count($symbols) === count($actions);
+    }
+
+    /**
+     * [Une action facultative](#une-action-facultative) — the cost is a « You may » one (8.3.1.4): the artefact marks the
+     * cost, or one of its actions.
+     */
+    public static function optional(Node $cost): bool
+    {
+        if (true === ($cost->data['optional'] ?? false)) {
+            return true;
+        }
+        foreach ($cost->nodes('actions') as $action) {
+            if (true === ($action->node('instruction')?->data['optional'] ?? false)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -91,7 +118,8 @@ final class CostReading
     public static function paidByActivation(Node $effect): bool
     {
         $windows = self::windows($effect);
-        $mandatory = true !== ($effect->node('cost')?->data['optional'] ?? false);
+        $cost = $effect->node('cost');
+        $mandatory = null === $cost || !self::optional($cost);
         $main = 'activated' === $effect->string('category') && in_array(self::MAIN, $windows, true);
 
         return [] !== array_filter($windows, self::activatedIn(...)) || ($main && $mandatory);
@@ -144,8 +172,12 @@ final class CostReading
     {
         $id = $instruction->id();
         $verb = $instruction->string('verb') ?? '?';
-        $extra = array_values(array_diff($instruction->filled(), self::INSTRUCTION));
         $target = $instruction->node('target');
+        if ('turn_face' === $verb && null !== $target) {
+            return self::turned($instruction, $target)
+                ?? Gap::engine(sprintf('coût : `turn_face` %s', self::described($instruction, $target)), $id);
+        }
+        $extra = array_values(array_diff($instruction->filled(), self::INSTRUCTION));
         if ([] !== $extra || null === $target) {
             return Gap::engine(sprintf('coût : `%s` avec `%s`', $verb, implode('`, `', $extra ?: ['sans cible'])), $id);
         }
@@ -268,6 +300,45 @@ final class CostReading
         return $life && $hand && $plain
             ? new CostPart(CostPart::LIFE_TO_HAND, 1, $target, either: 'top_or_bottom' === $position)
             : null;
+    }
+
+    /**
+     * [La Vie retournée](CostPart.php#la-vie-retournee) — « turn N cards from the top [or bottom] of your Life cards
+     * face-up / face-down », or « turn 1 of your face-up Life cards face-down »: N of the player's Life cards, turned
+     * to the face `state` names.
+     */
+    private static function turned(Node $instruction, Node $target): ?CostPart
+    {
+        $face = self::FACES[(string) $instruction->string('state')] ?? null;
+        $count = self::exactly($target);
+        $extra = array_diff($instruction->filled(), [...self::INSTRUCTION, 'state']);
+        if (null === $face || null === $count || [] !== $extra || null !== $instruction->node('to')
+            || [] !== array_diff($target->filled(), self::SELECTOR)) {
+            return null;
+        }
+        $from = $instruction->node('from');
+        $position = $from?->string('position');
+        $life = 'life_zone' === $from?->string('zone') && 'your' === $from->string('owner')
+            && in_array($position, ['top', 'top_or_bottom'], true) && null === $from->string('order')
+            && null === $target->string('owner') && [] === $target->nodes('filters')
+            && ['card'] === $target->strings('categories') && ('top' === $position || 1 === $count);
+
+        return $life || self::otherFace($instruction, $target, $face)
+            ? new CostPart(CostPart::TURN_LIFE, $count, $target, either: 'top_or_bottom' === $position, faceUp: $face)
+            : null;
+    }
+
+    /** « turn 1 of your face-up Life cards face-down »: no `from`, the Life cards of the other face, `your`. */
+    private static function otherFace(Node $instruction, Node $target, bool $face): bool
+    {
+        $filters = $target->nodes('filters');
+        $state = $filters[0] ?? null;
+        $faced = 1 === count($filters) && 'state' === $state?->string('filter')
+            && ($face ? 'face_down' : 'face_up') === $state->node('value')?->string('state')
+            && true !== ($state->data['negated'] ?? false);
+
+        return null === $instruction->node('from') && 'your' === $target->string('owner') && $faced
+            && ['life_card'] === $target->strings('categories');
     }
 
     /** A choice of N cards of the hand, by the selector's printed category and filters (`Resolve/CardFilters`). */

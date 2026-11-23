@@ -166,6 +166,9 @@ final readonly class CostPlan
         if (CostPart::LIFE_TO_HAND === $part->kind) {
             return self::lifeCards($state, $seat, $part->either);
         }
+        if (CostPart::TURN_LIFE === $part->kind) {
+            return self::turnable($state, $seat, $part);
+        }
         $field = CostPart::RETURN_FIELD === $part->kind;
         $zone = $field ? ZoneKind::Character : ZoneKind::Hand;
         $cards = $state->seat($seat)->zone($zone);
@@ -202,6 +205,32 @@ final readonly class CostPlan
         }
 
         return $either ? array_values(array_unique([$life[0], $life[count($life) - 1]])) : [$life[0]];
+    }
+
+    /**
+     * `CostPart#la-vie-retournee` — the Life cards a `turn_life` cost may turn: the top N when none is already on the
+     * face it turns them to, the top or the bottom one on the other face (`either`), or every Life card on the other
+     * face (« 1 of your face-up Life cards », its selector `life_card`).
+     *
+     * @return list<string>
+     */
+    private static function turnable(GameState $state, int $seat, CostPart $part): array
+    {
+        $life = $state->seat($seat)->zone(ZoneKind::Life)->cards;
+        $other = static fn (CardInstance $card): bool => $card->faceUp !== $part->faceUp;
+        $ids = static fn (array $cards): array => array_values(array_unique(array_map(
+            static fn (CardInstance $card): string => $card->id,
+            array_values(array_filter($cards, $other)),
+        )));
+        if (['life_card'] === $part->target?->strings('categories')) {
+            return $ids($life);
+        }
+        if ($part->either) {
+            return [] === $life ? [] : $ids([$life[0], $life[count($life) - 1]]);
+        }
+        $top = array_slice($life, 0, $part->count);
+
+        return count($ids($top)) === $part->count ? $ids($top) : [];
     }
 
     /** The card on the seat's field — Leader, Character or Stage area —, or null. */

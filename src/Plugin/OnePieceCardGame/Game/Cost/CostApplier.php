@@ -33,7 +33,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   is what the projection of a seat (E6) will show, and nothing else of it is kept;
  * - `return_field` — each Character chosen, through `MoveCard::inGame()` (its DON!! rested in the cost area, 6.5.5.4;
  *   a new card, 3.1.6), to its owner's hand, or to the top or the bottom of the deck as the cost prints it;
- * - `trash_deck` — the top cards of the deck, one after the other, on top of the trash.
+ * - `trash_deck` — the top cards of the deck, one after the other, on top of the trash;
+ * - `turn_life` — each Life card chosen turned to the face the cost names, in its place (3.10.2.1).
  *
  * A payment that does not pay the cost in full, or names a card the cost cannot take, is refused (`\DomainException`,
  * 8.3.1.3): no part of it is applied.
@@ -67,6 +68,7 @@ final readonly class CostApplier
                 CostPart::REVEAL_HAND => $state,
                 CostPart::RETURN_FIELD => self::returnedCards($state, $seat, $chosen, $part),
                 CostPart::LIFE_TO_HAND => self::lifeToHand($state, $seat, $chosen),
+                CostPart::TURN_LIFE => self::turned($state, $seat, $chosen, $part->faceUp),
                 default => self::milled($state, $seat, $part->count),
             };
         }
@@ -198,6 +200,20 @@ final readonly class CostApplier
         }
 
         return $state;
+    }
+
+    /** @param list<string> $ids the Life cards chosen, each turned face up or face down where it lies (3.10.2.1) */
+    private static function turned(GameState $state, int $seat, array $ids, bool $faceUp): GameState
+    {
+        $side = $state->seat($seat);
+        $cards = array_map(
+            static fn (CardInstance $card): CardInstance => in_array($card->id, $ids, true)
+                ? $card->withFaceUp($faceUp)
+                : $card,
+            $side->zone(ZoneKind::Life)->cards,
+        );
+
+        return $state->withSeat($side->withZone(new CardZone(ZoneKind::Life, $cards)));
     }
 
     private static function milled(GameState $state, int $seat, int $count): GameState

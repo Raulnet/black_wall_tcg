@@ -23,6 +23,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | `return_field` | « return N of your [filtered] Characters to the owner's hand » | 3.1.6 | a choice on the field |
  * | `trash_deck` | « trash N cards from the top of your deck » | 3.5.2 | — |
  * | `life_to_hand` | « add 1 card from the top [or bottom] of your Life cards to your hand » | 3.10.2 | a choice |
+ * | `turn_life` | « turn N cards from the top [or bottom] of your Life cards face-up / face-down » | 3.10.2.1 | a choice |
  *
  * `count` is N (1 for the two « this » forms); `target` is the selector a CHOOSING action takes its cards by — its
  * printed category and its filters, judged by `Resolve/CardFilters` —; `to` and `toTop` say where `return_field` puts
@@ -33,6 +34,13 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * joueur doit choisir la carte du dessus de sa Vie, sauf indication contraire » —, or, when the cost prints « from the
  * top or bottom of your Life cards » (`either`), the top or the bottom one, the player's choice. It is no damage: no
  * `[Déclenchement]` is revealed (10.1.5.1 speaks of damage), the card goes to the hand face down.
+ *
+ * <a id="la-vie-retournee"></a>
+ * **A Life card turned as a cost** (`turn_life`, 3.10.2.1, `faceUp` the face it is turned to): the TOP N cards of the
+ * player's Life (3.10.2), the top or the bottom one (`either`), or, with no position, one of its Life cards on the
+ * other face (« turn 1 of your face-up Life cards face-down »). A card already on the face the cost turns it to cannot
+ * be turned to it: the cost is not payable (8.3.1.3). Turned face up, the card is in an open zone by exception
+ * (3.10.2.1) — both players see it; it stays in its place in the Life (ADR 0298).
  */
 #[Draft]
 final readonly class CostPart
@@ -46,9 +54,11 @@ final readonly class CostPart
     public const string RETURN_FIELD = 'return_field';
     public const string TRASH_DECK = 'trash_deck';
     public const string LIFE_TO_HAND = 'life_to_hand';
+    public const string TURN_LIFE = 'turn_life';
 
     /** The actions whose cards the player chooses (8.4.4) — a cost holds one at most (`CostReading::parts()`). */
-    public const array CHOOSING = [self::TRASH_HAND, self::REVEAL_HAND, self::RETURN_FIELD, self::LIFE_TO_HAND];
+    public const array CHOOSING = [self::TRASH_HAND, self::REVEAL_HAND, self::RETURN_FIELD, self::LIFE_TO_HAND,
+        self::TURN_LIFE];
 
     public function __construct(
         public string $kind,
@@ -57,6 +67,7 @@ final readonly class CostPart
         public ?ZoneKind $to = null,
         public bool $toTop = false,
         public bool $either = false,
+        public bool $faceUp = false,
     ) {
         if ($count < 1) {
             throw new \InvalidArgumentException('A cost action asks for one or more.');

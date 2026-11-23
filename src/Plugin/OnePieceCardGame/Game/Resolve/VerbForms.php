@@ -21,6 +21,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | `add` | `exactly_n` or `up_to_n` cards from the TOP of the deck `to` the top of the Life, or the hand | 3.10.2 |
  * | `add` | `exactly_n` or `up_to_n` cards from the TOP of the OPPONENT's Life `to` its owner's hand | 3.10.2 |
  * | `add` | the same, « Your opponent adds 1 card from the top of their Life cards to their hand » (`actor`) | 3.10.2 |
+ * | `add` | `exactly_n` or `up_to_n` cards from the player's OWN Life `to` their hand ([plus bas](#sa-vie)) | 3.10.2 |
  * | `add` | `exactly_n` or `up_to_n` DON!! cards from the player's DON!! deck, `rested`, `active` or neither | 3.9.3 |
  * | `add` | `exactly_n` or `up_to_n` cards from the player's TRASH to their hand, filtered (`CardFilters`) | 3.5.2 |
  * | `give_don` | DON!! in a named state, to the player's Leader or a Character (`GiveDonByEffect`) | 6.5.5.1 |
@@ -36,6 +37,12 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *
  * A card taken from the top of the opponent's Life to « the owner's hand » (3.10.2: the top card) is no damage: no
  * `[Déclenchement]` is revealed (10.1.5.1 speaks of damage).
+ *
+ * <a id="sa-vie"></a>
+ * **« Add 1 card from the top of your Life cards to your hand »** — `add` from the player's own Life (`fromOwnLife()`):
+ * the top card (3.10.2, also when no position is printed — « your opponent adds 1 card from their Life area », the
+ * opponent performing it, `Actor`), or the top or the bottom one, the player's choice, for « from the top or bottom »
+ * (`top_or_bottom`, one card). It is no damage: no `[Déclenchement]` is revealed (10.1.5.1), the card goes to the hand.
  *
  * <a id="defausser-du-deck"></a>
  * **« Trash N cards from the top of your deck »** — the top N cards, by number only (the deck is secret, 3.2.2), moved
@@ -138,6 +145,22 @@ final class VerbForms
             && 'life_zone' === $from?->string('zone') && ($theirs ? 'their' : 'opponents') === $from->string('owner')
             && 'top' === $from->string('position')
             && 'hand_zone' === $to?->string('zone') && ($theirs ? 'their' : 'owners') === $to->string('owner')
+            && null === $to->string('position');
+    }
+
+    /** [Sa Vie](#sa-vie) — `add` from the player's own Life to their hand. */
+    public static function fromOwnLife(Node $instruction): bool
+    {
+        $from = $instruction->node('from');
+        $to = $instruction->node('to');
+        $position = $from?->string('position');
+        $one = 1 === $instruction->node('target')?->node('quantity')?->int('value');
+
+        return 'add' === $instruction->string('verb') && null === $instruction->node('actor')
+            && 'life_zone' === $from?->string('zone') && 'your' === $from->string('owner')
+            && null === $from->string('order')
+            && (in_array($position, [null, 'top'], true) || ('top_or_bottom' === $position && $one))
+            && 'hand_zone' === $to?->string('zone') && 'your' === $to->string('owner')
             && null === $to->string('position');
     }
 
@@ -275,7 +298,7 @@ final class VerbForms
         if (null !== $extra) {
             return $extra;
         }
-        if (self::fromTrash($instruction) || self::fromOpponentsLife($instruction)) {
+        if (self::fromTrash($instruction) || self::fromOpponentsLife($instruction) || self::fromOwnLife($instruction)) {
             return null;
         }
         $from = $instruction->node('from');
