@@ -22,18 +22,39 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | `give_modifier` | a modifier `power_*` / `cost_*` of a fixed signed value, and its duration | 2.6.3, 2.7.6 |
  * | predicate `gains` | the same modifier, and / or effect keywords granted (`grants`), and its duration | 10.1 |
  * | `return` | a Character or a Stage of the field, `to` its owner's hand or the bottom of its owner's deck | 3.1.6 |
+ * | `place` | the same, « Place up to 1 Character … at the bottom of the owner's deck » ([placer](#placer)) | 3.1.6 |
+ * | `choose` | cards of the field, designated and nothing more ([choisir](#choisir)) | 8.4.4 |
  *
  * <a id="la-duree"></a>
  * **The duration** of a modifier or a keyword granted is one of the three the Règles complètes make expire
  * (`State/EffectDuration`): any other is « durée sans règle », and an instruction of an automatic or activated effect
  * with NO duration is « durée absente » — nothing says when it ends. A modifier whose value is a `Count` is « valeur
  * calculée » here: an effect in progress by a Count is counted at each read, and none of the decks resolves one.
+ *
+ * <a id="placer"></a>
+ * **« Place … at the bottom of the owner's deck »** — `place` of a card of the FIELD (no `from`, a selector of the
+ * field, `placedFromField()`) is the `return` to the bottom of its owner's deck: the same move (3.1.6), the same
+ * destination read (`destination()`), the same protection of `leave` (ADR 0320). Printed « in any order » or not,
+ * several cards placed together are ordered by their OWNER (3.1.7, « of the owner's choosing » restating it): of the
+ * player's own (`your`, `this`), the order of the selection is the order they are placed in (ADR 0302, ADR 0310:
+ * one verified answer, `ordered()`); several that may be the opponent's would need the opponent to order them, a gap
+ * named (« plusieurs cartes rangées au deck de leur propriétaire adverse (3.1.7) »). A `place` with a `from`, or of
+ * cards looked at, is a search (`SearchForms`).
+ *
+ * <a id="choisir"></a>
+ * **« Select up to 1 of your opponent's Characters … »** — the verb `choose` of cards of the field (no `from`, no value
+ * `chosen`), 8.4.4 « choisissez »: the player of the effect designates them like any target, and nothing happens to
+ * them; what was designated is kept for the anaphora of the instructions after it (« The selected Character cannot
+ * attack … »). A `choose` of a zone (`from`) or of a value (« Choose a cost ») is not this form.
  */
 #[Draft]
 final class FieldVerbForms
 {
-    public const array VERBS = ['ko', 'rest', 'set_active', 'give_modifier', self::SET_VALUE, self::RETURN];
+    public const array VERBS = ['ko', 'rest', 'set_active', 'give_modifier', self::SET_VALUE, self::RETURN,
+        self::PLACE, self::CHOOSE];
     public const string RETURN = 'return';
+    public const string PLACE = 'place';
+    public const string CHOOSE = 'choose';
     public const string GAINS = 'gains';
     public const string BECOMES = 'becomes';
     public const string SET_VALUE = 'set_value';
@@ -57,7 +78,7 @@ final class FieldVerbForms
         $read = match (true) {
             $modifies => [...self::INSTRUCTION, 'predicate', 'modifier', 'grants', 'duration'],
             $sets => [...self::INSTRUCTION, 'predicate', 'value', 'duration'],
-            self::RETURN === $verb => [...self::INSTRUCTION, 'to'],
+            self::RETURN === $verb, self::PLACE === $verb => [...self::INSTRUCTION, 'to'],
             default => self::INSTRUCTION,
         };
         $extra = array_values(array_diff($instruction->filled(), $read));
@@ -70,7 +91,7 @@ final class FieldVerbForms
         }
         $form = FieldTargets::gap($target, $verb) ?? match ($verb) {
             'ko' => self::characters($target),
-            self::RETURN => self::returned($instruction, $target),
+            self::RETURN, self::PLACE => self::returned($instruction, $target),
             default => null,
         };
 
@@ -151,6 +172,45 @@ final class FieldVerbForms
             : sprintf('cible `%s` de `ko`', implode('`, `', $categories));
     }
 
+    /** [Placer](#placer) — `place` of a card of the field: no `from`, a selector that is no anaphora of a search. */
+    public static function placedFromField(Node $instruction): bool
+    {
+        $target = $instruction->node('target');
+        $categories = $target?->strings('categories') ?? [];
+
+        return self::PLACE === $instruction->string('verb') && null === $instruction->node('from')
+            && null === $target?->string('refersTo') && [] !== $categories
+            && [] === array_diff($categories, ['character', 'stage', 'leader', 'leader_or_character', 'card']);
+    }
+
+    /** [Choisir](#choisir) — `choose` of cards of the field: no `from`, no value chosen, a selector. */
+    public static function chosenOnField(Node $instruction): bool
+    {
+        return self::CHOOSE === $instruction->string('verb') && null === $instruction->node('from')
+            && null === $instruction->string('chosen') && null !== $instruction->node('target');
+    }
+
+    /**
+     * [Placer](#placer) — whether the cards a `return` or a `place` to the bottom of the deck designates are placed in
+     * the order of their selection: several of the player's own.
+     */
+    public static function ordered(Node $instruction): bool
+    {
+        $target = $instruction->node('target');
+
+        return in_array($instruction->string('verb'), [self::RETURN, self::PLACE], true)
+            && ZoneKind::Deck === self::destination($instruction) && null !== $target && self::several($target)
+            && in_array($target->string('owner'), ['your', 'this'], true);
+    }
+
+    /** Whether the selector may designate more than one card: « all », or a number above one. */
+    private static function several(Node $target): bool
+    {
+        $quantity = $target->node('quantity');
+
+        return 'all' === $quantity?->string('quantity') || (int) $quantity?->int('value') > 1;
+    }
+
     /**
      * `return` (`FieldVerbs#renvoyer`) — a Character or a Stage of the field (a Leader never leaves its area), to its
      * OWNER's hand, or to the bottom of its owner's deck; any other destination is named.
@@ -158,8 +218,10 @@ final class FieldVerbForms
     public static function destination(Node $instruction): ?ZoneKind
     {
         $to = $instruction->node('to');
-        $owners = 'owners' === $to?->string('owner') && null === $to->string('order')
-            && [] === array_diff($to->filled(), ['zone', 'owner', 'position', 'source']);
+        $order = in_array($to?->string('order'), [null, 'any_order'], true)
+            && in_array($to?->string('orderBy'), [null, 'owners'], true); // 3.1.7: the owner's, printed or not
+        $owners = in_array($to?->string('owner'), ['owners', 'your'], true) && $order
+            && [] === array_diff($to->filled(), ['zone', 'owner', 'position', 'order', 'orderBy', 'source']);
 
         return match (true) {
             $owners && 'hand_zone' === $to->string('zone') && null === $to->string('position') => ZoneKind::Hand,
@@ -171,13 +233,22 @@ final class FieldVerbForms
     private static function returned(Node $instruction, Node $target): ?string
     {
         $categories = $target->strings('categories');
+        $verb = (string) $instruction->string('verb');
         if (null === $target->string('refersTo') && !in_array($categories, [['character'], ['stage']], true)) {
-            return sprintf('cible `%s` de `return`', implode('`, `', $categories));
+            return sprintf('cible `%s` de `%s`', implode('`, `', $categories), $verb);
         }
         $to = $instruction->node('to');
+        $theirs = !in_array($target->string('owner'), ['your', 'this'], true) || null !== $target->string('refersTo');
+        if (ZoneKind::Deck === self::destination($instruction) && self::several($target) && $theirs) {
+            return 'plusieurs cartes rangées au deck de leur propriétaire adverse (3.1.7)';
+        }
+        if ('your' === $to?->string('owner') && $theirs) {
+            return sprintf('`%s` vers le deck ou la main du joueur de cartes qui peuvent être adverses', $verb);
+        }
 
         return null !== self::destination($instruction) ? null : sprintf(
-            '`return` vers `%s` `%s` `%s`',
+            '`%s` vers `%s` `%s` `%s`',
+            $verb,
             $to?->string('zone') ?? '?',
             $to?->string('position') ?? '-',
             $to?->string('order') ?? '-',

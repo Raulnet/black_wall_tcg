@@ -163,6 +163,9 @@ final readonly class CostPlan
     public function candidates(GameState $state, int $seat, CostPart $part): array
     {
         $target = $part->target ?? throw new \LogicException('A choosing cost action has a selector.');
+        if (CostPart::LIFE_TO_HAND === $part->kind) {
+            return self::lifeCards($state, $seat, $part->either);
+        }
         $field = CostPart::RETURN_FIELD === $part->kind;
         $zone = $field ? ZoneKind::Character : ZoneKind::Hand;
         $cards = $state->seat($seat)->zone($zone);
@@ -183,6 +186,22 @@ final readonly class CostPlan
                 static fn (CardInstance $card): bool => $filters->hold($state, $seat, $card, $target->nodes('filters')),
             ),
         ));
+    }
+
+    /**
+     * `CostPart#la-vie` — the Life card a `life_to_hand` cost may take: the top one, or the top and the bottom ones
+     * (one when the Life holds a single card), never the cards between.
+     *
+     * @return list<string>
+     */
+    private static function lifeCards(GameState $state, int $seat, bool $either): array
+    {
+        $life = $state->seat($seat)->zone(ZoneKind::Life)->ids();
+        if ([] === $life) {
+            return [];
+        }
+
+        return $either ? array_values(array_unique([$life[0], $life[count($life) - 1]])) : [$life[0]];
     }
 
     /** The card on the seat's field — Leader, Character or Stage area —, or null. */

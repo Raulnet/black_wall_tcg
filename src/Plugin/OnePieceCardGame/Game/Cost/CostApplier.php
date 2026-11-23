@@ -66,6 +66,7 @@ final readonly class CostApplier
                 CostPart::TRASH_HAND => self::trashed($state, $seat, $chosen),
                 CostPart::REVEAL_HAND => $state,
                 CostPart::RETURN_FIELD => self::returnedCards($state, $seat, $chosen, $part),
+                CostPart::LIFE_TO_HAND => self::lifeToHand($state, $seat, $chosen),
                 default => self::milled($state, $seat, $part->count),
             };
         }
@@ -183,6 +184,17 @@ final readonly class CostApplier
                 $moved = array_pop($deck) ?? throw new \LogicException('The card returned to the deck is in it.');
                 $state = $state->withSeat($side->withZone(new CardZone(ZoneKind::Deck, [$moved, ...$deck])));
             }
+        }
+
+        return $state;
+    }
+
+    /** @param list<string> $ids the Life card chosen, to the seat's hand — no damage, no `[Déclenchement]` (3.10.2) */
+    private static function lifeToHand(GameState $state, int $seat, array $ids): GameState
+    {
+        foreach ($ids as $id) {
+            $side = MoveCard::to($state->seat($seat), $id, ZoneKind::Life, ZoneKind::Hand, $state->turn);
+            $state = $state->withSeat($side);
         }
 
         return $state;

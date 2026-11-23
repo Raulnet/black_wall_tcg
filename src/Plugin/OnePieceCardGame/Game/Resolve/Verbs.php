@@ -30,6 +30,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - **`trash`** from the hand (10.2.14.1) — the player chooses the cards of their hand; each goes on top of the trash
  *   (3.5.2), in the order of their selection (3.1.7, ADR 0302): every order of each choice is an option
  *   (`Pick::inSelectionOrder()`), the last one selected on top.
+ * - **`trash`** from the top of the deck (3.2.3, `VerbForms#defausser-du-deck`) — the top cards, by number only, one at
+ *   a time on top of the trash.
  * - **`add`** from the top of the deck — the top cards, by number only (the deck is secret): to the TOP of the Life,
  *   face down (3.10.2), or to the hand. Moving a card from a secret zone to another reveals it (11.2.1): the state does
  *   not model a reveal, the projection of E6 will.
@@ -138,7 +140,9 @@ final readonly class Verbs
         }
         $target = $instruction->node('target');
         if (null !== $target && VerbForms::onField($instruction)) {
-            return $this->field->pick($state, $current, $target, FieldVerbForms::verb($instruction));
+            $pick = $this->field->pick($state, $current, $target, FieldVerbForms::verb($instruction));
+
+            return FieldVerbForms::ordered($instruction) ? $pick->inSelectionOrder() : $pick; // 3.1.7, ADR 0302
         }
         $seat = $current->effect->seat;
         $quantity = $target?->node('quantity');
@@ -148,6 +152,7 @@ final readonly class Verbs
         [$candidates, $byCount] = match (true) {
             'don_card' === VerbForms::category($instruction) => [
                 array_map(static fn (DonCard $don): string => $don->id, $side->donsIn(DonState::Deck)), true],
+            VerbForms::fromDeck($instruction) => [$side->zone(ZoneKind::Deck)->ids(), true],
             'trash' === $instruction->string('verb') => [$side->zone(ZoneKind::Hand)->ids(), false],
             null !== $target && VerbForms::fromTrash($instruction)
                 => [$this->filters->candidates($state, $seat, ZoneKind::Trash, $target), false],
@@ -191,7 +196,8 @@ final readonly class Verbs
 
         return match (true) {
             'draw' === $instruction->string('verb') => $state->withSeat(Draw::cards($state->seat($seat), count($ids))),
-            'trash' === $instruction->string('verb') => self::trashed($state, $seat, $ids),
+            VerbForms::fromDeck($instruction) => self::trashed($state, $seat, $ids, ZoneKind::Deck),
+            'trash' === $instruction->string('verb') => self::trashed($state, $seat, $ids, ZoneKind::Hand),
             'don_card' === VerbForms::category($instruction) => self::dons($state, $seat, $ids, $instruction),
             VerbForms::fromTrash($instruction) => self::fromTrash($state, $seat, $ids),
             VerbForms::fromOpponentsLife($instruction) => self::lifeToHand($state, 1 - $seat, $ids),
@@ -220,11 +226,11 @@ final readonly class Verbs
         return $state;
     }
 
-    /** @param list<string> $ids */
-    private static function trashed(GameState $state, int $seat, array $ids): GameState
+    /** @param list<string> $ids the cards of `$from` (the hand, or the top of the deck), each on top of the trash */
+    private static function trashed(GameState $state, int $seat, array $ids, ZoneKind $from): GameState
     {
         foreach ($ids as $id) {
-            $state = MoveCard::inGame($state, $seat, $id, ZoneKind::Hand, ZoneKind::Trash);
+            $state = MoveCard::inGame($state, $seat, $id, $from, ZoneKind::Trash);
         }
 
         return $state;

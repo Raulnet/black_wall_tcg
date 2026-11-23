@@ -93,6 +93,9 @@ final readonly class Conditions
         if ('is' === $predicate) {
             return $this->is->gap($condition);
         }
+        if (IsConditions::INCLUDES === $predicate) {
+            return $this->is->includesGap($condition);
+        }
         if ('has' !== $predicate) {
             return Gap::engine(sprintf('condition `%s`', $predicate ?? 'sans prédicat'), $node);
         }
@@ -118,7 +121,8 @@ final readonly class Conditions
             null !== $turn => null === Restrictions::turn($state, $seat, $turn),
             BattledCondition::PREDICATE === $condition->string('predicate')
                 => BattledCondition::holds($state, $seat, $card),
-            'is' === $condition->string('predicate') => $this->is->holds($state, $seat, $condition, $card),
+            in_array($condition->string('predicate'), ['is', IsConditions::INCLUDES], true)
+                => $this->is->holds($state, $seat, $condition, $card),
             null === $player => $this->leaderHas($state, $seat, $condition),
             default => $this->counts($state, $seat, $player, $condition, $card),
         };

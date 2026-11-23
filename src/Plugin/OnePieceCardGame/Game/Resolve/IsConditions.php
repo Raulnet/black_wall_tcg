@@ -38,13 +38,33 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * and EVERY one satisfies the filters (`CardFilters`; `{Impel Down}` is the filter `type`, 2.4). With no Character
  * at all, nothing fills the condition: it FAILS (ADR 0262, « null == false »). Read only when a field reader is given.
  *
+ * <a id="inclut"></a>
+ * **« If your Leader's type includes "Whitebeard Pirates" »**, « If your Leader's colors include blue » — the predicate
+ * `includes` (schema 1.9) on the same form as [a filter on the Leader](#filtre-du-leader): the subject `your` `leader`,
+ * the object ONE filter (`type_including`, 2.4.3.1; `color`, 2.3), judged on the Leader by the one reading of filters.
+ * « Inclut » says what the filter already says — a type CONTAINING the text, a colour AMONG the Leader's —, so the
+ * leaf is that filter's, and any other `includes` stays a gap (`condition `includes``).
+ *
  * Any other `is` stays a gap, named as before (`condition d'existence (`is` sans objet)`, `condition `is``).
  */
 #[Draft]
 final readonly class IsConditions
 {
+    public const string INCLUDES = 'includes';
+
     public function __construct(private PrintedCards $cards, private ?CardFilters $field = null)
     {
+    }
+
+    /** [Inclut](#inclut) — the gap of a leaf `includes`, or null when it is a filter on the Leader read in full. */
+    public function includesGap(Node $condition): ?Gap
+    {
+        $node = $condition->id();
+        if (null === self::leaderFilter($condition)) {
+            return Gap::engine('condition `includes`', $node);
+        }
+
+        return null === $this->field ? Gap::engine('condition `includes` d\'un filtre sur le Leader', $node) : null;
     }
 
     public function gap(Node $condition): ?Gap

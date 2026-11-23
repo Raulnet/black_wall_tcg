@@ -182,13 +182,13 @@ final readonly class FieldTargets
 
     /**
      * An anaphora read: a pronoun (« it », « them »), or a demonstrative of a category of the field (« that
-     * Character », `owner: demonstrative`) — both designate what the selector they name designated, nothing they
-     * would filter.
+     * Character », `owner: demonstrative`), or a definite one (« the selected Character », `owner: definite`, after a
+     * `choose`) — each designates what the selector it names designated, nothing it would filter.
      */
     private static function anaphora(Node $target): bool
     {
         $read = ['id', 'resolved', 'source', 'categories', 'refersTo'];
-        if ('demonstrative' === $target->string('owner')) {
+        if (in_array($target->string('owner'), ['demonstrative', 'definite'], true)) { // « that » / « the selected »
             return isset(self::CATEGORIES[self::category($target)])
                 && [] === array_diff($target->filled(), [...$read, 'owner']);
         }

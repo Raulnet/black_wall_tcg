@@ -27,6 +27,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   its cost is not: the player of the card does the action or not, and doing it settles the cost in full (8.3.1.3).
  *   The symbol reads for any number it prints (①, ②…), as `DON!! −X` for any X.
  *
+ * A Life card added to the hand (`CostPart#la-vie`) is one more form, `life_to_hand`.
+ *
  * Any other cost with no « You may » there — « rest N of your DON!! cards » written out, a card to trash… — is a gap,
  * « coût obligatoire hors d'une activation »: no card of the decks prints one outside an activation.
  */
@@ -151,11 +153,12 @@ final class CostReading
         if ([] !== $extra) {
             return Gap::engine(sprintf('coût : `%s` d\'un sélecteur de `%s`', implode('`, `', $extra), $verb), $id);
         }
-        $part = null !== $instruction->node('to') && 'return' !== $verb ? null : match ($verb) {
+        $part = null !== $instruction->node('to') && !in_array($verb, ['return', 'add'], true) ? null : match ($verb) {
             'rest' => self::rest($instruction, $target),
             'trash' => self::trash($instruction, $target),
             'reveal' => self::reveal($instruction, $target),
             'return' => self::returned($instruction, $target),
+            'add' => self::lifeToHand($instruction, $target),
             default => null,
         };
 
@@ -244,6 +247,27 @@ final class CostReading
                 => new CostPart(CostPart::RETURN_FIELD, $count, $target, ZoneKind::Deck, 'top' === $position),
             default => null,
         };
+    }
+
+    /**
+     * [La Vie](CostPart.php#la-vie) — « add 1 card from the top [or bottom] of your Life cards to your hand »: one card,
+     * the top one (3.10.2, also when no position is printed), or the top or the bottom one (`top_or_bottom`).
+     */
+    private static function lifeToHand(Node $instruction, Node $target): ?CostPart
+    {
+        $from = $instruction->node('from');
+        $to = $instruction->node('to');
+        $position = $from?->string('position');
+        $life = 'life_zone' === $from?->string('zone') && 'your' === $from->string('owner')
+            && in_array($position, [null, 'top', 'top_or_bottom'], true) && null === $from->string('order');
+        $hand = 'hand_zone' === $to?->string('zone') && 'your' === $to->string('owner')
+            && null === $to->string('position');
+        $plain = ['card'] === $target->strings('categories') && [] === $target->nodes('filters')
+            && null === $target->string('owner') && 1 === self::exactly($target);
+
+        return $life && $hand && $plain
+            ? new CostPart(CostPart::LIFE_TO_HAND, 1, $target, either: 'top_or_bottom' === $position)
+            : null;
     }
 
     /** A choice of N cards of the hand, by the selector's printed category and filters (`Resolve/CardFilters`). */

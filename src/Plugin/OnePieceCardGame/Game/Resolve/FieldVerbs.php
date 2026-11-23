@@ -40,7 +40,11 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   area rested (6.5.5.4), it is a new card (3.1.6) — its effects in progress end, its `[Une fois par tour]` are
  *   forgotten (10.2.13.4), what it battled too (ADR 0306). Not a K.O. (10.2.1.2): no window of a K.O. opens. A
  *   protection of `leave` in play is not applied to it: such an effect is skipped before
- *   (`KoGuards::mayAlterLeaving()`, `Interference`).
+ *   (`KoGuards::mayAlterLeaving()`, `Interference`). **`place`** of a card of the field to the bottom of its
+ *   owner's deck is the same move (`FieldVerbForms#placer`), several of the player's own in the order of their
+ *   selection (3.1.7, ADR 0302).
+ * - **`choose`** (8.4.4) — nothing: what was designated stays in the resolution for the anaphora after it
+ *   (`FieldVerbForms#choisir`).
  */
 #[Draft]
 final class FieldVerbs
@@ -62,7 +66,9 @@ final class FieldVerbs
                 static fn (string $id): bool => !Prohibitions::restForbidden($state, $id),
             )), Orientation::Rested),
             'set_active' => self::oriented($state, $ids, Orientation::Active),
-            FieldVerbForms::RETURN => self::returned($state, $ids, FieldVerbForms::destination($instruction)),
+            FieldVerbForms::RETURN, FieldVerbForms::PLACE
+                => self::returned($state, $ids, FieldVerbForms::destination($instruction)),
+            FieldVerbForms::CHOOSE => $state, // 8.4.4: designated, kept for the anaphora, nothing done
             default => self::modified($state, $effect, $instruction, $ids),
         };
     }

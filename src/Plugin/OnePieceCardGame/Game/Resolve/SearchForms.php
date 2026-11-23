@@ -52,7 +52,7 @@ final class SearchForms
     {
         $verb = $instruction->string('verb');
 
-        return in_array($verb, self::VERBS, true)
+        return (in_array($verb, self::VERBS, true) && !FieldVerbForms::placedFromField($instruction))
             || (in_array($verb, ['trash', 'add'], true) && null !== $instruction->node('target')?->string('refersTo'))
             || (self::RETURN === $verb && self::topOrBottom($instruction));
     }

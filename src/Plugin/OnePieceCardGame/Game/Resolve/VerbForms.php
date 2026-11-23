@@ -17,6 +17,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * |---|---|---|
  * | `draw` | `exactly_n` cards, no zone: the top of the player's deck to their hand, hidden | 4.5.1, 4.5.3 |
  * | `trash` | `exactly_n` or `up_to_n` cards `from` the player's hand: « défausser » | 10.2.14.1 |
+ * | `trash` | `exactly_n` cards `from` the TOP of the player's deck, no choice ([plus bas](#defausser-du-deck)) | 3.2.3, 1.3.2 |
  * | `add` | `exactly_n` or `up_to_n` cards from the TOP of the deck `to` the top of the Life, or the hand | 3.10.2 |
  * | `add` | `exactly_n` or `up_to_n` cards from the TOP of the OPPONENT's Life `to` its owner's hand | 3.10.2 |
  * | `add` | the same, « Your opponent adds 1 card from the top of their Life cards to their hand » (`actor`) | 3.10.2 |
@@ -35,6 +36,12 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *
  * A card taken from the top of the opponent's Life to « the owner's hand » (3.10.2: the top card) is no damage: no
  * `[Déclenchement]` is revealed (10.1.5.1 speaks of damage).
+ *
+ * <a id="defausser-du-deck"></a>
+ * **« Trash N cards from the top of your deck »** — the top N cards, by number only (the deck is secret, 3.2.2), moved
+ * one at a time (3.2.3) to the top of the player's trash, so that the last one moved — the N-th from the top — ends on
+ * top (3.5.2). 1.3.2: from a deck shorter than N, the cards it holds; an empty deck is the defeat the rule processing
+ * reads at the next step (9.2.1.2), as after a draw.
  *
  * <a id="l-acteur-adverse"></a>
  * **The one `actor` an instruction of these verbs carries** (`opponentActs()`): « Your opponent adds 1 card from the
@@ -59,6 +66,13 @@ final class VerbForms
             $field = FieldVerbForms::gap($instruction);
 
             return null === $field ? null : Gap::engine($field, $instruction->node('target')?->id() ?? $node);
+        }
+        if (FieldVerbForms::CHOOSE === $verb) { // FieldVerbForms#choisir: the field only
+            $chosen = $instruction->string('chosen');
+
+            return Gap::engine(null === $chosen
+                ? sprintf('`choose` depuis `%s`', $instruction->node('from')?->string('zone') ?? '?')
+                : sprintf('`choose` d\'une valeur (`%s`)', $chosen), $node);
         }
         if (GiveDonByEffect::VERB === $verb) {
             $give = GiveDonByEffect::gap($instruction);
@@ -128,7 +142,8 @@ final class VerbForms
 
     /**
      * Whether the instruction acts on a card of the field: `FieldVerbForms`' verbs, or the predicate `gains` alone — a
-     * `return` of DON!! (`DonReturns`) or of cards looked at (`SearchForms`) being theirs.
+     * `return` of DON!! (`DonReturns`) or of cards looked at (`SearchForms`) being theirs, a `place` or a `choose` only
+     * of the field (`FieldVerbForms#placer`, `#choisir`).
      */
     public static function onField(Node $instruction): bool
     {
@@ -136,6 +151,9 @@ final class VerbForms
         $elsewhere = DonReturns::handles($instruction) || SearchForms::handles($instruction);
         if (FieldVerbForms::RETURN === $verb && $elsewhere) {
             return false;
+        }
+        if (FieldVerbForms::PLACE === $verb || FieldVerbForms::CHOOSE === $verb) {
+            return FieldVerbForms::placedFromField($instruction) || FieldVerbForms::chosenOnField($instruction);
         }
 
         return in_array($verb, FieldVerbForms::VERBS, true)
@@ -168,11 +186,31 @@ final class VerbForms
             return $extra;
         }
         $from = $instruction->node('from');
+        if (self::fromDeck($instruction)) {
+            $quantity = $instruction->node('target')?->node('quantity')?->string('quantity');
+
+            return 'card' === self::category($instruction) && 'exactly_n' === $quantity
+                ? null
+                : '`trash` « jusqu\'à » ou d\'autre chose que des cartes du dessus du deck';
+        }
 
         return 'hand_zone' === $from?->string('zone') && 'your' === $from->string('owner')
             && null === $from->string('position') && 'card' === self::category($instruction)
             ? null
             : sprintf('`trash` depuis `%s`', $from?->string('zone') ?? 'sans zone');
+    }
+
+    /**
+     * [Défausser du deck](#defausser-du-deck) — « trash 3 cards from the top of your deck »: `trash` `from` the TOP of
+     * the player's deck.
+     */
+    public static function fromDeck(Node $instruction): bool
+    {
+        $from = $instruction->node('from');
+
+        return 'trash' === $instruction->string('verb') && 'deck_zone' === $from?->string('zone')
+            && 'your' === $from->string('owner') && 'top' === $from->string('position')
+            && null === $from->string('order');
     }
 
     private static function add(Node $instruction): ?string
