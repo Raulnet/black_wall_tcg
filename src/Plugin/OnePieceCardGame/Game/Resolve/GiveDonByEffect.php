@@ -72,7 +72,7 @@ final readonly class GiveDonByEffect
             return sprintf('champ `%s` sur `give_don`', implode('`, `', $extra));
         }
         $target = $instruction->node('target');
-        $recipient = $instruction->node('recipient');
+        $recipient = null === $target ? null : self::recipient($target, $instruction->node('recipient'));
         if (null === $target || null === $recipient) {
             return '`give_don` sans DON!! ou sans destinataire';
         }
@@ -109,6 +109,9 @@ final readonly class GiveDonByEffect
         $categories = implode(',', $recipient->strings('categories'));
         $theirs = 'opponents' === $target->string('owner');
         $owners = $theirs ? ['opponents'] : ['your', 'this'];
+        if ('owners' === $recipient->string('owner')) { // « its owner's Leader »: whose DON!!, the selector does not say
+            return 'destinataire « its owner\'s » d\'un `give_don` dont les DON!! n\'ont pas de propriétaire';
+        }
 
         return in_array($recipient->string('owner'), $owners, true) && in_array($categories, self::RECIPIENTS, true)
             ? null
@@ -153,7 +156,7 @@ final readonly class GiveDonByEffect
     public function pick(GameState $state, ResolvingEffect $current, Node $instruction): Pick
     {
         $target = $instruction->node('target');
-        $recipient = $instruction->node('recipient');
+        $recipient = null === $target ? null : self::recipient($target, $instruction->node('recipient'));
         if (null !== $recipient && (string) $target?->id() !== self::asked($current, $instruction)) {
             $recipient = OneOf::is($recipient) ? OneOf::merged($recipient) : $recipient; // OneOf#une-des-branches
 
@@ -196,6 +199,30 @@ final readonly class GiveDonByEffect
         }
 
         return $state;
+    }
+
+    /**
+     * <a id="sans-proprietaire"></a>
+     * [Sans propriétaire](#sans-proprietaire) — a recipient, or a branch of one, that prints no owner (« … to your
+     * Leader … or 1 Character with a type including … ») is a card of the seat whose DON!! are given (6.5.5.1,
+     * [ADR 0359](../../../../../docs/adr/0359-le-personnage-sans-proprietaire-d-op13-044-one-piece-est-un-des-votres.md)):
+     * the owner is filled as the DON!!'s own side. The artifact is unchanged; only this reading fills it.
+     */
+    private static function recipient(Node $target, ?Node $recipient): ?Node
+    {
+        if (null === $recipient) {
+            return null;
+        }
+        $owner = 'opponents' === $target->string('owner') ? 'opponents' : 'your';
+        $data = $recipient->data;
+        if (OneOf::is($recipient)) {
+            $data[OneOf::FIELD] = array_map(static fn (Node $branch): array => null === $branch->string('owner')
+                ? ['owner' => $owner] + $branch->data : $branch->data, $recipient->nodes(OneOf::FIELD));
+        } elseif (null === $recipient->string('owner')) {
+            $data['owner'] = $owner;
+        }
+
+        return new Node($data);
     }
 
     /** [Les autres formes](#les-autres-formes) — the seat whose DON!! are given, to its own cards. */
