@@ -1263,7 +1263,9 @@ jeu** — Leader, Personnages et Lieu des deux sièges, la carte mise K.O. à pa
 se lit sur le Personnage **tel qu'il était sur le terrain** (son côté, ses filtres, un mot-clef qu'il porte —
 `[Bloqueur]` —, `Effect/CurrentKeywords`), la cause quand l'artefact en écrit une (`battle`, `card_effect` et le siège
 de l'effet, `10.2.1.3`). Elles se résolvent depuis le terrain. Une fenêtre `when` que le moteur ne lit pas juste — un
-sujet `this`, un auteur de la cause — s'ouvre et est sautée, nommée.
+auteur de la cause — s'ouvre et est sautée, nommée. **« When this Character is K.O.'d »** (sujet `this`) se lit sur le
+K.O. de la carte elle-même, sa cause comprise, et se résout **depuis la Défausse** comme un `[En cas de KO]` (FAQ
+`qa_op09`, `Resolve/KnockOut#quand-cette-carte`).
 
 **« When this Leader attacks … »** : la fenêtre `when` dont l'événement est l'attaque de sa carte s'ouvre avec les
 `[En attaquant]` (`7.1.1.3`, `Battle/BattleEffects::whenAttacking()`), sa cible choisie lue contre l'objet de l'événement.
@@ -1280,10 +1282,16 @@ un événement, deux coûts `DON!! −1` en sont deux (FAQ `qa_eb02`, `qa_op09`,
 FAQ `qa_op02`), le nombre (« 2 or more »), la cause (aucune, ou l'effet de `your` / `opponents` : un coût est celui de
 l'effet qu'il active, FAQ `qa_op04`). Les effets ouverts attendent la fin de la résolution en cours (`8.6.3`).
 
-<a id="evenements-depuis"></a>**Le champ `from` d'un événement de fenêtre** (« removed from the field by your effect », « trashed from your
-hand by an effect », « a card is removed from … Life cards », « played from your trash », « you play a Character with no
-base effect from your hand ») n'ouvre aucune fenêtre : chacun demande d'ouvrir un événement à chaque endroit où sa chose
-se produit, et l'effet qui l'attend est sauté, nommé.
+<a id="evenements-depuis"></a>**Une carte qui quitte une zone** (`Resolve/ZoneEvents`, `Resolve/ZoneEventForms`, `8.1.3.1.1`) — « a
+Character is removed from the field [by your effect] », « a card is trashed from your hand by an effect », « a card is
+removed from your or your opponent's Life cards » : l'état d'avant et d'après chaque pas qui déplace une carte se
+comparent — une instruction (`ResolveEffects`, par le siège de l'effet), un coût (`Cost/CostApplier`, par l'effet qu'il
+active), la réponse à un remplacement, l'étape des dégâts (un K.O. en combat, une carte de Vie prise, sans effet), la
+réponse à un `[Déclenchement]` ; chaque carte partie est un événement, son sujet lu tel qu'il était dans sa zone.
+« Removed from the field » est un K.O., un renvoi, une défausse (FAQ `qa_op02`) ; le Personnage défaussé pour un sixième
+n'en est pas un (`3.7.6.1.1`, FAQ `qa_op16`) ; une carte jouée n'est pas défaussée (`4.7.1`). « … played from your
+trash », « you play a Character … from your hand » : la zone que la carte quitte voyage avec son placement
+(`Play/PlayedEvents#depuis`).
 
 <a id="quand-un-personnage-est-joue"></a>
 
@@ -1291,8 +1299,9 @@ se produit, et l'effet qui l'attend est sauté, nommé.
 « jouée » quand elle est placée dans la zone de Personnage, si bien que l'événement se produit au seul endroit où une
 carte est placée (`Play/Placement`), que l'action de jouer et le `play` d'un effet partagent ; il ouvre les fenêtres
 `when` des cartes **en jeu** — Leader, Personnages et Lieu des deux sièges, la carte jouée à part — dont l'événement est
-ce jeu. Se lisent : le sujet, le joueur adverse de la carte qui attend (« your opponent plays » ; « you play » est un
-manque : rien ne dit si la carte jouée ouvre sa propre fenêtre) ; l'objet, un Personnage, ses filtres jugés sur la carte
+ce jeu. Se lisent : le sujet, le joueur adverse de la carte qui attend (« your opponent plays ») ou son propre joueur
+(« you play » : la carte jouée n'ouvre jamais sa propre fenêtre, et les trois cartes qui l'impriment sont des Leaders),
+ou la carte elle-même au passif avec la zone qu'elle quitte (« a Character is played from your trash ») ; l'objet, un Personnage, ses filtres jugés sur la carte
 posée par [la seule lecture des filtres](#filtres) — « with a base cost of 8 or more » sur le coût **de base**
 (`CurrentCost::base()`, `4.9.2`), jamais le coût courant ni le coût payé, et une carte jouée par un effet ne paie rien ;
 la **cause** (`Cause.of`, « using a Character's effect ») : l'effet d'une carte dont la **catégorie imprimée** est celle
@@ -1370,7 +1379,7 @@ par `AdvancingRules`) ; la partie jouée les recueille fait après fait (`Run/Ta
 
 <a id="la-vie-par-un-effet"></a>
 
-**La Vie par un effet** (`Resolve/VerbForms`, `Resolve/LifeLooks`) : « trash up to 1 card from the top of your
+**La Vie par un effet** (`Resolve/LifeVerbForms`, `Resolve/LifeLooks`) : « trash up to 1 card from the top of your
 opponent's Life cards » prend les cartes du dessus de cette Vie (`3.10.2`), par nombre, sur le dessus de la Défausse de
 leur propriétaire, sans dégât ni `[Déclenchement]` (`10.1.5.1` ; une Vie vide ne donne rien, FAQ `qa_st-01-st-04`) ;
 « add up to 1 card from your hand [or your trash] to the top [or bottom] of your Life cards [face-up] » pose la carte
@@ -1435,7 +1444,9 @@ cartes) ; « add 1 card from the top of your Life cards to your hand », « tras
 Life cards » (`3.10.2`, sans dégât) ; « give this Character / your Leader −2000 power during this turn » (un effet en
 cours `this_turn`) ; « rest N of your cards / Characters / DON!! cards » (ses cartes **redressées** — Leader, Personnage,
 Lieu et DON!! pour « cards », FAQ `qa_op14_eb04`, la carte menacée comprise, FAQ `qa_op16` — une réponse par jeu de N) ;
-« return N DON!! card(s) from your field to your DON!! deck » — le joueur
+« rest 1 of your opponent's Characters » (un Personnage adverse redressé, FAQ `qa_op07`) ; « turn 1 card from the top of
+your Life cards face-up » (la carte du dessus, face cachée, FAQ `qa_op13`) ; « place 1 of your Characters [other than X] at
+the bottom of the owner's deck » (la carte menacée comprise) ; « return N DON!! card(s) from your field to your DON!! deck » — le joueur
 choisit **par origine** (zone de Coût redressée ou épuisée, ou la carte qui la porte), la même offre qu'un `DON!! −X`
 (`Cost/ReturnChoices`) — et « K.O. this Character », un K.O. par l'effet de son propre joueur (`8.1.3.4.7`), qui passe par
 `KnockOut` et ouvre son `[En cas de KO]`. Impossible (pas assez de DON!! sur le terrain, la carte n'est plus dans sa zone
@@ -1500,6 +1511,10 @@ carte ([ADR 0261](../../../../../docs/adr/0261-une-carte-one-piece-qui-ne-peut-p
 (`Cost/CostPlan` : impayable, `8.3.1.3`) et le verbe `rest` d'un effet (l'épuisement n'a pas lieu, le reste de l'effet
 s'applique). L'effet ne l'épuise pas : elle garde son état, et sa phase de Recharge la redresse comme toute autre
 (`6.2.4`) — c'est devenir épuisée qui est interdit.
+<a id="ne-peut-pas-etre-mise-ko"></a>**« … cannot be K.O.'d [in battle | by your opponent's effects] until … »**, posé par un effet résolu
+(`Resolve/KoProhibitions`, `1.3.3`, `10.2.1.3`) : un effet en cours `cannot` nommé `ko` et sa cause, sur les cartes que sa
+cible désigne **à la résolution** (FAQ `qa_op04`, `qa_op08`, `qa_op10`) ; `Resolve/KnockOut` le lit avant toute
+protection en jeu, et un renvoi n'est pas un K.O.
 <a id="ne-se-redresse-pas"></a>**« … will not become active in your opponent's next Refresh Phase »** (prédicat `will_not`,
 `state: active`, les cartes que sa cible désigne, [ADR 0330](../../../../../docs/adr/0330-will-not-become-active-one-piece-tombe-a-la-premiere-phase-de-recharge-du-proprietaire.md)) :
 un effet en cours `cannot` de verbe `set_active`, d'une durée `next_refresh_phase` qui n'est pas une durée du
@@ -1981,6 +1996,9 @@ questions dans la [fiche 5.1](../../../../../docs/tasks/one-piece/E5-moteur/5.1-
 - le corpus entier, avant et après la Vie par un effet, `trash`, les coûts de ses propres cartes, les DON!! comptées et
   données, les filtres de types et de valeurs comptées, les permanents qui protègent, le nom du texte et « can also
   attack active Characters », par point : la fiche [E5/3.6.22](../../../../../docs/tasks/one-piece/E5-moteur/3.6.22-le-corpus-entier-cinquieme-lot.md#mesures) ;
+- le corpus entier, avant et après les cartes qui quittent une zone, « without base effect », l'« additional », « cannot
+  be K.O.'d » résolu, trois actions de remplacement, « When this Character is K.O.'d » et la condition « has » d'une
+  valeur, par point : la fiche [E5/3.6.23](../../../../../docs/tasks/one-piece/E5-moteur/3.6.23-le-corpus-entier-sixieme-lot.md#mesures) ;
 - le coût proposé avant le « si », les coûts payés pour une condition restée fausse et celles que le coût a rendues vraies : la fiche [E5/3.6.14](../../../../../docs/tasks/one-piece/E5-moteur/3.6.14-le-cout-avant-le-si.md#mesures) ;
 - le compte de noms, la clause en deux parties, le dégât de 2 remplacé en entier, la carte immobilisée et « les seuls Personnages » : la fiche [E5/3.6.12](../../../../../docs/tasks/one-piece/E5-moteur/3.6.12-le-compte-de-noms-et-la-clause-en-deux-parties.md#mesures) ;
 - la condition de tour d'un permanent, la somme désignée, deux comptes comparés, l'instruction différée et les coûts
