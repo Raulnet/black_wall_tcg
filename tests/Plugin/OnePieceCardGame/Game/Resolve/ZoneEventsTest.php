@@ -40,11 +40,24 @@ final class ZoneEventsTest extends TestCase
         self::assertSame(SetupGames::bytes($game->state), SetupGames::bytes(SetupGames::referee()->replay($game->log)));
     }
 
+    /** OP14-045 — a card trashed from the hand by an effect: the Character gains [Rush], its effect executed. */
+    public function test_a_card_trashed_from_the_hand_by_an_effect_opens_the_window(): void
+    {
+        $game = FieldGames::allDon(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0);
+        [$game, $jinbe] = FieldGames::place($game, 0, self::JINBE);
+        [$game, $card] = ResolveGames::inHand($game, 0, self::DRAWER);
+
+        $done = PlayGames::effectAnswers(ResolveGames::play($game, $card));
+
+        self::assertContains([$jinbe, EffectOutcome::EXECUTED], self::outcomes($done));
+        self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
+    }
+
     /** The cards of the corpus read in full, without a game. */
     public function test_cards_printing_the_events_are_read_in_full(): void
     {
         $coverage = StaticCoverage::create(new TrackedCorpus(), new ArtefactFiles());
-        $numbers = [self::HANCOCK, 'OP08-046', 'OP09-080', 'OP13-078', 'OP16-041'];
+        $numbers = [self::HANCOCK, 'OP08-046', 'OP09-080', 'OP13-078', 'OP16-041', self::JINBE, 'OP14-049'];
         foreach ($numbers as $number) {
             self::assertSame([], $coverage->card($number)->remainders, $number);
         }

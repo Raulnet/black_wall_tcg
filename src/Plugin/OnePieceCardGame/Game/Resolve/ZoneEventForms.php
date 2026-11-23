@@ -31,7 +31,7 @@ final readonly class ZoneEventForms
     public const string LEFT_FIELD = 'left_field';
     public const string HAND_TRASHED = 'hand_trashed';
     public const string LIFE_REMOVED = 'life_removed';
-    public const array KINDS = [self::LEFT_FIELD];
+    public const array KINDS = [self::LEFT_FIELD, self::HAND_TRASHED];
 
     private const array EVENT = ['id', 'resolved', 'source', 'subject', 'predicate', 'verb', 'from', 'cause'];
     private const array SUBJECT = ['id', 'resolved', 'source', 'owner', 'categories', 'filters'];
@@ -47,6 +47,7 @@ final readonly class ZoneEventForms
 
         return match ([$event->string('verb'), $event->node('from')?->string('zone')]) {
             ['leave', 'field'] => self::LEFT_FIELD,
+            ['trash', 'hand_zone'] => self::HAND_TRASHED,
             default => null,
         };
     }
