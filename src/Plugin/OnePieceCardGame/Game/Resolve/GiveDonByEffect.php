@@ -30,9 +30,18 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * that name receive, 6.5.5.1); « each » printed on an instruction whose recipient is ONE card (« give your Leader and 1
  * Character up to 2 rested DON!! cards each », compiled as two instructions of one recipient each) — « each » changes
  * nothing for one recipient; several recipients each receiving their own DON!! (« up to 3 of your Characters … each »)
- * stay a gap; and the OPPONENT's DON!! given to the opponent's Character (« give up to 1 of your opponent's rested
- * DON!! cards to 1 of their Characters »): the same move on the other seat, still chosen by the player of the effect
+ * are read ([chacun](#chacun)); and the OPPONENT's DON!! given to the opponent's Character (« give up to 1 of your
+ * opponent's rested DON!! cards to 1 of their Characters »): the same move on the other seat, still chosen by the player of the effect
  * (8.4.4.3) — `side()`.
+ *
+ * <a id="chacun"></a>
+ * **Several recipients, one DON!! each** (« Give up to 3 of your {Animal} type Characters up to 1 rested DON!! card
+ * each », « … all of your Characters up to 1 rested DON!! card each », « up to a total of 4 of your Leader or
+ * Characters 1 rested DON!! card each »): the RECIPIENTS are designated first (`FieldTargets`, a `target` request for
+ * « up to »), then one DON!! of the named state each, the first ones (3.9.2), no choice left; 1.3.2: with fewer DON!!
+ * than recipients, the first recipients designated receive. « Up to 1 each » is the choice of the recipients: giving
+ * none to one of them is not designating it. More than one DON!! each (« up to 2 rested DON!! cards each ») would ask
+ * a count per recipient: a gap.
  *
  * <a id="deux-demandes"></a>
  * **Two designations, in printed order** (`asked()`): how many DON!! — interchangeable (3.9.2), the first in identity
@@ -81,24 +90,44 @@ final readonly class GiveDonByEffect
         if (!in_array($recipient->string('owner'), $owners, true) || !in_array($categories, self::RECIPIENTS, true)) {
             return 'destinataire d\'un `give_don` hors de son Leader et de ses Personnages';
         }
-        $one = $recipient->node('quantity');
-        if (true === ($instruction->data['each'] ?? false)
-            && (null !== $one && ('exactly_n' !== $one->string('quantity') || 1 !== $one->int('value')))) {
-            return 'champ `each` sur `give_don` de plusieurs destinataires';
+        if (self::several($instruction) && 1 !== $quantity->int('value')) { // #chacun: one DON!! each, no more
+            return 'champ `each` sur `give_don` de plusieurs destinataires, plus d\'une DON!! chacun';
         }
 
         return FieldTargets::gap($recipient, self::VERB);
     }
 
-    /** The selector still to designate: the DON!!, then — at least one taken — the recipient; null when done. */
+    /**
+     * [Chacun](#chacun) — « … up to 3 of your Characters up to 1 rested DON!! card each »: `each` on a recipient of
+     * more than one card.
+     */
+    public static function several(Node $instruction): bool
+    {
+        $one = $instruction->node('recipient')?->node('quantity');
+
+        return true === ($instruction->data['each'] ?? false)
+            && null !== $one && ('exactly_n' !== $one->string('quantity') || 1 !== $one->int('value'));
+    }
+
+    /**
+     * The selector still to designate: the DON!!, then — at least one taken — the recipient; null when done. [Chacun]
+     * (#chacun): the recipients first, then their DON!!.
+     */
     public static function asked(ResolvingEffect $current, Node $instruction): ?string
     {
         $target = (string) $instruction->node('target')?->id();
+        $recipient = (string) $instruction->node('recipient')?->id();
+        if (self::several($instruction)) {
+            return match (true) {
+                !isset($current->designated[$recipient]) => $recipient,
+                !isset($current->designated[$target]) => $target,
+                default => null,
+            };
+        }
         $dons = $current->designated[$target] ?? null;
         if (null === $dons) {
             return $target;
         }
-        $recipient = (string) $instruction->node('recipient')?->id();
 
         return [] === $dons || isset($current->designated[$recipient]) ? null : $recipient;
     }
@@ -113,6 +142,12 @@ final readonly class GiveDonByEffect
         $quantity = $target?->node('quantity');
         $value = (int) $quantity?->int('value');
         $from = null === $target ? null : self::state($target);
+        if (self::several($instruction)) { // #chacun: one each, as many as the recipients chosen, no choice left
+            $value = count($current->designated[(string) $recipient?->id()] ?? []);
+            $dons = null === $from ? [] : GiveDons::first($state->seat(self::side($current, $target)), $from, $value);
+
+            return Pick::exactly($value, $dons, true);
+        }
         $dons = null === $from ? [] : GiveDons::first($state->seat(self::side($current, $target)), $from, $value);
 
         return 'up_to_n' === $quantity?->string('quantity')
@@ -129,15 +164,18 @@ final readonly class GiveDonByEffect
         $target = $instruction->node('target');
         $from = null === $target ? null : self::state($target);
         $dons = $current->designated[(string) $target?->id()] ?? [];
-        $receiver = $current->designated[(string) $instruction->node('recipient')?->id()][0] ?? null;
-        $seat = $state->seat(self::side($current, $target));
-        $own = [...$seat->zone(ZoneKind::Leader)->ids(), ...$seat->zone(ZoneKind::Character)->ids()];
-        if (null === $from || null === $receiver || [] === $dons || !in_array($receiver, $own, true)) {
-            return $state;
+        $receivers = $current->designated[(string) $instruction->node('recipient')?->id()] ?? [];
+        $each = self::several($instruction);
+        foreach ($each ? $receivers : array_slice($receivers, 0, 1) as $receiver) { // #chacun: one DON!! each
+            $seat = $state->seat(self::side($current, $target));
+            $own = [...$seat->zone(ZoneKind::Leader)->ids(), ...$seat->zone(ZoneKind::Character)->ids()];
+            $count = null === $from ? 0 : min($each ? 1 : count($dons), count($seat->donsIn($from)));
+            $state = 0 === $count || [] === $dons || !in_array($receiver, $own, true)
+                ? $state
+                : $state->withSeat(GiveDons::to($seat, $receiver, $from, $count));
         }
-        $count = min(count($dons), count($seat->donsIn($from)));
 
-        return 0 === $count ? $state : $state->withSeat(GiveDons::to($seat, $receiver, $from, $count));
+        return $state;
     }
 
     /** [Les autres formes](#les-autres-formes) — the seat whose DON!! are given, to its own cards. */

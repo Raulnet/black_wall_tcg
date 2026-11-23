@@ -74,7 +74,7 @@ final readonly class Search
         if (SearchForms::wholeDeck($instruction) && null !== $target) { // SearchForms#tout-le-deck
             $cards = $this->filters->candidates($state, $seat, ZoneKind::Deck, $target);
 
-            return self::reveal($value, 'up_to_n' === $quantity?->string('quantity'), $cards);
+            return self::reveal($value, self::upTo($quantity), $cards);
         }
 
         $held = SearchForms::anaphoraOfTheChosen($instruction) ? self::inHands($state, $referred) : [];
@@ -99,7 +99,7 @@ final readonly class Search
 
         return match (true) {
             'look_at' === $instruction->string('verb') => Pick::exactly($value, $deck, true),
-            $chosen => self::reveal($value, 'up_to_n' === $quantity?->string('quantity'), array_values(
+            $chosen => self::reveal($value, self::upTo($quantity), array_values(
                 array_intersect($referred, null === $target ? [] : $this->filters->candidates(
                     $state,
                     $seat,
@@ -222,6 +222,12 @@ final readonly class Search
         }
 
         return $held;
+    }
+
+    /** « up to N », or « up to a total of N » over several descriptions (`SearchForms#au-total`). */
+    private static function upTo(?Node $quantity): bool
+    {
+        return in_array($quantity?->string('quantity'), ['up_to_n', 'up_to_total_n'], true);
     }
 
     /** @param list<string> $candidates */

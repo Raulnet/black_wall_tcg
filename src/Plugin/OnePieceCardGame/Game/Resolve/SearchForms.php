@@ -193,7 +193,9 @@ final class SearchForms
         }
         $quantity = $target->node('quantity');
 
-        return $gap ?? (in_array($quantity?->string('quantity'), ['exactly_n', 'up_to_n'], true)
+        $kinds = ['exactly_n', 'up_to_n', 'up_to_total_n']; // #au-total: « up to a total of 2 X or Y cards »
+
+        return $gap ?? (in_array($quantity?->string('quantity'), $kinds, true)
             && null !== $quantity->int('value') ? null : 'quantité d\'un `reveal`');
     }
 
@@ -244,6 +246,10 @@ final class SearchForms
     }
 
     /**
+     * <a id="au-total"></a>
+     * « … reveal up to a total of 2 [Megalo] or {Neptunian} type cards » (`up_to_total_n`) — ONE count over the cards
+     * any of the descriptions designates, each card counted once: « up to 2 » of their union (`Search::upTo()`).
+     *
      * <a id="tout-le-deck"></a>
      * « Reveal up to 1 [Artificial Devil Fruit SMILE] from your deck and add it to your hand. Then, shuffle your deck »
      * — a `reveal` `from` the player's WHOLE deck (no position, no order): the player searches it for the cards the

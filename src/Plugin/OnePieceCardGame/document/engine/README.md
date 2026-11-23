@@ -484,7 +484,9 @@ combien de DON!! (« jusqu'à »), puis, une au moins prise, le destinataire ; u
 ne reçoit rien (`1.3.2`). Données, elles comptent pour la puissance pendant le tour de leur propriétaire (`6.5.5.2`),
 suivent la carte qui quitte le terrain (`6.5.5.4`) et reviennent à la Recharge (`6.2.3`) comme les autres. Le
 destinataire peut être cette carte, ou nommé seul (« to 1 of your [Nami] cards ») ; « each » imprimé sur un seul
-destinataire ne change rien, sur plusieurs reste un manque ; les DON!! épuisées de l'adversaire se donnent à l'un de ses
+destinataire ne change rien ; sur plusieurs (« give up to 3 of your Characters up to 1 rested DON!! card each »), les
+destinataires se désignent d'abord, puis une DON!! chacun, les premières, sans choix (`GiveDonByEffect#chacun`) — plus
+d'une DON!! chacun reste un manque ; les DON!! épuisées de l'adversaire se donnent à l'un de ses
 Personnages, au choix du joueur de l'effet (`8.4.4.3`), comme une DON!! adverse s'épuise (« Rest up to 1 of your
 opponent's DON!! cards »).
 
@@ -1063,7 +1065,8 @@ imprimée** d'une carte hors du terrain : `card`, `character_card`, `event`, `st
 plusieurs descriptions** (`Selector.any`, `8.4.4` — « Up to 1 of your Characters or [Silvers Rayleigh] », « rest up to 1 of
 your opponent's DON!! cards or Characters with a cost of 4 or less », « reveal up to 1 [Sanji] or Event card ») porte une
 seule quantité sur les cartes que l'une d'elles désigne, chacune comptée une fois (`Resolve/FieldTargets#plusieurs-descriptions`,
-`Resolve/CardFilters#plusieurs-descriptions`). **Une puissance
+`Resolve/CardFilters#plusieurs-descriptions`) ; « reveal up to a total of 2 X or Y cards » est cette quantité
+(`Resolve/SearchForms#au-total`). **Une puissance
 imprimée « - »** se lit 0 ([Le tiret](#le-tiret)) ; l'absence de puissance (un Événement) ou de coût (un Leader) ne
 satisfait aucun filtre sur cette caractéristique.
 Tout autre filtre, tout autre mot-clef, fait sauter l'effet, cause `moteur`, « filtre `…` ».
