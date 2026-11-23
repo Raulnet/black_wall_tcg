@@ -1,0 +1,62 @@
+# One Piece — E6 : Plateau
+
+**Chantier :** one-piece · **Étape :** E6 · **Source :** [`ROADMAP.md`](../ROADMAP.md#etapes) § E6, [ADR 0364](../../../adr/0364-le-moteur-one-piece-sort-du-draft-par-les-contrats-du-core-un-snapshot-par-fait-e6-s-ouvre.md), [ADR 0184](../../../adr/0184-ink-panel-n-habille-que-le-plateau-one-piece-en-partie.md)
+
+Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-readme-etape). Ce README est tenu par Fable ; l'index [`docs/tasks/INDEX.md`](../../INDEX.md) se génère depuis lui et les en-têtes des tasks.
+
+## Objectif
+
+> un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes.
+
+*Recopié mot pour mot de la roadmap du chantier.*
+
+## Critère de sortie
+
+> `docs/tasks/one-piece/VALIDATION.md` cochée par Raulnet ; `make js-e2e-full` vert.
+
+*Recopié mot pour mot de la roadmap du chantier.*
+
+## Tasks
+
+Ouverte le 2026-11-23 ([ADR 0364](../../../adr/0364-le-moteur-one-piece-sort-du-draft-par-les-contrats-du-core-un-snapshot-par-fait-e6-s-ouvre.md)). **Une task par action, dans l'ordre d'une partie, cadrée une à une avec Raulnet** : seules les tasks cadrées ont une fiche et une ligne dans la table ; l'ordre prévu des suivantes est dit plus bas, sans compte promis.
+
+| Task | Titre | Vague |
+|---|---|---|
+| [4.1](4.1-creer-une-partie-one-piece-a-l-ecran.md) | Créer une partie One Piece à l'écran : le joueur, les deux decks, le siège CPU | V4 |
+
+**Chaque fiche d'action porte trois sections que Raulnet valide avant le lancement** : *Ce que le snapshot porte* (les clefs de l'état écrites par cette action), *Ce que la projection sert* (ce que chaque siège voit, ce qui est caché), *L'animation* (la ligne de `op-board-actions-animations.md` et la séquence du kit).
+
+### Ce qui précède l'écran, en E5
+
+Les contrats de siège sont du code de moteur et s'insèrent en E5, dont ils sont le critère de sortie :
+
+- [E5/1.4](../E5-moteur/1.4-le-contrat-d-etat-1-0-ce-qu-un-snapshot-porte.md) — le contrat d'état 1.0 : ce qu'un snapshot porte ;
+- [E5/4.3](../E5-moteur/4.3-creer-une-partie-le-contrat-de-mise-en-place.md) — créer une partie : `GameSessionSetupInterface` ;
+- puis, à cadrer : jouer une action et écrire un snapshot par fait (`GameSessionPlayInterface`), la projection par siège, le tampon de paiement servi, le cycle de vie (`GameSessionLifecycleInterface`) et `onepiece:game:init`.
+
+### L'ordre prévu des tasks suivantes
+
+Cadrées une à une ; l'ordre est celui d'une partie.
+
+1. Le design Ink Panel entre dans le dépôt (feuille, polices, kit d'animation, les trois règles de non-interférence).
+2. Le démarrage du plateau : le gabarit de partie One Piece et le rendu d'un état, zone par zone, sans aucune action.
+3. La mise en place : les Leaders, le mélange, qui commence, la main de départ.
+4. Le mulligan. 5. Les cartes de Vie et le deck DON!!, le début de partie.
+6. Le début de tour et la Recharge. 7. La Pioche. 8. La phase DON!!.
+9. Jouer un Personnage, et le tampon de paiement. 10. Jouer un Lieu. 11. Jouer un Événement.
+12. Donner une DON!!. 13. Activer un effet. 14. Finir sa phase Principale, la fin de tour.
+15. Déclarer une attaque et sa cible. 16. Bloquer. 17. Contrer. 18. Le dégât, la Vie, le `[Déclenchement]`. 19. Le K.O.
+20. Les demandes d'effet : désigner, ordonner, choisir, regarder (la fenêtre `OpLook`).
+21. La fin de partie et l'abandon.
+
+## Vagues
+
+- **V4** exposants — 4.1
+
+## ⚖️ à trancher au cadrage de l'étape
+
+Tranchés par l'ADR 0364 : un snapshot par fait, les routes génériques du Core, humain contre CPU, une task par action. Restent, chacun à la task qui en a besoin : le tampon de paiement à la sortie du Draft, la version d'état, le comportement par défaut du siège CPU, `#[Draft]` et son garde.
+
+## Hors périmètre
+
+L'IA d'un siège CPU au-delà de la politique d'aveu (E7) ; le match en plusieurs manches ; deux humains sur deux écrans ; la densité sous 1 280 px.
