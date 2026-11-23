@@ -15,6 +15,7 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Play\CurrentCost;
 use App\Plugin\OnePieceCardGame\Game\Play\PrintedCost;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
+use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\Orientation;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
@@ -36,8 +37,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | `name` of a list | `value.any`, « [King], [Queen], or [Jack] »: the English name printed is ONE of them | 2.1.2 |
  * | `other_than` | a name (or a list): the English name printed is another one | 2.1.2 |
  * | `other_than`, no value | « other than this Character »: not the card the effect comes from | 8.4.4.3 |
- * | `type` | one of the English types printed, equal | 2.4 |
- * | `type_including` | one of the English types printed CONTAINS the quoted text | 2.4.3.1 |
+ * | `type` | one of the English types printed, equal — or, a list (`value.any`), equal to one of them | 2.4 |
+ * | `type_including` | one of the English types printed CONTAINS the quoted text (or one of a list) | 2.4.3.1 |
  * | `attribute` | one of the attributes printed (the corpus' identifiers) | 2.5 |
  * | `color` | one of the colours printed (`OnePieceColor`) | 2.3 |
  * | `multicolored` | no value: two colours printed or more | 2.3.6, 2.3.5 |
@@ -50,7 +51,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * it as a gap (`gap()` with `$source` false), never as « any card ».
  *
  * An ALTERNATIVE (`FilterAny`, « with the <Special> or <Wisdom> attribute ») holds when one of its filters does.
- * A comparison is `or_less`, `or_more`, or exactly (`equal`, or none). A filter may be `negated`. Any other filter,
+ * A comparison is `or_less`, `or_more`, `between` two numbers both included (« a cost of 3 to 5 », `valueMax`), or
+ * exactly (`equal`, or none). A filter may be `negated`. Any other filter,
  * comparator or key is a gap (`gap()`): the effect is skipped, never executed on a filter this class does not judge.
  *
  * <a id="hors-du-terrain"></a>
@@ -62,6 +64,15 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * now (`Effect/CurrentKeywords` reads that, on the field); any other keyword, and `has_keyword` on the field, is a gap.
  * The printed CATEGORY of a card outside the field (`categoryGap()`) is the selector's `card`, `character_card`,
  * `event` or `stage_card` (2.2).
+ *
+ * <a id="la-valeur-comptee"></a>
+ * **A number COUNTED** (`Count`, « with a cost equal to or less than the total of your and your opponent's Life
+ * cards »): the value of a `cost` / `power` filter is the count of the cards its `counted` selector (and each `plus`)
+ * designates — the Life cards (`life_card`), the Characters (`character`) or the DON!! of the field (`don_card`) of the
+ * player of the effect (`your`) or of the opponent —, `intdiv(sum, divisor) × multiplier + offset`, read at the
+ * instant the filter is judged (1.3.6 holds: a number compared, never a number an effect modifies). The player of the
+ * effect is the owner of the card the effect comes from: a reader that does not know it (`$source` false) reads the
+ * value as a gap, and a card judged without it satisfies nothing.
  *
  * <a id="le-tiret"></a>
  * **A power or a cost printed « - » is 0** (`Battle/PrintedPower`, `Play/PrintedCost`, ADR 0253): « with 5000 power or
@@ -80,7 +91,7 @@ final readonly class CardFilters
     ];
 
     private const array NUMBERS = ['cost', 'power', 'base_cost', 'base_power'];
-    private const array COMPARATORS = [null, 'or_less', 'or_more', 'equal'];
+    private const array COMPARATORS = [null, 'or_less', 'or_more', 'equal', 'between'];
     private const array NAMED = ['name', 'other_than'];
     private const array TYPED = ['type', 'type_including'];
     private const string MULTICOLORED = 'multicolored';
@@ -107,8 +118,18 @@ final readonly class CardFilters
             return $source ? null : 'filtre `other_than` sans valeur, la carte de l\'effet inconnue de cette lecture';
         }
         $read = ['id', 'resolved', 'source', 'filter', 'comparator', 'value', 'negated'];
-        $extra = array_diff($filter->filled(), $read);
-        $known = in_array($name, self::NAMED, true) ? null !== self::names($filter) : null !== self::wanted($filter);
+        if ('between' === $filter->string('comparator')) { // « with a cost of 3 to 5 »: both bounds included
+            $read[] = 'valueMax';
+            $extra = null === $filter->int('valueMax') || null === $filter->int('value') ? ['valueMax'] : [];
+        }
+        $extra = [...($extra ?? []), ...array_diff($filter->filled(), $read)];
+        $counted = in_array($name, self::NUMBERS, true) && null !== self::counted($filter);
+        $known = match (true) {
+            in_array($name, self::NAMED, true) => null !== self::names($filter),
+            in_array($name, self::TYPED, true) => null !== self::types($filter),
+            $counted => $source, // #la-valeur-comptee: the player of the effect is known
+            default => null !== self::wanted($filter),
+        };
         if ([] !== $extra || !$known) {
             return sprintf('filtre `%s`', '' === $name ? '?' : $name);
         }
@@ -190,7 +211,7 @@ final readonly class CardFilters
         foreach ($filters as $filter) {
             $held = self::thisOne($filter)
                 ? (null === $source ? null : $card->id !== $source)
-                : $this->holds($state, $seat, $card, $filter);
+                : $this->holds($state, $seat, $card, $filter, $source);
             if (null === $held) {
                 return false; // no such characteristic (an Event's power, a Leader's cost): not satisfied
             }
@@ -239,12 +260,12 @@ final readonly class CardFilters
         return $this->number($state, $seat, $card, $name);
     }
 
-    private function holds(GameState $state, int $seat, CardInstance $card, Node $filter): ?bool
+    private function holds(GameState $state, int $seat, CardInstance $card, Node $filter, ?string $source): ?bool
     {
         if (isset($filter->data['any'])) {
             $any = array_filter(
                 $filter->nodes('any'),
-                fn (Node $alternative): bool => $this->hold($state, $seat, $card, [$alternative]),
+                fn (Node $alternative): bool => $this->hold($state, $seat, $card, [$alternative], $source),
             );
 
             return [] !== $any;
@@ -252,9 +273,12 @@ final readonly class CardFilters
         $name = (string) $filter->string('filter');
         $wanted = self::wanted($filter);
         if (in_array($name, self::NUMBERS, true)) {
-            $value = $this->number($state, $seat, $card, $name);
+            $counts = self::counted($filter);
+            $wanted = null === $counts ? $wanted : $this->countedValue($state, $filter, $counts, $source);
+            $value = null === $wanted ? null : $this->number($state, $seat, $card, $name);
 
             return null === $value ? null : match ($filter->string('comparator')) {
+                'between' => $value >= $wanted && $value <= (int) $filter->int('valueMax'),
                 'or_less' => $value <= $wanted,
                 'or_more' => $value >= $wanted,
                 default => $value === $wanted,
@@ -267,10 +291,13 @@ final readonly class CardFilters
             'state' => $card->orientation === Orientation::from((string) $wanted),
             'name' => in_array($printed->name, self::names($filter) ?? [], true),
             'other_than' => !in_array($printed->name, self::names($filter) ?? [], true),
-            'type' => in_array($wanted, $printed->types, true),
+            'type' => [] !== array_intersect(self::types($filter) ?? [], $printed->types),
             'type_including' => [] !== array_filter(
                 $printed->types,
-                static fn (string $type): bool => str_contains($type, (string) $wanted),
+                static fn (string $type): bool => [] !== array_filter(
+                    self::types($filter) ?? [],
+                    static fn (string $text): bool => str_contains($type, $text),
+                ),
             ),
             'color' => in_array($wanted, $colours, true),
             self::MULTICOLORED => count(array_unique($colours)) >= 2, // 2.3.6, 2.3.4: several printed colours
@@ -289,6 +316,95 @@ final readonly class CardFilters
             'base_cost' => null === PrintedCost::value($printed) ? null : $this->cost->base($state, $card),
             default => $this->power->base($state, $card),
         };
+    }
+
+    /**
+     * [La valeur comptée](#la-valeur-comptee) — the selectors a counted value adds (`counted`, then each `plus`), or
+     * null when the value is a plain number or a `Count` this class does not read.
+     *
+     * @return list<Node>|null
+     */
+    private static function counted(Node $filter): ?array
+    {
+        $value = $filter->node('value');
+        $first = $value?->node('counted');
+        if (null === $first || [] !== array_diff($value->filled(), ['counted', 'plus', 'divisor', 'multiplier',
+            'offset', 'source']) || (int) ($value->int('divisor') ?? 1) < 1 || null === $value->int('multiplier')) {
+            return null;
+        }
+        $selectors = [$first, ...$value->nodes('plus')];
+        foreach ($selectors as $selector) {
+            $zone = $selector->node('zone');
+            $field = null === $zone || ('field' === $zone->string('zone')
+                && [] === array_diff($zone->filled(), ['zone', 'owner', 'source']));
+            $plain = [] === array_diff($selector->filled(), ['id', 'resolved', 'source', 'owner', 'categories', 'zone'])
+                && $field && in_array(self::countedOwner($selector), ['your', 'opponents'], true)
+                && 1 === count($selector->strings('categories'))
+                && in_array($selector->strings('categories')[0], ['life_card', 'character', 'don_card'], true);
+            if (!$plain) {
+                return null;
+            }
+        }
+
+        return $selectors;
+    }
+
+    /**
+     * [La valeur comptée](#la-valeur-comptee) — the number now, for the player who owns the card the effect comes
+     * from (`$filter`'s `source` card), or null when it is not known.
+     *
+     * @param list<Node> $selectors
+     */
+    private function countedValue(GameState $state, Node $filter, array $selectors, ?string $source): ?int
+    {
+        $owner = null;
+        foreach ($state->seats as $side) {
+            $owner = null !== $source && isset($side->cardsById()[$source]) ? $side->seat : $owner;
+        }
+        if (null === $owner) {
+            return null;
+        }
+        $sum = 0;
+        foreach ($selectors as $selector) {
+            $side = $state->seat('your' === self::countedOwner($selector) ? $owner : 1 - $owner);
+            $sum += match ($selector->strings('categories')[0]) {
+                'life_card' => $side->zone(ZoneKind::Life)->count(),
+                'character' => $side->zone(ZoneKind::Character)->count(),
+                default => count($side->dons) - count($side->donsIn(DonState::Deck)),
+            };
+        }
+        $value = $filter->node('value');
+
+        return intdiv($sum, (int) ($value?->int('divisor') ?? 1)) * (int) $value?->int('multiplier')
+            + (int) ($value?->int('offset') ?? 0);
+    }
+
+    /** The player a counted selector names: its own `owner`, or its zone's (« DON!! cards on your field »). */
+    private static function countedOwner(Node $selector): ?string
+    {
+        return $selector->string('owner') ?? $selector->node('zone')?->string('owner');
+    }
+
+    /**
+     * 2.4 — the types a `type` / `type_including` filter asks for: one, or each of a list (`value.any`, « {Fish-Man}
+     * or {Merfolk} type »), or null when the value is not a type.
+     *
+     * @return list<string>|null
+     */
+    private static function types(Node $filter): ?array
+    {
+        $value = $filter->node('value');
+        $listed = null === $value ? [] : $value->nodes('any');
+        $types = [];
+        foreach ([] === $listed ? [$value] : $listed as $type) {
+            $text = 'type' === $type?->string('reference') ? $type->string('text') : null;
+            if (null === $text) {
+                return null;
+            }
+            $types[] = $text;
+        }
+
+        return $types;
     }
 
     /** 10.1.5.1 — whether the card prints a `[Trigger]`: its artefact has an effect in the `trigger` section. */

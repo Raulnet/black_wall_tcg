@@ -461,14 +461,31 @@ final readonly class Conditions
         return null === $this->wanted($condition) ? Gap::engine('valeur d\'un filtre de condition', $node) : null;
     }
 
-    /** The attribute id or the English type text the condition asks the Leader for. */
-    private function wanted(Node $condition): ?string
+    /**
+     * The attribute id, or the English type texts — one, or each of a list (`value.any`, « If your Leader has the
+     * {Fish-Man} or {Merfolk} type »: one of them is enough, 2.4) — the condition asks the Leader for, or null.
+     *
+     * @return list<string>|null
+     */
+    private function wanted(Node $condition): ?array
     {
         $value = $condition->node('object')?->node('value');
+        if ('attribute' === $condition->node('object')?->string('filter')) {
+            $attribute = $value?->string('attribute');
 
-        return 'attribute' === $condition->node('object')?->string('filter')
-            ? $value?->string('attribute')
-            : ('type' === $value?->string('reference') ? $value->string('text') : null);
+            return null === $attribute ? null : [$attribute];
+        }
+        $listed = null === $value ? [] : $value->nodes('any');
+        $types = [];
+        foreach ([] === $listed ? [$value] : $listed as $type) {
+            $text = 'type' === $type?->string('reference') ? $type->string('text') : null;
+            if (null === $text) {
+                return null;
+            }
+            $types[] = $text;
+        }
+
+        return $types;
     }
 
     private function leaderHas(GameState $state, int $seat, Node $condition): bool
@@ -478,10 +495,10 @@ final readonly class Conditions
             return false;
         }
         $printed = $this->cards->card($leader->cardNumber);
-        $wanted = (string) $this->wanted($condition);
+        $wanted = $this->wanted($condition) ?? [];
 
-        return 'attribute' === $condition->node('object')?->string('filter')
-            ? in_array($wanted, $printed->attributes, true)
-            : in_array($wanted, $printed->types, true);
+        return [] !== array_intersect($wanted, 'attribute' === $condition->node('object')?->string('filter')
+            ? $printed->attributes
+            : $printed->types);
     }
 }
