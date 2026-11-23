@@ -288,7 +288,8 @@ final class FieldVerbForms
         }
         if (null !== $modifier) {
             $kind = (string) $modifier->string('modifier');
-            $extra = array_diff($modifier->filled(), ['id', 'resolved', 'source', 'modifier', 'value']);
+            // « that card gains an ADDITIONAL +2000 power »: one more modification of the card, as any other (4.1.1).
+            $extra = array_diff($modifier->filled(), ['id', 'resolved', 'source', 'modifier', 'value', 'additional']);
             if (!in_array($kind, ['power_increase', 'power_decrease', 'cost_increase', 'cost_decrease'], true)
                 || [] !== $extra) {
                 return sprintf('modificateur `%s`', $kind);
