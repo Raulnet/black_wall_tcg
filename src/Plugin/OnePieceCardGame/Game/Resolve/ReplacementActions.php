@@ -284,7 +284,9 @@ final readonly class ReplacementActions
     private static function lifeWays(GameState $state, int $seat, Node $instruction): array
     {
         $life = $state->seat($seat)->zone(ZoneKind::Life)->ids();
-        if ([] === $life) {
+        $forbidden = ZoneKind::Hand === self::lifeTo($instruction) // PlayerProhibitions#les-formes
+            && PlayerProhibitions::forbids($state, $seat, PlayerProhibitions::ADD_LIFE);
+        if ([] === $life || $forbidden) {
             return [];
         }
         $bottom = count($life) > 1 && 'top_or_bottom' === $instruction->node('from')?->string('position');

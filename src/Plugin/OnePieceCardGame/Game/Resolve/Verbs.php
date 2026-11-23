@@ -48,6 +48,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   Life being secret; no damage, so no `[Déclenchement]` (10.1.5.1).
  * - **`add`** from the trash to the hand (3.5.2) — the trash is an open zone: the player chooses among the cards the
  *   selector designates there (`CardFilters::candidates()`), each to the hand in the order chosen.
+ * - **`add`** of the card itself to the hand (`ThisCardToHand#cette-carte`) — from no zone (a `[Trigger]`) or the
+ *   trash (an `[On K.O.]`), where it is.
  * - **`add`** of DON!! — the first DON!! of the DON!! deck in identity order (3.9.2), to the cost area, rested when the
  *   artefact says so, active otherwise — « as active » or no state (3.9.3).
  * - **`shuffle`** (3.2.4, `Shuffles#melanger`) — the player's deck in a new order, drawn on the game's generator.
@@ -85,6 +87,9 @@ final readonly class Verbs
         }
         if (BlockProhibitions::handles($instruction) && null === BlockProhibitions::designating($instruction)) {
             return null; // BlockProhibitions#les-formes: the player, no card to designate
+        }
+        if (PlayerProhibitions::handles($instruction)) {
+            return null; // PlayerProhibitions#les-formes: the player of the effect, no card to designate
         }
         $target = self::selector($instruction);
 
@@ -133,6 +138,13 @@ final readonly class Verbs
 
             return $this->field->pick($state, $current, $selector, BlockProhibitions::BLOCK);
         }
+        if (PlayerProhibitions::handles($instruction)) {
+            return Pick::exactly(0, [], true);
+        }
+        $ownLife = LifeVerbForms::fromOwnLife($instruction); // PlayerProhibitions#les-formes: by the seat's own effect
+        if ($ownLife && PlayerProhibitions::forbids($state, $current->effect->seat, PlayerProhibitions::ADD_LIFE)) {
+            return Pick::exactly(0, [], true);
+        }
         if (Actor::opponent($instruction)) { // Actor#l-acteur: the performer chooses
             return $this->pick($state, Actor::acting($current, $instruction), Actor::transposed($instruction));
         }
@@ -141,6 +153,9 @@ final readonly class Verbs
         }
         if (EffectActivation::VERB === $instruction->string('verb') || Shuffles::handles($instruction)) {
             return Pick::exactly(0, [], true);
+        }
+        if (ThisCardToHand::handles($instruction)) { // ThisCardToHand#cette-carte: the card where it is
+            return ThisCardToHand::pick($state, $current);
         }
         if (PlayForms::VERB === $instruction->string('verb')) {
             return $this->play->pick($state, $current, $instruction);
@@ -169,6 +184,9 @@ final readonly class Verbs
         $target = $instruction->node('target');
         if (null !== $target && VerbForms::onField($instruction)) {
             $pick = $this->field->pick($state, $current, $target, FieldVerbForms::verb($instruction));
+            if (LifeVerbForms::fromField($instruction) && LifeVerbForms::eitherEnd($instruction)) {
+                return $pick->withSides(); // LifeVerbForms#ajouter-a-la-vie: top or bottom, asked
+            }
 
             return FieldVerbForms::ordered($instruction) ? $pick->inSelectionOrder() : $pick; // 3.1.7, ADR 0302
         }
@@ -221,6 +239,9 @@ final readonly class Verbs
         if (BlockProhibitions::handles($instruction)) {
             return BlockProhibitions::produced($state, $current->effect, $instruction, $ids);
         }
+        if (PlayerProhibitions::handles($instruction)) {
+            return PlayerProhibitions::produced($state, $current->effect, $instruction);
+        }
         if (KoProhibitions::handles($instruction)) { // before the verb `ko` of the field: a prohibition, no K.O.
             return Prohibitions::produced($state, $current->effect, $instruction, $ids);
         }
@@ -234,7 +255,10 @@ final readonly class Verbs
                 : FieldVerbs::apply($state, $current->effect, $fixed, $ids, $this->knockOut);
         }
         if (VerbForms::onField($instruction)) {
-            return FieldVerbs::apply($state, $current->effect, $instruction, $ids, $this->knockOut);
+            $tops = LifeVerbForms::eitherEnd($instruction) ? self::tops($current, $instruction) : $ids;
+            $tops = 'bottom' === $instruction->node('to')?->string('position') ? [] : $tops;
+
+            return FieldVerbs::apply($state, $current->effect, $instruction, $ids, $this->knockOut, $tops);
         }
         if (GiveDonByEffect::VERB === $instruction->string('verb')) {
             return GiveDonByEffect::apply($state, $current, $instruction);
@@ -244,6 +268,9 @@ final readonly class Verbs
         }
         if (Shuffles::handles($instruction)) { // Shuffles#melanger: 3.2.4, on the game's generator
             return Shuffles::apply($state, $current->effect->seat);
+        }
+        if (ThisCardToHand::handles($instruction)) {
+            return ThisCardToHand::apply($state, $current, $ids);
         }
         if (PlayForms::VERB === $instruction->string('verb')) {
             return $this->play->apply($state, $current, $instruction, $ids);

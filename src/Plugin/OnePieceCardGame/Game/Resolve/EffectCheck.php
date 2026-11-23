@@ -22,6 +22,13 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * `decks.md`, questions 2 and 3), then what the engine does not execute yet
  * (`moteur`). An effect the compiler did not read is the compiler's gap, whatever its verbs.
  *
+ * <a id="l-origine"></a>
+ * **The origin the artefact already says** (fiche E5/3.6.27, E4/5.1.30): an `add` or a `play` with no `from` is no
+ * `ast` gap when the artefact says where the card is by another field — a `character` added is a card of the field
+ * (`LifeVerbForms#ajouter-a-la-vie`, the convention of `return`, `place` and `trash`), « this card » is the card
+ * itself where it is (`ThisCardToHand#cette-carte`, `PlayForms`), and a prohibition (`cannot`) moves nothing, so it has
+ * no origin to read.
+ *
  * <a id="la-portee-d-un-si"></a>
  * **The reach of a « si »** (4.10.1, 4.10.2) is counted in CLAUSES, and a clause is read on the links of the
  * artefact: the instruction carrying the « si » and every instruction after it linked by `and` are ONE clause (ADR
@@ -96,7 +103,8 @@ final readonly class EffectCheck
             if (null !== $verb) {
                 $verbs[] = $verb;
             }
-            $leaves = in_array($verb, [FieldVerbForms::RETURN, FieldVerbForms::PLACE, FieldVerbForms::TRASH], true);
+            $leaves = in_array($verb, [FieldVerbForms::RETURN, FieldVerbForms::PLACE, FieldVerbForms::TRASH,
+                FieldVerbForms::ADD], true);
             if ($leaves && VerbForms::onField($instruction)) {
                 $verbs[] = self::LEAVE;
             }
@@ -115,18 +123,28 @@ final readonly class EffectCheck
             if ('reveal' === $verb && $looked && !$anaphora && null === $instruction->node('from')) {
                 return Gap::ast('source d\'un `reveal` après un `look_at`', $instruction->id());
             }
+            $placed = $anaphora || null !== $instruction->node('from') || self::originless($instruction);
             $don = in_array('don_card', $target?->strings('categories') ?? [], true);
-            if ('add' === $verb && !$anaphora && !$don && null === $instruction->node('from')) {
+            if ('add' === $verb && !$placed && !$don && !LifeVerbForms::fromField($instruction)) {
                 return Gap::ast('`from` absent sur `add`', $instruction->id());
             }
-            $ofThis = 'this' === $target?->string('owner');
-            if (PlayForms::VERB === $verb && !$anaphora && !$ofThis && null === $instruction->node('from')) {
+            if (PlayForms::VERB === $verb && !$placed) {
                 return Gap::ast('`from` absent sur `play`', $instruction->id());
             }
             $looked = $looked || 'look_at' === $verb;
         }
 
         return null;
+    }
+
+    /**
+     * [L'origine](#l-origine) — an instruction that needs no `from`: « this card » (the card itself, where it is), or a
+     * prohibition (`cannot`, which moves nothing).
+     */
+    private static function originless(Node $instruction): bool
+    {
+        return 'this' === $instruction->node('target')?->string('owner')
+            || 'cannot' === $instruction->string('predicate');
     }
 
     /**
@@ -231,9 +249,13 @@ final readonly class EffectCheck
                 EffectActivation::VERB => BlockProhibitions::handles($instruction)
                     ? $this->instructionGap($instruction, $earlier)
                     : $this->activationGap($effect, $instruction, $last),
-                PlayForms::VERB => $this->playGap($instruction, CompiledEffect::TRIGGER === $effect->section, $earlier),
+                PlayForms::VERB => PlayerProhibitions::handles($instruction)
+                    ? $this->instructionGap($instruction, $earlier)
+                    : $this->playGap($instruction, CompiledEffect::TRIGGER === $effect->section, $earlier),
                 default => $this->instructionGap($instruction, $earlier) ?? self::referentGap($instruction, $targets),
             };
+            $own = ThisCardToHand::handles($instruction) ? ThisCardToHand::windowGap($effect) : null;
+            $gap ??= null === $own ? null : Gap::engine($own, $instruction->id());
             $targets[] = $alternative ? (string) $instruction->id() : Verbs::selector($instruction);
             if (null !== $gap) {
                 return $gap;
@@ -410,11 +432,13 @@ final readonly class EffectCheck
 
             return null === $form ? null : Gap::engine($form, $id);
         }
-        $prohibition = Prohibitions::handles($instruction) || BlockProhibitions::handles($instruction);
+        $prohibition = Prohibitions::handles($instruction) || BlockProhibitions::handles($instruction)
+            || PlayerProhibitions::handles($instruction);
         if ($prohibition || Negations::VERB === $instruction->string('verb')) {
             $condition = $instruction->node('condition');
             $form = match (true) {
                 BlockProhibitions::handles($instruction) => BlockProhibitions::gap($instruction),
+                PlayerProhibitions::handles($instruction) => PlayerProhibitions::gap($instruction),
                 Prohibitions::handles($instruction) => Prohibitions::gap($instruction),
                 default => Negations::gap($instruction),
             };

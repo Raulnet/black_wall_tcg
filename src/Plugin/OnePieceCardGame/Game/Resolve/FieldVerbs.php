@@ -46,19 +46,26 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - **`trash`** of a Character or a Stage (`FieldVerbForms#defausser-du-terrain`) — the move of a `return`, to the top
  *   of its owner's trash: not a K.O. (10.2.1.3), no window of a K.O. opens. A **`ko` of a Stage** is that move too
  *   (`FieldVerbForms#ko-d-un-lieu`, ADR 0346).
+ * - **`add`** of a Character to its owner's Life (`LifeVerbForms#ajouter-a-la-vie`) — the move of a `return`, by
+ *   `KnockOut::leaving()` (ADR 0331), the card landing on top (`$tops`) or at the bottom, face up or down as printed
+ *   (3.10.2, 3.10.2.1, `Move/MoveCard::inLife()`): not a K.O., no window of a K.O. opens.
  * - **`choose`** (8.4.4) — nothing: what was designated stays in the resolution for the anaphora after it
  *   (`FieldVerbForms#choisir`).
  */
 #[Draft]
 final class FieldVerbs
 {
-    /** @param list<string> $ids what the instruction designates */
+    /**
+     * @param list<string> $ids  what the instruction designates
+     * @param list<string> $tops of an `add` to the Life, the cards that land on top
+     */
     public static function apply(
         GameState $state,
         QueuedEffect $effect,
         Node $instruction,
         array $ids,
         KnockOut $knockOut,
+        array $tops = [],
     ): GameState {
         $verb = FieldVerbForms::verb($instruction);
 
@@ -74,6 +81,7 @@ final class FieldVerbs
             FieldVerbForms::RETURN, FieldVerbForms::PLACE
                 => self::returned($state, $effect->seat, $ids, FieldVerbForms::destination($instruction), $knockOut),
             FieldVerbForms::TRASH => self::returned($state, $effect->seat, $ids, ZoneKind::Trash, $knockOut),
+            FieldVerbForms::ADD => self::toLife($state, $effect->seat, $ids, $tops, $instruction, $knockOut),
             FieldVerbForms::CHOOSE => $state, // 8.4.4: designated, kept for the anaphora, nothing done
             default => self::modified($state, $effect, $instruction, $ids),
         };
@@ -117,6 +125,36 @@ final class FieldVerbs
                     if (in_array($id, $side->zone($zone)->ids(), true)) {
                         return $knockOut->leaving($state, $side->seat, $id, $seat, $to, array_slice($ids, $index + 1));
                     }
+                }
+            }
+        }
+
+        return $state;
+    }
+
+    /**
+     * [Renvoyer](#renvoyer) to the Life — each Character designated, still in its owner's Character area, to the
+     * top (`$tops`) or the bottom of its owner's Life, face up when printed so (3.10.2.1).
+     *
+     * @param list<string> $ids
+     * @param list<string> $tops
+     */
+    private static function toLife(
+        GameState $state,
+        int $seat,
+        array $ids,
+        array $tops,
+        Node $instruction,
+        KnockOut $knockOut,
+    ): GameState {
+        $faceUp = 'face_up' === $instruction->string('state');
+        foreach ($ids as $index => $id) {
+            foreach ($state->seats as $side) {
+                if (in_array($id, $side->zone(ZoneKind::Character)->ids(), true)) {
+                    $rest = array_slice($ids, $index + 1);
+                    $top = in_array($id, $tops, true);
+
+                    return $knockOut->leaving($state, $side->seat, $id, $seat, ZoneKind::Life, $rest, $top, $faceUp);
                 }
             }
         }

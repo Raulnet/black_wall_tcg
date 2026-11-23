@@ -103,7 +103,8 @@ final readonly class KnockOut
      * ADR 0331, 4.11.2 — `$seat`'s card `$cardId` RETURNED from the field to `$to` by `$bySeat`'s effect, then the
      * cards `$then` the same instruction returns: what protects a card from leaving the field applies as at a K.O. —
      * a prohibition makes the return impossible (1.3.3, 1.3.2), a replacement asks its player (8.1.3.4) — and nothing
-     * a K.O. opens opens (10.2.1.3). A Stage is returned with no protection read: none names a Stage.
+     * a K.O. opens opens (10.2.1.3). A Stage is returned with no protection read: none names a Stage. To the Life
+     * (`FieldVerbForms#ajouter-a-la-vie`), `$top` and `$faceUp` say where and how it lands (3.10.2, 3.10.2.1).
      *
      * @param list<string> $then
      */
@@ -114,8 +115,10 @@ final readonly class KnockOut
         int $bySeat,
         ZoneKind $to,
         array $then = [],
+        bool $top = false,
+        bool $faceUp = false,
     ): GameState {
-        $ko = new PendingKnockOut($seat, $cardId, $bySeat, [], $then, null, [], $to);
+        $ko = new PendingKnockOut($seat, $cardId, $bySeat, [], $then, null, [], $to, $top, $faceUp);
         if (in_array($cardId, $state->seat($seat)->zone(ZoneKind::Stage)->ids(), true)) {
             return $this->after(MoveCard::inGame($state, $seat, $cardId, ZoneKind::Stage, $to), $ko);
         }
@@ -159,7 +162,12 @@ final readonly class KnockOut
         }
 
         if (null !== $ko->to) { // un renvoi: the move, no window (10.2.1.3)
-            return $this->after(MoveCard::inGame($state, $ko->seat, $ko->card, ZoneKind::Character, $ko->to), $ko);
+            $moved = MoveCard::inGame($state, $ko->seat, $ko->card, ZoneKind::Character, $ko->to);
+            $placed = ZoneKind::Life === $ko->to
+                ? MoveCard::inLife($moved, $ko->seat, $ko->card, $ko->top, $ko->faceUp)
+                : $moved;
+
+            return $this->after($placed, $ko);
         }
 
         return $this->after($this->happens($state, $ko->seat, $card, $ko->byEffectOf), $ko);
@@ -174,9 +182,11 @@ final readonly class KnockOut
                 if ($stage || in_array($id, $side->zone(ZoneKind::Character)->ids(), true)) {
                     $rest = array_slice($ko->then, $index + 1);
 
-                    return null === $ko->to || null === $ko->byEffectOf
-                        ? $this->of($state, $side->seat, $id, $ko->byEffectOf, $rest)
-                        : $this->leaving($state, $side->seat, $id, $ko->byEffectOf, $ko->to, $rest);
+                    $by = $ko->byEffectOf;
+
+                    return null === $ko->to || null === $by
+                        ? $this->of($state, $side->seat, $id, $by, $rest)
+                        : $this->leaving($state, $side->seat, $id, $by, $ko->to, $rest, $ko->top, $ko->faceUp);
                 }
             }
         }

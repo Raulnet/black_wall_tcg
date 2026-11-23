@@ -26,6 +26,10 @@ use App\Plugin\OnePieceCardGame\Game\Request\Identities;
  * - <a id="un-renvoi"></a>`to` — null for a K.O.; else the card is not K.O.'d but RETURNED from the field by an
  *   effect, to this zone (the hand, the bottom of the deck — `Resolve/FieldVerbs#renvoyer`), and only what protects
  *   it from LEAVING the field may forbid or replace it (4.11.2, ADR 0331). Written only when not null.
+ * - <a id="vers-la-vie"></a>`top`, `faceUp` — a card returned to its owner's LIFE (`to` the Life, « Add up to 1 of
+ *   your opponent's Characters … to the top or bottom of your opponent's Life cards face-up »,
+ *   `Resolve/FieldVerbForms#ajouter-a-la-vie`): placed on top or at the bottom, face up or down (3.10.2, 3.10.2.1).
+ *   Written only when true, and only with `to` the Life.
  */
 #[Draft]
 final readonly class PendingKnockOut
@@ -44,7 +48,12 @@ final readonly class PendingKnockOut
         public ?QueuedEffect $applying = null,
         public array $chosen = [],
         public ?ZoneKind $to = null,
+        public bool $top = false,
+        public bool $faceUp = false,
     ) {
+        if (($top || $faceUp) && ZoneKind::Life !== $to) {
+            throw new \InvalidArgumentException('Only a card returned to the Life lands on top or face up (3.10.2).');
+        }
         foreach ([$seat, $byEffectOf ?? 0, ...$declined] as $side) {
             if (0 !== $side && 1 !== $side) {
                 throw new \InvalidArgumentException(sprintf('A K.O. names seat 0 or 1, not %d.', $side));
@@ -65,6 +74,8 @@ final readonly class PendingKnockOut
             [...$this->declined, $seat],
             $this->then,
             to: $this->to,
+            top: $this->top,
+            faceUp: $this->faceUp,
         );
     }
 
@@ -79,6 +90,8 @@ final readonly class PendingKnockOut
             $this->then,
             $applying,
             to: $this->to,
+            top: $this->top,
+            faceUp: $this->faceUp,
         );
     }
 
@@ -96,6 +109,8 @@ final readonly class PendingKnockOut
             $applying,
             [...$this->chosen, ...$ids],
             $this->to,
+            $this->top,
+            $this->faceUp,
         );
     }
 
@@ -104,7 +119,8 @@ final readonly class PendingKnockOut
     {
         return ['seat' => $this->seat, 'card' => $this->card, 'byEffectOf' => $this->byEffectOf,
             'declined' => $this->declined, 'then' => $this->then, 'applying' => $this->applying?->toArray(),
-            'chosen' => $this->chosen] + (null === $this->to ? [] : ['to' => $this->to->value]);
+            'chosen' => $this->chosen] + (null === $this->to ? [] : ['to' => $this->to->value])
+            + ($this->top ? ['top' => true] : []) + ($this->faceUp ? ['faceUp' => true] : []);
     }
 
     /** @param array<mixed> $data */
@@ -127,6 +143,22 @@ final readonly class PendingKnockOut
             null === $applying ? null : QueuedEffect::fromArray($applying),
             $cards('chosen'),
             array_key_exists('to', $data) ? ZoneKind::from(ArrayReader::string($data, 'to')) : null,
+            self::flag($data, 'top'),
+            self::flag($data, 'faceUp'),
         );
+    }
+
+    /**
+     * [Vers la Vie](#vers-la-vie) — a key written only as true.
+     *
+     * @param array<mixed> $data
+     */
+    private static function flag(array $data, string $key): bool
+    {
+        if (array_key_exists($key, $data) && true !== $data[$key]) {
+            throw new \InvalidArgumentException(sprintf('State key "%s" is written only as true.', $key));
+        }
+
+        return array_key_exists($key, $data);
     }
 }

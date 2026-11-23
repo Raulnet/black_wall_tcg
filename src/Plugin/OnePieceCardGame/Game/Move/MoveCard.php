@@ -52,6 +52,25 @@ final class MoveCard
         return OncePerTurn::leaving(StateEffects::replaced($state, $state->effects->leaving($cardId)), $cardId);
     }
 
+    /**
+     * 3.10.2, 3.10.2.1 — `$cardId`, just landed at the bottom of `$seat`'s Life (`landed()`: last), moved to its TOP
+     * (index 0, ADR 0298) when `$top`, and turned face up when `$faceUp`.
+     */
+    public static function inLife(GameState $state, int $seat, string $cardId, bool $top, bool $faceUp): GameState
+    {
+        $side = $state->seat($seat);
+        $life = $side->zone(ZoneKind::Life)->cards;
+        $card = array_pop($life);
+        if ($card?->id !== $cardId) {
+            throw new \LogicException(sprintf('Card %s is not the last card of seat %d\'s Life.', $cardId, $seat));
+        }
+        $card = $card->withFaceUp($faceUp);
+
+        $placed = $top ? [$card, ...$life] : [...$life, $card];
+
+        return $state->withSeat($side->withZone(new CardZone(ZoneKind::Life, $placed)));
+    }
+
     /** `$arrives`: the orientation in an oriented zone — active unless an instruction says otherwise (3.7.5, 3.8.4). */
     public static function to(
         SeatState $seat,

@@ -25,6 +25,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | `place` | the same, « Place up to 1 Character … at the bottom of the owner's deck » ([placer](#placer)) | 3.1.6 |
  * | `choose` | cards of the field, designated and nothing more ([choisir](#choisir)) | 8.4.4 |
  * | `trash` | a Character or a Stage of the field, no zone ([défausser du terrain](#defausser-du-terrain)) | 10.2.1.3, 3.1.6 |
+ * | `add` | a Character of the field, `to` its owner's Life (`LifeVerbForms#ajouter-a-la-vie`) | 3.10.2, 3.1.6 |
  *
  * <a id="la-duree"></a>
  * **The duration** of a modifier or a keyword granted is one of the three the Règles complètes make expire
@@ -72,6 +73,8 @@ final class FieldVerbForms
     public const string PLACE = 'place';
     public const string CHOOSE = 'choose';
     public const string TRASH = 'trash';
+    /** `LifeVerbForms#ajouter-a-la-vie` — a Character of the field added to its owner's Life. */
+    public const string ADD = 'add';
     public const string GAINS = 'gains';
     public const string BECOMES = 'becomes';
     public const string SET_VALUE = 'set_value';
@@ -96,6 +99,7 @@ final class FieldVerbForms
             $modifies => [...self::INSTRUCTION, 'predicate', 'modifier', 'grants', 'duration'],
             $sets => [...self::INSTRUCTION, 'predicate', 'value', 'duration'],
             self::RETURN === $verb, self::PLACE === $verb => [...self::INSTRUCTION, 'to'],
+            self::ADD === $verb => [...self::INSTRUCTION, 'to', 'state'],
             default => self::INSTRUCTION,
         };
         $extra = array_values(array_diff($instruction->filled(), $read));
@@ -109,6 +113,7 @@ final class FieldVerbForms
         $form = FieldTargets::gap($target, $verb) ?? match ($verb) {
             'ko' => self::characters($target),
             self::RETURN, self::PLACE => self::returned($instruction, $target),
+            self::ADD => LifeVerbForms::fieldGap($instruction, $target),
             default => null,
         };
 

@@ -33,6 +33,17 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * « To the top or bottom of your Life cards » (`eitherEnd()`) is the player's choice for that card
  * (`Pick::withSides()`, ADR 0277). More than one card is a gap named here (their order is not printed).
  *
+ * <a id="ajouter-a-la-vie"></a>
+ * **« Add up to 1 of your opponent's Characters with a cost of 3 or less to the top or bottom of your opponent's Life
+ * cards face-up »** (`fromField()`) — `add` of a `character` with no `from`: a card of the FIELD, by the convention the
+ * artefact follows for `return`, `place` and `trash` of a Character (`VerbForms::onField()`). The player of the effect
+ * designates it on the field (`FieldTargets`, 8.4.4), and chooses the top or the bottom (`top_or_bottom`, the
+ * `Pick::withSides()` of ADR 0277) — or the artefact says the top. The Character LEAVES the field for its OWNER's Life
+ * (the Life of the side its selector names, or « the owner's »), face up or face down as printed (3.10.2, 3.10.2.1):
+ * the move of a `return` (`FieldVerbs#renvoyer`, `KnockOut::leaving()`, ADR 0331) — its DON!! rested in the cost area
+ * (6.5.5.4), a new card (3.1.6), the protections of `leave` read; not a K.O. (10.2.1.3), no window of a K.O. opens.
+ * A Life of the other side than its owner's, more than one card (their order is not printed), or another destination
+ * is a gap named by `fieldGap()`.
  */
 #[Draft]
 final class LifeVerbForms
@@ -105,6 +116,42 @@ final class LifeVerbForms
     public static function eitherEnd(Node $instruction): bool
     {
         return 'top_or_bottom' === $instruction->node('to')?->string('position');
+    }
+
+    /** [Ajouter à la Vie](#ajouter-a-la-vie) — `add` of a Character of the field: no `from`, no anaphora. */
+    public static function fromField(Node $instruction): bool
+    {
+        $target = $instruction->node('target');
+
+        return 'add' === $instruction->string('verb') && null === $instruction->string('predicate')
+            && null === $instruction->node('from') && null === $target?->string('refersTo')
+            && ['character'] === $target?->strings('categories');
+    }
+
+    /** [Ajouter à la Vie](#ajouter-a-la-vie) — what keeps the `add` of a Character of the field from being read. */
+    public static function fieldGap(Node $instruction, Node $target): ?string
+    {
+        $to = $instruction->node('to');
+        $owner = $target->string('owner');
+        $side = $to?->string('owner');
+        $owners = 'owners' === $side || $side === $owner || ('your' === $side && 'this' === $owner);
+        $placed = 'life_zone' === $to?->string('zone') && null === $to->string('order')
+            && in_array($to->string('position'), ['top', 'bottom', 'top_or_bottom'], true)
+            && [] === array_diff($to->filled(), ['zone', 'owner', 'position', 'order', 'source']);
+        if (!$placed) {
+            return sprintf('`add` d\'un Personnage du terrain vers `%s`', $to?->string('zone') ?? '?');
+        }
+        if (!$owners) {
+            return '`add` d\'un Personnage du terrain à la Vie d\'un autre que son propriétaire';
+        }
+        if (!in_array($instruction->string('state'), [null, 'face_up', 'face_down'], true)) {
+            return sprintf('état `%s` d\'un Personnage ajouté à la Vie', (string) $instruction->string('state'));
+        }
+        $quantity = $target->node('quantity');
+
+        return null === $quantity || 1 === $quantity->int('value')
+            ? null
+            : 'ordre de plusieurs Personnages du terrain ajoutés à la Vie';
     }
 
     /** [Sa Vie](#sa-vie) — `add` from the player's own Life to their hand. */

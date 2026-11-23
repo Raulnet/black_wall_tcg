@@ -8,6 +8,7 @@ use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Resolve\CardFilters;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Pick;
+use App\Plugin\OnePieceCardGame\Game\Resolve\PlayerProhibitions;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Prohibitions;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
@@ -180,8 +181,10 @@ final readonly class CostPlan
     public function candidates(GameState $state, int $seat, CostPart $part, ?string $cardId = null): array
     {
         $target = $part->target ?? throw new \LogicException('A choosing cost action has a selector.');
-        if (CostPart::LIFE_TO_HAND === $part->kind) {
-            return self::lifeCards($state, $seat, $part->either);
+        if (CostPart::LIFE_TO_HAND === $part->kind) { // FAQ `qa_op02`: forbidden, the cost cannot be paid
+            $forbidden = PlayerProhibitions::forbids($state, $seat, PlayerProhibitions::ADD_LIFE);
+
+            return $forbidden ? [] : self::lifeCards($state, $seat, $part->either);
         }
         if (CostPart::TRASH_LIFE === $part->kind) { // CostPart#la-vie-defaussee: the top N, or the top or the bottom
             $life = $state->seat($seat)->zone(ZoneKind::Life)->ids();

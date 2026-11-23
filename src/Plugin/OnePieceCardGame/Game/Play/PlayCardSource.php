@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game\Play;
 
+use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Request\ActionKind;
 use App\Plugin\OnePieceCardGame\Game\Request\LegalAction;
 use App\Plugin\OnePieceCardGame\Game\Request\LegalActionSource;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
+use App\Plugin\OnePieceCardGame\Game\Resolve\PlayerProhibitions;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
+use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
 /**
@@ -49,7 +52,7 @@ final readonly class PlayCardSource implements LegalActionSource
         $active = count($state->seat($seat)->donsIn(DonState::Active));
         $actions = [];
         foreach ($state->seat($seat)->zone(ZoneKind::Hand)->cards as $card) {
-            if (!$this->playable->isPlayable($card->cardNumber)) {
+            if (!$this->playable->isPlayable($card->cardNumber) || $this->forbidden($state, $seat, $card->cardNumber)) {
                 continue;
             }
             $payable = $this->mains->owes($state, $seat, $card)
@@ -65,5 +68,12 @@ final readonly class PlayCardSource implements LegalActionSource
         }
 
         return $actions;
+    }
+
+    /** `Resolve/PlayerProhibitions#les-formes` — a Character card the seat may not play now (1.3.3). */
+    private function forbidden(GameState $state, int $seat, string $number): bool
+    {
+        return OnePieceCardCategory::Character === $this->playable->category($number)
+            && PlayerProhibitions::forbids($state, $seat, PlayerProhibitions::PLAY_CHARACTER);
     }
 }

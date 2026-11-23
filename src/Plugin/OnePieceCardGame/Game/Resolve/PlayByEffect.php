@@ -81,7 +81,7 @@ final readonly class PlayByEffect
         if ('this' === $target->string('owner')) {
             $card = self::located($state, $seat, $current->effect->card, $from);
             $placeable = null !== $card && OnePieceCardCategory::Event !== $this->category($card)
-                && null !== $this->category($card);
+                && null !== $this->category($card) && !$this->forbidden($state, $seat, $card);
 
             return Pick::exactly(1, $placeable ? [$card->id] : [], false);
         }
@@ -92,6 +92,7 @@ final readonly class PlayByEffect
         $candidates = array_values(array_filter(
             $this->filters->candidates($state, $seat, $from, PlayForms::selector($target), $current->effect->card),
             fn (string $id): bool => null !== $this->category(self::located($state, $seat, $id, $from))
+                && !$this->forbidden($state, $seat, self::located($state, $seat, $id, $from))
                 && (null === $referred || in_array($id, $referred, true)),
         ));
         $value = (int) ($target->node('quantity')?->int('value') ?? 1);
@@ -141,6 +142,13 @@ final readonly class PlayByEffect
         }
 
         return null;
+    }
+
+    /** `PlayerProhibitions#les-formes` — a Character card the seat may not play now (1.3.3, FAQ `qa_op14_eb04`). */
+    private function forbidden(GameState $state, int $seat, ?CardInstance $card): bool
+    {
+        return OnePieceCardCategory::Character === $this->category($card)
+            && PlayerProhibitions::forbids($state, $seat, PlayerProhibitions::PLAY_CHARACTER);
     }
 
     /**

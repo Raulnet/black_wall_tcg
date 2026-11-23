@@ -106,7 +106,7 @@ final readonly class ReplacementAnswer
             $owner = self::owner($state, $id, null !== $ko->to);
             $other = null === $owner
                 ? null
-                : new PendingKnockOut($owner, $id, $ko->byEffectOf, [], [], null, [], $ko->to);
+                : new PendingKnockOut($owner, $id, $ko->byEffectOf, [], [], null, [], $ko->to, $ko->top, $ko->faceUp);
             $same = null === $other ? [] : array_filter(
                 $this->replacements->choices($state, $other, $queued->seat),
                 static fn (array $choice): bool => $choice[0]->effect === $queued->effect
@@ -126,6 +126,8 @@ final readonly class ReplacementAnswer
             $ko->applying,
             $ko->chosen,
             $ko->to,
+            $ko->top,
+            $ko->faceUp,
         );
     }
 

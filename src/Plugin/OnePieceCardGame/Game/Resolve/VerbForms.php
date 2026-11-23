@@ -27,6 +27,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | `add` | `exactly_n` or `up_to_n` cards from the player's OWN Life `to` their hand (`LifeVerbForms#sa-vie`) | 3.10.2 |
  * | `add` | `exactly_n` or `up_to_n` DON!! cards from the player's DON!! deck, `rested`, `active` or neither | 3.9.3 |
  * | `add` | `exactly_n` or `up_to_n` cards from the player's TRASH to their hand, filtered (`CardFilters`) | 3.5.2 |
+ * | `add` | the card itself, « add this card to your hand » (`ThisCardToHand#cette-carte`) | 10.1.5.3, 10.2.17.1 |
  * | `give_don` | DON!! in a named state, to the player's Leader or a Character (`GiveDonByEffect`) | 6.5.5.1 |
  *
  * Except the `add` from the trash, a selector of these verbs carries no filter, no zone of its own, no anaphora: a
@@ -99,6 +100,11 @@ final class VerbForms
             $give = GiveDonByEffect::gap($instruction);
 
             return null === $give ? null : Gap::engine($give, $node);
+        }
+        if (ThisCardToHand::handles($instruction)) { // ThisCardToHand#cette-carte
+            $own = ThisCardToHand::gap($instruction);
+
+            return null === $own ? null : Gap::engine($own, $node);
         }
         $target = $instruction->node('target');
         if (null === $target) {
@@ -205,7 +211,8 @@ final class VerbForms
      * Whether the instruction acts on a card of the field: `FieldVerbForms`' verbs, or the predicate `gains` alone — a
      * `return` of DON!! (`DonReturns`) or of cards looked at (`SearchForms`) being theirs, a `place` or a `choose` only
      * of the field (`FieldVerbForms#placer`, `#choisir`), a `trash` only of a Character or a Stage of the field
-     * (`FieldVerbForms#defausser-du-terrain`).
+     * (`FieldVerbForms#defausser-du-terrain`), an `add` only of a Character of the field
+     * (`LifeVerbForms#ajouter-a-la-vie`).
      */
     public static function onField(Node $instruction): bool
     {
@@ -219,6 +226,9 @@ final class VerbForms
         }
         if (FieldVerbForms::TRASH === $verb) {
             return FieldVerbForms::trashedFromField($instruction);
+        }
+        if (FieldVerbForms::ADD === $verb) { // LifeVerbForms#ajouter-a-la-vie
+            return LifeVerbForms::fromField($instruction);
         }
 
         return in_array($verb, FieldVerbForms::VERBS, true)

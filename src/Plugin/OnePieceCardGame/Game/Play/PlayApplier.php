@@ -12,6 +12,7 @@ use App\Plugin\OnePieceCardGame\Game\Fact\FactApplier;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
 use App\Plugin\OnePieceCardGame\Game\Move\MoveCard;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
+use App\Plugin\OnePieceCardGame\Game\Resolve\PlayerProhibitions;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\DonCard;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
@@ -82,6 +83,10 @@ final readonly class PlayApplier implements FactApplier
                 'Card %s is neither a Character, a Stage nor an Event with [Principale] (6.5.3.1).',
                 $card->id,
             ));
+        }
+        if (OnePieceCardCategory::Character === $this->playable->category($card->cardNumber)
+            && PlayerProhibitions::forbids($state, $seat, PlayerProhibitions::PLAY_CHARACTER)) {
+            throw new \DomainException(sprintf('Seat %d cannot play a Character card this turn (1.3.3).', $seat));
         }
         if ($this->mains->owes($state, $seat, $card)) {
             return $this->paidEvent($state->withPending(null), $fact, $card);
