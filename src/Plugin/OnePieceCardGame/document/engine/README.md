@@ -980,10 +980,26 @@ fois, chaque demande n'offrant que les cartes dont la valeur **courante** tient 
 choisir » qui termine la désignation n'est offert qu'une carte désignée (lecture B de `8.4.4.1`, [ADR 0291](../../../../../docs/adr/0291-une-somme-sans-up-to-one-piece-demande-au-moins-une-carte.md),
 [plus bas](#questions-tranchees)) ; les cartes déjà désignées attendent dans la résolution (`{sélecteur}.chosen`) ; une anaphore (`pronoun`, ou un démonstratif « that Character »,
 `refersTo`) reprend ce qu'une instruction précédente du même effet a désigné, et une anaphore vers autre chose est un
-manque. Aucune carte légale n'est pas un saut
-(`1.3.2`) ; une désignation à un seul résultat ne pose pas de demande. **Qui choisit** : le joueur de l'effet ; une
-instruction qui porte un `actor` reste un manque, sauf l'acteur d'une interdiction d'attaquer ([Interdire](#interdire))
-et l'adversaire qui ajoute le dessus de sa Vie à sa main ([plus bas](#ajouter-depuis-la-defausse)).
+manque — « the selected Character » (`owner: definite`) en est une, après un `choose`. Aucune carte légale n'est pas un saut
+(`1.3.2`) ; une désignation à un seul résultat ne pose pas de demande. **Qui choisit** : le joueur de l'effet, ou
+l'adversaire quand l'instruction le nomme pour la faire ([L'acteur](#acteur)) ; tout autre `actor` reste un manque
+nommé par sa catégorie (« acteur `character` d'une instruction »), sauf l'acteur d'une interdiction d'attaquer
+([Interdire](#interdire)).
+
+<a id="acteur"></a>
+
+**L'acteur adverse** (`Resolve/Actor`, `8.4.4.3` a contrario, [ADR 0326](../../../../../docs/adr/0326-une-instruction-one-piece-que-l-adversaire-fait-est-la-sienne-il-choisit-et-decide-de-son-may.md)) — « Your opponent trashes 1 card from their hand », « your
+opponent returns 1 of their active Characters to the owner's hand », « Your opponent may trash 3 cards from their hand » :
+l'instruction est celle de l'adversaire du joueur de l'effet. Elle est lue et appliquée comme la même instruction faite
+par lui (`Actor::transposed()`) : chaque propriétaire de son sélecteur et de ses zones lu de son côté (« their » est le
+sien, « your » celui du joueur de l'effet), son « may » (`actorOptional`) le sien. **C'est lui qui répond** à la demande
+`target` de ce qu'elle désigne — les cartes de sa main, l'ordre de cartes qu'il range (`3.1.7`), lequel de ses
+Personnages — et à la demande `choice` de son « may » (FAQ officielle `qa_op17` : « The opponent of the player who
+activated this [Trigger] chooses whether to trash 3 cards from their own hand or do nothing »). Son « si » se lit pour
+le joueur de l'effet (`4.10.1`), et ce qu'elle désigne reste dans la résolution pour l'anaphore qui suit. « Your
+opponent adds 1 card from the top of their Life cards to their hand » reste la forme sans choix de
+[plus bas](#ajouter-depuis-la-defausse). Le vérificateur d'état n'exige plus que la question d'un effet aille au joueur
+de l'effet : l'état seul ne dit pas qui fait l'instruction.
 
 <a id="filtres"></a>
 
@@ -1015,7 +1031,10 @@ Tout autre filtre, tout autre mot-clef, fait sauter l'effet, cause `moteur`, « 
 | `rest`, `set_active` | `4.4.1` | la carte ou la DON!! désignée est épuisée ou redressée ; déjà dans cet état, elle ne change pas (`1.3.2.1`) |
 | `give_modifier`, prédicat `gains` | `8.1.4.2`, `2.6.3`, `2.7.6`, `10.1` | un effet en cours par modification — la puissance ou le coût d'un montant signé, chaque mot-clef accordé —, sur les cartes désignées (identités fixées, `8.4.4`), pour sa durée ; une durée sans règle ou absente, une valeur calculée font sauter l'effet |
 | `set_value`, prédicat `becomes` | `4.9.2.1`, `4.9.2.2` | un effet en cours `base_power` ou `base_cost` du nombre de `Instruction.value`, sur les cartes désignées, pour sa durée ; une autre caractéristique fixée fait sauter l'effet |
+| `place` d'une carte du terrain | `3.1.6`, `3.1.7` | « Place up to 1 Character … at the bottom of the owner's deck » : le `return` vers le dessous du deck (ci-dessous), même déplacement, même protection de `leave` ; plusieurs cartes du joueur, imprimé « in any order » ou non, dans l'ordre de leur sélection, une réponse vérifiée (ADR 0302, 0310) ; plusieurs qui peuvent être à l'adversaire, que leur propriétaire rangerait (`3.1.7`), sont un manque nommé (`Resolve/FieldVerbForms#placer`) |
+| `choose` de cartes du terrain | `8.4.4` | « Select up to 1 of your opponent's Characters … » : la demande `target`, rien n'arrive à la carte ; ce qui est désigné reste pour l'anaphore (« The selected Character cannot attack … », `Resolve/FieldVerbForms#choisir`) |
 | `return` | `3.1.6`, `6.5.5.4` | un Personnage ou un Lieu désigné quitte le terrain pour la **main de son propriétaire**, ou le **dessous du deck** de son propriétaire (le dernier renvoyé en est la carte du dessous), par `Move/MoveCard::inGame()` : ses DON!! vont épuisées en zone de Coût, c'est une nouvelle carte — ses effets en cours tombent, ses `[Une fois par tour]` et ses combats sont oubliés. Ce n'est pas un K.O. : aucune fenêtre de K.O. ne s'ouvre. Un Leader ne se renvoie pas ; toute autre destination est un manque nommé. Une protection de `leave` en jeu n'est appliquée qu'au K.O. : un effet qui renvoie une carte du terrain est sauté tant qu'une telle protection peut le concerner (`Resolve/KoGuards::mayAlterLeaving()`, nommée, [ADR 0320](../../../../../docs/adr/0320-un-effet-one-piece-qui-renvoie-une-carte-du-terrain-est-saute-devant-une-protection-de-leave.md)) |
+| `return` de N DON!! | `1.3.2`, `4.4.1`, ADR 0230 | « return 1 DON!! card from your field to your DON!! deck » : autant que possible, choisies comme ci-dessous parmi toutes ses DON!! du terrain, ou parmi ses DON!! redressées de la zone de Coût pour « 1 of your active DON!! cards » (`Resolve/DonReturns#un-nombre`) |
 | `return` de DON!! « until … » | `1.3.2`, ADR 0230 | « return DON!! cards from your field to your DON!! deck until you have the same number … as your opponent » (`Instruction.until`, `Resolve/DonReturns`) : le moins de DON!! après lequel la condition `until` tient — « les miennes − les siennes », rien quand elle tient déjà ou qu'aucun nombre ne la fait tenir ; le joueur choisit parmi **toutes** ses DON!! du terrain, données comprises, une réponse par répartition sur les origines (`Cost/ReturnChoices`, l'offre de `DON!! −X`) |
 
 <a id="ajouter-depuis-la-defausse"></a>
@@ -1028,6 +1047,19 @@ son propriétaire (`3.10.2`, la carte du dessus ; aucun dégât, donc aucun `[D�
 « Your opponent adds 1 card from the top of their Life cards to their hand », l'`actor` étant l'adversaire : il n'a rien
 à choisir (la carte du dessus), aucune demande ne lui est posée ; une DON!! du
 deck DON!! à la zone de Coût, redressée sans état imprimé ou « as active », épuisée « rested » (`3.9.3`).
+
+<a id="defausser-du-deck"></a>**Défausser du deck** (`Resolve/VerbForms#defausser-du-deck`, `3.2.3`) — « trash 3 cards from the top of your
+deck » : les N cartes du dessus, par leur seul nombre, une à une sur le dessus de la Défausse, la N-ième au-dessus ;
+moins si le deck en a moins (`1.3.2`), un deck vidé étant la défaite que le traitement des règles lit ensuite (`9.2.1.2`).
+
+<a id="choisir-dans-une-main"></a>**Choisir dans une main** (`Resolve/VerbForms#choisir-dans-une-main`, `8.4.4`) — « Your opponent chooses 1 card
+from your hand », « Choose 2 cards from your opponent's hand » : `choose` de cartes d'une main, la sienne ou celle de
+l'autre joueur, une désignation gardée pour l'anaphore qui suit — « trash that card » (sur la Défausse de son
+propriétaire), « your opponent reveals those cards » (rien ne bouge, `11.2.2`) — (`Resolve/SearchForms#le-choisi`).
+Dans la main de l'autre joueur le choix se fait faces cachées (`8.4.4.2`, FAQ `qa_op01` : « Your opponent is to choose
+a card without seeing the faces of the cards in your hand ») : les identités offertes ne sont pas secrètes ici, la
+projection par siège (E6) cachera les faces. « Choose a cost » (un nombre) reste un manque nommé
+([plus bas](#questions-de-regle-ouvertes)).
 
 <a id="activer-un-effet"></a>
 
@@ -1059,6 +1091,7 @@ any order. » :
 | `place` le reste | `3.1.7`, `3.1.8`, `3.2.3` | « le reste » = les cartes regardées **moins** celles déplacées ; placées au **dessous** du deck dans l'ordre que leur propriétaire choisit — une demande `target` dont la réponse est **vérifiée** (« Placer dans cet ordre », [plus haut](#reponse-verifiee)), aucune pour une seule carte ; la dernière désignée devient la carte du dessous |
 | `place` au-dessus ou au-dessous, carte par carte | ADR 0277, 0280, 0308 | « place them / the rest at the top or bottom of the deck in any order » (les cartes regardées encore dans le deck) — ou « return them … », le même geste —, ou « place N cards from your hand … » (N cartes de la main) : une réponse vérifiée avec `sides` donne les cartes dans un ordre et combien vont au-dessus — la première est la carte du dessus, les autres vont au-dessous, la dernière est la carte du dessous ; une seule carte demande encore où |
 | `trash` le reste | `3.1.7`, `3.5.2` | le même reste, sur le dessus de la Défausse une à une dans l'ordre choisi, la dernière désignée au-dessus |
+| `place` de la main ou de la Défausse au-dessous du deck | `3.1.7` | « place 2 cards from your hand at the bottom of your deck in any order », « place 3 Events from your trash … » : les cartes choisies — de la Défausse par leur catégorie imprimée et leurs filtres — et leur ordre, une réponse vérifiée, l'ordre de la sélection étant celui du placement, la dernière la carte du dessous (`Resolve/SearchForms#au-dessous`) |
 
 **Un `reveal` par un seul nom** (« reveal up to 1 [Monkey.D.Luffy] ») désigne parmi les cartes regardées celles de ce
 nom, de toute catégorie (`2.1.2`) : sa zone est celle de l'anaphore, pas le terrain d'un nom seul ailleurs. **La source d'un `reveal` se lit, elle ne se devine jamais** : seule l'anaphore (`refersTo` vers la cible d'un `look_at`
@@ -1075,10 +1108,12 @@ cache à l'adversaire (`11.3.1`, `3.1.8`) et ne lui montre que la carte révél�
 
 <a id="conditions-is"></a>
 
-**Quatre conditions `is`** (`Resolve/IsConditions`) : l'**existence** — « If there is a Character with a cost of 12 or
+**Quatre conditions `is`, et `includes`** (`Resolve/IsConditions`) : l'**existence** — « If there is a Character with a cost of 12 or
 more » : « s'il y a » désigne le terrain (`3.1.2.1`), des deux sièges sans propriétaire, le coût lu courant —, le
 **nom du Leader** — « If your Leader is [X] » —, **un filtre sur le Leader** — « If your Leader is multicolored »,
-l'objet étant le filtre lui-même, jugé par [la seule lecture des filtres](#filtres) — et « **this Character was played on this turn** » : un Personnage est
+l'objet étant le filtre lui-même, jugé par [la seule lecture des filtres](#filtres) ; « **If your Leader's type includes
+"…"** », « If your Leader's colors include blue » (`includes`) en est la même forme, le filtre `type_including`
+(`2.4.3.1`) ou `color` (`2.3`) — et « **this Character was played on this turn** » : un Personnage est
 « joué » quand il est placé dans la zone de Personnage (`3.7.3`), la carte de l'effet y est et y est arrivée ce tour
 (`CardInstance::$arrivedOnTurn`, que lit `3.7.4`) ; le lecteur reçoit la carte de l'effet. « If the only Characters on your field are {X} type Characters » tient quand le joueur a **au moins un** Personnage et
 que **tous** tiennent le filtre (`2.2.4.1`, le type `2.4`) ; sans aucun Personnage, rien ne la remplit : elle est
@@ -1380,11 +1415,13 @@ un coût se paie en entier avant l'effet, et ce qui précède son paiement n'éc
 
 <a id="lire-un-cout"></a>
 
-**Lire un coût** (`CostReading`, `CostPart`) : les actions de `Effect.cost`, dans l'ordre imprimé (`8.3.1.1`), dans huit
+**Lire un coût** (`CostReading`, `CostPart`) : les actions de `Effect.cost`, dans l'ordre imprimé (`8.3.1.1`), dans neuf
 formes — épuiser des DON!! (le symbole ① ou « rest N of your DON!! cards », `8.3.1.5`), `DON!! −X` (`8.3.1.6`,
 `10.2.10.1`), épuiser cette carte, défausser cette carte, défausser N cartes de sa main (`10.2.14.1`), révéler N cartes
 de sa main (`11.2.2`), renvoyer N de ses Personnages dans la main de leur propriétaire ou sur le dessus ou le dessous de
-son deck (`3.1.6`), défausser N cartes du dessus de son deck. Les cartes de la main et les Personnages se choisissent
+son deck (`3.1.6`), défausser N cartes du dessus de son deck, ajouter à sa main la carte du dessus de sa Vie — ou celle du
+dessus ou du dessous, au choix, pour « from the top or bottom of your Life cards » —, sans dégât donc sans
+`[Déclenchement]` (`3.10.2`, `Cost/CostPart#la-vie`). Les cartes de la main et les Personnages se choisissent
 par la catégorie imprimée et les filtres du sélecteur, par [la lecture des filtres](#filtres) ; un coût en choisit au
 plus une fois. Toute autre forme, tout filtre que cette lecture ne juge pas, est un manque `moteur` « coût : … » au
 grain de la forme (« renvoyer au deck » sans position est un manque de l'AST), et l'effet est sauté **avant** qu'un coût
@@ -1697,6 +1734,7 @@ sauts et ce que chaque réponse changerait dans la [fiche 5.1](../../../../../do
 |---|---|---|
 | une deuxième clause après la clause suivante d'un « si » échoué (une seconde « puis ») | `4.10.2` | l'effet est sauté, sauf quand chaque instruction au-delà ne désigne, par anaphore, que ce qu'une clause bloquée aurait désigné ([Une instruction](#une-instruction), [fiche 3.6.12](../../../../../docs/tasks/one-piece/E5-moteur/3.6.12-le-compte-de-noms-et-la-clause-en-deux-parties.md#ce-que-fixe-4-10-2)) |
 | l'état d'une DON!! ajoutée sans état imprimé | `3.9.3` | redressée |
+| « Choose a cost and reveal 1 card from the top of your opponent's deck » : quels nombres le joueur peut-il choisir ? | `8.4.4` | l'effet est sauté, manque nommé « `choose` d'une valeur (`cost`) » ([fiche 3.6.19](../../../../../docs/tasks/one-piece/E5-moteur/3.6.19-le-corpus-entier-deuxieme-lot.md#questions-raulnet)) |
 
 <a id="questions-tranchees"></a>
 
@@ -1719,6 +1757,7 @@ sauts et ce que chaque réponse changerait dans la [fiche 5.1](../../../../../do
 | un effet dont le « si » de tête est faux — activé ou non ? | `8.1.3.1`, `8.3.1`, `10.2.13.1` | activé (proposé, ou demandé), son coût payé, rien appliqué ([Le « si » de tête](#si-de-tete)) | [0309](../../../../../docs/adr/0309-un-effet-one-piece-dont-le-si-est-faux-peut-etre-active-son-cout-se-paie-pour-rien.md) |
 | un Événement dont le coût « You may » du `[Principale]` ne peut pas être réglé — offert ou non ? | `8.3.1.3`, `2.7.3` | offert pour son seul coût, son effet non activé (`8.3.1.3`) | [0290](../../../../../docs/adr/0290-un-evenement-one-piece-au-cout-d-effet-impayable-reste-offert.md) |
 | une somme sans « up to » : le joueur peut-il ne désigner aucune carte ? | `8.4.4`, `8.4.4.1` | non tant qu'une carte est désignable ([La somme](#somme)) | [0291](../../../../../docs/adr/0291-une-somme-sans-up-to-one-piece-demande-au-moins-une-carte.md) |
+| une instruction que l'adversaire fait : qui choisit ce qu'elle désigne, qui décide de son « may » ? | `8.4.4.3` | l'adversaire, ses demandes posées à son siège, son « si » lu pour le joueur de l'effet (FAQ `qa_op17`, [L'acteur](#acteur)) | [0326](../../../../../docs/adr/0326-une-instruction-one-piece-que-l-adversaire-fait-est-la-sienne-il-choisit-et-decide-de-son-may.md) |
 | une instruction différée dont la carte a quitté le terrain | — | elle s'applique : l'effet résolu a créé l'obligation ([L'instruction différée](#instruction-differee)) | [0292](../../../../../docs/adr/0292-une-instruction-differee-one-piece-s-applique-meme-si-la-carte-a-quitte-le-terrain.md) |
 
 <a id="restrictions-provisoires"></a>
@@ -1772,6 +1811,8 @@ questions dans la [fiche 5.1](../../../../../docs/tasks/one-piece/E5-moteur/5.1-
   défausse dans l'ordre de la sélection et la double défaite : la fiche [E5/3.6.16](../../../../../docs/tasks/one-piece/E5-moteur/3.6.16-les-reponses-du-22-novembre-couts-durees-fins.md#mesures) ;
 - la demande `order`, la réponse vérifiée et la plus grande offre par genre de demande avant et après elle : la fiche [E5/3.6.17](../../../../../docs/tasks/one-piece/E5-moteur/3.6.17-les-demandes-d-ordre-et-le-combat-de-zoro.md#mesures) ;
 - le corpus entier, avant et après `return`, `[Fin de votre tour]`, `[En bloquant]` et l'interdiction d'attaquer une cible, par capacité : la fiche [E5/3.6.18](../../../../../docs/tasks/one-piece/E5-moteur/3.6.18-le-corpus-entier-premier-lot-return-fin-de-tour-blocage.md#mesures) ;
+- le corpus entier, avant et après l'acteur adverse, `place`, la Vie comme coût, `includes`, la défausse du deck et
+  `choose`, par capacité : la fiche [E5/3.6.19](../../../../../docs/tasks/one-piece/E5-moteur/3.6.19-le-corpus-entier-deuxieme-lot.md#mesures) ;
 - le coût proposé avant le « si », les coûts payés pour une condition restée fausse et celles que le coût a rendues vraies : la fiche [E5/3.6.14](../../../../../docs/tasks/one-piece/E5-moteur/3.6.14-le-cout-avant-le-si.md#mesures) ;
 - le compte de noms, la clause en deux parties, le dégât de 2 remplacé en entier, la carte immobilisée et « les seuls Personnages » : la fiche [E5/3.6.12](../../../../../docs/tasks/one-piece/E5-moteur/3.6.12-le-compte-de-noms-et-la-clause-en-deux-parties.md#mesures) ;
 - la condition de tour d'un permanent, la somme désignée, deux comptes comparés, l'instruction différée et les coûts

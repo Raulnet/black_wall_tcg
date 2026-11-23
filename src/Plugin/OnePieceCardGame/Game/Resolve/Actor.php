@@ -16,7 +16,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ResolvingEffect;
  * is the opponent of the effect's player (`opponent_player`, nothing more). 8.4.4.3 names the player of the effect
  * only when NO player is named; here one is, so the instruction is that player's to perform: THEY choose what it
  * designates (the cards of their hand, which of their Characters), and THEY decide a « may » (`actorOptional`) — the
- * official FAQ says so (`qa_op17`: « The opponent of the player who activated this [Trigger] chooses
+ * official FAQ says so (`qa_op17`, ADR 0326: « The opponent of the player who activated this [Trigger] chooses
  * whether to trash 3 cards from their own hand or do nothing »).
  *
  * The instruction is read and applied as the SAME instruction performed by that player (`transposed()`): the actor
