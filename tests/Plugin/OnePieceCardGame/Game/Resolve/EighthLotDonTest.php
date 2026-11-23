@@ -47,14 +47,14 @@ final class EighthLotDonTest extends TestCase
         $recipient = (string) $instruction->node('recipient')?->id();
 
         self::assertTrue(GiveDonByEffect::several($instruction));
-        self::assertSame($recipient, Verbs::asked($current, $instruction));
-        $chosen = Verbs::designating($current, $instruction, $recipient, [$first, $second]);
+        self::assertSame($recipient, Verbs::asked($game->state, $current, $instruction));
+        $chosen = Verbs::designating($game->state, $current, $instruction, $recipient, [$first, $second]);
         $target = (string) $instruction->node('target')?->id();
-        self::assertSame($target, Verbs::asked($chosen, $instruction));
+        self::assertSame($target, Verbs::asked($game->state, $chosen, $instruction));
         $dons = $verbs->pick($game->state, $chosen, $instruction)->only();
         self::assertIsArray($dons);
         self::assertCount(2, $dons);
-        $done = Verbs::designating($chosen, $instruction, $target, $dons);
+        $done = Verbs::designating($game->state, $chosen, $instruction, $target, $dons);
 
         $state = $verbs->apply($game->state, $done, $instruction, []);
 

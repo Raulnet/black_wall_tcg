@@ -356,19 +356,20 @@ final readonly class ResolveEffects implements Procedure
         ResolvingEffect $current,
         Node $instruction,
     ): ResolvingEffect|GameState {
-        while (null !== ($asked = $this->verbs->asked($current, $instruction))) {
+        while (null !== ($asked = $this->verbs->asked($state, $current, $instruction))) {
             $pick = $this->verbs->pick($state, $current, $instruction);
             $ids = $pick->only();
             if (null === $ids) {
                 $most = [] === $pick->sizes ? 0 : max($pick->sizes);
-                $seat = Actor::seat($current, $instruction); // Actor#l-acteur: the performer is asked
+                $seat = OwnersOrder::seat($asked) // OwnersOrder: the owner orders theirs
+                    ?? Actor::seat($current, $instruction); // Actor#l-acteur: the performer is asked
                 $pending = new PendingRequest($seat, RequestKind::Target, [$current->effect->card], $most);
 
                 $kept = StateResolution::replaced($state, $state->resolution->resolving($current));
 
                 return $kept->withPending($pending);
             }
-            $current = Verbs::designating($current, $instruction, $asked, $ids);
+            $current = Verbs::designating($state, $current, $instruction, $asked, $ids);
         }
 
         return $current;

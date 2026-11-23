@@ -128,8 +128,8 @@ final readonly class EffectAnswerApplier implements FactApplier
                 implode(', ', $fact->cards),
             ));
         }
-        $asked = (string) Verbs::asked($current, $instruction);
-        $current = Verbs::designating($current, $instruction, $asked, $fact->cards);
+        $asked = (string) Verbs::asked($state, $current, $instruction);
+        $current = Verbs::designating($state, $current, $instruction, $asked, $fact->cards);
 
         return null === $top
             ? $current

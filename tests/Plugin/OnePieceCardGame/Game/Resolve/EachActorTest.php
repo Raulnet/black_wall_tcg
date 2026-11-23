@@ -64,7 +64,7 @@ final class EachActorTest extends TestCase
             $done->state->seat(1)->zone(ZoneKind::Hand)->count()]);
     }
 
-    /** The instruction is read; the effect shows the gap of its first instruction, and nothing of the two actors. */
+    /** The instruction is read, and the card in full since its first instruction is (fiche 3.6.29, `OwnersOrder`). */
     public function test_the_two_actors_are_no_gap(): void
     {
         $instruction = (new ArtefactFiles())->effects(self::WASTE)[0]->instructions()[1];
@@ -72,7 +72,7 @@ final class EachActorTest extends TestCase
         self::assertNull(EachActor::gap($instruction));
 
         $remainders = StaticCoverage::create(new TrackedCorpus(), new ArtefactFiles())->card(self::WASTE)->remainders;
-        self::assertSame('t0.i0.target', $remainders[0]->node);
+        self::assertSame([], $remainders);
     }
 
     /** Turn 5, seat 0's OP05-058 resolving at its second instruction, the hands of `$hand0` and `$hand1` cards. */

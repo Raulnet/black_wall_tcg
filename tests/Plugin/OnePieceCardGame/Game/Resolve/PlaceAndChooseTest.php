@@ -68,16 +68,12 @@ final class PlaceAndChooseTest extends TestCase
         self::assertSame([$b, $a], array_slice($after->seat(0)->zone(ZoneKind::Deck)->ids(), -2));
     }
 
-    /** ST33-003 — two that may be the opponent's: their owner orders them (3.1.7), a gap named, never guessed. */
-    public function test_several_of_the_opponents_are_a_named_gap(): void
+    /** ST33-003 — two that may be the opponent's: their owner orders them (3.1.7, fiche 3.6.29, `OwnersOrder`). */
+    public function test_several_of_the_opponents_are_read(): void
     {
         $coverage = StaticCoverage::create(new TrackedCorpus(), new ArtefactFiles());
-        $missing = array_map(
-            static fn ($remainder): string => $remainder->missing,
-            $coverage->card(self::TWO_THEIRS)->remainders,
-        );
 
-        self::assertSame(['plusieurs cartes rangées au deck de leur propriétaire adverse (3.1.7)'], $missing);
+        self::assertSame([], $coverage->card(self::TWO_THEIRS)->remainders);
     }
 
     /**

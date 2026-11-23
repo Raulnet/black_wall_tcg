@@ -117,7 +117,7 @@ final class StaticCoverageTest extends TestCase
         // `SetValue.value` a CardValue (EB04-052 t0) is read since fiche 3.6.24 (`CopiedPower`, ADR 0305).
         // `Count.plus` (OP04-112 t0) is read since fiche 3.6.22: a counted filter (`CardFilters#la-valeur-comptee`).
         yield 'Count.sum' => ['OP15-119', 't1'];
-        yield 'ZoneRef.orderBy' => ['OP17-041', 't1'];
+        // `ZoneRef.orderBy` (OP17-041 t1) is read since fiche 3.6.29 (`OwnersOrder#rangees-par-leur-proprietaire`).
         yield 'filter given_don' => ['OP15-027', 't0'];
         // `no_base_effect` (EB03-009 t0) is read since fiche 3.6.23 (`CardFilters#sans-effet-de-base`).
         // `name_including` (OP16-015 t0) sits in the condition of a permanent of the hand, which this ledger does not

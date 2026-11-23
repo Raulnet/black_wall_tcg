@@ -39,9 +39,10 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * destination read (`destination()`), the same protection of `leave` (ADR 0320). Printed « in any order » or not,
  * several cards placed together are ordered by their OWNER (3.1.7, « of the owner's choosing » restating it): of the
  * player's own (`your`, `this`), the order of the selection is the order they are placed in (ADR 0302, ADR 0310:
- * one verified answer, `ordered()`); several that may be the opponent's would need the opponent to order them, a gap
- * named (« plusieurs cartes rangées au deck de leur propriétaire adverse (3.1.7) »). A `place` with a `from`, or of
- * cards looked at, is a search (`SearchForms`).
+ * one verified answer, `ordered()`); several that may be the opponent's are ordered by each owner, the turn player
+ * first (`OwnersOrder#rangees-par-leur-proprietaire`) — of an anaphora, a gap named (« plusieurs cartes rangées au
+ * deck de leur propriétaire adverse (3.1.7) »). A `place` with a `from`, or of cards looked at, is a search
+ * (`SearchForms`).
  *
  * <a id="defausser-du-terrain"></a>
  * **« Trash up to 1 of your opponent's Characters with a cost of 2 or less »**, « trash this Character at the end of
@@ -301,7 +302,8 @@ final class FieldVerbForms
         }
         $to = $instruction->node('to');
         $theirs = !in_array($target->string('owner'), ['your', 'this'], true) || null !== $target->string('refersTo');
-        if (ZoneKind::Deck === self::destination($instruction) && self::several($target) && $theirs) {
+        if (ZoneKind::Deck === self::destination($instruction) && self::several($target) && $theirs
+            && !OwnersOrder::handles($instruction)) { // OwnersOrder: each owner orders theirs
             return 'plusieurs cartes rangées au deck de leur propriétaire adverse (3.1.7)';
         }
         if ('your' === $to?->string('owner') && $theirs) {

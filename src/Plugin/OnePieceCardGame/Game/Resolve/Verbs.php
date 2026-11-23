@@ -77,7 +77,7 @@ final readonly class Verbs
      * 8.4.4 — the id of the selector the instruction still has to designate in the resolution in progress, or null:
      * its target, then the recipient of a `give_don` (`GiveDonByEffect::asked()`).
      */
-    public static function asked(ResolvingEffect $current, Node $instruction): ?string
+    public static function asked(GameState $state, ResolvingEffect $current, Node $instruction): ?string
     {
         if (GiveDonByEffect::VERB === $instruction->string('verb')) {
             return GiveDonByEffect::asked($current, $instruction);
@@ -93,7 +93,9 @@ final readonly class Verbs
         }
         $target = self::selector($instruction);
 
-        return isset($current->designated[$target]) ? null : $target;
+        return isset($current->designated[$target])
+            ? OwnersOrder::asked($state, $current, $instruction) // OwnersOrder: each owner orders theirs
+            : $target;
     }
 
     /**
@@ -118,12 +120,16 @@ final readonly class Verbs
      * @param list<string> $ids
      */
     public static function designating(
+        GameState $state,
         ResolvingEffect $current,
         Node $instruction,
         string $asked,
         array $ids,
     ): ResolvingEffect {
         $target = $instruction->node('target');
+        if (null !== OwnersOrder::seat($asked)) { // OwnersOrder#rangees-par-leur-proprietaire
+            return OwnersOrder::designating($state, $current, $instruction, $asked, $ids);
+        }
 
         return null === $target || !VerbForms::onField($instruction)
             ? $current->designating($asked, $ids)
@@ -135,6 +141,10 @@ final readonly class Verbs
         $ruled = $this->ruledPick($state, $current, $instruction);
         if (null !== $ruled) {
             return $ruled;
+        }
+        $order = OwnersOrder::asked($state, $current, $instruction);
+        if (null !== $order) { // OwnersOrder#rangees-par-leur-proprietaire: the owner orders theirs
+            return OwnersOrder::pick($state, $current, $instruction, $order);
         }
         if (Actor::opponent($instruction)) { // Actor#l-acteur: the performer chooses
             return $this->pick($state, Actor::acting($current, $instruction), Actor::transposed($instruction));
