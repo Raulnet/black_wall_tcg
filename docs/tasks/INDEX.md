@@ -21,7 +21,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 21/21 | [README](one-piece/E2-construction-de-deck/README.md) |
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 15/15 | [README](one-piece/E3-analyse-de-deck/README.md) |
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 64/64 | [README](one-piece/E4-compilateur/README.md) |
-| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 39/40 | [README](one-piece/E5-moteur/README.md) |
+| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 40/41 | [README](one-piece/E5-moteur/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -230,7 +230,8 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [3.6.16](one-piece/E5-moteur/3.6.16-les-reponses-du-22-novembre-couts-durees-fins.md) — Les réponses du 22 novembre : coûts, « si » faux, durées, défausse, double défaite · V3
 - [x] [3.6.17](one-piece/E5-moteur/3.6.17-les-demandes-d-ordre-et-le-combat-de-zoro.md) — Les demandes d'ordre, et le combat de Zoro · V3
 - [x] [3.6.18](one-piece/E5-moteur/3.6.18-le-corpus-entier-premier-lot-return-fin-de-tour-blocage.md) — Le corpus entier, premier lot : `return`, la fin de son tour, le blocage, l'attaque interdite sur une cible · V3
-- [ ] [3.6.19](one-piece/E5-moteur/3.6.19-le-corpus-entier-deuxieme-lot.md) — Le corpus entier, deuxième lot : l'acteur, l'anaphore sur `place`, la Vie comme coût, `includes`, la défausse du deck, `choose` · V3 *(en cours)*
+- [x] [3.6.19](one-piece/E5-moteur/3.6.19-le-corpus-entier-deuxieme-lot.md) — Le corpus entier, deuxième lot : l'acteur, l'anaphore sur `place`, la Vie comme coût, `includes`, la défausse du deck, `choose` · V3
+- [ ] [3.6.20](one-piece/E5-moteur/3.6.20-le-corpus-entier-troisieme-lot-permanents-et-protections.md) — Le corpus entier, troisième lot : les effets permanents et les protections · V3 *(en cours)*
 - [x] [4.1](one-piece/E5-moteur/4.1-onepiece-game-draft.md) — `onepiece:game:draft` · V4
 - [x] [4.2](one-piece/E5-moteur/4.2-ce-qu-une-partie-n-a-pas-execute.md) — Ce qu'une partie n'a pas exécuté · V4
 - [x] [5.1](one-piece/E5-moteur/5.1-la-mesure-du-draft.md) — La mesure du Draft · V5
