@@ -11,6 +11,7 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\Orientation;
 use App\Plugin\OnePieceCardGame\Game\State\SeatState;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
@@ -23,7 +24,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - **a player HAS a number of cards** (`self_player has 2 or less life_card`): the subject a player (`self_player` is
  *   the player of the effect, 8.4.4.3), the object a selector counted — `life_card` (the Life, 3.10),
  *   `character` (the Character area, 3.7), `card` in a named zone of that player (hand, trash, deck, Life), `don_card`
- *   on the field (every DON!! not in the DON!! deck, given ones included, 3.1.2, ADR 0230); its comparison
+ *   on the field (every DON!! not in the DON!! deck, given ones included, 3.1.2, ADR 0230), `card` of the field in one
+ *   orientation ([cartes épuisées](#cartes-epuisees)); the counted selector may name the player's own side
+ *   (« the number of YOUR Characters »); its comparison
  *   `or_less`, `or_more`, or none (exactly) — to a printed number, or to a number computed from a second count
  *   ([deux comptes](#deux-comptes), `Count.offset`);
  * - <a id="compte-filtre"></a>**with FILTERS** (« if you have 2 or more Characters with a cost of 8 or more »): only
@@ -61,6 +64,8 @@ final readonly class Conditions
         ZoneKind::Trash->value => ZoneKind::Trash];
     /** The areas of the field that hold cards (3.1.2), where a card named alone is had (ADR 0256). */
     private const array FIELD = [ZoneKind::Leader, ZoneKind::Character, ZoneKind::Stage];
+    /** [Les cartes épuisées](#cartes-epuisees): the cards of a player's field in one orientation, DON!! included. */
+    private const string FIELD_CARDS = 'field_cards';
 
     private IsConditions $is;
     private DesignatedConditions $designated;
@@ -211,6 +216,39 @@ final readonly class Conditions
         return $plain && in_array($state, [DonState::Active, DonState::Rested, DonState::Given], true) ? $state : null;
     }
 
+    /**
+     * <a id="cartes-epuisees"></a>
+     * **« If you have 8 or more rested cards »** — the category `card`, no zone, one `state` filter (4.4.1): the cards
+     * of the player's FIELD in that orientation — its Leader, Characters and Stage, and its DON!! of the cost area
+     * (3.1.2: the cost area is of the field). FAQ `qa_op06` (OP06-038): « 7 rested cards on my field » and one DON!!
+     * rested to pay make 8. A DON!! given to a card is in no orientation of its own (6.5.5): not counted. The
+     * orientation of the one filter, or null when the filters are not that.
+     *
+     * @param list<Node> $filters
+     */
+    private static function orientation(array $filters): ?Orientation
+    {
+        $filter = $filters[0] ?? null;
+        $plain = 1 === count($filters) && 'state' === $filter?->string('filter')
+            && true !== ($filter->data['negated'] ?? false)
+            && [] === array_diff($filter->filled(), ['resolved', 'source', 'filter', 'value']);
+
+        return $plain ? Orientation::tryFrom((string) $filter->node('value')?->string('state')) : null;
+    }
+
+    /** [Above](#cartes-epuisees) — how many cards of `$side`'s field are in `$orientation`, its cost area too. */
+    private static function inOrientation(SeatState $side, Orientation $orientation): int
+    {
+        $count = count($side->donsIn(Orientation::Rested === $orientation ? DonState::Rested : DonState::Active));
+        foreach (self::FIELD as $zone) {
+            foreach ($side->zone($zone)->cards as $card) {
+                $count += $orientation === $card->orientation ? 1 : 0;
+            }
+        }
+
+        return $count;
+    }
+
     /** `self_player` or `opponent_player` when the subject is a player, null otherwise. */
     private function player(Node $condition): ?string
     {
@@ -241,7 +279,8 @@ final readonly class Conditions
         }
         $indefinite = self::indefinite($object);
         $read = ['id', 'resolved', 'source', 'quantity', 'categories', 'zone', 'filters'];
-        $read = $indefinite ? [...$read, 'owner'] : $read;
+        $side = 'self_player' === $this->player($condition) ? 'your' : 'opponents'; // « the number of YOUR Characters »
+        $read = $indefinite || $side === $object->string('owner') ? [...$read, 'owner'] : $read;
         $extra = array_diff($object->filled(), $read);
         if ([] !== $extra) {
             return Gap::engine(sprintf('`%s` d\'un sélecteur compté', implode('`, `', $extra)), $node);
@@ -249,7 +288,8 @@ final readonly class Conditions
         $owner = $object->node('zone')?->string('owner');
         $own = 'self_player' === $this->player($condition) ? 'your' : 'their';
         $counted = $this->zoneCounted($categories[0], $object->node('zone'));
-        if (null === $counted || !in_array($owner, [null, $own], true)) {
+        $unoriented = self::FIELD_CARDS === $counted && null === self::orientation($object->nodes('filters'));
+        if (null === $counted || $unoriented || !in_array($owner, [null, $own], true)) {
             return Gap::engine(sprintf('zone du compte de `%s`', $categories[0]), $node);
         }
         $filters = $this->filtersGap($object, $counted);
@@ -278,7 +318,8 @@ final readonly class Conditions
     /**
      * <a id="deux-comptes"></a>1.3.6 — a quantity COMPUTED from a second count (`Count`, schema 1.8: « the number of
      * DON!! cards on your field is at least 6 less than the number on your opponent's field »): the counted selector
-     * — one category this class counts, no filter, in a zone of `your` or `opponents` it reads — then
+     * — one category this class counts, no filter, in a zone of `your` or `opponents` it reads, or with no zone the
+     * selector's own owner (« If you have less Life cards than your opponent ») — then
      * `intdiv(count, divisor) × multiplier + offset`, never clamped: it is a number compared, not a number of a card
      * that an effect modifies (1.3.6 makes such a number 0 only « sauf dans les cas où les informations sont ajoutées
      * ou soustraites »). The DON!! of a field are all of its DON!! out of the DON!! deck, given ones included
@@ -291,13 +332,15 @@ final readonly class Conditions
         $counted = $value->node('counted');
         $zone = $counted?->node('zone');
         $categories = $counted?->strings('categories') ?? [];
-        $owner = (string) $zone?->string('owner');
+        $owner = (string) ($zone?->string('owner') ?? $counted?->string('owner')); // « than your opponent »
+        $fields = ['id', 'resolved', 'source', 'categories', null === $zone ? 'owner' : 'zone'];
         $plain = [] === array_diff($value->filled(), ['counted', 'divisor', 'multiplier', 'offset', 'source'])
-            && [] === array_diff($counted?->filled() ?? [], ['id', 'resolved', 'source', 'categories', 'zone'])
+            && [] === array_diff($counted?->filled() ?? [], $fields)
             && [] === array_diff($zone?->filled() ?? [], ['zone', 'owner', 'source'])
             && (int) ($value->int('divisor') ?? 1) > 0 && null !== $value->int('multiplier');
         if (!$plain || 1 !== count($categories) || !in_array($categories[0], self::COUNTED, true)
-            || !in_array($owner, ['your', 'opponents'], true) || null === $this->zoneCounted($categories[0], $zone)) {
+            || !in_array($owner, ['your', 'opponents'], true)
+            || in_array($this->zoneCounted($categories[0], $zone), [null, self::FIELD_CARDS], true)) {
             return null;
         }
 
@@ -346,6 +389,9 @@ final readonly class Conditions
         if ('field' === $counted) { // #les-don-comptees: one state of a DON!!, nothing else
             return null === self::donState($filters) ? '`filters` d\'un compte de DON!!' : null;
         }
+        if (self::FIELD_CARDS === $counted) { // #cartes-epuisees: one orientation, nothing else
+            return null === self::orientation($filters) ? '`filters` d\'un compte des cartes du terrain' : null;
+        }
         if (null === $this->field || !array_key_exists($counted, self::FILTERED)) {
             return '`filters` d\'un sélecteur compté';
         }
@@ -369,6 +415,7 @@ final readonly class Conditions
             'character' => null === $zone ? ZoneKind::Character->value : null,
             'don_card' => 'field' === $named || null === $zone ? 'field' : null, // #les-don-comptees
             default => match ($named) {
+                null => 'card' === $category ? self::FIELD_CARDS : null, // #cartes-epuisees
                 'hand_zone' => ZoneKind::Hand->value,
                 'trash_zone' => ZoneKind::Trash->value,
                 'deck_zone' => ZoneKind::Deck->value,
@@ -420,8 +467,10 @@ final readonly class Conditions
         $field = $this->field;
 
         $don = 'field' === $zone ? self::donState($filters) : null;
+        $orientation = self::FIELD_CARDS === $zone ? self::orientation($filters) : null;
 
         return match (true) {
+            null !== $orientation => self::inOrientation($side, $orientation),
             null !== $don => count($side->donsIn($don)),
             'field' === $zone => count($side->dons) - count($side->donsIn(DonState::Deck)),
             [] === $filters || null === $field => $side->zone(ZoneKind::from((string) $zone))->count(),

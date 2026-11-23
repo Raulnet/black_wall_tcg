@@ -45,6 +45,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * « Inclut » says what the filter already says — a type CONTAINING the text, a colour AMONG the Leader's —, so the
  * leaf is that filter's, and any other `includes` stays a gap (`condition `includes``).
  *
+ * - **a list of filters on the Leader** ([plus bas](#filtres-du-leader)) and **a filter on the card of the effect**
+ *   (« If this Character is rested », [plus bas](#filtre-de-cette-carte)), read only when a field reader is given.
+ *
  * Any other `is` stays a gap, named as before (`condition d'existence (`is` sans objet)`, `condition `is``).
  */
 #[Draft]
@@ -82,11 +85,17 @@ final readonly class IsConditions
         if (self::playedThisTurn($condition)) {
             return null;
         }
-        if (null !== self::leaderFilter($condition)) {
+        if (null !== self::wantedName($condition)) {
+            return null;
+        }
+        if (null !== self::leaderFilters($condition)) {
             return null === $this->field ? Gap::engine('condition `is` d\'un filtre sur le Leader', $node) : null;
         }
+        if (null !== self::ownFilter($condition)) {
+            return null === $this->field ? Gap::engine('condition `is` d\'un filtre sur cette carte', $node) : null;
+        }
 
-        return null === self::wantedName($condition) ? Gap::engine('condition `is`', $node) : null;
+        return Gap::engine('condition `is`', $node);
     }
 
     /** Whether the leaf is « the only Characters on your field are <filtered Characters> », read in full. */
@@ -140,12 +149,17 @@ final readonly class IsConditions
             return false;
         }
         $leader = $state->seat($seat)->zone(ZoneKind::Leader)->cards[0] ?? null;
-        $filter = self::leaderFilter($condition);
-        if (null !== $filter) {
-            return null !== $leader && null !== $this->field && $this->field->hold($state, $seat, $leader, [$filter]);
+        $name = self::wantedName($condition);
+        if (null !== $name) {
+            return null !== $leader && $this->cards->card($leader->cardNumber)->name === $name;
         }
+        $own = self::ownFilter($condition);
+        if (null !== $own) {
+            return $this->ownHolds($state, $seat, $own, $card);
+        }
+        $filters = self::leaderFilters($condition) ?? [];
 
-        return null !== $leader && $this->cards->card($leader->cardNumber)->name === self::wantedName($condition);
+        return null !== $leader && null !== $this->field && $this->field->hold($state, $seat, $leader, $filters);
     }
 
     /** [Les seuls](#les-seuls) — at least one Character of `$seat`, and every one of them filtered so (ADR 0262). */
@@ -176,6 +190,66 @@ final readonly class IsConditions
         return null !== $object && null !== $object->string('filter') && $plain
             && 'your' === $subject?->string('owner') && ['leader'] === $subject->strings('categories')
             && null === CardFilters::gap($object) ? $object : null;
+    }
+
+    /**
+     * <a id="filtres-du-leader"></a>
+     * [A filter on the Leader](#filtre-du-leader), or a LIST of them — « If your Leader is [Sabo], [Portgas.D.Ace] or
+     * [Monkey.D.Luffy] », « If your Leader is [Boa Hancock] or multicolored »: the object's `filters`, each judged on
+     * the Leader by the one reading of filters (`CardFilters`: a name of a list, an alternative `any`), all of them
+     * holding. The filters, or null when the leaf is not that form.
+     *
+     * @return list<Node>|null
+     */
+    private static function leaderFilters(Node $condition): ?array
+    {
+        $filter = self::leaderFilter($condition);
+        if (null !== $filter) {
+            return [$filter];
+        }
+        $subject = $condition->node('subject');
+        $object = $condition->node('object');
+        $filters = $object?->nodes('filters') ?? [];
+        $plain = [] === array_diff($subject?->filled() ?? [], ['id', 'resolved', 'source', 'owner', 'categories'])
+            && [] === array_diff($object?->filled() ?? [], ['id', 'resolved', 'source', 'filters']);
+        $judged = [] === array_filter($filters, static fn (Node $one): bool => null !== CardFilters::gap($one));
+
+        return $plain && [] !== $filters && $judged && 'your' === $subject?->string('owner')
+            && ['leader'] === $subject->strings('categories') ? $filters : null;
+    }
+
+    /**
+     * <a id="filtre-de-cette-carte"></a>
+     * **« If this Character is rested »**, « If this Character is active » — the subject `this` (a Character, a Leader
+     * or a Stage), the object ONE filter judged on the card of the effect by the one reading of filters (`CardFilters`,
+     * 4.4.1 for an orientation), on the field: a card of the effect that is not in its player's Leader, Character or
+     * Stage area satisfies nothing. The reader passes the card of the effect; one that does not know it reads the leaf
+     * as not holding — like [« played this turn »](#jouee-ce-tour). The filter, or null when the leaf is not that form.
+     */
+    private static function ownFilter(Node $condition): ?Node
+    {
+        $subject = $condition->node('subject');
+        $object = $condition->node('object');
+        $categories = $subject?->strings('categories') ?? [];
+        $plain = [] === array_diff($subject?->filled() ?? [], ['id', 'resolved', 'source', 'owner', 'categories']);
+
+        return null !== $object && null !== $object->string('filter') && $plain && 'this' === $subject?->string('owner')
+            && 1 === count($categories) && in_array($categories[0], ['character', 'leader', 'stage'], true)
+            && null === CardFilters::gap($object, null, true) ? $object : null;
+    }
+
+    /** [Above](#filtre-de-cette-carte) — the card of the effect stands on `$seat`'s field and satisfies `$filter`. */
+    private function ownHolds(GameState $state, int $seat, Node $filter, ?string $card): bool
+    {
+        foreach ([ZoneKind::Leader, ZoneKind::Character, ZoneKind::Stage] as $zone) {
+            foreach ($state->seat($seat)->zone($zone)->cards as $here) {
+                if ($here->id === $card) {
+                    return null !== $this->field && $this->field->hold($state, $seat, $here, [$filter], $card);
+                }
+            }
+        }
+
+        return false;
     }
 
     private static function playedThisTurn(Node $condition): bool
