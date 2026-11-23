@@ -50,6 +50,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   selector designates there (`CardFilters::candidates()`), each to the hand in the order chosen.
  * - **`add`** of DON!! — the first DON!! of the DON!! deck in identity order (3.9.2), to the cost area, rested when the
  *   artefact says so, active otherwise — « as active » or no state (3.9.3).
+ * - **`shuffle`** (3.2.4, `Shuffles#melanger`) — the player's deck in a new order, drawn on the game's generator.
  * - **`give_don`** (6.5.5.1, 4.4.2) — DON!! of the cost area in the state its selector names, given to the card its
  *   `recipient` designates: two designations, `GiveDonByEffect`'s.
  *
@@ -138,7 +139,7 @@ final readonly class Verbs
         if (GiveDonByEffect::VERB === $instruction->string('verb')) {
             return $this->giveDon->pick($state, $current, $instruction);
         }
-        if (EffectActivation::VERB === $instruction->string('verb')) {
+        if (EffectActivation::VERB === $instruction->string('verb') || Shuffles::handles($instruction)) {
             return Pick::exactly(0, [], true);
         }
         if (PlayForms::VERB === $instruction->string('verb')) {
@@ -240,6 +241,9 @@ final readonly class Verbs
         }
         if (EffectActivation::VERB === $instruction->string('verb')) {
             return $this->activation->apply($state, $current, $instruction);
+        }
+        if (Shuffles::handles($instruction)) { // Shuffles#melanger: 3.2.4, on the game's generator
+            return Shuffles::apply($state, $current->effect->seat);
         }
         if (PlayForms::VERB === $instruction->string('verb')) {
             return $this->play->apply($state, $current, $instruction, $ids);

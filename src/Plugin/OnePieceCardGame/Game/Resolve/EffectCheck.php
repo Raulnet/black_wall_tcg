@@ -445,6 +445,11 @@ final readonly class EffectCheck
         if (DonReturns::handles($instruction)) {
             return (new DonReturns($this->conditions))->gap($instruction);
         }
+        if (Shuffles::handles($instruction)) { // Shuffles#melanger
+            $shuffle = Shuffles::gap($instruction);
+
+            return null === $shuffle ? null : Gap::engine($shuffle, $id);
+        }
         if (!in_array($verb, VerbForms::VERBS, true)) {
             $missing = null === $verb ? 'instruction sans verbe' : sprintf('verbe `%s`', $verb);
 

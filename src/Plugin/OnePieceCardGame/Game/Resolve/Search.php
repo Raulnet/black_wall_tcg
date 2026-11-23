@@ -71,6 +71,11 @@ final readonly class Search
             return Pick::exactly($value, $state->seat($owner)->zone(ZoneKind::Deck)->ids(), true);
         }
         $chosen = 'reveal' === $instruction->string('verb') || null !== $quantity; // an `add` of the looked cards
+        if (SearchForms::wholeDeck($instruction) && null !== $target) { // SearchForms#tout-le-deck
+            $cards = $this->filters->candidates($state, $seat, ZoneKind::Deck, $target);
+
+            return self::reveal($value, 'up_to_n' === $quantity?->string('quantity'), $cards);
+        }
 
         $held = SearchForms::anaphoraOfTheChosen($instruction) ? self::inHands($state, $referred) : [];
         if ([] !== $held) {

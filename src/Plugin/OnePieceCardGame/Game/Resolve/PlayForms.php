@@ -31,9 +31,13 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   selector's category (« Character », a card of the field elsewhere, read as « Character card » here: the card is in
  *   the deck) and filters; « that card » (no quantity) is the one card designated.
  *
+ * - <a id="dans-le-deck"></a>« Play up to 1 [Smiley] from your deck, then shuffle your deck » — a `from` of the player's
+ *   WHOLE deck (no position): the player searches it for a card the selector designates (`CardFilters`, read on the
+ *   deck), the deck being theirs; the shuffle the text prints after it is its own instruction (`Shuffles#melanger`).
+ *
  * `state: rested` (« … from your trash rested ») places it rested (3.7.5 « sauf indication contraire »). A `from` of
- * the hand or the trash of the player only; one card at most (the decks print no more, and the order of several placed
- * with the limit of five between them is not written).
+ * the hand, the trash or the deck of the player only; one card at most (the order of several placed with the limit
+ * of five between them is not written).
  */
 #[Draft]
 final class PlayForms
@@ -76,7 +80,8 @@ final class PlayForms
         if ('this' === $target->string('owner')) {
             return self::thisGap($target, $from, $trigger);
         }
-        if (ZoneKind::Deck === $from && !TopReveals::looked($target->string('refersTo'), $earlier)) {
+        $searched = null !== $instruction->node('from'); // #dans-le-deck: the whole deck, no anaphora
+        if (ZoneKind::Deck === $from && !$searched && !TopReveals::looked($target->string('refersTo'), $earlier)) {
             return 'anaphore sur `play`';
         }
 
@@ -84,7 +89,7 @@ final class PlayForms
     }
 
     /**
-     * The zone the card is played from: the hand or the trash of the player, null for none (« Play this card »), or
+     * The zone the card is played from: the hand, the trash or the deck of the player, null for none (« Play this card »), or
      * false for a zone this engine does not read.
      */
     public static function from(Node $instruction): ZoneKind|false|null
@@ -100,6 +105,7 @@ final class PlayForms
         return match ($from->string('zone')) {
             'hand_zone' => ZoneKind::Hand,
             'trash_zone' => ZoneKind::Trash,
+            'deck_zone' => ZoneKind::Deck, // #dans-le-deck
             default => false,
         };
     }

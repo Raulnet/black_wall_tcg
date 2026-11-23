@@ -172,18 +172,19 @@ final class SearchForms
         if (null !== TopReveals::revealedFromTop($instruction) && null === self::topRevealed($instruction, $target)) {
             return null; // Révéler du dessus; any other `reveal` with a `from` is never read as one
         }
-        if (null !== $from) {
+        $whole = self::wholeDeck($instruction); // #tout-le-deck
+        if (null !== $from && !$whole) {
             return sprintf('source `from` d\'un `reveal` (`%s`)', $from->string('zone') ?? '?');
         }
         if (self::ofTheChosen($instruction, $earlier)) {
             return self::chosenAnaphora($instruction, $target);
         }
-        if ('look_at' !== self::referent($target->string('refersTo'), $earlier)) {
+        if (!$whole && 'look_at' !== self::referent($target->string('refersTo'), $earlier)) {
             return '`reveal` hors d\'une recherche';
         }
         $named = [] === $target->strings('categories') && CardFilters::nameOnly($target); // 2.1.2, any category
         $described = isset($target->data['any']); // CardFilters#plusieurs-descriptions
-        $gap = self::extra($instruction, self::INSTRUCTION)
+        $gap = self::extra($instruction, $whole ? [...self::INSTRUCTION, 'from'] : self::INSTRUCTION)
             ?? self::extraSelector($target, [...self::SELECTOR, 'filters', 'refersTo', 'any'], 'reveal')
             ?? ($described ? CardFilters::descriptionsGap($target, ZoneKind::Deck) : null)
             ?? ($named || $described ? null : CardFilters::categoryGap($target->strings('categories')));
@@ -240,6 +241,21 @@ final class SearchForms
             && 'deck_zone' === $to?->string('zone')
             && in_array($to->string('owner'), ['your', null], true) && 'top_or_bottom' === $to->string('position')
             && 'any_order' === $to->string('order') && true === ($to->data['perCard'] ?? false);
+    }
+
+    /**
+     * <a id="tout-le-deck"></a>
+     * « Reveal up to 1 [Artificial Devil Fruit SMILE] from your deck and add it to your hand. Then, shuffle your deck »
+     * — a `reveal` `from` the player's WHOLE deck (no position, no order): the player searches it for the cards the
+     * selector designates (`CardFilters`, read on the deck), 11.2.1; the shuffle is the text's own instruction
+     * (`Shuffles#melanger`).
+     */
+    public static function wholeDeck(Node $instruction): bool
+    {
+        $from = $instruction->node('from');
+
+        return 'reveal' === $instruction->string('verb') && self::top($from, 'deck_zone', null)
+            && null === $from?->string('order');
     }
 
     /** ADR 0308 — a `place` of cards of the player's hand. */

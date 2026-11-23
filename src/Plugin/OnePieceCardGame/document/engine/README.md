@@ -358,7 +358,9 @@ horloge, ni `random_int`. Sa forme : une fonction pure de `(graine, n)`, où `n`
 mélange, `3.2.4` ; un tirage entre N) construit son propre générateur depuis `sha256(graine:n)` — le `Xoshiro256StarStar`
 de PHP derrière un `Random\Randomizer` — et rend l'état avec `n + 1`. Un rejeu fait les mêmes opérations dans le même
 ordre, donc les mêmes tirages ; un état relu de son JSON, ou atteint par un retour arrière, continue sur les mêmes
-tirages que la partie dont il vient. La repioche et tout futur « mélangez votre deck » passent par `Chance::shuffle()`.
+tirages que la partie dont il vient. La repioche et l'instruction « … then shuffle your deck » d'un effet (`Resolve/Shuffles#melanger`) passent par
+`Chance::shuffle()` ([ADR 0342](../../../../../docs/adr/0342-un-melange-one-piece-d-effet-tire-sur-le-generateur-de-la-partie.md)) ;
+aucun fait n'enregistre un mélange, le rejeu le refait au même rang du compteur.
 Une politique de siège qui tire au hasard décide : elle ne tire pas d'ici, sans quoi elle déplacerait les tirages de la
 partie.
 
