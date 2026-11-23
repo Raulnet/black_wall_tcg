@@ -65,7 +65,7 @@ final class PlayableDecksTest extends TestCase
 
     private function judge(): DeckLegalityInterface
     {
-        return new class implements DeckLegalityInterface {
+        return new class () implements DeckLegalityInterface {
             public function supports(Game $game): bool
             {
                 return true;

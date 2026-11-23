@@ -665,6 +665,8 @@ db-e2e: ## Rebuild the e2e database (schema + fixtures + cards + rules + DECK LI
 # Le corpus One Piece, pour le parcours de son constructeur (`deck-build-onepiece.spec.js`, one-piece E2/5.2) :
 # `onepiece:game:create` SANS option ne télécharge aucune image (le parcours n'en lit aucune). Mesuré : 2,8 s.
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console onepiece:game:create
+# Ses listes de decks, pour le parcours de création d'une partie One Piece (`session-new-onepiece.spec.js`, E6/4.1).
+	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console onepiece:decks:import
 # Une HUITIÈME étape, et la seule qui joue une partie : les plateaux pré-montés de la task-22.
 # Elle est ici et pas dans `js-e2e` pour la raison qui met les listes de decks ici — les parcours
 # la CONSOMMENT, ils ne la produisent pas. Chaque état est un snapshot que le moteur a écrit en
