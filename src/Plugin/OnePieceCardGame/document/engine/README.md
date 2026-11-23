@@ -854,11 +854,26 @@ lecture d'une puissance, d'un coût ou d'un mot-clef par le port `Effect/Permane
 remplit — valides tant que leur carte est dans sa zone du Leader, de Personnage ou de Lieu, que leurs restrictions
 tiennent (`Cost/Restrictions`) et que leur condition tient (`8.1.3.3.2`, `8.1.3.3.4`, `Resolve/Conditions`).
 **Ce qui est lu et ce qui reste éteint** est écrit une fois, dans `Effect/PermanentReading` : un permanent dont toutes
-les instructions sont le prédicat `gains` sur `this` ou sur `your` `leader`, un modificateur `power_*` / `cost_*` d'une
-valeur fixe ou d'un `Count` compté, des mots-clefs accordés ; ou le prédicat `becomes` d'une base (`base_power`, `base_cost`)
+les instructions sont le prédicat `gains` — ou le verbe `give_modifier`, « Give all of your opponent's Characters −1
+cost » — sur `this`, sur `your` `leader` ou sur un **groupe du terrain**, un modificateur `power_*` / `cost_*` d'une
+valeur fixe ou d'un `Count` compté, des mots-clefs accordés (leur forme longue comprise) ; le prédicat `cannot` du verbe
+`attack` sur `this`, « This Leader cannot attack », « … cannot attack unless … » ([plus bas](#ne-peut-pas-attaquer)) ;
+ou le prédicat `becomes` d'une base (`base_power`, `base_cost`)
 sur « all of your Characters with … », ses filtres jugés sur ce que la carte **imprime** (`4.9.2` : « de base » est le
 nombre tel qu'il apparaît sur la carte ; un `[Déclenchement]` imprimé), si bien que le permanent ne relit jamais la base
 qu'il fixe ; tout autre permanent est éteint, jamais à moitié allumé.
+<a id="groupe-du-terrain"></a>**Un groupe du terrain se relit à chaque instant** (`Effect/PermanentGroups`,
+[ADR 0297](../../../../../docs/adr/0297-all-of-your-characters-gain-one-piece-se-fixe-a-la-resolution.md) : c'est l'effet à durée
+résolu une fois qui fixe ses cartes) — « All of your {Navy} type Characters gain +1000 power », « your [Blugori] gains
+[Blocker] » : un côté (`your`, `opponents`) relatif à la carte, `all` ou un nom seul (ADR 0256), les zones du Leader, de
+Personnage ou de Lieu que ses catégories nomment, et des filtres jugés à chaque lecture par la seule lecture des filtres
+(`Resolve/CardFilters`, `other_than` sans valeur contre la carte qui l'imprime). Un Personnage joué après en fait partie
+dès qu'il répond à la description. **Sans boucle** : un filtre sur un nombre dérivé (`cost`, `base_cost`, `base_power`)
+est jugé par les lecteurs d'une couche du dessous qui portent tous les permanents sauf ces groupes-là (`Effect/Readers`),
+et un tel groupe ne modifie jamais un coût ; un filtre `power` n'est pas lu.
+<a id="ne-peut-pas-attaquer"></a>**Un permanent qui interdit d'attaquer** — « This Character cannot attack unless there is
+a Character with 12000 base power or more » — tient tant que son `unless` ne tient pas ; `Battle/AttackRights` le lit à
+la déclaration (`7.1.1.1`) par `Effect/CurrentKeywords::forbids()`, là où les permanents sont lus.
 <a id="clause-d-un-permanent"></a>**Une clause d'un permanent porte sa condition** — « This Character gains +12 cost, and
 if it is your opponent's turn, this Character gains +3000 power » : l'instruction qui porte le « si » et celles qui lui
 sont liées par `and` forment une clause ([ADR 0259](../../../../../docs/adr/0259-deux-actions-liees-par-and-sous-un-si-one-piece-forment-une-seule-clause.md)),
@@ -867,7 +882,8 @@ condition de sa clause, lue avec celle du permanent ; un autre lien (`then`) ét
 tour** (`ConditionLeaf.turn`, schéma 1.8) se lit comme `[Votre tour]` et `[Tour adverse]`, par `Cost/Restrictions::turn()` :
 « it is your opponent's turn » tient pendant le tour de l'adversaire du contrôleur de la carte (`10.2.12.1`). Le coût
 qu'un permanent de « This Character » donne vaut sur le terrain (`8.1.3.3`) : en main, la carte a son coût imprimé.
-**Un compte de noms** (« +1000 power for each of your Characters with a different card name », `Count.distinct:
+**Un compte d'une catégorie** (« +1000 power for every 2 Events in your trash ») compte les cartes de cette catégorie
+imprimée (`2.2`) dans la zone nommée. **Un compte de noms** (« +1000 power for each of your Characters with a different card name », `Count.distinct:
 card_name`, `2.1`) compte les **noms** différents parmi les Personnages du joueur, la carte de l'effet comprise
 ([ADR 0258](../../../../../docs/adr/0258-un-compte-de-noms-differents-one-piece-compte-les-noms-la-carte-comprise.md),
 `Effect/FieldCounts`) : le nom imprimé de la face anglaise ; un nom donné par un texte (`2.1.3`, `treat_name_as`) n'est
@@ -1033,7 +1049,7 @@ Tout autre filtre, tout autre mot-clef, fait sauter l'effet, cause `moteur`, « 
 | `set_value`, prédicat `becomes` | `4.9.2.1`, `4.9.2.2` | un effet en cours `base_power` ou `base_cost` du nombre de `Instruction.value`, sur les cartes désignées, pour sa durée ; une autre caractéristique fixée fait sauter l'effet |
 | `place` d'une carte du terrain | `3.1.6`, `3.1.7` | « Place up to 1 Character … at the bottom of the owner's deck » : le `return` vers le dessous du deck (ci-dessous), même déplacement, même protection de `leave` ; plusieurs cartes du joueur, imprimé « in any order » ou non, dans l'ordre de leur sélection, une réponse vérifiée (ADR 0302, 0310) ; plusieurs qui peuvent être à l'adversaire, que leur propriétaire rangerait (`3.1.7`), sont un manque nommé (`Resolve/FieldVerbForms#placer`) |
 | `choose` de cartes du terrain | `8.4.4` | « Select up to 1 of your opponent's Characters … » : la demande `target`, rien n'arrive à la carte ; ce qui est désigné reste pour l'anaphore (« The selected Character cannot attack … », `Resolve/FieldVerbForms#choisir`) |
-| `return` | `3.1.6`, `6.5.5.4` | un Personnage ou un Lieu désigné quitte le terrain pour la **main de son propriétaire**, ou le **dessous du deck** de son propriétaire (le dernier renvoyé en est la carte du dessous), par `Move/MoveCard::inGame()` : ses DON!! vont épuisées en zone de Coût, c'est une nouvelle carte — ses effets en cours tombent, ses `[Une fois par tour]` et ses combats sont oubliés. Ce n'est pas un K.O. : aucune fenêtre de K.O. ne s'ouvre. Un Leader ne se renvoie pas ; toute autre destination est un manque nommé. Une protection de `leave` en jeu n'est appliquée qu'au K.O. : un effet qui renvoie une carte du terrain est sauté tant qu'une telle protection peut le concerner (`Resolve/KoGuards::mayAlterLeaving()`, nommée, [ADR 0320](../../../../../docs/adr/0320-un-effet-one-piece-qui-renvoie-une-carte-du-terrain-est-saute-devant-une-protection-de-leave.md)) |
+| `return` | `3.1.6`, `6.5.5.4` | un Personnage ou un Lieu désigné quitte le terrain pour la **main de son propriétaire**, ou le **dessous du deck** de son propriétaire (le dernier renvoyé en est la carte du dessous), par `Move/MoveCard::inGame()` : ses DON!! vont épuisées en zone de Coût, c'est une nouvelle carte — ses effets en cours tombent, ses `[Une fois par tour]` et ses combats sont oubliés. Ce n'est pas un K.O. : aucune fenêtre de K.O. ne s'ouvre. Un Leader ne se renvoie pas ; toute autre destination est un manque nommé. Le renvoi d'un Personnage passe par `Resolve/KnockOut::leaving()`, qui lit ses protections de `leave` comme au K.O. ([Remplacer un K.O.](#remplacer-un-ko), [ADR 0331](../../../../../docs/adr/0331-une-protection-de-leave-one-piece-s-applique-au-renvoi-comme-au-ko.md)) |
 | `return` de N DON!! | `1.3.2`, `4.4.1`, ADR 0230 | « return 1 DON!! card from your field to your DON!! deck » : autant que possible, choisies comme ci-dessous parmi toutes ses DON!! du terrain, ou parmi ses DON!! redressées de la zone de Coût pour « 1 of your active DON!! cards » (`Resolve/DonReturns#un-nombre`) |
 | `return` de DON!! « until … » | `1.3.2`, ADR 0230 | « return DON!! cards from your field to your DON!! deck until you have the same number … as your opponent » (`Instruction.until`, `Resolve/DonReturns`) : le moins de DON!! après lequel la condition `until` tient — « les miennes − les siennes », rien quand elle tient déjà ou qu'aucun nombre ne la fait tenir ; le joueur choisit parmi **toutes** ses DON!! du terrain, données comprises, une réponse par répartition sur les origines (`Cost/ReturnChoices`, l'offre de `DON!! −X`) |
 
@@ -1302,9 +1318,16 @@ d'`Interference`, jamais une supposition.
 be removed from the field », le prédicat `cannot` sur `ko` ou `leave` d'un permanent) ou un remplacement (« If … would be
 K.O.'d / removed from the field, … instead », `replaces` sur `ko` ou `leave`) d'une carte du terrain des deux sièges. Se
 lisent, sur le Personnage encore sur le terrain : la **cible** (`this`, `your`, `opponents` relatifs à la carte qui
-l'imprime, ou aucun propriétaire ; aucun filtre) ; la **cause** (aucune — tout K.O., d'un combat ou d'un effet,
-`10.2.1.3` — ; `battle` ; `card_effect` d'un siège — « by your opponent's effects » ne vaut jamais en combat) ; les
-**conditions** de l'effet (`Cost/Restrictions`). Puis, dans cet ordre :
+l'imprime, ou aucun propriétaire ; ses **filtres**, jugés sur le Personnage par `Resolve/CardFilters`, `other_than` sans
+valeur contre la carte qui l'imprime) ; la **cause** (aucune — tout K.O., d'un combat ou d'un effet, `10.2.1.3` — ;
+`battle`, et son **auteur** quand elle en nomme un, « K.O.'d in battle by <Slash> attribute cards / by Leaders » :
+l'attaquant du combat, `7.1.4.1.2` ; `card_effect` d'un siège — « by your opponent's effects » ne vaut jamais en
+combat ; `player`, « by your opponent » : ses effets **et** le combat,
+[ADR 0273](../../../../../docs/adr/0273-removed-from-the-field-by-your-opponent-one-piece-couvre-les-effets-et-le-combat.md)) ; les
+**restrictions** de l'effet (`Cost/Restrictions`) et sa **condition** (`Resolve/Conditions`) ; la **limite** « Once per
+turn, this Character cannot be K.O.'d … », appliquée d'office et consommée par le premier K.O. qu'elle interdit
+([ADR 0272](../../../../../docs/adr/0272-la-protection-une-fois-par-tour-one-piece-s-applique-d-office.md), `Cost/OncePerTurn`). Un
+remplacement appliqué retient son `[Une fois par tour]`. Puis, dans cet ordre :
 
 | ce qui protège | règle | ce que le moteur fait |
 |---|---|---|
@@ -1323,7 +1346,14 @@ les cartes vont au dessous du deck, la dernière désignée la carte du dessous,
 (`Resolve/KoReplacements`, `Resolve/ReplacementAnswer`, `Resolve/ReplacementTargetSource`). Moins de N cartes dans la
 Défausse : il ne peut pas être réalisé en entier et n'est pas offert (`8.1.3.4.5`).
 
-**Les actions de remplacement appliquées** : « return N DON!! card(s) from your field to your DON!! deck » — le joueur
+**Les actions de remplacement appliquées** (`Resolve/KoReplacements`, `Resolve/ReplacementActions`) : « trash this
+Character / this Stage » (une défausse, pas un K.O.) ; « rest this Character » (redressé, rien ne l'interdisant) ; « trash
+N card(s) [Event, Character card with …] from your hand » (une catégorie imprimée et ses filtres, une réponse par jeu de N
+cartes) ; « add 1 card from the top of your Life cards to your hand », « trash 1 card from the top (or bottom) of your
+Life cards » (`3.10.2`, sans dégât) ; « give this Character / your Leader −2000 power during this turn » (un effet en
+cours `this_turn`) ; « rest N of your cards / Characters / DON!! cards » (ses cartes **redressées** — Leader, Personnage,
+Lieu et DON!! pour « cards », FAQ `qa_op14_eb04`, la carte menacée comprise, FAQ `qa_op16` — une réponse par jeu de N) ;
+« return N DON!! card(s) from your field to your DON!! deck » — le joueur
 choisit **par origine** (zone de Coût redressée ou épuisée, ou la carte qui la porte), la même offre qu'un `DON!! −X`
 (`Cost/ReturnChoices`) — et « K.O. this Character », un K.O. par l'effet de son propre joueur (`8.1.3.4.7`), qui passe par
 `KnockOut` et ouvre son `[En cas de KO]`. Impossible (pas assez de DON!! sur le terrain, la carte n'est plus dans sa zone
@@ -1332,7 +1362,10 @@ met K.O. ensuite (« up to 2 ») attendent avec le premier (`PendingKnockOut::$t
 toute autre et choisit dans l'offre : la mécanique n'applique jamais un remplacement facultatif à sa place.
 
 **À quels gestes c'est branché** : à `KnockOut`, seul endroit où un Personnage quitte le terrain par un combat ou par un
-effet adverse. Les autres départs du terrain du Draft n'y passent pas : un coût (`Cost/CostApplier`, un effet de son
+effet adverse — un K.O., ou un **renvoi** (`return`, `place` au deck, `KnockOut::leaving()`,
+[ADR 0331](../../../../../docs/adr/0331-une-protection-de-leave-one-piece-s-applique-au-renvoi-comme-au-ko.md)), que seules les
+protections de `leave` concernent : interdit, il n'a pas lieu ; remplaçable, la demande est posée, le renvoi en attente
+(`PendingKnockOut::$to`, sa destination) ; sinon la carte va à sa destination, sans fenêtre de K.O. Les autres départs du terrain du Draft n'y passent pas : un coût (`Cost/CostApplier`, un effet de son
 propre joueur), la défausse au sixième Personnage (`3.7.6.1.1` : aucun effet ne s'applique à ce traitement des règles),
 le Lieu remplacé par un Lieu joué ; une interdiction ou un remplacement de `leave` sans cause les concernerait, et se
 lirait là.
@@ -1379,6 +1412,12 @@ carte ([ADR 0261](../../../../../docs/adr/0261-une-carte-one-piece-qui-ne-peut-p
 (`Cost/CostPlan` : impayable, `8.3.1.3`) et le verbe `rest` d'un effet (l'épuisement n'a pas lieu, le reste de l'effet
 s'applique). L'effet ne l'épuise pas : elle garde son état, et sa phase de Recharge la redresse comme toute autre
 (`6.2.4`) — c'est devenir épuisée qui est interdit.
+<a id="ne-se-redresse-pas"></a>**« … will not become active in your opponent's next Refresh Phase »** (prédicat `will_not`,
+`state: active`, les cartes que sa cible désigne, [ADR 0330](../../../../../docs/adr/0330-will-not-become-active-one-piece-tombe-a-la-premiere-phase-de-recharge-du-proprietaire.md)) :
+un effet en cours `cannot` de verbe `set_active`, d'une durée `next_refresh_phase` qui n'est pas une durée du
+dictionnaire ; la première phase de Recharge du propriétaire de ces cartes qui vient ne les redresse pas
+(`Turn/RefreshPhase`, `6.2.4`) et l'effet prend fin sur elles là. Une DON!! désignée, une phase des deux côtés ou
+`up_to_total_n` restent des manques nommés.
 
 <a id="invalider"></a>
 
@@ -1402,8 +1441,9 @@ offerte (son coût ne peut pas être réglé). Un effet déjà activé et résol
 **Ce qu'`Interference` saute encore par prudence** : un effet en jeu dont l'AST n'a pas lu la catégorie, un permanent ou
 un remplacement non lus (cause `ast` : supposer qu'un effet non lu ne change rien serait une approximation silencieuse) ;
 une invalidation, une interdiction d'un autre verbe que `ko` / `leave`, ou un remplacement d'un autre événement, dans une
-forme que le moteur ne lit pas ; un remplacement d'un dégât, en présence d'un effet qui inflige un dégât ; une protection d'un K.O. illisible ou dont l'action n'est pas appliquée, quand sa cause
-peut concerner le siège de l'effet qui met K.O. (cause `moteur`).
+forme que le moteur ne lit pas ; un remplacement d'un dégât, en présence d'un effet qui inflige un dégât ; une protection
+d'un K.O. ou d'un départ du terrain illisible ou dont l'action n'est pas appliquée, quand sa cause peut concerner le
+siège de l'effet qui met K.O. ou qui renvoie (cause `moteur`).
 
 ## Les coûts d'effet et l'activation
 
@@ -1759,6 +1799,8 @@ sauts et ce que chaque réponse changerait dans la [fiche 5.1](../../../../../do
 | une somme sans « up to » : le joueur peut-il ne désigner aucune carte ? | `8.4.4`, `8.4.4.1` | non tant qu'une carte est désignable ([La somme](#somme)) | [0291](../../../../../docs/adr/0291-une-somme-sans-up-to-one-piece-demande-au-moins-une-carte.md) |
 | une instruction que l'adversaire fait : qui choisit ce qu'elle désigne, qui décide de son « may » ? | `8.4.4.3` | l'adversaire, ses demandes posées à son siège, son « si » lu pour le joueur de l'effet (FAQ `qa_op17`, [L'acteur](#acteur)) | [0326](../../../../../docs/adr/0326-une-instruction-one-piece-que-l-adversaire-fait-est-la-sienne-il-choisit-et-decide-de-son-may.md) |
 | une instruction différée dont la carte a quitté le terrain | — | elle s'applique : l'effet résolu a créé l'obligation ([L'instruction différée](#instruction-differee)) | [0292](../../../../../docs/adr/0292-une-instruction-differee-one-piece-s-applique-meme-si-la-carte-a-quitte-le-terrain.md) |
+| « will not become active in your opponent's next Refresh Phase » : jusqu'à quand ? | `6.2.4` | la première phase de Recharge du propriétaire des cartes qui vient ([Interdire](#ne-se-redresse-pas)) | [0330](../../../../../docs/adr/0330-will-not-become-active-one-piece-tombe-a-la-premiere-phase-de-recharge-du-proprietaire.md) |
+| une protection de `leave` devant un renvoi | `1.3.3`, `8.1.3.4`, `4.11.2` | appliquée comme au K.O. : interdit, le renvoi n'a pas lieu ; remplaçable, la demande est posée ([Remplacer un K.O.](#remplacer-un-ko)) | [0331](../../../../../docs/adr/0331-une-protection-de-leave-one-piece-s-applique-au-renvoi-comme-au-ko.md) |
 
 <a id="restrictions-provisoires"></a>
 
@@ -1813,6 +1855,8 @@ questions dans la [fiche 5.1](../../../../../docs/tasks/one-piece/E5-moteur/5.1-
 - le corpus entier, avant et après `return`, `[Fin de votre tour]`, `[En bloquant]` et l'interdiction d'attaquer une cible, par capacité : la fiche [E5/3.6.18](../../../../../docs/tasks/one-piece/E5-moteur/3.6.18-le-corpus-entier-premier-lot-return-fin-de-tour-blocage.md#mesures) ;
 - le corpus entier, avant et après l'acteur adverse, `place`, la Vie comme coût, `includes`, la défausse du deck et
   `choose`, par capacité : la fiche [E5/3.6.19](../../../../../docs/tasks/one-piece/E5-moteur/3.6.19-le-corpus-entier-deuxieme-lot.md#mesures) ;
+- le corpus entier, avant et après les permanents relus à chaque instant, les protections et leurs actions de
+  remplacement, le renvoi protégé et `will_not`, par groupe : la fiche [E5/3.6.20](../../../../../docs/tasks/one-piece/E5-moteur/3.6.20-le-corpus-entier-troisieme-lot-permanents-et-protections.md#mesures) ;
 - le coût proposé avant le « si », les coûts payés pour une condition restée fausse et celles que le coût a rendues vraies : la fiche [E5/3.6.14](../../../../../docs/tasks/one-piece/E5-moteur/3.6.14-le-cout-avant-le-si.md#mesures) ;
 - le compte de noms, la clause en deux parties, le dégât de 2 remplacé en entier, la carte immobilisée et « les seuls Personnages » : la fiche [E5/3.6.12](../../../../../docs/tasks/one-piece/E5-moteur/3.6.12-le-compte-de-noms-et-la-clause-en-deux-parties.md#mesures) ;
 - la condition de tour d'un permanent, la somme désignée, deux comptes comparés, l'instruction différée et les coûts

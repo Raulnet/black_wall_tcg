@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**329 ADR.**
+**331 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -323,7 +323,7 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0317](0317-le-registre-1-28-du-compilateur-one-piece-les-cartes-entrees-le-22-novembre.md) | 2026-11-22 | acceptée | Le registre 1.28 du compilateur One Piece : les cartes entrées le 22 novembre |
 | [0318](0318-lilith-p-118-one-piece-le-cout-apres-la-virgule-borne-les-deux-descriptions.md) | 2026-11-22 | acceptée | Lilith `P-118` : le coût imprimé après la virgule borne les deux descriptions jointes par « or » |
 | [0319](0319-fin-de-votre-tour-one-piece-une-fois-par-effet-les-instructions-differees-apres.md) | 2026-11-23 | acceptée | `[Fin de votre tour]` One Piece s'ouvre une fois par effet ; les instructions différées se résolvent après |
-| [0320](0320-un-effet-one-piece-qui-renvoie-une-carte-du-terrain-est-saute-devant-une-protection-de-leave.md) | 2026-11-23 | acceptée | Un effet One Piece qui renvoie une carte du terrain est sauté devant une protection de `leave` en jeu |
+| [0320](0320-un-effet-one-piece-qui-renvoie-une-carte-du-terrain-est-saute-devant-une-protection-de-leave.md) | 2026-11-23 | remplacée par ADR 0331 | Un effet One Piece qui renvoie une carte du terrain est sauté devant une protection de `leave` en jeu |
 | [0322](0322-l-analyse-de-deck-one-piece-ouvre-les-kpi-qui-lisent-l-effet-compile.md) | 2026-11-22 | acceptée | L'analyse de deck One Piece ouvre les KPI qui lisent l'effet compilé |
 | [0323](0323-un-kpi-one-piece-qui-lit-l-effet-compile-dit-non-mesure-sans-artefacts.md) | 2026-11-23 | acceptée | Un KPI One Piece qui lit l'effet compilé dit « non mesuré » sans artefacts |
 | [0324](0324-la-condition-d-un-si-one-piece-porte-sur-les-instructions-qui-la-suivent.md) | 2026-11-23 | acceptée | La condition d'un « si » One Piece porte sur les instructions qui la suivent dans l'effet |
@@ -332,6 +332,8 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0327](0327-choose-a-cost-one-piece-le-joueur-annonce-un-cout-de-0-a-10.md) | 2026-11-23 | acceptée | « Choose a cost » One Piece : le joueur annonce un coût de 0 à 10 |
 | [0328](0328-le-kpi-vie-one-piece-lit-le-declenchement-sur-la-face-anglaise.md) | 2026-11-23 | acceptée | Le KPI Vie One Piece lit le [Déclenchement] sur la face anglaise de la carte |
 | [0329](0329-une-description-de-carte-one-piece-se-decide-sur-les-caracteristiques-imprimees.md) | 2026-11-23 | acceptée | Une description de carte One Piece se décide sur les caractéristiques imprimées de sa face anglaise |
+| [0330](0330-will-not-become-active-one-piece-tombe-a-la-premiere-phase-de-recharge-du-proprietaire.md) | 2026-11-23 | acceptée | « Will not become active in your opponent's next Refresh Phase » One Piece tombe à la première phase de Recharge du propriétaire |
+| [0331](0331-une-protection-de-leave-one-piece-s-applique-au-renvoi-comme-au-ko.md) | 2026-11-23 | acceptée | Une protection de `leave` One Piece s'applique au renvoi d'une carte du terrain comme au K.O. |
 | [0333](0333-une-description-de-carte-one-piece-lit-le-cout-modifie-par-le-permanent-de-la-carte.md) | 2026-11-23 | acceptée | Une description de carte One Piece lit le coût modifié par l'effet permanent de la carte elle-même |
 | [0334](0334-les-effets-permanents-one-piece-sortent-du-total-de-la-defense-par-effet.md) | 2026-11-23 | acceptée | Les effets permanents One Piece sortent du total de la défense par effet |
 | [0336](0336-la-valeur-modifiee-d-une-carte-one-piece-ne-se-lit-que-sur-le-terrain.md) | 2026-11-23 | acceptée | La valeur modifiée d'une carte One Piece par son propre permanent ne se lit que sur le terrain |

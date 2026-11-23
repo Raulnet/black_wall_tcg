@@ -1,7 +1,7 @@
 # ADR 0320 — Un effet One Piece qui renvoie une carte du terrain est sauté devant une protection de `leave` en jeu
 
 **Date** : 2026-11-23
-**Statut** : acceptée
+**Statut** : remplacée par ADR 0331
 **Décideur** : Fable, sur délégation de Raulnet (E5-8, « en entier ou pas du tout ») ; forme rédigée par l'agent de la
 task
 **Task** : `docs/tasks/one-piece/E5-moteur/3.6.18-le-corpus-entier-premier-lot-return-fin-de-tour-blocage.md`
