@@ -24,7 +24,9 @@ use App\Plugin\OnePieceCardGame\Game\Request\LegalAction;
  *   together): every permutation of each choice is an option too, but it answers « which cards », with no second
  *   question — a `choose_target`, not a « Placer dans cet ordre »;
  * - `sides` — each card designated goes to the top or the bottom of a deck, in the order chosen (ADR 0277, 0280,
- *   0308): the answer also says how many go to the top (`Request/Arrangement`).
+ *   0308): the answer also says how many go to the top (`Request/Arrangement`);
+ * - `required` — candidates every designation names: « place this card and 1 card from your hand … in any order »
+ *   orders the card itself with the one chosen (ADR 0348, `Cost/CostPart#avec-cette-carte`).
  *
  * **A choice with one possible result poses no request** (`only()`): « piocher 1 », « défausser 1 » from a hand of
  * one, « jusqu'à 1 » with nothing to choose from — « défausser 2 » from a hand of two asks the order of selection, and
@@ -43,6 +45,7 @@ final readonly class Pick
      * @param list<string> $candidates
      * @param list<int>    $sizes
      * @param list<list<string>>|null $choices
+     * @param list<string>            $required
      */
     public function __construct(
         public array $candidates,
@@ -52,6 +55,7 @@ final readonly class Pick
         public ?array $choices = null,
         public bool $bySelection = false,
         public bool $sides = false,
+        public array $required = [],
     ) {
     }
 
@@ -101,6 +105,25 @@ final readonly class Pick
         return new self($this->candidates, $this->sizes, $this->byCount, $this->ordered, $this->choices, !$this->byCount);
     }
 
+    /**
+     * ADR 0348 — the same choice, every designation naming `$required` (`Cost/CostPart#avec-cette-carte`).
+     *
+     * @param list<string> $required among the candidates
+     */
+    public function requiring(array $required): self
+    {
+        return new self(
+            $this->candidates,
+            $this->sizes,
+            $this->byCount,
+            $this->ordered,
+            $this->choices,
+            $this->bySelection,
+            $this->sides,
+            $required,
+        );
+    }
+
     /** ADR 0277, 0280, 0308 — the same choice, in the order chosen, each card to the top or the bottom of a deck. */
     public function withSides(): self
     {
@@ -134,7 +157,9 @@ final readonly class Pick
         $sizes = array_values(array_filter($this->sizes, static fn (int $size): bool => $size > 0));
         $none = in_array(0, $this->sizes, true) ? [new LegalAction(ActionKind::ChooseNothing)] : [];
 
-        return [] === $sizes ? $none : [...$none, new Arrangement($kind, $this->candidates, $sizes, $this->sides)];
+        $arrangement = new Arrangement($kind, $this->candidates, $sizes, $this->sides, $this->required);
+
+        return [] === $sizes ? $none : [...$none, $arrangement];
     }
 
     /** @return list<list<string>> every designation the player may answer, smallest first */
@@ -154,7 +179,10 @@ final readonly class Pick
                 : self::combinations($this->candidates, $size)));
         }
 
-        return $options;
+        return [] === $this->required ? $options : array_values(array_filter(
+            $options,
+            fn (array $ids): bool => [] === array_diff($this->required, $ids),
+        ));
     }
 
     /**
@@ -202,7 +230,8 @@ final readonly class Pick
         if ($this->byCount) {
             return $ids === array_slice($this->candidates, 0, count($ids));
         }
-        if (count(array_unique($ids)) !== count($ids) || [] !== array_diff($ids, $this->candidates)) {
+        if (count(array_unique($ids)) !== count($ids) || [] !== array_diff($ids, $this->candidates)
+            || [] !== array_diff($this->required, $ids)) {
             return false;
         }
 

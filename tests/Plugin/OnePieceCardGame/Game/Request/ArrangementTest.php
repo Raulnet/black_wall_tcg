@@ -72,7 +72,7 @@ final class ArrangementTest extends TestCase
         $ids = array_map(static fn (LegalAction $one): string => $one->id, $offer->actions);
         self::assertSame(['choose_nothing'], $ids);
         self::assertSame([['kind' => 'choose_target', 'label' => 'Choisir cette cible', 'candidates' => self::CARDS,
-            'sizes' => [1, 2], 'sides' => false]], $offer->toArray()['arrangements']);
+            'sizes' => [1, 2], 'sides' => false, 'required' => []]], $offer->toArray()['arrangements']);
         self::assertTrue($offer->judge(0, 'choose_target:s0-c03,s0-c01')->isAccepted());
         self::assertFalse($offer->judge(0, 'choose_target:s0-c03,s0-c01,s0-c02')->isAccepted());
         self::assertFalse($offer->judge(1, 'choose_target:s0-c03')->isAccepted(), 'another seat');

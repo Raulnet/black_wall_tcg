@@ -142,12 +142,50 @@ final class CostReading
             }
             $parts[] = $part;
         }
+        $parts = self::withThis($parts, $cost);
+        if ($parts instanceof Gap) {
+            return $parts;
+        }
         $choosing = array_filter($parts, static fn (CostPart $part): bool => $part->chooses());
         if ([] === $parts || count($choosing) > 1) {
             return Gap::engine([] === $parts ? 'coût : sans action' : 'coût : deux choix de cartes', $cost->id());
         }
 
         return $parts;
+    }
+
+    /**
+     * <a id="avec-cette-carte"></a>
+     * ADR 0348 — « place this card and 1 card from your hand at the bottom of your deck in any order »: a `place_hand`
+     * printed « in any order » (`withThis`, provisional) and a `leave_this` to the bottom of the deck are ONE action,
+     * the card itself ordered with the cards of the hand (`CostPart#avec-cette-carte`). With no such `leave_this`,
+     * « in any order » orders the cards of the hand alone, and for ONE card it speaks of an order with a card this
+     * reading does not see: a gap.
+     *
+     * @param list<CostPart> $parts
+     *
+     * @return list<CostPart>|Gap
+     */
+    private static function withThis(array $parts, Node $cost): array|Gap
+    {
+        $leaving = static fn (CostPart $part): bool => FieldCosts::LEAVE_THIS === $part->kind
+            && ZoneKind::Deck === $part->to;
+        $leaves = [] !== array_filter($parts, $leaving);
+        $folded = false;
+        $read = [];
+        foreach ($parts as $part) {
+            if ($part->withThis && !$leaves && 1 === $part->count) {
+                return Gap::engine('coût : `place` card depuis `hand_zone`', $cost->id());
+            }
+            $folded = $folded || ($part->withThis && $leaves);
+            $read[] = $part->withThis
+                ? new CostPart(CostPart::PLACE_HAND, $part->count, $part->target, withThis: $leaves)
+                : $part;
+        }
+
+        return $folded
+            ? array_values(array_filter($read, static fn (CostPart $part): bool => !$leaving($part)))
+            : $read;
     }
 
     private static function part(Node $action, ?string $costId): CostPart|Gap
@@ -252,8 +290,8 @@ final class CostReading
      * 3.1.5, 3.1.7 — « You may place 1 card from your hand at the bottom of your deck », « … 2 cards from your hand at
      * the bottom of your deck in any order », « … 1 card from your hand at the top of your deck »: N cards of the
      * player's hand that the player chooses go to that end of its deck — several stacked in the order of their
-     * selection (ADR 0302), the last selected the bottom card. « In any order » for ONE card speaks of its order with
-     * another card the cost places (« this card and 1 card from your hand »), which this reading does not order: a gap.
+     * selection (ADR 0302), the last selected the bottom card. « In any order » marks the part `withThis` until the
+     * cost is read whole ([avec cette carte](#avec-cette-carte), ADR 0348).
      */
     private static function placedFromHand(Node $instruction, Node $target): CostPart|Gap|null
     {
@@ -266,16 +304,19 @@ final class CostReading
             && 'hand_zone' === $from->string('zone') && 'your' === $from->string('owner')
             && null === $from->string('position') && 'deck_zone' === $to->string('zone')
             && in_array($to->string('owner'), ['your', null], true) && in_array($position, ['bottom', 'top'], true)
-            && (null === $order || ('any_order' === $order && $count > 1 && 'bottom' === $position))
+            && (null === $order || ('any_order' === $order && 'bottom' === $position))
             && [] === array_diff($to->filled(), ['zone', 'owner', 'position', 'order', 'source']);
         if (!$read) {
             return null;
         }
         $part = self::fromHand(CostPart::PLACE_HAND, $target, $count);
 
-        return $part instanceof CostPart && 'top' === $position
-            ? new CostPart(CostPart::PLACE_HAND, $count, $target, toTop: true)
-            : $part;
+        return match (true) {
+            !$part instanceof CostPart => $part,
+            'top' === $position => new CostPart(CostPart::PLACE_HAND, $count, $target, toTop: true),
+            'any_order' === $order => new CostPart(CostPart::PLACE_HAND, $count, $target, withThis: true),
+            default => $part,
+        };
     }
 
     /** 11.2.2 — « reveal N cards from your hand »: the cards stay in the hand. */

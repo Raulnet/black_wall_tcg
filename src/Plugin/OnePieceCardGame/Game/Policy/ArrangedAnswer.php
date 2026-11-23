@@ -23,6 +23,9 @@ final class ArrangedAnswer
         [$chance, $index] = $chance->pick(count($arrangement->sizes));
         $size = $arrangement->sizes[$index];
         $left = $arrangement->candidates;
+        if ([] !== $arrangement->required) { // ADR 0348: the others drawn, then the order of them all
+            [$chance, $left] = self::withRequired($arrangement, $size, $chance);
+        }
         $chosen = [];
         while (count($chosen) < $size) {
             [$chance, $pick] = $chance->pick(count($left));
@@ -35,5 +38,23 @@ final class ArrangedAnswer
         }
 
         return new PolicyAnswer((new LegalAction($arrangement->kind, $chosen, $top))->id, $chance);
+    }
+
+    /**
+     * The cards of a selection that names `required`: the required ones and as many others drawn as the size leaves.
+     *
+     * @return array{0: PolicyChance, 1: list<string>}
+     */
+    private static function withRequired(Arrangement $arrangement, int $size, PolicyChance $chance): array
+    {
+        $others = array_values(array_diff($arrangement->candidates, $arrangement->required));
+        $selected = $arrangement->required;
+        while (count($selected) < $size) {
+            [$chance, $pick] = $chance->pick(count($others));
+            $selected[] = $others[$pick];
+            array_splice($others, $pick, 1);
+        }
+
+        return [$chance, $selected];
     }
 }

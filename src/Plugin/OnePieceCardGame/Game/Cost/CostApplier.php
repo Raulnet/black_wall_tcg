@@ -76,7 +76,7 @@ final readonly class CostApplier
                     ZoneKind::Trash,
                 ),
                 CostPart::TRASH_HAND => self::trashed($state, $seat, $chosen),
-                CostPart::PLACE_HAND => self::placed($state, $seat, $chosen, $part->toTop),
+                CostPart::PLACE_HAND => self::placed($state, $seat, $chosen, $part->toTop, $cardId),
                 CostPart::REVEAL_HAND => $state,
                 CostPart::RETURN_FIELD => self::returnedCards($state, $seat, $chosen, $part),
                 CostPart::LIFE_TO_HAND => self::lifeToHand($state, $seat, $chosen),
@@ -203,10 +203,11 @@ final readonly class CostApplier
      *
      * @param list<string> $ids
      */
-    private static function placed(GameState $state, int $seat, array $ids, bool $toTop): GameState
+    private static function placed(GameState $state, int $seat, array $ids, bool $toTop, string $cardId): GameState
     {
-        foreach ($ids as $id) {
-            $state = MoveCard::inGame($state, $seat, $id, ZoneKind::Hand, ZoneKind::Deck);
+        foreach ($ids as $id) { // CostPart#avec-cette-carte: the card itself from its area, in the order given
+            $from = $id === $cardId ? CostPlan::zoneOf($state, $seat, $id, false) ?? ZoneKind::Hand : ZoneKind::Hand;
+            $state = MoveCard::inGame($state, $seat, $id, $from, ZoneKind::Deck);
         }
         if (!$toTop) {
             return $state;

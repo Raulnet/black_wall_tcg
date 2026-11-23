@@ -62,6 +62,8 @@ final readonly class CostPlan
                 CostPart::REST_THIS => Orientation::Active === self::inPlay($state, $seat, $cardId)?->orientation
                     && !Prohibitions::restForbidden($state, $cardId),
                 CostPart::TRASH_THIS, FieldCosts::LEAVE_THIS => null !== self::zoneOf($state, $seat, $cardId, false),
+                CostPart::PLACE_HAND => (!$part->withThis || null !== self::zoneOf($state, $seat, $cardId, false))
+                    && count($this->candidates($state, $seat, $part, $cardId)) >= $part->count,
                 CostPart::TRASH_DECK => $side->zone(ZoneKind::Deck)->count() >= $part->count,
                 default => !$part->chooses()
                     || count($this->candidates($state, $seat, $part, $cardId)) >= $part->count,
@@ -77,13 +79,21 @@ final readonly class CostPlan
     /**
      * What the player may choose for the cost's choosing action — null when the cost chooses no card. Cards trashed
      * from the hand are chosen in the order they stack in (3.1.7, ADR 0302): the order of the selection is part of the
-     * answer, offered verified (`Pick::legal()`, ADR 0310).
+     * answer, offered verified (`Pick::legal()`, ADR 0310). The card itself placed with them
+     * (`CostPart#avec-cette-carte`, ADR 0348) is one more candidate, required.
      *
      * @param list<CostPart> $parts
      */
     public function pick(GameState $state, int $seat, array $parts, ?string $cardId = null): ?Pick
     {
         foreach ($parts as $part) {
+            if ($part->withThis && null !== $cardId) { // CostPart#avec-cette-carte: the card itself, required
+                $candidates = [$cardId, ...$this->candidates($state, $seat, $part, $cardId)];
+
+                $pick = Pick::exactly($part->chosenCount(), $candidates, false);
+
+                return $pick->inSelectionOrder()->requiring([$cardId]);
+            }
             if ($part->chooses()) {
                 $pick = Pick::exactly($part->count, $this->candidates($state, $seat, $part, $cardId), false);
                 $ordered = in_array(
@@ -135,7 +145,7 @@ final readonly class CostPlan
         $offset = 0;
         foreach ($parts as $part) {
             if ($part->chooses()) {
-                return array_slice($paid, $offset, $part->count);
+                return array_slice($paid, $offset, $part->chosenCount());
             }
             $offset += in_array($part->kind, CostPart::THIS, true) ? 1 : 0;
         }

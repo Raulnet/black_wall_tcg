@@ -14,7 +14,9 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * <a id="ce-qu-elle-decrit"></a>
  * **What it describes**: the kind of the answer (`place_in_order`, `choose_target`), the `candidates` (identities, in
  * the state's order), the `sizes` the selection may have (each at least one: choosing none stays the enumerated
- * « Ne rien choisir »), and `sides` — each card goes to the top or the bottom of a deck (ADR 0277, 0280, 0308).
+ * « Ne rien choisir »), `sides` — each card goes to the top or the bottom of a deck (ADR 0277, 0280, 0308) —, and
+ * `required` — the candidates every selection names: « place this card and 1 card from your hand … in any order »
+ * orders the card itself with the one chosen (ADR 0348, ADR 0355).
  *
  * <a id="la-reponse"></a>
  * **The answer is an identifier of the one grammar** (`LegalAction::$id`): `{kind}:{id},{id},…` — the cards in the
@@ -23,10 +25,10 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * chance (`Policy/ArrangedAnswer`).
  *
  * <a id="le-jugement"></a>
- * **The judgement** (`judge()`): the kind, cards among the candidates, each once, a size allowed, a `k` from 0 to the
- * size exactly when `sides` — else no value. Accepted, it is a `LegalAction` like any other: it becomes the same fact
- * (`ActionFact`), the fact keeps the identifier in `answers`, and a replay judges it again against the arrangement of
- * the state it was recorded on (`Referee::replay()`): the same bytes. The fact recorded is the final order.
+ * **The judgement** (`judge()`): the kind, cards among the candidates, each once, the required ones among them, a
+ * size allowed, a `k` from 0 to the size exactly when `sides` — else no value. Accepted, it is a `LegalAction` like
+ * any other: it becomes the same fact (`ActionFact`), the fact keeps the identifier in `answers`, and a replay judges
+ * it again against the arrangement of the state it was recorded on (`Referee::replay()`): the same bytes. The fact recorded is the final order.
  */
 #[Draft]
 final readonly class Arrangement
@@ -37,13 +39,26 @@ final readonly class Arrangement
     /** @var list<int> */
     public array $sizes;
 
+    /** @var list<string> */
+    public array $required;
+
     /**
      * @param array<mixed> $candidates
      * @param list<int>    $sizes      each at least one, at most the number of candidates
+     * @param list<string> $required   among the candidates, fewer than the smallest size allows
      */
-    public function __construct(public ActionKind $kind, array $candidates, array $sizes, public bool $sides = false)
-    {
+    public function __construct(
+        public ActionKind $kind,
+        array $candidates,
+        array $sizes,
+        public bool $sides = false,
+        array $required = [],
+    ) {
         $this->candidates = Identities::check($candidates, sprintf('The arrangement "%s"', $kind->value));
+        if ([] !== array_diff($required, $this->candidates)) {
+            throw new \InvalidArgumentException('An arrangement requires only cards among its candidates.');
+        }
+        $this->required = $required;
         $sizes = array_values(array_unique($sizes));
         sort($sizes);
         foreach ($sizes as $size) {
@@ -71,7 +86,8 @@ final readonly class Arrangement
         }
         $ids = explode(',', $match[1]);
         $value = isset($match[2]) ? (int) $match[2] : null;
-        $distinct = count(array_unique($ids)) === count($ids) && [] === array_diff($ids, $this->candidates);
+        $distinct = count(array_unique($ids)) === count($ids) && [] === array_diff($ids, $this->candidates)
+            && [] === array_diff($this->required, $ids);
         $placed = $this->sides ? null !== $value && $value <= count($ids) : null === $value;
         if (!$distinct || !$placed || !in_array(count($ids), $this->sizes, true)) {
             return null;
@@ -84,7 +100,8 @@ final readonly class Arrangement
     /**
      * The shape served to the screen beside the enumerated actions (`Offer::toArray()`), every key always present.
      *
-     * @return array{kind: string, label: string, candidates: list<string>, sizes: list<int>, sides: bool}
+     * @return array{kind: string, label: string, candidates: list<string>, sizes: list<int>, sides: bool,
+     *     required: list<string>}
      */
     public function toArray(): array
     {
@@ -94,6 +111,7 @@ final readonly class Arrangement
             'candidates' => $this->candidates,
             'sizes' => $this->sizes,
             'sides' => $this->sides,
+            'required' => $this->required,
         ];
     }
 

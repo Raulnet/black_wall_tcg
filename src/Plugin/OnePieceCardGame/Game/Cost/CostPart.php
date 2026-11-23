@@ -25,6 +25,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | `life_to_hand` | « add 1 card from the top [or bottom] of your Life cards to your hand » | 3.10.2 | a choice |
  * | `turn_life` | « turn N cards from the top [or bottom] of your Life cards face-up / face-down » | 3.10.2.1 | a choice |
  * | `trash_life` | « trash N cards from the top [or bottom] of your Life cards » | 3.10.2, 3.5.2 | a choice |
+ * | `place_hand` | « place N cards from your hand at the bottom [top] of your deck [in any order] » | 3.1.7 | choice |
  *
  * The player's own cards of the field or of the trash taken by a selector — `rest_field`, `trash_field`, `place_field`,
  * `place_trash` — and `leave_this` are `FieldCosts`' forms.
@@ -32,6 +33,13 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * `count` is N (1 for the « this » forms); `target` is the selector a CHOOSING action takes its cards by — its
  * printed category and its filters, judged by `Resolve/CardFilters` —; `to` and `toTop` say where `return_field` puts
  * the card: the hand, or the top or the bottom of the deck.
+ *
+ * <a id="avec-cette-carte"></a>
+ * **« Place this card and 1 card from your hand at the bottom of your deck in any order »** (`place_hand`,
+ * `withThis`): the card the effect comes from is placed WITH the cards of the hand, and « in any order » is for all of
+ * them (ADR 0348) — one choosing action of N + 1 cards, the card itself required among them, in the order the player
+ * gives (ADR 0301, `Resolve/Pick::$required`), the last the bottom card. The « place this card » of the cost is that
+ * action's (`CostReading#avec-cette-carte`).
  *
  * <a id="la-vie"></a>
  * **A Life card added to the hand as a cost** (`life_to_hand`, 3.10.2): the TOP card of the player's Life — « le
@@ -82,6 +90,7 @@ final readonly class CostPart
         public bool $toTop = false,
         public bool $either = false,
         public bool $faceUp = false,
+        public bool $withThis = false,
     ) {
         if ($count < 1) {
             throw new \InvalidArgumentException('A cost action asks for one or more.');
@@ -95,6 +104,12 @@ final readonly class CostPart
     public function isDon(): bool
     {
         return self::REST_DON === $this->kind || self::RETURN_DON === $this->kind;
+    }
+
+    /** How many cards the player's choice for this action names: N, and the card itself when `withThis`. */
+    public function chosenCount(): int
+    {
+        return $this->count + ($this->withThis ? 1 : 0);
     }
 
     /** Whether the player chooses the cards of this action (8.4.4). */
