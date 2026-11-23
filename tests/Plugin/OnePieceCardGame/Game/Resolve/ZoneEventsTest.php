@@ -53,11 +53,32 @@ final class ZoneEventsTest extends TestCase
         self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
     }
 
+    /** OP11-041 — a card of the opponent's Life trashed by an effect: the Leader's declared window asks its player. */
+    public function test_a_card_removed_from_a_life_opens_the_window(): void
+    {
+        $game = FieldGames::allDon(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0);
+        $game = self::leader($game, 0, self::LUFFY);
+        $leader = $game->state->seat(0)->zone(ZoneKind::Leader)->cards[0]->id;
+        [$game, $card] = ResolveGames::inHand($game, 0, self::LIFE_TRASHER);
+        $life = $game->state->seat(1)->zone(ZoneKind::Life)->count();
+        self::assertGreaterThanOrEqual(3, $life);
+
+        $asked = ResolveGames::play($game, $card);
+        while (RequestKind::Target === ResolveGames::offerKind($asked)) {
+            $asked = ResolveGames::answer($asked, ResolveGames::ids($asked)[1] ?? ResolveGames::ids($asked)[0]);
+        }
+
+        self::assertSame($life - 1, $asked->state->seat(1)->zone(ZoneKind::Life)->count());
+        self::assertSame([RequestKind::Choice, 0, [$leader]], [ResolveGames::offerKind($asked),
+            $asked->state->pending?->seat, $asked->state->pending?->about]);
+    }
+
     /** The cards of the corpus read in full, without a game. */
     public function test_cards_printing_the_events_are_read_in_full(): void
     {
         $coverage = StaticCoverage::create(new TrackedCorpus(), new ArtefactFiles());
-        $numbers = [self::HANCOCK, 'OP08-046', 'OP09-080', 'OP13-078', 'OP16-041', self::JINBE, 'OP14-049'];
+        $numbers = [self::HANCOCK, 'OP08-046', 'OP09-080', 'OP13-078', 'OP16-041', self::JINBE, 'OP14-049',
+            'OP08-105', self::LUFFY];
         foreach ($numbers as $number) {
             self::assertSame([], $coverage->card($number)->remainders, $number);
         }
