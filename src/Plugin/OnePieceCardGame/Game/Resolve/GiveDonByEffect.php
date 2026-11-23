@@ -34,6 +34,14 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * opponent's rested DON!! cards to 1 of their Characters »): the same move on the other seat, still chosen by the player of the effect
  * (8.4.4.3) — `side()`.
  *
+ * <a id="son-proprietaire"></a>
+ * **« Give up to 1 rested DON!! card to its owner's Leader or 1 of their Characters »** — the DON!! of no owner
+ * printed, the recipient `owners`: a rested DON!! of EITHER cost area, given to a Leader or Character of ITS owner
+ * (the FAQ, `qa_op15`: « either one is possible »; « The player who activated the effect chooses a rested DON!! card
+ * from their opponent's cost area »; never one player's DON!! to the other's card). The player of the effect
+ * designates the DON!! — the first of each cost area are offered, interchangeable within one (3.9.2) —, then its
+ * owner's card (`either()`, `donSeat()`).
+ *
  * <a id="chacun"></a>
  * **Several recipients, one DON!! each** (« Give up to 3 of your {Animal} type Characters up to 1 rested DON!! card
  * each », « … all of your Characters up to 1 rested DON!! card each », « up to a total of 4 of your Leader or
@@ -99,8 +107,9 @@ final readonly class GiveDonByEffect
         if (self::several($instruction) && 1 !== $quantity->int('value')) { // #chacun: one DON!! each, no more
             return 'champ `each` sur `give_don` de plusieurs destinataires, plus d\'une DON!! chacun';
         }
+        $owners = 'owners' === $recipient->string('owner'); // #son-proprietaire: read as either side's own
 
-        return FieldTargets::gap($recipient, self::VERB);
+        return FieldTargets::gap($owners ? new Node(['owner' => 'your'] + $recipient->data) : $recipient, self::VERB);
     }
 
     /** The recipient a `give_don` reads: the giver's own Leader or Characters (6.5.5.1), or the gap. */
@@ -109,8 +118,10 @@ final readonly class GiveDonByEffect
         $categories = implode(',', $recipient->strings('categories'));
         $theirs = 'opponents' === $target->string('owner');
         $owners = $theirs ? ['opponents'] : ['your', 'this'];
-        if ('owners' === $recipient->string('owner')) { // « its owner's Leader »: whose DON!!, the target does not say
-            return 'destinataire « its owner\'s » d\'un `give_don` dont les DON!! n\'ont pas de propriétaire';
+        if ('owners' === $recipient->string('owner')) { // #son-proprietaire: either cost area, one DON!!
+            return null === $target->string('owner') && in_array($categories, self::RECIPIENTS, true)
+                && 1 === $target->node('quantity')?->int('value')
+                ? null : 'destinataire « its owner\'s » d\'un `give_don` d\'une autre forme';
         }
 
         return in_array($recipient->string('owner'), $owners, true) && in_array($categories, self::RECIPIENTS, true)
@@ -159,6 +170,7 @@ final readonly class GiveDonByEffect
         $recipient = null === $target ? null : self::recipient($target, $instruction->node('recipient'));
         if (null !== $recipient && (string) $target->id() !== self::asked($current, $instruction)) {
             $recipient = OneOf::is($recipient) ? OneOf::merged($recipient) : $recipient; // OneOf#une-des-branches
+            $recipient = self::either($instruction) ? self::theirs($state, $current, $instruction) : $recipient;
 
             return $this->field->pick($state, $current, $recipient, self::VERB);
         }
@@ -172,10 +184,14 @@ final readonly class GiveDonByEffect
             return Pick::exactly($value, $dons, true);
         }
         $dons = null === $from ? [] : GiveDons::first($state->seat(self::side($current, $target)), $from, $value);
+        $either = null !== $from && self::either($instruction); // #son-proprietaire: the first of each cost area
+        if ($either) {
+            $dons = [...$dons, ...GiveDons::first($state->seat(1 - $current->effect->seat), $from, $value)];
+        }
 
         return 'up_to_n' === $quantity?->string('quantity')
-            ? Pick::upTo($value, $dons, true)
-            : Pick::exactly($value, $dons, true);
+            ? Pick::upTo($value, $dons, !$either)
+            : Pick::exactly($value, $dons, !$either);
     }
 
     /**
@@ -190,7 +206,7 @@ final readonly class GiveDonByEffect
         $receivers = $current->designated[(string) $instruction->node('recipient')?->id()] ?? [];
         $each = self::several($instruction);
         foreach ($each ? $receivers : array_slice($receivers, 0, 1) as $receiver) { // #chacun: one DON!! each
-            $seat = $state->seat(self::side($current, $target));
+            $seat = $state->seat(self::donSeat($state, $current, $instruction));
             $own = [...$seat->zone(ZoneKind::Leader)->ids(), ...$seat->zone(ZoneKind::Character)->ids()];
             $count = null === $from ? 0 : min($each ? 1 : count($dons), count($seat->donsIn($from)));
             $state = 0 === $count || [] === $dons || !in_array($receiver, $own, true)
@@ -220,6 +236,39 @@ final readonly class GiveDonByEffect
         } elseif (null === $recipient->string('owner')) {
             $data['owner'] = $owner;
         }
+
+        return new Node($data);
+    }
+
+    /** [Son propriétaire](#son-proprietaire) — a DON!! of either cost area, to its owner's card. */
+    private static function either(Node $instruction): bool
+    {
+        return 'owners' === $instruction->node('recipient')?->string('owner')
+            && null === $instruction->node('target')?->string('owner');
+    }
+
+    /** [Son propriétaire](#son-proprietaire) — the seat whose DON!! is given: the designated one's owner. */
+    private static function donSeat(GameState $state, ResolvingEffect $current, Node $instruction): int
+    {
+        $target = $instruction->node('target');
+        $don = ($current->designated[(string) $target?->id()] ?? [])[0] ?? null;
+        foreach (self::either($instruction) && null !== $don ? $state->seats : [] as $side) {
+            foreach ($side->dons as $card) {
+                if ($card->id === $don) {
+                    return $side->seat;
+                }
+            }
+        }
+
+        return self::side($current, $target);
+    }
+
+    /** [Son propriétaire](#son-proprietaire) — the recipient as the cards of the designated DON!!'s owner. */
+    private static function theirs(GameState $state, ResolvingEffect $current, Node $instruction): Node
+    {
+        $data = (array) $instruction->data['recipient'];
+        $mine = self::donSeat($state, $current, $instruction) === $current->effect->seat;
+        $data['owner'] = $mine ? 'your' : 'opponents';
 
         return new Node($data);
     }
