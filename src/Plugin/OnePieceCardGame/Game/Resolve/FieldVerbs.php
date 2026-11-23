@@ -83,8 +83,28 @@ final class FieldVerbs
             FieldVerbForms::TRASH => self::returned($state, $effect->seat, $ids, ZoneKind::Trash, $knockOut),
             FieldVerbForms::ADD => self::toLife($state, $effect->seat, $ids, $tops, $instruction, $knockOut),
             FieldVerbForms::CHOOSE => $state, // 8.4.4: designated, kept for the anaphora, nothing done
+            FieldVerbForms::RETARGET => self::retargeted($state, $effect->seat, $ids), // #changer-la-cible
             default => self::modified($state, $effect, $instruction, $ids),
         };
+    }
+
+    /**
+     * `FieldVerbForms#changer-la-cible` — the attack in progress aimed at the card designated, still the seat's Leader
+     * or Character, when the attack is aimed at that seat; else nothing (1.3.2).
+     *
+     * @param list<string> $ids
+     */
+    private static function retargeted(GameState $state, int $seat, array $ids): GameState
+    {
+        $battle = $state->battle;
+        $side = $state->seat($seat);
+        $own = [...$side->zone(ZoneKind::Leader)->ids(), ...$side->zone(ZoneKind::Character)->ids()];
+        if (null === $battle || [] === $ids || !in_array($ids[0], $own, true)
+            || !in_array($battle->target, $own, true)) {
+            return $state;
+        }
+
+        return $state->withBattle($battle->withTarget($ids[0]));
     }
 
     /**

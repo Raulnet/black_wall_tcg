@@ -26,6 +26,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | `choose` | cards of the field, designated and nothing more ([choisir](#choisir)) | 8.4.4 |
  * | `trash` | a Character or a Stage of the field, no zone ([défausser du terrain](#defausser-du-terrain)) | 10.2.1.3, 3.1.6 |
  * | `add` | a Character of the field, `to` its owner's Life (`LifeVerbForms#ajouter-a-la-vie`) | 3.10.2, 3.1.6 |
+ * | `change_attack_target` | the player's own Leader or Character ([changer la cible](#changer-la-cible)) | 7.1.1.2 |
  *
  * <a id="la-duree"></a>
  * **The duration** of a modifier or a keyword granted is one of the three the Règles complètes make expire
@@ -59,6 +60,13 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * [défausser du terrain](#defausser-du-terrain), nothing that a K.O. reads: no `[On K.O.]`, no « cannot be
  * K.O.'d », no « When … is K.O.'d », no replacement of a K.O. A selector of Characters AND Stages is not read.
  *
+ * <a id="changer-la-cible"></a>
+ * **« Change the attack target to the selected Character »**, « Change the target of that attack to this Leader or to
+ * one of your {Blackbeard Pirates} type Character cards » — `change_attack_target` of the player's OWN Leader or
+ * Character (`your`, `this`, an anaphora of one, a branch of several): the card designated becomes the target of the
+ * attack in progress (`State/Battle::withTarget()`), as the [Bloqueur] makes itself the new target (7.1.2.1); with no
+ * attack in progress, or a card no longer on the field, nothing changes (1.3.2). Any other owner is a gap.
+ *
  * <a id="choisir"></a>
  * **« Select up to 1 of your opponent's Characters … »** — the verb `choose` of cards of the field (no `from`, no value
  * `chosen`), 8.4.4 « choisissez »: the player of the effect designates them like any target, and nothing happens to
@@ -69,7 +77,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 final class FieldVerbForms
 {
     public const array VERBS = ['ko', 'rest', 'set_active', 'give_modifier', self::SET_VALUE, self::RETURN,
-        self::PLACE, self::CHOOSE];
+        self::PLACE, self::CHOOSE, self::RETARGET];
+    /** [Changer la cible](#changer-la-cible) — the attack in progress aimed at the card designated. */
+    public const string RETARGET = 'change_attack_target';
     public const string RETURN = 'return';
     public const string PLACE = 'place';
     public const string CHOOSE = 'choose';
@@ -111,8 +121,11 @@ final class FieldVerbForms
         if (null === $target) {
             return sprintf('`%s` sans cible', $verb);
         }
-        $form = FieldTargets::gap($target, $verb) ?? match ($verb) {
+        $target = self::RETARGET === $verb ? self::retargetSelector($target) : $target;
+        $read = OneOf::is($target) ? self::oneOfGap($target, $verb) : FieldTargets::gap($target, $verb);
+        $form = $read ?? match ($verb) {
             'ko' => self::characters($target),
+            self::RETARGET => self::retargeted($target),
             self::RETURN, self::PLACE => self::returned($instruction, $target),
             self::ADD => LifeVerbForms::fieldGap($instruction, $target),
             default => null,
@@ -200,6 +213,50 @@ final class FieldVerbForms
         return null !== $target->string('refersTo') || in_array($categories, [['character'], ['stage']], true)
             ? null
             : sprintf('cible `%s` de `ko`', implode('`, `', $categories));
+    }
+
+    /**
+     * [Changer la cible](#changer-la-cible) — the attack has ONE target (7.1.1.2): a selector printed with no quantity
+     * (« to your [Eustass"Captain"Kid] with 5000 base power or more ») designates one card; several branches
+     * (`OneOf#une-des-branches`) designate one among them.
+     */
+    public static function retargetSelector(Node $target): Node
+    {
+        if (OneOf::is($target) || null !== $target->string('refersTo')) {
+            return $target;
+        }
+        $data = $target->data;
+        $data['quantity'] ??= ['quantity' => 'exactly_n', 'value' => 1];
+
+        return new Node($data);
+    }
+
+    /** `OneOf#une-des-branches` — the branches read as one card among them, each a target of `$verb`. */
+    private static function oneOfGap(Node $target, string $verb): ?string
+    {
+        $gap = OneOf::gap($target);
+        foreach ($target->nodes(OneOf::FIELD) as $branch) {
+            $gap ??= FieldTargets::gap($branch, $verb);
+        }
+
+        return $gap;
+    }
+
+    /** [Changer la cible](#changer-la-cible) — the player's own Leader or Character, or the gap. */
+    private static function retargeted(Node $target): ?string
+    {
+        $branches = OneOf::is($target) ? $target->nodes(OneOf::FIELD) : [$target];
+        foreach ($branches as $branch) {
+            $own = null !== $branch->string('refersTo') || in_array($branch->string('owner'), ['your', 'this'], true);
+            $categories = $branch->strings('categories');
+            $cards = null !== $branch->string('refersTo') || [] === array_diff($categories, ['leader', 'character',
+                'character_card', 'card', 'leader_or_character']);
+            if (!$own || !$cards) {
+                return 'cible d\'un `change_attack_target` hors de son Leader et de ses Personnages';
+            }
+        }
+
+        return null;
     }
 
     /** [Le K.O. d'un Lieu](#ko-d-un-lieu) — `ko` of a selector of Stages only, no anaphora (ADR 0346). */

@@ -220,6 +220,10 @@ final readonly class Verbs
         }
         $target = $instruction->node('target');
         if (null !== $target && VerbForms::onField($instruction)) {
+            if (FieldVerbForms::RETARGET === FieldVerbForms::verb($instruction)) { // FieldVerbForms#changer-la-cible
+                $target = FieldVerbForms::retargetSelector($target);
+                $target = OneOf::is($target) ? OneOf::merged($target) : $target;
+            }
             $pick = $this->field->pick($state, $current, $target, FieldVerbForms::verb($instruction));
             if (LifeVerbForms::fromField($instruction) && LifeVerbForms::eitherEnd($instruction)) {
                 return $pick->withSides(); // LifeVerbForms#ajouter-a-la-vie: top or bottom, asked
