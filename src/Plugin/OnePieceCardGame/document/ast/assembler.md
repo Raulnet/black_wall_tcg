@@ -358,6 +358,20 @@ forme reste telle quelle.
 of your DON!! cards » — un seul choix pour les deux actions, comme un coût facultatif : l'instruction `optional` porte
 `optionalScope`, l'identifiant de la dernière instruction non facultative qui la suit liée par `and`.
 
+
+## L'événement d'un combat — la montée 1.10
+
+<a id="evenement-du-combat"></a>
+
+**L'événement que reprend la carte d'un combat** (`BattleEvent`, E4/5.1.31, schéma 1.10 `Selector.battle.event`) :
+« At the end of a battle **in which this Character battles your opponent's Character** …, place the opponent's
+Character you battled with … » (`OP04-047`, `ST08-013`) — la forme de la fenêtre `at_end_of_battle` finit sur « in
+which » (lexique 1.33), et l'événement qu'elle ouvre est lu comme une condition (`battles`). Un groupe marqué
+`battled_card` désigne l'OBJET de cet événement : son `event` est l'identifiant de la feuille résolue du prédicat
+`battles` d'une fenêtre de l'effet ; sans elle, le groupe reste non résolu. Un groupe `attacking_card` garde `event`
+`null` : le combat est celui de la fenêtre entre crochets (`on_opponents_attack`), qui n'écrit aucun événement. Le
+validateur tient que l'événement repris est écrit avant le groupe (`earlier_referent`).
+
 ## Les diagnostics
 
 <a id="diagnostics"></a>

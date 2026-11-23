@@ -351,6 +351,8 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0350](0350-une-carte-one-piece-qui-arrive-epuisee-ne-devient-pas-epuisee.md) | 2026-11-23 | acceptée | Une carte One Piece qui arrive épuisée ne « devient » pas épuisée |
 | [0351](0351-le-lexique-1-32-du-compilateur-one-piece-trois-formes-lues-sans-montee.md) | 2026-11-23 | acceptée | Le lexique 1.32 du compilateur One Piece : trois formes lues sans montée |
 | [0352](0352-le-schema-cardast-one-piece-monte-en-1-10.md) | 2026-11-23 | acceptée | Le schéma `CardAst` de One Piece monte en 1.10 |
+| [0353](0353-les-cinq-champs-du-schema-cardast-one-piece-1-10.md) | 2026-11-23 | acceptée | Les cinq champs du schéma `CardAst` One Piece 1.10, leur nom et leur forme |
+| [0354](0354-le-registre-et-les-dictionnaires-du-compilateur-one-piece-apres-la-montee-1-10.md) | 2026-11-23 | acceptée | Le registre et les dictionnaires du compilateur One Piece après la montée 1.10 |
 | [0355](0355-une-reponse-verifiee-one-piece-peut-exiger-des-cartes.md) | 2026-11-23 | acceptée | Une réponse vérifiée One Piece peut exiger des cartes |
 | [0356](0356-un-renvoi-one-piece-a-la-vie-garde-le-dessus-et-la-face-dans-le-ko-en-attente.md) | 2026-11-23 | acceptée | Un renvoi One Piece à la Vie garde le dessus et la face dans le K.O. en attente |
 | [0357](0357-une-interdiction-one-piece-faite-au-joueur-est-un-effet-en-cours-sur-ce-joueur.md) | 2026-11-23 | acceptée | Une interdiction One Piece faite au joueur est un effet en cours sur ce joueur |

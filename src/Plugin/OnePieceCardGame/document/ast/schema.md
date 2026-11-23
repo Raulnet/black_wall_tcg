@@ -1,4 +1,4 @@
-# L'artefact compilé d'une carte One Piece — `CardAst.schema.json` 1.9
+# L'artefact compilé d'une carte One Piece — `CardAst.schema.json` 1.10
 
 Le compilateur du texte de carte écrit, pour chaque **numéro** de carte, un artefact JSON validé par
 [`Resources/Schema/CardAst.schema.json`](../../Resources/Schema/CardAst.schema.json). Ce document en dit la structure,
@@ -23,7 +23,10 @@ l'effet est la cause ([plus bas](#montee-1-7)) ; la **1.8**
 tour d'une condition, l'écart entre deux comptes, la fenêtre déclarée, l'instruction différée et sa condition d'arrêt
 ([plus bas](#montee-1-8)) ; la **1.9**
 ([ADR 0281](../../../../../docs/adr/0281-le-schema-cardast-one-piece-monte-en-1-9.md)) la sélection, les valeurs, les
-comptes, les événements et les conditions ([plus bas](#montee-1-9)). Un artefact d'une autre version est refusé.
+comptes, les événements et les conditions ([plus bas](#montee-1-9)) ; la **1.10**
+([ADR 0352](../../../../../docs/adr/0352-le-schema-cardast-one-piece-monte-en-1-10.md)) la zone alternative, le
+destinataire alternatif, la carte du combat, les deux acteurs et la carte à laquelle des DON!! sont données
+([plus bas](#montee-1-10)). Un artefact d'une autre version est refusé.
 
 ## Trois principes
 
@@ -46,7 +49,7 @@ comptes, les événements et les conditions ([plus bas](#montee-1-9)). Un artefa
 
 | champ | ce qu'il porte | règle |
 |---|---|---|
-| `schemaVersion` | `1.9` | ADR 0216, ADR 0217, ADR 0219, ADR 0220, ADR 0222, ADR 0226, ADR 0227, ADR 0281 |
+| `schemaVersion` | `1.10` | ADR 0216, ADR 0217, ADR 0219, ADR 0220, ADR 0222, ADR 0226, ADR 0227, ADR 0281, ADR 0352 |
 | `card` | le numéro compilé ; une illustration alternative n'a pas d'artefact | 2.14, ADR 0206 |
 | `language` | `en`, la langue des `source` | ADR 0206 |
 | `text`, `trigger` | deux listes **ordonnées** d'effets : le texte, et le `[Trigger]` | 2.8.3, 2.11, 10.1.5 |
@@ -443,7 +446,7 @@ sans changer le numéro (ADR 0281).
 - **Deux descriptions d'une même catégorie restent un `FilterAny`** (E4/5.1.4) ; `any` porte des branches de catégories
   différentes. Deux descriptions qui impriment **chacune sa quantité** (« your Leader or 1 of your DON!! cards ») ne
   sont pas une branche chacune : la famille `alternative`, une représentation à décider. Deux **destinataires**
-  (« to your Leader or 1 of your Characters ») non plus : la famille `alternative_recipient`.
+  (« to your {X} type Leader or 1 of your Characters ») non plus : `Selector.oneOf` depuis la 1.10.
 - **Une précision imprimée une fois** va sur chaque branche qui peut la porter (ADR 0268) : le possessif imprimé
   devant la première, le complément imprimé après la seconde — jamais un coût, une puissance ou un Contre sur une
   branche de DON!! seules (ADR 0278 : une carte DON!! n'en a pas).
@@ -472,6 +475,34 @@ sans changer le numéro (ADR 0281).
   `condition` le compte des cartes du deck qui devient 0 ; l'événement de défaite remplaçable, au moteur, reste à
   confirmer avec Raulnet.
 
+## La montée 1.10 — la zone alternative, le destinataire alternatif, la carte du combat, deux acteurs, les DON!! données à une carte
+
+<a id="montee-1-10"></a>
+
+La 1.10 ([ADR 0352](../../../../../docs/adr/0352-le-schema-cardast-one-piece-monte-en-1-10.md),
+[ADR 0353](../../../../../docs/adr/0353-les-cinq-champs-du-schema-cardast-one-piece-1-10.md)) **ajoute** un champ pour
+chacune des cinq familles que la [fiche E4/5.1.30](../../../../../docs/tasks/one-piece/E4-compilateur/5.1.30-les-cartes-que-l-ast-retient-au-moteur.md#propositions-de-montee)
+a relevées, et n'en change aucun : chaque champ est **absent** quand le texte ne l'imprime pas, si bien qu'un artefact
+1.9 reste valide. Aucune n'est écrite par deux options recopiées. La E4/5.1.31 les lit
+([ADR 0354](../../../../../docs/adr/0354-le-registre-et-les-dictionnaires-du-compilateur-one-piece-apres-la-montee-1-10.md)).
+
+| nœud ou champ | ce qu'il porte | carte témoin | règle |
+|---|---|---|---|
+| `ZoneRef.any` | une **alternative de zones**, une branche (une `ZoneRef`) par zone, le propriétaire imprimé une fois donné à la branche qui n'en imprime pas ; le nœud parent n'a ni zone, ni propriétaire, ni position, ni ordre. Une **origine** : une seule sélection sur les cartes de toutes les branches (FAQ de `ST13-003` : une carte de la main et une de la défausse) ; une **destination** : la branche choisie pour chaque carte | `OP06-060` « play up to 1 [Vinsmoke Ichiji] with a cost of 7 from your hand or trash » ; `OP04-043` « Return up to 1 Character … to the owner's hand or the bottom of their deck » | 3.1 |
+| `Selector.oneOf` | une **alternative de groupes**, chacun avec **sa** quantité et **ses** filtres ; le parent n'a ni quantité, ni propriétaire, ni catégorie, ni filtre. Ce n'est pas `any`, dont la quantité unique vaut sur l'union des descriptions | `P-136` « Give up to 1 rested DON!! card to your {Straw Hat Crew} type Leader or 1 of your Characters » ; `OP16-080` « Change the target of that attack to this Leader or to one of your {Blackbeard Pirates} type Character cards » | 8.4.4 |
+| `Selector.battle` | la **carte d'un combat** que le groupe désigne : `battled_card`, celle qu'a combattue la carte que l'événement de la fenêtre nomme, `event` l'identifiant de cet événement ; `attacking_card`, la carte qui attaque, `event` `null` sous une fenêtre entre crochets | `OP04-047` « At the end of a battle in which this Character battles …, place the opponent's Character you battled with … » ; `OP04-069` « … the power of your opponent's attacking Leader or Character » | 7.1.5.2, 7.1.1.1 |
+| `Instruction.eachActor` | les **deux joueurs** de `actor` agissent **chacun sur ses cartes** : le propriétaire `your` des zones et le sujet de `until` désignent chaque acteur, la condition s'évalue pour chacun — « you each » est le sujet `self_player` de quantité `each` | `OP05-058` « you and your opponent trash cards from your hands until you each have 5 cards in your hands » | 1.2 |
+| `Selector.givenTo` | la carte à laquelle les DON!! du groupe sont **données** | `P-159` « If you have any DON!! cards given to your Leader » | 6.5.5.1 |
+
+**Ce qu'un lecteur du schéma doit savoir** :
+
+- **`BattleId`** est un vocabulaire fermé de `values.json` (`kind` `battle`), comme `DistinctId` (`kind` `distinct`).
+- **L'événement repris par `battled_card` est écrit avant le groupe** : le validateur le tient (`earlier_referent`).
+- **Une cible n'est une alternative de groupes que derrière une destination imprimée deux fois** (« to this Leader or
+  to one of your … ») : « Select your Leader or 1 of your … Characters » reste l'`Alternative` de la 1.5 (deux options).
+- **« your currently given DON!! cards to 1 of your Characters »** (`OP07-001`) n'a pas de `givenTo` : l'état est
+  imprimé avant les DON!!, et « to » est le destinataire du verbe.
+
 ## Ce que la 1.2 laisse dehors
 
 <a id="dehors"></a>
@@ -488,7 +519,8 @@ sans changer le numéro (ADR 0281).
   instruction pour une carte n'est pas pris.
 - **Les comparaisons strictes et l'existence** (« less … than », « there is / there are ») : aucun comparateur strict
   n'existe, et une condition d'existence n'a pas de sujet ; `Count` couvre « equal to (or less than) the number of ».
-- **« from your hand or trash »** (une alternative entre deux zones) : `ZoneRef.zone` reste une zone.
+- **« from your hand or trash »** (une alternative entre deux zones) : `ZoneRef.zone` reste une zone ; la 1.10 l'écrit
+  par `ZoneRef.any` ([plus bas](#montee-1-10)).
 
 Ce que la fiche 5.1 avait laissé « à reprendre avec la montée » : `stage_card` est redéfinie contre les cartes
 (`selector.json` 1.3, comme `character_card` en 1.1) ; `has_keyword` compté deux fois et `next` sans forme sont au

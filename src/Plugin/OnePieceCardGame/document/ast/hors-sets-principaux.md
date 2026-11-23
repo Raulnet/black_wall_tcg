@@ -76,11 +76,11 @@ famille est celle de `Resources/Dictionary/card-ledger.json`, l'attribution dans
 
 | famille | cartes de ces Sets | la forme |
 |---|---|---|
-| `alternative_zone` | `EB01-033`, `EB01-060`, `EB03-049`, `PRB02-018`, `ST13-003`, `ST35-004`, `ST35-005` ; `EB03-042` | « from your hand or trash » |
+| `alternative_zone`, lu par la E4/5.1.31 (schéma 1.10) sauf `EB03-042` (`alternative`) | `EB01-033`, `EB01-060`, `EB03-049`, `PRB02-018`, `ST13-003`, `ST35-004`, `ST35-005` ; `EB03-042` | « from your hand or trash » |
 | `total_quantity` | `EB05-007` | « a total of 3 Event or {Punk Hazard} type cards from your hand » : « a total of N » comme quantité d'une sélection, hors du lexique |
 | `alternative` | `EB03-042`, `PRB02-017`, `ST32-001` | deux groupes, chacun avec sa quantité : « … other than [Koala] or up to 1 [Nico Robin] », « Your opponent's rested Leader or up to 1 of your opponent's Characters … cannot attack », « your … Leader or 1 of your DON!! cards » (coût) |
 | `alternative_verb` | `EB05-043` | « K.O. or rest up to 1 … » |
-| `alternative_recipient` | `ST01-001` | « Give this Leader or 1 of your Characters up to 1 rested DON!! card » |
+| `alternative_recipient`, lu par la E4/5.1.31 (schéma 1.10) | `ST01-001` | « Give this Leader or 1 of your Characters up to 1 rested DON!! card » |
 | `coordinated_object` | `ST30-016` | « if you have [Portgas.D.Ace] and [Monkey.D.Luffy] Characters with 6000 base power » : deux feuilles, le complément valant pour les deux (ADR 0268, E4/5.1.23) |
 | `each_of_groups` | `ST13-006` | « up to 1 each of [Sabo], [Portgas.D.Ace], and [Monkey.D.Luffy] » |
 | `number_of` | `P-002`, `P-046` | « equal to the number you returned to your deck » |
@@ -95,13 +95,13 @@ famille est celle de `Resources/Dictionary/card-ledger.json`, l'attribution dans
 | `split_selection` | `ST13-016` | « Look at all your Life cards; place **1** at the top of your deck and place the rest back » |
 | `for_every` | `ST31-004` | « For every {Straw Hat Crew} type card on your field, give … » imprimé avant son instruction |
 | `none_of_prohibition`, lue par la E4/5.1.26.1 | `ST06-016` | « and none of your Characters can be K.O.'d during this turn » |
-| `battle_partner` | `ST08-013` | « At the end of a battle in which this Character battles your opponent's Character … the Character you battled with » |
+| `battle_partner`, lu par la E4/5.1.31 (schéma 1.10) | `ST08-013` | « At the end of a battle in which this Character battles your opponent's Character … the Character you battled with » |
 | `granted_replacement`, lue par la E4/5.1.26.1 (`Instruction.granted`) | `EB02-030` | « [Counter] If any of your Characters would be K.O.'d in battle during this turn, you may trash 1 card from your hand instead. » : un remplacement que l'Événement installe pour le tour (montée 1.9) |
 | `alternative_value`, lue par la E4/5.1.27 | `P-084` | « all Characters with a cost of **3 or 4** cannot attack » : lisible en 1.8 par un `FilterAny` |
 | `for_every`, `participle_anaphora` | `P-059` | « +2000 power during this battle **for every returned Character** » : un compte dont le groupe est une anaphore par participe sans article, que le lecteur de comptes ne lit pas (E4/5.1.29) |
 | `coordinated_subject` | `P-088` | « and you and your opponent have a total of 5 or less Life cards » (la forme d'`EB04-055`, E4/5.1.29) |
-| `alternative_recipient` | `P-136` | « to your {Straw Hat Crew} type Leader **or 1 of your Characters** » : le type ne borne que le Leader, `leader_or_character` le donnerait aux deux (la forme d'`OP13-044`, E4/5.1.29) |
-| `given_don_count` | `P-159` | « If you have any DON!! cards given **to your Leader** » : la carte à laquelle les DON!! sont données, qu'aucun champ d'un sélecteur ne porte (E4/5.1.29) |
+| `alternative_recipient`, lu par la E4/5.1.31 (schéma 1.10) | `P-136` | « to your {Straw Hat Crew} type Leader **or 1 of your Characters** » : le type ne borne que le Leader, `leader_or_character` le donnerait aux deux (la forme d'`OP13-044`, E4/5.1.29) |
+| `given_don_count`, lu par la E4/5.1.31 (schéma 1.10) | `P-159` | « If you have any DON!! cards given **to your Leader** » : la carte à laquelle les DON!! sont données, qu'aucun champ d'un sélecteur ne porte (E4/5.1.29) |
 | `coordinated_object`, lue par la E4/5.1.27 | `ST14-006` | « If you have 6 or less cards in your hand **and a Character with a cost of 8 or more** » : lisible en 1.8 par une composée `and` |
 
 **Lus par la E4/5.1.24** (schéma 1.9, [ADR 0281](../../../../../docs/adr/0281-le-schema-cardast-one-piece-monte-en-1-9.md)) :
@@ -136,9 +136,9 @@ card in your hand is trashed by an effect » est le fait passé `indefinite` `ca
 | `EB02-006`, `ST23-002` | forme écrite | voir plus haut |
 | `PRB02-015`, `ST04-017`, `ST27-003`, `ST27-005` | cartes des listes | voir plus haut |
 | `EB05-043` Perona | reste | `on_ko` `ko`, « or rest up to 1 … » non lu (`alternative_verb`) |
-| `ST01-001` Monkey.D.Luffy | Leader, reste | `activate_main` `once_per_turn` : la cible `this` `leader`, « or 1 of your Characters up to 1 rested DON!! card » non lu (`alternative_recipient`) |
+| `ST01-001` Monkey.D.Luffy | Leader, reste | `activate_main` `once_per_turn` : la cible `this` `leader`, « or 1 of your Characters up to 1 rested DON!! card » non lu (`alternative_recipient`, lu par la E4/5.1.31 (schéma 1.10)) |
 | `EB03-009` Makino | coût | `activate_main`, coût `optional` `rest` `this` : l'instruction entière lue par la E4/5.1.24 (`no_base_effect`) |
-| `ST13-003` Monkey.D.Luffy | règle, `[DON!! x2]`, restes | « according to the rules » `accordingToRules`, `place` `all` `your` `life_card` `face_up` à `deck_zone` `bottom`, « instead of being added to your hand » non lu (`restated_replaced_event`) ; `don_x` 2 `activate_main` `once_per_turn`, coût `optional` `trash` 1 : sous 0 `life_card`, `add` `up_to_n` 2 `character_card` `cost` `equal` 5 de `hand_zone`, « or trash to the top of your Life cards face-up » non lu (`alternative_zone`) |
+| `ST13-003` Monkey.D.Luffy | règle, `[DON!! x2]`, restes | « according to the rules » `accordingToRules`, `place` `all` `your` `life_card` `face_up` à `deck_zone` `bottom`, « instead of being added to your hand » non lu (`restated_replaced_event`) ; `don_x` 2 `activate_main` `once_per_turn`, coût `optional` `trash` 1 : sous 0 `life_card`, `add` `up_to_n` 2 `character_card` `cost` `equal` 5 de `hand_zone`, « or trash to the top of your Life cards face-up » non lu (`alternative_zone`, lu par la E4/5.1.31 (schéma 1.10)) |
 | `P-084` Buggy | acteur, reste | `cannot` `attack` l'acteur `this` ; sous `your` `leader` `is` [Buggy], `cannot` `attack` l'acteur `all` `character` `cost` 3 ou 4 (un `FilterAny`, lu par la E4/5.1.27) ; `on_play` `play` `up_to_n` 1 {Cross Guild} `cost` `or_less` 6 de `hand_zone` |
 | `ST14-006` Nami | [Bloqueur], reste | `blocker` ; `on_play`, sous `self_player` `has` 6 `or_less` `card` de `hand_zone`, `and` `self_player` `has` un `character` `cost` `or_more` 8 (lu par la E4/5.1.27), `draw` 1 |
 | `EB02-030` | [Contre], [Déclenchement], reste | `counter`, l'effet sans catégorie (`granted_replacement`) : `optional` `trash` 1 de `hand_zone` sous `your` `character` `would` `ko` `battle` `this_turn` ; `trigger` `draw` 1 |

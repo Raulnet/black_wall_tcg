@@ -273,8 +273,8 @@ cost of 4 or less** » — le groupe lu est écrit en `any` (`GroupAlternative::
 dans l'ordre imprimé, la branche DON!! sans ce complément, l'autre avec ; le propriétaire sur chaque branche, la
 quantité sur le groupe, la source de chaque branche celle de la coordination (ADR 0278). Un état qu'une DON!! porte
 (« rested Character or DON!! cards ») reste celui du groupe, et deux catégories dont aucune n'est `don_card` gardent leur
-écriture, le complément valant pour les deux (ADR 0268). Le rôle `recipient` n'est jamais lu ainsi : « to your Leader or 1 of your Characters » reste la famille
-`alternative_recipient`.
+écriture, le complément valant pour les deux (ADR 0268). Le rôle `recipient` n'est jamais lu ainsi : deux destinataires
+chacun avec sa quantité sont `Selector.oneOf` ([plus bas](#une-des-branches)).
 
 <a id="distinct"></a>
 
@@ -304,6 +304,45 @@ le premier, sa source la coordination entière ; `plus` le groupe tel qu'imprim�
 **Qui choisit l'ordre** (`ZoneReader`, schéma 1.9) : une forme du propriétaire `owners` imprimée juste après l'ordre
 (« in any order of the owner's choosing ») est `ZoneRef.orderBy` — le propriétaire des cartes, comme 3.1.7 le dit sauf
 indication contraire, ici imprimé.
+
+<a id="zone-alternative"></a>
+
+**Une zone alternative** (`ZoneReader`, E4/5.1.31, schéma 1.10 `ZoneRef.any`, ADR 0352, ADR 0353) : après une zone, la
+conjonction `or` (le coordinateur du lexique) puis une seconde zone sans direction à elle (ou la même), qui finit le
+segment ou qu'une ponctuation ou une direction suit — « from your hand **or trash** », « from your deck or trash »,
+« to the owner's hand **or the bottom of their deck** ». Les deux zones sont les branches de `ZoneRef.any`, le
+propriétaire de la première donné à une seconde qui n'en imprime pas ; le nœud parent n'a ni zone, ni propriétaire, ni
+position, ni ordre, sa source les deux zones. **Ce qui suit la conjonction et n'est pas une zone qui finit sa clause**
+(« or trash it », « or 1 [X] ») n'est pas lu ici : la clause le garde.
+
+<a id="une-des-branches"></a>
+
+**Un Leader OU un Personnage, chacun avec sa quantité et ses filtres** (`LeaderOrCharacter::alternative()`,
+E4/5.1.31, schéma 1.10 `Selector.oneOf`) : deux groupes que la catégorie composée ne joint pas — un filtre sur le seul
+Leader (« to your {Straw Hat Crew} type Leader or 1 of your Characters »), un autre propriétaire (« this Leader or 1 of
+your Characters ») — sont les branches de `oneOf`, la première un Leader simple, la seconde un Personnage (ou une carte
+Personnage) qui imprime sa quantité ; la préposition de destination peut être répétée devant la seconde. Pour un
+destinataire, toujours ; pour la **cible** d'un verbe, seulement derrière la préposition répétée (« Change the target
+of that attack to this Leader **or to** one of your … », `change_attack_target`) : « Select your Leader or 1 of your …
+Characters » reste l'`Alternative` à deux options de la 1.5. `their` derrière `your` nomme quelqu'un d'autre et reste
+non lu (`sameOwner()`).
+
+<a id="carte-du-combat"></a>
+
+**La carte d'un combat** (`BattleCard`, E4/5.1.31, schéma 1.10 `Selector.battle`) : une forme d'une entrée de
+`values.json` de `kind` `battle`, imprimée devant la catégorie (« your opponent's **attacking** Leader or Character »,
+`attacking_card`, 7.1.1.1) ou juste après le groupe (« the opponent's Character **you battled with** »,
+`battled_card`, 7.1.5.2). Le groupe garde ses catégories et son propriétaire (« the opponent's » est une forme du
+propriétaire `opponents`, lexique 1.33) ; l'événement repris est nommé par l'assembleur
+([`assembler.md#evenement-du-combat`](assembler.md#evenement-du-combat)).
+
+<a id="donnees-a-une-carte"></a>
+
+**Les DON!! données à une carte** (`ConditionReader::holder()`, E4/5.1.31, schéma 1.10 `Selector.givenTo`, 6.5.5.1) :
+« If you have any DON!! cards given **to your Leader** » — l'objet d'une condition, un groupe de seules DON!! dont l'état
+`given` est imprimé APRÈS elles, puis la destination et une sélection simple et résolue : la carte à laquelle les DON!!
+sont données, nommée `{objet}.holder`. L'état imprimé avant les DON!! (« Give up to 1 of your currently given DON!!
+cards **to** 1 of your Characters », `EB02-009`, `OP07-001`) laisse la destination au verbe.
 
 ## La frontière avec le parseur d'instructions et l'assembleur
 

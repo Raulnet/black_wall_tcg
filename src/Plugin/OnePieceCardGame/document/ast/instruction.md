@@ -899,6 +899,21 @@ La E4/5.1.26.1 lit les dernières familles de la montée ([ADR 0285](../../../..
   `zones.json` un compte des cartes de cette zone (`ConditionLeaf.count`, le `counted` de catégorie `card` situé dans
   la zone) — la condition de défaite de 1.2.1.1.2.
 
+
+## Deux acteurs — la montée 1.10
+
+<a id="deux-acteurs"></a>
+
+**Deux joueurs coordonnés en sujet** (`DeclarativeReader::bothPlayers()`, E4/5.1.31, schéma 1.10
+`Instruction.eachActor`, ADR 0352, ADR 0353, 1.2) : « **you and your opponent** trash cards from your hands until you
+each have 5 cards in your hands » (`OP05-058`) — le joueur de l'effet, la conjonction, puis l'adversaire, chacun un
+groupe simple : un acteur des deux catégories (`self_player`, `opponent_player`), sa source les deux. Le verbe qu'il
+conjugue est lu comme pour un acteur seul, et l'instruction porte `eachActor` : chacun l'applique à ses propres cartes,
+le propriétaire `your` de la zone désignant chaque acteur. **« you each »** est lu par la condition d'arrêt
+(`ConditionReader::eachOf()`) : un sujet qui nomme le seul joueur de l'effet, sans quantité, suivi de la forme de la
+quantité `each` — la quantité du sujet ; sous `eachActor`, la condition s'évalue pour chacun. « If you and your opponent
+have a total of … » reste une condition (la famille `coordinated_subject`).
+
 ## La frontière avec l'assembleur
 
 <a id="frontiere"></a>
