@@ -75,9 +75,12 @@ final class CopiedPower
         $id = null === $refers
             ? ($state->seat(1 - $seat)->zone(ZoneKind::Leader)->cards[0]->id ?? null)
             : ($current->designated[$refers][0] ?? null);
-        $owner = null === $id ? null : (int) substr($id, 1, 1);
-        $card = null === $owner ? null : self::onField($state, $owner, $id);
-        $power = null === $card || null === $owner ? null : $filters->characteristic($state, $owner, $card, 'power');
+        if (null === $id) {
+            return null;
+        }
+        $owner = (int) substr($id, 1, 1);
+        $card = self::onField($state, $owner, $id);
+        $power = null === $card ? null : $filters->characteristic($state, $owner, $card, 'power');
         if (null === $power) {
             return null;
         }

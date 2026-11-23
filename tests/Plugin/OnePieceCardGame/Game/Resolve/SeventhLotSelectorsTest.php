@@ -38,8 +38,12 @@ final class SeventhLotSelectorsTest extends TestCase
         $target = self::instruction(self::RAYLEIGH_COUNTER, 't1', 0)->node('target') ?? self::fail('no target');
         self::assertNull(FieldTargets::gap($target, 'gains'));
 
-        $pick = (new FieldTargets(FieldGames::readers()->filters))->pick($game->state, self::current($mine), $target,
-            'gains');
+        $pick = (new FieldTargets(FieldGames::readers()->filters))->pick(
+            $game->state,
+            self::current($mine),
+            $target,
+            'gains',
+        );
         self::assertContains($mine, $pick->candidates);
         self::assertNotContains($theirs, $pick->candidates);
     }
@@ -53,8 +57,12 @@ final class SeventhLotSelectorsTest extends TestCase
         $target = self::instruction(self::DON_OR_CHARACTER, 't0', 0)->node('target') ?? self::fail('no target');
         self::assertNull(FieldTargets::gap($target, 'rest'));
 
-        $pick = (new FieldTargets(FieldGames::readers()->filters))->pick($game->state, self::current($weak), $target,
-            'rest');
+        $pick = (new FieldTargets(FieldGames::readers()->filters))->pick(
+            $game->state,
+            self::current($weak),
+            $target,
+            'rest',
+        );
         $dons = array_filter($pick->candidates, static fn (string $id): bool => str_starts_with($id, 's1-d'));
         self::assertNotSame([], $dons, 'the opponent\'s active DON!!');
         self::assertContains($weak, $pick->candidates);

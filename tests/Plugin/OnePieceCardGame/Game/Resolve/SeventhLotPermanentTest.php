@@ -72,8 +72,11 @@ final class SeventhLotPermanentTest extends TestCase
         $cost = FieldGames::readers()->cost->of($game->state, $game->state->seat(1)->cardsById()[$three]);
         $state = $game->state;
 
-        self::assertSame(in_array($cost, [3, 4], true), $keywords->forbids($state, $state->seat(1)->cardsById()[$three],
-            Prohibitions::VERB), 'the opponent\'s Character of cost ' . $cost);
+        self::assertSame(in_array($cost, [3, 4], true), $keywords->forbids(
+            $state,
+            $state->seat(1)->cardsById()[$three],
+            Prohibitions::VERB,
+        ), 'the opponent\'s Character of cost ' . $cost);
         self::assertFalse($keywords->forbids($state, $state->seat(0)->cardsById()[$two], Prohibitions::VERB));
     }
 

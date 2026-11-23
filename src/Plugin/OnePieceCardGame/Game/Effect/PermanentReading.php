@@ -342,12 +342,12 @@ final class PermanentReading
      * 1.3.3, 7.1.1.1 — « This Leader cannot attack », « This Character cannot attack unless there is a Character with
      * 12000 base power or more »: the predicate `cannot`, the verb `attack`, the actor `this` — or a GROUP of the
      * field, of both sides when it names none (« all Characters with a cost of 3 or 4 cannot attack »,
-     * `PermanentGroups`) —, no target and no circumstance, an `unless` at most — the prohibition holds while the `unless` does not
-     * (`Battle/AttackRights`, through `CurrentKeywords::forbids()`).
+     * `PermanentGroups`) —, no target and no circumstance, an `unless` at most — the prohibition holds while the
+     * `unless` does not (`Battle/AttackRights`, through `CurrentKeywords::forbids()`).
      *
      * @return list<array{target: string, modifies: ModifiedValue, source: string, amount: null, count: null,
      *     keyword: string, filters: list<array{0: string, 1: string, 2: int}>, condition: ?Node, unless?: ?Node,
-     *     group: null}>|null
+     *     group: array{side: string, zones: list<ZoneKind>, filters: list<Node>, current: bool}|null}>|null
      */
     private static function cannotAttack(Node $instruction, ?Node $clause): ?array
     {

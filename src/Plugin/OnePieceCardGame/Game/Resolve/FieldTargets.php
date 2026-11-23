@@ -249,8 +249,10 @@ final readonly class FieldTargets
         $categories = isset($target->data['any']) ? 'any' : self::category($target);
         $candidates = [];
         foreach ('any' === $categories ? $target->nodes('any') : [$target] as $description) {
-            $candidates = [...$candidates, ...array_diff($this->described($state, $current, $description, $verb),
-                $candidates)];
+            $candidates = [...$candidates, ...array_diff(
+                $this->described($state, $current, $description, $verb),
+                $candidates,
+            )];
         }
         if (null !== $target->node('total')) {
             return $this->totalPick($state, $current, $target, $candidates);

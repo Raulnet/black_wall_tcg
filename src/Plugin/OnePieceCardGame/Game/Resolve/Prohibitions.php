@@ -235,7 +235,7 @@ final class Prohibitions
         $active = 1 === count($filters) && 'state' === $filters[0]->string('filter')
             && 'active' === $filters[0]->node('value')?->string('state')
             && true !== ($filters[0]->data['negated'] ?? false);
-        $read = $active && ['character'] === $target?->strings('categories')
+        $read = $active && ['character'] === $target->strings('categories')
             && in_array($target->string('owner'), [null, 'opponents'], true)
             && [] === array_diff($target->filled(), ['id', 'resolved', 'source', 'owner', 'categories', 'filters']);
 
