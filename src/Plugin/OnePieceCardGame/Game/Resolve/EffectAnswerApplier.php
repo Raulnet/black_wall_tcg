@@ -31,6 +31,7 @@ use App\Plugin\OnePieceCardGame\Game\State\StateResolution;
  * - to a `target` request: the cards chosen (`Fact::$cards`), checked against what the selector allows now (`Pick`);
  * - to a `choice` request (« vous pouvez »): the option `apply` or `decline`, no card;
  * - to the `choice` of an alternative (8.4.4, `Alternative`): the option `o{n}`, the n-th branch, no card;
+ * - to the `choice` of a value (« Choose a cost », `ChosenValues`): the option `v{n}`, the number announced, no card;
  * - to the `choice` of a cost awaiting (8.3.1.4, `Cost/CostStage`): `apply` with the payment, or `decline`;
  * - to the `choice` of a K.O. awaiting its replacement (8.1.3.4), and to the `target` requests of a replacement being
  *   applied (the cards it places, then their order): handed to `ReplacementAnswer`.
@@ -83,7 +84,9 @@ final readonly class EffectAnswerApplier implements FactApplier
         }
         $instruction = $this->effects->instruction($current)
             ?? throw new \LogicException('An effect that asks stands at one of its instructions.');
-        if (RequestKind::Choice === $pending->kind && Alternative::awaiting($current, $instruction)) {
+        if (RequestKind::Choice === $pending->kind && ChosenValues::awaiting($current, $instruction)) {
+            $current = ChosenValues::announced($current, $instruction, $fact); // the number, 0 to 10 (ADR 0327)
+        } elseif (RequestKind::Choice === $pending->kind && Alternative::awaiting($current, $instruction)) {
             $current = self::branch($current, $instruction, $fact);
         } elseif (RequestKind::Choice === $pending->kind) {
             if ([] !== $fact->cards || !in_array($fact->option, [self::APPLY, self::DECLINE], true)) {

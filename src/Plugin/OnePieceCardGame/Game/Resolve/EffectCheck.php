@@ -400,6 +400,11 @@ final readonly class EffectCheck
         if (null !== $did) {
             return $did;
         }
+        if (ChosenValues::handles($instruction)) { // « Choose a cost », ADR 0327
+            $form = ChosenValues::gap($instruction);
+
+            return null === $form ? null : Gap::engine($form, $id);
+        }
         $prohibition = Prohibitions::handles($instruction) || BlockProhibitions::handles($instruction);
         if ($prohibition || Negations::VERB === $instruction->string('verb')) {
             $condition = $instruction->node('condition');

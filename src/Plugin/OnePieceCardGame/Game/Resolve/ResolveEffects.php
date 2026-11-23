@@ -247,6 +247,11 @@ final readonly class ResolveEffects implements Procedure
                 return StateResolution::replaced($state, $state->resolution->resolving($current->advanced()));
             }
         }
+        if (ChosenValues::handles($instruction)) { // ChosenValues: the number asked, then nothing else happens
+            return ChosenValues::awaiting($current, $instruction)
+                ? $state->withPending(new PendingRequest($seat, RequestKind::Choice, [$current->effect->card]))
+                : StateResolution::replaced($state, $state->resolution->resolving($current->advanced()));
+        }
         if (Alternative::awaiting($current, $instruction)) { // 8.4.4: which branch, asked to the player of the effect
             return $state->withPending(new PendingRequest($seat, RequestKind::Choice, [$current->effect->card]));
         }

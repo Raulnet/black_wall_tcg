@@ -20,6 +20,9 @@ use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
  * (`choose_option=n`, the n-th branch in printed order), one per branch — « effectuez l'un des choix » has no refusal
  * of its own, each branch saying what « up to » leaves out. The `choice` of a cost awaiting (8.3.1.4) comes first.
  *
+ * 8.4.4 — at the `choose` of a VALUE (« Choose a cost », ADR 0327, `ChosenValues`), the answers are the eleven costs:
+ * « Choisir ce nombre » (`choose_value=n`, n from 0 to 10).
+ *
  * <a id="idle"></a>
  * **A cost asked for an effect whose head « si » is false is asked all the same** (ADR 0309: the player may pay it
  * for nothing); « Appliquer cet effet » is then said idle (`LegalAction::$idle`, `HeadCondition`), a view for a
@@ -48,6 +51,12 @@ final readonly class ChoiceSource implements LegalActionSource
         }
         $awaiting = $this->costs->awaiting($game->state);
         $instruction = null === $awaiting ? $this->effects->instruction($current) : null;
+        if (ChosenValues::awaiting($current, $instruction)) { // ChosenValues#la-demande-d-un-nombre: 0 to 10
+            return array_map(
+                static fn (int $value): LegalAction => new LegalAction(ActionKind::ChooseValue, [], $value),
+                ChosenValues::values(),
+            );
+        }
         if (null !== $instruction && Alternative::awaiting($current, $instruction)) {
             return array_map(
                 static fn (int $branch): LegalAction => new LegalAction(ActionKind::ChooseOption, [], $branch),

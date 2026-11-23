@@ -7,6 +7,7 @@ namespace App\Plugin\OnePieceCardGame\Game\Request;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Fact\Fact;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
+use App\Plugin\OnePieceCardGame\Game\Resolve\ChosenValues;
 
 /**
  * How a legal action CHOSEN becomes the fact that records it — one place, the vocabulary of the answers to that of the
@@ -53,6 +54,7 @@ final class ActionFact
             ActionKind::PlaceInOrder => [FactKind::RespondToEffect, Arrangement::option($action->value)],
             ActionKind::ApplyEffect => [FactKind::RespondToEffect, 'apply'],
             ActionKind::ChooseOption => [FactKind::RespondToEffect, sprintf('o%d', $action->value)],
+            ActionKind::ChooseValue => [FactKind::RespondToEffect, ChosenValues::option((int) $action->value)],
             ActionKind::DeclineEffect, ActionKind::DeclineReplacement => [FactKind::RespondToEffect, 'decline'],
             ActionKind::ApplyReplacement => [FactKind::RespondToEffect, sprintf('t%d', $action->value)],
             ActionKind::ResolveFirst => [FactKind::OrderEffects, sprintf('e%d', $action->value)],
