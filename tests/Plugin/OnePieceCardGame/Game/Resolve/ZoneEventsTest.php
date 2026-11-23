@@ -9,6 +9,7 @@ use App\Plugin\OnePieceCardGame\Game\Card\TrackedCorpus;
 use App\Plugin\OnePieceCardGame\Game\Coverage\StaticCoverage;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
+use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 use App\Tests\Plugin\OnePieceCardGame\Game\Play\PlayGames;
@@ -31,6 +32,8 @@ final class ZoneEventsTest extends TestCase
     private const string WAITER = 'OP18-060';  // [Once Per Turn] When a Character is played from your trash, draw 2 …
     private const string RAISER = 'OP08-090';  // [On Play] Play up to 1 {SMILE} type Character card … from your trash.
     private const string SMILE = 'OP01-104';   // {SMILE} type, cost 2
+    private const string SANJI = 'OP02-026';   // Leader: When you play a Character with no base effect from your hand …
+    private const string VANILLA = 'EB01-018'; // no text
 
     /** OP07-038 — a Character K.O.'d by the effect of the Leader's player: its declared window asks its player. */
     public function test_a_character_removed_by_your_effect_opens_the_window(): void
@@ -98,12 +101,37 @@ final class ZoneEventsTest extends TestCase
         self::assertSame($hand - 1, $played->state->seat(0)->zone(ZoneKind::Hand)->count(), 'from the hand: nothing');
     }
 
+    /**
+     * OP02-026 — a Character with no base effect played from the hand (4.9.2, `CardFilters#sans-effet-de-base`): two
+     * DON!! set active again; one with a text opens nothing.
+     */
+    public function test_a_character_with_no_base_effect_played_from_your_hand_opens_the_window(): void
+    {
+        $game = FieldGames::allDon(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0);
+        $game = ResolveGames::keep(self::leader($game, 0, self::SANJI), 0, 'character', 0);
+        [$plain, $vanilla] = ResolveGames::inHand($game, 0, self::VANILLA);
+        [$texted, $other] = ResolveGames::inHand($game, 0, self::SMILE);
+
+        $asked = ResolveGames::play($plain, $vanilla);
+        self::assertSame(RequestKind::Target, ResolveGames::offerKind($asked));
+        $two = ResolveGames::ids($asked)[2] ?? '';
+        self::assertSame(2, substr_count($two, ',') + 1, 'up to 2 of the DON!! rested');
+        $done = PlayGames::effectAnswers(ResolveGames::answer($asked, $two));
+        $none = PlayGames::effectAnswers(ResolveGames::play($texted, $other));
+
+        $active = static fn (LiveGame $g): int => count($g->state->seat(0)->donsIn(DonState::Active));
+        self::assertSame($active($game) - 5 + 2, $active($done), 'cost 5 paid, two set active again');
+        self::assertSame($active($game) - 2, $active($none), 'cost 2 paid, nothing more');
+        self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
+    }
+
     /** The cards of the corpus read in full, without a game. */
     public function test_cards_printing_the_events_are_read_in_full(): void
     {
         $coverage = StaticCoverage::create(new TrackedCorpus(), new ArtefactFiles());
         $numbers = [self::HANCOCK, 'OP08-046', 'OP09-080', 'OP13-078', 'OP16-041', self::JINBE, 'OP14-049',
-            'OP08-105', self::LUFFY, self::WAITER, 'OP14-041'];
+            'OP08-105', self::LUFFY, self::WAITER, 'OP14-041', self::SANJI,
+            'EB03-003', 'OP02-045'];
         foreach ($numbers as $number) {
             self::assertSame([], $coverage->card($number)->remainders, $number);
         }

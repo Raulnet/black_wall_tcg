@@ -80,6 +80,13 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * effect is the owner of the card the effect comes from: a reader that does not know it (`$source` false) reads the
  * value as a gap, and a card judged without it satisfies nothing.
  *
+ * <a id="sans-effet-de-base"></a>
+ * **« with no base effect »** (`no_base_effect`, 4.9.2: « de base » is the card text as it is printed): the card prints
+ * no effect — neither a text nor a [Trigger] (its artefact compiles none). FAQ `qa_promotion-cards` (P-011): a card with
+ * only a [Trigger] has a base effect, one with only a [Counter +1000] none, and a power modified by an effect changes
+ * nothing; `qa_op06` (OP06-074): a Character whose effect is negated still has its base effect — the printed text is
+ * read, never what applies now.
+ *
  * <a id="le-tiret"></a>
  * **A power or a cost printed « - » is 0** (`Battle/PrintedPower`, `Play/PrintedCost`, ADR 0253): « with 5000 power or
  * less » holds a Character printed « - », « cost of 1 or less » an Event printed « - ». A card of a category WITHOUT
@@ -101,6 +108,7 @@ final readonly class CardFilters
     private const array NAMED = ['name', 'other_than'];
     private const array TYPED = ['type', 'type_including'];
     private const string MULTICOLORED = 'multicolored';
+    private const string NO_BASE_EFFECT = 'no_base_effect';
 
     public function __construct(
         private PrintedCards $cards,
@@ -134,6 +142,7 @@ final readonly class CardFilters
             in_array($name, self::NAMED, true) => null !== self::names($filter),
             in_array($name, self::TYPED, true) => null !== self::types($filter),
             $counted => $source, // #la-valeur-comptee: the player of the effect is known
+            self::NO_BASE_EFFECT === $name => null === ($filter->data['value'] ?? null), // #sans-effet-de-base
             default => null !== self::wanted($filter),
         };
         if ([] !== $extra || !$known) {
@@ -327,6 +336,7 @@ final readonly class CardFilters
             'color' => in_array($wanted, $colours, true),
             self::MULTICOLORED => count(array_unique($colours)) >= 2, // 2.3.6, 2.3.4: several printed colours
             'has_keyword' => $this->printsTrigger($card->cardNumber),
+            self::NO_BASE_EFFECT => [] === $this->texts->effects($card->cardNumber), // #sans-effet-de-base
             default => in_array($wanted, $printed->attributes, true),
         };
     }
