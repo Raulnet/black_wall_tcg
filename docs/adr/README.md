@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**324 ADR.**
+**325 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -329,4 +329,5 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0324](0324-la-condition-d-un-si-one-piece-porte-sur-les-instructions-qui-la-suivent.md) | 2026-11-23 | acceptée | La condition d'un « si » One Piece porte sur les instructions qui la suivent dans l'effet |
 | [0325](0325-la-couverture-d-un-deck-one-piece-par-le-moteur-se-lit-dans-son-registre-suivi.md) | 2026-11-23 | acceptée | La couverture d'un deck One Piece par le moteur se lit dans son registre suivi |
 | [0326](0326-une-instruction-one-piece-que-l-adversaire-fait-est-la-sienne-il-choisit-et-decide-de-son-may.md) | 2026-11-23 | acceptée | Une instruction One Piece que l'adversaire fait est la sienne : il choisit ce qu'elle désigne et décide de son « may » |
+| [0327](0327-choose-a-cost-one-piece-le-joueur-annonce-un-cout-de-0-a-10.md) | 2026-11-23 | acceptée | « Choose a cost » One Piece : le joueur annonce un coût de 0 à 10 |
 | [0329](0329-une-description-de-carte-one-piece-se-decide-sur-les-caracteristiques-imprimees.md) | 2026-11-23 | acceptée | Une description de carte One Piece se décide sur les caractéristiques imprimées de sa face anglaise |
