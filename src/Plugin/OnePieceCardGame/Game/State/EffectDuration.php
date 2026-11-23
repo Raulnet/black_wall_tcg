@@ -31,6 +31,12 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * names that place, not a rule that says so. « Until the end of your next turn » (`until_end_of_your_next_turn`) is
  * not written: no card of the decks prints it. The values are the dictionary's identifiers, by equality — this enum
  * imports nothing from `Ast/` (a test reads the dictionary file).
+ *
+ * <a id="prochaine-recharge"></a>
+ * **One lifetime is not a duration of the dictionary**: `next_refresh_phase`, the effect in progress a `will_not`
+ * leaves (« … will not become active in your opponent's next Refresh Phase », ADR 0330) — its words are a `phase`, not
+ * a `duration`. It ends at the first Refresh Phase of the OWNER of its cards that comes, after 6.2.4 has left them
+ * rested (`Turn/RefreshPhase`, `ActiveEffects::refreshed()`), whichever seat's effect it is.
  */
 #[Draft]
 enum EffectDuration: string implements CitesRule
@@ -40,6 +46,7 @@ enum EffectDuration: string implements CitesRule
     case UntilStartOfYourNextTurn = 'until_start_of_your_next_turn';
     case UntilEndOfOpponentsNextTurn = 'until_end_of_opponents_next_turn';
     case UntilEndOfOpponentsNextEndPhase = 'until_end_of_opponents_next_end_phase';
+    case NextRefreshPhase = 'next_refresh_phase';
 
     public function rule(): string
     {
@@ -48,6 +55,7 @@ enum EffectDuration: string implements CitesRule
             self::ThisBattle => '7.1.5.3',
             self::UntilStartOfYourNextTurn => '6.2.1',
             self::UntilEndOfOpponentsNextTurn, self::UntilEndOfOpponentsNextEndPhase => '6.6.1.3',
+            self::NextRefreshPhase => '6.2.4',
         };
     }
 }

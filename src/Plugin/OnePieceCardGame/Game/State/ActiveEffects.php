@@ -55,6 +55,27 @@ final readonly class ActiveEffects
         )));
     }
 
+    /**
+     * 6.2.4, ADR 0330 — the Refresh Phase of the owner of `$cardIds` happened: the effects lasting
+     * `next_refresh_phase` no longer apply to them (`EffectDuration#prochaine-recharge`); every other one stays.
+     *
+     * @param list<string> $cardIds
+     */
+    public function refreshed(array $cardIds): self
+    {
+        $kept = [];
+        foreach ($this->effects as $effect) {
+            foreach (EffectDuration::NextRefreshPhase === $effect->duration ? $cardIds : [] as $id) {
+                $effect = $effect?->without($id);
+            }
+            if (null !== $effect) {
+                $kept[] = $effect;
+            }
+        }
+
+        return new self($kept);
+    }
+
     /** 3.1.6 — `$cardId` left the Character or Stage area: no effect applied to it there follows it. */
     public function leaving(string $cardId): self
     {

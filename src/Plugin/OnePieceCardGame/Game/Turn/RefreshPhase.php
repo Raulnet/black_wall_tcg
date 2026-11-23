@@ -6,6 +6,7 @@ namespace App\Plugin\OnePieceCardGame\Game\Turn;
 
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Procedure\Procedure;
+use App\Plugin\OnePieceCardGame\Game\Resolve\Prohibitions;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\CardZone;
 use App\Plugin\OnePieceCardGame\Game\State\DonCard;
@@ -14,6 +15,7 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\Orientation;
 use App\Plugin\OnePieceCardGame\Game\State\Phase;
 use App\Plugin\OnePieceCardGame\Game\State\SeatState;
+use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
 /**
@@ -26,7 +28,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *    rested in the cost area;
  * 3. **6.2.4** « Redressez toutes les cartes épuisées placées dans votre zone du Leader, zone de Personnage, zone de
  *    Lieu et zone de Coût » — so the DON!! returned rested by 6.2.3 are set active right after: the order is the
- *    rule's, and a test holds it.
+ *    rule's, and a test holds it. A card an effect in progress keeps rested (« … will not become active in your
+ *    opponent's next Refresh Phase », ADR 0330, `Resolve/Prohibitions#ne-se-redresse-pas`) stays rested, and that
+ *    effect ends on it there.
  *
  * Only the active seat's side changes (« votre »). It starts from a state in the Refresh phase with nothing pending.
  */
@@ -52,7 +56,12 @@ final readonly class RefreshPhase implements Procedure
             return null;
         }
         $state = $this->effects->startOfTurn($this->effects->untilYourNextTurnEnds($state));
-        $seat = self::setActive(self::returnGivenDon($state->seat($active)));
+        $kept = array_values(array_filter( // ADR 0330: « will not become active in … next Refresh Phase »
+            array_map('strval', array_keys($state->seat($active)->cardsById())),
+            static fn (string $id): bool => Prohibitions::setActiveForbidden($state, $id),
+        ));
+        $seat = self::setActive(self::returnGivenDon($state->seat($active)), $kept);
+        $state = StateEffects::replaced($state, $state->effects->refreshed($kept));
 
         return $state->withSeat($seat)->withTurn($state->turn, $active, Phase::Draw);
     }
@@ -71,12 +80,18 @@ final readonly class RefreshPhase implements Procedure
         return $seat->withDons($dons);
     }
 
-    /** 6.2.4 — every rested card of the Leader, Character, Stage and cost areas is set active. */
-    public static function setActive(SeatState $seat): SeatState
+    /**
+     * 6.2.4 — every rested card of the Leader, Character, Stage and cost areas is set active, but `$kept`: the cards
+     * an effect in progress keeps rested (`Resolve/Prohibitions#ne-se-redresse-pas`).
+     *
+     * @param list<string> $kept
+     */
+    public static function setActive(SeatState $seat, array $kept = []): SeatState
     {
         foreach (self::UPRIGHT as $kind) {
             $cards = array_map(
                 static fn (CardInstance $card): CardInstance => Orientation::Rested === $card->orientation
+                    && !in_array($card->id, $kept, true)
                     ? $card->withOrientation(Orientation::Active)
                     : $card,
                 $seat->zone($kind)->cards,

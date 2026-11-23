@@ -43,6 +43,15 @@ use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
  * effect (`Resolve/FieldVerbs`: the action is impossible, 1.3.2, the effect executes without it). The effect does not
  * rest it: it keeps its orientation, and a rested card is set active by its Refresh Phase as usual (6.2.4) — what is
  * forbidden is becoming rested, not being set active. The same effect in progress `cannot`, its verb `rest`.
+ *
+ * <a id="ne-se-redresse-pas"></a>
+ * **« … will not become active in your opponent's next Refresh Phase »** (ADR 0330, 6.2.4, 1.3.3) — predicate
+ * `will_not`, `state: active`, the cards its `target` designates on the field (8.4.4), a `phase` that is the Refresh
+ * Phase of the side the target names (`opponents` / `your`, or none: the card's owner's), `next` or not: the next one
+ * is the only one that comes. An effect in progress `cannot` of name `set_active` on those cards, lasting
+ * `next_refresh_phase`: the Refresh Phase of their owner that comes first does not set them active (6.2.4,
+ * `Turn/RefreshPhase`) and ends it there — whoever's turn produced it. It falls when its card leaves the field (3.1.6).
+ * A DON!! card designated, a phase of both sides (`plus`, a permanent) or a side the target does not fix stays a gap.
  */
 #[Draft]
 final class Prohibitions
@@ -56,14 +65,23 @@ final class Prohibitions
     public const string TARGETED = 'attack_target';
     private const array TARGET = ['id', 'resolved', 'source', 'owner', 'categories', 'filters'];
     private const array CATEGORIES = [['leader'], ['character'], ['leader_or_character'], ['leader', 'character']];
+    /** [Ne se redresse pas](#ne-se-redresse-pas) — the predicate, and the name of the effect in progress. */
+    public const string WILL_NOT = 'will_not';
+    public const string SET_ACTIVE = 'set_active';
 
     private const array READ = ['id', 'resolved', 'source', 'link', 'optional', 'condition', 'actor', 'verb',
         'predicate', 'duration', 'target'];
     private const array READ_STATE = ['id', 'resolved', 'source', 'link', 'optional', 'condition', 'target', 'state',
         'predicate', 'duration'];
+    private const array READ_WILL_NOT = ['id', 'resolved', 'source', 'link', 'optional', 'condition', 'target', 'state',
+        'predicate', 'phase'];
 
     public static function handles(Node $instruction): bool
     {
+        if (self::WILL_NOT === $instruction->string('predicate')) {
+            return null === $instruction->string('verb') && 'active' === $instruction->string('state');
+        }
+
         return 'cannot' === $instruction->string('predicate') && (self::VERB === $instruction->string('verb')
             || (null === $instruction->string('verb') && self::RESTED === $instruction->string('state')));
     }
@@ -77,6 +95,9 @@ final class Prohibitions
     /** What keeps this class from producing it, or null. */
     public static function gap(Node $instruction): ?string
     {
+        if (self::WILL_NOT === $instruction->string('predicate')) {
+            return self::willNotGap($instruction);
+        }
         $attack = self::VERB === $instruction->string('verb');
         $name = $attack ? '`cannot attack`' : '`cannot be rested`';
         $extra = array_values(array_diff($instruction->filled(), $attack ? self::READ : self::READ_STATE));
@@ -113,8 +134,16 @@ final class Prohibitions
         $source = (string) $instruction->id();
         $forbidden = self::VERB === $instruction->string('verb') ? self::VERB : self::REST;
         $forbidden = null === $instruction->node('target') || self::REST === $forbidden ? $forbidden : self::TARGETED;
-        $modification = new Modification(ModifiedValue::Cannot, $effect->card, $source, keyword: $forbidden);
-        $duration = EffectDuration::from((string) $instruction->string('duration'));
+        $willNot = self::WILL_NOT === $instruction->string('predicate');
+        $modification = new Modification(
+            ModifiedValue::Cannot,
+            $effect->card,
+            $source,
+            keyword: $willNot ? self::SET_ACTIVE : $forbidden,
+        );
+        $duration = $willNot
+            ? EffectDuration::NextRefreshPhase
+            : EffectDuration::from((string) $instruction->string('duration'));
 
         return StateEffects::replaced(
             $state,
@@ -132,6 +161,39 @@ final class Prohibitions
     public static function restForbidden(GameState $state, string $cardId): bool
     {
         return self::forbidden($state, $cardId, self::REST);
+    }
+
+    /** [Ne se redresse pas](#ne-se-redresse-pas) — whether an effect in progress keeps it rested at its Refresh. */
+    public static function setActiveForbidden(GameState $state, string $cardId): bool
+    {
+        return self::forbidden($state, $cardId, self::SET_ACTIVE);
+    }
+
+    /** [Ne se redresse pas](#ne-se-redresse-pas) — what keeps this class from producing a `will_not`, or null. */
+    private static function willNotGap(Node $instruction): ?string
+    {
+        $extra = array_values(array_diff($instruction->filled(), self::READ_WILL_NOT));
+        if ([] !== $extra) {
+            return sprintf('champ `%s` sur `will_not`', implode('`, `', $extra));
+        }
+        $target = $instruction->node('target');
+        if (null === $target) {
+            return '`will_not` sans cible';
+        }
+        $form = FieldTargets::gap($target, self::WILL_NOT);
+        if (null !== $form) {
+            return $form;
+        }
+        $phase = $instruction->node('phase');
+        $side = $phase?->string('owner');
+        $owner = $target->string('owner');
+        $read = null !== $phase && 'refresh_phase' === $phase->string('phase')
+            && [] === array_diff($phase->filled(), ['phase', 'owner', 'next', 'source'])
+            && (null === $side || ('opponents' === $side ? 'opponents' === $owner
+                : 'your' === $side && in_array($owner, ['your', 'this'], true)
+                || null !== $target->string('refersTo')));
+
+        return $read ? null : 'phase d\'un `will_not` dont la forme n\'est pas lue';
     }
 
     /** [Une cible](#une-cible) — what keeps the target of a `cannot attack` from being read, or null. */
