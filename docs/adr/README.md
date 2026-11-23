@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**343 ADR.**
+**344 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -349,3 +349,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0348](0348-in-any-order-dans-un-cout-one-piece-laisse-le-joueur-ordonner-toutes-les-cartes-placees.md) | 2026-11-23 | acceptée | « in any order » dans un coût One Piece laisse le joueur ordonner toutes les cartes placées |
 | [0349](0349-un-evenement-one-piece-joue-par-un-effet-est-active.md) | 2026-11-23 | acceptée | Un Événement One Piece joué par un effet est activé |
 | [0350](0350-une-carte-one-piece-qui-arrive-epuisee-ne-devient-pas-epuisee.md) | 2026-11-23 | acceptée | Une carte One Piece qui arrive épuisée ne « devient » pas épuisée |
+| [0351](0351-le-lexique-1-32-du-compilateur-one-piece-trois-formes-lues-sans-montee.md) | 2026-11-23 | acceptée | Le lexique 1.32 du compilateur One Piece : trois formes lues sans montée |
