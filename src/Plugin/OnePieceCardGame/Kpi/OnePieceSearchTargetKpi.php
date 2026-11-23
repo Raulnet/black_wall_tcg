@@ -39,7 +39,8 @@ final class OnePieceSearchTargetKpi
             return $deck->notMeasuredPayload();
         }
         $rows = $this->rows->rows($deck, $population, $leader, self::FAMILIES);
-        $sites = array_map(fn (OnePieceEffectRow $row): array => $this->site($row, $population), $rows);
+        $modifiers = OnePieceSelfModifiers::of($deck, $population, $leader);
+        $sites = array_map(fn (OnePieceEffectRow $row): array => $this->site($row, $population, $modifiers), $rows);
         $unread = [];
         foreach ($sites as $site) {
             if (null !== $site['reason']) {
@@ -51,6 +52,7 @@ final class OnePieceSearchTargetKpi
         return [
             'copies' => $this->rows->copies($rows),
             'leader' => array_values(array_filter($sites, static fn (array $s): bool => $s['leader'])),
+            'modified_values' => $modifiers->payload(),
             'population' => $population->size(),
             'sites' => array_values(array_filter($sites, static fn (array $s): bool => !$s['leader'])),
             'status' => 'measured',
@@ -66,12 +68,16 @@ final class OnePieceSearchTargetKpi
      *
      * @return list<array{copies: int, number: string}>
      */
-    public static function answering(array $descriptions, OnePiecePopulation $population, string $self): array
-    {
+    public static function answering(
+        array $descriptions,
+        OnePiecePopulation $population,
+        string $self,
+        ?OnePieceSelfModifiers $modifiers = null,
+    ): array {
         $cards = [];
         foreach ($population->cards as $card) {
             foreach ($descriptions as $description) {
-                if (OnePieceCardDescription::matches($description, $card, $self)) {
+                if (OnePieceCardDescription::matches($description, $card, $self, $modifiers)) {
                     $cards[] = ['copies' => $card->copies, 'number' => $card->number];
                     break;
                 }
@@ -82,8 +88,11 @@ final class OnePieceSearchTargetKpi
     }
 
     /** @return array<string, mixed> */
-    private function site(OnePieceEffectRow $row, OnePiecePopulation $population): array
-    {
+    private function site(
+        OnePieceEffectRow $row,
+        OnePiecePopulation $population,
+        OnePieceSelfModifiers $modifiers,
+    ): array {
         $selection = OnePieceSearchSelection::of($row->effect, $row->node);
         $reason = $selection['reason'];
         foreach ($selection['descriptions'] as $description) {
@@ -107,7 +116,7 @@ final class OnePieceSearchTargetKpi
             'selection' => $selection['selection'],
         ];
         if (null === $reason && null !== $selection['looked']) {
-            $matching = self::answering($selection['descriptions'], $population, $row->card);
+            $matching = self::answering($selection['descriptions'], $population, $row->card, $modifiers);
             $matches = array_sum(array_column($matching, 'copies'));
             $matches -= !$row->leader && \in_array($row->card, array_column($matching, 'number'), true) ? 1 : 0;
             $site['matching'] = $matching;

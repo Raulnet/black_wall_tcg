@@ -46,8 +46,9 @@ final class OnePieceEffectChainKpi
             return $deck->notMeasuredPayload();
         }
         $result = ['absence' => [], 'pairs' => [], 'unmatched' => [], 'unread_descriptions' => []];
+        $modifiers = OnePieceSelfModifiers::of($deck, $population, $leader);
         foreach ($this->sites($deck) as $site) {
-            $this->pair($site, $population, $leader, $result);
+            $this->pair($site, $population, $leader, $modifiers, $result);
         }
         usort($result['pairs'], static fn (array $a, array $b): int => [$a['from'], $a['to'], $a['relation'],
             $a['effect'], $a['node']] <=> [$b['from'], $b['to'], $b['relation'], $b['effect'], $b['node']]);
@@ -58,6 +59,7 @@ final class OnePieceEffectChainKpi
 
         return $result + [
             'by_relation' => $byRelation,
+            'modified_values' => $modifiers->payload(),
             'distinct_pairs' => \count(array_unique(array_map(
                 static fn (array $p): string => $p['from'] . '>' . $p['to'],
                 $result['pairs'],
@@ -75,6 +77,7 @@ final class OnePieceEffectChainKpi
         array $site,
         OnePiecePopulation $population,
         OnePieceLeaderConditions $leader,
+        OnePieceSelfModifiers $modifiers,
         array &$result,
     ): void {
         $where = ['effect' => (string) ($site['effect']['id'] ?? ''), 'node' => (string) ($site['node']['id'] ?? ''),
@@ -93,7 +96,7 @@ final class OnePieceEffectChainKpi
         $row = $this->rows->row($population, $leader, $site['relation'], $site['card'], ['section' => $site['section'],
             'effect' => $site['effect']], $site['node']);
         $answering = array_values(array_filter(
-            OnePieceSearchTargetKpi::answering($site['targets'], $population, $site['card']),
+            OnePieceSearchTargetKpi::answering($site['targets'], $population, $site['card'], $modifiers),
             static fn (array $b): bool => $b['number'] !== $site['card'],
         ));
         if ([] === $answering) {

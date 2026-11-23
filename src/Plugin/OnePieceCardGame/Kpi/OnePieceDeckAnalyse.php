@@ -17,9 +17,10 @@ use App\Plugin\OnePieceCardGame\OnePieceGame;
  * It builds the {@see OnePiecePopulation} once, hands it to the fifteen KPI families and returns their twenty-four
  * payloads in `DeckAnalyseResult::$payloads`, keys sorted (ADR 0205): the fourteen of E3 that read no effect, and the
  * ten of E3/2.8 and E3/2.9 that read the compiled effect ({@see OnePieceCompiledKpi}, « not measured » without the
- * artifacts, ADR 0323). Version `1.2` since the second five (`1.1`: the first five, `1.0`: the fourteen alone; no
- * earlier value moved). The twenty-eight named fields
- * are Riftbound's and stay at their `[]` default; `cards` is the population's snapshot, copied as it is (printings
+ * artifacts, ADR 0323). Version `1.3` since the three corrections of E3/2.10 (the `[Déclenchement]` read on the
+ * English face, ADR 0328; a description reads the value a card gives itself on the field, ADR 0333; the permanent
+ * rows out of the defense total, ADR 0334); `1.2`: the second five, `1.1`: the first five, `1.0`: the fourteen alone.
+ * The twenty-eight named fields are Riftbound's and stay at their `[]` default; `cards` is the population's snapshot, copied as it is (printings
  * kept); `parameters` is the merged set the analysis was read with.
  *
  * **One parameter, `onThePlay`** (default `true`): a reading hypothesis, copied into `parameters`. It removes no seat
@@ -32,7 +33,7 @@ use App\Plugin\OnePieceCardGame\OnePieceGame;
  */
 final readonly class OnePieceDeckAnalyse implements DeckAnalyseInterface
 {
-    public const ALGORITHM_VERSION = '1.2';
+    public const ALGORITHM_VERSION = '1.3';
 
     public const DEFAULT_PARAMETERS = ['onThePlay' => true];
 

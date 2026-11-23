@@ -74,6 +74,31 @@ final class OnePieceDeckPopulationTest extends TestCase
         self::assertNull($population->card('OP99-999'));
     }
 
+    /**
+     * ADR 0328: the `[Déclenchement]` is read on the English face — OP07-076's French printing carries it inside its
+     * text and no trigger text, OP09-062's French trigger text is the end of a truncated text —, on the card's own
+     * trigger text when it has no English face.
+     */
+    public function test_the_trigger_is_read_on_the_english_face(): void
+    {
+        $kaido = $this->card('OP07-076', OnePieceCardCategory::Event)->setTriggerText(null)
+            ->setEnglishName('Slow-Slow Beam Sword')->setEnglishTriggerText('[Trigger] Add up to 1 DON!! card.');
+        $truncated = $this->card('OP09-062', OnePieceCardCategory::Event)
+            ->setTriggerText('[Déclenchement] : Ajoutez jusqu\'à 1 carte DON!!.')
+            ->setEnglishName('Nico Robin')->setEnglishTriggerText(null);
+        $frenchOnly = $this->card('OP99-001', OnePieceCardCategory::Event);
+        $deck = $this->deck();
+        $this->add($deck, 'leader', $this->leader('OP16-001', 5));
+        foreach ([$kaido, $truncated, $frenchOnly] as $card) {
+            $this->add($deck, 'main', $card, 4);
+        }
+        $population = (new OnePieceDeckPopulation())->of($deck);
+
+        self::assertTrue($population->card('OP07-076')?->hasTrigger);
+        self::assertFalse($population->card('OP09-062')?->hasTrigger);
+        self::assertTrue($population->card('OP99-001')?->hasTrigger, 'no English face: its own trigger text');
+    }
+
     public function test_two_printings_of_one_number_are_one_card(): void
     {
         $deck = $this->aceDeck();

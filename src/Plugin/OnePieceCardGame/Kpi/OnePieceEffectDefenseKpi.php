@@ -24,12 +24,20 @@ namespace App\Plugin\OnePieceCardGame\Kpi;
  * own turn only (`own_turn`), one whose « when » is not read (`when_unread`), and one whose beneficiary is the
  * opponent's (`owner:opponents`) is not counted and is listed in `excluded`. The duration is the node's or the
  * effect's (`this_battle`, `this_turn`, `until_end_of_opponents_next_turn`…), `continuous` when none is printed.
+ *
+ * **The total leaves the `permanent` rows out** (ADR 0334): `copies` and `seen_by_turn` count only what is played or
+ * activated in defense — a window, the opponent's turn, a `[Déclenchement]`, and `until_opponents_turn`, an effect
+ * RESOLVED on your turn whose duration runs into the opponent's (8.1.4.2), which is no permanent effect (8.1.3.3).
+ * The detail — `by_timing`, `by_kind`, `by_duration`, `cards`, `leader` — keeps every counted row, permanent ones too.
  */
 final class OnePieceEffectDefenseKpi
 {
     public const ID = 'effect_defense';
     public const FAMILIES = ['protection', 'power_gain'];
     public const GRANTS_BLOCKER = 'grants_blocker';
+
+    /** The timing that stays in the detail and out of the total (ADR 0334). */
+    public const PERMANENT = 'permanent';
 
     private const WINDOWS = ['counter' => 'counter', 'on_opponents_attack' => 'opponents_attack',
         'on_block' => 'block'];
@@ -62,17 +70,21 @@ final class OnePieceEffectDefenseKpi
         }
         $describe = static fn (OnePieceEffectRow $row): array => ['duration' => self::duration($row),
             'form' => self::form($row), 'timing' => self::timing($row)];
+        $total = array_values(array_filter(
+            $counted,
+            static fn (OnePieceEffectRow $row): bool => self::PERMANENT !== self::timing($row),
+        ));
 
         return [
             'by_duration' => $this->grouped($counted, static fn (OnePieceEffectRow $r): string => self::duration($r)),
             'by_kind' => $this->grouped($counted, static fn (OnePieceEffectRow $r): string => $r->family),
             'by_timing' => $this->grouped($counted, static fn (OnePieceEffectRow $r): string => self::timing($r)),
             'cards' => $this->rows->byCard($counted, false, $describe),
-            'copies' => $this->rows->copies($counted),
+            'copies' => $this->rows->copies($total),
             'excluded' => $excluded,
             'leader' => $this->rows->byCard($counted, true, $describe),
             'population' => $population->size(),
-            'seen_by_turn' => $this->rows->seenByTurn($population, $counted),
+            'seen_by_turn' => $this->rows->seenByTurn($population, $total),
             'status' => 'measured',
             'unread' => $deck->unreadList(),
         ];

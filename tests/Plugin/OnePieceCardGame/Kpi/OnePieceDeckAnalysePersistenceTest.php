@@ -88,7 +88,7 @@ final class OnePieceDeckAnalysePersistenceTest extends KernelTestCase
             'redundancy', 'seen_by_turn',
         ], array_keys($stored->getPayloads()));
         self::assertSame(['onThePlay' => true], $stored->getParameters());
-        self::assertSame('1.2', $stored->getAlgorithmVersion());
+        self::assertSame('1.3', $stored->getAlgorithmVersion());
         self::assertSame(1, $stored->getCards()['leader']['OP16-001'] ?? null);
         self::assertSame(50, array_sum($stored->getCards()['main'] ?? []));
         self::assertSame([], $stored->getRuneEconomy());
@@ -108,7 +108,7 @@ final class OnePieceDeckAnalysePersistenceTest extends KernelTestCase
         $display = $tester->getDisplay();
 
         self::assertSame(Command::FAILURE, $tester->getStatusCode(), $display);
-        self::assertMatchesRegularExpression('/Ace \(test\)\s+1\s+1\.2\s+51/', $display);
+        self::assertMatchesRegularExpression('/Ace \(test\)\s+1\s+1\.3\s+51/', $display);
         self::assertStringContainsString('Sans Leader (test)', $display);
     }
 

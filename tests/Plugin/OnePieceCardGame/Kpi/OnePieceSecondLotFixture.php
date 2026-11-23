@@ -45,7 +45,8 @@ final class OnePieceSecondLotFixture
             $card = $deckCard->getCard();
             if ($card instanceof CardOnePiece) {
                 $number = (string) $card->getCardNumber();
-                $card->setEnglishName($names[$number] ?? 'Card ' . $number)->setEnglishTypes([self::WB]);
+                $card->setEnglishName($names[$number] ?? 'Card ' . $number)->setEnglishTypes([self::WB])
+                    ->setEnglishTriggerText(null !== $card->getTriggerText() ? '[Trigger] Activate this card.' : null);
             }
         }
 

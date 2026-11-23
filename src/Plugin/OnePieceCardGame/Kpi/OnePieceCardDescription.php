@@ -19,7 +19,9 @@ use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
  * `other_than`, `cost` and `base_cost` (2.7, 4.9.2), `power` and `base_power` (2.6, 4.9.2), `color` (2.3),
  * `attribute` (2.5), `has_keyword`, an `any` of those, negated or not. A category is `card` (any), `character_card`,
  * `event`, `stage_card`. **Anything else is unread** — {@see self::unread()} names it, and no card is said to match
- * or not to match it: a modified value (a cost that grows on the field) is not a printed characteristic.
+ * or not to match it. The one modified value read is the card's own: a description of a `character` (on the field,
+ * 2.2.4.1) reads `cost` and `power` with the card's own permanent effect ({@see OnePieceSelfModifiers}, ADR 0333,
+ * amending ADR 0329); `base_cost` and `base_power` stay printed (4.9.2).
  */
 final class OnePieceCardDescription
 {
@@ -65,18 +67,27 @@ final class OnePieceCardDescription
     /**
      * Whether a card of the deck answers the description; `$self` is the number of the card that prints it, which an
      * `other_than` without a name (« other than this card ») excludes. Only called on a description read whole.
+     * A description of a `character` — a card in the Character area (2.2.4.1) — reads the `cost` and the `power`
+     * modified by the card's own permanent effect (`$modifiers`, ADR 0333); any other reads the printed ones.
      *
      * @param array<string, mixed> $target
      */
-    public static function matches(array $target, OnePiecePopulationCard $card, string $self): bool
-    {
+    public static function matches(
+        array $target,
+        OnePiecePopulationCard $card,
+        string $self,
+        ?OnePieceSelfModifiers $modifiers = null,
+    ): bool {
         $categories = (array) ($target['categories'] ?? []);
+        $onField = null !== $modifiers && \in_array('character', $categories, true);
+        $values = ['cost' => $onField ? $modifiers->cost($card) : $card->cost,
+            'power' => $onField ? $modifiers->power($card) : $card->power];
         $wanted = array_map(static fn (mixed $c): ?OnePieceCardCategory => self::CATEGORIES[(string) $c], $categories);
         if ([] !== $wanted && !\in_array(null, $wanted, true) && !\in_array($card->category, $wanted, true)) {
             return false;
         }
         foreach (array_filter((array) ($target['filters'] ?? []), 'is_array') as $filter) {
-            if (!self::filter($filter, $card, $self)) {
+            if (!self::filter($filter, $card, $self, $values)) {
                 return false;
             }
         }
@@ -131,22 +142,36 @@ final class OnePieceCardDescription
         return null;
     }
 
-    /** @param array<string, mixed> $filter */
-    private static function filter(array $filter, OnePiecePopulationCard $card, string $self): bool
+    /**
+     * @param array<string, mixed>                  $filter
+     * @param array{cost: ?int, power: ?int}        $values the cost and power the description reads
+     */
+    private static function filter(array $filter, OnePiecePopulationCard $card, string $self, array $values): bool
     {
         if (isset($filter['any'])) {
             $options = array_filter((array) $filter['any'], 'is_array');
 
-            return [] !== array_filter($options, static fn (array $o): bool => self::filter($o, $card, $self));
+            return [] !== array_filter(
+                $options,
+                static fn (array $o): bool => self::filter($o, $card, $self, $values),
+            );
         }
-        $holds = self::holds((string) ($filter['filter'] ?? ''), $filter, $card, $self);
+        $holds = self::holds((string) ($filter['filter'] ?? ''), $filter, $card, $self, $values);
 
         return true === ($filter['negated'] ?? false) ? !$holds : $holds;
     }
 
-    /** @param array<string, mixed> $filter */
-    private static function holds(string $id, array $filter, OnePiecePopulationCard $card, string $self): bool
-    {
+    /**
+     * @param array<string, mixed>           $filter
+     * @param array{cost: ?int, power: ?int} $values
+     */
+    private static function holds(
+        string $id,
+        array $filter,
+        OnePiecePopulationCard $card,
+        string $self,
+        array $values,
+    ): bool {
         $texts = self::texts($filter);
         $name = (string) $card->englishName;
 
@@ -157,8 +182,10 @@ final class OnePieceCardDescription
             'type' => [] !== array_intersect($texts, $card->englishTypes),
             'type_including' => [] !== array_filter($card->englishTypes, static fn (string $type): bool =>
                 [] !== array_filter($texts, static fn (string $t): bool => str_contains($type, $t))),
-            'cost', 'base_cost' => self::compare($card->cost, $filter),
-            'power', 'base_power' => self::compare($card->power, $filter),
+            'cost' => self::compare($values['cost'], $filter),
+            'base_cost' => self::compare($card->cost, $filter),
+            'power' => self::compare($values['power'], $filter),
+            'base_power' => self::compare($card->power, $filter),
             'color' => [] !== array_intersect($texts, array_map(
                 static fn (OnePieceColor $c): string => $c->value,
                 $card->colors,

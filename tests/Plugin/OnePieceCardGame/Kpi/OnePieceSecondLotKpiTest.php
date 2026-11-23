@@ -65,7 +65,11 @@ final class OnePieceSecondLotKpiTest extends TestCase
     {
         $payload = $this->payloads()[OnePieceEffectDefenseKpi::ID];
 
-        self::assertSame(['all' => 13, 'possible' => 11, 'unconditional' => 7], $payload['copies']);
+        self::assertSame(
+            ['all' => 10, 'possible' => 8, 'unconditional' => 4],
+            $payload['copies'],
+            'OP17-015, only permanent rows, leaves the total and stays in by_timing (ADR 0334)',
+        );
         self::assertSame([
             'grants_blocker' => ['all' => 3, 'possible' => 3, 'unconditional' => 0],
             'power_gain' => ['all' => 10, 'possible' => 8, 'unconditional' => 4],
@@ -80,8 +84,8 @@ final class OnePieceSecondLotKpiTest extends TestCase
         self::assertSame([['effect' => 't0', 'family' => 'power_gain', 'node' => 't0.i0', 'number' => 'OP16-003',
             'reason' => 'own_turn']], $payload['excluded']);
         $first = $payload['seen_by_turn']['first'][1];
-        self::assertEqualsWithDelta(1 - self::c(39, 5) / self::c(50, 5), $first['possible'], self::EPSILON);
-        self::assertEqualsWithDelta(1 - self::c(43, 5) / self::c(50, 5), $first['unconditional'], self::EPSILON);
+        self::assertEqualsWithDelta(1 - self::c(42, 5) / self::c(50, 5), $first['possible'], self::EPSILON);
+        self::assertEqualsWithDelta(1 - self::c(46, 5) / self::c(50, 5), $first['unconditional'], self::EPSILON);
     }
 
     public function test_triggers_take_the_genre_of_their_first_useful_instruction(): void

@@ -51,7 +51,7 @@ final class OnePieceDeckAnalyseTest extends TestCase
     {
         self::assertTrue($this->analyser()->supports((new Game())->setSlug('one_piece')));
         self::assertFalse($this->analyser()->supports((new Game())->setSlug('riftbound')));
-        self::assertSame('1.2', $this->analyser()->algorithmVersion());
+        self::assertSame('1.3', $this->analyser()->algorithmVersion());
     }
 
     public function test_the_twenty_four_identifiers_are_in_payloads_sorted(): void
