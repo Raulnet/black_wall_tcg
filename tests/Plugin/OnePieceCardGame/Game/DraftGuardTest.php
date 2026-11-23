@@ -11,12 +11,21 @@ use PHPUnit\Framework\TestCase;
  * The two halves of the Draft guard (ADR 0250, E5-2): every class of `Game/` carries `#[Draft]`, and nothing outside
  * `Game/` — not `Ast/`, not `Command/`, not the Core, not another plugin — names a class that carries it.
  *
+ * <a id="la-porte"></a>
+ * **One door, named** (one-piece E5/4.3, ADR 0364): the engine leaves the Draft through the seat contracts of the Core,
+ * and `Service/GameSetup/OnePieceSessionSetup` is the one file outside `Game/` allowed to name the Draft engine. It
+ * does not carry `#[Draft]` itself, and the door is a list of FILES, never a directory: a second class that would
+ * cross it is a line added here, in a diff.
+ *
  * The scan reads `src/` as PHP TOKENS, so a `use` statement, a grouped `use`, a fully qualified name in code or a
  * `::class` all count; a mention in a comment does not.
  */
 final class DraftGuardTest extends TestCase
 {
     private const string GAME_NAMESPACE = 'App\\Plugin\\OnePieceCardGame\\Game';
+
+    /** The files outside `Game/` that may name the Draft engine — the seat contracts of the Core (ADR 0364). */
+    private const array DOORS = ['src/Plugin/OnePieceCardGame/Service/GameSetup/OnePieceSessionSetup.php'];
 
     public function test_every_class_of_game_carries_draft_with_its_reason(): void
     {
@@ -35,7 +44,7 @@ final class DraftGuardTest extends TestCase
     {
         $offenders = [];
         foreach ($this->sourceFiles() as $file) {
-            if (str_starts_with($file, $this->gameDirectory() . '/')) {
+            if (str_starts_with($file, $this->gameDirectory() . '/') || $this->isDoor($file)) {
                 continue;
             }
             $names = $this->draftNamesIn((string) file_get_contents($file));
@@ -45,6 +54,18 @@ final class DraftGuardTest extends TestCase
         }
 
         self::assertSame([], $offenders, 'Draft code is imported only from inside Game/ (ADR 0250).');
+    }
+
+    /** Each door exists, implements a seat contract of the Core and names the Draft engine — else it is no door. */
+    public function test_each_door_is_a_seat_contract_that_names_the_draft(): void
+    {
+        foreach (self::DOORS as $door) {
+            $path = dirname(__DIR__, 4) . '/' . $door;
+            self::assertFileExists($path);
+            $source = (string) file_get_contents($path);
+            self::assertStringContainsString('implements GameSessionSetupInterface', $source, $door);
+            self::assertNotSame([], $this->draftNamesIn($source), $door);
+        }
     }
 
     public function test_no_class_outside_game_carries_draft(): void
@@ -117,6 +138,11 @@ final class DraftGuardTest extends TestCase
         }
 
         return $names;
+    }
+
+    private function isDoor(string $file): bool
+    {
+        return in_array(substr($file, strlen(dirname(__DIR__, 4)) + 1), self::DOORS, true);
     }
 
     private function isDraft(string $name): bool

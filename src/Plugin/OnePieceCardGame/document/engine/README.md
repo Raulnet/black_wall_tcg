@@ -10,12 +10,20 @@ porte **aucun compte** : les mesures vivent dans les fiches qui les ont produite
 Le moteur est **en Draft** ([ADR 0223](../../../../../docs/adr/0223-le-moteur-one-piece-commence-en-draft-sur-les-decks-en-place-pendant-que-l-ast-se-termine.md),
 [ADR 0250](../../../../../docs/adr/0250-e5-one-piece-s-ouvre-en-draft-un-moteur-en-memoire-sur-les-quatre-decks-en-place.md)) :
 un moteur en mémoire, sur les decks en place, qui sert à apprendre et peut être réécrit ou jeté. « Draft » veut dire
-**aucun contrat stable** — pas de table, pas de migration, pas de route, pas d'écran, rien dans `make db`, aucune
-des trois interfaces de siège du Core ; seul l'état a son contrat, figé en 1.0 ([`state.md`](state.md),
+**aucun contrat stable** — pas de table, pas de migration, pas d'écran, rien dans `make db` ; seul l'état a son
+contrat, figé en 1.0 ([`state.md`](state.md),
 [ADR 0365](../../../../../docs/adr/0365-un-snapshot-one-piece-porte-l-etat-tel-quel-les-mouvements-sont-servis-a-cote.md)). Il garde les gardes du dépôt (tests, `stan`,
 conventions de taille) et n'importe aucune classe d'un autre plugin
 ([ADR 0064](../../../../../docs/adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md)) : le moteur de Riftbound
 se lit pour la méthode, jamais pour le code. **En sortir est un ADR.**
+
+<a id="la-porte"></a>
+
+**Il en sort par les trois contrats de siège du Core**
+([ADR 0364](../../../../../docs/adr/0364-le-moteur-one-piece-sort-du-draft-par-les-contrats-du-core-un-snapshot-par-fait-e6-s-ouvre.md)),
+un par fiche ; le premier est écrit : `Service/GameSetup/OnePieceSessionSetup` (`GameSessionSetupInterface`) crée une
+partie par `POST /api/sessions` et écrit son snapshot 0, l'état d'avant la mise en place
+([fiche E5/4.3](../../../../../docs/tasks/one-piece/E5-moteur/4.3-creer-une-partie-le-contrat-de-mise-en-place.md)).
 
 ## Où vit le code
 
@@ -25,7 +33,8 @@ Tout le moteur est sous [`Game/`](../../Game/), et **chaque classe y porte l'att
 ([`Game/Draft.php`](../../Game/Draft.php)), qui vit lui-même dans `Game/` et se porte : il disparaîtra avec le Draft.
 Le garde `tests/Plugin/OnePieceCardGame/Game/DraftGuardTest.php` tient les deux moitiés de la règle — toute classe de
 `Game/` porte l'attribut ; rien hors de `Game/` (ni `Ast/`, ni `Command/`, ni le Core, ni un autre plugin) ne nomme
-une classe qui le porte.
+une classe qui le porte, **sauf les portes que le garde liste fichier par fichier** — aujourd'hui la seule
+`Service/GameSetup/OnePieceSessionSetup`, qui ne porte pas l'attribut ([La porte](#la-porte)).
 
 | où | quoi |
 |---|---|
