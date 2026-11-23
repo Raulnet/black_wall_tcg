@@ -107,6 +107,13 @@ final readonly class Conditions
             return Gap::engine(sprintf('condition `%s`', $predicate ?? 'sans prédicat'), $node);
         }
 
+        if (HasValueConditions::handles($condition)) { // « If this Character has 7000 power or more »
+            $form = null === $this->field ? 'condition « a » d\'une valeur sans lecteur du terrain'
+                : HasValueConditions::gap($condition);
+
+            return null === $form ? null : Gap::engine($form, $node);
+        }
+
         return null !== $this->player($condition) ? $this->countGap($condition) : $this->leaderGap($condition);
     }
 
@@ -132,6 +139,8 @@ final readonly class Conditions
             DesignatedConditions::did($condition) => throw new \LogicException('« If you do » is the executor\'s.'),
             in_array($condition->string('predicate'), ['is', IsConditions::INCLUDES], true)
                 => $this->is->holds($state, $seat, $condition, $card),
+            HasValueConditions::handles($condition) && null !== $this->field
+                => HasValueConditions::holds($this->field, $state, $seat, $condition, $card),
             null === $player => $this->leaderHas($state, $seat, $condition),
             default => $this->counts($state, $seat, $player, $condition, $card),
         };

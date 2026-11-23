@@ -30,6 +30,7 @@ final class SixthLotTest extends TestCase
     private const string LEO = 'OP15-052';   // If your Character … would be removed … place 1 of your Characters …
     private const string KILLER = 'EB01-049'; // [On Play] K.O. up to 1 of your opponent's Characters with a cost of 2 …
     private const string RAKUYO = 'OP17-016'; // [On Play] K.O. up to 2 of your opponent's Characters with 2000 base …
+    private const string IVANKOV = 'OP05-004'; // [Activate: Main] … If this Character has 7000 power or more, play …
     private const string LIM = 'OP03-015';   // [Opponent's Turn] When this Character is K.O.'d, give up to 1 … −2000 …
 
     /** OP11-059 — « that card gains an additional +2000 power »: one more modification of the card chosen. */
@@ -139,13 +140,30 @@ final class SixthLotTest extends TestCase
         self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
     }
 
+    /** OP05-004 — « If this Character has 7000 power or more »: its current power, 5000 printed, 7000 with 2 DON!!. */
+    public function test_a_condition_on_the_power_of_this_character(): void
+    {
+        $game = FieldGames::allDon(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0);
+        [$game, $ivankov] = FieldGames::place($game, 0, self::IVANKOV);
+        $effect = (new ArtefactFiles())->effects(self::IVANKOV)[0];
+        $condition = $effect->instructions()[0]->node('condition') ?? self::fail('no condition');
+        $conditions = FieldGames::readers()->conditions;
+
+        self::assertNull($conditions->gap($condition));
+        self::assertFalse($conditions->holds($game->state, 0, $condition, $ivankov));
+        [$game] = FieldGames::give($game, 0, $ivankov);
+        [$game] = FieldGames::give($game, 0, $ivankov);
+        self::assertTrue($conditions->holds($game->state, 0, $condition, $ivankov));
+    }
+
     /** The cards of the corpus read in full, without a game. */
     public function test_cards_printing_the_forms_are_read_in_full(): void
     {
         $coverage = StaticCoverage::create(new TrackedCorpus(), new ArtefactFiles());
         $numbers = [self::GAINS_MORE, 'EB03-020', 'OP04-095', 'OP07-035', self::SABO, 'EB05-059',
             'OP06-030', 'OP08-038', 'OP10-070', self::SHIRAHOSHI, self::LEO, 'OP13-109', 'OP07-029', 'OP07-042',
-            'ST29-008', self::LIM, 'OP02-085', 'OP09-052', 'ST15-003', 'OP11-035'];
+            'ST29-008', self::LIM, 'OP02-085', 'OP09-052', 'ST15-003', 'OP11-035', self::IVANKOV,
+            'OP14-002', 'OP17-034'];
         foreach ($numbers as $number) {
             self::assertSame([], $coverage->card($number)->remainders, $number);
         }
