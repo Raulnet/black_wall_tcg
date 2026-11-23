@@ -124,7 +124,7 @@ final class GameStateContractTest extends TestCase
     {
         $state = SetupGames::started(3, 'koala_hand_cream_11_10_2026', 'robin_dalen_11_12_2026')->state;
         $payload = self::stored($state);
-        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $state->artefacts);
+        self::assertMatchesRegularExpression('/^\d+\.\d+$/', $state->artefacts);
         self::assertSame($state->artefacts, GameStateVersion::resume(GameStateVersion::CURRENT, $payload)->artefacts);
 
         $directory = sys_get_temp_dir() . '/onepiece-artefacts-' . getmypid();
@@ -137,7 +137,23 @@ final class GameStateContractTest extends TestCase
             copy(ArtefactFiles::DIRECTORY . '/' . $number . '.json', $directory . '/' . $number . '.json');
         }
         self::assertSame($state->artefacts, (new ArtefactFiles($directory))->version($numbers));
+        // ADR 0369: a byte that does not move the schema number does not move the version — the accepted limit.
         file_put_contents($directory . '/' . $numbers[0] . '.json', ' ', FILE_APPEND);
+        self::assertSame($state->artefacts, (new ArtefactFiles($directory))->version($numbers));
+        foreach (array_unique($numbers) as $number) {
+            $path = $directory . '/' . $number . '.json';
+            $artefact = (array) json_decode((string) file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
+            $artefact['schemaVersion'] = $number === $numbers[0] ? '1.8' : '1.9';
+            file_put_contents($path, json_encode($artefact, JSON_THROW_ON_ERROR));
+        }
+        try {
+            (new ArtefactFiles($directory))->version($numbers);
+            self::fail('Two schema numbers were read as one version.');
+        } catch (\UnexpectedValueException $two) {
+            self::assertStringContainsString('1.8 (' . $numbers[0], $two->getMessage());
+        }
+        $first = $directory . '/' . $numbers[0] . '.json';
+        file_put_contents($first, str_replace('"1.8"', '"1.9"', (string) file_get_contents($first)));
         try {
             GameStateVersion::resume(GameStateVersion::CURRENT, $payload, new ArtefactFiles($directory));
             self::fail('A state was resumed on other artefacts.');

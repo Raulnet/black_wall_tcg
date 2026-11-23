@@ -51,11 +51,13 @@ Toutes ces clefs sont **toujours** écrites, `null` compris.
 
 <a id="artefacts"></a>
 
-Le `sha256` des artefacts `CardAst` des cartes des deux listes, numéro par numéro, les numéros triés et comptés une
-fois (`Game/Card/ArtefactFiles::version()`) : écrit à l'origine par `DraftRules::origin()`, recopié tel quel dans chaque
-état. Les effets de l'état (`effects[].source.effect`, la file, `designated`) sont nommés par les identifiants que ces
-artefacts leur donnent ; un octet que le compilateur écrit autrement pour une de ces cartes change la version. Elle
-entre dans la 1.0 sans en changer le numéro, aucun snapshot n'ayant été écrit avant elle
+Le numéro du schéma `CardAst` que déclarent les artefacts des cartes des deux listes (`schemaVersion`, `1.10`
+aujourd'hui ; `Game/Card/ArtefactFiles::version()`, qui lève si ces artefacts en déclarent deux) : écrit à l'origine par
+`DraftRules::origin()`, recopié tel quel dans chaque état. Les effets de l'état (`effects[].source.effect`, la file,
+`designated`) sont nommés par les identifiants que ces artefacts leur donnent ; un correctif du compilateur qui les
+renumérote sans monter le schéma ne change pas la version, une limite acceptée
+([ADR 0369](../../../../../docs/adr/0369-la-mise-en-place-one-piece-s-ecrit-en-trois-snapshots-la-clef-artefacts-porte-le-numero-du-schema.md)).
+Elle entre dans la 1.0 sans en changer le numéro, aucun snapshot d'une partie jouée n'ayant été écrit avant elle
 ([ADR 0366](../../../../../docs/adr/0366-le-contrat-d-etat-one-piece-1-0-garde-outcomes-revealed-et-number-et-nomme-la-version-des-artefacts.md)).
 
 ## Un siège — `seats[]`

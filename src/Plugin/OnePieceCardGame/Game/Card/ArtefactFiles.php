@@ -50,24 +50,41 @@ final class ArtefactFiles implements CompiledTexts
 
     /**
      * <a id="version"></a>
-     * **The version of the artefacts of these cards** (ADR 0366): the `sha256` digest of their bytes, number by number,
-     * the numbers sorted and each counted once — so that the order of a list and a card's copies change nothing, and any
-     * byte the compiler writes differently for one of them (an effect identifier, a node, a `schemaVersion`) changes
-     * it. It is what a state names (`GameState::$artefacts`) and what a re-read compares
-     * (`GameStateVersion::resume()`). A missing artefact THROWS, as for `effects()`.
+     * **The version of the artefacts of these cards** (ADR 0366, ADR 0369): the `CardAst` schema number their
+     * artefacts declare (`schemaVersion`, `1.10` today) — the same for every card of one compilation. It is what a
+     * state names (`GameState::$artefacts`) and what a re-read compares (`GameStateVersion::resume()`). A fix of the
+     * compiler that renumbers an effect without raising the schema is NOT seen by it: a known and accepted limit
+     * (ADR 0369). A missing artefact THROWS, as for `effects()`; so do cards whose artefacts declare two schema numbers,
+     * naming both — a game is played by one compilation (one-piece E5/4.4, a question recorded in its fiche).
      *
      * @param list<string> $numbers
      */
     public function version(array $numbers): string
     {
-        $numbers = array_values(array_unique($numbers));
-        sort($numbers, SORT_STRING);
-        $context = hash_init('sha256');
-        foreach ($numbers as $number) {
-            hash_update($context, $number . "\n" . $this->bytes($number) . "\n");
+        $versions = [];
+        foreach (array_unique($numbers) as $number) {
+            $versions[$this->schemaOf($number)][] = $number;
+        }
+        if (1 !== count($versions)) {
+            ksort($versions, SORT_STRING);
+            throw new \UnexpectedValueException(sprintf(
+                'The artefacts of one game declare %s: no single CardAst schema version names them.',
+                [] === $versions ? 'no card' : implode(', ', array_map(
+                    static fn (string $version, array $cards): string => sprintf('%s (%s…)', $version, $cards[0]),
+                    array_keys($versions),
+                    array_values($versions),
+                )),
+            ));
         }
 
-        return hash_final($context);
+        return (string) array_key_first($versions);
+    }
+
+    private function schemaOf(string $number): string
+    {
+        $artefact = json_decode($this->bytes($number), true, flags: JSON_THROW_ON_ERROR);
+
+        return is_array($artefact) && is_string($artefact['schemaVersion'] ?? null) ? $artefact['schemaVersion'] : '';
     }
 
     /** @return list<CompiledEffect> */
