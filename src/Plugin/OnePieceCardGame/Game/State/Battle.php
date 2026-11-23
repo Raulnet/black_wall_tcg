@@ -42,6 +42,7 @@ final readonly class Battle
         public ?int $damages = null,
         public ?string $replacement = null,
         public bool $blocked = false,
+        public bool $ending = false,
     ) {
         if (null !== $damages && $damages < 0) {
             throw new \InvalidArgumentException('A battle deals no negative number of damages (4.6.2.2).');
@@ -70,6 +71,24 @@ final readonly class Battle
         return new self($this->step, $this->attacker, $this->target, $this->damages, $this->replacement, true);
     }
 
+    /**
+     * <a id="fin"></a>
+     * 7.1.5.2 — the « at the end of this battle » effects opened (`Resolve/EndOfBattleEvents`): the battle stays in
+     * progress while they resolve, then the End of the battle goes on (7.1.5.3 → 7.1.5.5).
+     */
+    public function withEnding(): self
+    {
+        return new self(
+            $this->step,
+            $this->attacker,
+            $this->target,
+            $this->damages,
+            $this->replacement,
+            $this->blocked,
+            true,
+        );
+    }
+
     /** 7.1.4.1.1, 7.1.4.1.1.3 — the damages still to deal to the Leader of the won battle. */
     public function withDamages(int $damages): self
     {
@@ -89,7 +108,9 @@ final readonly class Battle
         $data = null === $this->damages ? $data : $data + ['damages' => $this->damages];
         $data = null === $this->replacement ? $data : $data + ['replacement' => $this->replacement];
 
-        return $this->blocked ? $data + ['blocked' => true] : $data;
+        $data = $this->blocked ? $data + ['blocked' => true] : $data;
+
+        return $this->ending ? $data + ['ending' => true] : $data;
     }
 
     /** @param array<mixed> $data */
@@ -102,6 +123,7 @@ final readonly class Battle
             array_key_exists('damages', $data) ? ArrayReader::int($data, 'damages') : null,
             array_key_exists('replacement', $data) ? ArrayReader::string($data, 'replacement') : null,
             true === ($data['blocked'] ?? false),
+            true === ($data['ending'] ?? false),
         );
     }
 }

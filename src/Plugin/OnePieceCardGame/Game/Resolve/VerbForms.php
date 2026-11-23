@@ -119,6 +119,10 @@ final class VerbForms
             return Gap::engine($form, $node);
         }
         $selector = match (true) {
+            HandUntil::handles($instruction) => ['card'] === $target->strings('categories')
+                && [] === array_diff($target->filled(), ['id', 'resolved', 'source', 'categories'])
+                ? null
+                : sprintf('cible `%s` d\'un `trash` « jusqu\'à »', implode('`, `', $target->strings('categories'))),
             self::fromTrash($instruction), null !== LifeVerbForms::toLife($instruction) => self::trashSelector($target, $verb),
             null !== LifeVerbForms::lifeTrashed($instruction) => self::quantity($target, $verb),
             self::fromOwnHand($instruction) && [] !== $target->nodes('filters') => self::trashSelector($target, $verb),
@@ -256,9 +260,13 @@ final class VerbForms
 
     private static function trash(Node $instruction): ?string
     {
-        $extra = self::extra($instruction, [...self::INSTRUCTION, 'from']);
+        $until = HandUntil::handles($instruction) ? ['until'] : []; // HandUntil#jusqu-a
+        $extra = self::extra($instruction, [...self::INSTRUCTION, 'from', ...$until]);
         if (null !== $extra) {
             return $extra;
+        }
+        if ([] !== $until) {
+            return HandUntil::gap($instruction);
         }
         $from = $instruction->node('from');
         if (self::fromDeck($instruction)) {

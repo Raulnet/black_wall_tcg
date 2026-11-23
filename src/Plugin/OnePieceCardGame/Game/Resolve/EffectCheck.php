@@ -446,6 +446,13 @@ final readonly class EffectCheck
             return (null === $condition ? null : $this->conditions->gap($condition))
                 ?? (null === $form ? null : Gap::engine($form, $id));
         }
+        if (EachActor::handles($instruction)) { // EachActor#chacun: read as the effect player's, then the opponent's
+            $actors = EachActor::gap($instruction);
+
+            return null === $actors
+                ? $this->instructionGap(EachActor::alone($instruction), $earlier)
+                : Gap::engine($actors, $id);
+        }
         if (Actor::opponent($instruction)) { // Actor#l-acteur: read as its performer reads it
             return $this->instructionGap(Actor::transposed($instruction), $earlier);
         }

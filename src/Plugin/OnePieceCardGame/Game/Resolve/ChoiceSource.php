@@ -57,6 +57,12 @@ final readonly class ChoiceSource implements LegalActionSource
                 ChosenValues::values(),
             );
         }
+        if (null !== $instruction && Destinations::awaiting($current, $instruction)) { // #destination-alternative
+            return array_map(
+                static fn (int $branch): LegalAction => new LegalAction(ActionKind::ChooseOption, [], $branch),
+                range(0, Destinations::count($instruction) - 1),
+            );
+        }
         if (null !== $instruction && Alternative::awaiting($current, $instruction)) {
             return array_map(
                 static fn (int $branch): LegalAction => new LegalAction(ActionKind::ChooseOption, [], $branch),

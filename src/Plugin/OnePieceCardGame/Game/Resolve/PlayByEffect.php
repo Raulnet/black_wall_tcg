@@ -75,26 +75,25 @@ final readonly class PlayByEffect
         $target = $instruction->node('target');
         $from = PlayForms::from($instruction);
         $seat = $current->effect->seat;
-        if (false === $from || null === $target) {
+        $alternative = ZoneAlternatives::is($instruction, 'from');
+        if ((false === $from && !$alternative) || null === $target) {
             return Pick::exactly(0, [], false);
         }
-        if ('this' === $target->string('owner')) {
-            $card = self::located($state, $seat, $current->effect->card, $from);
+        if ('this' === $target->string('owner') && !$alternative) {
+            $card = self::located($state, $seat, $current->effect->card, $from ?: null);
             $placeable = null !== $card && OnePieceCardCategory::Event !== $this->category($card)
                 && null !== $this->category($card) && !$this->forbidden($state, $seat, $card);
 
             return Pick::exactly(1, $placeable ? [$card->id] : [], false);
         }
-        if (null === $from) {
+        $zones = self::zones($instruction);
+        if ([] === $zones) {
             return Pick::exactly(0, [], false);
         }
-        $referred = $current->designated[(string) $target->string('refersTo')] ?? null; // PlayForms#la-carte-revelee
-        $candidates = array_values(array_filter(
-            $this->filters->candidates($state, $seat, $from, PlayForms::selector($target), $current->effect->card),
-            fn (string $id): bool => null !== $this->category(self::located($state, $seat, $id, $from))
-                && !$this->forbidden($state, $seat, self::located($state, $seat, $id, $from))
-                && (null === $referred || in_array($id, $referred, true)),
-        ));
+        $candidates = []; // ZoneAlternatives#zone-alternative: one selection over the cards of every branch
+        foreach ($zones as $zone) {
+            array_push($candidates, ...$this->candidates($state, $current, $target, $zone));
+        }
         $value = (int) ($target->node('quantity')?->int('value') ?? 1);
         $pick = 'up_to_n' === $target->node('quantity')?->string('quantity')
             ? Pick::upTo($value, $candidates, false)
@@ -106,14 +105,22 @@ final readonly class PlayByEffect
     /** @param list<string> $ids the card designated — none, or one (`PlayForms`) */
     public function apply(GameState $state, ResolvingEffect $current, Node $instruction, array $ids): GameState
     {
-        $from = PlayForms::from($instruction);
-        if (false === $from) {
+        $printed = PlayForms::from($instruction);
+        $alternative = ZoneAlternatives::is($instruction, 'from');
+        if (false === $printed && !$alternative) {
             return $state;
         }
+        $from = false === $printed ? null : $printed;
         $seat = $current->effect->seat;
         $arrives = 'rested' === $instruction->string('state') ? Orientation::Rested : Orientation::Active;
         $cause = $current->effect->number; // 8.1.1: the card whose text induces the effect that plays it
         foreach ($ids as $id) {
+            if ($alternative) { // ZoneAlternatives#zone-alternative: from the zone it is in
+                $from = ZoneAlternatives::holding($state, $seat, $id, self::zones($instruction));
+                if (null === $from) {
+                    continue; // it left the zones since it was designated, and is not played (1.3.2)
+                }
+            }
             $category = $this->category(self::located($state, $seat, $id, $from));
             if (OnePieceCardCategory::Character === $category) {
                 $state = $this->placement->character($state, $seat, $id, $from, $arrives, $cause);
@@ -129,6 +136,44 @@ final readonly class PlayByEffect
         }
 
         return $state;
+    }
+
+    /**
+     * The zones the cards are designated in: the instruction's, or each branch's of an alternative of zones; none when
+     * the card is in no zone (« play this card », 10.1.5.3).
+     *
+     * @return list<ZoneKind>
+     */
+    private static function zones(Node $instruction): array
+    {
+        $zones = [];
+        foreach (ZoneAlternatives::branches($instruction, 'from') as $branch) {
+            $zone = PlayForms::from($branch);
+            if ($zone instanceof ZoneKind) {
+                $zones[] = $zone;
+            }
+        }
+
+        return $zones;
+    }
+
+    /**
+     * 8.4.4 — the cards of `$zone` the selector designates and that can be played now; an anaphora (`refersTo`) keeps
+     * only the cards it names (`PlayForms#la-carte-revelee`).
+     *
+     * @return list<string>
+     */
+    private function candidates(GameState $state, ResolvingEffect $current, Node $target, ZoneKind $zone): array
+    {
+        $seat = $current->effect->seat;
+        $referred = $current->designated[(string) $target->string('refersTo')] ?? null; // PlayForms#la-carte-revelee
+
+        return array_values(array_filter(
+            $this->filters->candidates($state, $seat, $zone, PlayForms::selector($target), $current->effect->card),
+            fn (string $id): bool => null !== $this->category(self::located($state, $seat, $id, $zone))
+                && !$this->forbidden($state, $seat, self::located($state, $seat, $id, $zone))
+                && (null === $referred || in_array($id, $referred, true)),
+        ));
     }
 
     /** The card where the instruction plays it from: a zone of the seat, or no zone (10.1.5.3). */

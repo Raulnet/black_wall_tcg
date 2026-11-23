@@ -8,6 +8,7 @@ use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectOrder;
+use App\Plugin\OnePieceCardGame\Game\Resolve\EndOfBattleEvents;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EventActivations;
 use App\Plugin\OnePieceCardGame\Game\Resolve\LeaderAttackEvents;
 use App\Plugin\OnePieceCardGame\Game\Resolve\RestedEvents;
@@ -40,7 +41,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   windows of the card that blocked, with its « When this Character becomes rested », and the attacking seat's
  *   « When your opponent activates [Blocker] » (`Resolve/EventActivations#le-bloqueur-adverse`); the Block step
  *   waits for them (`State/Battle#bloque`);
- * - 7.1.5.2 — `atEndOfBattle()`: « à la fin de ce combat » and « si ce … combat » activate (wave 3);
+ * - 7.1.5.2 — `atEndOfBattle()`: « at the end of a battle in which this Character battles … » activates
+ *   (`Resolve/EndOfBattleEvents`), the battle kept while it resolves (`State/Battle#fin`);
  * - 7.1.5.3, 7.1.5.4 — `thisBattleEffectsEnd()`: the « pour tout le combat » effects of a seat become invalid, the
  *   active seat's first, then the other's (fiche 3.1, `GameState::$effects`).
  *
@@ -58,6 +60,7 @@ final readonly class BattleEffects
         private ?RestedEvents $rested = null,
         private ?EventActivations $activations = null,
         private ?LeaderAttackEvents $leaders = null,
+        private ?EndOfBattleEvents $ends = null,
     ) {
     }
 
@@ -189,10 +192,13 @@ final readonly class BattleEffects
         return $opened;
     }
 
-    /** 7.1.5.2 — the « at the end of this battle » effects activate. Wave 3. */
+    /**
+     * 7.1.5.2 — the « at the end of a battle in which … » effects of the battle's two cards activate
+     * (`Resolve/EndOfBattleEvents#a-la-fin-du-combat`), the active seat's first.
+     */
     public function atEndOfBattle(GameState $state): GameState
     {
-        return $state;
+        return $this->ends?->opening($state) ?? $state;
     }
 
     /**

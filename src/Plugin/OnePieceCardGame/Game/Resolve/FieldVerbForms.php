@@ -284,6 +284,16 @@ final class FieldVerbForms
 
     private static function returned(Node $instruction, Node $target): ?string
     {
+        if (ZoneAlternatives::is($instruction, 'to')) { // Destinations#destination-alternative: every branch read
+            foreach (ZoneAlternatives::branches($instruction, 'to') as $branch) {
+                $gap = self::returned($branch, $target);
+                if (null !== $gap) {
+                    return $gap;
+                }
+            }
+
+            return null;
+        }
         $categories = $target->strings('categories');
         $verb = (string) $instruction->string('verb');
         if (null === $target->string('refersTo') && !in_array($categories, [['character'], ['stage']], true)) {

@@ -281,6 +281,12 @@ final readonly class Conditions
         $read = ['id', 'resolved', 'source', 'quantity', 'categories', 'zone', 'filters'];
         $side = 'self_player' === $this->player($condition) ? 'your' : 'opponents'; // « the number of YOUR Characters »
         $read = $indefinite || $side === $object->string('owner') ? [...$read, 'owner'] : $read;
+        $givenTo = $object->node(GivenDons::FIELD); // GivenDons#donnees-a-une-carte: DON!! given to a card designated
+        $given = DonState::Given === self::donState($object->nodes('filters'));
+        if (null !== $givenTo && null !== $this->field && $given) {
+            $form = GivenDons::gap($givenTo, $side);
+            $read = null === $form ? [...$read, GivenDons::FIELD] : $read;
+        }
         $extra = array_diff($object->filled(), $read);
         if ([] !== $extra) {
             return Gap::engine(sprintf('`%s` d\'un sélecteur compté', implode('`, `', $extra)), $node);
@@ -434,7 +440,10 @@ final readonly class Conditions
             return $this->hasNamed($state, $side, $object->nodes('filters'));
         }
         $category = $object->strings('categories')[0];
-        $count = $this->counted($state, $side, $category, $object->node('zone'), $object->nodes('filters'), $card);
+        $givenTo = $object->node(GivenDons::FIELD);
+        $count = null !== $givenTo && null !== $this->field // GivenDons#donnees-a-une-carte
+            ? GivenDons::count($state, $side, $givenTo, $this->field, $card)
+            : $this->counted($state, $side, $category, $object->node('zone'), $object->nodes('filters'), $card);
         if (self::indefinite($object) || self::any($object->node('quantity'))) {
             return $count >= 1;
         }

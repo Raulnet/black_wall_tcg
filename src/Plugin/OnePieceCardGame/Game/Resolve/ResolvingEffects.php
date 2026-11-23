@@ -42,7 +42,9 @@ final readonly class ResolvingEffects
     {
         $instruction = $this->effect($current->effect)->instructions()[$current->next] ?? null;
 
-        return null === $instruction ? null : Alternative::applying($current, $instruction);
+        return null === $instruction
+            ? null
+            : EachActor::applying($current, Alternative::applying($current, $instruction)); // EachActor#chacun
     }
 
     /** The instruction just before the one the resolution in progress stands at, or null (`DesignatedConditions`). */

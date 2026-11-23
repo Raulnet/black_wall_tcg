@@ -97,6 +97,32 @@ final class LifeVerbForms
      */
     public static function toLife(Node $instruction): ?ZoneKind
     {
+        return self::toLifeZones($instruction)[0] ?? null;
+    }
+
+    /**
+     * [Poser en Vie](#poser-en-vie) — the zones the cards added to the Life are chosen in: the one zone, or every
+     * branch of an alternative of zones (`ZoneAlternatives#zone-alternative`, FAQ `qa_st-13`: one from each, in one
+     * resolution) — none when one branch is not this form.
+     *
+     * @return list<ZoneKind>
+     */
+    public static function toLifeZones(Node $instruction): array
+    {
+        $zones = [];
+        foreach (ZoneAlternatives::branches($instruction, 'from') as $branch) {
+            $zone = self::oneZoneToLife($branch);
+            if (null === $zone) {
+                return [];
+            }
+            $zones[] = $zone;
+        }
+
+        return $zones;
+    }
+
+    private static function oneZoneToLife(Node $instruction): ?ZoneKind
+    {
         $from = $instruction->node('from');
         $to = $instruction->node('to');
         $zone = match ($from?->string('zone')) {

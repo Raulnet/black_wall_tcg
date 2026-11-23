@@ -84,17 +84,35 @@ final readonly class GiveDonByEffect
             || !in_array($quantity->string('quantity'), ['exactly_n', 'up_to_n'], true)) {
             return 'quantité de DON!! d\'un `give_don`';
         }
-        $categories = implode(',', $recipient->strings('categories'));
-        $theirs = 'opponents' === $target->string('owner');
-        $owners = $theirs ? ['opponents'] : ['your', 'this'];
-        if (!in_array($recipient->string('owner'), $owners, true) || !in_array($categories, self::RECIPIENTS, true)) {
-            return 'destinataire d\'un `give_don` hors de son Leader et de ses Personnages';
+        if (OneOf::is($recipient)) { // OneOf#une-des-branches: one card among the branches, each a recipient
+            $form = OneOf::gap($recipient);
+            foreach ($recipient->nodes(OneOf::FIELD) as $branch) {
+                $form ??= self::recipientGap($target, $branch) ?? FieldTargets::gap($branch, self::VERB);
+            }
+
+            return $form;
+        }
+        $form = self::recipientGap($target, $recipient);
+        if (null !== $form) {
+            return $form;
         }
         if (self::several($instruction) && 1 !== $quantity->int('value')) { // #chacun: one DON!! each, no more
             return 'champ `each` sur `give_don` de plusieurs destinataires, plus d\'une DON!! chacun';
         }
 
         return FieldTargets::gap($recipient, self::VERB);
+    }
+
+    /** The recipient a `give_don` reads: the giver's own Leader or Characters (6.5.5.1), or the gap. */
+    private static function recipientGap(Node $target, Node $recipient): ?string
+    {
+        $categories = implode(',', $recipient->strings('categories'));
+        $theirs = 'opponents' === $target->string('owner');
+        $owners = $theirs ? ['opponents'] : ['your', 'this'];
+
+        return in_array($recipient->string('owner'), $owners, true) && in_array($categories, self::RECIPIENTS, true)
+            ? null
+            : 'destinataire d\'un `give_don` hors de son Leader et de ses Personnages';
     }
 
     /**
@@ -137,6 +155,8 @@ final readonly class GiveDonByEffect
         $target = $instruction->node('target');
         $recipient = $instruction->node('recipient');
         if (null !== $recipient && (string) $target?->id() !== self::asked($current, $instruction)) {
+            $recipient = OneOf::is($recipient) ? OneOf::merged($recipient) : $recipient; // OneOf#une-des-branches
+
             return $this->field->pick($state, $current, $recipient, self::VERB);
         }
         $quantity = $target?->node('quantity');

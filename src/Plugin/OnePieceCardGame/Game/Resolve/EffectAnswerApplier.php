@@ -92,6 +92,8 @@ final readonly class EffectAnswerApplier implements FactApplier
             ?? throw new \LogicException('An effect that asks stands at one of its instructions.');
         if (RequestKind::Choice === $pending->kind && ChosenValues::awaiting($current, $instruction)) {
             $current = ChosenValues::announced($current, $instruction, $fact); // the number, 0 to 10 (ADR 0327)
+        } elseif (RequestKind::Choice === $pending->kind && Destinations::awaiting($current, $instruction)) {
+            $current = Destinations::decided($current, $instruction, $fact); // Destinations#destination-alternative
         } elseif (RequestKind::Choice === $pending->kind && Alternative::awaiting($current, $instruction)) {
             $current = self::branch($current, $instruction, $fact);
         } elseif (RequestKind::Choice === $pending->kind) {

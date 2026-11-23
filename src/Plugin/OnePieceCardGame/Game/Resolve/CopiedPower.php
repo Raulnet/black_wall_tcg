@@ -31,7 +31,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 #[Draft]
 final class CopiedPower
 {
-    private const array OF = ['id', 'resolved', 'source', 'owner', 'categories', 'refersTo'];
+    private const array OF = ['id', 'resolved', 'source', 'owner', 'categories', 'refersTo', BattleCards::FIELD];
 
     /** Whether the instruction fixes a base power copied from another card ([above](#la-puissance-copiee)). */
     public static function handles(Node $instruction): bool
@@ -50,7 +50,7 @@ final class CopiedPower
         $read = null !== $of && [] === array_diff($copied->filled(), ['of', 'characteristic'])
             && in_array($copied->string('characteristic'), [null, 'power'], true)
             && [] === array_diff($of->filled(), self::OF)
-            && (self::opponentsLeader($of) || (null !== $of->string('refersTo')
+            && (self::opponentsLeader($of) || self::opponentsAttacker($of) || (null !== $of->string('refersTo')
                 && ['character'] === $of->strings('categories')));
 
         return $read ? null : 'valeur fixée `base_power` sur `becomes`';
@@ -72,13 +72,18 @@ final class CopiedPower
         }
         $seat = $current->effect->seat;
         $refers = $of->string('refersTo');
-        $id = null === $refers
-            ? ($state->seat(1 - $seat)->zone(ZoneKind::Leader)->cards[0]->id ?? null)
-            : ($current->designated[$refers][0] ?? null);
+        $id = match (true) {
+            BattleCards::is($of) => BattleCards::card($state, $current->effect->card, $of), // #carte-qui-attaque
+            null === $refers => $state->seat(1 - $seat)->zone(ZoneKind::Leader)->cards[0]->id ?? null,
+            default => $current->designated[$refers][0] ?? null,
+        };
         if (null === $id) {
             return null;
         }
         $owner = (int) substr($id, 1, 1);
+        if (BattleCards::is($of) && $owner === $seat) { // « your opponent's attacking … »: not one of the seat's own
+            return null;
+        }
         $card = self::onField($state, $owner, $id);
         $power = null === $card ? null : $filters->characteristic($state, $owner, $card, 'power');
         if (null === $power) {
@@ -88,6 +93,20 @@ final class CopiedPower
         $data['value'] = ['characteristic' => 'base_power', 'value' => $power];
 
         return new Node($data);
+    }
+
+    /**
+     * <a id="carte-qui-attaque"></a>
+     * « … the same as the power of your opponent's attacking Leader or Character » — the card that attacks
+     * (`BattleCards#carte-du-combat`, `attacking_card`), when it is the opponent's.
+     */
+    private static function opponentsAttacker(Node $of): bool
+    {
+        $categories = $of->strings('categories');
+
+        return BattleCards::is($of) && null === BattleCards::gap($of) && 'opponents' === $of->string('owner')
+            && BattleCards::ATTACKING === $of->node(BattleCards::FIELD)?->string('card')
+            && [] !== $categories && [] === array_diff($categories, ['leader', 'character']);
     }
 
     private static function opponentsLeader(Node $of): bool

@@ -51,9 +51,10 @@ final class Actor
         }
         $data = $instruction->data;
         $optional = true === ($data['optional'] ?? false) || true === ($data['actorOptional'] ?? false);
-        unset($data['actor'], $data['actorOptional']);
+        $own = true === ($data[EachActor::OWN_SIDE] ?? false); // EachActor#chacun: « your » is already theirs
+        unset($data['actor'], $data['actorOptional'], $data[EachActor::OWN_SIDE]);
         $data['optional'] = $optional;
-        foreach (self::PLACES as $place) {
+        foreach ($own ? [] : self::PLACES as $place) {
             if (is_array($data[$place] ?? null)) {
                 $data[$place] = self::owners($data[$place]);
             }

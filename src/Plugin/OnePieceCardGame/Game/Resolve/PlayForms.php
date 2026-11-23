@@ -67,6 +67,16 @@ final class PlayForms
      */
     public static function gap(Node $instruction, bool $trigger, array $earlier = []): ?string
     {
+        if (ZoneAlternatives::is($instruction, 'from')) { // ZoneAlternatives#zone-alternative: every branch read
+            foreach (ZoneAlternatives::branches($instruction, 'from') as $branch) {
+                $gap = self::gap($branch, $trigger, $earlier);
+                if (null !== $gap) {
+                    return $gap;
+                }
+            }
+
+            return null;
+        }
         $extra = array_values(array_diff($instruction->filled(), self::INSTRUCTION));
         if ([] !== $extra) {
             return sprintf('champ `%s` sur `play`', implode('`, `', $extra));

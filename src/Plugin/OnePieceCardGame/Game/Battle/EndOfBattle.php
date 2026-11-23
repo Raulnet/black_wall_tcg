@@ -12,8 +12,10 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
 /**
  * 7.1.5 — the End of the battle, in the order printed: the battle ends (7.1.5.1); the « at the end of this battle »
  * effects activate (7.1.5.2); the « for this battle » effects of the active seat, then of the other, become invalid
- * (7.1.5.3, 7.1.5.4) — three places of `BattleEffects`, the first empty until wave 3 —; and the game goes back to 6.5.2 (7.1.5.5): the battle
- * is removed from the state, and `Turn/MainRequest` poses the `main` request again on its own.
+ * (7.1.5.3, 7.1.5.4) — three places of `BattleEffects` —; and the game goes back to 6.5.2 (7.1.5.5): the battle is
+ * removed from the state, and `Turn/MainRequest` poses the `main` request again on its own. When 7.1.5.2 opened
+ * effects, the battle is kept, marked (`State/Battle#fin`), until the executor has resolved them; the next pass goes on
+ * from 7.1.5.3.
  */
 #[Draft]
 final readonly class EndOfBattle implements Procedure
@@ -33,7 +35,13 @@ final readonly class EndOfBattle implements Procedure
         if (null === BattleSteps::at($state, BattleStep::End) || null === $active) {
             return null;
         }
-        $state = $this->effects->atEndOfBattle($state);
+        $battle = $state->battle;
+        if (null !== $battle && !$battle->ending) { // State/Battle#fin: 7.1.5.2, its effects resolved first
+            $opened = $this->effects->atEndOfBattle($state);
+            if (count($opened->resolution->queue) !== count($state->resolution->queue)) {
+                return $opened->withBattle($battle->withEnding());
+            }
+        }
         $state = $this->effects->thisBattleEffectsEnd($state, $active);
         $state = $this->effects->thisBattleEffectsEnd($state, 1 - $active);
 

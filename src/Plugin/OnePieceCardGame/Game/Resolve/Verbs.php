@@ -237,7 +237,9 @@ final readonly class Verbs
                 : Pick::exactly($count, $cards, false);
         }
         $quantity = $target?->node('quantity');
-        $value = (int) $quantity?->int('value');
+        $value = HandUntil::handles($instruction) // HandUntil#jusqu-a: the cards above the number printed
+            ? HandUntil::count($state, $seat, $instruction)
+            : (int) $quantity?->int('value');
         $upTo = 'up_to_n' === $quantity?->string('quantity');
         $side = $state->seat($seat);
         $life = LifeVerbForms::lifeTrashed($instruction);
@@ -252,7 +254,7 @@ final readonly class Verbs
                 => [$this->filters->candidates($state, $seat, ZoneKind::Hand, $target), false],
             'trash' === $instruction->string('verb') => [$side->zone(ZoneKind::Hand)->ids(), false],
             null !== $target && null !== $toLife
-                => [$this->filters->candidates($state, $seat, $toLife, $target), false],
+                => [$this->lifeCandidates($state, $seat, $instruction, $target), false],
             null !== $target && VerbForms::fromTrash($instruction)
                 => [$this->filters->candidates($state, $seat, ZoneKind::Trash, $target), false],
             LifeVerbForms::fromOpponentsLife($instruction) => [$state->seat(1 - $seat)->zone(ZoneKind::Life)->ids(), true],
@@ -374,7 +376,7 @@ final readonly class Verbs
                 $state,
                 $seat,
                 $ids,
-                $toLife,
+                LifeVerbForms::toLifeZones($instruction),
                 $instruction,
                 LifeVerbForms::eitherEnd($instruction) ? self::tops($current, $instruction) : $ids,
             ),
@@ -409,19 +411,24 @@ final readonly class Verbs
      * ADR 0298) — or at the bottom, « to the top or bottom » answered so —, face up when the instruction says so
      * (3.10.2.1).
      *
-     * @param list<string> $ids
-     * @param list<string> $tops the cards that go on top
+     * @param list<string>   $ids
+     * @param list<ZoneKind> $zones the zones the cards are in (`ZoneAlternatives#zone-alternative`)
+     * @param list<string>   $tops  the cards that go on top
      */
     private static function toLife(
         GameState $state,
         int $seat,
         array $ids,
-        ZoneKind $from,
+        array $zones,
         Node $instruction,
         array $tops,
     ): GameState {
         $faceUp = 'face_up' === $instruction->string('state');
         foreach ($ids as $id) {
+            $from = ZoneAlternatives::holding($state, $seat, $id, $zones);
+            if (null === $from) {
+                continue; // it left the zones since it was designated (1.3.2)
+            }
             $side = MoveCard::to($state->seat($seat), $id, $from, ZoneKind::Life, $state->turn);
             $life = $side->zone(ZoneKind::Life)->cards;
             $moved = (array_pop($life) ?? throw new \LogicException('The card added to the Life is in it.'))
@@ -432,6 +439,22 @@ final readonly class Verbs
         }
 
         return $state;
+    }
+
+    /**
+     * `LifeVerbForms#poser-en-vie` — the cards of the zone, or of every zone of an alternative
+     * (`ZoneAlternatives#zone-alternative`), the selector designates.
+     *
+     * @return list<string>
+     */
+    private function lifeCandidates(GameState $state, int $seat, Node $instruction, Node $target): array
+    {
+        $candidates = [];
+        foreach (LifeVerbForms::toLifeZones($instruction) as $zone) {
+            array_push($candidates, ...$this->filters->candidates($state, $seat, $zone, $target));
+        }
+
+        return $candidates;
     }
 
     /** @return list<string> the cards a « top or bottom » answer sends to the top (`Search::TOP`, ADR 0277) */

@@ -145,6 +145,7 @@ final readonly class ResolveEffects implements Procedure
         $gap = $this->check->gap($effect)
             ?? self::unpaid($queued, $effect)
             ?? (WindowEvents::WHEN === $queued->window ? WindowEvents::effectGap($effect) : null)
+            ?? (EndOfBattleEvents::WINDOW === $queued->window ? EndOfBattleEvents::effectGap($effect) : null)
             ?? $this->interference->gap($state, $verbs, $queued->seat, self::windows($effect));
         if (null !== $gap) {
             return [null, EffectOutcome::skipped($queued, $gap->cause, $gap->missing, $gap->node)];
@@ -229,21 +230,35 @@ final readonly class ResolveEffects implements Procedure
         if (null !== $this->costs->awaiting($state)) {
             return $state->withPending(new PendingRequest($seat, RequestKind::Choice, [$current->effect->card]));
         }
+        $started = EachActor::starting($state, $current, $instruction); // EachActor#chacun: the turn player first
+        if (null !== $started) {
+            return StateResolution::replaced($state, $state->resolution->resolving($started));
+        }
         $condition = $instruction->node('condition');
         $target = Verbs::selector($instruction);
         $arrived = isset($current->designated[$target]) // 4.10.1: its « si » was read when the clause arrived
-            || isset($current->designated[$target . FieldTargets::CHOSEN]);
-        $card = $current->effect->card;
+            || isset($current->designated[$target . FieldTargets::CHOSEN]) || EachActor::begun($current, $instruction);
         if (null !== $condition && !$arrived && !$this->holds($state, $current, $condition)) {
             return StateResolution::replaced($state, $state->resolution->resolving($current->blocking()));
         }
+
+        return $this->asked($state, $current, $instruction) ?? $this->performed($state, $current, $instruction);
+    }
+
+    /**
+     * What the instruction asks before it designates — its performer's « may » (8.1.2), a number (ADR 0327), the
+     * branch of an alternative (8.4.4) — or its deferral (6.6.1.1); null when it goes on to designate.
+     */
+    private function asked(GameState $state, ResolvingEffect $current, Node $instruction): ?GameState
+    {
+        $card = $current->effect->card;
         $id = (string) $instruction->id();
         if (true === (Actor::transposed($instruction)->data['optional'] ?? false)) { // its performer's « may »
             $decided = $current->decisions[$id] ?? null;
             if (null === $decided) {
                 $asked = Actor::seat($current, $instruction);
 
-                return $state->withPending(new PendingRequest($asked, RequestKind::Choice, [$current->effect->card]));
+                return $state->withPending(new PendingRequest($asked, RequestKind::Choice, [$card]));
             }
             if (false === $decided) {
                 return StateResolution::replaced($state, $state->resolution->resolving($current->advanced()));
@@ -251,23 +266,39 @@ final readonly class ResolveEffects implements Procedure
         }
         if (ChosenValues::handles($instruction)) { // ChosenValues: the number asked, then nothing else happens
             return ChosenValues::awaiting($current, $instruction)
-                ? $state->withPending(new PendingRequest($seat, RequestKind::Choice, [$current->effect->card]))
+                ? $state->withPending(new PendingRequest($current->effect->seat, RequestKind::Choice, [$card]))
                 : StateResolution::replaced($state, $state->resolution->resolving($current->advanced()));
         }
         if (Alternative::awaiting($current, $instruction)) { // 8.4.4: which branch, asked to who chooses
             $chooser = Alternative::chooser($current, $instruction); // Alternative#qui-choisit
 
-            return $state->withPending(new PendingRequest($chooser, RequestKind::Choice, [$current->effect->card]));
+            return $state->withPending(new PendingRequest($chooser, RequestKind::Choice, [$card]));
         }
         if (DeferredInstructions::deferred($instruction) && DeferredInstructions::WINDOW !== $current->effect->window) {
             $state = DeferredInstructions::retained($state, $current, $instruction); // 6.6.1.1: at the end of the turn
 
             return StateResolution::replaced($state, $state->resolution->resolving($current->advanced()));
         }
+
+        return null;
+    }
+
+    /** 8.4.4 — the instruction designates, then its verb applies, and the resolution moves on. */
+    private function performed(GameState $state, ResolvingEffect $current, Node $instruction): GameState
+    {
+        $seat = $current->effect->seat;
+        $card = $current->effect->card;
+        $target = Verbs::selector($instruction);
         $designated = $this->designated($state, $current, $instruction);
         if ($designated instanceof GameState) {
             return $designated;
         }
+        if (Destinations::awaiting($designated, $instruction)) { // Destinations#destination-alternative: asked
+            $kept = StateResolution::replaced($state, $state->resolution->resolving($designated));
+
+            return $kept->withPending(new PendingRequest($seat, RequestKind::Choice, [$card]));
+        }
+        $instruction = Destinations::applying($designated, $instruction);
         $decks = DonReturnedEvents::decks($state);
         $before = $state;
         $state = $this->verbs->apply($state, $designated, $instruction, $designated->designated[$target] ?? []);
@@ -278,7 +309,8 @@ final readonly class ResolveEffects implements Procedure
         if (null !== $alternative) {
             $designated = $designated->designating((string) $alternative->id(), $designated->designated[$target] ?? []);
         }
-        $next = PlayByEffect::waiting($state) ? $designated : $designated->advanced(); // 3.7.6.1: discard first
+        $next = PlayByEffect::waiting($state) ? $designated // 3.7.6.1: discard first
+            : (EachActor::performed($designated, $instruction) ?? $designated->advanced()); // EachActor#chacun
 
         return StateResolution::replaced($state, $state->resolution->resolving($next));
     }

@@ -19,6 +19,7 @@ use App\Plugin\OnePieceCardGame\Game\Play\PlayEffects;
 use App\Plugin\OnePieceCardGame\Game\Resolve\CardFilters;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Conditions;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
+use App\Plugin\OnePieceCardGame\Game\Resolve\EndOfBattleEvents;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Gap;
 use App\Plugin\OnePieceCardGame\Game\Resolve\KnockOut;
 use App\Plugin\OnePieceCardGame\Game\Resolve\KoGuards;
@@ -66,6 +67,7 @@ final readonly class EffectReading
         EndOfYourTurn::WINDOW => [Category::Leader, Category::Character, Category::Stage],
         KnockOut::ON_KO => [Category::Character],
         WindowEvents::WHEN => [Category::Leader, Category::Character, Category::Stage],
+        EndOfBattleEvents::WINDOW => [Category::Leader, Category::Character],
     ];
 
     private const string UNREAD = 'texte non lu par l\'AST';
@@ -121,6 +123,7 @@ final readonly class EffectReading
             return null;
         }
         $event = in_array(WindowEvents::WHEN, $windows, true) ? WindowEvents::effectGap($effect) : null;
+        $event ??= in_array(EndOfBattleEvents::WINDOW, $windows, true) ? EndOfBattleEvents::effectGap($effect) : null;
         if (null !== $event) {
             return $event;
         }

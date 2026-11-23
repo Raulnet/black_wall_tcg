@@ -85,6 +85,9 @@ final readonly class FieldTargets
         if (isset($target->data['any'])) {
             return self::anyGap($target, $verb);
         }
+        if (BattleCards::is($target)) { // BattleCards#carte-du-combat: one card, the rest of the selector read
+            return BattleCards::gap($target) ?? self::gap(BattleCards::rest($target), $verb);
+        }
         $extra = array_values(array_diff($target->filled(), self::SELECTOR));
         if ([] !== $extra) {
             return sprintf('`%s` d\'un sélecteur de `%s`', implode('`, `', $extra), $verb);
@@ -319,6 +322,7 @@ final readonly class FieldTargets
     {
         $seat = $current->effect->seat;
         $owner = $target->string('owner');
+        $battle = BattleCards::is($target) ? (BattleCards::card($state, $current->effect->card, $target) ?? '') : null;
         $seats = match ($owner) {
             'your', 'this' => [$seat],
             'opponents' => [1 - $seat],
@@ -328,7 +332,8 @@ final readonly class FieldTargets
         foreach ($seats as $side) {
             foreach ($zones as $zone) {
                 foreach ($state->seat($side)->zone($zone)->cards as $card) {
-                    $mine = 'this' !== $owner || $card->id === $current->effect->card;
+                    $mine = ('this' !== $owner || $card->id === $current->effect->card)
+                        && (null === $battle || $card->id === $battle); // BattleCards#carte-du-combat
                     $filters = $target->nodes('filters');
                     if ($mine && $this->filters->hold($state, $side, $card, $filters, $current->effect->card)) {
                         $designated[] = $card->id;
