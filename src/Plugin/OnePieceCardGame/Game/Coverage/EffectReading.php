@@ -201,6 +201,12 @@ final readonly class EffectReading
         foreach ($effect->instructions() as $instruction) {
             $word = $instruction->string('predicate') ?? $instruction->string('verb');
             $inHand = 'hand_zone' === $instruction->node('target')?->node('zone')?->string('zone');
+            if ('cannot' === $word && !$inHand) { // the prohibition at the grain of what it forbids, and to whom
+                $what = $instruction->string('verb') ?? sprintf('be %s', $instruction->string('state') ?? '?');
+                $who = $instruction->node('actor') ?? $instruction->node('target');
+
+                return sprintf('`cannot %s` de `%s`', $what, implode(',', $who?->strings('categories') ?? []));
+            }
             if (null !== $word && 'gains' !== $word) {
                 return sprintf($inHand ? '`%s` sur des cartes de la main, valide hors du terrain' : '`%s`', $word);
             }

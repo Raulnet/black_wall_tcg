@@ -63,6 +63,11 @@ final class Prohibitions
     public const string RESTED = 'rested';
     /** The verb such a prohibition forbids, its name in the effect in progress (`verb: rest`). */
     public const string REST = 'rest';
+    /**
+     * `Effect/PermanentReading#pas-le-leader-le-tour-joue` — « This Character cannot attack a Leader on the turn in
+     * which it is played »: the name of that permanent prohibition.
+     */
+    public const string LEADER_ON_PLAY = 'attack_leader_on_play';
     /** [Une cible](#une-cible) — the name of a prohibition of attacking restricted to a target. */
     public const string TARGETED = 'attack_target';
     private const array TARGET = ['id', 'resolved', 'source', 'owner', 'categories', 'filters'];

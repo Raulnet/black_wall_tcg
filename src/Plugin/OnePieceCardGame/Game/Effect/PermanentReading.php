@@ -354,14 +354,33 @@ final class PermanentReading
         $fields = ['id', 'resolved', 'source', 'link', 'condition', 'actor', 'verb', 'predicate', 'unless'];
         $actor = self::target($instruction->node('actor'));
         $group = self::THIS === $actor ? null : PermanentGroups::of($instruction->node('actor'), true);
+        $keyword = self::leaderOnPlay($instruction, $actor) ? Prohibitions::LEADER_ON_PLAY : Prohibitions::VERB;
+        $fields = Prohibitions::VERB === $keyword ? $fields : [...$fields, 'target', 'circumstance'];
         if ([] !== array_diff($instruction->filled(), $fields) || (self::THIS !== $actor && null === $group)) {
             return null;
         }
 
         return [['target' => null === $group ? self::THIS : self::GROUP, 'modifies' => ModifiedValue::Cannot,
             'source' => (string) $instruction->id(), 'amount' => null, 'count' => null,
-            'keyword' => Prohibitions::VERB, 'filters' => [], 'condition' => $clause,
+            'keyword' => $keyword, 'filters' => [], 'condition' => $clause,
             'unless' => $instruction->node('unless'), 'group' => $group]];
+    }
+
+    /**
+     * <a id="pas-le-leader-le-tour-joue"></a>
+     * 3.7.4, 10.1.1.1 — « This Character cannot attack a Leader on the turn in which it is played »: the actor `this`,
+     * the target a Leader (no owner but the indefinite article, no filter), the circumstance `turn_played` — the card,
+     * on the turn it arrived in its area, attacks only Characters, as [Initiative : Personnage] would let it
+     * (`Battle/AttackRights::charactersOnly()`), whatever [Initiative] it gains.
+     */
+    private static function leaderOnPlay(Node $instruction, ?string $actor): bool
+    {
+        $target = $instruction->node('target');
+
+        return self::THIS === $actor && 'turn_played' === $instruction->string('circumstance')
+            && ['leader'] === $target?->strings('categories') && in_array($target->string('owner'), [null,
+                'indefinite'], true) && [] === array_diff($target->filled(), ['id', 'resolved', 'source', 'owner',
+                    'categories']);
     }
 
     /**

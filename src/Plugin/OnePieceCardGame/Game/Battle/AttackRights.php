@@ -119,7 +119,8 @@ final readonly class AttackRights
         foreach ($state->seat($seat)->zone(ZoneKind::Character)->cards as $card) {
             if ($card->id === $attacker) {
                 return $card->arrivedOnTurn === $state->turn
-                    && !$this->keywords->has($state, $seat, $card, EffectKeyword::Rush);
+                    && (!$this->keywords->has($state, $seat, $card, EffectKeyword::Rush) // Effect/PermanentReading
+                        || $this->keywords->forbids($state, $card, Prohibitions::LEADER_ON_PLAY));
             }
         }
 
