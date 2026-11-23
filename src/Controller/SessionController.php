@@ -10,16 +10,19 @@ use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Query\SessionListFilter;
 use App\Core\Session\SeatBehaviour;
 use App\Core\Session\Service\GameSessionService;
+use App\Core\Session\Service\PlayableDecks;
 use App\Repository\DeckRepository;
 use App\Repository\GameRepository;
 use App\Repository\GameSessionRepository;
 use App\Repository\GameSnapshotRepository;
+use App\User\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Twig\Environment;
 
 /**
  * Les écrans de partie : parcourir les manches jouées, en ouvrir une, puis la jouer.
@@ -53,6 +56,8 @@ final class SessionController extends AbstractController
     public function __construct(
         private readonly DeckRepository $decks,
         private readonly GameSessionService $sessions,
+        private readonly PlayableDecks $playable,
+        private readonly Environment $twig,
     ) {
     }
 
@@ -174,6 +179,10 @@ final class SessionController extends AbstractController
         return $this->render('session/new.html.twig', [
             'game' => $currentGame->remember($game),
             'decks' => $this->decks->findByGameOrderedByName($game),
+            // Les decks que ce compte peut présenter et dont la checklist ne porte aucun `fail` — `null` pour un jeu
+            // qui ne sait pas juger un deck. Le gabarit commun ne s'en sert pas : c'est le gabarit d'un jeu qui
+            // choisit de les offrir (`session/{slug}/_seat_deck.html.twig`, one-piece E6/4.1).
+            'playableDecks' => $this->playable->of($game, $this->viewer()),
             // La LISTE que le plugin offre, et son défaut présélectionné (ADR 0105) : l'écran ne
             // propose que ce que `POST /api/sessions` accepte, et le serveur refuse en `422` tout
             // identifiant qui n'y est pas — le client choisit, il n'invente rien.
@@ -226,9 +235,29 @@ final class SessionController extends AbstractController
             throw new NotFoundHttpException('This session is attached to no game.');
         }
 
-        return $this->render('session/play.html.twig', [
+        return $this->render($this->playTemplateOf($game), [
             'game' => $currentGame->remember($game),
             'session' => $session,
         ]);
+    }
+
+    /**
+     * Le gabarit de la vue de jeu : celui du jeu s'il en a un (`session/{slug}/play.html.twig`), le plateau commun
+     * sinon — la convention par slug avec repli que les gabarits de `/cards` et `/decks` suivent déjà
+     * (`include(['deck/' ~ game.slug ~ '/…', 'deck/_default/…'])`), tenue ici parce qu'un contrôleur choisit le
+     * gabarit de page entière. Riftbound n'en a pas à lui et garde `session/play.html.twig` (one-piece E6/4.1).
+     */
+    private function playTemplateOf(Game $game): string
+    {
+        $own = sprintf('session/%s/play.html.twig', (string) $game->getSlug());
+
+        return $this->twig->getLoader()->exists($own) ? $own : 'session/play.html.twig';
+    }
+
+    private function viewer(): ?User
+    {
+        $user = $this->getUser();
+
+        return $user instanceof User ? $user : null;
     }
 }

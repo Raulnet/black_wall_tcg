@@ -1,0 +1,18 @@
+{#
+    Le deck d'un siège — le chemin par défaut de l'écran de création : toutes les listes du jeu.
+    Un jeu qui offre d'autres listes écrit `session/{slug}/_seat_deck.html.twig` (one-piece E6/4.1).
+#}
+<div class="mb-3">
+    <label class="form-label" for="deck-{{ seat }}">Deck</label>
+    <select class="form-select" id="deck-{{ seat }}" data-deck>
+        <option value="random">Random — draw one from this game</option>
+        {% for deck in decks %}
+            <option value="{{ deck.id }}">{{ deck.name }}</option>
+        {% endfor %}
+    </select>
+    <p class="form-text">
+        Random draws when the form is submitted, and the drawn list is
+        named in the game that follows — it is a convenience of this
+        screen, not part of the match seed.
+    </p>
+</div>

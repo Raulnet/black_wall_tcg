@@ -48,6 +48,7 @@ function wire(form) {
         }
 
         seat.querySelector('[data-behaviour]')?.addEventListener('change', () => describeBehaviour(seat));
+        seat.querySelector('[data-deck]')?.addEventListener('change', () => describeDeck(seat));
     }
 
     refresh(form);
@@ -81,8 +82,32 @@ function refresh(form) {
     for (const seat of form.querySelectorAll('[data-seat]')) {
         toggleBehaviour(seat);
         describeBehaviour(seat);
+        describeDeck(seat);
         describeOwner(form, seat);
     }
+}
+
+/**
+ * Ce que l'option de deck sélectionnée porte, sous le champ (one-piece E6/4.1) : un texte et une image que le SERVEUR
+ * a écrits sur l'option (`data-preview-text`, `data-preview-image`), recopiés tels quels — le Leader d'un deck One
+ * Piece aujourd'hui. Un gabarit sans `[data-deck-preview]` (le chemin par défaut) n'a rien à montrer, et rien ne
+ * change pour lui.
+ */
+function describeDeck(seat) {
+    const preview = seat.querySelector('[data-deck-preview]');
+    const select = seat.querySelector('[data-deck]');
+    if (!preview || !select) {
+        return;
+    }
+
+    const { previewText = '', previewImage = '' } = select.selectedOptions[0]?.dataset ?? {};
+    preview.querySelector('[data-deck-preview-text]').textContent = previewText;
+    const image = preview.querySelector('[data-deck-preview-image]');
+    image.hidden = previewImage === '';
+    if (previewImage !== '') {
+        image.src = previewImage;
+    }
+    preview.hidden = previewText === '';
 }
 
 /** Le choix du comportement n'a de sens que pour un siège CPU — un humain décide lui-même. */

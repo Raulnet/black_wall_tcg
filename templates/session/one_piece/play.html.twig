@@ -1,0 +1,88 @@
+{% extends 'base.html.twig' %}
+
+{#
+    La vue d'une partie One Piece TANT QUE SON PLATEAU N'EXISTE PAS — one-piece E6/4.1. Résolue par
+    `SessionController::playTemplateOf()` (`session/{slug}/play.html.twig`, repli sur le plateau commun) : elle ne
+    charge ni le plateau Riftbound ni son JS.
+
+    Lecture seule et Neon Rift : Ink Panel n'habille que le plateau en partie (ADR 0184), et ce n'en est pas un. Aucun
+    état dans le HTML (`.agent/routing.md`) : le JS lit `GET /api/sessions/{id}/state` et le rend. Ce que le HTML porte
+    est ce que l'état ne nomme pas — le NOM et l'image d'un Leader, tirés des decks des sièges (`data-leaders`, clefé
+    par numéro de carte) : l'état ne porte que le numéro, et l'écran n'affiche que ce que le serveur nomme.
+#}
+
+{% block title %}Game #{{ session.id }} — {{ game.name }}{% endblock %}
+
+{% block body %}
+    {{ include('_navbar.html.twig', { active: 'game', currentGame: game }) }}
+
+    {% set leaders = {} %}
+    {% for seat in session.seats %}
+        {% for line in (seat.deck ? seat.deck.deckCards : [])|filter(line => line.section == 'leader') %}
+            {% set leaders = leaders|merge({ (line.card.cardNumber): { name: line.card.name, image: line.card.imgUrl } }) %}
+        {% endfor %}
+    {% endfor %}
+
+    <main class="container py-5" id="op-state-zero"
+          data-state-url="{{ path('api_session_state', { id: session.id }) }}"
+          data-leaders="{{ leaders|json_encode }}">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ path('app_game_show', { id: game.id }) }}">{{ game.name }}</a></li>
+                <li class="breadcrumb-item">
+                    <a href="{{ path('app_session_index', { game: game.id }) }}">Games played</a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">Game #{{ session.id }}</li>
+            </ol>
+        </nav>
+
+        <div class="rb-pagehead">
+            <h1 class="rb-pagehead__title">Game #{{ session.id }}</h1>
+            <div class="rb-pagehead__meta">
+                <span class="rb-label" data-status>loading</span>
+                <span class="rb-label" data-sequence></span>
+            </div>
+        </div>
+
+        <div class="alert alert-info" role="status" data-setup-to-come>
+            Setup to come — the One Piece board is not built yet. This page reads the game's latest state and plays
+            nothing: the shuffle, the first player, the opening hands and the Life cards come with the next tasks.
+        </div>
+
+        <div class="alert alert-danger" role="alert" data-state-error hidden></div>
+
+        <div class="row g-4" data-seats></div>
+
+        <template data-seat-template>
+            <section class="col-12 col-lg-6">
+                <fieldset class="rb-seat h-100">
+                    <legend class="rb-hud-title" data-seat-name></legend>
+                    <p class="form-text mt-0" data-seat-who></p>
+                    <div class="rb-legend-card mb-3">
+                        <img class="rb-legend-card__art" data-leader-image alt="" hidden>
+                        <span>
+                            <span class="rb-legend-card__name d-block" data-leader-name></span>
+                            <span class="rb-num" data-leader-number></span>
+                        </span>
+                    </div>
+                    <table class="table table-sm rb-table mb-0">
+                        <tbody>
+                            <tr><th scope="row">Deck</th><td class="rb-num" data-zone="deck"></td></tr>
+                            <tr><th scope="row">DON!! deck</th><td class="rb-num" data-zone="don"></td></tr>
+                            <tr><th scope="row">Hand</th><td class="rb-num" data-zone="hand"></td></tr>
+                            <tr><th scope="row">Life</th><td class="rb-num" data-zone="life"></td></tr>
+                            <tr><th scope="row">Trash</th><td class="rb-num" data-zone="trash"></td></tr>
+                            <tr><th scope="row">Characters</th><td class="rb-num" data-zone="character"></td></tr>
+                            <tr><th scope="row">Stage</th><td class="rb-num" data-zone="stage"></td></tr>
+                        </tbody>
+                    </table>
+                </fieldset>
+            </section>
+        </template>
+    </main>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script type="module" src="/js/session-onepiece/state-zero.js"></script>
+{% endblock %}

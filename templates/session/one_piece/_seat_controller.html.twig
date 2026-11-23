@@ -1,0 +1,24 @@
+{#
+    Qui tient un siège d'une partie One Piece — one-piece E6/4.1. L'écran offre humain contre CPU et rien d'autre :
+    l'humain est toujours le siège 0 (ADR 0365), la route accepte CPU contre CPU mais l'écran ne l'offre pas, et un
+    humain au siège 1 est refusé (ADR 0369). Un seul bouton coché par siège, donc rien à choisir et rien que le JS
+    puisse déplacer : `claimHumanSeat()` ne trouve aucune autre valeur.
+
+    Ce partiel tient sans contrat nouveau ; ce que le Core pourrait porter à sa place est une question de la fiche
+    (`#questions-pour-raulnet`).
+#}
+{% set controller = seat == 0 ? 'human' : 'cpu' %}
+<div class="mb-3">
+    <span class="form-label d-block">Controlled by</span>
+    <div class="btn-group" role="group" aria-label="Who plays seat {{ seat + 1 }}">
+        <input type="radio" class="btn-check" name="controller-{{ seat }}"
+               id="controller-{{ seat }}-{{ controller }}" value="{{ controller }}" checked data-controller>
+        <label class="btn btn-outline-primary btn-sm" for="controller-{{ seat }}-{{ controller }}">
+            {{ controller == 'human' ? 'Human' : 'CPU' }}
+        </label>
+    </div>
+    <p class="form-text">
+        A game of One Piece is played by you, at seat 1, against a CPU at seat 2.
+    </p>
+    <p class="form-text" data-seat-owner hidden></p>
+</div>

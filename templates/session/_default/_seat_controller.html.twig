@@ -1,0 +1,33 @@
+{#
+    Qui tient un siège — le chemin par défaut de l'écran de création : chaque siège Humain ou CPU, un seul humain.
+    Un jeu qui offre d'autres sièges écrit `session/{slug}/_seat_controller.html.twig` (one-piece E6/4.1).
+#}
+<div class="mb-3">
+    <span class="form-label d-block">Controlled by</span>
+    <div class="btn-group" role="group"
+         aria-label="Who plays seat {{ seat + 1 }}">
+        <input type="radio" class="btn-check" name="controller-{{ seat }}"
+               id="controller-{{ seat }}-human" value="human"
+               {{ seat == 0 ? 'checked' : '' }} data-controller>
+        <label class="btn btn-outline-primary btn-sm"
+               for="controller-{{ seat }}-human">Human</label>
+
+        <input type="radio" class="btn-check" name="controller-{{ seat }}"
+               id="controller-{{ seat }}-cpu" value="cpu"
+               {{ seat == 1 ? 'checked' : '' }} data-controller>
+        <label class="btn btn-outline-primary btn-sm"
+               for="controller-{{ seat }}-cpu">CPU</label>
+    </div>
+    {#
+        Deux aides et non une : la première dit la règle, la seconde dit
+        l'état — qui tient CE siège-ci. §13.1 veut l'aide sous le champ et
+        avant l'erreur, donc c'est ici que « c'est vous » se lit, pas dans
+        une alerte qui n'apparaîtrait qu'après un refus.
+    #}
+    <p class="form-text">
+        A human seat is asked for its decisions; a CPU seat answers with
+        the behaviour chosen below. Only one seat can be human — picking
+        Human here hands the other seat to a CPU.
+    </p>
+    <p class="form-text" data-seat-owner hidden></p>
+</div>
