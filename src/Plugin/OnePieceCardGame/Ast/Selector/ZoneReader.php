@@ -74,11 +74,7 @@ final class ZoneReader
             unset($ref['orderBy']);
         }
         $directionId = $direction === null ? null : SelectorGrammar::id($direction);
-        $alternative = $this->alternative($stream, $last, $grammar, $ref, $directionId);
-        if ($alternative !== null) {
-            [$ref, $last] = $alternative;
-            $ref['source'] = $stream->source($index, $last);
-        }
+        [$ref, $last] = $this->alternative($stream, $index, $last, $grammar, $ref, $directionId) ?? [$ref, $last];
 
         return ['zone' => $ref, 'direction' => $directionId, 'last' => $last];
     }
@@ -97,6 +93,7 @@ final class ZoneReader
      */
     private function alternative(
         TokenStream $stream,
+        int $index,
         int $last,
         SelectorGrammar $grammar,
         array $first,
@@ -119,7 +116,7 @@ final class ZoneReader
             $branches[$i]['owner'] = $other['owner'] ?? $first['owner'];
         }
         $parent = ['zone' => null, 'owner' => null, 'position' => null, 'order' => null,
-            'any' => [$first, ...$branches], 'source' => $first['source']];
+            'any' => [$first, ...$branches], 'source' => $stream->source($index, $second['last'])];
 
         return [$parent, $second['last']];
     }

@@ -545,14 +545,10 @@ final readonly class ImperativeReader
                 $node[$field] = $draft->{$field};
             }
         }
-        if ($draft->each) {
-            $node['each'] = true;
-        }
-        if ($draft->actorOptional) {
-            $node['actorOptional'] = true;
-        }
-        if ($draft->eachActor) {
-            $node['eachActor'] = true;
+        foreach (['each', 'actorOptional', 'eachActor'] as $flag) {
+            if ($draft->{$flag}) {
+                $node[$flag] = true; // schema 1.9 and 1.10: absent when the text does not print it
+            }
         }
         if ($draft->additional !== null) {
             $node['_additional'] = $draft->additional;

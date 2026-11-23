@@ -443,17 +443,14 @@ final class SelectorReader
             'filters' => array_map(self::orderedFilter(...), $draft->filters),
             'total' => $total,
             'distinct' => $distinct,
+            'battle' => $draft->battle,
             'zone' => $draft->zone,
             'refersTo' => null,
         ];
-        if ($total === null) {
-            unset($node['total']);
-        }
-        if ($distinct === null) {
-            unset($node['distinct']);
-        }
-        if ($draft->battle !== null) {
-            $node['battle'] = $draft->battle;
+        foreach (['total' => $total, 'distinct' => $distinct, 'battle' => $draft->battle] as $key => $value) {
+            if ($value === null) {
+                unset($node[$key]); // ABSENT when the text does not print it (schema 1.8, 1.9, 1.10)
+            }
         }
         if ($draft->skipped === []) {
             unset($node['_unparsed']);
