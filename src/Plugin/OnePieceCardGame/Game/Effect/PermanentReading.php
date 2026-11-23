@@ -9,7 +9,9 @@ use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Cost\Restrictions;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Resolve\FieldVerbForms;
+use App\Plugin\OnePieceCardGame\Game\Resolve\Prohibitions;
 use App\Plugin\OnePieceCardGame\Game\State\ModifiedValue;
+use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
 /**
  * 8.1.3.3 — which PERMANENT effects of a card's text this engine reads in full, and what each gives: the one place
@@ -19,7 +21,11 @@ use App\Plugin\OnePieceCardGame\Game\State\ModifiedValue;
  * **Read** — a permanent effect of the text, resolved at every node, whose instructions are all the predicate `gains`
  * with nothing but a target, a modifier and keywords granted:
  * - the target `this` (the card itself, in its Leader, Character or Stage area — 8.1.3.3: a permanent is valid on the
- *   field) or `your` `leader` with no quantity;
+ *   field), `your` `leader` with no quantity, or a GROUP of the field (`PermanentGroups`: « all of your {Navy} type
+ *   Characters », « all of your opponent's Characters », « your [Blugori] »), relative to the card, read at each
+ *   instant (ADR 0297) — a group filtered by a derived number never modifies a cost (`PermanentGroups#sans-boucle`);
+ * - the predicate `gains`, or the verb `give_modifier` with no predicate (« Give all of your opponent's Characters
+ *   −1 cost », « Give this Character −2000 power »): the same modification, worded from the giver;
  * - the modifier `power_*` / `cost_*` by a fixed signed value, or by a `Count` that `FieldCounts` counts;
  * - keywords granted among those the engine reads (`EffectKeyword`);
  * - its restrictions among those `Cost/Restrictions` reads; its condition (`Effect.condition`) read by `Conditions`;
@@ -59,6 +65,11 @@ final class PermanentReading
     public const string YOUR_LEADER = 'your_leader';
     public const string THIS_IN_HAND = 'this_in_hand';
     public const string YOUR_CHARACTERS = 'your_characters';
+    public const string GROUP = 'group';
+    public const string GIVE = 'give_modifier';
+
+    /** @var array<string, list<array<string, mixed>>|null> what `of()` read, by card number and effect */
+    private static array $read = [];
 
     private const array EFFECT = ['id', 'resolved', 'source', 'category', 'condition', 'restrictions', 'instructions'];
     private const array INSTRUCTION = ['id', 'resolved', 'source', 'link', 'condition', 'predicate', 'target',
@@ -76,9 +87,28 @@ final class PermanentReading
      * amount, a Count's node id or a keyword — or null when it is not read.
      *
      * @return list<array{target: string, modifies: ModifiedValue, source: string, amount: ?int, count: ?string,
-     *     keyword: ?string, filters: list<array{0: string, 1: string, 2: int}>, condition: ?Node}>|null
+     *     keyword: ?string, filters: list<array{0: string, 1: string, 2: int}>, condition: ?Node, unless?: ?Node,
+     *     group: array{side: string, zones: list<ZoneKind>, filters: list<Node>, current: bool}|null}>|null
      */
     public static function of(CompiledEffect $effect): ?array
+    {
+        $key = $effect->number . ' ' . $effect->section . ' ' . $effect->id();
+        if (!array_key_exists($key, self::$read)) {
+            self::$read[$key] = self::reading($effect);
+        }
+
+        /** @var list<array{target: string, modifies: ModifiedValue, source: string, amount: ?int, count: ?string,
+         *     keyword: ?string, filters: list<array{0: string, 1: string, 2: int}>, condition: ?Node, unless?: ?Node,
+         *     group: array{side: string, zones: list<ZoneKind>, filters: list<Node>, current: bool}|null}>|null */
+        return self::$read[$key];
+    }
+
+    /**
+     * @return list<array{target: string, modifies: ModifiedValue, source: string, amount: ?int, count: ?string,
+     *     keyword: ?string, filters: list<array{0: string, 1: string, 2: int}>, condition: ?Node, unless?: ?Node,
+     *     group: array{side: string, zones: list<ZoneKind>, filters: list<Node>, current: bool}|null}>|null
+     */
+    private static function reading(CompiledEffect $effect): ?array
     {
         $node = $effect->node;
         if (CompiledEffect::TEXT !== $effect->section || 'permanent' !== $node->string('category')
@@ -90,8 +120,9 @@ final class PermanentReading
         $clause = null;
         foreach ($effect->instructions() as $instruction) {
             $link = $instruction->string('link');
-            if (!in_array($link, [null, 'and'], true)) {
-                return null;
+            if (!in_array($link, [null, 'and', 'if'], true)
+                || ('if' === $link && null === $instruction->node('condition'))) {
+                return null; // `if`: a new clause, governed by its own « si » (4.10.1)
             }
             $clause = $instruction->node('condition') ?? ('and' === $link ? $clause : null);
             $read = self::instruction($instruction, $node->node('condition'), $clause);
@@ -219,7 +250,8 @@ final class PermanentReading
 
     /**
      * @return list<array{target: string, modifies: ModifiedValue, source: string, amount: ?int, count: ?string,
-     *     keyword: ?string, filters: list<array{0: string, 1: string, 2: int}>, condition: ?Node}>|null
+     *     keyword: ?string, filters: list<array{0: string, 1: string, 2: int}>, condition: ?Node, unless?: ?Node,
+     *     group: array{side: string, zones: list<ZoneKind>, filters: list<Node>, current: bool}|null}>|null
      */
     private static function instruction(Node $instruction, ?Node $condition, ?Node $clause): ?array
     {
@@ -227,15 +259,22 @@ final class PermanentReading
         if (FieldVerbForms::BECOMES === $instruction->string('predicate')) {
             return $plain ? self::fixedBase($instruction) : null;
         }
+        if ('cannot' === $instruction->string('predicate') && Prohibitions::VERB === $instruction->string('verb')) {
+            return self::cannotAttack($instruction, $clause);
+        }
         $target = self::target($instruction->node('target'));
         if (self::THIS_IN_HAND === $target) {
             return $plain ? self::inHand($instruction, $condition) : null;
         }
         $readsCost = self::readsCost($condition, false) || self::readsCost($clause, false);
-        if ('gains' !== $instruction->string('predicate') || null === $target
-            || [] !== array_diff($instruction->filled(), self::INSTRUCTION)) {
+        $given = self::GIVE === $instruction->string('verb') && null === $instruction->string('predicate');
+        $allowed = $given ? [...self::INSTRUCTION, 'verb'] : self::INSTRUCTION;
+        if ((!$given && 'gains' !== $instruction->string('predicate')) || null === $target
+            || [] !== array_diff($instruction->filled(), $allowed)) {
             return null;
         }
+        $group = self::GROUP === $target ? PermanentGroups::of($instruction->node('target')) : null;
+        $readsCost = $readsCost || true === ($group['current'] ?? false);
         $source = (string) $instruction->id();
         $reads = [];
         $modifier = $instruction->node('modifier');
@@ -244,16 +283,17 @@ final class PermanentReading
             if (null === $read || ($readsCost && ModifiedValue::Cost === $read['modifies'])) {
                 return null;
             }
-            $reads[] = ['condition' => $clause] + $read;
+            $reads[] = ['condition' => $clause, 'group' => $group] + $read;
         }
         foreach ($instruction->nodes('grants') as $grant) {
             $keyword = EffectKeyword::tryFrom((string) $grant->string('keyword'));
-            if (null === $keyword || [] !== array_diff($grant->filled(), ['id', 'resolved', 'source', 'keyword'])) {
+            $fields = ['id', 'resolved', 'source', 'keyword', 'longForm']; // ADR 0221: the long form is the keyword
+            if (null === $keyword || [] !== array_diff($grant->filled(), $fields)) {
                 return null;
             }
             $reads[] = ['target' => $target, 'modifies' => ModifiedValue::Keyword, 'source' => $source,
                 'amount' => null, 'count' => null, 'keyword' => $keyword->value, 'filters' => [],
-                'condition' => $clause];
+                'condition' => $clause, 'group' => $group];
         }
 
         return [] === $reads ? null : $reads;
@@ -263,7 +303,8 @@ final class PermanentReading
      * [Above](#hors-du-terrain) — « give this card in your hand −2 cost »: a cost modifier on the card in its hand.
      *
      * @return list<array{target: string, modifies: ModifiedValue, source: string, amount: ?int, count: ?string,
-     *     keyword: ?string, filters: list<array{0: string, 1: string, 2: int}>, condition: ?Node}>|null
+     *     keyword: ?string, filters: list<array{0: string, 1: string, 2: int}>, condition: ?Node, unless?: ?Node,
+     *     group: array{side: string, zones: list<ZoneKind>, filters: list<Node>, current: bool}|null}>|null
      */
     private static function inHand(Node $instruction, ?Node $condition): ?array
     {
@@ -278,6 +319,30 @@ final class PermanentReading
         return null === $read || ModifiedValue::Cost !== $read['modifies'] ? null : [$read];
     }
 
+    /**
+     * <a id="ne-peut-pas-attaquer"></a>
+     * 1.3.3, 7.1.1.1 — « This Leader cannot attack », « This Character cannot attack unless there is a Character with
+     * 12000 base power or more »: the predicate `cannot`, the verb `attack`, the actor `this`, no target and no
+     * circumstance, an `unless` at most — the prohibition holds while the `unless` does not
+     * (`Battle/AttackRights`, through `CurrentKeywords::forbids()`).
+     *
+     * @return list<array{target: string, modifies: ModifiedValue, source: string, amount: null, count: null,
+     *     keyword: string, filters: list<array{0: string, 1: string, 2: int}>, condition: ?Node, unless?: ?Node,
+     *     group: null}>|null
+     */
+    private static function cannotAttack(Node $instruction, ?Node $clause): ?array
+    {
+        $fields = ['id', 'resolved', 'source', 'link', 'condition', 'actor', 'verb', 'predicate', 'unless'];
+        $actor = self::target($instruction->node('actor'));
+        if ([] !== array_diff($instruction->filled(), $fields) || self::THIS !== $actor) {
+            return null;
+        }
+
+        return [['target' => self::THIS, 'modifies' => ModifiedValue::Cannot, 'source' => (string) $instruction->id(),
+            'amount' => null, 'count' => null, 'keyword' => Prohibitions::VERB, 'filters' => [], 'condition' => $clause,
+            'unless' => $instruction->node('unless'), 'group' => null]];
+    }
+
     private static function target(?Node $target): ?string
     {
         $extra = array_diff($target?->filled() ?? [], ['id', 'resolved', 'source', 'owner', 'categories']);
@@ -287,12 +352,15 @@ final class PermanentReading
 
             return $self && self::yourHand($zone) ? self::THIS_IN_HAND : null;
         }
+        if (null !== PermanentGroups::of($target)) {
+            return self::GROUP;
+        }
         if (null === $target || [] !== $extra) {
             return null;
         }
         $categories = $target->strings('categories');
         if ('this' === $target->string('owner') && 1 === count($categories)
-            && in_array($categories[0], ['character', 'leader', 'stage'], true)) {
+            && in_array($categories[0], ['character', 'leader', 'stage', 'card'], true)) {
             return self::THIS;
         }
 
@@ -301,7 +369,7 @@ final class PermanentReading
 
     /**
      * @return array{target: string, modifies: ModifiedValue, source: string, amount: ?int, count: ?string,
-     *     keyword: null, filters: list<array{0: string, 1: string, 2: int}>, condition: ?Node}|null
+     *     keyword: null, filters: list<array{0: string, 1: string, 2: int}>, condition: ?Node, group: null}|null
      */
     private static function modifier(Node $modifier, string $target, string $source): ?array
     {
@@ -318,7 +386,7 @@ final class PermanentReading
         }
 
         return ['target' => $target, 'modifies' => $modifies, 'source' => $source, 'amount' => $amount,
-            'count' => $count, 'keyword' => null, 'filters' => [], 'condition' => null];
+            'count' => $count, 'keyword' => null, 'filters' => [], 'condition' => null, 'group' => null];
     }
 
     /**
@@ -333,7 +401,8 @@ final class PermanentReading
      * printed `[Trigger]` (10.1.5.1) — so that the permanent never reads the base it fixes.
      *
      * @return list<array{target: string, modifies: ModifiedValue, source: string, amount: ?int, count: ?string,
-     *     keyword: ?string, filters: list<array{0: string, 1: string, 2: int}>, condition: ?Node}>|null
+     *     keyword: ?string, filters: list<array{0: string, 1: string, 2: int}>, condition: ?Node, unless?: ?Node,
+     *     group: array{side: string, zones: list<ZoneKind>, filters: list<Node>, current: bool}|null}>|null
      */
     private static function fixedBase(Node $instruction): ?array
     {
@@ -359,7 +428,8 @@ final class PermanentReading
         }
 
         return [['target' => self::YOUR_CHARACTERS, 'modifies' => $modifies, 'source' => (string) $instruction->id(),
-            'amount' => $number, 'count' => null, 'keyword' => null, 'filters' => $filters, 'condition' => null]];
+            'amount' => $number, 'count' => null, 'keyword' => null, 'filters' => $filters, 'condition' => null,
+            'group' => null]];
     }
 
     /** @return array{0: string, 1: string, 2: int}|null [filter, comparator, value]; `trigger`: a printed [Trigger] */

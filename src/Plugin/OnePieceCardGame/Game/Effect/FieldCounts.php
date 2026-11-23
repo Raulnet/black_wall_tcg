@@ -8,6 +8,7 @@ use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Resolve\CardFilters;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\Modification;
@@ -20,7 +21,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *
  * <a id="ce-qui-se-compte"></a>
  * The counted selectors read (`countId()`): `card` in a named zone of the seat whose card carries the effect (`your`:
- * the trash, the hand, the deck, the Life), with no filter; and the NAMES of its Characters ([below](#noms)). Any
+ * the trash, the hand, the deck, the Life), with no filter — or one printed category of card there (`event`,
+ * `character_card`, `stage_card`, 2.2: « for every 2 Events in your trash »); and the NAMES of its Characters
+ * ([below](#noms)). Any
  * other Count is not read: the permanent carrying it is off (`PermanentReading`), and no effect resolves into an
  * effect in progress by a Count (`Resolve/FieldVerbForms`).
  *
@@ -61,7 +64,9 @@ final readonly class FieldCounts implements CountedValues
         $plain = [] === array_diff($value?->filled() ?? [], ['counted', 'divisor', 'multiplier', 'source'])
             && [] === array_diff($counted?->filled() ?? [], ['id', 'resolved', 'source', 'categories', 'zone'])
             && [] === array_diff($zone?->filled() ?? [], ['zone', 'owner', 'source']);
-        $ok = $plain && ['card'] === $counted?->strings('categories') && 'your' === $zone?->string('owner')
+        $categories = $counted?->strings('categories') ?? [];
+        $printed = 1 === count($categories) && array_key_exists($categories[0], CardFilters::PRINTED);
+        $ok = $plain && $printed && 'your' === $zone?->string('owner')
             && isset(self::ZONES[(string) $zone->string('zone')]) && (int) ($value->int('divisor') ?? 1) > 0
             && null !== $value->int('multiplier');
 
@@ -90,9 +95,14 @@ final readonly class FieldCounts implements CountedValues
             $modifier = $this->modifier($card->cardNumber, (string) $modification->count);
             $value = $modifier->node('value') ?? throw new \LogicException('A Count modifier has its value.');
             $zone = (string) $value->node('counted')?->node('zone')?->string('zone');
+            $category = CardFilters::PRINTED[$value->node('counted')?->strings('categories')[0] ?? 'card'] ?? null;
             $counted = self::CARD_NAME === $value->string('distinct')
                 ? $this->names($side->zone(ZoneKind::Character)->cards)
-                : $side->zone(self::ZONES[$zone])->count();
+                : count(array_filter(
+                    $side->zone(self::ZONES[$zone])->cards,
+                    fn (CardInstance $card): bool => null === $category
+                        || $category === $this->cards->card($card->cardNumber)->category,
+                ));
             $amount = intdiv($counted, (int) ($value->int('divisor') ?? 1)) * (int) $value->int('multiplier');
 
             return str_ends_with((string) $modifier->string('modifier'), '_decrease') ? -$amount : $amount;

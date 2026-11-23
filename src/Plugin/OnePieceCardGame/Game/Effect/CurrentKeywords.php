@@ -46,6 +46,21 @@ final readonly class CurrentKeywords
     ) {
     }
 
+    /**
+     * 1.3.3 — whether a permanent effect valid now forbids `$card` to perform `$verb` (« This Leader cannot attack »,
+     * `PermanentReading#ne-peut-pas-attaquer`): read here because the permanents are read here.
+     */
+    public function forbids(GameState $state, CardInstance $card, string $verb): bool
+    {
+        foreach ($this->permanents->on($state, $card) as $modification) {
+            if (ModifiedValue::Cannot === $modification->modifies && $verb === $modification->keyword) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** Whether `$card`, which belongs to `$seat`, has `$keyword` now. */
     public function has(GameState $state, int $seat, CardInstance $card, EffectKeyword $keyword): bool
     {

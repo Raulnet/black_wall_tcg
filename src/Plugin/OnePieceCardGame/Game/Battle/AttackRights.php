@@ -67,14 +67,16 @@ final readonly class AttackRights
         $seat = $state->seat($active);
         $leaders = array_filter(
             $seat->zone(ZoneKind::Leader)->cards,
-            static fn (CardInstance $card): bool => Orientation::Active === $card->orientation
-                && !Prohibitions::forbids($state, $card->id),
+            fn (CardInstance $card): bool => Orientation::Active === $card->orientation
+                && !Prohibitions::forbids($state, $card->id)
+                && !$this->keywords->forbids($state, $card, Prohibitions::VERB),
         );
         $characters = array_filter(
             $seat->zone(ZoneKind::Character)->cards,
             fn (CardInstance $card): bool => Orientation::Active === $card->orientation
                 && ($card->arrivedOnTurn !== $state->turn || $this->rushes($state, $active, $card))
-                && !Prohibitions::forbids($state, $card->id),
+                && !Prohibitions::forbids($state, $card->id)
+                && !$this->keywords->forbids($state, $card, Prohibitions::VERB),
         );
 
         return self::ids([...$leaders, ...$characters]);

@@ -59,7 +59,8 @@ final readonly class Readers
     public static function of(PrintedCards $cards, CompiledTexts $texts): self
     {
         $counts = new FieldCounts($texts, $cards);
-        $first = new FieldPermanents($texts, new Conditions($cards), $cards);
+        $printed = new CardFilters($cards, $texts, new CurrentCost($cards), new CurrentPower($cards));
+        $first = self::layer($cards, $texts, new Conditions($cards), $printed, $counts);
         $existence = new CardFilters(
             $cards,
             $texts,
@@ -67,7 +68,7 @@ final readonly class Readers
             new CurrentPower($cards, $first, $counts),
         );
         $conditions = new Conditions($cards, $existence);
-        $permanents = new FieldPermanents($texts, $conditions, $cards);
+        $permanents = self::layer($cards, $texts, $conditions, $printed, $counts);
         $cost = new CurrentCost($cards, $permanents, $counts);
         $power = new CurrentPower($cards, $permanents, $counts);
         $filters = new CardFilters($cards, $texts, $cost, $power);
@@ -100,5 +101,29 @@ final readonly class Readers
             $replacements,
             new DamageReplacements($texts),
         );
+    }
+
+    /**
+     * [La composition](#la-composition) — a layer of permanents whose groups filtered by a derived number
+     * (`PermanentGroups#sans-boucle`) are judged on the costs and bases of the same layer WITHOUT them: those groups
+     * never modify a cost nor fix a base, so both give the same numbers and no reading loops. `$printed` judges the
+     * filters on what is printed only, for the groups that read none.
+     */
+    private static function layer(
+        PrintedCards $cards,
+        CompiledTexts $texts,
+        Conditions $conditions,
+        CardFilters $printed,
+        FieldCounts $counts,
+    ): FieldPermanents {
+        $below = new FieldPermanents($texts, $conditions, $cards, $printed);
+        $filters = new CardFilters(
+            $cards,
+            $texts,
+            new CurrentCost($cards, $below, $counts),
+            new CurrentPower($cards, $below, $counts),
+        );
+
+        return new FieldPermanents($texts, $conditions, $cards, $filters, true);
     }
 }
