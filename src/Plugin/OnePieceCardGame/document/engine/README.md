@@ -2056,6 +2056,9 @@ questions dans la [fiche 5.1](../../../../../docs/tasks/one-piece/E5-moteur/5.1-
 - le corpus entier, avant et après les conditions lues en commun, les permanents, la puissance de base copiée, le
   sélecteur de plusieurs descriptions, les acteurs et les coûts, jouer et placer, deux actions de remplacement, par
   point : la fiche [E5/3.6.24](../../../../../docs/tasks/one-piece/E5-moteur/3.6.24-le-corpus-entier-septieme-lot.md#mesures) ;
+- le corpus entier, avant et après le mélange, `play` de plusieurs cartes, les fenêtres « devient épuisé » et « quand
+  tu actives un Événement », les DON!! à plusieurs et les restes de forme, par point : la fiche
+  [E5/3.6.25](../../../../../docs/tasks/one-piece/E5-moteur/3.6.25-le-corpus-entier-huitieme-lot.md#mesures) ;
 - le coût proposé avant le « si », les coûts payés pour une condition restée fausse et celles que le coût a rendues vraies : la fiche [E5/3.6.14](../../../../../docs/tasks/one-piece/E5-moteur/3.6.14-le-cout-avant-le-si.md#mesures) ;
 - le compte de noms, la clause en deux parties, le dégât de 2 remplacé en entier, la carte immobilisée et « les seuls Personnages » : la fiche [E5/3.6.12](../../../../../docs/tasks/one-piece/E5-moteur/3.6.12-le-compte-de-noms-et-la-clause-en-deux-parties.md#mesures) ;
 - la condition de tour d'un permanent, la somme désignée, deux comptes comparés, l'instruction différée et les coûts

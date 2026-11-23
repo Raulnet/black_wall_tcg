@@ -111,7 +111,8 @@ final class StaticCoverageTest extends TestCase
         // `Selector.any` (EB03-012 t0) is read since fiche 3.6.24 (`FieldTargets#plusieurs-descriptions`).
         yield 'Selector.distinct' => ['OP16-060', 't0'];
         // `Instruction.chosen` (OP11-081 t0) is read since fiche 3.6.21: « Choose a cost » (`ChosenValues`, ADR 0327).
-        yield 'Instruction.each' => ['OP08-001', 't0'];
+        // `Instruction.each`, one DON!! each (OP08-001 t0), is read since fiche 3.6.25 (`GiveDonByEffect#chacun`).
+        yield 'Instruction.each, more than one DON!! each' => ['ST30-014', 't0'];
         yield 'Instruction.swapped' => ['OP14-001', 't0'];
         // `SetValue.value` a CardValue (EB04-052 t0) is read since fiche 3.6.24 (`CopiedPower`, ADR 0305).
         // `Count.plus` (OP04-112 t0) is read since fiche 3.6.22: a counted filter (`CardFilters#la-valeur-comptee`).

@@ -37,4 +37,4 @@ l'enregistre et le rejeu le refait.
 ## Origine
 
 Rédigé pour la fiche 3.6.25 ; la doctrine courante est dans `src/Plugin/OnePieceCardGame/document/engine/README.md`
-(`#le-hasard`) et dans le docblock de `Game/Resolve/Shuffles.php`.
+(`#hasard`) et dans le docblock de `Game/Resolve/Shuffles.php`.

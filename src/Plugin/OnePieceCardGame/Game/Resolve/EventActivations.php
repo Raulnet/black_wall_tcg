@@ -18,11 +18,11 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * `Battle/CounterApplier`).
  *
  * <a id="apres-l-evenement"></a>
- * **The Event's effect first** (FAQ `qa_op11`, OP11-012: « The Event's effect will be resolved before this card's
- * effect »): the window's effects join the queue AFTER the Event's own effect, in a group of their own — never with it,
+ * **The Event's effect first** (FAQ `qa_op11`, on « When your opponent activates an Event »: « The Event's effect
+ * will be resolved before this card's effect »): the window's effects join the queue AFTER the Event's own effect, in a group of their own — never with it,
  * so that no `order` request lets the player put them first. The Event's effect and these windows being the same
  * player's, the queue resolves them in the order they opened (8.6.1). An Event activated whose « you may » is declined
- * is still activated (FAQ `qa_op10`, OP10-003).
+ * is still activated (FAQ `qa_op10`).
  *
  * <a id="ce-qui-n-ouvre-pas"></a>
  * **What does not open it**: a [Déclenchement] of an Event (FAQ `qa_op04`, `qa_op10`: « Activating a [Trigger] is not
@@ -33,7 +33,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * **« When your opponent activates [Blocker] »** (10.1.4.1, 7.1.2.1) — the subject the opponent of the waiting card,
  * the object the keyword: opened on the attacking seat's field when the attacked seat activates a [Bloqueur], with the
  * blocker's [En bloquant] (`Battle/BattleEffects::whenBlocking()`); the active player's effect resolves first (8.6.1).
- * A condition of the effect is read when it resolves, before the [En bloquant] (FAQ `qa_op09`, OP09-118).
+ * A condition of the effect is read when it resolves, before the [En bloquant] (FAQ `qa_op09`).
  *
  * <a id="l-evenement-adverse"></a>
  * **« When your opponent activates an Event »** stays a gap (`gap()`): both cards print it under [Your Turn], so the
