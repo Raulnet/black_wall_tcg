@@ -351,8 +351,15 @@ final readonly class EffectCheck
             return $own;
         }
         foreach (Alternative::branches($instruction) as $branch) {
-            if (1 !== count($branch)) {
-                return Gap::engine('branche d\'une alternative de plusieurs instructions (8.4.4)', $id);
+            if (1 !== count($branch)) { // where the resolution stands INSIDE a branch is not written
+                return Gap::engine(sprintf(
+                    'branche d\'une alternative de %d instructions, liées par `%s` (8.4.4)',
+                    count($branch),
+                    implode('`, `', array_map(
+                        static fn (Node $node): string => $node->string('link') ?? '—',
+                        $branch,
+                    )),
+                ), $id);
             }
             $gap = $this->instructionGap(new Node(['link' => null] + $branch[0]->data), $earlier);
             if (null !== $gap) {

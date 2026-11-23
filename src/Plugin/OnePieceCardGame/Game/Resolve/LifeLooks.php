@@ -26,6 +26,13 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   same Life, its face unchanged (3.10.3).
  *
  * One `look_at` from a single named Life, or more than one card, is a gap named here.
+ *
+ * <a id="toute-la-vie"></a>
+ * **« Look at all of your Life cards and place them back in your Life area in any order »** — the `look_at` of ALL the
+ * player's own Life cards (`life_card`, `your`, `all`, no zone printed: the Life itself), which designates them with
+ * nothing to choose, then the `place` of them (`refersTo`) back `to` the player's Life `in any order`: the player
+ * gives the order of all of them (3.1.7, one verified answer, ADR 0301, 0310), the first the top card; each keeps
+ * its face (3.10.3). « Place 1 card at the top of your deck and the rest back » is not this form.
  */
 #[Draft]
 final class LifeLooks
@@ -38,6 +45,7 @@ final class LifeLooks
         $verb = $instruction->string('verb');
 
         return ('look_at' === $verb && 'life_zone' === $instruction->node('from')?->string('zone'))
+            || ('look_at' === $verb && self::allOwn($instruction)) // #toute-la-vie
             || ('place' === $verb && 'life_zone' === $instruction->node('to')?->string('zone')
                 && null !== $instruction->node('target')?->string('refersTo'));
     }
@@ -48,6 +56,9 @@ final class LifeLooks
         $extra = array_values(array_diff($instruction->filled(), [...self::INSTRUCTION, 'from', 'to']));
         if ([] !== $extra) {
             return sprintf('champ `%s` sur `%s`', implode('`, `', $extra), (string) $instruction->string('verb'));
+        }
+        if ('look_at' === $instruction->string('verb') && self::allOwn($instruction)) {
+            return null; // #toute-la-vie
         }
         if ('look_at' === $instruction->string('verb')) {
             $from = $instruction->node('from');
@@ -67,14 +78,33 @@ final class LifeLooks
                 && $node->node('target')?->id() === $referent,
         );
 
-        return [] !== $looked && 'top_or_bottom' === $to?->string('position') && null === $to->string('order')
-            && null === $to->string('owner') && null === $instruction->node('from')
+        $all = [] !== array_filter($looked, self::allOwn(...)) // #toute-la-vie: all of them back, in any order
+            && 'any_order' === $to?->string('order') && null === $to->string('position')
+            && 'your' === $to->string('owner') && null === $instruction->node('target')?->node('quantity')
+            && null === $instruction->node('from');
+
+        return $all || ([] !== $looked && 'top_or_bottom' === $to?->string('position') && null === $to->string('order')
+            && null === $to->string('owner')) && null === $instruction->node('from')
             ? null : '`place` vers `life_zone` d\'une autre forme';
+    }
+
+    /** [Toute la Vie](#toute-la-vie) — « Look at all of your Life cards »: all, `your`, `life_card`, no zone. */
+    private static function allOwn(Node $instruction): bool
+    {
+        $target = $instruction->node('target');
+
+        return 'look_at' === $instruction->string('verb') && null === $instruction->node('from')
+            && null === $instruction->node('to') && ['life_card'] === $target?->strings('categories')
+            && 'your' === $target->string('owner') && 'all' === $target->node('quantity')?->string('quantity');
     }
 
     /** The top card of each Life, for the `look_at`; the card looked at, still in a Life, for the `place`. */
     public static function pick(GameState $state, ResolvingEffect $current, Node $instruction): Pick
     {
+        $own = $state->seat($current->effect->seat)->zone(ZoneKind::Life)->ids();
+        if (self::allOwn($instruction)) { // #toute-la-vie: all of them, nothing to choose
+            return Pick::exactly(count($own), $own, true);
+        }
         if ('look_at' === $instruction->string('verb')) {
             $tops = [];
             foreach ([$current->effect->seat, 1 - $current->effect->seat] as $seat) {
@@ -91,6 +121,9 @@ final class LifeLooks
             $looked,
             static fn (string $id): bool => null !== self::owner($state, $id),
         ));
+        if ('any_order' === $instruction->node('to')?->string('order')) { // #toute-la-vie: the order of all of them
+            return Pick::inOrder(array_values(array_intersect($inLife, $own)));
+        }
 
         return Pick::exactly(count($inLife), $inLife, false)->withSides();
     }
@@ -100,6 +133,9 @@ final class LifeLooks
     {
         if ('look_at' === $instruction->string('verb')) {
             return $state;
+        }
+        if ('any_order' === $instruction->node('to')?->string('order')) {
+            return self::reordered($state, $current->effect->seat, $ids);
         }
         $top = $current->designated[Verbs::selector($instruction) . Search::TOP] ?? [];
         foreach ($ids as $id) {
@@ -116,6 +152,32 @@ final class LifeLooks
         }
 
         return $state;
+    }
+
+    /**
+     * [Toute la Vie](#toute-la-vie) — `$seat`'s Life cards `$ids` in that order, the first the top card, the others
+     * after them; each keeps its face.
+     *
+     * @param list<string> $ids
+     */
+    private static function reordered(GameState $state, int $seat, array $ids): GameState
+    {
+        $side = $state->seat($seat);
+        $life = $side->zone(ZoneKind::Life)->cards;
+        $byId = [];
+        foreach ($life as $card) {
+            $byId[$card->id] = $card;
+        }
+        $placed = array_values(array_filter(array_map(
+            static fn (string $id): ?CardInstance => $byId[$id] ?? null,
+            $ids,
+        )));
+        $others = array_values(array_filter(
+            $life,
+            static fn (CardInstance $card): bool => !in_array($card->id, $ids, true),
+        ));
+
+        return $state->withSeat($side->withZone(new CardZone(ZoneKind::Life, [...$placed, ...$others])));
     }
 
     /** The seat whose Life holds `$id`, or null. */

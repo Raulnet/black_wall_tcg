@@ -229,9 +229,29 @@ final readonly class EffectReading
             return $this->protectionGap($effect);
         }
 
-        return Gap::engine(
-            sprintf('remplacement `would %s`', $effect->node->node('replaces')?->string('verb') ?? '?'),
-            $effect->id(),
-        );
+        return Gap::engine(self::replaced($effect->node->node('replaces')), $effect->id());
+    }
+
+    /**
+     * What a replacement no reader reads replaces, at the grain of its form: a verb, an alternative of events (its
+     * branches' verbs), a state taken, or a rule (a condition, no verb).
+     */
+    private static function replaced(?Node $replaces): string
+    {
+        $verbs = [];
+        foreach ((array) ($replaces?->data['choices'] ?? []) as $branch) {
+            $node = new Node(['branch' => is_array($branch) ? $branch : []]);
+            $verbs[] = ($node->nodes('branch')[0] ?? null)?->string('verb') ?? '?';
+        }
+
+        $state = $replaces?->string('state');
+
+        return match (true) {
+            [] !== $verbs => sprintf('remplacement `would %s` (alternative d\'événements)', implode(' | ', $verbs)),
+            null !== $replaces?->string('verb') => sprintf('remplacement `would %s`', $replaces->string('verb')),
+            null !== $state => sprintf('remplacement `would become %s`', $state),
+            null !== $replaces?->node('condition') => 'remplacement d\'une règle (une condition, sans verbe)',
+            default => 'remplacement `would ?`',
+        };
     }
 }
