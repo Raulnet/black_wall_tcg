@@ -92,8 +92,8 @@ final class CostReading
     }
 
     /**
-     * [Une action facultative](#une-action-facultative) — the cost is a « You may » one (8.3.1.4): the artefact marks the
-     * cost, or one of its actions.
+     * [Une action facultative](#une-action-facultative) — the cost is a « You may » one (8.3.1.4): the artefact marks
+     * the cost, or one of its actions.
      */
     public static function optional(Node $cost): bool
     {
@@ -282,8 +282,8 @@ final class CostReading
     }
 
     /**
-     * [La Vie](CostPart.php#la-vie) — « add 1 card from the top [or bottom] of your Life cards to your hand »: one card,
-     * the top one (3.10.2, also when no position is printed), or the top or the bottom one (`top_or_bottom`).
+     * [La Vie](CostPart.php#la-vie) — « add 1 card from the top [or bottom] of your Life cards to your hand »: one
+     * card, the top one (3.10.2, also when no position is printed), or the top or the bottom one (`top_or_bottom`).
      */
     private static function lifeToHand(Node $instruction, Node $target): ?CostPart
     {

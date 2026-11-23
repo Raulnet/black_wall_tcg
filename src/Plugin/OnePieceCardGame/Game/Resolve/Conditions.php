@@ -129,7 +129,7 @@ final readonly class Conditions
             BattledCondition::PREDICATE === $condition->string('predicate')
                 => BattledCondition::holds($state, $seat, $card),
             DesignatedConditions::handles($condition) => $this->designated->holds($state, $condition),
-            DesignatedConditions::did($condition) => throw new \LogicException('« If you do » is read by the executor.'),
+            DesignatedConditions::did($condition) => throw new \LogicException('« If you do » is the executor\'s.'),
             in_array($condition->string('predicate'), ['is', IsConditions::INCLUDES], true)
                 => $this->is->holds($state, $seat, $condition, $card),
             null === $player => $this->leaderHas($state, $seat, $condition),

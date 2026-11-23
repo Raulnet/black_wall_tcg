@@ -29,8 +29,8 @@ use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
  *   [Blocker] Character … », « … the [Blocker] of any Character with a cost of 5 or less » (the target, or its `of`):
  *   the opponent's Characters its filters designate on the field, all of them or the ones its player chooses (8.4.4) —
  *   « [Blocker] » itself is what the prohibition is about, not a filter to judge;
- * - `actor` — « All of your opponent's Characters with 2000 power or less cannot activate [Blocker] », « up to 1 of your
- *   opponent's Characters … cannot activate [Blocker] »: the actor designates them.
+ * - `actor` — « All of your opponent's Characters with 2000 power or less cannot activate [Blocker] », « up to 1 of
+ *   your opponent's Characters … cannot activate [Blocker] »: the actor designates them.
  * The cards designated carry an effect in progress `cannot` named `block` (fixed when it resolves, ADR 0297), which
  * falls with its duration or when its card leaves the field (3.1.6). `Battle/DefenderChoices::blockers()` reads both.
  * Any other form — a condition on an attack still to come (« if that Leader attacks during this turn »), a `this`
@@ -85,8 +85,8 @@ final class BlockProhibitions
     }
 
     /**
-     * The selector as `FieldTargets` reads it: the opponent's side (the prohibition is on their cards), all of them when
-     * no number is printed (« each », none), the filter « [Blocker] » set aside.
+     * The selector as `FieldTargets` reads it: the opponent's side (the prohibition is on their cards), all of them
+     * when no number is printed (« each », none), the filter « [Blocker] » set aside.
      */
     public static function selector(Node $designating): Node
     {

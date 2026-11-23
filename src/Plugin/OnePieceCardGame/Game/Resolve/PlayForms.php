@@ -25,9 +25,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - « Play up to 1 [King], [Queen], or [Jack] from your hand » — no category, a NAME (or a list of names, `value.any`):
  *   2.1.2 designates the cards of that name, of any category, and the `from` names the zone; read as `card`.
  *
- * - <a id="la-carte-revelee"></a>« Reveal 1 card from the top of your deck and play up to 1 Character card with a cost of
- *   2 », « … you may play that card rested » — no `from`, an anaphora (`refersTo`) to cards revealed from the top of
- *   the player's deck or looked at (`SearchForms::looked()`): played FROM THE DECK, among those still there, by the
+ * - <a id="la-carte-revelee"></a>« Reveal 1 card from the top of your deck and play up to 1 Character card with a cost
+ *   of 2 », « … you may play that card rested » — no `from`, an anaphora (`refersTo`) to cards revealed from the top of
+ *   the player's deck or looked at (`TopReveals::looked()`): played FROM THE DECK, among those still there, by the
  *   selector's category (« Character », a card of the field elsewhere, read as « Character card » here: the card is in
  *   the deck) and filters; « that card » (no quantity) is the one card designated.
  *
@@ -46,7 +46,7 @@ final class PlayForms
     private const array SELECTOR = ['id', 'resolved', 'source', 'quantity', 'categories', 'filters'];
     private const array PLACED = ['character_card', 'stage_card'];
     private const array PLAYED = ['card', 'character_card', 'stage_card', 'event'];
-    /** [La carte révélée](#la-carte-revelee) — a category of the field, read as the printed one of a card of the deck. */
+    /** [La carte révélée](#la-carte-revelee) — a category of the field, the printed one of a card of the deck. */
     private const array OF_THE_DECK = ['character' => 'character_card', 'stage' => 'stage_card'];
 
     /**
@@ -76,7 +76,7 @@ final class PlayForms
         if ('this' === $target->string('owner')) {
             return self::thisGap($target, $from, $trigger);
         }
-        if (ZoneKind::Deck === $from && !SearchForms::looked($target->string('refersTo'), $earlier)) {
+        if (ZoneKind::Deck === $from && !TopReveals::looked($target->string('refersTo'), $earlier)) {
             return 'anaphore sur `play`';
         }
 

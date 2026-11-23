@@ -23,15 +23,15 @@ use PHPUnit\Framework\TestCase;
 final class FourthLotWindowsTest extends TestCase
 {
     private const string SHANKS = 'P-097';     // [On Play]/[When Attacking] Your opponent cannot activate [Blocker] …
-    private const string LIMEJUICE = 'OP09-014'; // [On Play] Your opponent cannot activate up to 1 [Blocker] Character …
+    private const string LIMEJUICE = 'OP09-014'; // [On Play] Your opponent cannot activate up to 1 [Blocker] …
     private const string WEAK = 'EB01-017';    // [Blocker], 2000 power
     private const string STRONG = 'ST20-001';  // [Blocker], 6000 power
     private const string REIJU = 'OP06-042';   // Leader: [Your Turn] [Once Per Turn] When a DON!! card … returned …
     private const string MARINEFORD = 'OP16-078'; // Stage: [Activate: Main] DON!! −1, You may rest this Stage: Draw 1 …
     private const string RAKUYO = 'OP17-016';  // [On Play] K.O. up to 2 of your opponent's Characters with 2000 base …
-    private const string LABOON = 'OP15-035';  // If your Character with 7000 base power or less would be removed … rest 2
+    private const string LABOON = 'OP15-035'; // If your Character with 7000 base power or less would be …
 
-    /** P-097 — on the PLAYER: none of their cards may block during this turn, a Character played afterwards included. */
+    /** P-097 — on the PLAYER: none of their cards may block this turn, a Character played afterwards included. */
     public function test_the_opponent_cannot_block_this_turn(): void
     {
         $game = FieldGames::allDon(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0);
@@ -73,7 +73,8 @@ final class FourthLotWindowsTest extends TestCase
     }
 
     /**
-     * OP06-042 — a cost `DON!! −1` returns one DON!! of the Leader's field to the DON!! deck: the Leader's `when` window
+     * OP06-042 — a cost `DON!! −1` returns one DON!! of the Leader's field to the DON!! deck: the Leader's `when`
+     * window
      * opens, and its card is drawn once the Stage's effect is resolved (8.6.3).
      */
     public function test_a_don_returned_by_a_cost_opens_the_window(): void
@@ -133,7 +134,8 @@ final class FourthLotWindowsTest extends TestCase
     {
         $coverage = StaticCoverage::create(new TrackedCorpus(), new ArtefactFiles());
         $numbers = [self::SHANKS, self::LIMEJUICE, 'OP08-111', 'OP01-120', 'OP02-061', 'OP11-013', 'ST21-016',
-            self::REIJU, 'EB02-035', 'EB03-033', 'OP02-071', 'OP09-061', 'ST10-011', self::LABOON, 'OP17-021', 'OP15-098'];
+            self::REIJU, 'EB02-035', 'EB03-033', 'OP02-071', 'OP09-061', 'ST10-011', self::LABOON, 'OP17-021',
+            'OP15-098'];
         foreach ($numbers as $number) {
             self::assertSame([], $coverage->card($number)->remainders, $number);
         }

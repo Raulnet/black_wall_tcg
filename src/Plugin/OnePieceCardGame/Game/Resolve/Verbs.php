@@ -122,7 +122,9 @@ final readonly class Verbs
     {
         $blocking = BlockProhibitions::handles($instruction) ? BlockProhibitions::designating($instruction) : null;
         if (null !== $blocking) { // BlockProhibitions: the opponent's Characters, chosen by the effect's player
-            return $this->field->pick($state, $current, BlockProhibitions::selector($blocking), BlockProhibitions::BLOCK);
+            $selector = BlockProhibitions::selector($blocking);
+
+            return $this->field->pick($state, $current, $selector, BlockProhibitions::BLOCK);
         }
         if (Actor::opponent($instruction)) { // Actor#l-acteur: the performer chooses
             return $this->pick($state, Actor::acting($current, $instruction), Actor::transposed($instruction));
@@ -241,8 +243,8 @@ final readonly class Verbs
     }
 
     /**
-     * `VerbForms#sa-vie` — the cards of the player's own Life an `add` may take: the top ones by number (3.10.2), or the
-     * top and the bottom one to choose from (`top_or_bottom`).
+     * `VerbForms#sa-vie` — the cards of the player's own Life an `add` may take: the top ones by number (3.10.2), or
+     * the top and the bottom one to choose from (`top_or_bottom`).
      *
      * @param list<string> $life
      *

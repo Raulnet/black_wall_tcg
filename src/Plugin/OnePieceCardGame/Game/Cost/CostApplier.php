@@ -44,7 +44,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 #[Draft]
 final readonly class CostApplier
 {
-    /** `$returned`: what opens the windows of DON!! returned to the DON!! deck (`Resolve/DonReturnedEvents`), if any. */
+    /** `$returned`: what opens the windows of DON!! returned to the DON!! deck (`Resolve/DonReturnedEvents`). */
     public function __construct(private CostPlan $plan, private ?DonReturnedEvents $returned = null)
     {
     }
@@ -77,7 +77,11 @@ final readonly class CostApplier
         }
         $count = count($payment->returned); // DonReturnedEvents: returned at once, by the effect this cost activates
 
-        return null === $this->returned || 0 === $count ? $state : $this->returned->opened($state, $seat, $count, $seat);
+        if (null === $this->returned || 0 === $count) {
+            return $state;
+        }
+
+        return $this->returned->opened($state, $seat, $count, $seat);
     }
 
     /** @param list<CostPart> $parts */

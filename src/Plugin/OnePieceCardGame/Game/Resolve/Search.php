@@ -64,7 +64,7 @@ final readonly class Search
         $referred = $current->designated[(string) $target?->string('refersTo')] ?? [];
         $quantity = $target?->node('quantity');
         $value = (int) $quantity?->int('value');
-        $top = SearchForms::revealedFromTop($instruction);
+        $top = TopReveals::revealedFromTop($instruction);
         if (null !== $top) { // SearchForms#reveler-du-dessus: the top cards of that deck, by number
             $owner = 'your' === $top ? $seat : 1 - $seat;
 
@@ -101,7 +101,7 @@ final readonly class Search
             )),
             'add' === $instruction->string('verb')
                 => Pick::exactly(count($referred), array_values(array_intersect($referred, $deck)), false),
-            default => SearchForms::sided($instruction) ? $rest->withSides() : $rest,
+            default => TopReveals::sided($instruction) ? $rest->withSides() : $rest,
         };
     }
 
@@ -126,7 +126,7 @@ final readonly class Search
             return $state;
         }
 
-        if (null !== SearchForms::revealedFromTop($instruction)) { // #reveler-du-dessus: seen by both, nothing moves
+        if (null !== TopReveals::revealedFromTop($instruction)) { // #reveler-du-dessus: seen by both, nothing moves
             return StateResolution::replaced($state, $state->resolution->revealing($ids));
         }
 
@@ -134,7 +134,7 @@ final readonly class Search
             'look_at', 'reveal' => $state,
             'add' => self::moved($state, $seat, $ids, ZoneKind::Hand),
             'trash' => self::moved($state, $seat, $ids, ZoneKind::Trash),
-            default => SearchForms::sided($instruction)
+            default => TopReveals::sided($instruction)
                 ? self::placed($state, $current, $instruction, $ids)
                 : self::underneath($state, $seat, $ids),
         };

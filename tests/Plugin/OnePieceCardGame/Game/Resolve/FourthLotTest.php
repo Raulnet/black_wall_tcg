@@ -6,6 +6,8 @@ namespace App\Tests\Plugin\OnePieceCardGame\Game\Resolve;
 
 use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\Card\TrackedCorpus;
+use App\Plugin\OnePieceCardGame\Game\Cost\CostPlan;
+use App\Plugin\OnePieceCardGame\Game\Cost\CostReading;
 use App\Plugin\OnePieceCardGame\Game\Coverage\StaticCoverage;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
@@ -22,7 +24,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class FourthLotTest extends TestCase
 {
-    private const string TURN_UP = 'EB03-056';  // [On Play] You may turn 1 card from the top of your Life cards face-up: …
+    private const string TURN_UP = 'EB03-056'; // [On Play] You may turn 1 card from the top of your Life cards …
     private const string TURN_TWO = 'OP08-058'; // [When Attacking] You may turn 2 cards from the top … face-up: …
     private const string RESTED = 'OP04-052';   // [Activate: Main] ② You may rest this Character: Draw 1 card.
     private const string OWN_LIFE = 'OP15-115'; // [Main] K.O. up to 1 … Then, add 1 card from the top of your Life …
@@ -53,14 +55,14 @@ final class FourthLotTest extends TestCase
         self::assertSame(['not_activated', '8.3.1.3'], [$outcome?->status, $outcome?->missing]);
     }
 
-    /** OP08-058 — « turn 2 cards »: both top cards must be face down (FAQ `qa_op08`: one face up, it cannot be paid). */
+    /** OP08-058 — « turn 2 cards »: both top cards face down (FAQ `qa_op08`: one face up, it cannot be paid). */
     public function test_two_cards_are_turned_only_when_both_are_face_down(): void
     {
         $game = ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO);
-        $plan = new \App\Plugin\OnePieceCardGame\Game\Cost\CostPlan(SetupGames::corpus(), FieldGames::readers()->filters);
+        $plan = new CostPlan(SetupGames::corpus(), FieldGames::readers()->filters);
         $cost = (new ArtefactFiles())->effects(self::TURN_TWO)[0]->node->node('cost');
         self::assertNotNull($cost);
-        $parts = \App\Plugin\OnePieceCardGame\Game\Cost\CostReading::parts($cost);
+        $parts = CostReading::parts($cost);
         self::assertIsArray($parts);
         $life = $game->state->seat(0)->zone(ZoneKind::Life)->ids();
 
@@ -71,7 +73,8 @@ final class FourthLotTest extends TestCase
     }
 
     /**
-     * OP04-052 — « ② You may rest this Character: »: the « You may » is on the action, the activation pays it (6.5.4.1);
+     * OP04-052 — « ② You may rest this Character: »: the « You may » is on the action, the activation pays it
+     * (6.5.4.1);
      * the Character is rested and the card drawn.
      */
     public function test_a_you_may_on_one_action_is_paid_by_the_activation(): void
@@ -92,7 +95,7 @@ final class FourthLotTest extends TestCase
         self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
     }
 
-    /** OP15-115 — « Then, add 1 card from the top of your Life cards to your hand »: the top card, no choice (3.10.2). */
+    /** OP15-115 — « Then, add 1 card from the top of your Life cards to your hand »: the top card (3.10.2). */
     public function test_the_top_life_card_is_added_to_the_hand(): void
     {
         $game = FieldGames::allDon(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0);

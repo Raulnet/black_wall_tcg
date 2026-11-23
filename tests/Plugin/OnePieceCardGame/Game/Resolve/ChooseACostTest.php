@@ -45,7 +45,8 @@ final class ChooseACostTest extends TestCase
             self::assertSame([$top], $done->state->resolution->revealed, 'both players saw it');
             self::assertSame($top, $done->state->seat(1)->zone(ZoneKind::Deck)->ids()[0], 'it stays on top');
             self::assertSame('v' . substr($answer, -1), $done->log->facts[count($done->log->facts) - 1]->option);
-            self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
+            $replayed = SetupGames::referee()->replay($done->log);
+            self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes($replayed));
         }
     }
 

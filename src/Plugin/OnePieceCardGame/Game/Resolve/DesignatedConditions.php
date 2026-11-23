@@ -33,9 +33,10 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * « you may » (or « Your opponent may »), was applied — answered « apply » and, when it designates, something was
  * designated — as many as it names when it names an exact number: a « you may trash 1 card from your hand » with an
  * empty hand did nothing, and an opponent who trashes the 2 cards of their hand for « may trash 3 cards » did not do it
- * (FAQ `qa_op17`: « since they won't be able fulfill the condition to trash 3 cards, you can still K.O. »). After an instruction « up to
- * N » with no « you may » (« Play up to 1 … . If you do, draw 1 card »), it was done when something was designated. The negation is « if they do
- * not ». It is read only as a leaf of the instruction's own condition, never inside an `and` / `or`.
+ * (FAQ `qa_op17`: « since they won't be able fulfill the condition to trash 3 cards, you can still K.O. »). After an
+ * instruction « up to N » with no « you may » (« Play up to 1 … . If you do, draw 1 card »), it was done when something
+ * was designated. The negation is « if they do not ». It is read only as a leaf of the instruction's own condition,
+ * never inside an `and` / `or`.
  */
 #[Draft]
 final readonly class DesignatedConditions
@@ -160,7 +161,8 @@ final readonly class DesignatedConditions
         }
         $plain = 'is' === $condition->string('predicate') && [] === array_diff($object->filled(), self::OBJECT)
             && null === $object->node('quantity') && in_array($object->string('owner'), [null, 'indefinite'], true)
-            && (null === CardFilters::categoryGap($object->strings('categories')) || [] === $object->strings('categories'));
+            && ([] === $object->strings('categories')
+                || null === CardFilters::categoryGap($object->strings('categories')));
 
         return $plain ? $object->nodes('filters') : null;
     }

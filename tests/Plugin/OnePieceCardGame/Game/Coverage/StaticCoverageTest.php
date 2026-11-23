@@ -107,7 +107,7 @@ final class StaticCoverageTest extends TestCase
      */
     public static function schemaOneNine(): iterable
     {
-        // `CardEffect.keyword` (OP08-111 t0) is read since fiche 3.6.21: « cannot activate [Blocker] » (`BlockProhibitions`).
+        // `CardEffect.keyword` (OP08-111 t0) is read since fiche 3.6.21 (`BlockProhibitions`).
         yield 'Selector.any' => ['EB03-012', 't0'];
         yield 'Selector.distinct' => ['OP16-060', 't0'];
         // `Instruction.chosen` (OP11-081 t0) is read since fiche 3.6.21: « Choose a cost » (`ChosenValues`, ADR 0327).

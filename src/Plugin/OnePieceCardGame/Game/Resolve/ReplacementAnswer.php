@@ -35,8 +35,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *
  * <a id="une-fois-pour-tous"></a>
  * **One application keeps them all** (`covered()`): the Characters the same instruction K.O.s or removes after this one
- * leave the field AT THE SAME TIME as it, and a replacement applied once replaces the situation for every one of them it
- * could replace — they stay, with no request more. The official FAQ says so: « If 2 of my Characters with a type
+ * leave the field AT THE SAME TIME as it, and a replacement applied once replaces the situation for every one of them
+ * it could replace — they stay, with no request more. The official FAQ says so: « If 2 of my Characters with a type
  * including "Red-Haired Pirates" would leave the field at the same time, do I have to rest 2 cards? — No. In this case,
  * rest 1 of your cards, and neither Character leaves the field. » (`qa_op17`); « you can either choose to rest two of
  * your cards to keep both Characters on the field, or do nothing » (`faq_op15-eb04`), « you may keep both … by adding 1
@@ -96,15 +96,17 @@ final readonly class ReplacementAnswer
     }
 
     /**
-     * [Une fois pour tous](#une-fois-pour-tous) — the K.O. without the cards of `$ko->then` that `$queued`, applied now,
-     * could replace too: they leave at the same time, and stay with it.
+     * [Une fois pour tous](#une-fois-pour-tous) — the K.O. without the cards of `$ko->then` that `$queued`, applied
+     * now, could replace too: they leave at the same time, and stay with it.
      */
     private function covered(GameState $state, PendingKnockOut $ko, QueuedEffect $queued): PendingKnockOut
     {
         $then = [];
         foreach ($ko->then as $id) {
             $owner = self::owner($state, $id, null !== $ko->to);
-            $other = null === $owner ? null : new PendingKnockOut($owner, $id, $ko->byEffectOf, [], [], null, [], $ko->to);
+            $other = null === $owner
+                ? null
+                : new PendingKnockOut($owner, $id, $ko->byEffectOf, [], [], null, [], $ko->to);
             $same = null === $other ? [] : array_filter(
                 $this->replacements->choices($state, $other, $queued->seat),
                 static fn (array $choice): bool => $choice[0]->effect === $queued->effect

@@ -39,14 +39,14 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * looked cards only through the anaphora. A `place` to the top only, or `top_or_bottom` not card by card, is a gap.
  *
  * <a id="reveler-du-dessus"></a>
- * **« Reveal 1 card from the top of your deck »** (`revealedFromTop()`) — the N top cards of a deck, the player's or
- * the opponent's (« … of your opponent's deck »), no choice: they stay where they are, both players see them, and the
- * resolution keeps them for what follows, as cards looked at (`looked()`) — « If the revealed card … »
- * (`DesignatedConditions`), « play up to 1 Character card with … » (`PlayForms`), « add up to 1 {FILM} type card to
- * your hand », « place the rest / the revealed card / it at the bottom (or the top or bottom) of your deck ». One card
- * revealed alone (`single()`) has no order to give: « at the bottom » printed without « in any order » and « at the
- * top or bottom » without « card by card » are read for it. A card of the opponent's deck is revealed only: nothing of
- * this class moves it.
+ * **« Reveal 1 card from the top of your deck »** (`TopReveals::revealedFromTop()`) — the N top cards of a deck, the
+ * player's or the opponent's (« … of your opponent's deck »), no choice: they stay where they are, both players see
+ * them, and the resolution keeps them for what follows, as cards looked at (`TopReveals::looked()`) — « If the revealed
+ * card … » (`DesignatedConditions`), « play up to 1 Character card with … » (`PlayForms`), « add up to 1 {FILM} type
+ * card to your hand », « place the rest / the revealed card / it at the bottom (or the top or bottom) of your deck ».
+ * One card revealed alone (`TopReveals::single()`) has no order to give: « at the bottom » printed without « in any
+ * order » and « at the top or bottom » without « card by card » are read for it. A card of the opponent's deck is
+ * revealed only: nothing of this class moves it.
  *
  * <a id="le-choisi"></a>
  * **« … ; trash that card »**, « your opponent reveals those cards », « … and trashes it » — `trash` or `reveal` of an
@@ -138,56 +138,6 @@ final class SearchForms
         return 1 === count($verbs) ? $verbs[0] : null;
     }
 
-    /**
-     * [Révéler du dessus](#reveler-du-dessus) — the owner of the deck a `reveal` takes its N top cards from (`your`,
-     * `opponents`), or null when it is no such `reveal`.
-     */
-    public static function revealedFromTop(Node $instruction): ?string
-    {
-        $from = $instruction->node('from');
-        $owner = $from?->string('owner');
-
-        return 'reveal' === $instruction->string('verb') && 'deck_zone' === $from?->string('zone')
-            && 'top' === $from->string('position') && null === $from->string('order')
-            && in_array($owner, ['your', 'opponents'], true) ? $owner : null;
-    }
-
-    /**
-     * Whether `$referent` names the target of an earlier `look_at`, or of a `reveal` of the top of the player's own
-     * deck ([révéler du dessus](#reveler-du-dessus)): cards of the player's deck the resolution keeps.
-     *
-     * @param list<Node> $earlier
-     */
-    public static function looked(?string $referent, array $earlier): bool
-    {
-        foreach ($earlier as $instruction) {
-            if (null !== $referent && $instruction->node('target')?->id() === $referent) {
-                return 'look_at' === $instruction->string('verb') || 'your' === self::revealedFromTop($instruction);
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * [Révéler du dessus](#reveler-du-dessus) — whether `$referent` names ONE card revealed from the top of the
-     * player's deck: it has no order to give.
-     *
-     * @param list<Node> $earlier
-     */
-    public static function single(?string $referent, array $earlier): bool
-    {
-        foreach ($earlier as $instruction) {
-            $target = $instruction->node('target');
-            if (null !== $referent && $target?->id() === $referent) {
-                return 'your' === self::revealedFromTop($instruction)
-                    && 1 === $target->node('quantity')?->int('value');
-            }
-        }
-
-        return false;
-    }
-
     /** [Révéler du dessus](#reveler-du-dessus) — what keeps the `reveal` of the top of a deck from being read. */
     private static function topRevealed(Node $instruction, Node $target): ?string
     {
@@ -216,7 +166,7 @@ final class SearchForms
     private static function reveal(Node $instruction, Node $target, array $earlier): ?string
     {
         $from = $instruction->node('from');
-        if (null !== self::revealedFromTop($instruction) && null === self::topRevealed($instruction, $target)) {
+        if (null !== TopReveals::revealedFromTop($instruction) && null === self::topRevealed($instruction, $target)) {
             return null; // Révéler du dessus; any other `reveal` with a `from` is never read as one
         }
         if (null !== $from) {
@@ -250,7 +200,7 @@ final class SearchForms
      */
     private static function added(Node $instruction, Node $target, array $earlier): ?string
     {
-        $referent = self::looked($target->string('refersTo'), $earlier)
+        $referent = TopReveals::looked($target->string('refersTo'), $earlier)
             ? 'look_at'
             : self::referent($target->string('refersTo'), $earlier);
         if (!in_array($referent, ['reveal', 'look_at'], true)) {
@@ -285,32 +235,6 @@ final class SearchForms
             && 'deck_zone' === $to?->string('zone')
             && in_array($to->string('owner'), ['your', null], true) && 'top_or_bottom' === $to->string('position')
             && 'any_order' === $to->string('order') && true === ($to->data['perCard'] ?? false);
-    }
-
-    /**
-     * [Révéler du dessus](#reveler-du-dessus) — a `place` of one card revealed: to the bottom, or the top or the bottom,
-     * of the player's deck, no order printed or « in any order ».
-     */
-    private static function alone(Node $instruction): bool
-    {
-        $to = $instruction->node('to');
-
-        return 'deck_zone' === $to?->string('zone') && 'your' === $to->string('owner')
-            && in_array($to->string('position'), ['bottom', 'top_or_bottom'], true)
-            && in_array($to->string('order'), [null, 'any_order'], true);
-    }
-
-    /**
-     * A `place` (or `return`) to the top or the bottom of the player's deck, each card's side chosen: card by card
-     * (`topOrBottom()`), or one card revealed alone ([révéler du dessus](#reveler-du-dessus)), the form read first.
-     */
-    public static function sided(Node $instruction): bool
-    {
-        $to = $instruction->node('to');
-
-        return self::topOrBottom($instruction) || (in_array($instruction->string('verb'), ['place', self::RETURN], true)
-            && 'deck_zone' === $to?->string('zone') && in_array($to->string('owner'), ['your', null], true)
-            && 'top_or_bottom' === $to->string('position'));
     }
 
     /** ADR 0308 — a `place` of cards of the player's hand. */
@@ -419,12 +343,12 @@ final class SearchForms
             return self::chosenAnaphora($instruction, $target);
         }
         $referent = $target->string('refersTo');
-        $single = self::single($referent, $earlier); // Révéler du dessus: one card, no order to give
+        $single = TopReveals::single($referent, $earlier); // Révéler du dessus: one card, no order to give
         $anaphora = ['pronoun'] === $target->strings('categories')
             || (['card'] === $target->strings('categories') && 'definite' === $target->string('owner'));
         $pronoun = ['pronoun'] === $target->strings('categories') && self::topOrBottom($instruction);
         if (([self::REST] !== $target->strings('categories') && !$pronoun && !($single && $anaphora))
-            || !self::looked($referent, $earlier)) {
+            || !TopReveals::looked($referent, $earlier)) {
             return sprintf('anaphore sur `%s`', $verb);
         }
         $selector = self::extraSelector($target, ['id', 'resolved', 'source', 'categories', 'refersTo', 'owner'], $verb);
@@ -434,7 +358,7 @@ final class SearchForms
         $to = $instruction->node('to');
 
         $placed = (self::top($to, 'deck_zone', 'bottom') && 'any_order' === $to?->string('order'))
-            || self::topOrBottom($instruction) || ($single && self::alone($instruction));
+            || self::topOrBottom($instruction) || ($single && TopReveals::alone($instruction));
 
         return self::extra($instruction, [...self::INSTRUCTION, 'to']) ?? $selector
             ?? ($placed ? null : sprintf(

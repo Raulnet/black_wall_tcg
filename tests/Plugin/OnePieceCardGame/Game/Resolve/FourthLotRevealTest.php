@@ -23,8 +23,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class FourthLotRevealTest extends TestCase
 {
-    private const string GORO = 'OP15-065';     // [On Play] Reveal 1 card … If the revealed card has a cost of 2 or less, …
-    private const string IVANKOV = 'ST12-010';  // [On Play] Reveal 1 card … and play up to 1 Character card with a cost of 2
+    private const string GORO = 'OP15-065'; // [On Play] Reveal 1 card … If the revealed card has a cost of 2 or less, …
+    private const string IVANKOV = 'ST12-010'; // [On Play] Reveal 1 card … and play up to 1 Character card …
     private const string ASHURA = 'OP07-036';   // [Main] … Then, you may rest 1 of your Characters … If you do, rest …
     private const string COST_TWO = 'OP04-011'; // a Character card with a cost of 2
     private const string COST_NINE = 'ST22-003'; // a Character card with a cost of 9
@@ -49,7 +49,8 @@ final class FourthLotRevealTest extends TestCase
             $side = $done->state->seat(0);
             self::assertSame($revealed, $side->zone(ZoneKind::Deck)->ids()[0], 'it stays on top');
             self::assertSame($deck - $added, count($side->donsIn(DonState::Deck)), $top);
-            self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
+            $replayed = SetupGames::referee()->replay($done->log);
+            self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes($replayed));
         }
     }
 
@@ -95,7 +96,8 @@ final class FourthLotRevealTest extends TestCase
 
             self::assertSame(RequestKind::Main, ResolveGames::offerKind($game), $answer);
             self::assertSame($then, $game->state->seat(1)->cardsById()[$theirs]->orientation, $answer);
-            self::assertSame(SetupGames::bytes($game->state), SetupGames::bytes(SetupGames::referee()->replay($game->log)));
+            $replayed = SetupGames::referee()->replay($game->log);
+            self::assertSame(SetupGames::bytes($game->state), SetupGames::bytes($replayed));
         }
     }
 

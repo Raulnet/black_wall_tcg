@@ -42,6 +42,9 @@ use App\Plugin\OnePieceCardGame\Game\Request\Identities;
  *
  * `outside`, `activated`, `knockOut` and `revealed` are written only when not empty. Serialised as `null` when all
  * seven are empty: a state with no effect in flight says nothing more than before.
+ *
+ * Its public methods are its withers, its two readings and its serialisation — more than ten, by the stance of an
+ * immutable state that each change rebuilds (`.agent/conventions.md`: a justified excess is commented, not split).
  */
 #[Draft]
 final readonly class EffectResolution
