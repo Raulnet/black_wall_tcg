@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**355 ADR.**
+**357 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -361,3 +361,5 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0364](0364-le-moteur-one-piece-sort-du-draft-par-les-contrats-du-core-un-snapshot-par-fait-e6-s-ouvre.md) | 2026-11-23 | acceptée | Le moteur One Piece sort du Draft par les contrats du Core, un snapshot par fait ; E6 s'ouvre, une task par action |
 | [0365](0365-un-snapshot-one-piece-porte-l-etat-tel-quel-les-mouvements-sont-servis-a-cote.md) | 2026-11-23 | acceptée | Un snapshot One Piece porte l'état tel quel ; les mouvements à animer sont servis à côté, jamais stockés |
 | [0366](0366-le-contrat-d-etat-one-piece-1-0-garde-outcomes-revealed-et-number-et-nomme-la-version-des-artefacts.md) | 2026-11-23 | acceptée | Le contrat d'état One Piece 1.0 garde `outcomes`, `revealed` et `number`, et chaque snapshot nomme la version des artefacts `CardAst` |
+| [0367](0367-la-fenetre-one-piece-deals-damage-s-ouvre-au-dernier-degat-d-une-double-attaque.md) | 2026-11-23 | acceptée | La fenêtre One Piece « deals damage to your opponent's Life » s'ouvre au dernier dégât d'une `[Double attaque]` |
+| [0368](0368-un-ko-one-piece-paye-comme-cout-est-un-ko.md) | 2026-11-23 | acceptée | Un K.O. One Piece payé comme coût est un K.O. |

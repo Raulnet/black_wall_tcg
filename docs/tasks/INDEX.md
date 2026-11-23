@@ -21,7 +21,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 21/21 | [README](one-piece/E2-construction-de-deck/README.md) |
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 16/16 | [README](one-piece/E3-analyse-de-deck/README.md) |
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 66/66 | [README](one-piece/E4-compilateur/README.md) |
-| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 50/52 | [README](one-piece/E5-moteur/README.md) |
+| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 51/52 | [README](one-piece/E5-moteur/README.md) |
 | E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 0/1 | [README](one-piece/E6-plateau/README.md) |
 
 ### One Piece — E0 : Règlement
@@ -245,7 +245,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [3.6.26](one-piece/E5-moteur/3.6.26-les-reponses-du-23-novembre.md) — Les réponses du 23 novembre : le K.O. d'un Lieu, « up to 1 » d'un remplacement, « in any order », l'Événement joué par un effet · V3
 - [x] [3.6.27](one-piece/E5-moteur/3.6.27-l-origine-que-l-artefact-dit-deja.md) — L'origine que l'artefact dit déjà : `add` du terrain à la Vie, `this card`, l'interdiction sans origine · V3
 - [x] [3.6.28](one-piece/E5-moteur/3.6.28-le-moteur-lit-le-schema-1-10.md) — Le moteur lit le schéma 1.10 : la zone alternative, le destinataire alternatif, la carte combattue, deux acteurs, les DON!! données à une carte · V3
-- [ ] [3.6.29](one-piece/E5-moteur/3.6.29-le-corpus-entier-neuvieme-lot.md) — Le corpus entier, neuvième lot : les plus grosses lignes du relevé, les coûts qui mettent K.O., les cartes rangées au deck adverse, changer la cible de l'attaque · V3
+- [x] [3.6.29](one-piece/E5-moteur/3.6.29-le-corpus-entier-neuvieme-lot.md) — Le corpus entier, neuvième lot : les plus grosses lignes du relevé, les coûts qui mettent K.O., les cartes rangées au deck adverse, changer la cible de l'attaque · V3
 - [x] [4.1](one-piece/E5-moteur/4.1-onepiece-game-draft.md) — `onepiece:game:draft` · V4
 - [x] [4.2](one-piece/E5-moteur/4.2-ce-qu-une-partie-n-a-pas-execute.md) — Ce qu'une partie n'a pas exécuté · V4
 - [ ] [4.3](one-piece/E5-moteur/4.3-creer-une-partie-le-contrat-de-mise-en-place.md) — Créer une partie : `GameSessionSetupInterface` · V4
