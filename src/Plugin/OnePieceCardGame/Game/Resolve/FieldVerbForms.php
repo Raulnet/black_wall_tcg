@@ -161,7 +161,11 @@ final class FieldVerbForms
         $value = $instruction->node('value');
         $characteristic = (string) $value?->string('characteristic');
         $extra = array_diff($value?->filled() ?? [], ['characteristic', 'value']);
-        if (null === self::value($instruction) || [] !== $extra) {
+        $copied = CopiedPower::handles($instruction); // CopiedPower#la-puissance-copiee: read at the resolution
+        if ($copied && null !== CopiedPower::gap($instruction)) {
+            return CopiedPower::gap($instruction);
+        }
+        if ((!$copied && null === self::value($instruction)) || [] !== $extra) {
             return sprintf('valeur fixée `%s` sur `%s`', '' === $characteristic ? '?' : $characteristic, $verb);
         }
         $duration = $instruction->string('duration');

@@ -226,6 +226,12 @@ final readonly class Verbs
         if (Actor::opponent($instruction)) { // Actor#l-acteur: applied for the performer
             return $this->apply($state, Actor::acting($current, $instruction), Actor::transposed($instruction), $ids);
         }
+        if (CopiedPower::handles($instruction)) { // ADR 0305: the power copied now, a number for the duration
+            $fixed = CopiedPower::fixed($state, $current, $instruction, $this->filters);
+
+            return null === $fixed ? $state
+                : FieldVerbs::apply($state, $current->effect, $fixed, $ids, $this->knockOut);
+        }
         if (VerbForms::onField($instruction)) {
             return FieldVerbs::apply($state, $current->effect, $instruction, $ids, $this->knockOut);
         }
