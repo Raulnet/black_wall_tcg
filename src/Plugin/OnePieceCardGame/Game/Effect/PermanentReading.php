@@ -8,6 +8,7 @@ use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
 use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Cost\Restrictions;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Resolve\CardFilters;
 use App\Plugin\OnePieceCardGame\Game\Resolve\FieldVerbForms;
 use App\Plugin\OnePieceCardGame\Game\Resolve\KoGuards;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Prohibitions;
@@ -87,6 +88,8 @@ final class PermanentReading
     private const array FIXED_BASE = ['id', 'resolved', 'source', 'predicate', 'target', 'value'];
     private const array HAND_TARGET = ['id', 'resolved', 'source', 'quantity', 'categories', 'filters', 'zone'];
     private const array YOUR_HAND = ['zone', 'owner', 'source'];
+    /** The bases a count of a condition may filter on without reading a cost ([sur une base](#sur-une-base)). */
+    private const array BASES = ['base_cost', 'base_power'];
 
     /**
      * What `$effect` gives, read — one entry per modification: its target (`THIS`, `YOUR_LEADER`, or
@@ -267,7 +270,9 @@ final class PermanentReading
     {
         $plain = null === $clause && null === $instruction->string('link');
         if (FieldVerbForms::BECOMES === $instruction->string('predicate')) {
-            return $plain ? self::fixedBase($instruction) : null;
+            $joined = null === $clause && 'and' === $instruction->string('link'); // « … and this Character's … »
+
+            return $plain || $joined ? self::fixedBase($instruction) : null;
         }
         if ('cannot' === $instruction->string('predicate') && Prohibitions::VERB === $instruction->string('verb')) {
             return self::cannotAttack($instruction, $clause);
@@ -335,8 +340,9 @@ final class PermanentReading
     /**
      * <a id="ne-peut-pas-attaquer"></a>
      * 1.3.3, 7.1.1.1 — « This Leader cannot attack », « This Character cannot attack unless there is a Character with
-     * 12000 base power or more »: the predicate `cannot`, the verb `attack`, the actor `this`, no target and no
-     * circumstance, an `unless` at most — the prohibition holds while the `unless` does not
+     * 12000 base power or more »: the predicate `cannot`, the verb `attack`, the actor `this` — or a GROUP of the
+     * field, of both sides when it names none (« all Characters with a cost of 3 or 4 cannot attack »,
+     * `PermanentGroups`) —, no target and no circumstance, an `unless` at most — the prohibition holds while the `unless` does not
      * (`Battle/AttackRights`, through `CurrentKeywords::forbids()`).
      *
      * @return list<array{target: string, modifies: ModifiedValue, source: string, amount: null, count: null,
@@ -347,13 +353,15 @@ final class PermanentReading
     {
         $fields = ['id', 'resolved', 'source', 'link', 'condition', 'actor', 'verb', 'predicate', 'unless'];
         $actor = self::target($instruction->node('actor'));
-        if ([] !== array_diff($instruction->filled(), $fields) || self::THIS !== $actor) {
+        $group = self::THIS === $actor ? null : PermanentGroups::of($instruction->node('actor'), true);
+        if ([] !== array_diff($instruction->filled(), $fields) || (self::THIS !== $actor && null === $group)) {
             return null;
         }
 
-        return [['target' => self::THIS, 'modifies' => ModifiedValue::Cannot, 'source' => (string) $instruction->id(),
-            'amount' => null, 'count' => null, 'keyword' => Prohibitions::VERB, 'filters' => [], 'condition' => $clause,
-            'unless' => $instruction->node('unless'), 'group' => null]];
+        return [['target' => null === $group ? self::THIS : self::GROUP, 'modifies' => ModifiedValue::Cannot,
+            'source' => (string) $instruction->id(), 'amount' => null, 'count' => null,
+            'keyword' => Prohibitions::VERB, 'filters' => [], 'condition' => $clause,
+            'unless' => $instruction->node('unless'), 'group' => $group]];
     }
 
     /**
@@ -435,6 +443,12 @@ final class PermanentReading
      * Whether a condition reads a cost: one of its leaves is an existence (`is` with no object) or a count whose
      * selector has filters (`Conditions`, « if you have 2 or more Characters with a cost of 8 or more ») — or, when
      * `$costFilters`, a filter on a cost (`cost`, `base_cost`): a count filtered by a power reads no cost.
+     *
+     * <a id="sur-une-base"></a>
+     * **A count filtered on a BASE only** (« If you have 2 or more Characters with a base cost of 5 or more, this
+     * Character gains +1 cost »): the base is the printed number or the one an effect FIXES (4.9.2, 4.9.2.1), and a
+     * raise or a reduction of the cost never changes it (2.7.6) — the condition does not read the cost the permanent
+     * modifies, and no loop can form.
      */
     /**
      * 4.9.2, 4.9.2.1 — « The base power of all of your Characters with a [Trigger] and 4000 base power becomes 8000 »:
@@ -453,12 +467,14 @@ final class PermanentReading
         $modifies = ModifiedValue::tryFrom(FieldVerbForms::FIXED[(string) $value?->string('characteristic')] ?? '');
         $number = $value?->int('value');
         if (null === $target || null === $modifies || null === $number || null !== $instruction->string('verb')
-            || [] !== array_diff($instruction->filled(), self::FIXED_BASE)
-            || [] !== array_diff($target->filled(), ['id', 'resolved', 'source', 'quantity', 'owner', 'categories',
-                'filters'])
-            || 'all' !== $target->node('quantity')?->string('quantity') || 'your' !== $target->string('owner')
-            || ['character'] !== $target->strings('categories')) {
+            || [] !== array_diff($instruction->filled(), [...self::FIXED_BASE, 'link'])) {
             return null;
+        }
+        if ('all' !== $target->node('quantity')?->string('quantity') || 'your' !== $target->string('owner')
+            || ['character'] !== $target->strings('categories')
+            || [] !== array_diff($target->filled(), ['id', 'resolved', 'source', 'quantity', 'owner', 'categories',
+                'filters'])) {
+            return self::fixedOn($instruction, $target, $modifies, $number);
         }
         $filters = [];
         foreach ($target->nodes('filters') as $filter) {
@@ -472,6 +488,55 @@ final class PermanentReading
         return [['target' => self::YOUR_CHARACTERS, 'modifies' => $modifies, 'source' => (string) $instruction->id(),
             'amount' => $number, 'count' => null, 'keyword' => null, 'filters' => $filters, 'condition' => null,
             'group' => null]];
+    }
+
+    /**
+     * <a id="base-fixee-ailleurs"></a>
+     * 4.9.2, 4.9.2.1 — a base fixed on another target than « all of your Characters … » ([above](#lu)): `this` card,
+     * `your` `leader`, a GROUP of the field (`PermanentGroups`: « All of your [Shura] cards' base power … becomes
+     * 6000 »), or your Leader described by filters (« Your {Navy} type Leader's base power becomes 7000 ») — read at
+     * each instant (ADR 0297), never by a filter on a derived number: the base it fixes is not read to designate it.
+     *
+     * @return list<array{target: string, modifies: ModifiedValue, source: string, amount: ?int, count: ?string,
+     *     keyword: ?string, filters: list<array{0: string, 1: string, 2: int}>, condition: ?Node, unless?: ?Node,
+     *     group: array{side: string, zones: list<ZoneKind>, filters: list<Node>, current: bool}|null}>|null
+     */
+    private static function fixedOn(Node $instruction, Node $target, ModifiedValue $modifies, int $number): ?array
+    {
+        $kind = self::target($target);
+        $group = self::GROUP === $kind ? PermanentGroups::of($target) : self::filteredLeader($target);
+        $kind = null === $kind && null !== $group ? self::GROUP : $kind;
+        if (!in_array($kind, [self::THIS, self::YOUR_LEADER, self::GROUP], true)
+            || (self::GROUP === $kind && (null === $group || $group['current']))) {
+            return null;
+        }
+
+        return [['target' => $kind, 'modifies' => $modifies, 'source' => (string) $instruction->id(),
+            'amount' => $number, 'count' => null, 'keyword' => null, 'filters' => [], 'condition' => null,
+            'group' => self::GROUP === $kind ? $group : null]];
+    }
+
+    /**
+     * [Above](#base-fixee-ailleurs) — `your` `leader` with filters `CardFilters` judges on the field, none on a derived
+     * number: the group of one Leader area.
+     *
+     * @return array{side: string, zones: list<ZoneKind>, filters: list<Node>, current: bool}|null
+     */
+    private static function filteredLeader(Node $target): ?array
+    {
+        $filters = $target->nodes('filters');
+        if ('your' !== $target->string('owner') || ['leader'] !== $target->strings('categories') || [] === $filters
+            || [] !== array_diff($target->filled(), ['id', 'resolved', 'source', 'owner', 'categories', 'filters'])) {
+            return null;
+        }
+        foreach ($filters as $filter) {
+            if (null !== CardFilters::gap($filter, null, true)
+                || in_array($filter->string('filter'), [...PermanentGroups::CURRENT, 'power'], true)) {
+                return null;
+            }
+        }
+
+        return ['side' => 'your', 'zones' => [ZoneKind::Leader], 'filters' => $filters, 'current' => false];
     }
 
     /** @return array{0: string, 1: string, 2: int}|null [filter, comparator, value]; `trigger`: a printed [Trigger] */
@@ -506,7 +571,8 @@ final class PermanentReading
             static fn (Node $filter): string => (string) $filter->string('filter'),
             'has' === $predicate ? ($condition->node('object')?->nodes('filters') ?? []) : [],
         );
-        $costly = $costFilters ? array_intersect($filters, ['cost', 'base_cost']) : $filters;
+        $costly = $costFilters ? array_intersect($filters, ['cost', 'base_cost'])
+            : array_diff($filters, self::BASES); // #sur-une-base: a base is fixed, never raised nor reduced
 
         $existence = 'is' === $predicate && null === $condition->node('object') && null === $condition->string('turn');
 

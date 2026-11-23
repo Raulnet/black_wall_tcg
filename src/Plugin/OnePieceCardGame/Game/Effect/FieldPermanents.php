@@ -94,7 +94,8 @@ final readonly class FieldPermanents implements PermanentEffects
         ?array $group,
     ): bool {
         return null !== $where && null !== $group && null !== $this->filters && (!$group['current'] || $this->current)
-            && ('your' === $group['side']) === ($where[0] === $seat) && in_array($where[1], $group['zones'], true)
+            && (PermanentGroups::BOTH === $group['side'] || ('your' === $group['side']) === ($where[0] === $seat))
+            && in_array($where[1], $group['zones'], true)
             && $this->filters->hold($state, $where[0], $card, $group['filters'], $carrier->id);
     }
 

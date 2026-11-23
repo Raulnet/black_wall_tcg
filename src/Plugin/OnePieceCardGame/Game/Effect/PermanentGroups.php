@@ -18,7 +18,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *
  * <a id="le-groupe"></a>
  * **The group read** — a selector with:
- * - a side, `your` or `opponents`, relative to the card that carries the permanent;
+ * - a side, `your` or `opponents`, relative to the card that carries the permanent — or none, both seats' (« all
+ *   Characters with a cost of 3 or 4 cannot attack »), where its reader says so (`$bothSides`);
  * - `all` (printed or implicit, « your {Dressrosa} type Characters »), or a NAME alone with no category (« your
  *   [Edward.Newgate] », ADR 0256: on the field, of any category);
  * - categories among `character`, `leader`, `leader_or_character`, `stage`, `card` (the Leader, Character and Stage
@@ -37,6 +38,8 @@ final class PermanentGroups
 {
     /** The filters on a derived number, judged by the layer below ([sans boucle](#sans-boucle)). */
     public const array CURRENT = ['cost', 'base_cost', 'base_power'];
+    /** [Le groupe](#le-groupe) — no side named, both seats', where its reader allows it. */
+    public const string BOTH = 'both';
 
     private const array FIELDS = ['id', 'resolved', 'source', 'quantity', 'owner', 'categories', 'filters'];
     private const array ZONES = [
@@ -53,11 +56,11 @@ final class PermanentGroups
      *
      * @return array{side: string, zones: list<ZoneKind>, filters: list<Node>, current: bool}|null
      */
-    public static function of(?Node $target): ?array
+    public static function of(?Node $target, bool $bothSides = false): ?array
     {
-        $owner = $target?->string('owner');
+        $owner = $target?->string('owner') ?? ($bothSides ? self::BOTH : null);
         if (null === $target || [] !== array_diff($target->filled(), self::FIELDS)
-            || !in_array($owner, ['your', 'opponents'], true)) {
+            || !in_array($owner, ['your', 'opponents', self::BOTH], true)) {
             return null;
         }
         $quantity = $target->node('quantity');

@@ -220,7 +220,7 @@ final readonly class Conditions
      * <a id="cartes-epuisees"></a>
      * **« If you have 8 or more rested cards »** — the category `card`, no zone, one `state` filter (4.4.1): the cards
      * of the player's FIELD in that orientation — its Leader, Characters and Stage, and its DON!! of the cost area
-     * (3.1.2: the cost area is of the field). FAQ `qa_op06` (OP06-038): « 7 rested cards on my field » and one DON!!
+     * (3.1.2: the cost area is of the field). FAQ `qa_op06`: « 7 rested cards on my field » and one DON!!
      * rested to pay make 8. A DON!! given to a card is in no orientation of its own (6.5.5): not counted. The
      * orientation of the one filter, or null when the filters are not that.
      *
