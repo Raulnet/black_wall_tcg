@@ -1,0 +1,257 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "onepiece/game-state.schema.json",
+  "title": "One Piece Card Game — l'état d'une partie",
+  "description": "Ce que `Game/State/GameState::toArray()` écrit, et donc ce qu'un snapshot `game_snapshots.state` porte, tel quel (ADR 0365). Le contrat clef par clef, avec la règle de chacune : `document/engine/state.md`.",
+  "$comment": "Version 1.0 (one-piece E5/1.4, ADR 0364, ADR 0365). La version se lit dans `GameStateVersion::CURRENT`, écrite à côté du payload (`game_snapshots.schema_version`), jamais dedans. Ce schéma tient la FORME : les clefs, leurs types, les vocabulaires fermés du moteur et la forme d'une identité. Ce qu'il ne tient pas est le travail de deux autres : les capacités de zone, les dix DON!! d'un siège et les cinquante et une cartes, un porteur de DON!! introuvable sont des invariants (`GameStateInvariants`) ; les clefs écrites seulement quand elles disent quelque chose (`faceUp`, `blocked`, `battled`…), l'exclusivité d'`amount`, `count` et du nom d'une modification, et les valeurs des tables libres (`designated`, `decisions`, `chosen`) sont tenues par la relecture (`GameStateVersion::read()`, qui refuse un payload qu'elle ne réécrit pas à l'identique). Les identifiants d'effet, de fenêtre, de nœud, de mot-clef et de verbe sont ceux des artefacts `CardAst` : ce schéma n'en ferme pas la liste.",
+  "type": "object",
+  "required": ["seed", "draws", "turn", "firstPlayer", "activeSeat", "phase", "battle", "outcome", "pending", "effects",
+    "resolution", "seats"],
+  "additionalProperties": false,
+  "properties": {
+    "seed": {"description": "La graine de la partie (`Chance`).", "type": "integer"},
+    "draws": {"description": "Le nombre de tirages déjà faits sur la graine.", "type": "integer", "minimum": 0},
+    "turn": {"description": "Le tour, 0 avant le premier (5.2.1.8).", "type": "integer", "minimum": 0},
+    "firstPlayer": {"description": "Le siège qui joue en premier (5.2.1.5), null avant qu'il soit annoncé.", "$ref": "#/$defs/NullableSeat"},
+    "activeSeat": {"description": "Le joueur au tour actif, null avant le premier tour.", "$ref": "#/$defs/NullableSeat"},
+    "phase": {"description": "6.1.1", "enum": ["refresh", "draw", "don", "main", "end", null]},
+    "battle": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/Battle"}]},
+    "outcome": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/Outcome"}]},
+    "pending": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/PendingRequest"}]},
+    "effects": {"type": "array", "items": {"$ref": "#/$defs/ActiveEffect"}},
+    "resolution": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/Resolution"}]},
+    "seats": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#/$defs/Seat"}}
+  },
+  "$defs": {
+    "SeatIndex": {"enum": [0, 1]},
+    "NullableSeat": {"enum": [0, 1, null]},
+    "CardId": {"description": "L'identité d'une carte : `s0-c00` le Leader, `s0-c01` → `s0-c50` le deck.", "type": "string", "pattern": "^s[01]-c[0-9]{2}$"},
+    "DonId": {"description": "L'identité d'une DON!!, `s0-d01` → `s0-d10`.", "type": "string", "pattern": "^s[01]-d[0-9]{2}$"},
+    "Identity": {"type": "string", "pattern": "^s[01]-[cd][0-9]{2}$"},
+    "Identities": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/Identity"}},
+    "CardIds": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/CardId"}},
+    "CardNumber": {"description": "Le numéro imprimé, sans la variante d'illustration.", "type": "string", "pattern": "^([A-Z]{2,3}[0-9]{2}|P)-[0-9]{3}$"},
+    "Name": {"type": "string", "minLength": 1},
+    "Seat": {
+      "type": "object",
+      "required": ["seat", "zones", "don"],
+      "additionalProperties": false,
+      "properties": {
+        "seat": {"$ref": "#/$defs/SeatIndex"},
+        "zones": {
+          "description": "Les sept zones qui tiennent des cartes (3.1.1), dans l'ordre des règles ; l'indice 0 est le dessus.",
+          "type": "object",
+          "required": ["deck", "hand", "trash", "leader", "character", "stage", "life"],
+          "additionalProperties": false,
+          "properties": {
+            "deck": {"$ref": "#/$defs/Zone"},
+            "hand": {"$ref": "#/$defs/Zone"},
+            "trash": {"$ref": "#/$defs/Zone"},
+            "leader": {"$ref": "#/$defs/Zone"},
+            "character": {"$ref": "#/$defs/Zone"},
+            "stage": {"$ref": "#/$defs/Zone"},
+            "life": {"$ref": "#/$defs/Zone"}
+          }
+        },
+        "don": {"type": "array", "items": {"$ref": "#/$defs/DonCard"}},
+        "leaderDamagedWithoutLife": {"description": "7.1.4.1.1.1, 9.2.1.1 ; écrit seulement vrai.", "const": true},
+        "battled": {"description": "Les cartes qui ont combattu un Personnage adverse ce tour ; écrit seulement non vide.", "allOf": [{"$ref": "#/$defs/CardIds"}], "minItems": 1}
+      }
+    },
+    "Zone": {"type": "array", "items": {"$ref": "#/$defs/CardInstance"}},
+    "CardInstance": {
+      "type": "object",
+      "required": ["id", "card", "arrived"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/CardId"},
+        "card": {"$ref": "#/$defs/CardNumber"},
+        "arrived": {"description": "Le tour où la carte est entrée dans sa zone, 0 pour la mise en place (3.7.4).", "type": "integer", "minimum": 0},
+        "state": {"description": "4.4.1, écrit seulement dans une zone orientée.", "enum": ["active", "rested"]},
+        "faceUp": {"description": "3.10.2.1, écrit seulement vrai.", "const": true}
+      }
+    },
+    "DonCard": {"anyOf": [{"$ref": "#/$defs/DonUnheld"}, {"$ref": "#/$defs/DonGiven"}]},
+    "DonUnheld": {
+      "type": "object",
+      "required": ["id", "state"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/DonId"},
+        "state": {"description": "3.3, 4.4.1.1, 4.4.1.2", "enum": ["deck", "active", "rested"]}
+      }
+    },
+    "DonGiven": {
+      "type": "object",
+      "required": ["id", "state", "holder"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/DonId"},
+        "state": {"description": "4.4.2, 6.5.5.1", "const": "given"},
+        "holder": {"$ref": "#/$defs/CardId"}
+      }
+    },
+    "Battle": {
+      "type": "object",
+      "required": ["step", "attacker", "target"],
+      "additionalProperties": false,
+      "properties": {
+        "step": {"description": "7.1.1 → 7.1.5", "enum": ["attack", "block", "counter", "damage", "end"]},
+        "attacker": {"$ref": "#/$defs/CardId"},
+        "target": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/CardId"}]},
+        "damages": {"description": "7.1.4.1.1, écrit seulement non nul.", "type": "integer", "minimum": 0},
+        "replacement": {"description": "8.1.3.4.1, écrit seulement non nul.", "enum": ["asked", "settled"]},
+        "blocked": {"description": "7.1.2.2, écrit seulement vrai.", "const": true},
+        "ending": {"description": "7.1.5.2, écrit seulement vrai.", "const": true}
+      },
+      "if": {"required": ["replacement"]},
+      "then": {"required": ["damages"]}
+    },
+    "Outcome": {
+      "type": "object",
+      "required": ["result", "winner", "causes"],
+      "additionalProperties": false,
+      "properties": {
+        "result": {"description": "1.2.1, 9.2.1, 11.1.1.1", "enum": ["victory", "double_defeat", "draw"]},
+        "winner": {"$ref": "#/$defs/NullableSeat"},
+        "causes": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {"enum": ["no_life", "deck_out", "concession", "card_effect", "loop", null]}
+        }
+      }
+    },
+    "PendingRequest": {
+      "type": "object",
+      "required": ["kind", "seat", "about", "amount"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"enum": ["mulligan", "first_or_second", "main", "attack_target", "block", "counter", "trigger",
+          "discard_character", "pay", "target", "order", "choice"]},
+        "seat": {"$ref": "#/$defs/SeatIndex"},
+        "about": {"$ref": "#/$defs/Identities"},
+        "amount": {"type": ["integer", "null"]}
+      }
+    },
+    "ActiveEffect": {
+      "type": "object",
+      "required": ["seat", "source", "modifies", "cards", "until"],
+      "additionalProperties": false,
+      "properties": {
+        "seat": {"$ref": "#/$defs/SeatIndex"},
+        "source": {
+          "type": "object",
+          "required": ["card", "effect"],
+          "additionalProperties": false,
+          "properties": {"card": {"$ref": "#/$defs/CardId"}, "effect": {"$ref": "#/$defs/Name"}}
+        },
+        "modifies": {"enum": ["power", "cost", "base_power", "base_cost", "keyword", "negate", "cannot", "deferred",
+          "can"]},
+        "amount": {"type": "integer"},
+        "count": {"$ref": "#/$defs/Name"},
+        "keyword": {"$ref": "#/$defs/Name"},
+        "window": {"$ref": "#/$defs/Name"},
+        "verb": {"$ref": "#/$defs/Name"},
+        "cards": {"$ref": "#/$defs/CardIds"},
+        "until": {"enum": ["this_turn", "this_battle", "until_start_of_your_next_turn",
+          "until_end_of_opponents_next_turn", "until_end_of_opponents_next_end_phase", "next_refresh_phase"]},
+        "player": {"$ref": "#/$defs/SeatIndex"}
+      },
+      "allOf": [
+        {"if": {"properties": {"modifies": {"enum": ["power", "cost", "base_power", "base_cost"]}}},
+          "then": {"anyOf": [{"required": ["amount"]}, {"required": ["count"]}]}},
+        {"if": {"properties": {"modifies": {"enum": ["keyword", "can"]}}}, "then": {"required": ["keyword"]}},
+        {"if": {"properties": {"modifies": {"enum": ["negate", "deferred"]}}}, "then": {"required": ["window"]}},
+        {"if": {"properties": {"modifies": {"const": "cannot"}}}, "then": {"required": ["verb"]}}
+      ]
+    },
+    "Resolution": {
+      "type": "object",
+      "required": ["queue", "current", "outcomes"],
+      "additionalProperties": false,
+      "properties": {
+        "queue": {"type": "array", "items": {"$ref": "#/$defs/QueuedEffect"}},
+        "current": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/ResolvingEffect"}]},
+        "outcomes": {"type": "array", "items": {"$ref": "#/$defs/EffectOutcome"}},
+        "outside": {"description": "10.1.5.3, écrit seulement non vide.", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/CardInstance"}},
+        "activated": {
+          "description": "10.2.13.1, 6.6.1.1.1, écrit seulement non vide.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["card", "effect"],
+            "additionalProperties": false,
+            "properties": {"card": {"$ref": "#/$defs/CardId"}, "effect": {"$ref": "#/$defs/Name"}}
+          }
+        },
+        "knockOut": {"$ref": "#/$defs/PendingKnockOut"},
+        "revealed": {"description": "11.2.1, écrit seulement non vide.", "allOf": [{"$ref": "#/$defs/Identities"}], "minItems": 1}
+      }
+    },
+    "QueuedEffect": {
+      "type": "object",
+      "required": ["seat", "card", "number", "effect", "window"],
+      "additionalProperties": false,
+      "properties": {
+        "seat": {"$ref": "#/$defs/SeatIndex"},
+        "card": {"$ref": "#/$defs/CardId"},
+        "number": {"$ref": "#/$defs/CardNumber"},
+        "effect": {"$ref": "#/$defs/Name"},
+        "window": {"$ref": "#/$defs/Name"},
+        "together": {"type": "integer"}
+      }
+    },
+    "ResolvingEffect": {
+      "type": "object",
+      "required": ["effect", "next", "designated", "decisions", "blocked"],
+      "additionalProperties": false,
+      "properties": {
+        "effect": {"$ref": "#/$defs/QueuedEffect"},
+        "next": {"type": "integer", "minimum": 0},
+        "designated": {"description": "Ce que chaque nœud a désigné, par identité.", "type": "object"},
+        "decisions": {"description": "Une instruction facultative appliquée ou refusée.", "type": "object"},
+        "blocked": {"type": "boolean"},
+        "chosen": {"description": "Les nombres annoncés (1.3.5), écrit seulement non vide.", "type": "object"}
+      }
+    },
+    "EffectOutcome": {
+      "type": "object",
+      "required": ["seat", "card", "number", "effect", "window", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "seat": {"$ref": "#/$defs/SeatIndex"},
+        "card": {"$ref": "#/$defs/CardId"},
+        "number": {"$ref": "#/$defs/CardNumber"},
+        "effect": {"$ref": "#/$defs/Name"},
+        "window": {"$ref": "#/$defs/Name"},
+        "status": {"enum": ["executed", "skipped", "not_activated"]},
+        "cause": {"enum": ["ast", "moteur"]},
+        "missing": {"$ref": "#/$defs/Name"},
+        "node": {"$ref": "#/$defs/Name"}
+      },
+      "allOf": [
+        {"if": {"properties": {"status": {"const": "skipped"}}}, "then": {"required": ["cause", "missing"]}},
+        {"if": {"properties": {"status": {"const": "not_activated"}}}, "then": {"required": ["missing"]}}
+      ]
+    },
+    "PendingKnockOut": {
+      "type": "object",
+      "required": ["seat", "card", "byEffectOf", "declined", "then", "applying", "chosen"],
+      "additionalProperties": false,
+      "properties": {
+        "seat": {"$ref": "#/$defs/SeatIndex"},
+        "card": {"$ref": "#/$defs/CardId"},
+        "byEffectOf": {"$ref": "#/$defs/NullableSeat"},
+        "declined": {"type": "array", "items": {"$ref": "#/$defs/SeatIndex"}},
+        "then": {"$ref": "#/$defs/Identities"},
+        "applying": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/QueuedEffect"}]},
+        "chosen": {"$ref": "#/$defs/Identities"},
+        "to": {"enum": ["deck", "don_deck", "hand", "trash", "leader", "character", "stage", "cost", "life"]},
+        "top": {"const": true},
+        "faceUp": {"const": true}
+      }
+    }
+  }
+}
