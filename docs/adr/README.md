@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**351 ADR.**
+**352 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -357,3 +357,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0356](0356-un-renvoi-one-piece-a-la-vie-garde-le-dessus-et-la-face-dans-le-ko-en-attente.md) | 2026-11-23 | acceptée | Un renvoi One Piece à la Vie garde le dessus et la face dans le K.O. en attente |
 | [0357](0357-une-interdiction-one-piece-faite-au-joueur-est-un-effet-en-cours-sur-ce-joueur.md) | 2026-11-23 | acceptée | Une interdiction One Piece faite au joueur est un effet en cours sur ce joueur |
 | [0358](0358-le-moteur-one-piece-lit-les-champs-1-10-par-les-formes-existantes.md) | 2026-11-23 | acceptée | Le moteur One Piece lit les champs 1.10 par les formes qu'il a déjà |
+| [0359](0359-le-personnage-sans-proprietaire-d-op13-044-one-piece-est-un-des-votres.md) | 2026-11-23 | acceptée | Le « 1 Character » sans propriétaire d'`OP13-044` (One Piece) est un de vos Personnages |
