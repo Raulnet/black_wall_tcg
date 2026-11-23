@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Ast\Selector;
 
+use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
+
 /**
  * **A zone, read as a part of a selector or as a group of its own** (one-piece E4/2.3, `document/ast/selector.md#zone`):
  * an optional direction (`from`, `to`, `at`, `in`, `on`…), an optional position (`the top of`), an optional owner
@@ -19,6 +21,9 @@ final class ZoneReader
 {
     /** The owner of the cards (`selector:owners`): the only one who may choose an order (`ZoneRef.orderBy`, 1.9). */
     private const OWNERS = 'owners';
+
+    /** The punctuation after which a second zone of an alternative ends its clause. */
+    private const CLOSING = [TokenKind::Period, TokenKind::Comma, TokenKind::Colon, TokenKind::Semicolon];
 
     /**
      * @return array{zone: array<string, mixed>, direction: ?string, last: int}|null
@@ -68,12 +73,66 @@ final class ZoneReader
         if ($chooser === null) {
             unset($ref['orderBy']);
         }
+        $directionId = $direction === null ? null : SelectorGrammar::id($direction);
+        $alternative = $this->alternative($stream, $last, $grammar, $ref, $directionId);
+        if ($alternative !== null) {
+            [$ref, $last] = $alternative;
+            $ref['source'] = $stream->source($index, $last);
+        }
 
-        return [
-            'zone' => $ref,
-            'direction' => $direction === null ? null : SelectorGrammar::id($direction),
-            'last' => $last,
-        ];
+        return ['zone' => $ref, 'direction' => $directionId, 'last' => $last];
+    }
+
+    /**
+     * **A zone ALTERNATIVE** (one-piece E4/5.1.31, schema 1.10, ADR 0352; `document/ast/selector.md#zone-alternative`):
+     * « from your hand **or trash** », « to the owner's hand **or the bottom of their deck** » — the coordinator after a
+     * zone, then a second zone with no direction of its own (or the same one), which ends the span or is followed by
+     * punctuation or a direction. The two become the branches of `ZoneRef.any`, the first's owner given to a second
+     * that prints none; the parent carries neither zone, owner, position nor order. Anything else after the
+     * coordinator (« or trash it », « or 1 [X] ») is not a zone alternative and stays the caller's.
+     *
+     * @param array<string, mixed> $first
+     *
+     * @return array{array<string, mixed>, int}|null the parent `ZoneRef` and its last token
+     */
+    private function alternative(
+        TokenStream $stream,
+        int $last,
+        SelectorGrammar $grammar,
+        array $first,
+        ?string $direction,
+    ): ?array {
+        $or = $stream->nextWord($last + 1);
+        $at = $or === null ? null : $stream->nextWord($or + 1);
+        if ($or === null || $at === null || $grammar->coordinator === null
+            || $stream->tokens[$or]->folded !== $grammar->coordinator) {
+            return null;
+        }
+        $second = $this->read($stream, $at, $grammar, false);
+        if ($second === null || ($second['direction'] !== null && $second['direction'] !== $direction)
+            || !$this->closes($stream, $second['last'], $grammar)) {
+            return null;
+        }
+        $branch = $second['zone'];
+        $branches = isset($branch['any']) ? $branch['any'] : [$branch];
+        foreach ($branches as $i => $other) {
+            $branches[$i]['owner'] = $other['owner'] ?? $first['owner'];
+        }
+        $parent = ['zone' => null, 'owner' => null, 'position' => null, 'order' => null,
+            'any' => [$first, ...$branches], 'source' => $first['source']];
+
+        return [$parent, $second['last']];
+    }
+
+    /** Whether a second zone ends here: the end of the span, punctuation, or a direction (`to the top of …`). */
+    private function closes(TokenStream $stream, int $last, SelectorGrammar $grammar): bool
+    {
+        $next = $stream->nextWord($last + 1);
+        if ($next === null || \in_array($stream->tokens[$next]->kind, self::CLOSING, true)) {
+            return true;
+        }
+
+        return $grammar->forms->longest($stream, $next, $grammar->keys('direction')) !== null;
     }
 
     /**

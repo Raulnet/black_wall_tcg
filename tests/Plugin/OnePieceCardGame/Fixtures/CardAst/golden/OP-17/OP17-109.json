@@ -12,7 +12,7 @@
     "triggerText": "[Trigger] Look at 5 cards from the top of your deck; reveal up to 1 {Big Mom Pirates} type card and add it to your hand. Then, place the rest at the bottom of your deck in any order."
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP17-109",
     "language": "en",
     "text": [

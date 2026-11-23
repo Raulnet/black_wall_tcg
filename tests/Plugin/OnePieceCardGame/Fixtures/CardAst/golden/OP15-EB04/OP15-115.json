@@ -12,7 +12,7 @@
     "triggerText": "[Trigger] K.O. up to 1 of your opponent's Characters with a cost of 4 or less."
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP15-115",
     "language": "en",
     "text": [

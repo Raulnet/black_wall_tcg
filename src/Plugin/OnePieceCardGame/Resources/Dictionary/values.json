@@ -1,5 +1,5 @@
 {
-  "version": "1.9",
+  "version": "1.10",
   "source": {
     "document": "OnePiece_Regles_completes_fr_FR.md",
     "revision": "1.2.1"
@@ -360,6 +360,36 @@
           "occurrences": 1,
           "cards": 1,
           "example": "OP08-043"
+        }
+      ]
+    },
+    {
+      "id": "attacking_card",
+      "kind": "battle",
+      "definition": "La carte QUI ATTAQUE dans le combat en cours (« the power of your opponent's attacking Leader or Character ») : le groupe désigne la carte attaquante du combat de la fenêtre — `Selector.battle` `attacking_card` (1.10).",
+      "rule": "7.1.1.1",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "your opponent's attacking Leader or Character",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP04-069"
+        }
+      ]
+    },
+    {
+      "id": "battled_card",
+      "kind": "battle",
+      "definition": "La carte qu'a COMBATTUE celle que l'événement de la fenêtre nomme (« At the end of a battle in which this Character battles your opponent's Character …, place the opponent's Character you battled with … ») : le groupe reprend l'objet de cet événement — `Selector.battle` `battled_card`, son `event` l'identifiant de l'événement (1.10).",
+      "rule": "7.1.5.2",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "Character you battled with",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "OP04-047"
         }
       ]
     }

@@ -14,7 +14,7 @@
     "triggerText": "[Trigger] If your Leader has the {Revolutionary Army} type and you and your opponent have a total of 5 or less Life cards, play this card."
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP10-100",
     "language": "en",
     "text": [

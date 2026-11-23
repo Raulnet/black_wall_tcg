@@ -13,7 +13,7 @@
     "triggerText": "[Trigger] If your Leader has the {Kuja Pirates} type, play this card."
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP14-105",
     "language": "en",
     "text": [

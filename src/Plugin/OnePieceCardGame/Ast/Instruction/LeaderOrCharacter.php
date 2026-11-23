@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Ast\Instruction;
 
+use App\Plugin\OnePieceCardGame\Ast\Selector\GroupAlternative;
 use App\Plugin\OnePieceCardGame\Ast\Selector\OnePieceSelectorParser;
 use App\Plugin\OnePieceCardGame\Ast\Selector\ParsedSelector;
 use App\Plugin\OnePieceCardGame\Ast\Selector\SelectorReading;
@@ -31,6 +32,9 @@ final readonly class LeaderOrCharacter
     private const ALL = 'all';
     private const LEADER = 'leader';
     private const CHARACTER = 'character';
+    private const CHARACTER_CARD = 'character_card';
+    private const DESTINATION = 'destination';
+    private const RECIPIENT = 'recipient';
     private const COMPOSED = 'leader_or_character';
     private const THEIR = 'their';
     private const THIRD_PERSON = ['opponents', 'owners'];
@@ -87,9 +91,65 @@ final readonly class LeaderOrCharacter
             default => null,
         };
         $end = $complement === null ? $end : $complement[1];
+        if ($node === null) {
+            return $leader && $role === self::RECIPIENT ? $this->alternative($stream, $start, $first, $id, $role) : $first;
+        }
 
-        return $node === null ? $first
-            : new ParsedSelector(SelectorReading::Selection, $end - $start, $first->section, $node);
+        return new ParsedSelector(SelectorReading::Selection, $end - $start, $first->section, $node);
+    }
+
+    /**
+     * **A Leader OR a Character, each with its own quantity and filters** (one-piece E4/5.1.31, schema 1.10, ADR 0352,
+     * ADR 0353; `document/ast/selector.md#une-des-branches`): « Give up to 1 rested DON!! card to your {Straw Hat Crew}
+     * type Leader **or 1 of your Characters** », « Give this Leader or 1 of your Characters … », « Change the target of
+     * that attack to this Leader **or to** one of your {Blackbeard Pirates} type Character cards » — the two groups
+     * the composed category cannot join (other filters, another owner), as the branches of `Selector.oneOf`: the type
+     * printed on the Leader does not bound the Character. The first is a plain Leader, the second a plain Character
+     * (or Character card) printing its quantity, the destination preposition allowed once more before it — and
+     * REQUIRED for a verb's target (`change_attack_target` takes its new target after « to »): « Select your Leader or
+     * 1 of your … Characters » stays the two options of an `Alternative` (schema 1.5). `their` after a first group
+     * owned by `your` names someone else and stays unread ({@see self::sameOwner()}). Anything else stays `$first`.
+     */
+    public function alternative(
+        TokenSpan $stream,
+        int $start,
+        ParsedSelector $first,
+        string $id,
+        string $role,
+    ): ParsedSelector {
+        $or = self::single($first, self::LEADER)
+            ? $this->vocabulary->match(self::OR, $stream, $stream->skipSpace($start + $first->consumed)) : null;
+        if ($or === null) {
+            return $first;
+        }
+        $at = $stream->skipSpace($or[0]);
+        $again = $this->vocabulary->match(self::DESTINATION, $stream, $at);
+        if ($again === null && $role !== self::RECIPIENT) {
+            return $first; // a target is a destination only when the preposition is printed again (« or to … »)
+        }
+        $at = $again === null ? $at : $stream->skipSpace($again[0]);
+        $second = $this->selectors->parse($stream->slice($at, $stream->count()), $id, $role, $first->section, $this->language);
+        $character = self::single($second, self::CHARACTER) || self::single($second, self::CHARACTER_CARD);
+        $theirs = ($second->node['owner'] ?? null) === self::THEIR
+            && !\in_array($first->node['owner'] ?? null, self::THIRD_PERSON, true);
+        if (!$character || $theirs || ($second->node['quantity'] ?? null) === null) {
+            return $first;
+        }
+        [$one, $two] = [(array) $first->node, (array) $second->node];
+        $id = (string) $one['id'];
+        $node = ['id' => $id, 'source' => $stream->between((int) $one['source']['start'], (int) $two['source']['end']),
+            'resolved' => $one['resolved'] === true && $two['resolved'] === true, 'quantity' => null, 'owner' => null,
+            'categories' => [], 'filters' => [], 'oneOf' => [
+                ParsedSelector::ordered(GroupAlternative::rehomed($one, $id, "{$id}.one0")),
+                ParsedSelector::ordered(GroupAlternative::rehomed($two, (string) $two['id'], "{$id}.one1")),
+            ], 'zone' => null, 'refersTo' => null];
+
+        return new ParsedSelector(
+            SelectorReading::Selection,
+            $at + $second->consumed - $start,
+            $first->section,
+            ParsedSelector::ordered($node),
+        );
     }
 
     /**

@@ -3,7 +3,8 @@
   "set": "OP-04",
   "producedBy": "5.1.7",
   "covers": [
-    "copied_value"
+    "copied_value",
+    "battle_attacking_card"
   ],
   "english": {
     "name": "Mr.2.Bon.Kurei(Bentham)",
@@ -11,7 +12,7 @@
     "triggerText": "[Trigger] DON!! −1: Play this card."
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP04-069",
     "language": "en",
     "text": [
@@ -22,7 +23,7 @@
           "start": 0,
           "end": 251
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -67,7 +68,7 @@
               "start": 127,
               "end": 250
             },
-            "resolved": false,
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -107,14 +108,7 @@
                     "start": 188,
                     "end": 233
                   },
-                  "resolved": false,
-                  "_unparsed": [
-                    {
-                      "text": "attacking",
-                      "start": 204,
-                      "end": 213
-                    }
-                  ],
+                  "resolved": true,
                   "quantity": null,
                   "owner": "opponents",
                   "categories": [
@@ -123,7 +117,16 @@
                   ],
                   "filters": [],
                   "zone": null,
-                  "refersTo": null
+                  "refersTo": null,
+                  "battle": {
+                    "card": "attacking_card",
+                    "event": null,
+                    "source": {
+                      "text": "attacking",
+                      "start": 204,
+                      "end": 213
+                    }
+                  }
                 },
                 "characteristic": "power"
               }
@@ -253,18 +256,6 @@
           "end": 125
         },
         "keyword": "don_minus_x",
-        "symbol": null
-      },
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0.value.of",
-        "source": {
-          "text": "attacking",
-          "start": 204,
-          "end": 213
-        },
-        "keyword": null,
         "symbol": null
       }
     ]

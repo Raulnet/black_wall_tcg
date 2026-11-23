@@ -1,5 +1,5 @@
 {
-  "version": "1.29",
+  "version": "1.30",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -151,13 +151,13 @@
       "id": "alternative_zone",
       "definition": "Une alternative entre deux zones d'un même verbe (« from your hand or trash »).",
       "example": {"card": "EB01-060", "text": "from your hand or trash"},
-      "unblockedBy": {"kind": "decision", "ref": null, "note": "`ZoneRef.zone` est une zone (`schema.md#dehors`) : deux zones demandent une zone alternative ou deux options, à décider."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.31", "note": "Lue par la E4/5.1.31 (schéma 1.10, ADR 0352, ADR 0353) : `ZoneRef.any`, une alternative de zones (« from your hand or trash », « to the owner's hand or the bottom of their deck ») — une seule sélection sur les branches d'une origine (FAQ de `ST13-003`), la branche choisie par carte pour une destination. Reste `EB03-042` : deux descriptions chacune avec sa quantité avant la zone, la famille `alternative`."}
     },
     {
       "id": "alternative_recipient",
       "definition": "Une alternative entre deux destinataires (« to your Leader or 1 of your Characters »).",
       "example": {"card": "EB01-002", "text": "to your Leader or 1 of your Characters"},
-      "unblockedBy": {"kind": "decision", "ref": null, "note": "`recipient` est un sélecteur ; deux destinataires demandent un `FilterAny` de groupes ou deux options, à décider."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.31", "note": "Lue par la E4/5.1.31 (schéma 1.10, ADR 0352, ADR 0353) : `Selector.oneOf`, un Leader OU un Personnage chacun avec sa quantité et ses filtres (« to your {Straw Hat Crew} type Leader or 1 of your Characters », « Change the target of that attack to this Leader or to one of your … ») ; le filtre du Leader ne borne pas le Personnage."}
     },
     {
       "id": "alternative_verb",
@@ -199,7 +199,7 @@
       "id": "battle_partner",
       "definition": "Le combat d'une carte et la carte qu'elle a combattue (« At the end of a battle in which this Character battles your opponent's Character …, place the opponent's Character you battled with … ») : 7.1.5.2, la fin du combat, et l'adversaire de ce combat repris plus loin.",
       "example": {"card": "OP04-047", "text": "Character you battled with"},
-      "unblockedBy": {"kind": "decision", "ref": null, "note": "La fenêtre `at_end_of_battle` porte un événement (`Window.event`) : « in which this Character battles … » s'y lirait ; mais « the opponent's Character you battled with » reprend l'OBJET de cet événement, et une anaphore ne reprend aujourd'hui qu'un sélecteur d'instruction — l'ouvrir à l'objet d'un événement de fenêtre est à décider."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.31", "note": "Lue par la E4/5.1.31 (schéma 1.10, ADR 0352, ADR 0353) : « At the end of a battle in which » ouvre l'événement de la fenêtre, et `Selector.battle` dit la carte du combat — `battled_card` (« the opponent's Character you battled with », `event` l'événement de la fenêtre) ou `attacking_card` (« your opponent's attacking Leader or Character »)."}
     },
     {
       "id": "none_of_prohibition",
@@ -217,7 +217,7 @@
       "id": "coordinated_actor",
       "definition": "Deux acteurs coordonnés d'une même instruction (« you and your opponent trash cards from your hands until you each have 5 cards in your hands ») : chaque joueur agit sur ses propres cartes.",
       "example": {"card": "OP05-058", "text": "you and your opponent trash cards from your hands until you each have 5 cards in your hands"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Non écrite par la E4/5.1.26 : « you and your opponent … until you each have 5 cards » demande un acteur des deux joueurs, chacun sur ses cartes, et une condition d'arrêt évaluée pour chacun — `Instruction.actor` à deux catégories et `each` sur l'acteur, ou deux instructions recopiées, à décider."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.31", "note": "Lue par la E4/5.1.31 (schéma 1.10, ADR 0352, ADR 0353) : `Instruction.eachActor`, l'acteur des deux joueurs (`self_player`, `opponent_player`) dont chacun agit sur ses cartes, et « you each » le sujet de la condition d'arrêt, de quantité `each`."}
     },
     {
       "id": "alternative_quantity",
@@ -319,7 +319,7 @@
       "id": "given_don_count",
       "definition": "Une carte désignée ou comptée par les cartes DON!! qui LUI sont données (« K.O. up to 1 of your opponent's Characters with 3000 power or less with a DON!! card given », « for every DON!! card given to that Character ») : 6.5.5.1, une DON!! placée sous un Leader ou un Personnage.",
       "example": {"card": "OP15-018", "text": "with a DON!! card given"},
-      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.24", "note": "Lue par la E4/5.1.24 (schéma 1.9, ADR 0281) : le filtre `given_don` (`selector.json` 1.6, 6.5.5.1), « with a DON!! card given » (1 ou plus) et « with/that has N or more DON!! cards given ». Krieg (`OP15-008`) est lu par la E4/5.1.27 (ADR 0274) : `Count.sum` `given_don` sur « that Character », l'anaphore suivie dans l'effet précédent de la carte. « a cost equal to the number of DON!! cards given to it » (`OP15-031`) est lu par la E4/5.1.28 (ADR 0274) : le filtre `cost` comparé au `given_don` de « it », un `CardValue` dont l'anaphore reprend le Personnage choisi. Reste « If you have any DON!! cards given to your Leader » (`P-159`, E4/5.1.29) : les DON!! données à une carte que la condition NOMME — l'objet de la feuille est un groupe de DON!! à l'état `given`, et aucun champ d'un sélecteur ne porte la carte à laquelle elles sont données ; le lire comme « your Leader has a DON!! card given » réécrirait le sujet imprimé."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.24", "note": "Lue par la E4/5.1.24 (schéma 1.9, ADR 0281) : le filtre `given_don` (`selector.json` 1.6, 6.5.5.1), « with a DON!! card given » (1 ou plus) et « with/that has N or more DON!! cards given ». Krieg (`OP15-008`) est lu par la E4/5.1.27 (ADR 0274) : `Count.sum` `given_don` sur « that Character », l'anaphore suivie dans l'effet précédent de la carte. « a cost equal to the number of DON!! cards given to it » (`OP15-031`) est lu par la E4/5.1.28 (ADR 0274) : le filtre `cost` comparé au `given_don` de « it », un `CardValue` dont l'anaphore reprend le Personnage choisi. Reste « If you have any DON!! cards given to your Leader » (`P-159`, E4/5.1.29) : les DON!! données à une carte que la condition NOMME — l'objet de la feuille est un groupe de DON!! à l'état `given`, et aucun champ d'un sélecteur ne porte la carte à laquelle elles sont données ; le lire comme « your Leader has a DON!! card given » réécrirait le sujet imprimé. Lu par la E4/5.1.31 (schéma 1.10, ADR 0352, ADR 0353) : `Selector.givenTo`, la carte à laquelle les DON!! du groupe sont données."}
     },
     {
       "id": "zone_subject",

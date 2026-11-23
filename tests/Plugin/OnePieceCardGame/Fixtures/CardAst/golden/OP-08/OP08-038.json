@@ -16,7 +16,7 @@
     "triggerText": "[Trigger] Rest up to 1 of your opponent's Characters with a cost of 3 or less."
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP08-038",
     "language": "en",
     "text": [

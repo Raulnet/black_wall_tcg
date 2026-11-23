@@ -13,7 +13,7 @@
     "triggerText": "[Trigger] Give up to 1 of your opponent's Leader or Character cards −3000 power during this turn."
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP02-021",
     "language": "en",
     "text": [

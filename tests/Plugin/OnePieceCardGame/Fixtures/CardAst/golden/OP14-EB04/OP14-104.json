@@ -12,7 +12,7 @@
     "triggerText": "[Trigger] Play up to 1 Character card with a cost of 4 or less from your trash."
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP14-104",
     "language": "en",
     "text": [

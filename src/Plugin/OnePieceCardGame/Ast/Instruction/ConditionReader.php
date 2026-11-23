@@ -66,6 +66,10 @@ final readonly class ConditionReader
     private const BATTLE = 'battle';
     /** The predicate of a perfect (« have activated », « has been K.O.'d », schema 1.9). */
     private const HAS = 'has';
+    private const DON = 'don_card';
+    private const EACH = 'each';
+    private const SELF_PLAYER = 'self_player';
+    private const GIVEN = 'given';
     /** The turn « During the turn in which … » names (schema 1.9). */
     private const THIS_TURN = 'this_turn';
 
@@ -248,8 +252,42 @@ final readonly class ConditionReader
             return [self::ordered($knockOut[0]), $knockOut[1], $knockOut[2]];
         }
 
-        return $this->predicated($stream, $at, $at + $subject->consumed, [(array) $subject->node,
-            $subject->isFullyResolved(), $subject->possessive], $anaphora, $id, $section);
+        [$node, $end] = $this->eachOf($stream, (array) $subject->node, $at + $subject->consumed);
+
+        return $this->predicated(
+            $stream,
+            $at,
+            $end,
+            [$node, $subject->isFullyResolved(), $subject->possessive],
+            $anaphora,
+            $id,
+            $section,
+        );
+    }
+
+    /**
+     * **« you each »** (one-piece E4/5.1.31, schema 1.10, ADR 0353; `document/ast/instruction.md#deux-acteurs`): « …
+     * until **you each** have 5 cards in your hands » — a subject that names a player alone, no quantity, followed by
+     * the form of the quantity `each`: the quantity of the subject, its source extending over it. Under two actors
+     * (`Instruction.eachActor`) the condition is evaluated for each of them. Anything else is left as it is.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @return array{array<string, mixed>, int}
+     */
+    private function eachOf(TokenSpan $stream, array $node, int $end): array
+    {
+        $players = ($node['categories'] ?? null) === [self::SELF_PLAYER];
+        $at = $stream->skipSpace($end);
+        $each = $players && $node['quantity'] === null ? $this->vocabulary->match(self::EACH, $stream, $at) : null;
+        if ($each === null) {
+            return [$node, $end];
+        }
+        $node['quantity'] = ['quantity' => self::EACH, 'value' => null, 'comparator' => null, 'implicit' => false,
+            'source' => $stream->source($at, $each[0])];
+        $node['source'] = $stream->between((int) $node['source']['start'], $stream->tokens[$each[0] - 1]->end);
+
+        return [$node, $each[0]];
     }
 
     /**
@@ -1407,7 +1445,37 @@ final readonly class ConditionReader
             'valueMax' => null, 'negated' => false, 'resolved' => true, 'source' => $stream->source($at, $state[0])];
         $node['source'] = $stream->between((int) $node['source']['start'], $stream->tokens[$state[0] - 1]->end);
 
-        return [$node, $state[0]];
+        return $this->holder($stream, $node, $state);
+    }
+
+    /**
+     * **The card the DON!! cards are GIVEN to** (one-piece E4/5.1.31, schema 1.10 `Selector.givenTo`, ADR 0352, ADR
+     * 0353; 6.5.5.1, `document/ast/selector.md#donnees-a-une-carte`): « If you have any DON!! cards given **to your
+     * Leader** » — after a group of DON!! cards alone and its postposed state `given`, the destination and a plain
+     * resolved selection (no zone, no anaphora): the DON!! cards the object designates are those given to that card.
+     * The holder is `{object}.holder`, the object's source extending over it. Anything else leaves the destination.
+     *
+     * @param array<string, mixed> $node
+     * @param array{int, string}   $state
+     *
+     * @return array{array<string, mixed>, int}
+     */
+    private function holder(TokenSpan $stream, array $node, array $state): array
+    {
+        $to = $node['categories'] === [self::DON] && $state[1] === self::GIVEN
+            ? $this->vocabulary->match('destination', $stream, $stream->skipSpace($state[0])) : null;
+        $at = $to === null ? null : $stream->skipSpace($to[0]);
+        $section = str_starts_with((string) $node['id'], 't') ? 'text' : 'trigger';
+        $parsed = $at === null ? null : $this->selector($stream, $at, (string) $node['id'], 'holder', $section);
+        if ($parsed === null || $parsed->node === null || $parsed->reading !== SelectorReading::Selection
+            || $parsed->zone !== null || $parsed->anaphora !== null || !$parsed->isFullyResolved()) {
+            return [$node, $state[0]];
+        }
+        $end = (int) $at + $parsed->consumed;
+        $node['givenTo'] = $parsed->node;
+        $node['source'] = $stream->between((int) $node['source']['start'], $stream->tokens[$end - 1]->end);
+
+        return [ParsedSelector::ordered($node), $end];
     }
 
     private function selector(TokenSpan $stream, int $at, string $id, string $role, string $section): ParsedSelector
@@ -1432,6 +1500,10 @@ final readonly class ConditionReader
             if (\is_array($leaf[$field]) && isset($leaf[$field]['id'])) {
                 $leaf[$field]['id'] = $rename((string) $leaf[$field]['id']);
             }
+        }
+        if (\is_array($leaf['object']['givenTo'] ?? null)) {
+            // The holder of given DON!! cards (schema 1.10) is a selector of the object's, renamed with it.
+            $leaf['object']['givenTo'] = InstructionNode::rehomed($leaf['object']['givenTo'], $from, $to);
         }
         if (\is_array($leaf['object']['quantity']['value'] ?? null)) {
             // A computed quantity (`Count`, schema 1.2) holds a selector of its own, renamed with the object.

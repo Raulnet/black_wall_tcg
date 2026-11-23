@@ -28,6 +28,7 @@ final class ArtifactNodes
         'instructions' => 'instruction', 'instruction' => 'instruction', 'choices' => 'instruction',
         'target' => 'selector', 'recipient' => 'selector', 'subject' => 'selector', 'object' => 'selector',
         'actor' => 'selector', 'agent' => 'selector', 'counted' => 'selector', 'plus' => 'selector',
+        'oneOf' => 'selector', 'givenTo' => 'selector',
         'of' => 'selector', 'filters' => 'filter', 'any' => 'filter', 'cost' => 'cost', 'condition' => 'condition',
         'event' => 'condition', 'operands' => 'condition', 'unless' => 'condition', 'until' => 'condition',
         'replaces' => 'replaced_event', 'unlessCost' => 'cost', 'granted' => 'granted_effect',

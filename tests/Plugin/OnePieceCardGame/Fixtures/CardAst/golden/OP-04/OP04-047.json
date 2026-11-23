@@ -11,7 +11,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP04-047",
     "language": "en",
     "text": [
@@ -22,7 +22,7 @@
           "start": 0,
           "end": 201
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -30,23 +30,62 @@
             "event": {
               "id": "t0.w0",
               "source": {
-                "text": "in which this Character battles your opponent's Character with a cost of 5 or less",
-                "start": 35,
+                "text": "this Character battles your opponent's Character with a cost of 5 or less",
+                "start": 44,
                 "end": 117
               },
-              "resolved": false,
-              "_unparsed": [
-                {
-                  "text": "in which this Character battles your opponent's Character with a cost of 5 or less",
-                  "start": 35,
-                  "end": 117
-                }
-              ],
-              "subject": null,
-              "predicate": null,
+              "resolved": true,
+              "subject": {
+                "id": "t0.w0.subject",
+                "source": {
+                  "text": "this Character",
+                  "start": 44,
+                  "end": 58
+                },
+                "resolved": true,
+                "quantity": null,
+                "owner": "this",
+                "categories": [
+                  "character"
+                ],
+                "filters": [],
+                "zone": null,
+                "refersTo": null
+              },
+              "predicate": "battles",
               "verb": null,
               "negated": false,
-              "object": null,
+              "object": {
+                "id": "t0.w0.object",
+                "source": {
+                  "text": "your opponent's Character with a cost of 5 or less",
+                  "start": 67,
+                  "end": 117
+                },
+                "resolved": true,
+                "quantity": null,
+                "owner": "opponents",
+                "categories": [
+                  "character"
+                ],
+                "filters": [
+                  {
+                    "filter": "cost",
+                    "comparator": "or_less",
+                    "value": 5,
+                    "valueMax": null,
+                    "negated": false,
+                    "resolved": true,
+                    "source": {
+                      "text": "with a cost of 5 or less",
+                      "start": 93,
+                      "end": 117
+                    }
+                  }
+                ],
+                "zone": null,
+                "refersTo": null
+              },
               "cause": null,
               "from": null,
               "to": null,
@@ -83,14 +122,7 @@
               "start": 119,
               "end": 200
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "Character you battled with at the bottom of the owner's deck",
-                "start": 140,
-                "end": 200
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -101,23 +133,42 @@
             "target": {
               "id": "t0.i0.target",
               "source": {
-                "text": "the opponent's",
+                "text": "the opponent's Character you battled with",
                 "start": 125,
-                "end": 139
+                "end": 166
               },
               "resolved": true,
               "quantity": null,
-              "owner": null,
+              "owner": "opponents",
               "categories": [
-                "opponent_player"
+                "character"
               ],
               "filters": [],
               "zone": null,
-              "refersTo": null
+              "refersTo": null,
+              "battle": {
+                "card": "battled_card",
+                "event": "t0.w0",
+                "source": {
+                  "text": "you battled with",
+                  "start": 150,
+                  "end": 166
+                }
+              }
             },
             "recipient": null,
             "from": null,
-            "to": null,
+            "to": {
+              "zone": "deck_zone",
+              "owner": "owners",
+              "position": "bottom",
+              "order": null,
+              "source": {
+                "text": "at the bottom of the owner's deck",
+                "start": 167,
+                "end": 200
+              }
+            },
             "zone": null,
             "modifier": null,
             "grants": [],
@@ -136,31 +187,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.w0",
-        "source": {
-          "text": "in which this Character battles your opponent's Character with a cost of 5 or less",
-          "start": 35,
-          "end": 117
-        },
-        "keyword": null,
-        "symbol": null
-      },
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "Character you battled with at the bottom of the owner's deck",
-          "start": 140,
-          "end": 200
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

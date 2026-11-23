@@ -86,6 +86,12 @@ final class SelectorDraft
 
     public ?string $direction = null;
 
+    /**
+     * @var array{card: string, event: null, source: array{text: string, start: int, end: int}}|null the card of a
+     *     battle the group designates (`Selector.battle`, schema 1.10), read by {@see BattleCard}
+     */
+    public ?array $battle = null;
+
     public function __construct(public readonly int $first)
     {
         $this->last = $first - 1;

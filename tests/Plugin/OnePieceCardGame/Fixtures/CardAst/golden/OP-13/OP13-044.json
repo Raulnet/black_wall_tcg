@@ -12,7 +12,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP13-044",
     "language": "en",
     "text": [
@@ -23,7 +23,7 @@
           "start": 0,
           "end": 164
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -48,14 +48,7 @@
               "start": 17,
               "end": 163
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "or 1 Character with a type including \"Whitebeard Pirates\"",
-                "start": 106,
-                "end": 163
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -109,36 +102,101 @@
             "recipient": {
               "id": "t0.i0.recipient",
               "source": {
-                "text": "your Leader with a type including \"Whitebeard Pirates\"",
+                "text": "your Leader with a type including \"Whitebeard Pirates\" or 1 Character with a type including \"Whitebeard Pirates\"",
                 "start": 51,
-                "end": 105
+                "end": 163
               },
               "resolved": true,
               "quantity": null,
-              "owner": "your",
-              "categories": [
-                "leader"
-              ],
-              "filters": [
+              "owner": null,
+              "categories": [],
+              "filters": [],
+              "oneOf": [
                 {
-                  "filter": "type_including",
-                  "comparator": null,
-                  "value": {
-                    "reference": "type",
-                    "text": "Whitebeard Pirates",
-                    "target": {
-                      "cards": 169,
-                      "example": "EB01-002"
+                  "id": "t0.i0.recipient.one0",
+                  "source": {
+                    "text": "your Leader with a type including \"Whitebeard Pirates\"",
+                    "start": 51,
+                    "end": 105
+                  },
+                  "resolved": true,
+                  "quantity": null,
+                  "owner": "your",
+                  "categories": [
+                    "leader"
+                  ],
+                  "filters": [
+                    {
+                      "filter": "type_including",
+                      "comparator": null,
+                      "value": {
+                        "reference": "type",
+                        "text": "Whitebeard Pirates",
+                        "target": {
+                          "cards": 169,
+                          "example": "EB01-002"
+                        }
+                      },
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "with a type including \"Whitebeard Pirates\"",
+                        "start": 63,
+                        "end": 105
+                      }
+                    }
+                  ],
+                  "zone": null,
+                  "refersTo": null
+                },
+                {
+                  "id": "t0.i0.recipient.one1",
+                  "source": {
+                    "text": "1 Character with a type including \"Whitebeard Pirates\"",
+                    "start": 109,
+                    "end": 163
+                  },
+                  "resolved": true,
+                  "quantity": {
+                    "quantity": "exactly_n",
+                    "value": 1,
+                    "comparator": null,
+                    "implicit": false,
+                    "source": {
+                      "text": "1",
+                      "start": 109,
+                      "end": 110
                     }
                   },
-                  "valueMax": null,
-                  "negated": false,
-                  "resolved": true,
-                  "source": {
-                    "text": "with a type including \"Whitebeard Pirates\"",
-                    "start": 63,
-                    "end": 105
-                  }
+                  "owner": null,
+                  "categories": [
+                    "character"
+                  ],
+                  "filters": [
+                    {
+                      "filter": "type_including",
+                      "comparator": null,
+                      "value": {
+                        "reference": "type",
+                        "text": "Whitebeard Pirates",
+                        "target": {
+                          "cards": 169,
+                          "example": "EB01-002"
+                        }
+                      },
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "with a type including \"Whitebeard Pirates\"",
+                        "start": 121,
+                        "end": 163
+                      }
+                    }
+                  ],
+                  "zone": null,
+                  "refersTo": null
                 }
               ],
               "zone": null,
@@ -250,19 +308,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "or 1 Character with a type including \"Whitebeard Pirates\"",
-          "start": 106,
-          "end": 163
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

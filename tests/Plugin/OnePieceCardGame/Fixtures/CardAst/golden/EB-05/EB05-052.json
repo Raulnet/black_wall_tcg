@@ -11,7 +11,7 @@
     "triggerText": "[Trigger] Draw 2 cards and trash 1 card from your hand."
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "EB05-052",
     "language": "en",
     "text": [

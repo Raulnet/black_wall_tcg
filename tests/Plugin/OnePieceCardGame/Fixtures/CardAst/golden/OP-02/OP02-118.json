@@ -14,7 +14,7 @@
     "triggerText": "[Trigger] K.O. up to 1 of your opponent's Stages with a cost of 3 or less."
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP02-118",
     "language": "en",
     "text": [

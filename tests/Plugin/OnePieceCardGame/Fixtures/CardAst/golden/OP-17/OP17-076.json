@@ -13,7 +13,7 @@
     "triggerText": "[Trigger] DON!! −1: Draw 2 cards."
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP17-076",
     "language": "en",
     "text": [

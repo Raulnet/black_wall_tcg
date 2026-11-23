@@ -48,6 +48,7 @@ final class SelectorReader
         if ($at !== null && $draft->quantity === null && $draft->owner !== null) {
             $at = $this->quantity($at, $draft);
         }
+        $at = $at === null ? null : BattleCard::before($this->stream, $at, $this->grammar, $draft);
         $at = $at === null ? null : $this->participle($at, $draft);
         $at = $this->filters->epithets($this->stream, $at, $this->grammar, $draft);
         $at = $at === null ? null : $this->category($at, $draft);
@@ -69,6 +70,7 @@ final class SelectorReader
             if ($at !== null) {
                 $this->zone($at, $draft);
                 $this->afterLocation($draft);
+                BattleCard::after($this->stream, $this->grammar, $draft);
                 $next = $this->stream->nextWord($draft->consumedTo + 1);
                 RelativeClause::read($this->stream, $next, $this->grammar, $this->filters, $draft);
             }
@@ -449,6 +451,9 @@ final class SelectorReader
         }
         if ($distinct === null) {
             unset($node['distinct']);
+        }
+        if ($draft->battle !== null) {
+            $node['battle'] = $draft->battle;
         }
         if ($draft->skipped === []) {
             unset($node['_unparsed']);

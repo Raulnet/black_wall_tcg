@@ -3,7 +3,7 @@
   "from": "EB05-052",
   "error": "$.text[0].replaces.predicate: not the constant",
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "EB05-052",
     "language": "en",
     "text": [

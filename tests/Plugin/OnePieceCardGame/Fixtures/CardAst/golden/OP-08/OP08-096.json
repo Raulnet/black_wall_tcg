@@ -14,7 +14,7 @@
     "triggerText": "[Trigger] Play up to 1 black Character card with a cost of 3 or less from your trash."
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP08-096",
     "language": "en",
     "text": [

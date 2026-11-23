@@ -61,7 +61,7 @@ final class AlternativeAndValuesTest extends InstructionTestCase
      */
     public static function notAlternatives(): iterable
     {
-        yield 'two zones' => ['EB01-060', 't0.i0', 'or trash'];
+        // « from your hand or trash » (EB01-060) is a zone alternative since E4/5.1.31 (schema 1.10 `ZoneRef.any`).
         yield 'two verbs, one object' => ['EB05-043', 't0.i0',
             "or rest up to 1 of your opponent's Characters with a cost of 6 or less"];
         yield 'text left after the options' => ['OP13-035', 't0.i0', 'or up to 1 of your DON!! cards as active'];

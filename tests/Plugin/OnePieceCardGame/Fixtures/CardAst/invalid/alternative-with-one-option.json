@@ -3,7 +3,7 @@
   "from": "OP11-050",
   "error": "$.text[0].instructions[0].choices: too few items",
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP11-050",
     "language": "en",
     "text": [

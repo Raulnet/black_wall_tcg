@@ -115,7 +115,8 @@ final class FourthSetGoldenTest extends TestCase
     {
         $effect = self::artifact('OP04-069')['text'][0];
 
-        self::assertFalse($effect['instructions'][0]['resolved']);
+        // The instruction is read since E4/5.1.31 (schema 1.10, « attacking », `Selector.battle`): still no state.
+        self::assertTrue($effect['instructions'][0]['resolved']);
         self::assertNull($effect['instructions'][0]['state']);
     }
 

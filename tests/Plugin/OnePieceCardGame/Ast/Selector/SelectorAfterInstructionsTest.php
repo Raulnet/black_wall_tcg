@@ -202,7 +202,10 @@ final class SelectorAfterInstructionsTest extends SelectorTestCase
     public function testAPossessiveFollowedByAnythingElseStillEndsTheGroup(): void
     {
         self::assertSame("your Leader's", self::node(self::readIn('OP16-015', "your Leader's card"))['source']['text']);
-        self::assertTrue(self::readIn('OP04-047', "the opponent's Character you")->possessive);
+        // « the opponent's » is a form of the owner `opponents` since E4/5.1.31 (lexicon 1.33): no possessive.
+        $read = self::readIn('OP04-047', "the opponent's Character you");
+        self::assertFalse($read->possessive);
+        self::assertSame('opponents', self::node($read)['owner'] ?? null);
     }
 
     /** @return array<string, mixed> */

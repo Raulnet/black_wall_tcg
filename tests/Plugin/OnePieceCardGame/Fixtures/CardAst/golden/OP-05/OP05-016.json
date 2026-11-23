@@ -14,7 +14,7 @@
     "triggerText": "[Trigger] You may trash 1 card from your hand: If your Leader is multicolored, play this card."
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP05-016",
     "language": "en",
     "text": [

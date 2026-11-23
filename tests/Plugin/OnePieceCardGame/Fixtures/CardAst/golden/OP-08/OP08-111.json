@@ -13,7 +13,7 @@
     "triggerText": "[Trigger] You may trash 1 card from your hand: If you have 2 or less Life cards, play this card."
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP08-111",
     "language": "en",
     "text": [

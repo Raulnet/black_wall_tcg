@@ -75,18 +75,20 @@ final class EnteredCardsTest extends TestCase
         self::assertSame('hand_zone', $instruction['from']['zone']);
     }
 
-    /** The other entered cards keep their remainder, as text: each is named by the ledger, none is read here. */
+    /**
+     * The other entered cards keep their remainder, as text, each named by the ledger — but `P-136` and `P-159`, read
+     * since E4/5.1.31 (schema 1.10 `Selector.oneOf` and `Selector.givenTo`).
+     */
     public function testTheOtherEnteredCardsKeepTheirRemainder(): void
     {
-        foreach (['P-059' => [1, 'for every returned Character'], 'P-136' => [0, 'or 1 of your Characters']] as $number
-            => [$at, $text]) {
-            $instruction = self::artifact($number)['text'][0]['instructions'][$at];
-            self::assertSame($text, $instruction['_unparsed'][0]['text'] ?? null, $number);
-        }
+        $instruction = self::artifact('P-059')['text'][0]['instructions'][1];
+        self::assertSame('for every returned Character', $instruction['_unparsed'][0]['text'] ?? null);
+        $recipient = self::artifact('P-136')['text'][0]['instructions'][0]['recipient'];
+        self::assertSame([['leader'], ['character']], array_column($recipient['oneOf'], 'categories'));
         $leaf = self::artifact('P-159')['text'][0]['instructions'][0]['condition'];
         self::assertSame(
-            ['to your Leader', ['don_card']],
-            [$leaf['_unparsed'][0]['text'], $leaf['object']['categories']],
+            [['leader'], ['don_card']],
+            [$leaf['object']['givenTo']['categories'], $leaf['object']['categories']],
         );
         self::assertFalse(self::artifact('P-088')['trigger'][0]['resolved']);
     }

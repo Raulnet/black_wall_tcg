@@ -3,7 +3,8 @@
   "set": "OP-04",
   "producedBy": "5.1.7",
   "covers": [
-    "alternative_zone"
+    "alternative_zone",
+    "zone_any_destination"
   ],
   "english": {
     "name": "Ulti",
@@ -11,7 +12,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP04-043",
     "language": "en",
     "text": [
@@ -22,7 +23,7 @@
           "start": 0,
           "end": 126
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -57,14 +58,7 @@
               "start": 28,
               "end": 125
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "or the bottom of their deck",
-                "start": 98,
-                "end": 125
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -116,14 +110,38 @@
             "recipient": null,
             "from": null,
             "to": {
-              "zone": "hand_zone",
-              "owner": "owners",
+              "zone": null,
+              "owner": null,
               "position": null,
               "order": null,
+              "any": [
+                {
+                  "zone": "hand_zone",
+                  "owner": "owners",
+                  "position": null,
+                  "order": null,
+                  "source": {
+                    "text": "to the owner's hand",
+                    "start": 78,
+                    "end": 97
+                  }
+                },
+                {
+                  "zone": "deck_zone",
+                  "owner": "their",
+                  "position": "bottom",
+                  "order": null,
+                  "source": {
+                    "text": "the bottom of their deck",
+                    "start": 101,
+                    "end": 125
+                  }
+                }
+              ],
               "source": {
-                "text": "to the owner's hand",
+                "text": "to the owner's hand or the bottom of their deck",
                 "start": 78,
-                "end": 97
+                "end": 125
               }
             },
             "zone": null,
@@ -144,19 +162,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "or the bottom of their deck",
-          "start": 98,
-          "end": 125
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

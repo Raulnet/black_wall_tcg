@@ -174,8 +174,9 @@ final class SchemaOneNineRemainingTest extends TestCase
     /** What the task leaves named, each card still unread, its family on the ledger. */
     public function testTheFamiliesLeftAreStillUnread(): void
     {
-        // OP15-008 (Krieg) is read by E4/5.1.27 (`SchemaOneNineReadableFormsTest`), OP15-022 (Brook) by E4/5.1.28.
-        foreach (['P-117' => 0, 'OP05-058' => 0] as $number => $at) {
+        // OP15-008 (Krieg) is read by E4/5.1.27 (`SchemaOneNineReadableFormsTest`), OP15-022 (Brook) by E4/5.1.28,
+        // OP05-058 by E4/5.1.31 (schema 1.10, `SchemaOneTenReadingsTest`).
+        foreach (['P-117' => 0] as $number => $at) {
             self::assertFalse(self::artifact($number)['text'][$at]['resolved'], $number);
         }
     }

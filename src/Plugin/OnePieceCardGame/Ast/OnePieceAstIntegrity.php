@@ -14,7 +14,8 @@ namespace App\Plugin\OnePieceCardGame\Ast;
  * - {@see self::EARLIER_REFERENT}: a selector's non-null `refersTo` names a selector met BEFORE it in the same
  *   section, depth first in the order the nodes are written — the order of the text —, or (schema 1.5) an
  *   ALTERNATIVE written before it: an instruction with no verb and no predicate whose options all have a selector
- *   for target, registered once its options are walked, so that no anaphora inside it names it;
+ *   for target, registered once its options are walked, so that no anaphora inside it names it; and (schema 1.10)
+ *   the `battle.event` of a card of a battle names a node met before it — the window event it reprises;
  * - {@see self::NO_WORD}: no string outside `source`, `_unparsed` and a reference's `text` is a word of a language;
  * - {@see self::MODIFIER_SIGN}: a modifier's value has the sign `modifiers.json` gives its identifier.
  *
@@ -225,6 +226,15 @@ final class OnePieceAstIntegrity
                     }
                 }
                 $selectors[$id] = true;
+            }
+            $event = $node['battle']['event'] ?? null;
+            if (is_string($event) && !isset($seen[$event])) {
+                // Schema 1.10: the window event a card of a battle reprises is written before it (`Window.event`).
+                $violations[] = new OnePieceAstViolation(
+                    "{$path}.battle.event",
+                    self::EARLIER_REFERENT,
+                    "{$id} reprises the event {$event}, no earlier node",
+                );
             }
         }
         foreach ($node as $key => $value) {

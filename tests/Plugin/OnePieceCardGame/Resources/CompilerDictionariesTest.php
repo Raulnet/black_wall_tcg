@@ -62,7 +62,7 @@ final class CompilerDictionariesTest extends TestCase
         'effect-categories.json' => '1.0', 'windows.json' => '1.1', 'instructions.json' => '1.3',
         'predicates.json' => '1.0', 'selector.json' => '1.6', 'zones.json' => '1.1', 'card-states.json' => '1.0',
         'durations.json' => '1.1', 'modifiers.json' => '1.1', 'don-symbols.json' => '1.0', 'phases.json' => '1.0',
-        'connectors.json' => '1.4', 'causes.json' => '1.1', 'values.json' => '1.9', 'circumstances.json' => '1.0',
+        'connectors.json' => '1.4', 'causes.json' => '1.1', 'values.json' => '1.10', 'circumstances.json' => '1.0',
     ];
 
     /** The links of `CardAst.schema.json` (`Link`), each a connector — the schema keeps its own vocabulary. */
@@ -148,8 +148,8 @@ final class CompilerDictionariesTest extends TestCase
         // `past_turn` and `during_phase`), and the six of E4/5.1.26 (`values.json`'s `limit_once_per_turn`,
         // `reorganized`, `instead_of` and `play_cost`, `modifiers.json`'s `play_cost_decrease`, `causes.json`'s
         // `player`), and the two of E4/5.1.26.1 (`values.json`'s `none_of` and `each_time`), and the one of E4/5.1.30
-        // (`connectors.json`'s `activation`).
-        self::assertCount(24 + 120 + 5 + 5 + 5 + 4 + 4 + 2 + 2 + 3 + 4 + 1 + 1 + 5 + 5 + 6 + 2 + 1, $ids);
+        // (`connectors.json`'s `activation`), and the two of E4/5.1.31 (`values.json`'s `attacking_card` and `battled_card`).
+        self::assertCount(24 + 120 + 5 + 5 + 5 + 4 + 4 + 2 + 2 + 3 + 4 + 1 + 1 + 5 + 5 + 6 + 2 + 1 + 2, $ids);
     }
 
     public function test_every_rule_cited_exists_in_the_rulebook(): void
@@ -181,8 +181,9 @@ final class CompilerDictionariesTest extends TestCase
         // (`chosen_value`). E4/5.1.25 added 1.3.6 (`sum`), 6.1.1 (`turn_number`, `past_turn`), 6.3.1 (`outside_phase`)
         // and 6.4.1 (`during_phase`). E4/5.1.26 added 10.2.13 (`limit_once_per_turn`), 3.1.7 (`reorganized`),
         // 8.1.3.4.4 (`instead_of`), 1.3.9.1 (`play_cost`, `play_cost_decrease`) and 10.2.1.3 (`player`). E4/5.1.26.1
-        // added 1.3.3 (`none_of`) and 7.1.1.1 (`each_time`). E4/5.1.30 added 8.3.1 (`activation`).
-        self::assertSame(110, $cited);
+        // added 1.3.3 (`none_of`) and 7.1.1.1 (`each_time`). E4/5.1.30 added 8.3.1 (`activation`). E4/5.1.31 added
+        // 7.1.1.1 (`attacking_card`) and 7.1.5.2 (`battled_card`).
+        self::assertSame(112, $cited);
     }
 
     public function test_a_reference_names_a_keyword_of_the_role_its_dictionary_holds(): void

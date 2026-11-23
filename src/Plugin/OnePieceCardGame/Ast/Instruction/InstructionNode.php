@@ -17,7 +17,7 @@ final class InstructionNode
         'verb',
         'predicate', 'replacedPredicate', 'target', 'recipient', 'from', 'to', 'zone', 'modifier', 'value', 'grants',
         'state', 'duration', 'circumstance', 'unless', 'unlessCost', 'until', 'phase', 'cause', 'name', 'window', 'each',
-        'swapped', 'chosen', 'amount', 'attribute', 'limit', 'insteadOf', 'actorOptional', 'optionalScope', 'granted', 'choices',
+        'swapped', 'chosen', 'amount', 'attribute', 'limit', 'insteadOf', 'actorOptional', 'eachActor', 'optionalScope', 'granted', 'choices',
         '_additional', '_reorganized', '_insteadOf'];
 
     /**

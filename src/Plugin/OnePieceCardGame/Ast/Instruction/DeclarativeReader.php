@@ -45,6 +45,9 @@ final readonly class DeclarativeReader
     private const BE = 'is';
     private const WOULD = 'would';
     private const OPPONENT_PLAYER = 'opponent_player';
+    private const SELF_PLAYER = 'self_player';
+    /** The two players coordinated as one subject (« you and your opponent », schema 1.10 `eachActor`). */
+    private const BOTH_PLAYERS = [self::SELF_PLAYER, self::OPPONENT_PLAYER];
     private const BECOMES = 'becomes';
     /** `values:same_as` (schema 1.9): « becomes the same as … », a value copied from another card. */
     private const SAME_AS = 'same_as';
@@ -336,6 +339,7 @@ final readonly class DeclarativeReader
             return null;
         }
         $subject = $before === null ? $this->joined->join($stream, $index, $subject, $id, $role) : $subject;
+        $subject = $before === null ? $this->bothPlayers($stream, $index, $subject, $id, $role) : $subject;
         $after = $start + $subject->consumed;
         $possessed = $before === null && $subject->possessive
             ? $this->vocabulary->match(self::CHARACTERISTIC, $stream, $stream->skipSpace($after)) : null;
@@ -574,6 +578,37 @@ final readonly class DeclarativeReader
     }
 
     /**
+     * **Two players coordinated as the subject** (one-piece E4/5.1.31, schema 1.10 `Instruction.eachActor`, ADR 0352,
+     * ADR 0353; `document/ast/instruction.md#deux-acteurs`): « **you and your opponent** trash cards from your hands
+     * until you each have 5 cards in your hands » — the player of the effect, the conjunction, then the opponent, each
+     * a plain group of its own: one subject of the two categories, its source over both. The verb it conjugates then
+     * applies for each of them on their own cards ({@see self::active()}). Anything else stays `$subject`.
+     */
+    private function bothPlayers(
+        TokenSpan $stream,
+        int $index,
+        ParsedSelector $subject,
+        string $id,
+        string $role,
+    ): ParsedSelector {
+        $first = $subject->node;
+        $and = $first !== null && $first['categories'] === [self::SELF_PLAYER] && $subject->anaphora === null
+            ? $this->vocabulary->match('and', $stream, $stream->skipSpace($index + $subject->consumed)) : null;
+        $at = $and === null ? null : $stream->skipSpace($and[0]);
+        $second = $at === null ? null
+            : $this->selectors->parse($stream->slice($at, $stream->count()), $id, $role, $subject->section, $this->language);
+        if ($first === null || $second === null || $second->node === null
+            || $second->node['categories'] !== [self::OPPONENT_PLAYER] || !$second->isFullyResolved()) {
+            return $subject;
+        }
+        $node = $first;
+        $node['categories'] = self::BOTH_PLAYERS;
+        $node['source'] = $stream->between((int) $first['source']['start'], (int) $second->node['source']['end']);
+
+        return new ParsedSelector(SelectorReading::Selection, $at + $second->consumed - $index, $subject->section, $node);
+    }
+
+    /**
      * A subject and a conjugated verb with no predicate (`Your opponent trashes 1 card`): the verb, its object as the
      * target, the subject — who acts — the actor (E4/2.4.1).
      */
@@ -599,6 +634,7 @@ final readonly class DeclarativeReader
         // « Your opponent may trash … » (schema 1.9, 8.1.2): the choice is the printed actor's, never the effect's player.
         $draft->actorOptional = $this->vocabulary->marksOption($stream, $at)
             && ($subject->node['categories'] ?? null) === [self::OPPONENT_PLAYER];
+        $draft->eachActor = ($subject->node['categories'] ?? null) === self::BOTH_PLAYERS;
         $draft->act(
             $subject->node,
             $id,

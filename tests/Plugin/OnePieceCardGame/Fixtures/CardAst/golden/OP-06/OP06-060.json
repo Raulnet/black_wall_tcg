@@ -14,7 +14,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP06-060",
     "language": "en",
     "text": [
@@ -25,7 +25,7 @@
           "start": 0,
           "end": 257
         },
-        "resolved": false,
+        "resolved": true,
         "category": "activated",
         "windows": [
           {
@@ -119,14 +119,7 @@
               "start": 145,
               "end": 256
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "or trash",
-                "start": 248,
-                "end": 256
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -247,14 +240,38 @@
             },
             "recipient": null,
             "from": {
-              "zone": "hand_zone",
-              "owner": "your",
+              "zone": null,
+              "owner": null,
               "position": null,
               "order": null,
+              "any": [
+                {
+                  "zone": "hand_zone",
+                  "owner": "your",
+                  "position": null,
+                  "order": null,
+                  "source": {
+                    "text": "from your hand",
+                    "start": 233,
+                    "end": 247
+                  }
+                },
+                {
+                  "zone": "trash_zone",
+                  "owner": "your",
+                  "position": null,
+                  "order": null,
+                  "source": {
+                    "text": "trash",
+                    "start": 251,
+                    "end": 256
+                  }
+                }
+              ],
               "source": {
-                "text": "from your hand",
+                "text": "from your hand or trash",
                 "start": 233,
-                "end": 247
+                "end": 256
               }
             },
             "to": null,
@@ -287,18 +304,6 @@
           "end": 114
         },
         "keyword": "don_minus_x",
-        "symbol": null
-      },
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "or trash",
-          "start": 248,
-          "end": 256
-        },
-        "keyword": null,
         "symbol": null
       }
     ]

@@ -13,7 +13,7 @@
     "triggerText": "[Trigger] DON!! −1: Play this card."
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP12-075",
     "language": "en",
     "text": [

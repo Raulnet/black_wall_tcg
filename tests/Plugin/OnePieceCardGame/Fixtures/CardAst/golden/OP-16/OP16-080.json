@@ -4,7 +4,8 @@
   "producedBy": "5.1.19",
   "covers": [
     "change_target_of_attack",
-    "alternative_recipient"
+    "alternative_recipient",
+    "selector_one_of_target"
   ],
   "english": {
     "name": "Marshall.D.Teach",
@@ -12,7 +13,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP16-080",
     "language": "en",
     "text": [
@@ -119,7 +120,7 @@
           "start": 55,
           "end": 261
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -250,14 +251,7 @@
               "start": 153,
               "end": 260
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "or to one of your {Blackbeard Pirates} type Character cards",
-                "start": 201,
-                "end": 260
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -268,17 +262,82 @@
             "target": {
               "id": "t1.i0.target",
               "source": {
-                "text": "this Leader",
+                "text": "this Leader or to one of your {Blackbeard Pirates} type Character cards",
                 "start": 189,
-                "end": 200
+                "end": 260
               },
               "resolved": true,
               "quantity": null,
-              "owner": "this",
-              "categories": [
-                "leader"
-              ],
+              "owner": null,
+              "categories": [],
               "filters": [],
+              "oneOf": [
+                {
+                  "id": "t1.i0.target.one0",
+                  "source": {
+                    "text": "this Leader",
+                    "start": 189,
+                    "end": 200
+                  },
+                  "resolved": true,
+                  "quantity": null,
+                  "owner": "this",
+                  "categories": [
+                    "leader"
+                  ],
+                  "filters": [],
+                  "zone": null,
+                  "refersTo": null
+                },
+                {
+                  "id": "t1.i0.target.one1",
+                  "source": {
+                    "text": "one of your {Blackbeard Pirates} type Character cards",
+                    "start": 207,
+                    "end": 260
+                  },
+                  "resolved": true,
+                  "quantity": {
+                    "quantity": "exactly_n",
+                    "value": 1,
+                    "comparator": null,
+                    "implicit": false,
+                    "source": {
+                      "text": "one of",
+                      "start": 207,
+                      "end": 213
+                    }
+                  },
+                  "owner": "your",
+                  "categories": [
+                    "character_card"
+                  ],
+                  "filters": [
+                    {
+                      "filter": "type",
+                      "comparator": null,
+                      "value": {
+                        "reference": "type",
+                        "text": "Blackbeard Pirates",
+                        "target": {
+                          "cards": 47,
+                          "example": "OP08-096"
+                        }
+                      },
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "{Blackbeard Pirates} type",
+                        "start": 219,
+                        "end": 244
+                      }
+                    }
+                  ],
+                  "zone": null,
+                  "refersTo": null
+                }
+              ],
               "zone": null,
               "refersTo": null
             },
@@ -303,19 +362,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t1.i0",
-        "source": {
-          "text": "or to one of your {Blackbeard Pirates} type Character cards",
-          "start": 201,
-          "end": 260
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

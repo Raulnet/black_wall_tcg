@@ -95,9 +95,10 @@ final class SixteenthSetGoldenTest extends TestCase
 
         self::assertSame([true, 'change_attack_target', 'your', 'name'], [$kid['resolved'], $kid['verb'],
             $kid['target']['owner'], $kid['target']['filters'][0]['filter']]);
-        self::assertSame([false, 'change_attack_target', 'this', ['leader']], [$teach['resolved'], $teach['verb'],
-            $teach['target']['owner'], $teach['target']['categories']]);
-        self::assertSame('or to one of your {Blackbeard Pirates} type Character cards', $teach['_unparsed'][0]['text']);
+        // Since E4/5.1.31 (schema 1.10): « to this Leader or to one of your … Character cards » is `Selector.oneOf`.
+        self::assertSame([true, 'change_attack_target', null, ['leader'], ['character_card']], [$teach['resolved'],
+            $teach['verb'], $teach['target']['owner'], $teach['target']['oneOf'][0]['categories'],
+            $teach['target']['oneOf'][1]['categories']]);
         $guard = self::artifact('EB01-038')['text'][0]['instructions'][1];
         self::assertSame(['change_attack_target', 't0.i0.target'], [$guard['verb'], $guard['target']['refersTo']]);
     }

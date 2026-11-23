@@ -1,5 +1,5 @@
 {
-    "version": "1.32",
+    "version": "1.33",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -832,7 +832,7 @@
                     ]
                 },
                 {
-                    "form": "at the end of a battle",
+                    "form": "at the end of a battle in which",
                     "cards": [
                         "OP04-047",
                         "ST08-013"
@@ -2105,6 +2105,13 @@
                         "EB01-002",
                         "EB01-004",
                         "EB01-006"
+                    ]
+                },
+                {
+                    "form": "the opponent's",
+                    "cards": [
+                        "OP04-047",
+                        "ST08-013"
                     ]
                 }
             ]
@@ -4506,6 +4513,31 @@
                     "form": "whenever they",
                     "cards": [
                         "OP08-043"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "values",
+            "id": "attacking_card",
+            "forms": [
+                {
+                    "form": "attacking",
+                    "cards": [
+                        "OP04-069"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "values",
+            "id": "battled_card",
+            "forms": [
+                {
+                    "form": "you battled with",
+                    "cards": [
+                        "OP04-047",
+                        "ST08-013"
                     ]
                 }
             ]

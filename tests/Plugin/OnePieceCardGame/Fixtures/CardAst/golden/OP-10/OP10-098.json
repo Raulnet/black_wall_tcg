@@ -14,7 +14,7 @@
     "triggerText": "[Trigger] Negate the effect of up to 1 of each of your opponent's Leader and Character cards during this turn."
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP10-098",
     "language": "en",
     "text": [

@@ -78,6 +78,8 @@ final class ImperativeDraft
     public ?int $amount = null;
     /** « Your opponent may … » (schema 1.9, 8.1.2): the printed actor, another player, may not apply it. */
     public bool $actorOptional = false;
+    /** Two players acting, each on their own cards (« you and your opponent trash … », schema 1.10, 1.2). */
+    public bool $eachActor = false;
     /** The attribute the sentence gives (« gains … the <Slash> attribute », schema 1.9, 2.5). */
     public ?string $attribute = null;
     /**

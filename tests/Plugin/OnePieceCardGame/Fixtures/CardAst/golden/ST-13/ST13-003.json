@@ -14,7 +14,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "ST13-003",
     "language": "en",
     "text": [
@@ -131,7 +131,7 @@
           "start": 123,
           "end": 337
         },
-        "resolved": false,
+        "resolved": true,
         "category": "activated",
         "windows": [
           {
@@ -255,14 +255,7 @@
               "start": 204,
               "end": 336
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "or trash to the top of your Life cards face-up",
-                "start": 290,
-                "end": 336
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -372,21 +365,55 @@
             },
             "recipient": null,
             "from": {
-              "zone": "hand_zone",
-              "owner": "your",
+              "zone": null,
+              "owner": null,
               "position": null,
               "order": null,
+              "any": [
+                {
+                  "zone": "hand_zone",
+                  "owner": "your",
+                  "position": null,
+                  "order": null,
+                  "source": {
+                    "text": "from your hand",
+                    "start": 275,
+                    "end": 289
+                  }
+                },
+                {
+                  "zone": "trash_zone",
+                  "owner": "your",
+                  "position": null,
+                  "order": null,
+                  "source": {
+                    "text": "trash",
+                    "start": 293,
+                    "end": 298
+                  }
+                }
+              ],
               "source": {
-                "text": "from your hand",
+                "text": "from your hand or trash",
                 "start": 275,
-                "end": 289
+                "end": 298
               }
             },
-            "to": null,
+            "to": {
+              "zone": "life_zone",
+              "owner": "your",
+              "position": "top",
+              "order": null,
+              "source": {
+                "text": "to the top of your Life cards",
+                "start": 299,
+                "end": 328
+              }
+            },
             "zone": null,
             "modifier": null,
             "grants": [],
-            "state": null,
+            "state": "face_up",
             "duration": null,
             "circumstance": null,
             "unless": null,
@@ -410,18 +437,6 @@
           "text": "instead of being added to your hand",
           "start": 62,
           "end": 97
-        },
-        "keyword": null,
-        "symbol": null
-      },
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t1.i0",
-        "source": {
-          "text": "or trash to the top of your Life cards face-up",
-          "start": 290,
-          "end": 336
         },
         "keyword": null,
         "symbol": null

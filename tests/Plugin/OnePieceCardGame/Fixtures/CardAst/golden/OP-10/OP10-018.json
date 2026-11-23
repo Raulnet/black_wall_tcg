@@ -12,7 +12,7 @@
     "triggerText": "[Trigger] Up to 1 of your Leader or Character cards gains +1000 power during this turn."
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP10-018",
     "language": "en",
     "text": [

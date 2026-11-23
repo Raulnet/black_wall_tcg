@@ -14,7 +14,7 @@
     "triggerText": "[Trigger] Rest up to 1 of your opponent's Characters."
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP08-036",
     "language": "en",
     "text": [

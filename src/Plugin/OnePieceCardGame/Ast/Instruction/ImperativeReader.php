@@ -157,6 +157,7 @@ final readonly class ImperativeReader
             || $recipient->zone !== null) {
             return false;
         }
+        $recipient = $this->joined->alternative($stream, $start, $recipient, $id, 'recipient');
         $second = $stream->skipSpace($start + $recipient->consumed);
         [$target, $after] = $this->donGiven($stream, $second, $id, $section)
             ?? $this->sharedDon($stream, $second, $id, $section) ?? [null, 0];
@@ -407,6 +408,7 @@ final readonly class ImperativeReader
             if ($parsed->node !== null && $this->effects->place($parsed, $draft)) {
                 $draft->last = $start + $parsed->consumed;
             } elseif ($parsed->node !== null) {
+                $parsed = $this->joined->alternative($stream, $start, $parsed, $id, 'target');
                 $resolved = $draft->resolved;
                 $draft->place($parsed, 'target');
                 $draft->resolved = $this->additional($draft) ? $resolved : $draft->resolved;
@@ -548,6 +550,9 @@ final readonly class ImperativeReader
         }
         if ($draft->actorOptional) {
             $node['actorOptional'] = true;
+        }
+        if ($draft->eachActor) {
+            $node['eachActor'] = true;
         }
         if ($draft->additional !== null) {
             $node['_additional'] = $draft->additional;

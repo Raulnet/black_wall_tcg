@@ -180,7 +180,7 @@ final class OnePieceSelectorParser
             new SelectorForms(
                 $this->lexicon->table($language),
                 $vocabulary->keys('filter'),
-                $vocabulary->keys('distinct'),
+                [...$vocabulary->keys('distinct'), ...$vocabulary->keys('battle')],
             ),
             $vocabulary,
         );

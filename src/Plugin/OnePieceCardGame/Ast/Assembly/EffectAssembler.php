@@ -89,7 +89,7 @@ final class EffectAssembler
         $replaces = $node['replaces'];
         $node = Variant::resolve(PerCardPosition::resolve(PastFact::resolve(OptionalScope::resolve($node))));
         $node = SharedDuration::spread(AdditionalSource::resolve($node));
-        $node = ChosenValues::resolve(BarePlural::resolve(ParticipleAnaphora::resolve($node)));
+        $node = BattleEvent::resolve(ChosenValues::resolve(BarePlural::resolve(ParticipleAnaphora::resolve($node))));
         $node = CarriedLongForm::carry($this->references->resolve(OpenAnaphora::close(
             CrossEffectAnaphora::resolve(LookedCards::source($node), $previous),
         )));

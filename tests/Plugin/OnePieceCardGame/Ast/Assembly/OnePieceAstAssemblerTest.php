@@ -198,7 +198,7 @@ final class OnePieceAstAssemblerTest extends TestCase
     {
         $artifact = self::assemble('EB01-005', new CardFace('en', null, null));
 
-        self::assertSame(['schemaVersion' => '1.9', 'card' => 'EB01-005', 'language' => 'en', 'text' => [],
+        self::assertSame(['schemaVersion' => '1.10', 'card' => 'EB01-005', 'language' => 'en', 'text' => [],
             'trigger' => [], 'diagnostics' => []], $artifact);
     }
 

@@ -11,7 +11,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP17-085",
     "language": "en",
     "text": [
@@ -98,7 +98,7 @@
           "start": 31,
           "end": 205
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -123,14 +123,7 @@
               "start": 41,
               "end": 148
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "or trash",
-                "start": 140,
-                "end": 148
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -251,14 +244,38 @@
             },
             "recipient": null,
             "from": {
-              "zone": "hand_zone",
-              "owner": "your",
+              "zone": null,
+              "owner": null,
               "position": null,
               "order": null,
+              "any": [
+                {
+                  "zone": "hand_zone",
+                  "owner": "your",
+                  "position": null,
+                  "order": null,
+                  "source": {
+                    "text": "from your hand",
+                    "start": 125,
+                    "end": 139
+                  }
+                },
+                {
+                  "zone": "trash_zone",
+                  "owner": "your",
+                  "position": null,
+                  "order": null,
+                  "source": {
+                    "text": "trash",
+                    "start": 143,
+                    "end": 148
+                  }
+                }
+              ],
               "source": {
-                "text": "from your hand",
+                "text": "from your hand or trash",
                 "start": 125,
-                "end": 139
+                "end": 148
               }
             },
             "to": null,
@@ -343,19 +360,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t1.i0",
-        "source": {
-          "text": "or trash",
-          "start": 140,
-          "end": 148
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

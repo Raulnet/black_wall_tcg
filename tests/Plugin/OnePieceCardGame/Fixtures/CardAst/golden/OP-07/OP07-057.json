@@ -14,7 +14,7 @@
     "triggerText": "[Trigger] Draw 1 card."
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP07-057",
     "language": "en",
     "text": [

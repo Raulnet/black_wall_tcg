@@ -58,6 +58,7 @@ final class CardAstSchemaTest extends TestCase
         'CircumstanceId' => ['circumstances.json', 'circumstances', null],
         'CharacteristicId' => ['selector.json', 'filters', ['comparable', [true]]],
         'DistinctId' => ['values.json', 'values', ['kind', ['distinct']]],
+        'BattleId' => ['values.json', 'values', ['kind', ['battle']]],
         'WindowKeyword' => ['keywords.json', 'keywords', ['role', ['automatic_window', 'activation_window']]],
         'RestrictionKeyword' => ['keywords.json', 'keywords', ['role', ['validity_condition']]],
         'EffectKeyword' => ['keywords.json', 'keywords', ['role', ['effect_keyword']]],
@@ -95,7 +96,7 @@ final class CardAstSchemaTest extends TestCase
     public function test_the_schema_uses_only_the_keywords_the_subset_validates(): void
     {
         self::assertSame([], JsonSchemaSubset::unsupportedKeywords(self::schema()));
-        self::assertSame('1.9', self::schema()['properties']['schemaVersion']['const']);
+        self::assertSame('1.10', self::schema()['properties']['schemaVersion']['const']);
     }
 
     #[DataProvider('validFixtures')]

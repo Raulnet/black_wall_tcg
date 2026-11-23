@@ -14,7 +14,7 @@
     "triggerText": "[Trigger] Rest up to 1 of your opponent's Leader or Character cards with a cost of 5 or less."
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP02-045",
     "language": "en",
     "text": [

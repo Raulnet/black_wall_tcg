@@ -300,7 +300,7 @@ final readonly class GroupAlternative
      *
      * @return array<mixed>
      */
-    private static function rehomed(array $node, string $from, string $to): array
+    public static function rehomed(array $node, string $from, string $to): array
     {
         foreach ($node as $key => $value) {
             if ($key === 'id' && \is_string($value) && ($value === $from || str_starts_with($value, "{$from}."))) {

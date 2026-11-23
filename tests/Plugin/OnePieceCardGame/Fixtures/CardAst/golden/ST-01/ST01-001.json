@@ -12,7 +12,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "ST01-001",
     "language": "en",
     "text": [
@@ -23,7 +23,7 @@
           "start": 0,
           "end": 100
         },
-        "resolved": false,
+        "resolved": true,
         "category": "activated",
         "windows": [
           {
@@ -58,39 +58,118 @@
               "start": 33,
               "end": 99
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "or 1 of your Characters up to 1 rested DON!! card",
-                "start": 50,
-                "end": 99
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
             "condition": null,
             "actor": null,
-            "verb": null,
+            "verb": "give_don",
             "predicate": null,
             "target": {
               "id": "t0.i0.target",
               "source": {
-                "text": "this Leader",
-                "start": 38,
-                "end": 49
+                "text": "up to 1 rested DON!! card",
+                "start": 74,
+                "end": 99
               },
               "resolved": true,
-              "quantity": null,
-              "owner": "this",
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "up to 1",
+                  "start": 74,
+                  "end": 81
+                }
+              },
+              "owner": null,
               "categories": [
-                "leader"
+                "don_card"
               ],
-              "filters": [],
+              "filters": [
+                {
+                  "filter": "state",
+                  "comparator": null,
+                  "value": {
+                    "state": "rested"
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "rested",
+                    "start": 82,
+                    "end": 88
+                  }
+                }
+              ],
               "zone": null,
               "refersTo": null
             },
-            "recipient": null,
+            "recipient": {
+              "id": "t0.i0.recipient",
+              "source": {
+                "text": "this Leader or 1 of your Characters",
+                "start": 38,
+                "end": 73
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": null,
+              "categories": [],
+              "filters": [],
+              "oneOf": [
+                {
+                  "id": "t0.i0.recipient.one0",
+                  "source": {
+                    "text": "this Leader",
+                    "start": 38,
+                    "end": 49
+                  },
+                  "resolved": true,
+                  "quantity": null,
+                  "owner": "this",
+                  "categories": [
+                    "leader"
+                  ],
+                  "filters": [],
+                  "zone": null,
+                  "refersTo": null
+                },
+                {
+                  "id": "t0.i0.recipient.one1",
+                  "source": {
+                    "text": "1 of your Characters",
+                    "start": 53,
+                    "end": 73
+                  },
+                  "resolved": true,
+                  "quantity": {
+                    "quantity": "exactly_n",
+                    "value": 1,
+                    "comparator": null,
+                    "implicit": false,
+                    "source": {
+                      "text": "1 of",
+                      "start": 53,
+                      "end": 57
+                    }
+                  },
+                  "owner": "your",
+                  "categories": [
+                    "character"
+                  ],
+                  "filters": [],
+                  "zone": null,
+                  "refersTo": null
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
             "from": null,
             "to": null,
             "zone": null,
@@ -111,19 +190,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "or 1 of your Characters up to 1 rested DON!! card",
-          "start": 50,
-          "end": 99
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

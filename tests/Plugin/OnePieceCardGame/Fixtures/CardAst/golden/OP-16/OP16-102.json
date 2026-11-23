@@ -12,7 +12,7 @@
     "triggerText": "[Trigger] Activate this card's [On K.O.] effect."
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP16-102",
     "language": "en",
     "text": [
@@ -23,7 +23,7 @@
           "start": 0,
           "end": 77
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -105,14 +105,7 @@
               "start": 28,
               "end": 76
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "or trash",
-                "start": 68,
-                "end": 76
-              }
-            ],
+            "resolved": true,
             "link": "then",
             "optional": false,
             "also": false,
@@ -168,14 +161,38 @@
             },
             "recipient": null,
             "from": {
-              "zone": "hand_zone",
-              "owner": "your",
+              "zone": null,
+              "owner": null,
               "position": null,
               "order": null,
+              "any": [
+                {
+                  "zone": "hand_zone",
+                  "owner": "your",
+                  "position": null,
+                  "order": null,
+                  "source": {
+                    "text": "from your hand",
+                    "start": 53,
+                    "end": 67
+                  }
+                },
+                {
+                  "zone": "trash_zone",
+                  "owner": "your",
+                  "position": null,
+                  "order": null,
+                  "source": {
+                    "text": "trash",
+                    "start": 71,
+                    "end": 76
+                  }
+                }
+              ],
               "source": {
-                "text": "from your hand",
+                "text": "from your hand or trash",
                 "start": 53,
-                "end": 67
+                "end": 76
               }
             },
             "to": null,
@@ -285,19 +302,6 @@
         "accordingToRules": false
       }
     ],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i1",
-        "source": {
-          "text": "or trash",
-          "start": 68,
-          "end": 76
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

@@ -11,7 +11,7 @@
     "triggerText": "[Trigger] Play up to 1 Character card with a cost of 2 from your hand."
   },
   "artifact": {
-    "schemaVersion": "1.9",
+    "schemaVersion": "1.10",
     "card": "OP06-057",
     "language": "en",
     "text": [
