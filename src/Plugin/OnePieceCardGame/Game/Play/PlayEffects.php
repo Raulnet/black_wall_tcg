@@ -8,6 +8,7 @@ use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectOrder;
+use App\Plugin\OnePieceCardGame\Game\Resolve\EventActivations;
 use App\Plugin\OnePieceCardGame\Game\State\BattleStep;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
@@ -58,8 +59,11 @@ final readonly class PlayEffects
     public const string BY_EFFECT_COST = 'coût sans « You may » du `[Principale]` d\'un Événement joué par un effet '
         . '(2.7.3, 8.3.1)';
 
-    public function __construct(private CompiledTexts $texts, private PlayedEvents $events)
-    {
+    public function __construct(
+        private CompiledTexts $texts,
+        private PlayedEvents $events,
+        private ?EventActivations $activations = null,
+    ) {
     }
 
     /**
@@ -90,10 +94,15 @@ final readonly class PlayEffects
         return EffectOrder::opening($state, $opened);
     }
 
-    /** 2.7.3, 10.2.3.1 — the Event `$cardId`, now in `$seat`'s trash, activates its `[Principale]` effect. */
+    /**
+     * 2.7.3, 10.2.3.1 — the Event `$cardId`, now in `$seat`'s trash, activates its `[Principale]` effect; then the
+     * windows « When you activate an Event » of `$seat`'s cards open after it (`Resolve/EventActivations`).
+     */
     public function eventActivated(GameState $state, int $seat, string $cardId): GameState
     {
-        return $this->opening($state, $this->opened($state, $seat, $cardId, self::MAIN));
+        $state = $this->opening($state, $this->opened($state, $seat, $cardId, self::MAIN));
+
+        return $this->activations?->opened($state, $seat) ?? $state; // EventActivations#apres-l-evenement
     }
 
     /** ADR 0254, 2.7.3 — the Event `$cardId`, played by an effect and now in `$seat`'s trash, is activated. */

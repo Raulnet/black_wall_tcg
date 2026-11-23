@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class EighthLotShuffleTest extends TestCase
 {
-    private const string OROCHI = 'OP01-098'; // [On Play] Reveal up to 1 [Artificial Devil Fruit SMILE] from your deck …
+    private const string OROCHI = 'OP01-098'; // [On Play] Reveal up to 1 [Artificial Devil Fruit SMILE] from …
     private const string SMILE = 'OP01-116';
     private const string SMILEY = 'OP01-069'; // [On K.O.] Play up to 1 [Smiley] from your deck, then shuffle your deck.
 
@@ -48,7 +48,8 @@ final class EighthLotShuffleTest extends TestCase
         self::assertNotSame($before, $after);
         self::assertEqualsCanonicalizing($before, $after);
         self::assertSame(SetupGames::bytes($once), SetupGames::bytes($again));
-        self::assertSame($game->state->seat(1)->zone(ZoneKind::Deck)->ids(), $once->seat(1)->zone(ZoneKind::Deck)->ids());
+        $theirs = $game->state->seat(1)->zone(ZoneKind::Deck)->ids();
+        self::assertSame($theirs, $once->seat(1)->zone(ZoneKind::Deck)->ids());
     }
 
     /** « Play up to 1 [Smiley] from your deck »: the whole deck, read. */

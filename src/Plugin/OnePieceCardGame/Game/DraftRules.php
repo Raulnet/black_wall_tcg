@@ -63,6 +63,7 @@ use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectAnswerApplier;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectOrder;
+use App\Plugin\OnePieceCardGame\Game\Resolve\EventActivations;
 use App\Plugin\OnePieceCardGame\Game\Resolve\HeadCondition;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
 use App\Plugin\OnePieceCardGame\Game\Resolve\KoGuards;
@@ -119,7 +120,8 @@ final class DraftRules
         $readers = Readers::of($cards, $texts);
         $playable = new PlayableCards($cards, $texts);
         $rested = new RestedEvents($texts, $cards);
-        $battle = new BattleEffects($texts, $rested);
+        $activations = new EventActivations($texts);
+        $battle = new BattleEffects($texts, $rested, $activations);
         $rights = new AttackRights($readers->keywords, new AttackBans($texts, $readers->filters));
         $resolving = new ResolvingEffects($texts);
         $plan = new CostPlan($cards, $readers->filters);
@@ -133,7 +135,7 @@ final class DraftRules
         [$values, $events, $choices] = self::defence($cards, $texts, $readers, $activated, $plan);
         $mains = new EventMainCost($texts, $cards, $readers->cost, $activated, $plan);
         $stage = new CostStage($resolving, $events, $mains);
-        $played = new PlayEffects($texts, new PlayedEvents($texts, $cards, $readers->filters));
+        $played = new PlayEffects($texts, new PlayedEvents($texts, $cards, $readers->filters), $activations);
 
         return new Referee(
             new ComposedFactApplier(
@@ -147,7 +149,7 @@ final class DraftRules
                 new ActivationApplier($activated, $costs),
                 new BlockApplier($choices, $battle),
                 new TriggerApplier($texts, $zones),
-                new CounterApplier($values, $events, $costs),
+                new CounterApplier($values, $events, $costs, $activations),
                 new OrderApplier($order = new EffectOrder($texts)),
             ),
             new Advance(new RuleProcessing(), [

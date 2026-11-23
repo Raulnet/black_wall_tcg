@@ -42,6 +42,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   that returns DON!!;
  * - **this Character becomes rested** (predicate `becomes`, object the state `rested`), `RestedEvents`' — opened at the
  *   declaration of an attack, at a [Bloqueur], by a cost and by an instruction that rest it;
+ * - **you activate an Event** (verb `activate`, the object « an Event »), `EventActivations`' — opened after the
+ *   Event's own effect, in the Main phase and as a [Contre]; and **your opponent activates [Blocker]**, with the
+ *   [En bloquant];
  * - **a card leaving a zone** (`ZoneEventForms`: a Character removed from the field, a card trashed from the hand by an
  *   effect, a card removed from the Life — the `from` of the event), opened by `ZoneEvents` wherever it leaves;
  * - **your opponent plays a Character** (verb `play`, 3.7.3): « when your opponent plays a Character with a base cost
@@ -138,6 +141,12 @@ final readonly class WindowEvents
         }
         if (RestedEvents::is($event)) {
             return RestedEvents::gap($event);
+        }
+        if (EventActivations::is($event)) {
+            return EventActivations::gap($event);
+        }
+        if (EventActivations::blocker($event)) {
+            return EventActivations::blockerGap($event);
         }
         if (null !== ZoneEventForms::kind($event)) {
             return ZoneEventForms::gap($event);
@@ -248,6 +257,8 @@ final readonly class WindowEvents
         return match (true) {
             DonReturnedEvents::is($event) => DonReturnedEvents::KIND,
             RestedEvents::is($event) => self::BECOMES_RESTED,
+            EventActivations::is($event) => EventActivations::KIND,
+            EventActivations::blocker($event) => EventActivations::BLOCKER,
             null !== ZoneEventForms::kind($event) => ZoneEventForms::kind($event),
             'is' === $event->string('predicate') && self::KO === $event->string('verb') => self::KO,
             self::ATTACKS === $event->string('predicate') && null === $event->string('verb') => self::ATTACKS,

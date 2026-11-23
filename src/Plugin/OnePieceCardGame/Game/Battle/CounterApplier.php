@@ -12,6 +12,7 @@ use App\Plugin\OnePieceCardGame\Game\Fact\FactApplier;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
 use App\Plugin\OnePieceCardGame\Game\Move\MoveCard;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
+use App\Plugin\OnePieceCardGame\Game\Resolve\EventActivations;
 use App\Plugin\OnePieceCardGame\Game\State\ActiveEffect;
 use App\Plugin\OnePieceCardGame\Game\State\BattleStep;
 use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
@@ -55,6 +56,7 @@ final readonly class CounterApplier implements FactApplier
         private CounterValues $values,
         private CounterEvents $events,
         private CostApplier $costs,
+        private ?EventActivations $activations = null,
     ) {
     }
 
@@ -131,7 +133,8 @@ final readonly class CounterApplier implements FactApplier
         $discarded = CounterEvents::discarded($state, $seat, $card->id);
         $state = $this->costs->pay($discarded, $seat, $card->id, $parts, $fact->payment);
         $queued = new QueuedEffect($seat, $card->id, $card->cardNumber, $effect->id(), CostReading::COUNTER);
+        $state = StateResolution::replaced($state, $state->resolution->queued($queued));
 
-        return StateResolution::replaced($state, $state->resolution->queued($queued));
+        return $this->activations?->opened($state, $seat) ?? $state; // Resolve/EventActivations: after the [Contre]
     }
 }

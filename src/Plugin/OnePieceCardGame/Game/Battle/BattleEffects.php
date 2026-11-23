@@ -8,6 +8,7 @@ use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectOrder;
+use App\Plugin\OnePieceCardGame\Game\Resolve\EventActivations;
 use App\Plugin\OnePieceCardGame\Game\Resolve\RestedEvents;
 use App\Plugin\OnePieceCardGame\Game\Resolve\WindowEvents;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
@@ -33,9 +34,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   having rested it (`Resolve/RestedEvents`); the attacked seat's `when` windows whose event is « your opponent
  *   attacks » (« quand vous vous faites attaquer », 7.1.1.3) open with its [Attaque adverse];
  * - 7.1.2.2 — `whenBlocking()`: [En bloquant] activates once a [Bloqueur] is activated (10.2.15.1) — the `on_block`
- *   windows of the card that blocked, with its « When this Character becomes rested »; the Block step waits for them
- *   (`State/Battle#bloque`). A `when` window whose
- *   event is a block is not read (`Resolve/WindowEvents`);
+ *   windows of the card that blocked, with its « When this Character becomes rested », and the attacking seat's
+ *   « When your opponent activates [Blocker] » (`Resolve/EventActivations#le-bloqueur-adverse`); the Block step
+ *   waits for them (`State/Battle#bloque`);
  * - 7.1.5.2 — `atEndOfBattle()`: « à la fin de ce combat » and « si ce … combat » activate (wave 3);
  * - 7.1.5.3, 7.1.5.4 — `thisBattleEffectsEnd()`: the « pour tout le combat » effects of a seat become invalid, the
  *   active seat's first, then the other's (fiche 3.1, `GameState::$effects`).
@@ -49,8 +50,11 @@ final readonly class BattleEffects
     public const string ON_OPPONENTS_ATTACK = 'on_opponents_attack';
     public const string ON_BLOCK = 'on_block';
 
-    public function __construct(private CompiledTexts $texts, private ?RestedEvents $rested = null)
-    {
+    public function __construct(
+        private CompiledTexts $texts,
+        private ?RestedEvents $rested = null,
+        private ?EventActivations $activations = null,
+    ) {
     }
 
     /** 7.1.1.3 — the effects of an attack declared and aimed activate: the attacker's, then the attacked seat's. */
@@ -157,8 +161,8 @@ final readonly class BattleEffects
             static fn (CardInstance $card): bool => $card->id === $blocker,
         ));
 
-        return $this->opening($state, [...$this->opened(1 - $active, $cards, self::ON_BLOCK),
-            ...$this->rested(1 - $active, $cards)]);
+        return $this->opening($state, [...($this->activations?->blocked($state, 1 - $active) ?? []),
+            ...$this->opened(1 - $active, $cards, self::ON_BLOCK), ...$this->rested(1 - $active, $cards)]);
     }
 
     /**

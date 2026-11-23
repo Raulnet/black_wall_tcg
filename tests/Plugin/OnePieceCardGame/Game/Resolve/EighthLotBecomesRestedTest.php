@@ -54,8 +54,8 @@ final class EighthLotBecomesRestedTest extends TestCase
     }
 
     /**
-     * Between two states: OP14-070 rested by an effect of the opponent's Character opens; by its own player's effect, or
-     * by the opponent's Leader's, it does not. OP14-032 opens whatever rests it.
+     * Between two states: OP14-070 rested by an effect of the opponent's Character opens; by its own player's effect,
+     * or by the opponent's Leader's, it does not. OP14-032 opens whatever rests it.
      */
     public function test_an_effect_that_rests_it_and_the_cause(): void
     {

@@ -31,9 +31,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   selector's category (« Character », a card of the field elsewhere, read as « Character card » here: the card is in
  *   the deck) and filters; « that card » (no quantity) is the one card designated.
  *
- * - <a id="dans-le-deck"></a>« Play up to 1 [Smiley] from your deck, then shuffle your deck » — a `from` of the player's
- *   WHOLE deck (no position): the player searches it for a card the selector designates (`CardFilters`, read on the
- *   deck), the deck being theirs; the shuffle the text prints after it is its own instruction (`Shuffles#melanger`).
+ * - <a id="dans-le-deck"></a>« Play up to 1 [Smiley] from your deck, then shuffle your deck » — a `from` of the
+ *   player's WHOLE deck (no position): the player searches it for a card the selector designates (`CardFilters`, read
+ *   on the deck), the deck being theirs; the shuffle the text prints after it is its own instruction (`Shuffles#melanger`).
  *
  * `state: rested` (« … from your trash rested ») places it rested (3.7.5 « sauf indication contraire »). A `from` of
  * the hand, the trash or the deck of the player only.
@@ -95,7 +95,8 @@ final class PlayForms
     }
 
     /**
-     * The zone the card is played from: the hand, the trash or the deck of the player, null for none (« Play this card »), or
+     * The zone the card is played from: the hand, the trash or the deck of the player, null for none (« Play this
+     * card »), or
      * false for a zone this engine does not read.
      */
     public static function from(Node $instruction): ZoneKind|false|null

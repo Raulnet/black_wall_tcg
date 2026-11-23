@@ -17,8 +17,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
 /**
  * 8.1.3.1.1 — the `when` window « When this Character becomes rested » (predicate `becomes`, object the state
- * `rested`, subject `this` Character), opened when the card of the effect goes from ACTIVE to RESTED on the field (4.4.1:
- * « épuisée », turned sideways) — a card that arrives rested did not become so, and is not this event.
+ * `rested`, subject `this` Character), opened when the card of the effect goes from ACTIVE to RESTED on the field
+ * (4.4.1: « épuisée », turned sideways) — a card that arrives rested did not become so, and is not this event.
  *
  * <a id="ou-c-est-ouvert"></a>
  * **Where it opens** — every step that can rest a Character:

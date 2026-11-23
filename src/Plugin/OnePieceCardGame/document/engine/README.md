@@ -1324,6 +1324,16 @@ même groupe, que son joueur ordonne (`8.6.1.1`, ADR 0296, 0310) ; un `[Bloqueur
 cause se lit : aucune, ou l'effet d'un Personnage d'un côté (« by your opponent's Character's effect », la catégorie
 imprimée de la carte de l'effet, `2.2`).
 
+<a id="active-un-evenement"></a>**« When you activate an Event »** (`Resolve/EventActivations`, `8.1.3.1.1`) : s'ouvre quand
+le joueur de la carte qui attend active un Événement de sa main — en phase Principale (`6.5.3.1`, `2.7.3`) ou en
+`[Contre]` (`7.1.3.1.2`) — et ses effets rejoignent la file **après** l'effet de l'Événement, dans un groupe à eux : la
+FAQ veut l'effet de l'Événement résolu d'abord (`qa_op11`), et les deux étant du même joueur, la file les résout dans
+l'ordre d'ouverture. Un `[Déclenchement]` d'Événement n'est pas une activation (FAQ `qa_op04`, `qa_op10`) ; un
+Événement joué par un effet n'ouvre pas la fenêtre (question à Raulnet, fiche 3.6.25). « When your opponent activates an
+Event » reste un manque nommé : les deux cartes l'impriment sous `[Your Turn]`, si bien que l'effet qui attend est celui
+du joueur actif, que `8.6.1` résout d'abord — l'inverse de la FAQ. **« When your opponent activates [Blocker] »**
+s'ouvre au blocage, avec l'`[En bloquant]` (`Battle/BattleEffects::whenBlocking()`).
+
 <a id="quand-un-personnage-est-joue"></a>
 
 **« … when your opponent plays a Character … »** (`3.7.3`, `8.1.3.1.1`, `Play/PlayedEvents`) : une carte Personnage est
