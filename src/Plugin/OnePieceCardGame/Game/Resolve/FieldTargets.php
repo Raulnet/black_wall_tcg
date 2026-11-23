@@ -66,6 +66,8 @@ final readonly class FieldTargets
         'leader,character' => [ZoneKind::Leader, ZoneKind::Character],
         'stage' => [ZoneKind::Stage],
         'card' => [ZoneKind::Leader, ZoneKind::Character, ZoneKind::Stage],
+        // #carte-personnage: « your … Character cards » on the field are its Characters (2.2, 3.7.3)
+        'character_card' => [ZoneKind::Character],
     ];
 
     public function __construct(private CardFilters $filters)

@@ -366,7 +366,8 @@ final class VerbForms
      */
     private static function trashSelector(Node $target, string $verb): ?string
     {
-        $extra = array_values(array_diff($target->filled(), [...self::SELECTOR, 'filters']));
+        $mine = 'your' === $target->string('owner') ? ['owner'] : []; // « up to 1 of your … from your trash »: one side
+        $extra = array_values(array_diff($target->filled(), [...self::SELECTOR, 'filters', ...$mine]));
         if ([] !== $extra) {
             return sprintf('`%s` d\'un sélecteur de `%s`', implode('`, `', $extra), $verb);
         }

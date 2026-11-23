@@ -254,8 +254,10 @@ final readonly class ResolveEffects implements Procedure
                 ? $state->withPending(new PendingRequest($seat, RequestKind::Choice, [$current->effect->card]))
                 : StateResolution::replaced($state, $state->resolution->resolving($current->advanced()));
         }
-        if (Alternative::awaiting($current, $instruction)) { // 8.4.4: which branch, asked to the player of the effect
-            return $state->withPending(new PendingRequest($seat, RequestKind::Choice, [$current->effect->card]));
+        if (Alternative::awaiting($current, $instruction)) { // 8.4.4: which branch, asked to who chooses
+            $chooser = Alternative::chooser($current, $instruction); // Alternative#qui-choisit
+
+            return $state->withPending(new PendingRequest($chooser, RequestKind::Choice, [$current->effect->card]));
         }
         if (DeferredInstructions::deferred($instruction) && DeferredInstructions::WINDOW !== $current->effect->window) {
             $state = DeferredInstructions::retained($state, $current, $instruction); // 6.6.1.1: at the end of the turn

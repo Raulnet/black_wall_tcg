@@ -304,7 +304,7 @@ final readonly class EffectCheck
         $id = $instruction->id();
         $link = $instruction->string('link');
         $extra = array_diff($instruction->filled(), ['id', 'resolved', 'source', 'link', 'optional', 'condition',
-            'choices', 'verb']);
+            'choices', 'verb', ...(VerbForms::opponentActs($instruction) ? ['actor'] : [])]); // Alternative#qui-choisit
         if (!in_array($link, [null, 'and', 'then', 'if'], true) || [] !== $extra) {
             return Gap::engine(sprintf('lien `%s` ou champ d\'une alternative', $link ?? implode('`, `', $extra)), $id);
         }

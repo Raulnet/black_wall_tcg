@@ -17,6 +17,11 @@ use App\Plugin\OnePieceCardGame\Game\State\ResolvingEffect;
  * with the verb `choose` (8.4.4 « choisissez »): the player of the effect chooses one of WHOLE effects printed as
  * bullets, each a branch.
  *
+ * <a id="qui-choisit"></a>
+ * **« Your opponent chooses one: »** (`actor` the opponent, 8.4.4 « choisissez »): the opponent of the effect's player
+ * is asked which branch (`chooser()`); the branch chosen is still performed by the effect's player, each « your » of
+ * it being theirs — the text names who CHOOSES, not who performs.
+ *
  * <a id="la-branche-choisie"></a>
  * **The branch chosen is a decision of the resolution** (`ResolvingEffect::$decisions`): the id of its first
  * instruction marked applied — no new key in the state. **A branch is ONE instruction**: what a branch of several
@@ -73,6 +78,15 @@ final class Alternative
         $decided = !$optional || true === ($current->decisions[(string) $instruction->id()] ?? null);
 
         return self::is($instruction) && $decided && null === self::chosen($current, $instruction);
+    }
+
+    /**
+     * [Qui choisit](#qui-choisit) — the seat asked which branch: the opponent of the effect's player when the
+     * alternative names them (« Your opponent chooses one: »), else the effect's player.
+     */
+    public static function chooser(ResolvingEffect $current, Node $instruction): int
+    {
+        return VerbForms::opponentActs($instruction) ? 1 - $current->effect->seat : $current->effect->seat;
     }
 
     /** The instruction that applies for `$instruction`: the chosen branch's, or `$instruction` itself. */

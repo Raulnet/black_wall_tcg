@@ -1004,7 +1004,8 @@ seconde question (`3.1.7`, [ADR 0302](../../../../../docs/adr/0302-les-cartes-on
 **Désigner une carte du terrain** (`Resolve/FieldTargets`, `8.4.4`, `4.8.1`) : un sélecteur se lit sur les zones du
 Leader, de Personnage et de Lieu des deux sièges, et sur les DON!! de la zone de Coût. Le côté (`owner`) : `your` — le
 siège de l'effet ; `opponents` — l'autre ; absent — **les deux terrains** ; `this` — la carte d'où vient l'effet
-(`8.4.4.3`). La catégorie : `leader`, `character`, `leader_or_character` (ou la paire), `stage`, `card` (les trois
+(`8.4.4.3`). La catégorie : `leader`, `character` (et `character_card`, « your … Character cards » du terrain, qui en
+sont les Personnages), `leader_or_character` (ou la paire), `stage`, `card` (les trois
 zones : ce qu'un effet en cours modifie ne suit pas une carte hors du terrain, `3.1.6`) — **un nom seul** (« Up to 1 of
 your [Buggy] gains … », aucune catégorie) se lit `card`, les cartes de ce nom sur le terrain
 ([ADR 0256](../../../../../docs/adr/0256-une-carte-one-piece-designee-par-son-seul-nom-se-lit-sur-le-terrain.md)) —, et `don_card` pour
@@ -1253,7 +1254,8 @@ qui manque donne le manque, les causes `ast` d'abord ; une branche de plusieurs 
 résolution l'atteint, une demande `choice` au joueur de l'effet : « Choisir cette option » (`choose_option=n`) par
 branche, dans l'ordre imprimé ; la branche choisie s'applique à la place de l'alternative (un `reveal` parmi les cartes
 regardées comme tout `reveal` sourcé), et ce qu'elle désigne est aussi celui de l'alternative, pour l'anaphore qui la
-suit (« … and add **it** to your hand »).
+suit (« … and add **it** to your hand »). « **Your opponent** chooses one: » pose la demande à l'adversaire du joueur
+de l'effet (`Alternative#qui-choisit`) ; la branche choisie reste exécutée par le joueur de l'effet.
 
 <a id="ce-qui-altere-un-ko"></a>
 
