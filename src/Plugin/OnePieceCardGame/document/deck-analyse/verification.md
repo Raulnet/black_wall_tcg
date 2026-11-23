@@ -33,7 +33,7 @@ remesure. Les tests vivent dans `tests/Plugin/OnePieceCardGame/Kpi/` et passent 
 | `dead_hand` | Don · `test_dead_hand_is_the_opening_hand_without_a_card_the_don_pay` | `C(N−k, 5) / C(N, 5)` | — |
 | `counter_density` | Defense · `test_counter_density_draws_the_expected_value_and_at_least_k_counters` | `n·S / N` ; `1 − Σ_{j<k} C(K, j) C(N−K, n−j) / C(N, n)` | la puissance réellement gagnée en combat |
 | `blocker_density` | Defense · `test_blocker_density_counts_by_cost_and_draws_a_payable_blocker` | `1 − C(N−k, n) / C(N, n)` | un `[Bloqueur]` sans coût imprimé, hors du deck de démonstration |
-| `life_triggers` | Life · `test_the_life_draw_of_the_demonstration_deck_is_computed_by_hand` | `C(t, k) C(N−t, V−k) / C(N, V)`, `V·t / N` | un `[Déclenchement]` auquel on renonce |
+| `life_triggers` | Life · `test_the_life_draw_of_the_demonstration_deck_is_computed_by_hand` ; Population · `test_the_trigger_is_read_on_the_english_face` | `C(t, k) C(N−t, V−k) / C(N, V)`, `V·t / N` | un `[Déclenchement]` auquel on renonce |
 | `composition` | Composition · `test_the_composition_of_the_demonstration_deck_is_counted_by_hand` | des sommes d'exemplaires, `mean = Σ(p·e) / Σ e` | les types écrits dans deux langues ([limite](limits.md#type-deux-langues)) |
 | `legality` | Composition · `test_the_legality_is_the_checklist_and_verdict_of_the_legality_copied_as_they_are` | une recopie, aucun calcul | une ligne de format saisie : aucun format n'est nommé |
 | `effect_draw_search` | Compiled · `test_draw_and_search_count_three_groups_and_draw_them_by_turn` | des sommes d'exemplaires ; `1 − C(N−k, n) / C(N, n)` par groupe | une recherche dont la source est lue (l'index ne la porte pas) |
@@ -42,7 +42,7 @@ remesure. Les tests vivent dans `tests/Plugin/OnePieceCardGame/Kpi/` et passent 
 | `leader_conditions` | Compiled · `test_leader_conditions_are_read_against_the_decks_leader` | `share = with / total`, l'arbre à trois valeurs | les formes `type_including`, `name_including`, `color`, `attribute` hors des six decks |
 | `engine_coverage` | Compiled · `test_engine_coverage_copies_the_engine_ledger_card_by_card` | une recopie, des sommes par état | — |
 | `effect_search_targets` | SecondLot · `test_search_targets_count_the_answering_cards_and_draw_none_among_the_looked_ones` | `C(pool − k, n) / C(pool, n)`, `pool = N − 1` | un `reveal_from_deck`, un `looked_unread` |
-| `effect_defense` | SecondLot · `test_defense_counts_protection_power_and_blocker_by_timing` | des sommes d'exemplaires par genre, moment, durée ; `1 − C(N−k, n) / C(N, n)` | les moments `block`, `until_opponents_turn`, `when_unread` |
+| `effect_defense` | SecondLot · `test_defense_counts_protection_power_and_blocker_by_timing` | des sommes d'exemplaires par genre, moment, durée ; `1 − C(N−k, n) / C(N, n)` | les moments `block`, `until_opponents_turn`, `when_unread` ; le `permanent` hors du total (`copies`, `seen_by_turn`) et dans `by_timing` |
 | `effect_triggers` | SecondLot · `test_triggers_take_the_genre_of_their_first_useful_instruction` | `t / N` ; `1 − C(N − t, V) / C(N, V)` | les genres `draw`, `search`, `don_gain`, `life`, `protection` |
 | `effect_chains` | SecondLot · `test_chains_pair_distinct_cards_by_relation` | un relevé, des comptes par relation | `play_from_trash`, `play_from_deck`, une condition d'absence |
 | `effect_trash_life` | SecondLot · `test_trash_and_life_read_the_thresholds_and_the_feeds` | des sommes d'exemplaires par genre | `life_remove`, `trash_from_field`, une valeur comptée |
@@ -72,6 +72,12 @@ carte elle-même, un filtre non lu, un regard qui ne prend rien, un `[Contre]`, 
 (puissance, retrait par « activate », jouer sous une condition de Vie), une carte jouée, reprise de la Défausse avec un
 coût qui défausse, demandée sur le terrain, une Vie ajoutée et un deck défaussé, une carte `partial`. Le cas « non
 mesuré » des cinq : `test_without_the_artifacts_the_five_are_not_measured`.
+
+**La valeur qu'une carte se donne sur le terrain** (`OnePieceSelfModifiersTest`) se mesure sur le même deck et des
+permanents synthétiques : un +12 de coût sans condition et un +5 sous une condition de Leader remplie, appliqués ; un +12
+sous une condition de Leader jamais remplie, lu et non appliqué ; un gain de puissance sous une condition de partie,
+sous `[DON!! x1]`, compté sur la Défausse, et une réduction de « this card », non lus et nommés ; une description d'un
+`character` qui lit la valeur modifiée, celle d'une `character_card` et un `base_cost` qui lisent l'imprimée.
 
 <a id="ligne-de-base"></a>
 ## Le garde de la ligne de base

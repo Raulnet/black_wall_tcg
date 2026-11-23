@@ -2,7 +2,7 @@
 
 Un KPI, `effect_triggers`, calculé par `Kpi/OnePieceTriggerEffectKpi`, **à côté** de `life_triggers`
 ([`kpi-life.md`](kpi-life.md)), qu'il ne modifie pas : `life_triggers` compte les cartes qui **impriment** un
-`[Déclenchement]` sur le corpus ; celui-ci lit **ce que fait** chacun dans l'artefact. Il lit les artefacts comme les
+`[Déclenchement]` sur leur face anglaise ; celui-ci lit **ce que fait** chacun dans l'artefact. Il lit les artefacts comme les
 KPI du premier lot ([lecture](kpi-effect.md#lecture)). Chaque règle est citée par son numéro dans
 `../OnePiece_Regles_completes_fr_FR.md`.
 
@@ -35,7 +35,7 @@ never}]`) ; les exemplaires par carte distincte dans trois groupes (`copies`) : 
 impossible avec ce Leader), `unconditional` ; par genre (`by_genre.{genre}.copies`) avec deux tirages, pour `possible` et
 pour `unconditional` : la probabilité qu'**un** dégât révèle ce genre (`per_damage`) et que la Vie en porte au moins un
 (`in_life`) ; la Vie lue (`life`) et, recopié pour comparaison, le compte des cartes qui impriment un `[Déclenchement]`
-sur le corpus (`trigger_copies`, la valeur de `life_triggers`).
+sur leur face anglaise (`trigger_copies`, la valeur de `life_triggers`).
 
 **Règle** : quand le Leader subit un dégât, la carte du dessus de la Vie rejoint la main, et un `[Déclenchement]` peut
 être activé à la place (7.1.4.1.1.2, 4.6.3, 10.1.5.1, 10.1.5.2) ; la Vie est un tirage du deck (5.2.1.7, 2.9.2).
@@ -43,6 +43,6 @@ sur le corpus (`trigger_copies`, la valeur de `life_triggers`).
 `in_life = 1 − C(N − t, V) / C(N, V)`. **Ne mesure pas** : un `[Déclenchement]` auquel on renonce (10.1.5.2), la Vie
 modifiée par un effet (2.9.4), l'ordre des dégâts.
 
-`trigger_copies` et `copies.all` diffèrent quand le corpus et l'artefact ne s'accordent pas : `life_triggers` lit le texte
-de `[Déclenchement]` de l'impression jouée (souvent française), l'artefact le texte anglais
+`trigger_copies` et `copies.all` lisent la même face anglaise ([ADR 0328](../../../../../docs/adr/0328-le-kpi-vie-one-piece-lit-le-declenchement-sur-la-face-anglaise.md)) :
+ils ne diffèrent que par une carte que le compilateur ne lit pas en entier, absente de `copies`
 ([limite](limits.md#declenchement-deux-sources)).

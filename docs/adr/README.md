@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**328 ADR.**
+**329 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -334,3 +334,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0329](0329-une-description-de-carte-one-piece-se-decide-sur-les-caracteristiques-imprimees.md) | 2026-11-23 | acceptée | Une description de carte One Piece se décide sur les caractéristiques imprimées de sa face anglaise |
 | [0333](0333-une-description-de-carte-one-piece-lit-le-cout-modifie-par-le-permanent-de-la-carte.md) | 2026-11-23 | acceptée | Une description de carte One Piece lit le coût modifié par l'effet permanent de la carte elle-même |
 | [0334](0334-les-effets-permanents-one-piece-sortent-du-total-de-la-defense-par-effet.md) | 2026-11-23 | acceptée | Les effets permanents One Piece sortent du total de la défense par effet |
+| [0336](0336-la-valeur-modifiee-d-une-carte-one-piece-ne-se-lit-que-sur-le-terrain.md) | 2026-11-23 | acceptée | La valeur modifiée d'une carte One Piece par son propre permanent ne se lit que sur le terrain |

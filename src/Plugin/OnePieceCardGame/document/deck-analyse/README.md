@@ -32,7 +32,7 @@ propre à ce jeu.
 <a id="utilisation"></a>
 ## Utilisation
 
-`OnePieceDeckAnalyse` (`Kpi/`) est l'analyseur du jeu `one_piece`, version d'algorithme `1.2`. La commande générique
+`OnePieceDeckAnalyse` (`Kpi/`) est l'analyseur du jeu `one_piece`, version d'algorithme `1.3`. La commande générique
 l'appelle et écrit une version de `deck_analyse` par deck :
 
 ```bash

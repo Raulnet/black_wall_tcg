@@ -10,8 +10,12 @@ cibles de recherche ([description](kpi-search.md#description)). Chaque règle es
 ## Une paire, et sa relation
 
 Une **paire** `(A, B)` réunit deux numéros **distincts** du deck quand un effet de A désigne une carte que B est — B
-répond à la description sur ses caractéristiques imprimées. A est toute carte lue en entier, Leader compris ; B une carte
-du deck principal.
+répond à la description sur ses caractéristiques imprimées, et sur le coût et la puissance que son propre permanent lui
+donne quand la description vise un Personnage sur le terrain ([valeur modifiée](kpi-search.md#valeur-modifiee)) : sur
+le deck Koala, « if there is a Character with a cost of 12 or more » trouve `EB05-047`, `OP17-089` et `OP17-119`
+(« This Character gains +12 cost »). A est toute carte lue en entier, Leader compris ; B une carte du deck principal.
+Une « card » sans catégorie désigne une carte de toute catégorie
+([ADR 0254](../../../../../docs/adr/0254-play-1-card-one-piece-designe-une-carte-de-toute-categorie.md)).
 
 | Relation | A… | Règle |
 |---|---|---|
@@ -31,9 +35,10 @@ autre carte.
 **Mesure** : les paires (`pairs`, `[{from, from_copies, to, to_copies, relation, effect, node, section, conditional,
 never}]`, triées), leur nombre par relation (`by_relation`) et le nombre de couples `A → B` distincts
 (`distinct_pairs`) — **jamais un score** ; les sites qui ne désignent aucune carte du deck (`unmatched`, avec leur
-description), les conditions d'absence (`absence`), les descriptions non lues (`unread_descriptions`). **Formule** :
-aucune, un relevé. **Règle** : 11.3.1, 4.7.1, 3.5, 8.3.3, 2.1.2, 2.4.3. **Ne mesure pas** : une carte qui ne répond qu'avec
-une valeur modifiée en partie — un coût qui grandit sur le terrain ne fait pas répondre B à « cost of 12 or more »
+description), les conditions d'absence (`absence`), les descriptions non lues (`unread_descriptions`), la lecture des
+permanents des cartes du deck sur elles-mêmes (`modified_values`, [valeur modifiée](kpi-search.md#valeur-modifiee)).
+**Formule** : aucune, un relevé. **Règle** : 11.3.1, 4.7.1, 3.5, 8.3.3, 2.1.2, 2.4.3, 2.2.4.1. **Ne mesure pas** : une
+carte qui ne répondrait qu'avec une valeur qu'une autre carte, un effet résolu ou une condition de partie lui donne
 ([limite](limits.md#enchainement-valeur-modifiee)) ; un renforcement (« your {X} Characters gain +1000 ») ; la chance
 de réunir A et B.
 

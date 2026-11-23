@@ -20,8 +20,8 @@ use App\Plugin\OnePieceCardGame\OnePieceGame;
  * artifacts, ADR 0323). Version `1.3` since the three corrections of E3/2.10 (the `[Déclenchement]` read on the
  * English face, ADR 0328; a description reads the value a card gives itself on the field, ADR 0333; the permanent
  * rows out of the defense total, ADR 0334); `1.2`: the second five, `1.1`: the first five, `1.0`: the fourteen alone.
- * The twenty-eight named fields are Riftbound's and stay at their `[]` default; `cards` is the population's snapshot, copied as it is (printings
- * kept); `parameters` is the merged set the analysis was read with.
+ * The twenty-eight named fields are Riftbound's and stay at their `[]` default; `cards` is the population's
+ * snapshot, copied as it is (printings kept); `parameters` is the merged set the analysis was read with.
  *
  * **One parameter, `onThePlay`** (default `true`): a reading hypothesis, copied into `parameters`. It removes no seat
  * from the payloads — every KPI that depends on the seat publishes both (⚖️ E3-5) — it only says which one the

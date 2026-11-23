@@ -40,14 +40,21 @@ imprimée.
 <a id="effect-defense"></a>
 ## `effect_defense` — la forme du payload
 
-**Mesure** : les exemplaires des cartes à ligne comptée dans les trois groupes (`copies`), par genre (`by_kind`), par
-moment (`by_timing`) et par durée (`by_duration`) ; chaque carte et ses lignes (`cards`, chaque entrée avec `timing`,
+**Mesure** : les exemplaires des cartes à ligne comptée **hors `permanent`** dans les trois groupes (`copies`, le
+total, [ADR 0334](../../../../../docs/adr/0334-les-effets-permanents-one-piece-sortent-du-total-de-la-defense-par-effet.md)) ;
+le détail de **toutes** les lignes comptées, permanents compris : par genre (`by_kind`), par moment (`by_timing`) et par
+durée (`by_duration`) ; chaque carte et ses lignes (`cards`, chaque entrée avec `timing`,
 `duration`, `form`) ; les lignes du Leader à part (`leader`) ; les lignes écartées (`excluded`, `[{number, effect,
-node, family, reason}]`) ; P(au moins une carte `possible`, une `unconditional` vue) par siège et par tour 1 à 10
-(`seen_by_turn`). **Formule** : des sommes d'exemplaires ; `P = 1 − C(N − k, n) / C(N, n)`. **Règle** : 4.11, 8.1.3.4,
+node, family, reason}]`) ; P(au moins une carte `possible`, une `unconditional` du total vue) par siège et par tour 1
+à 10 (`seen_by_turn`, hors `permanent` comme `copies`). **Formule** : des sommes d'exemplaires ; `P = 1 − C(N − k, n) / C(N, n)`. **Règle** : 4.11, 8.1.3.4,
 2.6.3, 10.1.4.1, 7.1.3.1, 10.2.4.1, 8.3.2, 8.1.4.2, 6.3.1. **Ne mesure pas** : la puissance gagnée (le montant n'est pas
 additionné) ; un `[Bloqueur]` accordé qu'il faut encore payer ou poser ; ce qu'une protection empêche chez un deck
 adverse ; une condition de gain que la partie seule décide (`conditional`, jamais tranchée).
 
-Le `permanent` réunit des effets que l'on joue pour attaquer et qui tiennent aussi pendant le tour adverse ; `by_timing`
-les sépare des fenêtres de défense pour que le lecteur ne les confonde pas.
+Le **total** ne compte que ce qui se joue, s'active ou se résout en défense ou pour elle : une fenêtre (`counter`,
+`opponents_attack`, `block`), le tour adverse (`opponents_turn`), un `[Déclenchement]` (`trigger`) et
+`until_opponents_turn`. Le `permanent` en sort : il réunit des effets qui tiennent tant que la carte est sur le terrain
+(8.1.3.3), d'attaque comme de défense — 19 des 25 exemplaires du deck Koala — et reste dans `by_timing`.
+`until_opponents_turn` y reste : c'est un effet **résolu** (« [On Play] … +2000 power until the end of your
+opponent's next End Phase », `OP16-009`), joué pendant votre tour, dont la durée court dans le tour adverse (8.1.4.2) ;
+ce n'est pas un effet permanent, et aucun des six decks n'en porte un qui soit autre chose.

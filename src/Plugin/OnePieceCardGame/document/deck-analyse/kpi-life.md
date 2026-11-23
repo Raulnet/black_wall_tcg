@@ -16,6 +16,12 @@ deck entier (`OnePiecePopulation::size()`). Le tirage est plafonné par le deck.
 - **Rien n'est lu de ce que fait le `[Déclenchement]`** : une carte compte dès qu'elle imprime un texte de
   Déclenchement (`OnePiecePopulationCard::$hasTrigger`, 2.11.1, 10.1.5.1), qu'il soit fort ou faible, et le KPI ignore
   que son propriétaire peut y renoncer (10.1.5.2).
+- **Le `[Déclenchement]` se lit sur la face anglaise** de la carte, la langue de référence des cartes
+  ([ADR 0328](../../../../../docs/adr/0328-le-kpi-vie-one-piece-lit-le-declenchement-sur-la-face-anglaise.md),
+  [ADR 0206](../../../../../docs/adr/0206-le-compilateur-one-piece-lit-le-texte-anglais-le-francais-est-un-plus.md)) :
+  l'impression française du corpus fusionné peut porter son `[Déclenchement]` dans son texte et aucun texte de
+  Déclenchement (`OP07-076`, `OP03-072`, `OP13-039`), ou un texte de Déclenchement qui est la fin d'un texte tronqué
+  (`OP09-062`). Une carte sans face anglaise se lit sur son propre texte de Déclenchement.
 - **Une Vie modifiée par un effet n'est pas modélisée** (2.9.4) : la Vie lue est celle imprimée sur le Leader.
 - **Publié une fois** : ni tour ni siège — la Vie se pose avant le premier tour, identique pour les deux sièges.
 
