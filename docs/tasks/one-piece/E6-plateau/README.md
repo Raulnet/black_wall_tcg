@@ -40,7 +40,7 @@ Demande de Raulnet du 2026-11-23 : le design fournit une vue de journal légère
 
 - Chaque fait accepté écrit une ligne `session_decisions`, et la route existante `GET /api/sessions/{id}/journal` la sert : c'est la source du journal, à écrire avec la task de `GameSessionPlayInterface`.
 - Le panneau `.op-log` entre avec le démarrage du plateau, et chaque task d'action dit, à côté de ce que le snapshot porte, **la ligne de journal** que son action écrit.
-- **La langue du journal** : une phrase à gabarit façon Cucumber, un gabarit par genre d'action et des trous nommés — `{subject} play {cardname} on base` ([ADR 0371](../../../adr/0371-le-journal-leger-one-piece-s-ecrit-en-phrases-a-gabarit-facon-cucumber.md)). Chaque fiche d'action donne son gabarit.
+- **La langue du journal** : une phrase à gabarit façon Cucumber, un gabarit par genre d'action et des trous nommés — `{subject} play {cardname} on base` ([ADR 0371](../../../adr/0371-le-journal-leger-one-piece-s-ecrit-en-phrases-a-gabarit-facon-cucumber.md)). Chaque fiche d'action donne son gabarit, en anglais et en français : un pool de gabarits par jeu, dans le plugin, par le composant de traduction de Symfony (`onepiece_journal+intl-icu.{en,fr}.yaml`).
 - Un pas imposé par les règles (le mélange, le tirage de qui choisit, la pioche de la main de départ) n'est pas une décision d'un siège : à sa task de dire d'où le journal tire sa ligne. Le « journal complet » du design reste « à venir ».
 
 ### L'ordre prévu des tasks suivantes
