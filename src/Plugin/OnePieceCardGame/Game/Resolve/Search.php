@@ -84,6 +84,9 @@ final readonly class Search
 
             return Pick::exactly($value, $cards, false)->inSelectionOrder();
         }
+        if (SearchForms::handTop($instruction)) { // SearchForms#une-carte-de-la-main: no end to choose
+            return Pick::exactly($value, $state->seat($seat)->zone(ZoneKind::Hand)->ids(), false);
+        }
         if ('place' === $instruction->string('verb') && SearchForms::fromHand($instruction)) {
             return Pick::exactly($value, $state->seat($seat)->zone(ZoneKind::Hand)->ids(), false)->withSides();
         }
@@ -126,6 +129,9 @@ final readonly class Search
             return $state;
         }
 
+        if (SearchForms::handTop($instruction)) { // SearchForms#une-carte-de-la-main
+            return self::onTop($state, $seat, $ids);
+        }
         if (null !== TopReveals::revealedFromTop($instruction)) { // #reveler-du-dessus: seen by both, nothing moves
             return StateResolution::replaced($state, $state->resolution->revealing($ids));
         }
@@ -173,6 +179,25 @@ final readonly class Search
         $placed = [...array_map($card, $top), ...$kept, ...array_map($card, $bottom)];
 
         return $state->withSeat($side->withZone(new CardZone(ZoneKind::Deck, $placed)));
+    }
+
+    /**
+     * `SearchForms#une-carte-de-la-main` — the cards of the hand to the top of the deck, the first one on top.
+     *
+     * @param list<string> $ids
+     */
+    private static function onTop(GameState $state, int $seat, array $ids): GameState
+    {
+        foreach ($ids as $id) {
+            $state = MoveCard::inGame($state, $seat, $id, ZoneKind::Hand, ZoneKind::Deck);
+        }
+        $side = $state->seat($seat);
+        $deck = $side->zone(ZoneKind::Deck)->cards;
+        $placed = static fn (CardInstance $card): bool => in_array($card->id, $ids, true);
+        $moved = array_values(array_filter($deck, $placed));
+        $kept = array_values(array_filter($deck, static fn (CardInstance $card): bool => !$placed($card)));
+
+        return $state->withSeat($side->withZone(new CardZone(ZoneKind::Deck, [...$moved, ...$kept])));
     }
 
     /**

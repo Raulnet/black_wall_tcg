@@ -282,16 +282,36 @@ final class SearchForms
             ? null : 'quantité d\'un `place` au-dessous du deck');
     }
 
-    /** ADR 0308 — « place 2 cards from your hand at the top or bottom of your deck in any order ». */
+    /**
+     * ADR 0308 — « place 2 cards from your hand at the top or bottom of your deck in any order ».
+     *
+     * <a id="une-carte-de-la-main"></a>
+     * **One card of the hand** (3.1.5: a card placed at the top or the bottom of a deck goes there) — « place 1 card
+     * from your hand at the top or bottom of your deck » (its player chooses the end, the order of one card being no
+     * question) and « place 1 card from your hand at the top of your deck »: the card the player chooses goes to that
+     * end of its deck. Several to the top only print no order, and stay a gap.
+     */
     private static function handPlaced(Node $instruction, Node $target): ?string
     {
         $quantity = $target->node('quantity');
+        $one = 1 === $quantity?->int('value') && (TopReveals::sided($instruction) || self::handTop($instruction));
 
         return self::extra($instruction, [...self::INSTRUCTION, 'from', 'to'])
             ?? self::extraSelector($target, self::SELECTOR, 'place')
             ?? (['card'] === $target->strings('categories') && 'exactly_n' === $quantity?->string('quantity')
                 && null !== $quantity->int('value') ? null : 'cible ou quantité d\'un `place` de la main')
-            ?? (self::topOrBottom($instruction) ? null : '`place` de la main hors du dessus ou du dessous du deck');
+            ?? (self::topOrBottom($instruction) || $one ? null
+                : '`place` de la main hors du dessus ou du dessous du deck');
+    }
+
+    /** [Une carte de la main](#une-carte-de-la-main) — a `place` of the hand to the TOP of the player's deck. */
+    public static function handTop(Node $instruction): bool
+    {
+        $to = $instruction->node('to');
+
+        return 'place' === $instruction->string('verb') && self::fromHand($instruction)
+            && self::top($to, 'deck_zone', 'top') && null === $to?->string('order')
+            && true !== ($to?->data['perCard'] ?? false);
     }
 
     /**

@@ -266,16 +266,21 @@ final readonly class CardFilters
     /**
      * The cards of the seat's `$zone` (outside the field) that `$target` designates — its printed category
      * (`categoryGap()` read first), then every filter —, in zone order; [several descriptions](#plusieurs-descriptions)
-     * designate the cards any of them does.
+     * designate the cards any of them does; `$source` the card of the effect, when the reader knows it.
      *
      * @return list<string>
      */
-    public function candidates(GameState $state, int $seat, ZoneKind $zone, Node $target): array
-    {
+    public function candidates(
+        GameState $state,
+        int $seat,
+        ZoneKind $zone,
+        Node $target,
+        ?string $source = null,
+    ): array {
         if (isset($target->data['any'])) { // #plusieurs-descriptions: the cards of any of them, each once
             $ids = [];
             foreach ($target->nodes('any') as $description) {
-                $ids = [...$ids, ...array_diff($this->candidates($state, $seat, $zone, $description), $ids)];
+                $ids = [...$ids, ...array_diff($this->candidates($state, $seat, $zone, $description, $source), $ids)];
             }
             $order = $state->seat($seat)->zone($zone)->ids();
 
@@ -286,7 +291,7 @@ final readonly class CardFilters
         foreach ($state->seat($seat)->zone($zone)->cards as $card) {
             $printed = $this->cards->card($card->cardNumber)->category;
             if ((null === $category || $category === $printed)
-                && $this->hold($state, $seat, $card, $target->nodes('filters'))) {
+                && $this->hold($state, $seat, $card, $target->nodes('filters'), $source)) {
                 $ids[] = $card->id;
             }
         }

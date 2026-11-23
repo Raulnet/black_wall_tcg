@@ -119,8 +119,12 @@ final class PlayForms
     }
 
     /**
+     * <a id="hors-du-terrain"></a>
      * [La carte révélée](#la-carte-revelee) — the selector read off the field: « Character » (`character`) and
-     * « Stage » (`stage`) of a card of the deck are its printed category.
+     * « Stage » (`stage`) of a card of the deck, the hand or the trash are its printed category (2.2: a card of a zone
+     * of cards is a Character CARD — « Play up to 1 red Character … with a cost of 1 from your hand »). A filter whose
+     * value is COUNTED (« with a cost equal to or less than the number of DON!! cards on your field »,
+     * `CardFilters#la-valeur-comptee`) is judged with the card of the effect, whose player counts.
      */
     public static function selector(Node $target): Node
     {
@@ -135,7 +139,7 @@ final class PlayForms
     private static function selectorGap(Node $target, ZoneKind $from): ?string
     {
         $deck = ZoneKind::Deck === $from;
-        $target = $deck ? self::selector($target) : $target;
+        $target = self::selector($target); // #hors-du-terrain: a « Character » of a zone of cards is a Character card
         $read = $deck ? [...self::SELECTOR, 'refersTo', 'owner'] : self::SELECTOR;
         if ($deck && !in_array($target->string('owner'), [null, 'demonstrative', 'definite'], true)) {
             return 'anaphore sur `play`';
@@ -156,7 +160,7 @@ final class PlayForms
             ? null
             : sprintf('cible `%s` de `play`', implode('`, `', $categories));
         foreach ($target->nodes('filters') as $filter) {
-            $filterGap = CardFilters::gap($filter, $from);
+            $filterGap = CardFilters::gap($filter, $from, true); // the card of the effect known: a counted value
             $gap ??= null === $filterGap ? null : sprintf('%s sur `play`', $filterGap);
         }
 

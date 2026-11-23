@@ -86,7 +86,8 @@ final readonly class CostPlan
         foreach ($parts as $part) {
             if ($part->chooses()) {
                 $pick = Pick::exactly($part->count, $this->candidates($state, $seat, $part, $cardId), false);
-                $ordered = in_array($part->kind, [CostPart::TRASH_HAND, ...FieldCosts::ORDERED], true);
+                $ordered = in_array($part->kind, [CostPart::TRASH_HAND, CostPart::PLACE_HAND, ...FieldCosts::ORDERED],
+                    true);
 
                 return $ordered ? $pick->inSelectionOrder() : $pick;
             }

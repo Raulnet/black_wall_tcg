@@ -199,6 +199,7 @@ final class CostReading
             default => null,
         };
 
+        $part ??= 'place' === $verb ? self::placedFromHand($instruction, $target) : null;
         $part ??= FieldCosts::read($instruction, $target, self::exactly($target)); // FieldCosts#les-formes
 
         return $part ?? Gap::engine(sprintf('coût : `%s` %s', $verb, self::described($instruction, $target)), $id);
@@ -244,6 +245,37 @@ final class CostReading
             $life => new CostPart(CostPart::TRASH_LIFE, $count, $target, either: 'top_or_bottom' === $position),
             default => null,
         };
+    }
+
+    /**
+     * <a id="placer-de-la-main"></a>
+     * 3.1.5, 3.1.7 — « You may place 1 card from your hand at the bottom of your deck », « … 2 cards from your hand at
+     * the bottom of your deck in any order », « … 1 card from your hand at the top of your deck »: N cards of the
+     * player's hand that the player chooses go to that end of its deck — several stacked in the order of their
+     * selection (ADR 0302), the last selected the bottom card. « In any order » for ONE card speaks of its order with
+     * another card the cost places (« this card and 1 card from your hand »), which this reading does not order: a gap.
+     */
+    private static function placedFromHand(Node $instruction, Node $target): CostPart|Gap|null
+    {
+        $from = $instruction->node('from');
+        $to = $instruction->node('to');
+        $count = self::exactly($target);
+        $position = $to?->string('position');
+        $order = $to?->string('order');
+        $read = null !== $count && null !== $from && null !== $to && null === $target->string('owner')
+            && 'hand_zone' === $from->string('zone') && 'your' === $from->string('owner')
+            && null === $from->string('position') && 'deck_zone' === $to->string('zone')
+            && in_array($to->string('owner'), ['your', null], true) && in_array($position, ['bottom', 'top'], true)
+            && (null === $order || ('any_order' === $order && $count > 1 && 'bottom' === $position))
+            && [] === array_diff($to->filled(), ['zone', 'owner', 'position', 'order', 'source']);
+        if (!$read) {
+            return null;
+        }
+        $part = self::fromHand(CostPart::PLACE_HAND, $target, $count);
+
+        return $part instanceof CostPart && 'top' === $position
+            ? new CostPart(CostPart::PLACE_HAND, $count, $target, toTop: true)
+            : $part;
     }
 
     /** 11.2.2 — « reveal N cards from your hand »: the cards stay in the hand. */

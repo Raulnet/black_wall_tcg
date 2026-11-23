@@ -84,7 +84,7 @@ final readonly class PlayByEffect
         }
         $referred = $current->designated[(string) $target->string('refersTo')] ?? null; // PlayForms#la-carte-revelee
         $candidates = array_values(array_filter(
-            $this->filters->candidates($state, $seat, $from, PlayForms::selector($target)),
+            $this->filters->candidates($state, $seat, $from, PlayForms::selector($target), $current->effect->card),
             fn (string $id): bool => null !== $this->category(self::located($state, $seat, $id, $from))
                 && (null === $referred || in_array($id, $referred, true)),
         ));

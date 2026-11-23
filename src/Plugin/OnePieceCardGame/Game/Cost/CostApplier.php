@@ -76,6 +76,7 @@ final readonly class CostApplier
                     ZoneKind::Trash,
                 ),
                 CostPart::TRASH_HAND => self::trashed($state, $seat, $chosen),
+                CostPart::PLACE_HAND => self::placed($state, $seat, $chosen, $part->toTop),
                 CostPart::REVEAL_HAND => $state,
                 CostPart::RETURN_FIELD => self::returnedCards($state, $seat, $chosen, $part),
                 CostPart::LIFE_TO_HAND => self::lifeToHand($state, $seat, $chosen),
@@ -194,6 +195,28 @@ final readonly class CostApplier
         }
 
         return $state;
+    }
+
+    /**
+     * `CostReading#placer-de-la-main` — the cards of the hand to the bottom of the deck in the order of their selection
+     * (the last the bottom card), or one to its top.
+     *
+     * @param list<string> $ids
+     */
+    private static function placed(GameState $state, int $seat, array $ids, bool $toTop): GameState
+    {
+        foreach ($ids as $id) {
+            $state = MoveCard::inGame($state, $seat, $id, ZoneKind::Hand, ZoneKind::Deck);
+        }
+        if (!$toTop) {
+            return $state;
+        }
+        $side = $state->seat($seat);
+        $deck = $side->zone(ZoneKind::Deck)->cards;
+        $moved = array_filter($deck, static fn (CardInstance $card): bool => in_array($card->id, $ids, true));
+        $kept = array_filter($deck, static fn (CardInstance $card): bool => !in_array($card->id, $ids, true));
+
+        return $state->withSeat($side->withZone(new CardZone(ZoneKind::Deck, [...$moved, ...$kept])));
     }
 
     /** @param list<string> $ids the Characters chosen, each to its owner's hand or deck (the seat's: « your ») */

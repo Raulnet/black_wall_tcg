@@ -65,10 +65,12 @@ final readonly class CostPart
     public const string LIFE_TO_HAND = 'life_to_hand';
     public const string TURN_LIFE = 'turn_life';
     public const string TRASH_LIFE = 'trash_life';
+    /** `CostReading#placer-de-la-main` — cards of the hand to the bottom (or the top, `toTop`) of the deck. */
+    public const string PLACE_HAND = 'place_hand';
 
     /** The actions whose cards the player chooses (8.4.4) — a cost holds one at most (`CostReading::parts()`). */
     public const array CHOOSING = [self::TRASH_HAND, self::REVEAL_HAND, self::RETURN_FIELD, self::LIFE_TO_HAND,
-        self::TURN_LIFE, self::TRASH_LIFE, ...FieldCosts::CHOOSING];
+        self::TURN_LIFE, self::TRASH_LIFE, self::PLACE_HAND, ...FieldCosts::CHOOSING];
     /** The actions that take the card the effect comes from — no choice, the card itself is paid. */
     public const array THIS = [self::REST_THIS, self::TRASH_THIS, FieldCosts::LEAVE_THIS];
 
