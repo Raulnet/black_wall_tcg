@@ -180,10 +180,13 @@ final class OnePieceEffectRows
     }
 
     /**
+     * One row of a node read in its effect: its copies, its conditions (8.3.2, 8.3.3) and its `never` — public since
+     * the E3/2.9, whose KPI build rows for nodes no index family names (a keyword granted, a cost, a card played).
+     *
      * @param array{section: string, effect: array<string, mixed>} $found
      * @param array<string, mixed>                                 $node
      */
-    private function row(
+    public function row(
         OnePiecePopulation $population,
         OnePieceLeaderConditions $leader,
         string $family,

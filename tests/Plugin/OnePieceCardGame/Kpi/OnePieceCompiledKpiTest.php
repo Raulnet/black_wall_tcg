@@ -7,6 +7,9 @@ namespace App\Tests\Plugin\OnePieceCardGame\Kpi;
 use App\Core\Math\Hypergeometric;
 use App\Plugin\OnePieceCardGame\Kpi\OnePieceCompiledKnowledge;
 use App\Plugin\OnePieceCardGame\Kpi\OnePieceCompiledKpi;
+use App\Plugin\OnePieceCardGame\Kpi\OnePieceCompiledSecondLotKpi;
+use App\Plugin\OnePieceCardGame\Kpi\OnePieceEffectChainKpi;
+use App\Plugin\OnePieceCardGame\Kpi\OnePieceEffectDefenseKpi;
 use App\Plugin\OnePieceCardGame\Kpi\OnePieceEffectDonKpi;
 use App\Plugin\OnePieceCardGame\Kpi\OnePieceEffectDrawKpi;
 use App\Plugin\OnePieceCardGame\Kpi\OnePieceEffectRemovalKpi;
@@ -14,6 +17,9 @@ use App\Plugin\OnePieceCardGame\Kpi\OnePieceEffectRows;
 use App\Plugin\OnePieceCardGame\Kpi\OnePieceEngineCoverageKpi;
 use App\Plugin\OnePieceCardGame\Kpi\OnePieceLeaderConditionKpi;
 use App\Plugin\OnePieceCardGame\Kpi\OnePiecePopulation;
+use App\Plugin\OnePieceCardGame\Kpi\OnePieceSearchTargetKpi;
+use App\Plugin\OnePieceCardGame\Kpi\OnePieceTrashLifeKpi;
+use App\Plugin\OnePieceCardGame\Kpi\OnePieceTriggerEffectKpi;
 use App\Plugin\OnePieceCardGame\Kpi\OnePieceTurnModel;
 use PHPUnit\Framework\TestCase;
 
@@ -39,6 +45,13 @@ final class OnePieceCompiledKpiTest extends TestCase
             new OnePieceEffectDonKpi($rows, $turns),
             new OnePieceLeaderConditionKpi(),
             new OnePieceEngineCoverageKpi($dir),
+            new OnePieceCompiledSecondLotKpi(
+                new OnePieceSearchTargetKpi($rows, $h),
+                new OnePieceEffectDefenseKpi($rows),
+                new OnePieceTriggerEffectKpi($rows, $h),
+                new OnePieceEffectChainKpi($rows),
+                new OnePieceTrashLifeKpi($rows),
+            ),
         );
     }
 

@@ -17,7 +17,9 @@ use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
  * share their characteristics in the rules, and only their language may make the printed types differ (ADR 0200).
  *
  * Every field is a column of `CardOnePiece`, copied as stored: a null is « this card prints none » (its docblock),
- * never « unknown ». `$hasTrigger` says only that a `[Déclenchement]` box is printed (2.11) — no effect text is read.
+ * never « unknown ». The English name and types (added by the E3/2.9) are read only by the KPI that match a card
+ * against a description of the compiled text, which is English (ADR 0206). `$hasTrigger` says only that a
+ * `[Déclenchement]` box is printed (2.11) — no effect text is read.
  */
 final readonly class OnePiecePopulationCard
 {
@@ -25,7 +27,8 @@ final readonly class OnePiecePopulationCard
      * @param list<OnePieceColor>     $colors
      * @param list<string>            $types
      * @param list<OnePieceAttribute> $attributes
-     * @param list<string>            $keywords   identifiers of the plugin's keyword dictionary
+     * @param list<string>            $keywords     identifiers of the plugin's keyword dictionary
+     * @param list<string>            $englishTypes the types of the English face (ADR 0208), empty without one
      */
     public function __construct(
         public string $number,
@@ -39,6 +42,8 @@ final readonly class OnePiecePopulationCard
         public ?int $counter,
         public bool $hasTrigger,
         public array $keywords,
+        public ?string $englishName = null,
+        public array $englishTypes = [],
     ) {
     }
 
@@ -58,6 +63,8 @@ final readonly class OnePiecePopulationCard
             $card->getCounter(),
             $trigger !== null && trim($trigger) !== '',
             $card->getKeywords(),
+            $card->getEnglishName(),
+            array_map('strval', $card->getEnglishTypes() ?? []),
         );
     }
 }
