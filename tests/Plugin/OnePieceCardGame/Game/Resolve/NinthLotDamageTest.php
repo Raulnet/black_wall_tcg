@@ -9,7 +9,9 @@ use App\Plugin\OnePieceCardGame\Game\Card\TrackedCorpus;
 use App\Plugin\OnePieceCardGame\Game\Coverage\StaticCoverage;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
+use App\Plugin\OnePieceCardGame\Game\State\GameStateVersion;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
+use App\Plugin\OnePieceCardGame\Schema\JsonSchemaSubset;
 use App\Tests\Plugin\OnePieceCardGame\Game\Battle\BattleGames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Play\PlayGames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Setup\SetupGames;
@@ -25,6 +27,8 @@ final class NinthLotDamageTest extends TestCase
     private const string USOPP = 'OP03-041';  // [DON!! x1] When this Character's attack deals damage …: trash 7 …
     private const string GAIMON = 'OP03-043'; // When you deal damage to your opponent's Life, you may trash 3 …
     private const string SHOCK = 'OP12-113';  // a card with a [Trigger]
+    private const string SCHEMA = __DIR__ . '/../../../../../src/Plugin/OnePieceCardGame/Resources/Schema/'
+        . 'GameState.schema.json';
 
     public function test_the_effect_resolves_before_the_trigger_of_the_life_card(): void
     {
@@ -45,6 +49,8 @@ final class NinthLotDamageTest extends TestCase
         $asked = BattleGames::attack($game, $usopp, sprintf('s%d-c00', $defender));
         self::assertSame([RequestKind::Choice, $attacker], [$asked->state->pending?->kind,
             $asked->state->pending?->seat], 'its « you may », before the [Trigger]');
+        self::assertSame($life, $asked->state->battle?->checked, 'the Life card checked waits on the battle');
+        self::assertContractHolds($asked);
         $trigger = ResolveGames::answer($asked, 'apply_effect');
         self::assertSame($deck - 7, $trigger->state->seat($attacker)->zone(ZoneKind::Deck)->count());
         self::assertSame([RequestKind::Trigger, $defender], [$trigger->state->pending?->kind,
@@ -72,6 +78,16 @@ final class NinthLotDamageTest extends TestCase
             $asked->state->pending?->seat]);
         $done = PlayGames::effectAnswers(ResolveGames::answer($asked, 'apply_effect'));
         self::assertContains($gaimon, $done->state->seat($attacker)->zone(ZoneKind::Trash)->ids(), 'If you do, …');
+    }
+
+    /** `battle.checked` is in the state contract 1.0 (ADR 0366): the schema holds it, the read rewrites it whole. */
+    private static function assertContractHolds(LiveGame $game): void
+    {
+        $stored = (array) json_decode(SetupGames::bytes($game->state), true, flags: JSON_THROW_ON_ERROR);
+        $schema = (array) json_decode((string) file_get_contents(self::SCHEMA), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame([], JsonSchemaSubset::validate($stored, $schema));
+        $read = GameStateVersion::read(GameStateVersion::CURRENT, $stored);
+        self::assertSame(SetupGames::bytes($game->state), SetupGames::bytes($read));
     }
 
     public function test_the_cards_are_read_in_full(): void

@@ -84,6 +84,7 @@ dit.
 | `replacement` | `asked` ou `settled`, le remplacement de ce dégât — écrit seulement non nul, jamais sans `damages` | `8.1.3.4.1` |
 | `blocked` | un `[Bloqueur]` dont les effets « en bloquant » se résolvent — écrit seulement `true` | `7.1.2.2` |
 | `ending` | les effets « à la fin de ce combat » ouverts — écrit seulement `true` | `7.1.5.2` |
+| `checked` | l'identité de la carte de Vie qu'un dégât a prise et dont le `[Déclenchement]` n'est demandé qu'après les effets « When … deals damage to your opponent's Life » que ce dégât a ouverts ; la carte reste sur le dessus de sa Vie — écrit seulement non nul ([`DamageEvents`](README.md#degats-infliges)) | `7.1.4.1.1.2`, FAQ `qa_op03` |
 
 ## La fin — `outcome`
 
@@ -139,8 +140,10 @@ numéro de cette carte), `effect` (l'identifiant de l'effet dans l'artefact), `w
 `together` (le groupe ouvert ensemble, écrit seulement non nul).
 
 **L'effet en cours** (`current`) : `effect`, `next` (l'instruction suivante), `designated` (ce que chaque nœud a
-désigné, par identité), `decisions` (une instruction facultative appliquée ou refusée), `blocked`, `chosen` (les
-nombres annoncés, `1.3.5`, écrit seulement non vide). `designated` et `decisions` sont toujours écrits, même vides.
+désigné, par identité — un nœud suivi de `.top`, `.chosen` ou `#owner{siège}` garde une seconde désignation du même
+nœud, la dernière l'ordre qu'un propriétaire a donné à ses cartes, `Resolve/OwnersOrder`), `decisions` (une instruction
+facultative appliquée ou refusée), `blocked`, `chosen` (les nombres annoncés, `1.3.5`, écrit seulement non vide).
+`designated` et `decisions` sont toujours écrits, même vides.
 
 **Le K.O. en attente** (`knockOut`) : `seat`, `card`, `byEffectOf` (le siège de l'effet qui K.O., `null` en combat),
 `declined` (les sièges qui ont refusé leur remplacement), `then`, `applying`, `chosen`, et `to` (la zone où la carte

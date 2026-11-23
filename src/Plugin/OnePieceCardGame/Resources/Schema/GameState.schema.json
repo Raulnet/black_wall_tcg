@@ -102,7 +102,8 @@
         "damages": {"description": "7.1.4.1.1, écrit seulement non nul.", "type": "integer", "minimum": 0},
         "replacement": {"description": "8.1.3.4.1, écrit seulement non nul.", "enum": ["asked", "settled"]},
         "blocked": {"description": "7.1.2.2, écrit seulement vrai.", "const": true},
-        "ending": {"description": "7.1.5.2, écrit seulement vrai.", "const": true}
+        "ending": {"description": "7.1.5.2, écrit seulement vrai.", "const": true},
+        "checked": {"description": "7.1.4.1.1.2, FAQ qa_op03 : la carte de Vie prise dont le [Déclenchement] attend les effets du dégât (`Resolve/DamageEvents`), écrit seulement non nul.", "$ref": "#/$defs/CardId"}
       },
       "if": {"required": ["replacement"]},
       "then": {"required": ["damages"]}
