@@ -6,13 +6,13 @@
         "numbers": 3001,
         "states": {
             "no_text": 298,
-            "treated": 2596,
-            "partial": 53,
+            "treated": 2599,
+            "partial": 50,
             "unread": 54,
             "refused": 0
         },
-        "remainders": 131,
-        "named": 131,
+        "remainders": 128,
+        "named": 128,
         "unnamed": 0,
         "golden": 426
     },
@@ -77,13 +77,13 @@
             "numbers": 118,
             "states": {
                 "no_text": 6,
-                "treated": 107,
-                "partial": 2,
+                "treated": 108,
+                "partial": 1,
                 "unread": 3,
                 "refused": 0
             },
-            "remainders": 5,
-            "named": 5,
+            "remainders": 4,
+            "named": 4,
             "unnamed": 0,
             "golden": 16
         },
@@ -161,13 +161,13 @@
             "numbers": 119,
             "states": {
                 "no_text": 21,
-                "treated": 92,
-                "partial": 4,
+                "treated": 93,
+                "partial": 3,
                 "unread": 2,
                 "refused": 0
             },
-            "remainders": 7,
-            "named": 7,
+            "remainders": 6,
+            "named": 6,
             "unnamed": 0,
             "golden": 22
         },
@@ -245,13 +245,13 @@
             "numbers": 119,
             "states": {
                 "no_text": 6,
-                "treated": 110,
-                "partial": 3,
+                "treated": 111,
+                "partial": 2,
                 "unread": 0,
                 "refused": 0
             },
-            "remainders": 3,
-            "named": 3,
+            "remainders": 2,
+            "named": 2,
             "unnamed": 0,
             "golden": 29
         },
@@ -1497,7 +1497,7 @@
         {"number":"OP05-097","set":"OP-05","state":"treated","effects":1,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP05-098","set":"OP-05","state":"treated","effects":1,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP05-099","set":"OP-05","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"OP05-100","set":"OP-05","state":"partial","effects":2,"unresolved":2,"golden":true,"remainders":[{"section":"text","node":"t1.r","kind":"fragment","text":"leave the field","families":["zone_left"]}]},
+        {"number":"OP05-100","set":"OP-05","state":"treated","effects":2,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP05-101","set":"OP-05","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP05-102","set":"OP-05","state":"treated","effects":1,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP05-103","set":"OP-05","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
@@ -2134,7 +2134,7 @@
         {"number":"OP11-020","set":"OP-11","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP11-021","set":"OP-11","state":"treated","effects":1,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP11-022","set":"OP-11","state":"treated","effects":2,"unresolved":0,"golden":true,"remainders":[]},
-        {"number":"OP11-023","set":"OP-11","state":"partial","effects":2,"unresolved":2,"golden":true,"remainders":[{"section":"text","node":"t0.i0","kind":"fragment","text":"3 or less Life cards and your opponent has 5 or more rested cards, give this card in your hand −3 cost","families":["condition_list"]}]},
+        {"number":"OP11-023","set":"OP-11","state":"treated","effects":2,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP11-024","set":"OP-11","state":"treated","effects":1,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP11-025","set":"OP-11","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP11-026","set":"OP-11","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
@@ -2928,7 +2928,7 @@
         {"number":"OP17-037","set":"OP-17","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP17-038","set":"OP-17","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP17-039","set":"OP-17","state":"treated","effects":1,"unresolved":0,"golden":true,"remainders":[]},
-        {"number":"OP17-040","set":"OP-17","state":"partial","effects":2,"unresolved":2,"golden":true,"remainders":[{"section":"text","node":"t1.i0","kind":"fragment","text":"to activate this effect","families":["activation_clause"]}]},
+        {"number":"OP17-040","set":"OP-17","state":"treated","effects":2,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP17-041","set":"OP-17","state":"treated","effects":2,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP17-042","set":"OP-17","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP17-043","set":"OP-17","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},

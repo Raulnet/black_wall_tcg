@@ -1000,6 +1000,11 @@ final readonly class ConditionReader
      * leaf may follow (its own subject and its predicate or event, {@see self::read()}): no elided reading is tried
      * after a comma. The index after `and` and the connector; `null` when no comma followed by `and` opens at `$at`.
      *
+     * **A comma alone, in a condition printed as a list** (E4/5.1.30, `condition_list`): « If your Leader has the
+     * {Fish-Man} type**,** you have 3 or less Life cards and your opponent has … » — the segmenter keeps the list in the
+     * condition only when an `and` closes it ({@see ClauseReader}), so the comma joins its leaves as `and` does, a
+     * whole leaf after it; a comma before `or` is not one.
+     *
      * @return array{int, string}|null
      */
     private function commaAnd(TokenSpan $stream, int $at): ?array
@@ -1007,8 +1012,10 @@ final readonly class ConditionReader
         if (($stream->tokens[$at] ?? null)?->kind !== TokenKind::Comma) {
             return null;
         }
+        $next = $stream->skipSpace($at + 1);
 
-        return $this->vocabulary->match('and', $stream, $stream->skipSpace($at + 1));
+        return $this->vocabulary->match('and', $stream, $next)
+            ?? ($this->vocabulary->match(self::OR, $stream, $next) === null ? [$at + 1, self::AND] : null);
     }
 
     /**

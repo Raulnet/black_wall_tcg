@@ -475,6 +475,10 @@ façon (« trash 1 card from your hand **or rest 1 of your DON!! cards** »).
   l'impératif. La forme est un **participe passé dont aucune carte n'imprime l'impératif** (`participle: true`,
   lexique 1.16) : elle se lit aussi comme l'événement subi d'une fenêtre (« when a Character **is removed from the
   field by your effect** », « when a card is removed from your opponent's Life cards »), [ci-dessous](#condition).
+  <a id="zone-quittee"></a>Sa forme **active** « leave » (lexique 1.32, E4/5.1.30, ADR 0351) se lit après un
+  auxiliaire comme le passif : « If this Character **would leave the field** » (`OP05-100`) — le sujet reste la cible,
+  et la zone que le verbe régit **sans préposition**, lue comme une zone objet, est la zone quittée, en `from`
+  (`DeclarativeReader::zoneLeft()`) : l'écriture de « would be removed from the field ».
 
 ## La condition
 

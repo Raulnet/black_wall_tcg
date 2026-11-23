@@ -1,5 +1,5 @@
 {
-  "version": "1.3",
+  "version": "1.4",
   "source": {
     "document": "OnePiece_Regles_completes_fr_FR.md",
     "revision": "1.2.1"
@@ -142,6 +142,20 @@
           "occurrences": 1,
           "cards": 1,
           "example": "OP08-074"
+        }
+      ]
+    },
+    {
+      "id": "activation",
+      "definition": "Ferme un coût d'activation imprimé SANS deux points, dans la phrase qui l'annonce (« you may trash 1 card from your hand to activate this effect. ») : il tient la place des deux points, ce qui le précède est le coût (8.3.1), facultatif sous « you may » (8.3.1.4), et la phrase suivante est l'effet. Pas un `Link` : il ne lie aucune instruction.",
+      "rule": "8.3.1",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "to activate this effect",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP17-040"
         }
       ]
     }

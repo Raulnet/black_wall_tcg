@@ -1,5 +1,5 @@
 {
-    "version": "1.31",
+    "version": "1.32",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -1496,6 +1496,12 @@
             "dictionary": "instructions",
             "id": "leave",
             "forms": [
+                {
+                    "form": "leave",
+                    "cards": [
+                        "OP05-100"
+                    ]
+                },
                 {
                     "form": "removed",
                     "cards": [
@@ -4500,6 +4506,18 @@
                     "form": "whenever they",
                     "cards": [
                         "OP08-043"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "connectors",
+            "id": "activation",
+            "forms": [
+                {
+                    "form": "to activate this effect",
+                    "cards": [
+                        "OP17-040"
                     ]
                 }
             ]

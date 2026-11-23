@@ -83,12 +83,22 @@ Dans un effet, dans cet ordre :
    puis une **condition** `If …` jusqu'à sa virgule. Une virgule ne ferme pas l'ouverture quand elle continue une
    liste : devant un type, un texte entre guillemets, un nom de carte, un attribut, `or` ou `and`
    (`If your Leader has the {Blackbeard Pirates} type, and this Character was played on this turn`, `OP10-086`).
+   <a id="condition-en-liste"></a>Elle ne ferme pas non plus une **condition imprimée en liste**
+   (`ClauseReader::listedLeaf()`, E4/5.1.30, ADR 0351) : « If your Leader has the {Fish-Man} type**,** you have 3 or
+   less Life cards and your opponent has 5 or more rested cards, give … » (`OP11-023`) — le tronçon qui la suit s'ouvre
+   sur le joueur (`selector:self_player`) sans `you may`, porte un `and`, et finit sur une virgule qui n'ouvre ni une
+   liste ni `then` ; un corps qui s'ouvre sur son sujet (« add … and set it as active, and add … », `OP16-075`) n'en
+   est pas un. Le lecteur de conditions joint alors les feuilles d'une virgule seule comme d'un `and`.
 3. **Le coût** (8.3.1) : ce qui précède **les premiers deux points de la première phrase**, quand ils n'annoncent pas
    une liste. `You may` qui l'ouvre le rend optionnel (8.3.1.4), y compris imprimé après une condition qui ouvre le
    corps (« If your Leader is [Shirahoshi], **you may** rest this Character and turn 1 card …: », `OP11-103`,
    E4/5.1.14) — le coût entier, toutes ses actions un seul choix, jamais sa première action seule ; un symbole cerclé (8.3.1.5) ou `DON!! −X` (8.3.1.6)
    y sont des actions comme les autres ; une note entre le coût et ses deux points en est sortie (`➃ (You may rest …):`,
-   `OP01-003`).
+   `OP01-003`). <a id="cout-sans-deux-points"></a>**Sans deux points**, le marqueur `connectors:activation`
+   (« to activate this effect ») suivi de la fin de la PREMIÈRE phrase tient leur place (`EffectReader::activationCost()`,
+   E4/5.1.30, ADR 0351) : « When your Leader … attacks or is attacked, **you may trash 1 card from your hand to activate
+   this effect.** Your Leader gains +3000 power … » (`OP17-040`) — ce qui le précède est le coût, optionnel sous
+   `You may`, et la phrase suivante le corps.
 4. **Une fenêtre sans crochets APRÈS le coût** (`EffectReader::windowAfterCost()`) : « [Your Turn] [Once Per Turn] You
    may trash 2 cards from your hand: **When your opponent's Character is K.O.'d,** set this Leader as active. »
    (`OP03-076`, `OP09-052`, `OP09-080`) — le coût d'un effet automatique se paie quand sa fenêtre s'ouvre (8.1.3.1,

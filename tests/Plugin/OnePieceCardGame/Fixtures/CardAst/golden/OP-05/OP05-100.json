@@ -53,7 +53,7 @@
           "start": 7,
           "end": 191
         },
-        "resolved": false,
+        "resolved": true,
         "category": "replacement",
         "windows": [],
         "restrictions": [
@@ -76,20 +76,13 @@
             "start": 26,
             "end": 62
           },
-          "resolved": false,
-          "_unparsed": [
-            {
-              "text": "leave the field",
-              "start": 47,
-              "end": 62
-            }
-          ],
+          "resolved": true,
           "link": null,
           "optional": false,
           "also": false,
           "condition": null,
           "actor": null,
-          "verb": null,
+          "verb": "leave",
           "predicate": "would",
           "target": {
             "id": "t1.r.target",
@@ -109,7 +102,17 @@
             "refersTo": null
           },
           "recipient": null,
-          "from": null,
+          "from": {
+            "zone": "field",
+            "owner": null,
+            "position": null,
+            "order": null,
+            "source": {
+              "text": "the field",
+              "start": 53,
+              "end": 62
+            }
+          },
           "to": null,
           "zone": null,
           "modifier": null,
@@ -299,19 +302,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t1.r",
-        "source": {
-          "text": "leave the field",
-          "start": 47,
-          "end": 62
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

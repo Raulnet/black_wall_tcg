@@ -1,5 +1,5 @@
 {
-  "version": "1.28",
+  "version": "1.29",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -235,7 +235,7 @@
       "id": "zone_left",
       "definition": "La zone qu'une carte quitte, objet du verbe (« If this Character would leave the field ») : « leave » sans « from », la forme active de « removed from the field ».",
       "example": {"card": "OP05-100", "text": "would leave the field"},
-      "unblockedBy": {"kind": "task", "ref": null, "note": "Lisible dans le schéma 1.8 (le verbe `leave`, la zone quittée en `from`, comme « would be removed from the field ») : le lexique n'a pas la forme « leave », et la zone que le verbe régit sans préposition n'est lue nulle part."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.30", "note": "Lue par la E4/5.1.30 (lexique 1.32, ADR 0351) : la forme « leave » de `instructions:leave` ; après un auxiliaire, le sujet reste la cible comme au passif, et la zone que le verbe régit sans préposition est la zone quittée, en `from` — l'écriture de « would be removed from the field »."}
     },
     {
       "id": "plural_anaphora",
@@ -277,7 +277,7 @@
       "id": "condition_list",
       "definition": "Une condition de trois feuilles imprimée en liste, la première séparée par une virgule (« If your Leader has the {Fish-Man} type, you have 3 or less Life cards and your opponent has 5 or more rested cards, … ») : la conjonction des trois.",
       "example": {"card": "OP11-023", "text": "3 or less Life cards and your opponent has 5 or more rested cards, give this card in your hand −3 cost"},
-      "unblockedBy": {"kind": "task", "ref": null, "note": "Lisible dans le schéma 1.8 (une `ConditionCompound` `and` de trois feuilles) : le segmenteur ferme une condition d'en-tête à la première virgule qu'aucun `and` ni `or` ne suit, et la suite de la liste devient le corps ; lire la liste demande au segmenteur de reconnaître une feuille entre deux virgules, gardée contre un corps qui s'ouvrirait sur un sujet (E4/5.1.14)."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.30", "note": "Lue par la E4/5.1.30 (ADR 0351) : le segmenteur garde dans la condition d'en-tête une feuille entre deux virgules qui s'ouvre sur le joueur sans « you may », porte un `and` et finit sur une virgule qui n'ouvre ni une liste ni `then` ; le lecteur de conditions joint les feuilles d'une virgule seule comme d'un `and` — une `ConditionCompound` `and` de trois feuilles."}
     },
     {
       "id": "postposed_participle",
@@ -337,7 +337,7 @@
       "id": "activation_clause",
       "definition": "Un coût d'activation imprimé SANS deux points, dans la phrase qui l'annonce (« you may trash 1 card from your hand to activate this effect. ») : le paiement nécessaire pour activer l'effet (1.3.9.2), que 8.3.1 écrit d'ordinaire avant « : ».",
       "example": {"card": "OP17-040", "text": "to activate this effect"},
-      "unblockedBy": {"kind": "task", "ref": null, "note": "Le segmenteur ne lit un coût qu'avant un deux-points (8.3.1) ; la phrase « you may … to activate this effect. » s'écrirait en 1.8 comme le coût `optional` de l'effet (`Effect.cost`), ce qui demande au segmenteur un second marqueur de fin de coût (E4/5.1.20)."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.30", "note": "Lue par la E4/5.1.30 (connecteurs 1.4, lexique 1.32, ADR 0351) : le marqueur `connectors:activation` (« to activate this effect ») suivi de la fin de la phrase ferme un coût d'activation comme les deux points ; le coût est `optional` sous « you may » (8.3.1.4)."}
     },
     {
       "id": "don_minus_instruction",

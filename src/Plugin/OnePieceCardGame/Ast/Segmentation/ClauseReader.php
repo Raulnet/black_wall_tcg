@@ -90,6 +90,11 @@ final readonly class ClauseReader
                 break;
             }
             if ($token->kind === TokenKind::Comma && !$this->continues($stream->skipSpace($i + 1))) {
+                $listed = $kind === PartKind::Condition ? $this->listedLeaf($i + 1, $to) : null;
+                if ($listed !== null) {
+                    $i = $listed - 1;
+                    continue;
+                }
                 $part = $this->sink->trimmed($kind, $index, $i);
                 $this->sink->emit(PartKind::Punctuation, $i, $i + 1);
 
@@ -265,6 +270,42 @@ final readonly class ClauseReader
             [$clauses, $index] = $this->clauses($next + 1, $to, true);
             $options[] = new ClauseOption($part ?? throw new \LogicException('An option has its marker.'), $clauses);
         }
+    }
+
+    /**
+     * **A leaf of a condition printed as a list** (one-piece E4/5.1.30, `condition_list`): « If your Leader has the
+     * {Fish-Man} type, **you have 3 or less Life cards** and your opponent has 5 or more rested cards, give … »
+     * (`OP11-023`) — the first leaf closed by a comma, the next ones joined by `and` before the comma that closes the
+     * condition. The stretch after the comma is a leaf of the list when it opens on the player (`selector:self_player`)
+     * with no `you may` (a body opening on its subject, « you may draw 1 card and … »), holds an `and`, and ends on a
+     * comma that neither continues a list nor opens `then` (« add … and set it as active, and add … », `OP16-075`).
+     * The index of that comma, or `null`.
+     */
+    private function listedLeaf(int $index, int $to): ?int
+    {
+        $stream = $this->sink->stream;
+        $start = $stream->skipSpace($index);
+        if ($this->vocabulary->match(V::SELF, $stream, $start) === null
+            || $this->vocabulary->optional($stream, $start) !== null) {
+            return null;
+        }
+        $joined = false;
+        for ($i = $start; $i < $to; ++$i) {
+            $kind = $stream->kind($i);
+            if ($kind === TokenKind::Newline || $kind === TokenKind::Colon || $kind === TokenKind::Semicolon
+                || $this->endsSentence($i)) {
+                return null;
+            }
+            $joined = $joined || $this->vocabulary->match(V::AND, $stream, $i) !== null;
+            if ($kind === TokenKind::Comma) {
+                $next = $stream->skipSpace($i + 1);
+
+                return $joined && !$this->continues($next)
+                    && $this->vocabulary->match(V::THEN, $stream, $next) === null ? $i : null;
+            }
+        }
+
+        return null;
     }
 
     /** Whether a comma at the token before `$index` continues a list (`{A}, {B}, or {C}`) rather than closing. */

@@ -284,7 +284,8 @@ final class OnePieceCostParserTest extends TestCase
                 }
             }
         }
-        self::assertSame(971, $costs);
+        // 972 since E4/5.1.30: the cost of OP17-040, closed by « to activate this effect » and no colon.
+        self::assertSame(972, $costs);
     }
 
     public function testTheSameCostGivesTheSameNodeAndTheTokensReadTheSame(): void

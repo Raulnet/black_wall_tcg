@@ -161,8 +161,8 @@ final class ReadableFormsTest extends TestCase
     /** What the task leaves named: each card still unread, its family on the ledger. */
     public function testTheFormsLeftAreStillUnread(): void
     {
-        $cards = ['OP05-100' => 1, 'PRB02-009' => 0, 'OP17-040' => 1, 'OP11-023' => 0, 'ST30-016' => 0,
-            'ST31-004' => 1, 'OP11-092' => 0, 'EB02-039' => 0, 'OP05-001' => 0, 'OP15-092' => 0, 'OP13-064' => 0,
+        // OP05-100, OP17-040 and OP11-023 are read since E4/5.1.30 (`RetainedCardsTest`).
+        $cards = ['PRB02-009' => 0, 'ST30-016' => 0, 'ST31-004' => 1, 'OP11-092' => 0, 'EB02-039' => 0, 'OP05-001' => 0, 'OP15-092' => 0, 'OP13-064' => 0,
             'OP01-062' => 0, 'OP07-031' => 1, 'OP10-036' => 0];
         foreach ($cards as $number => $at) {
             self::assertFalse(self::artifact($number)['text'][$at]['resolved'], $number);

@@ -44,6 +44,7 @@ final class EffectReader
         $index = $this->lead($index);
         [$cost, $index] = $this->cost($index);
         $index = $cost === null ? $index : $this->windowAfterCost($index);
+        [$cost, $index] = $cost === null ? $this->activationCost($index) : [$cost, $index];
         [$clauses, $index] = $this->clauses->clauses($index, $this->to, false);
         $this->sink->spaces($index, $this->to, true);
         $parts = $this->sink->parts;
@@ -192,6 +193,42 @@ final class EffectReader
         $this->sink->emit(PartKind::CostColon, $colon, $colon + 1);
 
         return [new SegmentCost($optional !== null, $marker, $this->sink->since($mark)), $colon + 1];
+    }
+
+    /**
+     * **A cost printed without a colon** (one-piece E4/5.1.30, `activation_clause`): « When your Leader … attacks or
+     * is attacked, **you may trash 1 card from your hand to activate this effect.** Your Leader gains +3000 power … »
+     * (`OP17-040`) — the payment the effect asks before it activates (8.3.1, optional under `You may`, 8.3.1.4),
+     * printed in the sentence that announces it and closed by the marker `connectors:activation` and the period, which
+     * stand where the colon would. Only in the first sentence of the body, only when the marker ends it.
+     *
+     * @return array{?SegmentCost, int}
+     */
+    private function activationCost(int $index): array
+    {
+        $stream = $this->sink->stream;
+        for ($i = $stream->skipSpace($index); $i < $this->to; ++$i) {
+            $kind = $stream->kind($i);
+            if ($kind === TokenKind::Newline || $kind === TokenKind::Colon || $this->clauses->endsSentence($i)) {
+                return [null, $index];
+            }
+            $marker = $this->vocabulary->match(V::ACTIVATION, $stream, $i);
+            if ($marker !== null && $this->clauses->endsSentence($marker[0])) {
+                break;
+            }
+        }
+        if ($i >= $this->to) {
+            return [null, $index];
+        }
+        $index = $this->sink->spaces($index, $this->to, false);
+        $mark = $this->sink->count();
+        $optional = $this->vocabulary->optional($stream, $index);
+        $marker = $optional === null ? null : $this->sink->emit(PartKind::Optional, $index, $optional);
+        $this->sink->trimmed(PartKind::Cost, $optional ?? $index, $i);
+        $end = ($this->vocabulary->match(V::ACTIVATION, $stream, $i) ?? [$i])[0] + 1;
+        $this->sink->emit(PartKind::CostColon, $i, $end);
+
+        return [new SegmentCost($optional !== null, $marker, $this->sink->since($mark)), $end];
     }
 
     /** The colon closing a cost from `$index`, or `null`: the first colon before the end of the sentence. */

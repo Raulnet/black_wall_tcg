@@ -24,7 +24,7 @@
           "start": 0,
           "end": 152
         },
-        "resolved": false,
+        "resolved": true,
         "category": "permanent",
         "windows": [],
         "restrictions": [],
@@ -32,55 +32,203 @@
         "condition": {
           "id": "t0.c",
           "source": {
-            "text": "If your Leader has the {Fish-Man} type",
+            "text": "If your Leader has the {Fish-Man} type, you have 3 or less Life cards and your opponent has 5 or more rested cards",
             "start": 0,
-            "end": 38
+            "end": 114
           },
           "resolved": true,
-          "subject": {
-            "id": "t0.c.subject",
-            "source": {
-              "text": "your Leader",
-              "start": 3,
-              "end": 14
+          "operator": "and",
+          "operands": [
+            {
+              "id": "t0.c.c0",
+              "source": {
+                "text": "your Leader has the {Fish-Man} type",
+                "start": 3,
+                "end": 38
+              },
+              "resolved": true,
+              "subject": {
+                "id": "t0.c.c0.subject",
+                "source": {
+                  "text": "your Leader",
+                  "start": 3,
+                  "end": 14
+                },
+                "resolved": true,
+                "quantity": null,
+                "owner": "your",
+                "categories": [
+                  "leader"
+                ],
+                "filters": [],
+                "zone": null,
+                "refersTo": null
+              },
+              "predicate": "has",
+              "verb": null,
+              "negated": false,
+              "object": {
+                "filter": "type",
+                "comparator": null,
+                "value": {
+                  "reference": "type",
+                  "text": "Fish-Man",
+                  "target": {
+                    "cards": 98,
+                    "example": "EB02-011"
+                  }
+                },
+                "valueMax": null,
+                "negated": false,
+                "resolved": true,
+                "source": {
+                  "text": "the {Fish-Man} type",
+                  "start": 19,
+                  "end": 38
+                }
+              },
+              "cause": null,
+              "from": null,
+              "to": null,
+              "duration": null
             },
-            "resolved": true,
-            "quantity": null,
-            "owner": "your",
-            "categories": [
-              "leader"
-            ],
-            "filters": [],
-            "zone": null,
-            "refersTo": null
-          },
-          "predicate": "has",
-          "verb": null,
-          "negated": false,
-          "object": {
-            "filter": "type",
-            "comparator": null,
-            "value": {
-              "reference": "type",
-              "text": "Fish-Man",
-              "target": {
-                "cards": 98,
-                "example": "EB02-011"
-              }
+            {
+              "id": "t0.c.c1",
+              "source": {
+                "text": "you have 3 or less Life cards",
+                "start": 40,
+                "end": 69
+              },
+              "resolved": true,
+              "subject": {
+                "id": "t0.c.c1.subject",
+                "source": {
+                  "text": "you",
+                  "start": 40,
+                  "end": 43
+                },
+                "resolved": true,
+                "quantity": null,
+                "owner": null,
+                "categories": [
+                  "self_player"
+                ],
+                "filters": [],
+                "zone": null,
+                "refersTo": null
+              },
+              "predicate": "has",
+              "verb": null,
+              "negated": false,
+              "object": {
+                "id": "t0.c.c1.object",
+                "source": {
+                  "text": "3 or less Life cards",
+                  "start": 49,
+                  "end": 69
+                },
+                "resolved": true,
+                "quantity": {
+                  "quantity": "exactly_n",
+                  "value": 3,
+                  "comparator": "or_less",
+                  "implicit": false,
+                  "source": {
+                    "text": "3 or less",
+                    "start": 49,
+                    "end": 58
+                  }
+                },
+                "owner": null,
+                "categories": [
+                  "life_card"
+                ],
+                "filters": [],
+                "zone": null,
+                "refersTo": null
+              },
+              "cause": null,
+              "from": null,
+              "to": null,
+              "duration": null
             },
-            "valueMax": null,
-            "negated": false,
-            "resolved": true,
-            "source": {
-              "text": "the {Fish-Man} type",
-              "start": 19,
-              "end": 38
+            {
+              "id": "t0.c.c2",
+              "source": {
+                "text": "your opponent has 5 or more rested cards",
+                "start": 74,
+                "end": 114
+              },
+              "resolved": true,
+              "subject": {
+                "id": "t0.c.c2.subject",
+                "source": {
+                  "text": "your opponent",
+                  "start": 74,
+                  "end": 87
+                },
+                "resolved": true,
+                "quantity": null,
+                "owner": null,
+                "categories": [
+                  "opponent_player"
+                ],
+                "filters": [],
+                "zone": null,
+                "refersTo": null
+              },
+              "predicate": "has",
+              "verb": null,
+              "negated": false,
+              "object": {
+                "id": "t0.c.c2.object",
+                "source": {
+                  "text": "5 or more rested cards",
+                  "start": 92,
+                  "end": 114
+                },
+                "resolved": true,
+                "quantity": {
+                  "quantity": "exactly_n",
+                  "value": 5,
+                  "comparator": "or_more",
+                  "implicit": false,
+                  "source": {
+                    "text": "5 or more",
+                    "start": 92,
+                    "end": 101
+                  }
+                },
+                "owner": null,
+                "categories": [
+                  "card"
+                ],
+                "filters": [
+                  {
+                    "filter": "state",
+                    "comparator": null,
+                    "value": {
+                      "state": "rested"
+                    },
+                    "valueMax": null,
+                    "negated": false,
+                    "resolved": true,
+                    "source": {
+                      "text": "rested",
+                      "start": 102,
+                      "end": 108
+                    }
+                  }
+                ],
+                "zone": null,
+                "refersTo": null
+              },
+              "cause": null,
+              "from": null,
+              "to": null,
+              "duration": null
             }
-          },
-          "cause": null,
-          "from": null,
-          "to": null,
-          "duration": null
+          ]
         },
         "replaces": null,
         "cost": null,
@@ -88,47 +236,59 @@
           {
             "id": "t0.i0",
             "source": {
-              "text": "you have 3 or less Life cards and your opponent has 5 or more rested cards, give this card in your hand −3 cost",
-              "start": 40,
+              "text": "give this card in your hand −3 cost",
+              "start": 116,
               "end": 151
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "3 or less Life cards and your opponent has 5 or more rested cards, give this card in your hand −3 cost",
-                "start": 49,
-                "end": 151
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
             "condition": null,
             "actor": null,
-            "verb": null,
-            "predicate": "has",
+            "verb": "give_modifier",
+            "predicate": null,
             "target": {
               "id": "t0.i0.target",
               "source": {
-                "text": "you",
-                "start": 40,
-                "end": 43
+                "text": "this card in your hand",
+                "start": 121,
+                "end": 143
               },
               "resolved": true,
               "quantity": null,
-              "owner": null,
+              "owner": "this",
               "categories": [
-                "self_player"
+                "card"
               ],
               "filters": [],
-              "zone": null,
+              "zone": {
+                "zone": "hand_zone",
+                "owner": "your",
+                "position": null,
+                "order": null,
+                "source": {
+                  "text": "in your hand",
+                  "start": 131,
+                  "end": 143
+                }
+              },
               "refersTo": null
             },
             "recipient": null,
             "from": null,
             "to": null,
             "zone": null,
-            "modifier": null,
+            "modifier": {
+              "modifier": "cost_decrease",
+              "value": -3,
+              "additional": false,
+              "source": {
+                "text": "−3 cost",
+                "start": 144,
+                "end": 151
+              }
+            },
             "grants": [],
             "state": null,
             "duration": null,
@@ -247,19 +407,6 @@
         "accordingToRules": false
       }
     ],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "3 or less Life cards and your opponent has 5 or more rested cards, give this card in your hand −3 cost",
-          "start": 49,
-          "end": 151
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

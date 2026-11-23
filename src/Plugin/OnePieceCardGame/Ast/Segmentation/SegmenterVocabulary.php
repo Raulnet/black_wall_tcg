@@ -33,6 +33,8 @@ final readonly class SegmenterVocabulary
     public const VERB = 'verb';
     public const SELF = 'self';
     public const RESTRICTION = 'restriction';
+    /** The marker closing a cost printed without a colon (`connectors.json`, E4/5.1.30). */
+    public const ACTIVATION = 'activation';
 
     public const HEADER_ROLES = ['automatic_window', 'activation_window', 'validity_condition', 'effect_keyword'];
 

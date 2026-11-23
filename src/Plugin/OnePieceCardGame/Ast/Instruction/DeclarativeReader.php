@@ -58,6 +58,8 @@ final readonly class DeclarativeReader
     /** The prohibition of an arrival state (« will not become active », 6.2.4). */
     private const WILL_NOT = 'will_not';
     private const OBLIGATION = 'obligation';
+    /** `instructions:leave` (4.11): its object, printed with no preposition, is the zone left (E4/5.1.30). */
+    private const LEAVE = 'leave';
     private const ALSO = 'also';
     private const GAINS = 'gains';
     private const LONG_FORM = 'long_form';
@@ -502,12 +504,16 @@ final readonly class DeclarativeReader
             return $this->imperatives->node($stream, $draft, null, $id, $optional, $link, $from);
         }
         $draft->last = $read[1];
-        if ($passive === false && $draft->target !== null) {
+        $left = $passive === false && $read[0] === [self::LEAVE];
+        if ($passive === false && $draft->target !== null && !$left) {
             $draft->act($draft->target, $id, true, $draft->anaphora[(string) $draft->target['id']] ?? null);
             $draft->target = null;
         }
         $passive === true ? $this->imperatives->complements($stream, $draft, $id, $section)
             : $this->imperatives->complete($stream, $draft, $id, $section, $read[2]);
+        if ($left) {
+            self::zoneLeft($draft);
+        }
 
         return $this->imperatives->node(
             $stream,
@@ -518,6 +524,20 @@ final readonly class DeclarativeReader
             $link,
             $from,
         );
+    }
+
+    /**
+     * **The zone a card leaves, printed as the object of the verb** (one-piece E4/5.1.30, `zone_left`): « If this
+     * Character **would leave the field** » — the active form of « would be removed from the field » (4.11): the
+     * subject is the card that leaves, kept as the target as the passive keeps it, and the zone that `leave` governs
+     * with no preposition, read as an object zone, is the zone left — the `from` « removed from the field » prints.
+     */
+    private static function zoneLeft(ImperativeDraft $draft): void
+    {
+        if ($draft->zone !== null && $draft->from === null) {
+            $draft->from = $draft->zone;
+            $draft->zone = null;
+        }
     }
 
     /**
