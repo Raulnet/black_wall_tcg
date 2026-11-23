@@ -236,10 +236,11 @@ placer des cartes dans un ordre choisi (`place_in_order`, `3.1.7`), défausser p
 sélection ([plus bas](#defausse-ensemble)), placer chaque carte au-dessus ou au-dessous du deck
 ([La recherche](#la-recherche)). L'offre la **décrit** une fois, sous `arrangements` à côté des actions énumérées :
 son genre, ses cartes candidates, ses tailles permises (au moins une carte ; « Ne rien choisir » reste une action
-énumérée) et `sides`, chaque carte au-dessus ou au-dessous. Le siège **compose** l'identifiant dans la grammaire de
+énumérée), `sides`, chaque carte au-dessus ou au-dessous, et `required`, les candidates que toute sélection nomme
+(« place this card and 1 card from your hand … in any order », la carte elle-même, [ADR 0355](../../../../../docs/adr/0355-une-reponse-verifiee-one-piece-peut-exiger-des-cartes.md)). Le siège **compose** l'identifiant dans la grammaire de
 toute action — les cartes dans l'ordre choisi et, avec `sides`, `={k}` : les k premières au-dessus, la première étant la
 carte du dessus, les autres au-dessous, la dernière étant la carte du dessous. `judge()` **vérifie** : le genre, des
-cartes candidates chacune une fois, une taille permise, `k` de 0 à la taille exactement avec `sides` ; acceptée, c'est
+cartes candidates chacune une fois, les requises parmi elles, une taille permise, `k` de 0 à la taille exactement avec `sides` ; acceptée, c'est
 une action légale comme une autre, son fait `respond_to_effect` porte les cartes dans l'ordre final (et l'option
 `top{k}`), et le rejeu la rejuge contre l'état où elle a été donnée. `Resolve/Pick::allows()` vérifie la même
 désignation sans l'énumérer, si bien que l'offre et l'applicateur ne divergent pas. Un genre n'est jamais offert à la
@@ -250,7 +251,7 @@ fois énuméré et vérifié. Une politique qui tire au hasard la compose depuis
 {"awaiting": {"kind": "target", "seat": 0, "about": ["s0-c12"], "amount": null},
  "legalActions": [],
  "arrangements": [{"kind": "place_in_order", "label": "Placer dans cet ordre",
-   "candidates": ["s0-c31", "s0-c32"], "sizes": [2], "sides": true}]}
+   "candidates": ["s0-c31", "s0-c32"], "sizes": [2], "sides": true, "required": []}]}
 ```
 
 La forme servie au siège qui répond (`Offer::toArray()`) :
@@ -1077,7 +1078,7 @@ Tout autre filtre, tout autre mot-clef, fait sauter l'effet, cause `moteur`, « 
 
 | instruction | règle | ce que le moteur fait |
 |---|---|---|
-| `ko` | `10.2.1.2` | le Personnage désigné va sur le dessus de la Défausse de **son propriétaire** par `Resolve/KnockOut`, le seul endroit où un K.O. arrive : ses DON!! reviennent épuisées (`6.5.5.4`), ses effets en cours tombent (`3.1.6`), ses `[Une fois par tour]` sont oubliés (`10.2.13.4`), et les fenêtres qu'un K.O. satisfait s'ouvrent ([Le K.O.](#en-cas-de-ko)), la cause étant l'effet de ce siège |
+| `ko` | `10.2.1.2` | le Personnage désigné va sur le dessus de la Défausse de **son propriétaire** par `Resolve/KnockOut`, le seul endroit où un K.O. arrive : ses DON!! reviennent épuisées (`6.5.5.4`), ses effets en cours tombent (`3.1.6`), ses `[Une fois par tour]` sont oubliés (`10.2.13.4`), et les fenêtres qu'un K.O. satisfait s'ouvrent ([Le K.O.](#en-cas-de-ko)), la cause étant l'effet de ce siège. Un Lieu désigné est placé dans la Défausse de son propriétaire, le mouvement d'une défausse du terrain, sans rien de ce que lit un K.O. (`Resolve/FieldVerbForms#ko-d-un-lieu`, [ADR 0346](../../../../../docs/adr/0346-le-ko-one-piece-d-un-lieu-est-un-placement-a-la-defausse.md)) |
 | `rest`, `set_active` | `4.4.1` | la carte ou la DON!! désignée est épuisée ou redressée ; déjà dans cet état, elle ne change pas (`1.3.2.1`) |
 | `give_modifier`, prédicat `gains` | `8.1.4.2`, `2.6.3`, `2.7.6`, `10.1` | un effet en cours par modification — la puissance ou le coût d'un montant signé, chaque mot-clef accordé —, sur les cartes désignées (identités fixées, `8.4.4`), pour sa durée ; une durée sans règle ou absente, une valeur calculée font sauter l'effet |
 | `set_value`, prédicat `becomes` | `4.9.2.1`, `4.9.2.2` | un effet en cours `base_power` ou `base_cost` du nombre de `Instruction.value`, sur les cartes désignées, pour sa durée ; « becomes the same as your opponent's Leader / the selected Character's power » copie la puissance **actuelle**, lue une fois à la résolution (ADR 0305, `Resolve/CopiedPower`) ; une autre caractéristique fixée fait sauter l'effet |
@@ -1323,7 +1324,7 @@ trash », « you play a Character … from your hand » : la zone que la carte q
 <a id="devient-epuise"></a>**« When this Character becomes rested »** (`Resolve/RestedEvents`, `8.1.3.1.1`,
 [ADR 0344](../../../../../docs/adr/0344-la-fenetre-one-piece-devient-epuise-s-ouvre-ou-la-carte-passe-de-redressee-a-epuisee.md)) :
 s'ouvre quand la carte de l'effet passe de redressée à épuisée sur le terrain — une carte qui arrive épuisée ne le
-devient pas. Quatre endroits : la déclaration d'attaque (`7.1.1.1`), avec l'`[En attaquant]` de l'attaquant et dans le
+devient pas ([ADR 0350](../../../../../docs/adr/0350-une-carte-one-piece-qui-arrive-epuisee-ne-devient-pas-epuisee.md)). Quatre endroits : la déclaration d'attaque (`7.1.1.1`), avec l'`[En attaquant]` de l'attaquant et dans le
 même groupe, que son joueur ordonne (`8.6.1.1`, ADR 0296, 0310) ; un `[Bloqueur]` activé (`10.1.4.1`), avec son
 `[En bloquant]` ; un coût et une instruction qui épuisent, par la comparaison d'avant et d'après de `ZoneEvents`. La
 cause se lit : aucune, ou l'effet d'un Personnage d'un côté (« by your opponent's Character's effect », la catégorie
@@ -1333,8 +1334,9 @@ imprimée de la carte de l'effet, `2.2`).
 le joueur de la carte qui attend active un Événement de sa main — en phase Principale (`6.5.3.1`, `2.7.3`) ou en
 `[Contre]` (`7.1.3.1.2`) — et ses effets rejoignent la file **après** l'effet de l'Événement, dans un groupe à eux : la
 FAQ veut l'effet de l'Événement résolu d'abord (`qa_op11`), et les deux étant du même joueur, la file les résout dans
-l'ordre d'ouverture. Un `[Déclenchement]` d'Événement n'est pas une activation (FAQ `qa_op04`, `qa_op10`) ; un
-Événement joué par un effet n'ouvre pas la fenêtre (question à Raulnet, fiche 3.6.25). « When your opponent activates an
+l'ordre d'ouverture. Un Événement joué par un effet est activé et l'ouvre de même, après son effet
+(`Resolve/EventActivations#joue-par-un-effet`, [ADR 0349](../../../../../docs/adr/0349-un-evenement-one-piece-joue-par-un-effet-est-active.md)) ; un `[Déclenchement]` d'Événement n'est pas une
+activation (FAQ `qa_op04`, `qa_op10`). « When your opponent activates an
 Event » reste un manque nommé : les deux cartes l'impriment sous `[Your Turn]`, si bien que l'effet qui attend est celui
 du joueur actif, que `8.6.1` résout d'abord — l'inverse de la FAQ. **« When your opponent activates [Blocker] »**
 s'ouvre au blocage, avec l'`[En bloquant]` (`Battle/BattleEffects::whenBlocking()`).
@@ -1441,7 +1443,7 @@ dessus de l'une des deux Vies, puis la remet au-dessus ou au-dessous de la même
 
 **Défausser** : « trash up to 1 of your opponent's Characters … » sans zone fait quitter le terrain à un Personnage ou
 un Lieu pour la Défausse de son propriétaire — le mouvement d'un renvoi (ADR 0331), une protection de `leave` lue, et
-**pas** un K.O. (`10.2.1.3`) ; « trash 1 card from your opponent's hand » laisse le joueur de l'effet choisir face cachée
+**pas** un K.O. (`10.2.1.3`) ; « K.O. up to 1 of your opponent's Stages » est ce même mouvement ([ADR 0346](../../../../../docs/adr/0346-le-ko-one-piece-d-un-lieu-est-un-placement-a-la-defausse.md)) ; « trash 1 card from your opponent's hand » laisse le joueur de l'effet choisir face cachée
 (FAQ `qa_op03`, `qa_op17`) ; une défausse de sa main se filtre (`CardFilters`).
 
 ## Remplacer, interdire, invalider
@@ -1492,7 +1494,9 @@ N card(s) [Event, Character card with …] from your hand » (une catégorie imp
 cartes) ; « add 1 card from the top of your Life cards to your hand », « trash 1 card from the top (or bottom) of your
 Life cards » (`3.10.2`, sans dégât) ; « give this Character / your Leader −2000 power during this turn » (un effet en
 cours `this_turn`) ; « rest N of your cards / Characters / DON!! cards » (ses cartes **redressées** — Leader, Personnage,
-Lieu et DON!! pour « cards », FAQ `qa_op14_eb04`, la carte menacée comprise, FAQ `qa_op16` — une réponse par jeu de N) ;
+Lieu et DON!! pour « cards », FAQ `qa_op14_eb04`, la carte menacée comprise, FAQ `qa_op16` — une réponse par jeu de N) ; « rest up to 1 of your
+Characters … » (une réponse par jeu de N ou moins, aucun compris : offert même sans carte à désigner, appliqué sans rien
+désigner il remplace le K.O. et consomme son `[Une fois par tour]`, `Resolve/ReplacementActions#jusqu-a`, [ADR 0347](../../../../../docs/adr/0347-un-remplacement-one-piece-dont-l-action-est-up-to-1-peut-n-en-designer-aucun.md)) ;
 « rest 1 of your opponent's Characters » (un Personnage adverse redressé, FAQ `qa_op07`) ; « trash 1 Event or Stage card
 from your hand » (l'une de ses catégories) ; « return this Character to the owner's hand » (la carte qui l'imprime, un
 renvoi, pas un K.O.) ; « turn 1 card from the top of
@@ -1506,7 +1510,7 @@ met K.O. ensuite (« up to 2 ») attendent avec le premier (`PendingKnockOut::$t
 quittent le terrain en même temps** : un remplacement appliqué une fois garde chacun d'eux qu'il pouvait remplacer, sans
 autre demande (`Resolve/ReplacementAnswer#une-fois-pour-tous`, [ADR 0338](../../../../../docs/adr/0338-un-remplacement-one-piece-applique-une-fois-garde-tous-les-personnages-qui-quittent-ensemble.md), FAQ `qa_op17` : « rest 1 of your cards, and neither
 Character leaves the field » ; `faq_op15-eb04`), ce qu'il pouvait remplacer lu avant que son action soit faite. Refusé
-pour le premier, il est encore demandé pour le suivant. La carte qui imprime le remplacement peut être l'une de celles
+pour le premier, il est encore demandé pour le suivant ([ADR 0345](../../../../../docs/adr/0345-un-remplacement-one-piece-refuse-pour-un-personnage-est-encore-demande-pour-le-suivant.md)). La carte qui imprime le remplacement peut être l'une de celles
 que son action désigne (« rest 2 of your cards », elle comprise) : la réponse la nomme une fois
 (`KoReplacements::named()`). Un siège CPU reçoit la demande comme
 toute autre et choisit dans l'offre : la mécanique n'applique jamais un remplacement facultatif à sa place.
@@ -1643,7 +1647,10 @@ sélection, `3.1.7`, ADR 0302) ; renvoyer cette carte dans la main de son propri
 propriétaire imprimé est le sien quand il part pour **son** deck. « Other than this Character » se juge contre la carte
 de l'effet que le coût active (`8.4.4.3`). <a id="placer-de-la-main"></a>**Placer des cartes de sa main** au-dessous (ou
 une au-dessus) de son deck — « You may place 1 card from your hand at the bottom of your deck » — se paie des cartes
-choisies, dans l'ordre de leur sélection (`Cost/CostReading#placer-de-la-main`). Les cartes de la main et les Personnages se choisissent
+choisies, dans l'ordre de leur sélection (`Cost/CostReading#placer-de-la-main`) ; « place this card and 1 card from
+your hand at the bottom of your deck in any order » est une seule réponse vérifiée qui nomme la carte elle-même, requise,
+et la carte de la main, dans l'ordre que le joueur donne, la dernière la carte du dessous
+(`Cost/CostReading#avec-cette-carte`, [ADR 0348](../../../../../docs/adr/0348-in-any-order-dans-un-cout-one-piece-laisse-le-joueur-ordonner-toutes-les-cartes-placees.md)). Les cartes de la main et les Personnages se choisissent
 par la catégorie imprimée et les filtres du sélecteur, par [la lecture des filtres](#filtres) ; un coût en choisit au
 plus une fois. Toute autre forme, tout filtre que cette lecture ne juge pas, est un manque `moteur` « coût : … » au
 grain de la forme (« renvoyer au deck » sans position est un manque de l'AST), et l'effet est sauté **avant** qu'un coût
@@ -1987,6 +1994,12 @@ sauts et ce que chaque réponse changerait dans la [fiche 5.1](../../../../../do
 | une carte révélée du dessus d'un deck, sans demande : quel fait la nomme ? | `11.2.1`, `11.2.2` | l'état qui suit le fait (`resolution.revealed`), vidé au fait suivant ([Révéler le dessus d'un deck](#reveler-du-dessus)) | [0337](../../../../../docs/adr/0337-une-carte-one-piece-revelee-sans-demande-est-nommee-par-l-etat-qui-suit-le-fait.md) |
 | plusieurs Personnages qu'une instruction fait quitter le terrain ensemble, un remplacement | `8.1.3.4`, `8.1.3.4.3` | appliqué une fois, il garde chacun de ceux qu'il pouvait remplacer (FAQ `qa_op17`, `faq_op15-eb04`, [Remplacer un K.O.](#une-fois-pour-tous)) | [0338](../../../../../docs/adr/0338-un-remplacement-one-piece-applique-une-fois-garde-tous-les-personnages-qui-quittent-ensemble.md) |
 | une protection de `leave` devant un renvoi | `1.3.3`, `8.1.3.4`, `4.11.2` | appliquée comme au K.O. : interdit, le renvoi n'a pas lieu ; remplaçable, la demande est posée ([Remplacer un K.O.](#remplacer-un-ko)) | [0331](../../../../../docs/adr/0331-une-protection-de-leave-one-piece-s-applique-au-renvoi-comme-au-ko.md) |
+| un remplacement refusé pour un Personnage, devant le suivant de la même instruction | `8.1.3.4.1` | encore demandé pour le suivant ([Remplacer un K.O.](#une-fois-pour-tous)) | [0345](../../../../../docs/adr/0345-un-remplacement-one-piece-refuse-pour-un-personnage-est-encore-demande-pour-le-suivant.md) |
+| le « K.O. » d'un Lieu | `10.2.1.2` | un placement dans la Défausse de son propriétaire, rien de ce que lit un K.O. | [0346](../../../../../docs/adr/0346-le-ko-one-piece-d-un-lieu-est-un-placement-a-la-defausse.md) |
+| « rest up to 1 … instead » sans carte à épuiser | `8.1.3.4.5` | offert, appliqué sans rien désigner | [0347](../../../../../docs/adr/0347-un-remplacement-one-piece-dont-l-action-est-up-to-1-peut-n-en-designer-aucun.md) |
+| « this card and 1 card from your hand … in any order » dans un coût | `3.1.7` | le joueur ordonne les deux cartes, une réponse vérifiée | [0348](../../../../../docs/adr/0348-in-any-order-dans-un-cout-one-piece-laisse-le-joueur-ordonner-toutes-les-cartes-placees.md) |
+| un Événement joué par un effet, devant « When you activate an Event » | `2.7.3`, `4.7.1` | activé, la fenêtre s'ouvre après son effet | [0349](../../../../../docs/adr/0349-un-evenement-one-piece-joue-par-un-effet-est-active.md) |
+| une carte qui arrive épuisée, devant « becomes rested » | `8.1.3.1.1` | elle ne le devient pas, la fenêtre ne s'ouvre pas | [0350](../../../../../docs/adr/0350-une-carte-one-piece-qui-arrive-epuisee-ne-devient-pas-epuisee.md) |
 
 <a id="restrictions-provisoires"></a>
 
@@ -2059,6 +2072,9 @@ questions dans la [fiche 5.1](../../../../../docs/tasks/one-piece/E5-moteur/5.1-
 - le corpus entier, avant et après le mélange, `play` de plusieurs cartes, les fenêtres « devient épuisé » et « quand
   tu actives un Événement », les DON!! à plusieurs et les restes de forme, par point : la fiche
   [E5/3.6.25](../../../../../docs/tasks/one-piece/E5-moteur/3.6.25-le-corpus-entier-huitieme-lot.md#mesures) ;
+- le corpus entier, avant et après le « K.O. » d'un Lieu, « up to 1 » d'un remplacement, « in any order » d'un coût et
+  l'Événement joué par un effet : la fiche
+  [E5/3.6.26](../../../../../docs/tasks/one-piece/E5-moteur/3.6.26-les-reponses-du-23-novembre.md#mesures) ;
 - le coût proposé avant le « si », les coûts payés pour une condition restée fausse et celles que le coût a rendues vraies : la fiche [E5/3.6.14](../../../../../docs/tasks/one-piece/E5-moteur/3.6.14-le-cout-avant-le-si.md#mesures) ;
 - le compte de noms, la clause en deux parties, le dégât de 2 remplacé en entier, la carte immobilisée et « les seuls Personnages » : la fiche [E5/3.6.12](../../../../../docs/tasks/one-piece/E5-moteur/3.6.12-le-compte-de-noms-et-la-clause-en-deux-parties.md#mesures) ;
 - la condition de tour d'un permanent, la somme désignée, deux comptes comparés, l'instruction différée et les coûts
