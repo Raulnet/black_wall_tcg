@@ -42,6 +42,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - `trash_life` — each Life card taken on top of the trash (3.10.2, 3.5.2), no damage;
  * - `rest_field`, `trash_field`, `place_field`, `place_trash`, `give_don`, `give_modifier`, `leave_this` —
  *   `FieldCosts::paid()`;
+ * - `return_active_don` — the first active DON!! of the cost area, as many as the action asks, returned to the DON!!
+ *   deck (`CostPart#don-redressees`), opening the windows of DON!! returned with those of a `DON!! −X`;
  * - `ko_field` — each Character chosen K.O.'d by the player's own effect, through `Resolve/KnockOut` (10.2.1.2): its
  *   `[On K.O.]` and « When … is K.O.'d » open there (`FieldCosts#mettre-ko`).
  *
@@ -94,6 +96,11 @@ final readonly class CostApplier
                 CostPart::REST_DON => self::rest($state, $seat, $part->count),
                 CostPart::RETURN_DON => self::returned($state, $seat, array_splice($returned, 0, $part->count)),
                 CostPart::REST_THIS => self::restCard($state, $seat, $cardId),
+                CostPart::RETURN_ACTIVE_DON => self::returned(
+                    $state,
+                    $seat,
+                    array_fill(0, $part->count, DonOrigin::fromString('cost:active')),
+                ),
                 CostPart::TRASH_THIS => MoveCard::inGame(
                     $state,
                     $seat,
@@ -117,7 +124,7 @@ final readonly class CostApplier
             };
         }
         $state = $this->zones?->opened($before, $state, $seat, $cardId) ?? $state; // ZoneEvents#ou-c-est-ouvert
-        $count = count($payment->returned); // DonReturnedEvents: returned at once, by the effect this cost activates
+        $count = count($payment->returned) + self::activeReturned($parts); // DonReturnedEvents: at once
 
         if (null === $this->returned || 0 === $count) {
             return $state;
@@ -126,7 +133,21 @@ final readonly class CostApplier
         return $this->returned->opened($state, $seat, $count, $seat);
     }
 
-    /** @param list<CostPart> $parts */
+    /**
+     * `CostPart#don-redressees` — the active DON!! the cost returns outside the payment buffer.
+     *
+     * @param list<CostPart> $parts
+     */
+    private static function activeReturned(array $parts): int
+    {
+        $count = 0;
+        foreach ($parts as $part) {
+            $count += CostPart::RETURN_ACTIVE_DON === $part->kind ? $part->count : 0;
+        }
+
+        return $count;
+    }
+
     /**
      * `FieldCosts#mettre-ko` — the Characters chosen, K.O.'d by the seat's own effect (10.2.1.2).
      *
@@ -139,6 +160,7 @@ final readonly class CostApplier
         return [] === $ids ? $state : $knockOut->of($state, $seat, $ids[0], $seat, array_slice($ids, 1));
     }
 
+    /** @param list<CostPart> $parts */
     private function check(GameState $state, int $seat, string $cardId, array $parts, Payment $payment): void
     {
         [$rest, $return] = CostPlan::dues($parts);

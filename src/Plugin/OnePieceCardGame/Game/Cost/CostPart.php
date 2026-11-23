@@ -26,6 +26,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | `turn_life` | « turn N cards from the top [or bottom] of your Life cards face-up / face-down » | 3.10.2.1 | a choice |
  * | `trash_life` | « trash N cards from the top [or bottom] of your Life cards » | 3.10.2, 3.5.2 | a choice |
  * | `place_hand` | « place N cards from your hand at the bottom [top] of your deck [in any order] » | 3.1.7 | choice |
+ * | `return_active_don` | « return N of your active DON!! cards » ([plus bas](#don-redressees)) | 3.9.2 | — |
  *
  * The player's own cards of the field or of the trash taken by a selector — `rest_field`, `trash_field`, `place_field`,
  * `place_trash` — and `leave_this` are `FieldCosts`' forms.
@@ -40,6 +41,13 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * them (ADR 0348) — one choosing action of N + 1 cards, the card itself required among them, in the order the player
  * gives (ADR 0301, `Resolve/Pick::$required`), the last the bottom card. The « place this card » of the cost is that
  * action's (`CostReading#avec-cette-carte`).
+ *
+ * <a id="don-redressees"></a>
+ * **« Return N of your active DON!! cards to your DON!! deck »** (`return_active_don`): N ACTIVE DON!! of the cost
+ * area, one origin — interchangeable (3.9.2), so nothing is chosen: the first ones in identity order, after the DON!!
+ * the cost rests (8.3.1.1). Not `DON!! −X` (8.3.1.6, any DON!! of the field), not through the payment buffer; returned
+ * together, they open « When a DON!! card on your field is returned » once, with the `DON!! −X` of the same cost.
+ * « Return 1 or more DON!! cards from your field » — a number the player chooses — is not this form (a gap, named).
  *
  * <a id="la-vie"></a>
  * **A Life card added to the hand as a cost** (`life_to_hand`, 3.10.2): the TOP card of the player's Life — « le
@@ -75,6 +83,8 @@ final readonly class CostPart
     public const string TRASH_LIFE = 'trash_life';
     /** `CostReading#placer-de-la-main` — cards of the hand to the bottom (or the top, `toTop`) of the deck. */
     public const string PLACE_HAND = 'place_hand';
+    /** [Plus haut](#don-redressees) — N active DON!! of the cost area returned to the DON!! deck. */
+    public const string RETURN_ACTIVE_DON = 'return_active_don';
 
     /** The actions whose cards the player chooses (8.4.4) — a cost holds one at most (`CostReading::parts()`). */
     public const array CHOOSING = [self::TRASH_HAND, self::REVEAL_HAND, self::RETURN_FIELD, self::LIFE_TO_HAND,

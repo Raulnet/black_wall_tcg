@@ -66,6 +66,7 @@ final readonly class CostPlan
                 CostPart::PLACE_HAND => (!$part->withThis || null !== self::zoneOf($state, $seat, $cardId, false))
                     && count($this->candidates($state, $seat, $part, $cardId)) >= $part->count,
                 CostPart::TRASH_DECK => $side->zone(ZoneKind::Deck)->count() >= $part->count,
+                CostPart::RETURN_ACTIVE_DON => count($side->donsIn(DonState::Active)) - $rest >= $part->count,
                 default => !$part->chooses()
                     || count($this->candidates($state, $seat, $part, $cardId)) >= $part->count,
             };

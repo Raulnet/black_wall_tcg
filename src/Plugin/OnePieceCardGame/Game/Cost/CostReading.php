@@ -340,6 +340,9 @@ final class CostReading
     {
         $count = self::exactly($target);
         $to = $instruction->node('to');
+        if (['don_card'] === $target->strings('categories')) { // CostPart#don-redressees
+            return self::activeDons($instruction, $target, $count);
+        }
         if (null === $count || null !== $instruction->node('from') || 'your' !== $target->string('owner')
             || ['character'] !== $target->strings('categories')
             || !in_array($to?->string('owner'), ['owners', 'your'], true)) {
@@ -363,6 +366,27 @@ final class CostReading
                 => new CostPart(CostPart::RETURN_FIELD, $count, $target, ZoneKind::Deck, 'top' === $position),
             default => null,
         };
+    }
+
+    /**
+     * [Les DON!! redressées](CostPart.php#don-redressees) — « return N of your active DON!! cards to your DON!!
+     * deck »; « return 1 or more DON!! cards from your field » is a number the player chooses, a gap named.
+     */
+    private static function activeDons(Node $instruction, Node $target, ?int $count): CostPart|Gap|null
+    {
+        $quantity = $target->node('quantity');
+        $toDeck = 'don_deck_zone' === $instruction->node('to')?->string('zone')
+            && 'your' === $instruction->node('to')?->string('owner');
+        if ($toDeck && 'or_more' === $quantity?->string('comparator')) {
+            return Gap::engine('coût : `return` de « N or more » DON!! (un nombre choisi)', $target->id());
+        }
+        $filters = $target->nodes('filters');
+        $state = $filters[0] ?? null;
+        $active = 1 === count($filters) && 'state' === $state?->string('filter')
+            && 'active' === $state->node('value')?->string('state') && true !== ($state->data['negated'] ?? false);
+
+        return null !== $count && $toDeck && $active && 'your' === $target->string('owner')
+            && null === $instruction->node('from') ? new CostPart(CostPart::RETURN_ACTIVE_DON, $count) : null;
     }
 
     /**
