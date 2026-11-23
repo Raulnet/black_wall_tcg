@@ -9,6 +9,7 @@ use App\Plugin\OnePieceCardGame\Game\Fact\DonOrigin;
 use App\Plugin\OnePieceCardGame\Game\Fact\Payment;
 use App\Plugin\OnePieceCardGame\Game\Move\MoveCard;
 use App\Plugin\OnePieceCardGame\Game\Resolve\DonReturnedEvents;
+use App\Plugin\OnePieceCardGame\Game\Resolve\ZoneEvents;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\CardZone;
 use App\Plugin\OnePieceCardGame\Game\State\DonCard;
@@ -48,14 +49,18 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 final readonly class CostApplier
 {
     /** `$returned`: what opens the windows of DON!! returned to the DON!! deck (`Resolve/DonReturnedEvents`). */
-    public function __construct(private CostPlan $plan, private ?DonReturnedEvents $returned = null)
-    {
+    public function __construct(
+        private CostPlan $plan,
+        private ?DonReturnedEvents $returned = null,
+        private ?ZoneEvents $zones = null,
+    ) {
     }
 
     /** @param list<CostPart> $parts */
     public function pay(GameState $state, int $seat, string $cardId, array $parts, Payment $payment): GameState
     {
         $this->check($state, $seat, $cardId, $parts, $payment);
+        $before = $state;
         $returned = $payment->returned;
         $chosen = CostPlan::chosen($parts, $payment->cards);
         foreach ($parts as $part) {
@@ -83,6 +88,7 @@ final readonly class CostApplier
                 default => self::milled($state, $seat, $part->count),
             };
         }
+        $state = $this->zones?->opened($before, $state, $seat, $cardId) ?? $state; // ZoneEvents#ou-c-est-ouvert
         $count = count($payment->returned); // DonReturnedEvents: returned at once, by the effect this cost activates
 
         if (null === $this->returned || 0 === $count) {

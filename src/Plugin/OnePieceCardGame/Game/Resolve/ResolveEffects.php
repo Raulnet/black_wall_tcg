@@ -12,6 +12,7 @@ use App\Plugin\OnePieceCardGame\Game\Cost\CostStage;
 use App\Plugin\OnePieceCardGame\Game\Cost\OncePerTurn;
 use App\Plugin\OnePieceCardGame\Game\Cost\Restrictions;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Play\PlayedEvents;
 use App\Plugin\OnePieceCardGame\Game\Play\PlayEffects;
 use App\Plugin\OnePieceCardGame\Game\Procedure\Procedure;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
@@ -66,6 +67,7 @@ final readonly class ResolveEffects implements Procedure
         private CostPlan $plan,
         private Verbs $verbs,
         private ?DonReturnedEvents $returned = null,
+        private ?ZoneEvents $zones = null,
     ) {
     }
 
@@ -265,8 +267,11 @@ final readonly class ResolveEffects implements Procedure
             return $designated;
         }
         $decks = DonReturnedEvents::decks($state);
+        $before = $state;
         $state = $this->verbs->apply($state, $designated, $instruction, $designated->designated[$target] ?? []);
         $state = $this->returned($state, $decks, $seat);
+        $playing = PlayedEvents::PLAY === $instruction->string('verb'); // ZoneEvents: a card played is not trashed
+        $state = $this->zones?->opened($before, $state, $seat, $card, [], $playing) ?? $state;
         $alternative = $this->effects->alternative($designated); // what the branch designated, the alternative's too
         if (null !== $alternative) {
             $designated = $designated->designating((string) $alternative->id(), $designated->designated[$target] ?? []);

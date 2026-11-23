@@ -59,6 +59,7 @@ use App\Plugin\OnePieceCardGame\Game\Request\LegalActionSource;
 use App\Plugin\OnePieceCardGame\Game\Request\LegalActionSources;
 use App\Plugin\OnePieceCardGame\Game\Resolve\ChoiceSource;
 use App\Plugin\OnePieceCardGame\Game\Resolve\DonReturnedEvents;
+use App\Plugin\OnePieceCardGame\Game\Resolve\ZoneEvents;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectAnswerApplier;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
@@ -121,7 +122,8 @@ final class DraftRules
         $resolving = new ResolvingEffects($texts);
         $plan = new CostPlan($cards, $readers->filters);
         $returned = new DonReturnedEvents($texts);
-        $costs = new CostApplier($plan, $returned);
+        $zones = new ZoneEvents($texts, $readers->filters);
+        $costs = new CostApplier($plan, $returned, $zones);
         $check = new EffectCheck($conditions = $readers->conditions, new EffectActivation($texts));
         $head = new HeadCondition($conditions);
         $interference = new Interference($texts, new KoGuards($texts, $conditions, $readers->filters));
@@ -139,10 +141,10 @@ final class DraftRules
                 self::playing($playable, $readers->cost, $played, $mains, $costs),
                 new BattleApplier($rights),
                 new ConcessionApplier(),
-                self::effectAnswers($resolving, $stage, $costs, $readers),
+                self::effectAnswers($resolving, $stage, $costs, $readers, $zones),
                 new ActivationApplier($activated, $costs),
                 new BlockApplier($choices, $battle),
-                new TriggerApplier($texts),
+                new TriggerApplier($texts, $zones),
                 new CounterApplier($values, $events, $costs),
                 new OrderApplier($order = new EffectOrder($texts)),
             ),
@@ -157,6 +159,7 @@ final class DraftRules
                     $plan,
                     $readers->verbs,
                     $returned,
+                    $zones,
                 ),
                 new TriggerAftermath(),
                 new RefreshPhase($effects), new DrawPhase(), new DonPhase($effects), new MainRequest(),
@@ -167,6 +170,7 @@ final class DraftRules
                     $readers->keywords,
                     $readers->knockOut,
                     $readers->damages,
+                    $zones,
                 ),
                 new EndOfBattle($battle),
                 new EndPhase($effects),
@@ -252,10 +256,19 @@ final class DraftRules
         CostStage $stage,
         CostApplier $costs,
         Readers $readers,
+        ZoneEvents $zones,
     ): EffectAnswerApplier {
         $replacing = new ReplacementAnswer($readers->replacements, $readers->knockOut);
 
-        return new EffectAnswerApplier($resolving, $stage, $costs, $readers->verbs, $replacing, $readers->damages);
+        return new EffectAnswerApplier(
+            $resolving,
+            $stage,
+            $costs,
+            $readers->verbs,
+            $replacing,
+            $readers->damages,
+            $zones,
+        );
     }
 
     /**

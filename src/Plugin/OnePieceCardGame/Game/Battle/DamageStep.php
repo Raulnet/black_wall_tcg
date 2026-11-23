@@ -9,6 +9,7 @@ use App\Plugin\OnePieceCardGame\Game\Effect\CurrentKeywords;
 use App\Plugin\OnePieceCardGame\Game\Effect\EffectKeyword;
 use App\Plugin\OnePieceCardGame\Game\Procedure\Procedure;
 use App\Plugin\OnePieceCardGame\Game\Resolve\KnockOut;
+use App\Plugin\OnePieceCardGame\Game\Resolve\ZoneEvents;
 use App\Plugin\OnePieceCardGame\Game\State\Battle;
 use App\Plugin\OnePieceCardGame\Game\State\BattleStep;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
@@ -54,6 +55,7 @@ final readonly class DamageStep implements Procedure
         private CurrentKeywords $keywords,
         private KnockOut $knockOut,
         private ?DamageReplacements $replacing = null,
+        private ?ZoneEvents $zones = null,
     ) {
     }
 
@@ -62,7 +64,15 @@ final readonly class DamageStep implements Procedure
         return '7.1.4';
     }
 
+    /** `ZoneEvents#ou-c-est-ouvert` — a Character K.O.'d in battle, a Life card a damage takes: no effect. */
     public function next(GameState $state): ?GameState
+    {
+        $after = $this->step($state);
+
+        return null === $after ? null : ($this->zones?->opened($state, $after, null) ?? $after);
+    }
+
+    private function step(GameState $state): ?GameState
     {
         $battle = BattleSteps::at($state, BattleStep::Damage);
         $active = $state->activeSeat;

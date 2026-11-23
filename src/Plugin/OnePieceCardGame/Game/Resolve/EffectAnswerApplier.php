@@ -54,6 +54,7 @@ final readonly class EffectAnswerApplier implements FactApplier
         private Verbs $verbs,
         private ReplacementAnswer $replacement,
         private ?DamageReplacements $damages = null,
+        private ?ZoneEvents $zones = null,
     ) {
     }
 
@@ -71,11 +72,16 @@ final readonly class EffectAnswerApplier implements FactApplier
         }
         if (RequestKind::Choice === $pending->kind && Battle::ASKED === $state->battle?->replacement
             && null !== $this->damages) {
-            return $this->damages->answered($state, $fact);
+            $answered = $this->damages->answered($state, $fact); // ZoneEvents: a damage replaced, by the seat
+
+            return $this->zones?->opened($state, $answered, $fact->seat) ?? $answered;
         }
         $knockOut = $state->resolution->knockOut;
         if (null !== $knockOut && (RequestKind::Choice === $pending->kind || null !== $knockOut->applying)) {
-            return $this->replacement->answered($state, $fact, $knockOut);
+            $answered = $this->replacement->answered($state, $fact, $knockOut);
+            $causes = array_fill_keys([$knockOut->card, ...$knockOut->then], $knockOut->byEffectOf);
+
+            return $this->zones?->opened($state, $answered, $fact->seat, null, $causes) ?? $answered;
         }
         $current = $this->effects->current($state);
         $cost = RequestKind::Choice === $pending->kind ? $this->costs->awaiting($state) : null;

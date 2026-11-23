@@ -13,6 +13,7 @@ use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
 use App\Plugin\OnePieceCardGame\Game\Move\MoveCard;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectOrder;
+use App\Plugin\OnePieceCardGame\Game\Resolve\ZoneEvents;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\CardZone;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
@@ -47,7 +48,7 @@ final readonly class TriggerApplier implements FactApplier
     public const string ACTIVATE = 'activate';
     public const string DECLINE = 'decline';
 
-    public function __construct(private CompiledTexts $texts)
+    public function __construct(private CompiledTexts $texts, private ?ZoneEvents $zones = null)
     {
     }
 
@@ -56,7 +57,15 @@ final readonly class TriggerApplier implements FactApplier
         return [FactKind::RespondToTrigger];
     }
 
+    /** `ZoneEvents#ou-c-est-ouvert` — the Life card leaves the Life when the answer moves it: no effect. */
     public function apply(GameState $state, Fact $fact): GameState
+    {
+        $after = $this->answered($state, $fact);
+
+        return $this->zones?->opened($state, $after, null) ?? $after;
+    }
+
+    private function answered(GameState $state, Fact $fact): GameState
     {
         $pending = $state->pending;
         if (null === $pending || RequestKind::Trigger !== $pending->kind || $pending->seat !== $fact->seat
