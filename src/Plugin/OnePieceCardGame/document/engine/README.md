@@ -1315,6 +1315,15 @@ n'en est pas un (`3.7.6.1.1`, FAQ `qa_op16`) ; une carte jouée n'est pas défau
 trash », « you play a Character … from your hand » : la zone que la carte quitte voyage avec son placement
 (`Play/PlayedEvents#depuis`).
 
+<a id="devient-epuise"></a>**« When this Character becomes rested »** (`Resolve/RestedEvents`, `8.1.3.1.1`,
+[ADR 0344](../../../../../docs/adr/0344-la-fenetre-one-piece-devient-epuise-s-ouvre-ou-la-carte-passe-de-redressee-a-epuisee.md)) :
+s'ouvre quand la carte de l'effet passe de redressée à épuisée sur le terrain — une carte qui arrive épuisée ne le
+devient pas. Quatre endroits : la déclaration d'attaque (`7.1.1.1`), avec l'`[En attaquant]` de l'attaquant et dans le
+même groupe, que son joueur ordonne (`8.6.1.1`, ADR 0296, 0310) ; un `[Bloqueur]` activé (`10.1.4.1`), avec son
+`[En bloquant]` ; un coût et une instruction qui épuisent, par la comparaison d'avant et d'après de `ZoneEvents`. La
+cause se lit : aucune, ou l'effet d'un Personnage d'un côté (« by your opponent's Character's effect », la catégorie
+imprimée de la carte de l'effet, `2.2`).
+
 <a id="quand-un-personnage-est-joue"></a>
 
 **« … when your opponent plays a Character … »** (`3.7.3`, `8.1.3.1.1`, `Play/PlayedEvents`) : une carte Personnage est

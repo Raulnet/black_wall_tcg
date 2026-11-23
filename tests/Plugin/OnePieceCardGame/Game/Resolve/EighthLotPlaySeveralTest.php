@@ -77,7 +77,7 @@ final class EighthLotPlaySeveralTest extends TestCase
 
         $characters = $done->seat(0)->zone(ZoneKind::Character)->ids();
         self::assertCount(5, $characters);
-        self::assertSame([$hand[0], $hand[1]], array_slice($characters, -2));
+        self::assertSame($chosen, array_values(array_slice($characters, -2)));
         self::assertNull($done->pending);
     }
 

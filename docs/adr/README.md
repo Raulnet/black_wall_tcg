@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**336 ADR.**
+**337 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -342,3 +342,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0341](0341-un-permis-one-piece-de-permanent-est-une-modification-can-jamais-stockee.md) | 2026-11-23 | acceptée | Un permis One Piece de permanent est une modification `can`, jamais stockée |
 | [0342](0342-un-melange-one-piece-d-effet-tire-sur-le-generateur-de-la-partie.md) | 2026-11-23 | acceptée | Un mélange One Piece d'effet tire sur le générateur de la partie |
 | [0343](0343-un-play-one-piece-de-plusieurs-cartes-pose-la-limite-de-cinq-au-milieu-de-l-instruction.md) | 2026-11-23 | acceptée | Un `play` One Piece de plusieurs cartes pose la limite de cinq au milieu de l'instruction |
+| [0344](0344-la-fenetre-one-piece-devient-epuise-s-ouvre-ou-la-carte-passe-de-redressee-a-epuisee.md) | 2026-11-23 | acceptée | La fenêtre One Piece « devient épuisé » s'ouvre où la carte passe de redressée à épuisée |

@@ -8,6 +8,7 @@ use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectOrder;
+use App\Plugin\OnePieceCardGame\Game\Resolve\RestedEvents;
 use App\Plugin\OnePieceCardGame\Game\Resolve\WindowEvents;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
@@ -28,10 +29,12 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   first (8.6.1: [Attaque adverse] activates « après les effets [En attaquant] »); several of ONE seat opening
  *   together are ordered by that seat (8.6.1.1, ADR 0296, `Resolve/EffectOrder`). They resolve before the Block step
  *   (`BlockStep`, 8.6.3). The attacker's `when` window whose event is this attack (« When this Leader attacks … »,
- *   8.1.3.1.1) opens with its [En attaquant]; the attacked seat's `when` windows whose event is « your opponent
+ *   8.1.3.1.1) opens with its [En attaquant], and so does its « When this Character becomes rested », the declaration
+ *   having rested it (`Resolve/RestedEvents`); the attacked seat's `when` windows whose event is « your opponent
  *   attacks » (« quand vous vous faites attaquer », 7.1.1.3) open with its [Attaque adverse];
  * - 7.1.2.2 — `whenBlocking()`: [En bloquant] activates once a [Bloqueur] is activated (10.2.15.1) — the `on_block`
- *   windows of the card that blocked; the Block step waits for them (`State/Battle#bloque`). A `when` window whose
+ *   windows of the card that blocked, with its « When this Character becomes rested »; the Block step waits for them
+ *   (`State/Battle#bloque`). A `when` window whose
  *   event is a block is not read (`Resolve/WindowEvents`);
  * - 7.1.5.2 — `atEndOfBattle()`: « à la fin de ce combat » and « si ce … combat » activate (wave 3);
  * - 7.1.5.3, 7.1.5.4 — `thisBattleEffectsEnd()`: the « pour tout le combat » effects of a seat become invalid, the
@@ -46,7 +49,7 @@ final readonly class BattleEffects
     public const string ON_OPPONENTS_ATTACK = 'on_opponents_attack';
     public const string ON_BLOCK = 'on_block';
 
-    public function __construct(private CompiledTexts $texts)
+    public function __construct(private CompiledTexts $texts, private ?RestedEvents $rested = null)
     {
     }
 
@@ -64,7 +67,7 @@ final readonly class BattleEffects
             static fn (CardInstance $card): bool => $card->id === $battle->attacker,
         ));
         $opened = [...$this->opened($active, $attacker, self::WHEN_ATTACKING),
-            ...$this->attacks($state, $active, $attacker)];
+            ...$this->attacks($state, $active, $attacker), ...$this->rested($active, $attacker)];
         $state = $this->opening($state, $opened);
         $other = $state->seat(1 - $active);
         $field = [...$other->zone(ZoneKind::Leader)->cards, ...$other->zone(ZoneKind::Character)->cards,
@@ -154,7 +157,27 @@ final readonly class BattleEffects
             static fn (CardInstance $card): bool => $card->id === $blocker,
         ));
 
-        return $this->opening($state, $this->opened(1 - $active, $cards, self::ON_BLOCK));
+        return $this->opening($state, [...$this->opened(1 - $active, $cards, self::ON_BLOCK),
+            ...$this->rested(1 - $active, $cards)]);
+    }
+
+    /**
+     * `Resolve/RestedEvents#ou-c-est-ouvert` — the attacker rested by its declaration (7.1.1.1), the blocker by its
+     * [Bloqueur] (10.1.4.1): their « When this Character becomes rested » open with their [En attaquant] or
+     * [En bloquant], in the same group (8.6.1.1, ADR 0296).
+     *
+     * @param list<CardInstance> $cards
+     *
+     * @return list<QueuedEffect>
+     */
+    private function rested(int $seat, array $cards): array
+    {
+        $opened = [];
+        foreach ($cards as $card) {
+            $opened = [...$opened, ...($this->rested?->ofCard($seat, $card) ?? [])];
+        }
+
+        return $opened;
     }
 
     /** 7.1.5.2 — the « at the end of this battle » effects activate. Wave 3. */

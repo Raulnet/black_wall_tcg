@@ -40,6 +40,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - **a DON!! returned to the DON!! deck** (predicate `is`, verb `return`, `to` the DON!! deck): « When a DON!! card on
  *   your field is returned to your DON!! deck », `DonReturnedEvents`' — opened by a cost `DON!! −X` and by an effect
  *   that returns DON!!;
+ * - **this Character becomes rested** (predicate `becomes`, object the state `rested`), `RestedEvents`' — opened at the
+ *   declaration of an attack, at a [Bloqueur], by a cost and by an instruction that rest it;
  * - **a card leaving a zone** (`ZoneEventForms`: a Character removed from the field, a card trashed from the hand by an
  *   effect, a card removed from the Life — the `from` of the event), opened by `ZoneEvents` wherever it leaves;
  * - **your opponent plays a Character** (verb `play`, 3.7.3): « when your opponent plays a Character with a base cost
@@ -65,6 +67,7 @@ final readonly class WindowEvents
     public const string WHEN = 'when';
     public const string KO = 'ko';
     public const string ATTACKS = 'attacks';
+    public const string BECOMES_RESTED = 'becomes_rested';
 
     /** The mark of a window declared by « This effect can be activated when … » (schema 1.8, 8.1.3.1.1). */
     private const string DECLARED = 'declared';
@@ -132,6 +135,9 @@ final readonly class WindowEvents
         }
         if (DonReturnedEvents::is($event)) {
             return DonReturnedEvents::gap($event);
+        }
+        if (RestedEvents::is($event)) {
+            return RestedEvents::gap($event);
         }
         if (null !== ZoneEventForms::kind($event)) {
             return ZoneEventForms::gap($event);
@@ -241,6 +247,7 @@ final readonly class WindowEvents
 
         return match (true) {
             DonReturnedEvents::is($event) => DonReturnedEvents::KIND,
+            RestedEvents::is($event) => self::BECOMES_RESTED,
             null !== ZoneEventForms::kind($event) => ZoneEventForms::kind($event),
             'is' === $event->string('predicate') && self::KO === $event->string('verb') => self::KO,
             self::ATTACKS === $event->string('predicate') && null === $event->string('verb') => self::ATTACKS,

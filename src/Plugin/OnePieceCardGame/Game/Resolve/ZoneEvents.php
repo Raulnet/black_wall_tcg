@@ -30,6 +30,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * appliqué » (3.7.6.1.1; FAQ `qa_op16`: it does not open « removed from the field »). Nor does a card
  * played — an Event placed in the trash is played, not trashed (4.7.1): `$playing` leaves the hand out.
  *
+ * The same comparison opens « When this Character becomes rested » (`RestedEvents#ou-c-est-ouvert`): its windows join
+ * the same group, one event having opened them all.
+ *
  * The windows wait on the cards in play AFTER the step (a card that left with the others waits for nothing,
  * 8.1.3.1.3); the subject is read on the card as it was in its zone BEFORE it. One whose form is not read opens at
  * every such step and is skipped, named.
@@ -37,8 +40,11 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 #[Draft]
 final readonly class ZoneEvents
 {
-    public function __construct(private CompiledTexts $texts, private CardFilters $filters)
-    {
+    public function __construct(
+        private CompiledTexts $texts,
+        private CardFilters $filters,
+        private ?RestedEvents $rested = null,
+    ) {
     }
 
     /**
@@ -57,10 +63,10 @@ final readonly class ZoneEvents
         bool $playing = false,
     ): GameState {
         $moves = self::moves($before, $after, $playing);
+        $opened = $this->rested?->between($before, $after, $byEffectOf, $source) ?? []; // RestedEvents#ou-c-est-ouvert
         if ([] === array_filter($moves)) {
-            return $after;
+            return EffectOrder::opening($after, $opened);
         }
-        $opened = [];
         foreach ($after->seats as $side) {
             foreach ([ZoneKind::Leader, ZoneKind::Character, ZoneKind::Stage] as $zone) {
                 foreach ($side->zone($zone)->cards as $card) {
