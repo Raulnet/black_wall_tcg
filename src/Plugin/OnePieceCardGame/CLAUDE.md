@@ -37,7 +37,8 @@ la guidance de Riftbound, jamais celle-ci.
   par numéro, avec ses rapports, sa couverture suivie et l'index des effets ; le point d'entrée, avant tout travail
   sous `Ast/`, est [`document/ast/README.md`](document/ast/README.md).
 - **Le moteur est en Draft** sous `Game/`, chaque classe portant `#[Draft]` : avant tout travail dessus, lire
-  [`document/engine/README.md`](document/engine/README.md).
+  [`document/engine/README.md`](document/engine/README.md) ; les versions de son contrat d'état sont dans
+  [`.agent/database.md`](.agent/database.md).
 - **Ni IA**, et aucune des quatre interfaces obligatoires de
   `.agent/plugin.md` ; le plugin implémente les contrats optionnels du catalogue, de la légalité et du constructeur de
   deck.

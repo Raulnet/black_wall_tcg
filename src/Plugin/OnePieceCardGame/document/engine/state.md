@@ -1,0 +1,185 @@
+# Le contrat d'état 1.0 — ce qu'un snapshot One Piece porte
+
+<a id="contrat"></a>
+
+Une partie écrit **un snapshot par fait**
+([ADR 0364](../../../../../docs/adr/0364-le-moteur-one-piece-sort-du-draft-par-les-contrats-du-core-un-snapshot-par-fait-e6-s-ouvre.md)),
+et ce snapshot porte **l'état du moteur tel quel** : `Game/State/GameState::toArray()`, sans rien y ajouter ni en
+retirer ([ADR 0365](../../../../../docs/adr/0365-un-snapshot-one-piece-porte-l-etat-tel-quel-les-mouvements-sont-servis-a-cote.md)).
+Ce fichier dit chaque clef telle que le code l'écrit, et la règle qu'elle cite. La forme est tenue par
+[`Resources/Schema/GameState.schema.json`](../../Resources/Schema/GameState.schema.json), la relecture par
+[`Game/State/GameStateVersion.php`](../../Game/State/GameStateVersion.php).
+
+## La version
+
+<a id="version"></a>
+
+- **`1.0`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
+  jamais dedans ; le `$comment` du schéma nomme la même.
+- **La relecture lève** (`GameStateVersion::read()`) sur une version inconnue, et sur un payload qu'elle ne réécrirait
+  pas à l'identique : une clef manquante, un type faux, une valeur hors d'un vocabulaire fermé (ce que
+  `GameState::fromArray()` refusait déjà), **et** une clef que l'état ne lit pas ou une clef écrite là où l'état
+  n'écrit rien (`blocked: false`). Les objets se comparent clefs triées, l'ordre d'une liste compte.
+- **Une clef n'est présente que quand elle dit quelque chose** pour les drapeaux et les champs facultatifs ci-dessous
+  (« écrit seulement vrai », « seulement non vide ») : l'absence est la valeur par défaut, jamais `false` ni `[]`.
+
+## La racine
+
+| Clef | Ce qu'elle porte | Règle |
+|---|---|---|
+| `seed` | la graine de la partie, la seule source de hasard (`Chance`) | — |
+| `draws` | le nombre de tirages déjà faits sur la graine : un rejeu retombe sur les mêmes | — |
+| `turn` | le tour, `0` avant le premier | `5.2.1.8`, `6.1.1` |
+| `firstPlayer` | le siège qui joue en premier, `null` avant qu'il soit annoncé | `5.2.1.5` |
+| `activeSeat` | le joueur au tour actif, `null` avant le premier tour | `6.1.1` |
+| `phase` | `refresh`, `draw`, `don`, `main`, `end`, ou `null` avant le premier tour | `6.2` → `6.6` |
+| `battle` | le combat en cours, ou `null` ([plus bas](#battle)) | `7.1` |
+| `outcome` | la fin, ou `null` ([plus bas](#outcome)) | `1.2` |
+| `pending` | **la** demande en attente, ou `null` ([plus bas](#pending)) | — |
+| `effects` | les effets en cours, une liste ([plus bas](#effects)) | `8.1.3`, `4.9.2` |
+| `resolution` | les effets entre leur fenêtre et leur fin, `null` quand rien n'est en vol ([plus bas](#resolution)) | `8.6` |
+| `seats` | les deux sièges, `0` puis `1` ([plus bas](#seats)) | `3.1.1` |
+
+Toutes ces clefs sont **toujours** écrites, `null` compris.
+
+## Un siège — `seats[]`
+
+<a id="seats"></a>
+
+| Clef | Ce qu'elle porte | Règle |
+|---|---|---|
+| `seat` | `0` ou `1` | — |
+| `zones` | les sept zones qui tiennent des cartes, toujours toutes, dans l'ordre `deck`, `hand`, `trash`, `leader`, `character`, `stage`, `life` ; chacune une liste dont **l'indice 0 est le dessus** | `3.2`, `3.4` → `3.8`, `3.10` |
+| `don` | les DON!! du siège, dans l'ordre de leur identité | `5.1.2` |
+| `leaderDamagedWithoutLife` | un dégât a été infligé au Leader sans Vie — écrit seulement `true` | `7.1.4.1.1.1`, `9.2.1.1` |
+| `battled` | les cartes du siège qui ont combattu un Personnage adverse ce tour — écrit seulement non vide | ADR 0306 |
+
+Le deck DON!! (`3.3`) et la zone de Coût (`3.9`) ne sont **pas** des zones écrites : ce sont les DON!! dont l'état le
+dit.
+
+**Une carte** (`zones.*[]`, et `resolution.outside[]`) :
+
+| Clef | Ce qu'elle porte | Règle |
+|---|---|---|
+| `id` | l'identité, `s0-c00` le Leader, `s0-c01` → `s0-c50` le deck dans l'ordre de la liste | — |
+| `card` | le numéro imprimé (`OP01-001`), seul lien vers la carte imprimée | — |
+| `arrived` | le tour où la carte est entrée dans sa zone, `0` pour la mise en place | `3.7.4` |
+| `state` | `active` ou `rested`, écrit seulement dans une zone orientée (Leader, Personnage, Lieu) | `4.4.1` |
+| `faceUp` | une carte de Vie posée face visible — écrit seulement `true` | `3.10.2.1` |
+
+**Une DON!!** (`don[]`) : `id` (`s0-d01` → `s0-d10`) ; `state`, `deck` (`3.3`), `active` (`4.4.1.1`), `rested`
+(`4.4.1.2`) ou `given` (`4.4.2`) ; `holder`, la carte qui la porte, **présent exactement quand** `state` est `given`
+(`6.5.5.1`). La carte ne liste pas ses DON!!.
+
+## Le combat — `battle`
+
+<a id="battle"></a>
+
+| Clef | Ce qu'elle porte | Règle |
+|---|---|---|
+| `step` | `attack`, `block`, `counter`, `damage`, `end` | `7.1.1` → `7.1.5` |
+| `attacker` | l'identité de la carte qui attaque | `7.1.1.1` |
+| `target` | l'identité de la cible, `null` entre la déclaration et le choix | `7.1.1.2` |
+| `damages` | les dégâts que le combat gagné doit encore infliger — écrit seulement non nul | `7.1.4.1.1`, `10.1.2.1` |
+| `replacement` | `asked` ou `settled`, le remplacement de ce dégât — écrit seulement non nul, jamais sans `damages` | `8.1.3.4.1` |
+| `blocked` | un `[Bloqueur]` dont les effets « en bloquant » se résolvent — écrit seulement `true` | `7.1.2.2` |
+| `ending` | les effets « à la fin de ce combat » ouverts — écrit seulement `true` | `7.1.5.2` |
+
+## La fin — `outcome`
+
+<a id="outcome"></a>
+
+`result` (`victory`, `1.2.1` ; `double_defeat`, `9.2.1` ; `draw`, `11.1.1.1`), `winner` (le siège, `null` hors d'une
+victoire), `causes` (une par siège, `null` pour le vainqueur : `no_life` `9.2.1.1`, `deck_out` `9.2.1.2`,
+`concession` `1.2.3`, `card_effect` `1.2.5`, `loop` `11.1.1.1`). La relecture refuse un résultat, un vainqueur et des
+causes qui ne s'accordent pas.
+
+## La demande — `pending`
+
+<a id="pending"></a>
+
+`kind`, un des douze genres de `Request/RequestKind` (chacun cite sa règle) ; `seat`, le siège qui doit répondre ;
+`about`, les identités sur lesquelles elle porte (jamais un numéro) ; `amount`, le nombre qu'elle porte (le X de
+« jusqu'à X »), `null` sinon. Toujours ces quatre clefs. La demande `pay` est servie par le tampon de paiement et
+n'entre pas dans l'état ([plus bas](#ce-qui-n-y-est-pas)).
+
+## Les effets en cours — `effects[]`
+
+<a id="effects"></a>
+
+| Clef | Ce qu'elle porte | Règle |
+|---|---|---|
+| `seat` | le siège de l'effet | — |
+| `source` | `{card, effect}` : la carte et l'identifiant de l'effet dans son artefact | — |
+| `modifies` | `power` `2.6.3`, `cost` `2.7.6`, `base_power` `4.9.2.1`, `base_cost` `4.9.2.2`, `keyword` `10.1`, `negate` `8.2.1.1`, `cannot` `1.3.3`, `deferred` `6.6.1.1`, `can` `7.1.1.2` | `ModifiedValue` |
+| `amount` / `count` | pour une valeur, un nombre **ou** l'identifiant du `Count` à compter à chaque lecture — exactement un des deux | `1.3.6` |
+| `keyword` / `window` / `verb` | pour un nom : le mot-clef accordé (`keyword`, `can`), la fenêtre invalidée ou différée (`negate`, `deferred`), le verbe interdit (`cannot`) | — |
+| `cards` | les cartes auxquelles l'effet s'applique, vide pour un effet sur un joueur | `3.1.6` |
+| `until` | la durée : `this_turn` `6.6.1.2`, `this_battle` `7.1.5.3`, `until_start_of_your_next_turn` `6.2.1`, `until_end_of_opponents_next_turn` et `until_end_of_opponents_next_end_phase` `6.6.1.3`, `next_refresh_phase` `6.2.4` | `EffectDuration` |
+| `player` | le joueur dont les effets sont visés, présent exactement quand `cards` est vide | — |
+
+## La résolution — `resolution`
+
+<a id="resolution"></a>
+
+`null` quand ses sept parties sont vides. Sinon :
+
+| Clef | Ce qu'elle porte | Règle |
+|---|---|---|
+| `queue` | les effets dont la fenêtre est ouverte et qui attendent, dans l'ordre d'ouverture | `8.6.1`, `8.6.3` |
+| `current` | l'effet en cours de résolution, ou `null` | `8.6` |
+| `outcomes` | ce que sont devenus les effets ouverts **depuis le dernier fait** : `executed`, `skipped` (avec `cause` `ast` ou `moteur` et `missing`, parfois `node`) ou `not_activated` (avec `missing`, la règle qui l'a écarté) — vidé avant chaque fait | — |
+| `outside` | les cartes dans aucune zone pendant l'activation de leur `[Déclenchement]` — écrit seulement non vide | `10.1.5.3` |
+| `activated` | les `{card, effect}` `[Une fois par tour]` activés ce tour, et les `end_of_your_turn:{effect}` ouverts ce tour — écrit seulement non vide | `10.2.13.1`, `6.6.1.1.1` |
+| `knockOut` | le K.O. qui attend la réponse à un remplacement — écrit seulement quand il y en a un | `8.1.3.4.1` |
+| `revealed` | les cartes qu'un effet a révélées d'une zone secrète depuis le dernier fait — écrit seulement non vide | `11.2.1` |
+
+**Un effet en file** (`queue[]`, `current.effect`, `knockOut.applying`) : `seat`, `card` (l'identité), `number` (le
+numéro de cette carte), `effect` (l'identifiant de l'effet dans l'artefact), `window` (la fenêtre qui l'a ouvert),
+`together` (le groupe ouvert ensemble, écrit seulement non nul).
+
+**L'effet en cours** (`current`) : `effect`, `next` (l'instruction suivante), `designated` (ce que chaque nœud a
+désigné, par identité), `decisions` (une instruction facultative appliquée ou refusée), `blocked`, `chosen` (les
+nombres annoncés, `1.3.5`, écrit seulement non vide). `designated` et `decisions` sont toujours écrits, même vides.
+
+**Le K.O. en attente** (`knockOut`) : `seat`, `card`, `byEffectOf` (le siège de l'effet qui K.O., `null` en combat),
+`declined` (les sièges qui ont refusé leur remplacement), `then`, `applying`, `chosen`, et `to` (la zone où la carte
+va, une valeur de `ZoneKind`), `top` et `faceUp` (`3.10.2`) écrits seulement quand ils disent quelque chose.
+
+## Ce qui n'y est pas
+
+<a id="ce-qui-n-y-est-pas"></a>
+
+**Rien de dérivé** (ADR 0365). Chacune de ces valeurs a été cherchée dans le code : elle se recalcule à chaque
+lecture, et aucune ne s'écrit dans l'état.
+
+| Ce qui n'est pas stocké | Où cela se recalcule |
+|---|---|
+| la puissance courante | `Battle/CurrentPower` par `Effect/DerivedValue` : la carte imprimée, les DON!! données pendant le tour de leur propriétaire (`6.5.5.2`), `effects` et les effets permanents |
+| le coût courant | `Play/CurrentCost` par `Effect/DerivedValue` |
+| les mots-clefs qu'une carte a | `Effect/CurrentKeywords` : portés par son texte, ou accordés (`effects[].modifies: keyword`) |
+| les comptes (`Count`) | `Effect/FieldCounts`, au moment de la lecture — `effects[].count` n'en garde que l'identifiant |
+| les actions légales | `Request/LegalActionSources`, l'offre d'une demande servie à chaque appel |
+| la projection par siège | **n'existe pas encore** (E6) : l'état est complet, l'identité et l'ordre des cartes cachées gardés |
+| le deck DON!! et la zone de Coût | les DON!! dont `state` le dit |
+
+`GameStateTest` refuse toute clef de l'état sérialisé qui porterait une puissance ou un coût, et `GameStateContractTest`
+vérifie, sur chaque état des soixante-dix parties de `make onepiece-draft-measure`, que l'état relu sert la même offre
+et donne le même état suivant que celui que la partie tenait.
+
+Ne sont pas non plus dans le snapshot :
+
+- **le fait** qui a produit l'état — il va dans `session_decisions` ;
+- **le tampon de paiement**
+  ([ADR 0224](../../../../../docs/adr/0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md)) ;
+- **les mouvements que l'écran anime**, servis à côté de l'état, jamais stockés (ADR 0365).
+
+## Ce que le schéma ne tient pas
+
+<a id="limites"></a>
+
+Le schéma tient la forme. Les capacités de zone, les dix DON!! d'un siège, les cinquante et une cartes et un porteur
+introuvable sont des invariants (`GameStateInvariants`) ; l'exclusivité d'`amount`, `count` et d'un nom, et les
+valeurs de `designated`, `decisions` et `chosen` sont tenues par la relecture. Les identifiants d'effet, de fenêtre,
+de nœud, de `Count`, de mot-clef et de verbe sont ceux des artefacts `CardAst` : ni le schéma ni la relecture n'en
+ferment la liste.

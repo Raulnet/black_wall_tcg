@@ -6,6 +6,7 @@ namespace App\Tests\Plugin\OnePieceCardGame\Game\State;
 
 use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\DraftRules;
+use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Policy\PolicyName;
 use App\Plugin\OnePieceCardGame\Game\Run\DeckLists;
 use App\Plugin\OnePieceCardGame\Game\Run\DraftGame;
@@ -40,7 +41,8 @@ final class GameStateContractTest extends TestCase
 
     /**
      * Every state of the seventy games holds the schema, re-reads at its version, and the re-read state is enough to
-     * go on: the next fact applied to it gives the bytes it gave to the state the game held.
+     * go on: the same offer is served from it, and the next fact applied to it gives the bytes it gave to the state
+     * the game held.
      */
     public function test_the_state_after_each_fact_of_the_seventy_games_holds_the_schema_and_is_enough_to_go_on(): void
     {
@@ -63,7 +65,9 @@ final class GameStateContractTest extends TestCase
                 foreach ($log->facts as $position => $fact) {
                     $next = $rules->apply($state, $fact);
                     $reread = GameStateVersion::read(GameStateVersion::CURRENT, self::stored($state));
-                    if (SetupGames::bytes($rules->apply($reread, $fact)) !== SetupGames::bytes($next)) {
+                    if (SetupGames::bytes($rules->apply($reread, $fact)) !== SetupGames::bytes($next)
+                        || $referee->offer(new LiveGame($reread))?->toArray()
+                        !== $referee->offer(new LiveGame($state))?->toArray()) {
                         $faults[] = sprintf('%s, graine %d, fait %d : relu, il ne suffit pas', $pair[0], $seed, $position);
                     }
                     $state = $next;

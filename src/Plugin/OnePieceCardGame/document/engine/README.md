@@ -11,7 +11,8 @@ Le moteur est **en Draft** ([ADR 0223](../../../../../docs/adr/0223-le-moteur-on
 [ADR 0250](../../../../../docs/adr/0250-e5-one-piece-s-ouvre-en-draft-un-moteur-en-memoire-sur-les-quatre-decks-en-place.md)) :
 un moteur en mémoire, sur les decks en place, qui sert à apprendre et peut être réécrit ou jeté. « Draft » veut dire
 **aucun contrat stable** — pas de table, pas de migration, pas de route, pas d'écran, rien dans `make db`, aucune
-version d'état promise, aucune des trois interfaces de siège du Core. Il garde les gardes du dépôt (tests, `stan`,
+des trois interfaces de siège du Core ; seul l'état a son contrat, figé en 1.0 ([`state.md`](state.md),
+[ADR 0365](../../../../../docs/adr/0365-un-snapshot-one-piece-porte-l-etat-tel-quel-les-mouvements-sont-servis-a-cote.md)). Il garde les gardes du dépôt (tests, `stan`,
 conventions de taille) et n'importe aucune classe d'un autre plugin
 ([ADR 0064](../../../../../docs/adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md)) : le moteur de Riftbound
 se lit pour la méthode, jamais pour le code. **En sortir est un ADR.**
@@ -30,6 +31,7 @@ une classe qui le porte.
 |---|---|
 | `Game/State/` | l'état d'une partie et ses vocabulaires fermés : zones, phases, étapes du combat, états d'une DON!!, causes de fin — chaque valeur cite sa règle, vérifiée par le parseur du règlement |
 | `Game/State/GameStateInvariants.php` | le vérificateur que les tests de chaque fiche appellent |
+| `Game/State/GameStateVersion.php`, `Resources/Schema/GameState.schema.json` | la version du contrat d'état, sa relecture stricte et son schéma ([`state.md`](state.md)) |
 | `Game/Fact/` | le fait enregistré, son paiement, la suite des faits et le contrat `(état, fait) → état` |
 | `Game/LiveGame.php`, `Game/PaymentBuffer.php` | la partie en cours : l'état enregistré, ses faits, et **à côté**, le tampon de paiement |
 | `Game/Request/` | ce que le moteur demande et ce qu'un siège peut répondre : les genres de demande, les actions légales, le contrat de leurs sources ([Les demandes](#demandes)), et l'action choisie devenue un fait (`ActionFact`) |
@@ -59,7 +61,9 @@ une classe qui le porte.
 - **Immuable** : des objets `readonly` dont chaque `with…` rend un nouvel état ; aucune méthode ne vérifie une règle,
   aucune ne porte une préférence.
 - **Sérialisable** en un tableau JSON stable (`toArray()` / `fromArray()`), relu à l'octet ; une relecture **lève**
-  sur une clef manquante, un type faux ou une valeur inconnue.
+  sur une clef manquante, un type faux ou une valeur inconnue. **Ce tableau est le contrat d'état 1.0** qu'un snapshot
+  porte, clef par clef dans [`state.md`](state.md) ; `GameStateVersion::read()` lève aussi sur une version ou une clef
+  inconnue.
 - **Les neuf zones** de `3.1.1`, par leur règle (`3.2` → `3.10`). Sept tiennent des cartes, en **liste ordonnée dont
   l'indice 0 est le dessus** (le dessus du deck, de la Vie, de la Défausse) ; le deck DON!! et la zone de Coût sont
   **dérivés** des DON!! dont l'état le dit.
