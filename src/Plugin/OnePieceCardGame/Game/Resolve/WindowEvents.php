@@ -27,8 +27,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   the effect's seat, none for both), its filters (`CardFilters`, and a keyword carried now, `[Blocker]`, read by
  *   `Effect/CurrentKeywords`). The cause, when the artefact writes one (10.2.1.3): `battle` (a battle lost) or
  *   `card_effect` (an effect, of `your` / `opponents` seat when it is named); an author (`agent`) is a gap. Opened by
- *   `KnockOut`, at the K.O. A subject `this` (« When this Character is K.O.'d ») would resolve from the trash like an
- *   `[On K.O.]` and is a gap;
+ *   `KnockOut`, at the K.O. A subject `this` (« When this Character is K.O.'d », no filter) is read by `KnockOut` on
+ *   the card's own K.O., and resolves from the trash like an `[On K.O.]` (`KnockOut#quand-cette-carte`);
  * - **this card attacks** (predicate `attacks`, subject `this`): « When this Leader attacks your opponent's Leader »,
  *   the object — the target — read once it is chosen; opened with the [En attaquant] of the attacker (7.1.1.3,
  *   `Battle/BattleEffects::whenAttacking()`), whose place it shares (10.2.5.1);
@@ -279,7 +279,8 @@ final readonly class WindowEvents
             return 'événement `ko` sans sujet, ou avec un objet';
         }
         if ([] !== array_diff($subject->filled(), self::SUBJECT) || ['character'] !== $subject->strings('categories')
-            || !in_array($subject->string('owner'), [null, 'your', 'opponents'], true)) {
+            || !in_array($subject->string('owner'), [null, 'your', 'opponents', 'this'], true)
+            || ('this' === $subject->string('owner') && [] !== $subject->nodes('filters'))) {
             return sprintf('sujet `%s` d\'un événement `ko`', $subject->string('owner') ?? 'sans propriétaire');
         }
         $quantity = $subject->node('quantity');

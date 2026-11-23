@@ -188,7 +188,7 @@ final readonly class KnockOut
     private function happens(GameState $state, int $seat, CardInstance $card, ?int $byEffectOf): GameState
     {
         $cardId = $card->id;
-        $opened = [...$this->own($seat, $card), ...$this->waiting($state, $seat, $card, $byEffectOf)];
+        $opened = [...$this->own($state, $seat, $card, $byEffectOf), ...$this->waiting($state, $seat, $card, $byEffectOf)];
         $resolution = $state->resolution;
         $unread = $this->guards->unread($state, $seat, $card, $byEffectOf);
         if (null !== $unread) {
@@ -228,22 +228,34 @@ final readonly class KnockOut
     }
 
     /**
-     * 10.2.17.1 — the card's own `[En cas de KO]` effects; and its own « When this Character is K.O.'d », a `when`
-     * window this engine does not read (it would resolve from the trash like an `[En cas de KO]`): skipped, named.
+     * 10.2.17.1 — the card's own `[En cas de KO]` effects; and its own « When this Character is K.O.'d ».
+     *
+     * <a id="quand-cette-carte"></a>
+     * **« When this Character is K.O.'d »** (8.1.3.1.1, its cause read as for any K.O. event, 10.2.1.3) is activated
+     * on the field at the K.O. and resolves from the trash, as an `[En cas de KO]` (10.2.17.1): the FAQ answers so of
+     * « [Opponent's Turn] When this Character is K.O.'d by your opponent's effect, you may trash 1 card from your
+     * hand: Play this Character from your trash » (`qa_op09`: the card is trashed « when this Character is K.O.'d »,
+     * then played from the trash). It joins the queue under the window `on_ko`, whose reading it shares; a form not
+     * read is skipped, named.
      *
      * @return list<array{0: QueuedEffect, 1: CompiledEffect, 2: Gap|null}>
      */
-    private function own(int $seat, CardInstance $card): array
+    private function own(GameState $state, int $seat, CardInstance $card, ?int $byEffectOf): array
     {
         $opened = [];
         foreach ($this->texts->effects($card->cardNumber) as $effect) {
             $event = WindowEvents::event($effect, WindowEvents::KO);
+            $itself = 'this' === $event?->node('subject')?->string('owner');
             if (CompiledEffect::TEXT === $effect->section && $effect->opensOn(self::ON_KO)) {
                 $queued = new QueuedEffect($seat, $card->id, $card->cardNumber, $effect->id(), self::ON_KO);
                 $opened[] = [$queued, $effect, null];
-            } elseif ('this' === $event?->node('subject')?->string('owner')) {
-                $queued = new QueuedEffect($seat, $card->id, $card->cardNumber, $effect->id(), WindowEvents::WHEN);
-                $opened[] = [$queued, $effect, WindowEvents::effectGap($effect)];
+            } elseif (null !== $event && $itself) {
+                $gap = WindowEvents::effectGap($effect);
+                if (null === $gap && !$this->events->knockedOut($state, $seat, $event, $seat, $card, $byEffectOf)) {
+                    continue;
+                }
+                $queued = new QueuedEffect($seat, $card->id, $card->cardNumber, $effect->id(), self::ON_KO);
+                $opened[] = [$queued, $effect, $gap];
             }
         }
 

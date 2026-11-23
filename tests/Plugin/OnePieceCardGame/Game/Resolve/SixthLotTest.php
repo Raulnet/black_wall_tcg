@@ -30,6 +30,7 @@ final class SixthLotTest extends TestCase
     private const string LEO = 'OP15-052';   // If your Character … would be removed … place 1 of your Characters …
     private const string KILLER = 'EB01-049'; // [On Play] K.O. up to 1 of your opponent's Characters with a cost of 2 …
     private const string RAKUYO = 'OP17-016'; // [On Play] K.O. up to 2 of your opponent's Characters with 2000 base …
+    private const string LIM = 'OP03-015';   // [Opponent's Turn] When this Character is K.O.'d, give up to 1 … −2000 …
 
     /** OP11-059 — « that card gains an additional +2000 power »: one more modification of the card chosen. */
     public function test_an_additional_power_is_one_more_modification(): void
@@ -117,13 +118,34 @@ final class SixthLotTest extends TestCase
         self::assertSame($other, $side->zone(ZoneKind::Deck)->cards[count($side->zone(ZoneKind::Deck)->cards) - 1]->id);
     }
 
+    /**
+     * OP03-015 — « When this Character is K.O.'d », during the opponent's turn: activated at the K.O., resolved from
+     * the trash (`KnockOut#quand-cette-carte`): its player gives the opponent's Leader −2000.
+     */
+    public function test_when_this_character_is_knocked_out_resolves_from_the_trash(): void
+    {
+        $game = FieldGames::allDon(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0);
+        [$game, $lim] = FieldGames::place($game, 1, self::LIM);
+        [$game, $card] = ResolveGames::inHand($game, 0, self::RAKUYO);
+        $leader = 's0-c00';
+        $printed = (int) self::power($game->state, 0, $leader);
+
+        $asked = self::aimed(ResolveGames::play($game, $card), $lim);
+        self::assertContains($lim, $asked->state->seat(1)->zone(ZoneKind::Trash)->ids());
+        self::assertSame([RequestKind::Target, 1], [ResolveGames::offerKind($asked), $asked->state->pending?->seat]);
+        $done = ResolveGames::answer($asked, 'choose_target:' . $leader);
+
+        self::assertSame($printed - 2000, self::power($done->state, 0, $leader));
+        self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
+    }
+
     /** The cards of the corpus read in full, without a game. */
     public function test_cards_printing_the_forms_are_read_in_full(): void
     {
         $coverage = StaticCoverage::create(new TrackedCorpus(), new ArtefactFiles());
         $numbers = [self::GAINS_MORE, 'EB03-020', 'OP04-095', 'OP07-035', self::SABO, 'EB05-059',
             'OP06-030', 'OP08-038', 'OP10-070', self::SHIRAHOSHI, self::LEO, 'OP13-109', 'OP07-029', 'OP07-042',
-            'ST29-008'];
+            'ST29-008', self::LIM, 'OP02-085', 'OP09-052', 'ST15-003', 'OP11-035'];
         foreach ($numbers as $number) {
             self::assertSame([], $coverage->card($number)->remainders, $number);
         }
