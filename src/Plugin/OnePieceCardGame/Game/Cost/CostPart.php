@@ -26,7 +26,10 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | `turn_life` | « turn N cards from the top [or bottom] of your Life cards face-up / face-down » | 3.10.2.1 | a choice |
  * | `trash_life` | « trash N cards from the top [or bottom] of your Life cards » | 3.10.2, 3.5.2 | a choice |
  *
- * `count` is N (1 for the two « this » forms); `target` is the selector a CHOOSING action takes its cards by — its
+ * The player's own cards of the field or of the trash taken by a selector — `rest_field`, `trash_field`, `place_field`,
+ * `place_trash` — and `leave_this` are `FieldCosts`' forms.
+ *
+ * `count` is N (1 for the « this » forms); `target` is the selector a CHOOSING action takes its cards by — its
  * printed category and its filters, judged by `Resolve/CardFilters` —; `to` and `toTop` say where `return_field` puts
  * the card: the hand, or the top or the bottom of the deck.
  *
@@ -65,7 +68,9 @@ final readonly class CostPart
 
     /** The actions whose cards the player chooses (8.4.4) — a cost holds one at most (`CostReading::parts()`). */
     public const array CHOOSING = [self::TRASH_HAND, self::REVEAL_HAND, self::RETURN_FIELD, self::LIFE_TO_HAND,
-        self::TURN_LIFE, self::TRASH_LIFE];
+        self::TURN_LIFE, self::TRASH_LIFE, ...FieldCosts::CHOOSING];
+    /** The actions that take the card the effect comes from — no choice, the card itself is paid. */
+    public const array THIS = [self::REST_THIS, self::TRASH_THIS, FieldCosts::LEAVE_THIS];
 
     public function __construct(
         public string $kind,

@@ -37,7 +37,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   a new card, 3.1.6), to its owner's hand, or to the top or the bottom of the deck as the cost prints it;
  * - `trash_deck` — the top cards of the deck, one after the other, on top of the trash;
  * - `turn_life` — each Life card chosen turned to the face the cost names, in its place (3.10.2.1);
- * - `trash_life` — each Life card taken on top of the trash (3.10.2, 3.5.2), no damage.
+ * - `trash_life` — each Life card taken on top of the trash (3.10.2, 3.5.2), no damage;
+ * - `rest_field`, `trash_field`, `place_field`, `place_trash`, `give_don`, `give_modifier`, `leave_this` —
+ *   `FieldCosts::paid()`.
  *
  * A payment that does not pay the cost in full, or names a card the cost cannot take, is refused (`\DomainException`,
  * 8.3.1.3): no part of it is applied.
@@ -74,6 +76,10 @@ final readonly class CostApplier
                 CostPart::LIFE_TO_HAND => self::lifeToHand($state, $seat, $chosen),
                 CostPart::TURN_LIFE => self::turned($state, $seat, $chosen, $part->faceUp),
                 CostPart::TRASH_LIFE => self::lifeTrashed($state, $seat, $chosen),
+                FieldCosts::LEAVE_THIS => FieldCosts::paid($state, $seat, $part, [$cardId], $cardId),
+                FieldCosts::REST_FIELD, FieldCosts::TRASH_FIELD, FieldCosts::PLACE_FIELD, FieldCosts::PLACE_TRASH,
+                FieldCosts::GIVE_DON, FieldCosts::GIVE_MODIFIER
+                    => FieldCosts::paid($state, $seat, $part, $chosen, $cardId),
                 default => self::milled($state, $seat, $part->count),
             };
         }

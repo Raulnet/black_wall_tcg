@@ -177,6 +177,11 @@ final class CostReading
             return self::turned($instruction, $target)
                 ?? Gap::engine(sprintf('coût : `turn_face` %s', self::described($instruction, $target)), $id);
         }
+        $given = in_array($verb, [FieldCosts::GIVE_DON, FieldCosts::GIVE_MODIFIER], true) && null !== $target
+            ? FieldCosts::read($instruction, $target, null) : null; // FieldCosts#donner
+        if (null !== $given) {
+            return $given;
+        }
         $extra = array_values(array_diff($instruction->filled(), self::INSTRUCTION));
         if ([] !== $extra || null === $target) {
             return Gap::engine(sprintf('coût : `%s` avec `%s`', $verb, implode('`, `', $extra ?: ['sans cible'])), $id);
@@ -193,6 +198,8 @@ final class CostReading
             'add' => self::lifeToHand($instruction, $target),
             default => null,
         };
+
+        $part ??= FieldCosts::read($instruction, $target, self::exactly($target)); // FieldCosts#les-formes
 
         return $part ?? Gap::engine(sprintf('coût : `%s` %s', $verb, self::described($instruction, $target)), $id);
     }

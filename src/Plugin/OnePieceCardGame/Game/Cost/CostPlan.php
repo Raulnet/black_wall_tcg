@@ -61,7 +61,7 @@ final readonly class CostPlan
             $payable = match ($part->kind) {
                 CostPart::REST_THIS => Orientation::Active === self::inPlay($state, $seat, $cardId)?->orientation
                     && !Prohibitions::restForbidden($state, $cardId),
-                CostPart::TRASH_THIS => null !== self::zoneOf($state, $seat, $cardId, false),
+                CostPart::TRASH_THIS, FieldCosts::LEAVE_THIS => null !== self::zoneOf($state, $seat, $cardId, false),
                 CostPart::TRASH_DECK => $side->zone(ZoneKind::Deck)->count() >= $part->count,
                 default => !$part->chooses() || count($this->candidates($state, $seat, $part)) >= $part->count,
             };
@@ -85,8 +85,9 @@ final readonly class CostPlan
         foreach ($parts as $part) {
             if ($part->chooses()) {
                 $pick = Pick::exactly($part->count, $this->candidates($state, $seat, $part), false);
+                $ordered = in_array($part->kind, [CostPart::TRASH_HAND, ...FieldCosts::ORDERED], true);
 
-                return CostPart::TRASH_HAND === $part->kind ? $pick->inSelectionOrder() : $pick;
+                return $ordered ? $pick->inSelectionOrder() : $pick;
             }
         }
 
@@ -106,7 +107,7 @@ final readonly class CostPlan
         $cards = [];
         foreach ($parts as $part) {
             match (true) {
-                CostPart::REST_THIS === $part->kind, CostPart::TRASH_THIS === $part->kind => $cards[] = $cardId,
+                in_array($part->kind, CostPart::THIS, true) => $cards[] = $cardId,
                 $part->chooses() => array_push($cards, ...$chosen),
                 default => null,
             };
@@ -131,7 +132,7 @@ final readonly class CostPlan
             if ($part->chooses()) {
                 return array_slice($paid, $offset, $part->count);
             }
-            $offset += CostPart::REST_THIS === $part->kind || CostPart::TRASH_THIS === $part->kind ? 1 : 0;
+            $offset += in_array($part->kind, CostPart::THIS, true) ? 1 : 0;
         }
 
         return [];
@@ -173,6 +174,9 @@ final readonly class CostPlan
         }
         if (CostPart::TURN_LIFE === $part->kind) {
             return self::turnable($state, $seat, $part);
+        }
+        if (in_array($part->kind, FieldCosts::CHOOSING, true)) {
+            return (new FieldCosts($this->filters))->candidates($state, $seat, $part);
         }
         $field = CostPart::RETURN_FIELD === $part->kind;
         $zone = $field ? ZoneKind::Character : ZoneKind::Hand;
