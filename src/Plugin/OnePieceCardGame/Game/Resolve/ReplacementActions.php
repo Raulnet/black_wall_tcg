@@ -41,6 +41,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   effect in progress `this_turn` (2.6.3);
  * - `rest_yours` — « rest N of your cards / Characters / DON!! cards »: each set of N of the player's ACTIVE cards —
  *   Leader, Character, Stage and DON!! for « cards » (FAQ `qa_op14_eb04`), the K.O.'d card included (FAQ `qa_op16`);
+ *   <a id="jusqu-a"></a>« rest UP TO N of your Characters … »: each set of N or fewer, NONE included — offered even
+ *   when no card can be designated, and applied with none it still replaces the K.O. (ADR 0347);
  * - `rest_theirs` — « rest 1 of your opponent's Characters »: each ACTIVE Character of the opponent nothing forbids
  *   resting (FAQ `qa_op07`: none active, or one that cannot be rested, and the replacement cannot be used);
  * - `turn_life` — « turn 1 card from the top of your Life cards face-up »: the top card, face down (FAQ `qa_op13`: a
@@ -121,7 +123,9 @@ final readonly class ReplacementActions
             self::RETURN_THIS => null === $where ? [] : [[]],
             self::LIFE => self::lifeWays($state, $queued->seat, $instruction),
             self::GIVE_POWER => null === self::givenTo($state, $queued, $instruction) ? [] : [[]],
-            self::REST_YOURS => self::sets($this->restable($state, $queued, $instruction), self::count($instruction)),
+            self::REST_YOURS => self::upTo($instruction) // #jusqu-a, ADR 0347: none designated is a way
+                ? self::setsUpTo($this->restable($state, $queued, $instruction), self::count($instruction))
+                : self::sets($this->restable($state, $queued, $instruction), self::count($instruction)),
             self::REST_THEIRS => self::sets(self::activeOf($state, 1 - $queued->seat), 1),
             self::TURN_LIFE => false === ($side->zone(ZoneKind::Life)->cards[0]->faceUp ?? true)
                 ? [[$side->zone(ZoneKind::Life)->cards[0]->id]] : [],
@@ -238,7 +242,7 @@ final readonly class ReplacementActions
         $kind = 1 === count($categories) && in_array($categories[0], ['card', 'character', 'don_card'], true)
             ? $categories[0] : null;
         $read = null !== $kind && 'your' === $target->string('owner')
-            && 'exactly_n' === $target->node('quantity')?->string('quantity')
+            && in_array($target->node('quantity')?->string('quantity'), ['exactly_n', 'up_to_n'], true)
             && [] === array_diff($target->filled(), self::COUNTED);
         foreach ($read ? $target->nodes('filters') : [] as $filter) {
             $active = 'state' === $filter->string('filter') && 'active' === $filter->node('value')?->string('state');
@@ -458,6 +462,29 @@ final readonly class ReplacementActions
         }
 
         return $sets;
+    }
+
+    /**
+     * [Jusqu'à](#jusqu-a) — every set of `$n` of `$ids` or fewer, the empty one last (ADR 0347).
+     *
+     * @param list<string> $ids
+     *
+     * @return list<list<string>>
+     */
+    private static function setsUpTo(array $ids, int $n): array
+    {
+        $sets = [];
+        for ($size = min($n, count($ids)); $size >= 1; --$size) {
+            $sets = [...$sets, ...self::sets($ids, $size)];
+        }
+
+        return [...$sets, []];
+    }
+
+    /** « up to N »: the quantity of the replacement's one instruction. */
+    private static function upTo(Node $instruction): bool
+    {
+        return 'up_to_n' === self::target($instruction)->node('quantity')?->string('quantity');
     }
 
     private static function count(Node $instruction): int
