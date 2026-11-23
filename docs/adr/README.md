@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**335 ADR.**
+**336 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -341,3 +341,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0338](0338-un-remplacement-one-piece-applique-une-fois-garde-tous-les-personnages-qui-quittent-ensemble.md) | 2026-11-23 | acceptée | Un remplacement One Piece appliqué une fois garde tous les Personnages qui quittent le terrain ensemble |
 | [0341](0341-un-permis-one-piece-de-permanent-est-une-modification-can-jamais-stockee.md) | 2026-11-23 | acceptée | Un permis One Piece de permanent est une modification `can`, jamais stockée |
 | [0342](0342-un-melange-one-piece-d-effet-tire-sur-le-generateur-de-la-partie.md) | 2026-11-23 | acceptée | Un mélange One Piece d'effet tire sur le générateur de la partie |
+| [0343](0343-un-play-one-piece-de-plusieurs-cartes-pose-la-limite-de-cinq-au-milieu-de-l-instruction.md) | 2026-11-23 | acceptée | Un `play` One Piece de plusieurs cartes pose la limite de cinq au milieu de l'instruction |

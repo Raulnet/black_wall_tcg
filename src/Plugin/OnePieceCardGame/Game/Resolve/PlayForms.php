@@ -36,8 +36,14 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   deck), the deck being theirs; the shuffle the text prints after it is its own instruction (`Shuffles#melanger`).
  *
  * `state: rested` (« … from your trash rested ») places it rested (3.7.5 « sauf indication contraire »). A `from` of
- * the hand, the trash or the deck of the player only; one card at most (the order of several placed with the limit
- * of five between them is not written).
+ * the hand, the trash or the deck of the player only.
+ *
+ * <a id="plusieurs"></a>
+ * « Play up to 2 Character cards with … from your hand » — several cards, chosen together and PLACED IN THE ORDER OF
+ * THEIR SELECTION (ADR 0301, 0310: select, rank, validate once; 3.1.7 for several cards moved at once), one after the
+ * other: the limit of five (3.7.6.1) is judged for each in turn, and its `discard_character` request is posed in the
+ * middle of the instruction, which goes on with the cards left once the discard is made (`PlayByEffect#plusieurs`,
+ * ADR 0343).
  */
 #[Draft]
 final class PlayForms
@@ -183,6 +189,6 @@ final class PlayForms
             return sprintf('quantité `%s` sur `play`', $kind ?? '?');
         }
 
-        return 1 === $quantity->int('value') ? null : '`play` de plus d\'une carte';
+        return 1 <= (int) $quantity->int('value') ? null : sprintf('quantité `%s` sur `play`', $kind); // #plusieurs
     }
 }

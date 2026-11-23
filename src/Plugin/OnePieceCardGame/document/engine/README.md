@@ -1166,7 +1166,8 @@ revealed card to the top of your deck face-down ») ; un « si » échoué bloqu
 **Les deux joueurs l'ont vue** : la résolution la note révélée depuis le dernier fait (`EffectResolution::$revealed`,
 [ADR 0337](../../../../../docs/adr/0337-une-carte-one-piece-revelee-sans-demande-est-nommee-par-l-etat-qui-suit-le-fait.md)), si bien que l'état qui suit le fait la nomme ; le fait suivant la
 vide (`11.2.2` : « non révélée » après la résolution). Une carte du deck adverse est seulement révélée, rien ne la
-déplace. Tout autre `reveal` avec un `from` (« reveal up to 1 [X] from your deck ») reste un manque.
+déplace. « Reveal up to 1 [X] from your deck » cherche dans le deck **entier** du joueur, par le sélecteur
+(`Resolve/SearchForms#tout-le-deck`) ; tout autre `reveal` avec un `from` reste un manque.
 
 <a id="recherche-et-projection"></a>
 
@@ -1358,6 +1359,8 @@ n'est pas l'action de `6.5.3`. « With a cost of 2 or less » est un filtre, jam
 | « Play up to 1 Character card with … from your hand / trash » | une carte de cette zone, par sa catégorie imprimée (`character_card`, `stage_card`, `event`) et [ses filtres](#filtres) ; une demande `target` au joueur de l'effet, « up to 1 » de 0 à 1 | `3.7.3`, `3.8.3`, `8.4.4` |
 | « Play up to 1 card with … from your hand » | une carte de cette zone, **de toute catégorie** que ses filtres retiennent ; un Événement est activé ([plus bas](#evenement-joue-par-un-effet)) | ADR 0254, `2.7.3` |
 | « Play up to 1 [King], [Queen], or [Jack] from your hand » | une carte de cette zone qui porte **l'un** des noms, de toute catégorie ; la zone est celle du `from` | `2.1.2` |
+| « Play up to 1 [Smiley] from your deck, then shuffle your deck » | une carte du deck **entier** du joueur, par le sélecteur ; le mélange est l'instruction suivante (`Resolve/Shuffles#melanger`) | `3.2.4`, `8.4.4` |
+| « Play up to 2 Character cards with … from your hand » | plusieurs cartes, posées **dans l'ordre de leur sélection** ; la limite de cinq se juge pour chacune à son tour (`PlayForms#plusieurs`, [ADR 0343](../../../../../docs/adr/0343-un-play-one-piece-de-plusieurs-cartes-pose-la-limite-de-cinq-au-milieu-de-l-instruction.md)) | `3.7.6.1`, ADR 0301 |
 | « Play up to 1 red Character … with a cost of 1 from your hand » | « Character » d'une zone de cartes est une carte Personnage ; une valeur comptée (« a cost equal to or less than the number of DON!! cards on your field ») se juge avec la carte de l'effet (`PlayForms#hors-du-terrain`) | `2.2`, `1.3.6` |
 
 La carte est **jouée** (`3.7.3`, `3.8.3`) par [la même écriture que l'action](#placer) : redressée, épuisée quand
@@ -1365,7 +1368,7 @@ l'instruction le dit (« … rested », `3.7.5`), avec son tour d'arrivée (`3.7
 dit « quand la carte est jouée », sans distinguer comment) et se résolvent après l'effet qui l'a jouée (`8.6.3`). À
 cinq Personnages, le joueur qui a choisi de la jouer en défausse un d'abord (`3.7.6.1`, la demande `discard_character`) :
 ce départ n'est pas un K.O. et aucun effet ne s'y applique (`3.7.6.1.1`) ; l'instruction reprend une fois la défausse
-faite, sans relire son « si ». Une carte de la main va dans une zone ouverte, où les deux joueurs la voient (`11.2.1` ne
+faite, sans relire son « si », avec les cartes qu'elle n'a pas encore posées. Une carte de la main va dans une zone ouverte, où les deux joueurs la voient (`11.2.1` ne
 vise que d'une zone secrète à une autre) ; le fait `respond_to_effect` la nomme quand elle a été choisie. Une carte au
 coût ou à la puissance « - » se lit 0 dans un filtre ([Le tiret](#le-tiret)).
 
@@ -1390,8 +1393,8 @@ Le `EffectCheck` de l'effet qui joue ne dépend pas de l'effet de la carte chois
 est lu quand il se résout. Un Événement qu'aucune fenêtre ne satisfait va à la Défausse pour rien : c'est le choix de
 son joueur.
 
-**Ce qui reste un manque** : une autre zone que la main ou la Défausse du joueur ; plus d'une carte ; une carte filtrée
-sans zone (cause `ast`).
+**Ce qui reste un manque** : une autre zone que la main, la Défausse ou le deck du joueur ; une carte filtrée sans zone
+(cause `ast`).
 
 <a id="ou-vivent-les-sauts"></a>
 

@@ -43,6 +43,12 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - **The limit** (3.7.6.1): at five Characters, the player who chose to play it discards one first — the
  *   `discard_character` request the action poses; `waiting()` says the instruction is not done yet, and the executor
  *   applies it again once the discard is made.
+ * - <a id="plusieurs"></a>**Several cards** (`PlayForms#plusieurs`, ADR 0343): placed one after the other in the order
+ *   they were selected. When one finds five Characters, the loop STOPS on it: the `discard_character` request is posed
+ *   in the middle of the instruction, which does not advance (`waiting()`); once the discard is made, the executor
+ *   applies the instruction again with the same designation — the cards already placed are no longer in their zone
+ *   and are passed over (1.3.2), the card the request was about is placed, and the ones after it follow, each judged
+ *   against the limit in turn.
  * - **From a secret zone**: a card of the hand goes to an open zone, where both players see it; 11.2.1 reveals a card
  *   moved from a secret zone to another, which is not this move. The `respond_to_effect` fact names it when it was
  *   chosen.
@@ -89,10 +95,11 @@ final readonly class PlayByEffect
                 && (null === $referred || in_array($id, $referred, true)),
         ));
         $value = (int) ($target->node('quantity')?->int('value') ?? 1);
-
-        return 'up_to_n' === $target->node('quantity')?->string('quantity')
+        $pick = 'up_to_n' === $target->node('quantity')?->string('quantity')
             ? Pick::upTo($value, $candidates, false)
             : Pick::exactly($value, $candidates, false);
+
+        return $value > 1 ? $pick->inSelectionOrder() : $pick; // #plusieurs: placed in the order of the selection
     }
 
     /** @param list<string> $ids the card designated — none, or one (`PlayForms`) */
@@ -109,6 +116,9 @@ final readonly class PlayByEffect
             $category = $this->category(self::located($state, $seat, $id, $from));
             if (OnePieceCardCategory::Character === $category) {
                 $state = $this->placement->character($state, $seat, $id, $from, $arrives, $cause);
+                if (self::waiting($state)) {
+                    return $state; // #plusieurs: the discard first, then the cards left (ADR 0343)
+                }
             } elseif (OnePieceCardCategory::Stage === $category) {
                 $state = $this->placement->stage($state, $seat, $id, $from, $arrives);
             } elseif (OnePieceCardCategory::Event === $category && null !== $from) {
