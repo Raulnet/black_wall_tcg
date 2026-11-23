@@ -261,7 +261,11 @@ final readonly class WindowEvents
     private static function kind(Node $event): ?string
     {
         if ('or' === $event->string('operator')) {
-            $kinds = array_values(array_unique(array_map(self::kind(...), $event->nodes('operands'))));
+            $kinds = array_values(array_unique(array_map(
+                static fn (Node $operand): ?string => LeaderAttackEvents::is($operand, true)
+                    ? LeaderAttackEvents::KIND : self::kind($operand),
+                $event->nodes('operands'),
+            )));
 
             return match ($kinds) {
                 [PlayedEvents::PLAY] => PlayedEvents::PLAY,
@@ -295,9 +299,12 @@ final readonly class WindowEvents
             return sprintf('opérateur `%s` d\'un événement de fenêtre', (string) $event->string('operator'));
         }
         $kind = self::kind($event); // LeaderAttackEvents#attaque-ou-est-attaque: the same Leader, both ways
+        if (null === $kind) {
+            return self::mixedGap($operands);
+        }
         foreach ($operands as $operand) {
             $extra = array_values(array_diff($operand->filled(), self::EVENT));
-            if ([] !== $extra || null === $kind) {
+            if ([] !== $extra) {
                 return 'événements liés par `or` d\'une autre forme que deux `play`';
             }
             $gap = LeaderAttackEvents::KIND === $kind ? LeaderAttackEvents::gap($operand) : PlayedEvents::gap($operand);
@@ -307,6 +314,26 @@ final readonly class WindowEvents
         }
 
         return null;
+    }
+
+    /**
+     * [Deux événements](#deux-evenements) of two different kinds: the gap of the first operand this engine does not
+     * read on its own, else the two kinds named — one change of zone may satisfy both, one activation (8.1.3.1).
+     *
+     * @param list<Node> $operands
+     */
+    private static function mixedGap(array $operands): string
+    {
+        $kinds = [];
+        foreach ($operands as $operand) {
+            $gap = self::gap(new Node(['window' => self::WHEN, 'event' => $operand->data]));
+            if (null !== $gap) {
+                return sprintf('événements liés par `or`, un opérande : %s', $gap);
+            }
+            $kinds[] = self::kind($operand) ?? '?';
+        }
+
+        return sprintf('événements liés par `or` de deux genres (`%s`)', implode('`, `', $kinds));
     }
 
     private static function knockedOutGap(Node $event): ?string

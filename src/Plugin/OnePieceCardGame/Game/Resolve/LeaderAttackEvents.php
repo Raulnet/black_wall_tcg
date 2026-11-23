@@ -17,7 +17,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * whose event is the attack of the effect player's LEADER (predicate `attacks`, no verb) or an attack aimed at it
  * (predicate `is`, verb `attack`), or both linked by `or` (`WindowEvents#deux-evenements`) — the subject `your`
  * `leader`, its filters judged on that Leader on the field (`CardFilters`), no object, no cause. The card that waits
- * is any card of that player's field.
+ * is any card of that player's field. « When THIS Leader attacks or is attacked » (subject `this` `leader`) is the
+ * same event, printed on the Leader itself, when both are linked by `or` (`$linked`): alone, « When this Leader
+ * attacks » is `WindowEvents`' own event of this card attacking.
  *
  * Opened by `Battle/BattleEffects::whenAttacking()`, once the target is chosen: on the ATTACKING side with its
  * [En attaquant] when the attacker is that Leader (« attacks »); on the ATTACKED side with its [Attaque adverse] when
@@ -40,14 +42,16 @@ final readonly class LeaderAttackEvents
     }
 
     /** Whether `$event` is « your Leader attacks » or « your Leader is attacked » (its filters aside). */
-    public static function is(Node $event): bool
+    public static function is(Node $event, bool $linked = false): bool
     {
         $subject = $event->node('subject');
         $attacks = self::ATTACKS === $event->string('predicate') && null === $event->string('verb');
         $attacked = 'is' === $event->string('predicate') && 'attack' === $event->string('verb');
 
-        return ($attacks || $attacked) && 'your' === $subject?->string('owner')
-            && ['leader'] === $subject->strings('categories');
+        $owners = $linked ? ['your', 'this'] : ['your'];
+
+        return ($attacks || $attacked) && in_array($subject?->string('owner'), $owners, true)
+            && ['leader'] === $subject?->strings('categories');
     }
 
     /** What keeps this engine from opening it justly, or null. */
