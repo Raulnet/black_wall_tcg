@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 982 |
 | Fichiers citants | 1 771 |
 | Citations vers un numéro **inexistant** | 2 943 |
-| Candidats que la grammaire ne classe pas | 17 001 |
+| Candidats que la grammaire ne classe pas | 17 013 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 37 266 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 37 282 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 12 846 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 10 638 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 7 032 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 6 250 | une date `AAAA-MM-JJ` |
+| millier | 10 644 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 7 046 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 6 251 | une date `AAAA-MM-JJ` |
 | unite | 143 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 91 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 84 | un pourcentage |
@@ -5040,12 +5040,12 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 136 | 147 | `.agent/mesures.md` — <a id="une-seule-ecoute"></a>**`#une-seule-ecoute`** (—) →… |
 | 490 | 147 | `docs/tasks/journal-plans-24-a-34.md` — \| HS \| tasks 45 → 47 règlement (index par numéro, ingestion PDF →… |
 | 124 | 146 | `.agent/mesures.md` — <a id="static-arithmetic-remesure"></a>**`#static-arithmetic-remesure`** (2026-08-30) →… |
-| 115 | 143 | `docs/getdesign.md` — \| 115 \| Ordre du tour \| **Aléatoire** \| Modale de révélation \| |
+| 115 | 144 | `docs/getdesign.md` — \| 115 \| Ordre du tour \| **Aléatoire** \| Modale de révélation \| |
 | 120 | 140 | `.agent/ai.md` — (méthodes < 50 lignes, lignes < 120 caractères, < 10 méthodes par classe, ≤ 10 |
 | 144 | 136 | `.agent/mesures.md` — <a id="return-et-move-remesure"></a>**`#return-et-move-remesure`** (2026-08-31) →… |
+| 110 | 119 | `.agent/mesures.md` — <a id="empowered-ability-remesure"></a>**`#empowered-ability-remesure`** (2026-08-27) →… |
 | 114 | 119 | `docs/adr/0125-cardast-2-174-la-population-dun-lieu-et-le-do-this.md` — **Décideur** : la task-199 (plan 30,… |
-| 110 | 117 | `.agent/mesures.md` — <a id="empowered-ability-remesure"></a>**`#empowered-ability-remesure`** (2026-08-27) →… |
-| 111 | 114 | `docs/books/mathematics-of-winning-positions/document/MathematicsOfWinningPositions_en_EN.md` — <!-- p. 111… |
+| 111 | 115 | `docs/books/mathematics-of-winning-positions/document/MathematicsOfWinningPositions_en_EN.md` — <!-- p. 111… |
 | 112 | 113 | `docs/books/mathematics-of-winning-positions/document/MathematicsOfWinningPositions_en_EN.md` — 112 |
 
 ## Le `CLAUDE.md` racine ne doit citer aucun numéro
