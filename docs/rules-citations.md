@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 982 |
 | Fichiers citants | 1 769 |
 | Citations vers un numéro **inexistant** | 2 943 |
-| Candidats que la grammaire ne classe pas | 16 923 |
+| Candidats que la grammaire ne classe pas | 16 935 |
 
 ## Par racine
 
@@ -34,14 +34,14 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 37 011 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 37 036 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 12 787 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 10 492 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 6 983 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 6 198 | une date `AAAA-MM-JJ` |
+| millier | 10 532 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 6 987 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 6 204 | une date `AAAA-MM-JJ` |
 | unite | 137 | une unité collée (`px`, `ms`, `Mo`…) |
+| code-http | 85 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 84 | un pourcentage |
-| code-http | 83 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | url | 49 | une adresse |
 | flottant | 2 | un flottant PHP (`200.0`) — aucune règle ne porte un segment `0` |
 
@@ -5030,7 +5030,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 200 | 200 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
 | 101 | 196 | `CLAUDE.md` — make test-suites-check # chaque test dans exactement une suite (2 091 = 1274+217+499+101) |
 | 117 | 194 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
-| 422 | 184 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
+| 422 | 187 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 119 | 182 | `docs/adr/0030-schema-1-28-istoken-et-tokenscreated.md` — **Décideur** : tranché par les règles 180.1, 186.1… |
 | 107 | 174 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
 | 102 | 167 | `docs/CARDAST.md` — « here » **postnominal** (102 artefacts), et que le moteur lit depuis la task-40 tranche… |
@@ -5046,7 +5046,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 114 | 118 | `docs/adr/0125-cardast-2-174-la-population-dun-lieu-et-le-do-this.md` — **Décideur** : la task-199 (plan 30,… |
 | 110 | 115 | `.agent/mesures.md` — <a id="empowered-ability-remesure"></a>**`#empowered-ability-remesure`** (2026-08-27) →… |
 | 111 | 114 | `docs/books/mathematics-of-winning-positions/document/MathematicsOfWinningPositions_en_EN.md` — <!-- p. 111… |
-| 112 | 112 | `docs/books/mathematics-of-winning-positions/document/MathematicsOfWinningPositions_en_EN.md` — 112 |
+| 112 | 113 | `docs/books/mathematics-of-winning-positions/document/MathematicsOfWinningPositions_en_EN.md` — 112 |
 
 ## Le `CLAUDE.md` racine ne doit citer aucun numéro
 
