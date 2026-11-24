@@ -1,5 +1,5 @@
 /*
- * LE PLATEAU ONE PIECE JOUE LA PARTIE — one-piece E6/4.3, E6/4.5, E6/4.6.
+ * LE PLATEAU ONE PIECE JOUE LA PARTIE — one-piece E6/4.3, E6/4.5, E6/4.6, E6/4.6.1.
  * Le seul module qui ENVOIE : `POST /advance` tant que la
  * projection le demande, `POST /action` quand la partie attend le joueur, chacun `{seq, …}` au rang qu'il a lu
  * (`.agent/routing.md`) — rien d'autre.
@@ -11,8 +11,9 @@
  *      boutons, touches `1` et `2`), le mulligan dans la fenêtre `OpLook` en lecture seule (« Keep », Entrée ;
  *      « Redraw », `R`) ; l'identifiant envoyé est composé depuis `awaiting.kind` (`ANSWERS`, `board-mid.js`) et le
  *      serveur le vérifie. La demande `main` (E6/4.5) : le bouton « End turn » (touche `F`), qui envoie
- *      l'identifiant que `legalActions` offre, et — offert lui aussi — le don de DON!! au clic (E6/4.6,
- *      `board-gesture.js`) ; le premier des deux gestes répond. Rien d'offert, l'écran s'arrête ;
+ *      l'identifiant que `legalActions` offre, et — offert lui aussi — le don de DON!! au clic, au glisser et au
+ *      clavier (E6/4.6, E6/4.6.1, `board-gesture.js`, branché sur le glisser-déposer de `board-drag.js`, posé une
+ *      fois pour la partie) ; le premier des deux gestes répond. Rien d'offert, l'écran s'arrête ;
  *   3. sinon, si `projection.advance` est vrai : un pas, `POST /advance`.
  * Chaque réponse acceptée porte le rang neuf : son pas est joué (`board-step.js`, `board-anim.js`), ses lignes neuves
  * de journal écrites, puis l'état posé par le rendu de la 4.2. Un refus (`409`, `422`) se rend par la primitive
@@ -26,6 +27,7 @@ import { readBoard, readJournal, readRefusal, readStep, withProjection } from '.
 import { ANSWERS, END_TURN, askHtml } from './board-mid.js';
 import { offersGive } from './board-give.js';
 import { giveGesture } from './board-gesture.js';
+import { dragBoard } from './board-drag.js';
 import { playStep } from './board-step.js';
 import { primitives, refusalHtml } from './board-anim.js';
 
@@ -48,7 +50,7 @@ const DECIDING = '--op-t-hold';
  */
 export async function play(root, context) {
     const game = { ...context, root, current: context.data, seen: new Set(readJournal(context.data).map(idOf)),
-        picked: [] };
+        picked: [], drag: dragBoard(root) };
     for (let guard = 0; guard < 10000; guard += 1) {
         const model = readBoard(game.current, game.viewer);
         if (model.outcome) {
@@ -100,14 +102,17 @@ async function answer(game, model) {
     if (model.awaiting.kind === 'mulligan') {
         asked = await mulligan(game);
     } else {
-        asked = await buttons(game, main ? (done) => giveGesture(game.root, model, game.picked, game.t, done) : null);
+        asked = await buttons(game, main
+            ? (done) => giveGesture(game.root, model, game.picked, game.t, done, game.drag) : null);
     }
     const [response] = await Promise.all([
         send(game.root.dataset.actionUrl, { seq: model.sequence, actionId: asked.actionId }),
         asked.settled,
     ]);
     if (!response.ok) {
-        // La sélection de DON!! est gardée (`game.picked`) : la demande reposée la repeint.
+        // La DON!! glissée revient à sa place (`back`, E6/4.6.1), puis la bulle ; la sélection de DON!! est gardée
+        // (`game.picked`) : la demande reposée la repeint.
+        await asked.back?.();
         await refused(game, asked.pressed, response.body);
 
         return true;
@@ -213,6 +218,16 @@ async function stepTo(game, next, chosen = []) {
         t: game.t, catalogue: game.catalogue, viewer: after.viewer, pose: () => pose(game, next), chosen,
     });
     await playStep(step, after, after.viewer, lines, prims);
+    unheld(game.root);
+}
+
+/**
+ * Ce que le calque du glisser (`.op-drag-layer`, `op-dnd.js`) tiendrait encore une fois le rang posé : une carte lâchée
+ * que le pas joué n'a pas reprise. Le rendu direct ne la dessine plus ; elle ne doit pas rester au-dessus du plateau.
+ */
+function unheld(root) {
+    // Sans `>` : le garde des textes du plateau lit un chevron comme du balisage (fiche 4.6, mesures).
+    root.querySelectorAll('.op-drag-layer .op-dragged').forEach((card) => card.remove());
 }
 
 function pose(game, data) {
@@ -227,6 +242,7 @@ async function refused(game, element, body) {
     const data = await game.read();
     readJournal(data).forEach((line) => game.seen.add(line.id));
     pose(game, data);
+    unheld(game.root);
 }
 
 async function send(url, payload) {

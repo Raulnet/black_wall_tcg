@@ -16,9 +16,10 @@ import { readBoard, readJournal, readRefusal, readStep, withProjection } from
     '../../../public/js/session-onepiece/board-read.js';
 import { ANSWERS, askHtml, logHtml, logLine } from '../../../public/js/session-onepiece/board-mid.js';
 import { MOVE_KINDS, planStep, playStep } from '../../../public/js/session-onepiece/board-step.js';
-import { GIVE_DON, giveLabel, giveTargets, offersGive, pickDon } from
+import { DON_KIND, GIVE_DON, giveDrag, giveLabel, giveTargets, offersGive } from
     '../../../public/js/session-onepiece/board-give.js';
 import { cardHtml } from '../../../public/js/session-onepiece/board-view.js';
+import { dragBoard } from '../../../public/js/session-onepiece/board-drag.js';
 import { boardText } from '../../../public/js/session-onepiece/board-text.js';
 
 function messages(locale) {
@@ -448,8 +449,8 @@ test('le tour de l’adversaire sans demande servie au joueur : « Opponent’s 
 });
 
 /*
- * DONNER DES DON!! À L'ÉCRAN (one-piece E6/4.6) : la sélection (clic, Ctrl + clic, Échap), les destinations allumées
- * pour le nombre sélectionné, l'identifiant envoyé, le fait `give_don` (E5/4.10) et sa suite de primitives.
+ * DONNER DES DON!! À L'ÉCRAN (one-piece E6/4.6, E6/4.6.1) : le geste branché sur `op-dnd.js` (le glisser, le lâcher,
+ * le branchement), les destinations allumées pour le nombre sélectionné, l'identifiant envoyé, le fait `give_don` (E5/4.10) et sa suite de primitives.
  */
 
 /** L'offre d'une demande `main` du tour 4 : deux DON!! redressées, le Leader et un Personnage, puis la fin. */
@@ -461,21 +462,181 @@ const GIVE_OFFER = [
     END,
 ];
 
-test('la sélection : un clic sélectionne une DON!!, Ctrl + clic ajoute et retire, un second clic seul la retire', () => {
-    let picked = [];
-    picked = pickDon(picked, 0);
-    assert.deepEqual(picked, [0]);
-    picked = pickDon(picked, 1);
-    assert.deepEqual(picked, [1], 'un clic seul remplace la sélection');
-    picked = pickDon(picked, 0, true);
-    assert.deepEqual(picked, [1, 0], 'Ctrl + clic ajoute');
-    picked = pickDon(picked, 1, true);
-    assert.deepEqual(picked, [0], 'Ctrl + clic retire');
-    assert.deepEqual(pickDon(picked, 0), [], 'un clic seul sur la seule sélectionnée la retire');
-    assert.deepEqual(pickDon([0, 1], 0), [0], 'un clic seul sur l’une de plusieurs la garde seule');
-    const before = [0];
-    pickDon(before, 1, true);
-    assert.deepEqual(before, [0], 'la sélection d’avant n’est pas modifiée');
+/**
+ * Le geste de don aux options d'`op-dnd.js` (E6/4.6.1), sur des éléments opaques : deux DON!! redressées, le Leader et
+ * un Personnage, la sélection d'`op-dnd.js` tenue par le test.
+ */
+function giving(offer = GIVE_OFFER) {
+    const dons = [{ don: 0 }, { don: 1 }];
+    const cards = { 's0-c00': { card: 's0-c00' }, 's0-c07': { card: 's0-c07' } };
+    const sel = [];
+    const sent = [];
+    const model = readBoard(served({ awaiting: MAIN(0), legalActions: offer }), 0);
+    const gesture = giveDrag({ actions: model.actions, dons, cardOf: (id) => cards[id] ?? null, selection: () => sel,
+        label: (n) => giveLabel(n, EN), drop: (answer) => sent.push(answer) });
+
+    return { dons, cards, sel, sent, gesture };
+}
+
+test('le glisser : une DON!! seule ouvre les cartes offertes pour 1, une de la sélection celles pour toute la sélection', () => {
+    const { dons, cards, sel, gesture } = giving();
+    assert.equal(gesture.claims(dons[0]), true);
+    assert.equal(gesture.claims(cards['s0-c00']), false, 'le Leader n’est pas une DON!! que ce geste prend');
+    assert.equal(gesture.kindOf(dons[0]), DON_KIND);
+    assert.deepEqual(gesture.kinds, [DON_KIND]);
+
+    assert.deepEqual(gesture.targets(dons[0], DON_KIND), [cards['s0-c00'], cards['s0-c07']]);
+    assert.equal(gesture.label(dons[0], DON_KIND, cards['s0-c00']), 'DON!! ×1 · +1000', 'le clavier ne nomme pas n');
+
+    sel.push(dons[0], dons[1]);
+    assert.deepEqual(gesture.targets(dons[1], DON_KIND), [cards['s0-c00'], cards['s0-c07']]);
+    assert.equal(gesture.label(dons[1], DON_KIND, cards['s0-c00'], 2), 'DON!! ×2 · +2000');
+    assert.equal(gesture.label(null, DON_KIND, cards['s0-c00'], 2), 'DON!! ×2 · +2000', 'le cartouche d’une sélection');
+
+    sel.splice(0, 2, dons[1]);
+    gesture.targets(dons[0], DON_KIND);
+    assert.equal(gesture.label(dons[0], DON_KIND, cards['s0-c00']), 'DON!! ×1 · +1000',
+        'une DON!! hors sélection part seule');
+});
+
+test('le glisser : une carte que le serveur n’offre pas pour ce nombre n’est pas ouverte', () => {
+    const offer = GIVE_OFFER.filter((action) => action.id !== 'give_don:s0-c07=2');
+    const { dons, cards, sel, gesture } = giving(offer);
+    sel.push(dons[0], dons[1]);
+    assert.deepEqual(gesture.targets(dons[0], DON_KIND), [cards['s0-c00']]);
+    assert.deepEqual(giving([END]).gesture.targets(dons[0], DON_KIND), [], 'rien d’offert, rien d’ouvert');
+    const unseen = giving(GIVE_OFFER.map((action) => ({ ...action, designates: ['s0-c99'] })));
+    assert.deepEqual(unseen.gesture.targets(unseen.dons[0], DON_KIND), [], 'une carte non dessinée n’est pas ouverte');
+});
+
+test('le lâcher : sur une destination ouverte, l’identifiant servi part ; ailleurs, rien', () => {
+    const { dons, cards, sel, sent, gesture } = giving();
+    const back = () => 'back';
+    gesture.targets(dons[0], DON_KIND);
+    gesture.onDrop(dons[0], cards['s0-c07'], DON_KIND, back);
+    assert.deepEqual(sent, [{ actionId: 'give_don:s0-c07=1', target: cards['s0-c07'], group: [dons[0]], back }]);
+
+    sel.push(dons[0], dons[1]);
+    gesture.targets(dons[1], DON_KIND);
+    gesture.onDrop(dons[1], cards['s0-c00'], DON_KIND, back, [dons[0], dons[1]]);
+    assert.equal(sent[1].actionId, 'give_don:s0-c00=2', 'la sélection emmenée : n = 2');
+    assert.deepEqual(sent[1].group, [dons[0], dons[1]]);
+
+    gesture.targets(dons[1], DON_KIND);
+    gesture.onDrop(dons[1], cards['s0-c00'], DON_KIND, undefined);
+    assert.equal(sent[2].back, null, 'sans retour donné');
+    assert.deepEqual(sent[2].group, [dons[0], dons[1]], 'sans groupe donné : celui de la prise');
+
+    assert.equal(gesture.onDrop(dons[0], { elsewhere: true }, DON_KIND, back), 'back', 'ailleurs : la DON!! revient');
+    assert.equal(gesture.onDrop(dons[0], { elsewhere: true }, DON_KIND, null), null);
+    assert.equal(sent.length, 3, 'rien n’est envoyé');
+});
+
+/** Un `op-dnd.js` de test : ce que `dragBoard()` lui passe et ce qu'il lui demande. */
+class FakeDnD {
+    constructor(root, options) {
+        this.root = root;
+        this.o = options;
+        this.enabled = true;
+        this.sel = [];
+        this.s = null;
+        this.cleared = 0;
+        this.ended = [];
+    }
+
+    draggable(element) {
+        return element?.draggable ? element : null;
+    }
+
+    isDon(element) {
+        return element?.don !== undefined ? element : null;
+    }
+
+    clearSel() {
+        this.cleared += 1;
+        this.sel = [];
+        this.o.onSelect(this.sel);
+    }
+
+    kbdEnd(target) {
+        this.ended.push(target);
+        this.s = null;
+    }
+}
+
+function fakeRoot() {
+    const listeners = [];
+
+    return {
+        listeners,
+        addEventListener: (type, listener, capture) => listeners.push({ type, listener, capture }),
+        fire(type, target, extra = {}) {
+            let stopped = false;
+            const event = { target, ...extra, stopPropagation: () => { stopped = true; } };
+            listeners.filter((one) => one.type === type).forEach((one) => one.listener(event));
+
+            return stopped;
+        },
+    };
+}
+
+test('le branchement : op-dnd.js posé éteint, allumé tant qu’un geste est branché, ses options rendues au geste', () => {
+    const root = fakeRoot();
+    const board = dragBoard(root, FakeDnD);
+    const { dnd } = board;
+    assert.equal(dnd.root, root);
+    assert.equal(dnd.enabled, false, 'aucune demande : rien ne se glisse');
+    assert.equal(dnd.o.kindOf({}), null);
+    assert.deepEqual(dnd.o.targets({}, DON_KIND), []);
+
+    const { dons, cards, sent, gesture } = giving();
+    const selected = [];
+    gesture.onSelect = (sel) => selected.push(sel.length);
+    const close = board.open(gesture);
+    assert.equal(dnd.enabled, true);
+    assert.equal(dnd.o.kindOf(dons[0]), DON_KIND);
+    assert.deepEqual(dnd.o.targets(dons[0], DON_KIND), [cards['s0-c00'], cards['s0-c07']]);
+    assert.equal(dnd.o.label(null, DON_KIND, cards['s0-c00'], 1), 'DON!! ×1 · +1000', 'sans carte : par le genre');
+    dnd.o.onDrop(dons[0], cards['s0-c00'], DON_KIND, null, [dons[0]]);
+    assert.equal(sent[0].actionId, 'give_don:s0-c00=1');
+
+    dnd.sel = [dons[1]];
+    dnd.s = { kbd: true, card: dons[1] };
+    close();
+    assert.equal(dnd.cleared, 1, 'la sélection qu’il prenait se vide');
+    assert.deepEqual(dnd.ended, [null], 'la DON!! tenue au clavier est reposée');
+    assert.deepEqual(selected, [], 'retiré avant : le vidage ne lui est plus rapporté');
+    assert.equal(dnd.enabled, false);
+    close();
+    assert.equal(dnd.cleared, 1, 'un second retrait ne fait rien');
+});
+
+test('le branchement : ce qu’aucun geste ne prend ne se glisse pas, ne se range pas, ne se sélectionne pas', () => {
+    const root = fakeRoot();
+    const { open, dnd } = dragBoard(root, FakeDnD);
+    assert.ok(root.listeners.every((one) => one.capture === true), 'avant op-dnd.js : en capture');
+    const hand = { draggable: true };
+    const { dons, gesture } = giving();
+    dons.forEach((don) => {
+        don.draggable = true;
+    });
+    const lone = { draggable: true, don: 9 };
+
+    assert.equal(root.fire('pointerdown', hand), false, 'éteint : op-dnd.js ne fait rien de toute façon');
+    open(gesture);
+    assert.equal(root.fire('pointerdown', hand), true, 'une carte de la main : pas de glisser');
+    assert.equal(root.fire('pointerdown', dons[0]), false, 'une DON!! prise : le glisser passe');
+    assert.equal(root.fire('keydown', hand, { altKey: true, key: 'ArrowLeft' }), true, 'pas de rangement');
+    assert.equal(root.fire('keydown', hand, { altKey: false, key: 'Enter' }), false, 'Entrée : op-dnd.js n’y ouvre rien');
+    assert.equal(root.fire('click', lone), true, 'une DON!! qu’aucun geste ne prend : pas de sélection');
+    assert.equal(root.fire('click', dons[1]), false);
+    assert.equal(root.fire('click', hand), false, 'un clic reste un clic');
+
+    dnd.s = { kbd: true, card: dons[0] };
+    const other = open({ ...gesture, claims: () => false, kinds: [] });
+    other();
+    assert.deepEqual(dnd.ended, [], 'la carte tenue n’est pas à lui');
+    assert.equal(dnd.enabled, true, 'un geste reste branché');
 });
 
 test('les destinations : exactement les cartes offertes pour le nombre sélectionné, avec l’identifiant à envoyer', () => {

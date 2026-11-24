@@ -231,12 +231,15 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [] }) {
     /**
      * Des DON!! données à une carte (E6/4.6, séquence B3) : elles quittent la zone de Coût vers la carte, décalées
      * (`leave`) — celles que le joueur a sélectionnées d'abord, les premières redressées ensuite (écart 2 : elles sont
-     * interchangeables, la pose remet la zone telle que l'état la sert) ; le bilan suit ; la languette se pose ou
-     * monte au nombre SERVI (`badge`, `value`) ; la puissance prend la valeur servie, avec son écart (`value`).
+     * interchangeables, la pose remet la zone telle que l'état la sert) ; une DON!! lâchée par un glisser (E6/4.6.1)
+     * attend dans le calque d'`op-dnd.js` (`op-dragged`) et part de là, un seul trajet depuis le point de lâcher ;
+     * le bilan suit ; la languette se pose ou monte au nombre SERVI (`badge`, `value`) ; la puissance prend la valeur
+     * servie, avec son écart (`value`).
      */
     function give(call, box, n) {
         const holder = byId(call.card);
-        const mine = chosen.filter((don) => box.contains(don) && !don.classList.contains('is-rested'));
+        const mine = chosen.filter((don) => (box.contains(don) || don.classList.contains('op-dragged'))
+            && !don.classList.contains('is-rested'));
         const rest = [...box.querySelectorAll('.op-don__card:not(.is-rested)')].filter((don) => !mine.includes(don));
         const leaving = [...mine, ...rest].slice(0, n);
         if (leaving.length === 0) {

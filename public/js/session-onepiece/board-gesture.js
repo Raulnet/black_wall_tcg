@@ -1,17 +1,19 @@
 /*
- * DONNER DES DON!! À L'ÉCRAN, posé sur le plateau — one-piece E6/4.6. La moitié DOM de `board-give.js`.
+ * DONNER DES DON!! À L'ÉCRAN, posé sur le plateau — one-piece E6/4.6, E6/4.6.1. La moitié DOM de `board-give.js`.
  *
- * Pendant la demande `main` du joueur, et seulement si le serveur offre `give_don` : les DON!! redressées de la zone
- * de Coût du joueur se sélectionnent (`fx-select`, la sélection en `is-chosen`, le vocabulaire du thème), les cartes
- * que le serveur offre pour le nombre sélectionné s'allument (`fx-drop`, le pointillé d'encre d'`op-anim.css`) et
- * portent au survol (`is-over`) le cartouche de `data-drop-label`. Un clic sur l'une envoie son identifiant.
+ * Pendant la demande `main` du joueur, et seulement si le serveur offre `give_don`, le geste de don se branche sur le
+ * glisser-déposer de l'épreuve (`board-drag.js`, qui pose `op-dnd.js`) : les DON!! redressées de la zone de Coût du
+ * joueur portent `fx-select` et se prennent au clavier (`tabindex`) ; la sélection (clic, Ctrl + clic, Échap), le
+ * glisser et le clavier sont ceux d'`op-dnd.js` ; les destinations sont celles de `giveDrag()` — les cartes que le
+ * serveur offre pour le nombre emmené —, qui portent le pointillé d'encre (`fx-drop`) et le cartouche de
+ * `data-drop-label`. Ce module ajoute le survol d'une destination allumée par la sélection (`is-over`), qu'`op-dnd.js`
+ * ne pose que pendant un glisser.
  *
- * Le glisser-déposer de l'épreuve (`op-dnd.js`) n'est pas branché (écart 1 de la fiche) : ce module en reprend les
- * classes, pas le code. La sélection vit dans `picked` (des rangs parmi les DON!! redressées), une liste que
- * l'appelant garde : un refus relit l'état et repose le plateau, la sélection se repeint sur le plateau reposé.
+ * La sélection survit à un refus : `picked` (des rangs parmi les DON!! redressées) est une liste que l'appelant garde ;
+ * le plateau reposé, la sélection est rendue à `op-dnd.js` sur les DON!! neuves. Un rang ne part jamais au serveur.
  */
 
-import { giveLabel, giveTargets, offersGive, pickDon } from './board-give.js';
+import { giveDrag, giveLabel, offersGive } from './board-give.js';
 
 /** Les DON!! redressées de la zone de Coût du joueur (attributs sans guillemets : un sélecteur, pas un balisage). */
 const DONS = '[data-half=bottom] [data-zone=cost] .op-don__card:not(.is-rested)';
@@ -20,95 +22,104 @@ const DONS = '[data-half=bottom] [data-zone=cost] .op-don__card:not(.is-rested)'
 const ESCAPE = 'escape';
 
 /**
- * Pose le geste ; rend sa fonction de retrait. `done({actionId, pressed, settled, chosen})` est appelé une fois, au
- * clic sur une destination allumée ; le retrait est alors déjà fait, les DON!! choisies gardant `is-chosen` jusqu'à
- * leur départ.
+ * Branche le geste ; rend sa fonction de retrait. `done({actionId, pressed, settled, chosen, back})` est appelé une
+ * fois, au lâcher (ou au clic) sur une destination ouverte ; le retrait est alors déjà fait, les DON!! qui partent
+ * portant `is-chosen` jusqu'à leur départ. `back()` renvoie à sa place la DON!! glissée (un refus), `null` au clic.
  *
  * @param {HTMLElement} root le plateau
  * @param {object} model le modèle du rang (`readBoard()`), ses actions offertes comprises
  * @param {number[]} picked la sélection, modifiée en place
  * @param {object} t les textes de la langue rendue
+ * @param {function} done la réponse
+ * @param {{open: function, dnd: object}} drag le glisser-déposer du plateau (`dragBoard()`)
  */
-export function giveGesture(root, model, picked, t, done) {
+export function giveGesture(root, model, picked, t, done, drag) {
     if (!offersGive(model.actions)) {
         return () => {};
     }
-    const dons = () => [...root.querySelectorAll(DONS)];
-    let targets = [];
-    let given = false;
-    const keep = (next) => picked.splice(0, picked.length, ...next.filter((i) => i < dons().length));
-    keep(picked);
+    const { dnd } = drag;
+    const dons = [...root.querySelectorAll(DONS)];
+    const keep = (ranks) => picked.splice(0, picked.length, ...ranks.filter((i) => i >= 0 && i < dons.length));
+    let lit = [];
+    let close = () => {};
 
-    const unpaint = () => targets.forEach(({ element }) => {
-        element.classList.remove('fx-drop', 'is-over');
-        delete element.dataset.dropLabel;
+    const answer = ({ actionId, target, group, back }) => {
+        // Au clic, `op-dnd.js` a vidé sa sélection avant de répondre : la sélection gardée pour un refus est celle qui
+        // part. Au glisser et au clavier, elle n'a pas bougé.
+        if (back === null) {
+            keep(group.map((don) => dons.indexOf(don)));
+        }
+        // Le retrait vide la sélection d'`op-dnd.js` ; les DON!! qui partent se marquent après lui.
+        close();
+        group.forEach((don) => don.classList.add('is-chosen'));
+        done({ actionId, pressed: target, settled: back === null ? window.OpAnim.press(target) : Promise.resolve(),
+            chosen: group, back });
+    };
+    const gesture = giveDrag({
+        actions: model.actions,
+        dons,
+        cardOf: (id) => cardOf(root, id),
+        selection: () => dnd.sel,
+        label: (n) => giveLabel(n, t),
+        drop: answer,
     });
-    const paint = () => {
-        dons().forEach((don, i) => don.classList.toggle('is-chosen', picked.includes(i)));
-        unpaint();
-        targets = giveTargets(model.actions, picked.length)
-            .map((target) => ({ ...target, element: cardOf(root, target.card) }))
-            .filter((target) => target.element !== null);
-        targets.forEach(({ element }) => {
-            element.classList.add('fx-drop');
-            element.dataset.dropLabel = giveLabel(picked.length, t);
-        });
-    };
-    const off = () => {
-        root.removeEventListener('click', onClick);
-        root.removeEventListener('mouseover', onOver);
-        root.removeEventListener('mouseout', onOut);
-        document.removeEventListener('keydown', onKey);
-        unpaint();
-        dons().forEach((don) => don.classList.remove('fx-select'));
-    };
-    const onClick = (event) => {
-        const don = event.target.closest?.(DONS);
-        if (don) {
-            event.preventDefault();
-            keep(pickDon(picked, dons().indexOf(don), event.ctrlKey || event.metaKey));
-            paint();
+    const targets = gesture.targets;
+    gesture.targets = (card, kind) => {
+        lit = targets(card, kind);
 
-            return;
-        }
-        const target = targets.find(({ element }) => element.contains(event.target));
-        if (target) {
-            event.preventDefault();
-            const chosen = picked.map((i) => dons()[i]).filter(Boolean);
-            given = true;
-            off();
-            done({ actionId: target.id, pressed: target.element, settled: window.OpAnim.press(target.element),
-                chosen });
+        return lit;
+    };
+    gesture.onSelect = (sel) => {
+        keep(sel.map((don) => dons.indexOf(don)));
+        if (sel.length === 0) {
+            lit = [];
         }
     };
-    const onKey = (event) => {
-        if (event.key?.toLowerCase() === ESCAPE && picked.length > 0) {
-            event.preventDefault();
-            keep([]);
-            paint();
-        }
-    };
-    const onOver = (event) => targets.forEach(({ element }) => element.classList.toggle('is-over',
+
+    const onOver = (event) => lit.forEach((element) => element.classList.toggle('is-over',
         element.contains(event.target)));
-    const onOut = (event) => targets.forEach(({ element }) => {
+    const onOut = (event) => lit.forEach((element) => {
         if (!element.contains(event.relatedTarget)) {
             element.classList.remove('is-over');
         }
     });
+    // Échap vide la sélection d'où qu'il vienne, comme en 4.6 : `op-dnd.js` n'écoute que le plateau, et un clic sur une
+    // DON!! n'y met pas le focus (il retient le `pointerdown`). Venu du plateau, c'est `op-dnd.js` qui répond.
+    const onKey = (event) => {
+        if (event.key?.toLowerCase() === ESCAPE && !root.contains(event.target) && dnd.sel.length > 0 && !dnd.s) {
+            event.preventDefault();
+            dnd.clearSel();
+        }
+    };
 
-    dons().forEach((don) => don.classList.add('fx-select'));
-    paint();
-    root.addEventListener('click', onClick);
+    dons.forEach((don) => {
+        don.classList.add('fx-select');
+        don.tabIndex = 0;
+    });
     root.addEventListener('mouseover', onOver);
     root.addEventListener('mouseout', onOut);
     document.addEventListener('keydown', onKey);
+    const unplug = drag.open(gesture);
+    // La sélection gardée (un refus, E6/4.6) rendue à `op-dnd.js` sur les DON!! dessinées de ce rang.
+    dnd.sel = picked.map((i) => dons[i]);
+    dnd.paintSel();
 
-    return () => {
-        off();
-        if (!given) {
-            dons().forEach((don) => don.classList.remove('is-chosen'));
-        }
+    close = () => {
+        close = () => {};
+        root.removeEventListener('mouseover', onOver);
+        root.removeEventListener('mouseout', onOut);
+        document.removeEventListener('keydown', onKey);
+        const kept = [...picked];
+        unplug();
+        keep(kept);
+        lit.forEach((element) => element.classList.remove('fx-drop', 'is-over'));
+        dons.forEach((don) => {
+            don.classList.remove('fx-select');
+            don.removeAttribute('tabindex');
+        });
     };
+
+    return () => close();
 }
 
 /** La carte du terrain du joueur que le serveur désigne, par son identité ; `null` si elle n'est pas dessinée. */
