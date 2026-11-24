@@ -29,6 +29,11 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  *   came back or stood up — a Refresh where nothing changes writes nothing —, `turn.draw` with its count or
  *   `turn.no_draw`, `turn.don` with the number of DON!! placed — none when the DON!! deck is empty.
  *
+ * <a id="donner"></a>
+ * - **The fact `give_don`** (E5/4.10) writes `main.give_don` with the count of its `don` move and the number of the
+ *   card that received — its name is the reading's (`JournalCardNames`), in the language served. A `partial` step
+ *   keeps the admission: its kind, `text: null`.
+ *
  * Any other rank writes nothing — a phase reached, a step of a battle, an effect: no template says them yet.
  * `turn` is the turn the line happens in — the turn of the previous state, then the turn begun from its `turn_start`
  * on.
@@ -42,7 +47,7 @@ final class RankLines
      */
     public static function of(int $sequence, GameState $before, StepMoves $moves, ?StepFact $fact, array $names): array
     {
-        $lines = null === $fact ? [] : [self::fact($sequence, $before->turn, $fact, $names)];
+        $lines = null === $fact ? [] : [self::fact($sequence, $before, $moves, $fact, $names)];
         $imposed = null === $fact && !$moves->partial;
         [$setup, $start] = [$imposed && 0 === $before->turn, $imposed && 0 < $before->turn];
         $turn = $before->turn;
@@ -69,19 +74,43 @@ final class RankLines
     }
 
     /** @param array<int, string> $names */
-    private static function fact(int $sequence, int $turn, StepFact $fact, array $names): JournalEntry
-    {
+    private static function fact(
+        int $sequence,
+        GameState $before,
+        StepMoves $moves,
+        StepFact $fact,
+        array $names,
+    ): JournalEntry {
+        $given = 'give_don' === $fact->kind ? self::given($before, $moves) : null;
         $key = match ($fact->kind) {
             'choose_turn_order' => 'first' === $fact->option ? JournalKey::TurnOrderFirst : JournalKey::TurnOrderSecond,
             'mulligan' => 'redraw' === $fact->option ? JournalKey::MulliganRedraw : JournalKey::MulliganKeep,
             'end_main_phase' => JournalKey::TurnEnd,
+            'give_don' => null === $given ? null : JournalKey::MainGiveDon,
             default => null,
         };
-        $subject = ['subject' => $names[$fact->seat]];
+        $params = ['subject' => $names[$fact->seat], ...$given ?? []];
 
         return null === $key
-            ? new JournalEntry($sequence, $turn, $fact->seat, $fact->kind, $subject)
-            : JournalEntry::of($sequence, $turn, $fact->seat, $key, $subject);
+            ? new JournalEntry($sequence, $before->turn, $fact->seat, $fact->kind, ['subject' => $names[$fact->seat]])
+            : JournalEntry::of($sequence, $before->turn, $fact->seat, $key, $params);
+    }
+
+    /**
+     * [Above](#donner) — what the line of a `give_don` says: the count of its one `don` move and the NUMBER of the
+     * card that received, which `JournalCardNames` names in the language served. Null when the step is `partial`.
+     *
+     * @return array{count: int, number: string}|null
+     */
+    private static function given(GameState $before, StepMoves $moves): ?array
+    {
+        $move = $moves->moves[0] ?? null;
+        if ($moves->partial || null === $move || StepMoveKind::Don !== $move->kind) {
+            return null;
+        }
+        $card = $before->seat((int) $move->fields['seat'])->cardsById()[(string) $move->fields['card']] ?? null;
+
+        return null === $card ? null : ['count' => (int) $move->fields['count'], 'number' => $card->cardNumber];
     }
 
     /** @return array{JournalKey, int|null, int}|null the line a move of the setup belongs to: key, seat, weight */

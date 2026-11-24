@@ -31,7 +31,8 @@ final readonly class StepMoves
     {
         $moves = null === $fact
             ? SetupSteps::imposed($before, $after) ?? TurnSteps::imposed($before, $after)
-            : SetupSteps::fact($before, $after, $fact) ?? TurnEndSteps::fact($before, $after, $fact);
+            : SetupSteps::fact($before, $after, $fact) ?? TurnEndSteps::fact($before, $after, $fact)
+                ?? MainSteps::fact($before, $after, $fact);
         if (null !== $moves && self::covers($before, $after, $moves)) {
             return new self($moves, false);
         }

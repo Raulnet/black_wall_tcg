@@ -38,6 +38,12 @@ final readonly class JournalText
         ];
     }
 
+    /** The language served — the translator's, which `JournalCardNames` names a card in. */
+    public function locale(): string
+    {
+        return $this->translator->getLocale();
+    }
+
     public function text(JournalEntry $entry): ?string
     {
         $template = $entry->template();

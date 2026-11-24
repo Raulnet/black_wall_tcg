@@ -25,6 +25,9 @@ use App\Repository\SessionDecisionRepository;
  * reaches the origin: a rank may write several lines or none, so the bound is on the LINES, and the number of ranks
  * read follows from it — measured in the fiche.
  *
+ * **A line that names a card carries its number**, and its name in the language served is added at this reading
+ * ([`JournalCardNames`](JournalCardNames.php#cardname), E5/4.10) — as the subject, never stored.
+ *
  * <a id="retour-arriere"></a>
  * **A rank copied by `/rollback` writes no line, and the walk continues from the rank it copies**
  * (`rolled_back_from`): after a rollback the journal is the one of the rank taken back — the ranks given up are not
@@ -39,13 +42,20 @@ final readonly class OnePieceJournal
         private GameSnapshotRepository $snapshots,
         private SessionDecisionRepository $decisions,
         private JournalText $text,
+        private JournalCardNames $cards,
     ) {
     }
 
     /** @return list<array<string, mixed>> */
     public function of(GameSession $session, GameSnapshot $snapshot, GameState $state): array
     {
-        return array_map($this->text->line(...), $this->reading($session, $snapshot, $state)->lines);
+        $lines = $this->reading($session, $snapshot, $state)->lines;
+        $game = $session->getGame();
+        if (null !== $game) {
+            $lines = $this->cards->named($game, $lines, $this->text->locale());
+        }
+
+        return array_map($this->text->line(...), $lines);
     }
 
     public function reading(GameSession $session, GameSnapshot $snapshot, GameState $state): JournalReading

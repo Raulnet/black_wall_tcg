@@ -23,6 +23,7 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
  * | `turn.no_draw` | start of a turn (6.3.1), the first player's first turn | `subject` |
  * | `turn.don` | start of a turn (6.4), when a DON!! is placed | `subject`, `count` |
  * | `turn.end` | fact `end_main_phase` (6.5.2.1, E5/4.9) | `subject` |
+ * | `main.give_don` | fact `give_don` (6.5.5, E5/4.10) | `cardname` (`JournalCardNames`), `count`, `subject` |
  */
 enum JournalKey: string
 {
@@ -40,6 +41,7 @@ enum JournalKey: string
     case TurnNoDraw = 'turn.no_draw';
     case TurnDon = 'turn.don';
     case TurnEnd = 'turn.end';
+    case MainGiveDon = 'main.give_don';
 
     /** @return list<string> the holes of the template, sorted */
     public function holes(): array
@@ -48,6 +50,7 @@ enum JournalKey: string
             self::DecksShuffled => [],
             self::OpeningHand, self::Life, self::TurnDraw, self::TurnDon => ['count', 'subject'],
             self::TurnStart => ['subject', 'turn'],
+            self::MainGiveDon => ['cardname', 'count', 'subject'],
             default => ['subject'],
         };
     }
