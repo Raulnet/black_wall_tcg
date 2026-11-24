@@ -134,6 +134,9 @@ final class GameSessionOnePieceJournalTest extends WebTestCase
         \assert($journal instanceof OnePieceJournal);
         [$untemplated, $reads, $lines] = [[], [], []];
         for ($rank = 0; $rank <= $last; ++$rank) {
+            // A game read whole keeps no snapshot behind it: the identity map would hold all 276 (memory of the run).
+            $this->entityManager()->clear();
+            $session = $this->session($id);
             $snapshot = $this->snapshot($id, $rank);
             $served = $this->projector()->project($session, $snapshot, null)['journal'];
             self::assertSame($served, $this->projector()->project($session, $snapshot, 1)['journal']);
