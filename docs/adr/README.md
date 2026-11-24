@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**360 ADR.**
+**361 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -364,5 +364,6 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0367](0367-la-fenetre-one-piece-deals-damage-s-ouvre-au-dernier-degat-d-une-double-attaque.md) | 2026-11-23 | acceptée | La fenêtre One Piece « deals damage to your opponent's Life » s'ouvre au dernier dégât d'une `[Double attaque]` |
 | [0368](0368-un-ko-one-piece-paye-comme-cout-est-un-ko.md) | 2026-11-23 | acceptée | Un K.O. One Piece payé comme coût est un K.O. |
 | [0369](0369-la-mise-en-place-one-piece-s-ecrit-en-trois-snapshots-la-clef-artefacts-porte-le-numero-du-schema.md) | 2026-11-23 | acceptée | La mise en place One Piece s'écrit en trois snapshots ; la clef `artefacts` porte le numéro du schéma ; la route accepte CPU contre CPU |
+| [0370](0370-le-plateau-one-piece-est-traduit-en-anglais-et-en-francais-comme-son-journal.md) | 2026-11-24 | acceptée | Le plateau One Piece est traduit en anglais et en français, comme son journal |
 | [0371](0371-le-journal-leger-one-piece-s-ecrit-en-phrases-a-gabarit-facon-cucumber.md) | 2026-11-23 | acceptée | Le journal léger One Piece s'écrit en phrases à gabarit, façon Cucumber |
 | [0372](0372-un-enchainement-de-phases-one-piece-ecrit-un-snapshot-le-compteur-de-hasard-du-cpu-vit-dans-l-etat.md) | 2026-11-24 | acceptée | Un enchaînement de phases One Piece écrit un seul snapshot ; le compteur de hasard du siège CPU vit dans l'état |
