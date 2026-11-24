@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
+
+/**
+ * The closed list of the templates of the light journal (one-piece E5/4.7, ADR 0371) — one key per kind of line, the
+ * same in the two files of the `onepiece_journal` pool, each naming its holes. A line whose hole is not filled throws
+ * ([`JournalText`](JournalText.php)). Each task of a game action adds its own case and its two templates.
+ *
+ * | Key | From | Holes |
+ * |---|---|---|
+ * | `setup.decks_shuffled` | imposed step (5.2.1.2) | — |
+ * | `setup.designated` | imposed step (5.2.1.4) | `subject` |
+ * | `turn_order.first`, `turn_order.second` | fact `choose_turn_order` (5.2.1.5) | `subject` |
+ * | `setup.opening_hand` | imposed step (5.2.1.6), one line per seat | `subject`, `count` |
+ * | `mulligan.keep`, `mulligan.redraw` | fact `mulligan` (5.2.1.6.1) | `subject` |
+ * | `setup.life` | imposed step (5.2.1.7), one line per seat | `subject`, `count` |
+ * | `turn.start` | imposed step, every turn | `subject`, `turn` |
+ */
+enum JournalKey: string
+{
+    case DecksShuffled = 'setup.decks_shuffled';
+    case Designated = 'setup.designated';
+    case TurnOrderFirst = 'turn_order.first';
+    case TurnOrderSecond = 'turn_order.second';
+    case OpeningHand = 'setup.opening_hand';
+    case MulliganKeep = 'mulligan.keep';
+    case MulliganRedraw = 'mulligan.redraw';
+    case Life = 'setup.life';
+    case TurnStart = 'turn.start';
+
+    /** @return list<string> the holes of the template, sorted */
+    public function holes(): array
+    {
+        return match ($this) {
+            self::DecksShuffled => [],
+            self::OpeningHand, self::Life => ['count', 'subject'],
+            self::TurnStart => ['subject', 'turn'],
+            default => ['subject'],
+        };
+    }
+}

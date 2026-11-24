@@ -13,6 +13,7 @@ use App\Plugin\OnePieceCardGame\Game\Request\Offer;
 use App\Plugin\OnePieceCardGame\Game\State\GameStateVersion;
 use App\Plugin\OnePieceCardGame\Game\State\OtherArtefacts;
 use App\Plugin\OnePieceCardGame\Game\State\StatePolicy;
+use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\OnePieceJournal;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\OnePieceStep;
 
 /**
@@ -33,12 +34,17 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\OnePieceStep;
  * `advance` — whether `POST /advance` has a step to take (an imposed step, or a CPU seat asked); `outcome`;
  * `resumable` — false when the snapshot names other CardAst artefacts than those served (ADR 0366): it is read, never
  * resumed, nothing is offered on it and no value is derived from it; `step` — what wrote this rank and its moves in
- * order, masked like the state (`Step/OnePieceStep`, one-piece E5/4.6), served at every rank, never stored.
+ * order, masked like the state (`Step/OnePieceStep`, one-piece E5/4.6), served at every rank, never stored;
+ * `journal` — the last lines of the light journal up to this rank, translated, the same for every seat
+ * (`Journal/OnePieceJournal`, one-piece E5/4.7).
  */
 final readonly class OnePieceProjection
 {
-    public function __construct(private OnePieceEngine $engine, private OnePieceStep $step)
-    {
+    public function __construct(
+        private OnePieceEngine $engine,
+        private OnePieceStep $step,
+        private OnePieceJournal $journal,
+    ) {
     }
 
     /** @return array<string, mixed> */
@@ -71,6 +77,7 @@ final readonly class OnePieceProjection
             'advance' => $resumable && (!$atRest || self::cpuAsked($session, $offer)),
             'outcome' => $state->outcome?->toArray(),
             'step' => $this->step->of($session, $snapshot, $state, $forSeat),
+            'journal' => $this->journal->of($session, $snapshot, $state),
         ];
     }
 

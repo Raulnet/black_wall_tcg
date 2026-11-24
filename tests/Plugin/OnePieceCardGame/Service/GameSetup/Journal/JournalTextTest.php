@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
+
+use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalEntry;
+use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalKey;
+use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalText;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Translation\Loader\YamlFileLoader;
+use Symfony\Component\Translation\Translator;
+
+/**
+ * One-piece E5/4.7 — the sentence of a journal line: its template filled, a hole left open throws, a kind of fact
+ * without a template is served `text: null`. On the real pool, through Symfony's ICU formatter.
+ */
+final class JournalTextTest extends TestCase
+{
+    private const string POOL = __DIR__
+        . '/../../../../../../src/Plugin/OnePieceCardGame/Resources/translations/onepiece_journal+intl-icu.%s.yaml';
+
+    public function test_a_line_is_its_template_filled_in_the_language_of_the_translator(): void
+    {
+        $entry = JournalEntry::of(9, 1, 0, JournalKey::TurnStart, ['subject' => 'Player 1', 'turn' => 1]);
+
+        self::assertSame([
+            'sequence' => 9,
+            'turn' => 1,
+            'seat' => 0,
+            'key' => 'turn.start',
+            'params' => ['subject' => 'Player 1', 'turn' => 1],
+            'text' => 'Player 1 start turn 1',
+        ], self::text('en')->line($entry));
+        self::assertSame('Player 1 commence le tour 1', self::text('fr')->text($entry));
+    }
+
+    public function test_a_hole_left_open_throws(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('setup.life has no value for count');
+
+        self::text('en')->text(JournalEntry::of(9, 0, 1, JournalKey::Life, ['subject' => 'Player 2']));
+    }
+
+    public function test_a_kind_of_fact_without_template_is_served_without_text(): void
+    {
+        $entry = new JournalEntry(40, 3, 1, 'play_card', ['subject' => 'Player 2']);
+
+        self::assertNull(self::text('en')->line($entry)['text']);
+        self::assertSame('play_card', self::text('en')->line($entry)['key']);
+    }
+
+    private static function text(string $locale): JournalText
+    {
+        $translator = new Translator($locale);
+        $translator->addLoader('yaml', new YamlFileLoader());
+        foreach (['en', 'fr'] as $one) {
+            $translator->addResource('yaml', sprintf(self::POOL, $one), $one, JournalText::DOMAIN . '+intl-icu');
+        }
+
+        return new JournalText($translator);
+    }
+}
