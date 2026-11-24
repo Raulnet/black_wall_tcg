@@ -167,9 +167,13 @@ export function readStep(data) {
     };
 }
 
-/** Un mouvement servi, ses champs recopiés ; un genre inconnu reste tel quel, c'est au lecteur de pas de le refuser. */
+/**
+ * Un mouvement servi, ses champs recopiés ; un genre inconnu reste tel quel, c'est au lecteur de pas de le refuser.
+ * Les places d'un `don` sont servies par leur seul nom (`don_deck`, `active`, `rested`, `given`, E5/4.8) : elles se
+ * lisent comme une place sans siège, `{seat: null, zone}` ; `count` et `cards` (`ready`) sont recopiés.
+ */
 function readMove(move) {
-    const place = (where) => ({
+    const place = (where) => (typeof where === 'string' ? { seat: null, zone: where } : {
         seat: Number.isInteger(where?.seat) ? where.seat : null,
         zone: typeof where?.zone === 'string' ? where.zone : null,
     });
@@ -186,6 +190,8 @@ function readMove(move) {
         first: Number.isInteger(move?.first) ? move.first : null,
         turn: Number.isInteger(move?.turn) ? move.turn : null,
         phase: typeof move?.phase === 'string' ? move.phase : null,
+        count: Number.isInteger(move?.count) ? move.count : null,
+        cards: Array.isArray(move?.cards) ? move.cards.filter((id) => typeof id === 'string') : [],
     };
 }
 

@@ -124,10 +124,11 @@ test('premier ou second, puis garder : les mélanges, la main de départ, le jou
     await untilMain(board);
     expect(await handIds(board)).toEqual(kept);
 
-    // Six lignes au plus, la plus récente en bas : de la main adverse au premier tour.
-    expect(await logTexts(board)).toEqual([`${CPU} draw 5 cards`, `${HUMAN} keep hand`,
-        expect.stringMatching(/^e2e:op-setup cpu (keep hand|mulligan)$/), `${HUMAN} place 5 Life cards`,
-        `${CPU} place 4 Life cards`, `${HUMAN} start turn 1`]);
+    // Six lignes au plus, la plus récente en bas : du mulligan adverse au début du premier tour (E5/4.8 : la Pioche
+    // sautée et la DON!! du premier tour écrivent leur ligne).
+    expect(await logTexts(board)).toEqual([`${CPU} mulligan`, `${HUMAN} place 5 Life cards`,
+        `${CPU} place 4 Life cards`, `${HUMAN} start turn 1`, `${HUMAN} do not draw on the first turn`,
+        `${HUMAN} add 1 DON!!`]);
     await expect(board.locator('[data-log] .op-log__turn').last()).toHaveText('T1');
     await expect(board.locator('[data-log] .op-log__turn').first()).toHaveText('—');
 

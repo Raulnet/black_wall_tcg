@@ -78,8 +78,9 @@ function plan(data) {
 const brief = (beats) => beats.map((beat) => beat.map((call) => [call.op, call.card?.id ?? call.key ?? call.phase
     ?? call.seat, call.index]));
 
-test('le vocabulaire de l’écran est celui de la E5/4.6, six genres', () => {
-    assert.deepEqual(MOVE_KINDS, ['move', 'shuffle', 'designate', 'turn_order', 'turn_start', 'phase']);
+test('le vocabulaire de l’écran est celui de la E5/4.6 et de la E5/4.8, neuf genres', () => {
+    assert.deepEqual(MOVE_KINDS, ['move', 'shuffle', 'designate', 'turn_order', 'turn_start', 'phase', 'don', 'ready',
+        'no_draw']);
 });
 
 test('rang 1 : les deux mélanges ENSEMBLE, puis la bannière du tirage, vue par le siège qui regarde', () => {
@@ -142,25 +143,92 @@ test('le mulligan adverse se voit : cinq dos qui partent sans se retourner, puis
     assert.ok(beats[2].every((call) => call.op === 'enter' && call.card.faceDown && call.card.number === null));
 });
 
-test('rang 6 : la Vie des deux sièges dans un temps, face cachée, puis la bannière du tour et la phase', () => {
+test('rang 6 : la Vie une carte à la fois, les deux sièges ensemble (5 et 4), le score, puis « Game start »', () => {
     const moves = [...[3, 2, 1, 0].map((n) => deckTo(1, 'life', `s1-life-0${n}`, { hidden: true, faceDown: true })),
         ...[4, 3, 2, 1, 0].map((n) => deckTo(0, 'life', `s0-life-0${n}`, { hidden: true, faceDown: true })),
         { kind: 'turn_start', turn: 1, seat: 1 }, { kind: 'phase', phase: 'refresh' }];
-    const beats = plan(served({ step: { sequence: 6, kind: 'imposed', seat: null, moves }, firstPlayer: 1 }));
-    assert.deepEqual(beats.map((beat) => [beat[0].op, beat.length]), [['enter', 9], ['banner', 1], ['phase', 1]]);
-    assert.ok(beats[0].every((call) => call.card.faceDown && call.to.zone === 'life'));
-    assert.deepEqual(beats[1][0], { op: 'banner', key: 'turn.number', holes: { turn: 1 }, sub: 'turn.theirs_first',
-        index: 0 });
-    assert.deepEqual(beats[2][0], { op: 'phase', phase: 'refresh', index: 0, });
+    const data = served({ step: { sequence: 6, kind: 'imposed', seat: null, moves }, firstPlayer: 1 });
+    data.projection.state.seats[0].zones.life = [4, 3, 2, 1, 0].map((n) => hidden(`s0-life-0${n}`));
+    data.projection.state.seats[1].zones.life = [3, 2, 1, 0].map((n) => hidden(`s1-life-0${n}`));
+    const beats = plan(data);
+    assert.deepEqual(beats.map((beat) => beat.map((call) => [call.op, call.card?.id ?? call.seat ?? null])), [
+        [['enter', 's1-life-03'], ['enter', 's0-life-04']],
+        [['enter', 's1-life-02'], ['enter', 's0-life-03']],
+        [['enter', 's1-life-01'], ['enter', 's0-life-02']],
+        [['enter', 's1-life-00'], ['enter', 's0-life-01']],
+        [['enter', 's0-life-00']],
+        [['score', 0], ['score', 1]],
+        [['banner', null]],
+        [['phase', null]],
+    ]);
+    assert.ok(beats.slice(0, 5).flat().every((call) => call.card.faceDown && call.to.zone === 'life'
+        && call.index === 0), 'de dos, sans décalage : la paire part ensemble');
+    assert.deepEqual(beats[5].map((call) => call.n), [5, 4], 'le score est celui que l’état reçu sert');
+    assert.deepEqual(beats[6][0], { op: 'banner', key: 'banner.game_start', sub: 'banner.start_theirs',
+        subHoles: { turn: 1 }, gutter: { turn: 1, seat: 1, who: 'turn.theirs_first' }, index: 0 });
+    assert.deepEqual(beats[7][0], { op: 'phase', phase: 'refresh', index: 0 });
+    assert.equal(EN.text(beats[6][0].key), 'Game start');
+    assert.equal(EN.text(beats[6][0].sub, beats[6][0].subHoles), 'Turn 1 · opponent’s turn'.replace('’', "'"));
+    assert.equal(FR.text(beats[6][0].key), 'Début de partie');
 });
 
-test('un pas `partial` ne fait voyager aucune carte : la bannière et la phase seules', () => {
+/** Un mouvement `don` tel que la E5/4.8 le sert. */
+const don = (seat, count, from, to, onto = null) => ({ kind: 'don', seat, count, from, to, card: onto });
+
+test('rang 7, premier tour du premier joueur : la Pioche sautée sur le deck, une DON!!, la phase Principale', () => {
+    const moves = [{ kind: 'phase', phase: 'draw' }, { kind: 'no_draw', seat: 0 }, { kind: 'phase', phase: 'don' },
+        don(0, 1, 'don_deck', 'active'), { kind: 'phase', phase: 'main' }];
+    const beats = plan(served({ step: { sequence: 7, kind: 'imposed', seat: null, moves }, firstPlayer: 0 }));
+    assert.deepEqual(brief(beats), [[['phase', 'draw', 0]], [['no_draw', 0, 0]], [['phase', 'don', 0]],
+        [['don', 0, 0]], [['phase', 'main', 0]]]);
+    assert.deepEqual(beats[3][0], { op: 'don', seat: 0, count: 1, from: 'don_deck', to: 'active', card: null,
+        index: 0 });
+    assert.equal(EN.text('turn.no_draw'), 'No draw · first turn');
+    assert.equal(FR.text('turn.no_draw'), 'Pas de pioche · premier tour');
+});
+
+test('rang 9, enchaîné : la Fin, « Turn 2 », Recharge, une pioche de dos chez l’adversaire, deux DON!!', () => {
+    const moves = [{ kind: 'phase', phase: 'end' }, { kind: 'turn_start', turn: 2, seat: 1 },
+        { kind: 'phase', phase: 'refresh' }, { kind: 'phase', phase: 'draw' },
+        deckTo(1, 'hand', 's1-hand-05', { hidden: true }), { kind: 'phase', phase: 'don' },
+        don(1, 2, 'don_deck', 'active'), { kind: 'phase', phase: 'main' }];
+    const beats = plan(served({ step: { sequence: 9, kind: 'imposed', seat: null, moves }, firstPlayer: 0,
+        theirs: 6 }));
+    assert.deepEqual(brief(beats), [[['phase', 'end', 0]], [['banner', 'turn.number', 0]], [['phase', 'refresh', 0]],
+        [['phase', 'draw', 0]], [['enter', 's1-hand-05', 0]], [['phase', 'don', 0]], [['don', 1, 0]],
+        [['phase', 'main', 0]]]);
+    assert.equal(beats[1][0].sub, 'banner.turn_theirs');
+    assert.deepEqual(beats[1][0].gutter, { turn: 2, seat: 1, who: 'turn.theirs' });
+    assert.deepEqual(beats[4][0].card, { id: 's1-hand-05', number: null, faceDown: true }, 'de dos pour l’adversaire');
+    assert.equal(beats[6][0].count, 2);
+});
+
+test('rang 129 de la graine 7 : la DON!! donnée revient épuisée, puis tout se redresse en un temps, la pioche', () => {
+    const moves = [{ kind: 'phase', phase: 'end' }, { kind: 'turn_start', turn: 16, seat: 0 },
+        { kind: 'phase', phase: 'refresh' }, don(0, 1, 'given', 'rested', 's0-c14'),
+        { kind: 'ready', seat: 0, cards: ['s0-c18'] }, don(0, 1, 'rested', 'active'), { kind: 'phase', phase: 'draw' },
+        deckTo(0, 'hand', 's0-c35'), { kind: 'phase', phase: 'don' }, { kind: 'phase', phase: 'main' }];
+    const beats = plan(served({ step: { sequence: 129, kind: 'imposed', seat: null, moves }, firstPlayer: 1,
+        hand: [card('s0-c35', 'OP16-002')] }));
+    assert.deepEqual(brief(beats), [[['phase', 'end', 0]], [['banner', 'turn.number', 0]], [['phase', 'refresh', 0]],
+        [['don', 0, 0]], [['ready', 0, 0], ['don', 0, 1]], [['phase', 'draw', 0]], [['enter', 's0-c35', 0]],
+        [['phase', 'don', 0]], [['phase', 'main', 0]]]);
+    assert.deepEqual(beats[3][0], { op: 'don', seat: 0, count: 1, from: 'given', to: 'rested', card: 's0-c14',
+        index: 0 });
+    assert.deepEqual(beats[4][0].cards, ['s0-c18']);
+    assert.deepEqual([beats[4][1].from, beats[4][1].to], ['rested', 'active']);
+    assert.deepEqual(beats[6][0].card, { id: 's0-c35', number: 'OP16-002', faceDown: false }, 'de face pour le joueur');
+    assert.equal(beats[1][0].sub, 'banner.turn_mine');
+    assert.equal(EN.text('banner.turn_mine'), 'Your turn');
+});
+
+test('un pas `partial` ne fait voyager aucune carte ni aucune DON!! : la bannière et la phase seules', () => {
     const moves = [{ kind: 'turn_start', turn: 2, seat: 0 }, { kind: 'phase', phase: 'main' },
-        deckTo(0, 'hand', 's0-c48')];
+        deckTo(0, 'hand', 's0-c48'), don(0, 2, 'don_deck', 'active'), { kind: 'ready', seat: 0, cards: ['s0-c18'] }];
     const beats = plan(served({ step: { sequence: 9, kind: 'imposed', seat: null, partial: true, moves },
         firstPlayer: 1 }));
     assert.deepEqual(brief(beats), [[['banner', 'turn.number', 0]], [['phase', 'main', 0]]]);
-    assert.equal(beats[0][0].sub, 'turn.mine');
+    assert.equal(beats[0][0].sub, 'banner.turn_mine');
 });
 
 test('un genre de mouvement inconnu lève, nommé', () => {
@@ -177,7 +245,8 @@ function recorder() {
     return {
         calls,
         prims: { shuffle: note('shuffle'), banner: note('banner'), phase: note('phase'), enter: note('enter'),
-            leave: note('leave'), move: note('move'), count: note('count'), log: note('log'), error: note('error'),
+            leave: note('leave'), move: note('move'), count: note('count'), don: note('don'), ready: note('ready'),
+            no_draw: note('no_draw'), score: note('score'), log: note('log'), error: note('error'),
             pose: () => calls.push(['pose']) },
     };
 }
@@ -191,6 +260,17 @@ test('un pas se joue temps par temps, puis le journal neuf, puis l’état reçu
     await playStep(readStep(data), after, 0, [{ id: '1:0' }, { id: '1:1' }], prims);
     assert.deepEqual(calls, [['shuffle', 'shuffle'], ['shuffle', 'shuffle'], ['banner', 'banner'],
         ['log', ['1:0', '1:1']], ['pose']]);
+});
+
+test('un début de tour joué : chaque temps dans l’ordre servi, le journal, puis la pose en dernier', async () => {
+    const data = served({ step: { sequence: 129, kind: 'imposed', seat: null, moves: [
+        { kind: 'turn_start', turn: 16, seat: 0 }, { kind: 'phase', phase: 'refresh' },
+        don(0, 1, 'given', 'rested', 's0-c14'), { kind: 'ready', seat: 0, cards: ['s0-c18'] },
+        don(0, 1, 'rested', 'active'), { kind: 'phase', phase: 'draw' }, { kind: 'no_draw', seat: 0 }] } });
+    const { calls, prims } = recorder();
+    await playStep(readStep(data), readBoard(data, 0), 0, [{ id: '129:0' }], prims);
+    assert.deepEqual(calls, [['banner', 'banner'], ['phase', 'phase'], ['don', 'don'], ['ready', 'ready'],
+        ['don', 'don'], ['phase', 'phase'], ['no_draw', 'no_draw'], ['log', ['129:0']], ['pose']]);
 });
 
 test('un genre inconnu : une erreur en console et l’état posé, sans aucune animation', async () => {

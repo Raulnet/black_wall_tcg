@@ -1,5 +1,5 @@
 /*
- * LES PRIMITIVES DU LECTEUR DE PAS, posées sur le plateau — one-piece E6/4.3. La moitié DOM de `board-step.js` :
+ * LES PRIMITIVES DU LECTEUR DE PAS, posées sur le plateau — one-piece E6/4.3, E6/4.4. La moitié DOM de `board-step.js` :
  * chaque appel planifié y devient une primitive du kit d'Ink Panel (`window.OpAnim`, `op-anim.js`, chargé tel quel
  * et jamais édité). Ce module trouve les éléments que la primitive anime — une pile, un compteur, une main, une
  * carte — dans le plateau que le rendu de la 4.2 a dessiné pour le rang d'avant, et n'en écrit aucun autre.
@@ -8,6 +8,11 @@
  * si bien qu'une carte mal placée en route ne survit jamais au pas. Une carte cachée qui part d'une zone posée est
  * nommée par sa place d'ARRIVÉE (`s1-deck-45`, E5/4.6) : l'élément qui voyage est alors la première carte de sa zone
  * de départ que le pas n'a pas encore prise — un sprite de dos, aucune position de règle.
+ *
+ * Les aides de scène de l'épreuve (`placeLife`, `setScore`, `donSync`, `anim-kit-scenes.js`, hors dépôt) sont
+ * réécrites ici sur les primitives (E6/4.4) : une carte de Vie fait baisser le deck et monter « n / Vie » ; le score
+ * de la gouttière prend le nombre servi ; la zone de Coût recompte ses DON!! dessinées (`--a`, `--r`, le bilan) après
+ * chaque mouvement `don`. Ces comptes sont ceux du DESSIN en route, jamais une règle : la pose les remplace.
  *
  * La vitesse est celle du CSS (`--op-speed`), le mouvement réduit celui d'`op-anim.css` : aucune ligne ici.
  */
@@ -28,12 +33,48 @@ export function primitives(root, { t, catalogue, viewer, pose }) {
     const counter = (seat, zone) => zoneOf(seat, zone)?.querySelector('.op-zone__n') ?? null;
     const hand = (seat) => root.querySelector(`[data-hand="${seat === viewer ? 'bottom' : 'top'}"]`);
     const container = (seat, zone) => (zone === 'hand' ? hand(seat) : zoneOf(seat, zone));
+    const donZone = (seat) => zoneOf(seat, 'cost')?.querySelector('.op-don') ?? null;
+    const byId = (id) => (id ? [...root.querySelectorAll('.op-card[data-id]')].find((n) => n.dataset.id === id) : null)
+        ?? null;
 
     const tick = (seat, zone, delta) => {
         const node = counter(seat, zone);
         const n = Number.parseInt(node?.textContent ?? '', 10);
 
         return node && Number.isInteger(n) ? anim.count(node, Math.max(0, n + delta)) : null;
+    };
+
+    /** Le bilan de la zone de Coût recompté sur ses DON!! dessinées ; `shift` décale « données » (0), « deck » (1). */
+    const donSync = (seat, shift = {}) => {
+        const box = donZone(seat);
+        if (!box) {
+            return;
+        }
+        const active = box.querySelectorAll('.op-don__card:not(.is-rested)').length;
+        const rested = box.querySelectorAll('.op-don__card.is-rested').length;
+        box.style.setProperty('--a', String(active));
+        box.style.setProperty('--r', String(rested));
+        const sum = zoneOf(seat, 'cost').querySelectorAll('.op-don__sum > b');
+        const more = zoneOf(seat, 'cost').querySelectorAll('.op-don__more b');
+        [[sum[0], active], [sum[1], rested]].forEach(([node, n]) => node && anim.count(node, n));
+        Object.entries(shift).forEach(([index, delta]) => {
+            const node = more[Number(index)];
+            const n = Number.parseInt(node?.textContent ?? '', 10);
+            if (node && Number.isInteger(n)) {
+                anim.count(node, Math.max(0, n + delta));
+            }
+        });
+    };
+    const donCard = (rested) => fragment(`<span class="op-don__card${rested ? ' is-rested' : ''}">`
+        + `${t.html('cost.don_card')}</span>`);
+
+    /** « n / Vie » monte d'une carte : le nombre change, la Vie imprimée reste. */
+    const lifeTick = (seat) => {
+        const node = zoneOf(seat, 'life')?.querySelector('.op-life__n');
+        const n = Number.parseInt(node?.textContent ?? '', 10);
+
+        return node && Number.isInteger(n)
+            ? anim.value(node, `${n + 1}${node.querySelector('small')?.outerHTML ?? ''}`) : null;
     };
 
     /** L'élément d'une carte dans sa zone de départ : par son identité si elle est dessinée, sinon la première libre. */
@@ -68,8 +109,14 @@ export function primitives(root, { t, catalogue, viewer, pose }) {
 
     return {
         shuffle: (call) => (pile(call.seat, call.zone) ? anim.shuffle(pile(call.seat, call.zone)) : null),
-        banner: (call) => anim.banner(root.querySelector('.op-bd'), t.html(call.key, call.holes ?? {})
-            + (call.sub ? `<small>${t.html(call.sub)}</small>` : '')),
+        banner: (call) => {
+            if (call.gutter) {
+                turnTo(call.gutter);
+            }
+
+            return anim.banner(root.querySelector('.op-bd'), t.html(call.key, call.holes ?? {})
+                + (call.sub ? `<small>${t.html(call.sub, call.subHoles ?? {})}</small>` : ''));
+        },
         phase: (call) => {
             const list = root.querySelector('[data-mid] .op-phase');
 
@@ -85,7 +132,8 @@ export function primitives(root, { t, catalogue, viewer, pose }) {
             }
 
             return anim.enter(element, from, into, { index: call.index })
-                .then(() => tick(call.from.seat, call.from.zone, -1));
+                .then(() => Promise.all([tick(call.from.seat, call.from.zone, -1),
+                    call.to.zone === 'life' ? lifeTick(call.to.seat) : null]));
         },
         leave: (call) => {
             const element = cardEl(call.from, call.card.id);
@@ -109,6 +157,33 @@ export function primitives(root, { t, catalogue, viewer, pose }) {
             return turned.then(() => anim.move(element, into, { index: call.index }));
         },
         count: (call) => Promise.all([tick(call.from.seat, call.from.zone, -1), tick(call.to.seat, call.to.zone, 1)]),
+        don: (call) => donCall(call),
+        ready: (call) => {
+            const cards = call.cards.map(byId).filter(Boolean);
+            cards.forEach((card) => card.closest('.op-slot')?.querySelector('.op-slot__cap')?.remove());
+
+            return cards.length > 0 ? anim.rest(cards, false) : null;
+        },
+        no_draw: (call) => {
+            const deck = zoneOf(call.seat, 'deck');
+
+            return deck ? anim.badge(deck, `<span class="op-until">${t.html('turn.no_draw')}</span>`)
+                .then((badge) => anim.wait(anim.t(root, '--op-t-hold')).then(() => anim.unbadge(badge))) : null;
+        },
+        score: (call) => {
+            const side = call.seat === viewer ? 'me' : 'opp';
+            const row = [...root.querySelectorAll('[data-mid] .op-score__row')].find((n) => n.dataset.side === side);
+            const node = row?.querySelector('.op-score__n');
+            const old = Number.parseInt(node?.textContent ?? '', 10);
+            if (!node || !Number.isInteger(call.n)) {
+                return null;
+            }
+            row.classList.toggle('is-last', call.n === 1);
+            const sign = call.n > old ? '+' : '−';
+            const delta = Number.isInteger(old) && old !== call.n ? `${sign}${Math.abs(call.n - old)}` : null;
+
+            return anim.value(node, `${call.n}${node.querySelector('small')?.outerHTML ?? ''}`, delta);
+        },
         log: async (lines) => {
             const list = root.querySelector('[data-log]');
             for (const line of lines) {
@@ -124,10 +199,61 @@ export function primitives(root, { t, catalogue, viewer, pose }) {
         error: (error) => console.error(error),
         pose,
     };
+
+    /** La gouttière au tour qui commence : son numéro, à qui, et la moitié active — avant la pose qui le confirme. */
+    function turnTo(gutter) {
+        const box = root.querySelector('[data-mid] .op-turn');
+        if (box) {
+            box.dataset.turn = String(gutter.turn);
+            box.innerHTML = `${t.html('turn.number', { turn: gutter.turn })}<small>${t.html(gutter.who)}</small>`;
+        }
+        root.querySelectorAll('[data-half]').forEach((node) => node.classList.toggle('op-bp--active',
+            node.dataset.half === (gutter.seat === viewer ? 'bottom' : 'top')));
+    }
+
+    /**
+     * Un mouvement `don` (E5/4.8) : une DON!! donnée revient (la languette de sa carte s'efface, elle entre en zone de
+     * Coût épuisée, ligne 2.2) ; une DON!! du deck DON!! entre redressée (ligne 2.6) ; une DON!! de la zone se
+     * redresse ou s'épuise (ligne 2.3). Une autre route n'est pas encore jouée : la pose la montre.
+     */
+    function donCall(call) {
+        const box = donZone(call.seat);
+        const n = Math.max(0, call.count);
+        const range = Array.from({ length: n }, (_, i) => i);
+        if (!box || n === 0) {
+            return null;
+        }
+        if (call.from === 'given' && call.to === 'rested') {
+            const holder = byId(call.card);
+            const badge = holder?.querySelector('.op-card__don');
+            const gone = badge ? anim.unbadge(badge) : Promise.resolve();
+
+            return gone.then(() => anim.batch(range, (_, i) => anim.enter(donCard(true), holder ?? box, box,
+                { index: i }))).then(() => donSync(call.seat, { 0: -n }));
+        }
+        if (call.from === 'don_deck') {
+            const from = pile(call.seat, 'dond') ?? box;
+            const before = box.querySelector('.op-don__card');
+
+            const enter = (_, i) => anim.enter(donCard(call.to === 'rested'), from, box, { before, index: i })
+                .then(() => tick(call.seat, 'dond', -1));
+
+            return anim.batch(range, enter).then(() => donSync(call.seat, { 1: -n }));
+        }
+        if (['active', 'rested'].includes(call.from) && ['active', 'rested'].includes(call.to)) {
+            const pick = call.from === 'rested' ? '.op-don__card.is-rested' : '.op-don__card:not(.is-rested)';
+            const dons = [...box.querySelectorAll(pick)].slice(0, n);
+
+            return dons.length > 0 ? anim.rest(dons, call.to === 'rested').then(() => donSync(call.seat)) : null;
+        }
+
+        return null;
+    }
 }
 
 /** Les zones de l'état nommées comme le plateau les dessine (`data-zone`). */
-const ZONES = { leader: 'lead', character: 'chars', stage: 'stage', deck: 'deck', trash: 'trash', life: 'life' };
+const ZONES = { leader: 'lead', character: 'chars', stage: 'stage', deck: 'deck', trash: 'trash', life: 'life',
+    cost: 'cost', dond: 'dond' };
 
 /** Une place de Vie partie (`li.is-gone`) qui reçoit une carte : la première du joueur, la dernière de l'adversaire. */
 function lifePlace(zone, mine) {

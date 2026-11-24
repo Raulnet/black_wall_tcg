@@ -1,5 +1,5 @@
 /*
- * LE LECTEUR DE PAS DU PLATEAU ONE PIECE, sa moitié PURE — one-piece E6/4.3. Éprouvé par
+ * LE LECTEUR DE PAS DU PLATEAU ONE PIECE, sa moitié PURE — one-piece E6/4.3, E6/4.4. Éprouvé par
  * `tests/js/unit/session-onepiece-step.test.js`, sans DOM.
  *
  * Un pas servi (`projection.step`, E5/4.6, `state.md#step`) devient une suite de TEMPS (`beats`), chacun une liste
@@ -14,12 +14,21 @@
  *   | `move` d'une pile à une pile          | `count`         | `count` des deux compteurs             |
  *   | `shuffle`                             | `shuffle`       | `shuffle`                              |
  *   | `designate`, `turn_order`             | `banner`        | `banner`                               |
- *   | `turn_start`                          | `banner`        | `banner`                               |
+ *   | `turn_start`                          | `banner`        | `banner` (« Game start » au tour 1)    |
  *   | `phase`                               | `phase`         | `phase`                                |
+ *   | `don` (E5/4.8)                        | `don`           | `unbadge`, `enter`, `rest`, `count`    |
+ *   | `ready`                               | `ready`         | `rest`, en lot                         |
+ *   | `no_draw`                             | `no_draw`       | `badge` sur le deck, puis `unbadge`    |
  *
  * Les piles sont le deck et la Défausse (`PILES`) : une carte y entre et en sort sans place dessinée. Les mouvements
  * qui se suivent avec le même trajet (ou les mélanges qui se suivent) forment UN temps : les deux mélanges du rang 1
  * se jouent ensemble, les deux mains de départ aussi, chaque carte décalée de son rang dans son siège (`index`).
+ *
+ * LA VIE a sa cadence (E6/4.4, ligne 1.8) : le serveur sert les cartes d'un siège puis celles de l'autre ; l'écran les
+ * apparie par leur rang dans leur siège, un temps par paire — une carte à la fois, les deux sièges ensemble (les deux
+ * Vies peuvent différer : 5 et 4, le dernier temps n'a qu'une carte) —, puis un temps `score` pose le score de la
+ * gouttière, au nombre que l'état reçu SERT. Au début d'un tour, `ready` et les DON!! qui se redressent ne font qu'un
+ * temps : « tout se redresse, en lot » (ligne 2.3).
  *
  * Il ne DÉCIDE rien (`.agent/plateau.md`) : aucun mouvement inventé, aucun retiré, sauf ceux d'un pas `partial` —
  * la différence de deux états, sans ordre garanti — dont l'écran ne joue que les bannières et la phase ; ses cartes
@@ -30,7 +39,8 @@
 
 import { PHASES } from './board-read.js';
 
-export const MOVE_KINDS = ['move', 'shuffle', 'designate', 'turn_order', 'turn_start', 'phase'];
+export const MOVE_KINDS = ['move', 'shuffle', 'designate', 'turn_order', 'turn_start', 'phase', 'don', 'ready',
+    'no_draw'];
 
 export const PILES = ['deck', 'trash'];
 
@@ -52,7 +62,7 @@ export function planStep(step, after, viewer) {
         }
     }
 
-    return beats(calls);
+    return paced(beats(calls), after);
 }
 
 function callOf(move, after, viewer) {
@@ -63,17 +73,35 @@ function callOf(move, after, viewer) {
             return { op: 'banner', key: move.seat === viewer ? 'banner.designated_mine' : 'banner.designated_theirs' };
         case 'turn_order':
             return { op: 'banner', key: move.first === viewer ? 'banner.first_mine' : 'banner.second_mine' };
-        case 'turn_start': {
-            const whose = move.seat === viewer ? 'mine' : 'theirs';
-            const first = move.seat === after.firstPlayer ? '_first' : '';
-
-            return { op: 'banner', key: 'turn.number', holes: { turn: move.turn }, sub: `turn.${whose}${first}` };
-        }
+        case 'turn_start':
+            return turnBanner(move, after, viewer);
         case 'phase':
             return { op: 'phase', phase: move.phase, index: PHASES.indexOf(move.phase) };
+        case 'don':
+            return { op: 'don', seat: move.seat, count: move.count ?? 0, from: move.from.zone, to: move.to.zone,
+                card: move.card };
+        case 'ready':
+            return { op: 'ready', seat: move.seat, cards: move.cards };
+        case 'no_draw':
+            return { op: 'no_draw', seat: move.seat };
         default:
             return cardCall(move, after, viewer);
     }
+}
+
+/**
+ * Le début d'un tour : la bannière parle au joueur (« Your turn », « Opponent's turn », écart 2 de la fiche 4.4), et
+ * le premier tour est le début de partie (ligne 1.10). `gutter` dit à la gouttière le tour et à qui, avant la pose.
+ */
+function turnBanner(move, after, viewer) {
+    const whose = move.seat === viewer ? 'mine' : 'theirs';
+    const first = move.seat === after.firstPlayer ? '_first' : '';
+    const gutter = { turn: move.turn, seat: move.seat, who: `turn.${whose}${first}` };
+    if (move.turn === 1) {
+        return { op: 'banner', key: 'banner.game_start', sub: `banner.start_${whose}`, subHoles: { turn: 1 }, gutter };
+    }
+
+    return { op: 'banner', key: 'turn.number', holes: { turn: move.turn }, sub: `banner.turn_${whose}`, gutter };
 }
 
 /** Un `move` : le trajet décide de la primitive, la carte est nommée comme le siège la voit. */
@@ -97,7 +125,7 @@ function cardCall(move, after, viewer) {
 }
 
 function isCard(call) {
-    return ['enter', 'leave', 'move', 'count'].includes(call.op);
+    return ['enter', 'leave', 'move', 'count', 'don', 'ready'].includes(call.op);
 }
 
 /** Les appels qui se suivent sur le même trajet font un temps ; chacun y porte son rang dans son siège. */
@@ -122,6 +150,12 @@ function groupOf(call) {
     if (call.op === 'shuffle') {
         return 'shuffle';
     }
+    if (call.op === 'ready' || (call.op === 'don' && call.from === 'rested' && call.to === 'active')) {
+        return 'ready';
+    }
+    if (call.op === 'don') {
+        return `don:${call.from}:${call.to}`;
+    }
     if (isCard(call)) {
         return `${call.op}:${call.from.zone}:${call.to.zone}`;
     }
@@ -133,8 +167,35 @@ function seatOf(call) {
     if (call.op === 'enter') {
         return call.to.seat;
     }
+    if (['don', 'ready', 'no_draw', 'score'].includes(call.op)) {
+        return call.seat;
+    }
 
     return call.from?.seat ?? call.seat ?? null;
+}
+
+/** Les temps de la Vie, une paire de cartes chacun, puis le score ; les autres temps tels quels. */
+function paced(planned, after) {
+    const out = [];
+    for (const beat of planned) {
+        if (!beat.every((call) => call.op === 'enter' && call.to.zone === 'life')) {
+            out.push(beat);
+            continue;
+        }
+        const rounds = Math.max(...beat.map((call) => call.index)) + 1;
+        for (let k = 0; k < rounds; k += 1) {
+            out.push(beat.filter((call) => call.index === k).map((call) => ({ ...call, index: 0 })));
+        }
+        const seats = [...new Set(beat.map((call) => call.to.seat))].sort();
+        out.push(seats.map((seat) => ({ op: 'score', seat, n: lifeOf(after, seat), index: 0 })));
+    }
+
+    return out;
+}
+
+/** La Vie que l'état reçu sert à un siège, `null` si elle n'est pas servie. */
+function lifeOf(model, position) {
+    return model?.seats?.find((seat) => seat.position === position)?.life.count ?? null;
 }
 
 /** Le numéro d'une carte vue dans le modèle du rang reçu, par son identité ; `null` si le siège ne la voit pas. */
@@ -155,8 +216,8 @@ export function numberOf(model, id) {
  * Un pas joué : ses temps l'un après l'autre (les appels d'un temps ensemble), puis les lignes neuves du journal,
  * puis `pose` — toujours, même quand le pas porte un mouvement inconnu (`error`, puis `pose` sans animation).
  *
- * @param {object} prims `{shuffle, banner, phase, enter, leave, move, count, log, error, pose}`, chacun rendant une
- *        promesse ou rien
+ * @param {object} prims `{shuffle, banner, phase, enter, leave, move, count, don, ready, no_draw, score, log, error,
+ *        pose}`, chacun rendant une promesse ou rien
  */
 export async function playStep(step, after, viewer, lines, prims) {
     let planned = [];
