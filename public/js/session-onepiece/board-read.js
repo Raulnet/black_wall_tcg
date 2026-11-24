@@ -52,13 +52,20 @@ export function readBoard(data, viewerHint = null) {
 }
 
 /**
- * Les actions que le serveur offre au siège interrogé (`projection.legalActions`), réduites à leur identifiant et leur
- * genre (E6/4.5) : l'écran n'en pose une que si elle y est, et envoie l'identifiant servi tel quel.
+ * Les actions que le serveur offre au siège interrogé (`projection.legalActions`), réduites à leur identifiant, leur
+ * genre (E6/4.5), ce qu'elles désignent et leur valeur (E6/4.6 : `give_don:s0-c00=2` désigne `s0-c00`, vaut 2) :
+ * l'écran n'en pose une que si elle y est, et envoie l'identifiant servi tel quel. Recopiés, jamais composés.
  */
 export function readActions(actions) {
     return (Array.isArray(actions) ? actions : [])
         .filter((action) => typeof action?.id === 'string' && typeof action?.kind === 'string')
-        .map((action) => ({ id: action.id, kind: action.kind }));
+        .map((action) => ({
+            id: action.id,
+            kind: action.kind,
+            designates: Array.isArray(action.designates)
+                ? action.designates.filter((id) => typeof id === 'string') : [],
+            value: Number.isInteger(action.value) ? action.value : null,
+        }));
 }
 
 /** Le siège mis en bas : celui que la projection dit servir, sinon celui que la page connaît, sinon 0. */

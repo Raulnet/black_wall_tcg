@@ -1,5 +1,6 @@
 /*
- * LE PLATEAU ONE PIECE JOUE LA PARTIE — one-piece E6/4.3, E6/4.5. Le seul module qui ENVOIE : `POST /advance` tant que la
+ * LE PLATEAU ONE PIECE JOUE LA PARTIE — one-piece E6/4.3, E6/4.5, E6/4.6.
+ * Le seul module qui ENVOIE : `POST /advance` tant que la
  * projection le demande, `POST /action` quand la partie attend le joueur, chacun `{seq, …}` au rang qu'il a lu
  * (`.agent/routing.md`) — rien d'autre.
  *
@@ -9,8 +10,9 @@
  *   2. la partie attend le joueur (`awaiting.seat` = le siège en bas) : « premier ou second » dans la Demande (deux
  *      boutons, touches `1` et `2`), le mulligan dans la fenêtre `OpLook` en lecture seule (« Keep », Entrée ;
  *      « Redraw », `R`) ; l'identifiant envoyé est composé depuis `awaiting.kind` (`ANSWERS`, `board-mid.js`) et le
- *      serveur le vérifie. La demande `main` (E6/4.5) : le seul bouton « End turn » (touche `F`), qui envoie
- *      l'identifiant que `legalActions` offre ; non offert, l'écran s'arrête ;
+ *      serveur le vérifie. La demande `main` (E6/4.5) : le bouton « End turn » (touche `F`), qui envoie
+ *      l'identifiant que `legalActions` offre, et — offert lui aussi — le don de DON!! au clic (E6/4.6,
+ *      `board-gesture.js`) ; le premier des deux gestes répond. Rien d'offert, l'écran s'arrête ;
  *   3. sinon, si `projection.advance` est vrai : un pas, `POST /advance`.
  * Chaque réponse acceptée porte le rang neuf : son pas est joué (`board-step.js`, `board-anim.js`), ses lignes neuves
  * de journal écrites, puis l'état posé par le rendu de la 4.2. Un refus (`409`, `422`) se rend par la primitive
@@ -21,7 +23,9 @@
  */
 
 import { readBoard, readJournal, readRefusal, readStep, withProjection } from './board-read.js';
-import { ANSWERS, askHtml } from './board-mid.js';
+import { ANSWERS, END_TURN, askHtml } from './board-mid.js';
+import { offersGive } from './board-give.js';
+import { giveGesture } from './board-gesture.js';
 import { playStep } from './board-step.js';
 import { primitives, refusalHtml } from './board-anim.js';
 
@@ -43,7 +47,8 @@ const DECIDING = '--op-t-hold';
  *        options)` pose un état ; `read()` relit `GET /state` au dernier rang
  */
 export async function play(root, context) {
-    const game = { ...context, root, current: context.data, seen: new Set(readJournal(context.data).map(idOf)) };
+    const game = { ...context, root, current: context.data, seen: new Set(readJournal(context.data).map(idOf)),
+        picked: [] };
     for (let guard = 0; guard < 10000; guard += 1) {
         const model = readBoard(game.current, game.viewer);
         if (model.outcome) {
@@ -86,21 +91,29 @@ async function advance(game, model) {
 
 /** Une question au joueur : sa réponse, l'envoi, puis le pas qu'elle a écrit ou le refus. */
 async function answer(game, model) {
-    if (model.awaiting.kind === 'main' && !game.root.querySelector('[data-ask] [data-answer]')) {
-        // La demande `main` sans « End turn » offert : l'écran n'a aucune réponse à poser, il s'arrête (E6/4.5).
+    const main = model.awaiting.kind === 'main';
+    if (main && !model.actions.some((action) => action.kind === END_TURN) && !offersGive(model.actions)) {
+        // La demande `main` sans réponse que l'écran sache poser : il s'arrête (E6/4.5, E6/4.6).
         return false;
     }
-    const asked = model.awaiting.kind === 'mulligan' ? await mulligan(game) : await buttons(game);
+    let asked;
+    if (model.awaiting.kind === 'mulligan') {
+        asked = await mulligan(game);
+    } else {
+        asked = await buttons(game, main ? (done) => giveGesture(game.root, model, game.picked, game.t, done) : null);
+    }
     const [response] = await Promise.all([
         send(game.root.dataset.actionUrl, { seq: model.sequence, actionId: asked.actionId }),
         asked.settled,
     ]);
     if (!response.ok) {
+        // La sélection de DON!! est gardée (`game.picked`) : la demande reposée la repeint.
         await refused(game, asked.pressed, response.body);
 
         return true;
     }
-    await stepTo(game, withProjection(game.current, response.body.data));
+    game.picked.splice(0);
+    await stepTo(game, withProjection(game.current, response.body.data), asked.chosen ?? []);
 
     return true;
 }
@@ -108,18 +121,25 @@ async function answer(game, model) {
 /**
  * Une réponse posée en boutons dans la Demande — « premier ou second » (touches `1` et `2`, E6/4.3), « End turn »
  * (touche `F`, E6/4.5) : un clic, ou la touche que le bouton affiche (`data-key`). Le bouton s'enfonce (`press`).
+ * `also(done)` pose un autre geste qui répond à la même question (le don de DON!!, E6/4.6) et rend son retrait : le
+ * premier des deux qui répond retire l'autre.
  */
-function buttons(game) {
+function buttons(game, also = null) {
     const box = game.root.querySelector('[data-ask]');
 
     return new Promise((resolve) => {
+        let other = () => {};
+        const done = (asked) => {
+            box.removeEventListener('click', onClick);
+            document.removeEventListener('keydown', onKey);
+            other();
+            resolve(asked);
+        };
         const choose = (button) => {
             if (!button) {
                 return;
             }
-            box.removeEventListener('click', onClick);
-            document.removeEventListener('keydown', onKey);
-            resolve({ actionId: button.dataset.answer, pressed: button, settled: window.OpAnim.press(button) });
+            done({ actionId: button.dataset.answer, pressed: button, settled: window.OpAnim.press(button) });
         };
         const onClick = (event) => choose(event.target.closest('[data-answer]'));
         const onKey = (event) => {
@@ -135,6 +155,9 @@ function buttons(game) {
         };
         box.addEventListener('click', onClick);
         document.addEventListener('keydown', onKey);
+        if (also) {
+            other = also(done);
+        }
     });
 }
 
@@ -172,8 +195,11 @@ async function mulligan(game) {
     };
 }
 
-/** Joue le pas du rang reçu sur le plateau du rang d'avant, puis pose le rang reçu. */
-async function stepTo(game, next) {
+/**
+ * Joue le pas du rang reçu sur le plateau du rang d'avant, puis pose le rang reçu. `chosen` : les DON!! que le joueur
+ * a sélectionnées pour le don qu'il vient d'envoyer (E6/4.6) — ce sont elles qui partent.
+ */
+async function stepTo(game, next, chosen = []) {
     const after = readBoard(next, game.viewer);
     const step = readStep(next);
     if (step && !NOBODY.includes(step.kind) && step.seat !== null && step.seat !== after.viewer) {
@@ -184,7 +210,7 @@ async function stepTo(game, next) {
     const lines = readJournal(next).filter((line) => !game.seen.has(line.id));
     lines.forEach((line) => game.seen.add(line.id));
     const prims = primitives(game.root, {
-        t: game.t, catalogue: game.catalogue, viewer: after.viewer, pose: () => pose(game, next),
+        t: game.t, catalogue: game.catalogue, viewer: after.viewer, pose: () => pose(game, next), chosen,
     });
     await playStep(step, after, after.viewer, lines, prims);
 }

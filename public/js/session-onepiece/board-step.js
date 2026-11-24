@@ -1,5 +1,5 @@
 /*
- * LE LECTEUR DE PAS DU PLATEAU ONE PIECE, sa moitié PURE — one-piece E6/4.3, E6/4.4, E6/4.5. Éprouvé par
+ * LE LECTEUR DE PAS DU PLATEAU ONE PIECE, sa moitié PURE — one-piece E6/4.3, E6/4.4, E6/4.5, E6/4.6. Éprouvé par
  * `tests/js/unit/session-onepiece-step.test.js`, sans DOM.
  *
  * Un pas servi (`projection.step`, E5/4.6, `state.md#step`) devient une suite de TEMPS (`beats`), chacun une liste
@@ -17,6 +17,7 @@
  *   | `turn_start`                          | `banner`        | `banner` (« Game start » au tour 1)    |
  *   | `phase`                               | `phase`         | `phase`                                |
  *   | `don` (E5/4.8)                        | `don`           | `unbadge`, `enter`, `rest`, `count`    |
+ *   | `don` donné, `active → given` (E5/4.10)| `don`           | `leave`, `badge`, `value`, `count`     |
  *   | `ready`                               | `ready`         | `rest`, en lot                         |
  *   | `no_draw`                             | `no_draw`       | `badge` sur le deck, puis `unbadge`    |
  *   | `expire` (E5/4.9)                     | `expire`        | `value` des puissances qui changent    |
@@ -36,6 +37,10 @@
  * question 1). Chaque carte y porte la puissance que l'état reçu SERT (`derived.power`) : c'est la primitive qui la
  * compare à celle qu'elle affiche, et ne joue rien quand elles sont égales (un mot-clef qui retombe ne change aucune
  * puissance : la pose suffit).
+ *
+ * DONNER DES DON!! (E6/4.6, lignes 3.9 et 3.10) : un mouvement `don {active → given}` est un temps ; il y porte ce que
+ * l'état reçu SERT de la carte qui reçoit — son nombre de DON!! données (`total`, la languette) et sa puissance
+ * (`power`) —, jamais un bonus compté ici.
  *
  * Il ne DÉCIDE rien (`.agent/plateau.md`) : aucun mouvement inventé, aucun retiré, sauf ceux d'un pas `partial` —
  * la différence de deux états, sans ordre garanti — dont l'écran ne joue que les bannières et la phase ; ses cartes
@@ -85,8 +90,7 @@ function callOf(move, after, viewer) {
         case 'phase':
             return { op: 'phase', phase: move.phase, at: PHASES.indexOf(move.phase) };
         case 'don':
-            return { op: 'don', seat: move.seat, count: move.count ?? 0, from: move.from.zone, to: move.to.zone,
-                card: move.card };
+            return donCall(move, after);
         case 'ready':
             return { op: 'ready', seat: move.seat, cards: move.cards };
         case 'no_draw':
@@ -97,6 +101,17 @@ function callOf(move, after, viewer) {
         default:
             return cardCall(move, after, viewer);
     }
+}
+
+/** Un mouvement `don` ; donné à une carte, il porte ce que l'état reçu sert d'elle : sa languette, sa puissance. */
+function donCall(move, after) {
+    const call = { op: 'don', seat: move.seat, count: move.count ?? 0, from: move.from.zone, to: move.to.zone,
+        card: move.card };
+    if (move.to.zone !== 'given') {
+        return call;
+    }
+
+    return { ...call, total: donOf(after, move.card), power: powerOf(after, move.card) };
 }
 
 /**
@@ -213,10 +228,19 @@ function lifeOf(model, position) {
 
 /** La puissance que l'état reçu sert à une carte du terrain, par son identité ; `null` si elle n'est pas servie. */
 export function powerOf(model, id) {
+    return onBoard(model, id)?.power ?? null;
+}
+
+/** Le nombre de DON!! données qu'une carte du terrain porte dans l'état reçu ; `null` si elle n'y est pas. */
+export function donOf(model, id) {
+    return onBoard(model, id)?.don ?? null;
+}
+
+function onBoard(model, id) {
     for (const seat of model?.seats ?? []) {
         const found = [seat.leader, seat.stage, ...seat.characters].find((card) => card?.id === id);
         if (found) {
-            return found.power;
+            return found;
         }
     }
 

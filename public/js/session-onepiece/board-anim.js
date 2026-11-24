@@ -1,6 +1,6 @@
 /*
- * LES PRIMITIVES DU LECTEUR DE PAS, posées sur le plateau — one-piece E6/4.3, E6/4.4, E6/4.5. La moitié DOM de `board-step.js` :
- * chaque appel planifié y devient une primitive du kit d'Ink Panel (`window.OpAnim`, `op-anim.js`, chargé tel quel
+ * LES PRIMITIVES DU LECTEUR DE PAS, posées sur le plateau — one-piece E6/4.3, E6/4.4, E6/4.5, E6/4.6.
+ * La moitié DOM de `board-step.js` : chaque appel planifié y devient une primitive du kit d'Ink Panel (`window.OpAnim`, `op-anim.js`, chargé tel quel
  * et jamais édité). Ce module trouve les éléments que la primitive anime — une pile, un compteur, une main, une
  * carte — dans le plateau que le rendu de la 4.2 a dessiné pour le rang d'avant, et n'en écrit aucun autre.
  *
@@ -17,14 +17,15 @@
  * La vitesse est celle du CSS (`--op-speed`), le mouvement réduit celui d'`op-anim.css` : aucune ligne ici.
  */
 
-import { cardHtml, escapeHtml } from './board-view.js';
+import { bonusLive, cardHtml, donBadgeHtml, escapeHtml } from './board-view.js';
 import { logItemHtml } from './board-mid.js';
 
 /**
  * @param {HTMLElement} root le plateau (`[data-op-board]`)
- * @param {{t: object, catalogue: object, viewer: number, pose: function}} context
+ * @param {{t: object, catalogue: object, viewer: number, pose: function, chosen: HTMLElement[]}} context `chosen` :
+ *        les DON!! que le joueur a sélectionnées pour le don qu'il vient d'envoyer (E6/4.6), celles qui partent
  */
-export function primitives(root, { t, catalogue, viewer, pose }) {
+export function primitives(root, { t, catalogue, viewer, pose, chosen = [] }) {
     const anim = window.OpAnim;
     const taken = new Set();
     const half = (seat) => root.querySelector(`[data-half="${seat === viewer ? 'bottom' : 'top'}"]`);
@@ -227,6 +228,56 @@ export function primitives(root, { t, catalogue, viewer, pose }) {
         return anim.value(node, String(power), `${sign}${Math.abs(power - shown)}`);
     }
 
+    /**
+     * Des DON!! données à une carte (E6/4.6, séquence B3) : elles quittent la zone de Coût vers la carte, décalées
+     * (`leave`) — celles que le joueur a sélectionnées d'abord, les premières redressées ensuite (écart 2 : elles sont
+     * interchangeables, la pose remet la zone telle que l'état la sert) ; le bilan suit ; la languette se pose ou
+     * monte au nombre SERVI (`badge`, `value`) ; la puissance prend la valeur servie, avec son écart (`value`).
+     */
+    function give(call, box, n) {
+        const holder = byId(call.card);
+        const mine = chosen.filter((don) => box.contains(don) && !don.classList.contains('is-rested'));
+        const rest = [...box.querySelectorAll('.op-don__card:not(.is-rested)')].filter((don) => !mine.includes(don));
+        const leaving = [...mine, ...rest].slice(0, n);
+        if (leaving.length === 0) {
+            return null;
+        }
+
+        return anim.batch(leaving, (don, i) => anim.leave(don, holder ?? box, { index: i }))
+            .then(() => donSync(call.seat, { 0: n }))
+            .then(() => (holder ? badgeUp(holder, call.total, call.power) : null))
+            .then(() => (holder ? rise(holder, call.power) : null));
+    }
+
+    /** La languette de la carte : posée si elle n'en a pas, son nombre monté sinon — au nombre que l'état sert. */
+    function badgeUp(holder, total, power) {
+        if (!Number.isInteger(total) || total < 1) {
+            return null;
+        }
+        const live = bonusLive(power, catalogue[holder.dataset.card] ?? null);
+        const badge = holder.querySelector('.op-card__don');
+        if (!badge) {
+            return anim.badge(holder, donBadgeHtml(total, live, t));
+        }
+        badge.classList.toggle('is-live', live);
+        const count = badge.querySelector('b');
+
+        return count ? anim.value(count, `×${total}`) : null;
+    }
+
+    /** La puissance affichée monte à la puissance servie, avec son écart ; rien si elle est égale ou absente. */
+    function rise(card, power) {
+        const node = card.querySelector('.op-card__pow');
+        const shown = Number.parseInt(node?.textContent ?? '', 10);
+        if (!node || !Number.isInteger(power) || !Number.isInteger(shown) || shown === power) {
+            return null;
+        }
+        node.classList.toggle('is-up', power > shown);
+        const sign = power > shown ? '+' : '−';
+
+        return anim.value(node, String(power), `${sign}${Math.abs(power - shown)}`);
+    }
+
     /** La gouttière au tour qui commence : son numéro, à qui, et la moitié active — avant la pose qui le confirme. */
     function turnTo(gutter) {
         const box = root.querySelector('[data-mid] .op-turn');
@@ -241,7 +292,8 @@ export function primitives(root, { t, catalogue, viewer, pose }) {
     /**
      * Un mouvement `don` (E5/4.8) : une DON!! donnée revient (la languette de sa carte s'efface, elle entre en zone de
      * Coût épuisée, ligne 2.2) ; une DON!! du deck DON!! entre redressée (ligne 2.6) ; une DON!! de la zone se
-     * redresse ou s'épuise (ligne 2.3). Une autre route n'est pas encore jouée : la pose la montre.
+     * redresse ou s'épuise (ligne 2.3) ; des DON!! redressées sont données à une carte (E6/4.6, lignes 3.9, 3.10).
+     * Une autre route n'est pas encore jouée : la pose la montre.
      */
     function donCall(call) {
         const box = donZone(call.seat);
@@ -266,6 +318,9 @@ export function primitives(root, { t, catalogue, viewer, pose }) {
                 .then(() => tick(call.seat, 'dond', -1));
 
             return anim.batch(range, enter).then(() => donSync(call.seat, { 1: -n }));
+        }
+        if (call.from === 'active' && call.to === 'given') {
+            return give(call, box, n);
         }
         if (['active', 'rested'].includes(call.from) && ['active', 'rested'].includes(call.to)) {
             const pick = call.from === 'rested' ? '.op-don__card.is-rested' : '.op-don__card:not(.is-rested)';

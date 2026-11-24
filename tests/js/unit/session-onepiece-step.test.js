@@ -16,6 +16,9 @@ import { readBoard, readJournal, readRefusal, readStep, withProjection } from
     '../../../public/js/session-onepiece/board-read.js';
 import { ANSWERS, askHtml, logHtml, logLine } from '../../../public/js/session-onepiece/board-mid.js';
 import { MOVE_KINDS, planStep, playStep } from '../../../public/js/session-onepiece/board-step.js';
+import { GIVE_DON, giveLabel, giveTargets, offersGive, pickDon } from
+    '../../../public/js/session-onepiece/board-give.js';
+import { cardHtml } from '../../../public/js/session-onepiece/board-view.js';
 import { boardText } from '../../../public/js/session-onepiece/board-text.js';
 
 function messages(locale) {
@@ -349,8 +352,8 @@ const MAIN = (seat) => ({ kind: 'main', seat, about: [], amount: null });
 test('la demande `main` : « Your turn · Main Phase. » et « End turn » touche F, l’identifiant pris dans legalActions', () => {
     const model = readBoard(served({ awaiting: MAIN(0), legalActions: [
         { id: 'give_don:s0-c00', kind: 'give_don', designates: ['s0-c00'] }, END] }), 0);
-    assert.deepEqual(model.actions, [{ id: 'give_don:s0-c00', kind: 'give_don' },
-        { id: 'end_main_phase', kind: 'end_main_phase' }]);
+    assert.deepEqual(model.actions, [{ id: 'give_don:s0-c00', kind: 'give_don', designates: ['s0-c00'], value: null },
+        { id: 'end_main_phase', kind: 'end_main_phase', designates: [], value: null }]);
     for (const [t, words] of [[EN, ['Your turn', 'Main Phase.', 'End turn']],
         [FR, ['À vous de jouer', 'Phase Principale.', 'Fin du tour']]]) {
         const html = askHtml(model, t, { live: true });
@@ -442,4 +445,114 @@ test('le tour de l’adversaire sans demande servie au joueur : « Opponent’s 
     assert.ok(deciding.includes('Tour de l&#39;adversaire') && deciding.includes('L&#39;adversaire décide.'));
     data.projection.state.activeSeat = 0;
     assert.match(askHtml(readBoard(data, 0), EN, { live: true }), /data-ask-kind="none"/, 'son propre tour');
+});
+
+/*
+ * DONNER DES DON!! À L'ÉCRAN (one-piece E6/4.6) : la sélection (clic, Ctrl + clic, Échap), les destinations allumées
+ * pour le nombre sélectionné, l'identifiant envoyé, le fait `give_don` (E5/4.10) et sa suite de primitives.
+ */
+
+/** L'offre d'une demande `main` du tour 4 : deux DON!! redressées, le Leader et un Personnage, puis la fin. */
+const GIVE_OFFER = [
+    { id: 'give_don:s0-c00=1', kind: 'give_don', label: 'Give DON!!', designates: ['s0-c00'], value: 1 },
+    { id: 'give_don:s0-c00=2', kind: 'give_don', label: 'Give DON!!', designates: ['s0-c00'], value: 2 },
+    { id: 'give_don:s0-c07=1', kind: 'give_don', label: 'Give DON!!', designates: ['s0-c07'], value: 1 },
+    { id: 'give_don:s0-c07=2', kind: 'give_don', label: 'Give DON!!', designates: ['s0-c07'], value: 2 },
+    END,
+];
+
+test('la sélection : un clic sélectionne une DON!!, Ctrl + clic ajoute et retire, un second clic seul la retire', () => {
+    let picked = [];
+    picked = pickDon(picked, 0);
+    assert.deepEqual(picked, [0]);
+    picked = pickDon(picked, 1);
+    assert.deepEqual(picked, [1], 'un clic seul remplace la sélection');
+    picked = pickDon(picked, 0, true);
+    assert.deepEqual(picked, [1, 0], 'Ctrl + clic ajoute');
+    picked = pickDon(picked, 1, true);
+    assert.deepEqual(picked, [0], 'Ctrl + clic retire');
+    assert.deepEqual(pickDon(picked, 0), [], 'un clic seul sur la seule sélectionnée la retire');
+    assert.deepEqual(pickDon([0, 1], 0), [0], 'un clic seul sur l’une de plusieurs la garde seule');
+    const before = [0];
+    pickDon(before, 1, true);
+    assert.deepEqual(before, [0], 'la sélection d’avant n’est pas modifiée');
+});
+
+test('les destinations : exactement les cartes offertes pour le nombre sélectionné, avec l’identifiant à envoyer', () => {
+    const model = readBoard(served({ awaiting: MAIN(0), legalActions: GIVE_OFFER }), 0);
+    assert.equal(offersGive(model.actions), true);
+    assert.deepEqual(giveTargets(model.actions, 0), [], 'aucune sélection, rien d’allumé');
+    assert.deepEqual(giveTargets(model.actions, 1), [{ card: 's0-c00', id: 'give_don:s0-c00=1' },
+        { card: 's0-c07', id: 'give_don:s0-c07=1' }]);
+    assert.deepEqual(giveTargets(model.actions, 2), [{ card: 's0-c00', id: 'give_don:s0-c00=2' },
+        { card: 's0-c07', id: 'give_don:s0-c07=2' }]);
+    assert.deepEqual(giveTargets(model.actions, 3), [], 'trois DON!! : le serveur n’offre rien, rien ne s’allume');
+    assert.deepEqual(giveTargets(model.actions.filter((action) => action.designates[0] !== 's0-c07'), 2),
+        [{ card: 's0-c00', id: 'give_don:s0-c00=2' }], 'une carte que le serveur n’offre pas ne s’allume pas');
+
+    const ended = readBoard(served({ awaiting: MAIN(0), legalActions: [END] }), 0);
+    assert.equal(offersGive(ended.actions), false, 'aucune DON!! redressée : aucun don offert');
+    assert.equal(GIVE_DON, 'give_don');
+});
+
+test('le cartouche de survol : « DON!! ×n · +n000 », dans les deux langues', () => {
+    assert.equal(giveLabel(2, EN), 'DON!! ×2 · +2000');
+    assert.equal(giveLabel(1, FR), 'DON!! ×1 · +1000');
+    assert.equal(giveLabel(10, EN), 'DON!! ×10 · +10000');
+});
+
+test('la demande `main` avec le don offert : la question et « End turn » seuls, aucune carte en bouton', () => {
+    const model = readBoard(served({ awaiting: MAIN(0), legalActions: GIVE_OFFER }), 0);
+    const html = askHtml(model, EN, { live: true });
+    assert.ok(html.includes('Your turn') && html.includes('Main Phase.'), 'la Demande ne change pas (écart 3)');
+    assert.equal((html.match(/<button/g) ?? []).length, 1);
+    assert.doesNotMatch(html, /give_don/);
+});
+
+/** Le rang 16 de la graine 7 (E5/4.10) : le siège 0 donne deux DON!! à son Leader. */
+function given({ seat = 0, count = 2, card: holder = 's0-c00', derived = { 's0-c00': { power: 7000, don: 2 } },
+    partial = false } = {}) {
+    const journal = [{ sequence: 16, turn: 4, seat, key: 'main.give_don', text: 'Player 1 give 2 DON!! to Ace' }];
+
+    return served({ step: { sequence: 16, kind: 'give_don', seat, partial,
+        moves: [{ kind: 'don', seat, count, from: 'active', to: 'given', card: holder }] }, journal, derived });
+}
+
+test('le fait `give_don` : un temps `don` (les DON!! partent, la languette, la puissance), la ligne, la pose', async () => {
+    const data = given();
+    const beats = plan(data);
+    assert.deepEqual(brief(beats), [[['don', 0, 0]]]);
+    assert.deepEqual(beats[0][0], { op: 'don', seat: 0, count: 2, from: 'active', to: 'given', card: 's0-c00',
+        total: 2, power: 7000, index: 0 }, 'la languette et la puissance que l’état reçu SERT');
+
+    const { calls, prims } = recorder();
+    await playStep(readStep(data), readBoard(data, 0), 0, readJournal(data), prims);
+    assert.deepEqual(calls, [['don', 'don'], ['log', ['16:0']], ['pose']]);
+    assert.equal(logLine(readJournal(data)[0], EN).what, 'Player 1 give 2 DON!! to Ace');
+});
+
+test('un second don à la même carte : le mouvement porte le compte du fait, la languette le total servi', () => {
+    const beats = plan(given({ count: 1, derived: { 's0-c00': { power: 8000, don: 3 } } }));
+    assert.equal(beats[0][0].count, 1);
+    assert.equal(beats[0][0].total, 3);
+    assert.equal(beats[0][0].power, 8000);
+});
+
+test('le don de l’adversaire se planifie pareil ; un pas `partial` ne fait voyager aucune DON!!', () => {
+    const theirs = plan(given({ seat: 1, card: 's1-c00', derived: { 's1-c00': { power: 5000, don: 1 } }, count: 1 }));
+    assert.deepEqual(theirs[0][0].seat, 1);
+    assert.equal(theirs[0][0].total, 1);
+    assert.equal(theirs[0][0].power, 5000);
+    assert.deepEqual(plan(given({ partial: true })), []);
+});
+
+test('la languette posée par le rendu direct : le nombre seul, `is-live` quand la puissance servie dépasse l’imprimée', () => {
+    const catalogue = { 'OP16-001': { name: 'Ace', category: 'leader', power: 5000 } };
+    const up = cardHtml({ id: 's0-c00', number: 'OP16-001', power: 7000, don: 2 }, catalogue, EN, { inPlay: true });
+    assert.match(up, /<span class="op-card__don is-live">DON!! <b>×2<\/b><\/span>/);
+    assert.doesNotMatch(up, /\+2000/, 'aucun bonus écrit sur la languette');
+    const flat = cardHtml({ id: 's1-c00', number: 'OP16-001', power: 5000, don: 1 }, catalogue, EN, { inPlay: true });
+    assert.match(flat, /<span class="op-card__don">DON!! <b>×1<\/b><\/span>/, 'hors de son tour : pas de bonus actif');
+    const bare = cardHtml({ id: 's1-c00', number: 'OP16-001', power: null, don: 1 }, catalogue, EN, { inPlay: true });
+    assert.doesNotMatch(bare, /is-live/, 'puissance non servie : rien n’est comparé');
 });

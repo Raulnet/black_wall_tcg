@@ -50,7 +50,7 @@ export function cardHtml(card, catalogue, t, options = {}) {
         + `${card.id ? ` data-id="${escapeHtml(card.id)}"` : ''}${style}>`
         + faceHtml(card.number, printed, t)
         + artHtml(printed, name)
-        + (options.inPlay ? playMarksHtml(card, t) : '')
+        + (options.inPlay ? playMarksHtml(card, printed, t) : '')
         + (options.chips ? chipsHtml(card, printed) : '')
         + '</div>';
 }
@@ -78,11 +78,25 @@ function faceHtml(number, printed, t) {
 }
 
 /** Ce qu'une carte en jeu porte par-dessus son image : la puissance SERVIE, le nombre de DON!! données. */
-function playMarksHtml(card, t) {
+function playMarksHtml(card, printed, t) {
     const power = card.power !== null ? `<span class="op-card__pow">${card.power}</span>` : '';
-    const don = card.don > 0 ? `<span class="op-card__don">${t.html('card.don')} <b>×${card.don}</b></span>` : '';
+    const don = card.don > 0 ? donBadgeHtml(card.don, bonusLive(card.power, printed), t) : '';
 
     return power + don;
+}
+
+/**
+ * La languette des DON!! données : leur NOMBRE seul (ADR 0365). `live` pose la marque « bonus actif » de l'épreuve
+ * (`is-live`, E6/4.6 écart 4), quand la puissance SERVIE dépasse la puissance imprimée — une comparaison de deux
+ * nombres que le serveur et le catalogue donnent, aucun bonus compté.
+ */
+export function donBadgeHtml(n, live, t) {
+    return `<span class="op-card__don${live ? ' is-live' : ''}">${t.html('card.don')} <b>×${n}</b></span>`;
+}
+
+/** La puissance servie dépasse-t-elle l'imprimée ? `false` quand l'une des deux manque. */
+export function bonusLive(power, printed) {
+    return Number.isInteger(power) && Number.isInteger(printed?.power) && power > printed.power;
 }
 
 /** Les chiffres d'une carte en main (§9.6) : posés seulement quand l'état sert le coût ou la puissance courants. */

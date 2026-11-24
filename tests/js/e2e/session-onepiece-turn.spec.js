@@ -8,9 +8,10 @@
  * zone de Coût, chaque carte qui se redresse — dans l'ordre. Le mouvement réduit de la suite rend ces temps courts,
  * l'observateur les voit quand même.
  *
- * Le troisième scénario monte une partie PAR LES ROUTES — le joueur y donne une DON!! à son Leader et attaque avec lui
- * par `POST /action`, l'écran ne sachant pas encore jouer la phase Principale —, jusqu'au début de tour où cette DON!!
- * revient ; le rang d'avant est repris par `POST /rollback`, puis la page s'ouvre et joue ce début de tour elle-même.
+ * Le troisième scénario se joue à l'écran (réécrit à la E6/4.6) : au tour 2 le joueur DONNE lui-même une DON!! à son
+ * Leader, finit son tour, et la page joue le début de son tour 4 où cette DON!! revient. Au tour 3 du CPU, une question
+ * que l'écran ne pose pas encore (`block`, `counter`…) reçoit son refus par les routes, puis la page est rechargée
+ * (la méthode du `@long` de la 4.5) ; aucun rang n'est repris.
  */
 
 import { expect, test } from '@playwright/test';
@@ -33,8 +34,11 @@ function observe() {
             const target = m.target.nodeType === 1 ? m.target : m.target.parentElement;
             if (m.type === 'attributes') {
                 const was = (m.oldValue ?? '').split(' ').includes('is-rested');
-                if (was && !target.classList.contains('is-rested') && target.closest('.op-slot')) {
+                const readied = was && !target.classList.contains('is-rested');
+                if (readied && target.closest('.op-slot')) {
                     note('ready', half(target), target.dataset.id ?? null);
+                } else if (readied && target.classList.contains('op-don__card')) {
+                    note('don_ready', half(target));
                 }
                 continue;
             }
@@ -209,26 +213,6 @@ test('le CPU commence : sa Pioche sautée, puis au tour 2 du joueur « Your turn
     await expectPosedLikeDirect(page, board);
 });
 
-/**
- * Une réponse du joueur, par les routes : à chaque phase Principale une DON!! donnée, puis une attaque (aucune au
- * premier tour d'un joueur), puis la fin de la phase ; à toute autre question, ne rien faire.
- */
-function humanAnswer(actions, gave) {
-    const of = (kind) => actions.find((action) => action.kind === kind);
-    const order = gave
-        ? ['keep_hand', 'declare_attack', 'attack_target', 'end_main_phase']
-        : ['keep_hand', 'give_don', 'declare_attack', 'attack_target', 'end_main_phase'];
-    const declines = ['no_block', 'no_counter', 'add_to_hand', 'decline_effect', 'decline_cost', 'decline_play',
-        'choose_nothing', 'decline_replacement'];
-    for (const kind of [...order, ...declines]) {
-        if (of(kind)) {
-            return of(kind);
-        }
-    }
-
-    return actions[0];
-}
-
 const api = async (page, method, url, data) => {
     const response = await page.request[method](url, data ? { data } : undefined);
     const body = await response.json();
@@ -237,61 +221,72 @@ const api = async (page, method, url, data) => {
     return body.data;
 };
 
-/**
- * Le montage : la partie avancée par les routes jusqu'au début de tour du joueur où sa DON!! donnée revient, puis le
- * rang d'avant repris (`POST /rollback`) — la page, ouverte ensuite, joue ce début de tour par `/advance`.
- */
-async function untilGivenDonReturns(page, id) {
-    const base = `/api/sessions/${id}`;
-    let gaveOn = null;
-    for (let guard = 0; guard < 400; guard += 1) {
-        const { projection } = await api(page, 'get', `${base}/state`);
-        if (projection.awaiting && projection.awaiting.seat === 0) {
-            const action = humanAnswer(projection.legalActions, gaveOn === projection.state.turn);
-            gaveOn = action.kind === 'give_don' ? projection.state.turn : gaveOn;
-            await api(page, 'post', `${base}/action`, { seq: projection.sequence, actionId: action.id });
-            continue;
-        }
-        expect(projection.advance, 'la partie avance').toBe(true);
-        const next = (await api(page, 'post', `${base}/advance`, { seq: projection.sequence })).projection;
-        const moves = next.step?.moves ?? [];
-        const returns = moves.some((move) => move.kind === 'don' && move.seat === 0 && move.from === 'given');
-        const readies = moves.some((move) => move.kind === 'ready' && move.seat === 0);
-        if (moves.some((move) => move.kind === 'turn_start' && move.seat === 0) && returns && readies) {
-            await api(page, 'post', `${base}/rollback`, { seq: next.sequence, target: next.sequence - 1 });
+/** Le refus offert à une question que l'écran ne sait pas encore poser. */
+const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
+    'choose_nothing', 'decline_replacement'];
 
-            return next.step;
+/**
+ * Le tour du CPU joué par la page jusqu'à la demande `main` du joueur au tour `turn` ; une question que l'écran ne
+ * pose pas encore reçoit son refus par les routes, puis la page est rechargée. Rend les réponses ainsi données.
+ */
+async function untilOwnTurn(page, board, id, turn) {
+    const endTurn = board.locator('[data-ask] [data-ask-kind="main"] [data-answer="end_main_phase"]');
+    const stopped = board.locator('[data-ask] .op-side__ask:not(.is-theirs):not([data-ask-kind="main"])'
+        + ':not([data-ask-kind="mulligan"]):not([data-ask-kind="first_or_second"])');
+    const mine = board.locator(`[data-mid] .op-turn[data-turn="${turn}"]`);
+    const answered = [];
+    for (let guard = 0; guard < 40; guard += 1) {
+        await expect.poll(async () => ((await mine.count()) > 0 && (await endTurn.isVisible()))
+            || stopped.isVisible(), { timeout: 120_000 }).toBe(true);
+        if (!(await stopped.isVisible())) {
+            return answered;
         }
+        const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
+        const action = DECLINES.map((kind) => projection.legalActions.find((one) => one.kind === kind))
+            .find(Boolean) ?? projection.legalActions[0];
+        answered.push(`${projection.awaiting.kind}→${action.kind}`);
+        await api(page, 'post', `/api/sessions/${id}/action`, { seq: projection.sequence, actionId: action.id });
+        await page.reload();
     }
-    throw new Error('no turn start where a given DON!! returns and a card readies');
+    throw new Error(`no main request on turn ${turn}`);
 }
 
-test('une DON!! donnée revient épuisée, puis tout se redresse en lot : un début de tour monté par les routes', async ({
-    page,
-}) => {
+test('une DON!! donnée à l’écran revient épuisée au tour suivant, puis tout se redresse en lot', async ({ page }) => {
     const id = await create(page, 7, 'refresh');
-    const step = await untilGivenDonReturns(page, id);
-    const ready = step.moves.find((move) => move.kind === 'ready');
-    const given = step.moves.find((move) => move.kind === 'don' && move.from === 'given');
-    expect(ready?.cards.length, 'une carte épuisée se redresse').toBeGreaterThan(0);
-
     const board = await open(page, id);
-    await untilMain(board, step.moves.find((move) => move.kind === 'turn_start').turn);
-    await shot(page, 'op-turn-refresh-main');
-    const seen = only(await played(page), ['banner', 'unbadge', 'don', 'ready', 'draw']);
+    await firstAndKeep(page, board, { first: false });
+    await untilMain(board, 2);
+    const lead = board.locator('[data-half="bottom"] [data-zone="lead"] .op-card');
+    const ace = await lead.getAttribute('data-id');
 
-    const back = seen.findIndex((entry) => entry[0] === 'unbadge');
-    expect(seen[back]).toEqual(['unbadge', 'bottom', given.card]);
-    expect(seen.slice(back + 1, back + 1 + given.count))
-        .toEqual(Array.from({ length: given.count }, () => ['don', 'bottom', 'rested']));
-    const readied = seen.filter((entry) => entry[0] === 'ready').map((entry) => entry[2]);
-    for (const card of ready.cards) {
-        expect(readied).toContain(card);
-    }
-    expect(seen.findIndex((entry) => entry[0] === 'ready')).toBeGreaterThan(back);
-    expect(seen.findIndex((entry) => entry[0] === 'draw')).toBeGreaterThan(back);
+    // L'écran donne lui-même la DON!! : un clic sur une DON!! redressée, un clic sur le Leader allumé.
+    await donCards(board, 'bottom').first().click({ position: { x: 30, y: 8 } });
+    await lead.click();
+    await expect(lead.locator('.op-card__don')).toHaveText('DON!! ×1', { timeout: 30_000 });
+    // Le fait, puis le pas imposé qui le suit : la page revient à la demande `main` au dernier rang du serveur.
+    await expect.poll(async () => {
+        const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
+
+        return String(projection.sequence) === await board.getAttribute('data-sequence')
+            && projection.awaiting?.kind === 'main';
+    }, { timeout: 30_000 }).toBe(true);
+    await board.locator('[data-ask] [data-answer="end_main_phase"]').click();
+    await expect(board.locator('[data-ask] .op-side__ask.is-theirs')).toBeVisible({ timeout: 60_000 });
+    const answered = await untilOwnTurn(page, board, id, 4);
+    console.log(`partie #${id} : réponses par les routes au tour 3 : ${answered.join(', ') || 'aucune'}`);
+    await shot(page, 'op-turn-refresh-main');
+    const seen = only(await played(page), ['banner', 'unbadge', 'don', 'don_ready', 'draw'],
+        (entry) => entry[0] === 'banner' && entry[1].startsWith('Turn 4'));
+
+    // La DON!! donnée revient épuisée, puis tout se redresse en lot, puis la pioche.
+    const back = seen.findIndex((entry) => entry[0] === 'unbadge' && entry[1] === 'bottom');
+    expect(seen[back]).toEqual(['unbadge', 'bottom', ace]);
+    expect(seen[back + 1]).toEqual(['don', 'bottom', 'rested']);
+    const readied = seen.findIndex((entry) => entry[0] === 'don_ready' && entry[1] === 'bottom');
+    expect(readied).toBeGreaterThan(back + 1);
+    expect(seen.findIndex((entry) => entry[0] === 'draw')).toBeGreaterThan(readied);
     await expect(board.locator('[data-half="bottom"] .op-card__don')).toHaveCount(0);
-    await expect(board.locator('[data-half="bottom"] [data-zone="lead"] .op-card.is-rested')).toHaveCount(0);
+    await expect(board.locator('[data-half="bottom"] [data-zone="cost"] .op-don__card.is-rested')).toHaveCount(0);
     expect(await logTexts(board)).toContain(`${HUMAN} refresh`);
 
     await expectPosedLikeDirect(page, board);
