@@ -26,6 +26,7 @@ Ouverte le 2026-11-23 ([ADR 0364](../../../adr/0364-le-moteur-one-piece-sort-du-
 | [4.2](4.2-le-demarrage-du-plateau.md) | Le démarrage du plateau : le design Ink Panel entre dans le dépôt, un état se rend zone par zone | V4 |
 | [4.2.1](4.2.1-le-plateau-en-deux-langues.md) | Le plateau en deux langues : anglais et français | V4 |
 | [4.3](4.3-la-mise-en-place-et-le-mulligan-a-l-ecran.md) | La mise en place et le mulligan à l'écran | V4 |
+| [4.4](4.4-la-vie-le-debut-de-partie-et-le-debut-de-tour-a-l-ecran.md) | La Vie, le début de partie et le début de tour à l'écran | V4 |
 
 **Chaque fiche d'action porte quatre sections que Raulnet valide avant le lancement** : *Ce que le snapshot porte* (les clefs de l'état écrites par cette action), *Ce que la projection sert* (ce que chaque siège voit, ce qui est caché), *La ligne de journal*, *L'animation* (la ligne de `op-board-actions-animations.md` et la séquence du kit).
 
@@ -68,7 +69,7 @@ Cadrées une à une ; l'ordre est celui d'une partie.
 
 ## Vagues
 
-- **V4** exposants — 4.1, 4.2, 4.2.1, 4.3
+- **V4** exposants — 4.1, 4.2, 4.2.1, 4.3, 4.4
 
 ## ⚖️ à trancher au cadrage de l'étape
 
