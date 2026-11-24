@@ -249,6 +249,35 @@ effet n'est pas servie du tout.
 disant « pas de telle valeur » ([`OnePieceDerivedValues`](../../Service/GameSetup/OnePieceDerivedValues.php)) —, et
 `awaiting`, `legalActions`, `arrangements` au seul siège interrogé.
 
+## Ce qui a bougé — `step`
+
+<a id="step"></a>
+
+**À côté de l'état encore, `step`** : ce qui a écrit le rang lu et ses mouvements dans l'ordre, recalculés à chaque
+lecture depuis l'état du rang précédent, l'état du rang lu et la ligne `session_decisions` du rang — rien de stocké
+([ADR 0365](../../../../../docs/adr/0365-un-snapshot-one-piece-porte-l-etat-tel-quel-les-mouvements-sont-servis-a-cote.md),
+[`Step/OnePieceStep`](../../Service/GameSetup/Step/OnePieceStep.php),
+[fiche E5/4.6](../../../../../docs/tasks/one-piece/E5-moteur/4.6-les-mouvements-d-un-pas-servis-a-cote-de-l-etat.md)).
+
+```json
+{"sequence": 5, "kind": "mulligan", "seat": 0, "moves": [
+  {"kind": "move", "card": "s0-deck-45", "hidden": true, "from": {"seat": 0, "zone": "hand"},
+   "to": {"seat": 0, "zone": "deck"}, "faceDown": true},
+  {"kind": "shuffle", "seat": 0, "zone": "deck"}
+]}
+```
+
+| Clef | Ce qu'elle dit |
+|---|---|
+| `kind` | le genre du fait (`choose_turn_order`, `mulligan`, `play_card`…), `imposed` pour un pas imposé par les règles, `origin` au rang 0, `rollback` pour un rang recopié |
+| `seat` | le siège du fait, `null` sinon |
+| `moves` | la liste ordonnée, vide pour `origin` et `rollback` ; un vocabulaire fermé, [`StepMoveKind`](../../Service/GameSetup/Step/StepMoveKind.php) : `move`, `shuffle`, `designate`, `turn_order`, `turn_start`, `phase` |
+| `partial` | présente et `true` quand le pas n'est pas encore dit par le vocabulaire : les mouvements sont alors la différence des deux états |
+
+L'ordre de chaque pas de la mise en place suit sa règle ([`SetupSteps`](../../Service/GameSetup/Step/SetupSteps.php)).
+**Un mouvement nomme sa carte comme le siège la voit** dans l'un des deux états qu'il relie, sinon par son nom de place
+et `hidden: true` ([`StepNames`](../../Service/GameSetup/Step/StepNames.php), le masquage d'`OnePieceHiddenCards`).
+
 ## Ce que le schéma ne tient pas
 
 <a id="limites"></a>
