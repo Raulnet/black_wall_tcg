@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**370 ADR.**
+**371 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -376,3 +376,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0387](0387-le-bouton-du-journal-one-piece-est-traduit-par-le-plateau-sans-editer-l-epreuve.md) | 2026-11-25 | acceptée | Le bouton du journal One Piece est traduit par le plateau, sans éditer l'épreuve |
 | [0419](0419-le-plateau-one-piece-se-monte-par-la-manipulation-des-cartes-d-abord-les-effets-en-dernier.md) | 2026-11-25 | acceptée | Le plateau One Piece se monte par la manipulation des cartes d'abord, les effets en dernier |
 | [0420](0420-une-carte-one-piece-qui-demande-une-action-quand-elle-est-jouee-se-traite-dans-le-panneau.md) | 2026-11-25 | acceptée | Une carte One Piece qui demande une action quand elle est jouée se traite dans le panneau |
+| [0423](0423-l-epreuve-one-piece-emule-un-serveur-le-plateau-n-anime-un-fait-qu-apres-la-reponse-du-serveur.md) | 2026-11-25 | acceptée | L'épreuve One Piece émule un serveur : le plateau n'anime un fait qu'après la réponse du serveur |
