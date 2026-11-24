@@ -30,8 +30,9 @@ un par fiche. `Service/GameSetup/OnePieceSessionSetup` (`GameSessionSetupInterfa
 fait et par pas imposé — trois pour la mise en place, un par procédure, puis un par suite de pas jusqu'à la demande
 suivante —, une ligne `session_decisions` par fait, l'état relu du dernier snapshot à chaque requête, le moteur joué
 **pas à pas** (`Referee::stepwise()`, `Advance::step()`). La projection sert à un siège ce qu'il voit (`masked: true`,
-[`state.md`](state.md#projection), [fiche E5/4.5](../../../../../docs/tasks/one-piece/E5-moteur/4.5-la-projection-par-siege.md)) ; un paiement de DON!!
-d'un siège humain est refusé par son nom tant que le tampon n'est pas servi.
+[`state.md`](state.md#projection), [fiche E5/4.5](../../../../../docs/tasks/one-piece/E5-moteur/4.5-la-projection-par-siege.md)) ; le paiement en DON!!
+du coût d'une carte jouée par un siège humain passe par le tampon, gardé dans sa ligne en base et servi sous `payment`
+([`state.md`](state.md#payment)), les autres paiements d'un humain restant refusés par leur nom.
 
 ## Où vit le code
 

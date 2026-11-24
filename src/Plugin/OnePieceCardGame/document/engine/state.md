@@ -207,7 +207,10 @@ Ne sont pas non plus dans le snapshot :
 
 - **le fait** qui a produit l'état — il va dans `session_decisions` ;
 - **le tampon de paiement**
-  ([ADR 0224](../../../../../docs/adr/0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md)) ;
+  ([ADR 0224](../../../../../docs/adr/0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md)) :
+  celui d'un siège humain vit dans sa ligne `one_piece_payment_buffer`, sans historique
+  ([ADR 0363](../../../../../docs/adr/0363-le-tampon-de-paiement-one-piece-d-un-humain-vit-dans-une-ligne-en-base-sans-historique.md),
+  [plus bas](#payment)) ;
 - **les mouvements que l'écran anime**, servis à côté de l'état, jamais stockés (ADR 0365).
 
 ## Ce qu'un siège en voit — la projection
@@ -248,6 +251,38 @@ effet n'est pas servie du tout.
 `power`, `cost`, `keywords` (les `EffectKeyword` qu'elle a), `don` (les DON!! qui lui sont données), une clef absente
 disant « pas de telle valeur » ([`OnePieceDerivedValues`](../../Service/GameSetup/OnePieceDerivedValues.php)) —, et
 `awaiting`, `legalActions`, `arrangements` au seul siège interrogé.
+
+### Le paiement en cours — `payment` et `awaiting: pay`
+
+<a id="payment"></a>
+
+Le paiement en cours d'un siège humain est servi **à côté** de l'état, aux deux sièges et au spectateur, sous `payment`
+— `null` quand aucun ne l'est
+([fiche E5/4.11](../../../../../docs/tasks/one-piece/E5-moteur/4.11-le-tampon-de-paiement-d-un-humain.md)) :
+
+```json
+{"seat": 0, "for": {"kind": "play_card", "card": "s0-c12"}, "due": {"rest": 3}, "engaged": ["s0-d02", "s0-d04"]}
+```
+
+| Clef | Ce qu'elle dit | Qui la lit ainsi |
+|---|---|---|
+| `seat` | le siège qui paie | tous |
+| `for.kind` | le fait que le paiement réglera — `play_card`, seul servi | tous |
+| `for.card` | la carte payée : son identité pour le siège qui paie, son **nom de place** dans sa main (`s0-hand-03`) pour l'adversaire et le spectateur, jusqu'au rang du fait payé ([ADR 0373](../../../../../docs/adr/0373-la-carte-en-cours-de-paiement-one-piece-reste-cachee-a-l-adversaire-jusqu-au-paiement.md)) | — |
+| `due.rest` | les DON!! à épuiser | tous |
+| `engaged` | les DON!! engagées, dans l'ordre des gestes ; elles restent `active` dans l'état | tous |
+
+Pendant un paiement, `awaiting` est la demande `pay` (`amount` : le dû, `about` : la carte, nommée comme `for.card`)
+pour le siège qui paie et le spectateur, `null` pour l'adversaire ; `legalActions` porte les gestes du tampon
+(`engage_don:{don}`, `disengage_don:{don}`, `pay_cost`, `decline_play:{carte}`) au seul siège qui paie. `step` et
+`journal` ne bougent pas : un geste n'écrit aucun rang.
+
+**La ligne** (`Service/GameSetup/OnePiecePayments`, entité `OnePiecePaymentBufferRow`) porte la partie, le rang sur
+lequel le tampon a été ouvert et `PaymentBuffer::toArray()` ; `play_card` d'un coût de 1 ou plus l'écrit, les gestes
+l'écrasent, `decline_play` et `pay_cost` la suppriment. **Une ligne qui ne porte pas le dernier rang est nulle** :
+ignorée et supprimée à la lecture — un retour arrière, ou tout rang écrit depuis, perd le tampon (ADR 0224). Seul le
+coût d'une carte jouée, payé en épuisant des DON!!, est servi : une activation à coût, un Événement dont le
+`[Principale]` porte son propre coût et un Événement de Contre restent refusés `payment_not_served`.
 
 ## Ce qui a bougé — `step`
 
