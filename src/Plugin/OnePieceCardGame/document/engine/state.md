@@ -278,6 +278,35 @@ L'ordre de chaque pas de la mise en place suit sa règle ([`SetupSteps`](../../S
 **Un mouvement nomme sa carte comme le siège la voit** dans l'un des deux états qu'il relie, sinon par son nom de place
 et `hidden: true` ([`StepNames`](../../Service/GameSetup/Step/StepNames.php), le masquage d'`OnePieceHiddenCards`).
 
+## Le journal léger — `journal`
+
+<a id="journal"></a>
+
+**À côté de l'état enfin, `journal`** : les dernières lignes du journal léger jusqu'au rang lu, la plus récente en
+dernier, chacune une phrase à gabarit traduite par le serveur — la même pour les deux sièges et pour un spectateur,
+aucune ne nommant une carte. Rien n'est stocké : la ligne se recompose à chaque lecture depuis ce que `step` lit
+([ADR 0371](../../../../../docs/adr/0371-le-journal-leger-one-piece-s-ecrit-en-phrases-a-gabarit-facon-cucumber.md),
+[ADR 0374](../../../../../docs/adr/0374-le-sujet-d-une-ligne-du-journal-one-piece-est-le-nom-du-siege.md),
+[`Journal/OnePieceJournal`](../../Service/GameSetup/Journal/OnePieceJournal.php),
+[fiche E5/4.7](../../../../../docs/tasks/one-piece/E5-moteur/4.7-le-journal-leger-gabarits-et-lignes-servies.md)).
+
+```json
+{"sequence": 6, "turn": 1, "seat": 1, "key": "turn.start", "params": {"subject": "Player 2", "turn": 1},
+ "text": "Player 2 start turn 1"}
+```
+
+| Clef | Ce qu'elle dit |
+|---|---|
+| `sequence` | le rang qui a écrit la ligne ; un rang en écrit plusieurs (le mélange et le tirage) ou aucune (une phase) |
+| `turn` | le tour où elle a lieu — celui du rang précédent, celui qui commence pour `turn.start` |
+| `seat` | le siège qu'elle nomme, `null` sinon |
+| `key`, `params` | la clef de la liste fermée [`JournalKey`](../../Service/GameSetup/Journal/JournalKey.php) et les valeurs de ses trous ; pour un genre de fait sans gabarit, le genre du fait lui-même |
+| `text` | la phrase dans la langue servie (le pool `onepiece_journal`, l'anglais par défaut) ; `null` pour un genre de fait sans gabarit — un aveu |
+
+**Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
+six ou atteint l'origine. **Un rang de `/rollback` n'écrit rien, et la lecture reprend au rang qu'il recopie** : après
+un retour arrière, le journal est celui du rang repris.
+
 ## Ce que le schéma ne tient pas
 
 <a id="limites"></a>
