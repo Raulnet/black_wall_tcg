@@ -10,14 +10,16 @@ use App\Plugin\OnePieceCardGame\Game\Fact\FactLog;
 use App\Plugin\OnePieceCardGame\Game\Referee;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\GameStateInvariants;
+use App\Plugin\OnePieceCardGame\Game\State\StatePolicy;
 
 /**
  * The measurement of the Draft (fiche 5.1), on games `DraftGame` has played: what the traces and the report of the
  * skipped effects do not aggregate.
  *
  * - **how games end**, their turns, facts and answers (min, mean, median, max), by pair;
- * - **the replay**: the log REPLAYED by `Referee::replay()` gives the state the game stopped on, byte for byte; and the
- *   log applied fact after fact from its advanced origin, `GameStateInvariants` read after EACH fact;
+ * - **the replay**: the log REPLAYED by `Referee::replay()` gives the state the game stopped on, byte for byte, the
+ *   counter of the policies aside (`State/StatePolicy#hors-du-rejeu`: a replay asks no policy); and the log applied
+ *   fact after fact from its advanced origin, `GameStateInvariants` read after EACH fact;
  * - **the sizes**: the origin, the final state, the largest state after a fact, the log and one fact, in bytes of
  *   compact JSON;
  * - **what the payment buffer keeps out of the log** (ADR 0224): the facts that paid in DON!!, the DON!! they rested and
@@ -114,7 +116,8 @@ final readonly class DraftBench
      */
     private function replayed(FactLog $log, GameState $final, int $seed): array
     {
-        $identical = json_encode($this->referee->replay($log)->toArray()) === json_encode($final->toArray());
+        $identical = json_encode(StatePolicy::engine($this->referee->replay($log)))
+            === json_encode(StatePolicy::engine($final));
         $state = $this->referee->start($log->origin)->state;
         $rules = $this->referee->rules();
         $violations = [];

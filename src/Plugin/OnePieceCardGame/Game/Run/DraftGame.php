@@ -14,7 +14,6 @@ use App\Plugin\OnePieceCardGame\Game\DraftRules;
 use App\Plugin\OnePieceCardGame\Game\Effect\Readers;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Policy\CpuAnswers;
-use App\Plugin\OnePieceCardGame\Game\Policy\PolicyChance;
 use App\Plugin\OnePieceCardGame\Game\Policy\SeatPolicy;
 use App\Plugin\OnePieceCardGame\Game\Referee;
 use App\Plugin\OnePieceCardGame\Game\Request\Offer;
@@ -24,6 +23,7 @@ use App\Plugin\OnePieceCardGame\Game\Resolve\HeadCondition;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
 use App\Plugin\OnePieceCardGame\Game\Resolve\KoGuards;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\StatePolicy;
 
 /**
  * Plays ONE game in memory, CPU against CPU: the mechanics apply, the policies choose, this class arbitrates (ADR
@@ -31,9 +31,10 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  *
  * <a id="la-boucle"></a>
  * `Referee::start()`, then, while the state is not over and no limit is reached: the offer, seen as a CPU sees it
- * (`CpuAnswers`), the policy of the seat asked chooses with its own chance, `Referee::answer()`. It reads only the
- * offer and `GameState::$outcome`, so a rule fiche that adds a request (the battle) or an end (the defeats) plays here
- * without a line changed.
+ * (`CpuAnswers`), the policy of the seat asked chooses with its own chance — its counter read from the state and
+ * written back (`State/StatePolicy`, ADR 0372) —, `Referee::answer()`. It reads only the offer and
+ * `GameState::$outcome`, so a rule fiche that adds a request (the battle) or an end (the defeats) plays here without a
+ * line changed.
  *
  * <a id="un-defaut-ne-se-retire-pas"></a>
  * **A defect stops the game and says it**, never retried: an action of the engine's own offer refused by the referee
@@ -68,7 +69,6 @@ final readonly class DraftGame
     /** @param array{0: SeatPolicy, 1: SeatPolicy} $policies */
     public function play(GameState $origin, array $policies, GameLimits $limits): DraftResult
     {
-        $chances = [new PolicyChance($origin->seed, 0), new PolicyChance($origin->seed, 1)];
         $tally = new Tally();
         try {
             $game = $this->referee->start($origin);
@@ -91,8 +91,8 @@ final readonly class DraftGame
                     $offer->request->kind->value,
                 ), $offer->request->kind->rule()), $tally);
             }
-            $answer = $policies[$seat]->choose($cpu, $chances[$seat]);
-            $chances[$seat] = $answer->chance;
+            $answer = $policies[$seat]->choose($cpu, StatePolicy::chance($game->state, $seat));
+            $game = new LiveGame(StatePolicy::picked($game->state, $answer->chance), $game->buffer, $game->log);
             try {
                 $ruling = $this->referee->answer($game, $seat, $answer->actionId);
             } catch (\LogicException|\RuntimeException $exception) {

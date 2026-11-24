@@ -22,6 +22,13 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * The effects of the state are named by the identifiers those artefacts give them; a state re-read against other
  * artefacts says so (`GameStateVersion::resume()`) instead of mis-reading them.
  *
+ * <a id="le-hasard-du-cpu"></a>
+ * **`policyPicks` is the counter of each seat's POLICY chance** (`Policy/PolicyChance::$picks`, ADR 0372): the picks
+ * the policy answering for seat 0, then seat 1, already made on the game's seed. It is not a rule of the game — no
+ * rule reads it, every `with…` carries it unchanged —, it is what lets a state alone resume a CPU seat on the same
+ * draws, a rollback included. Only the one that answers for a CPU seat writes it (`StatePolicy::picked()`); a
+ * replay of the facts asks no policy and leaves it where the origin put it (`[0, 0]`). Never served to a seat.
+ *
  * <a id="le-tampon-n-est-pas-ici"></a>
  * **The payment buffer is NOT part of the state** (ADR 0224): it lives beside it, in `LiveGame`, and is never in a
  * serialised state, a snapshot or a recorded fact.
@@ -38,7 +45,10 @@ final readonly class GameState
     /** @var array{0: SeatState, 1: SeatState} */
     public array $seats;
 
-    /** @param array{0: SeatState, 1: SeatState} $seats */
+    /**
+     * @param array{0: SeatState, 1: SeatState} $seats
+     * @param array{0: int, 1: int}             $policyPicks [the picks of each seat's policy](#le-hasard-du-cpu)
+     */
     public function __construct(
         public int $seed,
         public string $artefacts,
@@ -53,9 +63,13 @@ final readonly class GameState
         public ActiveEffects $effects = new ActiveEffects(),
         public int $draws = 0,
         public EffectResolution $resolution = new EffectResolution(),
+        public array $policyPicks = [0, 0],
     ) {
         if ($draws < 0) {
             throw new \InvalidArgumentException('The draws already made from the seed cannot be negative.');
+        }
+        if ($policyPicks[0] < 0 || $policyPicks[1] < 0) {
+            throw new \InvalidArgumentException('The picks of the two seats\' policies are two counts, seat 0 then 1.');
         }
         if (0 !== $seats[0]->seat || 1 !== $seats[1]->seat) {
             throw new \InvalidArgumentException('A game has two seats, indexed 0 and 1, in that order.');
@@ -91,6 +105,7 @@ final readonly class GameState
             $this->effects,
             $this->draws,
             $this->resolution,
+            $this->policyPicks,
         );
     }
 
@@ -111,6 +126,7 @@ final readonly class GameState
             $this->effects,
             $this->draws,
             $this->resolution,
+            $this->policyPicks,
         );
     }
 
@@ -130,6 +146,7 @@ final readonly class GameState
             $this->effects,
             $this->draws,
             $this->resolution,
+            $this->policyPicks,
         );
     }
 
@@ -150,6 +167,7 @@ final readonly class GameState
             $this->effects,
             $this->draws,
             $this->resolution,
+            $this->policyPicks,
         );
     }
 
@@ -169,6 +187,7 @@ final readonly class GameState
             $this->effects,
             $this->draws,
             $this->resolution,
+            $this->policyPicks,
         );
     }
 
@@ -188,6 +207,7 @@ final readonly class GameState
             $this->effects,
             $this->draws,
             $this->resolution,
+            $this->policyPicks,
         );
     }
 
@@ -212,6 +232,7 @@ final readonly class GameState
             $this->effects,
             $draws,
             $this->resolution,
+            $this->policyPicks,
         );
     }
 
@@ -222,6 +243,7 @@ final readonly class GameState
             'seed' => $this->seed,
             'artefacts' => $this->artefacts,
             'draws' => $this->draws,
+            'policyPicks' => $this->policyPicks,
             'turn' => $this->turn,
             'firstPlayer' => $this->firstPlayer,
             'activeSeat' => $this->activeSeat,
@@ -233,6 +255,20 @@ final readonly class GameState
             'resolution' => $this->resolution->toArray(),
             'seats' => [$this->seats[0]->toArray(), $this->seats[1]->toArray()],
         ];
+    }
+
+    /**
+     * @param array<mixed> $picks
+     *
+     * @return array{0: int, 1: int}
+     */
+    private static function picks(array $picks): array
+    {
+        if (!array_is_list($picks) || 2 !== count($picks) || !is_int($picks[0]) || !is_int($picks[1])) {
+            throw new \InvalidArgumentException('State key "policyPicks" is two counts, seat 0 then 1.');
+        }
+
+        return [$picks[0], $picks[1]];
     }
 
     /** @param array<mixed> $data a payload this class wrote; anything else THROWS */
@@ -261,6 +297,7 @@ final readonly class GameState
             ActiveEffects::fromArray(ArrayReader::array($data, 'effects')),
             ArrayReader::int($data, 'draws'),
             EffectResolution::fromArray(ArrayReader::nullableArray($data, 'resolution')),
+            self::picks(ArrayReader::array($data, 'policyPicks')),
         );
     }
 }

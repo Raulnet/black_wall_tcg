@@ -11,12 +11,11 @@ use App\Core\Session\Entity\SeatController;
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Core\Session\Service\DecisionJournal;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
-use App\Plugin\OnePieceCardGame\Game\Policy\PolicyChance;
 use App\Plugin\OnePieceCardGame\Game\Policy\PolicyName;
 use App\Plugin\OnePieceCardGame\Game\Procedure\ImposedStep;
 use App\Plugin\OnePieceCardGame\Game\Referee;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
-use App\Repository\SessionDecisionRepository;
+use App\Plugin\OnePieceCardGame\Game\State\StatePolicy;
 
 /**
  * `GameSessionPlayInterface::advance()` for One Piece (one-piece E5/4.4): ONE step of the game that nobody has to ask
@@ -31,8 +30,9 @@ use App\Repository\SessionDecisionRepository;
  * <a id="le-cpu"></a>
  * **A request pending for a CPU seat is answered by its policy** (`OnePieceCpuAnswer`): one fact, one snapshot, one
  * journal line (`controller: cpu`, `decided_by` the policy's full name, the offer as alternatives). **The policy's
- * chance is the Draft's** — `PolicyChance(seed, seat, picks)` — and its counter, which no state holds, is read back
- * from the seat's last journal line (`detail.chance`): the same seed plays the same game as `onepiece:game:draft`.
+ * chance is the Draft's** — `PolicyChance(seed, seat, picks)` —, its counter read from the state the seat answers on
+ * and written into the state its fact gives (`policyPicks`, `State/StatePolicy`, ADR 0372): the same seed plays the
+ * same game as `onepiece:game:draft`, and a state taken back by `/rollback` resumes the CPU on the same draws.
  * A request for a HUMAN seat: nothing, `null` — `project()` says who is awaited.
  */
 final readonly class OnePieceSessionAdvance
@@ -44,7 +44,6 @@ final readonly class OnePieceSessionAdvance
         private OnePieceEngine $engine,
         private OnePieceSessionState $states,
         private DecisionJournal $journal,
-        private SessionDecisionRepository $decisions,
     ) {
     }
 
@@ -106,10 +105,10 @@ final readonly class OnePieceSessionAdvance
         );
         $game = new LiveGame($state);
         $offer = $referee->offer($game) ?? throw new \LogicException('A pending request has an offer.');
-        $chance = $this->chance($session, $state, $index);
+        $chance = StatePolicy::chance($state, $index);
         $decision = OnePieceCpuAnswer::answer($referee, $game, $offer, $policy->policy(), $chance);
         $fact = $decision->fact();
-        $after = $decision->game->state;
+        $after = StatePolicy::picked($decision->game->state, $decision->chance);
         $snapshot = $this->states->write($session, $after);
         $row = OnePieceDecisionRow::of(
             $state,
@@ -118,7 +117,7 @@ final readonly class OnePieceSessionAdvance
             SeatController::Cpu,
             $policy->value,
             $offer,
-            ['answers' => $decision->answers, 'chance' => $decision->chance->picks],
+            ['answers' => $decision->answers],
         );
         $this->journal->record($session, $snapshot, $row);
         $this->states->commit($session, $after);
@@ -133,17 +132,6 @@ final readonly class OnePieceSessionAdvance
             detail: $row->detail,
             endsTurn: $after->turn !== $state->turn,
         );
-    }
-
-    /** [Above](#le-cpu) — the seat's policy chance, its counter read from its last journal line. */
-    private function chance(GameSession $session, GameState $state, int $seat): PolicyChance
-    {
-        $picks = $this->decisions->lastOfSeat($session, $seat)?->getDetail()['chance'] ?? 0;
-        if (!is_int($picks)) {
-            throw new \UnexpectedValueException(sprintf('The last journal line of seat %d carries no chance.', $seat));
-        }
-
-        return new PolicyChance($state->seed, $seat, $picks);
     }
 
     private static function seat(GameSession $session, int $position): GameSessionSeat

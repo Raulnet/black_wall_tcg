@@ -7,6 +7,7 @@ namespace App\Tests\Plugin\OnePieceCardGame\Game\State;
 use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\DraftRules;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
+use App\Plugin\OnePieceCardGame\Game\Policy\PolicyChance;
 use App\Plugin\OnePieceCardGame\Game\Policy\PolicyName;
 use App\Plugin\OnePieceCardGame\Game\Run\DeckLists;
 use App\Plugin\OnePieceCardGame\Game\Run\DraftGame;
@@ -15,6 +16,7 @@ use App\Plugin\OnePieceCardGame\Game\Run\ProtocolPairs;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\GameStateVersion;
 use App\Plugin\OnePieceCardGame\Game\State\OtherArtefacts;
+use App\Plugin\OnePieceCardGame\Game\State\StatePolicy;
 use App\Plugin\OnePieceCardGame\Schema\JsonSchemaSubset;
 use App\Tests\Plugin\OnePieceCardGame\Game\Setup\SetupGames;
 use PHPUnit\Framework\TestCase;
@@ -113,6 +115,36 @@ final class GameStateContractTest extends TestCase
         $shuffledKeys['seats'][0] = array_reverse($shuffledKeys['seats'][0], true);
         $read = GameStateVersion::read(GameStateVersion::CURRENT, $shuffledKeys);
         self::assertSame(json_encode($payload), SetupGames::bytes($read));
+    }
+
+    /**
+     * ADR 0372 (one-piece E5/4.5) — the counter of the policies' chance is a key of the 1.0: two counts, seat 0 then 1,
+     * `[0, 0]` at the origin, carried by every rule unchanged; a payload without it, or with another shape, is refused
+     * by the re-read and by the schema.
+     */
+    public function test_the_counter_of_the_policies_is_two_counts_written_at_the_origin(): void
+    {
+        $state = SetupGames::started(3, 'koala_hand_cream_11_10_2026', 'robin_dalen_11_12_2026')->state;
+        self::assertSame([0, 0], $state->policyPicks);
+        $payload = self::stored(StatePolicy::picked($state, new PolicyChance($state->seed, 1, 4)));
+        self::assertSame([0, 4], $payload['policyPicks']);
+        self::assertSame([0, 4], GameStateVersion::read(GameStateVersion::CURRENT, $payload)->policyPicks);
+        self::assertSame([], JsonSchemaSubset::validate($payload, self::schema()));
+        self::assertSame(4, StatePolicy::chance(GameState::fromArray($payload), 1)->picks);
+
+        $without = $payload;
+        unset($without['policyPicks']);
+        foreach (['no counter' => $without, 'one count' => ['policyPicks' => [4]] + $payload,
+            'a negative count' => ['policyPicks' => [0, -1]] + $payload,
+            'a map' => ['policyPicks' => ['0' => 0, 'one' => 4]] + $payload] as $label => $data) {
+            self::assertNotSame([], JsonSchemaSubset::validate($data, self::schema()), $label);
+            try {
+                GameStateVersion::read(GameStateVersion::CURRENT, $data);
+                self::fail($label . ' was re-read.');
+            } catch (\InvalidArgumentException|\UnexpectedValueException) {
+                $this->addToAssertionCount(1);
+            }
+        }
     }
 
     /**

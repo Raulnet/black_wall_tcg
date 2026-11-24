@@ -14,6 +14,7 @@ use App\Plugin\OnePieceCardGame\Game\Policy\RandomLegalKind;
 use App\Plugin\OnePieceCardGame\Game\Run\DraftGame;
 use App\Plugin\OnePieceCardGame\Game\Run\GameLimits;
 use App\Plugin\OnePieceCardGame\Game\State\GameStateVersion;
+use App\Plugin\OnePieceCardGame\Game\State\StatePolicy;
 use App\Plugin\OnePieceCardGame\Schema\JsonSchemaSubset;
 use App\Repository\GameSnapshotRepository;
 use App\Repository\SessionDecisionRepository;
@@ -29,13 +30,17 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * per fact and per imposed step. So the comparison is made where both sides stop: **at rest** — a state where no
  * imposed step applies (a request pending, or the end). The snapshots at rest, re-read and re-encoded (a database may
  * store a map's keys in any order, `GameStateVersion::read()` puts them back), are compared one by one with the
- * Draft's state after its start and after each of its facts, replayed from its log.
+ * Draft's state after its start and after each of its facts, replayed from its log — the counter of the policies
+ * aside, which a replay of facts cannot rebuild (`StatePolicy#hors-du-rejeu`); the LAST state is compared whole, that
+ * counter included, with the state the Draft's own game stopped on (ADR 0372, one-piece E5/4.5).
  */
 final class GameSessionOnePiecePlayTest extends WebTestCase
 {
     use OnePieceSessions;
 
     private const int SEED = 7;
+
+    private string $draftFinal = '';
 
     public function test_a_cpu_game_played_through_the_routes_is_the_draft_game_to_the_byte(): void
     {
@@ -62,7 +67,9 @@ final class GameSessionOnePiecePlayTest extends WebTestCase
             self::assertSame($bytes, $states[$index], sprintf('State at rest %d differs from the Draft.', $index));
         }
 
-        $outcome = GameStateVersion::read('1.0', $this->snapshots()->findLatest($session)?->getState() ?? [])->outcome;
+        $final = GameStateVersion::read('1.0', $this->snapshots()->findLatest($session)?->getState() ?? []);
+        self::assertSame($this->draftFinal, json_encode($final->toArray()), 'The last state, policy counters included.');
+        $outcome = $final->outcome;
         self::assertNotNull($outcome);
         self::assertSame('finished', $session->getStatus()->value);
         self::assertSame($outcome->winner, $session->getWinnerIndex());
@@ -230,7 +237,7 @@ final class GameSessionOnePiecePlayTest extends WebTestCase
             self::assertSame([], JsonSchemaSubset::validate($snapshot->getState(), $schema));
             $state = GameStateVersion::read($snapshot->getSchemaVersion(), $snapshot->getState());
             if (0 < $snapshot->getSequence() && null === $referee->step($state)) {
-                $states[] = (string) json_encode($state->toArray());
+                $states[] = (string) json_encode(StatePolicy::engine($state));
             }
         }
 
@@ -247,12 +254,13 @@ final class GameSessionOnePiecePlayTest extends WebTestCase
         $referee = DraftRules::referee($cards);
         $rules = $referee->rules();
         $state = $referee->start($result->game->log->origin)->state;
-        $states = [(string) json_encode($state->toArray())];
+        $states = [(string) json_encode(StatePolicy::engine($state))];
         foreach ($result->game->log->facts as $fact) {
             $state = $rules->apply($state, $fact);
-            $states[] = (string) json_encode($state->toArray());
+            $states[] = (string) json_encode(StatePolicy::engine($state));
         }
-        self::assertSame($states[count($states) - 1], json_encode($result->game->state->toArray()));
+        self::assertSame($states[count($states) - 1], json_encode(StatePolicy::engine($result->game->state)));
+        $this->draftFinal = (string) json_encode($result->game->state->toArray());
 
         return $states;
     }

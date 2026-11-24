@@ -10,8 +10,8 @@ use App\Plugin\OnePieceCardGame\Game\Policy\PolicyChance;
 
 /**
  * What a CPU seat's answer gave (`OnePieceCpuAnswer`): the game with its ONE fact recorded, the identifiers it answered
- * in order (the play, then its payment), and its policy's chance after them — the counter the next answer of this seat
- * starts from (`detail.chance`, [the journal](OnePieceDecisionRow.php)).
+ * in order (the play, then its payment), and its policy's chance after them — the counter written into the state its
+ * fact gives (`policyPicks`, `State/StatePolicy`, ADR 0372), which the next answer of this seat starts from.
  */
 final readonly class OnePieceCpuDecision
 {

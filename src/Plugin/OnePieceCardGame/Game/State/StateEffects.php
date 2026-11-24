@@ -30,6 +30,7 @@ final class StateEffects
             $effects,
             $state->draws,
             $state->resolution,
+            $state->policyPicks,
         );
     }
 }

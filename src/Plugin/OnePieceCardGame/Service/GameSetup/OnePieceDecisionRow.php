@@ -21,7 +21,8 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  *   `detail.answers`;
  * - `detail`: the fact as it was recorded (`fact`: its cards by identity, its option, its count, its payment), the card
  *   number of every identity it names (`numbers`, read in the state the fact was answered on) — what a template of the
- *   light journal fills its holes with (ADR 0371) —, and what the caller adds (a CPU's answers and its chance);
+ *   light journal fills its holes with (ADR 0371) —, and what the caller adds (a CPU's answers; its chance is in the
+ *   state, `policyPicks`);
  * - `alternatives`: the offer the seat was served, its enumerated actions then its verified ones.
  *
  * A refused gesture is a line too (`refused()`): the kind of the request pending, never a fact, since none was made.

@@ -21,6 +21,7 @@ use App\Plugin\OnePieceCardGame\Game\State\EndCause;
 use App\Plugin\OnePieceCardGame\Game\State\GameOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\GameStateInvariants;
+use App\Plugin\OnePieceCardGame\Game\State\StatePolicy;
 use App\Tests\Plugin\OnePieceCardGame\Game\Play\PlayGames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Setup\SetupGames;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -55,10 +56,12 @@ final class DraftGameTest extends TestCase
         self::assertNull($result->game->state->outcome);
         self::assertTrue($result->game->buffer->isEmpty());
         self::assertSame([], GameStateInvariants::violations($result->game->state));
+        // A replay asks no policy: every key but the counter of the policies (ADR 0372, StatePolicy#hors-du-rejeu).
         self::assertSame(
-            SetupGames::bytes($result->game->state),
-            SetupGames::bytes(SetupGames::referee()->replay($result->game->log)),
+            json_encode(StatePolicy::engine($result->game->state)),
+            json_encode(StatePolicy::engine(SetupGames::referee()->replay($result->game->log))),
         );
+        self::assertGreaterThan(0, array_sum($result->game->state->policyPicks));
     }
 
     #[DataProvider('policies')]
@@ -176,8 +179,8 @@ final class DraftGameTest extends TestCase
         self::assertIsArray($data);
         $final = GameState::fromArray($data['final']['state']);
         $replayed = SetupGames::referee()->replay(FactLog::fromArray($data['log']));
-        self::assertSame(SetupGames::bytes($final), SetupGames::bytes($replayed));
-        self::assertSame(SetupGames::bytes($played->game->state), SetupGames::bytes($replayed));
+        self::assertSame(SetupGames::bytes($final), SetupGames::bytes($played->game->state));
+        self::assertSame(json_encode(StatePolicy::engine($final)), json_encode(StatePolicy::engine($replayed)));
     }
 
     /** An action of the offer refused by the referee is a DEFECT: the game stops with the rule, never retries. */

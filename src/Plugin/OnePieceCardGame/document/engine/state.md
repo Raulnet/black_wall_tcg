@@ -34,6 +34,7 @@ Ce fichier dit chaque clef telle que le code l'écrit, et la règle qu'elle cite
 | `seed` | la graine de la partie, la seule source de hasard (`Chance`) | — |
 | `artefacts` | la version des artefacts `CardAst` qui jouent la partie ([plus bas](#artefacts)) | — |
 | `draws` | le nombre de tirages déjà faits sur la graine : un rejeu retombe sur les mêmes | — |
+| `policyPicks` | le compteur de hasard de la politique de chaque siège, `[siège 0, siège 1]` : les tirages qu'elle a déjà faits ([plus bas](#policy-picks)) | — |
 | `turn` | le tour, `0` avant le premier | `5.2.1.8`, `6.1.1` |
 | `firstPlayer` | le siège qui joue en premier, `null` avant qu'il soit annoncé | `5.2.1.5` |
 | `activeSeat` | le joueur au tour actif, `null` avant le premier tour | `6.1.1` |
@@ -59,6 +60,20 @@ renumérote sans monter le schéma ne change pas la version, une limite accepté
 ([ADR 0369](../../../../../docs/adr/0369-la-mise-en-place-one-piece-s-ecrit-en-trois-snapshots-la-clef-artefacts-porte-le-numero-du-schema.md)).
 Elle entre dans la 1.0 sans en changer le numéro, aucun snapshot d'une partie jouée n'ayant été écrit avant elle
 ([ADR 0366](../../../../../docs/adr/0366-le-contrat-d-etat-one-piece-1-0-garde-outcomes-revealed-et-number-et-nomme-la-version-des-artefacts.md)).
+
+## Le compteur de hasard du CPU — `policyPicks`
+
+<a id="policy-picks"></a>
+
+Deux entiers, siège 0 puis siège 1 : le nombre de tirages que la politique du siège a déjà faits sur la graine de la
+partie (`Policy/PolicyChance`, sa propre chance, jamais celle du jeu). `[0, 0]` à l'origine ; **écrit par chaque
+réponse d'un siège CPU** (`State/StatePolicy::picked()` — `Run/DraftGame` et `Service/GameSetup/OnePieceSessionAdvance`),
+recopié tel quel par toute règle ; un siège humain le laisse à 0. Il est dans l'état pour qu'un snapshot seul reprenne
+un siège CPU sur les mêmes tirages, retour arrière compris
+([ADR 0372](../../../../../docs/adr/0372-un-enchainement-de-phases-one-piece-ecrit-un-snapshot-le-compteur-de-hasard-du-cpu-vit-dans-l-etat.md)) ;
+il entre dans la 1.0 sans en changer le numéro. **Aucune règle ne le lit, et la projection ne le sert à aucun siège.**
+Un rejeu des faits (`Referee::replay()`) ne demande rien à une politique et le laisse à `[0, 0]` : la comparaison d'une
+partie à son rejeu se fait sans lui (`StatePolicy::engine()`).
 
 ## Un siège — `seats[]`
 
