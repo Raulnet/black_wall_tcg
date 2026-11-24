@@ -1,10 +1,14 @@
 /*
- * LE PLATEAU ONE PIECE, en lecture seule — one-piece E6/4.2.
+ * LE PLATEAU ONE PIECE — one-piece E6/4.2, E6/4.3.
  *
- * Son seul geste réseau est `GET /api/sessions/{id}/state` (`.agent/routing.md` : aucun état dans le HTML), au rang
- * que l'adresse de la page nomme (`?sequence=N`) ou au dernier. Il lit la réponse par `board-read.js`, la dessine par
- * `board-view.js` et `board-mid.js`, et pose le balisage dans le gabarit. Il n'envoie AUCUNE action, ne rejoue aucune
- * animation : les pilotes d'Ink Panel (`OpAnim`, `OpDnD`, `OpLook`) sont chargés par la page et ne sont pas appelés.
+ * Son premier geste est `GET /api/sessions/{id}/state` (`.agent/routing.md` : aucun état dans le HTML), au rang que
+ * l'adresse de la page nomme (`?sequence=N`) ou au dernier. Il lit la réponse par `board-read.js`, la dessine par
+ * `board-view.js` et `board-mid.js` — le journal léger compris (`projection.journal`) — et pose le balisage dans le
+ * gabarit. C'est le RENDU DIRECT d'un état, le seul : après chaque pas animé, `board-play.js` repose le rang reçu par
+ * cette même fonction.
+ *
+ * Il ne joue la partie (`board-play.js`) que pour le joueur qui tient un siège humain, au dernier rang : une page
+ * ouverte à `?sequence=N`, ou regardée sans siège, se dessine et n'envoie rien (ADR 0365).
  *
  * Ses textes sont ceux que le gabarit sert dans la langue rendue (`data-texts`, domaine `onepiece_board`, ADR 0370),
  * lus une fois et passés aux modules de dessin (`board-text.js`) : aucun n'est écrit ici.
@@ -12,8 +16,9 @@
 
 import { readBoard } from './board-read.js';
 import { halfHtml, handHtml } from './board-view.js';
-import { askHtml, inPlayHtml, midHtml, stateSentence } from './board-mid.js';
+import { askHtml, inPlayHtml, logHtml, midHtml, stateSentence } from './board-mid.js';
 import { boardText } from './board-text.js';
+import { play } from './board-play.js';
 
 const root = document.querySelector('[data-op-board]');
 
@@ -24,33 +29,71 @@ if (root) {
             event.target.remove();
         }
     }, true);
-    load(root, boardText(JSON.parse(root.dataset.texts || '{}')));
+    start(root, boardText(JSON.parse(root.dataset.texts || '{}')));
 }
 
-async function load(root, t) {
+async function start(root, t) {
+    const sequence = new URLSearchParams(window.location.search).get('sequence');
+    const ranked = sequence !== null && /^\d+$/.test(sequence);
+    const viewer = viewerOf(root);
+    const catalogue = JSON.parse(root.dataset.cards || '{}');
+    let data;
     try {
-        const url = new URL(root.dataset.stateUrl, window.location.origin);
-        const sequence = new URLSearchParams(window.location.search).get('sequence');
-        if (sequence !== null && /^\d+$/.test(sequence)) {
-            url.searchParams.set('sequence', sequence);
-        }
-        const response = await fetch(url, { headers: { Accept: 'application/json' } });
-        const body = await response.json();
-        if (!response.ok || !body.success) {
-            throw new Error(body?.error?.message ?? t.text('board.error'));
-        }
-        render(root, body.data, t);
+        data = await read(root, t, ranked ? sequence : null);
     } catch (error) {
-        const box = root.querySelector('[data-state-error]');
-        box.textContent = error.message;
-        box.hidden = false;
+        fail(root, error);
+
+        return;
+    }
+    const live = !ranked && viewer !== null && holdsHumanSeat(data, viewer);
+    render(root, data, t, catalogue, viewer, { live });
+    if (!live) {
+        return;
+    }
+    try {
+        await play(root, {
+            t, catalogue, viewer, data,
+            render: (next, options) => render(root, next, t, catalogue, viewer, options),
+            read: () => read(root, t, null),
+        });
+    } catch (error) {
+        fail(root, error);
     }
 }
 
-function render(root, data, t) {
+async function read(root, t, sequence) {
+    const url = new URL(root.dataset.stateUrl, window.location.origin);
+    if (sequence !== null) {
+        url.searchParams.set('sequence', sequence);
+    }
+    const response = await fetch(url, { headers: { Accept: 'application/json' } });
+    const body = await response.json();
+    if (!response.ok || !body.success) {
+        throw new Error(body?.error?.message ?? t.text('board.error'));
+    }
+
+    return body.data;
+}
+
+function fail(root, error) {
+    const box = root.querySelector('[data-state-error]');
+    box.textContent = error.message;
+    box.hidden = false;
+}
+
+function viewerOf(root) {
     const viewer = Number.parseInt(root.dataset.viewer ?? '', 10);
-    const model = readBoard(data, Number.isInteger(viewer) ? viewer : null);
-    const catalogue = JSON.parse(root.dataset.cards || '{}');
+
+    return Number.isInteger(viewer) ? viewer : null;
+}
+
+function holdsHumanSeat(data, viewer) {
+    return (data?.seats ?? []).some((seat) => seat.position === viewer && seat.controller === 'human');
+}
+
+/** Le rendu direct d'un état : tout le plateau, le journal et la Demande, depuis la réponse seule. */
+export function render(root, data, t, catalogue, viewer, options = {}) {
+    const model = readBoard(data, viewer);
     const me = model.seats.find((seat) => seat.position === model.viewer);
     const them = model.seats.find((seat) => seat.position !== model.viewer);
 
@@ -62,8 +105,9 @@ function render(root, data, t) {
     root.querySelector('[data-mid]').innerHTML = midHtml(model, catalogue, t);
     fillHand(root, them, catalogue, false, t);
     fillHand(root, me, catalogue, true, t);
+    root.querySelector('[data-log]').innerHTML = logHtml(model, t);
     root.querySelector('[data-in-play]').innerHTML = inPlayHtml(model, catalogue, t);
-    root.querySelector('[data-ask]').innerHTML = askHtml(model, t);
+    root.querySelector('[data-ask]').innerHTML = askHtml(model, t, options);
     root.querySelector('[data-state-sentence]').textContent = stateSentence(model, t);
 }
 

@@ -46,6 +46,7 @@ export function readBoard(data, viewerHint = null) {
         awaiting: projection?.awaiting ?? null,
         advance: projection?.advance ?? null,
         outcome: projection?.outcome ?? state.outcome ?? null,
+        journal: readJournal(data),
     };
 }
 
@@ -145,6 +146,96 @@ function readBattle(battle) {
     }
 
     return { step: battle.step ?? null, attacker: battle.attacker ?? null, target: battle.target ?? null };
+}
+
+/**
+ * LE PAS QUI A ÉCRIT LE RANG LU (`projection.step`, E5/4.6, `state.md#step`) — one-piece E6/4.3. Recopié, jamais
+ * complété : `moves` dans l'ordre servi, `partial` vrai seulement s'il est servi vrai. `null` quand rien n'est servi.
+ */
+export function readStep(data) {
+    const step = data?.projection?.step;
+    if (step === null || typeof step !== 'object') {
+        return null;
+    }
+
+    return {
+        sequence: Number.isInteger(step.sequence) ? step.sequence : null,
+        kind: typeof step.kind === 'string' ? step.kind : null,
+        seat: Number.isInteger(step.seat) ? step.seat : null,
+        partial: step.partial === true,
+        moves: Array.isArray(step.moves) ? step.moves.map(readMove) : [],
+    };
+}
+
+/** Un mouvement servi, ses champs recopiés ; un genre inconnu reste tel quel, c'est au lecteur de pas de le refuser. */
+function readMove(move) {
+    const place = (where) => ({
+        seat: Number.isInteger(where?.seat) ? where.seat : null,
+        zone: typeof where?.zone === 'string' ? where.zone : null,
+    });
+
+    return {
+        kind: typeof move?.kind === 'string' ? move.kind : null,
+        card: typeof move?.card === 'string' ? move.card : null,
+        hidden: move?.hidden === true,
+        from: place(move?.from),
+        to: place(move?.to),
+        faceDown: move?.faceDown === true,
+        seat: Number.isInteger(move?.seat) ? move.seat : null,
+        zone: typeof move?.zone === 'string' ? move.zone : null,
+        first: Number.isInteger(move?.first) ? move.first : null,
+        turn: Number.isInteger(move?.turn) ? move.turn : null,
+        phase: typeof move?.phase === 'string' ? move.phase : null,
+    };
+}
+
+/**
+ * LE JOURNAL LÉGER (`projection.journal`, E5/4.7, `state.md#journal`) : au plus six lignes, la plus récente en
+ * dernier. Chaque ligne reçoit sa clef d'écran, `sequence:position` — sa place parmi les lignes du même rang —, qui
+ * dit à l'écran ce qu'il a déjà écrit. `text` est `null` pour un genre sans gabarit : l'écran imprime alors `key`.
+ */
+export function readJournal(data) {
+    const lines = Array.isArray(data?.projection?.journal) ? data.projection.journal : [];
+    const positions = {};
+
+    return lines.map((line) => {
+        const sequence = Number.isInteger(line?.sequence) ? line.sequence : null;
+        const position = positions[sequence] ?? 0;
+        positions[sequence] = position + 1;
+
+        return {
+            id: `${sequence}:${position}`,
+            sequence,
+            turn: Number.isInteger(line?.turn) ? line.turn : null,
+            seat: Number.isInteger(line?.seat) ? line.seat : null,
+            key: typeof line?.key === 'string' ? line.key : '',
+            text: typeof line?.text === 'string' ? line.text : null,
+        };
+    });
+}
+
+/**
+ * La réponse de `/advance` (`data.projection`) ou de `/action` (`data`) remise dans la forme de `/state` : la
+ * projection et son rang remplacent ceux d'avant, les sièges servis par `/state` restent, le statut suit
+ * `projection.lifecycle`. L'état brut d'avant est retiré : seul le rang neuf est vrai.
+ */
+export function withProjection(data, projection) {
+    const { state: _stale, ...rest } = data ?? {};
+
+    return {
+        ...rest,
+        sequence: projection?.sequence ?? null,
+        status: projection?.lifecycle ?? data?.status ?? null,
+        projection,
+    };
+}
+
+/** Un refus servi (`{success: false, error}`) : son code et son message, mot pour mot. */
+export function readRefusal(body) {
+    return {
+        code: typeof body?.error?.code === 'string' ? body.error.code : null,
+        message: typeof body?.error?.message === 'string' ? body.error.message : null,
+    };
 }
 
 /** Une zone servie en liste ; une zone servie par son seul compte n'a pas de cartes à dessiner. */

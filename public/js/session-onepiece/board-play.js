@@ -1,0 +1,199 @@
+/*
+ * LE PLATEAU ONE PIECE JOUE LA PARTIE — one-piece E6/4.3. Le seul module qui ENVOIE : `POST /advance` tant que la
+ * projection le demande, `POST /action` quand la partie attend le joueur, chacun `{seq, …}` au rang qu'il a lu
+ * (`.agent/routing.md`) — rien d'autre.
+ *
+ * Un tour de boucle :
+ *   1. la partie est finie, ou attend le joueur d'une question que l'écran ne sait pas encore poser : il s'arrête,
+ *      la Demande imprimant `awaiting.kind` (fiche 4.2) ;
+ *   2. la partie attend le joueur (`awaiting.seat` = le siège en bas) : « premier ou second » dans la Demande (deux
+ *      boutons, touches `1` et `2`), le mulligan dans la fenêtre `OpLook` en lecture seule (« Keep », Entrée ;
+ *      « Redraw », `R`) ; l'identifiant envoyé est composé depuis `awaiting.kind` (`ANSWERS`, `board-mid.js`) et le
+ *      serveur le vérifie ;
+ *   3. sinon, si `projection.advance` est vrai : un pas, `POST /advance`.
+ * Chaque réponse acceptée porte le rang neuf : son pas est joué (`board-step.js`, `board-anim.js`), ses lignes neuves
+ * de journal écrites, puis l'état posé par le rendu de la 4.2. Un refus (`409`, `422`) se rend par la primitive
+ * `refuse`, le message du serveur tel quel, puis l'état est relu par `GET /state`.
+ *
+ * Il ne joue que pour le joueur qui tient un siège humain, au dernier rang : une page ouverte à `?sequence=N`, ou
+ * regardée par quelqu'un qui n'a pas de siège, ne rejoue rien et n'envoie rien (ADR 0365).
+ */
+
+import { readBoard, readJournal, readRefusal, readStep, withProjection } from './board-read.js';
+import { ANSWERS, askHtml } from './board-mid.js';
+import { playStep } from './board-step.js';
+import { primitives, refusalHtml } from './board-anim.js';
+
+/** Ce que l'écran sait poser au joueur ; toute autre demande l'arrête. */
+const ASKED = Object.keys(ANSWERS);
+
+/** Les genres de pas qui ne sont la décision d'aucun siège. */
+const NOBODY = ['imposed', 'origin', 'rollback'];
+
+/** Le temps où la Demande dit « l'adversaire décide » avant que sa réponse ne se joue (`--op-speed` l'abrège). */
+const DECIDING_MS = 900;
+
+/**
+ * @param {HTMLElement} root le plateau
+ * @param {{t: object, catalogue: object, data: object, render: function, read: function}} context `render(data,
+ *        options)` pose un état ; `read()` relit `GET /state` au dernier rang
+ */
+export async function play(root, context) {
+    const game = { ...context, root, current: context.data, seen: new Set(readJournal(context.data).map(idOf)) };
+    for (let guard = 0; guard < 10000; guard += 1) {
+        const model = readBoard(game.current, game.viewer);
+        if (model.outcome) {
+            return;
+        }
+        if (model.awaiting && model.awaiting.seat === model.viewer) {
+            if (!ASKED.includes(model.awaiting.kind) || !(await answer(game, model))) {
+                return;
+            }
+        } else if (!model.advance || !(await advance(game, model))) {
+            return;
+        }
+    }
+}
+
+function idOf(line) {
+    return line.id;
+}
+
+/** Un pas du moteur. Rend `false` quand il n'y a plus rien à avancer, ou que le serveur refuse. */
+async function advance(game, model) {
+    const response = await send(game.root.dataset.advanceUrl, { seq: model.sequence });
+    if (!response.ok) {
+        await refused(game, game.root.querySelector('[data-ask] .op-side__ask'), response.body);
+
+        // Périmé (`409`) : quelqu'un a avancé la partie ailleurs, l'état relu reprend la boucle ; tout autre refus
+        // l'arrête, son message affiché.
+        return response.status === 409;
+    }
+    const next = withProjection(game.current, response.body.data.projection);
+    if (response.body.data.step === null) {
+        pose(game, next);
+
+        return false;
+    }
+    await stepTo(game, next);
+
+    return true;
+}
+
+/** Une question au joueur : sa réponse, l'envoi, puis le pas qu'elle a écrit ou le refus. */
+async function answer(game, model) {
+    const asked = model.awaiting.kind === 'mulligan' ? await mulligan(game) : await turnOrder(game);
+    const [response] = await Promise.all([
+        send(game.root.dataset.actionUrl, { seq: model.sequence, actionId: asked.actionId }),
+        asked.settled,
+    ]);
+    if (!response.ok) {
+        await refused(game, asked.pressed, response.body);
+
+        return true;
+    }
+    await stepTo(game, withProjection(game.current, response.body.data));
+
+    return true;
+}
+
+/** « Premier ou second » : les deux boutons de la Demande, ou les touches `1` et `2`. */
+function turnOrder(game) {
+    const box = game.root.querySelector('[data-ask]');
+
+    return new Promise((resolve) => {
+        const choose = (button) => {
+            if (!button) {
+                return;
+            }
+            box.removeEventListener('click', onClick);
+            document.removeEventListener('keydown', onKey);
+            resolve({ actionId: button.dataset.answer, pressed: button, settled: window.OpAnim.press(button) });
+        };
+        const onClick = (event) => choose(event.target.closest('[data-answer]'));
+        const onKey = (event) => {
+            if (!event.altKey && !event.ctrlKey && !event.metaKey && /^[12]$/.test(event.key)) {
+                event.preventDefault();
+                choose(box.querySelector(`[data-key="${event.key}"]`));
+            }
+        };
+        box.addEventListener('click', onClick);
+        document.addEventListener('keydown', onKey);
+    });
+}
+
+/**
+ * Le mulligan : la fenêtre `OpLook` en lecture seule, les cinq cartes de la main venues à plat, « Keep » et
+ * « Redraw ». Aucune carte n'y est cliquable. La réponse donnée, les cartes reviennent à la main en éventail et la
+ * fenêtre se ferme ; le pas que le serveur rend (rien pour « garder », les retours, le mélange et les pioches pour
+ * « repiocher ») part de là.
+ */
+async function mulligan(game) {
+    const { root, t } = game;
+    const hand = root.querySelector('[data-hand="bottom"]');
+    const cards = [...hand.children].filter((node) => node.classList.contains('op-card'));
+    const box = root.querySelector('[data-ask] .op-side__ask');
+    const look = await window.OpLook.open(root.querySelector('.op-table'), {
+        title: t.html('look.mulligan_title'),
+        source: t.html('look.mulligan_source'),
+        lead: t.html('look.mulligan_lead'),
+        move: true,
+        readonly: true,
+        cards,
+        zones: [{ key: 'pile', tag: t.html('look.mulligan_zone'), rule: t.html('look.mulligan_rule'), ranked: false }],
+        actions: [
+            { key: 'keep', label: t.html('look.keep'), kbd: t.html('look.key_keep') },
+            { key: 'redraw', label: t.html('look.redraw'), kbd: t.html('look.key_redraw') },
+        ],
+    });
+    const back = look.zones.pile.map((item) => item.querySelector('.op-card')).filter(Boolean);
+    const returning = window.OpAnim.batch(back, (card, i) => window.OpAnim.move(card, hand, { index: i }));
+
+    return {
+        actionId: ANSWERS.mulligan[look.action] ?? ANSWERS.mulligan.keep,
+        pressed: box,
+        settled: Promise.all([returning, look.close()]),
+    };
+}
+
+/** Joue le pas du rang reçu sur le plateau du rang d'avant, puis pose le rang reçu. */
+async function stepTo(game, next) {
+    const after = readBoard(next, game.viewer);
+    const step = readStep(next);
+    if (step && !NOBODY.includes(step.kind) && step.seat !== null && step.seat !== after.viewer) {
+        const before = readBoard(game.current, game.viewer);
+        game.root.querySelector('[data-ask]').innerHTML = askHtml(before, game.t, { live: true, deciding: true });
+        await window.OpAnim.wait(DECIDING_MS);
+    }
+    const lines = readJournal(next).filter((line) => !game.seen.has(line.id));
+    lines.forEach((line) => game.seen.add(line.id));
+    const prims = primitives(game.root, {
+        t: game.t, catalogue: game.catalogue, viewer: after.viewer, pose: () => pose(game, next),
+    });
+    await playStep(step, after, after.viewer, lines, prims);
+}
+
+function pose(game, data) {
+    game.current = data;
+    game.render(data, { live: true });
+}
+
+/** Un refus : la primitive `refuse` sur ce qui l'a provoqué, le message du serveur tel quel, puis l'état relu. */
+async function refused(game, element, body) {
+    const { message } = readRefusal(body);
+    await window.OpAnim.refuse(element ?? game.root, refusalHtml(message), game.root.querySelector('.op-side'));
+    const data = await game.read();
+    readJournal(data).forEach((line) => game.seen.add(line.id));
+    pose(game, data);
+}
+
+async function send(url, payload) {
+    const response = await fetch(url, {
+        method: 'post',
+        headers: { Accept: 'application/json', 'content-type': 'application/json' },
+        body: JSON.stringify(payload),
+    });
+    const body = await response.json().catch(() => ({}));
+
+    return { ok: response.ok && body?.success === true, status: response.status, body };
+}

@@ -54,6 +54,9 @@ test('créer une partie One Piece humain contre CPU et arriver sur sa page', asy
             .toEqual([['human', null], ['cpu', 'random_legal:kind']]);
 
         await page.waitForURL(/\/sessions\/\d+$/);
+        // Depuis la E6/4.3, la page JOUE la mise en place dès son ouverture ; l'état de la création se relit à son
+        // rang, `?sequence=0`, qui ne rejoue rien.
+        await page.goto(`${page.url()}?sequence=0`);
 
         // Le plateau du plugin (E6/4.2), en lecture seule : l'état 0 lu depuis `/state`, le joueur en bas.
         const board = page.locator('[data-op-board]');

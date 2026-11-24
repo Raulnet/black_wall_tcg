@@ -83,7 +83,7 @@ final class OnePieceBoardTranslationsTest extends TestCase
         $named = [];
         foreach (glob(self::ROOT . self::JS . '*.js') ?: [] as $file) {
             $source = (string) file_get_contents($file);
-            preg_match_all("/'((?:seat|hand|ask|clash|board|turn|state)\\.[a-z_]+)'/", $source, $m);
+            preg_match_all("/'((?:seat|hand|ask|clash|board|turn|state|banner|look|log)\\.[a-z_]+)'/", $source, $m);
             preg_match_all("/t\\.(?:text|html)\\('([a-z_.]+)'/", $source, $direct);
             $named = [...$named, ...$m[1], ...$direct[1]];
         }

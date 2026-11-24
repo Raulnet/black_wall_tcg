@@ -1,0 +1,216 @@
+/*
+ * LA MISE EN PLACE ET LE MULLIGAN À L'ÉCRAN (one-piece E6/4.3) — humain (siège 0) contre CPU, les deux listes de
+ * démonstration. La graine 3 fait désigner le joueur par le tirage ; la graine 7 désigne le CPU (sondé le 2026-11-24).
+ *
+ * L'écran JOUE : il avance la partie par `POST /advance`, anime chaque pas (`projection.step`), écrit le journal
+ * (`projection.journal`), pose « premier ou second » dans la Demande et le mulligan dans la fenêtre `OpLook`, et envoie
+ * la réponse par `POST /action`. Il s'arrête quand la partie attend le joueur d'une question qu'il ne sait pas encore
+ * poser (la phase Principale du tour 1).
+ *
+ * Le plateau posé après les animations est comparé au rendu direct du même rang (la page rechargée) : c'est ce qui
+ * tient « une animation finie laisse le DOM égal au rendu de la 4.2 ».
+ *
+ * Les deux captures (`test-results/op-setup-*.png`) sont celles que la fiche dépose pour être comparées à l'épreuve
+ * `op-anim-kit.html`, séquence B12.
+ */
+
+import { expect, test } from '@playwright/test';
+
+import { TAG, deckId } from './_game.js';
+
+const ACE = 'Démonstration — Portgas D. Ace, rouge';
+const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
+const SHOTS = 'test-results';
+const HUMAN = `${TAG}op-setup human`;
+const CPU = `${TAG}op-setup cpu`;
+
+/** Une partie humain contre CPU montée par la route de création, puis sa page ouverte. */
+async function open(page, seed, label) {
+    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
+    const created = await page.request.post('/api/sessions', {
+        data: {
+            seats: [{ deck: decks[0], controller: 'human', name: HUMAN },
+                { deck: decks[1], controller: 'cpu', name: CPU }],
+            seed,
+            matchId: `${TAG}op-setup ${label}`,
+        },
+    });
+    expect(created.status(), await created.text()).toBe(201);
+    const id = (await created.json()).data.sessionId;
+    await page.goto(`/sessions/${id}`);
+
+    return { id, board: page.locator('[data-op-board]') };
+}
+
+async function shot(page, name) {
+    await page.addStyleTag({ content: '.sf-toolbar, .sf-minitoolbar { display: none !important; }' });
+    await page.screenshot({ path: `${SHOTS}/${name}.png` });
+}
+
+const handIds = (board) => board.locator('[data-hand="bottom"] > .op-card')
+    .evaluateAll((cards) => cards.map((card) => card.dataset.id));
+
+const logTexts = (board) => board.locator('[data-log] .op-log__what').allTextContents();
+
+/** Le plateau tel qu'il est posé, images retirées (une image en erreur s'efface quand elle échoue, à son heure). */
+const posed = (board) => board.evaluate((root) => {
+    const copy = root.cloneNode(true);
+    copy.querySelectorAll('img').forEach((img) => img.remove());
+
+    return {
+        board: copy.querySelector('.op-bd').innerHTML,
+        log: copy.querySelector('[data-log]').innerHTML,
+        rank: root.dataset.sequence,
+    };
+});
+
+/** Joue le début : les mélanges, la bannière du tirage, « premier ». */
+async function untilMulligan(page, board, { keyboard = false, capture = false } = {}) {
+    await expect(board.locator('[data-zone="deck"] .op-pile.op-anim-shuffle')).toHaveCount(2);
+    await expect(board.locator('.op-banner')).toContainText('You win the draw');
+
+    const ask = board.locator('[data-ask] .op-side__ask[data-ask-kind="first_or_second"]');
+    await expect(ask).toBeVisible();
+    await expect(ask.locator('.op-side__q')).toHaveText('Play first or second?');
+    await expect(ask.locator('[data-answer]')).toHaveCount(2);
+    if (capture) {
+        await shot(page, 'op-setup-first-or-second');
+    }
+    if (keyboard) {
+        await page.keyboard.press('1');
+    } else {
+        await ask.locator('[data-answer="play_first"]').click();
+    }
+    await expect(board.locator('.op-banner')).toContainText('You play first');
+
+    const look = page.locator('.op-look-veil');
+    await expect(look).toBeVisible();
+    await expect(look.locator('.op-look__item .op-card')).toHaveCount(5);
+    // La fenêtre n'écoute ses boutons qu'une fois ses cartes posées (`op-look.js`, qui ne s'édite pas) : elle le dit
+    // en donnant le focus à « Keep ».
+    await expect(look.locator('[data-act="keep"]')).toBeFocused();
+    await expect(board.locator('[data-ask] .op-side__ask[data-ask-kind="mulligan"] .op-side__q'))
+        .toHaveText('Keep this hand?');
+    await expect.poll(() => logTexts(board)).toEqual(['Both decks are shuffled', `${HUMAN} win the draw`,
+        `${HUMAN} play first`, `${HUMAN} draw 5 cards`, `${CPU} draw 5 cards`]);
+
+    return look;
+}
+
+/** La partie arrêtée là où l'écran ne sait plus poser la question : la phase Principale du joueur. */
+async function untilMain(board, turn = 1) {
+    await expect(board.locator('[data-ask] [data-ask-kind="main"]')).toBeVisible({ timeout: 60_000 });
+    await expect(board.locator('[data-mid] .op-turn')).toContainText(`Turn ${turn}`);
+}
+
+async function expectPosedLikeDirect(page, board) {
+    const live = await posed(board);
+    await page.reload();
+    await expect(board).toHaveAttribute('data-sequence', live.rank);
+    await expect(board.locator('[data-ask] [data-ask-kind="main"]')).toBeVisible();
+    expect(await posed(board)).toEqual(live);
+}
+
+test('premier ou second, puis garder : les mélanges, la main de départ, le journal, l’état posé égal au rendu direct', async ({
+    page,
+}) => {
+    const { board } = await open(page, 3, 'keep');
+    const look = await untilMulligan(page, board, { capture: true });
+    await shot(page, 'op-setup-mulligan');
+    const kept = await look.locator('.op-look__item .op-card').evaluateAll((cards) => cards.map((c) => c.dataset.id));
+
+    await look.locator('[data-act="keep"]').click();
+    await expect(look).toHaveCount(0);
+    await untilMain(board);
+    expect(await handIds(board)).toEqual(kept);
+
+    // Six lignes au plus, la plus récente en bas : de la main adverse au premier tour.
+    expect(await logTexts(board)).toEqual([`${CPU} draw 5 cards`, `${HUMAN} keep hand`,
+        expect.stringMatching(/^e2e:op-setup cpu (keep hand|mulligan)$/), `${HUMAN} place 5 Life cards`,
+        `${CPU} place 4 Life cards`, `${HUMAN} start turn 1`]);
+    await expect(board.locator('[data-log] .op-log__turn').last()).toHaveText('T1');
+    await expect(board.locator('[data-log] .op-log__turn').first()).toHaveText('—');
+
+    await expectPosedLikeDirect(page, board);
+});
+
+test('repiocher : cinq cartes nouvelles, le deck à 45, puis la Vie', async ({ page }) => {
+    const { board } = await open(page, 3, 'redraw');
+    const look = await untilMulligan(page, board);
+    const before = await look.locator('.op-look__item .op-card').evaluateAll((cards) => cards.map((c) => c.dataset.id));
+
+    await look.locator('[data-act="redraw"]').click();
+    await expect(board).toHaveAttribute('data-sequence', '4');
+    const deck = board.locator('[data-half="bottom"] [data-zone="deck"] .op-zone__n');
+    await expect(deck).toHaveText('45');
+    const after = await handIds(board);
+    expect(after).toHaveLength(5);
+    expect(after.filter((id) => before.includes(id)).length).toBeLessThan(5);
+    await expect.poll(() => logTexts(board)).toContain(`${HUMAN} mulligan`);
+
+    await untilMain(board);
+    await expect(deck).toHaveText('40');
+});
+
+test('au clavier seul : la touche 1 pour jouer en premier, Entrée pour garder', async ({ page }) => {
+    const { board } = await open(page, 3, 'keyboard');
+    const look = await untilMulligan(page, board, { keyboard: true });
+    await expect(look.locator('[data-act="keep"]')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(look).toHaveCount(0);
+    await untilMain(board);
+    await expect.poll(() => logTexts(board)).toContain(`${HUMAN} start turn 1`);
+});
+
+test('un refus rendu : une réponse envoyée à un rang périmé (409), le message du serveur, l’état relu', async ({
+    page,
+}) => {
+    const { board } = await open(page, 3, 'stale');
+    const ask = board.locator('[data-ask] .op-side__ask[data-ask-kind="first_or_second"]');
+    await expect(ask).toBeVisible();
+    let rewritten = false;
+    await page.route('**/action', async (route) => {
+        const payload = route.request().postDataJSON();
+        rewritten = true;
+        await route.continue({ postData: JSON.stringify({ ...payload, seq: payload.seq - 1 }) });
+    });
+    await ask.locator('[data-answer="play_first"]').click();
+    await expect(board.locator('.op-bulle[role="alert"]')).toHaveText('This game is at sequence 1, not 0.');
+    expect(rewritten).toBe(true);
+    await page.unroute('**/action');
+    await expect(board.locator('.op-bulle')).toHaveCount(0);
+
+    // L'état relu repose la même question ; la bonne réponse passe.
+    await expect(board.locator('[data-ask] .op-side__ask[data-ask-kind="first_or_second"]')).toBeVisible();
+    await board.locator('[data-answer="play_first"]').click();
+    await expect(page.locator('.op-look-veil')).toBeVisible();
+});
+
+test('le tirage désigne le CPU : l’adversaire décide, puis le mulligan du joueur', async ({ page }) => {
+    const { board } = await open(page, 7, 'cpu-first');
+    await expect(board.locator('.op-banner')).toContainText('Your opponent wins the draw');
+    await expect(board.locator('[data-ask] [data-ask-kind="opponent"]')).toBeVisible();
+    await expect(board.locator('.op-banner')).toContainText('You play second');
+    const look = page.locator('.op-look-veil');
+    await expect(look.locator('[data-act="keep"]')).toBeFocused({ timeout: 30_000 });
+    await page.keyboard.press('r');
+    await expect(look).toHaveCount(0);
+    await untilMain(board, 2); // le CPU, premier, a joué tout son tour 1
+});
+
+test('relire un ancien rang ne joue rien et n’envoie rien', async ({ page }) => {
+    const { id, board } = await open(page, 3, 'replay');
+    await expect(board.locator('[data-ask] .op-side__ask[data-ask-kind="first_or_second"]')).toBeVisible();
+    const sent = [];
+    page.on('request', (request) => {
+        if (request.method() === 'POST') {
+            sent.push(request.url());
+        }
+    });
+    await page.goto(`/sessions/${id}?sequence=0`);
+    await expect(board).toHaveAttribute('data-sequence', '0');
+    await expect(board.locator('[data-ask] .op-side__why')).toContainText('Read-only');
+    await page.waitForTimeout(1500);
+    await expect(board.locator('.op-banner, .op-anim-shuffle')).toHaveCount(0);
+    expect(sent).toEqual([]);
+});

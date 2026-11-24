@@ -1,7 +1,8 @@
 {% extends 'base.html.twig' %}
 
 {#
-    LE PLATEAU D'UNE PARTIE ONE PIECE, en lecture seule — one-piece E6/4.2. Résolu par
+    LE PLATEAU D'UNE PARTIE ONE PIECE — one-piece E6/4.2 ; il joue la mise en place et le mulligan depuis la E6/4.3
+    (`session-onepiece/board-play.js`, qui envoie à `data-advance-url` et `data-action-url`). Résolu par
     `SessionController::playTemplateOf()` (`session/{slug}/play.html.twig`).
 
     Le design est la couche Ink Panel (`public/onepiece/ink-panel/`), chargée par CE SEUL gabarit et posée sur un
@@ -12,7 +13,7 @@
     Aucun état dans le HTML (`.agent/routing.md`) : `session-onepiece/board.js` lit `GET /api/sessions/{id}/state` et
     remplit les demi-pages, les mains, la gouttière et le panneau. Ce que le HTML porte est ce que l'état ne nomme
     pas : le catalogue IMPRIMÉ des cartes des deux listes (`data-cards`, clefé par numéro — l'état ne porte que le
-    numéro) et le siège du joueur connecté (`data-viewer`). Les pilotes d'animation sont chargés, jamais appelés ici.
+    numéro) et le siège du joueur connecté (`data-viewer`).
 
     Ses textes sont ceux du domaine `onepiece_board` (ADR 0370), dans la langue de la requête que Symfony résout,
     l'anglais par défaut : le gabarit traduit les siens, et sert au JS le catalogue ENTIER de cette langue
@@ -43,7 +44,11 @@
         'turn.number', 'turn.mine', 'turn.mine_first', 'turn.theirs', 'turn.theirs_first', 'score.theirs',
         'clash.aria', 'clash.attacker', 'clash.attacked', 'clash.vs', 'in_play.empty', 'ask.aria', 'ask.waiting',
         'ask.over_aria', 'ask.over', 'ask.won_mine', 'ask.won_theirs', 'ask.won_nobody', 'ask.mine', 'ask.theirs',
-        'ask.read_only', 'ask.advances', 'ask.nothing', 'state.sentence', 'state.turn'
+        'ask.read_only', 'ask.advances', 'ask.nothing', 'state.sentence', 'state.turn', 'ask.opponent_decides',
+        'ask.first_or_second', 'ask.first_or_second_why', 'ask.play_first', 'ask.play_second', 'ask.mulligan',
+        'ask.mulligan_why', 'look.mulligan_title', 'look.mulligan_source', 'look.mulligan_lead', 'look.mulligan_zone',
+        'look.mulligan_rule', 'look.keep', 'look.redraw', 'look.key_keep', 'look.key_redraw', 'banner.designated_mine',
+        'banner.designated_theirs', 'banner.first_mine', 'banner.second_mine', 'log.turn'
     ] %}
     {% set board_text_holes = {
         active: '{active}', deck: '{deck}', game: '{game}', given: '{given}', id: '{id}', kind: '{kind}',
@@ -76,6 +81,8 @@
 
     <div class="op-ink op-game" id="op-board" data-op-board data-side="right" data-hands="shown"
          data-state-url="{{ path('api_session_state', { id: session.id }) }}"
+         data-advance-url="{{ path('api_session_advance', { id: session.id }) }}"
+         data-action-url="{{ path('api_session_action', { id: session.id }) }}"
          data-viewer="{{ viewer ?? '' }}"
          data-cards="{{ cards|json_encode }}"
          data-texts="{{ texts|json_encode }}">
@@ -159,7 +166,7 @@
 
 {% block javascripts %}
     {{ parent() }}
-    {# Les pilotes d'Ink Panel, chargés tels quels et pas encore appelés : chaque task d'action branchera le sien. #}
+    {# Les pilotes d'Ink Panel, chargés tels quels : `board-play.js` appelle `OpAnim` et `OpLook` (E6/4.3). #}
     <script src="/onepiece/ink-panel/op-anim.js" defer></script>
     <script src="/onepiece/ink-panel/op-dnd.js" defer></script>
     <script src="/onepiece/ink-panel/op-look.js" defer></script>

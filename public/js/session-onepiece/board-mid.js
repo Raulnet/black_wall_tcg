@@ -5,8 +5,9 @@
  *
  * La gouttière dit où en est la partie et ne demande rien : le tour, le score des Vies, les cinq phases, et pendant un
  * combat les deux noms et l'étape — sans total, la puissance courante n'étant pas servie. Le panneau porte le journal
- * VIDE (ses gabarits viennent avec la task du journal, ADR 0371), la section « En jeu » et la demande en cours, que
- * l'écran IMPRIME (`awaiting.kind`, `.agent/routing.md`) sans la traduire et sans offrir de réponse.
+ * léger que le serveur sert (`projection.journal`, ADR 0371, E6/4.3), la section « En jeu » et la demande en cours :
+ * les deux questions de la mise en place ont leur texte et leurs réponses (E6/4.3), toute autre est IMPRIMÉE
+ * (`awaiting.kind`, `.agent/routing.md`) sans être traduite ni offrir de réponse.
  * Ses textes viennent du catalogue de la langue rendue (`t`, `board-text.js`, ADR 0370) : aucun n'est écrit ici.
  */
 
@@ -132,12 +133,16 @@ export function inPlayHtml(model, catalogue, t) {
 }
 
 /**
- * La demande (§9.7) : la fin si elle est servie, sinon `awaiting.kind` imprimé tel quel et le siège qui répond, sinon
- * le moteur qui avance. Aucune réponse n'est offerte : ce plateau est en lecture seule.
+ * La demande (§9.7) : la fin si elle est servie ; sinon la question posée au joueur — les deux de la mise en place
+ * (E6/4.3) ont leur texte, toute autre imprime `awaiting.kind` tel quel — ; sinon l'adversaire qui décide, ou le
+ * moteur qui avance. `options.live` dit que l'écran joue la partie (`board-play.js`) : la phrase « lecture seule »
+ * n'est alors plus vraie et n'est pas écrite. `options.deciding` dit que le pas en cours est une décision adverse.
+ * Les réponses offertes portent l'identifiant que l'écran enverra (`data-answer`), composé depuis `awaiting.kind`
+ * (`ANSWERS`) : aucune légalité n'est calculée ici, le serveur vérifie.
  */
-export function askHtml(model, t) {
+export function askHtml(model, t, options = {}) {
     const wait = `<span class="op-wait" role="progressbar" aria-label="${t.html('ask.waiting')}"></span>`;
-    const readOnly = `<p class="op-side__why">${t.html('ask.read_only')}</p>`;
+    const readOnly = options.live ? '' : `<p class="op-side__why">${t.html('ask.read_only')}</p>`;
     if (model.outcome) {
         const over = ` aria-label="${t.html('ask.over_aria')}"`;
 
@@ -149,15 +154,69 @@ export function askHtml(model, t) {
     if (model.awaiting) {
         const mine = model.awaiting.seat === model.viewer;
         const kind = escapeHtml(model.awaiting.kind ?? '');
+        if (mine && options.live && Object.hasOwn(QUESTIONS, model.awaiting.kind)) {
+            return `<section class="op-side__ask" data-ask-kind="${kind}"${aria}>`
+                + QUESTIONS[model.awaiting.kind](t) + '</section>';
+        }
         const question = t.html(mine ? 'ask.mine' : 'ask.theirs', { kind: `<span class="op-num">${kind}</span>` });
 
         return `<section class="op-side__ask${mine ? '' : ' is-theirs'}" data-ask-kind="${kind}"${aria}>`
             + `<p class="op-side__q">${question}</p>${readOnly}${mine ? '' : wait}</section>`;
     }
+    if (options.deciding) {
+        return `<section class="op-side__ask is-theirs" data-ask-kind="opponent"${aria}>`
+            + `<p class="op-side__q">${t.html('ask.opponent_decides')}</p>${wait}</section>`;
+    }
 
     return `<section class="op-side__ask is-theirs" data-ask-kind="none"${aria}>`
         + `<p class="op-side__q">${t.html(model.advance ? 'ask.advances' : 'ask.nothing')}</p>`
         + `${readOnly}${wait}</section>`;
+}
+
+/**
+ * Les deux questions de la mise en place que l'écran sait poser, et l'identifiant de chaque réponse (E5/4.4,
+ * `ActionKind`) : « premier ou second » se répond dans la Demande, le mulligan dans la fenêtre `OpLook`
+ * (`board-play.js`), la Demande ne portant que sa question.
+ */
+export const ANSWERS = {
+    first_or_second: { first: 'play_first', second: 'play_second' },
+    mulligan: { keep: 'keep_hand', redraw: 'redraw_hand' },
+};
+
+const QUESTIONS = {
+    first_or_second: (t) => `<p class="op-side__q">${t.html('ask.first_or_second')}</p>`
+        + `<p class="op-side__why">${t.html('ask.first_or_second_why')}</p><div class="op-side__actions">`
+        + `<button type="button" class="op-btn" data-answer="${ANSWERS.first_or_second.first}" data-key="1">`
+        + `${t.html('ask.play_first')} <kbd>1</kbd></button>`
+        + `<button type="button" class="op-btn op-btn--ghost" data-answer="${ANSWERS.first_or_second.second}"`
+        + ` data-key="2">${t.html('ask.play_second')} <kbd>2</kbd></button></div>`,
+    mulligan: (t) => `<p class="op-side__q">${t.html('ask.mulligan')}</p>`
+        + `<p class="op-side__why">${t.html('ask.mulligan_why')}</p>`,
+};
+
+/**
+ * Une ligne du journal léger (`.op-log`, §9.7), option A de la fiche E6/4.3 : « tour · phrase ». La colonne « qui »
+ * de l'épreuve reste vide, la phrase portant déjà son sujet ; le tour est `—` pendant la mise en place. La phrase est
+ * celle que le serveur a traduite, imprimée telle quelle ; un genre sans gabarit imprime sa clef.
+ */
+export function logLine(line, t) {
+    return {
+        turn: line.turn ? t.html('log.turn', { turn: line.turn }) : '—',
+        what: escapeHtml(line.text ?? line.key),
+    };
+}
+
+/** Une ligne du journal en balisage, celle que `OpAnim.log` écrit aussi : tour, « qui » vide, phrase. */
+export function logItemHtml(line, t) {
+    const { turn, what } = logLine(line, t);
+
+    return `<span class="op-log__turn">${turn}</span><span class="op-log__who"></span>`
+        + `<span class="op-log__what">${what}</span>`;
+}
+
+/** Le journal entier, tel que le rang le sert : le plus récent en bas. */
+export function logHtml(model, t) {
+    return (model.journal ?? []).map((line) => `<li>${logItemHtml(line, t)}</li>`).join('');
 }
 
 /** Qui a gagné, pour celui qui regarde : trois phrases entières, jamais un sujet collé à un verbe. */
