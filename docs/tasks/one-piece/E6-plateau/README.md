@@ -35,6 +35,23 @@ Ouverte le 2026-11-23 ([ADR 0364](../../../adr/0364-le-moteur-one-piece-sort-du-
 | [4.8](4.8-etre-attaque-a-l-ecran-l-attaque-adverse-bloquer-contrer.md) | Être attaqué à l'écran : l'attaque adverse, bloquer, contrer | V4 |
 | [4.9](4.9-le-degat-le-ko-et-la-fin-du-combat-a-l-ecran.md) | Le dégât, le K.O. et la fin du combat à l'écran | V4 |
 | [4.10](4.10-attaquer-a-l-ecran-l-attaquant-la-cible-la-validation.md) | Attaquer à l'écran : l'attaquant, la cible, la validation | V4 |
+| [4.11](4.11-jouer-un-lieu-et-le-sixieme-personnage-a-l-ecran.md) | Jouer un Lieu et le sixième Personnage à l'écran | V4 |
+| [4.12](4.12-l-effet-joue-a-l-ecran-la-carte-qui-agit-en-jeu-son-issue.md) | L'effet joué à l'écran : la carte qui agit, « En jeu », son issue | V4 |
+| [4.13](4.13-les-cartes-deplacees-par-un-effet-a-l-ecran.md) | Les cartes déplacées par un effet, à l'écran | V4 |
+| [4.14](4.14-les-valeurs-les-marques-et-les-durees-a-l-ecran.md) | Les valeurs, les marques et les durées, à l'écran | V4 |
+| [4.15](4.15-les-don-par-effet-a-l-ecran.md) | Les DON!! par effet, à l'écran | V4 |
+| [4.16](4.16-les-demandes-d-effet-a-l-ecran-cibler-ne-rien-choisir-oui-ou-non-choisir-une-option.md) | Les demandes d'effet à l'écran : cibler, ne rien choisir, oui ou non, choisir une option | V4 |
+| [4.17](4.17-la-fenetre-de-consultation-branchee-regarder-garder-ranger-defausser-ordonner-ses-effets.md) | La fenêtre de consultation branchée : regarder, garder, ranger, défausser, ordonner ses effets | V4 |
+| [4.18](4.18-activer-un-effet-et-payer-son-cout-a-l-ecran.md) | Activer un effet et payer son coût, à l'écran | V4 |
+| [4.19](4.19-jouer-un-evenement-et-contrer-par-un-evenement-a-l-ecran.md) | Jouer un Événement et contrer par un Événement, à l'écran | V4 |
+| [4.20](4.20-le-declenchement-double-attaque-et-exil-a-l-ecran.md) | Le [Déclenchement], [Double attaque] et [Exil], à l'écran | V4 |
+| [4.21](4.21-les-remplacements-et-la-protection-qui-joue-a-l-ecran.md) | Les remplacements et la protection qui joue, à l'écran | V4 |
+| [4.22](4.22-la-fin-de-partie-et-conceder-a-l-ecran.md) | La fin de partie et concéder, à l'écran | V4 |
+| [4.23](4.23-consulter-une-pile-le-trash-et-sa-propre-vie.md) | Consulter une pile : le Trash, et sa propre Vie | V4 |
+| [4.24](4.24-passer-un-geste-sauter-a-la-fin-d-un-pas.md) | Passer un geste : sauter à la fin d'un pas | V4 |
+| [4.25](4.25-les-gestes-d-affichage-agrandir-une-carte-masquer-les-mains-ranger-sa-main-et-ses-personnages.md) | Les gestes d'affichage : agrandir une carte, masquer les mains, ranger sa main et ses Personnages | V4 |
+| [4.26](4.26-le-selecteur-de-langue-du-plateau.md) | Le sélecteur de langue du plateau | V4 |
+| [5.1](5.1-la-cloture-une-partie-entiere-jouee-a-l-ecran-les-lignes-de-la-liste-rattachees.md) | La clôture : une partie entière jouée à l'écran, les lignes de la liste rattachées | V5 |
 
 **Chaque fiche d'action porte quatre sections que Raulnet valide avant le lancement** : *Ce que le snapshot porte* (les clefs de l'état écrites par cette action), *Ce que la projection sert* (ce que chaque siège voit, ce qui est caché), *La ligne de journal*, *L'animation* (la ligne de `op-board-actions-animations.md` et la séquence du kit).
 
@@ -77,7 +94,8 @@ Cadrées une à une ; l'ordre est celui d'une partie.
 
 ## Vagues
 
-- **V4** exposants — 4.1, 4.2, 4.2.1, 4.3, 4.4, 4.5, 4.6, 4.6.1, 4.6.2, 4.7, 4.8, 4.9, 4.10
+- **V4** exposants — 4.1, 4.2, 4.2.1, 4.3, 4.4, 4.5, 4.6, 4.6.1, 4.6.2, 4.7, 4.8, 4.9, 4.10, 4.11, 4.12, 4.13, 4.14, 4.15, 4.16, 4.17, 4.18, 4.19, 4.20, 4.21, 4.22, 4.23, 4.24, 4.25, 4.26
+- **V5** consommateurs — 5.1
 
 ## ⚖️ à trancher au cadrage de l'étape
 

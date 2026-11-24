@@ -79,7 +79,20 @@ tasks de la vague 3 n'est pas promis : la `3.6` se scinde. **Cinq tranches insé
 | [4.14](4.14-bloquer-et-ne-pas-bloquer-leurs-mouvements-et-leurs-lignes.md) | Bloquer et ne pas bloquer : leurs mouvements et leurs lignes de journal | V4 |
 | [4.15](4.15-contrer-avec-un-personnage-et-ne-pas-contrer-leurs-mouvements-et-leurs-lignes.md) | Contrer avec un Personnage et ne pas contrer : leurs mouvements et leurs lignes de journal | V4 |
 | [4.16](4.16-le-degat-et-la-fin-du-combat-leurs-mouvements-et-leurs-lignes.md) | Le dégât et la fin du combat : leurs mouvements et leurs lignes de journal | V4 |
+| [4.17](4.17-jouer-un-lieu-et-le-remplacer-ses-mouvements-et-sa-ligne-de-journal.md) | Jouer un Lieu et le remplacer : ses mouvements et sa ligne de journal | V4 |
+| [4.18](4.18-le-sixieme-personnage-sa-defausse-son-mouvement-et-sa-ligne-de-journal.md) | Le sixième Personnage : sa défausse, son mouvement et sa ligne de journal | V4 |
+| [4.19](4.19-l-effet-qui-s-ouvre-et-se-resout-sa-carte-sa-fenetre-son-issue.md) | L'effet qui s'ouvre et se résout : sa carte, sa fenêtre, son issue | V4 |
+| [4.20](4.20-les-cartes-deplacees-par-un-effet-leurs-mouvements-et-leurs-lignes-de-journal.md) | Les cartes déplacées par un effet : leurs mouvements et leurs lignes de journal | V4 |
+| [4.21](4.21-les-etats-et-les-valeurs-poses-par-un-effet-leurs-mouvements-et-leurs-lignes.md) | Les états et les valeurs posés par un effet : leurs mouvements et leurs lignes | V4 |
+| [4.22](4.22-les-don-deplacees-par-un-effet-leurs-mouvements-et-leurs-lignes.md) | Les DON!! déplacées par un effet : leurs mouvements et leurs lignes | V4 |
+| [4.23](4.23-les-demandes-d-effet-servies-ce-que-l-ecran-doit-pouvoir-dire-et-leurs-reponses.md) | Les demandes d'effet servies : ce que l'écran doit pouvoir dire, et leurs réponses | V4 |
+| [4.24](4.24-le-cout-d-un-effet-paye-par-un-humain-et-l-activation-gestes-mouvements-ligne.md) | Le coût d'un effet payé par un humain, et l'activation : gestes, mouvements, ligne | V4 |
+| [4.25](4.25-jouer-un-evenement-contrer-par-un-evenement-leurs-mouvements-et-leurs-lignes.md) | Jouer un Événement, contrer par un Événement : leurs mouvements et leurs lignes | V4 |
+| [4.26](4.26-le-declenchement-double-attaque-et-exil-leurs-mouvements-et-leurs-lignes.md) | Le [Déclenchement], [Double attaque] et [Exil] : leurs mouvements et leurs lignes | V4 |
+| [4.27](4.27-les-remplacements-et-la-protection-qui-joue-leurs-mouvements-et-leurs-lignes.md) | Les remplacements et la protection qui joue : leurs mouvements et leurs lignes | V4 |
+| [4.28](4.28-la-fin-de-partie-et-la-concession-leurs-mouvements-et-leurs-lignes.md) | La fin de partie et la concession : leurs mouvements et leurs lignes | V4 |
 | [5.1](5.1-la-mesure-du-draft.md) | La mesure du Draft | V5 |
+| [5.2](5.2-la-mesure-de-cloture-aucun-rang-partial-aucune-ligne-sans-gabarit.md) | La mesure de clôture : aucun rang `partial`, aucune ligne sans gabarit | V5 |
 
 **Ordre de lancement** : 0.1 ; 1.1 ; 1.2 ‖ 1.3 ; 2.1 → 2.6 ; **jalon : une partie sans effets se termine** ; 4.1 ; 3.1 ;
 3.2 ; 3.3 ‖ 3.4 ; 3.5 ; 3.6 ; 4.2 ; 5.1.
@@ -90,8 +103,8 @@ tasks de la vague 3 n'est pas promis : la `3.6` se scinde. **Cinq tranches insé
 - **V1** contrats — 1.1, 1.2, 1.3, 1.4
 - **V2** services logiques — 2.1, 2.2, 2.3, 2.4, 2.5, 2.6
 - **V3** services métier — 3.1, 3.1.1, 3.2, 3.3, 3.4, 3.4.1, 3.5, 3.6, 3.6.1, 3.6.2, 3.6.3, 3.6.4, 3.6.5, 3.6.6, 3.6.7, 3.6.8, 3.6.9, 3.6.10, 3.6.11, 3.6.12, 3.6.13, 3.6.14, 3.6.15, 3.6.16, 3.6.17, 3.6.18, 3.6.19, 3.6.20, 3.6.21
-- **V4** exposants — 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 4.10, 4.11, 4.12, 4.13, 4.13.1, 4.14, 4.15, 4.16
-- **V5** consommateurs — 5.1
+- **V4** exposants — 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 4.10, 4.11, 4.12, 4.13, 4.13.1, 4.14, 4.15, 4.16, 4.17, 4.18, 4.19, 4.20, 4.21, 4.22, 4.23, 4.24, 4.25, 4.26, 4.27, 4.28
+- **V5** consommateurs — 5.1, 5.2
 
 ## ⚖️ à trancher au cadrage de l'étape
 
