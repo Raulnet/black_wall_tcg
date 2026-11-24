@@ -30,6 +30,7 @@ Ouverte le 2026-11-23 ([ADR 0364](../../../adr/0364-le-moteur-one-piece-sort-du-
 | [4.5](4.5-finir-sa-phase-principale-et-la-fin-de-tour-a-l-ecran.md) | Finir sa phase Principale et la fin de tour à l'écran | V4 |
 | [4.6](4.6-donner-des-don-a-l-ecran.md) | Donner des DON!! à l'écran | V4 |
 | [4.6.1](4.6.1-le-glisser-deposer-branche-donner-des-don-au-glisser.md) | Le glisser-déposer branché : donner des DON!! au glisser | V4 |
+| [4.6.2](4.6.2-le-journal-qui-defile.md) | Le journal qui défile | V4 |
 | [4.7](4.7-jouer-un-personnage-a-l-ecran-et-le-tampon-de-paiement.md) | Jouer un Personnage à l'écran, et le tampon de paiement | V4 |
 | [4.8](4.8-etre-attaque-a-l-ecran-l-attaque-adverse-bloquer-contrer.md) | Être attaqué à l'écran : l'attaque adverse, bloquer, contrer | V4 |
 | [4.9](4.9-le-degat-le-ko-et-la-fin-du-combat-a-l-ecran.md) | Le dégât, le K.O. et la fin du combat à l'écran | V4 |
@@ -76,7 +77,7 @@ Cadrées une à une ; l'ordre est celui d'une partie.
 
 ## Vagues
 
-- **V4** exposants — 4.1, 4.2, 4.2.1, 4.3, 4.4, 4.5, 4.6, 4.6.1, 4.7, 4.8, 4.9, 4.10
+- **V4** exposants — 4.1, 4.2, 4.2.1, 4.3, 4.4, 4.5, 4.6, 4.6.1, 4.6.2, 4.7, 4.8, 4.9, 4.10
 
 ## ⚖️ à trancher au cadrage de l'étape
 
