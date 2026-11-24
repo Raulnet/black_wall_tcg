@@ -4,7 +4,7 @@
  * Le parcours passe par l'ÉCRAN : le jeu choisi sur sa fiche, « New game », le siège 0 humain et le siège 1 CPU sans
  * autre choix, le comportement du plugin présélectionné, deux listes de démonstration (importées par `make db-e2e`)
  * dont le Leader se lit sous le champ, puis `POST /api/sessions` et la redirection. La page de partie est celle du
- * plugin, en lecture seule : les deux Leaders et la taille de chaque zone lus depuis `/state`, sans le plateau
+ * plugin, son plateau Ink Panel en lecture seule (E6/4.2) : les deux Leaders et leurs decks lus depuis `/state`, sans le plateau
  * Riftbound.
  *
  * Le jeu courant est mis en SESSION en ouvrant la fiche ; le `finally` le vide (`?game=0`), comme
@@ -55,17 +55,18 @@ test('créer une partie One Piece humain contre CPU et arriver sur sa page', asy
 
         await page.waitForURL(/\/sessions\/\d+$/);
 
-        // La page du plugin, en lecture seule : l'état 0 lu depuis `/state`.
-        await expect(page.locator('#op-state-zero')).toBeVisible();
-        await expect(page.locator('[data-setup-to-come]')).toContainText('Setup to come');
-        await expect(page.locator('[data-seats] section')).toHaveCount(2);
-        const seat0 = page.locator('[data-seats] section[data-seat="0"]');
-        await expect(seat0.locator('[data-leader-name]')).toHaveText('Portgas D. Ace');
-        await expect(seat0.locator('[data-zone="deck"]')).toHaveText('50');
-        await expect(seat0.locator('[data-zone="hand"]')).toHaveText('0');
-        await expect(page.locator('[data-seats] section[data-seat="1"] [data-leader-name]'))
-            .toHaveText('Monkey D. Luffy');
-        await expect(page.locator('[data-status]')).toHaveText('setup');
+        // Le plateau du plugin (E6/4.2), en lecture seule : l'état 0 lu depuis `/state`, le joueur en bas.
+        const board = page.locator('[data-op-board]');
+        await expect(board).toBeVisible();
+        await expect(board).toHaveAttribute('data-status', 'setup');
+        const mine = board.locator('[data-half="bottom"]');
+        await expect(mine).toHaveAttribute('data-seat', '0');
+        await expect(mine.locator('[data-zone="lead"] .op-card__face-name')).toContainText('Portgas D. Ace');
+        await expect(mine.locator('[data-zone="deck"] .op-zone__n')).toHaveText('50');
+        await expect(board.locator('[data-hand="bottom"] .op-card')).toHaveCount(0);
+        const theirs = board.locator('[data-half="top"]');
+        await expect(theirs.locator('[data-zone="lead"] .op-card__face-name')).toContainText('Monkey D. Luffy');
+        await expect(theirs.locator('[data-zone="deck"] .op-zone__n')).toHaveText('50');
         await expect(page.locator('script[src="/js/session/main.js"]')).toHaveCount(0);
     } finally {
         await page.goto('/sessions?game=0');
