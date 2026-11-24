@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
+
+use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Service\GameSetup\OnePieceHiddenCards;
+
+/**
+ * How ONE seat names the card of a move (one-piece E5/4.6) — the masking of the projection (E5/4.5,
+ * `OnePieceHiddenCards`), applied to the two states the move goes between. No second masking is written here.
+ *
+ * <a id="regle"></a>
+ * - **Without a seat** (`forSeat: null`), every card by its identity.
+ * - **For a seat**, a card is named by its identity when that seat sees it in one of the two states — where it was
+ *   (a card of its own hand returned to the deck: the seat had it in hand) or where it lands (a card of the opponent's
+ *   hand played on the field). Otherwise it is served `hidden: true`, under its name by PLACE (`s1-hand-03`): its
+ *   place where it lands when it lands in a secret zone, else its place where it was. Never its identity nor its
+ *   number; the move itself stays served — the other seat sees that a card moves.
+ */
+final class StepNames
+{
+    /** @var \SplObjectStorage<GameState, OnePieceHiddenCards> */
+    private \SplObjectStorage $hidden;
+
+    public function __construct(private readonly ?int $viewer)
+    {
+        $this->hidden = new \SplObjectStorage();
+    }
+
+    /** @return array{card: string, hidden?: true} */
+    public function card(string $id, GameState $from, GameState $to): array
+    {
+        if (null === $this->viewer) {
+            return ['card' => $id];
+        }
+        [$wasThere, $isThere] = [isset(StepPlaces::of($from)[$id]), isset(StepPlaces::of($to)[$id])];
+        if (!$wasThere && !$isThere) {
+            throw new \LogicException(sprintf('The card %s of a move is in neither state.', $id));
+        }
+        [$before, $after] = [$this->hiddenIn($from), $this->hiddenIn($to)];
+        if (($wasThere && !$before->hides($id)) || ($isThere && !$after->hides($id))) {
+            return ['card' => $id];
+        }
+
+        return ['card' => $after->hides($id) ? $after->name($id) : $before->name($id), 'hidden' => true];
+    }
+
+    private function hiddenIn(GameState $state): OnePieceHiddenCards
+    {
+        if (!$this->hidden->offsetExists($state)) {
+            $this->hidden[$state] = OnePieceHiddenCards::for($state, (int) $this->viewer);
+        }
+
+        return $this->hidden[$state];
+    }
+}
