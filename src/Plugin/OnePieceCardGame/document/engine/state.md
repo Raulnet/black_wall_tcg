@@ -281,7 +281,9 @@ carte qui les portait), `ready`, les DON!! qui se redressent, `phase` Pioche, la
 DON!! placées, `phase` Principale — un pas coupé par une demande n'en sert que la part qu'il a faite. Le fait
 `end_main_phase` sert `phase` Fin seul ([`TurnEndSteps`](../../Service/GameSetup/Step/TurnEndSteps.php)) ; les rangs
 d'une phase de Fin coupée par une demande (un effet `[Fin de votre tour]`) restent `partial`, et le rang qui finit le
-tour sert `expire` puis le début du suivant.
+tour sert `expire` puis le début du suivant. Le fait `give_don` sert un `don` seul, d'`active` à `given`, `card` la
+carte qui reçoit et `count` le nombre donné par ce fait, jamais le total qu'elle porte
+([`MainSteps`](../../Service/GameSetup/Step/MainSteps.php#donner)).
 
 | Genre | Champs | Ce qu'il dit |
 |---|---|---|
@@ -301,8 +303,8 @@ et `hidden: true` ([`StepNames`](../../Service/GameSetup/Step/StepNames.php), le
 <a id="journal"></a>
 
 **À côté de l'état enfin, `journal`** : les dernières lignes du journal léger jusqu'au rang lu, la plus récente en
-dernier, chacune une phrase à gabarit traduite par le serveur — la même pour les deux sièges et pour un spectateur,
-aucune ne nommant une carte. Rien n'est stocké : la ligne se recompose à chaque lecture depuis ce que `step` lit
+dernier, chacune une phrase à gabarit traduite par le serveur — la même pour les deux sièges et pour un spectateur ;
+une carte n'y est nommée que publique. Rien n'est stocké : la ligne se recompose à chaque lecture depuis ce que `step` lit
 ([ADR 0371](../../../../../docs/adr/0371-le-journal-leger-one-piece-s-ecrit-en-phrases-a-gabarit-facon-cucumber.md),
 [ADR 0374](../../../../../docs/adr/0374-le-sujet-d-une-ligne-du-journal-one-piece-est-le-nom-du-siege.md),
 [`Journal/OnePieceJournal`](../../Service/GameSetup/Journal/OnePieceJournal.php),
@@ -324,7 +326,10 @@ aucune ne nommant une carte. Rien n'est stocké : la ligne se recompose à chaqu
 **Un début de tour écrit quatre lignes au plus** — `turn.start`, `turn.refresh` si quelque chose s'est redressé ou si
 une DON!! est revenue, `turn.draw` ou `turn.no_draw`, `turn.don` si une DON!! est placée
 ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#debut-de-tour)). **Une fin de tour en écrit une**,
-`turn.end` au fait `end_main_phase` ; un `expire` n'en écrit aucune. **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
+`turn.end` au fait `end_main_phase` ; un `expire` n'en écrit aucune. **Un don de DON!! en écrit une**,
+`main.give_don` : `params` porte `count`, le numéro de la carte (`number`) et son nom dans la langue servie
+(`cardname`, le nom français en français, l'anglais en anglais, l'autre s'il manque —
+[`JournalCardNames`](../../Service/GameSetup/Journal/JournalCardNames.php#cardname)), recomposé à chaque lecture. **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
 six ou atteint l'origine. **Un rang de `/rollback` n'écrit rien, et la lecture reprend au rang qu'il recopie** : après
 un retour arrière, le journal est celui du rang repris.
 
