@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**361 ADR.**
+**362 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -358,6 +358,7 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0357](0357-une-interdiction-one-piece-faite-au-joueur-est-un-effet-en-cours-sur-ce-joueur.md) | 2026-11-23 | acceptée | Une interdiction One Piece faite au joueur est un effet en cours sur ce joueur |
 | [0358](0358-le-moteur-one-piece-lit-les-champs-1-10-par-les-formes-existantes.md) | 2026-11-23 | acceptée | Le moteur One Piece lit les champs 1.10 par les formes qu'il a déjà |
 | [0359](0359-le-personnage-sans-proprietaire-d-op13-044-one-piece-est-un-des-votres.md) | 2026-11-23 | acceptée | Le « 1 Character » sans propriétaire d'`OP13-044` (One Piece) est un de vos Personnages |
+| [0360](0360-le-js-du-plateau-one-piece-recoit-le-catalogue-entier-de-la-langue-rendue-trous-nommes.md) | 2026-11-24 | acceptée | Le JS du plateau One Piece reçoit le catalogue entier de la langue rendue, trous nommés |
 | [0364](0364-le-moteur-one-piece-sort-du-draft-par-les-contrats-du-core-un-snapshot-par-fait-e6-s-ouvre.md) | 2026-11-23 | acceptée | Le moteur One Piece sort du Draft par les contrats du Core, un snapshot par fait ; E6 s'ouvre, une task par action |
 | [0365](0365-un-snapshot-one-piece-porte-l-etat-tel-quel-les-mouvements-sont-servis-a-cote.md) | 2026-11-23 | acceptée | Un snapshot One Piece porte l'état tel quel ; les mouvements à animer sont servis à côté, jamais stockés |
 | [0366](0366-le-contrat-d-etat-one-piece-1-0-garde-outcomes-revealed-et-number-et-nomme-la-version-des-artefacts.md) | 2026-11-23 | acceptée | Le contrat d'état One Piece 1.0 garde `outcomes`, `revealed` et `number`, et chaque snapshot nomme la version des artefacts `CardAst` |
