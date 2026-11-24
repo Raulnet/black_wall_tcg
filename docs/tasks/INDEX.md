@@ -21,7 +21,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 21/21 | [README](one-piece/E2-construction-de-deck/README.md) |
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 16/16 | [README](one-piece/E3-analyse-de-deck/README.md) |
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 66/66 | [README](one-piece/E4-compilateur/README.md) |
-| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 59/65 | [README](one-piece/E5-moteur/README.md) |
+| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 59/66 | [README](one-piece/E5-moteur/README.md) |
 | E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 7/12 | [README](one-piece/E6-plateau/README.md) |
 
 ### One Piece — E0 : Règlement
@@ -259,6 +259,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [ ] [4.11](one-piece/E5-moteur/4.11-le-tampon-de-paiement-d-un-humain.md) — Le tampon de paiement d'un humain : sa ligne en base, ses gestes, ce que la projection en sert · V4
 - [ ] [4.12](one-piece/E5-moteur/4.12-jouer-un-personnage-ses-mouvements-et-sa-ligne.md) — Jouer un Personnage : ses mouvements et sa ligne de journal · V4
 - [ ] [4.13](one-piece/E5-moteur/4.13-l-attaque-declaree-et-sa-cible-leurs-mouvements-et-leurs-lignes.md) — L'attaque déclarée et sa cible : leurs mouvements et leurs lignes de journal · V4
+- [ ] [4.13.1](one-piece/E5-moteur/4.13.1-les-cibles-d-un-attaquant-servies-avec-l-offre.md) — Les cibles d'un attaquant, servies avec l'offre · V4
 - [ ] [4.14](one-piece/E5-moteur/4.14-bloquer-et-ne-pas-bloquer-leurs-mouvements-et-leurs-lignes.md) — Bloquer et ne pas bloquer : leurs mouvements et leurs lignes de journal · V4
 - [ ] [4.15](one-piece/E5-moteur/4.15-contrer-avec-un-personnage-et-ne-pas-contrer-leurs-mouvements-et-leurs-lignes.md) — Contrer avec un Personnage et ne pas contrer : leurs mouvements et leurs lignes de journal · V4
 - [ ] [4.16](one-piece/E5-moteur/4.16-le-degat-et-la-fin-du-combat-leurs-mouvements-et-leurs-lignes.md) — Le dégât et la fin du combat : leurs mouvements et leurs lignes de journal · V4

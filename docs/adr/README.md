@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**366 ADR.**
+**367 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -372,3 +372,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0373](0373-la-carte-en-cours-de-paiement-one-piece-reste-cachee-a-l-adversaire-jusqu-au-paiement.md) | 2026-11-25 | acceptée | La carte en cours de paiement One Piece reste cachée à l'adversaire jusqu'au paiement |
 | [0374](0374-le-sujet-d-une-ligne-du-journal-one-piece-est-le-nom-du-siege.md) | 2026-11-24 | acceptée | Le sujet d'une ligne du journal One Piece est le nom du siège, et la mise en place a neuf gabarits |
 | [0375](0375-le-plateau-one-piece-joue-un-pas-servi-puis-repose-le-rang-par-son-rendu-direct.md) | 2026-11-24 | acceptée | Le plateau One Piece joue un pas servi, puis repose le rang par son rendu direct |
+| [0384](0384-une-attaque-one-piece-se-vise-puis-se-valide-a-l-ecran-les-cibles-sont-servies-avec-l-offre.md) | 2026-11-25 | acceptée | Une attaque One Piece se vise puis se valide à l'écran : les cibles sont servies avec l'offre |
