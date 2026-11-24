@@ -29,8 +29,9 @@ un par fiche. `Service/GameSetup/OnePieceSessionSetup` (`GameSessionSetupInterfa
 ([fiche E5/4.4](../../../../../docs/tasks/one-piece/E5-moteur/4.4-jouer-une-action-et-avancer.md)) : un snapshot par
 fait et par pas imposé — trois pour la mise en place, un par procédure, puis un par suite de pas jusqu'à la demande
 suivante —, une ligne `session_decisions` par fait, l'état relu du dernier snapshot à chaque requête, le moteur joué
-**pas à pas** (`Referee::stepwise()`, `Advance::step()`). La projection n'est pas encore masquée et le dit
-(`masked: false`) ; un paiement de DON!! d'un siège humain est refusé par son nom tant que le tampon n'est pas servi.
+**pas à pas** (`Referee::stepwise()`, `Advance::step()`). La projection sert à un siège ce qu'il voit (`masked: true`,
+[`state.md`](state.md#projection), [fiche E5/4.5](../../../../../docs/tasks/one-piece/E5-moteur/4.5-la-projection-par-siege.md)) ; un paiement de DON!!
+d'un siège humain est refusé par son nom tant que le tampon n'est pas servi.
 
 ## Où vit le code
 
@@ -321,8 +322,10 @@ la forme de la demande :
 - **La demande ne s'ouvre que s'il y a un vrai choix** : pour une carte de Vie prise qui porte un `[Déclenchement]`
   que son propriétaire peut activer, jamais pour une carte sans — sa seule réponse serait `add_to_hand`, et une demande
   à réponse unique ne se pose pas ([Le combat](#reponse-unique)). Son existence se voit donc : l'adversaire qui reçoit
-  `none` au lieu de la suite du combat apprend qu'une carte à `[Déclenchement]` a été prise. Le lui cacher — retenir la
-  suite pour lui jusqu'à la réponse — est le travail de la projection par siège (E6), pas de l'état.
+  `none` au lieu de la suite du combat apprend qu'une carte à `[Déclenchement]` a été prise. La projection par siège ne
+  lui sert ni la demande ni `battle.checked` ([`state.md`](state.md#projection)) ; l'état au repos qu'elle lui montre
+  pendant la demande reste, lui, celui d'un combat arrêté avant la prise (question 1 de la
+  [fiche E5/4.5](../../../../../docs/tasks/one-piece/E5-moteur/4.5-la-projection-par-siege.md#questions-raulnet)).
 
 ### Ce que le contrat ne dit pas encore
 
@@ -1138,8 +1141,9 @@ from your hand », « Choose 2 cards from your opponent's hand » : `choose` de 
 l'autre joueur, une désignation gardée pour l'anaphore qui suit — « trash that card » (sur la Défausse de son
 propriétaire), « your opponent reveals those cards » (rien ne bouge, `11.2.2`) — (`Resolve/SearchForms#le-choisi`).
 Dans la main de l'autre joueur le choix se fait faces cachées (`8.4.4.2`, FAQ `qa_op01` : « Your opponent is to choose
-a card without seeing the faces of the cards in your hand ») : les identités offertes ne sont pas secrètes ici, la
-projection par siège (E6) cachera les faces.
+a card without seeing the faces of the cards in your hand ») : les identités offertes ne sont pas secrètes ici ; la
+projection par siège ne sert pas les faces de la main adverse, mais l'offre du siège qui choisit nomme ces identités
+(question 3 de la [fiche E5/4.5](../../../../../docs/tasks/one-piece/E5-moteur/4.5-la-projection-par-siege.md#questions-raulnet)).
 
 <a id="un-nombre"></a>**Annoncer un nombre** (`Resolve/ChosenValues`, `8.4.4`, [ADR 0327](../../../../../docs/adr/0327-choose-a-cost-one-piece-le-joueur-annonce-un-cout-de-0-a-10.md)) —
 « Choose a cost and reveal 1 card from the top of your opponent's deck. If the revealed card has the chosen cost, … » :
@@ -1206,9 +1210,9 @@ déplace. « Reveal up to 1 [X] from your deck » cherche dans le deck **entier*
 
 <a id="recherche-et-projection"></a>
 
-**Ce que la recherche impose à la projection par siège (E6)** : l'état complet porte, pendant la résolution, les identités
+**Ce que la recherche impose à la projection par siège** : l'état complet porte, pendant la résolution, les identités
 des cartes regardées (`resolution.current.designated`) et, ensuite, l'ordre du dessous du deck ; la projection les
-cache à l'adversaire (`11.3.1`, `3.1.8`) et ne lui montre que la carte révélée, nommée par le fait.
+cache à l'adversaire (`11.3.1`, `3.1.8`) et ne lui montre que la carte révélée ([`state.md`](state.md#projection)).
 
 <a id="conditions-is"></a>
 
@@ -2083,7 +2087,7 @@ sauts et ce que chaque réponse changerait dans la [fiche 5.1](../../../../../do
 
 <a id="pour-l-ecran"></a>
 
-**Ce que l'écran (E6) reçoit du moteur** : l'état complet, que la projection par siège reste à écrire — elle cache la
+**Ce que l'écran (E6) reçoit du moteur** : la projection de son siège ([`state.md`](state.md#projection)) — elle cache la
 main, le deck, la Vie et leurs ordres, les cartes regardées (`resolution.current.designated`) et l'ordre du dessous du
 deck, et renomme les identités cachées ([La recherche et la projection](#recherche-et-projection),
 [`trigger`](#trigger-cache)) ; le tampon de paiement à côté de l'état, servi aux deux sièges (`LiveGame::served()`) ;

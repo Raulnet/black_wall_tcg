@@ -12,21 +12,26 @@ use App\Plugin\OnePieceCardGame\Game\Request\LegalAction;
 use App\Plugin\OnePieceCardGame\Game\Request\Offer;
 use App\Plugin\OnePieceCardGame\Game\State\GameStateVersion;
 use App\Plugin\OnePieceCardGame\Game\State\OtherArtefacts;
+use App\Plugin\OnePieceCardGame\Game\State\StatePolicy;
 
 /**
- * `GameSessionPlayInterface::project()` for One Piece (one-piece E5/4.4) — **NOT MASKED YET**, and it says so.
+ * `GameSessionPlayInterface::project()` for One Piece (one-piece E5/4.4, masked by E5/4.5): what ONE seat may read.
  *
- * <a id="non-masquee"></a>
- * **The state is served whole** (`masked: false`): both hands, the order of both decks, the Life. The projection per
- * seat — what a player at the table may see — is the next task; until then the field `masked` is `false` on every
- * projection, so that no reader takes this one for it.
+ * <a id="masquee"></a>
+ * **For a seat** (`masked: true`), the state is `OnePieceSeatMask::of()` — the secret zones it does not see renamed by
+ * place, its opponent's request not served, the game's chance and the CPU's taken out
+ * ([the table](../../document/engine/state.md#projection)). **Without a seat** (`forSeat: null` — an internal caller,
+ * a test, and the Core's routes for a viewer who holds no seat), the state whole as before, `masked: false`, but the
+ * counter of the policies (`policyPicks`, ADR 0372), never served. `derived` serves what the snapshot does not store
+ * (ADR 0365, `OnePieceDerivedValues`) for the cards the seat sees.
  *
  * <a id="ce-qu-elle-sert"></a>
  * Beside the state: `awaiting` — the request pending (`seat`, `kind`, `about`, `amount`), null while the game advances
  * or once it is over; `legalActions` and `arrangements` — the offer of that request, served to the seat it waits for
- * only, empty for the other seat and a spectator; `advance` — whether `POST /advance` has a step to take (an imposed
- * step, or a CPU seat asked); `outcome`; `resumable` — false when the snapshot names other CardAst artefacts than those
- * served (ADR 0366): it is read, never resumed, and nothing is offered on it.
+ * only, empty for the other seat and a spectator — and for a seat, `awaiting` itself is null when another is asked;
+ * `advance` — whether `POST /advance` has a step to take (an imposed step, or a CPU seat asked); `outcome`;
+ * `resumable` — false when the snapshot names other CardAst artefacts than those served (ADR 0366): it is read, never
+ * resumed, nothing is offered on it and no value is derived from it.
  */
 final readonly class OnePieceProjection
 {
@@ -48,14 +53,16 @@ final readonly class OnePieceProjection
         $atRest = !$resumable || null === $referee->step($state);
         $offer = $atRest && $resumable && null === $state->outcome ? $referee->offer(new LiveGame($state)) : null;
         $asked = null !== $offer && $offer->request->seat === $forSeat;
+        $masked = null !== $forSeat;
 
         return [
-            'masked' => false,
+            'masked' => $masked,
             'lifecycle' => $session->getStatus()->value,
             'sequence' => $snapshot->getSequence(),
             'resumable' => $resumable,
-            'state' => $state->toArray(),
-            'awaiting' => $offer?->request->toArray(),
+            'state' => null === $forSeat ? StatePolicy::engine($state) : OnePieceSeatMask::of($state, $forSeat),
+            'derived' => $resumable ? (new OnePieceDerivedValues($this->engine->readers()))->of($state, $forSeat) : [],
+            'awaiting' => $masked && !$asked ? null : $offer?->request->toArray(),
             'legalActions' => $asked ? self::actions($offer) : [],
             'arrangements' => $asked ? self::arrangements($offer) : [],
             'advance' => $resumable && (!$atRest || self::cpuAsked($session, $offer)),

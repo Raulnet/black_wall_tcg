@@ -196,7 +196,7 @@ lecture, et aucune ne s'écrit dans l'état.
 | les mots-clefs qu'une carte a | `Effect/CurrentKeywords` : portés par son texte, ou accordés (`effects[].modifies: keyword`) |
 | les comptes (`Count`) | `Effect/FieldCounts`, au moment de la lecture — `effects[].count` n'en garde que l'identifiant |
 | les actions légales | `Request/LegalActionSources`, l'offre d'une demande servie à chaque appel |
-| la projection par siège | **n'existe pas encore** (E6) : l'état est complet, l'identité et l'ordre des cartes cachées gardés |
+| la projection par siège | `Service/GameSetup/OnePieceProjection`, à chaque lecture ([plus bas](#projection)) : l'état est complet, l'identité et l'ordre des cartes cachées gardés |
 | le deck DON!! et la zone de Coût | les DON!! dont `state` le dit |
 
 `GameStateTest` refuse toute clef de l'état sérialisé qui porterait une puissance ou un coût, et `GameStateContractTest`
@@ -209,6 +209,45 @@ Ne sont pas non plus dans le snapshot :
 - **le tampon de paiement**
   ([ADR 0224](../../../../../docs/adr/0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md)) ;
 - **les mouvements que l'écran anime**, servis à côté de l'état, jamais stockés (ADR 0365).
+
+## Ce qu'un siège en voit — la projection
+
+<a id="projection"></a>
+
+La projection n'est jamais stockée : `GameSessionPlayInterface::project(…, forSeat)` la calcule à chaque lecture
+(`Service/GameSetup/OnePieceProjection`, `OnePieceSeatMask`, `OnePieceHiddenCards`,
+[fiche E5/4.5](../../../../../docs/tasks/one-piece/E5-moteur/4.5-la-projection-par-siege.md)). Pour un siège
+(`masked: true`), chaque clef de l'état reste à sa place, ce que le siège ne voit pas en moins ; sans siège
+(`forSeat: null`), l'état entier, `policyPicks` excepté.
+
+**Une carte cachée** est servie `{"id": "s1-hand-03", "hidden": true}` : son nom est sa **place** (siège, zone, rang
+depuis le dessus), jamais son identité — ni numéro, ni tour d'arrivée. Le nombre de cartes de chaque zone reste servi
+(`3.1.4`). Toute autre mention d'une carte cachée est son nom de place ; une mention qui porterait son numéro ou son
+effet n'est pas servie du tout.
+
+| Clef | Ce qu'un siège en voit | Règle |
+|---|---|---|
+| `seed`, `draws` | **rien** : avec la graine, les mélanges — donc les deux decks et les deux mains — se recalculent | `3.2.2` |
+| `policyPicks` | **rien**, ni un siège ni l'appelant sans siège | ADR 0372 |
+| `artefacts`, `turn`, `firstPlayer`, `activeSeat`, `phase`, `outcome` | tels quels | — |
+| `pending` | la demande **s'il est le siège interrogé** ; `null` sinon, une demande `trigger` comprise | `10.1.5.2` |
+| `battle` | tel quel, `attacker` et `target` publics ; **sans `checked`**, posé seulement pour une carte de Vie à `[Déclenchement]` | `7.1`, `10.1.5.1` |
+| `effects[]` | tels quels ; `cards` et `source.card` par leur nom de place quand la carte est cachée | `3.1.6` |
+| `resolution.queue`, `outcomes`, `activated` | sans les entrées d'une carte cachée (leur numéro et leur effet la nommeraient) | `8.6` |
+| `resolution.current` | tel quel si sa carte est visible, `null` sinon ; `designated` : les cartes de ses propres zones secrètes que son effet a désignées — celles qu'il regarde — en clair pour le siège de l'effet, par leur nom de place pour l'autre | `11.3.1`, `8.4.4.2` |
+| `resolution.outside` | tel quel : une carte dont le `[Déclenchement]` est activé est révélée | `10.1.5.1` |
+| `resolution.knockOut` | tel quel, les cartes cachées par leur nom de place, `applying` `null` si sa carte est cachée | `8.1.3.4.1` |
+| `resolution.revealed` | `[{id, card}]` : l'identité et le **numéro** des cartes révélées depuis le dernier fait ; dans leur zone elles restent cachées, l'ordre que leur propriétaire leur donne ensuite au dessous du deck aussi | `11.2.1`, `3.1.8` |
+| `seats[].zones.deck` | cachées, les deux decks, le sien compris — sauf les cartes de son deck que son propre effet regarde | `3.2.2`, `11.3.1` |
+| `seats[].zones.hand` | la sienne en clair, celle de l'adversaire cachée | `3.4.2`, `3.4.3` |
+| `seats[].zones.life` | cachées, les deux Vies, la sienne comprise — sauf une carte face visible, et la carte de sa Vie qu'une demande `trigger` lui pose | `3.10.2`, `3.10.2.1` |
+| `seats[].zones.trash`, `leader`, `character`, `stage` | telles quelles | `3.5.2`, `3.1.5` |
+| `seats[].don`, `battled`, `leaderDamagedWithoutLife` | tels quels, `holder` et `battled` par nom de place si la carte est cachée | `6.5.5.1` |
+
+**À côté de l'état**, la projection sert `derived` — par identité visible du terrain et de la main que le siège voit :
+`power`, `cost`, `keywords` (les `EffectKeyword` qu'elle a), `don` (les DON!! qui lui sont données), une clef absente
+disant « pas de telle valeur » ([`OnePieceDerivedValues`](../../Service/GameSetup/OnePieceDerivedValues.php)) —, et
+`awaiting`, `legalActions`, `arrangements` au seul siège interrogé.
 
 ## Ce que le schéma ne tient pas
 

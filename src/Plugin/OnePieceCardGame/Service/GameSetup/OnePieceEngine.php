@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Service\GameSetup;
 
+use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\Card\TrackedCorpus;
 use App\Plugin\OnePieceCardGame\Game\DraftRules;
+use App\Plugin\OnePieceCardGame\Game\Effect\Readers;
 use App\Plugin\OnePieceCardGame\Game\Referee;
 
 /**
@@ -20,8 +22,16 @@ final class OnePieceEngine
 {
     private ?Referee $referee = null;
 
+    private ?Readers $readers = null;
+
     public function referee(): Referee
     {
         return $this->referee ??= DraftRules::referee(new TrackedCorpus())->stepwise();
+    }
+
+    /** The readers of what a card is now (`Effect/Readers`) — the values the projection serves (E5/4.5). */
+    public function readers(): Readers
+    {
+        return $this->readers ??= Readers::of(new TrackedCorpus(), new ArtefactFiles());
     }
 }
