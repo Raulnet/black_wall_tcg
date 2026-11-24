@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 62 389 |
+| Citations retenues | 62 391 |
 | — structurelles | 6 637 |
 | — documentaires | 39 113 |
-| — historiques | 16 639 |
+| — historiques | 16 641 |
 | Règles distinctes citées | 1 982 |
 | Fichiers citants | 1 771 |
 | Citations vers un numéro **inexistant** | 2 943 |
-| Candidats que la grammaire ne classe pas | 16 957 |
+| Candidats que la grammaire ne classe pas | 16 970 |
 
 ## Par racine
 
@@ -23,22 +23,22 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 19 083 |
+| docs | 19 085 |
 | src/Plugin/Riftbound | 29 863 |
 | tests/Api | 1 756 |
 | tests/Plugin/Riftbound | 11 619 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 389.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 391.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 37 154 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 37 165 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 12 813 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 10 610 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 7 002 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 6 227 | une date `AAAA-MM-JJ` |
+| millier | 10 618 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 7 011 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 6 231 | une date `AAAA-MM-JJ` |
 | unite | 138 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 88 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 84 | un pourcentage |
@@ -1054,7 +1054,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 407.4 | — | 25 | 4 | 21 | 0 | `tests/Api/GameSessionActivateTest.php`, `tests/Plugin/Riftbound/Scenario/ReplayableScenarioTest.php`,… |
 | 407.5 | — | 22 | 5 | 17 | 0 | `tests/Api/GameSessionActivateTest.php`, `tests/Api/GameSessionEmpowerTest.php`, `tests/Api/GameSessionEquipTest.php` |
 | 408 | Game Actions | 15 | 0 | 6 | 9 | `docs/tasks/task-47-impact-d-un-diff-de-regles.md`, `src/Plugin/Riftbound/Command/RiftboundLongFormKeywordsCommand.php`, `docs/CARDAST.md` |
-| 409 | Game Actions | 24 | 2 | 19 | 3 | `tests/Plugin/Riftbound/Ast/DictionaryRulebookAnchorTest.php`, `docs/CLAUDE_CODE_HANDOFF.md`,… |
+| 409 | Game Actions | 25 | 2 | 19 | 4 | `tests/Plugin/Riftbound/Ast/DictionaryRulebookAnchorTest.php`, `docs/CLAUDE_CODE_HANDOFF.md`,… |
 | 410 | — | 2 | 0 | 0 | 2 | `docs/tasks/task-26-spend-buff.md`, `docs/tasks/task-68-le-rouge-e2e-de-la-legend.md` |
 | 411 | — | 12 | 0 | 0 | 12 | `docs/tasks/task-94-banish-puis-rejouer.md`, `docs/tasks/task-183-unl-rangs-118-a-142-d-elder-dragon-a-heedless-resurrection.md`,… |
 | 411.1 | Discretionary Actions | 170 | 19 | 57 | 94 | `docs/tasks/task-107-qui-channel-et-dans-quel-etat.md`, `docs/tasks/journal-plans-24-a-34.md`,… |
@@ -1167,7 +1167,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 421.3 | — | 11 | 0 | 8 | 3 | `src/Plugin/Riftbound/Ast/Index/ChainCeiling.php`, `docs/tasks/task-135-jouer-depuis-la-face-cachee.md`,… |
 | 421.3.a | — | 6 | 0 | 6 | 0 | `src/Plugin/Riftbound/Game/Action/StandardMove.php`, `docs/rules-diff-2026-10-09.md`, `src/Plugin/Riftbound/Ast/Index/ChainCeiling.php` |
 | 421.3.b | — | 1 | 0 | 1 | 0 | `docs/rules-diff-2026-10-09.md` |
-| 422 | Hide | 69 | 10 | 38 | 21 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundTurnActions.php`, `docs/tasks/task-127-une-defausse-sans-cible-et-un-si-sur-la-carte-revelee.md`,… |
+| 422 | Hide | 70 | 10 | 38 | 22 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundTurnActions.php`, `docs/tasks/task-127-une-defausse-sans-cible-et-un-si-sur-la-carte-revelee.md`,… |
 | 422.1 | Hiding | 29 | 4 | 14 | 11 | `docs/tasks/task-127-une-defausse-sans-cible-et-un-si-sur-la-carte-revelee.md`, `src/Plugin/Riftbound/Game/CardInstance.php`,… |
 | 422.2 | Hiding | 12 | 0 | 12 | 0 | `src/Plugin/Riftbound/Game/Action/Hide.php`, `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `tests/Plugin/Riftbound/Game/Action/HideTest.php` |
 | 422.2.a | — | 42 | 8 | 28 | 6 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `src/Plugin/Riftbound/Game/Action/Hide.php`,… |
@@ -5032,10 +5032,10 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 117 | 194 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
 | 422 | 187 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 119 | 182 | `docs/adr/0030-schema-1-28-istoken-et-tokenscreated.md` — **Décideur** : tranché par les règles 180.1, 186.1… |
-| 107 | 174 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
+| 107 | 175 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
 | 102 | 167 | `docs/CARDAST.md` — « here » **postnominal** (102 artefacts), et que le moteur lit depuis la task-40 tranche… |
 | 206 | 162 | `docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md` — `.agent/moteur.md` (lignes 206–211), au commit… |
-| 363 | 161 | `docs/adr/0055-schema-1-40-le-deflect-accorde.md` — Onze cartes du corpus l'accordent, toutes par une passive… |
+| 363 | 160 | `docs/adr/0055-schema-1-40-le-deflect-accorde.md` — Onze cartes du corpus l'accordent, toutes par une passive… |
 | 103 | 157 | `.agent/mesures.md` — <a id="cible-declenchee-remesure"></a>**`#cible-declenchee-remesure`** (2026-08-27) →… |
 | 136 | 147 | `.agent/mesures.md` — <a id="une-seule-ecoute"></a>**`#une-seule-ecoute`** (—) →… |
 | 490 | 147 | `docs/tasks/journal-plans-24-a-34.md` — \| HS \| tasks 45 → 47 règlement (index par numéro, ingestion PDF →… |
