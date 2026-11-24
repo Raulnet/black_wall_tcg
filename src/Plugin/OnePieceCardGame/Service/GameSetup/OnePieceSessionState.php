@@ -21,8 +21,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * <a id="relire"></a>
  * **Every request starts again from the database**: the state is the last snapshot re-read by
  * `GameStateVersion::resume()`, never a game kept in memory. Nothing else is needed to go on — the game's chance is in
- * the state (`draws`), the log of facts is history the snapshots already are, and the payment buffer never outlives a
- * request (a CPU pays in one gesture, a human's payment is refused, ADR 0224).
+ * the state (`draws`), the log of facts is history the snapshots already are, and the payment buffer of a human seat
+ * is its own line, re-read beside the state (`OnePiecePayments`, ADR 0363) — a CPU pays in one gesture (ADR 0224).
  *
  * <a id="commit"></a>
  * **The order of `commit()` is its subject**: the guards of `begin_play` and `conclude` re-read the last snapshot FROM

@@ -7,9 +7,11 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup;
 use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
+use App\Plugin\OnePieceCardGame\Game\PaymentBuffer;
 use App\Plugin\OnePieceCardGame\Game\Request\Arrangement;
 use App\Plugin\OnePieceCardGame\Game\Request\LegalAction;
 use App\Plugin\OnePieceCardGame\Game\Request\Offer;
+use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\GameStateVersion;
 use App\Plugin\OnePieceCardGame\Game\State\OtherArtefacts;
 use App\Plugin\OnePieceCardGame\Game\State\StatePolicy;
@@ -36,7 +38,9 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\OnePieceStep;
  * resumed, nothing is offered on it and no value is derived from it; `step` — what wrote this rank and its moves in
  * order, masked like the state (`Step/OnePieceStep`, one-piece E5/4.6), served at every rank, never stored;
  * `journal` — the last lines of the light journal up to this rank, translated, the same for every seat
- * (`Journal/OnePieceJournal`, one-piece E5/4.7).
+ * (`Journal/OnePieceJournal`, one-piece E5/4.7); `payment` — the payment in progress of a human seat, its line re-read
+ * at the LAST rank only (`OnePiecePayments`, `OnePiecePaymentView`, one-piece E5/4.11), null otherwise: while it is
+ * open, `awaiting` is its `pay` request and `legalActions` its gestures, for the paying seat alone.
  */
 final readonly class OnePieceProjection
 {
@@ -44,6 +48,7 @@ final readonly class OnePieceProjection
         private OnePieceEngine $engine,
         private OnePieceStep $step,
         private OnePieceJournal $journal,
+        private OnePiecePayments $payments,
     ) {
     }
 
@@ -59,7 +64,10 @@ final readonly class OnePieceProjection
         }
         $referee = $this->engine->referee();
         $atRest = !$resumable || null === $referee->step($state);
-        $offer = $atRest && $resumable && null === $state->outcome ? $referee->offer(new LiveGame($state)) : null;
+        $buffer = $resumable ? $this->payments->forSnapshot($session, $snapshot) : new PaymentBuffer();
+        $offer = $atRest && $resumable && null === $state->outcome
+            ? $referee->offer(new LiveGame($state, $buffer))
+            : null;
         $asked = null !== $offer && $offer->request->seat === $forSeat;
         $masked = null !== $forSeat;
 
@@ -71,14 +79,33 @@ final readonly class OnePieceProjection
             'resumable' => $resumable,
             'state' => null === $forSeat ? StatePolicy::engine($state) : OnePieceSeatMask::of($state, $forSeat),
             'derived' => $resumable ? (new OnePieceDerivedValues($this->engine->readers()))->of($state, $forSeat) : [],
-            'awaiting' => $masked && !$asked ? null : $offer?->request->toArray(),
+            'awaiting' => $masked && !$asked ? null : self::awaiting($offer, $buffer, $state, $forSeat),
             'legalActions' => $asked ? self::actions($offer) : [],
             'arrangements' => $asked ? self::arrangements($offer) : [],
             'advance' => $resumable && (!$atRest || self::cpuAsked($session, $offer)),
             'outcome' => $state->outcome?->toArray(),
             'step' => $this->step->of($session, $snapshot, $state, $forSeat),
             'journal' => $this->journal->of($session, $snapshot, $state),
+            'payment' => OnePiecePaymentView::of($buffer, $state, $forSeat),
         ];
+    }
+
+    /**
+     * The request pending as served; during a payment, the card it is about named as `payment.for.card` is — by its
+     * place for whoever does not pay (ADR 0373).
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function awaiting(?Offer $offer, PaymentBuffer $buffer, GameState $state, ?int $forSeat): ?array
+    {
+        $awaiting = $offer?->request->toArray();
+        $payer = $buffer->for?->seat;
+        if (null === $awaiting || null === $payer) {
+            return $awaiting;
+        }
+        $awaiting['about'] = OnePiecePaymentView::names($offer->request->about, $state, $payer, $forSeat);
+
+        return $awaiting;
     }
 
     /** @return list<array<string, mixed>> */

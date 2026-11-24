@@ -123,7 +123,7 @@ final class GameSessionOnePiecePlayTest extends WebTestCase
         )));
         self::assertSame(['game_advancing', 'not_offered'], array_values(array_unique($codes)));
 
-        self::assertSame('payment_not_served', $this->playUntilAPaymentIsRefused($id));
+        self::assertSame('pay', $this->playUntilAPaymentOpens($id));
     }
 
     /**
@@ -163,8 +163,11 @@ final class GameSessionOnePiecePlayTest extends WebTestCase
         return $trace;
     }
 
-    /** Plays on — the first action offered, never a card — until a play the human must pay for is refused by name. */
-    private function playUntilAPaymentIsRefused(int $id): ?string
+    /**
+     * Plays on — the first action offered, never a card — until a play the human must pay for opens its payment
+     * (one-piece E5/4.11; refused `payment_not_served` before it): the request it then awaits.
+     */
+    private function playUntilAPaymentOpens(int $id): ?string
     {
         $projection = $this->projection($id);
         for ($moves = 0; $moves < 400 && null === $projection['outcome']; ++$moves) {
@@ -179,13 +182,13 @@ final class GameSessionOnePiecePlayTest extends WebTestCase
             foreach ($actions as $action) {
                 if (str_starts_with($action, 'play_card:')) {
                     $body = $this->act($id, $projection['sequence'], $action);
-                    if (false === ($body['success'] ?? true)) {
-                        self::assertSame('2.7.2', $body['error']['rule']);
-
-                        return $body['error']['code'];
+                    self::assertTrue($body['success'] ?? false, (string) json_encode($body));
+                    $data = $body['data'];
+                    if (null !== $data['payment']) {
+                        self::assertSame($projection['sequence'], $data['sequence'], 'opening writes no rank');
                     }
 
-                    return 'accepted ' . $action;
+                    return null === $data['payment'] ? 'accepted ' . $action : $data['awaiting']['kind'];
                 }
             }
             $projection = $this->act($id, $projection['sequence'], $actions[0])['data'];

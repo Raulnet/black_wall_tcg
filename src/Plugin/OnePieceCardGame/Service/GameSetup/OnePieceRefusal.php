@@ -17,7 +17,10 @@ enum OnePieceRefusal: string
     /** The identifier is not in the offer of the request pending (`Offer::judge()`). */
     case NotOffered = 'not_offered';
 
-    /** The action would open the payment buffer of a HUMAN seat, which no task serves yet (ADR 0224). */
+    /**
+     * The action would open a payment of a HUMAN seat the routes do not serve: an activated effect's cost, an Event's
+     * `[Principale]` cost — only the cost of a card played, by resting DON!!, is (`OnePiecePayments#servi`).
+     */
     case PaymentNotServed = 'payment_not_served';
 
     /** The state is not at rest: imposed steps come first, through `/advance`. */

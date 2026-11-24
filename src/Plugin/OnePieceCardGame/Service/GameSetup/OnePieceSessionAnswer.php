@@ -27,8 +27,16 @@ use Doctrine\ORM\EntityManagerInterface;
  * **Refused, it is a journal line and no snapshot** (`outcome: refused`, the rule's message word for word, a code of
  * `OnePieceRefusal`), then a `SessionActionRefusedException` the route turns into a `422`. Five refusals: the game is
  * over; the state is not at rest; the request waits for the other seat; the identifier is not in the offer; and the
- * action would open the payment buffer — a human seat's payment is not served yet (ADR 0224, the buffer's own task
- * comes after this one), so a play or an activation that owes DON!! is refused by name rather than half-served.
+ * action would open a payment the routes do not serve — an activation, an Event whose `[Principale]` owes its own cost
+ * (`payment_not_served`, [the buffer](OnePiecePayments.php#servi)).
+ *
+ * <a id="tampon"></a>
+ * **A gesture of the payment buffer is neither a fact nor a rank** (ADR 0224, ADR 0363, one-piece E5/4.11): the buffer
+ * is re-read from its line (`OnePiecePayments`), the answer judged against the offer of the game WITH it (its `pay`
+ * request), and the line written — `play_card` opens it, `engage_don` and `disengage_don` overwrite it,
+ * `decline_play` deletes it —; no snapshot, no journal line, and the LAST rank is returned unchanged, its projection
+ * serving the buffer. `pay_cost` makes the payment: one `play_card` fact with its payment, its rank, its journal line
+ * written as a CPU's ([below](#paye)), and the line deleted — one flush, one transaction.
  */
 final readonly class OnePieceSessionAnswer
 {
@@ -37,6 +45,7 @@ final readonly class OnePieceSessionAnswer
         private OnePieceSessionState $states,
         private DecisionJournal $journal,
         private EntityManagerInterface $entityManager,
+        private OnePiecePayments $payments,
     ) {
     }
 
@@ -60,24 +69,39 @@ final readonly class OnePieceSessionAnswer
                 OnePieceRefusal::GameAdvancing,
             );
         }
-        $game = new LiveGame($state);
+        $game = new LiveGame($state, $this->payments->current($session, $latest->getSequence()));
         $offer = $referee->offer($game);
         $ruling = $referee->answer($game, $bySeat, $actionId);
         if (null === $ruling->verdict->action) {
             $code = $bySeat === $state->pending->seat ? OnePieceRefusal::NotOffered : OnePieceRefusal::NotYourSeat;
             $refuse((string) $ruling->verdict->rule, (string) $ruling->verdict->reason, $code, $offer);
         }
-        if (0 === $ruling->game->log->count()) {
+        if (0 < $ruling->game->log->count()) {
+            $paid = !$game->buffer->isEmpty();
+
+            return $this->accepted($session, $state, $ruling->game, $actionId, $paid ? null : $offer);
+        }
+        if (!$ruling->game->buffer->isEmpty() && !OnePiecePayments::served($ruling->game->buffer)) {
             $refuse(RequestKind::Pay->rule(), sprintf(
-                '"%s" opens a payment of DON!!, which a human seat cannot make yet: the payment buffer is not served '
-                . 'by the routes (ADR 0224).',
+                '"%s" opens a payment the routes do not serve yet: only the cost of a card played, by resting DON!!, '
+                . 'is (ADR 0224, one-piece E5/4.11).',
                 $actionId,
             ), OnePieceRefusal::PaymentNotServed, $offer);
         }
+        $this->payments->keep($session, $latest->getSequence(), $ruling->game->buffer);
+        $this->entityManager->flush();
 
-        return $this->accepted($session, $state, $ruling->game, $actionId, $offer);
+        return $latest;
     }
 
+    /**
+     * [Above](#accepte) — one fact, its rank, its journal line, the buffer's line deleted.
+     *
+     * <a id="paye"></a>
+     * **Paid through the buffer** (`$offer` null), its journal line is the one a CPU writes for the same play: the
+     * play answered as `action_id`, the `main` offer of the same state as alternatives, and `detail.answers` — the
+     * play, then `pay_cost`; the gestures between them are no decision (ADR 0224).
+     */
     private function accepted(
         GameSession $session,
         GameState $before,
@@ -86,8 +110,15 @@ final readonly class OnePieceSessionAnswer
         ?Offer $offer,
     ): GameSnapshot {
         $fact = $game->log->facts[0] ?? throw new \LogicException('An accepted answer records one fact.');
+        $extra = [];
+        if (null === $offer) {
+            $offer = $this->engine->referee()->offer(new LiveGame($before));
+            $extra = ['answers' => [(string) $fact->answers, $actionId]];
+            $actionId = (string) $fact->answers;
+        }
+        $this->payments->drop($session);
         $snapshot = $this->states->write($session, $game->state);
-        $row = OnePieceDecisionRow::of($before, $fact, $actionId, SeatController::Human, null, $offer);
+        $row = OnePieceDecisionRow::of($before, $fact, $actionId, SeatController::Human, null, $offer, $extra);
         $this->journal->record($session, $snapshot, $row);
         $this->states->commit($session, $game->state);
 
@@ -102,7 +133,7 @@ final readonly class OnePieceSessionAnswer
             $latest->getSequence(),
             OnePieceDecisionRow::refused(
                 $refused->seat,
-                $refused->state->pending?->kind->value ?? 'none',
+                $refused->offer?->request->kind->value ?? $refused->state->pending?->kind->value ?? 'none',
                 $refused->rule,
                 $refused->actionId,
                 $refused->seat === $refused->state->pending?->seat ? $refused->offer : null,
