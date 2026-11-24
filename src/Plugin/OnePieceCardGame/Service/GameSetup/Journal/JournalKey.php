@@ -22,6 +22,7 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
  * | `turn.draw` | start of a turn (6.3.1), the draw — its plural said by the template | `subject`, `count` |
  * | `turn.no_draw` | start of a turn (6.3.1), the first player's first turn | `subject` |
  * | `turn.don` | start of a turn (6.4), when a DON!! is placed | `subject`, `count` |
+ * | `turn.end` | fact `end_main_phase` (6.5.2.1, E5/4.9) | `subject` |
  */
 enum JournalKey: string
 {
@@ -38,6 +39,7 @@ enum JournalKey: string
     case TurnDraw = 'turn.draw';
     case TurnNoDraw = 'turn.no_draw';
     case TurnDon = 'turn.don';
+    case TurnEnd = 'turn.end';
 
     /** @return list<string> the holes of the template, sorted */
     public function holes(): array

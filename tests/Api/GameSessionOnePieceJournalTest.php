@@ -33,6 +33,9 @@ final class GameSessionOnePieceJournalTest extends WebTestCase
     /** The keys of the start of a turn after the first (E5/4.8): `GameSessionOnePieceTurnStartTest`'s. */
     private const array START_OF_TURN = ['turn.refresh', 'turn.draw', 'turn.no_draw', 'turn.don'];
 
+    /** The key of the end of a turn (E5/4.9): `GameSessionOnePieceTurnEndTest`'s. */
+    private const array END_OF_TURN = ['turn.end'];
+
     public function test_every_key_of_the_setup_writes_its_english_sentence(): void
     {
         $runs = [
@@ -55,7 +58,7 @@ final class GameSessionOnePieceJournalTest extends WebTestCase
             }
         }
         $all = array_map(static fn (JournalKey $key): string => $key->value, JournalKey::cases());
-        $all = array_values(array_diff($all, self::START_OF_TURN));
+        $all = array_values(array_diff($all, self::START_OF_TURN, self::END_OF_TURN));
         sort($all);
         ksort($keys);
         self::assertSame($all, array_keys($keys), 'every key of the setup is written');

@@ -26,13 +26,15 @@ use App\Plugin\OnePieceCardGame\Game\Turn\FirstTurn;
  *
  * <a id="enchainement"></a>
  * **A step that chains the end of a turn into the next** (ADR 0372) starts in the End phase: it serves `phase` End,
- * then the whole order above. **A step that starts inside the turn** — the first turn after the setup (its `turn_start`
- * and `phase` Refresh were the setup's), or a start of turn cut by a request (an effect « au début de votre tour ») —
- * serves only the part it did, from the phase it starts in to the phase it reaches, in the same order.
+ * the effects « this turn » that end, the active seat's then the other's (`expire`, 6.6.1.2, 6.6.1.3,
+ * [`TurnEndSteps`](TurnEndSteps.php), E5/4.9), then the whole order above. **A step that starts inside the turn** —
+ * the first turn after the setup (its `turn_start` and `phase` Refresh were the setup's), or a start of turn cut by a
+ * request (an effect « au début de votre tour ») — serves only the part it did, from the phase it starts in to the
+ * phase it reaches, in the same order.
  *
  * What the moves name is read in the two states, never in the engine: the cards set active are those rested before and
  * active after, the draw is the top card of the deck before, the DON!! counts follow the rule. Whether that ends where
- * the state says is `StepTally`'s — anything else that moved (an effect of the end of the turn) makes the step
+ * the state says is `StepTally`'s — anything else that moved (an `[End of Your Turn]` effect) makes the step
  * `partial`, as before.
  */
 final class TurnSteps
@@ -58,6 +60,7 @@ final class TurnSteps
         if ($after->turn === $before->turn + 1 && Phase::End === $before->phase) {
             $moves = [
                 StepMove::plain(StepMoveKind::Phase, ['phase' => Phase::End->value]),
+                ...TurnEndSteps::expired($before, $after),
                 StepMove::plain(StepMoveKind::TurnStart, ['turn' => $after->turn, 'seat' => $active]),
                 StepMove::plain(StepMoveKind::Phase, ['phase' => Phase::Refresh->value]),
             ];

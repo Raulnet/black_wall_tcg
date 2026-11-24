@@ -16,8 +16,8 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  * of the previous rank, the moves of the step, the fact of its journal line if it has one.
  *
  * <a id="d-ou"></a>
- * - **A fact** writes one line: its template when its kind has one (`choose_turn_order`, `mulligan`), else its kind
- *   itself, `text: null` ([`JournalEntry`](JournalEntry.php)).
+ * - **A fact** writes one line: its template when its kind has one (`choose_turn_order`, `mulligan`,
+ *   `end_main_phase` — `turn.end`, E5/4.9), else its kind itself, `text: null` ([`JournalEntry`](JournalEntry.php)).
  * - **An imposed step of the setup** (turn 0, its moves said in order — never `partial`) writes one line per kind of
  *   move and seat, in the order of the moves: the two shuffles make ONE line, the five draws of a seat one line with
  *   their count, the Life cards of a seat one line with theirs.
@@ -74,6 +74,7 @@ final class RankLines
         $key = match ($fact->kind) {
             'choose_turn_order' => 'first' === $fact->option ? JournalKey::TurnOrderFirst : JournalKey::TurnOrderSecond,
             'mulligan' => 'redraw' === $fact->option ? JournalKey::MulliganRedraw : JournalKey::MulliganKeep,
+            'end_main_phase' => JournalKey::TurnEnd,
             default => null,
         };
         $subject = ['subject' => $names[$fact->seat]];

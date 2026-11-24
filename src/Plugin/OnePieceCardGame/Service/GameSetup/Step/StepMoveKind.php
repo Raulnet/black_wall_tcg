@@ -6,7 +6,8 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
 
 /**
  * The closed vocabulary of the moves a step serves (one-piece E5/4.6, ADR 0365 point 2) — opened by what the setup and
- * the mulligan need, then the start of a turn (E5/4.8); each task of a game action adds its own cases.
+ * the mulligan need, then the start of a turn (E5/4.8) and its end (E5/4.9); each task of a game action adds its own
+ * cases.
  *
  * | Case | Fields | What it says |
  * |---|---|---|
@@ -19,6 +20,7 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
  * | `don` | `seat`, `count`, `from`, `to`, `card` | `count` DON!! change place or state (E5/4.8) |
  * | `ready` | `seat`, `cards` | these cards of the field are set active, in one batch (6.2.4) |
  * | `no_draw` | `seat` | the Draw phase is skipped — the first turn of the first player (6.3.1) |
+ * | `expire` | `seat`, `cards` | `seat`'s effects « this turn » end on these cards of the field, in one batch (4.9) |
  *
  * `from` and `to` of a `don` are `don_deck`, `active`, `rested` or `given`; its `card` names the card that held them
  * or receives them, else null. A DON!! has no identity served: they are interchangeable (3.9.2), the move carries a
@@ -35,4 +37,5 @@ enum StepMoveKind: string
     case Don = 'don';
     case Ready = 'ready';
     case NoDraw = 'no_draw';
+    case Expire = 'expire';
 }
