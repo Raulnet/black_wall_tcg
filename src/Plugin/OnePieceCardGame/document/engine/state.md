@@ -271,20 +271,24 @@ lecture depuis l'état du rang précédent, l'état du rang lu et la ligne `sess
 |---|---|
 | `kind` | le genre du fait (`choose_turn_order`, `mulligan`, `play_card`…), `imposed` pour un pas imposé par les règles, `origin` au rang 0, `rollback` pour un rang recopié |
 | `seat` | le siège du fait, `null` sinon |
-| `moves` | la liste ordonnée, vide pour `origin` et `rollback` ; un vocabulaire fermé, [`StepMoveKind`](../../Service/GameSetup/Step/StepMoveKind.php) : `move`, `shuffle`, `designate`, `turn_order`, `turn_start`, `phase`, `don`, `ready`, `no_draw` |
+| `moves` | la liste ordonnée, vide pour `origin` et `rollback` ; un vocabulaire fermé, [`StepMoveKind`](../../Service/GameSetup/Step/StepMoveKind.php) : `move`, `shuffle`, `designate`, `turn_order`, `turn_start`, `phase`, `don`, `ready`, `no_draw`, `expire` |
 | `partial` | présente et `true` quand le pas n'est pas encore dit par le vocabulaire : les mouvements sont alors la différence des deux états |
 
 L'ordre de chaque pas de la mise en place suit sa règle ([`SetupSteps`](../../Service/GameSetup/Step/SetupSteps.php)),
 celui du début d'un tour aussi ([`TurnSteps`](../../Service/GameSetup/Step/TurnSteps.php#ordre)) : `phase` Fin quand le
-pas enchaîne la fin du tour précédent, `turn_start`, `phase` Recharge, les DON!! données qui reviennent (`don`, une par
+pas enchaîne la fin du tour précédent, puis les `expire` du siège actif et de l'autre, `turn_start`, `phase` Recharge, les DON!! données qui reviennent (`don`, une par
 carte qui les portait), `ready`, les DON!! qui se redressent, `phase` Pioche, la pioche ou `no_draw`, `phase` DON!!, les
-DON!! placées, `phase` Principale — un pas coupé par une demande n'en sert que la part qu'il a faite.
+DON!! placées, `phase` Principale — un pas coupé par une demande n'en sert que la part qu'il a faite. Le fait
+`end_main_phase` sert `phase` Fin seul ([`TurnEndSteps`](../../Service/GameSetup/Step/TurnEndSteps.php)) ; les rangs
+d'une phase de Fin coupée par une demande (un effet `[Fin de votre tour]`) restent `partial`, et le rang qui finit le
+tour sert `expire` puis le début du suivant.
 
 | Genre | Champs | Ce qu'il dit |
 |---|---|---|
 | `don` | `seat`, `count`, `from`, `to`, `card` | `count` DON!! changent de place ou d'état ; `from`, `to` : `don_deck`, `active`, `rested`, `given` ; `card` la carte qui les portait ou les reçoit, sinon `null` |
 | `ready` | `seat`, `cards` | ces cartes du terrain se redressent, en lot |
 | `no_draw` | `seat` | la Pioche est sautée (premier tour du premier joueur) |
+| `expire` | `seat`, `cards` | les effets de `seat` « pendant ce tour » s'arrêtent sur ces cartes du terrain, en lot ([`TurnEndSteps`](../../Service/GameSetup/Step/TurnEndSteps.php#expire)) |
 
 Une DON!! n'a pas d'identité servie : le mouvement porte un compte. **Un ordre écrit n'est jamais servi contre l'état** :
 s'il ne finit pas là où l'état met chaque carte, chaque DON!! et chaque orientation
@@ -319,7 +323,8 @@ aucune ne nommant une carte. Rien n'est stocké : la ligne se recompose à chaqu
 
 **Un début de tour écrit quatre lignes au plus** — `turn.start`, `turn.refresh` si quelque chose s'est redressé ou si
 une DON!! est revenue, `turn.draw` ou `turn.no_draw`, `turn.don` si une DON!! est placée
-([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#debut-de-tour)). **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
+([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#debut-de-tour)). **Une fin de tour en écrit une**,
+`turn.end` au fait `end_main_phase` ; un `expire` n'en écrit aucune. **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
 six ou atteint l'origine. **Un rang de `/rollback` n'écrit rien, et la lecture reprend au rang qu'il recopie** : après
 un retour arrière, le journal est celui du rang repris.
 
