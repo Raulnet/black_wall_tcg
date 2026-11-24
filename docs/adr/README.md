@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**365 ADR.**
+**366 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -369,5 +369,6 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0370](0370-le-plateau-one-piece-est-traduit-en-anglais-et-en-francais-comme-son-journal.md) | 2026-11-24 | acceptée | Le plateau One Piece est traduit en anglais et en français, comme son journal |
 | [0371](0371-le-journal-leger-one-piece-s-ecrit-en-phrases-a-gabarit-facon-cucumber.md) | 2026-11-23 | acceptée | Le journal léger One Piece s'écrit en phrases à gabarit, façon Cucumber |
 | [0372](0372-un-enchainement-de-phases-one-piece-ecrit-un-snapshot-le-compteur-de-hasard-du-cpu-vit-dans-l-etat.md) | 2026-11-24 | acceptée | Un enchaînement de phases One Piece écrit un seul snapshot ; le compteur de hasard du siège CPU vit dans l'état |
+| [0373](0373-la-carte-en-cours-de-paiement-one-piece-reste-cachee-a-l-adversaire-jusqu-au-paiement.md) | 2026-11-25 | acceptée | La carte en cours de paiement One Piece reste cachée à l'adversaire jusqu'au paiement |
 | [0374](0374-le-sujet-d-une-ligne-du-journal-one-piece-est-le-nom-du-siege.md) | 2026-11-24 | acceptée | Le sujet d'une ligne du journal One Piece est le nom du siège, et la mise en place a neuf gabarits |
 | [0375](0375-le-plateau-one-piece-joue-un-pas-servi-puis-repose-le-rang-par-son-rendu-direct.md) | 2026-11-24 | acceptée | Le plateau One Piece joue un pas servi, puis repose le rang par son rendu direct |
