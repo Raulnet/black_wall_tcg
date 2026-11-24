@@ -79,8 +79,11 @@ final class GameSessionOnePieceTest extends WebTestCase
         self::assertNotSame(json_encode($one['data']['state']), json_encode($this->post($seats, 43)['data']['state']));
     }
 
-    /** Since E5/4.4 the play contract projects it — not masked, and saying so: nothing awaited, a step to take. */
-    public function test_the_state_route_serves_the_snapshot_0_and_its_unmasked_projection(): void
+    /**
+     * Since E5/4.4 the play contract projects it; since E5/4.5 the projection of the seat the player holds (`masked`):
+     * the decks hidden, nothing awaited, a step to take. The raw `state` beside it is the Core's, unmasked.
+     */
+    public function test_the_state_route_serves_the_snapshot_0_and_the_projection_of_the_seat(): void
     {
         $body = $this->post([['deck' => $this->decks[self::LISTS[0]]], [
             'deck' => $this->decks[self::LISTS[1]], 'controller' => 'cpu',
@@ -92,7 +95,12 @@ final class GameSessionOnePieceTest extends WebTestCase
         $state = json_decode((string) $this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame(json_encode($body['data']['state']), json_encode($state['data']['state']));
         $projection = $state['data']['projection'];
-        self::assertFalse($projection['masked']);
+        self::assertTrue($projection['masked']);
+        self::assertSame([true], array_values(array_unique(array_column(
+            $projection['state']['seats'][1]['zones']['deck'],
+            'hidden',
+        ))));
+        self::assertArrayNotHasKey('seed', $projection['state']);
         self::assertNull($projection['awaiting']);
         self::assertTrue($projection['advance']);
     }
