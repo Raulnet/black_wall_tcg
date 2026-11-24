@@ -30,8 +30,11 @@ const ASKED = Object.keys(ANSWERS);
 /** Les genres de pas qui ne sont la décision d'aucun siège. */
 const NOBODY = ['imposed', 'origin', 'rollback'];
 
-/** Le temps où la Demande dit « l'adversaire décide » avant que sa réponse ne se joue (`--op-speed` l'abrège). */
-const DECIDING_MS = 900;
+/**
+ * Le temps où la Demande dit « l'adversaire décide » avant que sa réponse ne se joue : la tenue du kit
+ * (`--op-t-hold`, 900 ms multipliés par `--op-speed`), le temps que l'épreuve B12 donne à la même attente.
+ */
+const DECIDING = '--op-t-hold';
 
 /**
  * @param {HTMLElement} root le plateau
@@ -163,7 +166,7 @@ async function stepTo(game, next) {
     if (step && !NOBODY.includes(step.kind) && step.seat !== null && step.seat !== after.viewer) {
         const before = readBoard(game.current, game.viewer);
         game.root.querySelector('[data-ask]').innerHTML = askHtml(before, game.t, { live: true, deciding: true });
-        await window.OpAnim.wait(DECIDING_MS);
+        await window.OpAnim.wait(window.OpAnim.t(game.root, DECIDING));
     }
     const lines = readJournal(next).filter((line) => !game.seen.has(line.id));
     lines.forEach((line) => game.seen.add(line.id));
