@@ -1,0 +1,453 @@
+/* ============================================================================
+ * op-anim.css — la couche d'ANIMATION d'Ink Panel (One Piece Card Game)
+ *
+ * Se charge APRÈS theme-ink-panel.css, dans la même portée `.op-ink`. Comme la
+ * couche, elle se resynchronise et ne s'édite pas dans le dépôt.
+ *
+ * Registre : SOBRE ET LISIBLE (arbitrage de Raulnet, 2026-11-22). On suit la carte
+ * des yeux ; rien ne clignote en boucle ; l'audace reste au combat et au K.O.
+ *
+ * Quinze primitives — toutes les actions de op-board-actions-animations.md s'en
+ * composent (tableau dans op-anim-kit.html et getdesign-onepiece-animations.md) :
+ *
+ *   1 déplacement      2 lot             3 épuiser/redresser   4 retourner
+ *   5 mélanger         6 montrer (panneau) 7 illumination      8 flèche
+ *   9 choc de combat  10 K.O.            11 valeur qui change  12 badge
+ *  13 surlignage      14 bannière        15 refus           16 glisser-déposer
+ *
+ * Trois règles qui tiennent tout le reste :
+ *
+ *  (a) TRANSLATE / SCALE / ROTATE INDIVIDUELS, jamais `transform`. Une carte
+ *      épuisée PORTE `transform: rotate(90deg)` (c'est son état, §5.5) et la main
+ *      porte son arc dans `transform`. Les propriétés individuelles se composent
+ *      avec lui au lieu de l'écraser : une carte couchée peut voyager couchée.
+ *  (b) UNE SEULE MESURE DU TEMPS, `--op-speed`. Toutes les durées en dérivent :
+ *      1 = normal, .6 = rapide, 1.5 = geste adverse rejoué (action 8.6).
+ *  (c) L'ANIMATION NE DÉCIDE RIEN. Elle illustre un pas d'`advance` que le serveur
+ *      a déjà validé ; quand elle se termine, le DOM est celui de l'état d'après.
+ *      Interrompue (clic, pas suivant), elle saute à sa fin — jamais d'état
+ *      intermédiaire affiché comme définitif.
+ * ========================================================================== */
+
+.op-ink {
+  --op-speed: 1;
+
+  /* Durées de base — multipliées par --op-speed dans chaque règle. */
+  --op-t-tick:   120ms;   /* compteur, pression d'un bouton */
+  --op-t-turn:   200ms;   /* épuiser / redresser (la couche disait 90 ms : trop vif pour être suivi) */
+  --op-t-badge:  200ms;   /* badge qui apparaît */
+  --op-t-flip:   280ms;   /* retourner : deux demi-temps */
+  --op-t-move:   340ms;   /* une carte d'une zone à l'autre */
+  --op-t-strike: 300ms;   /* la flèche se trace */
+  --op-t-hold:   900ms;   /* tenue d'une carte montrée au centre, d'une illumination */
+  --op-t-banner: 1300ms;  /* bannière de tour, entrée + tenue + sortie */
+  --op-stagger:  70ms;    /* décalage entre deux cartes d'un lot */
+
+  --op-ease-move: cubic-bezier(.2, .7, .2, 1);   /* part vite, se pose doucement */
+  --op-ease-turn: cubic-bezier(.3, 0, .2, 1);
+  --op-ease-pop:  cubic-bezier(.3, 1.5, .5, 1);  /* un léger dépassement : badge, tampon */
+}
+
+/* ----------------------------------------------------------------------------
+ * 3. Épuiser / redresser — la rotation reste l'ÉTAT (theme, `.is-rested`) ;
+ *    on ne fait que rallonger sa transition et la rendre décalable en lot.
+ * -------------------------------------------------------------------------- */
+.op-ink .op-card,
+.op-ink .op-don__card {
+  transition: transform calc(var(--op-t-turn) * var(--op-speed)) var(--op-ease-turn);
+  transition-delay: calc(var(--i-anim, 0) * var(--op-stagger) * var(--op-speed));
+}
+
+/* ----------------------------------------------------------------------------
+ * 1 · 2. Déplacement (FLIP) et lot.
+ *    Le JS déplace l'élément dans le DOM, mesure l'écart et le pose dans
+ *    --op-from-x / --op-from-y / --op-from-s ; l'animation part de là et revient
+ *    à zéro. En vol, la carte porte l'ombre d'aplat : elle est « saisie » (§5.4).
+ * -------------------------------------------------------------------------- */
+.op-anim-move {
+  position: relative; z-index: 60;
+  animation: op-move calc(var(--op-t-move) * var(--op-speed)) var(--op-ease-move) both;
+  animation-delay: calc(var(--i-anim, 0) * var(--op-stagger) * var(--op-speed));
+  box-shadow: var(--op-drop);
+}
+@keyframes op-move {
+  from { translate: var(--op-from-x, 0) var(--op-from-y, 0); scale: var(--op-from-s, 1); rotate: var(--op-from-r, 0deg); }
+}
+/* Vers une PILE (Trash, deck, Vie, deck DON!!) : la carte n'y entre pas comme un
+   élément, elle s'y fond — elle voyage jusqu'à la pile, puis le JS la retire et
+   fait battre le compteur (11). */
+.op-anim-leave {
+  position: relative; z-index: 60;
+  animation: op-leave calc(var(--op-t-move) * var(--op-speed)) var(--op-ease-move) both;
+  animation-delay: calc(var(--i-anim, 0) * var(--op-stagger) * var(--op-speed));
+  box-shadow: var(--op-drop);
+}
+@keyframes op-leave {
+  to { translate: var(--op-to-x, 0) var(--op-to-y, 0); scale: var(--op-to-s, 1); }
+}
+/* Le cadre coupe ce qui dépasse (`overflow: hidden`, il garde la grille nette) ; une
+   carte qui arrive de la main, SOUS le cadre, serait coupée en vol. Le JS l'ouvre le
+   temps du trajet seulement. */
+.op-bd.op-anim-open, .op-side.op-anim-open, .op-bd.op-anim-open .op-bp { overflow: visible; }
+.op-side.op-anim-open { z-index: 5; }
+
+/* ----------------------------------------------------------------------------
+ * 4. Retourner — sans 3D : la carte s'écrase sur son axe, la face change au
+ *    milieu (le JS bascule `.is-facedown` sur `animationend`), puis se redéploie.
+ * -------------------------------------------------------------------------- */
+.op-anim-flip-out { animation: op-flip-out calc(var(--op-t-flip) * var(--op-speed) / 2) ease-in both; }
+.op-anim-flip-in  { animation: op-flip-in  calc(var(--op-t-flip) * var(--op-speed) / 2) ease-out both; }
+@keyframes op-flip-out { to   { scale: 0 1; } }
+@keyframes op-flip-in  { from { scale: 0 1; } }
+
+/* ----------------------------------------------------------------------------
+ * 5. Mélanger — la pile se coupe en deux paquets qui s'entrecroisent trois fois.
+ *    Le JS pose trois dos (.op-anim-shuffle__card) sur la pile le temps du geste.
+ * -------------------------------------------------------------------------- */
+.op-anim-shuffle { position: relative; }
+.op-anim-shuffle__card {
+  position: absolute; inset: 0; border-radius: inherit;
+  border: var(--op-stroke-sm) solid var(--op-ink);
+  background: var(--op-back) center / cover no-repeat, var(--op-dots-3), var(--op-ink-2);
+  outline: 2px solid var(--op-case);
+  animation: op-shuffle-a calc(160ms * var(--op-speed)) ease-in-out 6 alternate both;
+}
+.op-anim-shuffle__card:nth-child(even) { animation-name: op-shuffle-b; }
+@keyframes op-shuffle-a { to { translate: -38% -4%; } }
+@keyframes op-shuffle-b { to { translate: 38% 4%; } }
+
+/* ----------------------------------------------------------------------------
+ * 6. Montrer — DANS LE PANNEAU « En jeu » (.op-side), pas au milieu du plateau.
+ *    Événement, Déclenchement, carte révélée, Contre adverse : la carte voyage
+ *    jusqu'à l'emplacement de carte du panneau (déplacement, 1), le panneau
+ *    écrit ce qu'elle fait, puis elle part vers sa destination. Le plateau reste
+ *    entièrement lisible : rien ne le couvre.
+ *    Quand le panneau change de contenu, ses blocs entrent par .op-anim-swap.
+ * -------------------------------------------------------------------------- */
+.op-anim-swap > * { animation: op-rise calc(var(--op-t-badge) * var(--op-speed)) var(--op-ease-move) both; }
+.op-anim-swap > :nth-child(2) { animation-delay: calc(40ms * var(--op-speed)); }
+.op-anim-swap > :nth-child(n+3) { animation-delay: calc(80ms * var(--op-speed)); }
+/* Le journal : la ligne du coup en cours entre par le bas, les plus anciennes remontent. */
+.op-log li.op-anim-new { animation: op-rise calc(var(--op-t-badge) * var(--op-speed)) var(--op-ease-move) both; }
+/* La demande change : le bloc d'encre se réécrit sur place. */
+.op-side__ask.op-anim-swap > * { animation-name: op-fade; }
+
+/* REPLI sans panneau (fenêtre très étroite, relecture plein écran) : une vitrine
+   au centre du plateau, sur un voile léger. Ce n'est PAS le chemin normal. */
+.op-showcase {
+  position: absolute; inset: 0; z-index: 55;
+  display: grid; place-items: center; align-content: center; gap: 14px;
+  background: color-mix(in srgb, var(--op-paper) 62%, transparent);
+  animation: op-fade calc(var(--op-t-tick) * var(--op-speed)) linear both;
+  pointer-events: none;
+}
+.op-showcase .op-card { --card-h: clamp(170px, calc(var(--u, 1px) * 360), 320px); box-shadow: var(--op-drop); }
+.op-showcase__cap {
+  display: flex; gap: 8px; align-items: center;
+  animation: op-rise calc(var(--op-t-badge) * var(--op-speed)) var(--op-ease-move) both;
+  animation-delay: calc(var(--op-t-move) * var(--op-speed));
+}
+.op-showcase.is-leaving { animation: op-fade-out calc(var(--op-t-tick) * var(--op-speed)) linear both; }
+@keyframes op-fade     { from { opacity: 0; } }
+@keyframes op-fade-out { to   { opacity: 0; } }
+@keyframes op-rise     { from { opacity: 0; translate: 0 8px; } }
+
+/* ----------------------------------------------------------------------------
+ * 7. Illumination — un effet de carte s'active ([Jouée], [En attaquant], [K.O.]…).
+ *    Pas de halo lumineux (la planche n'a pas de lumière) : un double trait d'encre
+ *    qui s'écarte, deux fois, et le mot-clé qui sort au-dessus de la carte.
+ * -------------------------------------------------------------------------- */
+.op-anim-glow { animation: op-glow calc(450ms * var(--op-speed)) ease-out 2; }
+@keyframes op-glow {
+  0%   { box-shadow: 0 0 0 0 var(--op-case), 0 0 0 0 var(--op-ink); }
+  45%  { box-shadow: 0 0 0 5px var(--op-case), 0 0 0 8px var(--op-ink); }
+  100% { box-shadow: 0 0 0 16px transparent, 0 0 0 18px transparent; }
+}
+.op-anim-kw {
+  position: absolute; left: 50%; bottom: calc(100% + 10px); z-index: 8; translate: -50% 0;
+  white-space: nowrap; font-size: max(13px, .9em);
+  animation: op-kw calc((var(--op-t-hold) + 400ms) * var(--op-speed)) var(--op-ease-move) both;
+}
+/* Dans le panneau, le mot-clé chevauche le haut de la carte (comme l'étiquette d'état) : au-dessus, il couvrirait l'en-tête. */
+.op-side .op-anim-kw { bottom: auto; top: -12px; }
+@keyframes op-kw {
+  0%   { opacity: 0; scale: .6; }
+  15%  { opacity: 1; scale: 1.08; }
+  25%  { scale: 1; }
+  85%  { opacity: 1; }
+  100% { opacity: 0; translate: -50% -6px; }
+}
+
+/* ----------------------------------------------------------------------------
+ * 8. Flèche — se trace de l'attaquant vers la cible ; se rétracte pour se
+ *    rediriger (Bloqueur, changement de cible). `pathLength="1"` sur les chemins.
+ * -------------------------------------------------------------------------- */
+.op-strike.op-anim-draw path { stroke-dasharray: 1; animation: op-draw calc(var(--op-t-strike) * var(--op-speed)) var(--op-ease-move) both; }
+.op-strike.op-anim-draw polygon { animation: op-fade calc(var(--op-t-tick) * var(--op-speed)) linear both; animation-delay: calc(var(--op-t-strike) * var(--op-speed) * .8); }
+.op-strike.op-anim-retract path { stroke-dasharray: 1; animation: op-draw calc(var(--op-t-strike) * var(--op-speed) * .6) ease-in reverse both; }
+.op-strike.op-anim-retract polygon { opacity: 0; }
+@keyframes op-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* ----------------------------------------------------------------------------
+ * 9. Choc de combat — les deux totaux entrent chacun de leur côté, le signe
+ *    frappe au milieu, la bande encaisse. Raté : la valeur de l'attaquant rebondit.
+ * -------------------------------------------------------------------------- */
+.op-anim-clash .op-clash__side--atk { animation: op-in-left  calc(var(--op-t-move) * var(--op-speed)) var(--op-ease-move) both; }
+.op-anim-clash .op-clash__side--def { animation: op-in-right calc(var(--op-t-move) * var(--op-speed)) var(--op-ease-move) both; }
+.op-anim-clash .op-clash__vs {
+  animation: op-stamp calc(var(--op-t-badge) * var(--op-speed)) var(--op-ease-pop) both;
+  animation-delay: calc(var(--op-t-move) * var(--op-speed) * .8);
+}
+.op-anim-clash { animation: op-impact calc(180ms * var(--op-speed)) linear both; animation-delay: calc(var(--op-t-move) * var(--op-speed)); }
+@keyframes op-in-left  { from { opacity: 0; translate: -56px 0; } }
+@keyframes op-in-right { from { opacity: 0; translate: 56px 0; } }
+@keyframes op-impact   { 25% { translate: -4px 0; } 50% { translate: 4px 0; } 75% { translate: -2px 0; } }
+
+.op-anim-rebound { animation: op-rebound calc(420ms * var(--op-speed)) var(--op-ease-move) both; }
+@keyframes op-rebound { 30% { translate: 14px 0; } 100% { translate: 0 0; opacity: .55; } }
+
+/* ----------------------------------------------------------------------------
+ * 10. K.O. — DISTINCT d'un départ au Trash : le tampon frappe, la carte encaisse
+ *     et se ternit, PUIS elle part (déplacement, 1). Un simple « défausser » n'a
+ *     ni tampon ni secousse.
+ * -------------------------------------------------------------------------- */
+.op-anim-ko .op-ko { animation: op-stamp calc(var(--op-t-badge) * var(--op-speed)) var(--op-ease-pop) both; }
+.op-anim-ko { animation: op-hit calc(240ms * var(--op-speed)) linear both; animation-delay: calc(var(--op-t-badge) * var(--op-speed) * .6); }
+.op-anim-ko > .op-card__face, .op-anim-ko > .op-card__art { transition: filter calc(var(--op-t-turn) * var(--op-speed)) linear; filter: grayscale(1) contrast(.85); }
+@keyframes op-stamp { from { opacity: 0; scale: 2.2; } 70% { opacity: 1; scale: .92; } }
+@keyframes op-hit   { 20% { translate: -5px 2px; } 45% { translate: 4px -2px; } 70% { translate: -2px 1px; } }
+
+/* ----------------------------------------------------------------------------
+ * 11. Valeur qui change — la puce se gonfle, l'écart s'envole à côté.
+ *     Hausse : monte. Baisse : descend. Jamais de couleur seule pour le sens.
+ * -------------------------------------------------------------------------- */
+.op-anim-bump { animation: op-bump calc(var(--op-t-badge) * var(--op-speed)) var(--op-ease-pop) both; }
+@keyframes op-bump { from { scale: 1.35; } }
+.op-delta {
+  position: absolute; z-index: 9; pointer-events: none; white-space: nowrap;
+  padding: 0 .35em .05em; background: var(--op-case); color: var(--op-ink);
+  border: var(--op-stroke-sm) solid var(--op-ink);
+  font: 800 max(14px, 1.2em)/1.15 var(--op-font-chrome); font-variant-numeric: tabular-nums;
+  animation: op-delta-up calc(1000ms * var(--op-speed)) var(--op-ease-move) both;
+}
+.op-delta.is-down { animation-name: op-delta-down; }
+@keyframes op-delta-up   { 0% { opacity: 0; translate: 0 8px; } 15% { opacity: 1; translate: 0 0; } 75% { opacity: 1; } 100% { opacity: 0; translate: 0 -22px; } }
+@keyframes op-delta-down { 0% { opacity: 0; translate: 0 -8px; } 15% { opacity: 1; translate: 0 0; } 75% { opacity: 1; } 100% { opacity: 0; translate: 0 22px; } }
+
+.op-anim-tick { animation: op-bump calc(var(--op-t-tick) * var(--op-speed) * 1.5) var(--op-ease-pop) both; }
+
+/* ----------------------------------------------------------------------------
+ * 12. Badge — mot-clé gagné, bouclier, verrou, « une fois par tour », effet annulé.
+ * -------------------------------------------------------------------------- */
+.op-anim-badge-in  { animation: op-badge-in  calc(var(--op-t-badge) * var(--op-speed)) var(--op-ease-pop) both; }
+.op-anim-badge-out { animation: op-badge-out calc(var(--op-t-tick) * var(--op-speed)) ease-in both; }
+@keyframes op-badge-in  { from { opacity: 0; scale: 0; } }
+@keyframes op-badge-out { to   { opacity: 0; scale: 0; } }
+/* Le bouclier qui « joue » (5.2.15) : l'effet adverse rebondit dessus. */
+.op-anim-deflect { animation: op-deflect calc(360ms * var(--op-speed)) var(--op-ease-pop) both; }
+@keyframes op-deflect { 30% { scale: 1.4; } 60% { scale: .9; } }
+
+/* ----------------------------------------------------------------------------
+ * 13. Surlignage — les candidates s'entourent l'une après l'autre (le trait se
+ *     resserre sur la carte) ; la sélection s'enfonce d'un cran.
+ * -------------------------------------------------------------------------- */
+.op-anim-offer { animation: op-offer calc(var(--op-t-badge) * var(--op-speed)) var(--op-ease-move) both;
+                 animation-delay: calc(var(--i-anim, 0) * 40ms * var(--op-speed)); }
+@keyframes op-offer { from { outline-offset: 14px; outline-color: transparent; } }
+.op-anim-press { animation: op-press calc(var(--op-t-tick) * var(--op-speed)) ease-out both; }
+@keyframes op-press { 50% { scale: .94; } }
+
+/* ----------------------------------------------------------------------------
+ * 14. Bannière — tour, début et fin de partie, tour supplémentaire. Une bande
+ *     d'encre qui se déroule, tient, s'en va. Les PHASES n'ont pas de bannière :
+ *     leur segment s'allume dans la gouttière (.op-anim-phase).
+ * -------------------------------------------------------------------------- */
+.op-banner {
+  position: absolute; left: 0; right: 0; top: 50%; translate: 0 -50%; z-index: 58;
+  display: flex; align-items: baseline; justify-content: center; gap: 18px;
+  padding: 16px 24px; background: var(--op-ink); color: var(--op-case);
+  font: 800 clamp(28px, 4vw, 54px)/1 var(--op-font-chrome); letter-spacing: .02em; text-transform: uppercase;
+  animation: op-banner calc(var(--op-t-banner) * var(--op-speed)) var(--op-ease-move) both;
+  pointer-events: none;
+}
+.op-banner small { font: 600 clamp(14px, 1.4vw, 20px)/1 var(--op-font-chrome); letter-spacing: .08em; opacity: .85; }
+.op-banner--end { padding-block: 28px; }
+.op-banner--end.is-defeat { background: var(--op-case); color: var(--op-ink); border-block: var(--op-stroke) solid var(--op-ink); }
+.op-banner--end { animation-name: op-banner-stay; }
+@keyframes op-banner      { 0% { clip-path: inset(0 100% 0 0); } 18%, 82% { clip-path: inset(0 0 0 0); } 100% { clip-path: inset(0 0 0 100%); } }
+@keyframes op-banner-stay { 0% { clip-path: inset(0 100% 0 0); } 30%, 100% { clip-path: inset(0 0 0 0); } }
+
+.op-anim-phase { position: relative; overflow: hidden; }
+.op-anim-phase::before {
+  content: ""; position: absolute; inset: 0; background: var(--op-case); z-index: -1;
+  transform-origin: left; animation: op-wipe calc(var(--op-t-turn) * var(--op-speed)) var(--op-ease-move) both;
+}
+@keyframes op-wipe { from { scale: 0 1; } }
+
+/* ----------------------------------------------------------------------------
+ * 15. Refus — la carte (ou le bouton) secoue NON, un trait de tampon l'entoure
+ *     le temps du geste, la bulle dit la règle. Privé : seul le joueur le voit.
+ * -------------------------------------------------------------------------- */
+.op-anim-refuse { animation: op-refuse calc(320ms * var(--op-speed)) linear both; outline: 3px solid var(--op-stamp); outline-offset: 3px; }
+@keyframes op-refuse { 15% { translate: -7px 0; } 35% { translate: 6px 0; } 55% { translate: -4px 0; } 75% { translate: 2px 0; } }
+.op-anim-note { position: absolute; z-index: 61; animation: op-kw calc(2400ms * var(--op-speed)) var(--op-ease-move) both; }
+
+/* Attente de l'adversaire (6.9) : la barre de la couche (.op-wait) suffit. */
+
+/* ----------------------------------------------------------------------------
+ * 16. Glisser-déposer — jouer, donner une DON!!, ranger la main, ranger les
+ *     Personnages (op-dnd.js). La carte quitte sa zone pour un CALQUE qui couvre
+ *     la partie (rien ne la coupe en route) ; elle se relève, porte l'ombre de la
+ *     saisie et penche dans le sens du geste. Les destinations OUVERTES (celles de
+ *     l'offre du moteur) deviennent des cases tracées à l'encre ; celle qu'on
+ *     survole s'épaissit et nomme le geste. Un clic reste un clic : 6 px avant de glisser.
+ * -------------------------------------------------------------------------- */
+.op-drag-layer { position: fixed; inset: 0; z-index: 90; pointer-events: none; }
+.op-drag-layer > .is-dragging {
+  position: fixed; margin: 0; translate: -50% -50%; scale: 1.06; rotate: var(--drag-r, 0deg);
+  transform: none; transition: rotate 80ms linear; box-shadow: var(--op-drop); cursor: grabbing;
+}
+.op-drag-layer > .op-don__card.is-dragging { width: auto; aspect-ratio: 5 / 7; display: grid; place-items: center; }
+.op-ink .op-bd-hand:not(.op-bd-hand--top) > .op-card,
+.op-ink .op-bp:not(.op-bp--top) .op-zone--chars .op-slot > .op-card,
+.op-ink .op-bp:not(.op-bp--top) .op-don__card:not(.is-rested) { cursor: grab; touch-action: none; }
+.op-game.is-dragging-card, .op-game.is-dragging-card * { cursor: grabbing; user-select: none; }
+/* La main recouvre la rangée de derrière (DON!!, Coût, Lieu) : seul ce que montrent ses CARTES
+   l'arrête, le vide entre elles et autour laisse passer le pointeur vers le plateau. */
+.op-ink .op-bd-hand { pointer-events: none; }
+.op-ink .op-bd-hand > .op-card { pointer-events: auto; }
+/* Le creux que la carte laisse dans la main : la main garde son arc, et s'écarte au rangement. */
+.op-bd-hand > .op-drag-gap { visibility: hidden; pointer-events: none; }
+.op-bd-hand.is-sorting > .op-card { transition-duration: calc(var(--op-t-tick) * var(--op-speed)); }
+/* Pendant un glisser, la main reste DROITE : on ne relève pas la carte survolée au passage. */
+.op-bd-hand.is-sorting > .op-card:hover { transform: rotate(calc(var(--t) * var(--hand-step))); }
+/* Les destinations — le POINTILLÉ, mais à l'ENCRE (retour de Raulnet, 2026-11-22 : le tiret était juste, le
+   bleu non). Et la destination a LA FORME DE LA CARTE qui va s'y poser : 5/7, coins arrondis — on voit où
+   elle atterrit, pas une case à remplir. Survolée, le tiret s'épaissit, la silhouette se tramé-tone, et un
+   cartouche dit ce qui va se passer (`data-drop-label`, écrit par op-dnd.js : « Poser · 1 DON!! »…). */
+.op-ink .op-slot.fx-drop { outline: none; background: none; box-shadow: none; }
+/* emplacement libre : sa silhouette de carte (::before, déjà là) passe à l'encre */
+.op-ink .op-slot.fx-drop.is-empty::before {
+  border: 2px dashed var(--op-ink); border-radius: calc(var(--card-h) * .045); background: var(--op-case);
+}
+.op-ink .op-slot.fx-drop.is-empty.is-over::before { border-width: 3px; background: var(--op-tone); }
+/* emplacement occupé (ranger ses Personnages : échange) et carte qui reçoit des DON!! : la carte elle-même
+   prend le pointillé, à quelques pixels — le contour suit ses coins. */
+.op-ink .op-slot.fx-drop:not(.is-empty) > .op-card,
+.op-ink .op-card.fx-drop { outline: 2px dashed var(--op-ink); outline-offset: 5px; box-shadow: none; }
+.op-ink .op-slot.fx-drop.is-over:not(.is-empty) > .op-card,
+.op-ink .op-card.fx-drop.is-over { outline-width: 3px; }
+.op-ink .op-slot.fx-drop.is-over::after,
+.op-ink .op-card.fx-drop.is-over::before {
+  content: attr(data-drop-label); position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 6;
+  white-space: nowrap; padding: 3px 9px; background: var(--op-ink); color: var(--op-case);
+  font: 800 13px/1.2 var(--op-font-chrome); letter-spacing: .04em; text-transform: uppercase; pointer-events: none;
+}
+.op-ink .op-card.fx-drop.is-over::before { top: -16px; translate: -50% 0; }
+/* au-dessus de la silhouette : la carte qu'on tient, centrée sur le pointeur, la cacherait */
+.op-ink .op-slot.fx-drop.is-over::after { top: 2px; translate: -50% -50%; }
+/* Le panneau : pendant le geste, « En jeu » devient un GRAND bloc entre le journal et la demande, et
+   montre au centre la silhouette de la carte qui va s'y poser — la même que sur le plateau. */
+.op-ink .op-side__sec.fx-drop { outline: none; position: relative; flex: 1 1 auto; min-height: 260px; background: var(--op-case); box-shadow: none; }
+.op-ink .op-side__sec.fx-drop > * { visibility: hidden; }
+.op-ink .op-side__sec.fx-drop::before {
+  content: ""; position: absolute; left: 50%; top: 44%; translate: -50% -50%;
+  height: min(62%, 240px); aspect-ratio: 5 / 7; box-sizing: border-box;
+  border: 2px dashed var(--op-ink); border-radius: 10px; background: var(--op-case);
+}
+.op-ink .op-side__sec.fx-drop::after {
+  content: attr(data-drop-label); position: absolute; left: 50%; bottom: 14px; translate: -50% 0; white-space: nowrap;
+  padding: 3px 10px; border: 2px solid var(--op-ink); background: var(--op-case); color: var(--op-ink);
+  font: 800 16px/1.2 var(--op-font-chrome); letter-spacing: .04em; text-transform: uppercase;
+}
+.op-ink .op-side__sec.fx-drop.is-over::before { border-width: 3px; background: var(--op-tone); }
+.op-ink .op-side__sec.fx-drop.is-over::after { background: var(--op-ink); color: var(--op-case); }
+.op-ink .op-side__sec--log { transition: none; }
+/* La modale de consultation (op-look.js) se referme en fondu. */
+.op-look-out { animation: op-fade-out calc(var(--op-t-tick) * var(--op-speed) * 1.3) linear both; }
+
+/* Viser (attaque) : la carte reste en place, la flèche suit le pointeur ; on vise, on ne tient rien. */
+.op-game.is-aiming, .op-game.is-aiming * { cursor: crosshair; user-select: none; }
+.op-game.is-aiming .op-strike path { stroke-dasharray: none; }
+
+/* Plusieurs DON!! : les autres DON!! de la sélection pâlissent sur place pendant qu'on glisse l'une d'elles,
+   qui porte leur nombre ; elles la suivent à l'arrivée. */
+.op-ink .op-don__card.is-grouped { opacity: .45; }
+.op-drag-count {
+  position: absolute; right: -10px; top: -10px; z-index: 3; min-width: 28px; padding: 2px 6px; text-align: center;
+  background: var(--op-guide); color: var(--op-case); border: 2px solid var(--op-case);
+  font: 800 15px/1.2 var(--op-font-chrome); writing-mode: horizontal-tb;
+}
+/* Clavier : la carte « prise » (Entrée) garde l'ombre de la saisie sur place. */
+.op-ink .op-card.is-held, .op-ink .op-don__card.is-held { box-shadow: var(--op-drop); translate: -2px -2px; }
+
+/* ----------------------------------------------------------------------------
+ * 17. Décisions de règle venues après la liste (mises à jour du 2026-11-23)
+ * -------------------------------------------------------------------------- */
+/* 7.5 · 7.7 · 7.8 — quatre fins, quatre bannières qui restent. Victoire : encre pleine. Défaite : papier, trait épais.
+   Double défaite : papier, DEUX traits de tampon (les deux côtés ont perdu) ; ce n'est pas un nul. Nul : trame, pointillé. */
+.op-banner--end.is-double { background: var(--op-case); color: var(--op-ink); border-block: var(--op-stroke) double var(--op-stamp); border-block-width: 9px; }
+.op-banner--end.is-draw { background: var(--op-tone); color: var(--op-ink); border-block: var(--op-stroke) dashed var(--op-ink); }
+.op-banner--end.is-double small, .op-banner--end.is-draw small { opacity: 1; color: var(--op-ink-2); }
+/* La marque de fin, de CHAQUE côté : un tampon sur la demi-page, avec la cause de ce joueur. */
+.op-bp.is-out { position: relative; }
+.op-bp.is-out > .op-zone { filter: grayscale(1); opacity: .55; transition: opacity calc(var(--op-t-badge) * var(--op-speed)); }
+.op-bp__end {
+  position: absolute; left: 50%; top: 50%; z-index: 7; translate: -50% -50%; rotate: -4deg;
+  display: grid; justify-items: center; gap: 2px; padding: 6px 18px 8px;
+  background: var(--op-case); color: var(--op-stamp); border: var(--op-stroke) solid var(--op-stamp);
+  font: 800 clamp(20px, 2.6vw, 34px)/1 var(--op-font-chrome); letter-spacing: .06em; text-transform: uppercase;
+  pointer-events: none;
+}
+.op-bp--top .op-bp__end { rotate: 4deg; }
+.op-bp__end small { font: 600 clamp(12px, 1.1vw, 15px)/1.2 var(--op-font-chrome); letter-spacing: .04em; text-transform: none; color: var(--op-ink); }
+.op-bp__end.is-draw { color: var(--op-ink); border-style: dashed; border-color: var(--op-ink); }
+
+/* 6.13 — une action OFFERTE mais sans effet (sa condition est fausse) : un repère discret, ni refus ni grisé.
+   Un cartouche en pointillé sous la carte (ou dans le bouton de l'offre) : « activable · sans effet ». */
+.op-void {
+  position: absolute; left: 50%; bottom: calc(var(--card-h, 180px) * -.09); translate: -50% 0; z-index: 4; white-space: nowrap;
+  padding: 0 6px; background: var(--op-case); color: var(--op-ink-2); border: 1.5px dashed var(--op-ink-2);
+  font: 600 max(11px, calc(var(--card-h, 180px) * .068))/1.45 var(--op-font-chrome); letter-spacing: .02em;
+}
+.op-btn .op-void { position: static; translate: none; margin-left: 8px; font-size: 11px; }
+.op-side__calc.is-void { color: var(--op-ink-2); font-style: italic; }
+
+/* 6.12 — plusieurs effets du même joueur attendent : chaque carte porte « en attente » ; le joueur range (op-look). */
+.op-fx-wait {
+  position: absolute; left: 50%; top: calc(var(--card-h, 180px) * -.1); translate: -50% 0; z-index: 4; white-space: nowrap;
+  padding: 0 6px; background: var(--op-ink); color: var(--op-case);
+  font: 700 max(11px, calc(var(--card-h, 180px) * .068))/1.45 var(--op-font-chrome);
+}
+.op-fx-wait b { font-variant-numeric: tabular-nums; }
+
+/* 2.9 — un effet qui dure « jusqu'à la fin du prochain tour adverse » : sa durée s'écrit sur la carte, tant qu'il dure. */
+.op-until {
+  position: absolute; left: 50%; bottom: calc(var(--card-h, 180px) * -.09); translate: -50% 0; z-index: 4; white-space: nowrap;
+  padding: 0 6px; background: var(--op-case); color: var(--op-ink); border: 1.5px solid var(--op-ink);
+  font: 600 max(11px, calc(var(--card-h, 180px) * .062))/1.45 var(--op-font-chrome);
+}
+
+.op-until--top { bottom: auto; top: calc(var(--card-h, 180px) * -.1); }
+
+/* 8.6 — un pas sauté : le plateau file vers l'état d'après. Rien d'autre ne change. */
+.op-anim-skipping .op-anim-move { box-shadow: none; }
+
+/* ----------------------------------------------------------------------------
+ * Mouvement réduit — on garde l'INFORMATION (ce qui est montré reste montré le
+ * même temps, la valeur nouvelle s'affiche, la bannière se lit), on retire le
+ * TRAJET (déplacements, secousses, rebonds instantanés).
+ * `.op-motion-reduced` est le même réglage forcé depuis les préférences du jeu.
+ * -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .op-ink { --op-t-move: 1ms; --op-t-turn: 1ms; --op-t-flip: 1ms; --op-t-strike: 1ms; --op-stagger: 0ms; }
+  .op-ink .op-anim-move { box-shadow: none; }
+  .op-ink .op-anim-clash, .op-ink .op-anim-ko, .op-ink .op-anim-refuse, .op-ink .op-anim-rebound,
+  .op-ink .op-anim-shuffle__card, .op-ink .op-anim-glow { animation: none; }
+  .op-ink .op-banner { animation-name: op-fade; }
+}
+.op-ink.op-motion-reduced { --op-t-move: 1ms; --op-t-turn: 1ms; --op-t-flip: 1ms; --op-t-strike: 1ms; --op-stagger: 0ms; }
+.op-motion-reduced .op-anim-move { box-shadow: none; }
+.op-motion-reduced .op-anim-clash, .op-motion-reduced .op-anim-ko, .op-motion-reduced .op-anim-refuse,
+.op-motion-reduced .op-anim-rebound, .op-motion-reduced .op-anim-shuffle__card, .op-motion-reduced .op-anim-glow { animation: none; }
+.op-motion-reduced .op-banner { animation-name: op-fade; }

@@ -1,0 +1,10 @@
+/* ============================================================================
+ * Polices de la couche Ink Panel — getdesign-onepiece.md §4.
+ * Auto-hébergées (OFL), sous-ensemble latin, comme public/css/fonts.css.
+ * Bangers = onomatopées · Barlow Condensed = cartouches et valeurs.
+ * Inter et JetBrains Mono viennent de fonts.css : elles ne sont pas redéclarées.
+ * ========================================================================== */
+@font-face { font-family: 'Bangers'; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/bangers-400.woff2) format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 600; font-display: swap; src: url(/fonts/barlow-condensed-600.woff2) format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 800; font-display: swap; src: url(/fonts/barlow-condensed-800.woff2) format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-style: italic; font-weight: 800; font-display: swap; src: url(/fonts/barlow-condensed-800-italic.woff2) format('woff2'); }

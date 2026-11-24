@@ -1,0 +1,1277 @@
+/* ============================================================================
+ * Ink Panel — couche « planche manga N&B » pour One Piece Card Game
+ * Spécification : getdesign-onepiece.md
+ *
+ * CE N'EST PAS UN SECOND THÈME D'APPLICATION. C'est une couche scoped :
+ * elle ne fait rien tant qu'un conteneur ne porte pas la classe `.op-ink`.
+ * Chargement : APRÈS theme-neon-rift.css et app.css, uniquement sur les écrans
+ * de carte et de partie du jeu `one_piece` (bloc `stylesheets` du gabarit).
+ *
+ * Préfixes : tokens `--op-*`, classes `.op-*`, plateau `.op-bd*`.
+ * Aucune couleur littérale hors de la section 1.
+ * ========================================================================== */
+
+/* ----------------------------------------------------------------------------
+ * 1. Tokens — la seule source de couleur de la couche.
+ * -------------------------------------------------------------------------- */
+.op-ink {
+  /* Papier */
+  --op-paper:   #F1EEE4;   /* la planche : papier journal, pas un crème chaud */
+  --op-case:    #FBFAF6;   /* l'intérieur d'une case */
+  --op-tone:    #E2DED1;   /* aplat de trame : zone vide, carte épuisée */
+  --op-line:    #B9B4A6;   /* filet décoratif — JAMAIS un contour d'élément actif (1,78:1) */
+
+  /* Encre */
+  --op-ink:     #000000;
+  --op-ink-2:   #3A3833;   /* texte secondaire */
+  --op-ink-3:   #66625A;   /* méta, notes explicatives — paper / case uniquement */
+
+  /* Trois encres fonctionnelles, et pas une de plus */
+  --op-guide:       #0B78B8;   /* bleu de mise en place : ce que l'écran PROPOSE (trait) */
+  --op-guide-text:  #07598A;   /* la même sémantique, en texte */
+  --op-stamp:       #C8102E;   /* tampon rouge : attaque, KO, défaite, erreur */
+  --op-ok:          #0B7A43;
+  --op-warn:        #8F4B00;
+
+  /* Les six couleurs du jeu (2-3-3) — toujours avec leur secteur ET leur nom */
+  --op-c-rouge:   #C8102E;
+  --op-c-vert:    #0B7A43;
+  --op-c-bleu:    #0F5FB8;
+  --op-c-violet:  #6B2FA0;
+  --op-c-noir:    #000000;
+  --op-c-jaune:   #E8B800;   /* remplissage seul (1,60:1 sur papier) */
+  --op-c-jaune-text: #7A5C00;
+
+  /* Typographie */
+  --op-font-sfx:    "Bangers", "Impact", fantasy;                 /* onomatopées, rien d'autre */
+  --op-font-chrome: "Barlow Condensed", "Arial Narrow", sans-serif; /* cartouches, valeurs */
+  --op-font-body:   var(--rb-font-body, "Inter", system-ui, sans-serif);
+  --op-font-mono:   var(--rb-font-mono, "JetBrains Mono", ui-monospace, monospace);
+
+  /* Trait */
+  --op-stroke:    3px;     /* bord de case */
+  --op-stroke-sm: 1.5px;   /* bord de puce, de carte */
+  --op-gutter:    12px;    /* gouttière entre deux cases */
+  --op-drop:      4px 4px 0 var(--op-ink);   /* ombre d'aplat : l'élément SAISI, jamais le décor */
+
+  /* Trames — des dégradés, aucune image. Trois densités de points, une hachure. */
+  --op-dots-1: radial-gradient(circle at 1px 1px, var(--op-ink) .6px, transparent .9px) 0 0 / 6px 6px;
+  --op-dots-2: radial-gradient(circle at 2px 2px, var(--op-ink) 1px, transparent 1.3px) 0 0 / 5px 5px;
+  --op-dots-3: radial-gradient(circle at 2px 2px, var(--op-ink) 1.5px, transparent 1.8px) 0 0 / 4px 4px;
+  --op-hatch:  repeating-linear-gradient(135deg, var(--op-ink) 0 1px, transparent 1px 6px);
+
+  --op-dur: 90ms;
+
+  /* Dos de carte : des ressources de l'APPLICATION, pas de la couche. Elle ne
+     connaît aucun chemin de fichier ; le gabarit les fournit, sinon la trame. */
+  --op-back: none;       /* dos des cartes du deck */
+  --op-back-don: none;   /* dos des cartes DON!! — la PILE seulement (deck DON!!) */
+  --op-face-don: none;   /* FACE des cartes DON!! : une DON!! piochée se montre face visible, active ou épuisée */
+  --op-face-don-text: var(--op-ink);   /* le mot « DON » de la fiche de repli ; le gabarit le rend transparent s'il fournit l'image */
+  --op-back-leader: none; /* dos de la carte Leader */
+}
+
+/* ----------------------------------------------------------------------------
+ * 2. Portée — la planche est posée sur le `void` de Neon Rift.
+ *
+ * Les tokens `--rb-*` et `--bs-*` sont REDÉCLARÉS ici et non hérités : ceux du
+ * thème sont calculés sur `:root` / `<html>`, donc une variable intermédiaire
+ * (`--bs-body-bg: var(--rb-void)`) y est déjà résolue en sombre. Les redéclarer
+ * sur `.op-ink` est ce qui fait suivre un bouton ou une puce `.rb-ruleref`
+ * posés dans la planche, sans réécrire un seul composant de Neon Rift.
+ * -------------------------------------------------------------------------- */
+.op-ink {
+  color-scheme: light;
+
+  --rb-void:        var(--op-paper);
+  --rb-surface-1:   var(--op-case);
+  --rb-surface-2:   var(--op-case);
+  --rb-surface-3:   var(--op-tone);
+  --rb-line:        var(--op-line);
+  --rb-line-strong: var(--op-ink);
+  --rb-text:        var(--op-ink);
+  --rb-text-muted:  var(--op-ink-2);
+  --rb-text-dim:    var(--op-ink-3);
+  --rb-primary:     var(--op-ink);        /* l'action est un aplat d'encre */
+  --rb-primary-hi:  var(--op-ink-2);
+  --rb-info:        var(--op-guide-text);
+  --rb-info-hi:     var(--op-guide);
+  --rb-success:     var(--op-ok);
+  --rb-warning:     var(--op-warn);
+  --rb-danger:      var(--op-stamp);
+  --rb-danger-text: var(--op-stamp);
+  --rb-accent:      var(--op-stamp);
+  --rb-primary-rgb: 0, 0, 0;
+  --rb-info-rgb:    7, 89, 138;
+  --rb-success-rgb: 11, 122, 67;
+  --rb-warning-rgb: 143, 75, 0;
+  --rb-danger-rgb:  200, 16, 46;
+  --rb-glow-primary: 0 0 0 3px var(--op-guide);
+  --rb-glow-info:    0 0 0 3px var(--op-guide);
+  --rb-glow-danger:  0 0 0 3px var(--op-stamp);
+  /* Pas de chamfer sur la planche : une case de manga est un rectangle tracé. */
+  --rb-cut-sm: 0px;
+  --rb-cut-md: 0px;
+  --rb-cut-path-sm: none;
+  --rb-cut-path-md: none;
+
+  --bs-body-bg:         var(--op-paper);
+  --bs-body-bg-rgb:     241, 238, 228;
+  --bs-body-color:      var(--op-ink);
+  --bs-body-color-rgb:  0, 0, 0;
+  --bs-emphasis-color:  var(--op-ink);
+  --bs-secondary-color: var(--op-ink-2);
+  --bs-secondary-bg:    var(--op-case);
+  --bs-tertiary-color:  var(--op-ink-3);
+  --bs-tertiary-bg:     var(--op-case);
+  --bs-border-color:    var(--op-ink);
+  --bs-border-color-translucent: var(--op-ink);
+  --bs-link-color:           var(--op-guide-text);
+  --bs-link-color-rgb:       7, 89, 138;
+  --bs-link-hover-color:     var(--op-ink);
+  --bs-link-hover-color-rgb: 0, 0, 0;
+  --bs-heading-color:    var(--op-ink);
+  --bs-focus-ring-color: var(--op-guide);
+
+  background: var(--op-paper);
+  color: var(--op-ink);
+  font-family: var(--op-font-body);
+}
+
+/* Le focus est le seul halo de la couche : bleu de mise en place, trait plein. */
+.op-ink :focus-visible {
+  outline: 3px solid var(--op-guide);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* ----------------------------------------------------------------------------
+ * 3. Planche, case, cartouche — la structure remplace le panneau `.rb-frame`.
+ * -------------------------------------------------------------------------- */
+.op-sheet {                       /* la feuille posée sur le void */
+  padding: 24px;
+  border: var(--op-stroke) solid var(--op-ink);
+}
+.op-case {
+  position: relative;
+  background: var(--op-case);
+  border: var(--op-stroke) solid var(--op-ink);
+  padding: 16px;
+}
+.op-case--tone  { background: var(--op-dots-1), var(--op-case); }
+.op-case--plain { border-width: var(--op-stroke-sm); }
+
+/* Le cartouche nomme la case. Capitales : c'est la convention du lettrage de BD,
+   et elle est bornée à trois mots — jamais une phrase. */
+.op-cartouche {
+  display: inline-block;
+  padding: 1px 8px 2px;
+  background: var(--op-ink);
+  color: var(--op-case);
+  font: 600 .8125rem/1.3 var(--op-font-chrome);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.op-cartouche--open { background: var(--op-case); color: var(--op-ink); border: var(--op-stroke-sm) solid var(--op-ink); }
+.op-case > .op-cartouche:first-child { position: absolute; top: calc(-1 * var(--op-stroke)); left: calc(-1 * var(--op-stroke)); }
+
+.op-ink .op-title {
+  font: 800 2rem/1.05 var(--op-font-chrome);
+  letter-spacing: .01em;
+  margin: 0;
+}
+.op-num { font-family: var(--op-font-mono); font-variant-numeric: tabular-nums; }
+.op-note { color: var(--op-ink-3); font-size: .875rem; }
+
+/* Onomatopée : UNE par écran au plus, et jamais sur une donnée à lire. */
+.op-sfx {
+  font: 400 2.5rem/0.9 var(--op-font-sfx);
+  letter-spacing: .03em;
+  color: var(--op-case);
+  -webkit-text-stroke: 2px var(--op-ink);
+  paint-order: stroke fill;
+  text-shadow: 3px 3px 0 var(--op-ink);
+  transform: rotate(-6deg);
+  display: inline-block;
+}
+.op-sfx--stamp { color: var(--op-stamp); }
+
+/* Bulle : l'infobulle et le message court. Carrée à queue, pas arrondie molle. */
+.op-bulle {
+  position: relative;
+  display: inline-block;
+  max-width: 34ch;
+  padding: 8px 12px;
+  background: var(--op-case);
+  border: var(--op-stroke-sm) solid var(--op-ink);
+  border-radius: 14px;
+  font-size: .875rem;
+  line-height: 1.4;
+}
+.op-bulle::after {
+  content: ""; position: absolute; left: 18px; bottom: -8px;
+  width: 12px; height: 12px; background: var(--op-case);
+  border-right: var(--op-stroke-sm) solid var(--op-ink);
+  border-bottom: var(--op-stroke-sm) solid var(--op-ink);
+  transform: skewX(28deg) rotate(45deg);
+}
+
+/* ----------------------------------------------------------------------------
+ * 4. Notation — le règlement fournit déjà la ponctuation, on la dessine :
+ *    [mot-clé] (2-11, 10-1, 10-2) · {type} (2-4-3) · <attribut> (2-5-6).
+ * -------------------------------------------------------------------------- */
+.op-kw, .op-type, .op-attr {
+  display: inline-flex; align-items: baseline; gap: .2em;
+  font: 600 .875rem/1.25 var(--op-font-chrome);
+  letter-spacing: .02em;
+  color: var(--op-ink);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.op-kw::before, .op-type::before, .op-attr::before,
+.op-kw::after,  .op-type::after,  .op-attr::after { font-weight: 800; color: var(--op-ink); }
+.op-kw::before   { content: "["; }  .op-kw::after   { content: "]"; }
+.op-type::before { content: "{"; }  .op-type::after { content: "}"; }
+.op-attr::before { content: "<"; }  .op-attr::after { content: ">"; }
+
+/* Mot-clé d'EFFET (10-1) : aplat d'encre. Mot-clé de fenêtre ou de condition
+   (10-2) : au trait. Deux familles du dictionnaire, deux poids — pas deux couleurs. */
+.op-kw--effect {
+  padding: 0 6px 1px;
+  background: var(--op-ink); color: var(--op-case);
+}
+.op-kw--effect::before, .op-kw--effect::after { color: var(--op-case); }
+.op-kw--trigger {                 /* [Déclenchement] (2-11) : il vit dans la Vie, il a sa trame */
+  padding: 0 12px 1px;
+  /* la trame reste en deux bandes de bord : un mot ne se lit pas sur des points */
+  background: linear-gradient(var(--op-case), var(--op-case)) center / calc(100% - 14px) 100% no-repeat, var(--op-dots-2), var(--op-case);
+  border: var(--op-stroke-sm) solid var(--op-ink);
+}
+a.op-kw:hover, a.op-kw:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.op-kw__x { font-family: var(--op-font-mono); font-size: .8125em; }   /* la valeur de [DON!! ×X] */
+
+/* Hexagone de couleur (2-3-2, 2-3-3-1). Six secteurs à place FIXE : la position
+   est le second canal, le nom écrit à côté est le troisième. */
+.op-hex {
+  --h-off: var(--op-case);
+  --h-rouge: var(--h-off); --h-vert: var(--h-off); --h-bleu: var(--h-off);
+  --h-violet: var(--h-off); --h-noir: var(--h-off); --h-jaune: var(--h-off);
+  position: relative; display: inline-block; flex: none;
+  width: 1.75em; height: 2em; vertical-align: -0.6em;
+  background: var(--op-ink);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.op-hex::before {
+  content: ""; position: absolute; inset: 2px;
+  clip-path: inherit;
+  background:
+    repeating-conic-gradient(from -1deg, var(--op-ink) 0 2deg, transparent 2deg 60deg),
+    conic-gradient(var(--h-rouge) 0 60deg, var(--h-vert) 0 120deg, var(--h-bleu) 0 180deg,
+                   var(--h-violet) 0 240deg, var(--h-noir) 0 300deg, var(--h-jaune) 0 360deg);
+}
+.op-hex.has-rouge  { --h-rouge:  var(--op-c-rouge); }
+.op-hex.has-vert   { --h-vert:   var(--op-c-vert); }
+.op-hex.has-bleu   { --h-bleu:   var(--op-c-bleu); }
+.op-hex.has-violet { --h-violet: var(--op-c-violet); }
+.op-hex.has-noir   { --h-noir:   var(--op-c-noir); }
+.op-hex.has-jaune  { --h-jaune:  var(--op-c-jaune); }
+.op-color { display: inline-flex; align-items: center; gap: 6px; font: 600 .875rem/1 var(--op-font-chrome); }
+/* En filtre : bouton-bascule. Pressé = cadre d'encre plein, pas une teinte. */
+button.op-color {
+  padding: 4px 10px 4px 6px; background: var(--op-case); color: var(--op-ink);
+  border: var(--op-stroke-sm) solid var(--op-ink); cursor: pointer;
+}
+button.op-color[aria-pressed="true"] { background: var(--op-ink); color: var(--op-case); }
+button.op-color[aria-pressed="true"] .op-hex { background: var(--op-case); }
+
+/* Coût (2-7) : pastille pleine. Le seul rond de la couche avec la bulle. */
+.op-cost {
+  display: inline-grid; place-items: center; flex: none;
+  width: 1.9em; height: 1.9em; border-radius: 50%;
+  background: var(--op-ink); color: var(--op-case);
+  font: 800 1em/1 var(--op-font-chrome);
+}
+/* Puissance (2-6) et Contre (2-10) */
+.op-power { font: 800 1.25rem/1 var(--op-font-chrome); font-variant-numeric: tabular-nums; }
+.op-counter {
+  display: inline-block; padding: 0 12px 1px;
+  border: var(--op-stroke-sm) solid var(--op-ink);
+  background: linear-gradient(var(--op-case), var(--op-case)) center / calc(100% - 14px) 100% no-repeat, var(--op-hatch), var(--op-case);
+  font: 800 .875rem/1.3 var(--op-font-chrome);
+}
+.op-counter::before { content: "Contre +"; font-weight: 600; }
+
+/* Renvoi de règle : la puce `.rb-ruleref` de Neon Rift suit par les tokens ;
+   ceci est sa forme autonome pour un écran qui ne charge pas le thème. */
+.op-ruleref {
+  font: 500 .75rem/1.4 var(--op-font-mono);
+  color: var(--op-ink-2); text-decoration: none;
+  border-bottom: 1px dotted var(--op-ink-2);
+}
+.op-ruleref::before { content: "§ "; }
+a.op-ruleref:hover { color: var(--op-guide-text); border-bottom-style: solid; }
+
+/* ----------------------------------------------------------------------------
+ * 5. Texte de carte (2-8)
+ * -------------------------------------------------------------------------- */
+.op-text { font-size: .9375rem; line-height: 1.55; max-width: 62ch; }
+.op-text p { margin: 0 0 .6em; }
+.op-text__aside { color: var(--op-ink-3); font-style: italic; }    /* note explicative, 2-8-4 */
+.op-text__trigger {                                                  /* 2-11 : séparé du reste */
+  margin-top: .8em; padding: 8px 10px 8px 22px;
+  background: linear-gradient(var(--op-case), var(--op-case)) right / calc(100% - 12px) 100% no-repeat, var(--op-dots-2), var(--op-case);
+  border-top: var(--op-stroke-sm) solid var(--op-ink);
+}
+.op-text__unresolved { border-left: 3px solid var(--op-warn); padding-left: 8px; }
+
+/* ----------------------------------------------------------------------------
+ * 6. La carte — un porte-carte 5/7, l'image officielle dedans, et PAR-DESSUS
+ *    uniquement ce que l'image ne peut pas dire : l'état et les valeurs dérivées.
+ *
+ *    UNE variable : --card-h. Toute cote interne est en `em` de cette hauteur.
+ * -------------------------------------------------------------------------- */
+.op-card {
+  --card-h: 210px;
+  position: relative; flex: none;
+  height: var(--card-h); aspect-ratio: 5 / 7;
+  font-size: calc(var(--card-h) / 14);          /* 1em = 1/14 de la hauteur */
+  background: var(--op-case);
+  border: var(--op-stroke-sm) solid var(--op-ink);
+  border-radius: .45em;                          /* le coin d'une vraie carte, pas un style */
+  isolation: isolate;                            /* la languette DON!! passe SOUS la carte, pas sous la case */
+  transition: transform var(--op-dur) linear;
+}
+.op-card__art {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; border-radius: inherit; display: block;
+}
+/* Puissance EFFECTIVE : toujours affichée sur un Leader et un Personnage en jeu.
+   Le combat est une comparaison de deux nombres (7-1-4-1) ; à 107 px de large,
+   celui de l'image ne se lit pas. */
+.op-card__pow {
+  position: absolute; right: -.25em; bottom: .7em; z-index: 2;
+  padding: .05em .45em .1em;
+  background: var(--op-ink); color: var(--op-case);
+  font: 800 1.35em/1.1 var(--op-font-chrome); font-variant-numeric: tabular-nums;
+}
+.op-card__pow.is-up::after   { content: " ▲"; font-size: .6em; vertical-align: .2em; }
+.op-card__pow.is-down::after { content: " ▼"; font-size: .6em; vertical-align: .2em; }
+.op-card__pow.is-down { background: var(--op-case); color: var(--op-ink); outline: var(--op-stroke-sm) solid var(--op-ink); }
+
+/* DON!! données (6-5-5-1) : « de manière à ce que la carte reste visible » —
+   une languette qui dépasse SOUS la carte, avec leur nombre. Le +N000 ne
+   s'allume que pendant le tour du propriétaire (6-5-5-2). */
+.op-card__don {
+  position: absolute; left: .5em; right: .5em; bottom: -1.25em; z-index: -1;
+  padding: .9em .3em .1em; text-align: center;
+  background: var(--op-ink); color: var(--op-case);
+  border-radius: 0 0 .35em .35em;
+  font: 800 .85em/1.1 var(--op-font-chrome); letter-spacing: .02em;
+}
+.op-card__don b { font-family: var(--op-font-mono); font-weight: 500; }
+.op-card__don:not(.is-live) { background: var(--op-tone); color: var(--op-ink); outline: var(--op-stroke-sm) solid var(--op-ink); outline-offset: -1.5px; }
+
+/* Étiquette d'état écrite : aucune marque d'état ne repose sur la forme seule. */
+.op-card__flag {
+  position: absolute; left: .5em; top: -.75em; z-index: 2;   /* elle dépasse AU-DESSUS : elle ne couvre rien */
+  padding: 0 .4em .05em; white-space: nowrap;
+  background: var(--op-case); color: var(--op-ink);
+  border: var(--op-stroke-sm) solid var(--op-ink);
+  font: 600 .75em/1.3 var(--op-font-chrome); letter-spacing: .04em; text-transform: uppercase;
+}
+
+/* Épuisée (4-4-1-2) : couchée. C'est l'état lui-même, pas une animation de
+   l'état — `prefers-reduced-motion` retire la transition, jamais la rotation. */
+.op-card.is-rested { transform: rotate(90deg); }
+.op-card.is-rested .op-card__art { filter: grayscale(1) contrast(.9); }
+.op-card.is-rested::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: var(--op-dots-1); opacity: .55;
+}
+/* Les valeurs restent DROITES sur une carte couchée : coin bas-droit de ce qu'on voit. */
+.op-card.is-rested .op-card__pow  { transform: rotate(-90deg); transform-origin: 100% 0; top: -.25em; right: 1.9em; bottom: auto; }
+.op-card.is-rested .op-card__flag { display: none; }
+/* Sur le plateau, une carte épuisée garde sa rotation (c'est l'état), mais son nom et
+   sa puissance se lisent à l'HORIZONTALE, dans la bande libre du bas de l'emplacement
+   carré — audit 2026-11-22, n° 7. La puce tournée de la carte s'efface. */
+.op-slot .op-card.is-rested .op-card__pow { display: none; }
+.op-slot__cap {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 3;
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 2px 6px; white-space: nowrap; overflow: hidden;   /* étroit : le nom, puis la valeur et l'état */
+  font: 600 max(12px, calc(var(--u) * 14))/1.2 var(--op-font-chrome); color: var(--op-ink);
+}
+.op-slot__cap b { padding: 0 5px 1px; background: var(--op-ink); color: var(--op-case); font-weight: 800; font-variant-numeric: tabular-nums; }
+.op-slot__cap b.is-up::after { content: " ▲"; font-size: .7em; }
+.op-slot__cap i { font-style: normal; font-weight: 600; color: var(--op-ink-2); }   /* réservé : un état écrit en clair, si le gabarit en ajoute un */
+
+/* Face cachée : un dos à trame, sans illustration — le thème ne connaît aucun
+   fichier, le gabarit fournit `--op-back` s'il en a un. */
+.op-card.is-facedown { background: var(--op-back) center / cover no-repeat, var(--op-dots-3), var(--op-ink-2); }
+.op-card.is-facedown > * { display: none; }
+.op-card--don.is-facedown    { background: var(--op-back-don) center / cover no-repeat, var(--op-ink); }
+.op-card--leader.is-facedown { background: var(--op-back-leader) center / cover no-repeat, var(--op-hatch), var(--op-ink-2); }
+
+/* Saisie : la seule ombre de la couche. */
+.op-card.is-held { box-shadow: var(--op-drop); transform: translate(-2px, -2px); z-index: 5; }
+
+/* --- Marques d'interaction : la famille A, celle qui ne se coupe jamais -----
+   Bleu de mise en place = « l'écran te propose ceci ». Tampon = « ceci attaque ». */
+.op-card.fx-select  { outline: 3px dashed var(--op-guide); outline-offset: 3px; cursor: pointer; }
+.op-card.fx-select:hover { outline-style: solid; }
+.op-card.fx-source  { outline: 3px solid var(--op-stamp); outline-offset: 3px; }
+.op-card.fx-target  { outline: 3px solid var(--op-ink); outline-offset: 3px; box-shadow: 0 0 0 7px var(--op-case), 0 0 0 9px var(--op-ink); }
+.op-card.is-dimmed  { opacity: .45; }
+/* Fuite de Neon Rift, neutralisée. La couche reprend VOLONTAIREMENT les noms de la
+   famille A de getdesign.md §12.13 (.fx-select, .fx-source, .fx-target) — même
+   vocabulaire d'un jeu à l'autre. Mais le thème, chargé avant, dessine sur `.fx-select`
+   des crochets d'angle par `::after` et anime `.fx-target` : sur la planche ils
+   s'ajoutaient au trait d'encre (relevé par l'audit du 2026-11-22). Ici on les retire
+   sans toucher au thème. `.op-card.is-rested::after` garde sa trame : on ne remet à
+   zéro que ce que le thème ajoute (bordure, masque, débord). */
+.op-ink .fx-select::after { border: 0; inset: 0; -webkit-mask: none; mask: none; }
+.op-ink .fx-target, .op-ink .fx-target.is-chosen { animation: none; }
+
+/* « La question OUVERTE gagne » (.agent/plateau.md) — audit 2026-11-22, n° 6.
+   Pendant une demande (`data-ask` sur `.op-game`), seules les cartes qui y
+   RÉPONDENT sont marquées, d'un trait plein épais ; les autres propositions
+   s'éteignent. Neuf pointillés bleus à la fois ne disaient pas lesquels répondent. */
+.op-card.fx-answer { outline: 4px solid var(--op-guide); outline-offset: 3px; cursor: pointer; }
+.op-game[data-ask] .fx-select:not(.fx-answer) { outline: none; cursor: default; }
+.op-game[data-ask] .op-bd-hand .op-card:not(.fx-answer) { filter: grayscale(1); opacity: .5; }
+/* Ciblage (planche « panneau latéral », 2026-11-22) : chaque cible possible est encadrée
+   en pointillé bleu ÉPAIS et porte, au-dessus d'elle, ce que la carte en attente en ferait
+   (« 4000 → 8000 »). Le moteur fournit le texte ; quand il atteint l'attaque, il le dit
+   (« ≥ 7000 »). L'écran ne calcule rien. */
+.op-slot.fx-pick { outline: 3px dashed var(--op-guide); outline-offset: -2px; cursor: pointer; z-index: 4; }
+.op-slot.fx-pick:hover, .op-slot.fx-pick:focus-visible { outline-style: solid; }
+.op-preview {
+  position: absolute; left: 50%; top: -11px; transform: translateX(-50%); z-index: 5;
+  padding: 1px 6px; white-space: nowrap; background: var(--op-guide); color: var(--op-case);
+  font: 800 max(12px, calc(var(--u) * 13))/1.3 var(--op-font-chrome); font-variant-numeric: tabular-nums;
+}
+.op-slot.fx-drop    { outline: 3px dashed var(--op-guide); outline-offset: -3px; background: var(--op-case); }
+
+/* KO (10-2-1) : le tampon. Posé sur la carte une fois, pas en boucle. */
+.op-ko {
+  position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; pointer-events: none;
+  font: 400 3.2em/1 var(--op-font-sfx); color: var(--op-stamp);
+  -webkit-text-stroke: .04em var(--op-case); paint-order: stroke fill;
+  transform: rotate(-14deg);
+}
+
+/* Fiche de repli : la carte SANS image (import incomplet, épreuve). Une mise en
+   page propre à ce projet — elle ne reprend pas le gabarit imprimé des cartes. */
+.op-card__face {
+  position: absolute; inset: 0; border-radius: inherit; overflow: hidden;
+  display: grid; grid-template-rows: auto 1fr auto; background: var(--op-case);
+}
+.op-card__face-head { display: flex; align-items: center; gap: .35em; padding: .35em .4em; border-bottom: var(--op-stroke-sm) solid var(--op-ink); }
+.op-card__face-head .op-cost { font-size: .95em; }
+.op-card__face-cat  { font: 600 .7em/1 var(--op-font-chrome); letter-spacing: .06em; text-transform: uppercase; }
+.op-card__face-art  { background: var(--op-dots-1), var(--op-tone); display: grid; place-items: center;
+                      font: 800 3.4em/1 var(--op-font-chrome); color: var(--op-case); -webkit-text-stroke: .03em var(--op-ink); }
+.op-card__face-name { padding: .3em .4em .4em; border-top: var(--op-stroke-sm) solid var(--op-ink);
+                      font: 800 .95em/1.05 var(--op-font-chrome); }
+.op-card__face-name small { display: block; font: 500 .62em/1.3 var(--op-font-mono); color: var(--op-ink-3); }
+
+/* Vignette de grille : la carte + sa légende. Le survol ne teinte rien. */
+.op-tile { display: grid; gap: 6px; text-decoration: none; color: inherit; }
+.op-tile .op-card { --card-h: auto; width: 100%; height: auto; font-size: 13px; }
+.op-tile__cap { display: flex; justify-content: space-between; gap: 8px; font: 600 .875rem/1.2 var(--op-font-chrome); }
+.op-tile__cap .op-num { font-size: .75rem; color: var(--op-ink-3); }
+.op-tile:hover .op-card, .op-tile:focus-visible .op-card { box-shadow: var(--op-drop); transform: translate(-2px, -2px); }
+
+/* Fiche de carte (écran de détail) : l'image à gauche, la lecture à droite. */
+.op-fiche { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: start; }
+.op-fiche .op-card { --card-h: 420px; }
+.op-fiche__stats { display: flex; flex-wrap: wrap; gap: 0; margin: 12px 0; border: var(--op-stroke-sm) solid var(--op-ink); width: fit-content; }
+.op-fiche__stat { padding: 6px 14px 8px; border-right: var(--op-stroke-sm) solid var(--op-ink); }
+.op-fiche__stat:last-child { border-right: 0; }
+.op-fiche__stat dt { font: 600 .75rem/1.2 var(--op-font-chrome); letter-spacing: .06em; text-transform: uppercase; color: var(--op-ink-2); }
+.op-fiche__stat dd { margin: 0; font: 800 1.5rem/1.1 var(--op-font-chrome); font-variant-numeric: tabular-nums; }
+.op-fiche__stat dd.is-none { color: var(--op-ink-3); font-weight: 600; }   /* « — » : la catégorie n'en porte pas */
+@media (max-width: 720px) { .op-fiche { grid-template-columns: 1fr; } }
+
+/* ----------------------------------------------------------------------------
+ * 7. PARTIE — trois colonnes : la barre d'outils, le plateau, le panneau.
+ *    Planche « Plateau avec panneau latéral », validée le 2026-11-22.
+ *
+ *  ┌──┬──────────────────────────────┬─────────┐
+ *  │⟲ │ main adverse (dépasse en haut)│ JOURNAL │
+ *  │? │ planche adverse              │ EN JEU  │
+ *  │▭ │ gouttière ······· combat     │         │
+ *  │  │ votre planche                │ DEMANDE │
+ *  │  │ votre main (dépasse en bas)  │         │
+ *  └──┴──────────────────────────────┴─────────┘
+ *
+ *  Le plateau prend TOUTE la hauteur ; sa largeur est ce qui reste. Il n'est
+ *  plus en 16/9 : la colonne du milieu absorbe la différence. Le panneau porte
+ *  la lecture (qui attaque, avec quoi, ce que vaut la carte survolée) et LA
+ *  décision ; la gouttière ne garde que le tour et les deux totaux.
+ * -------------------------------------------------------------------------- */
+.op-game {
+  --game-pad: 8px;
+  --game-side: clamp(260px, 18.75vw, 360px);   /* 300 px à 1600 de large */
+  display: flex; gap: 8px; box-sizing: border-box;
+  height: 100dvh; padding: var(--game-pad); overflow: hidden;
+  background: var(--op-paper); color: var(--op-ink);
+}
+.op-game[data-side="left"] { flex-direction: row-reverse; }   /* le panneau à gauche : préférence du joueur */
+
+/* La colonne du plateau : un conteneur de TAILLE. Le plateau s'y règle sur la
+   hauteur ; si la largeur manque (fenêtre étroite), il rétrécit pour que les cinq
+   emplacements de Personnage et le Leader tiennent — 1240 unités (768 de Personnages, les bords et traits compris) de large au minimum. */
+.op-table {
+  position: relative; flex: 1 1 0; min-width: 0;
+  container: op-table / size;
+  display: grid; place-items: center;
+  /* Les mains dépassent du cadre, en haut et en bas, jusqu'au bord de la fenêtre : la colonne ne coupe que
+     sur les CÔTÉS. Coupée aussi en hauteur, elle tranchait les mains pile sur le trait du cadre, qui
+     semblait alors passer par-dessus elles (retour de Raulnet, 2026-11-22). `.op-game` coupe au bord. */
+  overflow-x: clip; overflow-y: visible;
+}
+/* `--bd-h` est ENREGISTRÉE comme longueur : elle se calcule une fois, sur `.op-bd`, contre
+   la colonne `.op-table`, puis s'hérite en px. Non enregistrée, elle serait recopiée telle
+   quelle (« 100cqw … ») et recalculée dans chaque conteneur de requête intérieur — la zone de
+   Coût, la gouttière : les DON!! y tombaient à la moitié de leur taille (retour de Raulnet,
+   2026-11-22). */
+@property --bd-h { syntax: "<length>"; inherits: true; initial-value: 900px; }
+.op-bd {
+  --bd-h: min(100cqh, calc(100cqw * 888 / 1240));
+  --u: calc(var(--bd-h) / 888);                 /* l'unité : 1/888 de la hauteur */
+
+  --row-h:  calc(var(--u) * 196);               /* une rangée — deux par joueur */
+  --card-h: calc(var(--u) * 146);               /* la carte posée, 5/7 (104 de large) */
+  --slot:   calc(var(--u) * 148);               /* un emplacement : CARRÉ, debout ou couchée (146 + 2 : la couchée y tient juste) */
+  --card-w: calc(var(--card-h) * 5 / 7);
+  --don-h:  var(--card-h);                      /* une DON!! : la MÊME taille que les autres cartes posées (retour de Raulnet, 2026-11-22) */
+  --bd-gap: calc(var(--u) * 8);
+  --bd-side: calc(var(--u) * 128);              /* colonnes Vie / Deck · Défausse — 128 et non 112 : l'ombre de pile touchait le bord (retour de Raulnet, 2026-11-22) */
+  --bd-dond: calc(var(--u) * 128);              /* la pile du deck DON!! */
+  --bd-lead: calc(var(--u) * 166);              /* la case Leader, et la case Lieu : un emplacement */
+  --bd-mid: calc(var(--u) * 56);                /* la gouttière centrale */
+  /* contrôle : 2 × (2 × 196 + 3 × 8) + 56 = 888 */
+
+  width: 100%; height: var(--bd-h);
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) var(--bd-mid) minmax(0, 1fr);
+  background: var(--op-paper);
+  border: var(--op-stroke) solid var(--op-ink);
+  font-size: calc(var(--u) * 14);
+  position: relative; overflow: visible;
+}
+.op-bd .op-card { --card-h: inherit; }
+
+/* Une demi-page, DEUX rangées (planche du 2026-11-22, seconde version) :
+   DEVANT, le Leader puis les cinq Personnages — le Leader est une carte qui combat,
+   il se range avec eux ; DERRIÈRE, le deck DON!!, la zone de Coût, puis le Lieu
+   côté Deck. La Vie tient toute la hauteur de la demi-page côté gauche ; Défausse
+   (devant) et Deck (derrière) se partagent le côté droit. La 3e piste aligne le bord
+   du Leader (166 u) sur celui du deck DON!! (128 u) + la zone de Coût. */
+.op-bp {
+  display: grid; gap: var(--bd-gap); padding: var(--bd-gap);
+  /* minmax(0,…) : un contenu long ne pousse JAMAIS une colonne hors du cadre */
+  grid-template-columns: var(--bd-side) var(--bd-dond) calc(var(--bd-lead) - var(--bd-dond) - var(--bd-gap)) minmax(0, 1fr) var(--bd-lead) var(--bd-side);
+  grid-template-rows: var(--row-h) var(--row-h);
+  grid-template-areas: "life lead lead chars chars trash" "life dond cost cost stage deck";
+  overflow: hidden;
+  align-content: center; min-height: 0;
+}
+/* L'adversaire est la même page tournée de 180° : même bord physique, même zone. */
+.op-bp--top {
+  grid-template-columns: var(--bd-side) var(--bd-lead) minmax(0, 1fr) calc(var(--bd-lead) - var(--bd-dond) - var(--bd-gap)) var(--bd-dond) var(--bd-side);
+  grid-template-areas: "deck stage cost cost dond life" "trash chars chars lead lead life";
+}
+.op-zone {
+  position: relative; min-width: 0; min-height: 0;
+  display: flex; align-items: center; justify-content: center; gap: var(--bd-gap);
+  border: var(--op-stroke-sm) solid var(--op-ink); background: var(--op-case);
+}
+.op-zone--deck, .op-zone--dond, .op-zone--trash { padding-top: max(16px, calc(var(--u) * 18)); }
+.op-zone--life  { grid-area: life; }   .op-zone--chars { grid-area: chars; }
+.op-zone--lead  { grid-area: lead; }   .op-zone--deck  { grid-area: deck; }
+.op-zone--dond  { grid-area: dond; }   .op-zone--cost  { grid-area: cost; }
+.op-zone--trash { grid-area: trash; }   .op-zone--stage { grid-area: stage; }
+.op-zone--lead, .op-zone--stage, .op-zone--chars { padding-top: calc(var(--u) * 22); }   /* l'emplacement sous le nom de la zone */
+/* Le nom de la zone est DERRIÈRE les cartes : il nomme une case vide. */
+.op-zone__tag {
+  position: absolute; left: calc(var(--u) * 6); top: calc(var(--u) * 3); z-index: 0;
+  /* plancher 11 px : à 1280 × 720 la cote dérivée tombe à 8 px (audit 2026-11-22, n° 5) */
+  font: 600 max(11px, calc(var(--u) * 12))/1.2 var(--op-font-chrome); letter-spacing: .08em; text-transform: uppercase;
+  color: var(--op-ink-3);
+}
+.op-zone__n {                                   /* le compte est une information libre (3-1-4) */
+  position: absolute; right: calc(var(--u) * 6); bottom: calc(var(--u) * 3); z-index: 3;
+  padding: 0 calc(var(--u) * 5);
+  background: var(--op-ink); color: var(--op-case);
+  font: 500 max(13px, calc(var(--u) * 15))/1.3 var(--op-font-mono);   /* plancher 13 px pour un compte */
+}
+.op-bp--active > .op-zone--lead { border-width: var(--op-stroke); }   /* à qui le tour : le trait s'épaissit */
+
+/* Emplacement : CARRÉ (148 u), debout ou couchée — une carte qui s'épuise ne pousse
+   jamais ses voisines. Couchée, elle remonte un peu et sa légende s'écrit à plat dessous. */
+.op-slot {
+  position: relative; flex: none; z-index: 1;
+  width: var(--slot); height: var(--slot);
+  display: grid; place-items: center;
+}
+.op-slot > .op-card.is-rested { margin-top: calc(var(--u) * -16); }
+.op-slot.is-empty::before {
+  content: ""; width: var(--card-w); height: var(--card-h);
+  border: var(--op-stroke-sm) dashed var(--op-line); border-radius: calc(var(--u) * 5);
+}
+/* 6 + 5 × 148 + 4 × 4 + 6 = 768 u : les 32 u rendus aux colonnes Vie / Deck · Défausse sont pris ici et sur la zone de Coût. */
+.op-zone--chars { justify-content: flex-start; padding-inline: calc(var(--u) * 6); gap: calc(var(--u) * 4); }
+
+/* Vie (3-10) : de VRAIES cartes, prises au dessus du deck (5-2-1-7), autant que
+   la valeur de Vie du Leader (2-9-2), superposées en cascade. La dernière du DOM
+   est celle du dessus — la prochaine à partir (3-10-2). `--n` = nombre de places
+   de la cascade ; le pas se resserre tout seul quand la pile grandit (2-9-4). */
+.op-life {
+  --n: 5;
+  --life-h: var(--card-h);
+  --life-step: min(calc(var(--u) * 38), calc((var(--u) * 352 - var(--life-h)) / max(var(--n) - 1, 1)));
+  display: flex; flex-direction: column; align-items: center; z-index: 1;
+  margin: calc(var(--u) * 22) 0 0; padding: 0; list-style: none;
+}
+.op-life > li { flex: none; height: var(--life-h); margin-top: calc(var(--life-step) - var(--life-h)); }
+.op-life > li:first-child { margin-top: 0; }
+/* Les cartes passent DEVANT les places vides, quel que soit l'ordre : votre Vie se lit de
+   HAUT en BAS (les cartes d'abord, les places parties dessous), celle de l'adversaire de
+   bas en haut — la même page tournée (retour de Raulnet, 2026-11-22). Le gabarit range. */
+.op-life > li { position: relative; z-index: 1; }
+.op-life > li.is-gone { z-index: 0; }
+.op-bd .op-life .op-card { --card-h: var(--life-h); }
+/* Un liseré papier sépare deux dos superposés : sans lui la cascade est un bloc noir. */
+.op-life .op-card { outline: calc(var(--u) * 2) solid var(--op-case); }
+/* Une Vie partie reste en pointillé : on voit d'où l'on vient. */
+.op-life > li.is-gone { aspect-ratio: 5 / 7; border: var(--op-stroke-sm) dashed var(--op-line); border-radius: calc(var(--u) * 5); }
+.op-life__n { position: absolute; right: calc(var(--u) * 6); top: calc(var(--u) * 3); font: 800 max(18px, calc(var(--u) * 20))/1 var(--op-font-chrome); z-index: 3; }
+.op-life__n small { font: 600 max(13px, calc(var(--u) * 13))/1 var(--op-font-chrome); color: var(--op-ink-3); }   /* « 3 / 5 » : ce qui reste, sur la Vie de départ du Leader */
+.op-zone--life.is-last { border-color: var(--op-stamp); border-width: var(--op-stroke); }
+.op-zone--life.is-last .op-life__n { color: var(--op-stamp); }
+.op-life__warn { font: 600 calc(var(--u) * 12)/1.25 var(--op-font-chrome); color: var(--op-stamp); text-align: center; }
+
+/* Piles : deck (3-2), deck DON!! (3-3), Défausse (3-5). */
+.op-pile { position: relative; height: 82%; aspect-ratio: 5 / 7; border: var(--op-stroke-sm) solid var(--op-ink); border-radius: calc(var(--u) * 5);
+           background: var(--op-back) center / cover no-repeat, var(--op-dots-3), var(--op-ink-2); box-shadow: calc(var(--u) * 3) calc(var(--u) * 3) 0 var(--op-case), calc(var(--u) * 4.5) calc(var(--u) * 4.5) 0 var(--op-ink); z-index: 1; }
+.op-pile--open { background: var(--op-case); }                    /* Défausse : face visible */
+.op-pile--don  { background: var(--op-back-don) center / cover no-repeat, var(--op-ink); }
+.op-pile.is-empty { background: none; border-style: dashed; border-color: var(--op-line); box-shadow: none; }
+
+/* Zone de Coût (3-9) : les DON!! une à une, en grand. Redressée = debout,
+   épuisée = couchée et tramée (4-4-1). Tant qu'il y a la place, elles sont côte à
+   côte ; quand elles sont nombreuses (dix au plus, 5-1-2) elles se SUPERPOSENT en
+   cascade horizontale — comme la Vie, mais sur le côté. Le gabarit donne `--a`
+   (redressées) et `--r` (épuisées) ; le pas s'en déduit, rien n'est écrit en px. */
+.op-zone--cost { container-type: inline-size; }
+.op-don {
+  --a: 0; --r: 0;
+  --don-w: calc(var(--don-h) * 5 / 7);
+  /* largeur voulue, en unités : 110 par carte debout (104 + 6), 152 par carte couchée (146 + 6) */
+  /* la dernière carte de chaque groupe reste entière, d'où le 262 et le 280 */
+  --don-unit: min(var(--u), calc((100cqw - var(--u) * 280) / max(var(--a) * 110 + var(--r) * 152 - 262, 1)));
+  display: flex; align-items: center; justify-content: center; z-index: 1;
+  padding-top: calc(var(--u) * 14);
+}
+.op-don__card {
+  flex: none; height: var(--don-h); aspect-ratio: 5 / 7;
+  margin-left: calc(var(--don-unit) * 110 - var(--don-w));
+  display: grid; place-items: center;
+  /* Une DON!! piochée est FACE VISIBLE (retour de Raulnet, 2026-11-22) : seule la pile du deck DON!! montre le
+     dos. Sans image fournie, la fiche de repli est papier, « DON » à l'encre. */
+  background: var(--op-face-don) center / cover no-repeat, var(--op-case); color: var(--op-face-don-text);
+  border: var(--op-stroke-sm) solid var(--op-ink); border-radius: calc(var(--u) * 5);
+  outline: calc(var(--u) * 2) solid var(--op-case);          /* le liseré qui sépare deux cartes superposées */
+  font: 800 calc(var(--u) * 18)/1 var(--op-font-chrome);
+}
+.op-don__card:first-child { margin-left: 0; }
+.op-don__card.is-rested {
+  transform: rotate(90deg);
+  margin-left: calc(var(--don-unit) * 152 - var(--don-w) - var(--u) * 21); margin-right: calc(var(--u) * 21);
+  /* épuisée : la MÊME face, couchée — la rotation dit l'état, la face ne change pas */
+}
+.op-don__card.is-rested:first-child { margin-left: calc(var(--u) * 21); }
+/* La dernière redressée reste entière : la première épuisée se pose à côté, pas dessus. */
+.op-don__card:not(.is-rested) + .op-don__card.is-rested { margin-left: calc(var(--u) * 26); }
+.op-don__card.fx-select { outline: 3px dashed var(--op-guide); outline-offset: 2px; cursor: pointer; z-index: 1; }
+.op-don__card.is-chosen { outline: 3px solid var(--op-guide); outline-offset: 2px; }
+/* Le bilan des dix : il répond à « combien m'en reste-t-il » sans compter des
+   cartes. Sur la ligne du titre de la zone, à droite — il ne prend aucune place
+   aux cartes. */
+.op-don__sum {
+  position: absolute; right: calc(var(--u) * 8); top: calc(var(--u) * 3); z-index: 2; margin: 0;
+  font: 600 max(13px, calc(var(--u) * 13))/1.2 var(--op-font-chrome); letter-spacing: .02em; color: var(--op-ink-2); white-space: nowrap;
+}
+.op-don__sum b { font: 500 1em var(--op-font-mono); color: var(--op-ink); }
+/* Zone étroite : « données » et « au deck » se lisent déjà sur les languettes et sur la pile
+   DON!! ; restent les deux nombres qui servent à payer. */
+@container (max-width: 640px) { .op-don__more { display: none; } }
+
+/* --- La gouttière : le tour, la demande en cours, et le combat -------------- */
+.op-mid {
+  display: flex; align-items: stretch; gap: calc(var(--u) * 12);
+  padding-inline: var(--bd-gap); min-width: 0; overflow: hidden;
+  background: var(--op-ink); color: var(--op-case);
+}
+.op-mid > * { align-self: center; }
+.op-turn { font: 800 calc(var(--u) * 20)/1 var(--op-font-chrome); white-space: nowrap; }
+.op-turn small { display: block; font: 500 max(11px, calc(var(--u) * 11))/1.4 var(--op-font-mono); opacity: .8; }
+
+/* La bande alterne l'ENCRE et le PAPIER (retour de Raulnet, 2026-11-22, qui reprend la première planche) :
+   l'encre porte l'état de la partie (le tour, les phases, le couloir), le papier porte les CHIFFRES qu'on
+   compare (le score, les deux totaux du combat). Un bloc papier = un nombre à lire. */
+
+/* Le score : la Vie de chacun (3-10), à côté du tour, toujours à la même place. Deux lignes, dans l'ordre
+   du plateau — l'adversaire en haut, vous en bas. La dernière carte de Vie passe au rouge, comme la colonne
+   Vie (`.op-zone--life.is-last`). Le compte se lit aussi dans les colonnes Vie ; ici on le COMPARE. */
+.op-score {
+  flex: none; align-self: stretch; margin-block: calc(var(--u) * 6);
+  display: grid; grid-template-columns: auto auto; grid-template-rows: 1fr 1fr;
+  background: var(--op-case); color: var(--op-ink);
+}
+.op-score__tag {
+  grid-row: 1 / 3; display: grid; place-items: center; padding: 0 calc(var(--u) * 3);
+  writing-mode: vertical-rl; transform: rotate(180deg);
+  background: var(--op-ink-2); color: var(--op-case);
+  font: 600 max(10px, calc(var(--u) * 10))/1 var(--op-font-chrome); letter-spacing: .1em; text-transform: uppercase;
+}
+.op-score__row { display: flex; align-items: center; gap: calc(var(--u) * 8); padding: 0 calc(var(--u) * 10) 0 calc(var(--u) * 8); }
+.op-score__row + .op-score__row { border-top: var(--op-stroke-sm) solid var(--op-ink); }
+.op-score__who { min-width: 3.2em; font: 600 max(10px, calc(var(--u) * 11))/1 var(--op-font-chrome); letter-spacing: .08em; text-transform: uppercase; color: var(--op-ink-2); }
+.op-score__n { font: 800 max(14px, calc(var(--u) * 19))/1 var(--op-font-chrome); font-variant-numeric: tabular-nums; }
+.op-score__n small { font-size: .62em; font-weight: 600; color: var(--op-ink-3); }
+.op-score__row.is-last .op-score__n { color: var(--op-stamp); }
+
+/* Cinq phases (6-1-1). Le Combat n'en est pas une sixième : il survient pendant
+   la phase Principale (6-5-2) et s'écrit en suffixe du segment allumé. */
+.op-phase { display: flex; margin: 0; padding: 0; list-style: none; }
+.op-phase li {
+  padding: calc(var(--u) * 5) calc(var(--u) * 14) calc(var(--u) * 6) calc(var(--u) * 18);
+  font: 600 max(11px, calc(var(--u) * 14))/1 var(--op-font-chrome); letter-spacing: .05em; text-transform: uppercase;
+  color: var(--op-line); white-space: nowrap;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%, 8px 50%);
+  background: var(--op-ink-2); margin-right: -2px;
+}
+.op-phase li.is-done    { color: var(--op-case); }
+.op-phase li.is-current { background: var(--op-case); color: var(--op-ink); font-weight: 800; }
+.op-phase__step { text-transform: none; letter-spacing: 0; font-weight: 600; }
+.op-phase__step b { font-weight: 800; }   /* le pas en cours, au bout du fil */
+
+.op-btn {
+  padding: calc(var(--u) * 6) calc(var(--u) * 14) calc(var(--u) * 7);
+  background: var(--op-case); color: var(--op-ink);
+  border: var(--op-stroke-sm) solid var(--op-case);
+  font: 800 calc(var(--u) * 15)/1 var(--op-font-chrome); letter-spacing: .03em; white-space: nowrap; cursor: pointer;
+}
+.op-btn--ghost { background: transparent; color: var(--op-case); }
+.op-ink .op-btn { font-family: var(--op-font-chrome); font-weight: 800; }   /* le thème hôte restyle `button` : on le redit */
+.op-btn:hover { background: var(--op-guide); border-color: var(--op-guide); color: var(--op-case); }
+.op-wait { height: 3px; flex: 0 0 calc(var(--u) * 80); background: linear-gradient(90deg, var(--op-case) 0 40%, transparent 40%) 0 0 / 200% 100%; animation: op-wait 1.1s linear infinite; }
+@keyframes op-wait { to { background-position: -200% 0; } }
+
+/* --- Le combat (7-1) : LA case en biais de la couche. C'est ici, et seulement
+   ici, que le vocabulaire du manga d'action sort — traits de vitesse, biseau,
+   onomatopée. Partout ailleurs la planche est droite. ------------------------ */
+.op-clash {
+  position: relative;
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch;
+  background: var(--op-case); color: var(--op-ink);
+  border: var(--op-stroke) solid var(--op-ink);
+  overflow: hidden;
+}
+.op-clash__side { position: relative; padding: 10px 28px 12px 16px; display: grid; gap: 2px; align-content: center; }
+.op-clash__side--def { padding: 10px 16px 12px 28px; text-align: right; justify-items: end; }
+.op-clash__side--atk {
+  background:
+    repeating-linear-gradient(100deg, transparent 0 14px, var(--op-ink) 14px 15px, transparent 15px 22px, var(--op-ink) 22px 22.5px, transparent 22.5px 40px) right / 45% 100% no-repeat,
+    var(--op-case);
+}
+.op-clash__role { font: 600 .75rem/1.2 var(--op-font-chrome); letter-spacing: .08em; text-transform: uppercase; color: var(--op-ink-2); }
+.op-clash__name { font: 800 1.125rem/1.1 var(--op-font-chrome); background: var(--op-case); width: fit-content; padding-right: 6px; }
+.op-clash__side--def .op-clash__name { padding: 0 0 0 6px; }
+.op-clash__total { font: 800 2.5rem/0.95 var(--op-font-chrome); font-variant-numeric: tabular-nums; background: var(--op-case); width: fit-content; padding-right: 8px; }
+.op-clash__parts { font: 500 .75rem/1.3 var(--op-font-mono); color: var(--op-ink-2); background: var(--op-case); width: fit-content; }
+/* Le comparateur : le biseau noir au centre. Il porte le SIGNE et le verdict. */
+.op-clash__vs {
+  display: grid; place-items: center; align-content: center; gap: 2px;
+  padding: 6px 34px; margin-inline: -12px; z-index: 1;
+  background: var(--op-ink); color: var(--op-case);
+  clip-path: polygon(22px 0, 100% 0, calc(100% - 22px) 100%, 0 100%);
+}
+.op-clash__sign { font: 500 2.25rem/1 var(--op-font-body); }
+.op-clash__verdict { font: 600 .75rem/1.2 var(--op-font-chrome); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.op-clash.is-losing .op-clash__vs { background: var(--op-case); color: var(--op-ink); outline: var(--op-stroke) solid var(--op-ink); }
+
+/* Les quatre étapes (7-1-1 → 7-1-4). Une séquence réelle, donc numérotée. */
+.op-steps { grid-column: 1 / -1; display: flex; margin: 0; padding: 0; list-style: none; counter-reset: op-step; border-top: var(--op-stroke-sm) solid var(--op-ink); }
+.op-steps li {
+  flex: 1; counter-increment: op-step; padding: 3px 10px 4px;
+  font: 600 .8125rem/1.3 var(--op-font-chrome); letter-spacing: .04em; text-transform: uppercase;
+  color: var(--op-ink-3); border-right: var(--op-stroke-sm) solid var(--op-ink);
+}
+.op-steps li:last-child { border-right: 0; }
+.op-steps li::before { content: counter(op-step) " "; font-family: var(--op-font-mono); font-weight: 500; }
+.op-steps li.is-done    { color: var(--op-ink); background: var(--op-tone); }
+.op-steps li.is-current { background: var(--op-ink); color: var(--op-case); font-weight: 800; }
+.op-steps li.is-skipped { text-decoration: line-through; }       /* 7-1-1-4 : saut direct à Fin du combat */
+
+/* Sur le plateau, le combat occupe la gouttière en version COMPACTE, calée à droite :
+   « Artilleur 7000 ≥ 6000 Capitaine ». Deux totaux, un signe, deux noms — rien d'autre.
+   Le détail des puissances (« 5000 + 2 DON!! ») est dans le panneau (EN JEU), le verdict
+   dans la demande, les quatre pas du combat en suffixe de la phase allumée. À sa gauche,
+   le couloir libre où le trait d'attaque traverse la gouttière. */
+.op-mid__lane { flex: 1 1 calc(var(--u) * 140); min-width: 36px; }
+.op-mid .op-clash {
+  flex: none; align-self: stretch; margin-block: calc(var(--u) * 6);
+  display: flex; align-items: stretch; gap: 0;
+  background: var(--op-case); color: var(--op-ink); border: 0; overflow: visible;
+}
+.op-mid .op-clash__side { display: flex; align-items: center; gap: calc(var(--u) * 8); padding: 0 calc(var(--u) * 12); background: none; }
+.op-mid .op-clash__side--def { flex-direction: row-reverse; }
+.op-mid .op-clash__role, .op-mid .op-clash__parts, .op-mid .op-steps { display: none; }
+.op-mid .op-clash__name, .op-mid .op-clash__total { padding: 0; background: none; line-height: 1; width: auto; }
+.op-mid .op-clash__name  { font: 600 max(13px, calc(var(--u) * 13))/1 var(--op-font-chrome); color: var(--op-ink-2); }
+.op-mid .op-clash__total { font: 800 calc(var(--u) * 28)/1 var(--op-font-chrome); font-variant-numeric: tabular-nums; color: var(--op-ink); }
+/* Le comparateur : le biseau d'ENCRE au milieu du bloc papier (la case en biais de la couche, §10.1) :
+   le signe, et dessous la conséquence, qui touche le score (« 1 dégât · Vie 3 → 2 »). */
+.op-mid .op-clash__vs {
+  align-self: stretch; display: grid; place-items: center; align-content: center; gap: calc(var(--u) * 2);
+  margin: 0 calc(var(--u) * -4); padding: 0 calc(var(--u) * 18);
+  background: var(--op-ink); color: var(--op-case);
+  clip-path: polygon(calc(var(--u) * 10) 0, 100% 0, calc(100% - var(--u) * 10) 100%, 0 100%);
+}
+.op-mid .op-clash__sign { font: 800 calc(var(--u) * 22)/1 var(--op-font-chrome); display: block; }
+.op-mid .op-clash__verdict { display: block; font: 600 max(10px, calc(var(--u) * 10))/1 var(--op-font-chrome); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.op-mid .op-clash.is-losing .op-clash__vs { background: var(--op-ink-2); }
+/* Gouttière étroite : on retire d'abord la conséquence du combat (la demande la dit), puis le nom du joueur
+   sous le tour et les étiquettes du score, puis les noms du combat — jamais un total, jamais un score. */
+.op-mid { container: op-mid / inline-size; }
+@container op-mid (max-width: 1100px) { .op-mid .op-clash__verdict { display: none; } }
+@container op-mid (max-width: 980px) { .op-turn small { display: none; } .op-phase li { padding-inline: 14px 8px; } .op-score__who { display: none; } }
+@container op-mid (max-width: 820px) { .op-mid .op-clash__name { display: none; } }
+
+/* Le trait d'attaque : UNE courbe de Bézier, de la carte qui attaque à sa cible,
+   qui survole tout le plateau — gouttière et cartes comprises. Pas de tracé qui
+   contourne : deux points et une courbure, rien d'autre à calculer. Le liseré
+   papier la détache de ce qu'elle survole. */
+.op-strike { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9; overflow: visible; }
+.op-strike path { vector-effect: non-scaling-stroke; }
+.op-strike path { fill: none; stroke: var(--op-stamp); stroke-width: 6; stroke-linecap: round; }
+.op-strike .op-strike__halo { stroke: var(--op-case); stroke-width: 12; }
+.op-strike polygon { fill: var(--op-stamp); stroke: var(--op-case); stroke-width: 3; stroke-linejoin: round; }
+
+/* [Déclenchement] (2-11) : il vit dans la Vie, il a sa trame */
+/* [Déclenchement] (7-1-4-1-1-2, 10-1-5) : la seule carte de Vie qu'on RETOURNE.
+   La décision appartient au joueur qui subit — deux boutons, jamais un par défaut. */
+.op-trigger { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; max-width: 560px; }
+.op-trigger__actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.op-ink .op-trigger .op-btn { background: var(--op-ink); color: var(--op-case); border-color: var(--op-ink); font-size: 1rem; padding: 7px 14px 8px; }
+.op-ink .op-trigger .op-btn--ghost { background: var(--op-case); color: var(--op-ink); }
+
+/* Les mains : elles DÉPASSENT du cadre, la vôtre en bas, celle de l'adversaire en
+   haut, et recouvrent le bord des deux planches — c'est ce qui rend toute la hauteur
+   au plateau. Elles sortent jusqu'au bord de la fenêtre (la colonne ne coupe que les côtés). Elles se masquent
+   (Espace, ou le bouton de la barre d'outils) et s'abaissent d'elles-mêmes pendant
+   un ciblage, pour libérer les cibles : `data-hands` sur `.op-game`, valeurs
+   `shown` · `hidden` · `lowered`. C'est un affichage, pas une règle : le front le
+   décide seul. La géométrie de l'arc reste celle de `rb-bd-hand.css` (--hand-*). */
+.op-bd-hand {
+  position: absolute; left: 0; right: 0; bottom: calc(var(--u) * -56); z-index: 7;
+  height: calc(var(--u) * 200);
+}
+.op-game[data-hands="hidden"] .op-bd-hand, .op-game[data-hands="lowered"] .op-bd-hand { display: none; }
+/* L'éventail : un VRAI arc de cercle (planche du 2026-11-22, troisième version). Toutes les
+   cartes sont posées au même point, au centre ; chacune tourne autour d'un pivot commun placé
+   très loin sous la main (900 u) — leurs bords hauts dessinent l'arc, aucune n'est décalée à
+   la main. Deux variables : `--n` (cartes en main) sur la main, `--i` (rang, de 0) sur chaque
+   carte. Le pas vaut 5,8° et se resserre au-delà de sept cartes (l'éventail ne dépasse pas
+   ±17,4°). */
+.op-bd-hand { --n: 1; --hand-max: 17.4deg; --hand-step: min(5.8deg, calc(var(--hand-max) * 2 / max(var(--n) - 1, 1))); --hand-pivot: calc(var(--u) * 900); }
+.op-bd-hand .op-card {
+  --i: 0;
+  --t: calc(var(--i) - (var(--n) - 1) / 2);            /* écart au centre de la main */
+  --card-h: calc(var(--u) * 168);
+  position: absolute; left: 50%; top: calc(var(--u) * 14); margin-left: calc(var(--card-w) / -2);
+  transform-origin: 50% var(--hand-pivot);
+  transform: rotate(calc(var(--t) * var(--hand-step)));
+  transition: transform var(--op-dur) linear;
+}
+/* La carte visée se relève le long de SON axe — au survol comme au clavier — et
+   sort entière du bord : c'est là qu'on la lit, avec son aperçu dans le panneau. */
+.op-bd-hand .op-card:hover, .op-bd-hand .op-card:focus-visible, .op-bd-hand .op-card.is-peek {
+  transform: rotate(calc(var(--t) * var(--hand-step))) translateY(calc(var(--u) * -70)); z-index: 2;
+}
+.op-bd-hand .op-card.is-unplayable { filter: grayscale(1); opacity: .6; }
+/* Les trois chiffres utiles, EN HAUT de la carte en main — la seule partie visible tant
+   qu'on ne la survole pas : coût, puissance, Contre (audit 2026-11-22, n° 4). Plancher
+   12 px, ce qui dépasse la cote dérivée d'une carte en main. */
+.op-card__chips {
+  position: absolute; left: 0; right: 0; top: 0; z-index: 3;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; padding: 4px 5px;   /* carte étroite : le Contre passe à la ligne, il ne déborde pas */
+  background: var(--op-ink); color: var(--op-case); border-radius: .45em .45em 0 0;
+  font: 800 max(12px, .95em)/1 var(--op-font-chrome); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.op-card__chips .op-cost { width: 1.6em; height: 1.6em; background: var(--op-case); color: var(--op-ink); font-size: 1em; }
+.op-card__chips .is-ctr { margin-left: auto; padding: 1px 4px; background: var(--op-case); color: var(--op-ink); }
+.op-card__chips .is-none { margin-left: auto; font-weight: 600; opacity: .7; }
+/* La main adverse : le même arc, la main ENTIÈRE tournée de 180°, dépassant du HAUT — on
+   n'en voit que le bas des dos et leur nombre. Pivot à 760 u, pas de 6° (±12° à cinq
+   cartes). Elle n'a aucune interaction. */
+.op-bd-hand--top {
+  bottom: auto; top: calc(var(--u) * -104); height: calc(var(--u) * 150); pointer-events: none;
+  transform: rotate(180deg);
+  --hand-max: 12deg; --hand-step: min(6deg, calc(var(--hand-max) * 2 / max(var(--n) - 1, 1))); --hand-pivot: calc(var(--u) * 760);
+}
+.op-bd-hand--top .op-card { --card-h: calc(var(--u) * 140); top: 0; outline: calc(var(--u) * 2) solid var(--op-case); }
+/* Le nombre de cartes de chaque main, en pastille d'encre au bord du cadre. Main
+   affichée : celle de l'adversaire sous ses dos ; mains masquées ou abaissées : une
+   pastille à chaque bord, qui dit ce qu'on ne voit plus (« 7 cartes · 4 répondent »). */
+.op-handbar {
+  position: absolute; left: 50%; transform: translateX(-50%); z-index: 8;
+  display: flex; align-items: center; gap: 10px; padding: 6px 14px; white-space: nowrap;
+  background: var(--op-ink); color: var(--op-case);
+  font: 800 14px/1.2 var(--op-font-chrome); letter-spacing: .02em;
+}
+.op-handbar--top { top: -1px; }
+.op-handbar--mine { bottom: -1px; }
+.op-game[data-hands="shown"] .op-handbar--top { top: calc(var(--u) * 44); }
+.op-game[data-hands="shown"] .op-handbar--mine { display: none; }
+.op-handbar kbd, .op-hands-toggle kbd, .op-side kbd, .op-keys kbd {
+  padding: 1px 6px; border: 1.5px solid currentColor; border-radius: 0; background: none; color: inherit;
+  font: 500 11px/1.3 var(--op-font-mono); box-shadow: none;
+}
+/* « Masquer les mains » : le même geste que la barre d'outils, au bord de la main. */
+.op-hands-toggle {
+  position: absolute; right: 8px; bottom: 8px; z-index: 8;
+  display: none; align-items: center; gap: 8px; padding: 4px 8px; cursor: pointer;
+  background: var(--op-case); color: var(--op-ink); border: var(--op-stroke-sm) solid var(--op-ink);
+  font: 600 13px/1.2 var(--op-font-chrome);
+}
+.op-game[data-hands="shown"] .op-hands-toggle { display: inline-flex; }
+
+/* --- La barre d'outils : ce qui ne joue PAS ------------------------------------
+   À gauche du plateau, 60 px. Des outils sur la partie, jamais un coup : reprendre
+   à un tour, la liste des touches, masquer les mains. Un bouton = 44 px, son
+   raccourci en badge dans l'angle. Pressé ou ouvert = encre pleine. */
+.op-tools {
+  flex: none; width: 60px; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0;
+  background: var(--op-case); border: var(--op-stroke) solid var(--op-ink);
+}
+.op-tools__btn {
+  position: relative; width: 44px; height: 44px; padding: 0; flex: none;
+  display: grid; place-items: center; cursor: pointer;
+  background: var(--op-case); color: var(--op-ink); border: var(--op-stroke-sm) solid var(--op-ink); border-radius: 0;
+}
+.op-tools__btn svg { width: 24px; height: 24px; }
+.op-tools__btn[aria-pressed="true"], .op-tools__btn[aria-expanded="true"] { background: var(--op-ink); color: var(--op-case); }
+.op-tools__btn:hover:not(:disabled) { background: var(--op-guide); border-color: var(--op-guide); color: var(--op-case); }
+.op-tools__btn:disabled { color: var(--op-line); border-color: var(--op-line); cursor: default; }
+.op-tools__key {
+  position: absolute; right: -1px; bottom: -1px; padding: 0 2px;
+  background: var(--op-ink); color: var(--op-case); font: 500 9px/12px var(--op-font-mono);
+}
+.op-tools__btn:disabled .op-tools__key { display: none; }
+.op-tools__label { margin-top: auto; font: 600 11px/1.2 var(--op-font-chrome); color: var(--op-ink-3); text-align: center; }
+
+/* --- Le panneau : la lecture, puis LA décision ----------------------------------
+   À droite du plateau (ou à gauche, `data-side="left"`). Haut en bas : le journal
+   (les derniers coups, le plus récent en bas), la carte EN JEU — ou l'APERÇU de la
+   carte survolée, ou la carte À JOUER pendant un ciblage —, et en pied, sur fond
+   d'encre, la demande du moteur et ses boutons. Tout en px : le panneau se lit
+   pareil quelle que soit la hauteur du plateau. */
+.op-side {
+  flex: none; width: var(--game-side); box-sizing: border-box; min-height: 0;
+  container: op-side / size; overflow: hidden;
+  display: flex; flex-direction: column; gap: 14px; padding: 14px;
+  background: var(--op-case); border: var(--op-stroke) solid var(--op-ink);
+}
+.op-side__sec { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.op-side__head { display: flex; align-items: baseline; gap: 8px; }
+.op-side__tag {
+  padding: 2px 8px; background: var(--op-ink); color: var(--op-case);
+  font: 800 13px/1.3 var(--op-font-chrome); letter-spacing: .08em; text-transform: uppercase;
+}
+.op-side__hint { font: 500 11px/1.3 var(--op-font-mono); color: var(--op-ink-3); }
+/* Journal : sa hauteur naturelle quand il y a la place ; sinon c'est lui qui rétrécit le
+   premier, et il coupe par le HAUT — le plus récent reste visible. */
+.op-side__sec.op-side__sec--log { flex: 0 99 auto; min-height: 110px; }
+.op-side__sec { flex-shrink: 1; overflow: hidden; }
+.op-side__ask { flex-shrink: 0; }
+.op-log { flex: 0 1 auto; min-height: 0; -webkit-mask-image: linear-gradient(transparent, var(--op-ink) 18px); mask-image: linear-gradient(transparent, var(--op-ink) 18px); display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; margin: 0; padding: 0; list-style: none; }
+.op-log li { display: grid; grid-template-columns: 26px 38px minmax(0, 1fr); gap: 6px; padding: 5px 0; border-top: 1px solid var(--op-line); align-items: baseline; }
+.op-log li:first-child { border-top: 0; }
+.op-log__turn { font: 500 11px/1.3 var(--op-font-mono); color: var(--op-ink-3); }
+.op-log__who  { font: 800 13px/1.3 var(--op-font-chrome); }
+.op-log__what { font: 400 13px/1.35 var(--op-font-body); }
+.op-log li:last-child .op-log__what { font-weight: 600; }   /* le coup en cours */
+/* La carte lue : grande, droite (même couchée sur le plateau), puis ce qu'elle vaut. */
+.op-side__card { display: flex; justify-content: center; padding: 6px 0 2px; }
+.op-side__card .op-card { --card-h: min(224px, 28cqh); }
+/* La carte EN JEU porte ses DON!! comme sur la table : posées DESSOUS, chacune décalée de
+   5 px à droite et 19 px plus bas, au plus trois dessinées (`--k`), puis la languette
+   « DON!! ×2 | +2000 » sous la pile. Le nombre et le bonus viennent du moteur ; hors du
+   tour du propriétaire, la languette ne porte que le nombre (6-5-5-2, §8.2). */
+.op-side__stack { position: relative; --k: 0; --dx: 5px; --dy: 19px; padding: 0 calc(var(--dx) * var(--k)) calc(var(--dy) * var(--k) + 14px) 0; }
+.op-side__stack > .op-card { position: relative; z-index: 1; }
+.op-side__don {
+  --i: 1; position: absolute; left: calc(var(--dx) * var(--i)); top: calc(var(--dy) * var(--i));
+  height: min(224px, 28cqh); aspect-ratio: 5 / 7; box-sizing: border-box; z-index: calc(1 - var(--i));
+  background: var(--op-face-don) center / cover no-repeat, var(--op-case);   /* données : face visible, sous la carte */
+  border: 1.5px solid var(--op-case); outline: 1.5px solid var(--op-ink); border-radius: 6px;
+}
+.op-side__dontab {
+  position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); z-index: 2;
+  display: flex; align-items: center; white-space: nowrap;
+  border: 2px solid var(--op-ink); background: var(--op-case); color: var(--op-ink);
+  font: 800 18px/1.2 var(--op-font-chrome); font-variant-numeric: tabular-nums;
+}
+.op-side__dontab b { padding: 2px 8px; background: var(--op-ink); color: var(--op-case); font-size: 15px; font-weight: 800; }
+.op-side__dontab span { padding: 0 8px; }
+.op-side__name { display: flex; align-items: baseline; gap: 8px; }
+.op-side__name strong { font: 800 20px/1.1 var(--op-font-chrome); }
+.op-side__name span { font: 500 11px/1.3 var(--op-font-mono); color: var(--op-ink-3); }
+.op-side__calc { margin: 0; font: 500 12px/1.4 var(--op-font-mono); color: var(--op-ink-2); }   /* « 5000 + 2000 = 7000 » : le moteur l'écrit */
+.op-side__calc strong { color: var(--op-ink); font-weight: 700; }
+.op-side__text { margin: 0; font: 400 13px/1.45 var(--op-font-body); color: var(--op-ink-2); }
+.op-side__text strong { color: var(--op-ink); }
+/* La demande : en pied, sur fond d'encre — c'est la seule case noire du panneau. */
+.op-side__ask { margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; margin-inline: -4px; margin-bottom: -4px; background: var(--op-ink); color: var(--op-case); }
+.op-side__q { margin: 0; font: 800 21px/1.15 var(--op-font-chrome); }
+.op-side__why { margin: 0; font: 400 13px/1.45 var(--op-font-body); color: var(--op-tone); }
+.op-side__why .op-ruleref { color: var(--op-case); border-color: var(--op-case); }
+.op-side__actions { display: flex; flex-direction: column; gap: 8px; }
+.op-ink .op-side__ask .op-btn {
+  min-height: 44px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: var(--op-case); color: var(--op-ink); border: 2px solid var(--op-case);
+  font: 800 17px/1.1 var(--op-font-chrome); letter-spacing: .02em; text-align: left; white-space: normal;
+}
+.op-side__ask .op-btn kbd { flex: none; }
+.op-ink .op-side__ask .op-btn--ghost { background: transparent; color: var(--op-case); }
+.op-ink .op-side__ask .op-btn:hover, .op-ink .op-side__ask .op-btn:focus-visible { background: var(--op-guide); border-color: var(--op-guide); color: var(--op-case); }
+.op-side__ask.is-theirs .op-side__q { font-weight: 600; color: var(--op-tone); }
+.op-side__ask .op-wait { flex: none; width: 120px; }
+/* Panneau bas (≈ 720 px de haut) : le journal se coupe, la carte rétrécit et sa phrase
+   s'efface — elle redit la gouttière et le plateau. La question et les boutons restent entiers. */
+@container op-side (max-width: 290px) { .op-ink .op-side__ask .op-btn { font-size: 15px; } .op-side__q { font-size: 19px; } }
+@container op-side (max-height: 760px) { .op-side__text { display: none; } .op-side__card .op-card, .op-side__don { --card-h: min(224px, 20cqh); height: min(224px, 20cqh); } .op-side__stack { --dy: 9px; } }
+
+/* ----------------------------------------------------------------------------
+ * 7bis. MODALES DU PLATEAU — une feuille posée sur la planche.
+ *
+ * Chaque jeu a les siennes : la mise en place de One Piece n'est pas celle de
+ * Riftbound (5-2-1). Le voile ne couvre que le cadre de jeu ; la feuille est du
+ * papier cerné d'un double trait. Hors du cadre (aperçu depuis une liste), la
+ * même feuille se pose dans `.modal.op-ink` de Bootstrap.
+ * -------------------------------------------------------------------------- */
+.op-veil {
+  position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 24px;
+  background: color-mix(in srgb, var(--op-ink) 62%, transparent);
+}
+.op-modal {
+  position: relative; width: min(100%, 980px);
+  background: var(--op-paper); color: var(--op-ink);
+  border: var(--op-stroke) solid var(--op-ink);
+  outline: var(--op-stroke-sm) solid var(--op-ink); outline-offset: 4px;   /* le double trait : « ceci est par-dessus » */
+  padding: 22px 24px 20px;
+}
+.op-modal--narrow { width: min(100%, 620px); }
+/* Les OUTILS (touches, reprendre) : une feuille plus petite, un voile CLAIR — la partie
+   reste lisible derrière, rien n'y est suspendu. Titre en cartouche d'encre, fermeture
+   44 px. Le voile ne couvre que la colonne du plateau. */
+.op-veil--light { background: color-mix(in srgb, var(--op-paper) 72%, transparent); }
+.op-modal--tool { width: min(100%, 460px); outline: 0; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.op-modal--tool .op-modal__head { margin: 0; }
+.op-ink .op-modal--tool .op-modal__title { padding: 2px 10px; background: var(--op-ink); color: var(--op-case); font: 800 15px/1.3 var(--op-font-chrome); letter-spacing: .08em; text-transform: uppercase; }
+.op-modal--tool .op-modal__close { width: 44px; height: 44px; font-size: 20px; }
+.op-modal--tool .op-modal__lead { margin: 0; font-size: 14px; }
+.op-modal--tool .op-modal__foot { margin: 0; padding-top: 12px; justify-content: flex-end; }
+.op-ink .op-modal--tool .op-btn { min-height: 44px; padding: 0 16px; font-size: 16px; }
+/* Les touches : groupées (Partie · Lecture · Outils). La liste se CONSTRUIT depuis les
+   touches déclarées par le gabarit — un outil ajouté y apparaît sans autre travail. */
+.op-keys { margin: 0; }
+.op-keys__group { margin: 6px 0 2px; font: 800 13px/1.3 var(--op-font-chrome); letter-spacing: .08em; text-transform: uppercase; color: var(--op-ink-3); }
+.op-keys__row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px; padding: 5px 0; border-top: 1px solid var(--op-line); align-items: baseline; }
+.op-keys__row dt { margin: 0; }
+.op-keys__row dd { margin: 0; font: 400 14px/1.4 var(--op-font-body); }
+.op-keys kbd { font-size: 12px; background: var(--op-case); }
+/* Reprendre : la liste des débuts de tour. Le moteur fournit les points de reprise ;
+   reprendre n'efface pas l'historique, la partie repart de ce point. */
+.op-rewind { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; border: 0; }
+.op-rewind__opt {
+  display: grid; grid-template-columns: 16px 34px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  padding: 10px 12px; cursor: pointer; border: var(--op-stroke-sm) solid var(--op-ink); background: var(--op-case);
+}
+.op-rewind__opt:has(input:checked) { border-width: var(--op-stroke); padding: 8.5px 10.5px; }
+.op-rewind__opt input {
+  appearance: none; width: 16px; height: 16px; margin: 0; display: grid; place-items: center;
+  border: var(--op-stroke-sm) solid var(--op-ink); border-radius: 0; background: var(--op-case);
+}
+.op-rewind__opt input:checked::after { content: ""; width: 8px; height: 8px; background: var(--op-ink); }
+.op-rewind__opt input:focus-visible { outline: 3px solid var(--op-guide); outline-offset: 2px; }
+.op-rewind__n { font: 500 12px/1.3 var(--op-font-mono); color: var(--op-ink-3); }
+.op-rewind__what { font: 600 14px/1.3 var(--op-font-body); }
+.op-rewind__note { font: 500 12px/1.3 var(--op-font-mono); color: var(--op-ink-3); }
+.op-modal__head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 14px; }
+.op-ink .op-modal__title { font: 800 1.75rem/1.05 var(--op-font-chrome); margin: 0; }
+.op-modal__close {
+  margin-left: auto; width: 34px; height: 34px; display: grid; place-items: center; cursor: pointer;
+  background: var(--op-case); color: var(--op-ink); border: var(--op-stroke-sm) solid var(--op-ink);
+  font: 800 1.125rem/1 var(--op-font-chrome);
+}
+.op-modal__lead { max-width: 62ch; margin: 0 0 14px; font-size: .9375rem; line-height: 1.5; }
+.op-modal__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: var(--op-stroke-sm) solid var(--op-ink); }
+.op-modal__foot .op-note { margin-left: auto; }
+/* Les boutons d'une modale : encre pleine, ou au trait. Deux décisions de même
+   poids portent le même bouton — aucune n'est « celle par défaut ». */
+.op-ink .op-modal .op-btn { background: var(--op-ink); color: var(--op-case); border-color: var(--op-ink); font-size: 1.0625rem; padding: 9px 18px 10px; }
+.op-ink .op-modal .op-btn--ghost { background: var(--op-case); color: var(--op-ink); }
+.op-ink .op-modal .op-btn:hover { background: var(--op-guide); border-color: var(--op-guide); color: var(--op-case); }
+
+/* --- Regarder le dessus du deck (5.1.5 → 5.1.7, 6.6) -------------------------------------------
+   « Regardez les 4 cartes du dessus de votre deck ; ajoutez-en jusqu'à 1 à votre main ; placez les
+   autres au-dessus ou en dessous du deck, dans l'ordre de votre choix. » TROIS destinations, et l'ordre
+   compte dans deux d'entre elles. La modale les dessine comme trois cases : la MAIN à gauche (sa
+   capacité écrite, « 0 / 1 »), le DESSUS et le DESSOUS du deck à droite, chacun numéroté — on lit
+   l'ordre, on ne le devine pas. Les cartes s'y glissent (et se rangent dans une case) ; chacune porte
+   aussi trois boutons (Main · Dessus · Dessous) et se range au clavier. Une carte qui ne peut pas
+   aller en main (l'effet en restreint le type) a son bouton éteint et sa raison écrite. */
+.op-modal--look { width: min(100%, 1040px); max-height: 100%; overflow: auto; --look-h: clamp(112px, 19cqh, 168px); }   /* la colonne du plateau est un conteneur de taille */
+.op-look { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; gap: 12px; }
+.op-look__zone {
+  position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0;
+  padding: 10px 12px 12px; background: var(--op-case); border: var(--op-stroke-sm) solid var(--op-ink);
+}
+.op-look__zone--hand, .op-look__zone--side { grid-row: 1 / 3; width: max(calc(var(--look-h) * 5 / 7 + 40px), 196px); }
+.op-look__zone--hand .op-look__row, .op-look__zone--side .op-look__row { justify-content: center; }
+/* les cases l'une sous l'autre : défausser de sa main, poser de sa main sur le deck, ordonner des effets, lire une pile */
+.op-look--rows { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+.op-look--rows .op-look__row { flex-wrap: wrap; row-gap: 14px; }
+.op-modal--look:has(.op-look--rows) { --look-h: clamp(84px, 13cqh, 132px); }
+.op-look--rows .op-look__row { min-height: calc(var(--look-h) + 46px); }
+/* la main en haut, sur toute la largeur ; dessus et dessous côte à côte dessous (poser de sa main sur le deck) */
+.op-look--split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: none; }
+.op-look--split > .op-look__zone:first-child { grid-column: 1 / -1; }
+.op-look--split .op-look__row, .op-look--split .op-look__row { flex-wrap: wrap; row-gap: 14px; min-height: calc(var(--look-h) + 46px); }
+.op-modal--look:has(.op-look--split) { --look-h: clamp(84px, 13cqh, 132px); }
+.op-ink .op-look--rows .op-look__acts button, .op-ink .op-look--split .op-look__acts button { min-height: 30px; padding: 0 5px; font-size: 11px; }
+/* le pied reste visible quand la fenêtre défile : Valider ne se cherche pas */
+.op-modal--look .op-modal__foot { position: sticky; bottom: -20px; z-index: 4; background: var(--op-paper); margin-bottom: -20px; padding-bottom: 20px; }   /* une main entière doit tenir : la carte rapetisse d'un cran */
+.op-look__head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.op-look__tag { padding: 1px 8px; background: var(--op-ink); color: var(--op-case); font: 800 13px/1.3 var(--op-font-chrome); letter-spacing: .08em; text-transform: uppercase; }
+.op-look__rule { font: 500 11px/1.3 var(--op-font-mono); color: var(--op-ink-3); }
+.op-look__count { margin-left: auto; font: 800 15px/1 var(--op-font-chrome); font-variant-numeric: tabular-nums; }
+.op-look__count.is-full { color: var(--op-stamp); }
+.op-look__row {
+  position: relative; display: flex; gap: 10px; align-items: flex-start; flex: 1;
+  min-height: calc(var(--look-h) + 52px); padding-top: 6px;
+}
+/* une case vide montre la silhouette de ce qu'elle attend : une carte en pointillé */
+.op-look__row:empty::before {
+  content: ""; height: var(--look-h); aspect-ratio: 5 / 7; box-sizing: border-box;
+  border: var(--op-stroke-sm) dashed var(--op-line); border-radius: calc(var(--look-h) * .045);
+}
+.op-look__item { position: relative; flex: none; display: grid; gap: 6px; justify-items: center; touch-action: none; cursor: grab; }
+.op-look__item .op-card { --card-h: var(--look-h); }
+.op-look__item .op-card__chips { display: none; }   /* une carte venue de la main se lit en entier : sa face, pas ses puces d'éventail */
+.op-look__item:focus-visible { outline: 3px solid var(--op-guide); outline-offset: 4px; }
+/* l'ordre, écrit sur la carte : 1 = piochée en premier (dessus) ; la dernière ira tout en dessous (dessous) */
+.op-look__pos {
+  position: absolute; left: -8px; top: -8px; z-index: 3; min-width: 26px; height: 26px; padding: 0 6px; box-sizing: border-box;
+  display: grid; place-items: center; border-radius: 13px;
+  background: var(--op-ink); color: var(--op-case); border: 2px solid var(--op-case);
+  font: 800 14px/1 var(--op-font-chrome); font-variant-numeric: tabular-nums;
+}
+.op-look__zone--hand .op-look__pos, .op-look__zone.is-unranked .op-look__pos { display: none; }
+.op-look__acts { display: flex; border: var(--op-stroke-sm) solid var(--op-ink); }
+.op-ink .op-look__acts button {
+  min-height: 32px; padding: 0 7px; border: 0; border-left: var(--op-stroke-sm) solid var(--op-ink);
+  background: var(--op-case); color: var(--op-ink); font: 700 12px/1 var(--op-font-chrome); letter-spacing: .02em; cursor: pointer;
+}
+.op-ink .op-look__acts button:first-child { border-left: 0; }
+.op-ink .op-look__acts button[aria-pressed="true"] { background: var(--op-ink); color: var(--op-case); cursor: default; }
+.op-ink .op-look__acts button:disabled { color: var(--op-line); cursor: not-allowed; }
+.op-ink .op-look__acts button:not(:disabled):not([aria-pressed="true"]):hover { background: var(--op-tone); }
+.op-look__why { max-width: calc(var(--look-h) * 5 / 7 + 30px); font: 500 11px/1.3 var(--op-font-mono); color: var(--op-ink-3); text-align: center; }
+/* le glisser : la carte suit le pointeur, un creux garde sa place, la case visée s'encadre */
+.op-look__gap { flex: none; height: var(--look-h); aspect-ratio: 5 / 7; box-sizing: border-box; border: 2px dashed var(--op-ink); border-radius: calc(var(--look-h) * .045); }
+.op-look__item.is-lifted { position: fixed; z-index: 95; margin: 0; pointer-events: none; translate: -50% -50%; scale: 1.05; rotate: var(--drag-r, 0deg); cursor: grabbing; }
+.op-look__item.is-lifted .op-card { box-shadow: var(--op-drop); }
+.op-look__item.is-lifted .op-look__acts, .op-look__item.is-lifted .op-look__why { visibility: hidden; }
+.op-look.is-dragging .op-look__zone.is-target { box-shadow: inset 0 0 0 2px var(--op-ink); }
+.op-look.is-dragging .op-look__zone.is-over { box-shadow: inset 0 0 0 5px var(--op-ink); }
+.op-look.is-dragging .op-look__zone.is-closed { opacity: .5; }
+.op-modal--look .op-modal__foot [data-look="summary"], .op-modal--look .op-modal__foot .op-note { font: 600 14px/1.3 var(--op-font-chrome); }
+.op-ink .op-modal .op-btn kbd { margin-left: 8px; padding: 0 5px; background: transparent; color: inherit; border: 1.5px solid currentColor; font: 500 12px/1.4 var(--op-font-mono); }
+/* un EFFET à ranger (6.12) : la carte, et sous elle le texte de l'effet en attente — une même carte peut revenir deux fois */
+.op-look__item--fx { width: max(calc(var(--look-h) * 5 / 7 + 70px), 190px); }
+.op-look__fx { margin: 0; width: 100%; padding: 6px 8px; box-sizing: border-box; background: var(--op-paper); border: var(--op-stroke-sm) solid var(--op-ink); font: 500 12px/1.35 var(--op-font-body); }
+.op-look__fx .op-kw { font-size: 11px; }
+.op-look__item--fx .op-look__pos { left: calc(50% - var(--look-h) * 5 / 14 - 12px); }
+.op-look__gap--fx { width: max(calc(var(--look-h) * 5 / 7 + 70px), 190px); aspect-ratio: auto; height: calc(var(--look-h) + 70px); }
+/* lecture seule (Défausse, Vie) : pas de boutons, pas de case d'arrivée ; la carte se lit, on ne la saisit pas */
+.op-look--read .op-look__item { cursor: default; }
+.op-look--read .op-look__row { min-height: var(--look-h); }
+.op-modal--look .op-modal__foot .is-missing { color: var(--op-stamp); }
+@media (max-width: 860px) { .op-look { grid-template-columns: 1fr; } .op-look__zone--hand, .op-look__zone--side { grid-row: auto; width: auto; } }
+
+.op-ink .op-modal .op-btn:disabled { background: var(--op-tone); color: var(--op-ink-3); border-color: var(--op-line); cursor: not-allowed; }
+
+/* Qui décide, et dans quel ordre : le premier joueur d'abord (5-2-1-6). */
+.op-seats { display: flex; margin: 0 0 14px; padding: 0; list-style: none; border: var(--op-stroke-sm) solid var(--op-ink); width: fit-content; }
+.op-seats li { padding: 5px 14px 6px; border-right: var(--op-stroke-sm) solid var(--op-ink); font: 600 .875rem/1.25 var(--op-font-chrome); color: var(--op-ink-3); background: var(--op-case); }
+.op-seats li:last-child { border-right: 0; }
+.op-seats li b { display: block; font-weight: 800; font-size: 1rem; color: inherit; }
+.op-seats li.is-current { background: var(--op-ink); color: var(--op-case); }
+.op-seats li.is-done { color: var(--op-ink); background: var(--op-tone); }
+
+/* Mulligan (5-2-1-6) : cinq cartes, À PLAT — on lit une main, on ne la tient pas. */
+.op-mulligan__hand { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; padding: 14px; list-style: none;
+  background: var(--op-case); border: var(--op-stroke-sm) solid var(--op-ink); justify-content: center; }
+.op-mulligan__hand .op-card { --card-h: 224px; }
+.op-mulligan__hand.is-leaving .op-card { opacity: .35; filter: grayscale(1); }      /* la main qui retourne au deck */
+.op-mulligan__hand.is-final { border-width: var(--op-stroke); }
+.op-modal__rule { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 12px 0 0; padding: 0; list-style: none; font-size: .875rem; color: var(--op-ink-2); }
+.op-modal__rule li::before { content: "— "; }
+
+/* Premier ou second (5-2-1-5) : deux choix, chacun avec ce qu'il coûte. */
+.op-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.op-choice__opt { display: grid; gap: 6px; align-content: start; padding: 14px; text-align: left; cursor: pointer;
+  background: var(--op-case); color: var(--op-ink); border: var(--op-stroke-sm) solid var(--op-ink); font: inherit; }
+.op-choice__opt:hover, .op-choice__opt:focus-visible { border-width: var(--op-stroke); padding: 12.5px; }
+.op-choice__opt b { font: 800 1.375rem/1.1 var(--op-font-chrome); }
+.op-choice__opt ul { margin: 0; padding-left: 1.1em; font-size: .875rem; line-height: 1.45; color: var(--op-ink-2); }
+
+/* Détail d'une carte EN PARTIE : la carte, ce qu'elle est, ce qu'elle vaut
+   maintenant, ce qu'on peut en faire. */
+.op-detail { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 22px; align-items: start; }
+.op-detail .op-card { --card-h: 430px; }
+.op-detail__ids { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0 0; }
+/* « En partie » : la valeur dérivée et ses termes, une ligne par fait. */
+.op-live { margin: 14px 0; border: var(--op-stroke-sm) solid var(--op-ink); background: var(--op-case); }
+.op-live > .op-cartouche { display: block; }
+.op-live__row { display: grid; grid-template-columns: 9.5em 1fr; gap: 10px; padding: 5px 10px; border-top: 1px solid var(--op-line); font-size: .9375rem; }
+.op-live__row:first-of-type { border-top: 0; }
+.op-live__row dt { font: 600 .8125rem/1.5 var(--op-font-chrome); letter-spacing: .05em; text-transform: uppercase; color: var(--op-ink-2); }
+.op-live__row dd { margin: 0; }
+.op-live__row dd b { font: 800 1.125rem/1 var(--op-font-chrome); font-variant-numeric: tabular-nums; }
+.op-live__row dd small { font: 500 .75rem/1.4 var(--op-font-mono); color: var(--op-ink-2); margin-left: 8px; }
+@media (max-width: 760px) { .op-detail { grid-template-columns: 1fr; } .op-detail .op-card { --card-h: 300px; } .op-choice { grid-template-columns: 1fr; } }
+
+/* Résumé textuel du plateau : ce que la table est à un graphe. */
+.op-bd__state { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.op-bd__state.is-visible { position: static; width: auto; height: auto; clip-path: none; white-space: normal; }
+
+/* ----------------------------------------------------------------------------
+ * 8. Mouvement réduit, contraste forcé, impression.
+ * -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .op-ink *, .op-ink *::before, .op-ink *::after { transition-duration: 1ms !important; }
+  .op-wait { animation: none; background: var(--op-case); }
+  .op-sfx, .op-ko { transform: none; }
+}
+@media (forced-colors: active) {
+  .op-card.fx-select, .op-card.fx-source, .op-card.fx-target, .op-don__card.fx-select { outline-color: Highlight; }
+  .op-phase li.is-current, .op-steps li.is-current { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .op-hex { forced-color-adjust: none; }
+}
