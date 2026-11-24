@@ -88,6 +88,29 @@ test('a hidden card has no number, and a zone served by its count alone keeps th
     assert.match(cardHtml(model.seats[1].life.cards[0], CATALOGUE), /op-card is-facedown/);
 });
 
+test('the projection of a seat (E5/4.5): forSeat, hidden cards renamed by place, values read in derived', () => {
+    const hidden = (seatIndex, zone, count) => Array.from({ length: count },
+        (_, i) => ({ id: `s${seatIndex}-${zone}-${String(i).padStart(2, '0')}`, hidden: true }));
+    const state = {
+        ...MIDGAME,
+        seats: [MIDGAME.seats[0], seat(1, 'OP16-022', { hand: hidden(1, 'hand', 3), deck: hidden(1, 'deck', 38) })],
+    };
+    const model = readBoard(served(state, {
+        masked: true,
+        forSeat: 1,
+        derived: { 's0-c00': { power: 7000, keywords: [], don: 2 }, 's0-c11': { cost: 2 } },
+    }));
+
+    assert.equal(model.viewer, 1, 'the seat the projection says it serves');
+    assert.equal(model.seats[1].hand.count, 3);
+    assert.deepEqual(model.seats[1].hand.cards.map((one) => one.number), [null, null, null]);
+    assert.equal(model.seats[1].deck.count, 38);
+    assert.equal(model.seats[0].leader.power, 7000, 'read in derived, never computed');
+    assert.equal(model.seats[0].leader.don, 2);
+    assert.equal(model.seats[0].hand.cards[0].cost, 2);
+    assert.equal(model.seats[0].hand.cards[0].power, null, 'a value derived does not serve stays null');
+});
+
 test('the Leader zone: its card, its name and number on the fallback face, the DON!! tab without a bonus', () => {
     const html = leaderZoneHtml(readBoard(served(MIDGAME)).seats[0], CATALOGUE);
 

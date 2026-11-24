@@ -3,16 +3,18 @@
  * éprouvée par `tests/js/unit/session-onepiece-board.test.js`.
  *
  * C'est le SEUL module qui connaît la forme de la réponse : il la réduit à un modèle de plateau (un siège, ses zones,
- * ses comptes), que `board-view.js` dessine sans jamais relire la réponse. La projection par siège (E5/4.5) changera
- * cette forme — main adverse et deck cachés, identités renommées, valeurs dérivées par carte — et l'alignement se fait
- * ICI, nulle part ailleurs.
+ * ses comptes), que `board-view.js` dessine sans jamais relire la réponse. La forme de la projection par siège est celle
+ * de la E5/4.5 (`src/Plugin/OnePieceCardGame/document/engine/state.md#projection`) : une carte cachée `{id, hidden}`
+ * renommée par sa place, les valeurs dérivées dans `projection.derived` par identité, le siège servi dans
+ * `projection.forSeat` — et l'alignement se fait ICI, nulle part ailleurs.
  *
  * Ce qu'il fait, et rien de plus :
  *   - il préfère l'état de la PROJECTION (`data.projection.state`, ce que le siège a le droit de voir) à l'état brut
  *     (`data.state`), qui reste servi à côté pour le rejeu ;
  *   - il RECOPIE et COMPTE : une zone, ses cartes, les DON!! par état et par porteur. Aucune règle n'est rejouée,
- *     aucune puissance ni aucun coût n'est calculé : une valeur dérivée n'est lue que si le serveur la sert sur la
- *     carte (`power`, `cost`), sinon elle est `null` et le plateau ne l'écrit pas (ADR 0365) ;
+ *     aucune puissance ni aucun coût n'est calculé : une valeur dérivée n'est lue que si le serveur la sert
+ *     (`projection.derived[id]`, ou sur la carte : `power`, `cost`, `don`), sinon elle est `null` et le plateau ne
+ *     l'écrit pas (ADR 0365) ;
  *   - il TOLÈRE une carte sans numéro (une carte cachée : elle se dessine de dos) et une zone servie par son seul
  *     compte (un nombre, ou `{count}`), la forme qu'une zone masquée peut prendre ;
  *   - une clef absente sort en `null` (« non servi »), jamais en `0` : absence n'est pas vide.
@@ -28,7 +30,8 @@ export function readBoard(data, viewerHint = null) {
     const projection = data?.projection ?? null;
     const state = projection?.state ?? data?.state ?? {};
     const viewer = viewerOf(projection, data, viewerHint);
-    const seats = (state.seats ?? []).map((seat, position) => readSeat(seat, position, data?.seats ?? []));
+    const derived = projection?.derived ?? {};
+    const seats = (state.seats ?? []).map((seat, position) => readSeat(seat, position, data?.seats ?? [], derived));
 
     return {
         sequence: data?.sequence ?? null,
@@ -58,11 +61,11 @@ function viewerOf(projection, data, hint) {
     return Number.isInteger(human?.position) ? human.position : 0;
 }
 
-function readSeat(seat, position, servedSeats) {
+function readSeat(seat, position, servedSeats, derived = {}) {
     const zones = seat?.zones ?? {};
     const about = servedSeats.find((candidate) => candidate.position === position) ?? {};
     const given = givenTo(seat?.don);
-    const card = (one) => readCard(one, given);
+    const card = (one) => readCard(one, given, derived);
 
     return {
         position,
@@ -80,21 +83,32 @@ function readSeat(seat, position, servedSeats) {
     };
 }
 
-/** Une carte servie, réduite à ce que le plateau dessine. `number` est `null` pour une carte cachée. */
-export function readCard(card, given = {}) {
+/**
+ * Une carte servie, réduite à ce que le plateau dessine. `number` est `null` pour une carte cachée. Une valeur dérivée
+ * vient de la carte si elle y est servie, sinon de `derived[id]` (la projection E5/4.5), sinon elle est `null`.
+ */
+export function readCard(card, given = {}, derived = {}) {
     if (card === null || typeof card !== 'object') {
         return { id: null, number: null, rested: false, faceUp: false, power: null, cost: null, don: 0 };
     }
     const id = typeof card.id === 'string' ? card.id : null;
+    const values = (id !== null && derived !== null && typeof derived[id] === 'object') ? derived[id] : {};
+    const served = (key) => {
+        if (Number.isInteger(card[key])) {
+            return card[key];
+        }
+
+        return Number.isInteger(values[key]) ? values[key] : null;
+    };
 
     return {
         id,
         number: typeof card.card === 'string' ? card.card : null,
         rested: card.state === 'rested',
         faceUp: card.faceUp === true,
-        power: Number.isInteger(card.power) ? card.power : null,
-        cost: Number.isInteger(card.cost) ? card.cost : null,
-        don: Number.isInteger(card.don) ? card.don : (id !== null ? given[id] ?? 0 : 0),
+        power: served('power'),
+        cost: served('cost'),
+        don: served('don') ?? (id !== null ? given[id] ?? 0 : 0),
     };
 }
 

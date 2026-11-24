@@ -23,7 +23,7 @@ use App\Plugin\OnePieceCardGame\Game\State\StatePolicy;
  * ([the table](../../document/engine/state.md#projection)). **Without a seat** (`forSeat: null` — an internal caller,
  * a test, and the Core's routes for a viewer who holds no seat), the state whole as before, `masked: false`, but the
  * counter of the policies (`policyPicks`, ADR 0372), never served. `derived` serves what the snapshot does not store
- * (ADR 0365, `OnePieceDerivedValues`) for the cards the seat sees.
+ * (ADR 0365, `OnePieceDerivedValues`) for the cards the seat sees. `forSeat` names the seat served, null without one.
  *
  * <a id="ce-qu-elle-sert"></a>
  * Beside the state: `awaiting` — the request pending (`seat`, `kind`, `about`, `amount`), null while the game advances
@@ -57,6 +57,7 @@ final readonly class OnePieceProjection
 
         return [
             'masked' => $masked,
+            'forSeat' => $forSeat,
             'lifecycle' => $session->getStatus()->value,
             'sequence' => $snapshot->getSequence(),
             'resumable' => $resumable,

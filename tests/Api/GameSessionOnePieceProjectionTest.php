@@ -40,6 +40,7 @@ final class GameSessionOnePieceProjectionTest extends WebTestCase
         $whole = GameStateVersion::read('1.0', $this->snapshots()->findLatest($this->session($id))?->getState() ?? []);
 
         self::assertTrue($projection['masked']);
+        self::assertSame(0, $projection['forSeat']);
         foreach (['seed', 'draws', 'policyPicks'] as $key) {
             self::assertArrayNotHasKey($key, $projection['state']);
         }
