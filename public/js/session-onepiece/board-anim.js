@@ -1,5 +1,5 @@
 /*
- * LES PRIMITIVES DU LECTEUR DE PAS, posées sur le plateau — one-piece E6/4.3, E6/4.4. La moitié DOM de `board-step.js` :
+ * LES PRIMITIVES DU LECTEUR DE PAS, posées sur le plateau — one-piece E6/4.3, E6/4.4, E6/4.5. La moitié DOM de `board-step.js` :
  * chaque appel planifié y devient une primitive du kit d'Ink Panel (`window.OpAnim`, `op-anim.js`, chargé tel quel
  * et jamais édité). Ce module trouve les éléments que la primitive anime — une pile, un compteur, une main, une
  * carte — dans le plateau que le rendu de la 4.2 a dessiné pour le rang d'avant, et n'en écrit aucun autre.
@@ -120,7 +120,7 @@ export function primitives(root, { t, catalogue, viewer, pose }) {
         phase: (call) => {
             const list = root.querySelector('[data-mid] .op-phase');
 
-            return list && call.index >= 0 ? anim.phase(list, call.index) : null;
+            return list && call.at >= 0 ? anim.phase(list, call.at) : null;
         },
         enter: (call) => {
             const element = fragment(cardHtml({ id: call.card.id, number: call.card.number, rested: false },
@@ -164,6 +164,11 @@ export function primitives(root, { t, catalogue, viewer, pose }) {
 
             return cards.length > 0 ? anim.rest(cards, false) : null;
         },
+        expire: (call) => {
+            const falls = call.cards.map((card) => fall(byId(card.id), card.power)).filter(Boolean);
+
+            return falls.length > 0 ? Promise.all(falls) : null;
+        },
         no_draw: (call) => {
             const deck = zoneOf(call.seat, 'deck');
 
@@ -199,6 +204,28 @@ export function primitives(root, { t, catalogue, viewer, pose }) {
         error: (error) => console.error(error),
         pose,
     };
+
+    /**
+     * Un effet « pendant ce tour » s'arrête sur une carte (E5/4.9, ligne 2.9) : sa puissance affichée prend celle que
+     * l'état reçu sert, avec son écart, et la marque « en hausse » tombe. Rien n'est joué quand la puissance affichée
+     * ne change pas — un mot-clef qui retombe —, ni pour une carte sans puissance dessinée ou servie : la pose suffit.
+     */
+    function fall(card, power) {
+        const node = card?.querySelector('.op-card__pow');
+        const shown = Number.parseInt(node?.textContent ?? '', 10);
+        if (!node || !Number.isInteger(power) || !Number.isInteger(shown) || shown === power) {
+            return null;
+        }
+        node.classList.remove('is-up');
+        const cap = card.closest('.op-slot')?.querySelector('.op-slot__cap b');
+        if (cap) {
+            cap.classList.remove('is-up');
+            cap.textContent = String(power);
+        }
+        const sign = power > shown ? '+' : '−';
+
+        return anim.value(node, String(power), `${sign}${Math.abs(power - shown)}`);
+    }
 
     /** La gouttière au tour qui commence : son numéro, à qui, et la moitié active — avant la pose qui le confirme. */
     function turnTo(gutter) {

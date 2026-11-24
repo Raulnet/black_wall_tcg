@@ -45,9 +45,20 @@ export function readBoard(data, viewerHint = null) {
         seats,
         awaiting: projection?.awaiting ?? null,
         advance: projection?.advance ?? null,
+        actions: readActions(projection?.legalActions),
         outcome: projection?.outcome ?? state.outcome ?? null,
         journal: readJournal(data),
     };
+}
+
+/**
+ * Les actions que le serveur offre au siège interrogé (`projection.legalActions`), réduites à leur identifiant et leur
+ * genre (E6/4.5) : l'écran n'en pose une que si elle y est, et envoie l'identifiant servi tel quel.
+ */
+export function readActions(actions) {
+    return (Array.isArray(actions) ? actions : [])
+        .filter((action) => typeof action?.id === 'string' && typeof action?.kind === 'string')
+        .map((action) => ({ id: action.id, kind: action.kind }));
 }
 
 /** Le siège mis en bas : celui que la projection dit servir, sinon celui que la page connaît, sinon 0. */

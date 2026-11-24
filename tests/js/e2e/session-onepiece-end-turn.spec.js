@@ -1,0 +1,242 @@
+/*
+ * FINIR SA PHASE PRINCIPALE ET LA FIN DE TOUR À L'ÉCRAN (one-piece E6/4.5) — humain (siège 0) contre CPU, les deux
+ * listes de démonstration. La graine 3 fait jouer le joueur en premier : son tour 1, le tour 2 du CPU, son tour 3.
+ *
+ * Ce que l'écran joue se LIT pendant qu'il le joue, comme à la 4.4 : un observateur posé avant le chargement de la
+ * page note chaque bannière, chaque phase allumée, chaque bouton enfoncé, dans l'ordre.
+ *
+ * Le scénario `@long` passe chaque tour jusqu'à la fin de la partie. L'écran ne sait poser que la demande `main` (et
+ * les deux questions de la mise en place) : quand le CPU attaque, la question posée au joueur (`block`, `counter`,
+ * `trigger`…) l'arrête, imprimée telle quelle. Le scénario y répond alors PAR LES ROUTES — le refus offert
+ * (`no_block`, `no_counter`, …) —, puis recharge la page, qui reprend la partie seule (écart au cadrage, fiche 4.5).
+ */
+
+import { expect, test } from '@playwright/test';
+
+import { TAG, deckId } from './_game.js';
+
+const ACE = 'Démonstration — Portgas D. Ace, rouge';
+const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
+const SHOTS = 'test-results';
+const HUMAN = `${TAG}op-end human`;
+const CPU = `${TAG}op-end cpu`;
+
+/** L'observateur : ce que l'écran a joué, dans l'ordre (`window.__played`). */
+function observe() {
+    window.__played = [];
+    const note = (...entry) => window.__played.push(entry);
+    new MutationObserver((mutations) => {
+        for (const m of mutations) {
+            const target = m.target;
+            if (m.type === 'attributes') {
+                const was = (m.oldValue ?? '').split(' ');
+                if (target.matches?.('.op-phase > li') && target.classList.contains('is-current')
+                    && !was.includes('is-current')) {
+                    note('phase', [...target.parentElement.children].indexOf(target));
+                } else if (target.matches?.('[data-answer]') && target.classList.contains('op-anim-press')
+                    && !was.includes('op-anim-press') && !target.dataset.noted) {
+                    // `play()` retire puis pose la classe : deux mutations pour un seul enfoncement.
+                    target.dataset.noted = '1';
+                    note('press', target.dataset.answer);
+                }
+                continue;
+            }
+            m.addedNodes.forEach((node) => {
+                if (node.nodeType === 1 && node.classList.contains('op-banner')) {
+                    note('banner', node.textContent);
+                }
+            });
+        }
+    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'],
+        attributeOldValue: true });
+}
+
+async function create(page, seed, label) {
+    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
+    const created = await page.request.post('/api/sessions', {
+        data: {
+            seats: [{ deck: decks[0], controller: 'human', name: HUMAN },
+                { deck: decks[1], controller: 'cpu', name: CPU }],
+            seed,
+            matchId: `${TAG}op-end ${label}`,
+        },
+    });
+    expect(created.status(), await created.text()).toBe(201);
+
+    return (await created.json()).data.sessionId;
+}
+
+/** La page ouverte, ses erreurs de console relevées (`errors`). */
+async function open(page, id, errors) {
+    page.on('console', (message) => {
+        // Une image de carte que le navigateur ne charge pas (la fiche de repli reste, fiche 4.2) n'est pas une
+        // erreur de l'écran : la base e2e ne télécharge aucune image.
+        const image = /\.(png|jpe?g|webp|gif)(\?|$)/i.test(message.location()?.url ?? '');
+        if (message.type() === 'error' && !(image && message.text().startsWith('Failed to load resource'))) {
+            errors.push(message.text());
+        }
+    });
+    page.on('pageerror', (error) => errors.push(String(error)));
+    await page.addInitScript(observe);
+    await page.goto(`/sessions/${id}`);
+
+    return page.locator('[data-op-board]');
+}
+
+async function shot(page, name) {
+    await page.addStyleTag({ content: '.sf-toolbar, .sf-minitoolbar { display: none !important; }' });
+    await page.screenshot({ path: `${SHOTS}/${name}.png` });
+}
+
+const played = (page) => page.evaluate(() => window.__played);
+const logTexts = (board) => board.locator('[data-log] .op-log__what').allTextContents();
+const endTurn = (board) => board.locator('[data-ask] [data-ask-kind="main"] [data-answer="end_main_phase"]');
+
+/** La demande `main` du joueur posée, au tour dit, avec son bouton. */
+async function untilMain(board, turn) {
+    await expect(endTurn(board)).toBeVisible({ timeout: 90_000 });
+    await expect(board.locator('[data-mid] .op-turn')).toContainText(`Turn ${turn}`);
+}
+
+/** Le plateau tel qu'il est posé, images retirées. */
+const posed = (board) => board.evaluate((root) => {
+    const copy = root.cloneNode(true);
+    copy.querySelectorAll('img').forEach((img) => img.remove());
+
+    return { board: copy.querySelector('.op-bd').innerHTML, log: copy.querySelector('[data-log]').innerHTML,
+        ask: copy.querySelector('[data-ask]').innerHTML, rank: root.dataset.sequence };
+});
+
+async function firstAndKeep(page, board) {
+    await board.locator('[data-answer="play_first"]').click();
+    const look = page.locator('.op-look-veil');
+    await expect(look.locator('[data-act="keep"]')).toBeFocused({ timeout: 30_000 });
+    await page.keyboard.press('Enter');
+    await expect(look).toHaveCount(0);
+}
+
+test('« End turn » au clic au tour 1, le tour du CPU se déroule, puis la touche F au tour 3', async ({ page }) => {
+    const errors = [];
+    const id = await create(page, 3, 'end turn');
+    const board = await open(page, id, errors);
+    await firstAndKeep(page, board);
+    await untilMain(board, 1);
+    const first = Number(await board.getAttribute('data-sequence'));
+
+    // La demande `main` : la question, la phase, un seul bouton — aucune carte n'est une réponse.
+    const ask = board.locator('[data-ask] [data-ask-kind="main"]');
+    await expect(ask.locator('.op-side__q')).toHaveText('Your turn');
+    await expect(ask.locator('.op-side__why')).toHaveText('Main Phase.');
+    await expect(ask.locator('button')).toHaveCount(1);
+    await expect(endTurn(board)).toHaveText('End turn F');
+    await shot(page, 'op-end-main');
+
+    await endTurn(board).click();
+    // Pendant le tour du CPU, la Demande dit que l'adversaire joue.
+    await expect(board.locator('[data-ask] .op-side__ask.is-theirs .op-side__q'))
+        .toHaveText("Opponent's turn", { timeout: 60_000 });
+    await shot(page, 'op-end-opponent-turn');
+    await untilMain(board, 3);
+
+    const seen = await played(page);
+    const pressed = seen.findIndex((entry) => entry[0] === 'press' && entry[1] === 'end_main_phase');
+    expect(pressed).toBeGreaterThan(-1);
+    // Le bouton enfoncé, la phase de Fin s'allume, puis la bannière du tour du CPU.
+    const after = seen.slice(pressed + 1);
+    expect(after[0]).toEqual(['phase', 4]);
+    expect(after.find((entry) => entry[0] === 'banner')).toEqual(['banner', "Turn 2Opponent's turn"]);
+    expect(after.filter((entry) => entry[0] === 'banner').map((entry) => entry[1]))
+        .toEqual(["Turn 2Opponent's turn", 'Turn 3Your turn']);
+    const logs = await logTexts(board);
+    expect(logs).toContain(`${CPU} end the turn`);
+    expect(logs).toContain(`${HUMAN} start turn 3`);
+
+    // Rechargée au même rang, la page pose le même plateau : l'état posé après animation égale le rendu direct.
+    const live = await posed(board);
+    await page.reload();
+    await expect(board).toHaveAttribute('data-sequence', live.rank);
+    await expect(endTurn(board)).toBeVisible();
+    expect(await posed(board)).toEqual(live);
+
+    // Au tour 3, la touche F.
+    const rank = Number(live.rank);
+    await page.keyboard.press('f');
+    await expect.poll(async () => Number(await board.getAttribute('data-sequence'))).toBeGreaterThan(rank);
+    await expect.poll(async () => (await logTexts(board)).includes(`${HUMAN} end the turn`), { timeout: 30_000 })
+        .toBe(true);
+    expect((await played(page)).filter((entry) => entry[0] === 'press'))
+        .toEqual([['press', 'end_main_phase']], 'la touche F enfonce le bouton');
+    expect(errors).toEqual([]);
+
+    // Les pas servis du tour 1 au tour 3, relevés pour la fiche : rang, genre, siège, mouvements.
+    for (let sequence = first + 1; sequence <= rank + 1; sequence += 1) {
+        const { projection } = await api(page, 'get', `/api/sessions/${id}/state?sequence=${sequence}`);
+        const step = projection.step;
+        const moves = step.moves.map((move) => move.kind + (move.phase ? ` ${move.phase}` : '')
+            + (move.turn ? ` ${move.turn}` : '') + (move.cards?.length ? ` [${move.cards.join(' ')}]` : ''));
+        console.log(`#${sequence} ${step.kind} seat=${step.seat}${step.partial ? ' partial' : ''} : ${moves.join(', ')}`);
+    }
+});
+
+/** Le refus offert à une question que l'écran ne sait pas encore poser. */
+const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
+    'choose_nothing', 'decline_replacement'];
+
+const api = async (page, method, url, data) => {
+    const response = await page.request[method](url, data ? { data } : undefined);
+    const body = await response.json();
+    expect(body.success, JSON.stringify(body.error ?? {})).toBe(true);
+
+    return body.data;
+};
+
+test('@long le joueur passe chaque tour jusqu’à la fin de la partie : l’écran s’arrête sur « Game over »', async ({
+    page,
+}) => {
+    test.setTimeout(3_600_000);
+    const started = Date.now();
+    const errors = [];
+    const id = await create(page, 3, 'long');
+    const board = await open(page, id, errors);
+    await firstAndKeep(page, board);
+    const over = board.locator('[data-ask] [data-ask-kind="outcome"]');
+    // Une question au joueur que l'écran imprime sans la poser (« Your decision: counter ») : la page s'est arrêtée.
+    const stopped = board.locator('[data-ask] .op-side__ask:not(.is-theirs):not([data-ask-kind="main"])'
+        + ':not([data-ask-kind="mulligan"]):not([data-ask-kind="first_or_second"])');
+    const answered = [];
+    let presses = 0;
+    for (let guard = 0; guard < 400; guard += 1) {
+        await expect(over.or(endTurn(board)).or(stopped).first()).toBeVisible({ timeout: 180_000 });
+        if (await over.isVisible()) {
+            break;
+        }
+        if (await endTurn(board).isVisible()) {
+            const rank = Number(await board.getAttribute('data-sequence'));
+            await page.keyboard.press('f');
+            presses += 1;
+            await expect.poll(async () => Number(await board.getAttribute('data-sequence')), { timeout: 60_000 })
+                .toBeGreaterThan(rank);
+            continue;
+        }
+        // Une question que l'écran ne pose pas encore : son refus, par les routes, puis la page rechargée.
+        const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
+        if (projection.awaiting?.seat !== 0) {
+            continue;
+        }
+        const action = DECLINES.map((kind) => projection.legalActions.find((one) => one.kind === kind))
+            .find(Boolean) ?? projection.legalActions[0];
+        answered.push(`${projection.awaiting.kind}→${action.kind}`);
+        await api(page, 'post', `/api/sessions/${id}/action`, { seq: projection.sequence, actionId: action.id });
+        await page.reload();
+    }
+    await expect(over).toBeVisible();
+    await expect(over.locator('.op-side__q')).toHaveText('Game over.');
+    await shot(page, 'op-end-game-over');
+    const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
+    const seconds = Math.round((Date.now() - started) / 1000);
+    console.log(`partie #${id} : tour ${projection.state.turn}, issue ${JSON.stringify(projection.outcome)}, `
+        + `${presses} « End turn », ${answered.length} réponses par les routes (${[...new Set(answered)].join(', ')}), `
+        + `${seconds} s`);
+    expect(projection.outcome).not.toBeNull();
+    expect(errors).toEqual([]);
+});

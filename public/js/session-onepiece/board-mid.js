@@ -134,7 +134,9 @@ export function inPlayHtml(model, catalogue, t) {
 
 /**
  * La demande (§9.7) : la fin si elle est servie ; sinon la question posée au joueur — les deux de la mise en place
- * (E6/4.3) ont leur texte, toute autre imprime `awaiting.kind` tel quel — ; sinon l'adversaire qui décide, ou le
+ * (E6/4.3) et la demande `main` (E6/4.5) ont leur texte, toute autre imprime `awaiting.kind` tel quel — ; la demande
+ * `main` de l'adversaire dit que c'est son tour — et, la demande adverse n'étant pas servie au joueur, tout rang
+ * du tour de l'adversaire le dit aussi, depuis le siège actif et la phase, qui sont publics ; sinon l'adversaire qui décide, ou le
  * moteur qui avance. `options.live` dit que l'écran joue la partie (`board-play.js`) : la phrase « lecture seule »
  * n'est alors plus vraie et n'est pas écrite. `options.deciding` dit que le pas en cours est une décision adverse.
  * Les réponses offertes portent l'identifiant que l'écran enverra (`data-answer`), composé depuis `awaiting.kind`
@@ -156,12 +158,26 @@ export function askHtml(model, t, options = {}) {
         const kind = escapeHtml(model.awaiting.kind ?? '');
         if (mine && options.live && Object.hasOwn(QUESTIONS, model.awaiting.kind)) {
             return `<section class="op-side__ask" data-ask-kind="${kind}"${aria}>`
-                + QUESTIONS[model.awaiting.kind](t) + '</section>';
+                + QUESTIONS[model.awaiting.kind](t, model.actions ?? []) + '</section>';
+        }
+        if (!mine && Object.hasOwn(THEIRS, model.awaiting.kind)) {
+            return `<section class="op-side__ask is-theirs" data-ask-kind="${kind}"${aria}>`
+                + THEIRS[model.awaiting.kind](t) + `${readOnly}${wait}</section>`;
         }
         const question = t.html(mine ? 'ask.mine' : 'ask.theirs', { kind: `<span class="op-num">${kind}</span>` });
 
         return `<section class="op-side__ask${mine ? '' : ' is-theirs'}" data-ask-kind="${kind}"${aria}>`
             + `<p class="op-side__q">${question}</p>${readOnly}${mine ? '' : wait}</section>`;
+    }
+    if (model.turn && model.activeSeat !== null && model.activeSeat !== model.viewer) {
+        // Le tour de l'adversaire (E6/4.5) : sa demande n'est pas servie à ce siège (`pending`, 10.1.5.2) ; ce qui
+        // est public, le siège actif et la phase, suffit à dire qu'il joue.
+        let why = options.deciding ? 'ask.opponent_decides' : null;
+        why = why ?? (model.phase === 'main' ? 'ask.main_why' : null);
+
+        return `<section class="op-side__ask is-theirs" data-ask-kind="${options.deciding ? 'opponent' : 'theirs'}"`
+            + `${aria}><p class="op-side__q">${t.html('ask.opponent_turn')}</p>`
+            + `${why ? `<p class="op-side__why">${t.html(why)}</p>` : ''}${readOnly}${wait}</section>`;
     }
     if (options.deciding) {
         return `<section class="op-side__ask is-theirs" data-ask-kind="opponent"${aria}>`
@@ -192,6 +208,34 @@ const QUESTIONS = {
         + ` data-key="2">${t.html('ask.play_second')} <kbd>2</kbd></button></div>`,
     mulligan: (t) => `<p class="op-side__q">${t.html('ask.mulligan')}</p>`
         + `<p class="op-side__why">${t.html('ask.mulligan_why')}</p>`,
+    main: (t, actions) => `<p class="op-side__q">${t.html('ask.main')}</p>`
+        + `<p class="op-side__why">${t.html('ask.main_why')}</p>${endTurnHtml(t, actions)}`,
+};
+
+/**
+ * La demande `main` (E6/4.5) : sa seule réponse posée est « End turn », touche `F` — le bouton porte l'identifiant que
+ * le serveur offre (`legalActions`, genre `end_main_phase`) et n'est pas rendu s'il n'est pas offert. Les autres
+ * réponses de la phase Principale (jouer, donner, activer, attaquer) viennent avec leurs fiches.
+ */
+function endTurnHtml(t, actions) {
+    const offered = actions.find((action) => action.kind === END_TURN);
+    if (!offered) {
+        return '';
+    }
+    const key = t.html('ask.key_end_turn');
+
+    return '<div class="op-side__actions"><button type="button" class="op-btn op-btn--ghost"'
+        + ` data-answer="${escapeHtml(offered.id)}" data-key="${key.toLowerCase()}">${t.html('ask.end_turn')}`
+        + ` <kbd>${key}</kbd></button></div>`;
+}
+
+/** Le genre de l'action qui finit la phase Principale, tel que le serveur le sert (`ActionKind`, E5/4.9). */
+export const END_TURN = 'end_main_phase';
+
+/** Ce que la Demande dit d'une question posée à l'adversaire, quand l'écran sait la nommer. */
+const THEIRS = {
+    main: (t) => `<p class="op-side__q">${t.html('ask.opponent_turn')}</p>`
+        + `<p class="op-side__why">${t.html('ask.main_why')}</p>`,
 };
 
 /**

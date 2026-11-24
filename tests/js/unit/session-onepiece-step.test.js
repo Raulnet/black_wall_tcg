@@ -39,11 +39,12 @@ const card = (id, number) => ({ id, card: number, arrived: 0 });
 const hidden = (id) => ({ id, hidden: true });
 
 /** Un état servi au siège 0 : sa main en clair, la main adverse cachée. */
-function served({ step = null, journal = [], hand = [], theirs = 0, firstPlayer = null, awaiting = null } = {}) {
+function served({ step = null, journal = [], hand = [], theirs = 0, firstPlayer = null, awaiting = null,
+    legalActions = [], derived = {}, characters = [[], []] } = {}) {
     const seat = (position, zones) => ({
         seat: position,
-        zones: { deck: [], hand: [], trash: [], leader: [card(`s${position}-c00`, 'OP16-001')], character: [],
-            stage: [], life: [], ...zones },
+        zones: { deck: [], hand: [], trash: [], leader: [card(`s${position}-c00`, 'OP16-001')],
+            character: characters[position], stage: [], life: [], ...zones },
         don: [],
     });
 
@@ -58,7 +59,7 @@ function served({ step = null, journal = [], hand = [], theirs = 0, firstPlayer 
                 turn: 0, phase: null, activeSeat: null, firstPlayer,
                 seats: [seat(0, { hand }), seat(1, { hand: Array.from({ length: theirs }, (_, i) => hidden(`s1-hand-0${i}`)) })],
             },
-            awaiting, advance: awaiting === null, outcome: null, step, journal,
+            awaiting, advance: awaiting === null, outcome: null, step, journal, legalActions, derived,
         },
     };
 }
@@ -78,9 +79,9 @@ function plan(data) {
 const brief = (beats) => beats.map((beat) => beat.map((call) => [call.op, call.card?.id ?? call.key ?? call.phase
     ?? call.seat, call.index]));
 
-test('le vocabulaire de l’écran est celui de la E5/4.6 et de la E5/4.8, neuf genres', () => {
+test('le vocabulaire de l’écran est celui des E5/4.6, 4.8 et 4.9, dix genres', () => {
     assert.deepEqual(MOVE_KINDS, ['move', 'shuffle', 'designate', 'turn_order', 'turn_start', 'phase', 'don', 'ready',
-        'no_draw']);
+        'no_draw', 'expire']);
 });
 
 test('rang 1 : les deux mélanges ENSEMBLE, puis la bannière du tirage, vue par le siège qui regarde', () => {
@@ -166,7 +167,7 @@ test('rang 6 : la Vie une carte à la fois, les deux sièges ensemble (5 et 4), 
     assert.deepEqual(beats[5].map((call) => call.n), [5, 4], 'le score est celui que l’état reçu sert');
     assert.deepEqual(beats[6][0], { op: 'banner', key: 'banner.game_start', sub: 'banner.start_theirs',
         subHoles: { turn: 1 }, gutter: { turn: 1, seat: 1, who: 'turn.theirs_first' }, index: 0 });
-    assert.deepEqual(beats[7][0], { op: 'phase', phase: 'refresh', index: 0 });
+    assert.deepEqual(beats[7][0], { op: 'phase', phase: 'refresh', at: 0, index: 0 });
     assert.equal(EN.text(beats[6][0].key), 'Game start');
     assert.equal(EN.text(beats[6][0].sub, beats[6][0].subHoles), 'Turn 1 · opponent’s turn'.replace('’', "'"));
     assert.equal(FR.text(beats[6][0].key), 'Début de partie');
@@ -246,7 +247,7 @@ function recorder() {
         calls,
         prims: { shuffle: note('shuffle'), banner: note('banner'), phase: note('phase'), enter: note('enter'),
             leave: note('leave'), move: note('move'), count: note('count'), don: note('don'), ready: note('ready'),
-            no_draw: note('no_draw'), score: note('score'), log: note('log'), error: note('error'),
+            no_draw: note('no_draw'), expire: note('expire'), score: note('score'), log: note('log'), error: note('error'),
             pose: () => calls.push(['pose']) },
     };
 }
@@ -335,4 +336,110 @@ test('le mulligan : la Demande porte la question, sans bouton (ils sont dans la 
     const waiting = askHtml(readBoard(served(), 0), FR, { live: true, deciding: true });
     assert.match(waiting, /data-ask-kind="opponent"/);
     assert.ok(waiting.includes('L&#39;adversaire décide.'));
+});
+
+/*
+ * FINIR SA PHASE PRINCIPALE ET LA FIN DE TOUR (one-piece E6/4.5) : la demande `main` et son bouton « End turn » pris
+ * dans `legalActions` ; le fait `end_main_phase` (E5/4.9, `phase` Fin seule) ; la fin de tour et ses `expire`.
+ */
+
+const END = { id: 'end_main_phase', kind: 'end_main_phase', label: 'End Main Phase', designates: [], value: null };
+const MAIN = (seat) => ({ kind: 'main', seat, about: [], amount: null });
+
+test('la demande `main` : « Your turn · Main Phase. » et « End turn » touche F, l’identifiant pris dans legalActions', () => {
+    const model = readBoard(served({ awaiting: MAIN(0), legalActions: [
+        { id: 'give_don:s0-c00', kind: 'give_don', designates: ['s0-c00'] }, END] }), 0);
+    assert.deepEqual(model.actions, [{ id: 'give_don:s0-c00', kind: 'give_don' },
+        { id: 'end_main_phase', kind: 'end_main_phase' }]);
+    for (const [t, words] of [[EN, ['Your turn', 'Main Phase.', 'End turn']],
+        [FR, ['À vous de jouer', 'Phase Principale.', 'Fin du tour']]]) {
+        const html = askHtml(model, t, { live: true });
+        for (const word of words) {
+            assert.ok(html.includes(word), word);
+        }
+        assert.match(html, /data-ask-kind="main"/);
+        assert.match(html, /<button[^>]* data-answer="end_main_phase" data-key="f">[^<]*<kbd>F<\/kbd><\/button>/);
+        assert.equal((html.match(/<button/g) ?? []).length, 1, 'aucune autre réponse posée');
+        assert.doesNotMatch(html, /give_don/);
+    }
+});
+
+test('la demande `main` sans « End turn » offert : la question, aucun bouton ; relue hors partie : imprimée', () => {
+    const bare = readBoard(served({ awaiting: MAIN(0), legalActions: [{ id: 'give_don:s0-c00', kind: 'give_don' }] }),
+        0);
+    const html = askHtml(bare, EN, { live: true });
+    assert.ok(html.includes('Your turn'));
+    assert.doesNotMatch(html, /<button|data-answer/);
+
+    const offered = readBoard(served({ awaiting: MAIN(0), legalActions: [END] }), 0);
+    assert.match(askHtml(offered, EN), /Your decision: <span class="op-num">main/, 'page en lecture seule');
+    assert.doesNotMatch(askHtml(offered, EN), /<button/);
+});
+
+test('la demande `main` de l’adversaire : son tour, la phase Principale, l’attente — aucun bouton', () => {
+    const model = readBoard(served({ awaiting: MAIN(1) }), 0);
+    const en = askHtml(model, EN, { live: true });
+    assert.match(en, /is-theirs" data-ask-kind="main"/);
+    assert.ok(en.includes('Opponent&#39;s turn') && en.includes('Main Phase.'));
+    assert.match(en, /op-wait/);
+    assert.doesNotMatch(en, /<button/);
+    assert.ok(askHtml(model, FR, { live: true }).includes('Tour de l&#39;adversaire'));
+});
+
+test('le fait `end_main_phase` : la phase de Fin seule, puis la ligne « end the turn », puis la pose', async () => {
+    const journal = [{ sequence: 8, turn: 1, seat: 0, key: 'turn.end', text: 'human end the turn' }];
+    const data = served({ step: { sequence: 8, kind: 'end_main_phase', seat: 0,
+        moves: [{ kind: 'phase', phase: 'end' }] }, journal });
+    assert.deepEqual(brief(plan(data)), [[['phase', 'end', 0]]]);
+    assert.equal(plan(data)[0][0].at, 4, 'la cinquième phase : l’indicateur passe à la Fin');
+
+    const { calls, prims } = recorder();
+    const lines = readJournal(data);
+    await playStep(readStep(data), readBoard(data, 0), 0, lines, prims);
+    assert.deepEqual(calls, [['phase', 'phase'], ['log', ['8:0']], ['pose']]);
+    assert.equal(logLine(lines[0], EN).what, 'human end the turn');
+});
+
+test('la fin de tour : la Fin, un `expire` par siège de l’effet (l’actif d’abord), puis le début du tour suivant', async () => {
+    const moves = [{ kind: 'phase', phase: 'end' },
+        { kind: 'expire', seat: 0, cards: ['s0-c00', 's1-c03'] }, { kind: 'expire', seat: 1, cards: ['s1-c00'] },
+        { kind: 'turn_start', turn: 4, seat: 1 }, { kind: 'phase', phase: 'refresh' }];
+    const data = served({ step: { sequence: 40, kind: 'imposed', seat: null, moves }, firstPlayer: 0,
+        characters: [[], [card('s1-c03', 'OP16-002')]],
+        derived: { 's0-c00': { power: 5000 }, 's1-c00': { power: 5000, keywords: [] }, 's1-c03': { power: 2000 } } });
+    const beats = plan(data);
+    assert.deepEqual(brief(beats), [[['phase', 'end', 0]], [['expire', 0, 0]], [['expire', 1, 0]],
+        [['banner', 'turn.number', 0]], [['phase', 'refresh', 0]]]);
+    assert.deepEqual(beats[1][0].cards, [{ id: 's0-c00', power: 5000 }, { id: 's1-c03', power: 2000 }],
+        'la puissance SERVIE après, une carte de l’autre terrain comprise');
+    assert.deepEqual(beats[2][0].cards, [{ id: 's1-c00', power: 5000 }]);
+
+    const { calls, prims } = recorder();
+    await playStep(readStep(data), readBoard(data, 0), 0, [], prims);
+    assert.deepEqual(calls, [['phase', 'phase'], ['expire', 'expire'], ['expire', 'expire'], ['banner', 'banner'],
+        ['phase', 'phase'], ['pose']]);
+});
+
+test('`expire` d’une carte sans puissance servie : `null`, la primitive ne joue rien ; un pas `partial` le retire', () => {
+    const moves = [{ kind: 'phase', phase: 'end' }, { kind: 'expire', seat: 0, cards: ['s0-c00'] }];
+    const bare = plan(served({ step: { sequence: 40, kind: 'imposed', seat: null, moves } }));
+    assert.deepEqual(bare[1][0].cards, [{ id: 's0-c00', power: null }]);
+
+    const partial = plan(served({ step: { sequence: 40, kind: 'imposed', seat: null, partial: true, moves },
+        derived: { 's0-c00': { power: 5000 } } }));
+    assert.deepEqual(brief(partial), [[['phase', 'end', 0]]]);
+});
+
+test('le tour de l’adversaire sans demande servie au joueur : « Opponent’s turn », la phase Principale, sa décision', () => {
+    const data = served();
+    data.projection.state = { ...data.projection.state, turn: 2, phase: 'main', activeSeat: 1, firstPlayer: 0 };
+    const model = readBoard(data, 0);
+    const posed = askHtml(model, EN, { live: true });
+    assert.match(posed, /is-theirs" data-ask-kind="theirs"/);
+    assert.ok(posed.includes('Opponent&#39;s turn') && posed.includes('Main Phase.'));
+    const deciding = askHtml(model, FR, { live: true, deciding: true });
+    assert.match(deciding, /data-ask-kind="opponent"/);
+    assert.ok(deciding.includes('Tour de l&#39;adversaire') && deciding.includes('L&#39;adversaire décide.'));
+    data.projection.state.activeSeat = 0;
+    assert.match(askHtml(readBoard(data, 0), EN, { live: true }), /data-ask-kind="none"/, 'son propre tour');
 });

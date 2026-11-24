@@ -1,5 +1,5 @@
 /*
- * LE LECTEUR DE PAS DU PLATEAU ONE PIECE, sa moitié PURE — one-piece E6/4.3, E6/4.4. Éprouvé par
+ * LE LECTEUR DE PAS DU PLATEAU ONE PIECE, sa moitié PURE — one-piece E6/4.3, E6/4.4, E6/4.5. Éprouvé par
  * `tests/js/unit/session-onepiece-step.test.js`, sans DOM.
  *
  * Un pas servi (`projection.step`, E5/4.6, `state.md#step`) devient une suite de TEMPS (`beats`), chacun une liste
@@ -19,6 +19,7 @@
  *   | `don` (E5/4.8)                        | `don`           | `unbadge`, `enter`, `rest`, `count`    |
  *   | `ready`                               | `ready`         | `rest`, en lot                         |
  *   | `no_draw`                             | `no_draw`       | `badge` sur le deck, puis `unbadge`    |
+ *   | `expire` (E5/4.9)                     | `expire`        | `value` des puissances qui changent    |
  *
  * Les piles sont le deck et la Défausse (`PILES`) : une carte y entre et en sort sans place dessinée. Les mouvements
  * qui se suivent avec le même trajet (ou les mélanges qui se suivent) forment UN temps : les deux mélanges du rang 1
@@ -30,6 +31,12 @@
  * gouttière, au nombre que l'état reçu SERT. Au début d'un tour, `ready` et les DON!! qui se redressent ne font qu'un
  * temps : « tout se redresse, en lot » (ligne 2.3).
  *
+ * LA FIN D'UN TOUR (E6/4.5, lignes 2.8 et 2.9) : `expire` fait un temps à lui, un par mouvement servi — « en lot par
+ * siège » ; le siège servi est celui de l'EFFET, les cartes nommées peuvent être de l'un ou l'autre terrain (E5/4.9,
+ * question 1). Chaque carte y porte la puissance que l'état reçu SERT (`derived.power`) : c'est la primitive qui la
+ * compare à celle qu'elle affiche, et ne joue rien quand elles sont égales (un mot-clef qui retombe ne change aucune
+ * puissance : la pose suffit).
+ *
  * Il ne DÉCIDE rien (`.agent/plateau.md`) : aucun mouvement inventé, aucun retiré, sauf ceux d'un pas `partial` —
  * la différence de deux états, sans ordre garanti — dont l'écran ne joue que les bannières et la phase ; ses cartes
  * se posent sans voyager. Un genre de mouvement inconnu lève (`unknown_move:…`) : `playStep()` l'écrit en console et
@@ -40,7 +47,7 @@
 import { PHASES } from './board-read.js';
 
 export const MOVE_KINDS = ['move', 'shuffle', 'designate', 'turn_order', 'turn_start', 'phase', 'don', 'ready',
-    'no_draw'];
+    'no_draw', 'expire'];
 
 export const PILES = ['deck', 'trash'];
 
@@ -57,7 +64,7 @@ export function planStep(step, after, viewer) {
             throw new Error(`unknown_move:${move.kind}`);
         }
         const call = callOf(move, after, viewer);
-        if (call !== null && !(step.partial && isCard(call))) {
+        if (call !== null && !(step.partial && (isCard(call) || call.op === 'expire'))) {
             calls.push(call);
         }
     }
@@ -76,7 +83,7 @@ function callOf(move, after, viewer) {
         case 'turn_start':
             return turnBanner(move, after, viewer);
         case 'phase':
-            return { op: 'phase', phase: move.phase, index: PHASES.indexOf(move.phase) };
+            return { op: 'phase', phase: move.phase, at: PHASES.indexOf(move.phase) };
         case 'don':
             return { op: 'don', seat: move.seat, count: move.count ?? 0, from: move.from.zone, to: move.to.zone,
                 card: move.card };
@@ -84,6 +91,9 @@ function callOf(move, after, viewer) {
             return { op: 'ready', seat: move.seat, cards: move.cards };
         case 'no_draw':
             return { op: 'no_draw', seat: move.seat };
+        case 'expire':
+            return { op: 'expire', seat: move.seat,
+                cards: move.cards.map((id) => ({ id, power: powerOf(after, id) })) };
         default:
             return cardCall(move, after, viewer);
     }
@@ -147,6 +157,9 @@ function beats(calls) {
 }
 
 function groupOf(call) {
+    if (call.op === 'expire') {
+        return null;
+    }
     if (call.op === 'shuffle') {
         return 'shuffle';
     }
@@ -167,7 +180,7 @@ function seatOf(call) {
     if (call.op === 'enter') {
         return call.to.seat;
     }
-    if (['don', 'ready', 'no_draw', 'score'].includes(call.op)) {
+    if (['don', 'ready', 'no_draw', 'score', 'expire'].includes(call.op)) {
         return call.seat;
     }
 
@@ -198,6 +211,18 @@ function lifeOf(model, position) {
     return model?.seats?.find((seat) => seat.position === position)?.life.count ?? null;
 }
 
+/** La puissance que l'état reçu sert à une carte du terrain, par son identité ; `null` si elle n'est pas servie. */
+export function powerOf(model, id) {
+    for (const seat of model?.seats ?? []) {
+        const found = [seat.leader, seat.stage, ...seat.characters].find((card) => card?.id === id);
+        if (found) {
+            return found.power;
+        }
+    }
+
+    return null;
+}
+
 /** Le numéro d'une carte vue dans le modèle du rang reçu, par son identité ; `null` si le siège ne la voit pas. */
 export function numberOf(model, id) {
     for (const seat of model?.seats ?? []) {
@@ -216,8 +241,8 @@ export function numberOf(model, id) {
  * Un pas joué : ses temps l'un après l'autre (les appels d'un temps ensemble), puis les lignes neuves du journal,
  * puis `pose` — toujours, même quand le pas porte un mouvement inconnu (`error`, puis `pose` sans animation).
  *
- * @param {object} prims `{shuffle, banner, phase, enter, leave, move, count, don, ready, no_draw, score, log, error,
- *        pose}`, chacun rendant une promesse ou rien
+ * @param {object} prims `{shuffle, banner, phase, enter, leave, move, count, don, ready, no_draw, expire, score, log,
+ *        error, pose}`, chacun rendant une promesse ou rien
  */
 export async function playStep(step, after, viewer, lines, prims) {
     let planned = [];

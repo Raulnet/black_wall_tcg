@@ -1,5 +1,5 @@
 /*
- * LE PLATEAU ONE PIECE JOUE LA PARTIE — one-piece E6/4.3. Le seul module qui ENVOIE : `POST /advance` tant que la
+ * LE PLATEAU ONE PIECE JOUE LA PARTIE — one-piece E6/4.3, E6/4.5. Le seul module qui ENVOIE : `POST /advance` tant que la
  * projection le demande, `POST /action` quand la partie attend le joueur, chacun `{seq, …}` au rang qu'il a lu
  * (`.agent/routing.md`) — rien d'autre.
  *
@@ -9,7 +9,8 @@
  *   2. la partie attend le joueur (`awaiting.seat` = le siège en bas) : « premier ou second » dans la Demande (deux
  *      boutons, touches `1` et `2`), le mulligan dans la fenêtre `OpLook` en lecture seule (« Keep », Entrée ;
  *      « Redraw », `R`) ; l'identifiant envoyé est composé depuis `awaiting.kind` (`ANSWERS`, `board-mid.js`) et le
- *      serveur le vérifie ;
+ *      serveur le vérifie. La demande `main` (E6/4.5) : le seul bouton « End turn » (touche `F`), qui envoie
+ *      l'identifiant que `legalActions` offre ; non offert, l'écran s'arrête ;
  *   3. sinon, si `projection.advance` est vrai : un pas, `POST /advance`.
  * Chaque réponse acceptée porte le rang neuf : son pas est joué (`board-step.js`, `board-anim.js`), ses lignes neuves
  * de journal écrites, puis l'état posé par le rendu de la 4.2. Un refus (`409`, `422`) se rend par la primitive
@@ -25,7 +26,7 @@ import { playStep } from './board-step.js';
 import { primitives, refusalHtml } from './board-anim.js';
 
 /** Ce que l'écran sait poser au joueur ; toute autre demande l'arrête. */
-const ASKED = Object.keys(ANSWERS);
+const ASKED = [...Object.keys(ANSWERS), 'main'];
 
 /** Les genres de pas qui ne sont la décision d'aucun siège. */
 const NOBODY = ['imposed', 'origin', 'rollback'];
@@ -85,7 +86,11 @@ async function advance(game, model) {
 
 /** Une question au joueur : sa réponse, l'envoi, puis le pas qu'elle a écrit ou le refus. */
 async function answer(game, model) {
-    const asked = model.awaiting.kind === 'mulligan' ? await mulligan(game) : await turnOrder(game);
+    if (model.awaiting.kind === 'main' && !game.root.querySelector('[data-ask] [data-answer]')) {
+        // La demande `main` sans « End turn » offert : l'écran n'a aucune réponse à poser, il s'arrête (E6/4.5).
+        return false;
+    }
+    const asked = model.awaiting.kind === 'mulligan' ? await mulligan(game) : await buttons(game);
     const [response] = await Promise.all([
         send(game.root.dataset.actionUrl, { seq: model.sequence, actionId: asked.actionId }),
         asked.settled,
@@ -100,8 +105,11 @@ async function answer(game, model) {
     return true;
 }
 
-/** « Premier ou second » : les deux boutons de la Demande, ou les touches `1` et `2`. */
-function turnOrder(game) {
+/**
+ * Une réponse posée en boutons dans la Demande — « premier ou second » (touches `1` et `2`, E6/4.3), « End turn »
+ * (touche `F`, E6/4.5) : un clic, ou la touche que le bouton affiche (`data-key`). Le bouton s'enfonce (`press`).
+ */
+function buttons(game) {
     const box = game.root.querySelector('[data-ask]');
 
     return new Promise((resolve) => {
@@ -115,9 +123,14 @@ function turnOrder(game) {
         };
         const onClick = (event) => choose(event.target.closest('[data-answer]'));
         const onKey = (event) => {
-            if (!event.altKey && !event.ctrlKey && !event.metaKey && /^[12]$/.test(event.key)) {
+            if (event.altKey || event.ctrlKey || event.metaKey || event.repeat || event.key.length !== 1) {
+                return;
+            }
+            const key = event.key.toLowerCase();
+            const button = [...box.querySelectorAll('[data-answer][data-key]')].find((n) => n.dataset.key === key);
+            if (button) {
                 event.preventDefault();
-                choose(box.querySelector(`[data-key="${event.key}"]`));
+                choose(button);
             }
         };
         box.addEventListener('click', onClick);
