@@ -13,9 +13,15 @@
     remplit les demi-pages, les mains, la gouttière et le panneau. Ce que le HTML porte est ce que l'état ne nomme
     pas : le catalogue IMPRIMÉ des cartes des deux listes (`data-cards`, clefé par numéro — l'état ne porte que le
     numéro) et le siège du joueur connecté (`data-viewer`). Les pilotes d'animation sont chargés, jamais appelés ici.
+
+    Ses textes sont ceux du domaine `onepiece_board` (ADR 0370), dans la langue de la requête que Symfony résout,
+    l'anglais par défaut : le gabarit traduit les siens, et sert au JS le catalogue ENTIER de cette langue
+    (`data-texts`), chaque trou laissé tel quel (`{n}`) pour que le JS le remplisse. `board_text_keys` est la liste
+    des clefs du domaine et `board_text_holes` celle de ses trous : `OnePieceBoardTranslationsTest` les tient égales
+    aux fichiers de traduction.
 #}
 
-{% block title %}Game #{{ session.id }} — {{ game.name }}{% endblock %}
+{% block title %}{{ 'page.title'|trans({ id: session.id ~ '', game: game.name }, 'onepiece_board') }}{% endblock %}
 
 {% block stylesheets %}
     <link href="/onepiece/ink-panel/op-fonts.css" rel="stylesheet">
@@ -24,6 +30,30 @@
 {% endblock %}
 
 {% block body %}
+    {% set board_text_keys = [
+        'page.title', 'tools.aria', 'tools.resume', 'tools.keys', 'tools.hands', 'tools.hands_key', 'tools.journal',
+        'tools.games', 'tools.games_title', 'tools.rank_title', 'board.aria', 'board.error', 'seat.mine',
+        'seat.theirs', 'hand.mine', 'hand.theirs', 'hand.mine_count', 'hand.theirs_count', 'hand.theirs_bar',
+        'side.aria', 'side.journal', 'side.journal_hint', 'side.in_play', 'side.in_play_hint', 'phase.refresh',
+        'phase.draw', 'phase.don', 'phase.main', 'phase.end', 'phase.aria', 'phase.battle_step', 'step.attack',
+        'step.block', 'step.counter', 'step.damage', 'step.end', 'category.leader', 'category.personnage',
+        'category.evenement', 'category.lieu', 'category.don', 'card.facedown', 'card.don', 'zone.count_title',
+        'zone.leader', 'zone.characters', 'zone.stage', 'zone.deck', 'zone.trash', 'zone.don_deck', 'zone.cost',
+        'zone.life', 'cost.don_card', 'cost.sum', 'cost.more', 'life.aria', 'turn.setup', 'turn.setup_hint',
+        'turn.number', 'turn.mine', 'turn.mine_first', 'turn.theirs', 'turn.theirs_first', 'score.theirs',
+        'clash.aria', 'clash.attacker', 'clash.attacked', 'clash.vs', 'in_play.empty', 'ask.aria', 'ask.waiting',
+        'ask.over_aria', 'ask.over', 'ask.won_mine', 'ask.won_theirs', 'ask.won_nobody', 'ask.mine', 'ask.theirs',
+        'ask.read_only', 'ask.advances', 'ask.nothing', 'state.sentence', 'state.turn'
+    ] %}
+    {% set board_text_holes = {
+        active: '{active}', deck: '{deck}', game: '{game}', given: '{given}', id: '{id}', kind: '{kind}',
+        max: '{max}', mine: '{mine}', n: '{n}', phase: '{phase}', rested: '{rested}', result: '{result}',
+        sequence: '{sequence}', step: '{step}', theirs: '{theirs}', turn: '{turn}'
+    } %}
+    {% set texts = {} %}
+    {% for key in board_text_keys %}
+        {% set texts = texts|merge({ (key): key|trans(board_text_holes, 'onepiece_board') }) %}
+    {% endfor %}
     {% set cards = {} %}
     {% set viewer = null %}
     {% for seat in session.seats %}
@@ -47,65 +77,78 @@
     <div class="op-ink op-game" id="op-board" data-op-board data-side="right" data-hands="shown"
          data-state-url="{{ path('api_session_state', { id: session.id }) }}"
          data-viewer="{{ viewer ?? '' }}"
-         data-cards="{{ cards|json_encode }}">
-        <nav class="op-tools" aria-label="Game tools">
-            <button type="button" class="op-tools__btn" disabled aria-label="Resume at the start of a turn (to come)"
-                    title="Resume at the start of a turn (to come)">
+         data-cards="{{ cards|json_encode }}"
+         data-texts="{{ texts|json_encode }}">
+        <nav class="op-tools" aria-label="{{ 'tools.aria'|trans({}, 'onepiece_board') }}">
+            <button type="button" class="op-tools__btn" disabled
+                    aria-label="{{ 'tools.resume'|trans({}, 'onepiece_board') }}"
+                    title="{{ 'tools.resume'|trans({}, 'onepiece_board') }}">
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                      stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v6h6"/>
                     <path d="M5.5 15a7.5 7.5 0 1 0 1.7-7.8L4 10"/></svg>
                 <span class="op-tools__key" aria-hidden="true">R</span>
             </button>
-            <button type="button" class="op-tools__btn" disabled aria-label="Board keys (to come)"
-                    title="Board keys (to come)">
+            <button type="button" class="op-tools__btn" disabled
+                    aria-label="{{ 'tools.keys'|trans({}, 'onepiece_board') }}"
+                    title="{{ 'tools.keys'|trans({}, 'onepiece_board') }}">
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                      stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/>
                     <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7"/><path d="M12 17.2v.1"/></svg>
                 <span class="op-tools__key" aria-hidden="true">?</span>
             </button>
-            <button type="button" class="op-tools__btn" disabled aria-label="Show or hide the hands (to come)"
-                    title="Show or hide the hands (to come)">
+            <button type="button" class="op-tools__btn" disabled
+                    aria-label="{{ 'tools.hands'|trans({}, 'onepiece_board') }}"
+                    title="{{ 'tools.hands'|trans({}, 'onepiece_board') }}">
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                      stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="9" height="13" rx="1.5"/>
                     <path d="M14 5.5l5.5 1.5-3 11.5-3.5-1"/><path d="M2 22L22 2"/></svg>
-                <span class="op-tools__key" aria-hidden="true">Spc</span>
+                <span class="op-tools__key" aria-hidden="true">{{ 'tools.hands_key'|trans({}, 'onepiece_board') }}</span>
             </button>
-            <button type="button" class="op-tools__btn" disabled aria-label="Full journal (to come)"
-                    title="Full journal (to come)">
+            <button type="button" class="op-tools__btn" disabled
+                    aria-label="{{ 'tools.journal'|trans({}, 'onepiece_board') }}"
+                    title="{{ 'tools.journal'|trans({}, 'onepiece_board') }}">
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                      stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12"/><path d="M8 12h12"/>
                     <path d="M8 18h12"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/></svg>
             </button>
             <a class="op-tools__label" href="{{ path('app_session_index', { game: game.id }) }}"
-               title="Games played">games</a>
-            <span class="op-tools__label" data-rank title="The state shown"></span>
+               title="{{ 'tools.games_title'|trans({}, 'onepiece_board') }}">
+                {{- 'tools.games'|trans({}, 'onepiece_board') -}}
+            </a>
+            <span class="op-tools__label" data-rank
+                  title="{{ 'tools.rank_title'|trans({}, 'onepiece_board') }}"></span>
         </nav>
 
         <div class="op-table">
-            <div class="op-bd" id="board" aria-label="Game board">
-                <section class="op-bp op-bp--top" data-half="top" aria-label="Opponent"></section>
+            <div class="op-bd" id="board" aria-label="{{ 'board.aria'|trans({}, 'onepiece_board') }}">
+                <section class="op-bp op-bp--top" data-half="top"
+                         aria-label="{{ 'seat.theirs'|trans({}, 'onepiece_board') }}"></section>
                 <div class="op-mid" data-mid></div>
-                <section class="op-bp" data-half="bottom" aria-label="You"></section>
-                <div class="op-bd-hand op-bd-hand--top" data-hand="top" aria-label="Opponent's hand"></div>
-                <div class="op-bd-hand" data-hand="bottom" aria-label="Your hand"></div>
+                <section class="op-bp" data-half="bottom"
+                         aria-label="{{ 'seat.mine'|trans({}, 'onepiece_board') }}"></section>
+                <div class="op-bd-hand op-bd-hand--top" data-hand="top"
+                     aria-label="{{ 'hand.theirs'|trans({}, 'onepiece_board') }}"></div>
+                <div class="op-bd-hand" data-hand="bottom"
+                     aria-label="{{ 'hand.mine'|trans({}, 'onepiece_board') }}"></div>
                 <div class="op-handbar op-handbar--top" data-handbar="top"></div>
                 <p class="op-bd__state" aria-live="polite" data-state-sentence></p>
             </div>
         </div>
 
-        <aside class="op-side" aria-label="Reading and decision">
+        <aside class="op-side" aria-label="{{ 'side.aria'|trans({}, 'onepiece_board') }}">
             <div class="alert alert-danger m-0" role="alert" data-state-error hidden></div>
-            <section class="op-side__sec op-side__sec--log" aria-label="Journal">
+            <section class="op-side__sec op-side__sec--log"
+                     aria-label="{{ 'side.journal'|trans({}, 'onepiece_board') }}">
                 <div class="op-side__head">
-                    <span class="op-side__tag">Journal</span>
-                    <span class="op-side__hint">to come</span>
+                    <span class="op-side__tag">{{ 'side.journal'|trans({}, 'onepiece_board') }}</span>
+                    <span class="op-side__hint">{{ 'side.journal_hint'|trans({}, 'onepiece_board') }}</span>
                 </div>
                 <ol class="op-log" data-log></ol>
             </section>
-            <section class="op-side__sec" aria-label="In play">
+            <section class="op-side__sec" aria-label="{{ 'side.in_play'|trans({}, 'onepiece_board') }}">
                 <div class="op-side__head">
-                    <span class="op-side__tag">In play</span>
-                    <span class="op-side__hint">battle</span>
+                    <span class="op-side__tag">{{ 'side.in_play'|trans({}, 'onepiece_board') }}</span>
+                    <span class="op-side__hint">{{ 'side.in_play_hint'|trans({}, 'onepiece_board') }}</span>
                 </div>
                 <div data-in-play></div>
             </section>

@@ -8,6 +8,8 @@
  * `.op-bd-hand`, `.op-phase`. Les variables de cascade (`--n`, `--i`, `--a`, `--r`) s'écrivent en `style` par ce JS,
  * comme dans l'épreuve : elles n'existent qu'avec l'état (`.agent/frontend.md`, coordonnées posées en JS).
  *
+ * Ses textes viennent du catalogue de la langue rendue (`t`, `board-text.js`, ADR 0370) : aucun n'est écrit ici.
+ *
  * Il DESSINE, il ne décide rien (`.agent/plateau.md`) :
  *   - ce qui est imprimé vient du catalogue que le serveur a écrit (`data-cards`) : nom, numéro, catégorie, coût
  *     imprimé de la fiche de repli, image ; la Vie de départ du Leader pour les places de la Vie ;
@@ -16,9 +18,12 @@
  *   - une carte sans numéro est une carte cachée : elle se dessine de dos.
  */
 
-export const PHASE_LABELS = { refresh: 'Refresh', draw: 'Draw', don: 'DON!!', main: 'Main', end: 'End' };
+/** Le nom d'une phase servie (`refresh` … `end`), dans la langue rendue. */
+export function phaseLabel(phase, t) {
+    return t.text(`phase.${phase}`);
+}
 
-const CATEGORIES = { leader: 'Leader', personnage: 'Character', evenement: 'Event', lieu: 'Stage', don: 'DON!!' };
+const CATEGORIES = ['leader', 'personnage', 'evenement', 'lieu', 'don'];
 
 export const CHARACTER_SLOTS = 5;
 
@@ -28,21 +33,24 @@ export function escapeHtml(value) {
     })[c]);
 }
 
-/** Une carte face visible ou de dos. `options.style` porte une variable de cascade (`--i:3`). */
-export function cardHtml(card, catalogue, options = {}) {
+/**
+ * Une carte face visible ou de dos. `t` porte les textes de la langue rendue (`board-text.js`), comme pour toutes les
+ * fonctions de ce module ; `options.style` porte une variable de cascade (`--i:3`).
+ */
+export function cardHtml(card, catalogue, t, options = {}) {
     const printed = card?.number ? catalogue[card.number] ?? null : null;
     const style = options.style ? ` style="${options.style}"` : '';
     if (!card?.number || options.facedown) {
-        return `<div class="op-card is-facedown" role="img" aria-label="Face-down card"${style}></div>`;
+        return `<div class="op-card is-facedown" role="img" aria-label="${t.html('card.facedown')}"${style}></div>`;
     }
     const classes = ['op-card', card.rested ? 'is-rested' : ''].filter(Boolean).join(' ');
     const name = printed?.name ?? card.number;
 
     return `<div class="${classes}" data-card="${escapeHtml(card.number)}"`
         + `${card.id ? ` data-id="${escapeHtml(card.id)}"` : ''}${style}>`
-        + faceHtml(card.number, printed)
+        + faceHtml(card.number, printed, t)
         + artHtml(printed, name)
-        + (options.inPlay ? playMarksHtml(card) : '')
+        + (options.inPlay ? playMarksHtml(card, t) : '')
         + (options.chips ? chipsHtml(card, printed) : '')
         + '</div>';
 }
@@ -57,21 +65,22 @@ function artHtml(printed, name) {
 }
 
 /** La fiche de repli (§8.5) : coût imprimé, catégorie, initiale, nom, numéro. Elle reste sous l'image. */
-function faceHtml(number, printed) {
+function faceHtml(number, printed, t) {
     const name = printed?.name ?? number;
     const cost = Number.isInteger(printed?.cost) && printed.category !== 'leader'
         ? `<span class="op-cost">${printed.cost}</span>` : '';
+    const category = CATEGORIES.includes(printed?.category) ? t.html(`category.${printed.category}`) : '';
 
     return '<div class="op-card__face"><div class="op-card__face-head">'
-        + `${cost}<span class="op-card__face-cat">${escapeHtml(CATEGORIES[printed?.category] ?? '')}</span></div>`
+        + `${cost}<span class="op-card__face-cat">${category}</span></div>`
         + `<div class="op-card__face-art" aria-hidden="true">${escapeHtml(name.charAt(0).toUpperCase())}</div>`
         + `<div class="op-card__face-name">${escapeHtml(name)}<small>${escapeHtml(number)}</small></div></div>`;
 }
 
 /** Ce qu'une carte en jeu porte par-dessus son image : la puissance SERVIE, le nombre de DON!! données. */
-function playMarksHtml(card) {
+function playMarksHtml(card, t) {
     const power = card.power !== null ? `<span class="op-card__pow">${card.power}</span>` : '';
-    const don = card.don > 0 ? `<span class="op-card__don">DON!! <b>×${card.don}</b></span>` : '';
+    const don = card.don > 0 ? `<span class="op-card__don">${t.html('card.don')} <b>×${card.don}</b></span>` : '';
 
     return power + don;
 }
@@ -87,17 +96,18 @@ function chipsHtml(card, printed) {
         + `<span>${card.power ?? '—'}</span><span class="is-ctr">${counter}</span></span>`;
 }
 
+/** Une zone et son étiquette, `tag` étant déjà du balisage (`t.html`). */
 function zone(kind, tag, inner) {
     return `<div class="op-zone op-zone--${kind}" data-zone="${kind}">`
-        + `<span class="op-zone__tag">${escapeHtml(tag)}</span>${inner}</div>`;
+        + `<span class="op-zone__tag">${tag}</span>${inner}</div>`;
 }
 
-function count(n) {
-    return `<span class="op-zone__n" title="Number of cards">${n ?? '—'}</span>`;
+function count(n, t) {
+    return `<span class="op-zone__n" title="${t.html('zone.count_title')}">${n ?? '—'}</span>`;
 }
 
 /** Un emplacement : vide en pointillé, ou la carte — couchée, sa légende à plat dessous (§8.3). */
-export function slotHtml(card, catalogue) {
+export function slotHtml(card, catalogue, t) {
     if (!card) {
         return '<div class="op-slot is-empty"></div>';
     }
@@ -105,78 +115,84 @@ export function slotHtml(card, catalogue) {
     const power = card.power !== null ? ` · <b>${card.power}</b>` : '';
     const cap = card.rested && card.number ? `<span class="op-slot__cap">${escapeHtml(name)}${power}</span>` : '';
 
-    return `<div class="op-slot">${cardHtml(card, catalogue, { inPlay: true })}${cap}</div>`;
+    return `<div class="op-slot">${cardHtml(card, catalogue, t, { inPlay: true })}${cap}</div>`;
 }
 
-export function leaderZoneHtml(seat, catalogue) {
-    return zone('lead', 'Leader', slotHtml(seat.leader, catalogue));
+export function leaderZoneHtml(seat, catalogue, t) {
+    return zone('lead', t.html('zone.leader'), slotHtml(seat.leader, catalogue, t));
 }
 
-export function charactersZoneHtml(seat, catalogue) {
+export function charactersZoneHtml(seat, catalogue, t) {
     const slots = [];
     for (let i = 0; i < Math.max(CHARACTER_SLOTS, seat.characters.length); i += 1) {
-        slots.push(slotHtml(seat.characters[i] ?? null, catalogue));
+        slots.push(slotHtml(seat.characters[i] ?? null, catalogue, t));
     }
 
-    return zone('chars', `Character area · ${CHARACTER_SLOTS} max`, slots.join(''));
+    return zone('chars', t.html('zone.characters', { max: CHARACTER_SLOTS }), slots.join(''));
 }
 
-export function stageZoneHtml(seat, catalogue) {
-    return zone('stage', 'Stage', slotHtml(seat.stage, catalogue));
+export function stageZoneHtml(seat, catalogue, t) {
+    return zone('stage', t.html('zone.stage'), slotHtml(seat.stage, catalogue, t));
 }
 
-export function deckZoneHtml(seat) {
+export function deckZoneHtml(seat, t) {
     const empty = seat.deck.count === 0 ? ' is-empty' : '';
 
-    return zone('deck', 'Deck', `<div class="op-pile${empty}"></div>${count(seat.deck.count)}`);
+    return zone('deck', t.html('zone.deck'), `<div class="op-pile${empty}"></div>${count(seat.deck.count, t)}`);
 }
 
-export function trashZoneHtml(seat) {
+export function trashZoneHtml(seat, t) {
     const empty = seat.trash.count === 0 ? ' is-empty' : '';
 
-    return zone('trash', 'Trash', `<div class="op-pile op-pile--open${empty}"></div>${count(seat.trash.count)}`);
+    return zone('trash', t.html('zone.trash'),
+        `<div class="op-pile op-pile--open${empty}"></div>${count(seat.trash.count, t)}`);
 }
 
-export function donDeckZoneHtml(seat) {
+export function donDeckZoneHtml(seat, t) {
     const n = seat.don?.deck ?? null;
     const empty = n === 0 ? ' is-empty' : '';
 
-    return zone('dond', 'DON!! deck', `<div class="op-pile op-pile--don${empty}"></div>${count(n)}`);
+    return zone('dond', t.html('zone.don_deck'), `<div class="op-pile op-pile--don${empty}"></div>${count(n, t)}`);
 }
 
 /** La zone de Coût (§9.4) : les redressées puis les épuisées, et le bilan des quatre états sur la ligne du titre. */
-export function costZoneHtml(seat) {
+export function costZoneHtml(seat, t) {
     const don = seat.don;
+    const tag = t.html('zone.cost');
     if (don === null) {
-        return zone('cost', 'Cost area', '');
+        return zone('cost', tag, '');
     }
-    const cards = '<span class="op-don__card">DON</span>'.repeat(don.active)
-        + '<span class="op-don__card is-rested">DON</span>'.repeat(don.rested);
+    const mark = t.html('cost.don_card');
+    const cards = `<span class="op-don__card">${mark}</span>`.repeat(don.active)
+        + `<span class="op-don__card is-rested">${mark}</span>`.repeat(don.rested);
+    const b = (n) => `<b>${n}</b>`;
 
-    return zone('cost', 'Cost area', `<div class="op-don" style="--a:${don.active};--r:${don.rested}">${cards}</div>`
-        + `<p class="op-don__sum m-0"><b>${don.active}</b> active · <b>${don.rested}</b> rested`
-        + `<span class="op-don__more"> · <b>${don.given}</b> given · <b>${don.deck}</b> in deck</span></p>`);
+    return zone('cost', tag, `<div class="op-don" style="--a:${don.active};--r:${don.rested}">${cards}</div>`
+        + `<p class="op-don__sum m-0">${t.html('cost.sum', { active: b(don.active), rested: b(don.rested) })}`
+        + `<span class="op-don__more"> · ${t.html('cost.more', { given: b(don.given), deck: b(don.deck) })}`
+        + '</span></p>');
 }
 
 /**
  * La Vie (§9.3) : les cartes restantes de dos (face visible si l'état le dit), et les places parties en pointillé
  * jusqu'à la Vie imprimée du Leader. La vôtre se lit de haut en bas, celle de l'adversaire de bas en haut.
  */
-export function lifeZoneHtml(seat, catalogue, mine) {
+export function lifeZoneHtml(seat, catalogue, mine, t) {
     const n = seat.life.count;
     const start = leaderLife(seat, catalogue);
-    const cards = seat.life.cards.map((card) => `<li>${cardHtml(card, catalogue, { facedown: !card.faceUp })}</li>`);
+    const cards = seat.life.cards.map((card) => `<li>${cardHtml(card, catalogue, t, { facedown: !card.faceUp })}</li>`);
     while (cards.length < (n ?? 0)) {
-        cards.push(`<li>${cardHtml(null, catalogue)}</li>`);
+        cards.push(`<li>${cardHtml(null, catalogue, t)}</li>`);
     }
     const gone = Array.from({ length: Math.max(0, (start ?? 0) - cards.length) }, () => '<li class="is-gone"></li>');
     const items = mine ? [...cards, ...gone] : [...gone, ...cards];
     const of = start !== null ? `<small> / ${start}</small>` : '';
     const last = n === 1 ? ' is-last' : '';
 
-    return `<div class="op-zone op-zone--life${last}" data-zone="life"><span class="op-zone__tag">Life</span>`
-        + `<span class="op-life__n">${n ?? '—'}${of}</span>`
-        + `<ul class="op-life" style="--n:${Math.max(items.length, 1)}" aria-label="Life: ${n ?? '—'} cards">`
+    return `<div class="op-zone op-zone--life${last}" data-zone="life">`
+        + `<span class="op-zone__tag">${t.html('zone.life')}</span><span class="op-life__n">${n ?? '—'}${of}</span>`
+        + `<ul class="op-life" style="--n:${Math.max(items.length, 1)}"`
+        + ` aria-label="${t.html('life.aria', { n: n ?? '—' })}">`
         + `${items.join('')}</ul></div>`;
 }
 
@@ -187,16 +203,16 @@ export function leaderLife(seat, catalogue) {
 }
 
 /** Une demi-page : les huit zones d'un joueur, dans l'ordre de l'épreuve. */
-export function halfHtml(seat, catalogue, mine) {
+export function halfHtml(seat, catalogue, mine, t) {
     const zones = {
-        deck: deckZoneHtml(seat),
-        stage: stageZoneHtml(seat, catalogue),
-        cost: costZoneHtml(seat),
-        dond: donDeckZoneHtml(seat),
-        life: lifeZoneHtml(seat, catalogue, mine),
-        trash: trashZoneHtml(seat),
-        chars: charactersZoneHtml(seat, catalogue),
-        lead: leaderZoneHtml(seat, catalogue),
+        deck: deckZoneHtml(seat, t),
+        stage: stageZoneHtml(seat, catalogue, t),
+        cost: costZoneHtml(seat, t),
+        dond: donDeckZoneHtml(seat, t),
+        life: lifeZoneHtml(seat, catalogue, mine, t),
+        trash: trashZoneHtml(seat, t),
+        chars: charactersZoneHtml(seat, catalogue, t),
+        lead: leaderZoneHtml(seat, catalogue, t),
     };
     const order = mine
         ? ['life', 'lead', 'chars', 'trash', 'dond', 'cost', 'stage', 'deck']
@@ -206,12 +222,12 @@ export function halfHtml(seat, catalogue, mine) {
 }
 
 /** Une main : faces pour le joueur, dos pour l'adversaire — une carte sans numéro est de dos dans les deux. */
-export function handHtml(seat, catalogue, mine) {
+export function handHtml(seat, catalogue, mine, t) {
     const n = seat.hand.count ?? 0;
     const cards = [];
     for (let i = 0; i < n; i += 1) {
         const card = seat.hand.cards[i] ?? null;
-        cards.push(cardHtml(card, catalogue, { facedown: !mine, chips: true, style: `--i:${i}` }));
+        cards.push(cardHtml(card, catalogue, t, { facedown: !mine, chips: true, style: `--i:${i}` }));
     }
 
     return { n, html: cards.join('') };

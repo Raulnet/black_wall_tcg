@@ -4,17 +4,42 @@
  * `board-mid.js` le dessinent. On éprouve ici ce que chaque zone écrit, et ce
  * qu'elle n'écrit PAS : aucune valeur dérivée inventée,
  * une carte sans numéro de dos, une zone servie par son seul compte.
+ *
+ * Les textes (E6/4.2.1, ADR 0370) : chaque fonction de dessin reçoit le catalogue d'une langue (`t`), lu ici dans
+ * les fichiers de traduction du plugin eux-mêmes — l'anglais pour les tests de forme, puis les deux langues.
  */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import { readBoard } from '../../../public/js/session-onepiece/board-read.js';
 import {
     cardHtml, charactersZoneHtml, costZoneHtml, deckZoneHtml, donDeckZoneHtml, handHtml, halfHtml,
     leaderZoneHtml, lifeZoneHtml, stageZoneHtml, trashZoneHtml,
 } from '../../../public/js/session-onepiece/board-view.js';
-import { askHtml, clashHtml, phasesHtml, scoreHtml, turnHtml } from '../../../public/js/session-onepiece/board-mid.js';
+import {
+    askHtml, clashHtml, inPlayHtml, midHtml, phasesHtml, scoreHtml, stateSentence, turnHtml,
+} from '../../../public/js/session-onepiece/board-mid.js';
+import { boardText } from '../../../public/js/session-onepiece/board-text.js';
+
+/** Un fichier de traduction du plateau : une clef par ligne, la valeur entre guillemets doubles (forme tenue en PHP). */
+function messages(locale) {
+    const file = new URL(`../../../src/Plugin/OnePieceCardGame/Resources/translations/onepiece_board+intl-icu.${locale}`
+        + '.yaml', import.meta.url);
+    const out = {};
+    for (const line of readFileSync(file, 'utf8').split('\n')) {
+        const match = line.match(/^([a-z_.]+): "(.*)"$/);
+        if (match) {
+            out[match[1]] = match[2].replace(/\\(["\\])/g, '$1');
+        }
+    }
+
+    return out;
+}
+
+const EN = boardText(messages('en'));
+const FR = boardText(messages('fr'));
 
 const CATALOGUE = {
     'OP16-001': { name: 'Portgas D. Ace', image: null, category: 'leader', cost: null, power: 5000, life: 5 },
@@ -85,7 +110,7 @@ test('a hidden card has no number, and a zone served by its count alone keeps th
     assert.equal(model.seats[1].hand.count, 5);
     assert.equal(model.seats[1].deck.count, 33);
     assert.equal(model.seats[1].life.cards[0].number, null);
-    assert.match(cardHtml(model.seats[1].life.cards[0], CATALOGUE), /op-card is-facedown/);
+    assert.match(cardHtml(model.seats[1].life.cards[0], CATALOGUE, EN), /op-card is-facedown/);
 });
 
 test('the projection of a seat (E5/4.5): forSeat, hidden cards renamed by place, values read in derived', () => {
@@ -112,7 +137,7 @@ test('the projection of a seat (E5/4.5): forSeat, hidden cards renamed by place,
 });
 
 test('the Leader zone: its card, its name and number on the fallback face, the DON!! tab without a bonus', () => {
-    const html = leaderZoneHtml(readBoard(served(MIDGAME)).seats[0], CATALOGUE);
+    const html = leaderZoneHtml(readBoard(served(MIDGAME)).seats[0], CATALOGUE, EN);
 
     assert.match(html, /^<div class="op-zone op-zone--lead" data-zone="lead">/);
     assert.match(html, /<div class="op-slot"><div class="op-card" data-card="OP16-001" data-id="s0-c00">/);
@@ -122,7 +147,7 @@ test('the Leader zone: its card, its name and number on the fallback face, the D
 });
 
 test('the Character area: five slots, a rested card lying with its caption, the empty ones dashed', () => {
-    const html = charactersZoneHtml(readBoard(served(MIDGAME)).seats[0], CATALOGUE);
+    const html = charactersZoneHtml(readBoard(served(MIDGAME)).seats[0], CATALOGUE, EN);
 
     assert.equal((html.match(/class="op-slot[ "]/g) ?? []).length, 5);
     assert.equal((html.match(/op-slot is-empty/g) ?? []).length, 4);
@@ -134,16 +159,16 @@ test('the Character area: five slots, a rested card lying with its caption, the 
 test('the Stage, the deck, the trash and the DON!! deck: a slot, piles and their counts', () => {
     const model = readBoard(served(MIDGAME));
 
-    assert.match(stageZoneHtml(model.seats[0], CATALOGUE), /data-card="OP16-050"/);
-    assert.match(stageZoneHtml(model.seats[1], CATALOGUE), /op-slot is-empty/);
-    assert.match(deckZoneHtml(model.seats[0]), /<div class="op-pile"><\/div><span class="op-zone__n"[^>]*>40</);
-    assert.match(trashZoneHtml(model.seats[0]), /op-pile op-pile--open"><\/div><span[^>]*>1</);
-    assert.match(trashZoneHtml(model.seats[1]), /op-pile--open is-empty/);
-    assert.match(donDeckZoneHtml(model.seats[0]), /op-pile op-pile--don"><\/div><span[^>]*>5</);
+    assert.match(stageZoneHtml(model.seats[0], CATALOGUE, EN), /data-card="OP16-050"/);
+    assert.match(stageZoneHtml(model.seats[1], CATALOGUE, EN), /op-slot is-empty/);
+    assert.match(deckZoneHtml(model.seats[0], EN), /<div class="op-pile"><\/div><span class="op-zone__n"[^>]*>40</);
+    assert.match(trashZoneHtml(model.seats[0], EN), /op-pile op-pile--open"><\/div><span[^>]*>1</);
+    assert.match(trashZoneHtml(model.seats[1], EN), /op-pile--open is-empty/);
+    assert.match(donDeckZoneHtml(model.seats[0], EN), /op-pile op-pile--don"><\/div><span[^>]*>5</);
 });
 
 test('the Cost area: active then rested DON!!, and the four counts on the title line', () => {
-    const html = costZoneHtml(readBoard(served(MIDGAME)).seats[0]);
+    const html = costZoneHtml(readBoard(served(MIDGAME)).seats[0], EN);
 
     assert.match(html, /<div class="op-don" style="--a:2;--r:1">/);
     assert.equal((html.match(/class="op-don__card"/g) ?? []).length, 2);
@@ -153,8 +178,8 @@ test('the Cost area: active then rested DON!!, and the four counts on the title 
 
 test('the Life: cards face down unless served face up, the places gone dashed up to the Leader\'s Life', () => {
     const model = readBoard(served(MIDGAME));
-    const mine = lifeZoneHtml(model.seats[0], CATALOGUE, true);
-    const theirs = lifeZoneHtml(model.seats[1], CATALOGUE, false);
+    const mine = lifeZoneHtml(model.seats[0], CATALOGUE, true, EN);
+    const theirs = lifeZoneHtml(model.seats[1], CATALOGUE, false, EN);
 
     assert.match(mine, /op-life__n">2<small> \/ 5<\/small>/);
     assert.match(mine, /<ul class="op-life" style="--n:5"/);
@@ -166,8 +191,8 @@ test('the Life: cards face down unless served face up, the places gone dashed up
 
 test('the hands: faces for the player, backs for the opponent, no chip while no value is served', () => {
     const model = readBoard(served(MIDGAME));
-    const mine = handHtml(model.seats[0], CATALOGUE, true);
-    const theirs = handHtml(model.seats[1], CATALOGUE, false);
+    const mine = handHtml(model.seats[0], CATALOGUE, true, EN);
+    const theirs = handHtml(model.seats[1], CATALOGUE, false, EN);
 
     assert.equal(mine.n, 2);
     assert.match(mine.html, /data-card="OP16-002" data-id="s0-c11" style="--i:0"/);
@@ -180,32 +205,90 @@ test('a half page writes its eight zones, the opponent\'s in the turned order of
     const model = readBoard(served(MIDGAME));
     const zones = (html) => [...html.matchAll(/data-zone="(\w+)"/g)].map((m) => m[1]);
 
-    assert.deepEqual(zones(halfHtml(model.seats[0], CATALOGUE, true)),
+    assert.deepEqual(zones(halfHtml(model.seats[0], CATALOGUE, true, EN)),
         ['life', 'lead', 'chars', 'trash', 'dond', 'cost', 'stage', 'deck']);
-    assert.deepEqual(zones(halfHtml(model.seats[1], CATALOGUE, false)),
+    assert.deepEqual(zones(halfHtml(model.seats[1], CATALOGUE, false, EN)),
         ['deck', 'stage', 'cost', 'dond', 'life', 'trash', 'chars', 'lead']);
 });
 
 test('the gutter: setup before turn 1, then the turn, its owner, the phases and the battle step', () => {
     const origin = readBoard(served({ ...MIDGAME, turn: 0, phase: null, activeSeat: null, firstPlayer: null }));
-    assert.match(turnHtml(origin), /Setup/);
-    assert.doesNotMatch(phasesHtml(origin), /is-current|is-done/);
+    assert.match(turnHtml(origin, EN), /Setup/);
+    assert.doesNotMatch(phasesHtml(origin, EN), /is-current|is-done/);
 
     const fight = { step: 'counter', attacker: 's0-c00', target: 's1-c00' };
     const battle = readBoard(served({ ...MIDGAME, battle: fight }));
-    assert.match(turnHtml(battle), /Turn 3<small>you<\/small>/);
-    assert.match(phasesHtml(battle), /<li class="is-done">Refresh<\/li><li class="is-done">Draw<\/li>/);
-    assert.match(phasesHtml(battle), /"step">Main <span class="op-phase__step">› Battle › <b>Counter<\/b>/);
-    assert.match(clashHtml(battle, CATALOGUE), /Portgas D\. Ace.*Monkey D\. Luffy/);
-    assert.doesNotMatch(clashHtml(battle, CATALOGUE), /op-clash__total/, 'no total: the power is not served');
-    assert.match(scoreHtml(battle, CATALOGUE), /data-side="opp">.*1<small>\/4<\/small>.*data-side="me">.*2<small>\/5/);
+    assert.match(turnHtml(battle, EN), /Turn 3<small>you<\/small>/);
+    assert.match(phasesHtml(battle, EN), /<li class="is-done">Refresh<\/li><li class="is-done">Draw<\/li>/);
+    assert.match(phasesHtml(battle, EN), /"step">Main <span class="op-phase__step">› Battle › <b>Counter<\/b>/);
+    assert.match(clashHtml(battle, CATALOGUE, EN), /Portgas D\. Ace.*Monkey D\. Luffy/);
+    assert.doesNotMatch(clashHtml(battle, CATALOGUE, EN), /op-clash__total/, 'no total: the power is not served');
+    assert.match(scoreHtml(battle, CATALOGUE, EN), /data-side="opp">.*1<small>\/4<\/small>.*data-side="me">.*2<small>\/5/);
 });
 
 test('the ask: awaiting.kind printed as served, no answer offered', () => {
     const asked = readBoard(served(MIDGAME, { awaiting: { kind: 'main', seat: 0, about: [], amount: null } }));
     const theirs = readBoard(served(MIDGAME, { awaiting: { kind: 'mulligan', seat: 1, about: [], amount: null } }));
 
-    assert.match(askHtml(asked), /Your decision: <span class="op-num">main<\/span>/);
-    assert.doesNotMatch(askHtml(asked), /<button/);
-    assert.match(askHtml(theirs), /The opponent decides: <span class="op-num">mulligan<\/span>.*op-wait/);
+    assert.match(askHtml(asked, EN), /Your decision: <span class="op-num">main<\/span>/);
+    assert.doesNotMatch(askHtml(asked, EN), /<button/);
+    assert.match(askHtml(theirs, EN), /The opponent decides: <span class="op-num">mulligan<\/span>.*op-wait/);
+});
+
+test('the texts: a missing key is a loud error, a hole is filled, the text escaped before its holes', () => {
+    const t = boardText({ 'x.hole': "It's {n} <b>", plain: 'A' });
+
+    assert.throws(() => t.text('x.none'), /x\.none/);
+    assert.equal(t.text('x.hole', { n: 3 }), "It's 3 <b>");
+    assert.equal(t.html('x.hole', { n: '<i>3</i>' }), 'It&#39;s <i>3</i> &lt;b&gt;');
+    assert.equal(t.text('x.hole'), "It's {n} <b>", 'an unfilled hole stays named');
+});
+
+test('the two languages hold the same keys, and every text the board draws is in both', () => {
+    assert.deepEqual(Object.keys(messages('fr')).sort(), Object.keys(messages('en')).sort());
+    const model = readBoard(served({ ...MIDGAME, battle: { step: 'counter', attacker: 's0-c00', target: 's1-c00' } },
+        { awaiting: { kind: 'main', seat: 1, about: [], amount: null } }));
+    for (const t of [EN, FR]) {
+        const drawn = [halfHtml(model.seats[0], CATALOGUE, true, t), halfHtml(model.seats[1], CATALOGUE, false, t),
+            handHtml(model.seats[0], CATALOGUE, true, t).html, midHtml(model, CATALOGUE, t),
+            inPlayHtml(model, CATALOGUE, t), askHtml(model, t), stateSentence(model, t)].join('');
+        assert.doesNotMatch(drawn, /\{\w+\}/, 'no hole left unfilled');
+    }
+});
+
+test('the board in French: the words of the proof, the same markup', () => {
+    const model = readBoard(served({ ...MIDGAME, battle: { step: 'counter', attacker: 's0-c00', target: 's1-c00' } },
+        { awaiting: { kind: 'mulligan', seat: 1, about: [], amount: null } }));
+    const setup = readBoard(served({ ...MIDGAME, turn: 0, phase: null, activeSeat: null, firstPlayer: null }));
+
+    assert.match(turnHtml(setup, FR), /Mise en place<small>avant le tour 1<\/small>/);
+    assert.match(turnHtml(model, FR), /Tour 3<small>vous<\/small>/);
+    assert.match(phasesHtml(model, FR), /<li class="is-done">Recharge<\/li><li class="is-done">Pioche<\/li>/);
+    assert.match(phasesHtml(model, FR), /"step">Principale <span class="op-phase__step">› Combat › <b>Contre<\/b>/);
+    assert.match(costZoneHtml(model.seats[0], FR),
+        /<b>2<\/b> redressées · <b>1<\/b> épuisées.*<b>2<\/b> données · <b>5<\/b> au deck/);
+    assert.match(charactersZoneHtml(model.seats[0], CATALOGUE, FR), /op-zone__tag">Zone de Personnage · 5 max</);
+    assert.match(trashZoneHtml(model.seats[0], FR), /op-zone__tag">Défausse</);
+    assert.match(lifeZoneHtml(model.seats[0], CATALOGUE, true, FR), /op-zone__tag">Vie<.*aria-label="Vie : 2 cartes"/);
+    assert.match(scoreHtml(model, CATALOGUE, FR), /aria-label="Vie".*"op-score__who">Adv\.<.*"op-score__who">Vous</);
+    assert.match(clashHtml(model, CATALOGUE, FR), /"op-clash__role">Attaquant<.*"op-clash__role">Attaqué</);
+    assert.match(cardHtml(model.seats[0].characters[0], CATALOGUE, FR), /op-card__face-cat">Personnage</);
+    assert.equal(handHtml(model.seats[1], CATALOGUE, false, FR).html,
+        '<div class="op-card is-facedown" role="img" aria-label="Carte face cachée" style="--i:0"></div>');
+    assert.match(askHtml(model, FR), /L&#39;adversaire décide : <span class="op-num">mulligan<\/span>/);
+    assert.match(askHtml(model, FR), /Plateau en lecture seule : aucun coup ne part encore de cet écran\./);
+    assert.equal(stateSentence(model, FR),
+        'État 12. Tour 3, phase Principale. Votre Vie : 2 cartes. Vie adverse : 1 cartes.');
+    assert.equal(stateSentence(model, EN),
+        "State 12. Turn 3, phase Main. Your Life: 2 cards. Opponent's Life: 1 cards.");
+});
+
+test('the outcome: three whole sentences, the winner never glued to a verb', () => {
+    const over = (winner) => readBoard(served(MIDGAME, { outcome: { winner, result: 'life' } }));
+
+    assert.match(askHtml(over(0), EN), /Game over\.<\/p><p class="op-side__why">You won \(life\)\./);
+    assert.match(askHtml(over(1), EN), /Opponent won \(life\)\./);
+    assert.match(askHtml(over(null), EN), /Nobody won \(life\)\./);
+    assert.match(askHtml(over(0), FR), /Partie terminée\.<\/p><p class="op-side__why">Vous avez gagné \(life\)\./);
+    assert.match(askHtml(over(1), FR), /L&#39;adversaire a gagné \(life\)\./);
 });
