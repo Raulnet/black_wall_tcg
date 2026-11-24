@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**368 ADR.**
+**369 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -374,3 +374,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0375](0375-le-plateau-one-piece-joue-un-pas-servi-puis-repose-le-rang-par-son-rendu-direct.md) | 2026-11-24 | acceptée | Le plateau One Piece joue un pas servi, puis repose le rang par son rendu direct |
 | [0384](0384-une-attaque-one-piece-se-vise-puis-se-valide-a-l-ecran-les-cibles-sont-servies-avec-l-offre.md) | 2026-11-25 | acceptée | Une attaque One Piece se vise puis se valide à l'écran : les cibles sont servies avec l'offre |
 | [0387](0387-le-bouton-du-journal-one-piece-est-traduit-par-le-plateau-sans-editer-l-epreuve.md) | 2026-11-25 | acceptée | Le bouton du journal One Piece est traduit par le plateau, sans éditer l'épreuve |
+| [0419](0419-le-plateau-one-piece-se-monte-par-la-manipulation-des-cartes-d-abord-les-effets-en-dernier.md) | 2026-11-25 | acceptée | Le plateau One Piece se monte par la manipulation des cartes d'abord, les effets en dernier |
