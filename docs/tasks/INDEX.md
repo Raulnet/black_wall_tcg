@@ -21,8 +21,8 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 21/21 | [README](one-piece/E2-construction-de-deck/README.md) |
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 16/16 | [README](one-piece/E3-analyse-de-deck/README.md) |
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 66/66 | [README](one-piece/E4-compilateur/README.md) |
-| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 57/57 | [README](one-piece/E5-moteur/README.md) |
-| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 5/5 | [README](one-piece/E6-plateau/README.md) |
+| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 57/58 | [README](one-piece/E5-moteur/README.md) |
+| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 5/6 | [README](one-piece/E6-plateau/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -254,6 +254,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.6](one-piece/E5-moteur/4.6-les-mouvements-d-un-pas-servis-a-cote-de-l-etat.md) — Les mouvements d'un pas, servis à côté de l'état · V4
 - [x] [4.7](one-piece/E5-moteur/4.7-le-journal-leger-gabarits-et-lignes-servies.md) — Le journal léger : les gabarits, leurs deux langues, les lignes servies · V4
 - [x] [4.8](one-piece/E5-moteur/4.8-le-debut-de-tour-ses-mouvements-et-ses-lignes.md) — Le début de tour : ses mouvements et ses lignes de journal · V4
+- [ ] [4.9](one-piece/E5-moteur/4.9-la-fin-de-la-phase-principale-et-la-fin-de-tour-ses-mouvements-et-sa-ligne.md) — La fin de la phase Principale et la fin de tour : ses mouvements et sa ligne de journal · V4
 - [x] [5.1](one-piece/E5-moteur/5.1-la-mesure-du-draft.md) — La mesure du Draft · V5
 
 ### One Piece — E6 : Plateau
@@ -263,6 +264,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.2.1](one-piece/E6-plateau/4.2.1-le-plateau-en-deux-langues.md) — Le plateau en deux langues : anglais et français · V4
 - [x] [4.3](one-piece/E6-plateau/4.3-la-mise-en-place-et-le-mulligan-a-l-ecran.md) — La mise en place et le mulligan à l'écran · V4
 - [x] [4.4](one-piece/E6-plateau/4.4-la-vie-le-debut-de-partie-et-le-debut-de-tour-a-l-ecran.md) — La Vie, le début de partie et le début de tour à l'écran · V4
+- [ ] [4.5](one-piece/E6-plateau/4.5-finir-sa-phase-principale-et-la-fin-de-tour-a-l-ecran.md) — Finir sa phase Principale et la fin de tour à l'écran · V4
 
 ## phase-3
 

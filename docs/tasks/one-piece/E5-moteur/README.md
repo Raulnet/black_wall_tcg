@@ -70,6 +70,7 @@ tasks de la vague 3 n'est pas promis : la `3.6` se scinde. **Cinq tranches insé
 | [4.6](4.6-les-mouvements-d-un-pas-servis-a-cote-de-l-etat.md) | Les mouvements d'un pas, servis à côté de l'état | V4 |
 | [4.7](4.7-le-journal-leger-gabarits-et-lignes-servies.md) | Le journal léger : les gabarits, leurs deux langues, les lignes servies | V4 |
 | [4.8](4.8-le-debut-de-tour-ses-mouvements-et-ses-lignes.md) | Le début de tour : ses mouvements et ses lignes de journal | V4 |
+| [4.9](4.9-la-fin-de-la-phase-principale-et-la-fin-de-tour-ses-mouvements-et-sa-ligne.md) | La fin de la phase Principale et la fin de tour : ses mouvements et sa ligne de journal | V4 |
 | [5.1](5.1-la-mesure-du-draft.md) | La mesure du Draft | V5 |
 
 **Ordre de lancement** : 0.1 ; 1.1 ; 1.2 ‖ 1.3 ; 2.1 → 2.6 ; **jalon : une partie sans effets se termine** ; 4.1 ; 3.1 ;
@@ -81,7 +82,7 @@ tasks de la vague 3 n'est pas promis : la `3.6` se scinde. **Cinq tranches insé
 - **V1** contrats — 1.1, 1.2, 1.3, 1.4
 - **V2** services logiques — 2.1, 2.2, 2.3, 2.4, 2.5, 2.6
 - **V3** services métier — 3.1, 3.1.1, 3.2, 3.3, 3.4, 3.4.1, 3.5, 3.6, 3.6.1, 3.6.2, 3.6.3, 3.6.4, 3.6.5, 3.6.6, 3.6.7, 3.6.8, 3.6.9, 3.6.10, 3.6.11, 3.6.12, 3.6.13, 3.6.14, 3.6.15, 3.6.16, 3.6.17, 3.6.18, 3.6.19, 3.6.20, 3.6.21
-- **V4** exposants — 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8
+- **V4** exposants — 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9
 - **V5** consommateurs — 5.1
 
 ## ⚖️ à trancher au cadrage de l'étape
