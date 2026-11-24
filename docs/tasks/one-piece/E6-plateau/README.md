@@ -24,6 +24,7 @@ Ouverte le 2026-11-23 ([ADR 0364](../../../adr/0364-le-moteur-one-piece-sort-du-
 |---|---|---|
 | [4.1](4.1-creer-une-partie-one-piece-a-l-ecran.md) | Créer une partie One Piece à l'écran : le joueur, les deux decks, le siège CPU | V4 |
 | [4.2](4.2-le-demarrage-du-plateau.md) | Le démarrage du plateau : le design Ink Panel entre dans le dépôt, un état se rend zone par zone | V4 |
+| [4.3](4.3-la-mise-en-place-et-le-mulligan-a-l-ecran.md) | La mise en place et le mulligan à l'écran | V4 |
 
 **Chaque fiche d'action porte quatre sections que Raulnet valide avant le lancement** : *Ce que le snapshot porte* (les clefs de l'état écrites par cette action), *Ce que la projection sert* (ce que chaque siège voit, ce qui est caché), *La ligne de journal*, *L'animation* (la ligne de `op-board-actions-animations.md` et la séquence du kit).
 
@@ -33,6 +34,7 @@ Les contrats de siège sont du code de moteur et s'insèrent en E5, dont ils son
 
 - [E5/1.4](../E5-moteur/1.4-le-contrat-d-etat-1-0-ce-qu-un-snapshot-porte.md) — le contrat d'état 1.0 : ce qu'un snapshot porte ;
 - [E5/4.3](../E5-moteur/4.3-creer-une-partie-le-contrat-de-mise-en-place.md) — créer une partie : `GameSessionSetupInterface` ;
+- [E5/4.6](../E5-moteur/4.6-les-mouvements-d-un-pas-servis-a-cote-de-l-etat.md) — les mouvements d'un pas, servis dans la projection ; [E5/4.7](../E5-moteur/4.7-le-journal-leger-gabarits-et-lignes-servies.md) — le journal léger ;
 - puis, à cadrer : jouer une action et écrire un snapshot par fait (`GameSessionPlayInterface`), la projection par siège, le tampon de paiement servi, le cycle de vie (`GameSessionLifecycleInterface`) et `onepiece:game:init`.
 
 ### La référence du plateau
@@ -65,7 +67,7 @@ Cadrées une à une ; l'ordre est celui d'une partie.
 
 ## Vagues
 
-- **V4** exposants — 4.1, 4.2
+- **V4** exposants — 4.1, 4.2, 4.3
 
 ## ⚖️ à trancher au cadrage de l'étape
 
