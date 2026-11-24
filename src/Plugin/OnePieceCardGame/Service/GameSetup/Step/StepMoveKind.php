@@ -6,7 +6,7 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
 
 /**
  * The closed vocabulary of the moves a step serves (one-piece E5/4.6, ADR 0365 point 2) — opened by what the setup and
- * the mulligan need; each task of a game action adds its own cases.
+ * the mulligan need, then the start of a turn (E5/4.8); each task of a game action adds its own cases.
  *
  * | Case | Fields | What it says |
  * |---|---|---|
@@ -16,6 +16,13 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
  * | `turn_order` | `first` | the seat that plays first is announced (5.2.1.5) |
  * | `turn_start` | `turn`, `seat` | a turn begins |
  * | `phase` | `phase` | the phase changes |
+ * | `don` | `seat`, `count`, `from`, `to`, `card` | `count` DON!! change place or state (E5/4.8) |
+ * | `ready` | `seat`, `cards` | these cards of the field are set active, in one batch (6.2.4) |
+ * | `no_draw` | `seat` | the Draw phase is skipped — the first turn of the first player (6.3.1) |
+ *
+ * `from` and `to` of a `don` are `don_deck`, `active`, `rested` or `given`; its `card` names the card that held them
+ * or receives them, else null. A DON!! has no identity served: they are interchangeable (3.9.2), the move carries a
+ * count.
  */
 enum StepMoveKind: string
 {
@@ -25,4 +32,7 @@ enum StepMoveKind: string
     case TurnOrder = 'turn_order';
     case TurnStart = 'turn_start';
     case Phase = 'phase';
+    case Don = 'don';
+    case Ready = 'ready';
+    case NoDraw = 'no_draw';
 }

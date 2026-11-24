@@ -12,11 +12,11 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * engine, no table, no key of the state: read twice, a rank gives the same list to the byte.
  *
  * <a id="partiel"></a>
- * **A step the vocabulary cannot say yet** — a fact of the game, a battle, an effect, the phases of a turn — gives what
+ * **A step the vocabulary cannot say yet** — a fact of the game, a battle, an effect — gives what
  * the difference of the two states gives (`StepPlaces::difference()`: the turn begun, the phase reached, every card
- * whose place changed) and `partial: true`: an admission, not a silence. A step of the setup whose ordered moves do
- * not end where the state says every card is gets the same admission — the written order is never served against
- * the state.
+ * whose place changed) and `partial: true`: an admission, not a silence. A step of the setup or of the start of a turn
+ * ([`TurnSteps`](TurnSteps.php)) whose ordered moves do not end where the state says every card and every DON!! is
+ * gets the same admission — the written order is never served against the state.
  */
 final readonly class StepMoves
 {
@@ -29,7 +29,9 @@ final readonly class StepMoves
 
     public static function of(GameState $before, GameState $after, ?StepFact $fact): self
     {
-        $moves = null === $fact ? SetupSteps::imposed($before, $after) : SetupSteps::fact($before, $after, $fact);
+        $moves = null === $fact
+            ? SetupSteps::imposed($before, $after) ?? TurnSteps::imposed($before, $after)
+            : SetupSteps::fact($before, $after, $fact);
         if (null !== $moves && self::covers($before, $after, $moves)) {
             return new self($moves, false);
         }
@@ -44,8 +46,9 @@ final readonly class StepMoves
     }
 
     /**
-     * Whether the ordered moves end where `$after` puts every card: each card the difference moves has a move, and
-     * the last move of each card reaches its place in `$after`.
+     * Whether the ordered moves end where `$after` puts every card: each card the difference moves has a move, the
+     * last move of each card reaches its place in `$after`, and the DON!! and the orientations the moves say end as
+     * `$after` has them ([`StepTally`](StepTally.php), E5/4.8).
      *
      * @param list<StepMove> $moves
      */
@@ -69,7 +72,7 @@ final readonly class StepMoves
             }
         }
 
-        return true;
+        return StepTally::covers($before, $after, $moves);
     }
 
     /** @return list<StepMove> the turn begun and the phase reached, when they changed */

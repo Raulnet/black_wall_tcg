@@ -30,6 +30,9 @@ final class GameSessionOnePieceJournalTest extends WebTestCase
     /** A seed whose draw names seat 0, the human, to choose the turn order (seed 7 names the CPU). */
     private const int HUMAN_CHOOSES = 3;
 
+    /** The keys of the start of a turn after the first (E5/4.8): `GameSessionOnePieceTurnStartTest`'s. */
+    private const array START_OF_TURN = ['turn.refresh', 'turn.draw', 'turn.no_draw', 'turn.don'];
+
     public function test_every_key_of_the_setup_writes_its_english_sentence(): void
     {
         $runs = [
@@ -52,9 +55,10 @@ final class GameSessionOnePieceJournalTest extends WebTestCase
             }
         }
         $all = array_map(static fn (JournalKey $key): string => $key->value, JournalKey::cases());
+        $all = array_values(array_diff($all, self::START_OF_TURN));
         sort($all);
         ksort($keys);
-        self::assertSame($all, array_keys($keys), 'every key of the closed list is written');
+        self::assertSame($all, array_keys($keys), 'every key of the setup is written');
     }
 
     public function test_the_subject_is_the_name_given_at_creation_and_the_journal_is_the_same_for_every_seat(): void

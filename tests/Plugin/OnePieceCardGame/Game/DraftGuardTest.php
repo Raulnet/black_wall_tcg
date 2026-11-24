@@ -28,7 +28,7 @@ final class DraftGuardTest extends TestCase
 
     /**
      * The files outside `Game/` that may name the Draft engine — the seat contracts of the Core (ADR 0364) and the
-     * classes they delegate to (one-piece E5/4.4, E5/4.5, E5/4.6, E5/4.7), each with the contract file that reaches it
+     * classes they delegate to (one-piece E5/4.4, E5/4.5, E5/4.6, E5/4.7, E5/4.8), each with the contract file that reaches it
      * (null: it is one).
      */
     private const array DOORS = [
@@ -52,6 +52,8 @@ final class DraftGuardTest extends TestCase
         self::DOOR_DIRECTORY . 'Step/SetupSteps.php' => 'OnePieceSessionPlay.php',
         self::DOOR_DIRECTORY . 'Step/StepNames.php' => 'OnePieceSessionPlay.php',
         self::DOOR_DIRECTORY . 'Step/StepPlaces.php' => 'OnePieceSessionPlay.php',
+        self::DOOR_DIRECTORY . 'Step/TurnSteps.php' => 'OnePieceSessionPlay.php',
+        self::DOOR_DIRECTORY . 'Step/StepTally.php' => 'OnePieceSessionPlay.php',
         self::DOOR_DIRECTORY . 'Journal/OnePieceJournal.php' => 'OnePieceSessionPlay.php',
         self::DOOR_DIRECTORY . 'Journal/RankLines.php' => 'OnePieceSessionPlay.php',
     ];

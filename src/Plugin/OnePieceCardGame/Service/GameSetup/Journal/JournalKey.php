@@ -18,6 +18,10 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
  * | `mulligan.keep`, `mulligan.redraw` | fact `mulligan` (5.2.1.6.1) | `subject` |
  * | `setup.life` | imposed step (5.2.1.7), one line per seat | `subject`, `count` |
  * | `turn.start` | imposed step, every turn | `subject`, `turn` |
+ * | `turn.refresh` | start of a turn (6.2), when a card was set active or a DON!! came back (E5/4.8) | `subject` |
+ * | `turn.draw` | start of a turn (6.3.1), the draw — its plural said by the template | `subject`, `count` |
+ * | `turn.no_draw` | start of a turn (6.3.1), the first player's first turn | `subject` |
+ * | `turn.don` | start of a turn (6.4), when a DON!! is placed | `subject`, `count` |
  */
 enum JournalKey: string
 {
@@ -30,13 +34,17 @@ enum JournalKey: string
     case MulliganRedraw = 'mulligan.redraw';
     case Life = 'setup.life';
     case TurnStart = 'turn.start';
+    case TurnRefresh = 'turn.refresh';
+    case TurnDraw = 'turn.draw';
+    case TurnNoDraw = 'turn.no_draw';
+    case TurnDon = 'turn.don';
 
     /** @return list<string> the holes of the template, sorted */
     public function holes(): array
     {
         return match ($this) {
             self::DecksShuffled => [],
-            self::OpeningHand, self::Life => ['count', 'subject'],
+            self::OpeningHand, self::Life, self::TurnDraw, self::TurnDon => ['count', 'subject'],
             self::TurnStart => ['subject', 'turn'],
             default => ['subject'],
         };

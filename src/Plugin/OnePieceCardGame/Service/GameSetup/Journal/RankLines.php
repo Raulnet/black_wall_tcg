@@ -23,8 +23,15 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  *   their count, the Life cards of a seat one line with theirs.
  * - **A turn that begins** (`turn_start`, whatever wrote the rank) writes its line.
  *
+ * <a id="debut-de-tour"></a>
+ * - **The start of a turn** (an imposed step after the setup, its moves said in order — never `partial`, E5/4.8) writes
+ *   at most three lines more per seat, in the order of its moves: `turn.refresh` when a card was set active or a DON!!
+ *   came back or stood up — a Refresh where nothing changes writes nothing —, `turn.draw` with its count or
+ *   `turn.no_draw`, `turn.don` with the number of DON!! placed — none when the DON!! deck is empty.
+ *
  * Any other rank writes nothing — a phase reached, a step of a battle, an effect: no template says them yet.
- * `turn` is the turn the line happens in — the turn of the previous state, the turn begun for `turn.start`.
+ * `turn` is the turn the line happens in — the turn of the previous state, then the turn begun from its `turn_start`
+ * on.
  */
 final class RankLines
 {
@@ -36,17 +43,22 @@ final class RankLines
     public static function of(int $sequence, GameState $before, StepMoves $moves, ?StepFact $fact, array $names): array
     {
         $lines = null === $fact ? [] : [self::fact($sequence, $before->turn, $fact, $names)];
-        $setup = null === $fact && !$moves->partial && 0 === $before->turn;
+        $imposed = null === $fact && !$moves->partial;
+        [$setup, $start] = [$imposed && 0 === $before->turn, $imposed && 0 < $before->turn];
+        $turn = $before->turn;
         $groups = [];
         foreach ($moves->moves as $move) {
-            $group = self::group($move, $setup);
+            if (StepMoveKind::TurnStart === $move->kind) {
+                $turn = (int) $move->fields['turn'];
+            }
+            $group = $start && StepMoveKind::TurnStart !== $move->kind ? self::turn($move) : self::group($move, $setup);
             if (null === $group) {
                 continue;
             }
-            [$key, $seat, $turn] = $group;
+            [$key, $seat, $weight] = $group;
             $id = $key->value . '|' . $seat . '|' . $turn;
-            $groups[$id] ??= [$key, $seat, $turn ?? $before->turn, 0];
-            ++$groups[$id][3];
+            $groups[$id] ??= [$key, $seat, $turn, 0];
+            $groups[$id][3] += $weight;
         }
         foreach ($groups as [$key, $seat, $turn, $count]) {
             $params = self::params($key, $seat, $turn, $count, $names);
@@ -71,26 +83,48 @@ final class RankLines
             : JournalEntry::of($sequence, $turn, $fact->seat, $key, $subject);
     }
 
-    /** @return array{JournalKey, int|null, int|null}|null the line a move belongs to: key, seat, its own turn */
+    /** @return array{JournalKey, int|null, int}|null the line a move of the setup belongs to: key, seat, weight */
     private static function group(StepMove $move, bool $setup): ?array
     {
         $fields = $move->fields;
         if (StepMoveKind::TurnStart === $move->kind) {
-            return [JournalKey::TurnStart, (int) $fields['seat'], (int) $fields['turn']];
+            return [JournalKey::TurnStart, (int) $fields['seat'], 1];
         }
         if (!$setup) {
             return null;
         }
 
         return match ($move->kind) {
-            StepMoveKind::Shuffle => [JournalKey::DecksShuffled, null, null],
-            StepMoveKind::Designate => [JournalKey::Designated, (int) $fields['seat'], null],
+            StepMoveKind::Shuffle => [JournalKey::DecksShuffled, null, 1],
+            StepMoveKind::Designate => [JournalKey::Designated, (int) $fields['seat'], 1],
             StepMoveKind::Move => self::landing($fields['to']),
             default => null,
         };
     }
 
-    /** @return array{JournalKey, int, null}|null */
+    /**
+     * [Above](#debut-de-tour) — the line a move of the start of a turn belongs to: key, seat, weight (the DON!! placed
+     * count by their number, every other move by one).
+     *
+     * @return array{JournalKey, int, int}|null
+     */
+    private static function turn(StepMove $move): ?array
+    {
+        $fields = $move->fields;
+        $seat = (int) ($fields['seat'] ?? (is_array($fields['to'] ?? null) ? $fields['to']['seat'] : 0));
+
+        return match ($move->kind) {
+            StepMoveKind::Ready => [JournalKey::TurnRefresh, $seat, 1],
+            StepMoveKind::Don => ZoneKind::DonDeck->value === $fields['from']
+                ? [JournalKey::TurnDon, $seat, (int) $fields['count']]
+                : [JournalKey::TurnRefresh, $seat, 1],
+            StepMoveKind::NoDraw => [JournalKey::TurnNoDraw, $seat, 1],
+            StepMoveKind::Move => [JournalKey::TurnDraw, $seat, 1],
+            default => null,
+        };
+    }
+
+    /** @return array{JournalKey, int, int}|null */
     private static function landing(mixed $to): ?array
     {
         if (!is_array($to)) {
@@ -98,8 +132,8 @@ final class RankLines
         }
 
         return match ($to['zone'] ?? null) {
-            ZoneKind::Hand->value => [JournalKey::OpeningHand, (int) $to['seat'], null],
-            ZoneKind::Life->value => [JournalKey::Life, (int) $to['seat'], null],
+            ZoneKind::Hand->value => [JournalKey::OpeningHand, (int) $to['seat'], 1],
+            ZoneKind::Life->value => [JournalKey::Life, (int) $to['seat'], 1],
             default => null,
         };
     }
@@ -114,7 +148,10 @@ final class RankLines
         $params = null === $seat ? [] : ['subject' => $names[$seat]];
 
         return match ($key) {
-            JournalKey::OpeningHand, JournalKey::Life => [...$params, 'count' => $count],
+            JournalKey::OpeningHand, JournalKey::Life, JournalKey::TurnDraw, JournalKey::TurnDon => [
+                ...$params,
+                'count' => $count,
+            ],
             JournalKey::TurnStart => [...$params, 'turn' => $turn],
             default => $params,
         };
