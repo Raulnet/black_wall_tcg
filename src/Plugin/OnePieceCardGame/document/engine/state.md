@@ -271,10 +271,24 @@ lecture depuis l'état du rang précédent, l'état du rang lu et la ligne `sess
 |---|---|
 | `kind` | le genre du fait (`choose_turn_order`, `mulligan`, `play_card`…), `imposed` pour un pas imposé par les règles, `origin` au rang 0, `rollback` pour un rang recopié |
 | `seat` | le siège du fait, `null` sinon |
-| `moves` | la liste ordonnée, vide pour `origin` et `rollback` ; un vocabulaire fermé, [`StepMoveKind`](../../Service/GameSetup/Step/StepMoveKind.php) : `move`, `shuffle`, `designate`, `turn_order`, `turn_start`, `phase` |
+| `moves` | la liste ordonnée, vide pour `origin` et `rollback` ; un vocabulaire fermé, [`StepMoveKind`](../../Service/GameSetup/Step/StepMoveKind.php) : `move`, `shuffle`, `designate`, `turn_order`, `turn_start`, `phase`, `don`, `ready`, `no_draw` |
 | `partial` | présente et `true` quand le pas n'est pas encore dit par le vocabulaire : les mouvements sont alors la différence des deux états |
 
-L'ordre de chaque pas de la mise en place suit sa règle ([`SetupSteps`](../../Service/GameSetup/Step/SetupSteps.php)).
+L'ordre de chaque pas de la mise en place suit sa règle ([`SetupSteps`](../../Service/GameSetup/Step/SetupSteps.php)),
+celui du début d'un tour aussi ([`TurnSteps`](../../Service/GameSetup/Step/TurnSteps.php#ordre)) : `phase` Fin quand le
+pas enchaîne la fin du tour précédent, `turn_start`, `phase` Recharge, les DON!! données qui reviennent (`don`, une par
+carte qui les portait), `ready`, les DON!! qui se redressent, `phase` Pioche, la pioche ou `no_draw`, `phase` DON!!, les
+DON!! placées, `phase` Principale — un pas coupé par une demande n'en sert que la part qu'il a faite.
+
+| Genre | Champs | Ce qu'il dit |
+|---|---|---|
+| `don` | `seat`, `count`, `from`, `to`, `card` | `count` DON!! changent de place ou d'état ; `from`, `to` : `don_deck`, `active`, `rested`, `given` ; `card` la carte qui les portait ou les reçoit, sinon `null` |
+| `ready` | `seat`, `cards` | ces cartes du terrain se redressent, en lot |
+| `no_draw` | `seat` | la Pioche est sautée (premier tour du premier joueur) |
+
+Une DON!! n'a pas d'identité servie : le mouvement porte un compte. **Un ordre écrit n'est jamais servi contre l'état** :
+s'il ne finit pas là où l'état met chaque carte, chaque DON!! et chaque orientation
+([`StepTally`](../../Service/GameSetup/Step/StepTally.php)), le pas est `partial`.
 **Un mouvement nomme sa carte comme le siège la voit** dans l'un des deux états qu'il relie, sinon par son nom de place
 et `hidden: true` ([`StepNames`](../../Service/GameSetup/Step/StepNames.php), le masquage d'`OnePieceHiddenCards`).
 
@@ -297,13 +311,15 @@ aucune ne nommant une carte. Rien n'est stocké : la ligne se recompose à chaqu
 
 | Clef | Ce qu'elle dit |
 |---|---|
-| `sequence` | le rang qui a écrit la ligne ; un rang en écrit plusieurs (le mélange et le tirage) ou aucune (une phase) |
-| `turn` | le tour où elle a lieu — celui du rang précédent, celui qui commence pour `turn.start` |
+| `sequence` | le rang qui a écrit la ligne ; un rang en écrit plusieurs (le mélange et le tirage, un début de tour) ou aucune (une phase) |
+| `turn` | le tour où elle a lieu — celui du rang précédent, celui qui commence à partir de son `turn.start` |
 | `seat` | le siège qu'elle nomme, `null` sinon |
 | `key`, `params` | la clef de la liste fermée [`JournalKey`](../../Service/GameSetup/Journal/JournalKey.php) et les valeurs de ses trous ; pour un genre de fait sans gabarit, le genre du fait lui-même |
 | `text` | la phrase dans la langue servie (le pool `onepiece_journal`, l'anglais par défaut) ; `null` pour un genre de fait sans gabarit — un aveu |
 
-**Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
+**Un début de tour écrit quatre lignes au plus** — `turn.start`, `turn.refresh` si quelque chose s'est redressé ou si
+une DON!! est revenue, `turn.draw` ou `turn.no_draw`, `turn.don` si une DON!! est placée
+([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#debut-de-tour)). **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
 six ou atteint l'origine. **Un rang de `/rollback` n'écrit rien, et la lecture reprend au rang qu'il recopie** : après
 un retour arrière, le journal est celui du rang repris.
 
