@@ -22,11 +22,11 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * One-piece E6/4.1 — the creation screen and the game page for One Piece.
+ * One-piece E6/4.1 and E6/4.2 — the creation screen and the game page (the Ink Panel board) for One Piece.
  *
  * The creation screen offers One Piece from the contracts: the decks are the viewer's or imported ones whose checklist
  * holds (`PlayableDecks`), each naming its Leader; seat 0 is the human, seat 1 the CPU at the plugin's default. The
- * game page is the plugin's own template (`session/one_piece/play.html.twig`), read-only, without the Riftbound board.
+ * game page is the plugin's own template (`session/one_piece/play.html.twig`), the read-only board.
  *
  * Fixtures: the technique of `GameSessionOnePieceTest` — the game, the cards of the two demonstration lists and the
  * decks they import into, written inside a transaction rolled back after each test.
@@ -121,14 +121,34 @@ final class SessionOnePiecePagesTest extends WebTestCase
         $crawler = $this->client->request('GET', sprintf('/sessions/%d', $body['data']['sessionId']));
 
         self::assertResponseIsSuccessful();
-        $page = $crawler->filter('#op-state-zero');
-        self::assertCount(1, $page);
-        self::assertStringContainsString('Setup to come', $crawler->filter('[data-setup-to-come]')->text());
-        $leaders = (array) json_decode((string) $page->attr('data-leaders'), true);
-        self::assertSame(['OP16-001', 'OP16-022'], array_keys($leaders), 'the two Leaders, named by the server');
+        $board = $crawler->filter('.op-ink.op-game[data-op-board]');
+        self::assertCount(1, $board, 'the Ink Panel board (E6/4.2), on its .op-ink container');
+        self::assertSame('0', $board->attr('data-viewer'), 'the connected player holds seat 0');
+        $cards = (array) json_decode((string) $board->attr('data-cards'), true);
+        self::assertArrayHasKey('OP16-001', $cards);
+        self::assertArrayHasKey('OP16-022', $cards, 'the printed catalogue of both lists, keyed by number');
+        self::assertSame(
+            ['name' => 'Portgas D. Ace', 'category' => 'leader', 'life' => 5],
+            array_intersect_key((array) $cards['OP16-001'], ['name' => 1, 'category' => 1, 'life' => 1]),
+        );
+        foreach (['top', 'bottom'] as $half) {
+            self::assertCount(1, $crawler->filter(sprintf('.op-bd > section.op-bp[data-half="%s"]', $half)));
+            self::assertCount(1, $crawler->filter(sprintf('.op-bd > .op-bd-hand[data-hand="%s"]', $half)));
+        }
+        self::assertCount(1, $crawler->filter('.op-bd > .op-mid[data-mid]'));
+        self::assertCount(1, $crawler->filter('.op-side .op-side__sec--log ol.op-log:empty'), 'the journal, EMPTY');
+        self::assertCount(1, $crawler->filter('.op-side [data-ask]'));
+        self::assertCount(0, $crawler->filter('.op-tools button:not([disabled])'), 'no tool promises a gesture yet');
         $html = (string) $this->client->getResponse()->getContent();
         self::assertStringNotContainsString('/js/session/main.js', $html, 'the Riftbound board is not loaded');
-        self::assertStringContainsString('/js/session-onepiece/state-zero.js', $html);
+        self::assertStringNotContainsString('/css/rb-bd-', $html);
+        foreach (['theme-ink-panel.css', 'op-anim.css', 'op-fonts.css', 'op-anim.js', 'op-dnd.js', 'op-look.js'] as $file) {
+            self::assertStringContainsString('/onepiece/ink-panel/' . $file, $html);
+        }
+        self::assertStringContainsString('/js/session-onepiece/board.js', $html);
+        $outside = '//*[contains(concat(" ", normalize-space(@class)), " op-")'
+            . ' and not(ancestor-or-self::*[contains(concat(" ", normalize-space(@class), " "), " op-ink ")])]';
+        self::assertCount(0, $crawler->filterXPath($outside), 'no .op-* class outside an .op-ink container (ADR 0184)');
     }
 
     private function importCards(): Game

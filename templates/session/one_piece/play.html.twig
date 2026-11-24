@@ -1,88 +1,124 @@
 {% extends 'base.html.twig' %}
 
 {#
-    La vue d'une partie One Piece TANT QUE SON PLATEAU N'EXISTE PAS — one-piece E6/4.1. Résolue par
-    `SessionController::playTemplateOf()` (`session/{slug}/play.html.twig`, repli sur le plateau commun) : elle ne
-    charge ni le plateau Riftbound ni son JS.
+    LE PLATEAU D'UNE PARTIE ONE PIECE, en lecture seule — one-piece E6/4.2. Résolu par
+    `SessionController::playTemplateOf()` (`session/{slug}/play.html.twig`).
 
-    Lecture seule et Neon Rift : Ink Panel n'habille que le plateau en partie (ADR 0184), et ce n'en est pas un. Aucun
-    état dans le HTML (`.agent/routing.md`) : le JS lit `GET /api/sessions/{id}/state` et le rend. Ce que le HTML porte
-    est ce que l'état ne nomme pas — le NOM et l'image d'un Leader, tirés des decks des sièges (`data-leaders`, clefé
-    par numéro de carte) : l'état ne porte que le numéro, et l'écran n'affiche que ce que le serveur nomme.
+    Le design est la couche Ink Panel (`public/onepiece/ink-panel/`), chargée par CE SEUL gabarit et posée sur un
+    conteneur `.op-ink` (ADR 0184) ; le balisage est celui de l'épreuve `op-board-kit.html` (`getdesign-onepiece.md`
+    §9), que l'écran suit (`op-anim-kit.html`). Hors du shell de la plateforme (archétype I) : pas de barre de
+    navigation, le plateau tient la fenêtre.
+
+    Aucun état dans le HTML (`.agent/routing.md`) : `session-onepiece/board.js` lit `GET /api/sessions/{id}/state` et
+    remplit les demi-pages, les mains, la gouttière et le panneau. Ce que le HTML porte est ce que l'état ne nomme
+    pas : le catalogue IMPRIMÉ des cartes des deux listes (`data-cards`, clefé par numéro — l'état ne porte que le
+    numéro) et le siège du joueur connecté (`data-viewer`). Les pilotes d'animation sont chargés, jamais appelés ici.
 #}
 
 {% block title %}Game #{{ session.id }} — {{ game.name }}{% endblock %}
 
-{% block body %}
-    {{ include('_navbar.html.twig', { active: 'game', currentGame: game }) }}
+{% block stylesheets %}
+    <link href="/onepiece/ink-panel/op-fonts.css" rel="stylesheet">
+    <link href="/onepiece/ink-panel/theme-ink-panel.css" rel="stylesheet">
+    <link href="/onepiece/ink-panel/op-anim.css" rel="stylesheet">
+{% endblock %}
 
-    {% set leaders = {} %}
+{% block body %}
+    {% set cards = {} %}
+    {% set viewer = null %}
     {% for seat in session.seats %}
-        {% for line in (seat.deck ? seat.deck.deckCards : [])|filter(line => line.section == 'leader') %}
-            {% set leaders = leaders|merge({ (line.card.cardNumber): { name: line.card.name, image: line.card.imgUrl } }) %}
+        {% if app.user and seat.user and seat.user.userIdentifier == app.user.userIdentifier %}
+            {% set viewer = seat.position %}
+        {% endif %}
+        {% for line in (seat.deck ? seat.deck.deckCards : []) %}
+            {% set card = line.card %}
+            {% set cards = cards|merge({ (card.cardNumber): {
+                name: card.name,
+                image: card.imgUrl,
+                category: card.category ? card.category.value : null,
+                cost: card.cost,
+                power: card.power,
+                counter: card.counter,
+                life: card.life,
+            } }) %}
         {% endfor %}
     {% endfor %}
 
-    <main class="container py-5" id="op-state-zero"
-          data-state-url="{{ path('api_session_state', { id: session.id }) }}"
-          data-leaders="{{ leaders|json_encode }}">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ path('app_game_show', { id: game.id }) }}">{{ game.name }}</a></li>
-                <li class="breadcrumb-item">
-                    <a href="{{ path('app_session_index', { game: game.id }) }}">Games played</a>
-                </li>
-                <li class="breadcrumb-item active" aria-current="page">Game #{{ session.id }}</li>
-            </ol>
+    <div class="op-ink op-game" id="op-board" data-op-board data-side="right" data-hands="shown"
+         data-state-url="{{ path('api_session_state', { id: session.id }) }}"
+         data-viewer="{{ viewer ?? '' }}"
+         data-cards="{{ cards|json_encode }}">
+        <nav class="op-tools" aria-label="Game tools">
+            <button type="button" class="op-tools__btn" disabled aria-label="Resume at the start of a turn (to come)"
+                    title="Resume at the start of a turn (to come)">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v6h6"/>
+                    <path d="M5.5 15a7.5 7.5 0 1 0 1.7-7.8L4 10"/></svg>
+                <span class="op-tools__key" aria-hidden="true">R</span>
+            </button>
+            <button type="button" class="op-tools__btn" disabled aria-label="Board keys (to come)"
+                    title="Board keys (to come)">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/>
+                    <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7"/><path d="M12 17.2v.1"/></svg>
+                <span class="op-tools__key" aria-hidden="true">?</span>
+            </button>
+            <button type="button" class="op-tools__btn" disabled aria-label="Show or hide the hands (to come)"
+                    title="Show or hide the hands (to come)">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="9" height="13" rx="1.5"/>
+                    <path d="M14 5.5l5.5 1.5-3 11.5-3.5-1"/><path d="M2 22L22 2"/></svg>
+                <span class="op-tools__key" aria-hidden="true">Spc</span>
+            </button>
+            <button type="button" class="op-tools__btn" disabled aria-label="Full journal (to come)"
+                    title="Full journal (to come)">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12"/><path d="M8 12h12"/>
+                    <path d="M8 18h12"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/></svg>
+            </button>
+            <a class="op-tools__label" href="{{ path('app_session_index', { game: game.id }) }}"
+               title="Games played">games</a>
+            <span class="op-tools__label" data-rank title="The state shown"></span>
         </nav>
 
-        <div class="rb-pagehead">
-            <h1 class="rb-pagehead__title">Game #{{ session.id }}</h1>
-            <div class="rb-pagehead__meta">
-                <span class="rb-label" data-status>loading</span>
-                <span class="rb-label" data-sequence></span>
+        <div class="op-table">
+            <div class="op-bd" id="board" aria-label="Game board">
+                <section class="op-bp op-bp--top" data-half="top" aria-label="Opponent"></section>
+                <div class="op-mid" data-mid></div>
+                <section class="op-bp" data-half="bottom" aria-label="You"></section>
+                <div class="op-bd-hand op-bd-hand--top" data-hand="top" aria-label="Opponent's hand"></div>
+                <div class="op-bd-hand" data-hand="bottom" aria-label="Your hand"></div>
+                <div class="op-handbar op-handbar--top" data-handbar="top"></div>
+                <p class="op-bd__state" aria-live="polite" data-state-sentence></p>
             </div>
         </div>
 
-        <div class="alert alert-info" role="status" data-setup-to-come>
-            Setup to come — the One Piece board is not built yet. This page reads the game's latest state and plays
-            nothing: the shuffle, the first player, the opening hands and the Life cards come with the next tasks.
-        </div>
-
-        <div class="alert alert-danger" role="alert" data-state-error hidden></div>
-
-        <div class="row g-4" data-seats></div>
-
-        <template data-seat-template>
-            <section class="col-12 col-lg-6">
-                <fieldset class="rb-seat h-100">
-                    <legend class="rb-hud-title" data-seat-name></legend>
-                    <p class="form-text mt-0" data-seat-who></p>
-                    <div class="rb-legend-card mb-3">
-                        <img class="rb-legend-card__art" data-leader-image alt="" hidden>
-                        <span>
-                            <span class="rb-legend-card__name d-block" data-leader-name></span>
-                            <span class="rb-num" data-leader-number></span>
-                        </span>
-                    </div>
-                    <table class="table table-sm rb-table mb-0">
-                        <tbody>
-                            <tr><th scope="row">Deck</th><td class="rb-num" data-zone="deck"></td></tr>
-                            <tr><th scope="row">DON!! deck</th><td class="rb-num" data-zone="don"></td></tr>
-                            <tr><th scope="row">Hand</th><td class="rb-num" data-zone="hand"></td></tr>
-                            <tr><th scope="row">Life</th><td class="rb-num" data-zone="life"></td></tr>
-                            <tr><th scope="row">Trash</th><td class="rb-num" data-zone="trash"></td></tr>
-                            <tr><th scope="row">Characters</th><td class="rb-num" data-zone="character"></td></tr>
-                            <tr><th scope="row">Stage</th><td class="rb-num" data-zone="stage"></td></tr>
-                        </tbody>
-                    </table>
-                </fieldset>
+        <aside class="op-side" aria-label="Reading and decision">
+            <div class="alert alert-danger m-0" role="alert" data-state-error hidden></div>
+            <section class="op-side__sec op-side__sec--log" aria-label="Journal">
+                <div class="op-side__head">
+                    <span class="op-side__tag">Journal</span>
+                    <span class="op-side__hint">to come</span>
+                </div>
+                <ol class="op-log" data-log></ol>
             </section>
-        </template>
-    </main>
+            <section class="op-side__sec" aria-label="In play">
+                <div class="op-side__head">
+                    <span class="op-side__tag">In play</span>
+                    <span class="op-side__hint">battle</span>
+                </div>
+                <div data-in-play></div>
+            </section>
+            <div data-ask></div>
+        </aside>
+    </div>
 {% endblock %}
 
 {% block javascripts %}
     {{ parent() }}
-    <script type="module" src="/js/session-onepiece/state-zero.js"></script>
+    {# Les pilotes d'Ink Panel, chargés tels quels et pas encore appelés : chaque task d'action branchera le sien. #}
+    <script src="/onepiece/ink-panel/op-anim.js" defer></script>
+    <script src="/onepiece/ink-panel/op-dnd.js" defer></script>
+    <script src="/onepiece/ink-panel/op-look.js" defer></script>
+    <script type="module" src="/js/session-onepiece/board.js"></script>
 {% endblock %}

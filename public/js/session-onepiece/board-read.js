@@ -1,0 +1,154 @@
+/*
+ * LA LECTURE DE `GET /api/sessions/{id}/state` POUR LE PLATEAU ONE PIECE — one-piece E6/4.2. Logique PURE, sans DOM,
+ * éprouvée par `tests/js/unit/session-onepiece-board.test.js`.
+ *
+ * C'est le SEUL module qui connaît la forme de la réponse : il la réduit à un modèle de plateau (un siège, ses zones,
+ * ses comptes), que `board-view.js` dessine sans jamais relire la réponse. La projection par siège (E5/4.5) changera
+ * cette forme — main adverse et deck cachés, identités renommées, valeurs dérivées par carte — et l'alignement se fait
+ * ICI, nulle part ailleurs.
+ *
+ * Ce qu'il fait, et rien de plus :
+ *   - il préfère l'état de la PROJECTION (`data.projection.state`, ce que le siège a le droit de voir) à l'état brut
+ *     (`data.state`), qui reste servi à côté pour le rejeu ;
+ *   - il RECOPIE et COMPTE : une zone, ses cartes, les DON!! par état et par porteur. Aucune règle n'est rejouée,
+ *     aucune puissance ni aucun coût n'est calculé : une valeur dérivée n'est lue que si le serveur la sert sur la
+ *     carte (`power`, `cost`), sinon elle est `null` et le plateau ne l'écrit pas (ADR 0365) ;
+ *   - il TOLÈRE une carte sans numéro (une carte cachée : elle se dessine de dos) et une zone servie par son seul
+ *     compte (un nombre, ou `{count}`), la forme qu'une zone masquée peut prendre ;
+ *   - une clef absente sort en `null` (« non servi »), jamais en `0` : absence n'est pas vide.
+ */
+
+export const PHASES = ['refresh', 'draw', 'don', 'main', 'end'];
+
+/**
+ * @param {object} data le `data` de la réponse de `/state`
+ * @param {number|null} viewerHint le siège du joueur connecté, tel que la page le sait (`data-viewer`)
+ */
+export function readBoard(data, viewerHint = null) {
+    const projection = data?.projection ?? null;
+    const state = projection?.state ?? data?.state ?? {};
+    const viewer = viewerOf(projection, data, viewerHint);
+    const seats = (state.seats ?? []).map((seat, position) => readSeat(seat, position, data?.seats ?? []));
+
+    return {
+        sequence: data?.sequence ?? null,
+        status: data?.status ?? null,
+        turn: state.turn ?? null,
+        phase: PHASES.includes(state.phase) ? state.phase : null,
+        activeSeat: state.activeSeat ?? null,
+        firstPlayer: state.firstPlayer ?? null,
+        battle: readBattle(state.battle),
+        viewer,
+        seats,
+        awaiting: projection?.awaiting ?? null,
+        advance: projection?.advance ?? null,
+        outcome: projection?.outcome ?? state.outcome ?? null,
+    };
+}
+
+/** Le siège mis en bas : celui que la projection dit servir, sinon celui que la page connaît, sinon 0. */
+function viewerOf(projection, data, hint) {
+    for (const candidate of [projection?.forSeat, projection?.seat, hint]) {
+        if (Number.isInteger(candidate)) {
+            return candidate;
+        }
+    }
+    const human = (data?.seats ?? []).find((seat) => seat.controller === 'human');
+
+    return Number.isInteger(human?.position) ? human.position : 0;
+}
+
+function readSeat(seat, position, servedSeats) {
+    const zones = seat?.zones ?? {};
+    const about = servedSeats.find((candidate) => candidate.position === position) ?? {};
+    const given = givenTo(seat?.don);
+    const card = (one) => readCard(one, given);
+
+    return {
+        position,
+        name: about.name ?? null,
+        controller: about.controller ?? null,
+        deckName: about.deck ?? null,
+        leader: listOf(zones.leader).map(card)[0] ?? null,
+        characters: listOf(zones.character).map(card),
+        stage: listOf(zones.stage).map(card)[0] ?? null,
+        hand: { count: countOf(zones.hand), cards: listOf(zones.hand).map(card) },
+        deck: { count: countOf(zones.deck) },
+        trash: { count: countOf(zones.trash), cards: listOf(zones.trash).map(card) },
+        life: { count: countOf(zones.life), cards: listOf(zones.life).map(card) },
+        don: donCounts(seat?.don),
+    };
+}
+
+/** Une carte servie, réduite à ce que le plateau dessine. `number` est `null` pour une carte cachée. */
+export function readCard(card, given = {}) {
+    if (card === null || typeof card !== 'object') {
+        return { id: null, number: null, rested: false, faceUp: false, power: null, cost: null, don: 0 };
+    }
+    const id = typeof card.id === 'string' ? card.id : null;
+
+    return {
+        id,
+        number: typeof card.card === 'string' ? card.card : null,
+        rested: card.state === 'rested',
+        faceUp: card.faceUp === true,
+        power: Number.isInteger(card.power) ? card.power : null,
+        cost: Number.isInteger(card.cost) ? card.cost : null,
+        don: Number.isInteger(card.don) ? card.don : (id !== null ? given[id] ?? 0 : 0),
+    };
+}
+
+/** Les DON!! d'un siège par état (`deck`, `active`, `rested`, `given`) — `null` quand le siège ne les sert pas. */
+export function donCounts(don) {
+    if (!Array.isArray(don)) {
+        return null;
+    }
+    const counts = { deck: 0, active: 0, rested: 0, given: 0 };
+    for (const one of don) {
+        if (Object.hasOwn(counts, one?.state)) {
+            counts[one.state] += 1;
+        }
+    }
+
+    return counts;
+}
+
+/** Le nombre de DON!! données sous chaque carte, par identité de porteur (`holder`). */
+function givenTo(don) {
+    const given = {};
+    for (const one of Array.isArray(don) ? don : []) {
+        if (one?.state === 'given' && typeof one.holder === 'string') {
+            given[one.holder] = (given[one.holder] ?? 0) + 1;
+        }
+    }
+
+    return given;
+}
+
+function readBattle(battle) {
+    if (battle === null || typeof battle !== 'object') {
+        return null;
+    }
+
+    return { step: battle.step ?? null, attacker: battle.attacker ?? null, target: battle.target ?? null };
+}
+
+/** Une zone servie en liste ; une zone servie par son seul compte n'a pas de cartes à dessiner. */
+function listOf(zone) {
+    return Array.isArray(zone) ? zone : [];
+}
+
+/** Le compte d'une zone : sa longueur, ou le nombre servi à sa place ; `null` si elle n'est pas servie. */
+export function countOf(zone) {
+    if (Array.isArray(zone)) {
+        return zone.length;
+    }
+    if (Number.isInteger(zone)) {
+        return zone;
+    }
+    if (Number.isInteger(zone?.count)) {
+        return zone.count;
+    }
+
+    return null;
+}
