@@ -51,6 +51,8 @@ Ouverte le 2026-11-23 ([ADR 0364](../../../adr/0364-le-moteur-one-piece-sort-du-
 | [4.24](4.24-passer-un-geste-sauter-a-la-fin-d-un-pas.md) | Passer un geste : sauter à la fin d'un pas | V4 |
 | [4.25](4.25-les-gestes-d-affichage-agrandir-une-carte-masquer-les-mains-ranger-sa-main-et-ses-personnages.md) | Les gestes d'affichage : agrandir une carte, masquer les mains, ranger sa main et ses Personnages | V4 |
 | [4.26](4.26-le-selecteur-de-langue-du-plateau.md) | Le sélecteur de langue du plateau | V4 |
+| [4.27](4.27-reprendre-la-partie-le-retour-arriere-a-l-ecran.md) | Reprendre la partie : le retour arrière à l'écran | V4 |
+| [4.28](4.28-les-touches-du-plateau-et-leur-liste.md) | Les touches du plateau et leur liste | V4 |
 | [5.1](5.1-la-cloture-une-partie-entiere-jouee-a-l-ecran-les-lignes-de-la-liste-rattachees.md) | La clôture : une partie entière jouée à l'écran, les lignes de la liste rattachées | V5 |
 
 **Chaque fiche d'action porte quatre sections que Raulnet valide avant le lancement** : *Ce que le snapshot porte* (les clefs de l'état écrites par cette action), *Ce que la projection sert* (ce que chaque siège voit, ce qui est caché), *La ligne de journal*, *L'animation* (la ligne de `op-board-actions-animations.md` et la séquence du kit).
@@ -94,7 +96,7 @@ Cadrées une à une ; l'ordre est celui d'une partie.
 
 ## Vagues
 
-- **V4** exposants — 4.1, 4.2, 4.2.1, 4.3, 4.4, 4.5, 4.6, 4.6.1, 4.6.2, 4.7, 4.8, 4.9, 4.10, 4.11, 4.12, 4.13, 4.14, 4.15, 4.16, 4.17, 4.18, 4.19, 4.20, 4.21, 4.22, 4.23, 4.24, 4.25, 4.26
+- **V4** exposants — 4.1, 4.2, 4.2.1, 4.3, 4.4, 4.5, 4.6, 4.6.1, 4.6.2, 4.7, 4.8, 4.9, 4.10, 4.11, 4.12, 4.13, 4.14, 4.15, 4.16, 4.17, 4.18, 4.19, 4.20, 4.21, 4.22, 4.23, 4.24, 4.25, 4.26, 4.27, 4.28
 - **V5** consommateurs — 5.1
 
 ## ⚖️ à trancher au cadrage de l'étape
