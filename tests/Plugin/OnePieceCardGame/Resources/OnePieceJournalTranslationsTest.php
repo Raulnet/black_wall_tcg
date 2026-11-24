@@ -62,10 +62,13 @@ final class OnePieceJournalTranslationsTest extends TestCase
         return $pool;
     }
 
-    /** @return list<string> the holes of a template, sorted */
+    /**
+     * @return list<string> the holes of a template, sorted — a plain hole `{subject}` or the argument of an ICU plural,
+     *                      `{count, plural, one {# card} other {# cards}}` (E5/4.8)
+     */
     private static function holes(string $text): array
     {
-        preg_match_all('/\{(\w+)\}/', $text, $m);
+        preg_match_all('/\{(\w+)(?:\}|, plural,)/', $text, $m);
         $holes = array_values(array_unique($m[1]));
         sort($holes);
 

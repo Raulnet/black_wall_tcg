@@ -24,7 +24,9 @@ use Symfony\Component\Translation\LocaleSwitcher;
  */
 final class GameSessionOnePieceTurnStartTest extends WebTestCase
 {
-    use OnePieceSessions;
+    use OnePieceSessions {
+        tearDown as private rollBackSessions;
+    }
 
     private const int SEED = 7;
 
@@ -32,6 +34,14 @@ final class GameSessionOnePieceTurnStartTest extends WebTestCase
     private array $turns = [];
 
     private int $id = 0;
+
+    /** A whole game read three times in one run: nothing of it is kept once a test is over (memory of the run). */
+    protected function tearDown(): void
+    {
+        $this->turns = [];
+        $this->entityManager()->clear();
+        $this->rollBackSessions();
+    }
 
     public function test_the_first_turn_of_each_player_says_its_draw_and_its_don(): void
     {
@@ -186,8 +196,8 @@ final class GameSessionOnePieceTurnStartTest extends WebTestCase
                 break;
             }
             $sequence = $body['data']['step']['sequence'];
+            $this->entityManager()->clear(); // a game played whole keeps no snapshot behind it (memory of the run)
         }
-        $this->entityManager()->clear();
         $before = $this->state(0);
         for ($rank = 1; $rank <= $sequence; ++$rank) {
             $after = $this->state($rank);

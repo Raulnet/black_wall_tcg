@@ -155,6 +155,9 @@ final class GameSessionOnePieceStepTest extends WebTestCase
         self::assertSame('finished', $session->getStatus()->value);
         $partial = [];
         for ($rank = 0; $rank <= $last; ++$rank) {
+            // A game read whole keeps no snapshot behind it: the identity map would hold all of them (memory of the run).
+            $this->entityManager()->clear();
+            $session = $this->session($id);
             $snapshot = $this->snapshot($id, $rank);
             foreach ([null, 0, 1] as $viewer) {
                 $step = $this->projector()->project($session, $snapshot, $viewer)['step'];
