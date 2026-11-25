@@ -62,11 +62,18 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  *   step — an Event `[Contre]` — keeps the admission.
  *
  * <a id="degat"></a>
- * - **The Damage step** (an imposed step whose moves start with `clash`, E5/4.16) writes one line for what it did, the
- *   seat that takes it named: `battle.damage` for its Life card to the hand (`subject` the seat hit), `battle.ko` for
- *   its Character K.O.'d (`number`, its name the reading's), `battle.failed` with `attack` and `defense` when the
- *   attack is lower — the seat of that line is the attacker's. The End of the battle (`expire`) writes none. A
- *   `partial` step writes nothing, as before.
+ * - **The Damage step** (an imposed step during a battle, E5/4.16, E5/4.26) writes one line per card it took, the seat
+ *   that takes it named: `battle.damage` for a Life card to the hand (`subject` the seat hit) — two under
+ *   `[Double attaque]` —, `battle.banish` for a Life card trashed by `[Exil]` (`number`), `battle.ko` for its Character
+ *   K.O.'d (`number`, its name the reading's); or `battle.failed` with `attack` and `defense` when the attack is lower —
+ *   the seat of that line is the attacker's. A Life card whose `[Déclenchement]` is asked has no line at that rank, a
+ *   card leaving no zone for the trash none, the End of the battle (`expire`) none. A `partial` step writes nothing, as
+ *   before.
+ *
+ * <a id="declenchement"></a>
+ * - **The fact `respond_to_trigger`** (E5/4.26) writes, declined, `battle.damage` (`subject` the seat that declines) —
+ *   the line of a simple damage: nothing says a question was asked —; activated, `battle.trigger` with the number of
+ *   the card its `move` revealed. A `partial` step keeps the admission.
  *
  * Any other rank writes nothing — a phase reached, a step of a battle, an effect: no template says them yet.
  * `turn` is the turn the line happens in — the turn of the previous state, then the turn begun from its `turn_start`
@@ -90,9 +97,8 @@ final class RankLines
     ): array {
         $lines = null === $fact ? [] : [self::fact($sequence, [$before, $after], $moves, $fact, $names)];
         $imposed = null === $fact && !$moves->partial;
-        $clash = $imposed ? self::clash($moves) : null;
-        if (null !== $clash) {
-            return [self::damage($sequence, $before, $moves, $clash, $names)];
+        if ($imposed && null !== $before->battle) {
+            return self::battled($sequence, $before, $moves, $names);
         }
         [$setup, $start] = [$imposed && 0 === $before->turn, $imposed && 0 < $before->turn];
         $turn = $before->turn;
@@ -138,6 +144,7 @@ final class RankLines
             'choose_attack_target' => self::named($before, $moves, StepMoveKind::Attack),
             'block' => self::blocked($before, $moves),
             'counter' => self::countered($before, $moves),
+            'respond_to_trigger' => self::triggered($before, $moves),
             default => null,
         };
         $key = match ($fact->kind) {
@@ -152,6 +159,8 @@ final class RankLines
             'block' => null === $given ? null : ([] === $given ? JournalKey::BattleNoBlock : JournalKey::BattleBlock),
             'counter' => null === $given ? null
                 : ([] === $given ? JournalKey::BattleNoCounter : JournalKey::BattleCounterCharacter),
+            'respond_to_trigger' => null === $given ? null
+                : ([] === $given ? JournalKey::BattleDamage : JournalKey::BattleTrigger),
             default => null,
         };
         $params = ['subject' => $names[$fact->seat], ...$given ?? []];
@@ -295,49 +304,67 @@ final class RankLines
             : [...$number, 'amount' => (int) $power->fields['amount']];
     }
 
-    private static function clash(StepMoves $moves): ?StepMove
+    /**
+     * [Above](#declenchement) — what the line of a `respond_to_trigger` says: nothing more for a declined one, whose
+     * line is the damage's; the NUMBER of the card its `move` revealed for an activated one. Null when `partial`.
+     *
+     * @return array{number?: string}|null
+     */
+    private static function triggered(GameState $before, StepMoves $moves): ?array
     {
-        $first = $moves->moves[0] ?? null;
+        $move = $moves->moves[0] ?? null;
+        if ($moves->partial || null === $move || 1 !== count($moves->moves)) {
+            return null;
+        }
+        $to = $move->fields['to'] ?? null;
 
-        return StepMoveKind::Clash === $first?->kind ? $first : null;
+        return is_array($to) && ZoneKind::Hand->value === $to['zone'] ? [] : self::number($before, $move->card);
     }
 
     /**
-     * [Above](#degat) — the line of the Damage step: the attack failed, a Life card taken, or a Character K.O.'d.
+     * [Above](#degat) — the lines of a rank of the Damage step: the attack failed, or one line per card it took — a
+     * Life card to the hand, a Life card banished, a Character K.O.'d. A card leaving no zone for the trash (10.1.5.3)
+     * and the End (`expire`) write none.
      *
      * @param array<int, string> $names
+     *
+     * @return list<JournalEntry>
      */
-    private static function damage(
-        int $sequence,
-        GameState $before,
-        StepMoves $moves,
-        StepMove $clash,
-        array $names,
-    ): JournalEntry {
+    private static function battled(int $sequence, GameState $before, StepMoves $moves, array $names): array
+    {
         $active = (int) $before->activeSeat;
-        $fields = $clash->fields;
-        if (true !== $fields['won']) {
-            $params = ['attack' => (int) $fields['attack'], 'defense' => (int) $fields['defense']];
+        $first = $moves->moves[0] ?? null;
+        if (StepMoveKind::Clash === $first?->kind && true !== $first->fields['won']) {
+            $params = ['attack' => (int) $first->fields['attack'], 'defense' => (int) $first->fields['defense']];
 
-            return JournalEntry::of($sequence, $before->turn, $active, JournalKey::BattleFailed, $params);
+            return [JournalEntry::of($sequence, $before->turn, $active, JournalKey::BattleFailed, $params)];
         }
-        $taken = array_values(array_filter(
-            $moves->moves,
-            static fn (StepMove $move): bool => StepMoveKind::Move === $move->kind,
-        ))[0] ?? null;
         $defender = 1 - $active;
-        $from = $taken?->fields['from'] ?? null;
-        if (is_array($from) && ZoneKind::Life->value === $from['zone']) {
-            $params = ['subject' => $names[$defender]];
-
-            return JournalEntry::of($sequence, $before->turn, $defender, JournalKey::BattleDamage, $params);
+        $lines = [];
+        foreach ($moves->moves as $move) {
+            $from = $move->fields['from'] ?? null;
+            $to = $move->fields['to'] ?? null;
+            if (StepMoveKind::Move !== $move->kind || !is_array($from) || !is_array($to)) {
+                continue;
+            }
+            [$key, $params] = match ($from['zone']) {
+                ZoneKind::Life->value => ZoneKind::Hand->value === $to['zone']
+                    ? [JournalKey::BattleDamage, ['subject' => $names[$defender]]]
+                    : [JournalKey::BattleBanish, self::number($before, $move->card)],
+                ZoneKind::Character->value => [JournalKey::BattleKo, self::number($before, $move->card)],
+                default => [null, null],
+            };
+            if (null === $key) {
+                continue;
+            }
+            $params ??= throw new \LogicException(sprintf(
+                'The card a battle took at rank %d is in no seat of the state before.',
+                $sequence,
+            ));
+            $lines[] = JournalEntry::of($sequence, $before->turn, $defender, $key, $params);
         }
-        $number = self::number($before, $fields['target']) ?? throw new \LogicException(sprintf(
-            'The card K.O.\'d at rank %d is in no seat of the state before.',
-            $sequence,
-        ));
 
-        return JournalEntry::of($sequence, $before->turn, $defender, JournalKey::BattleKo, $number);
+        return $lines;
     }
 
     /** @return array{number: string}|null the NUMBER of the card `$id` in `$before`, null when no seat holds it */

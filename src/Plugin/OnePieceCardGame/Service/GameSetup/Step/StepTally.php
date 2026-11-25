@@ -27,8 +27,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * <a id="cible"></a>
  * **The target of the battle** (`battle.target`, 7.1.1.2) is the one before, changed by an `attack` move — whose
  * attacker must be the battle's in the state after —; it must be the one after (E5/4.13). A battle lifted after its
- * Damage step (a `clash` move) or from its End step has no target after (E5/4.16); a step that ends a battle or
- * changes its target otherwise is `partial`.
+ * Damage step (a `clash` move), from its End step (E5/4.16) or from its Damage step resumed after a `[Déclenchement]`
+ * (`battle.damages` set, E5/4.26) has no target after; a step that ends a battle or changes its target otherwise is
+ * `partial`.
  *
  * <a id="puissance"></a>
  * **The power a `power` move gives** (E5/4.15) is read in the effects in progress, the half of the power the state
@@ -82,7 +83,9 @@ final class StepTally
     private static function aimed(GameState $before, GameState $after, array $moves): bool
     {
         $target = $before->battle?->target;
+        $resumed = BattleStep::Damage === $before->battle?->step && null !== $before->battle->damages;
         if (null !== $before->battle && null === $after->battle && (BattleStep::End === $before->battle->step
+            || $resumed
             || [] !== array_filter($moves, static fn (StepMove $move): bool => StepMoveKind::Clash === $move->kind))) {
             return true;
         }

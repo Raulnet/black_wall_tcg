@@ -36,6 +36,8 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
  * | `battle.damage` | the Damage step, a Life card to the hand (7.1.4.1.1.2, E5/4.16) | `subject` (the seat hit) |
  * | `battle.ko` | the Damage step, the Character attacked K.O.'d (7.1.4.1.2, E5/4.16) | `cardname` |
  * | `battle.failed` | the Damage step, the attack lower than the defense (7.1.4.2, E5/4.16) | `attack`, `defense` |
+ * | `battle.trigger` | fact `respond_to_trigger`, activated (10.1.5.1, E5/4.26) | `cardname`, `subject` |
+ * | `battle.banish` | the Damage step, a Life card trashed by [Exil] (10.1.3.1, E5/4.26) | `cardname` |
  */
 enum JournalKey: string
 {
@@ -66,6 +68,8 @@ enum JournalKey: string
     case BattleDamage = 'battle.damage';
     case BattleKo = 'battle.ko';
     case BattleFailed = 'battle.failed';
+    case BattleTrigger = 'battle.trigger';
+    case BattleBanish = 'battle.banish';
 
     /** @return list<string> the holes of the template, sorted */
     public function holes(): array
@@ -77,10 +81,10 @@ enum JournalKey: string
             self::MainGiveDon => ['cardname', 'count', 'subject'],
             self::MainPlayCharacter, self::MainPlayStage => ['cardname', 'cost', 'subject'],
             self::BattleCounterCharacter => ['amount', 'cardname', 'subject'],
-            self::BattleKo => ['cardname'],
+            self::BattleKo, self::BattleBanish => ['cardname'],
             self::BattleFailed => ['attack', 'defense'],
             self::BattleDeclareAttack, self::BattleAttackTarget, self::BattleBlock,
-            self::MainDiscardCharacter => ['cardname', 'subject'],
+            self::MainDiscardCharacter, self::BattleTrigger => ['cardname', 'subject'],
             default => ['subject'],
         };
     }

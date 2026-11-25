@@ -8,18 +8,13 @@ use App\Plugin\OnePieceCardGame\Game\Battle\CurrentPower;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Referee;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
-use App\Plugin\OnePieceCardGame\Game\State\ActiveEffect;
-use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
-use App\Plugin\OnePieceCardGame\Game\State\Modification;
-use App\Plugin\OnePieceCardGame\Game\State\ModifiedValue;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalKey;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\RankLines;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepNames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Battle\BattleGames;
-use App\Tests\Plugin\OnePieceCardGame\Game\Effect\EffectGames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Play\PlayGames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Resolve\FieldGames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Resolve\ResolveGames;
@@ -34,14 +29,13 @@ use PHPUnit\Framework\TestCase;
  * Character K.O.'d (its DON!! first), then `expire`; the line of the step; what stays `partial`.
  *
  * - `EB05-033` Nico Robin — Counter 2000 (`CounterTest`); `OP01-012` — a Character without text, attacked;
- * - `EB05-052` Gloriosa — `[Trigger]`; `OP17-074` Yamato — no `[Trigger]` (`KeywordsTest`);
+ * - `OP17-074` Yamato — no `[Trigger]` (`KeywordsTest`);
  * - `OP09-083` Van Augur — « [On K.O.] Draw 1 card. » (`KnockOutTest`).
  */
 final class DamageStepsTest extends TestCase
 {
     private const string ROBIN_2000 = 'EB05-033';
     private const string CHARACTER = 'OP01-012';
-    private const string GLORIOSA = 'EB05-052';
     private const string YAMATO = 'OP17-074';
     private const string AUGUR = 'OP09-083';
     private const array NAMES = ['Player 1', 'Player 2'];
@@ -141,20 +135,15 @@ final class DamageStepsTest extends TestCase
     }
 
     /**
-     * Each until its fiche: a Life card with a `[Trigger]`, a [Double attaque], a K.O. that opens an `[On K.O.]`, a
-     * Leader hit without Life, and a rank that starts at the Attack step — `partial`, and no line.
+     * Each until its fiche: a K.O. that opens an `[On K.O.]`, a Leader hit without Life, and a rank that starts at the
+     * Attack step — `partial`, and no line. A Life card with a `[Trigger]` and a [Double attaque] are served since
+     * E5/4.26 (`TriggerStepsTest`).
      */
     public function test_what_is_not_this_step_stays_partial(): void
     {
-        $trigger = self::lifeTop(self::game(), self::GLORIOSA);
-        $granted = new Modification(ModifiedValue::Keyword, 's0-c00', 't0.i0', keyword: 'double_attack');
-        $lives = self::lifeTop(self::lifeTop(self::game(), self::YAMATO), self::YAMATO, 1);
-        $double = EffectGames::with($lives, new ActiveEffect(0, $granted, ['s0-c00'], EffectDuration::ThisTurn));
         [$augur, $target] = self::target(self::AUGUR);
         $noLife = ResolveGames::keep(self::game(), 1, 'life', 0);
         $cases = [
-            'trigger' => self::declined($trigger, 's1-c00'),
-            'double attack' => self::declined($double, 's1-c00'),
             'on K.O.' => self::declined($augur, $target),
             'no Life' => self::declined($noLife, 's1-c00'),
         ];

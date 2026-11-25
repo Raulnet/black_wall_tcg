@@ -27,6 +27,8 @@ use App\Repository\SessionDecisionRepository;
  *   recognised in the two states), `origin` at rank 0, `rollback` for a rank copied by `/rollback`
  *   (`rolled_back_from`);
  * - `seat`: the fact's seat, null for every other kind;
+ * - a declined `[Déclenchement]` is served `imposed`, with no seat, to every reader but the seat asked — what a simple
+ *   damage's rank says ([`TriggerSteps`](TriggerSteps.php#secret), E5/4.26);
  * - `moves`: empty for `origin` and `rollback` — a rank taken back animates nothing.
  *
  * The previous rank is the snapshot of sequence − 1, the journal line the accepted one written for THIS snapshot,
@@ -58,7 +60,8 @@ final readonly class OnePieceStep
         $row = $this->row($snapshot);
         $fact = null === $row ? null : StepFact::of($row);
         $moves = StepMoves::of($before, $state, $fact, $this->engine->readers()->power);
-        $step = self::frame($sequence, $fact->kind ?? 'imposed', $fact?->seat, $moves->served(new StepNames($forSeat)));
+        [$kind, $seat] = TriggerSteps::served($fact, $forSeat);
+        $step = self::frame($sequence, $kind, $seat, $moves->served(new StepNames($forSeat)));
 
         return $moves->partial ? [...$step, 'partial' => true] : $step;
     }
