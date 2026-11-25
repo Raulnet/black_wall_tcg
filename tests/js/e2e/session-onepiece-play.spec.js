@@ -1,7 +1,8 @@
 /*
  * JOUER UN PERSONNAGE À L'ÉCRAN, ET LE TAMPON DE PAIEMENT (one-piece E6/4.7) — humain (siège 0) contre CPU, les deux
  * listes de démonstration, graine 7 : le CPU commence ; au tour 2, le joueur a deux DON!! redressées et, en main, deux
- * Namur (coût 1) que le serveur offre de jouer, un Lieu offert (Moby Dick), Marco et deux Ace trop chers.
+ * Namur (coût 1) que le serveur offre de jouer, un Lieu offert (Moby Dick, jouable depuis la 4.11), Marco et deux Ace
+ * trop chers.
  *
  * Ce que l'écran joue se LIT pendant qu'il le joue (la méthode des 4.4 à 4.6) : un observateur posé avant le chargement
  * note chaque carte qui se pose dans un emplacement, de dos ou de face, chaque carte qui se retourne, chaque marque
@@ -138,6 +139,7 @@ async function offers(page, id) {
 
     return {
         namurs: hand.filter((card) => card.card === NAMUR).map((card) => card.id),
+        stages: hand.filter((card) => card.card === 'OP16-021').map((card) => card.id),
         played: projection.legalActions.filter((action) => action.kind === 'play_card')
             .map((action) => action.designates[0]).sort(),
         hand: hand.map((card) => card.id),
@@ -178,16 +180,17 @@ test('cliquer un Personnage, engager une DON!!, la reprendre, la ré-engager, co
         await keep(page);
         await untilMain(board, 2);
         sent.splice(0);
-        const { namurs, played: offered, hand } = await offers(page, id);
+        const { namurs, stages, played: offered, hand } = await offers(page, id);
         expect(namurs).toHaveLength(2);
+        expect(stages).toHaveLength(1);
 
-        // Les cartes éteintes : toutes sauf les Personnages offerts — le Lieu offert compris (option A, question 1).
+        // Les cartes éteintes : toutes sauf les Personnages et le Lieu offerts (E6/4.11 ; la 4.7 éteignait le Lieu).
         const lit = await myHand(board).evaluateAll((nodes) => nodes.filter((node) =>
             !node.classList.contains('is-unplayable')).map((node) => node.dataset.id).sort());
-        expect(lit).toEqual([...namurs].sort());
-        expect(offered.length).toBeGreaterThan(namurs.length);
+        expect(lit).toEqual([...namurs, ...stages].sort());
+        expect(offered).toEqual([...namurs, ...stages].sort());
         await expect(board.locator('[data-hand="bottom"] > .op-card.is-unplayable'))
-            .toHaveCount(hand.length - namurs.length);
+            .toHaveCount(hand.length - namurs.length - stages.length);
         await shot(page, 'op-play-unplayable', true);
 
         // Le clic : le tampon s'ouvre, la carte reste levée, aucun rang de plus.
@@ -231,7 +234,7 @@ test('cliquer un Personnage, engager une DON!!, la reprendre, la ré-engager, co
             .toEqual([expect.stringMatching(new RegExp(`^${HUMAN} play \\S.* \\(1\\)$`))]);
         await shot(page, 'op-play-posed', true);
 
-        // La marque tient : la page rechargée la montre ; l'autre Namur reste jouable, le Lieu éteint.
+        // La marque tient : la page rechargée la montre.
         await page.reload();
         await expect(endTurn(board)).toBeVisible();
         await expect(myChar(board, namurs[0]).locator('.op-card__flag')).toHaveText('Played this turn');

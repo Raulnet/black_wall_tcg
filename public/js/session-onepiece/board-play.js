@@ -1,5 +1,5 @@
 /*
- * LE PLATEAU ONE PIECE JOUE LA PARTIE — one-piece E6/4.3, E6/4.5, E6/4.6, E6/4.6.1, E6/4.7, E6/4.8, E6/4.10.
+ * LE PLATEAU ONE PIECE JOUE LA PARTIE — one-piece E6/4.3, E6/4.5, E6/4.6, E6/4.6.1, E6/4.7, E6/4.8, E6/4.10, E6/4.11.
  * Le seul module qui ENVOIE : `POST /advance` tant que la
  * projection le demande, `POST /action` quand la partie attend le joueur, chacun `{seq, …}` au rang qu'il a lu
  * (`.agent/routing.md`) — rien d'autre.
@@ -25,7 +25,10 @@
  *      reçues (ADR 0384, 0423). Si une autre question s'ouvre entre les deux (un effet), l'écran la pose — ou s'arrête
  *      dessus, imprimée par son genre, la flèche de visée reposée — et garde la cible visée (`game.aimed`) pour la
  *      demande `attack_target` qui suivra ; si la cible visée n'est plus offerte, la bulle de refus le dit et la demande
- *      est posée telle que servie (ses cibles marquées, un clic attaque) ;
+ *      est posée telle que servie (ses cibles marquées, un clic attaque). Un LIEU se joue comme un Personnage, par les
+ *      mêmes gestes et le même tampon (E6/4.11) ; la demande `discard_character` du sixième Personnage
+ *      (`board-discard-gesture.js`) : les Personnages offerts marqués, un clic défausse, la carte payée se posant à
+ *      l'emplacement libéré ;
  *   3. sinon, si `projection.advance` est vrai : un pas, `POST /advance`.
  * Chaque réponse acceptée porte le rang neuf : son pas est joué (`board-step.js`, `board-anim.js`), ses lignes neuves
  * de journal écrites, puis l'état posé par le rendu de la 4.2. Un refus (`409`, `422`) se rend par la primitive
@@ -45,12 +48,14 @@ import { payGesture } from './board-pay-gesture.js';
 import { blockGesture, counterGesture } from './board-battle-gesture.js';
 import { ATTACK_TARGET, afterDeclare, goneText, offersAttack } from './board-attack.js';
 import { aimArrow, attackGesture, targetGesture } from './board-attack-gesture.js';
+import { DISCARD_CHARACTER } from './board-discard.js';
+import { discardGesture } from './board-discard-gesture.js';
 import { dragBoard } from './board-drag.js';
 import { playStep } from './board-step.js';
 import { primitives, refusalHtml } from './board-anim.js';
 
 /** Ce que l'écran sait poser au joueur ; toute autre demande l'arrête. */
-const ASKED = [...Object.keys(ANSWERS), 'main', 'pay', 'block', 'counter', ATTACK_TARGET];
+const ASKED = [...Object.keys(ANSWERS), 'main', 'pay', 'block', 'counter', ATTACK_TARGET, DISCARD_CHARACTER];
 
 /** Les genres de pas qui ne sont la décision d'aucun siège. */
 const NOBODY = ['imposed', 'origin', 'rollback'];
@@ -205,6 +210,9 @@ function gestureOf(game, model) {
     }
     if (model.awaiting.kind === ATTACK_TARGET) {
         return (done) => targetGesture(game.root, model, done);
+    }
+    if (model.awaiting.kind === DISCARD_CHARACTER) {
+        return (done) => discardGesture(game.root, model, done);
     }
 
     return null;

@@ -1,5 +1,7 @@
 /*
- * JOUER UN PERSONNAGE À L'ÉCRAN, posé sur le plateau — one-piece E6/4.7. La moitié DOM de `board-character.js`.
+ * JOUER UN PERSONNAGE OU UN LIEU À L'ÉCRAN, posé sur le plateau — one-piece E6/4.7, E6/4.11. La moitié DOM de
+ * `board-character.js`. Un Lieu offert se joue par les mêmes gestes : au clic, ou glissé sur l'emplacement de Lieu
+ * (vide ou occupé) ou sur le panneau, le cartouche disant « Play the Stage ».
  *
  * Pendant la demande `main` du joueur, et seulement si le serveur offre `play_card` pour un Personnage de sa main, le
  * geste se branche : un CLIC sur la carte envoie l'action ; la carte GLISSÉE — par le glisser-déposer de l'épreuve,
@@ -12,10 +14,13 @@
  * est celui que le serveur sert ; l'emplacement retenu est un choix d'AFFICHAGE (écart 5), jamais envoyé.
  */
 
-import { playDrag, playLabel, playOffers } from './board-character.js';
+import { playDrag, playKind, playLabel, playOffers } from './board-character.js';
 
 /** Les emplacements de la zone de Personnage du joueur (attributs sans guillemets : un sélecteur). */
 const SLOTS = '[data-half=bottom] [data-zone=chars] .op-slot';
+
+/** L'emplacement de Lieu du joueur (E6/4.11). */
+const STAGE = '[data-half=bottom] [data-zone=stage] .op-slot';
 
 /**
  * Branche le geste ; rend sa fonction de retrait. `done({actionId, pressed, settled, back, played})` est appelé une
@@ -52,12 +57,15 @@ export function characterGesture(root, model, catalogue, t, done, drag) {
             played: { id: card.dataset.id, card, slot: slot ? slots().indexOf(slot) : null },
         });
     };
+    const byId = new Map(me.hand.cards.filter((card) => card.id).map((card) => [card.id, card]));
     const gesture = playDrag({
         offers,
         idOf: (card) => card?.dataset?.id ?? null,
+        kindOf: (card) => playKind(byId.get(card?.dataset?.id), catalogue),
         slots: () => slots().filter((slot) => slot.classList.contains('is-empty')),
+        stage: () => root.querySelector(STAGE),
         panel,
-        label: () => playLabel(t),
+        label: (kind) => playLabel(t, kind),
         drop: answer,
     });
     const onClick = (event) => {
@@ -78,7 +86,7 @@ export function characterGesture(root, model, catalogue, t, done, drag) {
         hand.removeEventListener('click', onClick);
         unplug();
         cards.forEach((card) => card.removeAttribute('tabindex'));
-        [...slots(), panel].forEach((node) => node?.classList.remove('fx-drop', 'is-over'));
+        [...slots(), root.querySelector(STAGE), panel].forEach((node) => node?.classList.remove('fx-drop', 'is-over'));
     };
 
     return () => close();

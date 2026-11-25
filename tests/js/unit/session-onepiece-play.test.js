@@ -90,10 +90,12 @@ const PAY_OFFER = [action('decline_play', 's0-c10'), action('disengage_don', 's0
 const paying = () => served({ awaiting: { kind: 'pay', seat: 0, about: ['s0-c10'], amount: 5 }, legalActions: PAY_OFFER,
     payment: PAYMENT });
 
-test('les cartes jouables de la main : exactement les Personnages offerts — un Événement ou un Lieu offert ne l’est pas', () => {
+test('les cartes jouables de la main : exactement les Personnages et les Lieux offerts — un Événement offert ne l’est pas', () => {
     const model = readBoard(served({ legalActions: MAIN_OFFER }), 0);
     const offers = playOffers(model.actions, model.seats[0].hand.cards, CATALOGUE);
-    assert.deepEqual([...offers], [['s0-c10', 'play_card:s0-c10']], 'Marco n’est pas offert : il n’est pas jouable');
+    // E6/4.11 : le Lieu offert (Moby Dick) est jouable ; l'Événement offert reste éteint jusqu'à la 4.19.
+    assert.deepEqual([...offers], [['s0-c10', 'play_card:s0-c10'], ['s0-c13', 'play_card:s0-c13']],
+        'Marco n’est pas offert : il n’est pas jouable');
     assert.equal(offersPlay(model, CATALOGUE), true);
     assert.equal(offersPlay(readBoard(served({ legalActions: [action('end_main_phase', null)] }), 0), CATALOGUE), false);
 });
@@ -101,9 +103,9 @@ test('les cartes jouables de la main : exactement les Personnages offerts — un
 test('la main pendant `main` : les autres cartes s’éteignent, d’après l’offre ; le rendu les porte', () => {
     const model = readBoard(served({ legalActions: MAIN_OFFER }), 0);
     const marks = handMarks(model, CATALOGUE);
-    assert.deepEqual(marks, { 's0-c11': UNPLAYABLE, 's0-c12': UNPLAYABLE, 's0-c13': UNPLAYABLE });
+    assert.deepEqual(marks, { 's0-c11': UNPLAYABLE, 's0-c12': UNPLAYABLE });
     const { html } = handHtml(model.seats[0], CATALOGUE, true, EN, marks);
-    assert.equal((html.match(/is-unplayable/g) ?? []).length, 3);
+    assert.equal((html.match(/is-unplayable/g) ?? []).length, 2);
     assert.match(html, /<div class="op-card" data-card="OP16-046" data-id="s0-c10"/, 'Jinbe reste allumé');
     assert.deepEqual(handMarks(readBoard(served({ awaiting: { kind: 'block', seat: 0 } }), 0), CATALOGUE), {},
         'hors de `main` et de `pay`, aucune marque');
@@ -163,7 +165,7 @@ test('le glisser : la carte offerte ouvre les emplacements libres et le panneau 
     const offers = new Map([['s0-c10', 'play_card:s0-c10']]);
     const gesture = playDrag({ offers, idOf: (el) => el.id, slots: () => [slotA, slotB], panel,
         label: () => playLabel(EN), drop: (answer) => sent.push(answer) });
-    assert.deepEqual(gesture.kinds, [CHARACTER_KIND]);
+    assert.deepEqual(gesture.kinds, [CHARACTER_KIND, 'stage']);
     assert.equal(gesture.claims(jinbe), true);
     assert.equal(gesture.claims(marco), false, 'une carte que l’offre ne nomme pas ne se glisse pas');
     assert.deepEqual(gesture.targets(jinbe), [slotA, slotB, panel]);
@@ -267,12 +269,13 @@ test('un Lieu joué : les mêmes primitives (le Lieu en place au Trash, la pose)
     assert.equal(beats[2][0].played, true);
 });
 
-test('le sixième Personnage : son paiement seul, la demande `discard_character` imprimée par son genre', () => {
-    const data = served({ awaiting: { kind: 'discard_character', seat: 0 },
+test('le sixième Personnage : son paiement seul, puis la demande `discard_character` posée (E6/4.11)', () => {
+    const data = served({ awaiting: { kind: 'discard_character', seat: 0, about: ['s0-c10'] },
         step: { sequence: 33, kind: 'play_card', seat: 0,
             moves: [{ kind: 'don', seat: 0, count: 2, from: 'active', to: 'rested', card: null }] } });
     assert.deepEqual(plan(data).map((beat) => beat.map((call) => call.op)), [['don']]);
-    assert.match(askHtml(readBoard(data, 0), EN, { live: true }), /Your decision: <span class="op-num">discard_character/);
+    assert.match(askHtml(readBoard(data, 0), EN, { live: true, catalogue: CATALOGUE }),
+        /<p class="op-side__q">Trash a Character<\/p>/);
 });
 
 test('la place `outside` (E5/4.26) : aucun voyage, aucune erreur — la pose montre la carte ; `game_over` est connu', async () => {

@@ -16,6 +16,7 @@ import { cardHtml, escapeHtml, leaderLife, phaseLabel } from './board-view.js';
 import { payAskHtml } from './board-pay.js';
 import { battleShown, blockAskHtml, counterAskHtml } from './board-battle.js';
 import { targetAskHtml } from './board-attack.js';
+import { discardAskHtml } from './board-discard.js';
 
 const STEPS = ['attack', 'block', 'counter', 'damage', 'end'];
 
@@ -220,6 +221,8 @@ const QUESTIONS = {
     block: (t, actions, model, catalogue) => blockAskHtml(model, t, catalogue),
     counter: (t, actions, model, catalogue) => counterAskHtml(model, t, catalogue),
     attack_target: (t, actions, model, catalogue) => targetAskHtml(model, t, catalogue),
+    // Le sixième Personnage (E6/4.11, `board-discard.js`) : quoi défausser, et pour quelle carte.
+    discard_character: (t, actions, model, catalogue) => discardAskHtml(model, t, catalogue),
 };
 
 /**

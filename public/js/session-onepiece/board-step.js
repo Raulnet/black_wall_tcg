@@ -53,8 +53,12 @@
  * JOUER UN PERSONNAGE (E6/4.7, lignes 3.1 et 3.4) : le fait `play_card` sert `don {active → rested}` — le paiement, un
  * temps : les DON!! s'épuisent en lot puis glissent vers les épuisées — puis `move {hand → character}`, un temps : la
  * carte va à son emplacement et la marque « Played this turn » se pose (`played`, lu sur `arrived`). Chez l'adversaire,
- * la carte part de dos et se retourne (`revealed`). Un Lieu (`hand → stage`, l'ancien `stage → trash`) passe par les
- * mêmes primitives ; le sixième Personnage ne sert que son paiement, la demande `discard_character` étant imprimée.
+ * la carte part de dos et se retourne (`revealed`). UN LIEU (E6/4.11, lignes 3.6 et 3.7) passe par les mêmes
+ * primitives : le paiement, l'ancien Lieu au Trash par un simple trajet (`stage → trash`, `leave`), PUIS la pose
+ * (`hand → stage`, sa marque). LE SIXIÈME PERSONNAGE (ligne 3.5) écrit deux rangs : le `play_card` ne sert que son
+ * paiement, la carte restant en main sous la demande `discard_character` ; le fait `discard_character` sert les
+ * DON!! de la carte défaussée (`given → rested`), son départ au Trash — un `leave`, JAMAIS le `ko` : il n'y a pas de
+ * `clash` dans ce rang —, puis la pose de la carte payée (`hand → character`).
  *
  * ÊTRE ATTAQUÉ (E6/4.8, lignes 4.1, 4.2, 4.5, 4.8) : `rest` épuise des cartes du terrain (l'attaquant, le bloqueur), un
  * temps ; `attack` trace la flèche de l'attaquant à sa cible, ou la redirige quand une flèche est déjà posée (le

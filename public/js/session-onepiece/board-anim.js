@@ -164,9 +164,18 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
                 return null;
             }
             const turned = call.flip ? anim.flip(element, true) : Promise.resolve();
+            // Une carte qui quitte un emplacement du terrain par un simple trajet (le Personnage défaussé pour un
+            // sixième, le Lieu remplacé, E6/4.11) : sa légende part avec elle, l'emplacement se libère pour la pose
+            // qui suit — sans le tampon du K.O. (ligne 3.5 de l'épreuve).
+            const slot = element.closest('.op-slot');
+            slot?.querySelector('.op-slot__cap')?.remove();
 
             return turned.then(() => anim.leave(element, to, { index: call.index }))
-                .then(() => tick(call.to.seat, call.to.zone, 1));
+                .then(() => {
+                    slot?.classList.add('is-empty');
+
+                    return tick(call.to.seat, call.to.zone, 1);
+                });
         },
         move: (call) => {
             const element = cardEl(call.from, call.card.id, call.card.at ?? null);
