@@ -318,7 +318,10 @@ DON!! placées, `phase` Principale — un pas coupé par une demande n'en sert q
 d'une phase de Fin coupée par une demande (un effet `[Fin de votre tour]`) restent `partial`, et le rang qui finit le
 tour sert `expire` puis le début du suivant. Le fait `give_don` sert un `don` seul, d'`active` à `given`, `card` la
 carte qui reçoit et `count` le nombre donné par ce fait, jamais le total qu'elle porte
-([`MainSteps`](../../Service/GameSetup/Step/MainSteps.php#donner)).
+([`MainSteps`](../../Service/GameSetup/Step/MainSteps.php#donner)). Le fait `play_card` d'un Personnage sert le paiement
+— `don` d'`active` à `rested`, `card: null`, `count` le coût payé, absent pour un coût de zéro — puis la pose, `move` de
+`hand` à `character` ([`MainSteps`](../../Service/GameSetup/Step/MainSteps.php#jouer-un-personnage)) ; un Lieu, un
+Événement et un sixième Personnage restent `partial`.
 
 | Genre | Champs | Ce qu'il dit |
 |---|---|---|
@@ -331,7 +334,10 @@ Une DON!! n'a pas d'identité servie : le mouvement porte un compte. **Un ordre 
 s'il ne finit pas là où l'état met chaque carte, chaque DON!! et chaque orientation
 ([`StepTally`](../../Service/GameSetup/Step/StepTally.php)), le pas est `partial`.
 **Un mouvement nomme sa carte comme le siège la voit** dans l'un des deux états qu'il relie, sinon par son nom de place
-et `hidden: true` ([`StepNames`](../../Service/GameSetup/Step/StepNames.php), le masquage d'`OnePieceHiddenCards`).
+et `hidden: true` ([`StepNames`](../../Service/GameSetup/Step/StepNames.php), le masquage d'`OnePieceHiddenCards`). **Une
+carte que son mouvement révèle** — le Personnage joué depuis une main que l'autre siège ne voit pas — porte en plus,
+pour ce siège seul, `revealed` : son nom de place au départ (`s1-hand-03`), à côté de son identité à l'arrivée
+([`StepMove`](../../Service/GameSetup/Step/StepMove.php#revele)).
 
 ## Le journal léger — `journal`
 
@@ -364,7 +370,8 @@ une DON!! est revenue, `turn.draw` ou `turn.no_draw`, `turn.don` si une DON!! es
 `turn.end` au fait `end_main_phase` ; un `expire` n'en écrit aucune. **Un don de DON!! en écrit une**,
 `main.give_don` : `params` porte `count`, le numéro de la carte (`number`) et son nom dans la langue servie
 (`cardname`, le nom français en français, l'anglais en anglais, l'autre s'il manque —
-[`JournalCardNames`](../../Service/GameSetup/Journal/JournalCardNames.php#cardname)), recomposé à chaque lecture. **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
+[`JournalCardNames`](../../Service/GameSetup/Journal/JournalCardNames.php#cardname)), recomposé à chaque lecture. **Un Personnage joué en écrit une**, `main.play_character` : `params` porte `cost`, le
+coût payé, et la carte comme `main.give_don` (`number`, `cardname`) ; un `play_card` resté `partial` garde l'aveu. **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
 six ou atteint l'origine. **Un rang de `/rollback` n'écrit rien, et la lecture reprend au rang qu'il recopie** : après
 un retour arrière, le journal est celui du rang repris.
 
