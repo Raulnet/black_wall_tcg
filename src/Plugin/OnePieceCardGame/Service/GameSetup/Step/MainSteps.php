@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
 
+use App\Plugin\OnePieceCardGame\Game\Play\PlayEffects;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
+use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\Phase;
+use App\Plugin\OnePieceCardGame\Game\State\QueuedEffect;
 use App\Plugin\OnePieceCardGame\Game\State\SeatState;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
@@ -29,7 +32,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * none for a cost of zero — then the card placed: `move {card, from: hand, to: character, faceDown: false}`. The card
  * is the ONE card of the seat that was in its hand and is in its Character area after; any other reading — a Stage
  * ([below](#jouer-un-lieu)), a sixth Character kept in the hand while the discard is asked ([below](#sixieme)), an
- * Event in the trash — answers null here; the Event stays `partial`. The card leaves a hand the other seat does not
+ * Event in the trash ([below](#jouer-un-evenement)) — answers null here. The card leaves a hand the other seat does not
  * see: the move carries `revealed`, its place name there, for that seat only
  * ([`StepNames::revealed()`](StepNames.php#revele)). What its placing opens — a `[Jouée]` effect, a window of another
  * card — resolves in the following ranks (`PlayEffects::played()` only queues).
@@ -51,6 +54,24 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * K.O. —, then the card the request was about placed: `move {card, from: hand, to: character}`, `revealed` as any
  * Character played. A discard asked while an effect resolves (`Resolve/PlayByEffect`, the card placed by the
  * executor) answers null: the effects stay `partial` (ADR 0419).
+ *
+ * <a id="jouer-un-evenement"></a>
+ * **The fact `play_card` of an Event** (6.5.3.1, 2.7.3, 10.2.3.1, one-piece E5/4.25) serves, in that order, the payment
+ * — the same `don` as a Character's, none for a cost of zero — then the card « placée en haut de la défausse pour
+ * l'activer »: `move {card, from: hand, to: trash, faceDown: false}`, `revealed` as a Character's. The card is the ONE
+ * card of the seat that was in its hand and is on top of its trash after; the Event is held in no other place while it
+ * resolves — the state puts it in the trash at this rank (`Play/PlayApplier`), its `[Principale]` only QUEUED
+ * (`Play/PlayEffects::eventActivated()`). Its effect resolves in the following imposed ranks, which stay `partial`
+ * (ADR 0419). A `[Principale]` whose own cost is paid with the card (ADR 0255) and moves anything but DON!! rested — a
+ * card of the hand trashed, a DON!! returned — does not end where the state says: `partial`.
+ *
+ * <a id="evenement-sans-effet"></a>
+ * **The imposed rank where an Event's effect applies NOTHING** (4.10.1, 1.3.2, one-piece E5/4.25) — its head « si »
+ * false (« If you have 10 DON!! … »), « up to 1 » with nothing to choose — serves NO move, not `partial`: the effects
+ * queued before (the Event's `[Principale]` or `[Contre]`, its card in its owner's trash in both states, and those
+ * opened after it) all `executed` (`State/EffectOutcome`: a failed condition is part of an execution), nothing left
+ * queued nor resolving, and the two states otherwise the same but for the request posed again. Nothing moved: the
+ * rank is said in full without a word of the effect. Any other rank of an effect stays `partial` (ADR 0419).
  */
 final class MainSteps
 {
@@ -65,10 +86,47 @@ final class MainSteps
         return match ($fact->kind) {
             'give_don' => self::giveDon($before->seat($fact->seat), $after->seat($fact->seat)),
             'play_card' => self::playCharacter($before, $after, $fact->seat)
-                ?? self::playStage($before, $after, $fact->seat) ?? self::playSixth($before, $after, $fact->seat),
+                ?? self::playStage($before, $after, $fact->seat) ?? self::playSixth($before, $after, $fact->seat)
+                ?? self::playEvent($before, $after, $fact->seat),
             'discard_character' => self::discardCharacter($before, $after, $fact->seat),
             default => null,
         };
+    }
+
+    /**
+     * [Above](#evenement-sans-effet) — `[]` when the imposed step from `$before` to `$after` resolved an Event's
+     * effect that changed nothing, else null.
+     *
+     * @return list<StepMove>|null
+     */
+    public static function idleEvent(GameState $before, GameState $after): ?array
+    {
+        [$queue, $resolution] = [$before->resolution->queue, $after->resolution];
+        $event = $queue[0] ?? null;
+        if (null === $event || !in_array($event->window, [PlayEffects::MAIN, PlayEffects::COUNTER], true)
+            || null !== $before->resolution->current || null !== $before->resolution->knockOut
+            || [] !== $resolution->queue || null !== $resolution->current || null !== $resolution->knockOut
+            || [] !== $resolution->revealed || [] !== $resolution->outside) {
+            return null;
+        }
+        foreach ([$before, $after] as $state) {
+            if (!in_array($event->card, $state->seat($event->seat)->zone(ZoneKind::Trash)->ids(), true)) {
+                return null;
+            }
+        }
+        $executed = array_map(
+            static fn (QueuedEffect $one): array => EffectOutcome::executed($one)->toArray(),
+            $queue,
+        );
+        $outcomes = array_map(static fn (EffectOutcome $one): array => $one->toArray(), $resolution->outcomes);
+
+        return $executed === $outcomes && self::still($before) === self::still($after) ? [] : null;
+    }
+
+    /** @return array<string, mixed> `$state` but for its resolution and its request: what a void effect leaves */
+    private static function still(GameState $state): array
+    {
+        return array_diff_key($state->toArray(), ['resolution' => true, 'pending' => true]);
     }
 
     /** @return list<StepMove>|null [above](#jouer-un-personnage) — null unless one card went from hand to Character */
@@ -102,6 +160,25 @@ final class MainSteps
         }
 
         return [...$paid, ...$replaced, self::fromHand($placed, $seat, ZoneKind::Stage, $before, $after)];
+    }
+
+    /**
+     * [Above](#jouer-un-evenement) — the payment, then the Event from the hand to the top of the trash; null unless
+     * one card of the hand is on top of the trash after. The `counter` of an Event `[Contre]` serves the same
+     * ([`CounterSteps`](CounterSteps.php#evenement)).
+     *
+     * @return list<StepMove>|null
+     */
+    public static function playEvent(GameState $before, GameState $after, int $seat): ?array
+    {
+        $trashed = self::placed($before, $after, $seat, ZoneKind::Trash);
+        $paid = self::payment($before, $after, $seat);
+        if (null === $trashed || null === $paid || $trashed !== ($after->seat($seat)->zone(ZoneKind::Trash)->ids()[0]
+            ?? null)) {
+            return null;
+        }
+
+        return [...$paid, self::fromHand($trashed, $seat, ZoneKind::Trash, $before, $after)];
     }
 
     /**

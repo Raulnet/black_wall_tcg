@@ -22,16 +22,13 @@ use PHPUnit\Framework\TestCase;
 /**
  * One-piece E5/4.12 — the fact `play_card` of a Character as a pure function of two states (`MainSteps`), on a real
  * game of the Draft played by the stepwise referee to turn five (seat 0 asked `main` with five active DON!!): paid,
- * of cost zero, read by the other seat; an Event stays `partial` (a Stage: `PlayStageStepsTest`, a sixth Character:
- * `SixthCharacterStepsTest`).
+ * of cost zero, read by the other seat (a Stage: `PlayStageStepsTest`, a sixth Character: `SixthCharacterStepsTest`, an
+ * Event: `EventStepsTest`).
  */
 final class PlayCharacterStepsTest extends TestCase
 {
     /** A Character of cost 2 (« Doc Q »). */
     private const string CHARACTER = 'OP09-090';
-
-    /** An Event of cost 1 with a `[Principale]` (« My Era...Begins!! »). */
-    private const string EVENT = 'OP09-096';
 
     public function test_a_character_played_paying_serves_the_payment_then_the_placing(): void
     {
@@ -97,18 +94,6 @@ final class PlayCharacterStepsTest extends TestCase
                 json_encode(StepMoves::of(...[...$again, self::fact()])->served(new StepNames($viewer))),
             );
         }
-    }
-
-    /** An Event stays `partial`, its line the admission of its kind (a sixth Character: `SixthCharacterStepsTest`). */
-    public function test_an_event_stays_partial(): void
-    {
-        [$game, $card] = ResolveGames::inHand(self::board(), 0, self::EVENT);
-        [$before, $after] = self::play($game, $card);
-        $moves = StepMoves::of($before, $after, self::fact());
-
-        self::assertTrue($moves->partial);
-        $lines = RankLines::of(40, $before, $moves, self::fact(), ['Player 1', 'Player 2']);
-        self::assertSame(['play_card', ['subject' => 'Player 1']], [$lines[0]->key, $lines[0]->params]);
     }
 
     private static function assertLine(GameState $before, StepMoves $moves, int $cost, string $card): void

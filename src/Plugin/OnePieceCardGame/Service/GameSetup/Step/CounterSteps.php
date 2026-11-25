@@ -28,9 +28,15 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * **No card** (« Ne pas contrer ») serves NO move: no card left the hand, the effects in progress unchanged, the battle
  * past its Counter step — its line says it.
  *
- * **An Event `[Contre]`** (7.1.3.1.2) — a card trashed, a cost paid, an effect queued, no `power` effect written —
- * answers null and stays `partial` until its fiche (E5/4.25). Several counters in one step are one fact and one rank
- * each, each served alone.
+ * <a id="evenement"></a>
+ * **An Event `[Contre]`** (7.1.3.1.2, 2.7.3, one-piece E5/4.25) — « s'acquitter du coût d'une carte Événement de sa
+ * main ayant [Contre], puis la défausser pour activer l'effet [Contre] » — serves what an Event played in the Main
+ * phase serves ([`MainSteps`](MainSteps.php#jouer-un-evenement)), in that order: the payment
+ * `don {seat, count, from: active, to: rested, card: null}` — none for a cost of zero —, then
+ * `move {card, from: hand, to: trash, faceDown: false}`, `revealed` to the other seat. The two states must read as
+ * that counter: the battle at its Counter step before and after, NO effect in progress more — its `[Contre]` is only
+ * queued (`CounterApplier`), it applies in the following imposed ranks, which stay `partial` (ADR 0419). Several
+ * counters in one step are one fact and one rank each, each served alone.
  */
 final class CounterSteps
 {
@@ -50,8 +56,13 @@ final class CounterSteps
         if ([] === $trashed && [] === $added) {
             return BattleStep::Counter === $after->battle?->step ? null : [];
         }
-        $effect = $added[0] ?? null;
-        if (1 !== count($trashed) || 1 !== count($added) || null === $effect || !self::symbol($effect, $trashed[0])
+        if ([] === $added) {
+            return BattleStep::Counter === $after->battle?->step
+                ? MainSteps::playEvent($before, $after, $fact->seat)
+                : null;
+        }
+        $effect = $added[0];
+        if (1 !== count($trashed) || 1 !== count($added) || !self::symbol($effect, $trashed[0])
             || BattleStep::Counter !== $after->battle?->step) {
             return null;
         }

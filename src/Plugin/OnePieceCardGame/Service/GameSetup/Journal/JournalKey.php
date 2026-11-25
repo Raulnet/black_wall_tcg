@@ -26,12 +26,14 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
  * | `main.give_don` | fact `give_don` (6.5.5, E5/4.10) | `cardname` (`JournalCardNames`), `count`, `subject` |
  * | `main.play_character` | fact `play_card` of a Character (6.5.3.1, E5/4.12) | `cardname`, `cost` (paid), `subject` |
  * | `main.play_stage` | fact `play_card` of a Stage (3.8.5.1, E5/4.17) | `cardname`, `cost` (paid), `subject` |
+ * | `main.play_event` | fact `play_card` of an Event (2.7.3, E5/4.25) | `cardname`, `cost` (paid), `subject` |
  * | `main.discard_character` | fact `discard_character` (3.7.6.1, E5/4.18) | `cardname` (the discarded), `subject` |
  * | `battle.declare_attack` | fact `declare_attack` (7.1.1.1, E5/4.13) | `cardname` (the attacker), `subject` |
  * | `battle.attack_target` | fact `choose_attack_target` (7.1.1.2, E5/4.13) | `cardname` (the target), `subject` |
  * | `battle.block` | fact `block` with a blocker (7.1.2.2, E5/4.14) | `cardname` (the blocker), `subject` |
  * | `battle.no_block` | fact `block` without one (7.1.2.1, E5/4.14) | `subject` |
  * | `battle.counter_character` | fact `counter` of a Character (7.1.3.1.1, E5/4.15) | `amount`, `cardname`, `subject` |
+ * | `battle.counter_event` | fact `counter` of an Event (7.1.3.1.2, E5/4.25) | `cardname`, `cost` (paid), `subject` |
  * | `battle.no_counter` | fact `counter` without a card (7.1.3.1.3, E5/4.15) | `subject` |
  * | `battle.damage` | the Damage step, a Life card to the hand (7.1.4.1.1.2, E5/4.16) | `subject` (the seat hit) |
  * | `battle.ko` | the Damage step, the Character attacked K.O.'d (7.1.4.1.2, E5/4.16) | `cardname` |
@@ -63,12 +65,14 @@ enum JournalKey: string
     case MainGiveDon = 'main.give_don';
     case MainPlayCharacter = 'main.play_character';
     case MainPlayStage = 'main.play_stage';
+    case MainPlayEvent = 'main.play_event';
     case MainDiscardCharacter = 'main.discard_character';
     case BattleDeclareAttack = 'battle.declare_attack';
     case BattleAttackTarget = 'battle.attack_target';
     case BattleBlock = 'battle.block';
     case BattleNoBlock = 'battle.no_block';
     case BattleCounterCharacter = 'battle.counter_character';
+    case BattleCounterEvent = 'battle.counter_event';
     case BattleNoCounter = 'battle.no_counter';
     case BattleDamage = 'battle.damage';
     case BattleKo = 'battle.ko';
@@ -89,7 +93,8 @@ enum JournalKey: string
             self::OpeningHand, self::Life, self::TurnDraw, self::TurnDon => ['count', 'subject'],
             self::TurnStart => ['subject', 'turn'],
             self::MainGiveDon => ['cardname', 'count', 'subject'],
-            self::MainPlayCharacter, self::MainPlayStage => ['cardname', 'cost', 'subject'],
+            self::MainPlayCharacter, self::MainPlayStage, self::MainPlayEvent,
+            self::BattleCounterEvent => ['cardname', 'cost', 'subject'],
             self::BattleCounterCharacter => ['amount', 'cardname', 'subject'],
             self::BattleKo, self::BattleBanish => ['cardname'],
             self::BattleFailed => ['attack', 'defense'],

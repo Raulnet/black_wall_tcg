@@ -38,8 +38,9 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  * <a id="jouer-un-personnage"></a>
  * - **The fact `play_card` of a Character** (E5/4.12) writes `main.play_character` with `cost`, the DON!! its `don`
  *   move rested (0 without one), and the number of the card its `move` placed; **of a Stage** (E5/4.17),
- *   `main.play_stage` with the same params — the Stage it replaced has no line, its `move` to the trash says it. A
- *   `partial` step — an Event — keeps the admission.
+ *   `main.play_stage` with the same params — the Stage it replaced has no line, its `move` to the trash says it;
+ *   **of an Event** (E5/4.25), `main.play_event` with the same params, the card its `move` put on top of the trash —
+ *   its effect has no line here (ADR 0419). A `partial` step keeps the admission.
  *
  * <a id="sixieme"></a>
  * - **The sixth Character** (E5/4.18) writes two lines, one per fact: its `play_card` writes `main.play_character` —
@@ -58,8 +59,9 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  *
  * <a id="contrer"></a>
  * - **The fact `counter` of a Character** (E5/4.15) writes `battle.counter_character` with the number of the card its
- *   `move` trashed and `amount`, the one of its `power` move; `battle.no_counter` when it serves no move. A `partial`
- *   step — an Event `[Contre]` — keeps the admission.
+ *   `move` trashed and `amount`, the one of its `power` move; **of an Event `[Contre]`** (E5/4.25),
+ *   `battle.counter_event` with the number of the card its `move` trashed and `cost`, the DON!! its `don` move rested
+ *   (0 without one); `battle.no_counter` when it serves no move. A `partial` step keeps the admission.
  *
  * <a id="degat"></a>
  * - **The Damage step** (an imposed step during a battle, E5/4.16, E5/4.26) writes one line per card it took, the seat
@@ -197,8 +199,11 @@ final class RankLines
             'declare_attack' => null === $given ? null : JournalKey::BattleDeclareAttack,
             'choose_attack_target' => null === $given ? null : JournalKey::BattleAttackTarget,
             'block' => null === $given ? null : ([] === $given ? JournalKey::BattleNoBlock : JournalKey::BattleBlock),
-            'counter' => null === $given ? null
-                : ([] === $given ? JournalKey::BattleNoCounter : JournalKey::BattleCounterCharacter),
+            'counter' => null === $given ? null : match (true) {
+                [] === $given => JournalKey::BattleNoCounter,
+                isset($given['cost']) => JournalKey::BattleCounterEvent,
+                default => JournalKey::BattleCounterCharacter,
+            },
             'respond_to_trigger' => null === $given ? null
                 : ([] === $given ? JournalKey::BattleDamage : JournalKey::BattleTrigger),
             'concede' => $moves->partial ? null : JournalKey::GameConcede,
@@ -283,9 +288,11 @@ final class RankLines
     {
         $to = $moves->moves[count($moves->moves) - 1]->fields['to'] ?? null;
 
-        return is_array($to) && ZoneKind::Stage->value === $to['zone']
-            ? JournalKey::MainPlayStage
-            : JournalKey::MainPlayCharacter;
+        return match (is_array($to) ? $to['zone'] : null) {
+            ZoneKind::Stage->value => JournalKey::MainPlayStage,
+            ZoneKind::Trash->value => JournalKey::MainPlayEvent,
+            default => JournalKey::MainPlayCharacter,
+        };
     }
 
     /**
@@ -328,9 +335,10 @@ final class RankLines
 
     /**
      * [Above](#contrer) — what the line of a `counter` says: the NUMBER of the card its `move` trashed and the amount
-     * of its `power` move, nothing when it serves no move (« Ne pas contrer »). Null when the step is `partial`.
+     * of its `power` move — a Character —, or the DON!! its `don` move rested — an Event, the card its last `move` —;
+     * nothing when it serves no move (« Ne pas contrer »). Null when the step is `partial`.
      *
-     * @return array{number?: string, amount?: int}|null
+     * @return array{number?: string, amount?: int, cost?: int}|null
      */
     private static function countered(GameState $before, StepMoves $moves): ?array
     {
@@ -338,11 +346,16 @@ final class RankLines
             return $moves->partial ? null : [];
         }
         [$move, $power] = [$moves->moves[0], $moves->moves[1] ?? null];
+        if (StepMoveKind::Power !== $power?->kind) {
+            $trashed = $moves->moves[count($moves->moves) - 1];
+            $number = self::number($before, $trashed->card);
+            $cost = StepMoveKind::Don === $move->kind ? (int) $move->fields['count'] : 0;
+
+            return null === $number || StepMoveKind::Move !== $trashed->kind ? null : ['cost' => $cost, ...$number];
+        }
         $number = self::number($before, $move->card);
 
-        return null === $number || StepMoveKind::Power !== $power?->kind
-            ? null
-            : [...$number, 'amount' => (int) $power->fields['amount']];
+        return null === $number ? null : [...$number, 'amount' => (int) $power->fields['amount']];
     }
 
     /**

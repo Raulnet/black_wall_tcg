@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Api;
 
+use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -12,8 +13,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * One-piece E5/4.15 — the fact `counter` in `projection.step` and `projection.journal`, on the CPU game played through
  * the Core's routes (seed 7, the game of the measures) and read rank by rank: a Character of the hand serves `move` to
  * the trash then `power`, its `amount` the gap of the power served; « Ne pas contrer » no move; an Event `[Contre]`
- * stays `partial`, its line without a template. The seat that did not see the card reads its place at the start
- * (`revealed`). A human's counter, answered by `/action`, serves the same form.
+ * (E5/4.25) its payment (`don`) then `move` to the trash, its line `battle.counter_event`. The seat that did not see
+ * the card reads its place at the start (`revealed`). A human's counter, answered by `/action`, serves the same form.
  */
 final class GameSessionOnePieceCounterTest extends WebTestCase
 {
@@ -133,9 +134,7 @@ final class GameSessionOnePieceCounterTest extends WebTestCase
         $card = $before->seat($seat)->cardsById()[$trashed[0]];
         $added = array_slice($after->effects->effects, count($before->effects->effects));
         if ([] === $added || 'counter' !== $added[0]->modification->sourceEffect) {
-            self::assertTrue($step['partial'] ?? false, $at . ': an Event [Contre] stays partial');
-            $line = $this->journalOf($rank)[0];
-            self::assertSame([null, 'counter'], [$line['text'], $line['key']], $at);
+            $this->event($rank, $step, $before, $after, $card->id);
 
             return 'event';
         }
@@ -158,6 +157,36 @@ final class GameSessionOnePieceCounterTest extends WebTestCase
             'amount' => $amount], self::TEXTS, [$amount]);
 
         return 'counter_character';
+    }
+
+    /**
+     * An Event `[Contre]` (E5/4.25): its payment, then its card to the trash, `revealed` to the other seat; one line
+     * `battle.counter_event` with the DON!! paid, in English and in French.
+     *
+     * @param array<string, mixed> $step
+     */
+    private function event(int $rank, array $step, GameState $before, GameState $after, string $card): void
+    {
+        $at = sprintf('rank %d', $rank);
+        $seat = (int) $step['seat'];
+        $paid = count($after->seat($seat)->donsIn(DonState::Rested)) - count($before->seat($seat)->donsIn(
+            DonState::Rested,
+        ));
+        $move = ['kind' => 'move', 'card' => $card, 'from' => ['seat' => $seat, 'zone' => 'hand'],
+            'to' => ['seat' => $seat, 'zone' => 'trash'], 'faceDown' => false];
+        $don = ['kind' => 'don', 'seat' => $seat, 'count' => $paid, 'from' => 'active', 'to' => 'rested',
+            'card' => null];
+        self::assertArrayNotHasKey('partial', $step, $at);
+        self::assertSame(0 === $paid ? [$move] : [$don, $move], $step['moves'], $at);
+        self::assertSame($step, $this->step($rank, $seat), $at);
+        $opponent = $this->step($rank, 1 - $seat)['moves'];
+        self::assertSame(['kind' => 'move', 'card' => $card, 'revealed' => $this->place($before, $seat, $card),
+            ...array_slice($move, 2)], end($opponent), $at);
+        $this->assertOneLine($rank, 'battle.counter_event', ['subject' => sprintf('Player %d', $seat + 1),
+            'cost' => $paid, 'number' => $before->seat($seat)->cardsById()[$card]->cardNumber], [
+                '%s counter with %s (%d)',
+                '%s contre avec %s (%d)',
+            ], [$paid]);
     }
 
     /** The power served of `$card` at rank `$rank`, minus the one served at the rank before. */

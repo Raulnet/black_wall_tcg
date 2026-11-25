@@ -40,7 +40,8 @@ final readonly class StepMoves
     public static function of(GameState $before, GameState $after, ?StepFact $fact, ?CurrentPower $power = null): self
     {
         $moves = null === $fact
-            ? SetupSteps::imposed($before, $after) ?? TurnSteps::imposed($before, $after)
+            ? MainSteps::idleEvent($before, $after) ?? SetupSteps::imposed($before, $after)
+                ?? TurnSteps::imposed($before, $after)
                 ?? DamageSteps::imposed($before, $after, $power) ?? EndSteps::imposed($before, $after, $power)
             : SetupSteps::fact($before, $after, $fact) ?? TurnEndSteps::fact($before, $after, $fact)
                 ?? MainSteps::fact($before, $after, $fact) ?? AttackSteps::fact($before, $after, $fact)

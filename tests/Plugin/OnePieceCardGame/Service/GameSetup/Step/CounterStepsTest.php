@@ -25,16 +25,14 @@ use PHPUnit\Framework\TestCase;
  * One-piece E5/4.15 — the fact `counter` as a pure function of two states (`CounterSteps`), on a real game of the
  * Draft played by the stepwise referee to turn five: Robin's Leader attacks, seat 1 (Kaido) holds the cards each test
  * names. A Character of the hand serves `move` to the trash — revealed to the seat that did not see it — then `power`,
- * its amount the one the fact wrote; « Ne pas contrer » serves no move; an Event `[Contre]` stays `partial`.
+ * its amount the one the fact wrote; « Ne pas contrer » serves no move; an Event `[Contre]`: `EventStepsTest`.
  *
- * - `EB05-033` Nico Robin — a Character, Counter 2000; `EB05-016` Nico Robin — Counter 1000 (`CounterTest`);
- * - `OP17-098` Gum-Gum Kong Gun — an Event, cost 1, « [Counter] Your Leader gains +3000 power during this battle. ».
+ * - `EB05-033` Nico Robin — a Character, Counter 2000; `EB05-016` Nico Robin — Counter 1000 (`CounterTest`).
  */
 final class CounterStepsTest extends TestCase
 {
     private const string ROBIN_2000 = 'EB05-033';
     private const string ROBIN_1000 = 'EB05-016';
-    private const string KONG_GUN = 'OP17-098';
     private const string CHARACTER = 'OP09-090';
 
     public function test_a_counter_on_the_leader_serves_the_card_trashed_then_its_power(): void
@@ -124,19 +122,6 @@ final class CounterStepsTest extends TestCase
         self::assertTrue($partial->partial, 'two effects written');
         $lines = RankLines::of(40, $asked->state, $partial, self::fact(), ['Player 1', 'Player 2']);
         self::assertSame(['counter', null], [$lines[0]->key, $lines[0]->params['amount'] ?? null]);
-    }
-
-    /** An Event `[Contre]` paid: a card trashed, a cost paid, an effect queued — `partial`, its line the admission. */
-    public function test_an_event_counter_stays_partial(): void
-    {
-        [$asked, $hand] = self::asked([self::KONG_GUN], 's1-c00');
-        $paying = self::answer($asked, 'counter_event:' . $hand[0]);
-        $paid = self::answer($paying, 'pay_cost');
-        $moves = StepMoves::of($asked->state, $paid->state, self::fact());
-
-        self::assertTrue($moves->partial);
-        $lines = RankLines::of(40, $asked->state, $moves, self::fact(), ['Player 1', 'Player 2']);
-        self::assertSame(['counter', ['subject' => 'Player 2']], [$lines[0]->key, $lines[0]->params]);
     }
 
     /**
