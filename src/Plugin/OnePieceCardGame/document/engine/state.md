@@ -348,12 +348,20 @@ la valeur de l'effet en cours que le fait a écrit ; « Ne pas contrer » ne ser
 ([`CounterSteps`](../../Service/GameSetup/Step/CounterSteps.php)) ; chaque contre est un rang ; un contre par un
 Événement `[Contre]` reste `partial`. Le rang imposé qui suit la dernière demande d'un combat — parti de l'étape de
 Contre, de Dégât ou de Fin au repos — enchaîne le dégât et la fin du combat (ADR 0372) et sert `clash`, puis, le combat
-gagné, la carte du dessus de la Vie de `life` à `hand` — privée, nommée par sa place pour l'autre siège — ou le
-Personnage mis K.O., `don` de `given` à `rested` s'il portait des DON!! puis `move` de `character` à `trash`, puis les
-`expire` « pendant ce combat » du siège actif et de l'autre ; `battle` est levé
-([`DamageSteps`](../../Service/GameSetup/Step/DamageSteps.php)). Restent `partial` : une carte de Vie à
-`[Déclenchement]` ou prise par `[Exil]`, `[Double attaque]`, un remplacement du dégât, un Leader touché sans Vie, un
-effet ouvert par le K.O. ou la Fin, et le rang parti de l'étape d'Attaque.
+gagné, un `move` par dégât, dans l'ordre, de la carte du dessus de la Vie — de `life` à `hand`, privée, nommée par sa
+place pour l'autre siège ; de `life` à `trash`, publique, sous `[Exil]` ; deux sous `[Double attaque]`
+([`LifeSteps`](../../Service/GameSetup/Step/LifeSteps.php)) — ou le Personnage mis K.O., `don` de `given` à `rested`
+s'il portait des DON!! puis `move` de `character` à `trash`, puis les `expire` « pendant ce combat » du siège actif et
+de l'autre ; `battle` est levé ([`DamageSteps`](../../Service/GameSetup/Step/DamageSteps.php)). **Une carte de Vie à
+`[Déclenchement]` coupe le rang** : elle reste sur le dessus de la Vie, sans mouvement, le rang finit sur la demande
+`trigger`, `battle.damages` disant les dégâts restants ; le fait `respond_to_trigger` refusé sert `move` de `life` à
+`hand` — servi à l'autre siège et sans siège sous le genre `imposed`, sans siège, comme le rang d'un dégât simple —,
+activé `move` de `life` à `outside` (la carte révélée hors de toute zone, `revealed` pour l'autre siège) ; le rang
+imposé qui suit reprend l'étape de Dégât (sans `clash`), en commençant, quand l'effet d'un `[Déclenchement]` activé est
+fini, par `move` d'`outside` à `trash` ([`TriggerSteps`](../../Service/GameSetup/Step/TriggerSteps.php)). Restent
+`partial` : un rang où l'effet d'un `[Déclenchement]` s'applique encore (ses mouvements, dont la carte vers la
+défausse, sont la différence), un remplacement du dégât, un Leader touché sans Vie, un effet ouvert par le dégât, le
+K.O. ou la Fin, et le rang parti de l'étape d'Attaque.
 
 | Genre | Champs | Ce qu'il dit |
 |---|---|---|
@@ -418,10 +426,13 @@ cible, chacune par `number` et `cardname` ([`RankLines`](../../Service/GameSetup
 ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#bloquer)). **Un contre en écrit une** :
 `battle.counter_character` nomme la carte défaussée (`number`, `cardname`) et porte `amount`, la valeur du `power`
 servi ; `battle.no_counter` dit le refus ; un contre par un Événement garde l'aveu
-([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#contrer)). **L'étape de Dégât en écrit une** : `battle.damage` nomme le siège
-qui subit (`subject`), `battle.ko` le Personnage mis K.O. (`number`, `cardname`), `battle.failed` porte `attack` et
-`defense` quand l'attaque échoue ; la fin du combat n'en écrit aucune
-([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#degat)). **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
+([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#contrer)). **L'étape de Dégât en écrit une par carte prise** : `battle.damage` nomme le
+siège qui subit (`subject`) — deux sous `[Double attaque]` —, `battle.banish` la carte de Vie exilée (`number`,
+`cardname`), `battle.ko` le Personnage mis K.O. (`number`, `cardname`), `battle.failed` porte `attack` et `defense`
+quand l'attaque échoue ; la carte de Vie dont le `[Déclenchement]` est demandé n'en écrit pas à ce rang, la fin du
+combat aucune ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#degat)). **Un `[Déclenchement]` en écrit
+une** : refusé, `battle.damage`, la ligne d'un dégât simple ; activé, `battle.trigger` (`subject`, `number`,
+`cardname`) ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#declenchement)). **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
 six ou atteint l'origine. **Un rang de `/rollback` n'écrit rien, et la lecture reprend au rang qu'il recopie** : après
 un retour arrière, le journal est celui du rang repris.
 
