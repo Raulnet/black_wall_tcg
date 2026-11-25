@@ -10,8 +10,9 @@
  *   - `kindOf(card)`, `targets(card, kind)`, `label(card, kind, target, n)`, `onDrop(card, target, kind, back, group)` :
  *     le contrat d'`op-dnd.js`, pour les cartes qu'il prend ; `onSelect(sel)` s'il suit la sélection de DON!!.
  * `open(geste)` le branche et rend son retrait. Donner des DON!! (`board-gesture.js`) est le premier ; jouer une
- * carte (4.7) et attaquer (4.10) s'y ajoutent par un `open` de plus, sans toucher à ce module — attaquer apportera
- * `canAttack`, `attackTargets`, `attackLabel`, `onAttack`, que ce module transmettra de la même façon.
+ * carte (4.7) et attaquer (4.10, `board-attack-gesture.js`) s'y ajoutent par un `open` de plus. Attaquer apporte les
+ * cinq options du geste 4 d'`op-dnd.js` — `canAttack`, `attackTargets`, `attackLabel`, `onAttack`, `onCannotAttack` —,
+ * que ce module transmet au geste qui prend la carte, une ligne par option (fiche 4.6.1, `#forme-du-branchement`).
  *
  * Ce qu'il garantit, et qu'`op-dnd.js` ne sait pas faire seul :
  *   - il n'est ACTIF (`enabled`) que tant qu'un geste est branché ;
@@ -47,6 +48,12 @@ export function dragBoard(root, DnD = window.OpDnD) {
         onDrop: (card, target, kind, back, group) => of(card, kind)?.onDrop(card, target, kind, back, group),
         onSelect: (sel) => gestures.forEach((gesture) => gesture.onSelect?.(sel)),
         onReorder: () => {},
+        // Le geste 4, attaquer (E6/4.10) : chaque option rendue au geste qui prend l'attaquant.
+        canAttack: (card) => owner(card)?.canAttack?.(card) ?? false,
+        attackTargets: (card) => owner(card)?.attackTargets?.(card) ?? [],
+        attackLabel: (card, target) => owner(card)?.attackLabel?.(card, target) ?? '',
+        onAttack: (card, target, svg) => owner(card)?.onAttack?.(card, target, svg),
+        onCannotAttack: (card) => owner(card)?.onCannotAttack?.(card),
     });
     dnd.enabled = false;
 
@@ -60,6 +67,8 @@ export function dragBoard(root, DnD = window.OpDnD) {
     root.addEventListener('pointerdown', (event) => {
         if (unclaimed(event.target)) {
             event.stopPropagation();
+            // Ni le glisser natif de son image (E6/4.10) : tirée, une carte qu'aucun geste ne prend ne part pas.
+            event.preventDefault?.();
         }
     }, true);
     root.addEventListener('keydown', (event) => {
@@ -85,10 +94,15 @@ export function dragBoard(root, DnD = window.OpDnD) {
             }
             // Retiré de la liste AVANT de vider : la sélection qui se vide n'est plus la sienne (`onSelect`).
             const held = dnd.s?.kbd && !dnd.s.aim && gesture.claims(dnd.s.card);
+            // Une visée en cours (E6/4.10) — pas encore validée — se rétracte : rien n'a eu lieu.
+            const aiming = dnd.s?.aim && gesture.claims(dnd.s.card);
             const selected = dnd.sel.some((don) => gesture.claims(don));
             gestures.splice(at, 1);
             if (held) {
                 dnd.kbdEnd(null);
+            }
+            if (aiming) {
+                dnd.aimDrop(null);
             }
             if (selected) {
                 dnd.clearSel();

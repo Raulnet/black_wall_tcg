@@ -56,7 +56,9 @@
         'card.played', 'play.drop_label', 'ask.pay', 'ask.pay_why', 'ask.pay_confirm', 'ask.pay_cancel',
         'ask.key_confirm', 'ask.key_cancel', 'ask.block', 'ask.block_why', 'ask.no_block', 'ask.counter',
         'ask.counter_why', 'ask.counter_pick', 'ask.key_counter', 'ask.no_counter', 'ask.counter_receiver',
-        'ask.opponent_waits', 'ask.opponent_block_why', 'ask.opponent_counter_why', 'in_play.counter', 'in_play.to_trash'
+        'ask.opponent_waits', 'ask.opponent_block_why', 'ask.opponent_counter_why', 'in_play.counter', 'in_play.to_trash',
+        'hand.lowered_bar', 'attack.drop_label', 'attack.gone', 'ask.attack', 'ask.attack_why', 'ask.attack_go',
+        'ask.attack_cancel', 'ask.attack_target', 'ask.attack_target_why'
     ] %}
     {% set board_text_holes = {
         active: '{active}', attack: '{attack}', attacker: '{attacker}', card: '{card}', count: '{count}', deck: '{deck}',
@@ -148,6 +150,8 @@
                      aria-label="{{ 'hand.mine'|trans({}, 'onepiece_board') }}"></div>
                 <div class="op-handbar op-handbar--top" data-handbar="top"></div>
                 <div class="op-handbar op-handbar--mine" data-handbar="bottom" hidden></div>
+                {# Pendant un ciblage, les mains s'abaissent (E6/4.10) : la seconde pastille de l'épreuve. #}
+                <div class="op-handbar op-handbar--mine" data-handbar="lowered" hidden></div>
                 <p class="op-bd__state" aria-live="polite" data-state-sentence></p>
                 {# La flèche du combat (E6/4.8), tracée par `OpAnim` depuis `battle` : vide tant qu'aucune attaque n'a de cible. #}
                 <svg class="op-strike" aria-hidden="true"><path class="op-strike__halo"/><path/><polygon/></svg>

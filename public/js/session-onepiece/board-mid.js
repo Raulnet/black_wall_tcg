@@ -15,6 +15,7 @@ import { PHASES } from './board-read.js';
 import { cardHtml, escapeHtml, leaderLife, phaseLabel } from './board-view.js';
 import { payAskHtml } from './board-pay.js';
 import { battleShown, blockAskHtml, counterAskHtml } from './board-battle.js';
+import { targetAskHtml } from './board-attack.js';
 
 const STEPS = ['attack', 'block', 'counter', 'damage', 'end'];
 
@@ -218,6 +219,7 @@ const QUESTIONS = {
     pay: (t, actions, model, catalogue) => payAskHtml(model, t, catalogue),
     block: (t, actions, model, catalogue) => blockAskHtml(model, t, catalogue),
     counter: (t, actions, model, catalogue) => counterAskHtml(model, t, catalogue),
+    attack_target: (t, actions, model, catalogue) => targetAskHtml(model, t, catalogue),
 };
 
 /**

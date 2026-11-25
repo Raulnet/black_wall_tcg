@@ -86,6 +86,9 @@ export function readActions(actions) {
             designates: Array.isArray(action.designates)
                 ? action.designates.filter((id) => typeof id === 'string') : [],
             value: Number.isInteger(action.value) ? action.value : null,
+            // Les cibles d'un attaquant, servies avec `declare_attack` seul (E5/4.13.1, E6/4.10) : absentes ailleurs.
+            ...(Array.isArray(action.targets)
+                ? { targets: action.targets.filter((id) => typeof id === 'string') } : {}),
         }));
 }
 

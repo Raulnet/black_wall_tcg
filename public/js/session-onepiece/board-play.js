@@ -1,5 +1,5 @@
 /*
- * LE PLATEAU ONE PIECE JOUE LA PARTIE — one-piece E6/4.3, E6/4.5, E6/4.6, E6/4.6.1, E6/4.7, E6/4.8.
+ * LE PLATEAU ONE PIECE JOUE LA PARTIE — one-piece E6/4.3, E6/4.5, E6/4.6, E6/4.6.1, E6/4.7, E6/4.8, E6/4.10.
  * Le seul module qui ENVOIE : `POST /advance` tant que la
  * projection le demande, `POST /action` quand la partie attend le joueur, chacun `{seq, …}` au rang qu'il a lu
  * (`.agent/routing.md`) — rien d'autre.
@@ -19,7 +19,13 @@
  *      projection à jour, qui est posé sans pas joué. Les demandes du joueur attaqué (E6/4.8, `board-battle-gesture.js`) :
  *      `block` — un clic sur un `[Bloqueur]` offert, « Don't block » (Entrée) — et `counter` — une carte de Contre
  *      offerte puis, s'il y en a plusieurs, son receveur ; « Counter… » (`C`), « Don't counter » (Échap). Rien
- *      d'offert, l'écran s'arrête ;
+ *      d'offert, l'écran s'arrête. ATTAQUER (E6/4.10, `board-attack-gesture.js`) : pendant `main`, l'attaquant et sa
+ *      cible se visent, puis se valident ; à « Attack », `declare_attack` part, puis — au rang qu'il rend — la réponse à
+ *      la demande `attack_target` qui désigne la cible visée, et les deux pas se jouent une fois les deux réponses
+ *      reçues (ADR 0384, 0423). Si une autre question s'ouvre entre les deux (un effet), l'écran la pose — ou s'arrête
+ *      dessus, imprimée par son genre, la flèche de visée reposée — et garde la cible visée (`game.aimed`) pour la
+ *      demande `attack_target` qui suivra ; si la cible visée n'est plus offerte, la bulle de refus le dit et la demande
+ *      est posée telle que servie (ses cibles marquées, un clic attaque) ;
  *   3. sinon, si `projection.advance` est vrai : un pas, `POST /advance`.
  * Chaque réponse acceptée porte le rang neuf : son pas est joué (`board-step.js`, `board-anim.js`), ses lignes neuves
  * de journal écrites, puis l'état posé par le rendu de la 4.2. Un refus (`409`, `422`) se rend par la primitive
@@ -37,12 +43,14 @@ import { offersPlay } from './board-character.js';
 import { characterGesture } from './board-character-gesture.js';
 import { payGesture } from './board-pay-gesture.js';
 import { blockGesture, counterGesture } from './board-battle-gesture.js';
+import { ATTACK_TARGET, afterDeclare, goneText, offersAttack } from './board-attack.js';
+import { aimArrow, attackGesture, targetGesture } from './board-attack-gesture.js';
 import { dragBoard } from './board-drag.js';
 import { playStep } from './board-step.js';
 import { primitives, refusalHtml } from './board-anim.js';
 
 /** Ce que l'écran sait poser au joueur ; toute autre demande l'arrête. */
-const ASKED = [...Object.keys(ANSWERS), 'main', 'pay', 'block', 'counter'];
+const ASKED = [...Object.keys(ANSWERS), 'main', 'pay', 'block', 'counter', ATTACK_TARGET];
 
 /** Les genres de pas qui ne sont la décision d'aucun siège. */
 const NOBODY = ['imposed', 'origin', 'rollback'];
@@ -62,7 +70,7 @@ export async function play(root, context) {
     // `landing` : le Personnage en cours de paiement et l'emplacement où il a été lâché (E6/4.7), gardés jusqu'au rang
     // payé ; `paying` : le tampon est déjà ouvert à l'écran (ses DON!! ne s'offrent en mouvement qu'à l'ouverture).
     const game = { ...context, root, current: context.data, seen: new Set(readJournal(context.data).map(idOf)),
-        picked: [], drag: dragBoard(root), landing: null, paying: false };
+        picked: [], drag: dragBoard(root), landing: null, paying: false, aimed: null };
     for (let guard = 0; guard < 10000; guard += 1) {
         const model = readBoard(game.current, game.viewer);
         if (model.outcome) {
@@ -70,6 +78,10 @@ export async function play(root, context) {
         }
         if (model.awaiting && model.awaiting.seat === model.viewer) {
             if (!ASKED.includes(model.awaiting.kind) || !(await answer(game, model))) {
+                // Une attaque visée attend sa demande `attack_target` derrière une question que l'écran ne pose pas
+                // (E6/4.10) : la flèche de visée reste, la cible n'est pas perdue.
+                aimArrow(root, game.aimed);
+
                 return;
             }
         } else if (!model.advance || !(await advance(game, model))) {
@@ -107,12 +119,15 @@ async function advance(game, model) {
 async function answer(game, model) {
     const main = model.awaiting.kind === 'main';
     if (main && !model.actions.some((action) => action.kind === END_TURN) && !offersGive(model.actions)
-        && !offersPlay(model, game.catalogue)) {
-        // La demande `main` sans réponse que l'écran sache poser : il s'arrête (E6/4.5, E6/4.6, E6/4.7).
+        && !offersPlay(model, game.catalogue) && !offersAttack(model)) {
+        // La demande `main` sans réponse que l'écran sache poser : il s'arrête (E6/4.5, E6/4.6, E6/4.7, E6/4.10).
         return false;
     }
     let asked;
-    if (model.awaiting.kind === 'mulligan') {
+    const aimed = model.awaiting.kind === ATTACK_TARGET ? await aimedTarget(game, model) : null;
+    if (aimed) {
+        asked = aimed;
+    } else if (model.awaiting.kind === 'mulligan') {
         asked = await mulligan(game);
     } else {
         asked = await buttons(game, gestureOf(game, model));
@@ -123,7 +138,7 @@ async function answer(game, model) {
     ]);
     if (!response.ok) {
         // La DON!! glissée revient à sa place (`back`, E6/4.6.1), puis la bulle ; la sélection de DON!! est gardée
-        // (`game.picked`) : la demande reposée la repeint.
+        // (`game.picked`) : la demande reposée la repeint. Une attaque refusée : la flèche se rétracte (E6/4.10).
         await asked.back?.();
         await refused(game, asked.pressed, response.body);
 
@@ -131,6 +146,11 @@ async function answer(game, model) {
     }
     game.picked.splice(0);
     const next = withProjection(game.current, response.body.data);
+    if (asked.attack) {
+        await attack(game, next, asked);
+
+        return true;
+    }
     if (asked.played) {
         game.landing = { id: asked.played.id, slot: asked.played.slot };
     }
@@ -165,6 +185,7 @@ function gestureOf(game, model) {
             const closers = [
                 giveGesture(game.root, model, game.picked, game.t, done, game.drag),
                 characterGesture(game.root, model, game.catalogue, game.t, done, game.drag),
+                attackGesture(game.root, model, game.catalogue, game.t, done, game.drag),
             ];
 
             return () => closers.forEach((close) => close());
@@ -182,8 +203,62 @@ function gestureOf(game, model) {
     if (model.awaiting.kind === 'counter') {
         return (done) => counterGesture(game.root, model, game.catalogue, game.t, done);
     }
+    if (model.awaiting.kind === ATTACK_TARGET) {
+        return (done) => targetGesture(game.root, model, done);
+    }
 
     return null;
+}
+
+/**
+ * La déclaration acceptée (E6/4.10) : au rang qu'elle rend, la réponse à la demande `attack_target` part aussitôt si
+ * elle offre la cible visée ; les deux pas se jouent ensuite, l'un après l'autre. Sinon le pas de la déclaration se
+ * joue, et la boucle pose ce que le rang demande — la cible visée gardée (`game.aimed`) pour la demande qui suivra.
+ */
+async function attack(game, declared, asked) {
+    const model = readBoard(declared, game.viewer);
+    const next = afterDeclare(model, asked.attack);
+    game.aimed = next.plan === 'send' ? null : asked.attack;
+    if (next.plan !== 'send') {
+        await stepTo(game, declared);
+
+        return;
+    }
+    const response = await send(game.root.dataset.actionUrl, { seq: model.sequence, actionId: next.actionId });
+    await stepTo(game, declared);
+    if (!response.ok) {
+        await refused(game, targetOf(game.root, asked.attack.target), response.body);
+
+        return;
+    }
+    await stepTo(game, withProjection(declared, response.body.data));
+}
+
+/**
+ * La demande `attack_target` avec une cible visée en attente (E6/4.10) : sa réponse si elle est offerte ; sinon la
+ * bulle de refus le dit, la cible visée est oubliée, et `null` laisse poser la demande telle que servie.
+ */
+async function aimedTarget(game, model) {
+    const aimed = game.aimed;
+    game.aimed = null;
+    if (!aimed) {
+        return null;
+    }
+    const next = afterDeclare(model, aimed);
+    if (next.plan === 'send') {
+        return { actionId: next.actionId, pressed: targetOf(game.root, aimed.target), settled: Promise.resolve() };
+    }
+    const element = targetOf(game.root, aimed.target) ?? game.root;
+    await window.OpAnim.refuse(element, refusalHtml(goneText(model, aimed, game.t, game.catalogue)),
+        game.root.querySelector('.op-side'));
+
+    return null;
+}
+
+/** Une carte en jeu par son identité (attributs sans guillemets : un sélecteur). */
+function targetOf(root, id) {
+    return [...root.querySelectorAll('.op-bd [data-half] .op-card[data-id]')].find((node) => node.dataset.id === id)
+        ?? null;
 }
 
 /** Un rang inchangé posé : le tampon fermé sans paiement oublie la carte et son emplacement. */

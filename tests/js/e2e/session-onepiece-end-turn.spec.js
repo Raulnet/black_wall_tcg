@@ -5,7 +5,9 @@
  * Ce que l'écran joue se LIT pendant qu'il le joue, comme à la 4.4 : un observateur posé avant le chargement de la
  * page note chaque bannière, chaque phase allumée, chaque bouton enfoncé, dans l'ordre.
  *
- * Le scénario `@long` passe chaque tour jusqu'à la fin de la partie. Quand le CPU attaque, l'écran pose les demandes
+ * Le scénario `@long` joue chaque tour jusqu'à la fin de la partie : à chaque tour où une attaque lui est offerte, le
+ * joueur en joue une à l'écran (E6/4.10 — le premier attaquant offert, sa première cible servie, au clic, « Attack »),
+ * puis passe son tour. Quand le CPU attaque, l'écran pose les demandes
  * `block` et `counter` (E6/4.8) : le scénario clique « Don't block » et « Don't counter ». Une question que l'écran ne
  * sait pas encore poser (`trigger`…) l'arrête, imprimée telle quelle : le scénario y répond alors PAR LES ROUTES — le
  * refus offert —, puis recharge la page, qui reprend la partie seule (écart au cadrage, fiche 4.5).
@@ -221,7 +223,7 @@ test('@long le joueur passe chaque tour jusqu’à la fin de la partie : l’éc
     // Une question au joueur que l'écran imprime sans la poser (« Your decision: counter ») : la page s'est arrêtée.
     const stopped = board.locator('[data-ask] .op-side__ask:not(.is-theirs):not([data-ask-kind="main"])'
         + ':not([data-ask-kind="mulligan"]):not([data-ask-kind="first_or_second"]):not([data-ask-kind="block"])'
-        + ':not([data-ask-kind="counter"])');
+        + ':not([data-ask-kind="counter"]):not([data-ask-kind="attack"])');
     // Les deux demandes du joueur attaqué, posées par l'écran (E6/4.8) : leur refus se clique.
     const refuse = board.locator('[data-ask] [data-ask-kind="block"] [data-answer="no_block"],'
         + ' [data-ask] [data-ask-kind="counter"] [data-answer="no_counter"]');
@@ -229,6 +231,9 @@ test('@long le joueur passe chaque tour jusqu’à la fin de la partie : l’éc
     const clicked = [];
     let presses = 0;
     let compared = 0;
+    // Les attaques du joueur (E6/4.10) : le tour, l'attaquant et sa cible ; et les tours où une attaque était offerte.
+    const attacks = [];
+    const offeredTurns = new Set();
     for (let guard = 0; guard < 600; guard += 1) {
         await expect(over.or(endTurn(board)).or(stopped).or(refuse).first()).toBeVisible({ timeout: 180_000 });
         if (await over.isVisible()) {
@@ -245,6 +250,28 @@ test('@long le joueur passe chaque tour jusqu’à la fin de la partie : l’éc
         }
         if (await endTurn(board).isVisible()) {
             const rank = Number(await board.getAttribute('data-sequence'));
+            const { projection: now } = await api(page, 'get', `/api/sessions/${id}/state`);
+            const offer = now.sequence === rank && now.awaiting?.kind === 'main'
+                ? now.legalActions.find((one) => one.kind === 'declare_attack' && one.targets?.length > 0) : null;
+            if (offer) {
+                offeredTurns.add(now.state.turn);
+            }
+            if (offer && !attacks.some((one) => one.turn === now.state.turn)) {
+                // Une attaque à l'écran : l'attaquant, sa première cible servie, puis « Attack ».
+                const [attacker] = offer.designates;
+                const [target] = offer.targets;
+                attacks.push({ turn: now.state.turn, attacker, target });
+                const from = board.locator(`[data-half="bottom"] .op-card[data-id="${attacker}"]`);
+                const to = board.locator(`[data-half="top"] .op-card[data-id="${target}"]`);
+                await expect(from).toHaveClass(/fx-select/);
+                await from.click();
+                await expect(to).toHaveClass(/fx-drop/);
+                await to.click();
+                await board.locator('[data-ask] [data-ask-kind="attack"] [data-attack="go"]').click();
+                await expect.poll(async () => Number(await board.getAttribute('data-sequence')), { timeout: 60_000 })
+                    .toBeGreaterThan(rank);
+                continue;
+            }
             await page.keyboard.press('f');
             presses += 1;
             await expect.poll(async () => Number(await board.getAttribute('data-sequence')), { timeout: 60_000 })
@@ -285,7 +312,10 @@ test('@long le joueur passe chaque tour jusqu’à la fin de la partie : l’éc
         + `${presses} « End turn », ${clicked.length} refus cliqués (${clicked.filter((k) => k === 'no_block').length}`
         + ` no_block, ${clicked.filter((k) => k === 'no_counter').length} no_counter), ${answered.length} réponses par`
         + ` les routes (${answered.join(', ')}), ${compared} comparaisons jouées à l'écran pour ${served.clash}`
-        + ` servies (${served.failed} ratées, ${served.life} cartes de Vie prises, ${served.ko} K.O.), ${seconds} s`);
+        + ` servies (${served.failed} ratées, ${served.life} cartes de Vie prises, ${served.ko} K.O.), `
+        + `${attacks.length} attaques du joueur sur ${offeredTurns.size} tours où elle était offerte, ${seconds} s`);
+    expect(attacks.length, 'une attaque du joueur par tour où elle est offerte').toBe(offeredTurns.size);
+    expect(attacks.length).toBeGreaterThan(0);
     expect(compared, 'chaque comparaison servie jouée à l’écran').toBe(served.clash);
     expect(answered.filter((one) => /^(block|counter)→/.test(one)), 'l’écran pose block et counter').toEqual([]);
     expect(projection.outcome).not.toBeNull();

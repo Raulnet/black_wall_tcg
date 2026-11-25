@@ -176,5 +176,10 @@ function fillHand(root, seat, catalogue, mine, t, marks = {}) {
     } else {
         root.querySelector('[data-handbar="bottom"]').innerHTML = t.html('hand.mine_bar',
             { n: hand.n, key: `<kbd>${t.html('hand.key')}</kbd>` });
+        // La pastille des mains abaissées pendant un ciblage (E6/4.10).
+        const lowered = root.querySelector('[data-handbar="lowered"]');
+        if (lowered) {
+            lowered.innerHTML = t.html('hand.lowered_bar', { key: `<kbd>${t.html('hand.key')}</kbd>` });
+        }
     }
 }
