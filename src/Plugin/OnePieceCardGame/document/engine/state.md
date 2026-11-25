@@ -333,7 +333,10 @@ carte qui reçoit et `count` le nombre donné par ce fait, jamais le total qu'el
 Événement et un sixième Personnage restent `partial`. Les deux faits d'une attaque gardent leurs deux rangs : le fait
 `declare_attack` sert `rest` de l'attaquant, le fait `choose_attack_target` sert `attack`
 ([`AttackSteps`](../../Service/GameSetup/Step/AttackSteps.php)) ; les rangs qui suivent la cible — un effet
-`[En attaquant]`, l'étape de Blocage — restent `partial`.
+`[En attaquant]`, l'étape de Blocage — restent `partial`. Le fait `block` sert, quand il désigne un bloqueur, `rest`
+du bloqueur puis `attack` vers lui ; quand il n'en désigne aucun, aucun mouvement
+([`BlockSteps`](../../Service/GameSetup/Step/BlockSteps.php)) ; les rangs d'un effet « quand vous bloquez » restent
+`partial`, `battle.blocked` servi tel que l'état le porte.
 
 | Genre | Champs | Ce qu'il dit |
 |---|---|---|
@@ -341,8 +344,8 @@ carte qui reçoit et `count` le nombre donné par ce fait, jamais le total qu'el
 | `ready` | `seat`, `cards` | ces cartes du terrain se redressent, en lot |
 | `no_draw` | `seat` | la Pioche est sautée (premier tour du premier joueur) |
 | `expire` | `seat`, `cards` | les effets de `seat` « pendant ce tour » s'arrêtent sur ces cartes du terrain, en lot ([`TurnEndSteps`](../../Service/GameSetup/Step/TurnEndSteps.php#expire)) |
-| `rest` | `seat`, `cards` | ces cartes du terrain s'épuisent, en lot — l'attaquant déclaré, le pendant de `ready` |
-| `attack` | `attacker`, `target` | l'attaque vise cette carte ; deux cartes du terrain, publiques, servies par leur identité |
+| `rest` | `seat`, `cards` | ces cartes du terrain s'épuisent, en lot — l'attaquant déclaré ou le bloqueur, le pendant de `ready` |
+| `attack` | `attacker`, `target` | l'attaque vise cette carte — la cible choisie ou le bloqueur ; deux cartes du terrain, publiques, servies par leur identité |
 
 Une DON!! n'a pas d'identité servie : le mouvement porte un compte. **Un ordre écrit n'est jamais servi contre l'état** :
 s'il ne finit pas là où l'état met chaque carte, chaque DON!!, chaque orientation et la cible du combat
@@ -387,7 +390,9 @@ une DON!! est revenue, `turn.draw` ou `turn.no_draw`, `turn.don` si une DON!! es
 [`JournalCardNames`](../../Service/GameSetup/Journal/JournalCardNames.php#cardname)), recomposé à chaque lecture. **Un Personnage joué en écrit une**, `main.play_character` : `params` porte `cost`, le
 coût payé, et la carte comme `main.give_don` (`number`, `cardname`) ; un `play_card` resté `partial` garde l'aveu.
 **Une attaque en écrit deux, une par fait** : `battle.declare_attack` nomme l'attaquant, `battle.attack_target` la
-cible, chacune par `number` et `cardname` ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#attaquer)). **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
+cible, chacune par `number` et `cardname` ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#attaquer)).
+**Un blocage en écrit une** : `battle.block` nomme le bloqueur (`number`, `cardname`), `battle.no_block` dit le refus
+([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#bloquer)). **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
 six ou atteint l'origine. **Un rang de `/rollback` n'écrit rien, et la lecture reprend au rang qu'il recopie** : après
 un retour arrière, le journal est celui du rang repris.
 
