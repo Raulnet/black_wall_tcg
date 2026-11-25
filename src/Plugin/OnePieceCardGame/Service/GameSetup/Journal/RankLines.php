@@ -44,6 +44,10 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  *   `battle.declare_attack` with the number of the card its `rest` move rested, `battle.attack_target` with the number
  *   of the card its `attack` move aims at. A `partial` step keeps the admission.
  *
+ * <a id="bloquer"></a>
+ * - **The fact `block`** (E5/4.14) writes `battle.block` with the number of the card its `rest` move rested — the
+ *   blocker —, or `battle.no_block` when it serves no move. A `partial` step keeps the admission.
+ *
  * Any other rank writes nothing — a phase reached, a step of a battle, an effect: no template says them yet.
  * `turn` is the turn the line happens in — the turn of the previous state, then the turn begun from its `turn_start`
  * on.
@@ -96,6 +100,7 @@ final class RankLines
             'play_card' => self::played($before, $moves),
             'declare_attack' => self::named($before, $moves, StepMoveKind::Rest),
             'choose_attack_target' => self::named($before, $moves, StepMoveKind::Attack),
+            'block' => self::blocked($before, $moves),
             default => null,
         };
         $key = match ($fact->kind) {
@@ -106,6 +111,7 @@ final class RankLines
             'play_card' => null === $given ? null : JournalKey::MainPlayCharacter,
             'declare_attack' => null === $given ? null : JournalKey::BattleDeclareAttack,
             'choose_attack_target' => null === $given ? null : JournalKey::BattleAttackTarget,
+            'block' => null === $given ? null : ([] === $given ? JournalKey::BattleNoBlock : JournalKey::BattleBlock),
             default => null,
         };
         $params = ['subject' => $names[$fact->seat], ...$given ?? []];
@@ -166,6 +172,33 @@ final class RankLines
         }
         $cards = $move->fields['cards'] ?? null;
         $id = StepMoveKind::Rest === $kind ? (is_array($cards) ? $cards[0] ?? null : null) : $move->fields['target'];
+
+        return self::number($before, $id);
+    }
+
+    /**
+     * [Above](#bloquer) — what the line of a `block` says: the NUMBER of the blocker its `rest` move rested, nothing
+     * when it serves no move (« Ne pas bloquer »). Null when the step is `partial`.
+     *
+     * @return array{number?: string}|null
+     */
+    private static function blocked(GameState $before, StepMoves $moves): ?array
+    {
+        if ($moves->partial) {
+            return null;
+        }
+        if ([] === $moves->moves) {
+            return [];
+        }
+
+        $cards = $moves->moves[0]->fields['cards'] ?? null;
+
+        return is_array($cards) ? self::number($before, $cards[0] ?? null) : null;
+    }
+
+    /** @return array{number: string}|null the NUMBER of the card `$id` in `$before`, null when no seat holds it */
+    private static function number(GameState $before, mixed $id): ?array
+    {
         foreach ($before->seats as $seat) {
             $card = $seat->cardsById()[(string) $id] ?? null;
             if (null !== $card) {

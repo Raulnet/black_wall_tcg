@@ -40,7 +40,8 @@ final class GameSessionOnePieceJournalTest extends WebTestCase
      * The keys of the facts of the Main phase: `GameSessionOnePieceGiveDonTest`'s (E5/4.10),
      * `GameSessionOnePiecePlayCharacterTest`'s (E5/4.12) and `GameSessionOnePieceAttackTest`'s (E5/4.13).
      */
-    private const array MAIN = ['main.give_don', 'main.play_character', 'battle.declare_attack', 'battle.attack_target'];
+    private const array MAIN = ['main.give_don', 'main.play_character', 'battle.declare_attack', 'battle.attack_target',
+        'battle.block', 'battle.no_block'];
 
     public function test_every_key_of_the_setup_writes_its_english_sentence(): void
     {
