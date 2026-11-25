@@ -331,8 +331,12 @@ carte qui reçoit et `count` le nombre donné par ce fait, jamais le total qu'el
 — `don` d'`active` à `rested`, `card: null`, `count` le coût payé, absent pour un coût de zéro — puis la pose, `move` de
 `hand` à `character` ([`MainSteps`](../../Service/GameSetup/Step/MainSteps.php#jouer-un-personnage)). Le fait
 `play_card` d'un Lieu sert le même paiement, puis le Lieu en place s'il y en a un, `move` de `stage` à `trash`, puis la
-pose, `move` de `hand` à `stage` ([`MainSteps`](../../Service/GameSetup/Step/MainSteps.php#jouer-un-lieu)) ; un
-Événement et un sixième Personnage restent `partial`. Les deux faits d'une attaque gardent leurs deux rangs : le fait
+pose, `move` de `hand` à `stage` ([`MainSteps`](../../Service/GameSetup/Step/MainSteps.php#jouer-un-lieu)). Un
+sixième Personnage écrit deux rangs : son `play_card` sert le paiement seul, la carte restant dans la main sous la
+demande `discard_character` ; le fait `discard_character` sert `don` de `given` à `rested` si le Personnage défaussé
+portait des DON!!, son `move` de `character` à `trash` — ce n'est pas un K.O. —, puis la pose de la carte demandée,
+`move` de `hand` à `character` ([`MainSteps`](../../Service/GameSetup/Step/MainSteps.php#sixieme)) ; une défausse
+demandée pendant un effet reste `partial`. Un Événement reste `partial`. Les deux faits d'une attaque gardent leurs deux rangs : le fait
 `declare_attack` sert `rest` de l'attaquant, le fait `choose_attack_target` sert `attack`
 ([`AttackSteps`](../../Service/GameSetup/Step/AttackSteps.php)) ; les rangs qui suivent la cible — un effet
 `[En attaquant]`, l'étape de Blocage — restent `partial`. Le fait `block` sert, quand il désigne un bloqueur, `rest`
@@ -404,7 +408,10 @@ une DON!! est revenue, `turn.draw` ou `turn.no_draw`, `turn.don` si une DON!! es
 (`cardname`, le nom français en français, l'anglais en anglais, l'autre s'il manque —
 [`JournalCardNames`](../../Service/GameSetup/Journal/JournalCardNames.php#cardname)), recomposé à chaque lecture. **Un Personnage joué en écrit une**, `main.play_character` : `params` porte `cost`, le
 coût payé, et la carte comme `main.give_don` (`number`, `cardname`) ; **un Lieu joué en écrit une**,
-`main.play_stage`, aux mêmes `params` — le Lieu qu'il remplace n'en a pas ; un `play_card` resté `partial` garde l'aveu.
+`main.play_stage`, aux mêmes `params` — le Lieu qu'il remplace n'en a pas ; **un sixième Personnage en écrit deux**,
+`main.play_character` au rang de son paiement, la carte nommée étant celle que la demande `discard_character` désigne,
+et `main.discard_character` au rang de la défausse, le Personnage défaussé (`number`, `cardname`) ; un `play_card` resté
+`partial` garde l'aveu.
 **Une attaque en écrit deux, une par fait** : `battle.declare_attack` nomme l'attaquant, `battle.attack_target` la
 cible, chacune par `number` et `cardname` ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#attaquer)).
 **Un blocage en écrit une** : `battle.block` nomme le bloqueur (`number`, `cardname`), `battle.no_block` dit le refus
