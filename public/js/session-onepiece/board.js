@@ -5,7 +5,8 @@
  * l'adresse de la page nomme (`?sequence=N`) ou au dernier. Il lit la réponse par `board-read.js`, la dessine par
  * `board-view.js` et `board-mid.js` — le journal léger compris (`projection.journal`) — et pose le balisage dans le
  * gabarit. C'est le RENDU DIRECT d'un état, le seul : après chaque pas animé, `board-play.js` repose le rang reçu par
- * cette même fonction.
+ * cette même fonction — la main éteinte ou levée, la marque « Played this turn » et les DON!! engagées du
+ * tampon de paiement comprises (E6/4.7).
  *
  * Le journal qu'il pose est celui qu'il TIENT (`board-log.js`, E6/4.6.2) : les lignes servies fusionnées à celles déjà
  * lues, si bien qu'une pose n'en retire aucune ; et la touche Espace masque ou affiche les mains (`board-hands.js`).
@@ -24,11 +25,19 @@ import { fillLog, holdJournal } from './board-log.js';
 import { hands } from './board-hands.js';
 import { boardText } from './board-text.js';
 import { play } from './board-play.js';
+import { handMarks } from './board-character.js';
 
 const root = document.querySelector('[data-op-board]');
 
 /** Les lignes du journal que le plateau tient, par plateau (E6/4.6.2) : une pose n'en retire aucune du haut. */
 const held = new WeakMap();
+
+/**
+ * Les emplacements où le joueur a lâché ses Personnages (E6/4.7, écart 5), par plateau : identité → rang. Un choix
+ * d'affichage tenu par la page, que le rendu direct respecte tant que l'emplacement est libre ; une page rechargée
+ * repart de l'ordre de l'état.
+ */
+const placed = new WeakMap();
 
 if (root) {
     // Une image absente ou en erreur s'efface : la fiche de repli, posée dessous, reste (§8.5).
@@ -64,6 +73,10 @@ async function start(root, t) {
         await play(root, {
             t, catalogue, viewer, data,
             render: (next, options) => render(root, next, t, catalogue, viewer, options),
+            place: (id, slot) => {
+                const known = placed.get(root) ?? {};
+                placed.set(root, { ...known, [id]: slot });
+            },
             read: () => read(root, t, null),
         });
     } catch (error) {
@@ -113,13 +126,15 @@ export function render(root, data, t, catalogue, viewer, options = {}) {
     fillHalf(root.querySelector('[data-half="top"]'), them, model, catalogue, false, t);
     fillHalf(root.querySelector('[data-half="bottom"]'), me, model, catalogue, true, t);
     root.querySelector('[data-mid]').innerHTML = midHtml(model, catalogue, t);
+    // La main éteinte ou levée (E6/4.7) ne se marque que sur l'écran qui joue : une page en lecture seule ne propose rien.
+    const marks = options.live ? handMarks(model, catalogue) : {};
     fillHand(root, them, catalogue, false, t);
-    fillHand(root, me, catalogue, true, t);
+    fillHand(root, me, catalogue, true, t, marks);
     const journal = holdJournal(held.get(root) ?? [], model.journal);
     held.set(root, journal);
     fillLog(root.querySelector('[data-log]'), logHtml({ ...model, journal }, t));
     root.querySelector('[data-in-play]').innerHTML = inPlayHtml(model, catalogue, t);
-    root.querySelector('[data-ask]').innerHTML = askHtml(model, t, options);
+    root.querySelector('[data-ask]').innerHTML = askHtml(model, t, { ...options, catalogue });
     root.querySelector('[data-state-sentence]').textContent = stateSentence(model, t);
 }
 
@@ -131,12 +146,15 @@ function fillHalf(node, seat, model, catalogue, mine, t) {
     node.dataset.seat = String(seat.position);
     node.setAttribute('aria-label', t.text(mine ? 'seat.mine' : 'seat.theirs'));
     node.classList.toggle('op-bp--active', seat.position === model.activeSeat);
-    node.innerHTML = halfHtml(seat, catalogue, mine, t);
+    // Le tour servi (la marque « Played this turn ») et les DON!! que le paiement en cours de ce siège a engagées.
+    const engaged = model.payment?.seat === seat.position ? model.payment.engaged : [];
+    const chosen = mine ? placed.get(node.closest('[data-op-board]')) ?? {} : {};
+    node.innerHTML = halfHtml(seat, catalogue, mine, t, { turn: model.turn, engaged, placed: chosen });
 }
 
-function fillHand(root, seat, catalogue, mine, t) {
+function fillHand(root, seat, catalogue, mine, t, marks = {}) {
     const node = root.querySelector(mine ? '[data-hand="bottom"]' : '[data-hand="top"]');
-    const hand = seat ? handHtml(seat, catalogue, mine, t) : { n: 0, html: '' };
+    const hand = seat ? handHtml(seat, catalogue, mine, t, marks) : { n: 0, html: '' };
     node.style.setProperty('--n', String(Math.max(hand.n, 1)));
     node.dataset.count = String(hand.n);
     node.setAttribute('aria-label', t.text(mine ? 'hand.mine_count' : 'hand.theirs_count', { n: hand.n }));

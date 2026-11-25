@@ -47,7 +47,28 @@ export function readBoard(data, viewerHint = null) {
         advance: projection?.advance ?? null,
         actions: readActions(projection?.legalActions),
         outcome: projection?.outcome ?? state.outcome ?? null,
+        payment: readPayment(projection?.payment),
         journal: readJournal(data),
+    };
+}
+
+/**
+ * LE PAIEMENT EN COURS (`projection.payment`, E5/4.11, `state.md#payment`) — one-piece E6/4.7. Recopié : le siège qui
+ * paie, ce qu'il règle (`for.kind`, `for.card` — l'identité pour lui, un nom de place pour l'adversaire, ADR 0373), le
+ * dû (`due.rest`) et les DON!! engagées dans l'ordre des gestes. `null` quand aucun paiement n'est servi ; aucun compte
+ * n'est fait ici, pas même celui des DON!! qui manquent.
+ */
+export function readPayment(payment) {
+    if (payment === null || typeof payment !== 'object') {
+        return null;
+    }
+
+    return {
+        seat: Number.isInteger(payment.seat) ? payment.seat : null,
+        kind: typeof payment.for?.kind === 'string' ? payment.for.kind : null,
+        card: typeof payment.for?.card === 'string' ? payment.for.card : null,
+        due: Number.isInteger(payment.due?.rest) ? payment.due.rest : null,
+        engaged: Array.isArray(payment.engaged) ? payment.engaged.filter((id) => typeof id === 'string') : [],
     };
 }
 
@@ -99,16 +120,33 @@ function readSeat(seat, position, servedSeats, derived = {}) {
         trash: { count: countOf(zones.trash), cards: listOf(zones.trash).map(card) },
         life: { count: countOf(zones.life), cards: listOf(zones.life).map(card) },
         don: donCounts(seat?.don),
+        dons: donIds(seat?.don),
     };
+}
+
+/**
+ * Les identités des DON!! de la zone de Coût, redressées puis épuisées, dans l'ordre servi (E6/4.7) : la zone les
+ * dessine dans cet ordre, et un geste du tampon de paiement en nomme une (`engage_don:s0-d02`). `null` sans DON!! servies.
+ */
+export function donIds(don) {
+    if (!Array.isArray(don)) {
+        return null;
+    }
+    const of = (state) => don.filter((one) => one?.state === state && typeof one.id === 'string').map((one) => one.id);
+
+    return { active: of('active'), rested: of('rested') };
 }
 
 /**
  * Une carte servie, réduite à ce que le plateau dessine. `number` est `null` pour une carte cachée. Une valeur dérivée
  * vient de la carte si elle y est servie, sinon de `derived[id]` (la projection E5/4.5), sinon elle est `null`.
+ * `arrived` est le tour où la carte est entrée dans sa zone (`3.7.4`), recopié : la marque « Played this turn » le
+ * compare au tour servi (E6/4.7).
  */
 export function readCard(card, given = {}, derived = {}) {
     if (card === null || typeof card !== 'object') {
-        return { id: null, number: null, rested: false, faceUp: false, power: null, cost: null, don: 0 };
+        return { id: null, number: null, rested: false, faceUp: false, power: null, cost: null, don: 0,
+            arrived: null };
     }
     const id = typeof card.id === 'string' ? card.id : null;
     const values = (id !== null && derived !== null && typeof derived[id] === 'object') ? derived[id] : {};
@@ -128,6 +166,7 @@ export function readCard(card, given = {}, derived = {}) {
         power: served('power'),
         cost: served('cost'),
         don: served('don') ?? (id !== null ? given[id] ?? 0 : 0),
+        arrived: Number.isInteger(card.arrived) ? card.arrived : null,
     };
 }
 
@@ -188,7 +227,8 @@ export function readStep(data) {
 /**
  * Un mouvement servi, ses champs recopiés ; un genre inconnu reste tel quel, c'est au lecteur de pas de le refuser.
  * Les places d'un `don` sont servies par leur seul nom (`don_deck`, `active`, `rested`, `given`, E5/4.8) : elles se
- * lisent comme une place sans siège, `{seat: null, zone}` ; `count` et `cards` (`ready`) sont recopiés.
+ * lisent comme une place sans siège, `{seat: null, zone}` ; `count` et `cards` (`ready`) sont recopiés, `revealed` —
+ * le nom de place au départ d'une carte que le mouvement révèle (E5/4.12) — aussi.
  */
 function readMove(move) {
     const place = (where) => (typeof where === 'string' ? { seat: null, zone: where } : {
@@ -210,6 +250,7 @@ function readMove(move) {
         phase: typeof move?.phase === 'string' ? move.phase : null,
         count: Number.isInteger(move?.count) ? move.count : null,
         cards: Array.isArray(move?.cards) ? move.cards.filter((id) => typeof id === 'string') : [],
+        revealed: typeof move?.revealed === 'string' ? move.revealed : null,
     };
 }
 

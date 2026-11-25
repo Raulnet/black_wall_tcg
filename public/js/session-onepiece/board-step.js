@@ -42,6 +42,12 @@
  * l'état reçu SERT de la carte qui reçoit — son nombre de DON!! données (`total`, la languette) et sa puissance
  * (`power`) —, jamais un bonus compté ici.
  *
+ * JOUER UN PERSONNAGE (E6/4.7, lignes 3.1 et 3.4) : le fait `play_card` sert `don {active → rested}` — le paiement, un
+ * temps : les DON!! s'épuisent en lot puis glissent vers les épuisées — puis `move {hand → character}`, un temps : la
+ * carte va à son emplacement et la marque « Played this turn » se pose (`played`, lu sur `arrived`). Chez l'adversaire,
+ * la carte part de dos et se retourne (`revealed`). Un Lieu (`hand → stage`, l'ancien `stage → trash`) passe par les
+ * mêmes primitives ; le sixième Personnage ne sert que son paiement, la demande `discard_character` étant imprimée.
+ *
  * Il ne DÉCIDE rien (`.agent/plateau.md`) : aucun mouvement inventé, aucun retiré, sauf ceux d'un pas `partial` —
  * la différence de deux états, sans ordre garanti — dont l'écran ne joue que les bannières et la phase ; ses cartes
  * se posent sans voyager. Un genre connu mais pas encore joué (`KNOWN_UNPLAYED`) ne donne aucun appel ; tout autre
@@ -59,10 +65,20 @@ export const MOVE_KINDS = ['move', 'shuffle', 'designate', 'turn_order', 'turn_s
  * Les genres que le serveur sert et que l'écran CONNAÎT sans les jouer encore : un mouvement de ces genres ne lève
  * pas et ne donne aucun appel — son rang est posé par le rendu direct, comme les cartes d'un pas `partial`. Chacun
  * quitte cette liste pour `MOVE_KINDS` quand sa fiche d'écran le joue : `rest` (le fait `declare_attack`, E5/4.13),
- * `attack` (`choose_attack_target`, E5/4.13) et `power` (E5/4.15) à la 4.8, `clash` (E5/4.16) à la 4.9. Tout autre
- * genre inconnu lève toujours `unknown_move:…`.
+ * `attack` (`choose_attack_target`, E5/4.13) et `power` (E5/4.15) à la 4.8, `clash` (E5/4.16) à la 4.9, `game_over`
+ * (E5/4.28) à la 4.22. Tout autre genre inconnu lève toujours `unknown_move:…`.
  */
-export const KNOWN_UNPLAYED = ['rest', 'attack', 'power', 'clash'];
+export const KNOWN_UNPLAYED = ['rest', 'attack', 'power', 'clash', 'game_over'];
+
+/**
+ * Les places que l'écran ne dessine pas encore : `outside` (une carte de Vie d'un `[Déclenchement]` activé, `life →
+ * outside` puis `outside → trash`, E5/4.26). Un `move` qui y entre ou en sort ne donne aucun appel : la pose montre la
+ * carte là où l'état la met, sans voyage, jusqu'à la E6/4.20.
+ */
+export const UNDRAWN_PLACES = ['outside'];
+
+/** Les zones où une carte jouée depuis la main porte la marque « Played this turn » à son arrivée (E6/4.7). */
+const PLAYED_INTO = ['character', 'stage'];
 
 export const PILES = ['deck', 'trash'];
 
@@ -142,8 +158,16 @@ function turnBanner(move, after, viewer) {
     return { op: 'banner', key: 'turn.number', holes: { turn: move.turn }, sub: `banner.turn_${whose}`, gutter };
 }
 
-/** Un `move` : le trajet décide de la primitive, la carte est nommée comme le siège la voit. */
+/**
+ * Un `move` : le trajet décide de la primitive, la carte est nommée comme le siège la voit. Une carte que le mouvement
+ * RÉVÈLE (`revealed`, le Personnage joué depuis la main adverse, E5/4.12) part de dos de sa place servie (`at`, le rang
+ * que son nom de place porte) et se retourne à l'arrivée (`reveal`, son numéro lu dans l'état reçu) ; une carte jouée
+ * de la main vers la zone de Personnage ou de Lieu porte `played` si l'état reçu la dit arrivée pendant ce tour.
+ */
 function cardCall(move, after, viewer) {
+    if (UNDRAWN_PLACES.includes(move.from.zone) || UNDRAWN_PLACES.includes(move.to.zone)) {
+        return null;
+    }
     const fromPile = PILES.includes(move.from.zone);
     const toPile = PILES.includes(move.to.zone);
     const route = { from: move.from, to: move.to };
@@ -158,8 +182,24 @@ function cardCall(move, after, viewer) {
         return { op: 'enter', card: { id: move.card, number, faceDown }, ...route };
     }
     const flip = !move.hidden && move.faceDown;
+    const call = { op: toPile ? 'leave' : 'move', card: { id: move.card, hidden: move.hidden }, flip, ...route };
+    if (toPile) {
+        return call;
+    }
+    if (move.revealed !== null) {
+        const at = Number.parseInt(move.revealed.match(/-(\d+)$/)?.[1] ?? '', 10);
+        call.card = { ...call.card, at: Number.isInteger(at) ? at : null, reveal: numberOf(after, move.card) };
+    }
+    if (move.from.zone === 'hand' && PLAYED_INTO.includes(move.to.zone)) {
+        call.played = arrivedOf(after, move.card) === after.turn && Number.isInteger(after.turn);
+    }
 
-    return { op: toPile ? 'leave' : 'move', card: { id: move.card, hidden: move.hidden }, flip, ...route };
+    return call;
+}
+
+/** Le tour d'arrivée que l'état reçu sert à une carte du terrain, `null` s'il n'est pas servi. */
+function arrivedOf(model, id) {
+    return onBoard(model, id)?.arrived ?? null;
 }
 
 function isCard(call) {

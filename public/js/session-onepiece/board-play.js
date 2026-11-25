@@ -13,7 +13,10 @@
  *      serveur le vérifie. La demande `main` (E6/4.5) : le bouton « End turn » (touche `F`), qui envoie
  *      l'identifiant que `legalActions` offre, et — offert lui aussi — le don de DON!! au clic, au glisser et au
  *      clavier (E6/4.6, E6/4.6.1, `board-gesture.js`, branché sur le glisser-déposer de `board-drag.js`, posé une
- *      fois pour la partie) ; le premier des deux gestes répond. Rien d'offert, l'écran s'arrête ;
+ *      fois pour la partie), et jouer un Personnage au clic ou au glisser (E6/4.7, `board-character-gesture.js`) ; le
+ *      premier des gestes répond. La demande `pay` (le tampon de paiement, E6/4.7) : un clic sur une DON!! l'engage ou
+ *      la reprend, « Confirm » (Entrée) paie, « Cancel » (Échap) renonce — chaque geste rend le MÊME rang, sa
+ *      projection à jour, qui est posé sans pas joué. Rien d'offert, l'écran s'arrête ;
  *   3. sinon, si `projection.advance` est vrai : un pas, `POST /advance`.
  * Chaque réponse acceptée porte le rang neuf : son pas est joué (`board-step.js`, `board-anim.js`), ses lignes neuves
  * de journal écrites, puis l'état posé par le rendu de la 4.2. Un refus (`409`, `422`) se rend par la primitive
@@ -27,12 +30,15 @@ import { readBoard, readJournal, readRefusal, readStep, withProjection } from '.
 import { ANSWERS, END_TURN, askHtml } from './board-mid.js';
 import { offersGive } from './board-give.js';
 import { giveGesture } from './board-gesture.js';
+import { offersPlay } from './board-character.js';
+import { characterGesture } from './board-character-gesture.js';
+import { payGesture } from './board-pay-gesture.js';
 import { dragBoard } from './board-drag.js';
 import { playStep } from './board-step.js';
 import { primitives, refusalHtml } from './board-anim.js';
 
 /** Ce que l'écran sait poser au joueur ; toute autre demande l'arrête. */
-const ASKED = [...Object.keys(ANSWERS), 'main'];
+const ASKED = [...Object.keys(ANSWERS), 'main', 'pay'];
 
 /** Les genres de pas qui ne sont la décision d'aucun siège. */
 const NOBODY = ['imposed', 'origin', 'rollback'];
@@ -49,8 +55,10 @@ const DECIDING = '--op-t-hold';
  *        options)` pose un état ; `read()` relit `GET /state` au dernier rang
  */
 export async function play(root, context) {
+    // `landing` : le Personnage en cours de paiement et l'emplacement où il a été lâché (E6/4.7), gardés jusqu'au rang
+    // payé ; `paying` : le tampon est déjà ouvert à l'écran (ses DON!! ne s'offrent en mouvement qu'à l'ouverture).
     const game = { ...context, root, current: context.data, seen: new Set(readJournal(context.data).map(idOf)),
-        picked: [], drag: dragBoard(root) };
+        picked: [], drag: dragBoard(root), landing: null, paying: false };
     for (let guard = 0; guard < 10000; guard += 1) {
         const model = readBoard(game.current, game.viewer);
         if (model.outcome) {
@@ -94,16 +102,16 @@ async function advance(game, model) {
 /** Une question au joueur : sa réponse, l'envoi, puis le pas qu'elle a écrit ou le refus. */
 async function answer(game, model) {
     const main = model.awaiting.kind === 'main';
-    if (main && !model.actions.some((action) => action.kind === END_TURN) && !offersGive(model.actions)) {
-        // La demande `main` sans réponse que l'écran sache poser : il s'arrête (E6/4.5, E6/4.6).
+    if (main && !model.actions.some((action) => action.kind === END_TURN) && !offersGive(model.actions)
+        && !offersPlay(model, game.catalogue)) {
+        // La demande `main` sans réponse que l'écran sache poser : il s'arrête (E6/4.5, E6/4.6, E6/4.7).
         return false;
     }
     let asked;
     if (model.awaiting.kind === 'mulligan') {
         asked = await mulligan(game);
     } else {
-        asked = await buttons(game, main
-            ? (done) => giveGesture(game.root, model, game.picked, game.t, done, game.drag) : null);
+        asked = await buttons(game, gestureOf(game, model));
     }
     const [response] = await Promise.all([
         send(game.root.dataset.actionUrl, { seq: model.sequence, actionId: asked.actionId }),
@@ -118,9 +126,63 @@ async function answer(game, model) {
         return true;
     }
     game.picked.splice(0);
-    await stepTo(game, withProjection(game.current, response.body.data), asked.chosen ?? []);
+    const next = withProjection(game.current, response.body.data);
+    if (asked.played) {
+        game.landing = { id: asked.played.id, slot: asked.played.slot };
+    }
+    if (next.sequence === model.sequence) {
+        // Un geste du tampon (E5/4.11) : le même rang, sa projection à jour — aucun pas à jouer. La carte lâchée revient
+        // en main, levée, et l'écran pose la demande servie (le tampon, ou `main` après « Cancel »).
+        await asked.back?.();
+        unheld(game.root);
+        settle(game, next);
+
+        return true;
+    }
+    const played = asked.played?.card ? asked.played : game.landing;
+    if (Number.isInteger(played?.slot)) {
+        // L'emplacement choisi au glisser, gardé par l'affichage : la pose ne remet pas la carte au premier libre.
+        game.place?.(played.id, played.slot);
+    }
+    await stepTo(game, next, asked.chosen ?? [], played);
+    game.landing = null;
+    game.paying = false;
 
     return true;
+}
+
+/**
+ * Le geste qui répond à la même question que les boutons de la Demande : pendant `main`, le don de DON!! (E6/4.6) et
+ * jouer un Personnage (E6/4.7), le premier qui répond retirant l'autre ; pendant `pay`, le clic sur une DON!! du tampon.
+ */
+function gestureOf(game, model) {
+    if (model.awaiting.kind === 'main') {
+        return (done) => {
+            const closers = [
+                giveGesture(game.root, model, game.picked, game.t, done, game.drag),
+                characterGesture(game.root, model, game.catalogue, game.t, done, game.drag),
+            ];
+
+            return () => closers.forEach((close) => close());
+        };
+    }
+    if (model.awaiting.kind === 'pay') {
+        const opening = !game.paying;
+        game.paying = true;
+
+        return (done) => payGesture(game.root, model, done, opening);
+    }
+
+    return null;
+}
+
+/** Un rang inchangé posé : le tampon fermé sans paiement oublie la carte et son emplacement. */
+function settle(game, data) {
+    pose(game, data);
+    if (readBoard(data, game.viewer).payment === null) {
+        game.landing = null;
+        game.paying = false;
+    }
 }
 
 /**
@@ -147,8 +209,10 @@ function buttons(game, also = null) {
             done({ actionId: button.dataset.answer, pressed: button, settled: window.OpAnim.press(button) });
         };
         const onClick = (event) => choose(event.target.closest('[data-answer]'));
+        // Une lettre (`1`, `2`, `F`) ou une touche nommée (`Enter`, `Escape` : « Confirm », « Cancel », E6/4.7) ; un
+        // bouton seul la porte, et la touche n'a d'effet que s'il est dans la Demande.
         const onKey = (event) => {
-            if (event.altKey || event.ctrlKey || event.metaKey || event.repeat || event.key.length !== 1) {
+            if (event.altKey || event.ctrlKey || event.metaKey || event.repeat || typeof event.key !== 'string') {
                 return;
             }
             const key = event.key.toLowerCase();
@@ -202,9 +266,10 @@ async function mulligan(game) {
 
 /**
  * Joue le pas du rang reçu sur le plateau du rang d'avant, puis pose le rang reçu. `chosen` : les DON!! que le joueur
- * a sélectionnées pour le don qu'il vient d'envoyer (E6/4.6) — ce sont elles qui partent.
+ * a sélectionnées pour le don qu'il vient d'envoyer (E6/4.6) — ce sont elles qui partent. `played` : le Personnage
+ * qu'il vient de jouer et l'emplacement où il l'a lâché (E6/4.7).
  */
-async function stepTo(game, next, chosen = []) {
+async function stepTo(game, next, chosen = [], played = null) {
     const after = readBoard(next, game.viewer);
     const step = readStep(next);
     if (step && !NOBODY.includes(step.kind) && step.seat !== null && step.seat !== after.viewer) {
@@ -215,7 +280,7 @@ async function stepTo(game, next, chosen = []) {
     const lines = readJournal(next).filter((line) => !game.seen.has(line.id));
     lines.forEach((line) => game.seen.add(line.id));
     const prims = primitives(game.root, {
-        t: game.t, catalogue: game.catalogue, viewer: after.viewer, pose: () => pose(game, next), chosen,
+        t: game.t, catalogue: game.catalogue, viewer: after.viewer, pose: () => pose(game, next), chosen, played,
     });
     await playStep(step, after, after.viewer, lines, prims);
     unheld(game.root);

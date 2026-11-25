@@ -43,7 +43,7 @@ export function cardHtml(card, catalogue, t, options = {}) {
     if (!card?.number || options.facedown) {
         return `<div class="op-card is-facedown" role="img" aria-label="${t.html('card.facedown')}"${style}></div>`;
     }
-    const classes = ['op-card', card.rested ? 'is-rested' : ''].filter(Boolean).join(' ');
+    const classes = ['op-card', card.rested ? 'is-rested' : '', options.mark ?? ''].filter(Boolean).join(' ');
     const name = printed?.name ?? card.number;
 
     return `<div class="${classes}" data-card="${escapeHtml(card.number)}"`
@@ -52,7 +52,21 @@ export function cardHtml(card, catalogue, t, options = {}) {
         + artHtml(printed, name)
         + (options.inPlay ? playMarksHtml(card, printed, t) : '')
         + (options.chips ? chipsHtml(card, printed) : '')
+        + (options.played ? playedFlagHtml(t) : '')
         + '</div>';
+}
+
+/** La marque « Played this turn » (ligne 3.4 de l'épreuve, `.op-card__flag`) : une étiquette écrite sur la carte. */
+export function playedFlagHtml(t) {
+    return `<span class="op-card__flag" data-played>${t.html('card.played')}</span>`;
+}
+
+/**
+ * La carte est-elle entrée dans sa zone pendant le tour servi (E6/4.7, livrable 6 bis) ? Deux nombres servis comparés
+ * — `arrived` et le tour —, jamais une règle : ce qu'elle peut faire reste l'offre du serveur.
+ */
+export function arrivedThisTurn(card, turn) {
+    return Number.isInteger(turn) && turn > 0 && card?.arrived === turn;
 }
 
 /** L'image, posée PAR-DESSUS la fiche de repli : absente ou en erreur (`board.js` la retire), la fiche reste. */
@@ -120,8 +134,12 @@ function count(n, t) {
     return `<span class="op-zone__n" title="${t.html('zone.count_title')}">${n ?? '—'}</span>`;
 }
 
-/** Un emplacement : vide en pointillé, ou la carte — couchée, sa légende à plat dessous (§8.3). */
-export function slotHtml(card, catalogue, t) {
+/**
+ * Un emplacement : vide en pointillé, ou la carte — couchée, sa légende à plat dessous (§8.3). `turn`, le tour servi,
+ * n'est passé que pour la zone de Personnage et celle de Lieu : une carte entrée pendant ce tour y porte la marque
+ * « Played this turn » (E6/4.7).
+ */
+export function slotHtml(card, catalogue, t, turn = null) {
     if (!card) {
         return '<div class="op-slot is-empty"></div>';
     }
@@ -129,24 +147,42 @@ export function slotHtml(card, catalogue, t) {
     const power = card.power !== null ? ` · <b>${card.power}</b>` : '';
     const cap = card.rested && card.number ? `<span class="op-slot__cap">${escapeHtml(name)}${power}</span>` : '';
 
-    return `<div class="op-slot">${cardHtml(card, catalogue, t, { inPlay: true })}${cap}</div>`;
+    const played = arrivedThisTurn(card, turn);
+
+    return `<div class="op-slot">${cardHtml(card, catalogue, t, { inPlay: true, played })}${cap}</div>`;
 }
 
 export function leaderZoneHtml(seat, catalogue, t) {
     return zone('lead', t.html('zone.leader'), slotHtml(seat.leader, catalogue, t));
 }
 
-export function charactersZoneHtml(seat, catalogue, t) {
-    const slots = [];
-    for (let i = 0; i < Math.max(CHARACTER_SLOTS, seat.characters.length); i += 1) {
-        slots.push(slotHtml(seat.characters[i] ?? null, catalogue, t));
+/**
+ * La zone de Personnage : ses emplacements dans l'ordre de l'état, sauf pour une carte que l'écran a posée sur un
+ * emplacement choisi (`placed`, identité → rang, E6/4.7 écart 5) — un choix d'AFFICHAGE, le moteur ne connaissant aucun
+ * rang dans la zone : elle y reste tant que cet emplacement est libre, les autres remplissant les suivants dans l'ordre.
+ */
+export function charactersZoneHtml(seat, catalogue, t, turn = null, placed = {}) {
+    const count = Math.max(CHARACTER_SLOTS, seat.characters.length);
+    const order = Array.from({ length: count }, () => null);
+    const loose = [];
+    for (const card of seat.characters) {
+        const at = card?.id ? placed[card.id] : undefined;
+        if (Number.isInteger(at) && at >= 0 && at < count && order[at] === null) {
+            order[at] = card;
+        } else {
+            loose.push(card);
+        }
     }
+    for (const card of loose) {
+        order[order.indexOf(null)] = card;
+    }
+    const slots = order.map((card) => slotHtml(card, catalogue, t, turn));
 
     return zone('chars', t.html('zone.characters', { max: CHARACTER_SLOTS }), slots.join(''));
 }
 
-export function stageZoneHtml(seat, catalogue, t) {
-    return zone('stage', t.html('zone.stage'), slotHtml(seat.stage, catalogue, t));
+export function stageZoneHtml(seat, catalogue, t, turn = null) {
+    return zone('stage', t.html('zone.stage'), slotHtml(seat.stage, catalogue, t, turn));
 }
 
 export function deckZoneHtml(seat, t) {
@@ -169,16 +205,27 @@ export function donDeckZoneHtml(seat, t) {
     return zone('dond', t.html('zone.don_deck'), `<div class="op-pile op-pile--don${empty}"></div>${count(n, t)}`);
 }
 
-/** La zone de Coût (§9.4) : les redressées puis les épuisées, et le bilan des quatre états sur la ligne du titre. */
-export function costZoneHtml(seat, t) {
+/**
+ * La zone de Coût (§9.4) : les redressées puis les épuisées, et le bilan des quatre états sur la ligne du titre. Chaque
+ * DON!! porte son identité servie (`data-don`, E6/4.7) ; celles qu'un paiement en cours a engagées (`engaged`, le
+ * tampon servi) portent la marque de l'épreuve, le trait plein (`is-chosen`, ligne 3.2).
+ */
+export function costZoneHtml(seat, t, engaged = []) {
     const don = seat.don;
     const tag = t.html('zone.cost');
     if (don === null) {
         return zone('cost', tag, '');
     }
     const mark = t.html('cost.don_card');
-    const cards = `<span class="op-don__card">${mark}</span>`.repeat(don.active)
-        + `<span class="op-don__card is-rested">${mark}</span>`.repeat(don.rested);
+    const one = (id, rested) => {
+        const classes = ['op-don__card', rested ? 'is-rested' : '', engaged.includes(id) ? 'is-chosen' : '']
+            .filter(Boolean).join(' ');
+
+        return `<span class="${classes}"${id ? ` data-don="${escapeHtml(id)}"` : ''}>${mark}</span>`;
+    };
+    const ids = (list, n) => Array.from({ length: n }, (_, i) => list?.[i] ?? null);
+    const cards = ids(seat.dons?.active, don.active).map((id) => one(id, false)).join('')
+        + ids(seat.dons?.rested, don.rested).map((id) => one(id, true)).join('');
     const b = (n) => `<b>${n}</b>`;
 
     return zone('cost', tag, `<div class="op-don" style="--a:${don.active};--r:${don.rested}">${cards}</div>`
@@ -216,16 +263,21 @@ export function leaderLife(seat, catalogue) {
     return Number.isInteger(life) ? life : null;
 }
 
-/** Une demi-page : les huit zones d'un joueur, dans l'ordre de l'épreuve. */
-export function halfHtml(seat, catalogue, mine, t) {
+/**
+ * Une demi-page : les huit zones d'un joueur, dans l'ordre de l'épreuve. `context.turn` est le tour servi (la marque
+ * « Played this turn »), `context.engaged` les DON!! que le paiement en cours de CE siège a engagées, `context.placed`
+ * les emplacements que l'écran a choisis pour ses Personnages (E6/4.7).
+ */
+export function halfHtml(seat, catalogue, mine, t, context = {}) {
+    const turn = context.turn ?? null;
     const zones = {
         deck: deckZoneHtml(seat, t),
-        stage: stageZoneHtml(seat, catalogue, t),
-        cost: costZoneHtml(seat, t),
+        stage: stageZoneHtml(seat, catalogue, t, turn),
+        cost: costZoneHtml(seat, t, context.engaged ?? []),
         dond: donDeckZoneHtml(seat, t),
         life: lifeZoneHtml(seat, catalogue, mine, t),
         trash: trashZoneHtml(seat, t),
-        chars: charactersZoneHtml(seat, catalogue, t),
+        chars: charactersZoneHtml(seat, catalogue, t, turn, context.placed ?? {}),
         lead: leaderZoneHtml(seat, catalogue, t),
     };
     const order = mine
@@ -235,13 +287,17 @@ export function halfHtml(seat, catalogue, mine, t) {
     return order.map((kind) => zones[kind]).join('');
 }
 
-/** Une main : faces pour le joueur, dos pour l'adversaire — une carte sans numéro est de dos dans les deux. */
-export function handHtml(seat, catalogue, mine, t) {
+/**
+ * Une main : faces pour le joueur, dos pour l'adversaire — une carte sans numéro est de dos dans les deux. `marks` :
+ * la classe que chaque carte porte, par identité (`handMarks()`, `board-character.js`, E6/4.7) — éteinte, levée.
+ */
+export function handHtml(seat, catalogue, mine, t, marks = {}) {
     const n = seat.hand.count ?? 0;
     const cards = [];
     for (let i = 0; i < n; i += 1) {
         const card = seat.hand.cards[i] ?? null;
-        cards.push(cardHtml(card, catalogue, t, { facedown: !mine, chips: true, style: `--i:${i}` }));
+        const mark = card?.id && mine ? marks[card.id] ?? null : null;
+        cards.push(cardHtml(card, catalogue, t, { facedown: !mine, chips: true, style: `--i:${i}`, mark }));
     }
 
     return { n, html: cards.join('') };

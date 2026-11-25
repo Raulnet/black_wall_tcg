@@ -287,7 +287,7 @@ test('un genre inconnu : une erreur en console et l’état posé, sans aucune a
 });
 
 test('les genres servis que l’écran connaît sans les jouer encore : aucun appel, aucune erreur, la pose', async () => {
-    assert.deepEqual(KNOWN_UNPLAYED, ['rest', 'attack', 'power', 'clash']);
+    assert.deepEqual(KNOWN_UNPLAYED, ['rest', 'attack', 'power', 'clash', 'game_over']);
     const rest = served({ step: { sequence: 20, kind: 'declare_attack', seat: 0,
         moves: [{ kind: 'rest', seat: 0, cards: ['s0-c00'] }] } });
     const attack = served({ step: { sequence: 21, kind: 'choose_attack_target', seat: 0,

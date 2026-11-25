@@ -13,6 +13,7 @@
 
 import { PHASES } from './board-read.js';
 import { cardHtml, escapeHtml, leaderLife, phaseLabel } from './board-view.js';
+import { payAskHtml } from './board-pay.js';
 
 const STEPS = ['attack', 'block', 'counter', 'damage', 'end'];
 
@@ -137,7 +138,8 @@ export function inPlayHtml(model, catalogue, t) {
  * (E6/4.3) et la demande `main` (E6/4.5) ont leur texte, toute autre imprime `awaiting.kind` tel quel — ; la demande
  * `main` de l'adversaire dit que c'est son tour — et, la demande adverse n'étant pas servie au joueur, tout rang
  * du tour de l'adversaire le dit aussi, depuis le siège actif et la phase, qui sont publics ; sinon l'adversaire qui décide, ou le
- * moteur qui avance. `options.live` dit que l'écran joue la partie (`board-play.js`) : la phrase « lecture seule »
+ * moteur qui avance. Le tampon de paiement du joueur (`pay`, E6/4.7) a sa Demande (`board-pay.js`), qui nomme la carte
+ * payée par le catalogue (`options.catalogue`). `options.live` dit que l'écran joue la partie (`board-play.js`) : la phrase « lecture seule »
  * n'est alors plus vraie et n'est pas écrite. `options.deciding` dit que le pas en cours est une décision adverse.
  * Les réponses offertes portent l'identifiant que l'écran enverra (`data-answer`), composé depuis `awaiting.kind`
  * (`ANSWERS`) : aucune légalité n'est calculée ici, le serveur vérifie.
@@ -158,7 +160,8 @@ export function askHtml(model, t, options = {}) {
         const kind = escapeHtml(model.awaiting.kind ?? '');
         if (mine && options.live && Object.hasOwn(QUESTIONS, model.awaiting.kind)) {
             return `<section class="op-side__ask" data-ask-kind="${kind}"${aria}>`
-                + QUESTIONS[model.awaiting.kind](t, model.actions ?? []) + '</section>';
+                + QUESTIONS[model.awaiting.kind](t, model.actions ?? [], model, options.catalogue ?? {})
+                + '</section>';
         }
         if (!mine && Object.hasOwn(THEIRS, model.awaiting.kind)) {
             return `<section class="op-side__ask is-theirs" data-ask-kind="${kind}"${aria}>`
@@ -210,6 +213,7 @@ const QUESTIONS = {
         + `<p class="op-side__why">${t.html('ask.mulligan_why')}</p>`,
     main: (t, actions) => `<p class="op-side__q">${t.html('ask.main')}</p>`
         + `<p class="op-side__why">${t.html('ask.main_why')}</p>${endTurnHtml(t, actions)}`,
+    pay: (t, actions, model, catalogue) => payAskHtml(model, t, catalogue),
 };
 
 /**

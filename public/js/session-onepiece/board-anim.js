@@ -17,15 +17,18 @@
  * La vitesse est celle du CSS (`--op-speed`), le mouvement réduit celui d'`op-anim.css` : aucune ligne ici.
  */
 
-import { bonusLive, cardHtml, donBadgeHtml, escapeHtml } from './board-view.js';
+import { bonusLive, cardHtml, donBadgeHtml, escapeHtml, playedFlagHtml } from './board-view.js';
 import { appendLog } from './board-log.js';
 
 /**
  * @param {HTMLElement} root le plateau (`[data-op-board]`)
- * @param {{t: object, catalogue: object, viewer: number, pose: function, chosen: HTMLElement[]}} context `chosen` :
- *        les DON!! que le joueur a sélectionnées pour le don qu'il vient d'envoyer (E6/4.6), celles qui partent
+ * @param {{t: object, catalogue: object, viewer: number, pose: function, chosen: HTMLElement[], played: ?object}}
+ *        context `chosen` : les DON!! que le joueur a sélectionnées pour le don qu'il vient d'envoyer (E6/4.6), celles
+ *        qui partent ; `played` : le Personnage que le joueur vient de jouer (E6/4.7) — `{id, card, slot}`, `card`
+ *        l'élément lâché par un glisser s'il attend dans le calque d'`op-dnd.js`, `slot` le rang de l'emplacement où il
+ *        a été lâché (`null` : le premier libre, écart 5)
  */
-export function primitives(root, { t, catalogue, viewer, pose, chosen = [] }) {
+export function primitives(root, { t, catalogue, viewer, pose, chosen = [], played = null }) {
     const anim = window.OpAnim;
     const taken = new Set();
     const half = (seat) => root.querySelector(`[data-half="${seat === viewer ? 'bottom' : 'top'}"]`);
@@ -78,11 +81,21 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [] }) {
             ? anim.value(node, `${n + 1}${node.querySelector('small')?.outerHTML ?? ''}`) : null;
     };
 
-    /** L'élément d'une carte dans sa zone de départ : par son identité si elle est dessinée, sinon la première libre. */
-    const cardEl = (where, id) => {
+    /**
+     * L'élément d'une carte dans sa zone de départ : celle que le joueur a lâchée (`played`), par son identité si elle
+     * est dessinée, par le rang de sa place servie (`at`, une carte révélée), sinon la première libre.
+     */
+    const cardEl = (where, id, at = null) => {
+        if (played?.card && id && played.id === id && !taken.has(played.card)) {
+            taken.add(played.card);
+
+            return played.card;
+        }
         const box = container(where.seat, where.zone);
         const cards = box ? [...box.querySelectorAll('.op-card')].filter((node) => !taken.has(node)) : [];
-        const found = cards.find((node) => node.dataset.id === id) ?? cards[0] ?? null;
+        const placed = Number.isInteger(at) ? box?.querySelectorAll('.op-card')[at] ?? null : null;
+        const found = cards.find((node) => node.dataset.id === id)
+            ?? (placed && !taken.has(placed) ? placed : null) ?? cards[0] ?? null;
         if (found) {
             taken.add(found);
         }
@@ -104,6 +117,12 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [] }) {
             return lifePlace(zoneOf(where.seat, 'life'), where.seat === viewer);
         }
         const box = zoneOf(where.seat, where.zone);
+        const chosen = where.zone === 'character' && played !== null && played.id === element.dataset.id
+            && Number.isInteger(played.slot);
+        const chosenSlot = chosen ? box?.querySelectorAll('.op-slot')[played.slot] ?? null : null;
+        if (chosenSlot?.classList.contains('is-empty')) {
+            return chosenSlot;
+        }
 
         return box?.querySelector('.op-slot.is-empty') ?? box?.querySelector('.op-slot') ?? box;
     };
@@ -148,14 +167,17 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [] }) {
                 .then(() => tick(call.to.seat, call.to.zone, 1));
         },
         move: (call) => {
-            const element = cardEl(call.from, call.card.id);
+            const element = cardEl(call.from, call.card.id, call.card.at ?? null);
             const into = element ? landing(call.to, element) : null;
             if (!element || !into) {
                 return null;
             }
             const turned = call.flip ? anim.flip(element, true) : Promise.resolve();
+            const prepare = call.from.zone === 'hand' && call.to.zone !== 'hand' ? toBoardCard : undefined;
 
-            return turned.then(() => anim.move(element, into, { index: call.index }));
+            return turned.then(() => anim.move(element, into, { index: call.index, prepare }))
+                .then(() => (call.card.reveal ? reveal(element, call.card.reveal) : null))
+                .then(() => (call.played ? anim.badge(element, playedFlagHtml(t)) : null));
         },
         count: (call) => Promise.all([tick(call.from.seat, call.from.zone, -1), tick(call.to.seat, call.to.zone, 1)]),
         don: (call) => donCall(call),
@@ -195,6 +217,18 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [] }) {
         error: (error) => console.error(error),
         pose,
     };
+
+    /**
+     * Une carte révélée à son arrivée (E6/4.7) : le sprite de dos reçoit la face imprimée du numéro servi, puis se
+     * retourne (`flip`, comme la carte de Vie retournée de l'épreuve).
+     */
+    function reveal(element, number) {
+        const face = fragment(cardHtml({ id: element.dataset.id ?? null, number, rested: false }, catalogue, t));
+        element.innerHTML = face.innerHTML;
+        element.dataset.card = number;
+
+        return anim.flip(element, false);
+    }
 
     /**
      * Un effet « pendant ce tour » s'arrête sur une carte (E5/4.9, ligne 2.9) : sa puissance affichée prend celle que
@@ -240,6 +274,27 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [] }) {
             .then(() => donSync(call.seat, { 0: n }))
             .then(() => (holder ? badgeUp(holder, call.total, call.power) : null))
             .then(() => (holder ? rise(holder, call.power) : null));
+    }
+
+    /**
+     * Un coût payé (E6/4.7, ligne 3.1, `payDon` de l'épreuve) : les DON!! qui s'épuisent — celles que le tampon a
+     * engagées (`is-chosen`) d'abord, les premières redressées ensuite (écart 4 : elles sont interchangeables, la pose
+     * remet la zone telle que l'état la sert) — se couchent en lot, puis glissent vers les épuisées ; le bilan suit.
+     */
+    function pay(call, box, n) {
+        const engaged = [...box.querySelectorAll('.op-don__card.is-chosen:not(.is-rested)')];
+        const rest = [...box.querySelectorAll('.op-don__card:not(.is-rested)')].filter((don) => !engaged.includes(don));
+        const paid = [...engaged, ...rest].slice(0, n);
+        if (paid.length === 0) {
+            return null;
+        }
+        paid.forEach((don) => don.classList.remove('is-chosen', 'fx-select'));
+
+        return anim.rest(paid, true).then(() => {
+            const after = [...box.querySelectorAll('.op-don__card.is-rested')].find((don) => !paid.includes(don)) ?? null;
+
+            return anim.batch(paid, (don, i) => anim.move(don, box, { before: after, index: i }));
+        }).then(() => donSync(call.seat));
     }
 
     /** La languette de la carte : posée si elle n'en a pas, son nombre monté sinon — au nombre que l'état sert. */
@@ -315,6 +370,9 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [] }) {
         if (call.from === 'active' && call.to === 'given') {
             return give(call, box, n);
         }
+        if (call.from === 'active' && call.to === 'rested' && !call.card) {
+            return pay(call, box, n);
+        }
         if (['active', 'rested'].includes(call.from) && ['active', 'rested'].includes(call.to)) {
             const pick = call.from === 'rested' ? '.op-don__card.is-rested' : '.op-don__card:not(.is-rested)';
             const dons = [...box.querySelectorAll(pick)].slice(0, n);
@@ -347,6 +405,14 @@ function lifePlace(zone, mine) {
     list.appendChild(added);
 
     return added;
+}
+
+/** Une carte de la main posée sur le plateau (`toBoardCard` de l'épreuve) : ni éventail, ni chiffres, ni marque. */
+function toBoardCard(element) {
+    element.removeAttribute('style');
+    element.removeAttribute('tabindex');
+    element.classList.remove('is-peek', 'fx-answer', 'fx-select', 'is-unplayable', 'op-dragged');
+    element.querySelector('.op-card__chips')?.remove();
 }
 
 function fragment(html) {
