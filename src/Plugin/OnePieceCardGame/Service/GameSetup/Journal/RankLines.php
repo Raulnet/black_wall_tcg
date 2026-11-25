@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
 
+use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepFact;
@@ -38,7 +39,13 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  * - **The fact `play_card` of a Character** (E5/4.12) writes `main.play_character` with `cost`, the DON!! its `don`
  *   move rested (0 without one), and the number of the card its `move` placed; **of a Stage** (E5/4.17),
  *   `main.play_stage` with the same params — the Stage it replaced has no line, its `move` to the trash says it. A
- *   `partial` step — an Event, a sixth Character — keeps the admission.
+ *   `partial` step — an Event — keeps the admission.
+ *
+ * <a id="sixieme"></a>
+ * - **The sixth Character** (E5/4.18) writes two lines, one per fact: its `play_card` writes `main.play_character` —
+ *   `cost` its `don`, the card the one the `discard_character` request of the state after is about (`$after`), kept
+ *   in the hand and revealed (2.7.2, 3.7.6.1) —, its `discard_character` writes `main.discard_character` with the
+ *   number of the Character its `move` put in the trash; the card then placed has no line of its own.
  *
  * <a id="attaquer"></a>
  * - **The facts of an attack** (E5/4.13) write one line each, as the rulebook writes two acts:
@@ -69,12 +76,19 @@ final class RankLines
 {
     /**
      * @param array<int, string> $names the subject of each seat, by position
+     * @param GameState|null     $after the state of the rank read — the card a sixth Character's `play_card` keeps
      *
      * @return list<JournalEntry>
      */
-    public static function of(int $sequence, GameState $before, StepMoves $moves, ?StepFact $fact, array $names): array
-    {
-        $lines = null === $fact ? [] : [self::fact($sequence, $before, $moves, $fact, $names)];
+    public static function of(
+        int $sequence,
+        GameState $before,
+        StepMoves $moves,
+        ?StepFact $fact,
+        array $names,
+        ?GameState $after = null,
+    ): array {
+        $lines = null === $fact ? [] : [self::fact($sequence, [$before, $after], $moves, $fact, $names)];
         $imposed = null === $fact && !$moves->partial;
         $clash = $imposed ? self::clash($moves) : null;
         if (null !== $clash) {
@@ -104,17 +118,22 @@ final class RankLines
         return $lines;
     }
 
-    /** @param array<int, string> $names */
+    /**
+     * @param array{GameState, GameState|null} $states the state before, and the state after when the reading has it
+     * @param array<int, string>               $names
+     */
     private static function fact(
         int $sequence,
-        GameState $before,
+        array $states,
         StepMoves $moves,
         StepFact $fact,
         array $names,
     ): JournalEntry {
+        [$before, $after] = $states;
         $given = match ($fact->kind) {
             'give_don' => self::given($before, $moves),
-            'play_card' => self::played($before, $moves),
+            'play_card' => self::played($before, $moves, $after),
+            'discard_character' => self::trashed($before, $moves),
             'declare_attack' => self::named($before, $moves, StepMoveKind::Rest),
             'choose_attack_target' => self::named($before, $moves, StepMoveKind::Attack),
             'block' => self::blocked($before, $moves),
@@ -127,6 +146,7 @@ final class RankLines
             'end_main_phase' => JournalKey::TurnEnd,
             'give_don' => null === $given ? null : JournalKey::MainGiveDon,
             'play_card' => null === $given ? null : self::playKey($moves),
+            'discard_character' => null === $given ? null : JournalKey::MainDiscardCharacter,
             'declare_attack' => null === $given ? null : JournalKey::BattleDeclareAttack,
             'choose_attack_target' => null === $given ? null : JournalKey::BattleAttackTarget,
             'block' => null === $given ? null : ([] === $given ? JournalKey::BattleNoBlock : JournalKey::BattleBlock),
@@ -164,18 +184,48 @@ final class RankLines
      *
      * @return array{cost: int, number: string}|null
      */
-    private static function played(GameState $before, StepMoves $moves): ?array
+    private static function played(GameState $before, StepMoves $moves, ?GameState $after): ?array
     {
-        $placed = [] === $moves->moves ? null : $moves->moves[count($moves->moves) - 1];
-        $to = $placed?->fields['to'] ?? null;
-        if ($moves->partial || null === $placed?->card || !is_array($to)) {
+        if ($moves->partial) {
             return null;
         }
-        $don = $moves->moves[0];
-        $cost = StepMoveKind::Don === $don->kind ? (int) $don->fields['count'] : 0;
-        $card = $before->seat((int) $to['seat'])->cardsById()[$placed->card] ?? null;
+        $placed = [] === $moves->moves ? null : $moves->moves[count($moves->moves) - 1];
+        $to = $placed?->fields['to'] ?? null;
+        $id = null !== $placed?->card && is_array($to) ? $placed->card : self::sixth($after);
+        $don = $moves->moves[0] ?? null;
+        $cost = StepMoveKind::Don === $don?->kind ? (int) $don->fields['count'] : 0;
+        $number = self::number($before, $id);
 
-        return null === $card ? null : ['cost' => $cost, 'number' => $card->cardNumber];
+        return null === $number ? null : ['cost' => $cost, ...$number];
+    }
+
+    /**
+     * [Above](#sixieme) — the card a sixth Character's `play_card` kept in the hand, revealed (2.7.2, 3.7.6.1): the
+     * one the `discard_character` request of the state after is about. Null without that request.
+     */
+    private static function sixth(?GameState $after): ?string
+    {
+        $pending = $after?->pending;
+
+        return RequestKind::DiscardCharacter === $pending?->kind ? $pending->about[0] ?? null : null;
+    }
+
+    /**
+     * [Above](#sixieme) — what the line of a `discard_character` says: the NUMBER of the Character its `move` put in
+     * the trash. Null when the step is `partial`.
+     *
+     * @return array{number: string}|null
+     */
+    private static function trashed(GameState $before, StepMoves $moves): ?array
+    {
+        foreach ($moves->partial ? [] : $moves->moves as $move) {
+            $from = $move->fields['from'] ?? null;
+            if (StepMoveKind::Move === $move->kind && is_array($from) && ZoneKind::Character->value === $from['zone']) {
+                return self::number($before, $move->card);
+            }
+        }
+
+        return null;
     }
 
     /** [Above](#jouer-un-personnage) — the key of a card played: by the zone its last `move` reaches. */

@@ -8,7 +8,6 @@ use App\Plugin\OnePieceCardGame\Game\DraftRules;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Referee;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
-use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalKey;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\RankLines;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\OnePieceHiddenCards;
@@ -16,7 +15,6 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepFact;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepNames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Play\CostReadAsZero;
-use App\Tests\Plugin\OnePieceCardGame\Game\Resolve\FieldGames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Resolve\ResolveGames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Setup\SetupGames;
 use PHPUnit\Framework\TestCase;
@@ -24,7 +22,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * One-piece E5/4.12 — the fact `play_card` of a Character as a pure function of two states (`MainSteps`), on a real
  * game of the Draft played by the stepwise referee to turn five (seat 0 asked `main` with five active DON!!): paid,
- * of cost zero, read by the other seat; an Event and a sixth Character stay `partial` (a Stage: `PlayStageStepsTest`).
+ * of cost zero, read by the other seat; an Event stays `partial` (a Stage: `PlayStageStepsTest`, a sixth Character:
+ * `SixthCharacterStepsTest`).
  */
 final class PlayCharacterStepsTest extends TestCase
 {
@@ -100,23 +99,16 @@ final class PlayCharacterStepsTest extends TestCase
         }
     }
 
-    /** An Event and a sixth Character stay `partial`, their line the admission of their kind. */
-    public function test_an_event_and_a_sixth_character_stay_partial(): void
+    /** An Event stays `partial`, its line the admission of its kind (a sixth Character: `SixthCharacterStepsTest`). */
+    public function test_an_event_stays_partial(): void
     {
-        $six = self::board();
-        for ($i = 0; $i < 5; ++$i) {
-            [$six] = FieldGames::place($six, 0, self::CHARACTER);
-        }
-        foreach ([[self::board(), self::EVENT], [$six, self::CHARACTER]] as [$game, $n]) {
-            [$game, $card] = ResolveGames::inHand($game, 0, $n);
-            [$before, $after] = self::play($game, $card);
-            $moves = StepMoves::of($before, $after, self::fact());
+        [$game, $card] = ResolveGames::inHand(self::board(), 0, self::EVENT);
+        [$before, $after] = self::play($game, $card);
+        $moves = StepMoves::of($before, $after, self::fact());
 
-            self::assertTrue($moves->partial, $n);
-            $lines = RankLines::of(40, $before, $moves, self::fact(), ['Player 1', 'Player 2']);
-            self::assertSame(['play_card', ['subject' => 'Player 1']], [$lines[0]->key, $lines[0]->params], $n);
-        }
-        self::assertContains($card, $after->seat(0)->zone(ZoneKind::Hand)->ids(), 'the sixth waits in the hand');
+        self::assertTrue($moves->partial);
+        $lines = RankLines::of(40, $before, $moves, self::fact(), ['Player 1', 'Player 2']);
+        self::assertSame(['play_card', ['subject' => 'Player 1']], [$lines[0]->key, $lines[0]->params]);
     }
 
     private static function assertLine(GameState $before, StepMoves $moves, int $cost, string $card): void

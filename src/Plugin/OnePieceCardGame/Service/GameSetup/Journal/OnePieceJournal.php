@@ -74,7 +74,8 @@ final readonly class OnePieceJournal
                 $row = $this->row($snapshot);
                 $fact = null === $row ? null : StepFact::of($row);
                 $moves = StepMoves::of($before, $state, $fact, $this->engine->readers()->power);
-                $lines = [...RankLines::of($snapshot->getSequence(), $before, $moves, $fact, $names), ...$lines];
+                $written = RankLines::of($snapshot->getSequence(), $before, $moves, $fact, $names, $state);
+                $lines = [...$written, ...$lines];
             }
             [$snapshot, $state] = [$previous, $before];
         }

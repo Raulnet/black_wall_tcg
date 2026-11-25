@@ -25,7 +25,8 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
  * | `turn.end` | fact `end_main_phase` (6.5.2.1, E5/4.9) | `subject` |
  * | `main.give_don` | fact `give_don` (6.5.5, E5/4.10) | `cardname` (`JournalCardNames`), `count`, `subject` |
  * | `main.play_character` | fact `play_card` of a Character (6.5.3.1, E5/4.12) | `cardname`, `cost` (paid), `subject` |
- * | `main.play_stage` | fact `play_card` of a Stage (6.5.3.1, 3.8.5.1, E5/4.17) | `cardname`, `cost` (paid), `subject` |
+ * | `main.play_stage` | fact `play_card` of a Stage (3.8.5.1, E5/4.17) | `cardname`, `cost` (paid), `subject` |
+ * | `main.discard_character` | fact `discard_character` (3.7.6.1, E5/4.18) | `cardname` (the discarded), `subject` |
  * | `battle.declare_attack` | fact `declare_attack` (7.1.1.1, E5/4.13) | `cardname` (the attacker), `subject` |
  * | `battle.attack_target` | fact `choose_attack_target` (7.1.1.2, E5/4.13) | `cardname` (the target), `subject` |
  * | `battle.block` | fact `block` with a blocker (7.1.2.2, E5/4.14) | `cardname` (the blocker), `subject` |
@@ -55,6 +56,7 @@ enum JournalKey: string
     case MainGiveDon = 'main.give_don';
     case MainPlayCharacter = 'main.play_character';
     case MainPlayStage = 'main.play_stage';
+    case MainDiscardCharacter = 'main.discard_character';
     case BattleDeclareAttack = 'battle.declare_attack';
     case BattleAttackTarget = 'battle.attack_target';
     case BattleBlock = 'battle.block';
@@ -77,7 +79,8 @@ enum JournalKey: string
             self::BattleCounterCharacter => ['amount', 'cardname', 'subject'],
             self::BattleKo => ['cardname'],
             self::BattleFailed => ['attack', 'defense'],
-            self::BattleDeclareAttack, self::BattleAttackTarget, self::BattleBlock => ['cardname', 'subject'],
+            self::BattleDeclareAttack, self::BattleAttackTarget, self::BattleBlock,
+            self::MainDiscardCharacter => ['cardname', 'subject'],
             default => ['subject'],
         };
     }
