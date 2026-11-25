@@ -22,7 +22,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 16/16 | [README](one-piece/E3-analyse-de-deck/README.md) |
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 66/66 | [README](one-piece/E4-compilateur/README.md) |
 | E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 71/79 | [README](one-piece/E5-moteur/README.md) |
-| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 10/32 | [README](one-piece/E6-plateau/README.md) |
+| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 11/32 | [README](one-piece/E6-plateau/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -290,7 +290,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.6.1](one-piece/E6-plateau/4.6.1-le-glisser-deposer-branche-donner-des-don-au-glisser.md) — Le glisser-déposer branché : donner des DON!! au glisser · V4
 - [x] [4.6.2](one-piece/E6-plateau/4.6.2-le-journal-qui-defile.md) — Le journal qui défile · V4
 - [x] [4.7](one-piece/E6-plateau/4.7-jouer-un-personnage-a-l-ecran-et-le-tampon-de-paiement.md) — Jouer un Personnage à l'écran, et le tampon de paiement · V4
-- [ ] [4.8](one-piece/E6-plateau/4.8-etre-attaque-a-l-ecran-l-attaque-adverse-bloquer-contrer.md) — Être attaqué à l'écran : l'attaque adverse, bloquer, contrer · V4
+- [x] [4.8](one-piece/E6-plateau/4.8-etre-attaque-a-l-ecran-l-attaque-adverse-bloquer-contrer.md) — Être attaqué à l'écran : l'attaque adverse, bloquer, contrer · V4
 - [ ] [4.9](one-piece/E6-plateau/4.9-le-degat-le-ko-et-la-fin-du-combat-a-l-ecran.md) — Le dégât, le K.O. et la fin du combat à l'écran · V4
 - [ ] [4.10](one-piece/E6-plateau/4.10-attaquer-a-l-ecran-l-attaquant-la-cible-la-validation.md) — Attaquer à l'écran : l'attaquant, la cible, la validation · V4
 - [ ] [4.11](one-piece/E6-plateau/4.11-jouer-un-lieu-et-le-sixieme-personnage-a-l-ecran.md) — Jouer un Lieu et le sixième Personnage à l'écran · V4
