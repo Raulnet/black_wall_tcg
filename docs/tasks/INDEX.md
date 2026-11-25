@@ -22,7 +22,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 16/16 | [README](one-piece/E3-analyse-de-deck/README.md) |
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 66/66 | [README](one-piece/E4-compilateur/README.md) |
 | E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 61/79 | [README](one-piece/E5-moteur/README.md) |
-| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 7/32 | [README](one-piece/E6-plateau/README.md) |
+| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 8/32 | [README](one-piece/E6-plateau/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -287,7 +287,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.4](one-piece/E6-plateau/4.4-la-vie-le-debut-de-partie-et-le-debut-de-tour-a-l-ecran.md) — La Vie, le début de partie et le début de tour à l'écran · V4
 - [x] [4.5](one-piece/E6-plateau/4.5-finir-sa-phase-principale-et-la-fin-de-tour-a-l-ecran.md) — Finir sa phase Principale et la fin de tour à l'écran · V4
 - [x] [4.6](one-piece/E6-plateau/4.6-donner-des-don-a-l-ecran.md) — Donner des DON!! à l'écran · V4
-- [ ] [4.6.1](one-piece/E6-plateau/4.6.1-le-glisser-deposer-branche-donner-des-don-au-glisser.md) — Le glisser-déposer branché : donner des DON!! au glisser · V4
+- [x] [4.6.1](one-piece/E6-plateau/4.6.1-le-glisser-deposer-branche-donner-des-don-au-glisser.md) — Le glisser-déposer branché : donner des DON!! au glisser · V4
 - [ ] [4.6.2](one-piece/E6-plateau/4.6.2-le-journal-qui-defile.md) — Le journal qui défile · V4
 - [ ] [4.7](one-piece/E6-plateau/4.7-jouer-un-personnage-a-l-ecran-et-le-tampon-de-paiement.md) — Jouer un Personnage à l'écran, et le tampon de paiement · V4
 - [ ] [4.8](one-piece/E6-plateau/4.8-etre-attaque-a-l-ecran-l-attaque-adverse-bloquer-contrer.md) — Être attaqué à l'écran : l'attaque adverse, bloquer, contrer · V4
