@@ -250,7 +250,16 @@ effet n'est pas servie du tout.
 **À côté de l'état**, la projection sert `derived` — par identité visible du terrain et de la main que le siège voit :
 `power`, `cost`, `keywords` (les `EffectKeyword` qu'elle a), `don` (les DON!! qui lui sont données), une clef absente
 disant « pas de telle valeur » ([`OnePieceDerivedValues`](../../Service/GameSetup/OnePieceDerivedValues.php)) —, et
-`awaiting`, `legalActions`, `arrangements` au seul siège interrogé.
+`awaiting`, `legalActions`, `arrangements` au seul siège interrogé. **Chaque action `declare_attack` de
+`legalActions` porte `targets`** : les cartes que cet attaquant peut viser, celles que la demande `attack_target`
+offrira une fois l'attaque déclarée — une vue, l'identifiant de l'action et le fait inchangés, rien dans un snapshot
+([ADR 0384](../../../../../docs/adr/0384-une-attaque-one-piece-se-vise-puis-se-valide-a-l-ecran-les-cibles-sont-servies-avec-l-offre.md),
+[`OnePieceLegalActions`](../../Service/GameSetup/OnePieceLegalActions.php#cibles)).
+
+```json
+{"id": "declare_attack:s0-c00", "kind": "declare_attack", "label": "Attaquer avec cette carte",
+ "designates": ["s0-c00"], "value": null, "targets": ["s1-c00"]}
+```
 
 ### Le paiement en cours — `payment` et `awaiting: pay`
 
