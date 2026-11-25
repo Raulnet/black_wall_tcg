@@ -175,6 +175,14 @@ async function clashRank(page, id) {
     throw new Error('aucun clash servi');
 }
 
+/**
+ * L'état AU RANG DE LA COMPARAISON (`?sequence=`) : la Vie, la main, la puissance et le Trash que le dégât a écrits.
+ * Le dernier rang ne convient pas — la partie a pu avancer depuis (la fin du tour du CPU, le début du tour du joueur et
+ * sa pioche), et sa main porterait alors aussi la carte piochée.
+ */
+const stateAt = async (page, id, sequence) => (await api(page, 'get', `/api/sessions/${id}/state?sequence=${sequence}`))
+    .projection;
+
 const drawnShown = (board) => arrow(board).evaluate((svg) => svg.style.display !== 'none'
     && (svg.querySelector('path')?.getAttribute('d') ?? '') !== '');
 
@@ -201,7 +209,7 @@ test('le CPU attaque le Leader, le joueur ne contre pas : la comparaison, une ca
     await expect(result(board)).toBeVisible({ timeout: 60_000 });
     await shot(page, 'op-damage-clash');
     await settled(page, board, id);
-    const { clash, step } = await clashRank(page, id);
+    const { clash, step, sequence } = await clashRank(page, id);
     expect(clash).toMatchObject({ target: 's0-c00', won: true });
     const seen = (await played(page)).slice(start);
     expect(seen).toContainEqual(['clash', [String(clash.attack), String(clash.defense)], '≥', '1 damage']);
@@ -210,7 +218,7 @@ test('le CPU attaque le Leader, le joueur ne contre pas : la comparaison, une ca
     expect(lifeMove).toMatchObject({ to: { seat: 0, zone: 'hand' } });
 
     // Posé : la carte de Vie dans la main, de face ; la Vie d'une carte de moins, à l'écran comme au serveur.
-    const after = await state(page, id);
+    const after = await stateAt(page, id, sequence);
     expect(after.state.seats[0].zones.life).toHaveLength(life - 1);
     const arrived = after.state.seats[0].zones.hand.map((one) => one.id).filter((one) => !hand.includes(one));
     expect(arrived).toEqual([lifeMove.card]);
@@ -266,7 +274,7 @@ test('l’attaque ratée après un Contre : la valeur de l’attaquant rebondit,
         { timeout: 30_000 }).toBe(true);
     await shot(page, 'op-damage-failed');
     await settled(page, board, id);
-    const { clash, step } = await clashRank(page, id);
+    const { clash, step, sequence } = await clashRank(page, id);
     expect(clash.won).toBe(false);
     const seen = (await played(page)).slice(start);
     const at = seen.findIndex((entry) => entry[0] === 'clash');
@@ -278,7 +286,7 @@ test('l’attaque ratée après un Contre : la valeur de l’attaquant rebondit,
     expect(step.moves.some((move) => move.kind === 'expire'), 'le Contre tombe à la fin du combat').toBe(true);
 
     // La puissance du receveur revient à sa valeur, servie et affichée ; aucune carte de Vie prise.
-    const after = await state(page, id);
+    const after = await stateAt(page, id, sequence);
     expect(after.derived['s0-c00'].power).toBe(base);
     await expect(boardCard(board, 's0-c00').locator('.op-card__pow')).toHaveText(String(base));
     expect(after.state.seats[0].zones.life).toHaveLength(served.state.seats[0].zones.life.length);
@@ -336,13 +344,13 @@ test('Ivankov bloque, le joueur ne contre pas : Ivankov est mis K.O. — le tamp
     await expect(boardCard(board, ivankov).locator('.op-ko')).toBeVisible({ timeout: 60_000 });
     await shot(page, 'op-damage-ko');
     await settled(page, board, id);
-    const { clash, step } = await clashRank(page, id);
+    const { clash, step, sequence } = await clashRank(page, id);
     expect(clash).toMatchObject({ target: ivankov, won: true });
     expect(step.partial ?? false).toBe(false);
     const seen = (await played(page)).slice(start);
     expect(seen).toContainEqual(['clash', [String(clash.attack), String(clash.defense)], '≥', 'K.O.']);
     expect(seen).toContainEqual(['ko', ivankov]);
-    const after = await state(page, id);
+    const after = await stateAt(page, id, sequence);
     expect(after.state.seats[0].zones.trash.map((one) => one.id)).toContain(ivankov);
     expect(after.state.seats[0].zones.trash).toHaveLength(trash + 1);
     await expect(boardCard(board, ivankov)).toHaveCount(0);
