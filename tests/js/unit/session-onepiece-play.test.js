@@ -214,7 +214,7 @@ function recorder() {
         prims: { shuffle: note('shuffle'), banner: note('banner'), phase: note('phase'), enter: note('enter'),
             leave: note('leave'), move: note('move'), count: note('count'), don: note('don'), ready: note('ready'),
             no_draw: note('no_draw'), expire: note('expire'), score: note('score'), log: note('log'), error: note('error'),
-            pose: () => calls.push(['pose']) },
+            trigger: note('trigger'), release: note('release'), pose: () => calls.push(['pose']) },
     };
 }
 
@@ -278,14 +278,14 @@ test('le sixième Personnage : son paiement seul, puis la demande `discard_chara
         /<p class="op-side__q">Trash a Character<\/p>/);
 });
 
-test('la place `outside` (E5/4.26) : aucun voyage, aucune erreur — la pose montre la carte ; `game_over` est connu', async () => {
+test('la place `outside` (E5/4.26) se joue depuis la E6/4.20 : au panneau, puis au Trash ; `game_over` est connu', async () => {
     const data = served({ step: { sequence: 40, kind: 'imposed', seat: null, moves: [
         { kind: 'move', card: 's0-c30', from: { seat: 0, zone: 'life' }, to: { seat: 0, zone: 'outside' }, faceDown: false },
         { kind: 'move', card: 's0-c30', from: { seat: 0, zone: 'outside' }, to: { seat: 0, zone: 'trash' }, faceDown: false },
         { kind: 'game_over', result: 'no_life', winner: 0, causes: [] }] } });
     assert.ok(KNOWN_UNPLAYED.includes('game_over'));
-    assert.deepEqual(plan(data), []);
+    assert.deepEqual(plan(data).map((beat) => beat.map((call) => call.op)), [['trigger'], ['score'], ['release']]);
     const { calls, prims } = recorder();
     await playStep(readStep(data), readBoard(data, 0), 0, [], prims);
-    assert.deepEqual(calls, [['pose']]);
+    assert.deepEqual(calls.map((call) => call[0]), ['trigger', 'score', 'release', 'pose']);
 });

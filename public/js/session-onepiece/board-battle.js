@@ -188,7 +188,8 @@ export function clashResultHtml(call, catalogue, t) {
     const sign = call.won === true ? 'clash.won' : (call.won === false ? 'clash.lost' : 'clash.vs');
 
     return `<div class="op-clash${call.won === false ? ' is-losing' : ''}" role="group"`
-        + ` aria-label="${t.html('clash.aria')}" data-clash-result>`
+        + ` aria-label="${t.html('clash.aria')}"`
+        + ` data-clash-result data-attacker="${escapeHtml(call.attacker?.id ?? '')}" data-target="${escapeHtml(call.target?.id ?? '')}">`
         + side(call.attacker, 'clash.attacker', 'atk', call.attack)
         + `<div class="op-clash__vs"><span class="op-clash__sign">${t.html(sign)}</span>`
         + `<span class="op-clash__verdict">${t.html(call.verdict.key, call.verdict.holes)}</span></div>`

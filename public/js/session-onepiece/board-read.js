@@ -41,6 +41,8 @@ export function readBoard(data, viewerHint = null) {
         activeSeat: state.activeSeat ?? null,
         firstPlayer: state.firstPlayer ?? null,
         battle: readBattle(state.battle),
+        // Les cartes hors de toute zone pendant leur `[Déclenchement]` activé (`resolution.outside`, 10.1.5.3, E6/4.20).
+        outside: listOf(state.resolution?.outside).map((card) => readCard(card)),
         viewer,
         seats,
         awaiting: projection?.awaiting ?? null,
@@ -205,7 +207,11 @@ function readBattle(battle) {
         return null;
     }
 
-    return { step: battle.step ?? null, attacker: battle.attacker ?? null, target: battle.target ?? null };
+    // `damages` : les dégâts que le combat doit encore infliger, écrit seulement non nul (`state.md#battle`) — absent,
+    // c'est 0 ; `replacement` : un remplacement de ce dégât demandé ou réglé, `null` sans (E6/4.20).
+    return { step: battle.step ?? null, attacker: battle.attacker ?? null, target: battle.target ?? null,
+        damages: Number.isInteger(battle.damages) ? battle.damages : 0,
+        replacement: typeof battle.replacement === 'string' ? battle.replacement : null };
 }
 
 /**

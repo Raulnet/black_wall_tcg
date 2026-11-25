@@ -1,5 +1,5 @@
 /*
- * LES PRIMITIVES DU LECTEUR DE PAS, posées sur le plateau — one-piece E6/4.3 à E6/4.6, E6/4.8, E6/4.9.
+ * LES PRIMITIVES DU LECTEUR DE PAS, posées sur le plateau — one-piece E6/4.3 à E6/4.6, E6/4.8, E6/4.9, E6/4.20.
  * La moitié DOM de `board-step.js` : chaque appel planifié y devient une primitive du kit d'Ink Panel (`window.OpAnim`, `op-anim.js`, chargé tel quel
  * et jamais édité). Ce module trouve les éléments que la primitive anime — une pile, un compteur, une main, une
  * carte — dans le plateau que le rendu de la 4.2 a dessiné pour le rang d'avant, et n'en écrit aucun autre.
@@ -19,7 +19,7 @@
 
 import { bonusLive, cardHtml, donBadgeHtml, escapeHtml, playedFlagHtml } from './board-view.js';
 import { appendLog } from './board-log.js';
-import { clashHtml } from './board-mid.js';
+import { clashHtml, inPlayHtml } from './board-mid.js';
 import { clashResultHtml } from './board-battle.js';
 
 /**
@@ -242,6 +242,8 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
         band: (call) => band(call.battle),
         clash: (call) => clash(call),
         life: (call) => life(call),
+        trigger: (call) => trigger(call),
+        release: (call) => release(call),
         ko: (call) => {
             const element = byId(call.card.id) ?? cardEl(call.from, call.card.id);
             const to = pile(call.to.seat, call.to.zone);
@@ -323,15 +325,7 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
         if (battle === null) {
             return svg && svg.style.display !== 'none' && svg.dataset.target ? anim.unstrike(svg) : null;
         }
-        const list = mid?.querySelector('.op-phase');
-        const current = list ? [...list.children].findIndex((li) => li.classList.contains('is-current')) : -1;
-        const label = battle.step ? t.text(`step.${battle.step}`) : null;
-        const shownStep = list?.querySelector('.is-current .op-phase__step b')?.textContent ?? null;
-        const steps = [];
-        if (list && current >= 0 && label && shownStep !== label) {
-            steps.push(anim.phase(list, current, t.html('phase.battle_step',
-                { step: `<b>${t.html(`step.${battle.step}`)}</b>` })));
-        }
+        const steps = [showStep(battle.step)];
         if (mid && model && !mid.querySelector('.op-clash')) {
             const box = fragment(clashHtml(model, catalogue, t) || '<span></span>');
             if (box?.classList.contains('op-clash')) {
@@ -340,7 +334,23 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
             }
         }
 
-        return steps.length > 0 ? Promise.all(steps) : null;
+        return steps.some(Boolean) ? Promise.all(steps) : null;
+    }
+
+    /**
+     * L'étape du combat écrite au bout de la phase allumée (« › Battle › Damage »), seulement si l'écran ne la montre pas
+     * déjà ; `null` sans rien à jouer.
+     */
+    function showStep(step) {
+        const list = root.querySelector('[data-mid] .op-phase');
+        const current = list ? [...list.children].findIndex((li) => li.classList.contains('is-current')) : -1;
+        const label = step ? t.text(`step.${step}`) : null;
+        const shownStep = list?.querySelector('.is-current .op-phase__step b')?.textContent ?? null;
+        if (!list || current < 0 || !label || shownStep === label) {
+            return null;
+        }
+
+        return anim.phase(list, current, t.html('phase.battle_step', { step: `<b>${t.html(`step.${step}`)}</b>` }));
     }
 
     /**
@@ -360,8 +370,10 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
             mid.appendChild(box);
         }
 
-        return anim.clash(box).then(() => (call.won === false
-            ? anim.rebound(box.querySelector('.op-clash__side--atk .op-clash__total')) : null));
+        // La comparaison EST l'étape de Dégât (7.1.4) : son nom s'écrit avec elle, comme dans les démos B5, B7 et B7b —
+        // si bien qu'un rang coupé par un `[Déclenchement]` et un dégât simple écrivent la même bande (E6/4.20).
+        return Promise.all([showStep('damage'), anim.clash(box).then(() => (call.won === false
+            ? anim.rebound(box.querySelector('.op-clash__side--atk .op-clash__total')) : null))]);
     }
 
     /**
@@ -374,6 +386,8 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
         if (!element) {
             return null;
         }
+        // La carte montrée au joueur pendant sa demande `trigger` (E6/4.20) : refusée, le panneau la rend.
+        unshown();
         element.closest('li')?.classList.add('is-gone');
         const down = lifeDown(call.from.seat);
         if (call.to.zone === 'trash') {
@@ -391,6 +405,70 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
         // La place en éventail (`--i`) vient de `landing()` : aucun `prepare` qui la retirerait (démo B7b).
         return Promise.all([down, anim.move(element, into)
             .then(() => (call.card.number ? reveal(element, call.card.number) : null))]);
+    }
+
+    /**
+     * Un `[Déclenchement]` activé (E6/4.20, ligne 4.17, démo B7) : le dessus de la Vie — par sa place servie pour le siège
+     * qui ne le voyait pas — quitte sa place, « n / Vie » baisse ; la carte va au panneau « En jeu » (`present`), s'y
+     * retourne à son numéro servi et s'illumine (`glow`, « Trigger »). Elle y reste : l'état la sert hors de toute zone,
+     * et le panneau reprend ce que le rendu direct du rang reçu y pose — la même carte.
+     */
+    function trigger(call) {
+        const element = cardEl(call.from, call.card.id, call.card.at ?? null);
+        const sec = root.querySelector('[data-in-play]')?.closest('.op-side__sec') ?? null;
+        if (!element || !sec) {
+            return null;
+        }
+        element.closest('li')?.classList.add('is-gone');
+        const down = lifeDown(call.from.seat);
+        const saved = sec.innerHTML;
+        const printed = call.card.number ? catalogue[call.card.number] ?? null : null;
+        const shown = anim.present(element, sec, {
+            tag: t.html('side.in_play'),
+            hint: t.html('in_play.trigger'),
+            name: escapeHtml(printed?.name ?? call.card.number ?? ''),
+            num: escapeHtml(call.card.number ?? ''),
+        });
+
+        return Promise.all([down, shown.then(() => (call.card.number ? reveal(element, call.card.number) : null))
+            .then(() => anim.glow(element, t.html('in_play.trigger')))
+            .then(() => {
+                sec.innerHTML = saved;
+                fillInPlay();
+            })]);
+    }
+
+    /**
+     * La carte d'un `[Déclenchement]` remise après son effet (E6/4.20, ligne 4.18, 10.1.5.3) : elle part du panneau
+     * « En jeu » au Trash de son propriétaire, le compteur suit ; le panneau reprend ce que le rang reçu y pose.
+     */
+    function release(call) {
+        const element = root.querySelector('[data-in-play] .op-card');
+        const to = pile(call.to.seat, call.to.zone);
+        if (!element || !to) {
+            return null;
+        }
+
+        return anim.leave(element, to).then(() => {
+            fillInPlay();
+
+            return tick(call.to.seat, call.to.zone, 1);
+        });
+    }
+
+    /** Le panneau « En jeu » tel que le rang reçu le pose (`inPlayHtml()`) : la pose qui suit n'y change rien. */
+    function fillInPlay() {
+        const box = root.querySelector('[data-in-play]');
+        if (box && model) {
+            box.innerHTML = inPlayHtml(model, catalogue, t);
+        }
+    }
+
+    /** La carte de la demande `trigger` retirée du panneau, s'il la montre (E6/4.20). */
+    function unshown() {
+        if (root.querySelector('[data-in-play] [data-in-play-trigger=asked]')) {
+            fillInPlay();
+        }
     }
 
     /** « n / Vie » baisse d'une carte en route ; la marque de la dernière carte suit. La pose remet le nombre servi. */

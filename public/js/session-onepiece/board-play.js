@@ -1,5 +1,6 @@
 /*
- * LE PLATEAU ONE PIECE JOUE LA PARTIE — one-piece E6/4.3, E6/4.5, E6/4.6, E6/4.6.1, E6/4.7, E6/4.8, E6/4.10, E6/4.11.
+ * LE PLATEAU ONE PIECE JOUE LA PARTIE — one-piece E6/4.3, E6/4.5, E6/4.6, E6/4.6.1, E6/4.7, E6/4.8, E6/4.10, E6/4.11,
+ * E6/4.20.
  * Le seul module qui ENVOIE : `POST /advance` tant que la
  * projection le demande, `POST /action` quand la partie attend le joueur, chacun `{seq, …}` au rang qu'il a lu
  * (`.agent/routing.md`) — rien d'autre.
@@ -28,7 +29,8 @@
  *      est posée telle que servie (ses cibles marquées, un clic attaque). Un LIEU se joue comme un Personnage, par les
  *      mêmes gestes et le même tampon (E6/4.11) ; la demande `discard_character` du sixième Personnage
  *      (`board-discard-gesture.js`) : les Personnages offerts marqués, un clic défausse, la carte payée se posant à
- *      l'emplacement libéré ;
+ *      l'emplacement libéré ; la demande `trigger` (E6/4.20, `board-trigger.js`) : la carte de Vie au panneau,
+ *      « Activate » (Entrée) et « Don't activate — keep it » (Échap), les deux identifiants servis ;
  *   3. sinon, si `projection.advance` est vrai : un pas, `POST /advance`.
  * Chaque réponse acceptée porte le rang neuf : son pas est joué (`board-step.js`, `board-anim.js`), ses lignes neuves
  * de journal écrites, puis l'état posé par le rendu de la 4.2. Un refus (`409`, `422`) se rend par la primitive
@@ -50,12 +52,13 @@ import { ATTACK_TARGET, afterDeclare, goneText, offersAttack } from './board-att
 import { aimArrow, attackGesture, targetGesture } from './board-attack-gesture.js';
 import { DISCARD_CHARACTER } from './board-discard.js';
 import { discardGesture } from './board-discard-gesture.js';
+import { TRIGGER } from './board-trigger.js';
 import { dragBoard } from './board-drag.js';
 import { playStep } from './board-step.js';
 import { primitives, refusalHtml } from './board-anim.js';
 
 /** Ce que l'écran sait poser au joueur ; toute autre demande l'arrête. */
-const ASKED = [...Object.keys(ANSWERS), 'main', 'pay', 'block', 'counter', ATTACK_TARGET, DISCARD_CHARACTER];
+const ASKED = [...Object.keys(ANSWERS), 'main', 'pay', 'block', 'counter', ATTACK_TARGET, DISCARD_CHARACTER, TRIGGER];
 
 /** Les genres de pas qui ne sont la décision d'aucun siège. */
 const NOBODY = ['imposed', 'origin', 'rollback'];
@@ -365,8 +368,9 @@ async function mulligan(game) {
 async function stepTo(game, next, chosen = [], played = null) {
     const after = readBoard(next, game.viewer);
     const step = readStep(next);
+    // Le plateau posé avant ce rang (E6/4.20) : une bande déjà montrée ne se rejoue pas, un combat levé la referme.
+    const before = readBoard(game.current, game.viewer);
     if (step && !NOBODY.includes(step.kind) && step.seat !== null && step.seat !== after.viewer) {
-        const before = readBoard(game.current, game.viewer);
         game.root.querySelector('[data-ask]').innerHTML = askHtml(before, game.t, { live: true, deciding: true });
         await window.OpAnim.wait(window.OpAnim.t(game.root, DECIDING));
     }
@@ -376,7 +380,7 @@ async function stepTo(game, next, chosen = [], played = null) {
         t: game.t, catalogue: game.catalogue, viewer: after.viewer, pose: () => pose(game, next), chosen, played,
         model: after,
     });
-    await playStep(step, after, after.viewer, lines, prims);
+    await playStep(step, after, after.viewer, lines, prims, before);
     unheld(game.root);
 }
 

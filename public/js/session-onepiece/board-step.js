@@ -29,6 +29,8 @@
  *   | `clash` (E5/4.16)                     | `clash`         | `clash`, puis `rebound` si l'attaque rate |
  *   | `move` de la Vie à la main ou au Trash| `life`          | `move` ou `leave`, `flip` si vue, `value`|
  *   | `move` du terrain au Trash, au combat | `ko`            | `ko` (le tampon, puis `leave`)          |
+ *   | `move` de la Vie hors de toute zone   | `trigger`       | `present`, `flip`, `glow`              |
+ *   | `move` d'hors de toute zone au Trash  | `release`       | `leave` du panneau « En jeu »          |
  *
  * Les piles sont le deck et la Défausse (`PILES`) : une carte y entre et en sort sans place dessinée. Les mouvements
  * qui se suivent avec le même trajet (ou les mélanges qui se suivent) forment UN temps : les deux mélanges du rang 1
@@ -79,6 +81,17 @@
  * se rétracte (`band` sans combat) AVANT les `expire` « pendant ce combat », comme les démos B5 et B6, puis les bonus
  * retombent ; un rang sans `expire` (la partie finie, `battle` resté à `end`) la rétracte en dernier.
  *
+ * LE `[DÉCLENCHEMENT]` (E6/4.20, lignes 4.17 à 4.19, démos B7 et B7b) : la carte de Vie demandée reste sur le dessus
+ * de la Vie pendant la demande (E5/4.26), si bien que le rang qui la pose (A) ne sert que `clash` — un rang COUPÉ. Son
+ * verdict dit quand même le dégât : le combat gagné contre un Leader, resté à l'étape de Dégât sans remplacement, a
+ * pris `n` cartes de Vie — celles servies, celle qui attend sa réponse, et `battle.damages` qui restent. Activé (B),
+ * la carte va de la Vie au panneau « En jeu » et s'y retourne (`trigger`), puis le score ; une fois son effet fini, elle
+ * part du panneau au Trash (`release`) — dans un rang `partial` (l'effet appliqué), posée sans voyage. Refusé, c'est un
+ * `life` (la 4.9). LE SECRET : chez l'adversaire, les trois rangs d'un refus jouent la suite exacte d'un dégât simple —
+ * `clash`, `life`, `score`, la flèche, les `expire` — parce que le lecteur reçoit le plateau d'avant (`before`) : une
+ * bande déjà montrée n'est pas rejouée, et un combat levé sans `clash` (le rang C) rétracte sa flèche avant les `expire`,
+ * comme le rang d'un dégât simple.
+ *
  * Il ne DÉCIDE rien (`.agent/plateau.md`) : aucun mouvement inventé, aucun retiré, sauf ceux d'un pas `partial` —
  * la différence de deux états, sans ordre garanti — dont l'écran ne joue que les bannières et la phase ; ses cartes
  * se posent sans voyager. Un genre connu mais pas encore joué (`KNOWN_UNPLAYED`) ne donne aucun appel ; tout autre
@@ -102,11 +115,11 @@ export const KNOWN_UNPLAYED = ['game_over'];
 
 
 /**
- * Les places que l'écran ne dessine pas encore : `outside` (une carte de Vie d'un `[Déclenchement]` activé, `life →
- * outside` puis `outside → trash`, E5/4.26). Un `move` qui y entre ou en sort ne donne aucun appel : la pose montre la
- * carte là où l'état la met, sans voyage, jusqu'à la E6/4.20.
+ * La place hors de toute zone (`outside`, 10.1.5.3, E5/4.26) : la carte de Vie d'un `[Déclenchement]` activé, montrée
+ * dans le panneau « En jeu » (E6/4.20). Elle y entre depuis la Vie (`trigger`) et en sort pour le Trash (`release`) ;
+ * toute autre route — la carte jouée par son effet — n'est servie que dans un rang `partial`, posée sans voyage.
  */
-export const UNDRAWN_PLACES = ['outside'];
+export const OUTSIDE = 'outside';
 
 /** Les zones où une carte jouée depuis la main porte la marque « Played this turn » à son arrivée (E6/4.7). */
 const PLAYED_INTO = ['character', 'stage'];
@@ -117,9 +130,11 @@ export const PILES = ['deck', 'trash'];
  * @param {object|null} step le pas lu par `readStep()`
  * @param {object} after le modèle de plateau du rang reçu (`readBoard()`), où une carte vue se lit par son identité
  * @param {number} viewer le siège en bas
+ * @param {object|null} before le modèle du plateau posé avant ce rang (E6/4.20) : la bande déjà montrée ne se rejoue
+ *        pas, un combat levé sans `clash` rétracte sa flèche ; `null`, la bande ne se lit que dans le rang reçu
  * @returns {Array<Array<object>>} les temps, chacun une liste d'appels
  */
-export function planStep(step, after, viewer) {
+export function planStep(step, after, viewer, before = null) {
     const calls = [];
     for (const move of step?.moves ?? []) {
         if (KNOWN_UNPLAYED.includes(move.kind)) {
@@ -134,7 +149,7 @@ export function planStep(step, after, viewer) {
         }
     }
     const planned = scored(paced(beats(calls), after), after);
-    const band = bandOf(step, after);
+    const band = bandOf(step, after, before);
     if (band === null) {
         return planned;
     }
@@ -149,13 +164,24 @@ export function planStep(step, after, viewer) {
  * `battleShown()`) ; `battle: null` dans le rang qui le finit (`clash`) ou qui finit la partie pendant un combat
  * (`battle` resté à `end`) ; sinon rien.
  */
-function bandOf(step, after) {
+function bandOf(step, after, before = null) {
     if (after?.battle && !after.outcome) {
         const { step: at, attacker, target } = after.battle;
+        const shown = before?.battle && !before.outcome ? before.battle : null;
+        const same = (battle) => battle.attacker === attacker && battle.target === target;
+        if (shown && shown.step === at && same(shown)) {
+            // La même bande est déjà à l'écran (E6/4.20) : la primitive n'aurait rien à jouer.
+            return null;
+        }
+        if (shown && at === 'damage' && same(shown) && (step?.moves ?? []).some((move) => move.kind === 'clash')) {
+            // Le rang coupé par un `[Déclenchement]` : la comparaison a écrit l'étape de Dégât, la bande est posée.
+            return null;
+        }
 
         return { op: 'band', battle: { step: at, attacker, target }, index: 0 };
     }
-    if (after?.battle || (step?.moves ?? []).some((move) => move.kind === 'clash')) {
+    if (after?.battle || (step?.moves ?? []).some((move) => move.kind === 'clash')
+        || (before?.battle && !before.outcome)) {
         return { op: 'band', battle: null, index: 0 };
     }
 
@@ -206,7 +232,8 @@ function callOf(move, after, viewer, step = null) {
 function clashCall(move, after, step) {
     const moves = step?.moves ?? [];
     const lives = moves.filter((one) => one.kind === 'move' && one.from.zone === 'life'
-        && ['hand', 'trash'].includes(one.to.zone)).length;
+        && ['hand', 'trash', OUTSIDE].includes(one.to.zone)).length;
+    const waiting = cutDamages(move, after);
     let verdict = { key: 'clash.hit', holes: {} };
     if (move.won === false) {
         verdict = { key: 'clash.failed', holes: {} };
@@ -214,13 +241,29 @@ function clashCall(move, after, step) {
         verdict = { key: 'clash.final', holes: {} };
     } else if (moves.some((one) => isKnockOut(one, true))) {
         verdict = { key: 'clash.ko', holes: {} };
-    } else if (lives > 0) {
-        verdict = { key: 'clash.damage', holes: { count: lives } };
+    } else if (lives + waiting > 0) {
+        verdict = { key: 'clash.damage', holes: { count: lives + waiting } };
     }
 
     return { op: 'clash', attacker: { id: move.attacker, number: numberOf(after, move.attacker) },
         target: { id: move.target, number: numberOf(after, move.target) }, attack: move.attack,
         defense: move.defense, won: move.won, verdict };
+}
+
+/**
+ * Les dégâts d'un rang COUPÉ (E6/4.20) : le combat gagné contre un Leader reste à l'étape de Dégât, sans remplacement —
+ * une carte de Vie attend la réponse à son `[Déclenchement]` (E5/4.26) —, donc elle et les `battle.damages` restants ;
+ * 0 sinon. Des valeurs servies lues, aucune règle rejouée : à l'adversaire, la demande n'est pas servie.
+ */
+function cutDamages(move, after) {
+    const battle = after?.battle;
+    const leader = (after?.seats ?? []).some((seat) => seat.leader?.id === move.target);
+    if (move.won !== true || after?.outcome || !leader || battle?.step !== 'damage' || battle.replacement !== null
+        || battle.attacker !== move.attacker || battle.target !== move.target) {
+        return 0;
+    }
+
+    return 1 + battle.damages;
 }
 
 /** Un Personnage qui quitte le terrain pour le Trash dans le rang d'un `clash` : le K.O. du combat (7.1.4.1.2). */
@@ -261,7 +304,14 @@ function turnBanner(move, after, viewer) {
  * de la main vers la zone de Personnage ou de Lieu porte `played` si l'état reçu la dit arrivée pendant ce tour.
  */
 function cardCall(move, after, viewer, step = null) {
-    if (UNDRAWN_PLACES.includes(move.from.zone) || UNDRAWN_PLACES.includes(move.to.zone)) {
+    if (move.from.zone === 'life' && move.to.zone === OUTSIDE) {
+        return triggerCall(move, after);
+    }
+    if (move.from.zone === OUTSIDE && move.to.zone === 'trash') {
+        return { op: 'release', card: { id: move.card, number: numberOf(after, move.card) }, from: move.from,
+            to: move.to };
+    }
+    if (move.from.zone === OUTSIDE || move.to.zone === OUTSIDE) {
         return null;
     }
     if (move.from.zone === 'hand' && move.to.zone === 'trash') {
@@ -330,15 +380,28 @@ function lifeCall(move, after) {
 }
 
 /**
+ * Un `[Déclenchement]` activé (E5/4.26, ligne 4.17, démo B7) : le dessus de la Vie va au panneau « En jeu » et s'y
+ * retourne, à tous — son numéro lu dans l'état reçu (la carte hors de toute zone y est servie, révélée) ; pour le siège
+ * qui ne la voyait pas, sa place servie (`revealed`, `s0-life-00`) dit laquelle part.
+ */
+function triggerCall(move, after) {
+    const at = Number.parseInt(move.revealed?.match(/-(\d+)$/)?.[1] ?? '', 10);
+
+    return { op: 'trigger', seat: move.from.seat, card: { id: move.card, number: numberOf(after, move.card),
+        at: Number.isInteger(at) ? at : null }, from: move.from, to: move.to };
+}
+
+/**
  * Après les cartes de Vie prises, un temps `score` : le score de la gouttière au nombre que l'état reçu SERT, pour
  * chaque siège dont la Vie a baissé ; rien quand le pas n'en prend aucune.
  */
 function scored(planned, after) {
-    const last = planned.findLastIndex((beat) => beat.some((call) => call.op === 'life'));
+    const taken = (call) => call.op === 'life' || call.op === 'trigger';
+    const last = planned.findLastIndex((beat) => beat.some(taken));
     if (last < 0) {
         return planned;
     }
-    const seats = [...new Set(planned.flat().filter((call) => call.op === 'life').map((call) => call.seat))].sort();
+    const seats = [...new Set(planned.flat().filter(taken).map((call) => call.seat))].sort();
     const score = seats.map((seat) => ({ op: 'score', seat, n: lifeOf(after, seat), index: 0 }));
 
     return [...planned.slice(0, last + 1), score, ...planned.slice(last + 1)];
@@ -350,8 +413,8 @@ function arrivedOf(model, id) {
 }
 
 function isCard(call) {
-    return ['enter', 'leave', 'move', 'count', 'don', 'ready', 'rest', 'attack', 'power', 'present', 'life', 'ko']
-        .includes(call.op);
+    return ['enter', 'leave', 'move', 'count', 'don', 'ready', 'rest', 'attack', 'power', 'present', 'life', 'ko',
+        'trigger', 'release'].includes(call.op);
 }
 
 /** Les appels qui se suivent sur le même trajet font un temps ; chacun y porte son rang dans son siège. */
@@ -385,7 +448,7 @@ function groupOf(call) {
     if (call.op === 'don') {
         return `don:${call.from}:${call.to}`;
     }
-    if (['rest', 'attack', 'power', 'clash', 'life', 'ko'].includes(call.op)) {
+    if (['rest', 'attack', 'power', 'clash', 'life', 'ko', 'trigger', 'release'].includes(call.op)) {
         return null;
     }
     if (isCard(call)) {
@@ -399,7 +462,7 @@ function seatOf(call) {
     if (call.op === 'enter') {
         return call.to.seat;
     }
-    if (['don', 'ready', 'no_draw', 'score', 'expire', 'rest', 'power', 'life'].includes(call.op)) {
+    if (['don', 'ready', 'no_draw', 'score', 'expire', 'rest', 'power', 'life', 'trigger'].includes(call.op)) {
         return call.seat;
     }
 
@@ -462,7 +525,7 @@ export function numberOf(model, id) {
         }
     }
 
-    return null;
+    return (model?.outside ?? []).find((card) => card?.id === id)?.number ?? null;
 }
 
 /**
@@ -470,12 +533,14 @@ export function numberOf(model, id) {
  * puis `pose` — toujours, même quand le pas porte un mouvement inconnu (`error`, puis `pose` sans animation).
  *
  * @param {object} prims `{shuffle, banner, phase, enter, leave, move, count, don, ready, no_draw, expire, score, rest,
- *        attack, power, present, band, clash, life, ko, log, error, pose}`, chacun rendant une promesse ou rien
+ *        attack, power, present, band, clash, life, ko, trigger, release, log, error, pose}`, chacun rendant une
+ *        promesse ou rien
+ * @param {object|null} before le plateau posé avant ce rang (`planStep()`)
  */
-export async function playStep(step, after, viewer, lines, prims) {
+export async function playStep(step, after, viewer, lines, prims, before = null) {
     let planned = [];
     try {
-        planned = planStep(step, after, viewer);
+        planned = planStep(step, after, viewer, before);
     } catch (error) {
         prims.error(error);
         prims.pose();

@@ -8,9 +8,9 @@
  * Le scénario `@long` joue chaque tour jusqu'à la fin de la partie : à chaque tour où une attaque lui est offerte, le
  * joueur en joue une à l'écran (E6/4.10 — le premier attaquant offert, sa première cible servie, au clic, « Attack »),
  * puis passe son tour. Quand le CPU attaque, l'écran pose les demandes
- * `block` et `counter` (E6/4.8) : le scénario clique « Don't block » et « Don't counter ». Une question que l'écran ne
- * sait pas encore poser (`trigger`…) l'arrête, imprimée telle quelle : le scénario y répond alors PAR LES ROUTES — le
- * refus offert —, puis recharge la page, qui reprend la partie seule (écart au cadrage, fiche 4.5).
+ * `block` et `counter` (E6/4.8) : le scénario clique « Don't block » et « Don't counter » ; la demande `trigger`
+ * (E6/4.20), « Don't activate — keep it ». Une question que l'écran ne sait pas encore poser (un effet) l'arrête,
+ * imprimée telle quelle : le scénario y répond alors PAR LES ROUTES — le refus offert —, puis recharge la page, qui reprend la partie seule (écart au cadrage, fiche 4.5).
  */
 
 import { expect, test } from '@playwright/test';
@@ -48,7 +48,7 @@ function observe() {
                     note('banner', node.textContent);
                 }
                 // La comparaison jouée (E6/4.9) : le `@long` compte celles que l'écran a montrées.
-                if (node.nodeType === 1 && node.matches('.op-clash[data-clash-result]')) {
+                if (node.nodeType === 1 && node.matches('.op-clash[data-clash-result]:not([data-held])')) {
                     note('clash', node.classList.contains('is-losing'));
                 }
             });
@@ -223,10 +223,12 @@ test('@long le joueur passe chaque tour jusqu’à la fin de la partie : l’éc
     // Une question au joueur que l'écran imprime sans la poser (« Your decision: counter ») : la page s'est arrêtée.
     const stopped = board.locator('[data-ask] .op-side__ask:not(.is-theirs):not([data-ask-kind="main"])'
         + ':not([data-ask-kind="mulligan"]):not([data-ask-kind="first_or_second"]):not([data-ask-kind="block"])'
-        + ':not([data-ask-kind="counter"]):not([data-ask-kind="attack"])');
-    // Les deux demandes du joueur attaqué, posées par l'écran (E6/4.8) : leur refus se clique.
+        + ':not([data-ask-kind="counter"]):not([data-ask-kind="attack"]):not([data-ask-kind="trigger"])');
+    // Les deux demandes du joueur attaqué, posées par l'écran (E6/4.8), et la demande `trigger` (E6/4.20) : leur refus
+    // se clique — « Don't activate — keep it ».
     const refuse = board.locator('[data-ask] [data-ask-kind="block"] [data-answer="no_block"],'
-        + ' [data-ask] [data-ask-kind="counter"] [data-answer="no_counter"]');
+        + ' [data-ask] [data-ask-kind="counter"] [data-answer="no_counter"],'
+        + ' [data-ask] [data-ask-kind="trigger"] [data-answer^="add_to_hand:"]');
     const answered = [];
     const clicked = [];
     let presses = 0;
@@ -317,7 +319,8 @@ test('@long le joueur passe chaque tour jusqu’à la fin de la partie : l’éc
     expect(attacks.length, 'une attaque du joueur par tour où elle est offerte').toBe(offeredTurns.size);
     expect(attacks.length).toBeGreaterThan(0);
     expect(compared, 'chaque comparaison servie jouée à l’écran').toBe(served.clash);
-    expect(answered.filter((one) => /^(block|counter)→/.test(one)), 'l’écran pose block et counter').toEqual([]);
+    expect(answered.filter((one) => /^(block|counter|trigger)→/.test(one)), 'l’écran pose block, counter et trigger')
+        .toEqual([]);
     expect(projection.outcome).not.toBeNull();
     expect(errors).toEqual([]);
 });

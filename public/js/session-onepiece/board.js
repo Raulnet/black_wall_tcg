@@ -27,6 +27,7 @@ import { boardText } from './board-text.js';
 import { play } from './board-play.js';
 import { handMarks } from './board-character.js';
 import { drawArrow } from './board-battle-gesture.js';
+import { battleShown } from './board-battle.js';
 
 const root = document.querySelector('[data-op-board]');
 
@@ -134,7 +135,11 @@ export function render(root, data, t, catalogue, viewer, options = {}) {
     root.querySelector('[data-rank]').textContent = `#${model.sequence ?? '—'}`;
     fillHalf(root.querySelector('[data-half="top"]'), them, model, catalogue, false, t);
     fillHalf(root.querySelector('[data-half="bottom"]'), me, model, catalogue, true, t);
+    const shownClash = heldClash(root.querySelector('[data-mid]'), model);
     root.querySelector('[data-mid]').innerHTML = midHtml(model, catalogue, t);
+    if (shownClash) {
+        root.querySelector('[data-mid] .op-clash')?.replaceWith(shownClash);
+    }
     // La main éteinte ou levée (E6/4.7) ne se marque que sur l'écran qui joue : une page en lecture seule ne propose rien.
     const marks = options.live ? handMarks(model, catalogue) : {};
     fillHand(root, them, catalogue, false, t);
@@ -148,6 +153,26 @@ export function render(root, data, t, catalogue, viewer, options = {}) {
     // La flèche du combat, depuis `battle` seul (E6/4.8) : une page rechargée en plein combat la repose.
     last.set(root, model);
     drawArrow(root, model);
+}
+
+/**
+ * La comparaison jouée (E6/4.9) reste affichée tant que SON combat est à l'étape de Dégât (E6/4.20) : un rang coupé par
+ * une demande `trigger` se pose sans la retirer, si bien que la carte de Vie prise au rang suivant part sous les mêmes
+ * totaux qu'un dégât simple. Un affichage tenu, comme le journal : aucune valeur n'y est recalculée, et une page
+ * rechargée repart du combat compact.
+ */
+function heldClash(mid, model) {
+    const shown = mid?.querySelector('.op-clash[data-clash-result]') ?? null;
+    if (!shown || !battleShown(model) || model.battle.step !== 'damage'
+        || shown.dataset.attacker !== model.battle.attacker || shown.dataset.target !== model.battle.target) {
+        return null;
+    }
+    const kept = shown.cloneNode(true);
+    // `data-held` : la même comparaison reposée, pas une comparaison jouée (les scénarios ne la recomptent pas).
+    kept.dataset.held = '';
+    [...kept.classList].filter((name) => name.startsWith('op-anim')).forEach((name) => kept.classList.remove(name));
+
+    return kept;
 }
 
 function fillHalf(node, seat, model, catalogue, mine, t) {

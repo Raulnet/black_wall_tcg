@@ -17,6 +17,7 @@ import { payAskHtml } from './board-pay.js';
 import { battleShown, blockAskHtml, counterAskHtml } from './board-battle.js';
 import { targetAskHtml } from './board-attack.js';
 import { discardAskHtml } from './board-discard.js';
+import { triggerAskHtml, triggerCard, triggerInPlayHtml } from './board-trigger.js';
 
 const STEPS = ['attack', 'block', 'counter', 'damage', 'end'];
 
@@ -122,8 +123,17 @@ export function findCard(model, id) {
     return null;
 }
 
-/** Le bloc « En jeu » : la carte qui attaque pendant un combat ; hors combat, la section reste, vide. */
+/**
+ * Le bloc « En jeu » : la carte d'un `[Déclenchement]` d'abord (E6/4.20) — révélée hors de toute zone, à tous, ou
+ * montrée au seul joueur que sa demande `trigger` interroge (ADR 0420) —, sinon la carte qui attaque pendant un combat ;
+ * hors combat, la section reste, vide.
+ */
 export function inPlayHtml(model, catalogue, t) {
+    const revealed = (model.outside ?? []).find((one) => one.number) ?? null;
+    const asked = revealed ? null : triggerCard(model);
+    if (revealed || asked) {
+        return triggerInPlayHtml(revealed ?? asked, catalogue, t, asked !== null);
+    }
     const card = battleShown(model) ? findCard(model, model.battle.attacker) : null;
     if (!card) {
         return `<p class="op-side__text" data-in-play-empty>${t.html('in_play.empty')}</p>`;
@@ -223,6 +233,8 @@ const QUESTIONS = {
     attack_target: (t, actions, model, catalogue) => targetAskHtml(model, t, catalogue),
     // Le sixième Personnage (E6/4.11, `board-discard.js`) : quoi défausser, et pour quelle carte.
     discard_character: (t, actions, model, catalogue) => discardAskHtml(model, t, catalogue),
+    // La carte de Vie à `[Déclenchement]` (E6/4.20, `board-trigger.js`) : l'activer, ou la garder en main.
+    trigger: (t, actions, model, catalogue) => triggerAskHtml(model, t, catalogue),
 };
 
 /**

@@ -52,7 +52,7 @@ function observe() {
                 continue;
             }
             m.addedNodes.forEach((node) => {
-                if (node.nodeType === 1 && node.matches('.op-clash[data-clash-result]')) {
+                if (node.nodeType === 1 && node.matches('.op-clash[data-clash-result]:not([data-held])')) {
                     note('clash', [...node.querySelectorAll('.op-clash__total')].map((one) => one.textContent),
                         node.querySelector('.op-clash__sign')?.textContent ?? null,
                         node.querySelector('.op-clash__verdict')?.textContent ?? null);

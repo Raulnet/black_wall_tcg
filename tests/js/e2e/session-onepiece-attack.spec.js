@@ -52,7 +52,7 @@ function observe() {
                 continue;
             }
             m.addedNodes.forEach((node) => {
-                if (node.nodeType === 1 && node.matches('.op-clash[data-clash-result]')) {
+                if (node.nodeType === 1 && node.matches('.op-clash[data-clash-result]:not([data-held])')) {
                     note('clash', node.classList.contains('is-losing'));
                 }
             });
