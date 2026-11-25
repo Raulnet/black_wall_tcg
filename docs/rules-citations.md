@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 982 |
 | Fichiers citants | 1 771 |
 | Citations vers un numéro **inexistant** | 2 943 |
-| Candidats que la grammaire ne classe pas | 17 054 |
+| Candidats que la grammaire ne classe pas | 17 068 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 37 616 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 12 949 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 10 685 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 7 081 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 6 375 | une date `AAAA-MM-JJ` |
+| carte | 37 635 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 13 074 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| millier | 10 693 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 7 092 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 6 381 | une date `AAAA-MM-JJ` |
 | unite | 147 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 99 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 84 | un pourcentage |
@@ -5030,9 +5030,9 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 200 | 201 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
 | 101 | 197 | `CLAUDE.md` — make test-suites-check # chaque test dans exactement une suite (2 091 = 1274+217+499+101) |
 | 117 | 195 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
-| 422 | 187 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
+| 422 | 188 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 119 | 182 | `docs/adr/0030-schema-1-28-istoken-et-tokenscreated.md` — **Décideur** : tranché par les règles 180.1, 186.1… |
-| 107 | 176 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
+| 107 | 177 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
 | 102 | 167 | `docs/CARDAST.md` — « here » **postnominal** (102 artefacts), et que le moteur lit depuis la task-40 tranche… |
 | 206 | 162 | `docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md` — `.agent/moteur.md` (lignes 206–211), au commit… |
 | 103 | 161 | `.agent/mesures.md` — <a id="cible-declenchee-remesure"></a>**`#cible-declenchee-remesure`** (2026-08-27) →… |
