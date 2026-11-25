@@ -315,7 +315,7 @@ lecture depuis l'état du rang précédent, l'état du rang lu et la ligne `sess
 |---|---|
 | `kind` | le genre du fait (`choose_turn_order`, `mulligan`, `play_card`…), `imposed` pour un pas imposé par les règles, `origin` au rang 0, `rollback` pour un rang recopié |
 | `seat` | le siège du fait, `null` sinon |
-| `moves` | la liste ordonnée, vide pour `origin` et `rollback` ; un vocabulaire fermé, [`StepMoveKind`](../../Service/GameSetup/Step/StepMoveKind.php) : `move`, `shuffle`, `designate`, `turn_order`, `turn_start`, `phase`, `don`, `ready`, `no_draw`, `expire`, `rest`, `attack`, `power`, `clash` |
+| `moves` | la liste ordonnée, vide pour `origin` et `rollback` ; un vocabulaire fermé, [`StepMoveKind`](../../Service/GameSetup/Step/StepMoveKind.php) : `move`, `shuffle`, `designate`, `turn_order`, `turn_start`, `phase`, `don`, `ready`, `no_draw`, `expire`, `rest`, `attack`, `power`, `clash`, `game_over` |
 | `partial` | présente et `true` quand le pas n'est pas encore dit par le vocabulaire : les mouvements sont alors la différence des deux états |
 
 L'ordre de chaque pas de la mise en place suit sa règle ([`SetupSteps`](../../Service/GameSetup/Step/SetupSteps.php)),
@@ -360,8 +360,14 @@ activé `move` de `life` à `outside` (la carte révélée hors de toute zone, `
 imposé qui suit reprend l'étape de Dégât (sans `clash`), en commençant, quand l'effet d'un `[Déclenchement]` activé est
 fini, par `move` d'`outside` à `trash` ([`TriggerSteps`](../../Service/GameSetup/Step/TriggerSteps.php)). Restent
 `partial` : un rang où l'effet d'un `[Déclenchement]` s'applique encore (ses mouvements, dont la carte vers la
-défausse, sont la différence), un remplacement du dégât, un Leader touché sans Vie, un effet ouvert par le dégât, le
-K.O. ou la Fin, et le rang parti de l'étape d'Attaque.
+défausse, sont la différence), un remplacement du dégât, un effet ouvert par le dégât, le K.O. ou la Fin, et le rang
+parti de l'étape d'Attaque. **Le rang où la partie finit se termine par `game_over`**, `outcome` recopié, qu'il soit
+`partial` ou non ([`EndSteps`](../../Service/GameSetup/Step/EndSteps.php#fin)) : le coup final sert `clash`, les cartes
+de Vie prises s'il y en a, puis `game_over` — le combat reste à son étape de Fin, sans `expire`
+([`DamageSteps`](../../Service/GameSetup/Step/DamageSteps.php#coup-final)) ; le deck vide sert le début du tour jusqu'à
+`phase` DON!!, la pioche comprise, puis `game_over` ; le fait `concede` et le traitement des règles seul servent
+`game_over` seul. **Un tour pris après le sien** porte `extra: true` sur son `turn_start`, écrit seulement vrai
+([`TurnSteps`](../../Service/GameSetup/Step/TurnSteps.php#tour-supplementaire)).
 
 | Genre | Champs | Ce qu'il dit |
 |---|---|---|
@@ -373,6 +379,7 @@ K.O. ou la Fin, et le rang parti de l'étape d'Attaque.
 | `attack` | `attacker`, `target` | l'attaque vise cette carte — la cible choisie ou le bloqueur ; deux cartes du terrain, publiques, servies par leur identité |
 | `power` | `seat`, `card`, `amount` | `card` gagne `amount` de puissance pendant ce combat — le Contre d'un Personnage ; `StepTally` vérifie l'écart des effets en cours `power` sur la carte |
 | `clash` | `attacker`, `target`, `attack`, `defense`, `won` | les deux puissances comparées à l'étape de Dégât, lues par `CurrentPower` sur l'état d'avant, et si l'attaque passe (`attack` au moins `defense`) |
+| `game_over` | `result`, `winner`, `causes` | la partie finit, recopié d'[`outcome`](#outcome) : `victory`, `double_defeat`, `draw` ; une cause par siège, `null` pour le vainqueur ; le dernier mouvement de son rang ; la carte d'une fin par effet n'est pas servie, l'état n'en nomme aucune |
 
 Une DON!! n'a pas d'identité servie : le mouvement porte un compte. **Un ordre écrit n'est jamais servi contre l'état** :
 s'il ne finit pas là où l'état met chaque carte, chaque DON!!, chaque orientation et la cible du combat
@@ -432,7 +439,10 @@ siège qui subit (`subject`) — deux sous `[Double attaque]` —, `battle.banis
 quand l'attaque échoue ; la carte de Vie dont le `[Déclenchement]` est demandé n'en écrit pas à ce rang, la fin du
 combat aucune ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#degat)). **Un `[Déclenchement]` en écrit
 une** : refusé, `battle.damage`, la ligne d'un dégât simple ; activé, `battle.trigger` (`subject`, `number`,
-`cardname`) ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#declenchement)). **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
+`cardname`) ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#declenchement)). **La fin de partie en écrit
+une, la dernière de son rang** : `game.victory` (`subject` le vainqueur), `game.double_defeat` ou `game.draw` (sans
+siège ni trou) ; le fait `concede` écrit `game.concede` avant elle ; un `turn_start` à `extra` écrit `turn.extra` après
+`turn.start` ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#fin)). **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
 six ou atteint l'origine. **Un rang de `/rollback` n'écrit rien, et la lecture reprend au rang qu'il recopie** : après
 un retour arrière, le journal est celui du rang repris.
 
