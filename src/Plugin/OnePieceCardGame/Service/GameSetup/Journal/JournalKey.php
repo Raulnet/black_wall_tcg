@@ -31,6 +31,9 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
  * | `battle.no_block` | fact `block` without one (7.1.2.1, E5/4.14) | `subject` |
  * | `battle.counter_character` | fact `counter` of a Character (7.1.3.1.1, E5/4.15) | `amount`, `cardname`, `subject` |
  * | `battle.no_counter` | fact `counter` without a card (7.1.3.1.3, E5/4.15) | `subject` |
+ * | `battle.damage` | the Damage step, a Life card to the hand (7.1.4.1.1.2, E5/4.16) | `subject` (the seat hit) |
+ * | `battle.ko` | the Damage step, the Character attacked K.O.'d (7.1.4.1.2, E5/4.16) | `cardname` |
+ * | `battle.failed` | the Damage step, the attack lower than the defense (7.1.4.2, E5/4.16) | `attack`, `defense` |
  */
 enum JournalKey: string
 {
@@ -56,6 +59,9 @@ enum JournalKey: string
     case BattleNoBlock = 'battle.no_block';
     case BattleCounterCharacter = 'battle.counter_character';
     case BattleNoCounter = 'battle.no_counter';
+    case BattleDamage = 'battle.damage';
+    case BattleKo = 'battle.ko';
+    case BattleFailed = 'battle.failed';
 
     /** @return list<string> the holes of the template, sorted */
     public function holes(): array
@@ -67,6 +73,8 @@ enum JournalKey: string
             self::MainGiveDon => ['cardname', 'count', 'subject'],
             self::MainPlayCharacter => ['cardname', 'cost', 'subject'],
             self::BattleCounterCharacter => ['amount', 'cardname', 'subject'],
+            self::BattleKo => ['cardname'],
+            self::BattleFailed => ['attack', 'defense'],
             self::BattleDeclareAttack, self::BattleAttackTarget, self::BattleBlock => ['cardname', 'subject'],
             default => ['subject'],
         };

@@ -10,6 +10,7 @@ use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Entity\SessionDecision;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\GameStateVersion;
+use App\Plugin\OnePieceCardGame\Service\GameSetup\OnePieceEngine;
 use App\Repository\GameSnapshotRepository;
 use App\Repository\SessionDecisionRepository;
 
@@ -29,13 +30,15 @@ use App\Repository\SessionDecisionRepository;
  * - `moves`: empty for `origin` and `rollback` — a rank taken back animates nothing.
  *
  * The previous rank is the snapshot of sequence − 1, the journal line the accepted one written for THIS snapshot,
- * both read through the Core's repositories without touching the Core.
+ * both read through the Core's repositories without touching the Core. The power the Damage step compares is read by
+ * the engine's reader (`OnePieceEngine::readers()`, [`StepMoves`](StepMoves.php#puissance), E5/4.16).
  */
 final readonly class OnePieceStep
 {
     public function __construct(
         private GameSnapshotRepository $snapshots,
         private SessionDecisionRepository $decisions,
+        private OnePieceEngine $engine,
     ) {
     }
 
@@ -54,7 +57,7 @@ final readonly class OnePieceStep
         $before = GameStateVersion::read($previous->getSchemaVersion(), $previous->getState());
         $row = $this->row($snapshot);
         $fact = null === $row ? null : StepFact::of($row);
-        $moves = StepMoves::of($before, $state, $fact);
+        $moves = StepMoves::of($before, $state, $fact, $this->engine->readers()->power);
         $step = self::frame($sequence, $fact->kind ?? 'imposed', $fact?->seat, $moves->served(new StepNames($forSeat)));
 
         return $moves->partial ? [...$step, 'partial' => true] : $step;

@@ -53,6 +53,13 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  *   `move` trashed and `amount`, the one of its `power` move; `battle.no_counter` when it serves no move. A `partial`
  *   step — an Event `[Contre]` — keeps the admission.
  *
+ * <a id="degat"></a>
+ * - **The Damage step** (an imposed step whose moves start with `clash`, E5/4.16) writes one line for what it did, the
+ *   seat that takes it named: `battle.damage` for its Life card to the hand (`subject` the seat hit), `battle.ko` for
+ *   its Character K.O.'d (`number`, its name the reading's), `battle.failed` with `attack` and `defense` when the
+ *   attack is lower — the seat of that line is the attacker's. The End of the battle (`expire`) writes none. A
+ *   `partial` step writes nothing, as before.
+ *
  * Any other rank writes nothing — a phase reached, a step of a battle, an effect: no template says them yet.
  * `turn` is the turn the line happens in — the turn of the previous state, then the turn begun from its `turn_start`
  * on.
@@ -68,6 +75,10 @@ final class RankLines
     {
         $lines = null === $fact ? [] : [self::fact($sequence, $before, $moves, $fact, $names)];
         $imposed = null === $fact && !$moves->partial;
+        $clash = $imposed ? self::clash($moves) : null;
+        if (null !== $clash) {
+            return [self::damage($sequence, $before, $moves, $clash, $names)];
+        }
         [$setup, $start] = [$imposed && 0 === $before->turn, $imposed && 0 < $before->turn];
         $turn = $before->turn;
         $groups = [];
@@ -221,6 +232,51 @@ final class RankLines
         return null === $number || StepMoveKind::Power !== $power?->kind
             ? null
             : [...$number, 'amount' => (int) $power->fields['amount']];
+    }
+
+    private static function clash(StepMoves $moves): ?StepMove
+    {
+        $first = $moves->moves[0] ?? null;
+
+        return StepMoveKind::Clash === $first?->kind ? $first : null;
+    }
+
+    /**
+     * [Above](#degat) — the line of the Damage step: the attack failed, a Life card taken, or a Character K.O.'d.
+     *
+     * @param array<int, string> $names
+     */
+    private static function damage(
+        int $sequence,
+        GameState $before,
+        StepMoves $moves,
+        StepMove $clash,
+        array $names,
+    ): JournalEntry {
+        $active = (int) $before->activeSeat;
+        $fields = $clash->fields;
+        if (true !== $fields['won']) {
+            $params = ['attack' => (int) $fields['attack'], 'defense' => (int) $fields['defense']];
+
+            return JournalEntry::of($sequence, $before->turn, $active, JournalKey::BattleFailed, $params);
+        }
+        $taken = array_values(array_filter(
+            $moves->moves,
+            static fn (StepMove $move): bool => StepMoveKind::Move === $move->kind,
+        ))[0] ?? null;
+        $defender = 1 - $active;
+        $from = $taken?->fields['from'] ?? null;
+        if (is_array($from) && ZoneKind::Life->value === $from['zone']) {
+            $params = ['subject' => $names[$defender]];
+
+            return JournalEntry::of($sequence, $before->turn, $defender, JournalKey::BattleDamage, $params);
+        }
+        $number = self::number($before, $fields['target']) ?? throw new \LogicException(sprintf(
+            'The card K.O.\'d at rank %d is in no seat of the state before.',
+            $sequence,
+        ));
+
+        return JournalEntry::of($sequence, $before->turn, $defender, JournalKey::BattleKo, $number);
     }
 
     /** @return array{number: string}|null the NUMBER of the card `$id` in `$before`, null when no seat holds it */

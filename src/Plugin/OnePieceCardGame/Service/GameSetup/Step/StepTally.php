@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
 
+use App\Plugin\OnePieceCardGame\Game\State\BattleStep;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\ModifiedValue;
@@ -25,7 +26,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *
  * <a id="cible"></a>
  * **The target of the battle** (`battle.target`, 7.1.1.2) is the one before, changed by an `attack` move — whose
- * attacker must be the battle's in the state after —; it must be the one after (E5/4.13). A step that ends a battle or
+ * attacker must be the battle's in the state after —; it must be the one after (E5/4.13). A battle lifted after its
+ * Damage step (a `clash` move) or from its End step has no target after (E5/4.16); a step that ends a battle or
  * changes its target otherwise is `partial`.
  *
  * <a id="puissance"></a>
@@ -80,6 +82,10 @@ final class StepTally
     private static function aimed(GameState $before, GameState $after, array $moves): bool
     {
         $target = $before->battle?->target;
+        if (null !== $before->battle && null === $after->battle && (BattleStep::End === $before->battle->step
+            || [] !== array_filter($moves, static fn (StepMove $move): bool => StepMoveKind::Clash === $move->kind))) {
+            return true;
+        }
         foreach ($moves as $move) {
             if (StepMoveKind::Attack === $move->kind) {
                 if ($after->battle?->attacker !== $move->fields['attacker']) {

@@ -7,7 +7,8 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
 /**
  * The closed vocabulary of the moves a step serves (one-piece E5/4.6, ADR 0365 point 2) — opened by what the setup and
  * the mulligan need, then the start of a turn (E5/4.8), its end (E5/4.9) and the attack (E5/4.13), which the block
- * reuses (E5/4.14), and the Counter (E5/4.15); each task of a game action adds its own cases.
+ * reuses (E5/4.14), the Counter (E5/4.15) and the Damage step (E5/4.16); each task of a game action adds its own
+ * cases.
  *
  * | Case | Fields | What it says |
  * |---|---|---|
@@ -20,12 +21,15 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
  * | `don` | `seat`, `count`, `from`, `to`, `card` | `count` DON!! change place or state (E5/4.8) |
  * | `ready` | `seat`, `cards` | these cards of the field are set active, in one batch (6.2.4) |
  * | `no_draw` | `seat` | the Draw phase is skipped — the first turn of the first player (6.3.1) |
- * | `expire` | `seat`, `cards` | `seat`'s effects « this turn » end on these cards of the field, in one batch (4.9) |
+ * | `expire` | `seat`, `cards` | `seat`'s effects « this turn » (4.9) or « this battle » (7.1.5.3, E5/4.16) end on |
+ * | | | these cards of the field, in one batch |
  * | `rest` | `seat`, `cards` | these cards of the field are rested, in one batch — the attacker (7.1.1.1, E5/4.13), |
  * | | | the blocker (7.1.2.2, E5/4.14) |
  * | `attack` | `attacker`, `target` | the attack aims at this card, both public (7.1.1.2, E5/4.13) — or the blocker |
  * | | | that takes its place (7.1.2.2, E5/4.14) |
  * | `power` | `seat`, `card`, `amount` | `card` gains `amount` power for this battle — a Counter (7.1.3.1.1, E5/4.15) |
+ * | `clash` | `attacker`, `target`, `attack`, `defense`, `won` | the two powers compared at the Damage step, read on |
+ * | | | the state before it, and whether the attack passes (7.1.4, E5/4.16) |
  *
  * `from` and `to` of a `don` are `don_deck`, `active`, `rested` or `given`; its `card` names the card that held them
  * or receives them, else null. A DON!! has no identity served: they are interchangeable (3.9.2), the move carries a
@@ -46,4 +50,5 @@ enum StepMoveKind: string
     case Rest = 'rest';
     case Attack = 'attack';
     case Power = 'power';
+    case Clash = 'clash';
 }

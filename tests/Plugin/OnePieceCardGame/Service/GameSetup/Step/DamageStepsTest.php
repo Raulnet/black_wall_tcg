@@ -1,0 +1,309 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\OnePieceCardGame\Service\GameSetup\Step;
+
+use App\Plugin\OnePieceCardGame\Game\Battle\CurrentPower;
+use App\Plugin\OnePieceCardGame\Game\LiveGame;
+use App\Plugin\OnePieceCardGame\Game\Referee;
+use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
+use App\Plugin\OnePieceCardGame\Game\State\ActiveEffect;
+use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
+use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\Modification;
+use App\Plugin\OnePieceCardGame\Game\State\ModifiedValue;
+use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
+use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalKey;
+use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\RankLines;
+use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
+use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepNames;
+use App\Tests\Plugin\OnePieceCardGame\Game\Battle\BattleGames;
+use App\Tests\Plugin\OnePieceCardGame\Game\Effect\EffectGames;
+use App\Tests\Plugin\OnePieceCardGame\Game\Play\PlayGames;
+use App\Tests\Plugin\OnePieceCardGame\Game\Resolve\FieldGames;
+use App\Tests\Plugin\OnePieceCardGame\Game\Resolve\ResolveGames;
+use App\Tests\Plugin\OnePieceCardGame\Game\Setup\SetupGames;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * One-piece E5/4.16 — the Damage step and the End of a battle as a pure function of two states (`DamageSteps`), on a
+ * real game of the Draft played by the stepwise referee to turn five: Robin's Leader (seat 0) attacks, seat 1 (Kaido)
+ * holds one Counter card and declines it (or uses it), and the imposed steps that follow are chained to the next
+ * request — the rank the session writes (ADR 0372). The served moves: `clash`, then the Life card taken or the
+ * Character K.O.'d (its DON!! first), then `expire`; the line of the step; what stays `partial`.
+ *
+ * - `EB05-033` Nico Robin — Counter 2000 (`CounterTest`); `OP01-012` — a Character without text, attacked;
+ * - `EB05-052` Gloriosa — `[Trigger]`; `OP17-074` Yamato — no `[Trigger]` (`KeywordsTest`);
+ * - `OP09-083` Van Augur — « [On K.O.] Draw 1 card. » (`KnockOutTest`).
+ */
+final class DamageStepsTest extends TestCase
+{
+    private const string ROBIN_2000 = 'EB05-033';
+    private const string CHARACTER = 'OP01-012';
+    private const string GLORIOSA = 'EB05-052';
+    private const string YAMATO = 'OP17-074';
+    private const string AUGUR = 'OP09-083';
+    private const array NAMES = ['Player 1', 'Player 2'];
+
+    public function test_a_damage_to_the_leader_serves_the_clash_then_the_life_card_private_to_its_owner(): void
+    {
+        $game = self::lifeTop(self::game(), self::YAMATO);
+        $top = $game->state->seat(1)->zone(ZoneKind::Life)->ids()[0];
+        [$before, $after] = self::rank(self::declined($game, 's1-c00'));
+        $moves = self::moves($before, $after);
+
+        self::assertFalse($moves->partial);
+        $clash = self::clash($before, 's1-c00');
+        self::assertTrue($clash['won']);
+        $taken = ['from' => ['seat' => 1, 'zone' => 'life'], 'to' => ['seat' => 1, 'zone' => 'hand'],
+            'faceDown' => false];
+        foreach ([null, 1] as $viewer) {
+            self::assertSame([$clash, ['kind' => 'move', 'card' => $top, ...$taken]], $moves->served(new StepNames(
+                $viewer,
+            )));
+        }
+        $position = array_search($top, $after->seat(1)->zone(ZoneKind::Hand)->ids(), true);
+        self::assertSame(
+            [$clash, ['kind' => 'move', 'card' => sprintf('s1-hand-%02d', (int) $position), 'hidden' => true,
+                ...$taken]],
+            $moves->served(new StepNames(0)),
+            'the other seat: the card by its place in the hand',
+        );
+        self::assertNull($after->battle);
+        self::assertLine($before, $moves, JournalKey::BattleDamage, 1, ['subject' => 'Player 2']);
+    }
+
+    public function test_a_character_knocked_out_without_don_serves_the_clash_then_its_move_to_the_trash(): void
+    {
+        [$game, $target] = self::target(self::CHARACTER);
+        [$before, $after] = self::rank(self::declined($game, $target));
+        $moves = self::moves($before, $after);
+
+        self::assertFalse($moves->partial);
+        self::assertSame([self::clash($before, $target), ['kind' => 'move', 'card' => $target,
+            'from' => ['seat' => 1, 'zone' => 'character'], 'to' => ['seat' => 1, 'zone' => 'trash'],
+            'faceDown' => false]], $moves->served(new StepNames(0)));
+        self::assertTrue($moves->served(new StepNames(null))[0]['won']);
+        self::assertLine($before, $moves, JournalKey::BattleKo, 1, ['number' => self::CHARACTER]);
+    }
+
+    public function test_a_character_knocked_out_with_don_serves_its_don_rested_before_its_move(): void
+    {
+        [$game, $target] = self::target(self::CHARACTER);
+        $game = BattleGames::donGivenTo($game, 1, $target, 2);
+        [$before, $after] = self::rank(self::declined($game, $target));
+        $moves = self::moves($before, $after);
+
+        self::assertFalse($moves->partial);
+        $served = $moves->served(new StepNames(1));
+        self::assertSame(['clash', 'don', 'move'], array_column($served, 'kind'));
+        self::assertSame(['kind' => 'don', 'seat' => 1, 'count' => 2, 'from' => 'given', 'to' => 'rested',
+            'card' => $target], $served[1]);
+        self::assertSame([$target, 'trash'], [$served[2]['card'], $served[2]['to']['zone']]);
+        self::assertCount(0, $after->seat(1)->donsGivenTo($target));
+    }
+
+    /** The Counter makes the attack fail; the End drops it: `expire`, the power served back to what it was. */
+    public function test_a_failed_attack_serves_the_clash_alone_and_the_end_drops_the_counter(): void
+    {
+        $asked = self::asked(self::game(0), 's1-c00');
+        $hand = $asked->state->seat(1)->zone(ZoneKind::Hand)->ids();
+        $countered = self::answer($asked, 'counter_character:' . $hand[0] . ',s1-c00');
+        [$before, $after] = self::rank($countered);
+        $moves = self::moves($before, $after);
+
+        self::assertFalse($moves->partial, 'the rank starts at the Counter step, at rest');
+        $clash = self::clash($before, 's1-c00');
+        self::assertFalse($clash['won']);
+        self::assertSame($clash['defense'] - 2000, self::power($asked->state, 1, 's1-c00'));
+        self::assertSame(
+            [$clash, ['kind' => 'expire', 'seat' => 1, 'cards' => ['s1-c00']]],
+            $moves->served(new StepNames(0)),
+        );
+        self::assertSame(self::power($asked->state, 1, 's1-c00'), self::power($after, 1, 's1-c00'));
+        self::assertLine($before, $moves, JournalKey::BattleFailed, 0, ['attack' => $clash['attack'],
+            'defense' => $clash['defense']]);
+    }
+
+    /** A reading is pure: the same bytes from the states re-read, for each reader. */
+    public function test_the_moves_are_pure(): void
+    {
+        [$before, $after] = self::rank(self::declined(self::game(), 's1-c00'));
+        foreach ([null, 0, 1] as $viewer) {
+            $again = self::moves(GameState::fromArray($before->toArray()), GameState::fromArray($after->toArray()));
+            self::assertSame(
+                json_encode(self::moves($before, $after)->served(new StepNames($viewer))),
+                json_encode($again->served(new StepNames($viewer))),
+            );
+        }
+        self::assertTrue(StepMoves::of($before, $after, null)->partial, 'no power reader: partial');
+    }
+
+    /**
+     * Each until its fiche: a Life card with a `[Trigger]`, a [Double attaque], a K.O. that opens an `[On K.O.]`, a
+     * Leader hit without Life, and a rank that starts at the Attack step — `partial`, and no line.
+     */
+    public function test_what_is_not_this_step_stays_partial(): void
+    {
+        $trigger = self::lifeTop(self::game(), self::GLORIOSA);
+        $granted = new Modification(ModifiedValue::Keyword, 's0-c00', 't0.i0', keyword: 'double_attack');
+        $lives = self::lifeTop(self::lifeTop(self::game(), self::YAMATO), self::YAMATO, 1);
+        $double = EffectGames::with($lives, new ActiveEffect(0, $granted, ['s0-c00'], EffectDuration::ThisTurn));
+        [$augur, $target] = self::target(self::AUGUR);
+        $noLife = ResolveGames::keep(self::game(), 1, 'life', 0);
+        $cases = [
+            'trigger' => self::declined($trigger, 's1-c00'),
+            'double attack' => self::declined($double, 's1-c00'),
+            'on K.O.' => self::declined($augur, $target),
+            'no Life' => self::declined($noLife, 's1-c00'),
+        ];
+        foreach ($cases as $case => $declined) {
+            [$before, $after] = self::rank($declined);
+            $moves = self::moves($before, $after);
+            self::assertTrue($moves->partial, $case);
+            self::assertSame([], RankLines::of(40, $before, $moves, null, self::NAMES), $case);
+        }
+
+        $bare = BattleGames::withoutCounters(self::game(), 1);
+        $declared = self::answer(self::answer($bare, 'declare_attack:s0-c00'), 'attack_target:s1-c00');
+        [$before, $after] = self::rank(BattleGames::leaderActionDeclined($declared, self::referee()));
+        self::assertTrue(self::moves($before, $after)->partial, 'from the Attack step');
+    }
+
+    /**
+     * Turn five, seat 1's hand one Counter card (Robin, 2000), seat 0's Leader given `$dons` DON!! (three: 8000), and
+     * — `$number` — a rested Character of seat 1 placed first (its identity in `$placed`).
+     */
+    private static function game(int $dons = 3, ?string $number = null, ?string &$placed = null): LiveGame
+    {
+        $game = ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO);
+        if (null !== $number) {
+            [$game, $placed] = FieldGames::place($game, 1, $number, 'rested');
+        }
+        for ($given = 0; $given < $dons; ++$given) {
+            [$game] = FieldGames::give($game, 0, 's0-c00');
+        }
+
+        return PlayGames::arranged($game, 1, static function (array $data): array {
+            $hand = $data['zones']['hand'];
+            $kept = [array_shift($hand)];
+            $kept[0]['card'] = self::ROBIN_2000;
+            $data['zones']['deck'] = [...$data['zones']['deck'], ...$hand];
+            $data['zones']['hand'] = $kept;
+
+            return $data;
+        });
+    }
+
+    /** @return array{LiveGame, string} the game with a rested Character `$number` of seat 1, and its identity */
+    private static function target(string $number): array
+    {
+        $game = self::game(3, $number, $placed);
+
+        return [$game, (string) $placed];
+    }
+
+    private static function lifeTop(LiveGame $game, string $number, int $position = 0): LiveGame
+    {
+        return PlayGames::arranged($game, 1, static function (array $data) use ($number, $position): array {
+            $data['zones']['life'][$position]['card'] = $number;
+
+            return $data;
+        });
+    }
+
+    /** The attack on `$target` taken to the `counter` request — Kaido's leader action declined, no block. */
+    private static function asked(LiveGame $game, string $target): LiveGame
+    {
+        $declared = self::answer($game, 'declare_attack:s0-c00');
+
+        return self::until(self::answer($declared, 'attack_target:' . $target), RequestKind::Counter);
+    }
+
+    /** The attack on `$target`, the Counter declined: the battle at its Damage step, at rest. */
+    private static function declined(LiveGame $game, string $target): LiveGame
+    {
+        return self::answer(self::asked($game, $target), 'no_counter');
+    }
+
+    /**
+     * The rank the session writes after `$game` (ADR 0372): the imposed steps chained to the next request or the end.
+     *
+     * @return array{GameState, GameState}
+     */
+    private static function rank(LiveGame $game): array
+    {
+        $state = $game->state;
+        for ($steps = 0; null !== ($next = self::referee()->step($state)); ++$steps) {
+            self::assertLessThan(200, $steps);
+            $state = $next->state;
+        }
+
+        return [$game->state, $state];
+    }
+
+    /** The steps of the referee taken to a `$kind` request: Kaido's leader action declined, a block refused. */
+    private static function until(LiveGame $game, RequestKind $kind): LiveGame
+    {
+        for ($steps = 0; $kind !== $game->state->pending?->kind; ++$steps) {
+            self::assertLessThan(40, $steps, $kind->value . ' is asked');
+            $pending = $game->state->pending?->kind;
+            if (RequestKind::Choice === $pending || RequestKind::Block === $pending) {
+                $game = self::answer($game, RequestKind::Choice === $pending ? 'decline_effect' : 'no_block');
+                continue;
+            }
+            $next = self::referee()->step($game->state);
+            self::assertNotNull($next, 'a step towards ' . $kind->value);
+            $game = new LiveGame($next->state);
+        }
+
+        return $game;
+    }
+
+    /** @return array<string, mixed> the `clash` the state before serves, read by the engine's reader */
+    private static function clash(GameState $before, string $target): array
+    {
+        return ['kind' => 'clash', 'attacker' => 's0-c00', 'target' => $target,
+            'attack' => self::power($before, 0, 's0-c00'), 'defense' => self::power($before, 1, $target),
+            'won' => self::power($before, 0, 's0-c00') >= self::power($before, 1, $target)];
+    }
+
+    /** @param array<string, int|string> $params */
+    private static function assertLine(
+        GameState $before,
+        StepMoves $moves,
+        JournalKey $key,
+        int $seat,
+        array $params,
+    ): void {
+        $lines = RankLines::of(40, $before, $moves, null, self::NAMES);
+        self::assertCount(1, $lines);
+        self::assertSame([$key->value, $seat, $params], [$lines[0]->key, $lines[0]->seat, $lines[0]->params]);
+    }
+
+    private static function moves(GameState $before, GameState $after): StepMoves
+    {
+        return StepMoves::of($before, $after, null, self::reader());
+    }
+
+    private static function power(GameState $state, int $seat, string $card): int
+    {
+        return (int) self::reader()->of($state, $seat, $state->seat($seat)->cardsById()[$card]);
+    }
+
+    private static function reader(): CurrentPower
+    {
+        return FieldGames::readers()->power;
+    }
+
+    private static function answer(LiveGame $game, string $actionId): LiveGame
+    {
+        return ResolveGames::answer($game, $actionId, self::referee());
+    }
+
+    private static function referee(): Referee
+    {
+        return SetupGames::referee()->stepwise();
+    }
+}

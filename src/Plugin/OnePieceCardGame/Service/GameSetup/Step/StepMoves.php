@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
 
+use App\Plugin\OnePieceCardGame\Game\Battle\CurrentPower;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 
 /**
@@ -17,6 +18,11 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * whose place changed) and `partial: true`: an admission, not a silence. A step of the setup or of the start of a turn
  * ([`TurnSteps`](TurnSteps.php)) whose ordered moves do not end where the state says every card and every DON!! is
  * gets the same admission — the written order is never served against the state.
+ *
+ * <a id="puissance"></a>
+ * **`$power`** is the engine's one reading of a power (`Battle/CurrentPower`), which the Damage step's `clash` reads
+ * on the state before it (`DamageSteps`, E5/4.16): a value the snapshot does not store (ADR 0365). Without it, that
+ * step is `partial`.
  */
 final readonly class StepMoves
 {
@@ -27,10 +33,11 @@ final readonly class StepMoves
     ) {
     }
 
-    public static function of(GameState $before, GameState $after, ?StepFact $fact): self
+    public static function of(GameState $before, GameState $after, ?StepFact $fact, ?CurrentPower $power = null): self
     {
         $moves = null === $fact
             ? SetupSteps::imposed($before, $after) ?? TurnSteps::imposed($before, $after)
+                ?? DamageSteps::imposed($before, $after, $power)
             : SetupSteps::fact($before, $after, $fact) ?? TurnEndSteps::fact($before, $after, $fact)
                 ?? MainSteps::fact($before, $after, $fact) ?? AttackSteps::fact($before, $after, $fact)
                 ?? BlockSteps::fact($before, $after, $fact) ?? CounterSteps::fact($before, $after, $fact);

@@ -10,6 +10,7 @@ use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Entity\SessionDecision;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\GameStateVersion;
+use App\Plugin\OnePieceCardGame\Service\GameSetup\OnePieceEngine;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepFact;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
 use App\Repository\GameSnapshotRepository;
@@ -43,6 +44,7 @@ final readonly class OnePieceJournal
         private SessionDecisionRepository $decisions,
         private JournalText $text,
         private JournalCardNames $cards,
+        private OnePieceEngine $engine,
     ) {
     }
 
@@ -71,7 +73,7 @@ final readonly class OnePieceJournal
             if (null === $copied) {
                 $row = $this->row($snapshot);
                 $fact = null === $row ? null : StepFact::of($row);
-                $moves = StepMoves::of($before, $state, $fact);
+                $moves = StepMoves::of($before, $state, $fact, $this->engine->readers()->power);
                 $lines = [...RankLines::of($snapshot->getSequence(), $before, $moves, $fact, $names), ...$lines];
             }
             [$snapshot, $state] = [$previous, $before];
