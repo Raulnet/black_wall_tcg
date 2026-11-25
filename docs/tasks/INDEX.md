@@ -22,7 +22,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 16/16 | [README](one-piece/E3-analyse-de-deck/README.md) |
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 66/66 | [README](one-piece/E4-compilateur/README.md) |
 | E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 71/79 | [README](one-piece/E5-moteur/README.md) |
-| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 12/32 | [README](one-piece/E6-plateau/README.md) |
+| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 13/32 | [README](one-piece/E6-plateau/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -292,7 +292,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.7](one-piece/E6-plateau/4.7-jouer-un-personnage-a-l-ecran-et-le-tampon-de-paiement.md) — Jouer un Personnage à l'écran, et le tampon de paiement · V4
 - [x] [4.8](one-piece/E6-plateau/4.8-etre-attaque-a-l-ecran-l-attaque-adverse-bloquer-contrer.md) — Être attaqué à l'écran : l'attaque adverse, bloquer, contrer · V4
 - [x] [4.9](one-piece/E6-plateau/4.9-le-degat-le-ko-et-la-fin-du-combat-a-l-ecran.md) — Le dégât, le K.O. et la fin du combat à l'écran · V4
-- [ ] [4.10](one-piece/E6-plateau/4.10-attaquer-a-l-ecran-l-attaquant-la-cible-la-validation.md) — Attaquer à l'écran : l'attaquant, la cible, la validation · V4
+- [x] [4.10](one-piece/E6-plateau/4.10-attaquer-a-l-ecran-l-attaquant-la-cible-la-validation.md) — Attaquer à l'écran : l'attaquant, la cible, la validation · V4
 - [ ] [4.11](one-piece/E6-plateau/4.11-jouer-un-lieu-et-le-sixieme-personnage-a-l-ecran.md) — Jouer un Lieu et le sixième Personnage à l'écran · V4
 - [ ] [4.12](one-piece/E6-plateau/4.12-l-effet-joue-a-l-ecran-la-carte-qui-agit-en-jeu-son-issue.md) — L'effet joué à l'écran : la carte qui agit, « En jeu », son issue · V4
 - [ ] [4.13](one-piece/E6-plateau/4.13-les-cartes-deplacees-par-un-effet-a-l-ecran.md) — Les cartes déplacées par un effet, à l'écran · V4
