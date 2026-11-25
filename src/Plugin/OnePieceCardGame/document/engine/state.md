@@ -306,7 +306,7 @@ lecture depuis l'état du rang précédent, l'état du rang lu et la ligne `sess
 |---|---|
 | `kind` | le genre du fait (`choose_turn_order`, `mulligan`, `play_card`…), `imposed` pour un pas imposé par les règles, `origin` au rang 0, `rollback` pour un rang recopié |
 | `seat` | le siège du fait, `null` sinon |
-| `moves` | la liste ordonnée, vide pour `origin` et `rollback` ; un vocabulaire fermé, [`StepMoveKind`](../../Service/GameSetup/Step/StepMoveKind.php) : `move`, `shuffle`, `designate`, `turn_order`, `turn_start`, `phase`, `don`, `ready`, `no_draw`, `expire` |
+| `moves` | la liste ordonnée, vide pour `origin` et `rollback` ; un vocabulaire fermé, [`StepMoveKind`](../../Service/GameSetup/Step/StepMoveKind.php) : `move`, `shuffle`, `designate`, `turn_order`, `turn_start`, `phase`, `don`, `ready`, `no_draw`, `expire`, `rest`, `attack` |
 | `partial` | présente et `true` quand le pas n'est pas encore dit par le vocabulaire : les mouvements sont alors la différence des deux états |
 
 L'ordre de chaque pas de la mise en place suit sa règle ([`SetupSteps`](../../Service/GameSetup/Step/SetupSteps.php)),
@@ -321,7 +321,10 @@ carte qui reçoit et `count` le nombre donné par ce fait, jamais le total qu'el
 ([`MainSteps`](../../Service/GameSetup/Step/MainSteps.php#donner)). Le fait `play_card` d'un Personnage sert le paiement
 — `don` d'`active` à `rested`, `card: null`, `count` le coût payé, absent pour un coût de zéro — puis la pose, `move` de
 `hand` à `character` ([`MainSteps`](../../Service/GameSetup/Step/MainSteps.php#jouer-un-personnage)) ; un Lieu, un
-Événement et un sixième Personnage restent `partial`.
+Événement et un sixième Personnage restent `partial`. Les deux faits d'une attaque gardent leurs deux rangs : le fait
+`declare_attack` sert `rest` de l'attaquant, le fait `choose_attack_target` sert `attack`
+([`AttackSteps`](../../Service/GameSetup/Step/AttackSteps.php)) ; les rangs qui suivent la cible — un effet
+`[En attaquant]`, l'étape de Blocage — restent `partial`.
 
 | Genre | Champs | Ce qu'il dit |
 |---|---|---|
@@ -329,9 +332,11 @@ carte qui reçoit et `count` le nombre donné par ce fait, jamais le total qu'el
 | `ready` | `seat`, `cards` | ces cartes du terrain se redressent, en lot |
 | `no_draw` | `seat` | la Pioche est sautée (premier tour du premier joueur) |
 | `expire` | `seat`, `cards` | les effets de `seat` « pendant ce tour » s'arrêtent sur ces cartes du terrain, en lot ([`TurnEndSteps`](../../Service/GameSetup/Step/TurnEndSteps.php#expire)) |
+| `rest` | `seat`, `cards` | ces cartes du terrain s'épuisent, en lot — l'attaquant déclaré, le pendant de `ready` |
+| `attack` | `attacker`, `target` | l'attaque vise cette carte ; deux cartes du terrain, publiques, servies par leur identité |
 
 Une DON!! n'a pas d'identité servie : le mouvement porte un compte. **Un ordre écrit n'est jamais servi contre l'état** :
-s'il ne finit pas là où l'état met chaque carte, chaque DON!! et chaque orientation
+s'il ne finit pas là où l'état met chaque carte, chaque DON!!, chaque orientation et la cible du combat
 ([`StepTally`](../../Service/GameSetup/Step/StepTally.php)), le pas est `partial`.
 **Un mouvement nomme sa carte comme le siège la voit** dans l'un des deux états qu'il relie, sinon par son nom de place
 et `hidden: true` ([`StepNames`](../../Service/GameSetup/Step/StepNames.php), le masquage d'`OnePieceHiddenCards`). **Une
@@ -371,7 +376,9 @@ une DON!! est revenue, `turn.draw` ou `turn.no_draw`, `turn.don` si une DON!! es
 `main.give_don` : `params` porte `count`, le numéro de la carte (`number`) et son nom dans la langue servie
 (`cardname`, le nom français en français, l'anglais en anglais, l'autre s'il manque —
 [`JournalCardNames`](../../Service/GameSetup/Journal/JournalCardNames.php#cardname)), recomposé à chaque lecture. **Un Personnage joué en écrit une**, `main.play_character` : `params` porte `cost`, le
-coût payé, et la carte comme `main.give_don` (`number`, `cardname`) ; un `play_card` resté `partial` garde l'aveu. **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
+coût payé, et la carte comme `main.give_don` (`number`, `cardname`) ; un `play_card` resté `partial` garde l'aveu.
+**Une attaque en écrit deux, une par fait** : `battle.declare_attack` nomme l'attaquant, `battle.attack_target` la
+cible, chacune par `number` et `cardname` ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#attaquer)). **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
 six ou atteint l'origine. **Un rang de `/rollback` n'écrit rien, et la lecture reprend au rang qu'il recopie** : après
 un retour arrière, le journal est celui du rang repris.
 
