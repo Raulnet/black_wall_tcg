@@ -39,11 +39,12 @@ final class GameSessionOnePieceJournalTest extends WebTestCase
     /**
      * The keys of the facts of the Main phase: `GameSessionOnePieceGiveDonTest`'s (E5/4.10),
      * `GameSessionOnePiecePlayCharacterTest`'s (E5/4.12), `GameSessionOnePieceAttackTest`'s (E5/4.13),
-     * `GameSessionOnePieceBlockTest`'s (E5/4.14) and `GameSessionOnePieceCounterTest`'s (E5/4.15).
+     * `GameSessionOnePieceBlockTest`'s (E5/4.14), `GameSessionOnePieceCounterTest`'s (E5/4.15) and
+     * `GameSessionOnePiecePlayStageTest`'s (E5/4.17).
      */
-    private const array MAIN = ['main.give_don', 'main.play_character', 'battle.declare_attack', 'battle.attack_target',
-        'battle.block', 'battle.no_block', 'battle.counter_character', 'battle.no_counter', 'battle.damage', 'battle.ko',
-        'battle.failed'];
+    private const array MAIN = ['main.give_don', 'main.play_character', 'main.play_stage', 'battle.declare_attack',
+        'battle.attack_target', 'battle.block', 'battle.no_block', 'battle.counter_character', 'battle.no_counter',
+        'battle.damage', 'battle.ko', 'battle.failed'];
 
     public function test_every_key_of_the_setup_writes_its_english_sentence(): void
     {

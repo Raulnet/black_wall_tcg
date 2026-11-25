@@ -36,8 +36,9 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  *
  * <a id="jouer-un-personnage"></a>
  * - **The fact `play_card` of a Character** (E5/4.12) writes `main.play_character` with `cost`, the DON!! its `don`
- *   move rested (0 without one), and the number of the card its `move` placed. A `partial` step — a Stage, an Event,
- *   a sixth Character — keeps the admission.
+ *   move rested (0 without one), and the number of the card its `move` placed; **of a Stage** (E5/4.17),
+ *   `main.play_stage` with the same params — the Stage it replaced has no line, its `move` to the trash says it. A
+ *   `partial` step — an Event, a sixth Character — keeps the admission.
  *
  * <a id="attaquer"></a>
  * - **The facts of an attack** (E5/4.13) write one line each, as the rulebook writes two acts:
@@ -125,7 +126,7 @@ final class RankLines
             'mulligan' => 'redraw' === $fact->option ? JournalKey::MulliganRedraw : JournalKey::MulliganKeep,
             'end_main_phase' => JournalKey::TurnEnd,
             'give_don' => null === $given ? null : JournalKey::MainGiveDon,
-            'play_card' => null === $given ? null : JournalKey::MainPlayCharacter,
+            'play_card' => null === $given ? null : self::playKey($moves),
             'declare_attack' => null === $given ? null : JournalKey::BattleDeclareAttack,
             'choose_attack_target' => null === $given ? null : JournalKey::BattleAttackTarget,
             'block' => null === $given ? null : ([] === $given ? JournalKey::BattleNoBlock : JournalKey::BattleBlock),
@@ -175,6 +176,16 @@ final class RankLines
         $card = $before->seat((int) $to['seat'])->cardsById()[$placed->card] ?? null;
 
         return null === $card ? null : ['cost' => $cost, 'number' => $card->cardNumber];
+    }
+
+    /** [Above](#jouer-un-personnage) — the key of a card played: by the zone its last `move` reaches. */
+    private static function playKey(StepMoves $moves): JournalKey
+    {
+        $to = $moves->moves[count($moves->moves) - 1]->fields['to'] ?? null;
+
+        return is_array($to) && ZoneKind::Stage->value === $to['zone']
+            ? JournalKey::MainPlayStage
+            : JournalKey::MainPlayCharacter;
     }
 
     /**

@@ -24,15 +24,12 @@ use PHPUnit\Framework\TestCase;
 /**
  * One-piece E5/4.12 — the fact `play_card` of a Character as a pure function of two states (`MainSteps`), on a real
  * game of the Draft played by the stepwise referee to turn five (seat 0 asked `main` with five active DON!!): paid,
- * of cost zero, read by the other seat; a Stage, an Event and a sixth Character stay `partial`.
+ * of cost zero, read by the other seat; an Event and a sixth Character stay `partial` (a Stage: `PlayStageStepsTest`).
  */
 final class PlayCharacterStepsTest extends TestCase
 {
     /** A Character of cost 2 (« Doc Q »). */
     private const string CHARACTER = 'OP09-090';
-
-    /** A Stage of cost 1 (« Ruche »). */
-    private const string STAGE = 'OP09-099';
 
     /** An Event of cost 1 with a `[Principale]` (« My Era...Begins!! »). */
     private const string EVENT = 'OP09-096';
@@ -103,14 +100,14 @@ final class PlayCharacterStepsTest extends TestCase
         }
     }
 
-    /** A Stage, an Event and a sixth Character stay `partial`, their line the admission of their kind. */
-    public function test_a_stage_an_event_and_a_sixth_character_stay_partial(): void
+    /** An Event and a sixth Character stay `partial`, their line the admission of their kind. */
+    public function test_an_event_and_a_sixth_character_stay_partial(): void
     {
         $six = self::board();
         for ($i = 0; $i < 5; ++$i) {
             [$six] = FieldGames::place($six, 0, self::CHARACTER);
         }
-        foreach ([[self::board(), self::STAGE], [self::board(), self::EVENT], [$six, self::CHARACTER]] as [$game, $n]) {
+        foreach ([[self::board(), self::EVENT], [$six, self::CHARACTER]] as [$game, $n]) {
             [$game, $card] = ResolveGames::inHand($game, 0, $n);
             [$before, $after] = self::play($game, $card);
             $moves = StepMoves::of($before, $after, self::fact());
