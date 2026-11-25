@@ -38,6 +38,11 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
  * | `battle.failed` | the Damage step, the attack lower than the defense (7.1.4.2, E5/4.16) | `attack`, `defense` |
  * | `battle.trigger` | fact `respond_to_trigger`, activated (10.1.5.1, E5/4.26) | `cardname`, `subject` |
  * | `battle.banish` | the Damage step, a Life card trashed by [Exil] (10.1.3.1, E5/4.26) | `cardname` |
+ * | `game.victory` | the `game_over` of a victory (1.2.1, E5/4.28) | `subject` (the winner) |
+ * | `game.concede` | fact `concede` (1.2.3, E5/4.28) | `subject` (the seat that concedes) |
+ * | `game.double_defeat` | the `game_over` of a double defeat (9.2.1, ADR 0295, E5/4.28) | — |
+ * | `game.draw` | the `game_over` of a draw (11.1.1.1, E5/4.28) | — |
+ * | `turn.extra` | a `turn_start` with `extra` (E5/4.28) | `subject` |
  */
 enum JournalKey: string
 {
@@ -70,12 +75,17 @@ enum JournalKey: string
     case BattleFailed = 'battle.failed';
     case BattleTrigger = 'battle.trigger';
     case BattleBanish = 'battle.banish';
+    case GameVictory = 'game.victory';
+    case GameConcede = 'game.concede';
+    case GameDoubleDefeat = 'game.double_defeat';
+    case GameDraw = 'game.draw';
+    case TurnExtra = 'turn.extra';
 
     /** @return list<string> the holes of the template, sorted */
     public function holes(): array
     {
         return match ($this) {
-            self::DecksShuffled => [],
+            self::DecksShuffled, self::GameDoubleDefeat, self::GameDraw => [],
             self::OpeningHand, self::Life, self::TurnDraw, self::TurnDon => ['count', 'subject'],
             self::TurnStart => ['subject', 'turn'],
             self::MainGiveDon => ['cardname', 'count', 'subject'],

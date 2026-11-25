@@ -7,8 +7,8 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
 /**
  * The closed vocabulary of the moves a step serves (one-piece E5/4.6, ADR 0365 point 2) — opened by what the setup and
  * the mulligan need, then the start of a turn (E5/4.8), its end (E5/4.9) and the attack (E5/4.13), which the block
- * reuses (E5/4.14), the Counter (E5/4.15) and the Damage step (E5/4.16); each task of a game action adds its own
- * cases.
+ * reuses (E5/4.14), the Counter (E5/4.15), the Damage step (E5/4.16) and the end of the game (E5/4.28); each task of
+ * a game action adds its own cases.
  *
  * | Case | Fields | What it says |
  * |---|---|---|
@@ -16,7 +16,8 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
  * | `shuffle` | `seat`, `zone` | a pile is shuffled |
  * | `designate` | `seat` | the draw names who chooses the turn order (5.2.1.4) |
  * | `turn_order` | `first` | the seat that plays first is announced (5.2.1.5) |
- * | `turn_start` | `turn`, `seat` | a turn begins |
+ * | `turn_start` | `turn`, `seat`, `extra` | a turn begins — `extra: true`, written only when true, a turn taken |
+ * | | | after the seat's own (E5/4.28) |
  * | `phase` | `phase` | the phase changes |
  * | `don` | `seat`, `count`, `from`, `to`, `card` | `count` DON!! change place or state (E5/4.8) |
  * | `ready` | `seat`, `cards` | these cards of the field are set active, in one batch (6.2.4) |
@@ -30,6 +31,8 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
  * | `power` | `seat`, `card`, `amount` | `card` gains `amount` power for this battle — a Counter (7.1.3.1.1, E5/4.15) |
  * | `clash` | `attacker`, `target`, `attack`, `defense`, `won` | the two powers compared at the Damage step, read on |
  * | | | the state before it, and whether the attack passes (7.1.4, E5/4.16) |
+ * | `game_over` | `result`, `winner`, `causes` | the game ends, `outcome` copied: `victory`, `double_defeat`, `draw`; |
+ * | | | one cause per seat, null for the winner (1.2, 9.2.1, E5/4.28) — the last move of its rank |
  *
  * `from` and `to` of a `don` are `don_deck`, `active`, `rested` or `given`; its `card` names the card that held them
  * or receives them, else null. A DON!! has no identity served: they are interchangeable (3.9.2), the move carries a
@@ -51,4 +54,5 @@ enum StepMoveKind: string
     case Attack = 'attack';
     case Power = 'power';
     case Clash = 'clash';
+    case GameOver = 'game_over';
 }

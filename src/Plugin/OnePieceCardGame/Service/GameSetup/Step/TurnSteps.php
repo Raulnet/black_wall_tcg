@@ -61,7 +61,7 @@ final class TurnSteps
             $moves = [
                 StepMove::plain(StepMoveKind::Phase, ['phase' => Phase::End->value]),
                 ...TurnEndSteps::expired($before, $after),
-                StepMove::plain(StepMoveKind::TurnStart, ['turn' => $after->turn, 'seat' => $active]),
+                self::start($before, $after, $active),
                 StepMove::plain(StepMoveKind::Phase, ['phase' => Phase::Refresh->value]),
             ];
             $from = 0;
@@ -77,6 +77,22 @@ final class TurnSteps
         }
 
         return $moves;
+    }
+
+    /**
+     * <a id="tour-supplementaire"></a>
+     * `turn_start {turn, seat}` — and `extra: true`, written only when true, when the turn begun is the seat's that
+     * just played one (a turn taken after its own, « take an extra turn after this one »): the active seat of the
+     * turn that ends is the one of the turn that begins (E5/4.28).
+     */
+    public static function start(GameState $before, GameState $after, int $active): StepMove
+    {
+        $extra = 0 < $before->turn && $before->activeSeat === $active && $after->turn === $before->turn + 1;
+
+        return StepMove::plain(
+            StepMoveKind::TurnStart,
+            ['turn' => $after->turn, 'seat' => $active, ...$extra ? ['extra' => true] : []],
+        );
     }
 
     /** @return list<StepMove> what the phase `$phase` of `$active`'s turn does, before the next one is reached */

@@ -16,12 +16,13 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * its order, and the Life after is what remains. Each goes to its owner's hand (7.1.4.1.1.2) or — the attacker having
  * `[Exil]` — to its trash, face up (10.1.3.1). When the rank ends on a `trigger` request, the card asked is the top of
  * the Life after, still there: it is counted as a damage dealt, with no move (10.1.5.1), and `battle.damages` after says
- * how many are left.
+ * how many are left. **The final blow** (E5/4.28) reads the same: the damage dealt with no Life left is counted with no
+ * move, the battle kept at its End step with `damages` 0.
  *
  * **How many**: a damage that resumes a battle must deal exactly `battle.damages`; a battle just compared deals one,
  * or two under `[Double attaque]` (10.1.2.1, the only keyword that deals more) — the count is read in the two states,
  * a pure function, never in the keywords of the attacker. Any other reading — a Life that grew, a card that left from
- * under the top, a Leader hit without Life (7.1.4.1.1.1, E5/4.28) — answers null.
+ * under the top — answers null.
  */
 final class LifeSteps
 {

@@ -135,17 +135,15 @@ final class DamageStepsTest extends TestCase
     }
 
     /**
-     * Each until its fiche: a K.O. that opens an `[On K.O.]`, a Leader hit without Life, and a rank that starts at the
-     * Attack step — `partial`, and no line. A Life card with a `[Trigger]` and a [Double attaque] are served since
-     * E5/4.26 (`TriggerStepsTest`).
+     * Each until its fiche: a K.O. that opens an `[On K.O.]`, and a rank that starts at the Attack step — `partial`,
+     * and no line. A Life card with a `[Trigger]` and a [Double attaque] are served since E5/4.26 (`TriggerStepsTest`),
+     * a Leader hit without Life since E5/4.28 (`EndStepsTest`).
      */
     public function test_what_is_not_this_step_stays_partial(): void
     {
         [$augur, $target] = self::target(self::AUGUR);
-        $noLife = ResolveGames::keep(self::game(), 1, 'life', 0);
         $cases = [
             'on K.O.' => self::declined($augur, $target),
-            'no Life' => self::declined($noLife, 's1-c00'),
         ];
         foreach ($cases as $case => $declined) {
             [$before, $after] = self::rank($declined);

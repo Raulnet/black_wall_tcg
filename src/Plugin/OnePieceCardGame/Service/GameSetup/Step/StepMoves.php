@@ -19,6 +19,10 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * ([`TurnSteps`](TurnSteps.php)) whose ordered moves do not end where the state says every card and every DON!! is
  * gets the same admission — the written order is never served against the state.
  *
+ * <a id="fin"></a>
+ * **The rank where the game ends** ends with `game_over` ([`EndSteps`](EndSteps.php#fin), E5/4.28), `partial` or not:
+ * the end is read in the two states whatever came before it.
+ *
  * <a id="puissance"></a>
  * **`$power`** is the engine's one reading of a power (`Battle/CurrentPower`), which the Damage step's `clash` reads
  * on the state before it (`DamageSteps`, E5/4.16): a value the snapshot does not store (ADR 0365). Without it, that
@@ -37,16 +41,17 @@ final readonly class StepMoves
     {
         $moves = null === $fact
             ? SetupSteps::imposed($before, $after) ?? TurnSteps::imposed($before, $after)
-                ?? DamageSteps::imposed($before, $after, $power)
+                ?? DamageSteps::imposed($before, $after, $power) ?? EndSteps::imposed($before, $after, $power)
             : SetupSteps::fact($before, $after, $fact) ?? TurnEndSteps::fact($before, $after, $fact)
                 ?? MainSteps::fact($before, $after, $fact) ?? AttackSteps::fact($before, $after, $fact)
                 ?? BlockSteps::fact($before, $after, $fact) ?? CounterSteps::fact($before, $after, $fact)
-                ?? TriggerSteps::fact($before, $after, $fact);
+                ?? TriggerSteps::fact($before, $after, $fact) ?? EndSteps::fact($before, $after, $fact);
+        $over = EndSteps::over($before, $after);
         if (null !== $moves && self::covers($before, $after, $moves)) {
-            return new self($moves, false);
+            return new self([...$moves, ...$over], false);
         }
 
-        return new self([...self::turn($before, $after), ...StepPlaces::difference($before, $after)], true);
+        return new self([...self::turn($before, $after), ...StepPlaces::difference($before, $after), ...$over], true);
     }
 
     /** @return list<array<string, mixed>> */
@@ -90,7 +95,7 @@ final readonly class StepMoves
     {
         $moves = [];
         if ($after->turn !== $before->turn && null !== $after->activeSeat) {
-            $moves[] = StepMove::plain(StepMoveKind::TurnStart, ['turn' => $after->turn, 'seat' => $after->activeSeat]);
+            $moves[] = TurnSteps::start($before, $after, $after->activeSeat);
         }
         if (null !== $after->phase && ($after->phase !== $before->phase || $after->turn !== $before->turn)) {
             $moves[] = StepMove::plain(StepMoveKind::Phase, ['phase' => $after->phase->value]);

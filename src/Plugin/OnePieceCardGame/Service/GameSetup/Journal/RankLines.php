@@ -75,6 +75,12 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  *   the line of a simple damage: nothing says a question was asked —; activated, `battle.trigger` with the number of
  *   the card its `move` revealed. A `partial` step keeps the admission.
  *
+ * <a id="fin"></a>
+ * - **The end of the game** (E5/4.28): the fact `concede` writes `game.concede` (`subject` the seat that concedes); the
+ *   `game_over` move of a rank — any rank, `partial` or not, as a `turn_start` — writes its result last:
+ *   `game.victory` (`subject` the winner), `game.double_defeat` or `game.draw` (no seat, no hole). A turn taken after
+ *   the seat's own (`turn_start` with `extra`) writes `turn.extra` after its `turn.start`.
+ *
  * Any other rank writes nothing — a phase reached, a step of a battle, an effect: no template says them yet.
  * `turn` is the turn the line happens in — the turn of the previous state, then the turn begun from its `turn_start`
  * on.
@@ -98,7 +104,9 @@ final class RankLines
         $lines = null === $fact ? [] : [self::fact($sequence, [$before, $after], $moves, $fact, $names)];
         $imposed = null === $fact && !$moves->partial;
         if ($imposed && null !== $before->battle) {
-            return self::battled($sequence, $before, $moves, $names);
+            $over = self::over($sequence, $before->turn, $moves, $names);
+
+            return [...self::battled($sequence, $before, $moves, $names), ...$over];
         }
         [$setup, $start] = [$imposed && 0 === $before->turn, $imposed && 0 < $before->turn];
         $turn = $before->turn;
@@ -115,10 +123,42 @@ final class RankLines
             $id = $key->value . '|' . $seat . '|' . $turn;
             $groups[$id] ??= [$key, $seat, $turn, 0];
             $groups[$id][3] += $weight;
+            if (StepMoveKind::TurnStart === $move->kind && true === ($move->fields['extra'] ?? false)) {
+                $extra = JournalKey::TurnExtra;
+                $groups[$extra->value . '|' . $seat . '|' . $turn] = [$extra, $seat, $turn, 1];
+            }
         }
         foreach ($groups as [$key, $seat, $turn, $count]) {
             $params = self::params($key, $seat, $turn, $count, $names);
             $lines[] = JournalEntry::of($sequence, $turn, $seat, $key, $params);
+        }
+
+        return [...$lines, ...self::over($sequence, $turn, $moves, $names)];
+    }
+
+    /**
+     * [Above](#fin) — the line of the `game_over` a rank serves: `game.victory` its winner, `game.double_defeat` or
+     * `game.draw` no seat; none without one.
+     *
+     * @param array<int, string> $names
+     *
+     * @return list<JournalEntry>
+     */
+    private static function over(int $sequence, int $turn, StepMoves $moves, array $names): array
+    {
+        $lines = [];
+        foreach ($moves->moves as $move) {
+            if (StepMoveKind::GameOver !== $move->kind) {
+                continue;
+            }
+            $winner = $move->fields['winner'];
+            $lines[] = match ($move->fields['result']) {
+                'victory' => JournalEntry::of($sequence, $turn, (int) $winner, JournalKey::GameVictory, [
+                    'subject' => $names[(int) $winner],
+                ]),
+                'double_defeat' => JournalEntry::of($sequence, $turn, null, JournalKey::GameDoubleDefeat, []),
+                default => JournalEntry::of($sequence, $turn, null, JournalKey::GameDraw, []),
+            };
         }
 
         return $lines;
@@ -161,6 +201,7 @@ final class RankLines
                 : ([] === $given ? JournalKey::BattleNoCounter : JournalKey::BattleCounterCharacter),
             'respond_to_trigger' => null === $given ? null
                 : ([] === $given ? JournalKey::BattleDamage : JournalKey::BattleTrigger),
+            'concede' => $moves->partial ? null : JournalKey::GameConcede,
             default => null,
         };
         $params = ['subject' => $names[$fact->seat], ...$given ?? []];

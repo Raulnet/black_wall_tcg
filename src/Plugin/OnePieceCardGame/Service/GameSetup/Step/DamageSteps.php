@@ -11,6 +11,7 @@ use App\Plugin\OnePieceCardGame\Game\State\Battle;
 use App\Plugin\OnePieceCardGame\Game\State\BattleStep;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
+use App\Plugin\OnePieceCardGame\Game\State\EndCause;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\Phase;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
@@ -45,13 +46,21 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *
  * <a id="partiel"></a>
  * **What stays `partial`**, each until its fiche: a `[Déclenchement]` whose effect still resolves (ADR 0419, E5/4.19 to
- * E5/4.22), a replacement of the damage (E5/4.27), a Leader hit without Life and the end of the game (E5/4.28), an
+ * E5/4.22), a replacement of the damage (E5/4.27), an
  * effect the damage, the K.O. or the End opened (« when … deals damage », `[En cas de KO]`, « at the end of this
  * battle »): the two states must read as THIS step — the battle lifted with the `main` request posed to the active
  * seat, or kept at its Damage step with the `trigger` request posed to the other; no effect opened (`resolution`
  * unchanged); the effects in progress those before minus the K.O.'d card's and the « this battle » ones, exactly. A
  * rank that starts at the Attack step, the Block and Counter steps crossed in the same snapshot, answers null: the
- * state before the damage is not one it holds.
+ * state before the damage is not one it holds — the final blow too.
+ *
+ * <a id="coup-final"></a>
+ * **The final blow** (7.1.4.1.1.1, 9.2.1.1, E5/4.28, `finalBlow()`): a damage dealt to a Leader with no Life left moves
+ * nothing, and the rule processing ends the game at the next step — the End is never played, the battle kept at its
+ * End step, no `expire`. The rank serves what came before: `clash` (none for a Damage step resumed), the Life cards the
+ * battle took, in order, under `[Double attaque]` ([`LifeSteps`](LifeSteps.php)); then `game_over`
+ * ([`EndSteps`](EndSteps.php)). Read in the two states: the defender's `leaderDamagedWithoutLife` false before and
+ * true after, its cause in `outcome` `no_life`, no request on either side, nothing opened, the effects unchanged.
  */
 final class DamageSteps
 {
@@ -82,6 +91,54 @@ final class DamageSteps
         }
 
         return [] === $released ? self::compared($before, $after, $battle, $power) : null;
+    }
+
+    /**
+     * [Above](#coup-final) — the moves of the final blow, before its `game_over`; null when the states are not it.
+     *
+     * @return list<StepMove>|null
+     */
+    public static function finalBlow(GameState $before, GameState $after, ?CurrentPower $power): ?array
+    {
+        $battle = $before->battle;
+        $active = $before->activeSeat;
+        if (null === $battle || null === $battle->target || null === $active
+            || !self::lifeless($before, $after, $battle, 1 - $active)) {
+            return null;
+        }
+        if (null !== $battle->damages) { // resumed after a [Déclenchement]: the damages it still deals
+            return BattleStep::Damage === $battle->step
+                ? LifeSteps::dealt($before, $after, 1 - $active, $battle->damages)
+                : null;
+        }
+        $clash = null === $power ? null : self::clash($before, $battle, $active, $power);
+        $leader = $before->seat(1 - $active)->zone(ZoneKind::Leader)->ids();
+        if (null === $clash || true !== $clash->fields['won'] || !in_array($battle->target, $leader, true)) {
+            return null;
+        }
+        $dealt = LifeSteps::dealt($before, $after, 1 - $active, null);
+
+        return null === $dealt ? null : [$clash, ...$dealt];
+    }
+
+    /**
+     * [Above](#coup-final) — a battle at rest at its Counter or Damage step, then kept at its End step with the game
+     * over by the defender's Leader hit without Life: nothing asked, nothing opened, the effects unchanged.
+     */
+    private static function lifeless(GameState $before, GameState $after, Battle $battle, int $defender): bool
+    {
+        $kept = $after->battle;
+
+        return in_array($battle->step, [BattleStep::Counter, BattleStep::Damage], true)
+            && null === $before->pending && null === $after->pending && null === $before->outcome
+            && null === $battle->replacement && null === $battle->checked
+            && null !== $kept && BattleStep::End === $kept->step
+            && $kept->attacker === $battle->attacker && $kept->target === $battle->target
+            && Phase::Main === $after->phase && $after->turn === $before->turn
+            && !$before->seat($defender)->leaderDamagedWithoutLife && $after->seat($defender)->leaderDamagedWithoutLife
+            && EndCause::LeaderDamagedWithoutLife === $after->outcome?->causes[$defender]
+            && json_encode($before->resolution->toArray()) === json_encode($after->resolution->toArray())
+            && json_encode($before->effects->toArray()) === json_encode($after->effects->toArray());
     }
 
     /**
