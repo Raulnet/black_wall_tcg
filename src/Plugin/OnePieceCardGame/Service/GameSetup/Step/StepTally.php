@@ -19,7 +19,13 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *
  * <a id="orientation"></a>
  * **The orientation** of every card of a Leader, Character or Stage area in both states is the one before, set active
- * by a `ready` move; it must be the one after. A card that entered or left those areas is the card places' business.
+ * by a `ready` move, rested by a `rest` move (E5/4.13); it must be the one after. A card that entered or left those
+ * areas is the card places' business.
+ *
+ * <a id="cible"></a>
+ * **The target of the battle** (`battle.target`, 7.1.1.2) is the one before, changed by an `attack` move — whose
+ * attacker must be the battle's in the state after —; it must be the one after (E5/4.13). A step that ends a battle or
+ * changes its target otherwise is `partial`.
  */
 final class StepTally
 {
@@ -45,16 +51,37 @@ final class StepTally
                 $dons[$seat][$from] = ($dons[$seat][$from] ?? 0) - $count;
                 $dons[$seat][$to] = ($dons[$seat][$to] ?? 0) + $count;
             }
-            if (StepMoveKind::Ready === $move->kind && is_array($fields['cards'])) {
+            $turned = [StepMoveKind::Ready->value => 'active', StepMoveKind::Rest->value => 'rested'];
+            if (isset($turned[$move->kind->value]) && is_array($fields['cards'])) {
                 foreach ($fields['cards'] as $id) {
-                    $orientations[(string) $id] = 'active';
+                    $orientations[(string) $id] = $turned[$move->kind->value];
                 }
             }
         }
         $now = self::orientations($after);
 
-        return self::same($dons, self::dons($after))
+        return self::same($dons, self::dons($after)) && self::aimed($before, $after, $moves)
             && [] === array_diff_assoc(array_intersect_key($orientations, $now), $now);
+    }
+
+    /**
+     * [Above](#cible) — whether the battle's target in `$after` is the one the moves say.
+     *
+     * @param list<StepMove> $moves
+     */
+    private static function aimed(GameState $before, GameState $after, array $moves): bool
+    {
+        $target = $before->battle?->target;
+        foreach ($moves as $move) {
+            if (StepMoveKind::Attack === $move->kind) {
+                if ($after->battle?->attacker !== $move->fields['attacker']) {
+                    return false;
+                }
+                $target = $move->fields['target'];
+            }
+        }
+
+        return $target === $after->battle?->target;
     }
 
     /**

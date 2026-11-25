@@ -39,6 +39,11 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  *   move rested (0 without one), and the number of the card its `move` placed. A `partial` step — a Stage, an Event,
  *   a sixth Character — keeps the admission.
  *
+ * <a id="attaquer"></a>
+ * - **The facts of an attack** (E5/4.13) write one line each, as the rulebook writes two acts:
+ *   `battle.declare_attack` with the number of the card its `rest` move rested, `battle.attack_target` with the number
+ *   of the card its `attack` move aims at. A `partial` step keeps the admission.
+ *
  * Any other rank writes nothing — a phase reached, a step of a battle, an effect: no template says them yet.
  * `turn` is the turn the line happens in — the turn of the previous state, then the turn begun from its `turn_start`
  * on.
@@ -89,6 +94,8 @@ final class RankLines
         $given = match ($fact->kind) {
             'give_don' => self::given($before, $moves),
             'play_card' => self::played($before, $moves),
+            'declare_attack' => self::named($before, $moves, StepMoveKind::Rest),
+            'choose_attack_target' => self::named($before, $moves, StepMoveKind::Attack),
             default => null,
         };
         $key = match ($fact->kind) {
@@ -97,6 +104,8 @@ final class RankLines
             'end_main_phase' => JournalKey::TurnEnd,
             'give_don' => null === $given ? null : JournalKey::MainGiveDon,
             'play_card' => null === $given ? null : JournalKey::MainPlayCharacter,
+            'declare_attack' => null === $given ? null : JournalKey::BattleDeclareAttack,
+            'choose_attack_target' => null === $given ? null : JournalKey::BattleAttackTarget,
             default => null,
         };
         $params = ['subject' => $names[$fact->seat], ...$given ?? []];
@@ -141,6 +150,30 @@ final class RankLines
         $card = $before->seat((int) $to['seat'])->cardsById()[$placed->card] ?? null;
 
         return null === $card ? null : ['cost' => $cost, 'number' => $card->cardNumber];
+    }
+
+    /**
+     * [Above](#attaquer) — what the line of a fact of an attack says: the NUMBER of the card its one move names, the
+     * attacker rested (`rest`) or the target aimed at (`attack`). Null when the step is `partial`.
+     *
+     * @return array{number: string}|null
+     */
+    private static function named(GameState $before, StepMoves $moves, StepMoveKind $kind): ?array
+    {
+        $move = $moves->moves[0] ?? null;
+        if ($moves->partial || 1 !== count($moves->moves) || $kind !== $move?->kind) {
+            return null;
+        }
+        $cards = $move->fields['cards'] ?? null;
+        $id = StepMoveKind::Rest === $kind ? (is_array($cards) ? $cards[0] ?? null : null) : $move->fields['target'];
+        foreach ($before->seats as $seat) {
+            $card = $seat->cardsById()[(string) $id] ?? null;
+            if (null !== $card) {
+                return ['number' => $card->cardNumber];
+            }
+        }
+
+        return null;
     }
 
     /** @return array{JournalKey, int|null, int}|null the line a move of the setup belongs to: key, seat, weight */

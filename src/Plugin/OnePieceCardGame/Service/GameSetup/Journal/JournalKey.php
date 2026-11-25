@@ -25,6 +25,8 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
  * | `turn.end` | fact `end_main_phase` (6.5.2.1, E5/4.9) | `subject` |
  * | `main.give_don` | fact `give_don` (6.5.5, E5/4.10) | `cardname` (`JournalCardNames`), `count`, `subject` |
  * | `main.play_character` | fact `play_card` of a Character (6.5.3.1, E5/4.12) | `cardname`, `cost` (paid), `subject` |
+ * | `battle.declare_attack` | fact `declare_attack` (7.1.1.1, E5/4.13) | `cardname` (the attacker), `subject` |
+ * | `battle.attack_target` | fact `choose_attack_target` (7.1.1.2, E5/4.13) | `cardname` (the target), `subject` |
  */
 enum JournalKey: string
 {
@@ -44,6 +46,8 @@ enum JournalKey: string
     case TurnEnd = 'turn.end';
     case MainGiveDon = 'main.give_don';
     case MainPlayCharacter = 'main.play_character';
+    case BattleDeclareAttack = 'battle.declare_attack';
+    case BattleAttackTarget = 'battle.attack_target';
 
     /** @return list<string> the holes of the template, sorted */
     public function holes(): array
@@ -54,6 +58,7 @@ enum JournalKey: string
             self::TurnStart => ['subject', 'turn'],
             self::MainGiveDon => ['cardname', 'count', 'subject'],
             self::MainPlayCharacter => ['cardname', 'cost', 'subject'],
+            self::BattleDeclareAttack, self::BattleAttackTarget => ['cardname', 'subject'],
             default => ['subject'],
         };
     }
