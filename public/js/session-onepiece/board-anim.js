@@ -1,5 +1,5 @@
 /*
- * LES PRIMITIVES DU LECTEUR DE PAS, posées sur le plateau — one-piece E6/4.3, E6/4.4, E6/4.5, E6/4.6.
+ * LES PRIMITIVES DU LECTEUR DE PAS, posées sur le plateau — one-piece E6/4.3, E6/4.4, E6/4.5, E6/4.6, E6/4.8.
  * La moitié DOM de `board-step.js` : chaque appel planifié y devient une primitive du kit d'Ink Panel (`window.OpAnim`, `op-anim.js`, chargé tel quel
  * et jamais édité). Ce module trouve les éléments que la primitive anime — une pile, un compteur, une main, une
  * carte — dans le plateau que le rendu de la 4.2 a dessiné pour le rang d'avant, et n'en écrit aucun autre.
@@ -19,6 +19,7 @@
 
 import { bonusLive, cardHtml, donBadgeHtml, escapeHtml, playedFlagHtml } from './board-view.js';
 import { appendLog } from './board-log.js';
+import { clashHtml } from './board-mid.js';
 
 /**
  * @param {HTMLElement} root le plateau (`[data-op-board]`)
@@ -26,9 +27,9 @@ import { appendLog } from './board-log.js';
  *        context `chosen` : les DON!! que le joueur a sélectionnées pour le don qu'il vient d'envoyer (E6/4.6), celles
  *        qui partent ; `played` : le Personnage que le joueur vient de jouer (E6/4.7) — `{id, card, slot}`, `card`
  *        l'élément lâché par un glisser s'il attend dans le calque d'`op-dnd.js`, `slot` le rang de l'emplacement où il
- *        a été lâché (`null` : le premier libre, écart 5)
+ *        a été lâché (`null` : le premier libre, écart 5) ; `model` : le modèle du rang reçu (la bande du combat, E6/4.8)
  */
-export function primitives(root, { t, catalogue, viewer, pose, chosen = [], played = null }) {
+export function primitives(root, { t, catalogue, viewer, pose, chosen = [], played = null, model = null }) {
     const anim = window.OpAnim;
     const taken = new Set();
     const half = (seat) => root.querySelector(`[data-half="${seat === viewer ? 'bottom' : 'top'}"]`);
@@ -212,11 +213,111 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
 
             return anim.value(node, `${call.n}${node.querySelector('small')?.outerHTML ?? ''}`, delta);
         },
+        rest: (call) => {
+            const cards = call.cards.map(byId).filter(Boolean);
+
+            return cards.length > 0 ? anim.rest(cards, true) : null;
+        },
+        attack: (call) => strike(call.attacker, call.target),
+        power: (call) => {
+            const node = byId(call.card)?.querySelector('.op-card__pow');
+            if (!node || !Number.isInteger(call.power)) {
+                return null;
+            }
+            node.classList.add('is-up');
+
+            return anim.value(node, String(call.power), Number.isInteger(call.amount) ? `+${call.amount}` : null);
+        },
+        present: (call) => present(call),
+        band: (call) => band(call.battle),
         // Le journal garde toute la partie et défile (E6/4.6.2) : chaque ligne neuve par `OpAnim.log`.
         log: (lines) => appendLog(root.querySelector('[data-log]'), lines, t),
         error: (error) => console.error(error),
         pose,
     };
+
+    /**
+     * La flèche du combat (E6/4.8, lignes 4.2 et 4.5) : tracée de l'attaquant à sa cible (`strike`) ; déjà posée vers
+     * une autre cible — le blocage —, elle se rétracte et se retrace vers la nouvelle (`redirect`).
+     */
+    function strike(attacker, target) {
+        const svg = root.querySelector('.op-bd .op-strike');
+        const src = byId(attacker);
+        const tgt = byId(target);
+        if (!svg || !src || !tgt) {
+            return null;
+        }
+        const shown = svg.style.display !== 'none' && svg.dataset.attacker === attacker && svg.dataset.target;
+        svg.dataset.attacker = attacker;
+        svg.dataset.target = target;
+        if (shown === target) {
+            return null;
+        }
+
+        return shown ? anim.redirect(svg, src, tgt) : anim.strike(svg, src, tgt);
+    }
+
+    /**
+     * Une carte de la main au Trash (E6/4.8, ligne 4.8, démo B5) : elle passe par « En jeu » (`present`), s'y retourne
+     * si elle était de dos, puis part au Trash ; le panneau reprend ensuite ce que le rendu direct y avait posé.
+     */
+    function present(call) {
+        const element = cardEl(call.from, call.card.id, call.card.at ?? null);
+        const sec = root.querySelector('[data-in-play]')?.closest('.op-side__sec') ?? null;
+        const to = pile(call.to.seat, call.to.zone);
+        if (!element || !sec || !to) {
+            return null;
+        }
+        const saved = sec.innerHTML;
+        const number = call.card.reveal ?? call.card.number;
+        const printed = number ? catalogue[number] ?? null : null;
+        const shown = anim.present(element, sec, {
+            tag: t.html('side.in_play'),
+            hint: t.html(call.counter ? 'in_play.counter' : 'in_play.to_trash'),
+            name: escapeHtml(printed?.name ?? number ?? ''),
+            num: escapeHtml(number ?? ''),
+            prepare: toBoardCard,
+        });
+
+        return shown.then(() => (call.card.reveal ? reveal(element, call.card.reveal) : null))
+            .then(() => anim.leave(element, to))
+            .then(() => {
+                sec.innerHTML = saved;
+
+                return tick(call.to.seat, call.to.zone, 1);
+            });
+    }
+
+    /**
+     * La bande du combat (E6/4.8, démos B5, B6, B7b) : l'étape servie s'écrit au bout de la phase allumée
+     * (« › Battle › Block », `phase`) et le combat compact s'ouvre (`clash`) — chacun seulement si l'écran ne le montre
+     * pas déjà ; combat fini (`null`), la flèche se rétracte (`unstrike`), la pose retire le reste.
+     */
+    function band(battle) {
+        const mid = root.querySelector('[data-mid]');
+        const svg = root.querySelector('.op-bd .op-strike');
+        if (battle === null) {
+            return svg && svg.style.display !== 'none' && svg.dataset.target ? anim.unstrike(svg) : null;
+        }
+        const list = mid?.querySelector('.op-phase');
+        const current = list ? [...list.children].findIndex((li) => li.classList.contains('is-current')) : -1;
+        const label = battle.step ? t.text(`step.${battle.step}`) : null;
+        const shownStep = list?.querySelector('.is-current .op-phase__step b')?.textContent ?? null;
+        const steps = [];
+        if (list && current >= 0 && label && shownStep !== label) {
+            steps.push(anim.phase(list, current, t.html('phase.battle_step',
+                { step: `<b>${t.html(`step.${battle.step}`)}</b>` })));
+        }
+        if (mid && model && !mid.querySelector('.op-clash')) {
+            const box = fragment(clashHtml(model, catalogue, t) || '<span></span>');
+            if (box?.classList.contains('op-clash')) {
+                mid.appendChild(box);
+                steps.push(anim.clash(box));
+            }
+        }
+
+        return steps.length > 0 ? Promise.all(steps) : null;
+    }
 
     /**
      * Une carte révélée à son arrivée (E6/4.7) : le sprite de dos reçoit la face imprimée du numéro servi, puis se

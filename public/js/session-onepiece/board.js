@@ -6,7 +6,7 @@
  * `board-view.js` et `board-mid.js` — le journal léger compris (`projection.journal`) — et pose le balisage dans le
  * gabarit. C'est le RENDU DIRECT d'un état, le seul : après chaque pas animé, `board-play.js` repose le rang reçu par
  * cette même fonction — la main éteinte ou levée, la marque « Played this turn » et les DON!! engagées du
- * tampon de paiement comprises (E6/4.7).
+ * tampon de paiement comprises (E6/4.7), la flèche du combat aussi (E6/4.8).
  *
  * Le journal qu'il pose est celui qu'il TIENT (`board-log.js`, E6/4.6.2) : les lignes servies fusionnées à celles déjà
  * lues, si bien qu'une pose n'en retire aucune ; et la touche Espace masque ou affiche les mains (`board-hands.js`).
@@ -26,6 +26,7 @@ import { hands } from './board-hands.js';
 import { boardText } from './board-text.js';
 import { play } from './board-play.js';
 import { handMarks } from './board-character.js';
+import { drawArrow } from './board-battle-gesture.js';
 
 const root = document.querySelector('[data-op-board]');
 
@@ -39,6 +40,9 @@ const held = new WeakMap();
  */
 const placed = new WeakMap();
 
+/** Le dernier modèle posé, par plateau : la flèche du combat se recalcule au redimensionnement (E6/4.8). */
+const last = new WeakMap();
+
 if (root) {
     // Une image absente ou en erreur s'efface : la fiche de repli, posée dessous, reste (§8.5).
     root.addEventListener('error', (event) => {
@@ -48,6 +52,11 @@ if (root) {
     }, true);
     const t = boardText(JSON.parse(root.dataset.texts || '{}'));
     hands(root);
+    window.addEventListener('resize', () => {
+        if (last.has(root)) {
+            drawArrow(root, last.get(root));
+        }
+    });
     start(root, t);
 }
 
@@ -136,6 +145,9 @@ export function render(root, data, t, catalogue, viewer, options = {}) {
     root.querySelector('[data-in-play]').innerHTML = inPlayHtml(model, catalogue, t);
     root.querySelector('[data-ask]').innerHTML = askHtml(model, t, { ...options, catalogue });
     root.querySelector('[data-state-sentence]').textContent = stateSentence(model, t);
+    // La flèche du combat, depuis `battle` seul (E6/4.8) : une page rechargée en plein combat la repose.
+    last.set(root, model);
+    drawArrow(root, model);
 }
 
 function fillHalf(node, seat, model, catalogue, mine, t) {

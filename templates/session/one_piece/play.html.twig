@@ -53,12 +53,15 @@
         'banner.designated_theirs', 'banner.first_mine', 'banner.second_mine', 'log.turn', 'log.jump_one', 'log.jump_other', 'banner.game_start',
         'banner.start_mine', 'banner.start_theirs', 'banner.turn_mine', 'banner.turn_theirs', 'turn.no_draw',
         'card.played', 'play.drop_label', 'ask.pay', 'ask.pay_why', 'ask.pay_confirm', 'ask.pay_cancel',
-        'ask.key_confirm', 'ask.key_cancel'
+        'ask.key_confirm', 'ask.key_cancel', 'ask.block', 'ask.block_why', 'ask.no_block', 'ask.counter',
+        'ask.counter_why', 'ask.counter_pick', 'ask.key_counter', 'ask.no_counter', 'ask.counter_receiver',
+        'ask.opponent_waits', 'ask.opponent_block_why', 'ask.opponent_counter_why', 'in_play.counter', 'in_play.to_trash'
     ] %}
     {% set board_text_holes = {
-        active: '{active}', card: '{card}', deck: '{deck}', game: '{game}', given: '{given}', id: '{id}', key: '{key}', kind: '{kind}',
+        active: '{active}', attack: '{attack}', attacker: '{attacker}', card: '{card}', deck: '{deck}',
+        defense: '{defense}', game: '{game}', given: '{given}', id: '{id}', key: '{key}', kind: '{kind}',
         max: '{max}', mine: '{mine}', n: '{n}', phase: '{phase}', rested: '{rested}', result: '{result}',
-        sequence: '{sequence}', step: '{step}', theirs: '{theirs}', turn: '{turn}'
+        sequence: '{sequence}', step: '{step}', target: '{target}', theirs: '{theirs}', turn: '{turn}'
     } %}
     {% set texts = {} %}
     {% for key in board_text_keys %}
@@ -145,6 +148,8 @@
                 <div class="op-handbar op-handbar--top" data-handbar="top"></div>
                 <div class="op-handbar op-handbar--mine" data-handbar="bottom" hidden></div>
                 <p class="op-bd__state" aria-live="polite" data-state-sentence></p>
+                {# La flèche du combat (E6/4.8), tracée par `OpAnim` depuis `battle` : vide tant qu'aucune attaque n'a de cible. #}
+                <svg class="op-strike" aria-hidden="true"><path class="op-strike__halo"/><path/><polygon/></svg>
             </div>
         </div>
 

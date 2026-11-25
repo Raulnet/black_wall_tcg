@@ -228,7 +228,8 @@ export function readStep(data) {
  * Un mouvement servi, ses champs recopiés ; un genre inconnu reste tel quel, c'est au lecteur de pas de le refuser.
  * Les places d'un `don` sont servies par leur seul nom (`don_deck`, `active`, `rested`, `given`, E5/4.8) : elles se
  * lisent comme une place sans siège, `{seat: null, zone}` ; `count` et `cards` (`ready`) sont recopiés, `revealed` —
- * le nom de place au départ d'une carte que le mouvement révèle (E5/4.12) — aussi.
+ * le nom de place au départ d'une carte que le mouvement révèle (E5/4.12) — aussi, comme l'attaquant et la cible d'un
+ * `attack` et l'écart d'un `power` (`amount`, E5/4.13 à 4.15).
  */
 function readMove(move) {
     const place = (where) => (typeof where === 'string' ? { seat: null, zone: where } : {
@@ -251,6 +252,9 @@ function readMove(move) {
         count: Number.isInteger(move?.count) ? move.count : null,
         cards: Array.isArray(move?.cards) ? move.cards.filter((id) => typeof id === 'string') : [],
         revealed: typeof move?.revealed === 'string' ? move.revealed : null,
+        attacker: typeof move?.attacker === 'string' ? move.attacker : null,
+        target: typeof move?.target === 'string' ? move.target : null,
+        amount: Number.isInteger(move?.amount) ? move.amount : null,
     };
 }
 

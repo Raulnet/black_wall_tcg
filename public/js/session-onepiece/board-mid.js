@@ -14,6 +14,7 @@
 import { PHASES } from './board-read.js';
 import { cardHtml, escapeHtml, leaderLife, phaseLabel } from './board-view.js';
 import { payAskHtml } from './board-pay.js';
+import { battleShown, blockAskHtml, counterAskHtml } from './board-battle.js';
 
 const STEPS = ['attack', 'block', 'counter', 'damage', 'end'];
 
@@ -61,7 +62,7 @@ export function phasesHtml(model, t) {
     const items = PHASES.map((phase, index) => {
         const label = escapeHtml(phaseLabel(phase, t));
         if (index === current) {
-            const step = model.battle?.step ? ` <span class="op-phase__step">`
+            const step = battleShown(model) && model.battle.step ? ` <span class="op-phase__step">`
                 + `${t.html('phase.battle_step', { step: `<b>${stepLabel(model.battle.step, t)}</b>` })}</span>` : '';
 
             return `<li class="is-current" aria-current="step">${label}${step}</li>`;
@@ -80,7 +81,7 @@ function stepLabel(step, t) {
 
 /** Le combat compact : les deux cartes nommées, l'étape — aucun total, la puissance courante n'étant pas servie. */
 export function clashHtml(model, catalogue, t) {
-    if (model.battle === null) {
+    if (!battleShown(model)) {
         return '';
     }
     const side = (id, role, kind) => {
@@ -121,7 +122,7 @@ export function findCard(model, id) {
 
 /** Le bloc « En jeu » : la carte qui attaque pendant un combat ; hors combat, la section reste, vide. */
 export function inPlayHtml(model, catalogue, t) {
-    const card = findCard(model, model.battle?.attacker);
+    const card = battleShown(model) ? findCard(model, model.battle.attacker) : null;
     if (!card) {
         return `<p class="op-side__text" data-in-play-empty>${t.html('in_play.empty')}</p>`;
     }
@@ -139,7 +140,8 @@ export function inPlayHtml(model, catalogue, t) {
  * `main` de l'adversaire dit que c'est son tour — et, la demande adverse n'étant pas servie au joueur, tout rang
  * du tour de l'adversaire le dit aussi, depuis le siège actif et la phase, qui sont publics ; sinon l'adversaire qui décide, ou le
  * moteur qui avance. Le tampon de paiement du joueur (`pay`, E6/4.7) a sa Demande (`board-pay.js`), qui nomme la carte
- * payée par le catalogue (`options.catalogue`). `options.live` dit que l'écran joue la partie (`board-play.js`) : la phrase « lecture seule »
+ * payée par le catalogue (`options.catalogue`) ; les deux demandes du joueur attaqué (`block`, `counter`, E6/4.8) ont
+ * les leurs (`board-battle.js`). `options.live` dit que l'écran joue la partie (`board-play.js`) : la phrase « lecture seule »
  * n'est alors plus vraie et n'est pas écrite. `options.deciding` dit que le pas en cours est une décision adverse.
  * Les réponses offertes portent l'identifiant que l'écran enverra (`data-answer`), composé depuis `awaiting.kind`
  * (`ANSWERS`) : aucune légalité n'est calculée ici, le serveur vérifie.
@@ -214,6 +216,8 @@ const QUESTIONS = {
     main: (t, actions) => `<p class="op-side__q">${t.html('ask.main')}</p>`
         + `<p class="op-side__why">${t.html('ask.main_why')}</p>${endTurnHtml(t, actions)}`,
     pay: (t, actions, model, catalogue) => payAskHtml(model, t, catalogue),
+    block: (t, actions, model, catalogue) => blockAskHtml(model, t, catalogue),
+    counter: (t, actions, model, catalogue) => counterAskHtml(model, t, catalogue),
 };
 
 /**
@@ -240,6 +244,11 @@ export const END_TURN = 'end_main_phase';
 const THEIRS = {
     main: (t) => `<p class="op-side__q">${t.html('ask.opponent_turn')}</p>`
         + `<p class="op-side__why">${t.html('ask.main_why')}</p>`,
+    // Ligne 6.9 : « en attente de l'adversaire », la barre `.op-wait` (E6/4.8 ; l'attaque du joueur vient à la 4.10).
+    block: (t) => `<p class="op-side__q">${t.html('ask.opponent_waits')}</p>`
+        + `<p class="op-side__why">${t.html('ask.opponent_block_why')}</p>`,
+    counter: (t) => `<p class="op-side__q">${t.html('ask.opponent_waits')}</p>`
+        + `<p class="op-side__why">${t.html('ask.opponent_counter_why')}</p>`,
 };
 
 /**

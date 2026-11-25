@@ -1,5 +1,5 @@
 /*
- * LE LECTEUR DE PAS DU PLATEAU ONE PIECE, sa moitié PURE — one-piece E6/4.3, E6/4.4, E6/4.5, E6/4.6. Éprouvé par
+ * LE LECTEUR DE PAS DU PLATEAU ONE PIECE, sa moitié PURE — one-piece E6/4.3, E6/4.4, E6/4.5, E6/4.6, E6/4.8. Éprouvé par
  * `tests/js/unit/session-onepiece-step.test.js`, sans DOM.
  *
  * Un pas servi (`projection.step`, E5/4.6, `state.md#step`) devient une suite de TEMPS (`beats`), chacun une liste
@@ -21,6 +21,11 @@
  *   | `ready`                               | `ready`         | `rest`, en lot                         |
  *   | `no_draw`                             | `no_draw`       | `badge` sur le deck, puis `unbadge`    |
  *   | `expire` (E5/4.9)                     | `expire`        | `value` des puissances qui changent    |
+ *   | `rest` (E5/4.13, 4.14)                | `rest`          | `rest`, en lot                         |
+ *   | `attack` (E5/4.13, 4.14)              | `attack`        | `strike`, ou `redirect` si déjà posée  |
+ *   | `move` de la main au Trash (E5/4.15)  | `present`       | `present`, `flip` si de dos, `leave`   |
+ *   | `power` (E5/4.15)                     | `power`         | `value`, avec l'écart servi            |
+ *   | (le combat servi, `battle.step`)      | `band`          | `phase`, `clash` ; `unstrike` à la fin |
  *
  * Les piles sont le deck et la Défausse (`PILES`) : une carte y entre et en sort sans place dessinée. Les mouvements
  * qui se suivent avec le même trajet (ou les mélanges qui se suivent) forment UN temps : les deux mélanges du rang 1
@@ -48,6 +53,15 @@
  * la carte part de dos et se retourne (`revealed`). Un Lieu (`hand → stage`, l'ancien `stage → trash`) passe par les
  * mêmes primitives ; le sixième Personnage ne sert que son paiement, la demande `discard_character` étant imprimée.
  *
+ * ÊTRE ATTAQUÉ (E6/4.8, lignes 4.1, 4.2, 4.5, 4.8) : `rest` épuise des cartes du terrain (l'attaquant, le bloqueur), un
+ * temps ; `attack` trace la flèche de l'attaquant à sa cible, ou la redirige quand une flèche est déjà posée (le
+ * blocage) ; une carte de la main qui part au Trash (le Contre d'un Personnage, `move {hand → trash}`) passe par
+ * « En jeu », s'y retourne si elle était de dos (`revealed`), puis part au Trash (`present`) ; `power` fait monter la
+ * puissance SERVIE de la carte qui reçoit, avec l'écart servi (`amount`). Tout pas joué pendant un combat finit par un
+ * temps `band` — la bande du combat (l'étape servie, `battle.step`, en suffixe de la phase, et le combat compact), que
+ * la primitive ne joue que si l'écran ne la montre pas déjà ; le rang qui finit le combat (`clash`, ou la partie
+ * finie) la referme, flèche rétractée. Le dégât et la fin du combat restent posés sans voyage jusqu'à la 4.9.
+ *
  * Il ne DÉCIDE rien (`.agent/plateau.md`) : aucun mouvement inventé, aucun retiré, sauf ceux d'un pas `partial` —
  * la différence de deux états, sans ordre garanti — dont l'écran ne joue que les bannières et la phase ; ses cartes
  * se posent sans voyager. Un genre connu mais pas encore joué (`KNOWN_UNPLAYED`) ne donne aucun appel ; tout autre
@@ -59,16 +73,17 @@
 import { PHASES } from './board-read.js';
 
 export const MOVE_KINDS = ['move', 'shuffle', 'designate', 'turn_order', 'turn_start', 'phase', 'don', 'ready',
-    'no_draw', 'expire'];
+    'no_draw', 'expire', 'rest', 'attack', 'power'];
 
 /**
  * Les genres que le serveur sert et que l'écran CONNAÎT sans les jouer encore : un mouvement de ces genres ne lève
  * pas et ne donne aucun appel — son rang est posé par le rendu direct, comme les cartes d'un pas `partial`. Chacun
- * quitte cette liste pour `MOVE_KINDS` quand sa fiche d'écran le joue : `rest` (le fait `declare_attack`, E5/4.13),
- * `attack` (`choose_attack_target`, E5/4.13) et `power` (E5/4.15) à la 4.8, `clash` (E5/4.16) à la 4.9, `game_over`
- * (E5/4.28) à la 4.22. Tout autre genre inconnu lève toujours `unknown_move:…`.
+ * quitte cette liste pour `MOVE_KINDS` quand sa fiche d'écran le joue — `rest`, `attack` et `power` l'ont quittée à la
+ * 4.8 —, `clash` (E5/4.16) à la 4.9, `game_over` (E5/4.28) à la 4.22. Tout autre genre inconnu lève toujours
+ * `unknown_move:…`.
  */
-export const KNOWN_UNPLAYED = ['rest', 'attack', 'power', 'clash', 'game_over'];
+export const KNOWN_UNPLAYED = ['clash', 'game_over'];
+
 
 /**
  * Les places que l'écran ne dessine pas encore : `outside` (une carte de Vie d'un `[Déclenchement]` activé, `life →
@@ -97,17 +112,44 @@ export function planStep(step, after, viewer) {
         if (!MOVE_KINDS.includes(move.kind)) {
             throw new Error(`unknown_move:${move.kind}`);
         }
-        const call = callOf(move, after, viewer);
+        const call = callOf(move, after, viewer, step.kind);
         if (call !== null && !(step.partial && (isCard(call) || call.op === 'expire'))) {
             calls.push(call);
         }
     }
+    const planned = paced(beats(calls), after);
+    const band = bandOf(step, after);
 
-    return paced(beats(calls), after);
+    return band === null ? planned : [...planned, [band]];
 }
 
-function callOf(move, after, viewer) {
+/**
+ * La bande du combat à la fin du pas (E6/4.8) : l'étape servie tant que le combat l'est (et que la partie ne l'est pas,
+ * `battleShown()`) ; `battle: null` dans le rang qui le finit (`clash`) ou qui finit la partie pendant un combat
+ * (`battle` resté à `end`) ; sinon rien.
+ */
+function bandOf(step, after) {
+    if (after?.battle && !after.outcome) {
+        const { step: at, attacker, target } = after.battle;
+
+        return { op: 'band', battle: { step: at, attacker, target }, index: 0 };
+    }
+    if (after?.battle || (step?.moves ?? []).some((move) => move.kind === 'clash')) {
+        return { op: 'band', battle: null, index: 0 };
+    }
+
+    return null;
+}
+
+function callOf(move, after, viewer, kind = null) {
     switch (move.kind) {
+        case 'rest':
+            return { op: 'rest', seat: move.seat, cards: move.cards };
+        case 'attack':
+            return { op: 'attack', attacker: move.attacker, target: move.target };
+        case 'power':
+            return { op: 'power', seat: move.seat, card: move.card, amount: move.amount,
+                power: powerOf(after, move.card) };
         case 'shuffle':
             return { op: 'shuffle', seat: move.seat, zone: move.zone };
         case 'designate':
@@ -128,7 +170,7 @@ function callOf(move, after, viewer) {
             return { op: 'expire', seat: move.seat,
                 cards: move.cards.map((id) => ({ id, power: powerOf(after, id) })) };
         default:
-            return cardCall(move, after, viewer);
+            return cardCall(move, after, viewer, kind);
     }
 }
 
@@ -164,9 +206,12 @@ function turnBanner(move, after, viewer) {
  * que son nom de place porte) et se retourne à l'arrivée (`reveal`, son numéro lu dans l'état reçu) ; une carte jouée
  * de la main vers la zone de Personnage ou de Lieu porte `played` si l'état reçu la dit arrivée pendant ce tour.
  */
-function cardCall(move, after, viewer) {
+function cardCall(move, after, viewer, kind = null) {
     if (UNDRAWN_PLACES.includes(move.from.zone) || UNDRAWN_PLACES.includes(move.to.zone)) {
         return null;
+    }
+    if (move.from.zone === 'hand' && move.to.zone === 'trash') {
+        return presentCall(move, after, kind);
     }
     const fromPile = PILES.includes(move.from.zone);
     const toPile = PILES.includes(move.to.zone);
@@ -197,13 +242,29 @@ function cardCall(move, after, viewer) {
     return call;
 }
 
+/**
+ * Une carte de la main qui part au Trash (le Contre d'un Personnage, E5/4.15, ligne 4.8) : elle passe par « En jeu »
+ * (`present`), s'y retourne si elle était de dos — sa place servie (`at`) et son numéro lu dans l'état reçu (`reveal`) —,
+ * puis part au Trash. `counter` dit que le fait est un Contre (l'étiquette du panneau).
+ */
+function presentCall(move, after, kind) {
+    const call = { op: 'present', card: { id: move.card, hidden: move.hidden, number: numberOf(after, move.card) },
+        from: move.from, to: move.to, counter: kind === 'counter' };
+    if (move.revealed !== null) {
+        const at = Number.parseInt(move.revealed.match(/-(\d+)$/)?.[1] ?? '', 10);
+        call.card = { ...call.card, at: Number.isInteger(at) ? at : null, reveal: numberOf(after, move.card) };
+    }
+
+    return call;
+}
+
 /** Le tour d'arrivée que l'état reçu sert à une carte du terrain, `null` s'il n'est pas servi. */
 function arrivedOf(model, id) {
     return onBoard(model, id)?.arrived ?? null;
 }
 
 function isCard(call) {
-    return ['enter', 'leave', 'move', 'count', 'don', 'ready'].includes(call.op);
+    return ['enter', 'leave', 'move', 'count', 'don', 'ready', 'rest', 'attack', 'power', 'present'].includes(call.op);
 }
 
 /** Les appels qui se suivent sur le même trajet font un temps ; chacun y porte son rang dans son siège. */
@@ -237,6 +298,9 @@ function groupOf(call) {
     if (call.op === 'don') {
         return `don:${call.from}:${call.to}`;
     }
+    if (['rest', 'attack', 'power'].includes(call.op)) {
+        return null;
+    }
     if (isCard(call)) {
         return `${call.op}:${call.from.zone}:${call.to.zone}`;
     }
@@ -248,7 +312,7 @@ function seatOf(call) {
     if (call.op === 'enter') {
         return call.to.seat;
     }
-    if (['don', 'ready', 'no_draw', 'score', 'expire'].includes(call.op)) {
+    if (['don', 'ready', 'no_draw', 'score', 'expire', 'rest', 'power'].includes(call.op)) {
         return call.seat;
     }
 
@@ -318,8 +382,8 @@ export function numberOf(model, id) {
  * Un pas joué : ses temps l'un après l'autre (les appels d'un temps ensemble), puis les lignes neuves du journal,
  * puis `pose` — toujours, même quand le pas porte un mouvement inconnu (`error`, puis `pose` sans animation).
  *
- * @param {object} prims `{shuffle, banner, phase, enter, leave, move, count, don, ready, no_draw, expire, score, log,
- *        error, pose}`, chacun rendant une promesse ou rien
+ * @param {object} prims `{shuffle, banner, phase, enter, leave, move, count, don, ready, no_draw, expire, score, rest,
+ *        attack, power, present, band, log, error, pose}`, chacun rendant une promesse ou rien
  */
 export async function playStep(step, after, viewer, lines, prims) {
     let planned = [];

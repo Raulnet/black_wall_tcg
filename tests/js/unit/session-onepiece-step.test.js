@@ -83,9 +83,9 @@ function plan(data) {
 const brief = (beats) => beats.map((beat) => beat.map((call) => [call.op, call.card?.id ?? call.key ?? call.phase
     ?? call.seat, call.index]));
 
-test('le vocabulaire de l’écran est celui des E5/4.6, 4.8 et 4.9, dix genres', () => {
+test('le vocabulaire de l’écran est celui des E5/4.6, 4.8, 4.9, 4.13 et 4.15, treize genres', () => {
     assert.deepEqual(MOVE_KINDS, ['move', 'shuffle', 'designate', 'turn_order', 'turn_start', 'phase', 'don', 'ready',
-        'no_draw', 'expire']);
+        'no_draw', 'expire', 'rest', 'attack', 'power']);
 });
 
 test('rang 1 : les deux mélanges ENSEMBLE, puis la bannière du tirage, vue par le siège qui regarde', () => {
@@ -287,22 +287,19 @@ test('un genre inconnu : une erreur en console et l’état posé, sans aucune a
 });
 
 test('les genres servis que l’écran connaît sans les jouer encore : aucun appel, aucune erreur, la pose', async () => {
-    assert.deepEqual(KNOWN_UNPLAYED, ['rest', 'attack', 'power', 'clash', 'game_over']);
-    const rest = served({ step: { sequence: 20, kind: 'declare_attack', seat: 0,
-        moves: [{ kind: 'rest', seat: 0, cards: ['s0-c00'] }] } });
-    const attack = served({ step: { sequence: 21, kind: 'choose_attack_target', seat: 0,
-        moves: [{ kind: 'attack', attacker: 's0-c00', target: 's1-c00' }] } });
-    for (const data of [rest, attack]) {
-        assert.deepEqual(plan(data), []);
-        const { calls, prims } = recorder();
-        await playStep(readStep(data), readBoard(data, 0), 0, [{ id: '20:0' }], prims);
-        assert.deepEqual(calls, [['log', ['20:0']], ['pose']]);
-    }
-    const mixed = served({ step: { sequence: 22, kind: 'imposed', seat: null,
-        moves: [{ kind: 'phase', phase: 'main' }, { kind: 'power' }, { kind: 'clash' }] } });
-    assert.deepEqual(plan(mixed).map((beat) => beat.map((call) => call.op)), [['phase']], 'le reste se joue');
+    // `rest`, `attack` et `power` se jouent depuis la 4.8 (`session-onepiece-battle.test.js`).
+    assert.deepEqual(KNOWN_UNPLAYED, ['clash', 'game_over']);
+    const clash = served({ step: { sequence: 22, kind: 'imposed', seat: null,
+        moves: [{ kind: 'phase', phase: 'main' }, { kind: 'clash' }] } });
+    assert.deepEqual(plan(clash).map((beat) => beat.map((call) => call.op)), [['phase'], ['band']],
+        'le reste se joue ; la bande du combat se referme');
+    const { calls, prims } = recorder();
+    const data = served({ step: { sequence: 23, kind: 'imposed', seat: null, moves: [{ kind: 'clash' }] } });
+    prims.band = () => calls.push(['band']);
+    await playStep(readStep(data), readBoard(data, 0), 0, [{ id: '23:0' }], prims);
+    assert.deepEqual(calls, [['band'], ['log', ['23:0']], ['pose']]);
     assert.throws(() => plan(served({ step: { sequence: 23, kind: 'imposed', seat: null,
-        moves: [{ kind: 'rest', seat: 0, cards: [] }, { kind: 'teleport' }] } })), /unknown_move:teleport/,
+        moves: [{ kind: 'clash' }, { kind: 'teleport' }] } })), /unknown_move:teleport/,
     'hors des deux listes : lève toujours');
 });
 

@@ -10,6 +10,8 @@
  * offert n'est pas jouable à l'écran tant que sa fiche n'est pas livrée (4.11, 4.19).
  */
 
+import { counterMarks } from './board-battle.js';
+
 /** Le genre de l'action qui joue une carte de la main, tel que le serveur le sert (`ActionKind`, E5/4.10). */
 export const PLAY_CARD = 'play_card';
 
@@ -58,14 +60,20 @@ export function offersPlay(model, catalogue) {
 
 /**
  * La marque de chaque carte de la main du joueur, par identité : pendant la demande `main`, éteinte si elle n'est pas un
- * Personnage offert ; pendant son paiement, levée pour la carte payée (`payment.card`), éteinte pour les autres. Rien
- * hors de ces deux demandes du joueur.
+ * Personnage offert ; pendant son paiement, levée pour la carte payée (`payment.card`), éteinte pour les autres ;
+ * pendant la demande `counter` (E6/4.8), marquée si elle est offerte en Contre, éteinte sinon. Rien hors de ces trois
+ * demandes du joueur.
  *
  * @returns {Object<string, string>}
  */
 export function handMarks(model, catalogue) {
     const me = model.seats.find((seat) => seat.position === model.viewer);
     const asked = model.awaiting?.seat === model.viewer ? model.awaiting.kind : null;
+    if (asked === 'counter') {
+        // E6/4.8 : les Personnages de la main offerts en Contre sont marqués, les autres éteints (un Événement
+        // `[Contre]` compris, sa fiche venant avec le tampon).
+        return counterMarks(model, UNPLAYABLE);
+    }
     if (!me || !['main', 'pay'].includes(asked)) {
         return {};
     }

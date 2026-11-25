@@ -5,10 +5,10 @@
  * Ce que l'écran joue se LIT pendant qu'il le joue, comme à la 4.4 : un observateur posé avant le chargement de la
  * page note chaque bannière, chaque phase allumée, chaque bouton enfoncé, dans l'ordre.
  *
- * Le scénario `@long` passe chaque tour jusqu'à la fin de la partie. L'écran ne sait poser que la demande `main` (et
- * les deux questions de la mise en place) : quand le CPU attaque, la question posée au joueur (`block`, `counter`,
- * `trigger`…) l'arrête, imprimée telle quelle. Le scénario y répond alors PAR LES ROUTES — le refus offert
- * (`no_block`, `no_counter`, …) —, puis recharge la page, qui reprend la partie seule (écart au cadrage, fiche 4.5).
+ * Le scénario `@long` passe chaque tour jusqu'à la fin de la partie. Quand le CPU attaque, l'écran pose les demandes
+ * `block` et `counter` (E6/4.8) : le scénario clique « Don't block » et « Don't counter ». Une question que l'écran ne
+ * sait pas encore poser (`trigger`…) l'arrête, imprimée telle quelle : le scénario y répond alors PAR LES ROUTES — le
+ * refus offert —, puis recharge la page, qui reprend la partie seule (écart au cadrage, fiche 4.5).
  */
 
 import { expect, test } from '@playwright/test';
@@ -216,13 +216,27 @@ test('@long le joueur passe chaque tour jusqu’à la fin de la partie : l’éc
     const over = board.locator('[data-ask] [data-ask-kind="outcome"]');
     // Une question au joueur que l'écran imprime sans la poser (« Your decision: counter ») : la page s'est arrêtée.
     const stopped = board.locator('[data-ask] .op-side__ask:not(.is-theirs):not([data-ask-kind="main"])'
-        + ':not([data-ask-kind="mulligan"]):not([data-ask-kind="first_or_second"])');
+        + ':not([data-ask-kind="mulligan"]):not([data-ask-kind="first_or_second"]):not([data-ask-kind="block"])'
+        + ':not([data-ask-kind="counter"])');
+    // Les deux demandes du joueur attaqué, posées par l'écran (E6/4.8) : leur refus se clique.
+    const refuse = board.locator('[data-ask] [data-ask-kind="block"] [data-answer="no_block"],'
+        + ' [data-ask] [data-ask-kind="counter"] [data-answer="no_counter"]');
     const answered = [];
+    const clicked = [];
     let presses = 0;
-    for (let guard = 0; guard < 400; guard += 1) {
-        await expect(over.or(endTurn(board)).or(stopped).first()).toBeVisible({ timeout: 180_000 });
+    for (let guard = 0; guard < 600; guard += 1) {
+        await expect(over.or(endTurn(board)).or(stopped).or(refuse).first()).toBeVisible({ timeout: 180_000 });
         if (await over.isVisible()) {
             break;
+        }
+        if (await refuse.first().isVisible()) {
+            const rank = Number(await board.getAttribute('data-sequence'));
+            const kind = await refuse.first().getAttribute('data-answer');
+            await refuse.first().click();
+            clicked.push(kind);
+            await expect.poll(async () => Number(await board.getAttribute('data-sequence')), { timeout: 60_000 })
+                .toBeGreaterThan(rank);
+            continue;
         }
         if (await endTurn(board).isVisible()) {
             const rank = Number(await board.getAttribute('data-sequence'));
@@ -249,8 +263,10 @@ test('@long le joueur passe chaque tour jusqu’à la fin de la partie : l’éc
     const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
     const seconds = Math.round((Date.now() - started) / 1000);
     console.log(`partie #${id} : tour ${projection.state.turn}, issue ${JSON.stringify(projection.outcome)}, `
-        + `${presses} « End turn », ${answered.length} réponses par les routes (${[...new Set(answered)].join(', ')}), `
-        + `${seconds} s`);
+        + `${presses} « End turn », ${clicked.length} refus cliqués (${clicked.filter((k) => k === 'no_block').length}`
+        + ` no_block, ${clicked.filter((k) => k === 'no_counter').length} no_counter), ${answered.length} réponses par`
+        + ` les routes (${answered.join(', ')}), ${seconds} s`);
+    expect(answered.filter((one) => /^(block|counter)→/.test(one)), 'l’écran pose block et counter').toEqual([]);
     expect(projection.outcome).not.toBeNull();
     expect(errors).toEqual([]);
 });
