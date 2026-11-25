@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Service\GameSetup;
 
+use App\Plugin\OnePieceCardGame\Game\Battle\AttackBans;
+use App\Plugin\OnePieceCardGame\Game\Battle\AttackRights;
 use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\Card\TrackedCorpus;
 use App\Plugin\OnePieceCardGame\Game\DraftRules;
@@ -24,6 +26,8 @@ final class OnePieceEngine
 
     private ?Readers $readers = null;
 
+    private ?AttackRights $rights = null;
+
     public function referee(): Referee
     {
         return $this->referee ??= DraftRules::referee(new TrackedCorpus())->stepwise();
@@ -33,5 +37,17 @@ final class OnePieceEngine
     public function readers(): Readers
     {
         return $this->readers ??= Readers::of(new TrackedCorpus(), new ArtefactFiles());
+    }
+
+    /**
+     * Who may attack what (7.1.1, `Battle/AttackRights`), built as `DraftRules` builds the referee's — the targets the
+     * projection serves with each `declare_attack` (one-piece E5/4.13.1, ADR 0384).
+     */
+    public function attackRights(): AttackRights
+    {
+        $readers = $this->readers();
+        $bans = new AttackBans(new ArtefactFiles(), $readers->filters);
+
+        return $this->rights ??= new AttackRights($readers->keywords, $bans);
     }
 }

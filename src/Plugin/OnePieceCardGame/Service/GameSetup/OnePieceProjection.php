@@ -9,7 +9,6 @@ use App\Core\Session\Entity\GameSnapshot;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\PaymentBuffer;
 use App\Plugin\OnePieceCardGame\Game\Request\Arrangement;
-use App\Plugin\OnePieceCardGame\Game\Request\LegalAction;
 use App\Plugin\OnePieceCardGame\Game\Request\Offer;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\GameStateVersion;
@@ -41,6 +40,9 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\OnePieceStep;
  * (`Journal/OnePieceJournal`, one-piece E5/4.7); `payment` — the payment in progress of a human seat, its line re-read
  * at the LAST rank only (`OnePiecePayments`, `OnePiecePaymentView`, one-piece E5/4.11), null otherwise: while it is
  * open, `awaiting` is its `pay` request and `legalActions` its gestures, for the paying seat alone.
+ *
+ * **Each `declare_attack` of `legalActions` carries `targets`** — the cards that attacker may aim at, a view served
+ * to the seat asked alone (one-piece E5/4.13.1, [`OnePieceLegalActions`](OnePieceLegalActions.php#cibles)).
  */
 final readonly class OnePieceProjection
 {
@@ -80,7 +82,7 @@ final readonly class OnePieceProjection
             'state' => null === $forSeat ? StatePolicy::engine($state) : OnePieceSeatMask::of($state, $forSeat),
             'derived' => $resumable ? (new OnePieceDerivedValues($this->engine->readers()))->of($state, $forSeat) : [],
             'awaiting' => $masked && !$asked ? null : self::awaiting($offer, $buffer, $state, $forSeat),
-            'legalActions' => $asked ? self::actions($offer) : [],
+            'legalActions' => $asked ? OnePieceLegalActions::of($offer, $state, $this->engine->attackRights()) : [],
             'arrangements' => $asked ? self::arrangements($offer) : [],
             'advance' => $resumable && (!$atRest || self::cpuAsked($session, $offer)),
             'outcome' => $state->outcome?->toArray(),
@@ -106,12 +108,6 @@ final readonly class OnePieceProjection
         $awaiting['about'] = OnePiecePaymentView::names($offer->request->about, $state, $payer, $forSeat);
 
         return $awaiting;
-    }
-
-    /** @return list<array<string, mixed>> */
-    private static function actions(Offer $offer): array
-    {
-        return array_map(static fn (LegalAction $action): array => $action->toArray(), $offer->actions);
     }
 
     /** @return list<array<string, mixed>> */

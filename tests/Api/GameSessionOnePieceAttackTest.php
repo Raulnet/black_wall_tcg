@@ -7,8 +7,11 @@ namespace App\Tests\Api;
 use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
 use App\Plugin\OnePieceCardGame\Entity\CardOnePiece;
+use App\Plugin\OnePieceCardGame\Game\LiveGame;
+use App\Plugin\OnePieceCardGame\Game\Request\LegalAction;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\GameStateVersion;
+use App\Plugin\OnePieceCardGame\Service\GameSetup\OnePieceEngine;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\OnePieceProjection;
 use App\Repository\GameSnapshotRepository;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -19,7 +22,7 @@ use Symfony\Component\Translation\LocaleSwitcher;
  * through the Core's routes (seed 7, the game of the measures) and read rank by rank: every `declare_attack` serves
  * `rest` of its attacker, every `choose_attack_target` serves `attack`, without `partial`, the same for the spectator
  * and both seats; the lines `battle.declare_attack` and `battle.attack_target` in English and in French. A human's
- * attack, answered by `/action`, serves the same form.
+ * attack, answered by `/action`, serves the same form. E5/4.13.1: each `declare_attack` offered carries `targets`.
  */
 final class GameSessionOnePieceAttackTest extends WebTestCase
 {
@@ -92,6 +95,47 @@ final class GameSessionOnePieceAttackTest extends WebTestCase
             self::assertSame($aimed['step'], $this->step((int) $aimed['sequence'], $reader), (string) $reader);
         }
         self::assertSame('battle.attack_target', $aimed['journal'][count($aimed['journal']) - 1]['key']);
+    }
+
+    /**
+     * E5/4.13.1, ADR 0384 — the human's `main` serves, with each `declare_attack`, the targets the `attack_target`
+     * request offers once that attacker is declared (read on the engine, nothing written); the identifier is the one
+     * the offer derives; no other action carries `targets`; the other seat and the spectator are served no offer.
+     */
+    public function test_each_attacker_offered_carries_the_targets_its_declaration_will_offer(): void
+    {
+        $this->id = $this->create();
+        $projection = $this->untilAnAttack();
+        $engine = static::getContainer()->get(OnePieceEngine::class);
+        \assert($engine instanceof OnePieceEngine);
+        $state = $this->state((int) $projection['sequence']);
+        $attacks = 0;
+        foreach ($projection['legalActions'] as $action) {
+            if ('declare_attack' !== $action['kind']) {
+                self::assertArrayNotHasKey('targets', $action, $action['id']);
+                continue;
+            }
+            ++$attacks;
+            self::assertSame('declare_attack:' . $action['designates'][0], $action['id']);
+            $ruling = $engine->referee()->answer(new LiveGame($state), 0, $action['id']);
+            self::assertTrue($ruling->verdict->isAccepted(), $action['id']);
+            $offer = $engine->referee()->offer($ruling->game);
+            self::assertSame('attack_target', $offer?->request->kind->value);
+            $targets = array_map(static fn (LegalAction $one): string => $one->designates[0], $offer->actions);
+            self::assertSame($targets, $action['targets'], $action['id']);
+        }
+        self::assertGreaterThan(0, $attacks);
+        if ('1' === getenv('ONEPIECE_STEP_MEASURE')) { // the example of the fiche
+            $path = dirname(__DIR__, 2) . '/var/onepiece/attack-targets-example.json';
+            $data = ['sequence' => $projection['sequence'], 'legalActions' => $projection['legalActions']];
+            file_put_contents($path, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . "\n");
+        }
+        foreach ([1, null] as $reader) {
+            $snapshot = $this->snapshot((int) $projection['sequence']);
+            $other = $this->projector()->project($this->session(), $snapshot, $reader);
+            self::assertSame([], $other['legalActions'], (string) $reader);
+        }
+        self::assertSame((int) $projection['sequence'], $this->latest(), 'reading the targets wrote no rank');
     }
 
     /**
@@ -267,6 +311,14 @@ final class GameSessionOnePieceAttackTest extends WebTestCase
         $snapshot = $this->snapshot($rank);
 
         return GameStateVersion::read($snapshot->getSchemaVersion(), $snapshot->getState());
+    }
+
+    private function latest(): ?int
+    {
+        $repository = static::getContainer()->get(GameSnapshotRepository::class);
+        \assert($repository instanceof GameSnapshotRepository);
+
+        return $repository->findLatest($this->session())?->getSequence();
     }
 
     private function snapshot(int $rank): GameSnapshot
