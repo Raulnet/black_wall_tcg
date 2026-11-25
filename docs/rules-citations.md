@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 982 |
 | Fichiers citants | 1 771 |
 | Citations vers un numéro **inexistant** | 2 943 |
-| Candidats que la grammaire ne classe pas | 17 098 |
+| Candidats que la grammaire ne classe pas | 17 101 |
 
 ## Par racine
 
@@ -34,13 +34,13 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 37 665 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 13 125 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 10 702 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 7 106 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 6 391 | une date `AAAA-MM-JJ` |
+| carte | 37 679 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 13 280 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| millier | 10 707 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 7 109 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 6 394 | une date `AAAA-MM-JJ` |
 | unite | 147 | une unité collée (`px`, `ms`, `Mo`…) |
-| code-http | 99 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
+| code-http | 100 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 84 | un pourcentage |
 | url | 49 | une adresse |
 | flottant | 2 | un flottant PHP (`200.0`) — aucune règle ne porte un segment `0` |
@@ -5030,7 +5030,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 100 | 201 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
 | 101 | 197 | `CLAUDE.md` — make test-suites-check # chaque test dans exactement une suite (2 091 = 1274+217+499+101) |
 | 117 | 196 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
-| 422 | 188 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
+| 422 | 191 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 119 | 182 | `docs/adr/0030-schema-1-28-istoken-et-tokenscreated.md` — **Décideur** : tranché par les règles 180.1, 186.1… |
 | 107 | 177 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
 | 102 | 167 | `docs/CARDAST.md` — « here » **postnominal** (102 artefacts), et que le moteur lit depuis la task-40 tranche… |
