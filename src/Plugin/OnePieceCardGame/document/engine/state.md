@@ -315,7 +315,7 @@ lecture depuis l'état du rang précédent, l'état du rang lu et la ligne `sess
 |---|---|
 | `kind` | le genre du fait (`choose_turn_order`, `mulligan`, `play_card`…), `imposed` pour un pas imposé par les règles, `origin` au rang 0, `rollback` pour un rang recopié |
 | `seat` | le siège du fait, `null` sinon |
-| `moves` | la liste ordonnée, vide pour `origin` et `rollback` ; un vocabulaire fermé, [`StepMoveKind`](../../Service/GameSetup/Step/StepMoveKind.php) : `move`, `shuffle`, `designate`, `turn_order`, `turn_start`, `phase`, `don`, `ready`, `no_draw`, `expire`, `rest`, `attack` |
+| `moves` | la liste ordonnée, vide pour `origin` et `rollback` ; un vocabulaire fermé, [`StepMoveKind`](../../Service/GameSetup/Step/StepMoveKind.php) : `move`, `shuffle`, `designate`, `turn_order`, `turn_start`, `phase`, `don`, `ready`, `no_draw`, `expire`, `rest`, `attack`, `power` |
 | `partial` | présente et `true` quand le pas n'est pas encore dit par le vocabulaire : les mouvements sont alors la différence des deux états |
 
 L'ordre de chaque pas de la mise en place suit sa règle ([`SetupSteps`](../../Service/GameSetup/Step/SetupSteps.php)),
@@ -336,7 +336,11 @@ carte qui reçoit et `count` le nombre donné par ce fait, jamais le total qu'el
 `[En attaquant]`, l'étape de Blocage — restent `partial`. Le fait `block` sert, quand il désigne un bloqueur, `rest`
 du bloqueur puis `attack` vers lui ; quand il n'en désigne aucun, aucun mouvement
 ([`BlockSteps`](../../Service/GameSetup/Step/BlockSteps.php)) ; les rangs d'un effet « quand vous bloquez » restent
-`partial`, `battle.blocked` servi tel que l'état le porte.
+`partial`, `battle.blocked` servi tel que l'état le porte. Le fait `counter` d'un Personnage de la main sert `move` de
+`hand` à `trash`, révélé au siège qui ne voyait pas la carte, puis `power` sur la carte qui reçoit le Contre, `amount`
+la valeur de l'effet en cours que le fait a écrit ; « Ne pas contrer » ne sert aucun mouvement
+([`CounterSteps`](../../Service/GameSetup/Step/CounterSteps.php)) ; chaque contre est un rang ; un contre par un
+Événement `[Contre]` reste `partial`.
 
 | Genre | Champs | Ce qu'il dit |
 |---|---|---|
@@ -346,6 +350,7 @@ du bloqueur puis `attack` vers lui ; quand il n'en désigne aucun, aucun mouveme
 | `expire` | `seat`, `cards` | les effets de `seat` « pendant ce tour » s'arrêtent sur ces cartes du terrain, en lot ([`TurnEndSteps`](../../Service/GameSetup/Step/TurnEndSteps.php#expire)) |
 | `rest` | `seat`, `cards` | ces cartes du terrain s'épuisent, en lot — l'attaquant déclaré ou le bloqueur, le pendant de `ready` |
 | `attack` | `attacker`, `target` | l'attaque vise cette carte — la cible choisie ou le bloqueur ; deux cartes du terrain, publiques, servies par leur identité |
+| `power` | `seat`, `card`, `amount` | `card` gagne `amount` de puissance pendant ce combat — le Contre d'un Personnage ; `StepTally` vérifie l'écart des effets en cours `power` sur la carte |
 
 Une DON!! n'a pas d'identité servie : le mouvement porte un compte. **Un ordre écrit n'est jamais servi contre l'état** :
 s'il ne finit pas là où l'état met chaque carte, chaque DON!!, chaque orientation et la cible du combat
@@ -392,7 +397,10 @@ coût payé, et la carte comme `main.give_don` (`number`, `cardname`) ; un `play
 **Une attaque en écrit deux, une par fait** : `battle.declare_attack` nomme l'attaquant, `battle.attack_target` la
 cible, chacune par `number` et `cardname` ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#attaquer)).
 **Un blocage en écrit une** : `battle.block` nomme le bloqueur (`number`, `cardname`), `battle.no_block` dit le refus
-([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#bloquer)). **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
+([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#bloquer)). **Un contre en écrit une** :
+`battle.counter_character` nomme la carte défaussée (`number`, `cardname`) et porte `amount`, la valeur du `power`
+servi ; `battle.no_counter` dit le refus ; un contre par un Événement garde l'aveu
+([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#contrer)). **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
 six ou atteint l'origine. **Un rang de `/rollback` n'écrit rien, et la lecture reprend au rang qu'il recopie** : après
 un retour arrière, le journal est celui du rang repris.
 
