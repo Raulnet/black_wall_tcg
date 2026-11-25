@@ -121,7 +121,8 @@ trait OnePieceBattleRanks
     /** @return array<string, mixed> the projection the human's answer is served */
     private function act(int $sequence, string $actionId): array
     {
-        $body = $this->send(sprintf('/api/sessions/%d/action', $this->id), ['seq' => $sequence, 'actionId' => $actionId]);
+        $path = sprintf('/api/sessions/%d/action', $this->id);
+        $body = $this->send($path, ['seq' => $sequence, 'actionId' => $actionId]);
         self::assertTrue($body['success'] ?? false, $actionId . ': ' . json_encode($body));
 
         return $body['data'];
@@ -131,9 +132,11 @@ trait OnePieceBattleRanks
      * The one line rank `$rank` writes, in English and in French: its key and params, its two sentences.
      *
      * @param array<string, int|string> $params the params of the line, `cardname` excluded
-     * @param array{string, string}     $texts  the English then the French sentence, `%s` the subject then the name
+     * @param array{string, string}     $texts  the English then the French sentence, `%s` the subject then the name,
+     *                                          then `$more`
+     * @param list<int|string>          $more
      */
-    private function assertOneLine(int $rank, string $key, array $params, array $texts): void
+    private function assertOneLine(int $rank, string $key, array $params, array $texts, array $more = []): void
     {
         $at = sprintf('rank %d', $rank);
         $lines = $this->journalOf($rank);
@@ -144,8 +147,8 @@ trait OnePieceBattleRanks
         $served = isset($params['number']) ? [...$params, 'cardname' => $englishName] : $params;
         self::assertCount(1, $lines, $at);
         self::assertSame([$key, $served], [$lines[0]['key'], $lines[0]['params']], $at);
-        self::assertSame(sprintf($texts[0], $params['subject'], $englishName), $lines[0]['text'], $at);
-        self::assertSame(sprintf($texts[1], $params['subject'], $frenchName), $french[0]['text'], $at);
+        self::assertSame(sprintf($texts[0], $params['subject'], $englishName, ...$more), $lines[0]['text'], $at);
+        self::assertSame(sprintf($texts[1], $params['subject'], $frenchName, ...$more), $french[0]['text'], $at);
     }
 
     /** @return array{string, string} the English then the French name of the base printing of `$number` */

@@ -28,7 +28,7 @@ final class BlockStepsTest extends TestCase
 {
     /** « Yamato », [Blocker], no other effect. */
     private const string YAMATO = 'OP17-074';
-    /** « [Blocker] / [On Block] Rest up to 1 of your opponent's Characters with a cost of 4 or less » (fiche 3.6.18). */
+    /** « [Blocker] / [On Block] Rest up to 1 of your opponent's Characters with a cost of 4 or less » (3.6.18). */
     private const string ON_BLOCK = 'OP05-036';
 
     public function test_a_blocker_serves_rest_then_attack_for_every_reader(): void
@@ -67,7 +67,7 @@ final class BlockStepsTest extends TestCase
         );
     }
 
-    /** A reading is pure; a blocker the state leaves active is not what the moves say: `partial`, its line the admission. */
+    /** A reading is pure; a blocker the state leaves active is not what the moves say: `partial`, the admission. */
     public function test_the_moves_are_pure_and_a_state_they_do_not_reach_is_partial(): void
     {
         [$asked, $blocker] = self::asked(self::YAMATO);
@@ -79,7 +79,8 @@ final class BlockStepsTest extends TestCase
                 self::fact(),
             );
             self::assertSame(
-                json_encode(StepMoves::of($asked->state, $blocked->state, self::fact())->served(new StepNames($viewer))),
+                json_encode(StepMoves::of($asked->state, $blocked->state, self::fact())
+                    ->served(new StepNames($viewer))),
                 json_encode($again->served(new StepNames($viewer))),
             );
         }

@@ -22,6 +22,7 @@ final class GameSessionOnePieceBlockTest extends WebTestCase
 
     private const int SEED = 7;
     private const int BLOCKING_SEED = 9;
+    private const array NO_BLOCK = ['%s do not block', '%s ne bloque pas'];
     /** The human plays the green-blue list, whose [Blocker] the red one lacks. */
     private const array BLOCKERS = ['demonstration-luffy-vert-bleu', 'demonstration-ace-rouge'];
     /** Its [Blocker] without another effect, the one the human plays. */
@@ -88,7 +89,7 @@ final class GameSessionOnePieceBlockTest extends WebTestCase
         self::assertSame(['block', 0, []], [$step['kind'], $step['seat'], $step['moves']]);
         self::assertArrayNotHasKey('partial', $step);
         $subject = (string) $this->journalOf($rank)[0]['params']['subject'];
-        $this->assertOneLine($rank, 'battle.no_block', ['subject' => $subject], ['%s do not block', '%s ne bloque pas']);
+        $this->assertOneLine($rank, 'battle.no_block', ['subject' => $subject], self::NO_BLOCK);
     }
 
     /**
@@ -158,7 +159,7 @@ final class GameSessionOnePieceBlockTest extends WebTestCase
 
             return 'block';
         }
-        $this->assertOneLine($rank, 'battle.no_block', ['subject' => $subject], ['%s do not block', '%s ne bloque pas']);
+        $this->assertOneLine($rank, 'battle.no_block', ['subject' => $subject], self::NO_BLOCK);
 
         return 'no_block';
     }

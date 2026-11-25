@@ -6,6 +6,7 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
 
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\ModifiedValue;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
 /**
@@ -26,6 +27,12 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * **The target of the battle** (`battle.target`, 7.1.1.2) is the one before, changed by an `attack` move — whose
  * attacker must be the battle's in the state after —; it must be the one after (E5/4.13). A step that ends a battle or
  * changes its target otherwise is `partial`.
+ *
+ * <a id="puissance"></a>
+ * **The power a `power` move gives** (E5/4.15) is read in the effects in progress, the half of the power the state
+ * stores (`ActiveEffects::on()`): for each card a `power` move names, the `power` modifications on it after, minus
+ * those before, must add up to the amounts the moves say. The current power itself — printed, permanents, DON!! — is
+ * derived at each read by a service (`Battle/CurrentPower`), never by this pure function.
  */
 final class StepTally
 {
@@ -61,6 +68,7 @@ final class StepTally
         $now = self::orientations($after);
 
         return self::same($dons, self::dons($after)) && self::aimed($before, $after, $moves)
+            && self::powered($before, $after, $moves)
             && [] === array_diff_assoc(array_intersect_key($orientations, $now), $now);
     }
 
@@ -82,6 +90,40 @@ final class StepTally
         }
 
         return $target === $after->battle?->target;
+    }
+
+    /**
+     * [Above](#puissance) — whether the `power` effects on each card a `power` move names grew by what the moves say.
+     *
+     * @param list<StepMove> $moves
+     */
+    private static function powered(GameState $before, GameState $after, array $moves): bool
+    {
+        $said = [];
+        foreach ($moves as $move) {
+            if (StepMoveKind::Power === $move->kind) {
+                $card = (string) $move->fields['card'];
+                $said[$card] = ($said[$card] ?? 0) + (int) $move->fields['amount'];
+            }
+        }
+        foreach ($said as $card => $amount) {
+            if (self::power($after, $card) - self::power($before, $card) !== $amount) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** The sum of the `power` modifications of the effects in progress on `$card`. */
+    private static function power(GameState $state, string $card): int
+    {
+        $sum = 0;
+        foreach ($state->effects->on($card) as $modification) {
+            $sum += ModifiedValue::Power === $modification->modifies ? (int) $modification->amount : 0;
+        }
+
+        return $sum;
     }
 
     /**
