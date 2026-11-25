@@ -329,7 +329,7 @@ test('le CPU joue un Personnage : il part de sa main de dos et se pose de face, 
     const start = (await played(page)).length;
     await endTurn(board).click();
     await expect.poll(async () => (await played(page)).slice(start)
-        .some(([what, half]) => what === 'faceup' && half === 'top'), { timeout: 120_000 }).toBe(true);
+        .some(([what, half]) => what === 'flag' && half === 'top'), { timeout: 120_000 }).toBe(true);
     const seen = (await played(page)).slice(start).filter(([, half]) => half === 'top');
     const landed = seen.findIndex(([what]) => what === 'land');
     expect(seen[landed]).toEqual(['land', 'top', 'facedown']);
