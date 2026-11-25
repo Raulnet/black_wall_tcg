@@ -18,6 +18,11 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\OnePieceHiddenCards;
  *   hand played on the field). Otherwise it is served `hidden: true`, under its name by PLACE (`s1-hand-03`): its
  *   place where it lands when it lands in a secret zone, else its place where it was. Never its identity nor its
  *   number; the move itself stays served — the other seat sees that a card moves.
+ *
+ * <a id="revele"></a>
+ * **A card revealed by its move** (`StepMove::revealed()`, E5/4.12): to a seat that did not see it where it was, its
+ * name by place THERE (`s1-hand-03`) — the hand card it watched leave —, beside its identity where it lands; to its
+ * owner and without a seat, nothing more.
  */
 final class StepNames
 {
@@ -45,6 +50,17 @@ final class StepNames
         }
 
         return ['card' => $after->hides($id) ? $after->name($id) : $before->name($id), 'hidden' => true];
+    }
+
+    /** [Above](#revele) — the place name `$id` had in `$from` for this seat, null when the seat saw it there. */
+    public function revealed(string $id, GameState $from): ?string
+    {
+        if (null === $this->viewer || !isset(StepPlaces::of($from)[$id])) {
+            return null;
+        }
+        $hidden = $this->hiddenIn($from);
+
+        return $hidden->hides($id) ? $hidden->name($id) : null;
     }
 
     private function hiddenIn(GameState $state): OnePieceHiddenCards

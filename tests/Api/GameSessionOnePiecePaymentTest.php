@@ -98,6 +98,44 @@ final class GameSessionOnePiecePaymentTest extends WebTestCase
         $this->pays($id, $again['sequence'], $again['payment']['due']['rest'], $again['payment']['for']['card']);
     }
 
+    /**
+     * E5/4.12 — a Character paid by the gestures of the buffer serves the moves a CPU's one answer serves: the `don`
+     * of the amount due, then the `move` from the hand; the opponent, who read the card by its place in the buffer
+     * (ADR 0373), reads that same place as `revealed`; the line `main.play_character`.
+     */
+    public function test_a_character_paid_by_gestures_serves_the_moves_and_the_line_of_a_cpu(): void
+    {
+        $id = $this->create();
+        $from = -1;
+        for ($tries = 0; $tries < 10; ++$tries) {
+            [$opened] = $this->openAPayment($id, $from);
+            $sequence = (int) $opened['sequence'];
+            [$card, $due] = [$opened['payment']['for']['card'], $opened['payment']['due']['rest']];
+            $place = $this->projectionFor($id, 1)['payment']['for']['card'];
+            foreach (array_slice($this->ids($opened, 'engage_don:'), 0, $due) as $don) {
+                $this->gesture($id, $sequence, 'engage_don:' . $don);
+            }
+            $paid = $this->pays($id, $sequence, $due, $card);
+            $from = (int) $paid['sequence'];
+            if (in_array($card, array_column($paid['state']['seats'][0]['zones']['character'], 'id'), true)) {
+                break;
+            }
+        }
+        $move = ['kind' => 'move', 'card' => $card, 'from' => ['seat' => 0, 'zone' => 'hand'],
+            'to' => ['seat' => 0, 'zone' => 'character'], 'faceDown' => false];
+        $don = ['kind' => 'don', 'seat' => 0, 'count' => $due, 'from' => 'active', 'to' => 'rested', 'card' => null];
+        self::assertSame(['play_card', 0, [$don, $move]], [$paid['step']['kind'], $paid['step']['seat'],
+            $paid['step']['moves']]);
+        self::assertArrayNotHasKey('partial', $paid['step']);
+        self::assertMatchesRegularExpression('/^s0-hand-\d\d$/', $place);
+        self::assertSame(
+            [$don, ['kind' => 'move', 'card' => $card, 'revealed' => $place, ...array_slice($move, 2)]],
+            $this->projectionFor($id, 1)['step']['moves'],
+        );
+        $line = $paid['journal'][count($paid['journal']) - 1];
+        self::assertSame(['main.play_character', $due], [$line['key'], $line['params']['cost']]);
+    }
+
     public function test_declining_the_play_leaves_neither_rank_nor_journal_line(): void
     {
         $id = $this->create();

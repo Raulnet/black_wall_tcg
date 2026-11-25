@@ -14,6 +14,11 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * sees it in them (`StepNames`). A move inside a step goes between INTERMEDIATE states when the step has some — the
  * mulligan's hand returned to the deck before the shuffle — so that a hidden card is named by a place that depends on
  * no hidden identity.
+ *
+ * <a id="revele"></a>
+ * **A card REVEALED by its move** (`revealed()`, one-piece E5/4.12) is a card move like the others, which also says,
+ * to a seat that did not see the card where it was, the name it had there: `revealed: s1-hand-03`. Only the fact that
+ * reveals a card builds it — a Character played from the hand —; the other card moves serve no such key.
  */
 final readonly class StepMove
 {
@@ -24,6 +29,7 @@ final readonly class StepMove
         public ?string $card = null,
         public ?GameState $from = null,
         public ?GameState $to = null,
+        public bool $reveals = false,
     ) {
     }
 
@@ -50,13 +56,33 @@ final readonly class StepMove
         return new self(StepMoveKind::Move, $fields, $card, $from, $to);
     }
 
+    /**
+     * [Above](#revele) — a card move whose card a seat that did not see it where it was is told the name it had there.
+     *
+     * @param array{seat: int, zone: string} $where  the place the card leaves
+     * @param array{seat: int, zone: string} $whence the place the card reaches, where both seats see it
+     */
+    public static function revealed(string $card, array $where, array $whence, GameState $from, GameState $to): self
+    {
+        $fields = ['from' => $where, 'to' => $whence, 'faceDown' => false];
+
+        return new self(StepMoveKind::Move, $fields, $card, $from, $to, true);
+    }
+
     /** @return array<string, mixed> the move as `$names` serves it */
     public function toArray(StepNames $names): array
     {
         if (null === $this->card || null === $this->from || null === $this->to) {
             return ['kind' => $this->kind->value, ...$this->fields];
         }
+        $card = $names->card($this->card, $this->from, $this->to);
+        $revealed = $this->reveals ? $names->revealed($this->card, $this->from) : null;
 
-        return ['kind' => $this->kind->value, ...$names->card($this->card, $this->from, $this->to), ...$this->fields];
+        return [
+            'kind' => $this->kind->value,
+            ...$card,
+            ...null === $revealed ? [] : ['revealed' => $revealed],
+            ...$this->fields,
+        ];
     }
 }

@@ -36,8 +36,11 @@ final class GameSessionOnePieceJournalTest extends WebTestCase
     /** The key of the end of a turn (E5/4.9): `GameSessionOnePieceTurnEndTest`'s. */
     private const array END_OF_TURN = ['turn.end'];
 
-    /** The keys of the facts of the Main phase (E5/4.10): `GameSessionOnePieceGiveDonTest`'s. */
-    private const array MAIN = ['main.give_don'];
+    /**
+     * The keys of the facts of the Main phase: `GameSessionOnePieceGiveDonTest`'s (E5/4.10) and
+     * `GameSessionOnePiecePlayCharacterTest`'s (E5/4.12).
+     */
+    private const array MAIN = ['main.give_don', 'main.play_character'];
 
     public function test_every_key_of_the_setup_writes_its_english_sentence(): void
     {

@@ -21,6 +21,16 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * holds. The DON!! are interchangeable (3.9.2): the move carries a count, and `StepTally` checks that the active ones
  * of the cost area fell by as many. Any other difference — two cards that received, a DON!! from elsewhere than the
  * active ones — makes the step `partial` (`StepMoves::covers()`).
+ *
+ * <a id="jouer-un-personnage"></a>
+ * **The fact `play_card` of a Character** (6.5.3.1, 2.7.2, 3.7.3, 3.7.5) serves, in that order, the payment —
+ * `don {seat, count, from: active, to: rested, card: null}`, `count` the DON!! the seat rested between the two states,
+ * none for a cost of zero — then the card placed: `move {card, from: hand, to: character, faceDown: false}`. The card
+ * is the ONE card of the seat that was in its hand and is in its Character area after; any other reading — a Stage,
+ * an Event in the trash, a sixth Character kept in the hand while the discard is asked (3.7.6.1) — answers null and
+ * the step stays `partial`. The card leaves a hand the other seat does not see: the move carries `revealed`, its place
+ * name there, for that seat only ([`StepNames::revealed()`](StepNames.php#revele)). What its placing opens — a
+ * `[Jouée]` effect, a window of another card — resolves in the following ranks (`PlayEffects::played()` only queues).
  */
 final class MainSteps
 {
@@ -34,8 +44,34 @@ final class MainSteps
 
         return match ($fact->kind) {
             'give_don' => self::giveDon($before->seat($fact->seat), $after->seat($fact->seat)),
+            'play_card' => self::playCharacter($before, $after, $fact->seat),
             default => null,
         };
+    }
+
+    /** @return list<StepMove>|null [above](#jouer-un-personnage) — null unless one card went from hand to Character */
+    private static function playCharacter(GameState $before, GameState $after, int $seat): ?array
+    {
+        [$was, $is] = [$before->seat($seat), $after->seat($seat)];
+        $placed = array_values(array_intersect(
+            $was->zone(ZoneKind::Hand)->ids(),
+            $is->zone(ZoneKind::Character)->ids(),
+        ));
+        $paid = count($is->donsIn(DonState::Rested)) - count($was->donsIn(DonState::Rested));
+        if (1 !== count($placed) || 0 > $paid) {
+            return null;
+        }
+        $moves = 0 === $paid ? [] : [StepMove::plain(StepMoveKind::Don, [
+            'seat' => $seat,
+            'count' => $paid,
+            'from' => StepTally::place(DonState::Active),
+            'to' => StepTally::place(DonState::Rested),
+            'card' => null,
+        ])];
+        $where = ['seat' => $seat, 'zone' => ZoneKind::Hand->value];
+        $whence = ['seat' => $seat, 'zone' => ZoneKind::Character->value];
+
+        return [...$moves, StepMove::revealed($placed[0], $where, $whence, $before, $after)];
     }
 
     /** @return list<StepMove>|null [above](#donner) — null unless exactly one card of the seat received */

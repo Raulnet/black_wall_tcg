@@ -34,6 +34,11 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  *   card that received — its name is the reading's (`JournalCardNames`), in the language served. A `partial` step
  *   keeps the admission: its kind, `text: null`.
  *
+ * <a id="jouer-un-personnage"></a>
+ * - **The fact `play_card` of a Character** (E5/4.12) writes `main.play_character` with `cost`, the DON!! its `don`
+ *   move rested (0 without one), and the number of the card its `move` placed. A `partial` step — a Stage, an Event,
+ *   a sixth Character — keeps the admission.
+ *
  * Any other rank writes nothing — a phase reached, a step of a battle, an effect: no template says them yet.
  * `turn` is the turn the line happens in — the turn of the previous state, then the turn begun from its `turn_start`
  * on.
@@ -81,12 +86,17 @@ final class RankLines
         StepFact $fact,
         array $names,
     ): JournalEntry {
-        $given = 'give_don' === $fact->kind ? self::given($before, $moves) : null;
+        $given = match ($fact->kind) {
+            'give_don' => self::given($before, $moves),
+            'play_card' => self::played($before, $moves),
+            default => null,
+        };
         $key = match ($fact->kind) {
             'choose_turn_order' => 'first' === $fact->option ? JournalKey::TurnOrderFirst : JournalKey::TurnOrderSecond,
             'mulligan' => 'redraw' === $fact->option ? JournalKey::MulliganRedraw : JournalKey::MulliganKeep,
             'end_main_phase' => JournalKey::TurnEnd,
             'give_don' => null === $given ? null : JournalKey::MainGiveDon,
+            'play_card' => null === $given ? null : JournalKey::MainPlayCharacter,
             default => null,
         };
         $params = ['subject' => $names[$fact->seat], ...$given ?? []];
@@ -111,6 +121,26 @@ final class RankLines
         $card = $before->seat((int) $move->fields['seat'])->cardsById()[(string) $move->fields['card']] ?? null;
 
         return null === $card ? null : ['count' => (int) $move->fields['count'], 'number' => $card->cardNumber];
+    }
+
+    /**
+     * [Above](#jouer-un-personnage) — what the line of a Character played says: the DON!! rested and the NUMBER of the
+     * card placed. Null when the step is `partial`.
+     *
+     * @return array{cost: int, number: string}|null
+     */
+    private static function played(GameState $before, StepMoves $moves): ?array
+    {
+        $placed = [] === $moves->moves ? null : $moves->moves[count($moves->moves) - 1];
+        $to = $placed?->fields['to'] ?? null;
+        if ($moves->partial || null === $placed?->card || !is_array($to)) {
+            return null;
+        }
+        $don = $moves->moves[0];
+        $cost = StepMoveKind::Don === $don->kind ? (int) $don->fields['count'] : 0;
+        $card = $before->seat((int) $to['seat'])->cardsById()[$placed->card] ?? null;
+
+        return null === $card ? null : ['cost' => $cost, 'number' => $card->cardNumber];
     }
 
     /** @return array{JournalKey, int|null, int}|null the line a move of the setup belongs to: key, seat, weight */

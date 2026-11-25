@@ -11,7 +11,7 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
  *
  * | Case | Fields | What it says |
  * |---|---|---|
- * | `move` | `card`, `from: {seat, zone}`, `to: {seat, zone}`, `faceDown` | a card changes zone |
+ * | `move` | `card`, `from: {seat, zone}`, `to: {seat, zone}`, `faceDown` | a card changes zone (`revealed`: E5/4.12) |
  * | `shuffle` | `seat`, `zone` | a pile is shuffled |
  * | `designate` | `seat` | the draw names who chooses the turn order (5.2.1.4) |
  * | `turn_order` | `first` | the seat that plays first is announced (5.2.1.5) |
