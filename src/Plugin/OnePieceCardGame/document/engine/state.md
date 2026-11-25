@@ -315,7 +315,7 @@ lecture depuis l'état du rang précédent, l'état du rang lu et la ligne `sess
 |---|---|
 | `kind` | le genre du fait (`choose_turn_order`, `mulligan`, `play_card`…), `imposed` pour un pas imposé par les règles, `origin` au rang 0, `rollback` pour un rang recopié |
 | `seat` | le siège du fait, `null` sinon |
-| `moves` | la liste ordonnée, vide pour `origin` et `rollback` ; un vocabulaire fermé, [`StepMoveKind`](../../Service/GameSetup/Step/StepMoveKind.php) : `move`, `shuffle`, `designate`, `turn_order`, `turn_start`, `phase`, `don`, `ready`, `no_draw`, `expire`, `rest`, `attack`, `power` |
+| `moves` | la liste ordonnée, vide pour `origin` et `rollback` ; un vocabulaire fermé, [`StepMoveKind`](../../Service/GameSetup/Step/StepMoveKind.php) : `move`, `shuffle`, `designate`, `turn_order`, `turn_start`, `phase`, `don`, `ready`, `no_draw`, `expire`, `rest`, `attack`, `power`, `clash` |
 | `partial` | présente et `true` quand le pas n'est pas encore dit par le vocabulaire : les mouvements sont alors la différence des deux états |
 
 L'ordre de chaque pas de la mise en place suit sa règle ([`SetupSteps`](../../Service/GameSetup/Step/SetupSteps.php)),
@@ -340,17 +340,25 @@ du bloqueur puis `attack` vers lui ; quand il n'en désigne aucun, aucun mouveme
 `hand` à `trash`, révélé au siège qui ne voyait pas la carte, puis `power` sur la carte qui reçoit le Contre, `amount`
 la valeur de l'effet en cours que le fait a écrit ; « Ne pas contrer » ne sert aucun mouvement
 ([`CounterSteps`](../../Service/GameSetup/Step/CounterSteps.php)) ; chaque contre est un rang ; un contre par un
-Événement `[Contre]` reste `partial`.
+Événement `[Contre]` reste `partial`. Le rang imposé qui suit la dernière demande d'un combat — parti de l'étape de
+Contre, de Dégât ou de Fin au repos — enchaîne le dégât et la fin du combat (ADR 0372) et sert `clash`, puis, le combat
+gagné, la carte du dessus de la Vie de `life` à `hand` — privée, nommée par sa place pour l'autre siège — ou le
+Personnage mis K.O., `don` de `given` à `rested` s'il portait des DON!! puis `move` de `character` à `trash`, puis les
+`expire` « pendant ce combat » du siège actif et de l'autre ; `battle` est levé
+([`DamageSteps`](../../Service/GameSetup/Step/DamageSteps.php)). Restent `partial` : une carte de Vie à
+`[Déclenchement]` ou prise par `[Exil]`, `[Double attaque]`, un remplacement du dégât, un Leader touché sans Vie, un
+effet ouvert par le K.O. ou la Fin, et le rang parti de l'étape d'Attaque.
 
 | Genre | Champs | Ce qu'il dit |
 |---|---|---|
 | `don` | `seat`, `count`, `from`, `to`, `card` | `count` DON!! changent de place ou d'état ; `from`, `to` : `don_deck`, `active`, `rested`, `given` ; `card` la carte qui les portait ou les reçoit, sinon `null` |
 | `ready` | `seat`, `cards` | ces cartes du terrain se redressent, en lot |
 | `no_draw` | `seat` | la Pioche est sautée (premier tour du premier joueur) |
-| `expire` | `seat`, `cards` | les effets de `seat` « pendant ce tour » s'arrêtent sur ces cartes du terrain, en lot ([`TurnEndSteps`](../../Service/GameSetup/Step/TurnEndSteps.php#expire)) |
+| `expire` | `seat`, `cards` | les effets de `seat` « pendant ce tour » ([`TurnEndSteps`](../../Service/GameSetup/Step/TurnEndSteps.php#expire)) ou « pendant ce combat » ([`DamageSteps`](../../Service/GameSetup/Step/DamageSteps.php#ordre)) s'arrêtent sur ces cartes du terrain, en lot |
 | `rest` | `seat`, `cards` | ces cartes du terrain s'épuisent, en lot — l'attaquant déclaré ou le bloqueur, le pendant de `ready` |
 | `attack` | `attacker`, `target` | l'attaque vise cette carte — la cible choisie ou le bloqueur ; deux cartes du terrain, publiques, servies par leur identité |
 | `power` | `seat`, `card`, `amount` | `card` gagne `amount` de puissance pendant ce combat — le Contre d'un Personnage ; `StepTally` vérifie l'écart des effets en cours `power` sur la carte |
+| `clash` | `attacker`, `target`, `attack`, `defense`, `won` | les deux puissances comparées à l'étape de Dégât, lues par `CurrentPower` sur l'état d'avant, et si l'attaque passe (`attack` au moins `defense`) |
 
 Une DON!! n'a pas d'identité servie : le mouvement porte un compte. **Un ordre écrit n'est jamais servi contre l'état** :
 s'il ne finit pas là où l'état met chaque carte, chaque DON!!, chaque orientation et la cible du combat
@@ -400,7 +408,10 @@ cible, chacune par `number` et `cardname` ([`RankLines`](../../Service/GameSetup
 ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#bloquer)). **Un contre en écrit une** :
 `battle.counter_character` nomme la carte défaussée (`number`, `cardname`) et porte `amount`, la valeur du `power`
 servi ; `battle.no_counter` dit le refus ; un contre par un Événement garde l'aveu
-([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#contrer)). **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
+([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#contrer)). **L'étape de Dégât en écrit une** : `battle.damage` nomme le siège
+qui subit (`subject`), `battle.ko` le Personnage mis K.O. (`number`, `cardname`), `battle.failed` porte `attack` et
+`defense` quand l'attaque échoue ; la fin du combat n'en écrit aucune
+([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#degat)). **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
 six ou atteint l'origine. **Un rang de `/rollback` n'écrit rien, et la lecture reprend au rang qu'il recopie** : après
 un retour arrière, le journal est celui du rang repris.
 
