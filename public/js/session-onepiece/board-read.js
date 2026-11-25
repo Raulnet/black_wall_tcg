@@ -229,7 +229,8 @@ export function readStep(data) {
  * Les places d'un `don` sont servies par leur seul nom (`don_deck`, `active`, `rested`, `given`, E5/4.8) : elles se
  * lisent comme une place sans siège, `{seat: null, zone}` ; `count` et `cards` (`ready`) sont recopiés, `revealed` —
  * le nom de place au départ d'une carte que le mouvement révèle (E5/4.12) — aussi, comme l'attaquant et la cible d'un
- * `attack` et l'écart d'un `power` (`amount`, E5/4.13 à 4.15).
+ * `attack` et l'écart d'un `power` (`amount`, E5/4.13 à 4.15) ; les deux puissances comparées d'un `clash` et son issue
+ * (`attack`, `defense`, `won`, E5/4.16), recopiées : l'écran ne les compare pas.
  */
 function readMove(move) {
     const place = (where) => (typeof where === 'string' ? { seat: null, zone: where } : {
@@ -255,6 +256,9 @@ function readMove(move) {
         attacker: typeof move?.attacker === 'string' ? move.attacker : null,
         target: typeof move?.target === 'string' ? move.target : null,
         amount: Number.isInteger(move?.amount) ? move.amount : null,
+        attack: Number.isInteger(move?.attack) ? move.attack : null,
+        defense: Number.isInteger(move?.defense) ? move.defense : null,
+        won: typeof move?.won === 'boolean' ? move.won : null,
     };
 }
 

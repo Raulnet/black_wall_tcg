@@ -176,13 +176,16 @@ test('un pas `partial` pendant le combat : aucune carte ne bouge, la bande suit 
 });
 
 test('le rang qui finit le combat (`clash`) referme la bande ; la partie finie aussi, `battle` resté à `end`', () => {
-    const step = { sequence: 38, kind: 'imposed', seat: null, moves: [{ kind: 'clash' }] };
-    assert.deepEqual(brief(plan(served({ step, battle: null, awaiting: null }))), [[['band', null]]]);
+    const clash = { kind: 'clash', attacker: 's1-c03', target: 's0-c00', attack: 7000, defense: 5000, won: true };
+    const step = { sequence: 38, kind: 'imposed', seat: null, moves: [clash] };
+    assert.deepEqual(brief(plan(served({ step, battle: null, awaiting: null }))).map((beat) => beat[0][0]),
+        ['clash', 'band'], 'la comparaison (E6/4.9), puis la bande refermée');
 
-    const over = served({ step: { sequence: 90, kind: 'imposed', seat: null, moves: [{ kind: 'clash' },
+    const over = served({ step: { sequence: 90, kind: 'imposed', seat: null, moves: [clash,
         { kind: 'game_over' }] }, battle: { step: 'end', attacker: 's1-c03', target: 's0-c00' }, awaiting: null,
     outcome: { result: 'no_life', winner: 1 } });
-    assert.deepEqual(brief(plan(over)), [[['band', null]]]);
+    assert.deepEqual(brief(plan(over)).map((beat) => beat[0][0]), ['clash', 'band']);
+    assert.equal(plan(over)[1][0].battle, null);
     const model = readBoard(over, 0);
     assert.equal(battleShown(model), false);
     assert.equal(arrowOf(model), null, 'partie finie : ni flèche');

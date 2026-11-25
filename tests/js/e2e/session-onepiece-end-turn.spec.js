@@ -45,6 +45,10 @@ function observe() {
                 if (node.nodeType === 1 && node.classList.contains('op-banner')) {
                     note('banner', node.textContent);
                 }
+                // La comparaison jouée (E6/4.9) : le `@long` compte celles que l'écran a montrées.
+                if (node.nodeType === 1 && node.matches('.op-clash[data-clash-result]')) {
+                    note('clash', node.classList.contains('is-losing'));
+                }
             });
         }
     }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'],
@@ -224,6 +228,7 @@ test('@long le joueur passe chaque tour jusqu’à la fin de la partie : l’éc
     const answered = [];
     const clicked = [];
     let presses = 0;
+    let compared = 0;
     for (let guard = 0; guard < 600; guard += 1) {
         await expect(over.or(endTurn(board)).or(stopped).or(refuse).first()).toBeVisible({ timeout: 180_000 });
         if (await over.isVisible()) {
@@ -255,17 +260,33 @@ test('@long le joueur passe chaque tour jusqu’à la fin de la partie : l’éc
             .find(Boolean) ?? projection.legalActions[0];
         answered.push(`${projection.awaiting.kind}→${action.kind}`);
         await api(page, 'post', `/api/sessions/${id}/action`, { seq: projection.sequence, actionId: action.id });
+        compared += (await played(page)).filter((entry) => entry[0] === 'clash').length;
         await page.reload();
     }
     await expect(over).toBeVisible();
     await expect(over.locator('.op-side__q')).toHaveText('Game over.');
     await shot(page, 'op-end-game-over');
     const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
+    compared += (await played(page)).filter((entry) => entry[0] === 'clash').length;
+    // Les rangs qui ont servi une comparaison (E6/4.9), relus par les routes : l'écran a dû les jouer tous.
+    const served = { clash: 0, failed: 0, life: 0, ko: 0 };
+    for (let sequence = 1; sequence <= projection.sequence; sequence += 1) {
+        const moves = (await api(page, 'get', `/api/sessions/${id}/state?sequence=${sequence}`)).projection.step?.moves
+            ?? [];
+        const clash = moves.find((move) => move.kind === 'clash');
+        served.clash += clash ? 1 : 0;
+        served.failed += clash?.won === false ? 1 : 0;
+        served.life += moves.filter((move) => move.kind === 'move' && move.from?.zone === 'life').length;
+        served.ko += clash ? moves.filter((move) => move.kind === 'move' && move.from?.zone === 'character'
+            && move.to?.zone === 'trash').length : 0;
+    }
     const seconds = Math.round((Date.now() - started) / 1000);
     console.log(`partie #${id} : tour ${projection.state.turn}, issue ${JSON.stringify(projection.outcome)}, `
         + `${presses} « End turn », ${clicked.length} refus cliqués (${clicked.filter((k) => k === 'no_block').length}`
         + ` no_block, ${clicked.filter((k) => k === 'no_counter').length} no_counter), ${answered.length} réponses par`
-        + ` les routes (${answered.join(', ')}), ${seconds} s`);
+        + ` les routes (${answered.join(', ')}), ${compared} comparaisons jouées à l'écran pour ${served.clash}`
+        + ` servies (${served.failed} ratées, ${served.life} cartes de Vie prises, ${served.ko} K.O.), ${seconds} s`);
+    expect(compared, 'chaque comparaison servie jouée à l’écran').toBe(served.clash);
     expect(answered.filter((one) => /^(block|counter)→/.test(one)), 'l’écran pose block et counter').toEqual([]);
     expect(projection.outcome).not.toBeNull();
     expect(errors).toEqual([]);

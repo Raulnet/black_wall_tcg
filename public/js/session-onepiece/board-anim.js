@@ -1,5 +1,5 @@
 /*
- * LES PRIMITIVES DU LECTEUR DE PAS, posées sur le plateau — one-piece E6/4.3, E6/4.4, E6/4.5, E6/4.6, E6/4.8.
+ * LES PRIMITIVES DU LECTEUR DE PAS, posées sur le plateau — one-piece E6/4.3 à E6/4.6, E6/4.8, E6/4.9.
  * La moitié DOM de `board-step.js` : chaque appel planifié y devient une primitive du kit d'Ink Panel (`window.OpAnim`, `op-anim.js`, chargé tel quel
  * et jamais édité). Ce module trouve les éléments que la primitive anime — une pile, un compteur, une main, une
  * carte — dans le plateau que le rendu de la 4.2 a dessiné pour le rang d'avant, et n'en écrit aucun autre.
@@ -20,6 +20,7 @@
 import { bonusLive, cardHtml, donBadgeHtml, escapeHtml, playedFlagHtml } from './board-view.js';
 import { appendLog } from './board-log.js';
 import { clashHtml } from './board-mid.js';
+import { clashResultHtml } from './board-battle.js';
 
 /**
  * @param {HTMLElement} root le plateau (`[data-op-board]`)
@@ -230,6 +231,20 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
         },
         present: (call) => present(call),
         band: (call) => band(call.battle),
+        clash: (call) => clash(call),
+        life: (call) => life(call),
+        ko: (call) => {
+            const element = byId(call.card.id) ?? cardEl(call.from, call.card.id);
+            const to = pile(call.to.seat, call.to.zone);
+            if (!element || !to) {
+                return null;
+            }
+            const slot = element.closest('.op-slot');
+            slot?.querySelector('.op-slot__cap')?.remove();
+
+            return anim.ko(element, to, counter(call.to.seat, call.to.zone))
+                .then(() => slot?.classList.add('is-empty'));
+        },
         // Le journal garde toute la partie et défile (E6/4.6.2) : chaque ligne neuve par `OpAnim.log`.
         log: (lines) => appendLog(root.querySelector('[data-log]'), lines, t),
         error: (error) => console.error(error),
@@ -317,6 +332,69 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
         }
 
         return steps.length > 0 ? Promise.all(steps) : null;
+    }
+
+    /**
+     * La comparaison (E6/4.9, lignes 4.11 et 4.12, démo B5) : le combat compact prend les deux puissances servies, le
+     * signe et le verdict, et frappe (`clash`) ; l'attaque ratée, la valeur de l'attaquant rebondit (`rebound`).
+     */
+    function clash(call) {
+        const mid = root.querySelector('[data-mid]');
+        const box = fragment(clashResultHtml(call, catalogue, t));
+        if (!mid || !box) {
+            return null;
+        }
+        const shown = mid.querySelector('.op-clash');
+        if (shown) {
+            shown.replaceWith(box);
+        } else {
+            mid.appendChild(box);
+        }
+
+        return anim.clash(box).then(() => (call.won === false
+            ? anim.rebound(box.querySelector('.op-clash__side--atk .op-clash__total')) : null));
+    }
+
+    /**
+     * Une carte de Vie prise (E6/4.9, ligne 4.14, démo B7b) : le dessus de la Vie — sa première carte dessinée, l'indice
+     * 0 servi — quitte sa place (qui passe en pointillé), « n / Vie » baisse ; elle entre dans la main, retournée si le
+     * siège la voit et restée de dos sinon, ou part au Trash (`[Exil]`), retournée d'abord.
+     */
+    function life(call) {
+        const element = cardEl(call.from, call.card.id);
+        if (!element) {
+            return null;
+        }
+        element.closest('li')?.classList.add('is-gone');
+        const down = lifeDown(call.from.seat);
+        if (call.to.zone === 'trash') {
+            const to = pile(call.to.seat, call.to.zone);
+            const turned = call.card.number ? reveal(element, call.card.number) : Promise.resolve();
+
+            return to ? Promise.all([down, turned.then(() => anim.leave(element, to))
+                .then(() => tick(call.to.seat, call.to.zone, 1))]) : down;
+        }
+        const into = landing(call.to, element);
+        if (!into) {
+            return down;
+        }
+
+        // La place en éventail (`--i`) vient de `landing()` : aucun `prepare` qui la retirerait (démo B7b).
+        return Promise.all([down, anim.move(element, into)
+            .then(() => (call.card.number ? reveal(element, call.card.number) : null))]);
+    }
+
+    /** « n / Vie » baisse d'une carte en route ; la marque de la dernière carte suit. La pose remet le nombre servi. */
+    function lifeDown(seat) {
+        const zone = zoneOf(seat, 'life');
+        const node = zone?.querySelector('.op-life__n');
+        const n = Number.parseInt(node?.textContent ?? '', 10);
+        if (!node || !Number.isInteger(n)) {
+            return null;
+        }
+        zone.classList.toggle('is-last', n - 1 === 1);
+
+        return anim.value(node, `${Math.max(0, n - 1)}${node.querySelector('small')?.outerHTML ?? ''}`);
     }
 
     /**

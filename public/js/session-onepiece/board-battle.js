@@ -13,6 +13,10 @@
  *
  * Il ne DÉCIDE rien (`.agent/plateau.md`) : aucune puissance comparée, aucun « ce contre suffit » ; les deux puissances
  * de la Demande « Counter? » sont celles que l'état SERT (`derived.power`), imprimées telles quelles.
+ *
+ * La comparaison (E6/4.9, `clashResultHtml()`) : les deux puissances que le mouvement `clash` SERT, le signe que son
+ * issue servie (`won`) nomme — `≥` passée, `<` ratée — et le verdict que le lecteur de pas a lu dans le rang ; rien
+ * n'y est comparé.
  */
 
 import { escapeHtml } from './board-view.js';
@@ -166,4 +170,27 @@ export function counterAskHtml(model, t, catalogue) {
 /** La phrase de la Demande une fois la carte de Contre choisie, ses receveurs allumés. */
 export function counterReceiverHtml(name, t) {
     return t.html('ask.counter_receiver', { card: bold(name ?? '—') });
+}
+
+/**
+ * Le combat compact à l'étape de Dégât (E6/4.9, ligne 4.11, démos B5, B6, B7) : les deux cartes nommées, leurs deux
+ * puissances SERVIES, le signe de l'issue servie et le verdict ; `is-losing` quand l'attaque rate.
+ *
+ * @param {{attacker: {number: ?string}, target: {number: ?string}, attack: ?number, defense: ?number, won: ?boolean,
+ *        verdict: {key: string, holes: object}}} call l'appel `clash` du lecteur de pas
+ */
+export function clashResultHtml(call, catalogue, t) {
+    const name = (number) => (number ? catalogue?.[number]?.name ?? number : '—');
+    const side = (card, role, kind, value) => `<div class="op-clash__side op-clash__side--${kind}">`
+        + `<span class="op-clash__role">${t.html(role)}</span>`
+        + `<span class="op-clash__name">${escapeHtml(name(card?.number))}</span>`
+        + `<span class="op-clash__total">${escapeHtml(Number.isInteger(value) ? value : '—')}</span></div>`;
+    const sign = call.won === true ? 'clash.won' : (call.won === false ? 'clash.lost' : 'clash.vs');
+
+    return `<div class="op-clash${call.won === false ? ' is-losing' : ''}" role="group"`
+        + ` aria-label="${t.html('clash.aria')}" data-clash-result>`
+        + side(call.attacker, 'clash.attacker', 'atk', call.attack)
+        + `<div class="op-clash__vs"><span class="op-clash__sign">${t.html(sign)}</span>`
+        + `<span class="op-clash__verdict">${t.html(call.verdict.key, call.verdict.holes)}</span></div>`
+        + side(call.target, 'clash.attacked', 'def', call.defense) + '</div>';
 }
