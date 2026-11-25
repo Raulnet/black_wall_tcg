@@ -1,6 +1,6 @@
 /*
  * LE PLATEAU ONE PIECE JOUE LA PARTIE — one-piece E6/4.3, E6/4.5, E6/4.6, E6/4.6.1, E6/4.7, E6/4.8, E6/4.10, E6/4.11,
- * E6/4.20.
+ * E6/4.19, E6/4.20.
  * Le seul module qui ENVOIE : `POST /advance` tant que la
  * projection le demande, `POST /action` quand la partie attend le joueur, chacun `{seq, …}` au rang qu'il a lu
  * (`.agent/routing.md`) — rien d'autre.
@@ -30,7 +30,8 @@
  *      mêmes gestes et le même tampon (E6/4.11) ; la demande `discard_character` du sixième Personnage
  *      (`board-discard-gesture.js`) : les Personnages offerts marqués, un clic défausse, la carte payée se posant à
  *      l'emplacement libéré ; la demande `trigger` (E6/4.20, `board-trigger.js`) : la carte de Vie au panneau,
- *      « Activate » (Entrée) et « Don't activate — keep it » (Échap), les deux identifiants servis ;
+ *      « Activate » (Entrée) et « Don't activate — keep it » (Échap), les deux identifiants servis ; un ÉVÉNEMENT offert
+ *      se joue comme un Personnage (E6/4.19), au clic ou glissé sur le panneau « En jeu », par le même tampon ;
  *   3. sinon, si `projection.advance` est vrai : un pas, `POST /advance`.
  * Chaque réponse acceptée porte le rang neuf : son pas est joué (`board-step.js`, `board-anim.js`), ses lignes neuves
  * de journal écrites, puis l'état posé par le rendu de la 4.2. Un refus (`409`, `422`) se rend par la primitive

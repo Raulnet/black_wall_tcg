@@ -1,7 +1,8 @@
 /*
- * JOUER UN PERSONNAGE OU UN LIEU À L'ÉCRAN, posé sur le plateau — one-piece E6/4.7, E6/4.11. La moitié DOM de
+ * JOUER UNE CARTE DE LA MAIN À L'ÉCRAN, posé sur le plateau — one-piece E6/4.7, E6/4.11, E6/4.19. La moitié DOM de
  * `board-character.js`. Un Lieu offert se joue par les mêmes gestes : au clic, ou glissé sur l'emplacement de Lieu
- * (vide ou occupé) ou sur le panneau, le cartouche disant « Play the Stage ».
+ * (vide ou occupé) ou sur le panneau, le cartouche disant « Play the Stage » ; un Événement offert, au clic ou glissé
+ * sur le panneau « En jeu », sa seule destination, le cartouche disant « Play the Event » (E6/4.19).
  *
  * Pendant la demande `main` du joueur, et seulement si le serveur offre `play_card` pour un Personnage de sa main, le
  * geste se branche : un CLIC sur la carte envoie l'action ; la carte GLISSÉE — par le glisser-déposer de l'épreuve,

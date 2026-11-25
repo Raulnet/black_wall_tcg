@@ -102,15 +102,15 @@ function recorder() {
 const dons = (seat, count) => ({ kind: 'don', seat, count, from: 'active', to: 'rested', card: null });
 const move = (id, from, to, extra = {}) => ({ kind: 'move', card: id, from, to, faceDown: false, ...extra });
 
-test('un Lieu offert est jouable, un Événement offert reste éteint ; son genre de geste est `stage`', () => {
+test('un Lieu offert est jouable — un Événement offert aussi depuis la 4.19 ; son genre de geste est `stage`', () => {
     const offer = [action('play_card', 's0-c10'), action('play_card', 's0-c12'), action('play_card', 's0-c13'),
         action('end_main_phase', null)];
     const model = readBoard(served({ legalActions: offer }), 0);
     const offers = playOffers(model.actions, model.seats[0].hand.cards, CATALOGUE);
-    assert.deepEqual([...offers.keys()], ['s0-c10', 's0-c13']);
+    assert.deepEqual([...offers.keys()], ['s0-c10', 's0-c12', 's0-c13']);
     assert.equal(playKind(model.seats[0].hand.cards[3], CATALOGUE), STAGE_KIND);
-    assert.equal(playKind(model.seats[0].hand.cards[2], CATALOGUE), null, 'l’Événement : sa fiche est la 4.19');
-    assert.deepEqual(handMarks(model, CATALOGUE), { 's0-c11': UNPLAYABLE, 's0-c12': UNPLAYABLE });
+    assert.equal(playKind(model.seats[0].hand.cards[2], CATALOGUE), 'event', 'l’Événement : E6/4.19');
+    assert.deepEqual(handMarks(model, CATALOGUE), { 's0-c11': UNPLAYABLE });
 });
 
 test('le glisser d’un Lieu : l’emplacement de Lieu (vide ou occupé) et le panneau, « Play the Stage » ; aucun rang', () => {

@@ -22,6 +22,33 @@ import { appendLog } from './board-log.js';
 import { clashHtml, inPlayHtml } from './board-mid.js';
 import { clashResultHtml } from './board-battle.js';
 
+/** Ce qu'une carte fait dans le panneau « En jeu » avant de partir au Trash (E6/4.19) : s'illuminer, se tenir. */
+export const GLOW = 'glow';
+export const HOLD = 'hold';
+
+/** La part de la tenue que la démo B5 donne à un Événement `[Contre]` montré (`--op-t-hold`, × 0,6). */
+const HELD = 0.6;
+
+/**
+ * Le passage d'une carte de la main au Trash par « En jeu », PUR (E6/4.8, E6/4.19) : l'étiquette du panneau et ce que
+ * la carte y fait. Un Événement — sa catégorie imprimée, lue pour la nommer — joué en phase Principale dit « Event » et
+ * s'illumine de « Main » (démo B4) ; joué en Contre, il dit « Counter » et se tient (démo B5) ; toute autre carte (le
+ * Contre d'un Personnage) passe sans rien faire.
+ *
+ * @param {{counter: boolean}} call l'appel `present` (`board-step.js`)
+ * @param {object|null} printed la carte imprimée (le catalogue), `null` si le siège ne la voit pas
+ * @returns {{hint: string, act: ?string, keyword: ?string}}
+ */
+export function presentShape(call, printed) {
+    const event = printed?.category === 'evenement';
+    if (call.counter) {
+        return { hint: 'in_play.counter', act: event ? HOLD : null, keyword: null };
+    }
+
+    return event ? { hint: 'in_play.event', act: GLOW, keyword: 'in_play.event_main' }
+        : { hint: 'in_play.to_trash', act: null, keyword: null };
+}
+
 /**
  * @param {HTMLElement} root le plateau (`[data-op-board]`)
  * @param {{t: object, catalogue: object, viewer: number, pose: function, chosen: HTMLElement[], played: ?object}}
@@ -286,6 +313,11 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
     /**
      * Une carte de la main au Trash (E6/4.8, ligne 4.8, démo B5) : elle passe par « En jeu » (`present`), s'y retourne
      * si elle était de dos, puis part au Trash ; le panneau reprend ensuite ce que le rendu direct y avait posé.
+     *
+     * UN ÉVÉNEMENT (E6/4.19, lignes 3.8 et 4.9, démos B4 et B5) — sa catégorie imprimée le dit, le catalogue étant lu
+     * pour nommer la carte — fait le même trajet, le panneau disant « Event » : joué en phase Principale, il s'illumine
+     * (`glow`, « Main ») avant de partir ; joué en Contre, il se tient le temps de la démo B5 (60 % de la tenue). Son
+     * effet n'est pas joué ici : il se résout au rang suivant (E5/4.25), posé sans voyage jusqu'à la 4.12.
      */
     function present(call) {
         const element = cardEl(call.from, call.card.id, call.card.at ?? null);
@@ -297,15 +329,24 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
         const saved = sec.innerHTML;
         const number = call.card.reveal ?? call.card.number;
         const printed = number ? catalogue[number] ?? null : null;
+        const shape = presentShape(call, printed);
         const shown = anim.present(element, sec, {
             tag: t.html('side.in_play'),
-            hint: t.html(call.counter ? 'in_play.counter' : 'in_play.to_trash'),
+            hint: t.html(shape.hint),
             name: escapeHtml(printed?.name ?? number ?? ''),
             num: escapeHtml(number ?? ''),
             prepare: toBoardCard,
         });
+        const acts = () => {
+            if (shape.act === GLOW) {
+                return anim.glow(element, t.html(shape.keyword));
+            }
+
+            return shape.act === HOLD ? anim.wait(anim.t(element, '--op-t-hold', HELD)) : null;
+        };
 
         return shown.then(() => (call.card.reveal ? reveal(element, call.card.reveal) : null))
+            .then(acts)
             .then(() => anim.leave(element, to))
             .then(() => {
                 sec.innerHTML = saved;

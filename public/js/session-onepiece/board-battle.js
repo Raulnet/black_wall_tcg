@@ -9,7 +9,8 @@
  *   - `block` (7.1.2.1) : `block:{carte}` pour chaque `[Bloqueur]` qu'il peut épuiser, `no_block` (« Don't block ») ;
  *   - `counter` (7.1.3.1) : `counter_character:{carte},{receveur}` pour chaque Personnage de la main ET chaque carte qui
  *     peut recevoir son Contre (le Leader, puis chaque Personnage), `no_counter` (« Don't counter ») ; un Événement
- *     `[Contre]` (`counter_event`) n'est pas posé : sa fiche vient avec le tampon (4.19).
+ *     `[Contre]` offert (`counter_event`) n'est pas posé, sa carte éteinte : son tampon n'est pas servi aux routes
+ *     (`payment_not_served`, E5/4.25, question 3) — E6/4.19, écart 1.
  *
  * Il ne DÉCIDE rien (`.agent/plateau.md`) : aucune puissance comparée, aucun « ce contre suffit » ; les deux puissances
  * de la Demande « Counter? » sont celles que l'état SERT (`derived.power`), imprimées telles quelles.

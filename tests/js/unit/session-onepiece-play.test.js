@@ -90,11 +90,12 @@ const PAY_OFFER = [action('decline_play', 's0-c10'), action('disengage_don', 's0
 const paying = () => served({ awaiting: { kind: 'pay', seat: 0, about: ['s0-c10'], amount: 5 }, legalActions: PAY_OFFER,
     payment: PAYMENT });
 
-test('les cartes jouables de la main : exactement les Personnages et les Lieux offerts — un Événement offert ne l’est pas', () => {
+test('les cartes jouables de la main : exactement les cartes offertes — Personnage, Lieu, Événement', () => {
     const model = readBoard(served({ legalActions: MAIN_OFFER }), 0);
     const offers = playOffers(model.actions, model.seats[0].hand.cards, CATALOGUE);
-    // E6/4.11 : le Lieu offert (Moby Dick) est jouable ; l'Événement offert reste éteint jusqu'à la 4.19.
-    assert.deepEqual([...offers], [['s0-c10', 'play_card:s0-c10'], ['s0-c13', 'play_card:s0-c13']],
+    // E6/4.11 : le Lieu offert (Moby Dick) est jouable ; E6/4.19 : l'Événement offert (Fire Fist) aussi.
+    assert.deepEqual([...offers], [['s0-c10', 'play_card:s0-c10'], ['s0-c12', 'play_card:s0-c12'],
+        ['s0-c13', 'play_card:s0-c13']],
         'Marco n’est pas offert : il n’est pas jouable');
     assert.equal(offersPlay(model, CATALOGUE), true);
     assert.equal(offersPlay(readBoard(served({ legalActions: [action('end_main_phase', null)] }), 0), CATALOGUE), false);
@@ -103,9 +104,9 @@ test('les cartes jouables de la main : exactement les Personnages et les Lieux o
 test('la main pendant `main` : les autres cartes s’éteignent, d’après l’offre ; le rendu les porte', () => {
     const model = readBoard(served({ legalActions: MAIN_OFFER }), 0);
     const marks = handMarks(model, CATALOGUE);
-    assert.deepEqual(marks, { 's0-c11': UNPLAYABLE, 's0-c12': UNPLAYABLE });
+    assert.deepEqual(marks, { 's0-c11': UNPLAYABLE });
     const { html } = handHtml(model.seats[0], CATALOGUE, true, EN, marks);
-    assert.equal((html.match(/is-unplayable/g) ?? []).length, 2);
+    assert.equal((html.match(/is-unplayable/g) ?? []).length, 1);
     assert.match(html, /<div class="op-card" data-card="OP16-046" data-id="s0-c10"/, 'Jinbe reste allumé');
     assert.deepEqual(handMarks(readBoard(served({ awaiting: { kind: 'block', seat: 0 } }), 0), CATALOGUE), {},
         'hors de `main` et de `pay`, aucune marque');
@@ -165,7 +166,7 @@ test('le glisser : la carte offerte ouvre les emplacements libres et le panneau 
     const offers = new Map([['s0-c10', 'play_card:s0-c10']]);
     const gesture = playDrag({ offers, idOf: (el) => el.id, slots: () => [slotA, slotB], panel,
         label: () => playLabel(EN), drop: (answer) => sent.push(answer) });
-    assert.deepEqual(gesture.kinds, [CHARACTER_KIND, 'stage']);
+    assert.deepEqual(gesture.kinds, [CHARACTER_KIND, 'stage', 'event']);
     assert.equal(gesture.claims(jinbe), true);
     assert.equal(gesture.claims(marco), false, 'une carte que l’offre ne nomme pas ne se glisse pas');
     assert.deepEqual(gesture.targets(jinbe), [slotA, slotB, panel]);

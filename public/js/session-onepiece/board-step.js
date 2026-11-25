@@ -62,6 +62,13 @@
  * DON!! de la carte défaussée (`given → rested`), son départ au Trash — un `leave`, JAMAIS le `ko` : il n'y a pas de
  * `clash` dans ce rang —, puis la pose de la carte payée (`hand → character`).
  *
+ * UN ÉVÉNEMENT (E6/4.19, lignes 3.8 et 4.9) : son fait — `play_card` en phase Principale, `counter` à l'étape de
+ * Contre — sert le paiement (`don {active → rested}`) puis UN `move {hand → trash}`, `revealed` pour l'autre siège
+ * (E5/4.25) : la carte passe par « En jeu » (`present`, comme le Contre d'un Personnage), s'y retourne chez
+ * l'adversaire, puis part au Trash. L'état l'y pose au rang du fait, avant son effet : il n'y a ni lieu `shown` ni
+ * place `outside`. Son effet se résout au rang imposé suivant — `partial` s'il applique quelque chose (posé sans
+ * voyage), servi VIDE et sans `partial` s'il n'applique rien : ce rang ne donne aucun appel, seule la pose le rend.
+ *
  * ÊTRE ATTAQUÉ (E6/4.8, lignes 4.1, 4.2, 4.5, 4.8) : `rest` épuise des cartes du terrain (l'attaquant, le bloqueur), un
  * temps ; `attack` trace la flèche de l'attaquant à sa cible, ou la redirige quand une flèche est déjà posée (le
  * blocage) ; une carte de la main qui part au Trash (le Contre d'un Personnage, `move {hand → trash}`) passe par
