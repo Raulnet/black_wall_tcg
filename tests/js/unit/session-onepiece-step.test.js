@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs';
 import { readBoard, readJournal, readRefusal, readStep, withProjection } from
     '../../../public/js/session-onepiece/board-read.js';
 import { ANSWERS, askHtml, logHtml, logLine } from '../../../public/js/session-onepiece/board-mid.js';
-import { MOVE_KINDS, planStep, playStep } from '../../../public/js/session-onepiece/board-step.js';
+import { KNOWN_UNPLAYED, MOVE_KINDS, planStep, playStep } from '../../../public/js/session-onepiece/board-step.js';
 import { DON_KIND, GIVE_DON, giveDrag, giveLabel, giveTargets, offersGive } from
     '../../../public/js/session-onepiece/board-give.js';
 import { cardHtml } from '../../../public/js/session-onepiece/board-view.js';
@@ -286,6 +286,26 @@ test('un genre inconnu : une erreur en console et l’état posé, sans aucune a
     assert.deepEqual(calls, [['error', null], ['pose']]);
 });
 
+test('les genres servis que l’écran connaît sans les jouer encore : aucun appel, aucune erreur, la pose', async () => {
+    assert.deepEqual(KNOWN_UNPLAYED, ['rest', 'attack', 'power', 'clash']);
+    const rest = served({ step: { sequence: 20, kind: 'declare_attack', seat: 0,
+        moves: [{ kind: 'rest', seat: 0, cards: ['s0-c00'] }] } });
+    const attack = served({ step: { sequence: 21, kind: 'choose_attack_target', seat: 0,
+        moves: [{ kind: 'attack', attacker: 's0-c00', target: 's1-c00' }] } });
+    for (const data of [rest, attack]) {
+        assert.deepEqual(plan(data), []);
+        const { calls, prims } = recorder();
+        await playStep(readStep(data), readBoard(data, 0), 0, [{ id: '20:0' }], prims);
+        assert.deepEqual(calls, [['log', ['20:0']], ['pose']]);
+    }
+    const mixed = served({ step: { sequence: 22, kind: 'imposed', seat: null,
+        moves: [{ kind: 'phase', phase: 'main' }, { kind: 'power' }, { kind: 'clash' }] } });
+    assert.deepEqual(plan(mixed).map((beat) => beat.map((call) => call.op)), [['phase']], 'le reste se joue');
+    assert.throws(() => plan(served({ step: { sequence: 23, kind: 'imposed', seat: null,
+        moves: [{ kind: 'rest', seat: 0, cards: [] }, { kind: 'teleport' }] } })), /unknown_move:teleport/,
+    'hors des deux listes : lève toujours');
+});
+
 test('le journal : chaque ligne a sa clef d’écran (rang:position), le tour `—` pendant la mise en place', () => {
     const data = served({ journal: [
         { sequence: 1, turn: 0, seat: null, key: 'setup.decks_shuffled', text: 'Both decks are shuffled' },
@@ -297,7 +317,8 @@ test('le journal : chaque ligne a sa clef d’écran (rang:position), le tour `�
     assert.deepEqual(logLine(lines[0], EN), { turn: '—', what: 'Both decks are shuffled' });
     assert.deepEqual(logLine(lines[2], EN), { turn: 'T1', what: 'end_main_phase' }, 'sans gabarit : la clef');
     const html = logHtml(readBoard(data, 0), EN);
-    assert.equal((html.match(/<li>/g) ?? []).length, 3);
+    assert.equal((html.match(/<li>/g) ?? []).length, 2);
+    assert.equal((html.match(/<li class="op-log__newturn">/g) ?? []).length, 1, 'le trait du tour 1 (E6/4.6.2)');
     assert.match(html, /<span class="op-log__who"><\/span>/, 'option A : la colonne « qui » reste vide');
 });
 

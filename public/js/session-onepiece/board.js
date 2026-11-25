@@ -1,11 +1,14 @@
 /*
- * LE PLATEAU ONE PIECE — one-piece E6/4.2, E6/4.3.
+ * LE PLATEAU ONE PIECE — one-piece E6/4.2, E6/4.3, E6/4.6.2.
  *
  * Son premier geste est `GET /api/sessions/{id}/state` (`.agent/routing.md` : aucun état dans le HTML), au rang que
  * l'adresse de la page nomme (`?sequence=N`) ou au dernier. Il lit la réponse par `board-read.js`, la dessine par
  * `board-view.js` et `board-mid.js` — le journal léger compris (`projection.journal`) — et pose le balisage dans le
  * gabarit. C'est le RENDU DIRECT d'un état, le seul : après chaque pas animé, `board-play.js` repose le rang reçu par
  * cette même fonction.
+ *
+ * Le journal qu'il pose est celui qu'il TIENT (`board-log.js`, E6/4.6.2) : les lignes servies fusionnées à celles déjà
+ * lues, si bien qu'une pose n'en retire aucune ; et la touche Espace masque ou affiche les mains (`board-hands.js`).
  *
  * Il ne joue la partie (`board-play.js`) que pour le joueur qui tient un siège humain, au dernier rang : une page
  * ouverte à `?sequence=N`, ou regardée sans siège, se dessine et n'envoie rien (ADR 0365).
@@ -17,10 +20,15 @@
 import { readBoard } from './board-read.js';
 import { halfHtml, handHtml } from './board-view.js';
 import { askHtml, inPlayHtml, logHtml, midHtml, stateSentence } from './board-mid.js';
+import { fillLog, holdJournal } from './board-log.js';
+import { hands } from './board-hands.js';
 import { boardText } from './board-text.js';
 import { play } from './board-play.js';
 
 const root = document.querySelector('[data-op-board]');
+
+/** Les lignes du journal que le plateau tient, par plateau (E6/4.6.2) : une pose n'en retire aucune du haut. */
+const held = new WeakMap();
 
 if (root) {
     // Une image absente ou en erreur s'efface : la fiche de repli, posée dessous, reste (§8.5).
@@ -29,7 +37,9 @@ if (root) {
             event.target.remove();
         }
     }, true);
-    start(root, boardText(JSON.parse(root.dataset.texts || '{}')));
+    const t = boardText(JSON.parse(root.dataset.texts || '{}'));
+    hands(root);
+    start(root, t);
 }
 
 async function start(root, t) {
@@ -105,7 +115,9 @@ export function render(root, data, t, catalogue, viewer, options = {}) {
     root.querySelector('[data-mid]').innerHTML = midHtml(model, catalogue, t);
     fillHand(root, them, catalogue, false, t);
     fillHand(root, me, catalogue, true, t);
-    root.querySelector('[data-log]').innerHTML = logHtml(model, t);
+    const journal = holdJournal(held.get(root) ?? [], model.journal);
+    held.set(root, journal);
+    fillLog(root.querySelector('[data-log]'), logHtml({ ...model, journal }, t));
     root.querySelector('[data-in-play]').innerHTML = inPlayHtml(model, catalogue, t);
     root.querySelector('[data-ask]').innerHTML = askHtml(model, t, options);
     root.querySelector('[data-state-sentence]').textContent = stateSentence(model, t);
@@ -131,5 +143,8 @@ function fillHand(root, seat, catalogue, mine, t) {
     node.innerHTML = hand.html;
     if (!mine) {
         root.querySelector('[data-handbar="top"]').textContent = t.text('hand.theirs_bar', { n: hand.n });
+    } else {
+        root.querySelector('[data-handbar="bottom"]').innerHTML = t.html('hand.mine_bar',
+            { n: hand.n, key: `<kbd>${t.html('hand.key')}</kbd>` });
     }
 }

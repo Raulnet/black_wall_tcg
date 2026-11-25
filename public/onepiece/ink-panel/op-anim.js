@@ -215,14 +215,52 @@
       slot.remove(); return wait(t(card, '--op-t-hold'));
     }).then(function () { return card; });
   }
-  /* Le journal : une ligne par geste, le coup en cours en bas. */
+  /* Le journal : une ligne par geste, le coup en cours en bas. Il garde TOUTE la partie et défile.
+     Calé en bas tant que le joueur ne l'a pas remonté ; remonté, il ne bouge plus sous ses yeux et le
+     bouton « ↓ N nouveaux » compte ce qui est arrivé depuis (un clic, ou Fin, ramène en bas). */
+  var LOG_KEEP = 500;   // au-delà, les plus anciennes lignes tombent (une partie en fait rarement 200)
+  function logAtBottom(list) { return list.scrollHeight - list.scrollTop - list.clientHeight < 8; }
+  function logInit(list) {
+    if (list._opLog) return list._opLog;
+    var st = list._opLog = { unread: 0, jump: null, stuck: true };
+    var host = list.parentElement;
+    st.jump = document.createElement('button');
+    st.jump.type = 'button'; st.jump.className = 'op-log__jump'; st.jump.hidden = true;
+    host.appendChild(st.jump);
+    function sync() {
+      list.classList.toggle('is-scrolled', list.scrollTop > 2);
+      st.stuck = logAtBottom(list);
+      if (st.stuck) { st.unread = 0; st.jump.hidden = true; }
+    }
+    st.toBottom = function (instant) {
+      list.style.scrollBehavior = instant ? 'auto' : '';
+      list.scrollTop = list.scrollHeight;
+      list.style.scrollBehavior = '';
+      st.unread = 0; st.jump.hidden = true; st.stuck = true;
+      list.classList.toggle('is-scrolled', list.scrollTop > 2);
+    };
+    st.jump.addEventListener('click', function () { st.toBottom(false); list.focus({ preventScroll: true }); });
+    list.addEventListener('scroll', sync, { passive: true });
+    /* Le panneau change de hauteur (la carte « En jeu » arrive, part) : calé en bas, le journal y reste. */
+    if (global.ResizeObserver) new ResizeObserver(function () { if (st.stuck) st.toBottom(true); else sync(); }).observe(list);
+    list.addEventListener('keydown', function (e) { if (e.key === 'End') { e.preventDefault(); st.toBottom(false); } else if (e.key === 'Home') { e.preventDefault(); list.scrollTop = 0; } });
+    st.toBottom(true); sync();
+    return st;
+  }
   function log(list, turn, who, what, max) {
+    var st = logInit(list), stick = st.stuck;
+    var last = list.lastElementChild, lastTurn = last && last.querySelector('.op-log__turn');
     var li = document.createElement('li');
+    if (lastTurn && lastTurn.textContent !== String(turn)) li.className = 'op-log__newturn';
     li.innerHTML = '<span class="op-log__turn">' + turn + '</span><span class="op-log__who">' + who + '</span><span class="op-log__what">' + what + '</span>';
     list.appendChild(li);
-    while (list.children.length > (max || 6)) list.removeChild(list.firstElementChild);
+    while (list.children.length > (max || LOG_KEEP)) list.removeChild(list.firstElementChild);
+    if (stick) st.toBottom(true);
+    else { st.unread++; st.jump.textContent = '↓ ' + st.unread + ' nouveau' + (st.unread > 1 ? 'x' : ''); st.jump.hidden = false; }
     return play(li, 'op-anim-new', t(list, '--op-t-badge'));
   }
+  /* À l'ouverture du plateau : le journal se cale sur le coup le plus récent. */
+  function logReady(root) { (root || document).querySelectorAll('.op-log').forEach(function (l) { logInit(l); }); }
   /* La demande, en pied du panneau. */
   function ask(box, q, why, opts) {
     opts = opts || {};
@@ -410,7 +448,7 @@
     step: step,
     wait: wait, t: t, play: play,
     move: move, enter: enter, leave: leave, batch: batch, rest: rest, flip: flip, shuffle: shuffle,
-    show: show, panel: panel, present: present, log: log, ask: ask, glow: glow, strike: strike, strikeTo: strikeTo, aim: aim, unstrike: unstrike, redirect: redirect, clash: clash, rebound: rebound,
+    show: show, panel: panel, present: present, log: log, logReady: logReady, ask: ask, glow: glow, strike: strike, strikeTo: strikeTo, aim: aim, unstrike: unstrike, redirect: redirect, clash: clash, rebound: rebound,
     ko: ko, value: value, count: count, badge: badge, unbadge: unbadge, deflect: deflect,
     offer: offer, press: press, banner: banner, phase: phase, refuse: refuse
   };

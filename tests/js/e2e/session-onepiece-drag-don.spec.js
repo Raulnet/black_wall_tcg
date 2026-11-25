@@ -251,3 +251,41 @@ test('au clavier : Entrée prend la DON!!, → parcourt, Entrée la donne', asyn
     expect(sent).toHaveLength(1);
     expect(errors).toEqual([]);
 });
+
+/** Prend la DON!! `from` par son CENTRE et la mène au point `to` ; le bouton reste enfoncé (E6/4.6.2). */
+async function holdCentre(page, from, to) {
+    const a = await centre(from);
+    const b = await to;
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move(a.x + 3, a.y - 3);
+    await page.mouse.move(b.x, b.y, { steps: 12 });
+}
+
+test('mains masquées (Espace) : la DON!! se prend par son centre et se glisse sur le Leader', async ({ page }) => {
+    const errors = [];
+    const sent = [];
+    const id = await create(page, 7, 'hidden');
+    const board = await open(page, id, errors, sent);
+    await untilMain(page, board);
+    sent.splice(0);
+    const ace = await leader(board).getAttribute('data-id');
+
+    await page.keyboard.press('Space');
+    await expect(board).toHaveAttribute('data-hands', 'hidden');
+    await expect(board.locator('[data-hand="bottom"]')).toBeHidden();
+    await holdCentre(page, activeDons(board).first(), centre(leader(board)));
+    await expect(held(board)).toHaveCount(1);
+    await expect(leader(board)).toHaveClass(/is-over/);
+    const before = await rank(board);
+    await page.mouse.up();
+    await settled(page, board, id, before);
+    expect(sent.map((body) => body.actionId)).toEqual([`give_don:${ace}=1`]);
+    await expect(leader(board).locator('.op-card__don')).toHaveText('DON!! ×1');
+    // L'état tient à la pose du rang suivant ; Espace les remonte.
+    await expect(board).toHaveAttribute('data-hands', 'hidden');
+    await page.keyboard.press('Space');
+    await expect(board).toHaveAttribute('data-hands', 'shown');
+    await expect(board.locator('[data-hand="bottom"]')).toBeVisible();
+    expect(errors).toEqual([]);
+});

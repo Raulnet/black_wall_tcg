@@ -18,7 +18,7 @@
  */
 
 import { bonusLive, cardHtml, donBadgeHtml, escapeHtml } from './board-view.js';
-import { logItemHtml } from './board-mid.js';
+import { appendLog } from './board-log.js';
 
 /**
  * @param {HTMLElement} root le plateau (`[data-op-board]`)
@@ -190,18 +190,8 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [] }) {
 
             return anim.value(node, `${call.n}${node.querySelector('small')?.outerHTML ?? ''}`, delta);
         },
-        log: async (lines) => {
-            const list = root.querySelector('[data-log]');
-            for (const line of lines) {
-                const item = document.createElement('li');
-                item.innerHTML = logItemHtml(line, t);
-                list.appendChild(item);
-                while (list.children.length > 6) {
-                    list.removeChild(list.firstElementChild);
-                }
-                await anim.play(item, 'op-anim-new', anim.t(list, '--op-t-badge'));
-            }
-        },
+        // Le journal garde toute la partie et défile (E6/4.6.2) : chaque ligne neuve par `OpAnim.log`.
+        log: (lines) => appendLog(root.querySelector('[data-log]'), lines, t),
         error: (error) => console.error(error),
         pose,
     };

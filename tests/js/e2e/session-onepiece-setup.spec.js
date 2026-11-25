@@ -59,10 +59,24 @@ const posed = (board) => board.evaluate((root) => {
 
     return {
         board: copy.querySelector('.op-bd').innerHTML,
-        log: copy.querySelector('[data-log]').innerHTML,
+        log: [...copy.querySelectorAll('[data-log] > li')]
+            .map((li) => ({ newturn: li.classList.contains('op-log__newturn'), html: li.innerHTML })),
         rank: root.dataset.sequence,
     };
 });
+
+/**
+ * La page rechargée pose ce que l'écran posait (E6/4.6.2) : le plateau et le rang au même octet, et le journal servi —
+ * les DERNIÈRES lignes, que le serveur sert seules (fiche 4.6.2, écart 1) — égal à la fin de celui que l'écran tenait,
+ * le trait de tour de sa première ligne excepté (le trait de la première ligne d'une liste n'est jamais posé).
+ */
+function expectReloadedLike(again, live) {
+    expect({ ...again, log: null }).toEqual({ ...live, log: null });
+    expect(again.log.length).toBeGreaterThan(0);
+    const tail = live.log.slice(-again.log.length);
+    expect(again.log.slice(1)).toEqual(tail.slice(1));
+    expect(again.log[0].html).toEqual(tail[0].html);
+}
 
 /** Joue le début : les mélanges, la bannière du tirage, « premier ». */
 async function untilMulligan(page, board, { keyboard = false, capture = false } = {}) {
@@ -108,7 +122,7 @@ async function expectPosedLikeDirect(page, board) {
     await page.reload();
     await expect(board).toHaveAttribute('data-sequence', live.rank);
     await expect(board.locator('[data-ask] [data-ask-kind="main"]')).toBeVisible();
-    expect(await posed(board)).toEqual(live);
+    expectReloadedLike(await posed(board), live);
 }
 
 test('premier ou second, puis garder : les mélanges, la main de départ, le journal, l’état posé égal au rendu direct', async ({
@@ -124,9 +138,9 @@ test('premier ou second, puis garder : les mélanges, la main de départ, le jou
     await untilMain(board);
     expect(await handIds(board)).toEqual(kept);
 
-    // Six lignes au plus, la plus récente en bas : du mulligan adverse au début du premier tour (E5/4.8 : la Pioche
-    // sautée et la DON!! du premier tour écrivent leur ligne).
-    expect(await logTexts(board)).toEqual([`${CPU} mulligan`, `${HUMAN} place 5 Life cards`,
+    // La plus récente en bas : les six dernières, du mulligan adverse au début du premier tour (E5/4.8 : la Pioche
+    // sautée et la DON!! du premier tour écrivent leur ligne). Le journal garde les précédentes (E6/4.6.2).
+    expect((await logTexts(board)).slice(-6)).toEqual([`${CPU} mulligan`, `${HUMAN} place 5 Life cards`,
         `${CPU} place 4 Life cards`, `${HUMAN} start turn 1`, `${HUMAN} do not draw on the first turn`,
         `${HUMAN} add 1 DON!!`]);
     await expect(board.locator('[data-log] .op-log__turn').last()).toHaveText('T1');

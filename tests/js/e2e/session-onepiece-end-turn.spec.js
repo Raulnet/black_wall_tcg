@@ -103,9 +103,23 @@ const posed = (board) => board.evaluate((root) => {
     const copy = root.cloneNode(true);
     copy.querySelectorAll('img').forEach((img) => img.remove());
 
-    return { board: copy.querySelector('.op-bd').innerHTML, log: copy.querySelector('[data-log]').innerHTML,
+    return { board: copy.querySelector('.op-bd').innerHTML, log: [...copy.querySelectorAll('[data-log] > li')]
+            .map((li) => ({ newturn: li.classList.contains('op-log__newturn'), html: li.innerHTML })),
         ask: copy.querySelector('[data-ask]').innerHTML, rank: root.dataset.sequence };
 });
+
+/**
+ * La page rechargée pose ce que l'écran posait (E6/4.6.2) : le plateau et le rang au même octet, et le journal servi —
+ * les DERNIÈRES lignes, que le serveur sert seules (fiche 4.6.2, écart 1) — égal à la fin de celui que l'écran tenait,
+ * le trait de tour de sa première ligne excepté (le trait de la première ligne d'une liste n'est jamais posé).
+ */
+function expectReloadedLike(again, live) {
+    expect({ ...again, log: null }).toEqual({ ...live, log: null });
+    expect(again.log.length).toBeGreaterThan(0);
+    const tail = live.log.slice(-again.log.length);
+    expect(again.log.slice(1)).toEqual(tail.slice(1));
+    expect(again.log[0].html).toEqual(tail[0].html);
+}
 
 async function firstAndKeep(page, board) {
     await board.locator('[data-answer="play_first"]').click();
@@ -156,7 +170,7 @@ test('« End turn » au clic au tour 1, le tour du CPU se déroule, puis la touc
     await page.reload();
     await expect(board).toHaveAttribute('data-sequence', live.rank);
     await expect(endTurn(board)).toBeVisible();
-    expect(await posed(board)).toEqual(live);
+    expectReloadedLike(await posed(board), live);
 
     // Au tour 3, la touche F.
     const rank = Number(live.rank);

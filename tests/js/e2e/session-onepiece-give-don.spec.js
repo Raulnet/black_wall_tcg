@@ -117,9 +117,9 @@ const lit = (board) => board.locator('[data-half="bottom"] .op-card.fx-drop');
 const rank = async (board) => Number(await board.getAttribute('data-sequence'));
 
 /**
- * Où cliquer une DON!! : sa tête. À 1 600 × 900, l'éventail de la main du joueur couvre le bas de la zone de Coût, et
- * la touche qui masque les mains (Espace) est « à venir » (fiche 4.6, ce que l'écran attend) : un joueur clique ce qui
- * dépasse de la main, le scénario aussi.
+ * Où cliquer une DON!! : sa tête. À 1 600 × 900, l'éventail de la main du joueur couvre le bas de la zone de Coût : mains
+ * affichées, un joueur clique ce qui dépasse de la main, le scénario aussi. Mains masquées (Espace, E6/4.6.2), la DON!!
+ * se prend par son centre — le dernier scénario de ce fichier.
  */
 const TOP = { position: { x: 30, y: 8 } };
 
@@ -155,16 +155,30 @@ const posed = (board) => board.evaluate((root) => {
     const copy = root.cloneNode(true);
     copy.querySelectorAll('img').forEach((img) => img.remove());
 
-    return { board: copy.querySelector('.op-bd').innerHTML, log: copy.querySelector('[data-log]').innerHTML,
+    return { board: copy.querySelector('.op-bd').innerHTML, log: [...copy.querySelectorAll('[data-log] > li')]
+            .map((li) => ({ newturn: li.classList.contains('op-log__newturn'), html: li.innerHTML })),
         rank: root.dataset.sequence };
 });
+
+/**
+ * La page rechargée pose ce que l'écran posait (E6/4.6.2) : le plateau et le rang au même octet, et le journal servi —
+ * les DERNIÈRES lignes, que le serveur sert seules (fiche 4.6.2, écart 1) — égal à la fin de celui que l'écran tenait,
+ * le trait de tour de sa première ligne excepté (le trait de la première ligne d'une liste n'est jamais posé).
+ */
+function expectReloadedLike(again, live) {
+    expect({ ...again, log: null }).toEqual({ ...live, log: null });
+    expect(again.log.length).toBeGreaterThan(0);
+    const tail = live.log.slice(-again.log.length);
+    expect(again.log.slice(1)).toEqual(tail.slice(1));
+    expect(again.log[0].html).toEqual(tail[0].html);
+}
 
 async function expectPosedLikeDirect(page, board) {
     const live = await posed(board);
     await page.reload();
     await expect(board).toHaveAttribute('data-sequence', live.rank);
     await expect(endTurn(board)).toBeVisible();
-    expect(await posed(board)).toEqual(live);
+    expectReloadedLike(await posed(board), live);
 }
 
 /**
@@ -323,5 +337,42 @@ test('une DON!! puis une autre, en deux gestes : la languette dit « ×2 », le 
         .map((entry) => entry[2]);
     expect(badges).toEqual(['DON!! ×1', 'DON!! ×2'], 'la languette se pose, puis son compte monte');
     await expect(activeDons(board)).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
+test('mains masquées (Espace) : la DON!! se prend par son centre, la pastille dit la main', async ({ page }) => {
+    const errors = [];
+    const id = await create(page, 7, 'hidden');
+    const board = await open(page, id, errors);
+    await keep(page);
+    await untilMain(board, 2);
+    const ace = await leader(board).getAttribute('data-id');
+
+    await page.keyboard.press('Space');
+    await expect(board).toHaveAttribute('data-hands', 'hidden');
+    await expect(board.locator('[data-hand="bottom"]')).toBeHidden();
+    await expect(board.locator('[data-hand="top"]')).toBeHidden();
+    const bar = board.locator('[data-handbar="bottom"]');
+    await expect(bar).toBeVisible();
+    await expect(bar).toHaveText(/^Your hand · \d+ cards Space$/);
+    await expect(board.locator('[data-tool="hands"]')).toHaveAttribute('aria-pressed', 'true');
+    await shot(page, 'op-hands-hidden');
+
+    // Par son centre, au clic : ce que la main couvrait est libre.
+    await activeDons(board).first().click();
+    await expect(board.locator('.op-don__card.is-chosen')).toHaveCount(1);
+    const before = await rank(board);
+    await leader(board).click();
+    await settled(page, board, id, before);
+    await expect(leader(board).locator('.op-card__don')).toHaveText('DON!! ×1');
+    expect((await servedOf(page, id, ace)).don).toBe(1);
+    await expect(board, 'gardé à la pose du rang suivant').toHaveAttribute('data-hands', 'hidden');
+    await expect(bar).toBeVisible();
+
+    // Le bouton de la barre d'outils fait le même geste.
+    await board.locator('[data-tool="hands"]').click();
+    await expect(board).toHaveAttribute('data-hands', 'shown');
+    await expect(bar).toBeHidden();
+    await expect(board.locator('[data-hand="bottom"]')).toBeVisible();
     expect(errors).toEqual([]);
 });

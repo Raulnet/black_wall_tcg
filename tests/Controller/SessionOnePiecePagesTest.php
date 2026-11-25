@@ -136,7 +136,12 @@ final class SessionOnePiecePagesTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.op-bd > .op-mid[data-mid]'));
         self::assertCount(1, $crawler->filter('.op-side .op-side__sec--log ol.op-log:empty'), 'the journal, EMPTY');
         self::assertCount(1, $crawler->filter('.op-side [data-ask]'));
-        self::assertCount(0, $crawler->filter('.op-tools button:not([disabled])'), 'no tool promises a gesture yet');
+        self::assertSame(['hands'], $crawler->filter('.op-tools button:not([disabled])')->each(
+            static fn ($button): string => (string) $button->attr('data-tool'),
+        ), 'one tool only, the hands (E6/4.6.2)');
+        self::assertSame('false', $crawler->filter('[data-tool="hands"]')->attr('aria-pressed'));
+        self::assertCount(1, $crawler->filter('.op-bd > .op-handbar--mine[data-handbar="bottom"][hidden]'));
+        self::assertCount(1, $crawler->filter('ol.op-log[tabindex="0"][role="log"]'), 'the journal takes the focus');
         $html = (string) $this->client->getResponse()->getContent();
         self::assertStringNotContainsString('/js/session/main.js', $html, 'the Riftbound board is not loaded');
         self::assertStringNotContainsString('/css/rb-bd-', $html);
@@ -158,7 +163,7 @@ final class SessionOnePiecePagesTest extends WebTestCase
         self::assertSame(sprintf('Game #%d — One Piece Card Game', $id), $crawler->filter('title')->text());
         self::assertSame('Game tools', $crawler->filter('nav.op-tools')->attr('aria-label'));
         self::assertSame(
-            ['Resume at the start of a turn (to come)', 'Board keys (to come)', 'Show or hide the hands (to come)',
+            ['Resume at the start of a turn (to come)', 'Board keys (to come)', 'Show or hide the hands',
                 'Full journal (to come)'],
             $crawler->filter('.op-tools__btn')->each(static fn ($button): string => (string) $button->attr('title')),
         );
@@ -170,7 +175,7 @@ final class SessionOnePiecePagesTest extends WebTestCase
         self::assertSame(['Journal', 'In play'], $crawler->filter('.op-side__tag')->each(
             static fn ($tag): string => $tag->text(),
         ));
-        self::assertSame(['to come', 'battle'], $crawler->filter('.op-side__hint')->each(
+        self::assertSame(['the whole game · scroll up ↑', 'battle'], $crawler->filter('.op-side__hint')->each(
             static fn ($hint): string => $hint->text(),
         ));
         self::assertSame($this->pool('en'), $this->texts($crawler), 'the whole English catalogue, holes named');

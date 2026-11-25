@@ -258,9 +258,21 @@ export function logItemHtml(line, t) {
         + `<span class="op-log__what">${what}</span>`;
 }
 
-/** Le journal entier, tel que le rang le sert : le plus récent en bas. */
+/**
+ * Le journal entier, le plus récent en bas (E6/4.6.2). Le trait de nouveau tour (`op-log__newturn`) est posé par la
+ * règle même d'`OpAnim.log` : une ligne dont le tour écrit diffère de celui de la ligne d'avant, jamais la première —
+ * si bien que le rendu direct et le lecteur de pas posent les mêmes traits.
+ */
 export function logHtml(model, t) {
-    return (model.journal ?? []).map((line) => `<li>${logItemHtml(line, t)}</li>`).join('');
+    let previous = null;
+
+    return (model.journal ?? []).map((line) => {
+        const { turn } = logLine(line, t);
+        const fresh = previous !== null && previous !== turn;
+        previous = turn;
+
+        return `<li${fresh ? ' class="op-log__newturn"' : ''}>${logItemHtml(line, t)}</li>`;
+    }).join('');
 }
 
 /** Qui a gagné, pour celui qui regarde : trois phrases entières, jamais un sujet collé à un verbe. */

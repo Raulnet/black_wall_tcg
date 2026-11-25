@@ -35,7 +35,7 @@
         'page.title', 'tools.aria', 'tools.resume', 'tools.keys', 'tools.hands', 'tools.hands_key', 'tools.journal',
         'tools.games', 'tools.games_title', 'tools.rank_title', 'board.aria', 'board.error', 'seat.mine',
         'seat.theirs', 'hand.mine', 'hand.theirs', 'hand.mine_count', 'hand.theirs_count', 'hand.theirs_bar',
-        'side.aria', 'side.journal', 'side.journal_hint', 'side.in_play', 'side.in_play_hint', 'phase.refresh',
+        'hand.mine_bar', 'hand.key', 'side.aria', 'side.journal', 'side.journal_hint', 'side.journal_list', 'side.in_play', 'side.in_play_hint', 'phase.refresh',
         'phase.draw', 'phase.don', 'phase.main', 'phase.end', 'phase.aria', 'phase.battle_step', 'step.attack',
         'step.block', 'step.counter', 'step.damage', 'step.end', 'category.leader', 'category.personnage',
         'category.evenement', 'category.lieu', 'category.don', 'card.facedown', 'card.don', 'zone.count_title',
@@ -50,11 +50,11 @@
         'give.drop_label',
         'look.mulligan_title', 'look.mulligan_source', 'look.mulligan_lead', 'look.mulligan_zone',
         'look.mulligan_rule', 'look.keep', 'look.redraw', 'look.key_keep', 'look.key_redraw', 'banner.designated_mine',
-        'banner.designated_theirs', 'banner.first_mine', 'banner.second_mine', 'log.turn', 'banner.game_start',
+        'banner.designated_theirs', 'banner.first_mine', 'banner.second_mine', 'log.turn', 'log.jump_one', 'log.jump_other', 'banner.game_start',
         'banner.start_mine', 'banner.start_theirs', 'banner.turn_mine', 'banner.turn_theirs', 'turn.no_draw'
     ] %}
     {% set board_text_holes = {
-        active: '{active}', deck: '{deck}', game: '{game}', given: '{given}', id: '{id}', kind: '{kind}',
+        active: '{active}', deck: '{deck}', game: '{game}', given: '{given}', id: '{id}', key: '{key}', kind: '{kind}',
         max: '{max}', mine: '{mine}', n: '{n}', phase: '{phase}', rested: '{rested}', result: '{result}',
         sequence: '{sequence}', step: '{step}', theirs: '{theirs}', turn: '{turn}'
     } %}
@@ -106,7 +106,7 @@
                     <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7"/><path d="M12 17.2v.1"/></svg>
                 <span class="op-tools__key" aria-hidden="true">?</span>
             </button>
-            <button type="button" class="op-tools__btn" disabled
+            <button type="button" class="op-tools__btn" data-tool="hands" aria-pressed="false"
                     aria-label="{{ 'tools.hands'|trans({}, 'onepiece_board') }}"
                     title="{{ 'tools.hands'|trans({}, 'onepiece_board') }}">
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -141,6 +141,7 @@
                 <div class="op-bd-hand" data-hand="bottom"
                      aria-label="{{ 'hand.mine'|trans({}, 'onepiece_board') }}"></div>
                 <div class="op-handbar op-handbar--top" data-handbar="top"></div>
+                <div class="op-handbar op-handbar--mine" data-handbar="bottom" hidden></div>
                 <p class="op-bd__state" aria-live="polite" data-state-sentence></p>
             </div>
         </div>
@@ -153,7 +154,8 @@
                     <span class="op-side__tag">{{ 'side.journal'|trans({}, 'onepiece_board') }}</span>
                     <span class="op-side__hint">{{ 'side.journal_hint'|trans({}, 'onepiece_board') }}</span>
                 </div>
-                <ol class="op-log" data-log></ol>
+                <ol class="op-log" data-log tabindex="0" role="log"
+                    aria-label="{{ 'side.journal_list'|trans({}, 'onepiece_board') }}"></ol>
             </section>
             <section class="op-side__sec" aria-label="{{ 'side.in_play'|trans({}, 'onepiece_board') }}">
                 <div class="op-side__head">

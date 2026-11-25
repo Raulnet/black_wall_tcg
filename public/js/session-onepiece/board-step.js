@@ -44,7 +44,8 @@
  *
  * Il ne DÉCIDE rien (`.agent/plateau.md`) : aucun mouvement inventé, aucun retiré, sauf ceux d'un pas `partial` —
  * la différence de deux états, sans ordre garanti — dont l'écran ne joue que les bannières et la phase ; ses cartes
- * se posent sans voyager. Un genre de mouvement inconnu lève (`unknown_move:…`) : `playStep()` l'écrit en console et
+ * se posent sans voyager. Un genre connu mais pas encore joué (`KNOWN_UNPLAYED`) ne donne aucun appel ; tout autre
+ * genre de mouvement inconnu lève (`unknown_move:…`) : `playStep()` l'écrit en console et
  * pose l'état sans animation. Le dernier appel d'un pas est TOUJOURS `pose` : l'état reçu, dessiné par le rendu de la
  * 4.2 — c'est ce qui rend l'écran après une animation égal au rendu direct du même état.
  */
@@ -53,6 +54,15 @@ import { PHASES } from './board-read.js';
 
 export const MOVE_KINDS = ['move', 'shuffle', 'designate', 'turn_order', 'turn_start', 'phase', 'don', 'ready',
     'no_draw', 'expire'];
+
+/**
+ * Les genres que le serveur sert et que l'écran CONNAÎT sans les jouer encore : un mouvement de ces genres ne lève
+ * pas et ne donne aucun appel — son rang est posé par le rendu direct, comme les cartes d'un pas `partial`. Chacun
+ * quitte cette liste pour `MOVE_KINDS` quand sa fiche d'écran le joue : `rest` (le fait `declare_attack`, E5/4.13),
+ * `attack` (`choose_attack_target`, E5/4.13) et `power` (E5/4.15) à la 4.8, `clash` (E5/4.16) à la 4.9. Tout autre
+ * genre inconnu lève toujours `unknown_move:…`.
+ */
+export const KNOWN_UNPLAYED = ['rest', 'attack', 'power', 'clash'];
 
 export const PILES = ['deck', 'trash'];
 
@@ -65,6 +75,9 @@ export const PILES = ['deck', 'trash'];
 export function planStep(step, after, viewer) {
     const calls = [];
     for (const move of step?.moves ?? []) {
+        if (KNOWN_UNPLAYED.includes(move.kind)) {
+            continue;
+        }
         if (!MOVE_KINDS.includes(move.kind)) {
             throw new Error(`unknown_move:${move.kind}`);
         }

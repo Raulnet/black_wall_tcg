@@ -995,10 +995,44 @@ a.op-ruleref:hover { color: var(--op-guide-text); border-bottom-style: solid; }
 .op-side__hint { font: 500 11px/1.3 var(--op-font-mono); color: var(--op-ink-3); }
 /* Journal : sa hauteur naturelle quand il y a la place ; sinon c'est lui qui rétrécit le
    premier, et il coupe par le HAUT — le plus récent reste visible. */
-.op-side__sec.op-side__sec--log { flex: 0 99 auto; min-height: 110px; }
+.op-side__sec.op-side__sec--log { flex: 0 99 auto; min-height: 110px; position: relative; }
+/* Hauteur MAX (2026-11-24) : le journal garde toute la partie, il ne doit donc jamais prendre la place de
+   la carte « En jeu » — au plus 25 % de la hauteur du panneau (`op-side` est un conteneur de taille), au-delà
+   il défile. Sous ce plafond, il garde sa hauteur naturelle quand la partie est courte. */
+.op-side__sec.op-side__sec--log { max-height: 25cqh; }
 .op-side__sec { flex-shrink: 1; overflow: hidden; }
 .op-side__ask { flex-shrink: 0; }
-.op-log { flex: 0 1 auto; min-height: 0; -webkit-mask-image: linear-gradient(transparent, var(--op-ink) 18px); mask-image: linear-gradient(transparent, var(--op-ink) 18px); display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; margin: 0; padding: 0; list-style: none; }
+/* Le journal DÉFILE (2026-11-24) : toute la partie est là, on remonte la pile d'événements à la molette, au
+   doigt ou au clavier (la liste prend le focus : ↑ ↓, Page ↑, Début). Il reste calé EN BAS — le plus récent
+   visible — tant qu'on ne l'a pas remonté ; remonté, il ne bouge plus sous le lecteur, et « ↓ N nouveaux »
+   dit ce qui est arrivé depuis. Le fondu du haut n'apparaît que s'il y a des lignes au-dessus (`.is-scrolled`,
+   posé par le pilote) : sinon il mangerait la première ligne. Calé en bas sans `justify-content: flex-end`,
+   qui rendrait le haut d'une liste trop longue inatteignable : c'est la première ligne qui pousse (`margin-top: auto`). */
+.op-log {
+  flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column;
+  overflow-y: auto; overscroll-behavior: contain; scroll-behavior: smooth;
+  margin: 0 -6px 0 0; padding: 0 6px 0 0; list-style: none;
+  scrollbar-width: thin; scrollbar-color: var(--op-ink-3) transparent;
+}
+.op-log > li:first-child { margin-top: auto; }
+.op-log.is-scrolled { -webkit-mask-image: linear-gradient(transparent, var(--op-ink) 18px); mask-image: linear-gradient(transparent, var(--op-ink) 18px); }
+.op-log:focus-visible { outline: 2px solid var(--op-guide); outline-offset: 2px; }
+.op-log::-webkit-scrollbar { width: 6px; }
+.op-log::-webkit-scrollbar-thumb { background: var(--op-ink-3); border-radius: 3px; }
+.op-log::-webkit-scrollbar-thumb:hover { background: var(--op-ink); }
+.op-log::-webkit-scrollbar-track { background: transparent; }
+/* Un nouveau tour : un trait d'encre plein au-dessus de sa première ligne — on repère les tours en remontant. */
+.op-log li.op-log__newturn { border-top: 2px solid var(--op-ink); }
+.op-log li:first-child.op-log__newturn { border-top: 0; }
+/* Remonté, le journal ne bouge plus ; ce bouton dit combien de coups sont arrivés et ramène en bas. */
+.op-log__jump {
+  position: absolute; right: 8px; bottom: 4px; z-index: 2;
+  padding: 2px 10px; border: var(--op-stroke-sm) solid var(--op-ink); border-radius: 12px;
+  background: var(--op-ink); color: var(--op-case); cursor: pointer;
+  font: 700 12px/1.4 var(--op-font-chrome); letter-spacing: .02em;
+}
+.op-log__jump:hover { background: var(--op-case); color: var(--op-ink); }
+.op-log__jump[hidden] { display: none; }
 .op-log li { display: grid; grid-template-columns: 26px 38px minmax(0, 1fr); gap: 6px; padding: 5px 0; border-top: 1px solid var(--op-line); align-items: baseline; }
 .op-log li:first-child { border-top: 0; }
 .op-log__turn { font: 500 11px/1.3 var(--op-font-mono); color: var(--op-ink-3); }
