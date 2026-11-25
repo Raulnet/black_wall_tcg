@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 982 |
 | Fichiers citants | 1 771 |
 | Citations vers un numéro **inexistant** | 2 943 |
-| Candidats que la grammaire ne classe pas | 17 037 |
+| Candidats que la grammaire ne classe pas | 17 040 |
 
 ## Par racine
 
@@ -34,13 +34,13 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 37 568 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 12 885 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 10 660 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 7 068 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 6 364 | une date `AAAA-MM-JJ` |
-| unite | 145 | une unité collée (`px`, `ms`, `Mo`…) |
-| code-http | 95 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
+| carte | 37 585 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 12 897 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| millier | 10 670 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 7 070 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 6 368 | une date `AAAA-MM-JJ` |
+| unite | 147 | une unité collée (`px`, `ms`, `Mo`…) |
+| code-http | 97 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 84 | un pourcentage |
 | url | 49 | une adresse |
 | flottant | 2 | un flottant PHP (`200.0`) — aucune règle ne porte un segment `0` |
