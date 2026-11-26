@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**372 ADR.**
+**382 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -378,3 +378,13 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0420](0420-une-carte-one-piece-qui-demande-une-action-quand-elle-est-jouee-se-traite-dans-le-panneau.md) | 2026-11-25 | acceptée | Une carte One Piece qui demande une action quand elle est jouée se traite dans le panneau |
 | [0423](0423-l-epreuve-one-piece-emule-un-serveur-le-plateau-n-anime-un-fait-qu-apres-la-reponse-du-serveur.md) | 2026-11-25 | acceptée | L'épreuve One Piece émule un serveur : le plateau n'anime un fait qu'après la réponse du serveur |
 | [0424](0424-une-carte-one-piece-se-paie-par-deux-chemins-incliner-ses-don-puis-jouer-ou-jouer-puis-payer-dans-le-panneau.md) | 2026-11-25 | acceptée | Une carte One Piece se paie par deux chemins : incliner ses DON!! puis jouer, ou jouer puis payer dans le panneau |
+| [0425](0425-la-concession-passe-par-une-route-du-core-utilisable-a-tout-moment.md) | 2026-11-26 | acceptée | La concession passe par une route du Core, utilisable à tout moment |
+| [0426](0426-le-journal-one-piece-sert-ses-six-dernieres-lignes-et-le-reste-a-la-demande-quand-le-joueur-remonte.md) | 2026-11-26 | acceptée | Le journal One Piece sert ses six dernières lignes et le reste à la demande, quand le joueur remonte |
+| [0427](0427-le-tampon-de-paiement-one-piece-s-ouvre-aussi-au-contre-par-un-evenement.md) | 2026-11-26 | acceptée | Le tampon de paiement One Piece s'ouvre aussi au contre par un Événement |
+| [0428](0428-un-contre-one-piece-se-joue-au-double-clic-et-va-directement-a-la-carte-attaquee.md) | 2026-11-26 | acceptée | Un contre One Piece se joue au double clic et va directement à la carte attaquée |
+| [0429](0429-le-sixieme-personnage-one-piece-est-montre-dans-le-panneau-aux-deux-joueurs-pendant-qu-on-demande-la-defausse.md) | 2026-11-26 | acceptée | Le sixième Personnage One Piece est montré dans le panneau aux deux joueurs pendant qu'on demande la défausse |
+| [0430](0430-un-combat-one-piece-sans-blocage-ni-contre-offerts-est-servi-comme-les-autres.md) | 2026-11-26 | acceptée | Un combat One Piece sans blocage ni contre offerts est servi comme les autres |
+| [0431](0431-le-journal-one-piece-ecrit-le-degat-puis-le-declenchement-active.md) | 2026-11-26 | acceptée | Le journal One Piece écrit le dégât, puis le [Déclenchement] activé |
+| [0432](0432-le-journal-one-piece-donne-les-puissances-de-chaque-combat.md) | 2026-11-26 | acceptée | Le journal One Piece donne les puissances de chaque combat |
+| [0433](0433-une-carte-one-piece-porte-le-meme-nom-dans-le-panneau-et-dans-le-journal-dans-la-langue-de-la-page.md) | 2026-11-26 | acceptée | Une carte One Piece porte le même nom dans le panneau et dans le journal, dans la langue de la page |
+| [0434](0434-sur-le-plateau-one-piece-echap-refuse-et-entree-accepte.md) | 2026-11-26 | acceptée | Sur le plateau One Piece, Échap refuse et Entrée accepte |
