@@ -39,7 +39,9 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\OnePieceStep;
  * `journal` — the last lines of the light journal up to this rank, translated, the same for every seat
  * (`Journal/OnePieceJournal`, one-piece E5/4.7); `payment` — the payment in progress of a human seat, its line re-read
  * at the LAST rank only (`OnePiecePayments`, `OnePiecePaymentView`, one-piece E5/4.11), null otherwise: while it is
- * open, `awaiting` is its `pay` request and `legalActions` its gestures, for the paying seat alone.
+ * open, `awaiting` is its `pay` request and `legalActions` its gestures, for the paying seat alone. The DON!! a human
+ * seat engaged AHEAD of any card (ADR 0424, one-piece E5/4.29, `OnePieceDonsAhead`) are served to that seat alone,
+ * `payment.for` null, and its `main` offer carries `engage_don` and `disengage_don` beside the engine's.
  *
  * **Each `declare_attack` of `legalActions` carries `targets`** — the cards that attacker may aim at, a view served
  * to the seat asked alone (one-piece E5/4.13.1, [`OnePieceLegalActions`](OnePieceLegalActions.php#cibles)).
@@ -66,7 +68,9 @@ final readonly class OnePieceProjection
         }
         $referee = $this->engine->referee();
         $atRest = !$resumable || null === $referee->step($state);
-        $buffer = $resumable ? $this->payments->forSnapshot($session, $snapshot) : new PaymentBuffer();
+        [$buffer, $ahead] = $resumable
+            ? $this->payments->forSnapshot($session, $snapshot)
+            : [new PaymentBuffer(), new OnePieceDonsAhead()];
         $offer = $atRest && $resumable && null === $state->outcome
             ? $referee->offer(new LiveGame($state, $buffer))
             : null;
@@ -82,13 +86,20 @@ final readonly class OnePieceProjection
             'state' => null === $forSeat ? StatePolicy::engine($state) : OnePieceSeatMask::of($state, $forSeat),
             'derived' => $resumable ? (new OnePieceDerivedValues($this->engine->readers()))->of($state, $forSeat) : [],
             'awaiting' => $masked && !$asked ? null : self::awaiting($offer, $buffer, $state, $forSeat),
-            'legalActions' => $asked ? OnePieceLegalActions::of($offer, $state, $this->engine->attackRights()) : [],
+            'legalActions' => $asked ? OnePieceLegalActions::of(
+                $offer,
+                $state,
+                $this->engine->attackRights(),
+                self::cpuAsked($session, $offer) ? [] : $ahead->gestures($state, $buffer, $offer->request->seat),
+                $ahead,
+            ) : [],
             'arrangements' => $asked ? self::arrangements($offer) : [],
             'advance' => $resumable && (!$atRest || self::cpuAsked($session, $offer)),
             'outcome' => $state->outcome?->toArray(),
             'step' => $this->step->of($session, $snapshot, $state, $forSeat),
             'journal' => $this->journal->of($session, $snapshot, $state),
-            'payment' => OnePiecePaymentView::of($buffer, $state, $forSeat),
+            'payment' => OnePiecePaymentView::of($buffer, $state, $forSeat)
+                ?? OnePiecePaymentView::ahead($ahead, $forSeat),
         ];
     }
 

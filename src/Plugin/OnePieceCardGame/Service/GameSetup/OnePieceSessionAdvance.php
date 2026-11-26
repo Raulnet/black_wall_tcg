@@ -7,6 +7,7 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup;
 use App\Core\Session\AdvancedStep;
 use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSessionSeat;
+use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Entity\SeatController;
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Core\Session\Service\DecisionJournal;
@@ -44,6 +45,7 @@ final readonly class OnePieceSessionAdvance
         private OnePieceEngine $engine,
         private OnePieceSessionState $states,
         private DecisionJournal $journal,
+        private OnePiecePayments $payments,
     ) {
     }
 
@@ -77,7 +79,7 @@ final readonly class OnePieceSessionAdvance
             $steps[] = $more;
             $next = $more->state;
         }
-        $snapshot = $this->states->write($session, $next);
+        $snapshot = $this->written($session, $state, $next);
         $this->states->commit($session, $next);
 
         return new AdvancedStep(
@@ -109,7 +111,7 @@ final readonly class OnePieceSessionAdvance
         $decision = OnePieceCpuAnswer::answer($referee, $game, $offer, $policy->policy(), $chance);
         $fact = $decision->fact();
         $after = StatePolicy::picked($decision->game->state, $decision->chance);
-        $snapshot = $this->states->write($session, $after);
+        $snapshot = $this->written($session, $state, $after);
         $row = OnePieceDecisionRow::of(
             $state,
             $fact,
@@ -132,6 +134,19 @@ final readonly class OnePieceSessionAdvance
             detail: $row->detail,
             endsTurn: $after->turn !== $state->turn,
         );
+    }
+
+    /**
+     * The next snapshot, and the DON!! a human seat engaged ahead of any card carried onto it while its turn and Main
+     * phase last ([`OnePiecePayments`](OnePiecePayments.php#d-avance), one-piece E5/4.29) — not flushed.
+     */
+    private function written(GameSession $session, GameState $before, GameState $after): GameSnapshot
+    {
+        $snapshot = $this->states->write($session, $after);
+        $sequence = $snapshot->getSequence();
+        $this->payments->carry($session, $sequence - 1, $sequence, $before, $after);
+
+        return $snapshot;
     }
 
     private static function seat(GameSession $session, int $position): GameSessionSeat

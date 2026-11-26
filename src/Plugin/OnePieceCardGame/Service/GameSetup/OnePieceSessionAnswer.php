@@ -10,6 +10,8 @@ use App\Core\Session\Entity\SeatController;
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Core\Session\Service\DecisionJournal;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
+use App\Plugin\OnePieceCardGame\Game\PaymentBuffer;
+use App\Plugin\OnePieceCardGame\Game\Request\ActionKind;
 use App\Plugin\OnePieceCardGame\Game\Request\Offer;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
@@ -37,6 +39,12 @@ use Doctrine\ORM\EntityManagerInterface;
  * `decline_play` deletes it —; no snapshot, no journal line, and the LAST rank is returned unchanged, its projection
  * serving the buffer. `pay_cost` makes the payment: one `play_card` fact with its payment, its rank, its journal line
  * written as a CPU's ([below](#paye)), and the line deleted — one flush, one transaction.
+ *
+ * <a id="d-avance"></a>
+ * **The DON!! engaged ahead of any card** (ADR 0424, one-piece E5/4.29, `OnePieceDonsAhead`): during the `main` of
+ * the active seat with no payment open, `engage_don` and `disengage_don` are judged against the gestures that class
+ * offers and write the line only; a `give_don` that would give one of them is refused; a `play_card` takes them first
+ * into the buffer it opens and pays at once when they cover the cost — one fact, journalled as above.
  */
 final readonly class OnePieceSessionAnswer
 {
@@ -69,17 +77,33 @@ final readonly class OnePieceSessionAnswer
                 OnePieceRefusal::GameAdvancing,
             );
         }
-        $game = new LiveGame($state, $this->payments->current($session, $latest->getSequence()));
+        [$buffer, $ahead] = $this->payments->current($session, $latest->getSequence());
+        $game = new LiveGame($state, $buffer);
         $offer = $referee->offer($game);
+        $code = $bySeat === $state->pending->seat ? OnePieceRefusal::NotOffered : OnePieceRefusal::NotYourSeat;
+        if (null !== OnePieceDonsAhead::seatOf($state, $buffer) && self::aheadGesture($actionId)) {
+            $next = $ahead->answer($state, $buffer, $bySeat, $actionId) ?? $refuse(RequestKind::Main->rule(), sprintf(
+                '"%s" is not a DON!! seat %d may engage or take back ahead of a card (ADR 0424).',
+                $actionId,
+                $bySeat,
+            ), $code, $offer);
+
+            return $this->kept($session, $latest, $buffer, $next);
+        }
         $ruling = $referee->answer($game, $bySeat, $actionId);
-        if (null === $ruling->verdict->action) {
-            $code = $bySeat === $state->pending->seat ? OnePieceRefusal::NotOffered : OnePieceRefusal::NotYourSeat;
-            $refuse((string) $ruling->verdict->rule, (string) $ruling->verdict->reason, $code, $offer);
+        $action = $ruling->verdict->action
+            ?? $refuse((string) $ruling->verdict->rule, (string) $ruling->verdict->reason, $code, $offer);
+        if (!$ahead->allows($state, $action)) {
+            $refuse('6.5.5.1', sprintf(
+                '"%s" would give a DON!! engaged ahead of a card: take it back first (ADR 0424).',
+                $actionId,
+            ), OnePieceRefusal::NotOffered, $offer);
         }
         if (0 < $ruling->game->log->count()) {
             $paid = !$game->buffer->isEmpty();
+            $left = $paid ? new OnePieceDonsAhead() : $ahead;
 
-            return $this->accepted($session, $state, $ruling->game, $actionId, $paid ? null : $offer);
+            return $this->accepted($session, $state, $ruling->game, $actionId, $paid ? null : $offer, $left);
         }
         if (!$ruling->game->buffer->isEmpty() && !OnePiecePayments::served($ruling->game->buffer)) {
             $refuse(RequestKind::Pay->rule(), sprintf(
@@ -88,14 +112,72 @@ final readonly class OnePieceSessionAnswer
                 $actionId,
             ), OnePieceRefusal::PaymentNotServed, $offer);
         }
-        $this->payments->keep($session, $latest->getSequence(), $ruling->game->buffer);
+
+        return $this->gestured($session, $latest, $state, $ahead, $game, $ruling->game);
+    }
+
+    /**
+     * A gesture of the buffer answered, from `$before` to `$after`: the line written, the last rank returned. A play
+     * that OPENS the buffer takes the DON!! engaged ahead first, first engaged first, and pays at once when they cover
+     * the cost ([the DON!! ahead](OnePieceDonsAhead.php#paie)); `decline_play` gives back those still engaged in it.
+     */
+    private function gestured(
+        GameSession $session,
+        GameSnapshot $latest,
+        GameState $state,
+        OnePieceDonsAhead $ahead,
+        LiveGame $before,
+        LiveGame $after,
+    ): GameSnapshot {
+        $open = $before->buffer;
+        if (!$open->isEmpty()) {
+            $back = new OnePieceDonsAhead($ahead->seat, array_values(array_intersect($ahead->dons, $open->resting)));
+
+            return $this->kept($session, $latest, $after->buffer, $after->buffer->isEmpty() ? $back : $ahead);
+        }
+        $seat = (int) $after->buffer->for?->seat;
+        $referee = $this->engine->referee();
+        $used = [];
+        foreach ($ahead->seat === $seat ? $ahead->dons : [] as $don) {
+            $engaged = $referee->answer($after, $seat, ActionKind::EngageDon->value . ':' . $don);
+            if (null !== $engaged->verdict->action) {
+                [$after, $used[]] = [$engaged->game, $don];
+            }
+        }
+        if ([] !== $used && $after->buffer->dueRest === count($used) && 0 === $after->buffer->dueReturn) {
+            $paid = $referee->answer($after, $seat, ActionKind::PayCost->value);
+            if (0 < $paid->game->log->count()) {
+                $left = $ahead->without($used);
+
+                return $this->accepted($session, $state, $paid->game, ActionKind::PayCost->value, null, $left);
+            }
+        }
+
+        return $this->kept($session, $latest, $after->buffer, new OnePieceDonsAhead($ahead->seat, $used));
+    }
+
+    /** The line written, nothing else: no rank, no journal line — the last rank returned unchanged. */
+    private function kept(
+        GameSession $session,
+        GameSnapshot $latest,
+        PaymentBuffer $buffer,
+        OnePieceDonsAhead $ahead,
+    ): GameSnapshot {
+        $this->payments->keep($session, $latest->getSequence(), $buffer, $ahead);
         $this->entityManager->flush();
 
         return $latest;
     }
 
+    private static function aheadGesture(string $actionId): bool
+    {
+        return str_starts_with($actionId, ActionKind::EngageDon->value . ':')
+            || str_starts_with($actionId, ActionKind::DisengageDon->value . ':');
+    }
+
     /**
-     * [Above](#accepte) — one fact, its rank, its journal line, the buffer's line deleted.
+     * [Above](#accepte) — one fact, its rank, its journal line, the buffer's line rewritten with the DON!! engaged
+     * ahead that rank still carries (`OnePieceDonsAhead::carried()`), or deleted.
      *
      * <a id="paye"></a>
      * **Paid through the buffer** (`$offer` null), its journal line is the one a CPU writes for the same play: the
@@ -108,6 +190,7 @@ final readonly class OnePieceSessionAnswer
         LiveGame $game,
         string $actionId,
         ?Offer $offer,
+        OnePieceDonsAhead $ahead,
     ): GameSnapshot {
         $fact = $game->log->facts[0] ?? throw new \LogicException('An accepted answer records one fact.');
         $extra = [];
@@ -116,8 +199,9 @@ final readonly class OnePieceSessionAnswer
             $extra = ['answers' => [(string) $fact->answers, $actionId]];
             $actionId = (string) $fact->answers;
         }
-        $this->payments->drop($session);
         $snapshot = $this->states->write($session, $game->state);
+        $left = $ahead->carried($before, $game->state);
+        $this->payments->keep($session, $snapshot->getSequence(), new PaymentBuffer(), $left);
         $row = OnePieceDecisionRow::of($before, $fact, $actionId, SeatController::Human, null, $offer, $extra);
         $this->journal->record($session, $snapshot, $row);
         $this->states->commit($session, $game->state);

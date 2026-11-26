@@ -24,12 +24,36 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  */
 final class OnePieceLegalActions
 {
-    /** @return list<array<string, mixed>> */
-    public static function of(Offer $offer, GameState $state, AttackRights $rights): array
-    {
+    /**
+     * <a id="d-avance"></a>
+     * **The DON!! engaged ahead of any card** (one-piece E5/4.29, `OnePieceDonsAhead`): `$ahead` are their gestures
+     * (`engage_don`, `disengage_don`), served beside the `main` offer and sorted with it as `Offer` sorts — the
+     * engine's `main` request offers neither —, and a `give_don` that would give one of them is left out.
+     *
+     * @param list<LegalAction> $gestures
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function of(
+        Offer $offer,
+        GameState $state,
+        AttackRights $rights,
+        array $gestures = [],
+        OnePieceDonsAhead $ahead = new OnePieceDonsAhead(),
+    ): array {
+        $byId = [];
+        foreach ([...$offer->actions, ...$gestures] as $action) {
+            if ($ahead->allows($state, $action)) {
+                $byId[$action->id] = $action;
+            }
+        }
+        if ([] !== $gestures) {
+            ksort($byId, SORT_STRING);
+        }
+
         return array_map(static fn (LegalAction $action): array => ActionKind::DeclareAttack === $action->kind
             ? [...$action->toArray(), 'targets' => self::targets($rights, $state, $action->designates[0])]
-            : $action->toArray(), $offer->actions);
+            : $action->toArray(), array_values($byId));
     }
 
     /** @return list<string> in the order of the `attack_target` offer — `Offer` sorts its identifiers as strings */

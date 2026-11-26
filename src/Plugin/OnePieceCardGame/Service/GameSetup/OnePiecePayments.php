@@ -10,6 +10,7 @@ use App\Plugin\OnePieceCardGame\Entity\OnePiecePaymentBufferRow;
 use App\Plugin\OnePieceCardGame\Game\Fact\Fact;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
 use App\Plugin\OnePieceCardGame\Game\PaymentBuffer;
+use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Repository\OnePiecePaymentBufferRowRepository;
 use App\Repository\GameSnapshotRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -31,6 +32,11 @@ use Doctrine\ORM\EntityManagerInterface;
  * return and no card to choose. An activation and an Event whose `[Principale]` owes its own cost open another buffer,
  * refused by name (`payment_not_served`) by the caller, never written.
  *
+ * <a id="d-avance"></a>
+ * **The DON!! engaged ahead of any card** (ADR 0424, one-piece E5/4.29, `OnePieceDonsAhead`) share the line, under
+ * `ahead`: a line may hold them with no payment open (`for: null`). The line is then re-written at every rank the
+ * plugin writes while they last (`carry()`), so a rank the plugin did not write — a rollback — still voids it.
+ *
  * Nothing here flushes but `forSnapshot()`, a READ that deletes a void line; the writers leave the flush to the caller,
  * which commits the line with the rest of its request.
  */
@@ -43,52 +49,77 @@ final readonly class OnePiecePayments
     ) {
     }
 
-    /** The buffer open on rank `$latest` — empty when there is none; a void line is removed (not flushed). */
-    public function current(GameSession $session, int $latest): PaymentBuffer
+    /**
+     * The buffer open on rank `$latest` and the DON!! engaged ahead — both empty when there is no line; a void line is
+     * removed (not flushed).
+     *
+     * @return array{0: PaymentBuffer, 1: OnePieceDonsAhead}
+     */
+    public function current(GameSession $session, int $latest): array
     {
         $row = $this->rows->findOfSession($session);
         if (null === $row) {
-            return new PaymentBuffer();
+            return [new PaymentBuffer(), new OnePieceDonsAhead()];
         }
         if ($row->getSequence() !== $latest) {
             $this->entityManager->remove($row);
 
-            return new PaymentBuffer();
+            return [new PaymentBuffer(), new OnePieceDonsAhead()];
         }
+        $data = $row->getBuffer();
 
-        return self::rebuilt($row->getBuffer());
+        return [self::rebuilt($data), OnePieceDonsAhead::fromArray($data['ahead'] ?? null)];
     }
 
     /**
-     * The buffer a projection of `$snapshot` serves: the line's, when `$snapshot` is the last rank and carries it;
-     * empty for an older rank. A void line is deleted and flushed.
+     * What a projection of `$snapshot` serves: the line's, when `$snapshot` is the last rank and carries it; empty for
+     * an older rank. A void line is deleted and flushed.
+     *
+     * @return array{0: PaymentBuffer, 1: OnePieceDonsAhead}
      */
-    public function forSnapshot(GameSession $session, GameSnapshot $snapshot): PaymentBuffer
+    public function forSnapshot(GameSession $session, GameSnapshot $snapshot): array
     {
         $latest = $this->snapshots->findLatest($session)?->getSequence() ?? $snapshot->getSequence();
-        $buffer = $this->current($session, $latest);
+        $line = $this->current($session, $latest);
         $this->entityManager->flush();
 
-        return $snapshot->getSequence() === $latest ? $buffer : new PaymentBuffer();
+        return $snapshot->getSequence() === $latest ? $line : [new PaymentBuffer(), new OnePieceDonsAhead()];
     }
 
-    /** Writes the line of rank `$sequence` — created or overwritten — or deletes it when the buffer is empty. */
-    public function keep(GameSession $session, int $sequence, PaymentBuffer $buffer): void
+    /**
+     * [Above](#d-avance) — the rank `$sequence` written by the plugin from `$before` to `$after`, the line of rank
+     * `$latest` before it: the DON!! engaged ahead carried onto the new rank, or the line deleted (not flushed).
+     */
+    public function carry(GameSession $session, int $latest, int $sequence, GameState $before, GameState $after): void
     {
+        $this->keep($session, $sequence, new PaymentBuffer(), $this->current($session, $latest)[1]->carried(
+            $before,
+            $after,
+        ));
+    }
+
+    /** Writes the line of rank `$sequence` — created or overwritten — or deletes it when it has nothing to hold. */
+    public function keep(
+        GameSession $session,
+        int $sequence,
+        PaymentBuffer $buffer,
+        OnePieceDonsAhead $ahead = new OnePieceDonsAhead(),
+    ): void {
         $row = $this->rows->findOfSession($session);
-        if ($buffer->isEmpty()) {
+        if ($buffer->isEmpty() && $ahead->isEmpty()) {
             $this->drop($session);
 
             return;
         }
+        $data = [...$buffer->toArray(), ...($ahead->isEmpty() ? [] : ['ahead' => $ahead->toArray()])];
         if (null === $row) {
-            $this->entityManager->persist(new OnePiecePaymentBufferRow($session, $sequence, $buffer->toArray()));
+            $this->entityManager->persist(new OnePiecePaymentBufferRow($session, $sequence, $data));
 
             return;
         }
         // persisted again: a void line `current()` scheduled for deletion is overwritten rather than deleted, so a
         // flush never inserts a second line of the session before deleting the first (Doctrine deletes last)
-        $this->entityManager->persist($row->setSequence($sequence)->setBuffer($buffer->toArray()));
+        $this->entityManager->persist($row->setSequence($sequence)->setBuffer($data));
     }
 
     public function drop(GameSession $session): void
@@ -106,10 +137,13 @@ final readonly class OnePiecePayments
             && [] === $buffer->about && [] === $buffer->returning && [] === $buffer->for->payment->cards;
     }
 
-    /** @param array<string, mixed> $data `PaymentBuffer::toArray()` of a served buffer */
+    /** @param array<string, mixed> $data `PaymentBuffer::toArray()` of a served buffer, or of none (#d-avance) */
     private static function rebuilt(array $data): PaymentBuffer
     {
         $for = $data['for'] ?? null;
+        if (null === $for) {
+            return new PaymentBuffer();
+        }
         $due = $data['due'] ?? [];
         $engaged = $data['engaged'] ?? [];
         if (!is_array($for) || !is_array($due) || !is_array($engaged)) {
