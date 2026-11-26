@@ -571,7 +571,9 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
         const holder = byId(call.card);
         const mine = chosen.filter((don) => (box.contains(don) || don.classList.contains('op-dragged'))
             && !don.classList.contains('is-rested'));
-        const rest = [...box.querySelectorAll('.op-don__card:not(.is-rested)')].filter((don) => !mine.includes(don));
+        // Les libres d'abord : une DON!! inclinée d'avance (`data-engaged`, E6/4.29) ne se donne pas.
+        const rest = [...box.querySelectorAll('.op-don__card:not(.is-rested)')].filter((don) => !mine.includes(don))
+            .sort((a, b) => Number(a.hasAttribute('data-engaged')) - Number(b.hasAttribute('data-engaged')));
         const leaving = [...mine, ...rest].slice(0, n);
         if (leaving.length === 0) {
             return null;
@@ -585,17 +587,23 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
 
     /**
      * Un coût payé (E6/4.7, ligne 3.1, `payDon` de l'épreuve) : les DON!! qui s'épuisent — celles que le tampon a
-     * engagées (`is-chosen`) d'abord, les premières redressées ensuite (écart 4 : elles sont interchangeables, la pose
-     * remet la zone telle que l'état la sert) — se couchent en lot, puis glissent vers les épuisées ; le bilan suit.
+     * engagées, ou inclinées d'avance (`data-engaged`, E6/4.29), d'abord, les premières redressées ensuite (écart 4 :
+     * elles sont interchangeables, la pose remet la zone telle que l'état la sert, à l'ordre affiché près) — se
+     * couchent en lot, puis glissent vers les épuisées ; le bilan suit. Celles en trop restent marquées.
      */
     function pay(call, box, n) {
-        const engaged = [...box.querySelectorAll('.op-don__card.is-chosen:not(.is-rested)')];
+        // Les premières inclinées d'abord (ADR 0435, réponse 3) : leur rang servi dans `payment.engaged`.
+        const engaged = [...box.querySelectorAll('.op-don__card[data-engaged]:not(.is-rested)')]
+            .sort((a, b) => Number(a.dataset.engaged) - Number(b.dataset.engaged));
         const rest = [...box.querySelectorAll('.op-don__card:not(.is-rested)')].filter((don) => !engaged.includes(don));
         const paid = [...engaged, ...rest].slice(0, n);
         if (paid.length === 0) {
             return null;
         }
-        paid.forEach((don) => don.classList.remove('is-chosen', 'fx-select'));
+        paid.forEach((don) => {
+            don.classList.remove('is-chosen', 'fx-select');
+            don.removeAttribute('data-engaged');
+        });
 
         return anim.rest(paid, true).then(() => {
             const after = [...box.querySelectorAll('.op-don__card.is-rested')].find((don) => !paid.includes(don)) ?? null;

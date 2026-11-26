@@ -6,7 +6,8 @@
  * `board-view.js` et `board-mid.js` — le journal léger compris (`projection.journal`) — et pose le balisage dans le
  * gabarit. C'est le RENDU DIRECT d'un état, le seul : après chaque pas animé, `board-play.js` repose le rang reçu par
  * cette même fonction — la main éteinte ou levée, la marque « Played this turn » et les DON!! engagées du
- * tampon de paiement comprises (E6/4.7), la flèche du combat aussi (E6/4.8).
+ * tampon de paiement comprises (E6/4.7), celles inclinées d'avance et leur ordre affiché aussi (E6/4.29), la flèche du
+ * combat aussi (E6/4.8).
  *
  * Le journal qu'il pose est celui qu'il TIENT (`board-log.js`, E6/4.6.2) : les lignes servies fusionnées à celles déjà
  * lues, si bien qu'une pose n'en retire aucune ; et la touche Espace masque ou affiche les mains (`board-hands.js`).
@@ -186,7 +187,10 @@ function fillHalf(node, seat, model, catalogue, mine, t) {
     // Le tour servi (la marque « Played this turn ») et les DON!! que le paiement en cours de ce siège a engagées.
     const engaged = model.payment?.seat === seat.position ? model.payment.engaged : [];
     const chosen = mine ? placed.get(node.closest('[data-op-board]')) ?? {} : {};
-    node.innerHTML = halfHtml(seat, catalogue, mine, t, { turn: model.turn, engaged, placed: chosen });
+    // Les DON!! redressées telles que la zone les dessinait (E6/4.29) : leur ordre affiché est gardé.
+    const shown = [...node.querySelectorAll('[data-zone=cost] .op-don__card:not(.is-rested)')]
+        .map((don) => ({ id: don.dataset.don ?? null, engaged: don.hasAttribute('data-engaged') }));
+    node.innerHTML = halfHtml(seat, catalogue, mine, t, { turn: model.turn, engaged, placed: chosen, shown });
 }
 
 function fillHand(root, seat, catalogue, mine, t, marks = {}) {

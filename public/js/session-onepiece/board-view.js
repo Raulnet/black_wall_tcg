@@ -206,11 +206,43 @@ export function donDeckZoneHtml(seat, t) {
 }
 
 /**
+ * E6/4.29 — l'ordre où dessiner les DON!! redressées servies (`served`, l'ordre de l'état), les engagées étant
+ * `engaged`, la zone dessinée juste avant étant `shown` (`[{id, engaged}]`, dans l'ordre du DOM ; vide à la première
+ * pose) :
+ *   1. les mêmes identités qu'avant : l'ordre affiché est gardé (un geste qui incline ou redresse ne déplace rien) ;
+ *   2. autant de DON!! et autant d'engagées qu'avant, d'autres identités (un paiement, un don animés) : les engagées
+ *      servies sur les places marquées, les autres sur les places libres, chacune dans l'ordre servi ;
+ *   3. sinon l'ordre servi.
+ * Un choix d'affichage, les DON!! étant interchangeables : voir `board-engage.js`.
+ */
+export function shownOrder(served, engaged, shown) {
+    const ids = served ?? [];
+    const before = (shown ?? []).filter((one) => typeof one?.id === 'string');
+    if (ids.some((id) => typeof id !== 'string') || before.length !== ids.length || ids.length === 0) {
+        return ids;
+    }
+    const same = before.every((one) => ids.includes(one.id));
+    if (same) {
+        return before.map((one) => one.id);
+    }
+    const marked = ids.filter((id) => engaged.includes(id));
+    if (before.filter((one) => one.engaged).length !== marked.length) {
+        return ids;
+    }
+    const free = ids.filter((id) => !engaged.includes(id));
+
+    return before.map((one) => (one.engaged ? marked.shift() : free.shift()));
+}
+
+/**
  * La zone de Coût (§9.4) : les redressées puis les épuisées, et le bilan des quatre états sur la ligne du titre. Chaque
  * DON!! porte son identité servie (`data-don`, E6/4.7) ; celles qu'un paiement en cours a engagées (`engaged`, le
- * tampon servi) portent la marque de l'épreuve, le trait plein (`is-chosen`, ligne 3.2).
+ * tampon servi, ou les DON!! inclinées d'avance, E6/4.29) portent la marque de l'épreuve, le trait plein (`is-chosen`,
+ * ligne 3.2), et `data-engaged` — ce que le serveur sert, qu'une sélection de don repeinte n'efface pas, son rang dans
+ * `engaged` (l'ordre des gestes, E5/4.29) disant laquelle paie d'abord (ADR 0435). `shown` : les
+ * redressées dessinées juste avant (`[{id, engaged}]`), dont l'ordre est gardé (`shownOrder`, `board-engage.js`).
  */
-export function costZoneHtml(seat, t, engaged = []) {
+export function costZoneHtml(seat, t, engaged = [], shown = []) {
     const don = seat.don;
     const tag = t.html('zone.cost');
     if (don === null) {
@@ -218,13 +250,16 @@ export function costZoneHtml(seat, t, engaged = []) {
     }
     const mark = t.html('cost.don_card');
     const one = (id, rested) => {
-        const classes = ['op-don__card', rested ? 'is-rested' : '', engaged.includes(id) ? 'is-chosen' : '']
-            .filter(Boolean).join(' ');
+        const on = !rested && id !== null && engaged.includes(id);
+        const classes = ['op-don__card', rested ? 'is-rested' : '', on ? 'is-chosen' : ''].filter(Boolean).join(' ');
 
-        return `<span class="${classes}"${id ? ` data-don="${escapeHtml(id)}"` : ''}>${mark}</span>`;
+        const rank = on ? ` data-engaged="${engaged.indexOf(id)}"` : '';
+
+        return `<span class="${classes}"${id ? ` data-don="${escapeHtml(id)}"` : ''}${rank}>${mark}</span>`;
     };
     const ids = (list, n) => Array.from({ length: n }, (_, i) => list?.[i] ?? null);
-    const cards = ids(seat.dons?.active, don.active).map((id) => one(id, false)).join('')
+    // L'ordre affiché des redressées, tenu par la page (E6/4.29, `shownOrder`) : la marque reste à sa place.
+    const cards = shownOrder(ids(seat.dons?.active, don.active), engaged, shown).map((id) => one(id, false)).join('')
         + ids(seat.dons?.rested, don.rested).map((id) => one(id, true)).join('');
     const b = (n) => `<b>${n}</b>`;
 
@@ -266,14 +301,15 @@ export function leaderLife(seat, catalogue) {
 /**
  * Une demi-page : les huit zones d'un joueur, dans l'ordre de l'épreuve. `context.turn` est le tour servi (la marque
  * « Played this turn »), `context.engaged` les DON!! que le paiement en cours de CE siège a engagées, `context.placed`
- * les emplacements que l'écran a choisis pour ses Personnages (E6/4.7).
+ * les emplacements que l'écran a choisis pour ses Personnages (E6/4.7), `context.shown` ses DON!! redressées telles
+ * que la zone les dessinait (E6/4.29).
  */
 export function halfHtml(seat, catalogue, mine, t, context = {}) {
     const turn = context.turn ?? null;
     const zones = {
         deck: deckZoneHtml(seat, t),
         stage: stageZoneHtml(seat, catalogue, t, turn),
-        cost: costZoneHtml(seat, t, context.engaged ?? []),
+        cost: costZoneHtml(seat, t, context.engaged ?? [], context.shown ?? []),
         dond: donDeckZoneHtml(seat, t),
         life: lifeZoneHtml(seat, catalogue, mine, t),
         trash: trashZoneHtml(seat, t),

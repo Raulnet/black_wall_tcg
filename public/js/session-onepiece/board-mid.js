@@ -14,6 +14,7 @@
 import { PHASES } from './board-read.js';
 import { cardHtml, escapeHtml, leaderLife, phaseLabel } from './board-view.js';
 import { payAskHtml } from './board-pay.js';
+import { aheadHtml } from './board-engage.js';
 import { battleShown, blockAskHtml, counterAskHtml } from './board-battle.js';
 import { targetAskHtml } from './board-attack.js';
 import { discardAskHtml } from './board-discard.js';
@@ -225,8 +226,9 @@ const QUESTIONS = {
         + ` data-key="2">${t.html('ask.play_second')} <kbd>2</kbd></button></div>`,
     mulligan: (t) => `<p class="op-side__q">${t.html('ask.mulligan')}</p>`
         + `<p class="op-side__why">${t.html('ask.mulligan_why')}</p>`,
-    main: (t, actions) => `<p class="op-side__q">${t.html('ask.main')}</p>`
-        + `<p class="op-side__why">${t.html('ask.main_why')}</p>${endTurnHtml(t, actions)}`,
+    // Les DON!! inclinées d'avance, comptées (E6/4.29, `board-engage.js`) : rien sans elles.
+    main: (t, actions, model) => `<p class="op-side__q">${t.html('ask.main')}</p>`
+        + `<p class="op-side__why">${t.html('ask.main_why')}</p>${aheadHtml(model, t)}${endTurnHtml(t, actions)}`,
     pay: (t, actions, model, catalogue) => payAskHtml(model, t, catalogue),
     block: (t, actions, model, catalogue) => blockAskHtml(model, t, catalogue),
     counter: (t, actions, model, catalogue) => counterAskHtml(model, t, catalogue),

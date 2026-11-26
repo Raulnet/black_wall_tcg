@@ -147,7 +147,7 @@ test('la Demande du tampon : « Pay n DON!! », la carte nommée, « Confirm » 
 test('les DON!! du tampon : chacune porte son identité, les engagées le trait plein ; un clic envoie le geste offert', () => {
     const model = readBoard(paying(), 0);
     const zone = costZoneHtml(model.seats[0], EN, model.payment.engaged);
-    assert.match(zone, /<span class="op-don__card is-chosen" data-don="s0-d01">/);
+    assert.match(zone, /<span class="op-don__card is-chosen" data-don="s0-d01" data-engaged="0">/);
     assert.match(zone, /<span class="op-don__card" data-don="s0-d02">/);
     assert.equal((zone.match(/is-chosen/g) ?? []).length, 2);
     const offers = payOffers(model.actions);

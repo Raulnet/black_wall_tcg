@@ -1,6 +1,6 @@
 /*
  * LE PLATEAU ONE PIECE JOUE LA PARTIE — one-piece E6/4.3, E6/4.5, E6/4.6, E6/4.6.1, E6/4.7, E6/4.8, E6/4.10, E6/4.11,
- * E6/4.19, E6/4.20.
+ * E6/4.19, E6/4.20, E6/4.29.
  * Le seul module qui ENVOIE : `POST /advance` tant que la
  * projection le demande, `POST /action` quand la partie attend le joueur, chacun `{seq, …}` au rang qu'il a lu
  * (`.agent/routing.md`) — rien d'autre.
@@ -31,7 +31,9 @@
  *      (`board-discard-gesture.js`) : les Personnages offerts marqués, un clic défausse, la carte payée se posant à
  *      l'emplacement libéré ; la demande `trigger` (E6/4.20, `board-trigger.js`) : la carte de Vie au panneau,
  *      « Activate » (Entrée) et « Don't activate — keep it » (Échap), les deux identifiants servis ; un ÉVÉNEMENT offert
- *      se joue comme un Personnage (E6/4.19), au clic ou glissé sur le panneau « En jeu », par le même tampon ;
+ *      se joue comme un Personnage (E6/4.19), au clic ou glissé sur le panneau « En jeu », par le même tampon ; une
+ *      DON!! s'incline d'avance au double clic et se reprend d'un clic (E6/4.29, `board-engage-gesture.js`) — le même
+ *      rang revient, sa projection à jour —, et la carte jouée ensuite se pose sans tampon si elles la couvrent ;
  *   3. sinon, si `projection.advance` est vrai : un pas, `POST /advance`.
  * Chaque réponse acceptée porte le rang neuf : son pas est joué (`board-step.js`, `board-anim.js`), ses lignes neuves
  * de journal écrites, puis l'état posé par le rendu de la 4.2. Un refus (`409`, `422`) se rend par la primitive
@@ -48,6 +50,7 @@ import { giveGesture } from './board-gesture.js';
 import { offersPlay } from './board-character.js';
 import { characterGesture } from './board-character-gesture.js';
 import { payGesture } from './board-pay-gesture.js';
+import { engageGesture } from './board-engage-gesture.js';
 import { blockGesture, counterGesture } from './board-battle-gesture.js';
 import { ATTACK_TARGET, afterDeclare, goneText, offersAttack } from './board-attack.js';
 import { aimArrow, attackGesture, targetGesture } from './board-attack-gesture.js';
@@ -185,8 +188,9 @@ async function answer(game, model) {
 }
 
 /**
- * Le geste qui répond à la même question que les boutons de la Demande : pendant `main`, le don de DON!! (E6/4.6) et
- * jouer un Personnage (E6/4.7), le premier qui répond retirant l'autre ; pendant `pay`, le clic sur une DON!! du tampon.
+ * Le geste qui répond à la même question que les boutons de la Demande : pendant `main`, le don de DON!! (E6/4.6),
+ * jouer un Personnage (E6/4.7), attaquer (E6/4.10) et incliner une DON!! d'avance (E6/4.29), le premier qui répond
+ * retirant les autres ; pendant `pay`, le clic sur une DON!! du tampon.
  */
 function gestureOf(game, model) {
     if (model.awaiting.kind === 'main') {
@@ -195,6 +199,8 @@ function gestureOf(game, model) {
                 giveGesture(game.root, model, game.picked, game.t, done, game.drag),
                 characterGesture(game.root, model, game.catalogue, game.t, done, game.drag),
                 attackGesture(game.root, model, game.catalogue, game.t, done, game.drag),
+                // Incliner une DON!! d'avance, ou la reprendre (E6/4.29) : après le don, dont il rend la marque.
+                engageGesture(game.root, model, done, game.drag),
             ];
 
             return () => closers.forEach((close) => close());

@@ -15,8 +15,12 @@
 
 import { giveDrag, giveLabel, offersGive } from './board-give.js';
 
-/** Les DON!! redressées de la zone de Coût du joueur (attributs sans guillemets : un sélecteur, pas un balisage). */
-const DONS = '[data-half=bottom] [data-zone=cost] .op-don__card:not(.is-rested)';
+/**
+ * Les DON!! redressées LIBRES de la zone de Coût du joueur (attributs sans guillemets : un sélecteur, pas un balisage) :
+ * une DON!! inclinée d'avance (`data-engaged`, E6/4.29) ne se donne pas — le serveur ne l'offre pas (E5/4.29) — et son
+ * clic la reprend (`board-engage-gesture.js`).
+ */
+const DONS = '[data-half=bottom] [data-zone=cost] .op-don__card:not(.is-rested):not([data-engaged])';
 
 /** La touche qui vide la sélection, comparée sans casse (`KeyboardEvent.key`). */
 const ESCAPE = 'escape';
