@@ -276,22 +276,26 @@ Le paiement en cours d'un siège humain est servi **à côté** de l'état, aux 
 | Clef | Ce qu'elle dit | Qui la lit ainsi |
 |---|---|---|
 | `seat` | le siège qui paie | tous |
-| `for.kind` | le fait que le paiement réglera — `play_card`, seul servi | tous |
+| `for.kind` | le fait que le paiement réglera — `play_card`, ou `counter` pour un Événement `[Contre]` activé à l'étape de Contre | tous |
 | `for.card` | la carte payée : son identité pour le siège qui paie, son **nom de place** dans sa main (`s0-hand-03`) pour l'adversaire et le spectateur, jusqu'au rang du fait payé ([ADR 0373](../../../../../docs/adr/0373-la-carte-en-cours-de-paiement-one-piece-reste-cachee-a-l-adversaire-jusqu-au-paiement.md)) | — |
 | `due.rest` | les DON!! à épuiser | tous |
 | `engaged` | les DON!! engagées, dans l'ordre des gestes ; elles restent `active` dans l'état | tous |
 
 Pendant un paiement, `awaiting` est la demande `pay` (`amount` : le dû, `about` : la carte, nommée comme `for.card`)
 pour le siège qui paie et le spectateur, `null` pour l'adversaire ; `legalActions` porte les gestes du tampon
-(`engage_don:{don}`, `disengage_don:{don}`, `pay_cost`, `decline_play:{carte}`) au seul siège qui paie. `step` et
-`journal` ne bougent pas : un geste n'écrit aucun rang.
+(`engage_don:{don}`, `disengage_don:{don}`, `pay_cost`, `decline_play:{carte}` — `decline_cost` pour un `counter`) au
+seul siège qui paie. `step` et `journal` ne bougent pas : un geste n'écrit aucun rang.
 
 **La ligne** (`Service/GameSetup/OnePiecePayments`, entité `OnePiecePaymentBufferRow`) porte la partie, le rang sur
 lequel le tampon a été ouvert et `PaymentBuffer::toArray()` ; `play_card` d'un coût de 1 ou plus l'écrit, les gestes
-l'écrasent, `decline_play` et `pay_cost` la suppriment. **Une ligne qui ne porte pas le dernier rang est nulle** :
-ignorée et supprimée à la lecture — un retour arrière, ou tout rang écrit depuis, perd le tampon (ADR 0224). Seul le
-coût d'une carte jouée, payé en épuisant des DON!!, est servi : une activation à coût, un Événement dont le
-`[Principale]` porte son propre coût et un Événement de Contre restent refusés `payment_not_served`.
+l'écrasent, `decline_play`, `decline_cost` et `pay_cost` la suppriment. **Une ligne qui ne porte pas le dernier rang est nulle** :
+ignorée et supprimée à la lecture — un retour arrière, ou tout rang écrit depuis, perd le tampon (ADR 0224). Seuls
+sont servis les coûts payés en épuisant des DON!! : celui d'une carte jouée, et celui d'un Événement `[Contre]` — le
+coût de la carte, puis celui de son effet s'il est lui aussi en DON!! à épuiser
+([ADR 0427](../../../../../docs/adr/0427-le-tampon-de-paiement-one-piece-s-ouvre-aussi-au-contre-par-un-evenement.md),
+[fiche E5/4.30](../../../../../docs/tasks/one-piece/E5-moteur/4.30-le-tampon-de-paiement-au-contre-par-un-evenement.md)).
+Une activation à coût, un Événement dont le `[Principale]` porte son propre coût et un `[Contre]` dont le coût propre
+renvoie des DON!! ou choisit des cartes restent refusés `payment_not_served`.
 
 #### Les DON!! engagées d'avance — `payment.for: null`
 
@@ -300,8 +304,9 @@ coût d'une carte jouée, payé en épuisant des DON!!, est servi : une activati
 Un siège humain peut aussi **engager des DON!! avant de jouer une carte**
 ([ADR 0424](../../../../../docs/adr/0424-une-carte-one-piece-se-paie-par-deux-chemins-incliner-ses-don-puis-jouer-ou-jouer-puis-payer-dans-le-panneau.md),
 [fiche E5/4.29](../../../../../docs/tasks/one-piece/E5-moteur/4.29-incliner-des-don-d-avance-le-tampon-sans-carte-en-paiement.md),
-`Service/GameSetup/OnePieceDonsAhead`) : pendant sa demande `main`, en phase Principale de son tour, sans paiement
-ouvert, son `legalActions` porte `engage_don:{don}` pour chaque DON!! active de sa zone de coût non engagée et
+`Service/GameSetup/OnePieceDonsAhead`) : pendant sa demande `main`, en phase Principale de son tour, ou pendant sa
+demande `counter` à l'étape de Contre du siège attaqué (fiche E5/4.30), sans paiement ouvert et tant que l'autre siège
+n'en tient aucune, son `legalActions` porte `engage_don:{don}` pour chaque DON!! active de sa zone de coût non engagée et
 `disengage_don:{don}` pour chaque engagée — à côté de l'offre `main` du moteur, triés avec elle. Engager n'est pas un
 fait : aucun rang, aucune ligne de journal, la DON!! reste `active` dans l'état.
 
@@ -311,12 +316,13 @@ fait : aucun rang, aucune ligne de journal, la DON!! reste `active` dans l'état
 
 | Ce qui arrive | Ce que deviennent les DON!! engagées d'avance |
 |---|---|
-| `play_card` d'un coût qu'elles couvrent | la carte est jouée sur-le-champ : un rang, un fait payé, la ligne de journal d'un paiement par le tampon (`answers` : le jeu, puis `pay_cost`) ; les premières engagées paient |
-| `play_card` d'un coût qu'elles ne couvrent pas | le tampon s'ouvre (`awaiting: pay`) avec elles déjà dans `engaged` ; `pay_cost` complète, `decline_play` rend la carte et les garde engagées d'avance |
+| `play_card` (ou `counter_event`) d'un coût qu'elles couvrent | la carte est jouée sur-le-champ : un rang, un fait payé, la ligne de journal d'un paiement par le tampon (`answers` : le jeu, puis `pay_cost`) ; les premières engagées paient |
+| `play_card` (ou `counter_event`) d'un coût qu'elles ne couvrent pas | le tampon s'ouvre (`awaiting: pay`) avec elles déjà dans `engaged` ; `pay_cost` complète, `decline_play` (`decline_cost`) rend la carte et les garde engagées d'avance |
 | il y en a plus que le coût | celles en trop restent engagées après la pose |
 | `give_don` | n'est offert que jusqu'au nombre de DON!! non engagées ; le moteur donnant les premières actives par identité, une engagée prise est remplacée par une active libre — le nombre engagé est gardé |
 | un rang de la même phase Principale (un pas imposé, une réponse de l'adversaire) | gardées, la ligne réécrite sur le nouveau rang ; une engagée qui n'est plus active est remplacée par une active libre, s'il en reste |
-| la fin de la phase Principale, la fin du tour, la fin de la partie, un retour arrière | perdues |
+| un rang de l'étape de Contre, pour celles du siège attaqué | gardées, comme ci-dessus |
+| la fin de la phase Principale, la fin de l'étape de Contre pour le siège attaqué, la fin du tour, la fin de la partie, un retour arrière | perdues |
 
 **Servies au seul siège qui les a engagées** : l'adversaire et le spectateur reçoivent `payment: null` et lisent ces
 DON!! `active`, comme l'état les porte, jusqu'au fait qui les paie. Une fois le tampon ouvert, c'est le paiement

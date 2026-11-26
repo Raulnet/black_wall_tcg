@@ -28,9 +28,11 @@ use Doctrine\ORM\EntityManagerInterface;
  * any rank written since, loses the buffer without the Core knowing it exists (ADR 0224).
  *
  * <a id="servi"></a>
- * **What is served** (fiche 6): the cost of a card played, paid by resting DON!! — a `play_card` fact with nothing to
- * return and no card to choose. An activation and an Event whose `[Principale]` owes its own cost open another buffer,
- * refused by name (`payment_not_served`) by the caller, never written.
+ * **What is served** (fiche 6): a cost paid by resting DON!! only, nothing to return and no card to choose — the cost
+ * of a card played (`play_card`), and the cost of an Event `[Contre]` activated at the Counter step (`counter`, ADR
+ * 0427, one-piece E5/4.30: the card's cost, then its effect's own when that too is DON!! to rest). An activation, an
+ * Event whose `[Principale]` owes its own cost and a `[Contre]` whose own cost returns DON!! or chooses cards open
+ * another buffer, refused by name (`payment_not_served`) by the caller, never written.
  *
  * <a id="d-avance"></a>
  * **The DON!! engaged ahead of any card** (ADR 0424, one-piece E5/4.29, `OnePieceDonsAhead`) share the line, under
@@ -130,11 +132,23 @@ final readonly class OnePiecePayments
         }
     }
 
-    /** [Above](#servi) — the payment of a card played, by resting DON!! only. */
+    /**
+     * [Above](#servi) — the payment of a card played or of an Event `[Contre]`, by resting DON!! only. The buffer of a
+     * `counter` is about its Event (`Cost/CostGestures::opened()`), which a line re-read no longer says (#relire).
+     */
     public static function served(PaymentBuffer $buffer): bool
     {
-        return FactKind::PlayCard === $buffer->for?->kind && 0 === $buffer->dueReturn && 0 === $buffer->cardsDue
-            && [] === $buffer->about && [] === $buffer->returning && [] === $buffer->for->payment->cards;
+        $for = $buffer->for;
+        if (null === $for || 0 !== $buffer->dueReturn || 0 !== $buffer->cardsDue || [] !== $buffer->returning
+            || [] !== $for->payment->cards) {
+            return false;
+        }
+
+        return match ($for->kind) {
+            FactKind::PlayCard => [] === $buffer->about,
+            FactKind::Counter => [] === $buffer->about || $for->cards === $buffer->about,
+            default => false,
+        };
     }
 
     /** @param array<string, mixed> $data `PaymentBuffer::toArray()` of a served buffer, or of none (#d-avance) */

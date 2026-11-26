@@ -19,7 +19,8 @@ enum OnePieceRefusal: string
 
     /**
      * The action would open a payment of a HUMAN seat the routes do not serve: an activated effect's cost, an Event's
-     * `[Principale]` cost — only the cost of a card played, by resting DON!!, is (`OnePiecePayments#servi`).
+     * `[Principale]` cost, a `[Contre]`'s own cost returning DON!! or choosing cards — only the cost of a card played
+     * or of an Event `[Contre]`, by resting DON!!, is (`OnePiecePayments#servi`).
      */
     case PaymentNotServed = 'payment_not_served';
 

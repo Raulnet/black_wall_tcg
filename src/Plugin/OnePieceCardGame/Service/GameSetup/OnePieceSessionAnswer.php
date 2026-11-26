@@ -29,22 +29,25 @@ use Doctrine\ORM\EntityManagerInterface;
  * **Refused, it is a journal line and no snapshot** (`outcome: refused`, the rule's message word for word, a code of
  * `OnePieceRefusal`), then a `SessionActionRefusedException` the route turns into a `422`. Five refusals: the game is
  * over; the state is not at rest; the request waits for the other seat; the identifier is not in the offer; and the
- * action would open a payment the routes do not serve — an activation, an Event whose `[Principale]` owes its own cost
- * (`payment_not_served`, [the buffer](OnePiecePayments.php#servi)).
+ * action would open a payment the routes do not serve — an activation, an Event whose `[Principale]` owes its own cost,
+ * an Event `[Contre]` whose own cost returns DON!! or chooses cards (`payment_not_served`,
+ * [the buffer](OnePiecePayments.php#servi)).
  *
  * <a id="tampon"></a>
  * **A gesture of the payment buffer is neither a fact nor a rank** (ADR 0224, ADR 0363, one-piece E5/4.11): the buffer
  * is re-read from its line (`OnePiecePayments`), the answer judged against the offer of the game WITH it (its `pay`
- * request), and the line written — `play_card` opens it, `engage_don` and `disengage_don` overwrite it,
- * `decline_play` deletes it —; no snapshot, no journal line, and the LAST rank is returned unchanged, its projection
- * serving the buffer. `pay_cost` makes the payment: one `play_card` fact with its payment, its rank, its journal line
- * written as a CPU's ([below](#paye)), and the line deleted — one flush, one transaction.
+ * request), and the line written — `play_card` opens it, `counter_event` too (ADR 0427, one-piece E5/4.30),
+ * `engage_don` and `disengage_don` overwrite it, `decline_play` and `decline_cost` delete it —; no snapshot, no journal
+ * line, and the LAST rank is returned unchanged, its projection serving the buffer. `pay_cost` makes the payment: one
+ * `play_card` or `counter` fact with its payment, its rank, its journal line written as a CPU's ([below](#paye)), and
+ * the line deleted — one flush, one transaction.
  *
  * <a id="d-avance"></a>
  * **The DON!! engaged ahead of any card** (ADR 0424, one-piece E5/4.29, `OnePieceDonsAhead`): during the `main` of
- * the active seat with no payment open, `engage_don` and `disengage_don` are judged against the gestures that class
- * offers and write the line only; a `give_don` that would give one of them is refused; a `play_card` takes them first
- * into the buffer it opens and pays at once when they cover the cost — one fact, journalled as above.
+ * the active seat — or the `counter` of the attacked seat (one-piece E5/4.30) — with no payment open, `engage_don` and
+ * `disengage_don` are judged against the gestures that class offers and write the line only; a `give_don` that would
+ * give one of them is refused; a `play_card` or a `counter_event` takes them first into the buffer it opens and pays
+ * at once when they cover the cost — one fact, journalled as above.
  */
 final readonly class OnePieceSessionAnswer
 {
@@ -82,7 +85,8 @@ final readonly class OnePieceSessionAnswer
         $offer = $referee->offer($game);
         $code = $bySeat === $state->pending->seat ? OnePieceRefusal::NotOffered : OnePieceRefusal::NotYourSeat;
         if (null !== OnePieceDonsAhead::seatOf($state, $buffer) && self::aheadGesture($actionId)) {
-            $next = $ahead->answer($state, $buffer, $bySeat, $actionId) ?? $refuse(RequestKind::Main->rule(), sprintf(
+            $rule = $state->pending->kind->rule(); // `main` (6.5.2) or `counter` (7.1.3.1)
+            $next = $ahead->answer($state, $buffer, $bySeat, $actionId) ?? $refuse($rule, sprintf(
                 '"%s" is not a DON!! seat %d may engage or take back ahead of a card (ADR 0424).',
                 $actionId,
                 $bySeat,
@@ -107,8 +111,8 @@ final readonly class OnePieceSessionAnswer
         }
         if (!$ruling->game->buffer->isEmpty() && !OnePiecePayments::served($ruling->game->buffer)) {
             $refuse(RequestKind::Pay->rule(), sprintf(
-                '"%s" opens a payment the routes do not serve yet: only the cost of a card played, by resting DON!!, '
-                . 'is (ADR 0224, one-piece E5/4.11).',
+                '"%s" opens a payment the routes do not serve yet: only the cost of a card played or of an Event '
+                . '[Contre], by resting DON!!, is (ADR 0224, one-piece E5/4.11, ADR 0427).',
                 $actionId,
             ), OnePieceRefusal::PaymentNotServed, $offer);
         }
