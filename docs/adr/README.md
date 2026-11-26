@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**383 ADR.**
+**387 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -389,3 +389,7 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0433](0433-une-carte-one-piece-porte-le-meme-nom-dans-le-panneau-et-dans-le-journal-dans-la-langue-de-la-page.md) | 2026-11-26 | acceptée | Une carte One Piece porte le même nom dans le panneau et dans le journal, dans la langue de la page |
 | [0434](0434-sur-le-plateau-one-piece-echap-refuse-et-entree-accepte.md) | 2026-11-26 | acceptée | Sur le plateau One Piece, Échap refuse et Entrée accepte |
 | [0435](0435-les-don-one-piece-inclinees-d-avance-se-voient-des-deux-joueurs-durent-la-phase-principale-et-paient-les-premieres.md) | 2026-11-26 | acceptée | Les DON!! One Piece inclinées d'avance se voient des deux joueurs, durent la phase Principale, et les premières inclinées paient |
+| [0446](0446-un-evenement-one-piece-dont-l-effet-n-applique-rien-ne-montre-rien-de-plus-a-l-ecran.md) | 2026-11-26 | acceptée | Un Événement One Piece dont l'effet n'applique rien ne montre rien de plus à l'écran |
+| [0447](0447-le-panneau-one-piece-etiquette-un-evenement-et-un-contre-par-leur-genre-seul.md) | 2026-11-26 | acceptée | Le panneau One Piece étiquette un Événement et un Contre par leur genre seul |
+| [0448](0448-un-evenement-one-piece-a-cout-d-effet-se-joue-dans-le-panneau-qui-demande-ensuite-de-completer-le-cout.md) | 2026-11-26 | acceptée | Un Événement One Piece à coût d'effet se joue dans le panneau, qui demande ensuite de compléter le coût |
+| [0449](0449-la-puissance-changee-par-un-contre-d-evenement-one-piece-est-posee-sans-animation-jusqu-aux-effets-servis.md) | 2026-11-26 | acceptée | La puissance changée par un Contre d'Événement One Piece est posée sans animation jusqu'aux effets servis |
