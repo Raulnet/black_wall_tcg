@@ -293,6 +293,38 @@ ignorée et supprimée à la lecture — un retour arrière, ou tout rang écrit
 coût d'une carte jouée, payé en épuisant des DON!!, est servi : une activation à coût, un Événement dont le
 `[Principale]` porte son propre coût et un Événement de Contre restent refusés `payment_not_served`.
 
+#### Les DON!! engagées d'avance — `payment.for: null`
+
+<a id="payment-d-avance"></a>
+
+Un siège humain peut aussi **engager des DON!! avant de jouer une carte**
+([ADR 0424](../../../../../docs/adr/0424-une-carte-one-piece-se-paie-par-deux-chemins-incliner-ses-don-puis-jouer-ou-jouer-puis-payer-dans-le-panneau.md),
+[fiche E5/4.29](../../../../../docs/tasks/one-piece/E5-moteur/4.29-incliner-des-don-d-avance-le-tampon-sans-carte-en-paiement.md),
+`Service/GameSetup/OnePieceDonsAhead`) : pendant sa demande `main`, en phase Principale de son tour, sans paiement
+ouvert, son `legalActions` porte `engage_don:{don}` pour chaque DON!! active de sa zone de coût non engagée et
+`disengage_don:{don}` pour chaque engagée — à côté de l'offre `main` du moteur, triés avec elle. Engager n'est pas un
+fait : aucun rang, aucune ligne de journal, la DON!! reste `active` dans l'état.
+
+```json
+{"seat": 0, "for": null, "due": null, "engaged": ["s0-d03", "s0-d01"]}
+```
+
+| Ce qui arrive | Ce que deviennent les DON!! engagées d'avance |
+|---|---|
+| `play_card` d'un coût qu'elles couvrent | la carte est jouée sur-le-champ : un rang, un fait payé, la ligne de journal d'un paiement par le tampon (`answers` : le jeu, puis `pay_cost`) ; les premières engagées paient |
+| `play_card` d'un coût qu'elles ne couvrent pas | le tampon s'ouvre (`awaiting: pay`) avec elles déjà dans `engaged` ; `pay_cost` complète, `decline_play` rend la carte et les garde engagées d'avance |
+| il y en a plus que le coût | celles en trop restent engagées après la pose |
+| `give_don` | n'est offert que jusqu'au nombre de DON!! non engagées ; le moteur donnant les premières actives par identité, une engagée prise est remplacée par une active libre — le nombre engagé est gardé |
+| un rang de la même phase Principale (un pas imposé, une réponse de l'adversaire) | gardées, la ligne réécrite sur le nouveau rang ; une engagée qui n'est plus active est remplacée par une active libre, s'il en reste |
+| la fin de la phase Principale, la fin du tour, la fin de la partie, un retour arrière | perdues |
+
+**Servies au seul siège qui les a engagées** : l'adversaire et le spectateur reçoivent `payment: null` et lisent ces
+DON!! `active`, comme l'état les porte, jusqu'au fait qui les paie. Une fois le tampon ouvert, c'est le paiement
+ci-dessus, servi à tous. La ligne les porte sous `ahead` (`{seat, dons}`), avec ou sans tampon ouvert.
+
+**Le fait enregistre un NOMBRE** (3.9.2) : la règle épuise les premières DON!! actives par identité, quelles que soient
+celles qui ont été engagées, d'avance ou dans le tampon.
+
 ## Ce qui a bougé — `step`
 
 <a id="step"></a>

@@ -94,6 +94,8 @@ final class GameSessionOnePieceDonsAheadTest extends WebTestCase
         self::assertSame($due, $row->getDetail()['fact']['payment']['rest']);
         self::assertSame(['kind' => 'don', 'seat' => 0, 'count' => $due, 'from' => 'active', 'to' => 'rested',
             'card' => null], $played['step']['moves'][0]);
+        self::assertArrayNotHasKey('partial', $played['step'], 'served as the play paid through the buffer (E5/4.12)');
+        self::assertNotNull($played['journal'][count($played['journal']) - 1]['text']);
     }
 
     /** Réponse 3, and option A of which DON!! pay: the first engaged pay, the ones beyond stay engaged. */
@@ -174,7 +176,8 @@ final class GameSessionOnePieceDonsAheadTest extends WebTestCase
             static fn (?int $value, string $action): bool => str_starts_with($action, 'give_don:'),
             ARRAY_FILTER_USE_BOTH,
         ));
-        self::assertSame($spare, max($gives));
+        self::assertNotSame([], $gives);
+        self::assertSame($spare, max([0, ...$gives]));
         $leader = $main['state']['seats'][0]['zones']['leader'][0]['id'];
         $beyond = $this->act($id, $sequence, sprintf('give_don:%s=%d', $leader, $spare + 1));
         self::assertResponseStatusCodeSame(422);
