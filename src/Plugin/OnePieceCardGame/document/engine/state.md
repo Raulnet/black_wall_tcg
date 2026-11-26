@@ -324,9 +324,12 @@ fait : aucun rang, aucune ligne de journal, la DON!! reste `active` dans l'état
 | un rang de l'étape de Contre, pour celles du siège attaqué | gardées, comme ci-dessus |
 | la fin de la phase Principale, la fin de l'étape de Contre pour le siège attaqué, la fin du tour, la fin de la partie, un retour arrière | perdues |
 
-**Servies au seul siège qui les a engagées** : l'adversaire et le spectateur reçoivent `payment: null` et lisent ces
-DON!! `active`, comme l'état les porte, jusqu'au fait qui les paie. Une fois le tampon ouvert, c'est le paiement
-ci-dessus, servi à tous. La ligne les porte sous `ahead` (`{seat, dons}`), avec ou sans tampon ouvert.
+**Servies aux deux sièges et au spectateur**
+([ADR 0435](../../../../../docs/adr/0435-les-don-one-piece-inclinees-d-avance-se-voient-des-deux-joueurs-durent-la-phase-principale-et-paient-les-premieres.md)) :
+le même `payment` pour chaque lecteur, l'état les portant `active` jusqu'au fait qui les paie ; les gestes
+`engage_don` et `disengage_don` restent au seul siège interrogé. Une fois le tampon ouvert, c'est le paiement
+ci-dessus, la carte en paiement restant cachée à l'adversaire (ADR 0373). La ligne les porte sous `ahead`
+(`{seat, dons}`), avec ou sans tampon ouvert.
 
 **Le fait enregistre un NOMBRE** (3.9.2) : la règle épuise les premières DON!! actives par identité, quelles que soient
 celles qui ont été engagées, d'avance ou dans le tampon.

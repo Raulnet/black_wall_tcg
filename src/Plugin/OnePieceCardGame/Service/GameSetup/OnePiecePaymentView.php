@@ -44,8 +44,9 @@ final class OnePiecePaymentView
     /**
      * <a id="d-avance"></a>
      * **The DON!! engaged ahead of any card** (ADR 0424, one-piece E5/4.29, `OnePieceDonsAhead`), with no payment
-     * open — served to the seat that engaged them ALONE (option A): the opponent and the spectator read them `active`,
-     * as the state has them, until the fact that pays with them.
+     * open — served to EVERY reader, both seats and the spectator (ADR 0435): the buffer serves the display, never a
+     * snapshot nor the journal (ADR 0224, ADR 0363); the state still has them `active` until the fact that pays.
+     * Only the DON!! are shown: a card in payment stays hidden from the opponent (ADR 0373, [above](#la-carte)).
      *
      * ```json
      * {"seat": 0, "for": null, "due": null, "engaged": ["s0-d00", "s0-d03"]}
@@ -53,9 +54,9 @@ final class OnePiecePaymentView
      *
      * @return array<string, mixed>|null
      */
-    public static function ahead(OnePieceDonsAhead $ahead, ?int $forSeat): ?array
+    public static function ahead(OnePieceDonsAhead $ahead): ?array
     {
-        if ($ahead->isEmpty() || $ahead->seat !== $forSeat) {
+        if ($ahead->isEmpty()) {
             return null;
         }
 

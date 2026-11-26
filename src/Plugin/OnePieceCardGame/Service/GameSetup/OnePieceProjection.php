@@ -40,8 +40,9 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\OnePieceStep;
  * (`Journal/OnePieceJournal`, one-piece E5/4.7); `payment` — the payment in progress of a human seat, its line re-read
  * at the LAST rank only (`OnePiecePayments`, `OnePiecePaymentView`, one-piece E5/4.11), null otherwise: while it is
  * open, `awaiting` is its `pay` request and `legalActions` its gestures, for the paying seat alone. The DON!! a human
- * seat engaged AHEAD of any card (ADR 0424, one-piece E5/4.29, `OnePieceDonsAhead`) are served to that seat alone,
- * `payment.for` null, and its `main` offer carries `engage_don` and `disengage_don` beside the engine's.
+ * seat engaged AHEAD of any card (ADR 0424, one-piece E5/4.29, `OnePieceDonsAhead`) are served to every reader
+ * (ADR 0435), `payment.for` null, and its `main` or `counter` offer carries `engage_don` and `disengage_don` beside
+ * the engine's, for that seat alone.
  *
  * **Each `declare_attack` of `legalActions` carries `targets`** — the cards that attacker may aim at, a view served
  * to the seat asked alone (one-piece E5/4.13.1, [`OnePieceLegalActions`](OnePieceLegalActions.php#cibles)).
@@ -99,7 +100,7 @@ final readonly class OnePieceProjection
             'step' => $this->step->of($session, $snapshot, $state, $forSeat),
             'journal' => $this->journal->of($session, $snapshot, $state),
             'payment' => OnePiecePaymentView::of($buffer, $state, $forSeat)
-                ?? OnePiecePaymentView::ahead($ahead, $forSeat),
+                ?? OnePiecePaymentView::ahead($ahead),
         ];
     }
 

@@ -116,8 +116,8 @@ final class GameSessionOnePieceCounterPaymentTest extends WebTestCase
     }
 
     /**
-     * Path 1, réponse 1 — a DON!! engaged ahead at the `counter` request, served to the defender alone; the Event
-     * then played pays at once: one rank, the one a CPU writes.
+     * Path 1, réponse 1 — a DON!! engaged ahead at the `counter` request, served to every reader (ADR 0435), its
+     * gestures to the defender alone; the Event then played pays at once: one rank, the one a CPU writes.
      */
     public function test_a_don_engaged_ahead_pays_the_counter_event_at_once(): void
     {
@@ -133,7 +133,9 @@ final class GameSessionOnePieceCounterPaymentTest extends WebTestCase
         self::assertContains('disengage_don:' . $free[1], array_column($engaged['legalActions'], 'id'));
         self::assertContains('counter_event:' . $card, array_column($engaged['legalActions'], 'id'));
         foreach ([1, null] as $reader) {
-            self::assertNull($this->projectionOf($sequence, $reader)['payment'], (string) json_encode($reader));
+            $projection = $this->projectionOf($sequence, $reader);
+            self::assertSame($engaged['payment'], $projection['payment'], (string) json_encode($reader));
+            self::assertSame([], $projection['legalActions'], (string) json_encode($reader));
         }
         $this->example('ahead-engaged');
 

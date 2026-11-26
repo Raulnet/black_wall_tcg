@@ -32,7 +32,10 @@ final class GameSessionOnePieceDonsAheadTest extends WebTestCase
         $this->rollBackSessions();
     }
 
-    /** Réponse 4, and the secret (option A): engaged ahead, served to the payer alone; taken back, nothing left. */
+    /**
+     * Réponse 4, and what each reader sees (ADR 0435, option B of the 4.29): engaged ahead, served to both seats and the
+     * spectator, the gestures to the payer alone; taken back, nothing left.
+     */
     public function test_engaging_ahead_is_served_to_the_payer_alone_and_taken_back_by_a_click(): void
     {
         [$id, $main] = $this->aMain();
@@ -50,7 +53,8 @@ final class GameSessionOnePieceDonsAheadTest extends WebTestCase
         self::assertSame('active', array_column($last['state']['seats'][0]['don'], 'state', 'id')[$free[0]]);
         foreach ([1, null] as $reader) {
             $projection = $this->projectionFor($id, $reader);
-            self::assertNull($projection['payment'], (string) json_encode($reader));
+            self::assertSame($last['payment'], $projection['payment'], (string) json_encode($reader));
+            self::assertSame([], $projection['legalActions'], (string) json_encode($reader));
             self::assertSame('active', array_column($projection['state']['seats'][0]['don'], 'state', 'id')[$free[0]]);
         }
         $this->example($id, 'engaged');
