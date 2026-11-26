@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**387 ADR.**
+**388 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -393,3 +393,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0447](0447-le-panneau-one-piece-etiquette-un-evenement-et-un-contre-par-leur-genre-seul.md) | 2026-11-26 | acceptée | Le panneau One Piece étiquette un Événement et un Contre par leur genre seul |
 | [0448](0448-un-evenement-one-piece-a-cout-d-effet-se-joue-dans-le-panneau-qui-demande-ensuite-de-completer-le-cout.md) | 2026-11-26 | acceptée | Un Événement One Piece à coût d'effet se joue dans le panneau, qui demande ensuite de compléter le coût |
 | [0449](0449-la-puissance-changee-par-un-contre-d-evenement-one-piece-est-posee-sans-animation-jusqu-aux-effets-servis.md) | 2026-11-26 | acceptée | La puissance changée par un Contre d'Événement One Piece est posée sans animation jusqu'aux effets servis |
+| [0450](0450-cinq-reponses-de-raulnet-sur-le-contre-paye-au-tampon-et-le-combat-direct-one-piece-l-ecrit-tient.md) | 2026-11-26 | acceptée | Cinq réponses de Raulnet sur le contre payé au tampon et le combat direct One Piece : l'écrit tient |

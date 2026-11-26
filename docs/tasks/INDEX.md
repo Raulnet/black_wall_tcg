@@ -21,8 +21,8 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 21/21 | [README](one-piece/E2-construction-de-deck/README.md) |
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 16/16 | [README](one-piece/E3-analyse-de-deck/README.md) |
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 66/66 | [README](one-piece/E4-compilateur/README.md) |
-| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 72/86 | [README](one-piece/E5-moteur/README.md) |
-| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 16/36 | [README](one-piece/E6-plateau/README.md) |
+| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 75/86 | [README](one-piece/E5-moteur/README.md) |
+| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 17/36 | [README](one-piece/E6-plateau/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -276,9 +276,9 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [ ] [4.27](one-piece/E5-moteur/4.27-les-remplacements-et-la-protection-qui-joue-leurs-mouvements-et-leurs-lignes.md) — Les remplacements et la protection qui joue : leurs mouvements et leurs lignes · V4
 - [x] [4.28](one-piece/E5-moteur/4.28-la-fin-de-partie-et-la-concession-leurs-mouvements-et-leurs-lignes.md) — La fin de partie et la concession : leurs mouvements et leurs lignes · V4
 - [x] [4.29](one-piece/E5-moteur/4.29-incliner-des-don-d-avance-le-tampon-sans-carte-en-paiement.md) — Incliner des DON!! d'avance : le tampon sans carte en paiement · V4
-- [ ] [4.30](one-piece/E5-moteur/4.30-le-tampon-de-paiement-au-contre-par-un-evenement.md) — Le tampon de paiement au contre par un Événement · V4
-- [ ] [4.31](one-piece/E5-moteur/4.31-la-carte-du-sixieme-personnage-servie-aux-deux-joueurs-des-son-paiement.md) — La carte du sixième Personnage, servie aux deux joueurs dès son paiement · V4
-- [ ] [4.32](one-piece/E5-moteur/4.32-le-combat-sans-blocage-ni-contre-offerts-servi-comme-les-autres.md) — Le combat sans blocage ni contre offerts, servi comme les autres · V4
+- [x] [4.30](one-piece/E5-moteur/4.30-le-tampon-de-paiement-au-contre-par-un-evenement.md) — Le tampon de paiement au contre par un Événement · V4
+- [x] [4.31](one-piece/E5-moteur/4.31-la-carte-du-sixieme-personnage-servie-aux-deux-joueurs-des-son-paiement.md) — La carte du sixième Personnage, servie aux deux joueurs dès son paiement · V4
+- [x] [4.32](one-piece/E5-moteur/4.32-le-combat-sans-blocage-ni-contre-offerts-servi-comme-les-autres.md) — Le combat sans blocage ni contre offerts, servi comme les autres · V4
 - [ ] [4.33](one-piece/E5-moteur/4.33-les-lignes-du-journal-reprises-le-degat-les-puissances-le-nom-des-cartes.md) — Les lignes du journal reprises : le dégât, les puissances, le nom des cartes · V4
 - [ ] [4.34](one-piece/E5-moteur/4.34-le-journal-par-pages.md) — Le journal par pages · V4
 - [ ] [4.35](one-piece/E5-moteur/4.35-la-concession-la-route-du-core-et-son-contrat.md) — La concession : la route du Core et son contrat · V4
@@ -318,7 +318,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [ ] [4.26](one-piece/E6-plateau/4.26-le-selecteur-de-langue-du-plateau.md) — Le sélecteur de langue du plateau · V4
 - [ ] [4.27](one-piece/E6-plateau/4.27-reprendre-la-partie-le-retour-arriere-a-l-ecran.md) — Reprendre la partie : le retour arrière à l'écran · V4
 - [ ] [4.28](one-piece/E6-plateau/4.28-les-touches-du-plateau-et-leur-liste.md) — Les touches du plateau et leur liste · V4
-- [ ] [4.29](one-piece/E6-plateau/4.29-incliner-ses-don-puis-jouer-a-l-ecran.md) — Incliner ses DON!! puis jouer, à l'écran · V4
+- [x] [4.29](one-piece/E6-plateau/4.29-incliner-ses-don-puis-jouer-a-l-ecran.md) — Incliner ses DON!! puis jouer, à l'écran · V4
 - [ ] [4.30](one-piece/E6-plateau/4.30-le-contre-au-double-clic-echap-refuse-le-contre-par-un-evenement.md) — Le contre au double clic, Échap refuse, le contre par un Événement · V4
 - [ ] [4.31](one-piece/E6-plateau/4.31-le-sixieme-personnage-au-panneau.md) — Le sixième Personnage au panneau · V4
 - [ ] [4.32](one-piece/E6-plateau/4.32-le-journal-charge-au-defilement.md) — Le journal chargé au défilement · V4
