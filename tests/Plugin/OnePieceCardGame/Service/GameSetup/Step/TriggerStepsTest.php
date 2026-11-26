@@ -60,8 +60,13 @@ final class TriggerStepsTest extends TestCase
         self::assertSame([RequestKind::Trigger, 1, [$top]], [$after->pending?->kind, $after->pending?->seat,
             $after->pending?->about]);
         self::assertSame(['clash'], array_column($moves->served(new StepNames(0)), 'kind'));
-        self::assertTrue($moves->served(new StepNames(null))[0]['won']);
-        self::assertSame([], RankLines::of(40, $before, $moves, null, self::NAMES, $after));
+        $served = $moves->served(new StepNames(null));
+        self::assertTrue($served[0]['won']);
+        self::assertSame(
+            [['battle.clash', 0, ['attack' => $served[0]['attack'], 'defense' => $served[0]['defense']]]],
+            self::lines($before, $moves, null),
+            'the powers compared, and no line of damage before the answer (E5/4.33)',
+        );
     }
 
     /** « Ajouter à ma main »: the card to the hand, by its place to the other seat; the line is the damage's. */
@@ -133,7 +138,8 @@ final class TriggerStepsTest extends TestCase
             $moves->served(new StepNames(0)),
         );
         self::assertSame(
-            [['battle.trigger', 1, ['subject' => 'Player 2', 'number' => self::GLORIOSA]]],
+            [['battle.damage', 1, ['subject' => 'Player 2']],
+                ['battle.trigger', 1, ['subject' => 'Player 2', 'number' => self::GLORIOSA]]],
             self::lines($before, $moves, $fact),
         );
         self::assertSame(['respond_to_trigger', 1], TriggerSteps::served($fact, 0), 'an activation is public');
@@ -188,7 +194,8 @@ final class TriggerStepsTest extends TestCase
         self::assertSame(['clash', 'move', 'move'], array_slice(array_column($served, 'kind'), 0, 3));
         self::assertSame([$life[0], $life[1]], [$served[1]['card'], $served[2]['card']]);
         self::assertSame(
-            [['battle.damage', 1, ['subject' => 'Player 2']], ['battle.damage', 1, ['subject' => 'Player 2']]],
+            [['battle.clash', 0, ['attack' => $served[0]['attack'], 'defense' => $served[0]['defense']]], ['battle.damage', 1, ['subject' => 'Player 2']],
+                ['battle.damage', 1, ['subject' => 'Player 2']]],
             self::lines($before, $moves, null),
         );
 
@@ -221,7 +228,11 @@ final class TriggerStepsTest extends TestCase
         foreach ([null, 0, 1] as $viewer) {
             self::assertSame($banished, $moves->served(new StepNames($viewer))[1]);
         }
-        self::assertSame([['battle.banish', 1, ['number' => self::GLORIOSA]]], self::lines($before, $moves, null));
+        $served = $moves->served(new StepNames(null));
+        self::assertSame(
+            [['battle.clash', 0, ['attack' => $served[0]['attack'], 'defense' => $served[0]['defense']]], ['battle.banish', 1, ['number' => self::GLORIOSA]]],
+            self::lines($before, $moves, null),
+        );
         self::assertSame(RequestKind::Main, $after->pending?->kind);
     }
 

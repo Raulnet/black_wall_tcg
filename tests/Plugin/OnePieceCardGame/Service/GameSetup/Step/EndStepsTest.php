@@ -64,7 +64,11 @@ final class EndStepsTest extends TestCase
             $served[1],
         );
         self::assertSame('end', $after->battle?->toArray()['step'], 'the battle kept at its End step');
-        self::assertSame([['game.victory', 0, ['subject' => 'Player 1']]], self::lines($before, $moves, null));
+        self::assertSame(
+            [['battle.clash', 0, ['attack' => $served[0]['attack'], 'defense' => $served[0]['defense']]], ['game.victory', 0, ['subject' => 'Player 1']]],
+            self::lines($before, $moves, null),
+            'the powers compared, then the result (E5/4.33)',
+        );
     }
 
     /** [Double attaque] on one Life card: the card to the hand, the second damage with no Life, then the end. */
@@ -81,7 +85,8 @@ final class EndStepsTest extends TestCase
         self::assertSame([$last, 'life', 'hand'], [$served[1]['card'], $served[1]['from']['zone'],
             $served[1]['to']['zone']]);
         self::assertSame(
-            [['battle.damage', 1, ['subject' => 'Player 2']], ['game.victory', 0, ['subject' => 'Player 1']]],
+            [['battle.clash', 0, ['attack' => $served[0]['attack'], 'defense' => $served[0]['defense']]], ['battle.damage', 1, ['subject' => 'Player 2']],
+                ['game.victory', 0, ['subject' => 'Player 1']]],
             self::lines($before, $moves, null),
         );
     }

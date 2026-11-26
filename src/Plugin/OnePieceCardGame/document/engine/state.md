@@ -503,13 +503,14 @@ cible, chacune par `number` et `cardname` ([`RankLines`](../../Service/GameSetup
 `battle.counter_character` nomme la carte défaussée (`number`, `cardname`) et porte `amount`, la valeur du `power`
 servi ; `battle.counter_event` nomme l'Événement (`number`, `cardname`) et porte `cost`, le coût payé ;
 `battle.no_counter` dit le refus
-([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#contrer)). **L'étape de Dégât en écrit une par carte prise** : `battle.damage` nomme le
-siège qui subit (`subject`) — deux sous `[Double attaque]` —, `battle.banish` la carte de Vie exilée (`number`,
-`cardname`), `battle.ko` le Personnage mis K.O. (`number`, `cardname`), `battle.failed` porte `attack` et `defense`
-quand l'attaque échoue ; la carte de Vie dont le `[Déclenchement]` est demandé n'en écrit pas à ce rang, la fin du
-combat aucune ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#degat)). **Un `[Déclenchement]` en écrit
-une** : refusé, `battle.damage`, la ligne d'un dégât simple ; activé, `battle.trigger` (`subject`, `number`,
-`cardname`) ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#declenchement)). **La fin de partie en écrit
+([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#contrer)). **L'étape de Dégât écrit d'abord la comparaison**, `battle.clash` (`attack`,
+`defense`, au siège de l'attaquant), **puis une ligne par carte prise** : `battle.damage` nomme le siège qui subit
+(`subject`) — deux sous `[Double attaque]` —, `battle.banish` la carte de Vie exilée (`number`, `cardname`),
+`battle.ko` le Personnage mis K.O. (`number`, `cardname`) ; `battle.failed`, sans trou, quand l'attaque échoue ; la
+carte de Vie dont le `[Déclenchement]` est demandé n'en écrit pas à ce rang, la fin du combat aucune
+([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#degat)). **Un `[Déclenchement]` écrit son dégât au rang
+de la réponse** : refusé, `battle.damage`, la ligne d'un dégât simple ; activé, `battle.damage` puis `battle.trigger`
+(`subject`, `number`, `cardname`) ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#declenchement)). **La fin de partie en écrit
 une, la dernière de son rang** : `game.victory` (`subject` le vainqueur), `game.double_defeat` ou `game.draw` (sans
 siège ni trou) ; le fait `concede` écrit `game.concede` avant elle ; un `turn_start` à `extra` écrit `turn.extra` après
 `turn.start` ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#fin)). **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient

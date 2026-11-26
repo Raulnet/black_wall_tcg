@@ -8,6 +8,7 @@ use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Translation\LocaleSwitcher;
 
 /**
  * One-piece E5/4.26 — the `[Déclenchement]` in `projection.step` and `projection.journal`, on the CPU games played
@@ -90,11 +91,26 @@ final class GameSessionOnePieceTriggerTest extends WebTestCase
         }
         $number = $this->state($rank)->seat($defender)->cardsById()[$card]->cardNumber;
         $subject = sprintf('Player %d', $defender + 1);
-        $this->assertOneLine($rank + 1, 'battle.trigger', ['subject' => $subject, 'number' => $number], [
-            '%s activate the [Trigger] of %s',
-            '%s active le [Déclenchement] de %s',
-        ]);
-        self::assertSame($defender, $this->journalOf($rank + 1)[0]['seat']);
+        // E5/4.33 (ADR 0431): the damage, then the `[Déclenchement]` — two lines, at the rank of the answer.
+        $lines = $this->journalOf($rank + 1);
+        $switcher = static::getContainer()->get(LocaleSwitcher::class);
+        \assert($switcher instanceof LocaleSwitcher);
+        $french = $switcher->runWithLocale('fr', fn (): array => $this->journalOf($rank + 1));
+        [$english, $frenchName] = $this->names($number);
+        self::assertSame(
+            [['battle.damage', $defender, ['subject' => $subject]], ['battle.trigger', $defender, ['subject' => $subject,
+                'number' => $number, 'cardname' => $english]]],
+            array_map(static fn (array $line): array => [$line['key'], $line['seat'], $line['params']], $lines),
+        );
+        self::assertSame(
+            [$subject . ' take 1 damage', sprintf('%s activate the [Trigger] of %s', $subject, $english)],
+            array_column($lines, 'text'),
+        );
+        self::assertSame(
+            [$subject . ' subit 1 dégât', sprintf('%s active le [Déclenchement] de %s', $subject, $frenchName)],
+            array_column($french, 'text'),
+        );
+        self::assertSame(['battle.clash'], array_column($this->journalOf($rank), 'key'), 'rank A: the powers alone');
         $examples['journal'] = $this->journalOf($rank + 1);
         $this->writeExample('trigger-activated-example.json', $examples);
     }

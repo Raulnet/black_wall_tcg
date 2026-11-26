@@ -129,10 +129,7 @@ final class GameSessionOnePieceDamageTest extends WebTestCase
             foreach (array_slice($step['moves'], 1) as $move) {
                 self::assertSame('expire', $move['kind'], $at . ': nothing else when the attack fails');
             }
-            $this->assertLine($rank, 'battle.failed', ['attack' => $clash['attack'], 'defense' => $clash['defense']], [
-                sprintf('The attack fails (%d vs %d)', $clash['attack'], $clash['defense']),
-                sprintf('L\'attaque échoue (%d contre %d)', $clash['attack'], $clash['defense']),
-            ]);
+            $this->assertLine($rank, 'battle.failed', [], ['The attack fails', 'L\'attaque échoue']);
 
             return 'failed';
         }
@@ -157,7 +154,8 @@ final class GameSessionOnePieceDamageTest extends WebTestCase
     }
 
     /**
-     * The one line of rank `$rank`, its key and params as served in English, its sentence in each language.
+     * The line of rank `$rank` after its `battle.clash` (E5/4.33), its key and params as served in English, its
+     * sentence in each language.
      *
      * @param array<string, int|string> $params
      * @param array{string, string}     $texts
@@ -168,9 +166,10 @@ final class GameSessionOnePieceDamageTest extends WebTestCase
         $switcher = static::getContainer()->get(LocaleSwitcher::class);
         \assert($switcher instanceof LocaleSwitcher);
         $french = $switcher->runWithLocale('fr', fn (): array => $this->journalOf($rank));
-        self::assertCount(1, $lines, sprintf('rank %d', $rank));
-        self::assertSame([$key, $params, $texts[0]], [$lines[0]['key'], $lines[0]['params'], $lines[0]['text']]);
-        self::assertSame($texts[1], $french[0]['text']);
+        $this->assertClash($rank);
+        self::assertCount(2, $lines, sprintf('rank %d: the powers compared, then the result', $rank));
+        self::assertSame([$key, $params, $texts[0]], [$lines[1]['key'], $lines[1]['params'], $lines[1]['text']]);
+        self::assertSame($texts[1], $french[1]['text']);
     }
 
     /**

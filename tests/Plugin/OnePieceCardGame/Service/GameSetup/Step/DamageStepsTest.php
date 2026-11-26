@@ -116,8 +116,7 @@ final class DamageStepsTest extends TestCase
             $moves->served(new StepNames(0)),
         );
         self::assertSame(self::power($asked->state, 1, 's1-c00'), self::power($after, 1, 's1-c00'));
-        self::assertLine($before, $moves, JournalKey::BattleFailed, 0, ['attack' => $clash['attack'],
-            'defense' => $clash['defense']]);
+        self::assertLine($before, $moves, JournalKey::BattleFailed, 0, []);
     }
 
     /**
@@ -326,8 +325,14 @@ final class DamageStepsTest extends TestCase
         array $params,
     ): void {
         $lines = RankLines::of(40, $before, $moves, null, self::NAMES);
-        self::assertCount(1, $lines);
-        self::assertSame([$key->value, $seat, $params], [$lines[0]->key, $lines[0]->seat, $lines[0]->params]);
+        self::assertCount(2, $lines, 'the powers compared, then the result (E5/4.33)');
+        $clash = $moves->served(new StepNames(null))[0];
+        self::assertSame(
+            ['battle.clash', 0, ['attack' => $clash['attack'], 'defense' => $clash['defense']]],
+            [$lines[0]->key, $lines[0]->seat, $lines[0]->params],
+            'the attacker\'s line, its two powers',
+        );
+        self::assertSame([$key->value, $seat, $params], [$lines[1]->key, $lines[1]->seat, $lines[1]->params]);
     }
 
     private static function moves(GameState $before, GameState $after): StepMoves

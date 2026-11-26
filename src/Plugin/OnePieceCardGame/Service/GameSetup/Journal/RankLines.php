@@ -64,18 +64,20 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  *   (0 without one); `battle.no_counter` when it serves no move. A `partial` step keeps the admission.
  *
  * <a id="degat"></a>
- * - **The Damage step** (an imposed step during a battle, E5/4.16, E5/4.26) writes one line per card it took, the seat
- *   that takes it named: `battle.damage` for a Life card to the hand (`subject` the seat hit) — two under
- *   `[Double attaque]` —, `battle.banish` for a Life card trashed by `[Exil]` (`number`), `battle.ko` for its Character
- *   K.O.'d (`number`, its name the reading's); or `battle.failed` with `attack` and `defense` when the attack is lower —
- *   the seat of that line is the attacker's. A Life card whose `[Déclenchement]` is asked has no line at that rank, a
- *   card leaving no zone for the trash none, the End of the battle (`expire`) none. A `partial` step writes nothing, as
- *   before.
+ * - **The Damage step** (an imposed step during a battle, E5/4.16, E5/4.26) writes first, when it compares,
+ *   `battle.clash` with `attack` and `defense` (E5/4.33, ADR 0432) — the seat of that line is the attacker's —, then
+ *   one line per card it took, the seat that takes it named: `battle.damage` for a Life card to the hand (`subject`
+ *   the seat hit) — two under `[Double attaque]` —, `battle.banish` for a Life card trashed by `[Exil]` (`number`),
+ *   `battle.ko` for its Character K.O.'d (`number`, its name the reading's); or `battle.failed`, without a hole, when
+ *   the attack is lower — the attacker's, its powers said by the line before. A Life card whose `[Déclenchement]` is
+ *   asked has no line at that rank, a card leaving no zone for the trash none, the End of the battle (`expire`) none.
+ *   A `partial` step writes nothing, as before.
  *
  * <a id="declenchement"></a>
  * - **The fact `respond_to_trigger`** (E5/4.26) writes, declined, `battle.damage` (`subject` the seat that declines) —
- *   the line of a simple damage: nothing says a question was asked —; activated, `battle.trigger` with the number of
- *   the card its `move` revealed. A `partial` step keeps the admission.
+ *   the line of a simple damage: nothing says a question was asked —; activated, `battle.damage` THEN `battle.trigger`
+ *   with the number of the card its `move` revealed (E5/4.33, ADR 0431): every damage to the Leader writes its line, at
+ *   the rank of the answer, so that nothing is read before it. A `partial` step keeps the admission.
  *
  * <a id="fin"></a>
  * - **The end of the game** (E5/4.28): the fact `concede` writes `game.concede` (`subject` the seat that concedes); the
@@ -103,7 +105,7 @@ final class RankLines
         array $names,
         ?GameState $after = null,
     ): array {
-        $lines = null === $fact ? [] : [self::fact($sequence, [$before, $after], $moves, $fact, $names)];
+        $lines = null === $fact ? [] : self::damaged(self::fact($sequence, [$before, $after], $moves, $fact, $names));
         $imposed = null === $fact && !$moves->partial;
         if ($imposed && null !== $before->battle) {
             $over = self::over($sequence, $before->turn, $moves, $names);
@@ -136,6 +138,22 @@ final class RankLines
         }
 
         return [...$lines, ...self::over($sequence, $turn, $moves, $names)];
+    }
+
+    /**
+     * [Above](#declenchement) — the line of a fact, preceded by `battle.damage` when it is an activated
+     * `[Déclenchement]`: the Life card it revealed is a damage taken (ADR 0431), said by the seat that answers.
+     *
+     * @return list<JournalEntry>
+     */
+    private static function damaged(JournalEntry $line): array
+    {
+        if (JournalKey::BattleTrigger->value !== $line->key) {
+            return [$line];
+        }
+        $subject = ['subject' => $line->params['subject']];
+
+        return [JournalEntry::of($line->sequence, $line->turn, $line->seat, JournalKey::BattleDamage, $subject), $line];
     }
 
     /**
@@ -376,8 +394,8 @@ final class RankLines
     }
 
     /**
-     * [Above](#degat) — the lines of a rank of the Damage step: the attack failed, or one line per card it took — a
-     * Life card to the hand, a Life card banished, a Character K.O.'d. A card leaving no zone for the trash (10.1.5.3)
+     * [Above](#degat) — the lines of a rank of the Damage step: the powers compared when it compares, then the attack
+     * failed, or one line per card it took — a Life card to the hand, a Life card banished, a Character K.O.'d. A card leaving no zone for the trash (10.1.5.3)
      * and the End (`expire`) write none.
      *
      * @param array<int, string> $names
@@ -388,13 +406,15 @@ final class RankLines
     {
         $active = (int) $before->activeSeat;
         $first = $moves->moves[0] ?? null;
-        if (StepMoveKind::Clash === $first?->kind && true !== $first->fields['won']) {
+        $lines = [];
+        if (StepMoveKind::Clash === $first?->kind) {
             $params = ['attack' => (int) $first->fields['attack'], 'defense' => (int) $first->fields['defense']];
-
-            return [JournalEntry::of($sequence, $before->turn, $active, JournalKey::BattleFailed, $params)];
+            $lines[] = JournalEntry::of($sequence, $before->turn, $active, JournalKey::BattleClash, $params);
+            if (true !== $first->fields['won']) {
+                return [...$lines, JournalEntry::of($sequence, $before->turn, $active, JournalKey::BattleFailed, [])];
+            }
         }
         $defender = 1 - $active;
-        $lines = [];
         foreach ($moves->moves as $move) {
             $from = $move->fields['from'] ?? null;
             $to = $move->fields['to'] ?? null;

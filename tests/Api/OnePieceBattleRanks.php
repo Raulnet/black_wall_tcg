@@ -143,12 +143,39 @@ trait OnePieceBattleRanks
         $switcher = static::getContainer()->get(LocaleSwitcher::class);
         \assert($switcher instanceof LocaleSwitcher);
         $french = $switcher->runWithLocale('fr', fn (): array => $this->journalOf($rank));
+        if ([] !== $lines && 'battle.clash' === $lines[0]['key']) {
+            $this->assertClash($rank);
+            [$lines, $french] = [array_slice($lines, 1), array_slice($french, 1)];
+        }
         [$englishName, $frenchName] = isset($params['number']) ? $this->names((string) $params['number']) : ['', ''];
         $served = isset($params['number']) ? [...$params, 'cardname' => $englishName] : $params;
         self::assertCount(1, $lines, $at);
         self::assertSame([$key, $served], [$lines[0]['key'], $lines[0]['params']], $at);
         self::assertSame(sprintf($texts[0], $params['subject'], $englishName, ...$more), $lines[0]['text'], $at);
         self::assertSame(sprintf($texts[1], $params['subject'], $frenchName, ...$more), $french[0]['text'], $at);
+    }
+
+    /**
+     * E5/4.33 (ADR 0432) — the first line of a rank that compares: `battle.clash`, the attacker's, the two powers of
+     * its `clash` move, in English and in French.
+     */
+    private function assertClash(int $rank): void
+    {
+        $at = sprintf('rank %d', $rank);
+        $clash = $this->step($rank, null)['moves'][0];
+        self::assertSame('clash', $clash['kind'], $at);
+        $switcher = static::getContainer()->get(LocaleSwitcher::class);
+        \assert($switcher instanceof LocaleSwitcher);
+        $english = $this->journalOf($rank)[0];
+        $french = $switcher->runWithLocale('fr', fn (): array => $this->journalOf($rank))[0];
+        $params = ['attack' => $clash['attack'], 'defense' => $clash['defense']];
+        self::assertSame(
+            ['battle.clash', (int) $this->state($rank - 1)->activeSeat, $params],
+            [$english['key'], $english['seat'], $english['params']],
+            $at,
+        );
+        self::assertSame(sprintf('%d against %d', $clash['attack'], $clash['defense']), $english['text'], $at);
+        self::assertSame(sprintf('%d contre %d', $clash['attack'], $clash['defense']), $french['text'], $at);
     }
 
     /** @return array{string, string} the English then the French name of the base printing of `$number` */
