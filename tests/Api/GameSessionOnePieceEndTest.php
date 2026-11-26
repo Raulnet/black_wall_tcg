@@ -18,8 +18,8 @@ use Symfony\Component\Translation\LocaleSwitcher;
  * Core's routes and read rank by rank: the demonstration pair, CPU against CPU.
  *
  * - seed 1: the final blow from the Damage step at rest — `clash` then `game_over`, served to the three readers;
- * - seed 7: the final blow from the Attack step (the Block and Counter steps crossed in the same rank), which stays
- *   `partial` (`DamageSteps#partiel`) and still ends with its `game_over` and its line;
+ * - seed 7: the final blow from the Attack step (the Block and Counter steps crossed in the same rank, neither offered),
+ *   served since E5/4.32 as one from the Damage step (`DamageSteps#attaque`) — `clash` then `game_over`, no `partial`;
  * - a human who sends `concede` is refused — no source offers it (`OnePieceSessionAnswer::apply()` knows only
  *   `Referee::answer()`) —; the concession rank is then written as the routes would write a fact, through their own
  *   services (`Referee::concede()`, `OnePieceSessionState`, `DecisionJournal`), and read back.
@@ -62,16 +62,34 @@ final class GameSessionOnePieceEndTest extends WebTestCase
             'journal' => $this->journalOf($last)]);
     }
 
-    public function test_the_final_blow_from_the_attack_step_stays_partial_and_ends_with_its_end(): void
+    public function test_the_final_blow_from_the_attack_step_serves_the_clash_then_the_end(): void
     {
         $last = $this->play(7);
-        $step = $this->step($last, null);
-        self::assertTrue($step['partial'] ?? false);
-        self::assertSame(
-            [['kind' => 'game_over', 'result' => 'victory', 'winner' => 1, 'causes' => ['no_life', null]]],
-            $step['moves'],
-        );
+        self::assertSame(275, $last);
+        self::assertSame('attack', $this->state($last - 1)->battle?->toArray()['step']);
+        $served = $this->projectionOf($last - 1, null)['derived'];
+        $examples = [];
+        foreach ([null, 0, 1] as $viewer) {
+            $step = $this->step($last, $viewer);
+            self::assertArrayNotHasKey('partial', $step);
+            self::assertSame(['imposed', null], [$step['kind'], $step['seat']]);
+            self::assertSame(['clash', 'game_over'], array_column($step['moves'], 'kind'));
+            $clash = $step['moves'][0];
+            self::assertTrue($clash['won']);
+            self::assertSame(
+                [$served[$clash['attacker']]['power'], $served[$clash['target']]['power']],
+                [$clash['attack'], $clash['defense']],
+                'the powers served at the Attack step',
+            );
+            self::assertSame(
+                ['kind' => 'game_over', 'result' => 'victory', 'winner' => 1, 'causes' => ['no_life', null]],
+                $step['moves'][1],
+            );
+            $examples[null === $viewer ? 'spectator' : 'seat' . $viewer] = $step;
+        }
         $this->assertOneLine($last, 'game.victory', ['subject' => 'Player 2'], ['%s win the game', '%s gagne la partie']);
+        $this->writeExample('end-final-blow-from-attack-example.json', ['rank' => $last, 'step' => $examples,
+            'journal' => $this->journalOf($last)]);
     }
 
     public function test_a_human_cannot_concede_through_the_routes_and_a_concession_rank_is_served(): void

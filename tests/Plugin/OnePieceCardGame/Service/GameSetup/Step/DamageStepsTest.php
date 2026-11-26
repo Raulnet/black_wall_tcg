@@ -120,6 +120,50 @@ final class DamageStepsTest extends TestCase
             'defense' => $clash['defense']]);
     }
 
+    /**
+     * E5/4.32 — Koala's list holds no effect an attack opens: with seat 1's hand emptied, neither a block nor a counter
+     * is offered, and the rank that starts at the Attack step chains the Block, Counter, Damage steps and the End —
+     * served as one that starts at the Damage step, the crossed steps writing nothing of their own.
+     */
+    public function test_a_rank_from_the_attack_step_is_served_as_one_from_the_damage_step(): void
+    {
+        $bare = self::fromAttack(ResolveGames::ROBIN, ResolveGames::KOALA, 1, $placed);
+        foreach (['s1-c00' => 'life', $placed => 'character'] as $target => $from) {
+            [$before, $after] = self::rank(self::answer($bare, 'attack_target:' . $target));
+            $moves = self::moves($before, $after);
+            self::assertSame('attack', $before->battle?->toArray()['step'], $target);
+            self::assertNull($before->pending, $target);
+
+            self::assertFalse($moves->partial, $target);
+            $clash = self::clash($before, $target);
+            self::assertTrue($clash['won'], $target);
+            $served = $moves->served(new StepNames(null));
+            self::assertSame(['clash', 'move'], array_column($served, 'kind'), $target);
+            self::assertSame($clash, $served[0], $target);
+            self::assertSame($from, $served[1]['from']['zone'], $target);
+            self::assertNull($after->battle, $target);
+            foreach ([0, 1] as $viewer) {
+                $again = self::moves(GameState::fromArray($before->toArray()), GameState::fromArray($after->toArray()));
+                self::assertSame(
+                    json_encode($moves->served(new StepNames($viewer))),
+                    json_encode($again->served(new StepNames($viewer))),
+                    $target . ': pure',
+                );
+            }
+        }
+        [$before, $after] = self::rank(self::answer($bare, 'attack_target:s1-c00'));
+        self::assertLine($before, self::moves($before, $after), JournalKey::BattleDamage, 1, ['subject' => 'Player 2']);
+        [$before, $after] = self::rank(self::answer($bare, 'attack_target:' . $placed));
+        self::assertLine($before, self::moves($before, $after), JournalKey::BattleKo, 1, ['number' => self::CHARACTER]);
+
+        $gloriosa = self::lifeTop($bare, 'EB05-052');
+        [$before, $after] = self::rank(self::answer($gloriosa, 'attack_target:s1-c00'));
+        $moves = self::moves($before, $after);
+        self::assertSame(RequestKind::Trigger, $after->pending?->kind, 'a [Trigger] asked: the rank ends there');
+        self::assertFalse($moves->partial, 'the [Trigger] asked');
+        self::assertSame([self::clash($before, 's1-c00')], $moves->served(new StepNames(null)));
+    }
+
     /** A reading is pure: the same bytes from the states re-read, for each reader. */
     public function test_the_moves_are_pure(): void
     {
@@ -135,7 +179,8 @@ final class DamageStepsTest extends TestCase
     }
 
     /**
-     * Each until its fiche: a K.O. that opens an `[On K.O.]`, and a rank that starts at the Attack step — `partial`,
+     * Each until its fiche: a K.O. that opens an `[On K.O.]`, and a rank from the Attack step in which an effect
+     * resolved — Koala's Leader `OP12-081`, « when this Leader attacks » (E5/4.32: `DamageSteps#attaque`) — `partial`,
      * and no line. A Life card with a `[Trigger]` and a [Double attaque] are served since E5/4.26 (`TriggerStepsTest`),
      * a Leader hit without Life since E5/4.28 (`EndStepsTest`).
      */
@@ -152,10 +197,26 @@ final class DamageStepsTest extends TestCase
             self::assertSame([], RankLines::of(40, $before, $moves, null, self::NAMES), $case);
         }
 
-        $bare = BattleGames::withoutCounters(self::game(), 1);
-        $declared = self::answer(self::answer($bare, 'declare_attack:s0-c00'), 'attack_target:s1-c00');
-        [$before, $after] = self::rank(BattleGames::leaderActionDeclined($declared, self::referee()));
-        self::assertTrue(self::moves($before, $after)->partial, 'from the Attack step');
+        $koala = self::fromAttack(ResolveGames::KOALA, ResolveGames::ROBIN, 1, $placed);
+        [$before, $after] = self::rank(self::answer($koala, 'attack_target:s1-c00'));
+        self::assertSame('attack', $before->battle?->toArray()['step']);
+        self::assertNotSame(json_encode($before->resolution->toArray()), json_encode($after->resolution->toArray()));
+        $moves = self::moves($before, $after);
+        self::assertTrue($moves->partial, 'from the Attack step, an effect resolved in the rank');
+        self::assertSame([], RankLines::of(40, $before, $moves, null, self::NAMES));
+    }
+
+    /**
+     * Turn five of `$list0` against `$list1`, a rested Character `OP01-012` of seat 1 placed (`$placed`), seat
+     * `$bare`'s hand emptied — no counter —, and seat 0's Leader declared attacking: the `attack_target` request.
+     *
+     * @param-out string $placed
+     */
+    private static function fromAttack(string $list0, string $list1, int $bare, ?string &$placed): LiveGame
+    {
+        [$game, $placed] = FieldGames::place(ResolveGames::atTurnFive($list0, $list1), 1, self::CHARACTER, 'rested');
+
+        return self::answer(BattleGames::withoutCounters($game, $bare), 'declare_attack:s0-c00');
     }
 
     /**

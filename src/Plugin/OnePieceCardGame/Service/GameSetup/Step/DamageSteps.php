@@ -20,8 +20,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * The Damage step and the End of a battle (7.1.4, 7.1.5, one-piece E5/4.16, E5/4.26) — read in the two states, never in
  * the engine. The imposed step that follows the last request of a battle chains them in ONE rank (ADR 0372): it starts
  * at the Damage step at rest (after « Ne pas contrer »), at the Counter step at rest (after the last counter, none
- * offered any more), at the End step at rest (after the effects it opened), or — E5/4.26 — at the Damage step resumed
- * after a `[Déclenchement]` was answered (`battle.damages` set: the damages it still has to deal).
+ * offered any more), at the End step at rest (after the effects it opened), — E5/4.26 — at the Damage step resumed
+ * after a `[Déclenchement]` was answered (`battle.damages` set: the damages it still has to deal), or — E5/4.32 — at
+ * the Attack step, neither a block nor a counter offered ([below](#attaque)).
  *
  * <a id="ordre"></a>
  * **The order**, the rule's:
@@ -50,9 +51,19 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * effect the damage, the K.O. or the End opened (« when … deals damage », `[En cas de KO]`, « at the end of this
  * battle »): the two states must read as THIS step — the battle lifted with the `main` request posed to the active
  * seat, or kept at its Damage step with the `trigger` request posed to the other; no effect opened (`resolution`
- * unchanged); the effects in progress those before minus the K.O.'d card's and the « this battle » ones, exactly. A
- * rank that starts at the Attack step, the Block and Counter steps crossed in the same snapshot, answers null: the
- * state before the damage is not one it holds — the final blow too.
+ * unchanged); the effects in progress those before minus the K.O.'d card's and the « this battle » ones, exactly.
+ *
+ * <a id="attaque"></a>
+ * **A rank that starts at the Attack step** (E5/4.32, ADR 0430) — the target chosen, the Block and Counter steps
+ * crossed in the same snapshot, neither request posed — is served as one that starts at the Damage step, the final
+ * blow too (`crossed()`): the state before the damage is the state before, its battle at the Damage step,
+ * when NOTHING opened in the rank — the effect resolution identical in the two states, idle. An effect whose window
+ * opens in an imposed rank joins the queue, then leaves its outcome in `resolution.outcomes`, which only a fact empties
+ * (`Procedure/AdvancingRules#les-issues-d-un-fait`): an identical resolution says no `[En attaquant]`, no
+ * `[Attaque adverse]`, no « when … attacks » opened (7.1.1.3), so nothing changed a power or a place between the
+ * attack and the damage — the Block and Counter steps posing no request write nothing but their step. One that opened
+ * leaves the rank `partial`, its moves the difference of the two states. The crossed steps write no move and no line
+ * of their own.
  *
  * <a id="coup-final"></a>
  * **The final blow** (7.1.4.1.1.1, 9.2.1.1, E5/4.28, `finalBlow()`): a damage dealt to a Leader with no Life left moves
@@ -69,6 +80,7 @@ final class DamageSteps
     /** @return list<StepMove>|null the moves of the damage and the end of a battle, null when the states are not it */
     public static function imposed(GameState $before, GameState $after, ?CurrentPower $power): ?array
     {
+        $before = self::crossed($before, $after);
         $battle = $before->battle;
         $active = $before->activeSeat;
         if (null === $battle || null === $battle->target || null === $active
@@ -100,6 +112,7 @@ final class DamageSteps
      */
     public static function finalBlow(GameState $before, GameState $after, ?CurrentPower $power): ?array
     {
+        $before = self::crossed($before, $after);
         $battle = $before->battle;
         $active = $before->activeSeat;
         if (null === $battle || null === $battle->target || null === $active
@@ -119,6 +132,24 @@ final class DamageSteps
         $dealt = LifeSteps::dealt($before, $after, 1 - $active, null);
 
         return null === $dealt ? null : [$clash, ...$dealt];
+    }
+
+    /**
+     * [Above](#attaque) — `$before` at rest at its Attack step, its target chosen, and nothing opened in the rank: the
+     * state the Damage step started from, its battle at the Damage step. Any other `$before` is returned as it is.
+     */
+    private static function crossed(GameState $before, GameState $after): GameState
+    {
+        $battle = $before->battle;
+        if (null === $battle || BattleStep::Attack !== $battle->step || null === $battle->target
+            || $battle->blocked || $battle->ending || null !== $battle->checked || null !== $battle->damages
+            || null !== $before->pending || null !== $before->outcome
+            || !$before->resolution->isIdle() || [] !== $before->resolution->outside
+            || json_encode($before->resolution->toArray()) !== json_encode($after->resolution->toArray())) {
+            return $before;
+        }
+
+        return $before->withBattle($battle->withStep(BattleStep::Damage));
     }
 
     /**

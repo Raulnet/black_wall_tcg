@@ -17,6 +17,10 @@ use Symfony\Component\Translation\LocaleSwitcher;
  * that ends a battle serves `clash` — its two powers those served at the rank before —, then the Life card taken
  * (its identity to its owner and without a seat, its place in the hand to the other seat) or the Character K.O.'d,
  * then `expire` — the power served back without the « this battle » effects —, and one line in both languages.
+ *
+ * Since E5/4.32 the rank that starts at the Attack step, neither a block nor a counter offered, is one of them
+ * (`DamageSteps#attaque`): seed 7 rank 272 (an attack that fails), seed 3 ranks 110, 156 and 309 (a Life card taken).
+ * The final blow ends the game and is `GameSessionOnePieceEndTest`'s.
  */
 final class GameSessionOnePieceDamageTest extends WebTestCase
 {
@@ -36,18 +40,51 @@ final class GameSessionOnePieceDamageTest extends WebTestCase
 
     public function test_every_end_of_battle_of_the_cpu_game_serves_its_moves_and_its_line(): void
     {
-        $last = $this->play(self::SEED);
+        [$seen, $fromAttack, $examples] = $this->walk(self::SEED);
+
+        self::assertSame(['damage' => 8, 'ko' => 1, 'failed' => 8], array_slice($seen, 0, 3), 'seed 7');
+        self::assertSame([272 => 'failed'], $fromAttack, 'seed 7: the battle from the Attack step');
+        $this->writeExample('damage-example.json', ['seen' => $seen, 'first' => $examples]);
+    }
+
+    /** E5/4.32 — a direct battle that does not end the game, from the Attack step: a Life card taken, served. */
+    public function test_a_direct_battle_from_the_attack_step_serves_its_damage(): void
+    {
+        [$seen, $fromAttack] = $this->walk(3);
+
+        self::assertSame([110 => 'damage', 156 => 'damage', 309 => 'damage'], $fromAttack, 'seed 3');
+        self::assertGreaterThanOrEqual(3, $seen['damage']);
+        $this->writeExample('damage-from-attack-example.json', ['rank' => 110, 'spectator' => $this->step(110, null),
+            'seat0' => $this->step(110, 0), 'seat1' => $this->step(110, 1), 'journal' => $this->journalOf(110)]);
+    }
+
+    /**
+     * The CPU game of `$seed` read rank by rank: every rank that starts with `clash` and does not end the game is a
+     * battle ended (`ended()`), every other that lifts a battle stays `partial`.
+     *
+     * @return array{array<string, int>, array<int, string>, array<string, mixed>} what was seen by kind, the kind of
+     *                                                                              each rank from the Attack step, the
+     *                                                                              first example of each kind
+     */
+    private function walk(int $seed): array
+    {
+        $last = $this->play($seed);
         $seen = ['damage' => 0, 'ko' => 0, 'failed' => 0, 'expire' => 0];
+        $fromAttack = [];
         $examples = [];
         $before = $this->state(0);
         for ($rank = 1; $rank <= $last; ++$rank) {
             $after = $this->state($rank);
             $step = $this->step($rank, null);
-            if ('clash' === ($step['moves'][0]['kind'] ?? null)) {
+            $over = 'game_over' === (end($step['moves'])['kind'] ?? null);
+            if ('clash' === ($step['moves'][0]['kind'] ?? null) && !$over) {
                 $kind = $this->ended($rank, $step, $before, $after);
                 ++$seen[$kind];
                 $seen['expire'] += count(array_filter($step['moves'], static fn (array $move): bool
                     => 'expire' === $move['kind']));
+                if ('attack' === $before->battle?->toArray()['step']) {
+                    $fromAttack[$rank] = $kind;
+                }
                 $examples[$kind] ??= [$rank => [
                     'spectator' => $step,
                     'seat0' => $this->step($rank, 0),
@@ -61,8 +98,7 @@ final class GameSessionOnePieceDamageTest extends WebTestCase
             $this->entityManager()->clear();
         }
 
-        self::assertSame(['damage' => 8, 'ko' => 1, 'failed' => 7], array_slice($seen, 0, 3), 'seed 7');
-        $this->writeExample('damage-example.json', ['seen' => $seen, 'first' => $examples]);
+        return [$seen, $fromAttack, $examples];
     }
 
     /**

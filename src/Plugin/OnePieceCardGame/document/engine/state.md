@@ -388,7 +388,9 @@ la valeur de l'effet en cours que le fait a écrit ; « Ne pas contrer » ne ser
 Événement `[Contre]` sert le paiement, `don` d'`active` à `rested` (absent pour un coût de zéro), puis `move` de `hand`
 à `trash`, révélé — la forme d'un Événement joué ([`CounterSteps`](../../Service/GameSetup/Step/CounterSteps.php#evenement)),
 son `[Contre]` restant `partial` au rang qui l'applique, sauf s'il n'applique rien. Le rang imposé qui suit la dernière demande d'un combat — parti de l'étape de
-Contre, de Dégât ou de Fin au repos — enchaîne le dégât et la fin du combat (ADR 0372) et sert `clash`, puis, le combat
+Contre, de Dégât ou de Fin au repos, ou de l'étape d'Attaque quand ni blocage ni contre ne sont offerts et qu'aucun
+effet ne s'ouvre dans le rang ([`DamageSteps#attaque`](../../Service/GameSetup/Step/DamageSteps.php#attaque), ADR 0430 :
+les étapes de Blocage et de Contre traversées n'écrivent ni mouvement ni ligne) — enchaîne le dégât et la fin du combat (ADR 0372) et sert `clash`, puis, le combat
 gagné, un `move` par dégât, dans l'ordre, de la carte du dessus de la Vie — de `life` à `hand`, privée, nommée par sa
 place pour l'autre siège ; de `life` à `trash`, publique, sous `[Exil]` ; deux sous `[Double attaque]`
 ([`LifeSteps`](../../Service/GameSetup/Step/LifeSteps.php)) — ou le Personnage mis K.O., `don` de `given` à `rested`
@@ -401,8 +403,9 @@ activé `move` de `life` à `outside` (la carte révélée hors de toute zone, `
 imposé qui suit reprend l'étape de Dégât (sans `clash`), en commençant, quand l'effet d'un `[Déclenchement]` activé est
 fini, par `move` d'`outside` à `trash` ([`TriggerSteps`](../../Service/GameSetup/Step/TriggerSteps.php)). Restent
 `partial` : un rang où l'effet d'un `[Déclenchement]` s'applique encore (ses mouvements, dont la carte vers la
-défausse, sont la différence), un remplacement du dégât, un effet ouvert par le dégât, le K.O. ou la Fin, et le rang
-parti de l'étape d'Attaque. **Le rang où la partie finit se termine par `game_over`**, `outcome` recopié, qu'il soit
+défausse, sont la différence), un remplacement du dégât, un effet ouvert par le dégât, le K.O. ou la Fin, le rang parti
+de l'étape d'Attaque où un effet s'est ouvert (`[En attaquant]`, `[Attaque adverse]`, « quand … attaque »), et celui
+qui finit sur une demande de blocage ou de contre. **Le rang où la partie finit se termine par `game_over`**, `outcome` recopié, qu'il soit
 `partial` ou non ([`EndSteps`](../../Service/GameSetup/Step/EndSteps.php#fin)) : le coup final sert `clash`, les cartes
 de Vie prises s'il y en a, puis `game_over` — le combat reste à son étape de Fin, sans `expire`
 ([`DamageSteps`](../../Service/GameSetup/Step/DamageSteps.php#coup-final)) ; le deck vide sert le début du tour jusqu'à
