@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**382 ADR.**
+**383 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -388,3 +388,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0432](0432-le-journal-one-piece-donne-les-puissances-de-chaque-combat.md) | 2026-11-26 | acceptée | Le journal One Piece donne les puissances de chaque combat |
 | [0433](0433-une-carte-one-piece-porte-le-meme-nom-dans-le-panneau-et-dans-le-journal-dans-la-langue-de-la-page.md) | 2026-11-26 | acceptée | Une carte One Piece porte le même nom dans le panneau et dans le journal, dans la langue de la page |
 | [0434](0434-sur-le-plateau-one-piece-echap-refuse-et-entree-accepte.md) | 2026-11-26 | acceptée | Sur le plateau One Piece, Échap refuse et Entrée accepte |
+| [0435](0435-les-don-one-piece-inclinees-d-avance-se-voient-des-deux-joueurs-durent-la-phase-principale-et-paient-les-premieres.md) | 2026-11-26 | acceptée | Les DON!! One Piece inclinées d'avance se voient des deux joueurs, durent la phase Principale, et les premières inclinées paient |
