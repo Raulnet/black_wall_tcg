@@ -21,7 +21,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 21/21 | [README](one-piece/E2-construction-de-deck/README.md) |
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 16/16 | [README](one-piece/E3-analyse-de-deck/README.md) |
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 66/66 | [README](one-piece/E4-compilateur/README.md) |
-| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 71/86 | [README](one-piece/E5-moteur/README.md) |
+| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 72/86 | [README](one-piece/E5-moteur/README.md) |
 | E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 16/36 | [README](one-piece/E6-plateau/README.md) |
 
 ### One Piece — E0 : Règlement
@@ -275,7 +275,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.26](one-piece/E5-moteur/4.26-le-declenchement-double-attaque-et-exil-leurs-mouvements-et-leurs-lignes.md) — Le [Déclenchement], [Double attaque] et [Exil] : leurs mouvements et leurs lignes · V4
 - [ ] [4.27](one-piece/E5-moteur/4.27-les-remplacements-et-la-protection-qui-joue-leurs-mouvements-et-leurs-lignes.md) — Les remplacements et la protection qui joue : leurs mouvements et leurs lignes · V4
 - [x] [4.28](one-piece/E5-moteur/4.28-la-fin-de-partie-et-la-concession-leurs-mouvements-et-leurs-lignes.md) — La fin de partie et la concession : leurs mouvements et leurs lignes · V4
-- [ ] [4.29](one-piece/E5-moteur/4.29-incliner-des-don-d-avance-le-tampon-sans-carte-en-paiement.md) — Incliner des DON!! d'avance : le tampon sans carte en paiement · V4
+- [x] [4.29](one-piece/E5-moteur/4.29-incliner-des-don-d-avance-le-tampon-sans-carte-en-paiement.md) — Incliner des DON!! d'avance : le tampon sans carte en paiement · V4
 - [ ] [4.30](one-piece/E5-moteur/4.30-le-tampon-de-paiement-au-contre-par-un-evenement.md) — Le tampon de paiement au contre par un Événement · V4
 - [ ] [4.31](one-piece/E5-moteur/4.31-la-carte-du-sixieme-personnage-servie-aux-deux-joueurs-des-son-paiement.md) — La carte du sixième Personnage, servie aux deux joueurs dès son paiement · V4
 - [ ] [4.32](one-piece/E5-moteur/4.32-le-combat-sans-blocage-ni-contre-offerts-servi-comme-les-autres.md) — Le combat sans blocage ni contre offerts, servi comme les autres · V4
