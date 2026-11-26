@@ -221,12 +221,12 @@ test('le rang où l’effet applique quelque chose (`partial`) : ses cartes se p
     assert.deepEqual(plan(served({ step }), readBoard(served(), 0)), []);
 });
 
-test('pendant la demande `counter`, un Événement `[Contre]` offert reste éteint : son tampon n’est pas servi', () => {
+test('pendant la demande `counter`, un Événement `[Contre]` offert s’allume : son tampon est servi (E6/4.30)', () => {
     const offer = [action('counter_character', ['s0-c10', 's0-c00']), action('counter_event', ['s0-c14']),
         action('no_counter')];
     const model = readBoard(served({ awaiting: { kind: 'counter', seat: 0 }, legalActions: offer,
         battle: { step: 'counter', attacker: 's1-c00', target: 's0-c00' } }), 0);
     const marks = handMarks(model, CATALOGUE);
-    assert.equal(marks['s0-c14'], UNPLAYABLE, 'offert `counter_event`, refusé `payment_not_served` : éteint');
+    assert.equal(marks['s0-c14'], 'fx-select', 'offert `counter_event` : marqué, le tampon servi (ADR 0427)');
     assert.equal(marks['s0-c10'], 'fx-select');
 });

@@ -8,9 +8,13 @@
  *
  *   - `block` (7.1.2.1) : `block:{carte}` pour chaque `[Bloqueur]` qu'il peut épuiser, `no_block` (« Don't block ») ;
  *   - `counter` (7.1.3.1) : `counter_character:{carte},{receveur}` pour chaque Personnage de la main ET chaque carte qui
- *     peut recevoir son Contre (le Leader, puis chaque Personnage), `no_counter` (« Don't counter ») ; un Événement
- *     `[Contre]` offert (`counter_event`) n'est pas posé, sa carte éteinte : son tampon n'est pas servi aux routes
- *     (`payment_not_served`, E5/4.25, question 3) — E6/4.19, écart 1.
+ *     peut recevoir son Contre (le Leader, puis chaque Personnage), `counter_event:{carte}` pour chaque Événement
+ *     `[Contre]` (E5/4.30 : son tampon est servi, ADR 0427), `no_counter` (« Don't counter »).
+ *
+ * LE GESTE DU CONTRE (E6/4.30, ADR 0428) : un DOUBLE CLIC sur une carte offerte, et le bonus d'un Personnage va à la
+ * carte ATTAQUÉE (`battle.target`) — `counterSends()` ne retient d'un Personnage que l'offre qui nomme ce receveur ; le
+ * choix d'un autre receveur, que la règle permet et que le moteur offre, n'a plus de geste. Un Événement offert envoie
+ * `counter_event`, puis le tampon s'ouvre (ou les DON!! inclinées d'avance le couvrent, E6/4.29).
  *
  * Il ne DÉCIDE rien (`.agent/plateau.md`) : aucune puissance comparée, aucun « ce contre suffit » ; les deux puissances
  * de la Demande « Counter? » sont celles que l'état SERT (`derived.power`), imprimées telles quelles.
@@ -27,10 +31,20 @@ export const NO_BLOCK = 'no_block';
 export const COUNTER_CHARACTER = 'counter_character';
 export const NO_COUNTER = 'no_counter';
 
-/** Les touches de la Demande (`KeyboardEvent.key`, comparé sans casse) : des identifiants, pas des textes. */
-export const KEY_NO_BLOCK = 'enter';
+export const COUNTER_EVENT = 'counter_event';
+
+/**
+ * Les touches de la Demande (`KeyboardEvent.key`, comparé sans casse) : des identifiants, pas des textes. `Échap`
+ * refuse, `Entrée` accepte, partout (ADR 0434) : « Don't block » est sur `Échap` ; `C` prend la première carte offerte
+ * et `Entrée` l'envoie (`KEY_SEND`), comme le ferait son double clic.
+ */
+export const KEY_NO_BLOCK = 'escape';
 export const KEY_NO_COUNTER = 'escape';
 export const KEY_COUNTER = 'c';
+export const KEY_SEND = 'enter';
+
+/** Le nombre de clics du geste qui contre (`MouseEvent.detail`, `dblclick`) ; un clic simple n'envoie rien. */
+export const COUNTER_CLICKS = 2;
 
 /** La marque d'une carte offerte (`.fx-select`), celle de la carte de Contre choisie (`.fx-answer`). */
 export const OFFERED = 'fx-select';
@@ -81,29 +95,53 @@ export function counterOffers(actions) {
     return offers;
 }
 
-/**
- * Ce qu'un clic sur une carte de Contre fait : un seul receveur offert, l'identifiant part (`send`) ; plusieurs, les
- * receveurs s'allument et un second clic choisit (`receivers`). `null` pour une carte qui n'est pas offerte.
- *
- * @returns {{send: string}|{receivers: Map<string, string>}|null}
- */
-export function counterPick(offers, card) {
-    const receivers = offers.get(card);
-    if (!receivers || receivers.size === 0) {
-        return null;
-    }
-
-    return receivers.size === 1 ? { send: [...receivers.values()][0] } : { receivers };
+/** Les Événements `[Contre]` offerts : identité de la carte de la main → identifiant à envoyer, dans l'ordre servi. */
+export function counterEventOffers(actions) {
+    return new Map((actions ?? []).filter((action) => action.kind === COUNTER_EVENT && action.designates?.length === 1)
+        .map((action) => [action.designates[0], action.id]));
 }
 
-/** La marque de chaque carte de la main pendant la demande `counter` : offerte, ou éteinte (ligne 8.2). */
+/**
+ * Ce que le double clic sur chaque carte de la main envoie (ADR 0428) : pour un Personnage, l'offre qui donne son bonus
+ * à la carte attaquée (`battle.target`) — une carte dont aucune offre ne nomme ce receveur n'a pas de geste — ; pour un
+ * Événement, `counter_event`. Identité de la carte → identifiant servi.
+ *
+ * @returns {Map<string, string>}
+ */
+export function counterSends(model) {
+    const target = model?.battle?.target ?? null;
+    const sends = new Map();
+    for (const [card, receivers] of counterOffers(model?.actions)) {
+        if (target !== null && receivers.has(target)) {
+            sends.set(card, receivers.get(target));
+        }
+    }
+    for (const [card, id] of counterEventOffers(model?.actions)) {
+        sends.set(card, id);
+    }
+
+    return sends;
+}
+
+/**
+ * L'identifiant qu'un geste sur cette carte envoie : un double clic sur une carte offerte ; `null` pour un clic simple
+ * ou une carte qui ne l'est pas.
+ */
+export function counterGestureOf(sends, card, clicks) {
+    return clicks === COUNTER_CLICKS ? sends.get(card) ?? null : null;
+}
+
+/**
+ * La marque de chaque carte de la main pendant la demande `counter` : offerte (un double clic contre), ou éteinte
+ * (ligne 8.2) — un Événement `[Contre]` offert s'allume comme un Personnage (E6/4.30).
+ */
 export function counterMarks(model, unplayable) {
     const me = model.seats.find((seat) => seat.position === model.viewer);
-    const offers = counterOffers(model.actions);
+    const sends = counterSends(model);
     const marks = {};
     for (const card of me?.hand.cards ?? []) {
         if (card.id) {
-            marks[card.id] = offers.has(card.id) ? OFFERED : unplayable;
+            marks[card.id] = sends.has(card.id) ? OFFERED : unplayable;
         }
     }
 
@@ -133,7 +171,8 @@ function button(id, key, label, kbd, t, ghost = true) {
 
 /**
  * La Demande « Block? » (ligne 4.5, démo B7b) : la phrase qui nomme l'attaquant et la cible, puis « Don't block »
- * (`Entrée`, la touche de la démo B7b). Les `[Bloqueur]` offerts sont marqués sur le plateau.
+ * (`Échap` — la démo B7b dit `Entrée`, l'ADR 0434 en décide autrement). Les `[Bloqueur]` offerts sont marqués sur le
+ * plateau.
  */
 export function blockAskHtml(model, t, catalogue) {
     const attacker = inPlay(model, catalogue, model.battle?.attacker);
@@ -143,20 +182,25 @@ export function blockAskHtml(model, t, catalogue) {
     return `<p class="op-side__q">${t.html('ask.block')}</p>`
         + `<p class="op-side__why">${t.html('ask.block_why', { attacker: bold(attacker.name),
             target: bold(target.name) })}</p>`
-        + `<div class="op-side__actions">${button(refuse, KEY_NO_BLOCK, 'ask.no_block', 'ask.key_confirm', t, false)}`
+        + `<div class="op-side__actions">${button(refuse, KEY_NO_BLOCK, 'ask.no_block', 'ask.key_cancel', t, false)}`
         + '</div>';
 }
 
 /**
- * La Demande « Counter? » (ligne 4.8, démos B5 et B7b) : les deux puissances SERVIES (l'attaquant, la cible), puis
- * « Counter… » (`C`, présent quand un Contre de Personnage est offert) et « Don't counter » (`Échap`).
+ * La Demande « Counter? » (ligne 4.8, démos B5 et B7b) : les deux puissances SERVIES (l'attaquant, la cible), le geste
+ * (« Double click: counter, the bonus goes to the attacked card », ADR 0428 — la fenêtre des touches de la 4.28 n'est
+ * pas branchée), les DON!! inclinées d'avance s'il y en a (E6/4.29), puis « Counter… » (`C`, présent quand une carte
+ * est offerte) et « Don't counter » (`Échap`).
+ *
+ * @param {string} ahead la ligne des DON!! d'avance (`aheadHtml()`), vide sans elles
  */
-export function counterAskHtml(model, t, catalogue) {
+export function counterAskHtml(model, t, catalogue, ahead = '') {
     const attacker = inPlay(model, catalogue, model.battle?.attacker);
     const target = inPlay(model, catalogue, model.battle?.target);
     const power = (value) => bold(Number.isInteger(value) ? value : '—');
     const refuse = (model.actions ?? []).find((action) => action.kind === NO_COUNTER)?.id ?? null;
-    const pick = counterOffers(model.actions).size > 0
+    const sends = counterSends(model);
+    const pick = sends.size > 0
         ? `<button type="button" class="op-btn" data-counter-pick data-key="${KEY_COUNTER}">`
             + `${t.html('ask.counter_pick')} <kbd>${t.html('ask.key_counter')}</kbd></button>` : '';
 
@@ -164,11 +208,13 @@ export function counterAskHtml(model, t, catalogue) {
         + `<p class="op-side__why" data-counter-why>${t.html('ask.counter_why', {
             attacker: escapeHtml(attacker.name), attack: power(attacker.power),
             target: escapeHtml(target.name), defense: power(target.power) })}</p>`
+        + (sends.size > 0 ? `<p class="op-side__why" data-counter-hint>${t.html('ask.counter_double')}</p>` : '')
+        + ahead
         + `<div class="op-side__actions">${pick}`
         + `${button(refuse, KEY_NO_COUNTER, 'ask.no_counter', 'ask.key_cancel', t)}</div>`;
 }
 
-/** La phrase de la Demande une fois la carte de Contre choisie, ses receveurs allumés. */
+/** La phrase de la Demande une fois une carte de Contre prise au clavier (`C`) : `Entrée` l'envoie, `Échap` défait. */
 export function counterReceiverHtml(name, t) {
     return t.html('ask.counter_receiver', { card: bold(name ?? '—') });
 }

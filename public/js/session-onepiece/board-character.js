@@ -12,8 +12,8 @@
  * Aucun coût n'est lu, aucune DON!! comptée : la catégorie imprimée (le catalogue) dit seulement quel GESTE prend la
  * carte offerte — ses destinations et son cartouche. Un Événement offert (E6/4.19) se joue au clic, ou glissé sur le
  * panneau « En jeu », sa seule destination (§ 6 bis de l'épreuve : « toute carte : le panneau ») ; le tampon est celui
- * de la 4.7. Pendant la demande `counter`, un Événement `[Contre]` offert (`counter_event`) reste ÉTEINT : le tampon
- * d'un Contre n'est pas servi aux routes (`payment_not_served`, E5/4.25, question 3), le geste serait refusé.
+ * de la 4.7. Pendant la demande `counter`, un Événement `[Contre]` offert (`counter_event`) s'allume comme un
+ * Personnage de Contre (E6/4.30, `counterMarks()`) : son tampon est servi (E5/4.30, ADR 0427).
  */
 
 import { counterMarks } from './board-battle.js';
@@ -92,8 +92,8 @@ export function handMarks(model, catalogue) {
     const me = model.seats.find((seat) => seat.position === model.viewer);
     const asked = model.awaiting?.seat === model.viewer ? model.awaiting.kind : null;
     if (asked === 'counter') {
-        // E6/4.8 : les Personnages de la main offerts en Contre sont marqués, les autres éteints — un Événement
-        // `[Contre]` offert compris (E6/4.19) : son tampon n'est pas servi aux routes, le geste serait refusé.
+        // E6/4.8, E6/4.30 : les cartes de la main offertes en Contre (Personnages et Événements) sont marquées, les
+        // autres éteintes.
         return counterMarks(model, UNPLAYABLE);
     }
     if (!me || !['main', 'pay', DISCARD_CHARACTER].includes(asked)) {

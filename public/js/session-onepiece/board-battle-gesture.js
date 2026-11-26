@@ -1,23 +1,26 @@
 /*
- * ÊTRE ATTAQUÉ À L'ÉCRAN, posé sur le plateau — one-piece E6/4.8. La moitié DOM de `board-battle.js`.
+ * ÊTRE ATTAQUÉ À L'ÉCRAN, posé sur le plateau — one-piece E6/4.8, E6/4.30. La moitié DOM de `board-battle.js`.
  *
  *   - LA FLÈCHE au rendu direct (`drawArrow()`) : de l'attaquant à sa cible, fixe (`OpAnim.strikeTo`), recalculée à
  *     chaque pose et au redimensionnement ; sans cible servie, ou hors combat, elle est retirée. Une page rechargée en
  *     plein combat la repose donc depuis `battle` seul ;
  *   - LE BLOCAGE (`blockGesture()`) : les `[Bloqueur]` offerts s'allument (`.fx-select`) ; un clic envoie
- *     `block:{carte}`. « Don't block » est un bouton de la Demande (`board-play.js`) ;
- *   - LE CONTRE (`counterGesture()`) : les Personnages de la main offerts sont marqués par le rendu direct
- *     (`handMarks()`) ; un clic — ou `C`, la première carte offerte — choisit la carte. Un seul receveur offert : le
- *     clic envoie. Plusieurs : la carte se lève (`.fx-answer`), les receveurs offerts s'allument, un second clic envoie ;
- *     `Échap` défait le choix de la carte (sinon `Échap` est « Don't counter », le bouton de la Demande).
+ *     `block:{carte}`. « Don't block » est un bouton de la Demande (`board-play.js`), sur `Échap` (ADR 0434) ;
+ *   - LE CONTRE (`counterGesture()`, E6/4.30, ADR 0428) : les cartes de la main offertes — Personnages et Événements
+ *     `[Contre]` — sont marquées par le rendu direct (`handMarks()`) ; un DOUBLE CLIC envoie, le bonus d'un Personnage
+ *     allant à la carte attaquée ; un clic simple n'envoie rien. `C` (ou le bouton « Counter… ») prend la première
+ *     carte offerte, qui se lève (`.fx-answer`), et `Entrée` l'envoie ; `Échap` défait ce choix (sinon `Échap` est
+ *     « Don't counter », le bouton de la Demande). Un Événement envoyé ouvre le tampon (`awaiting: pay`), sauf si les
+ *     DON!! inclinées d'avance le couvrent ; celles-ci s'inclinent pendant la demande par le geste de la 4.29
+ *     (`board-engage-gesture.js`, branché à côté par `board-play.js`).
  *
  * Il ne décide rien : une carte n'est marquée que parce que l'offre la nomme, l'identifiant envoyé est celui que le
- * serveur sert ; le choix d'une carte avant son receveur n'est qu'un état de la page, rien n'est posé avant la réponse
- * du serveur (ADR 0423).
+ * serveur sert ; la carte prise au clavier n'est qu'un état de la page, rien n'est posé avant la réponse du serveur
+ * (ADR 0423).
  */
 
-import { CHOSEN, KEY_COUNTER, OFFERED, arrowOf, blockOffers, counterOffers, counterPick, counterReceiverHtml }
-    from './board-battle.js';
+import { CHOSEN, COUNTER_CLICKS, KEY_COUNTER, KEY_SEND, OFFERED, arrowOf, blockOffers, counterGestureOf,
+    counterReceiverHtml, counterSends } from './board-battle.js';
 
 /** Les cartes en jeu du plateau (attributs sans guillemets : un sélecteur) — les mains n'en sont pas. */
 const BOARD_CARDS = '.op-bd [data-half] .op-card[data-id]';
@@ -72,52 +75,55 @@ export function blockGesture(root, model, done) {
     return () => close();
 }
 
+/** Une touche lue sans modificateur ni répétition, en minuscules ; `null` sinon. */
+function keyOf(event) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.repeat || typeof event.key !== 'string') {
+        return null;
+    }
+
+    return event.key.toLowerCase();
+}
+
 /**
- * Le contre : branche le geste, rend son retrait. `done({actionId, pressed, settled})` une fois, quand une carte de
- * Contre et son receveur sont choisis.
+ * Le contre (E6/4.30, ADR 0428) : branche le geste, rend son retrait. `done({actionId, pressed, settled})` une fois,
+ * au double clic sur une carte offerte — ou `C` puis `Entrée`.
  */
 export function counterGesture(root, model, catalogue, t, done) {
-    const offers = counterOffers(model.actions);
+    const sends = counterSends(model);
     const hand = root.querySelector('[data-hand="bottom"]');
-    const cards = [...hand.children].filter((node) => node.classList.contains('op-card') && offers.has(node.dataset.id));
+    const cards = [...hand.children].filter((node) => node.classList.contains('op-card') && sends.has(node.dataset.id));
     const why = root.querySelector('[data-ask] [data-counter-why]');
     const said = why?.innerHTML ?? '';
     let chosen = null;
-    let lit = [];
+    let first = null;
 
     const unpick = () => {
         chosen?.classList.remove(CHOSEN);
-        lit.forEach((card) => card.classList.remove(OFFERED));
         chosen = null;
-        lit = [];
         if (why) {
             why.innerHTML = said;
+        }
+    };
+    const pick = (card) => {
+        unpick();
+        chosen = card;
+        card.classList.add(CHOSEN);
+        if (why) {
+            const number = card.dataset.card;
+            why.innerHTML = counterReceiverHtml(catalogue?.[number]?.name ?? number, t);
         }
     };
     const send = (actionId, pressed) => {
         close();
         done({ actionId, pressed, settled: window.OpAnim.press(pressed) });
     };
-    const pick = (card) => {
-        const picked = counterPick(offers, card.dataset.id);
-        if (picked === null) {
-            return;
-        }
-        if (picked.send) {
-            send(picked.send, card);
+    const cardOf = (event) => {
+        const card = event.target.closest?.('.op-card[data-id]') ?? null;
 
-            return;
-        }
-        unpick();
-        chosen = card;
-        card.classList.add(CHOSEN);
-        lit = [...root.querySelectorAll(BOARD_CARDS)].filter((node) => picked.receivers.has(node.dataset.id));
-        lit.forEach((node) => node.classList.add(OFFERED));
-        if (why) {
-            const number = card.dataset.card;
-            why.innerHTML = counterReceiverHtml(catalogue?.[number]?.name ?? number, t);
-        }
+        return card && cards.includes(card) ? card : null;
     };
+    // Un clic simple n'envoie rien : il note la carte, et le double clic ne part que si ses deux clics sont tombés sur
+    // elle.
     const onClick = (event) => {
         if (event.target.closest?.('[data-counter-pick]')) {
             event.preventDefault();
@@ -127,45 +133,46 @@ export function counterGesture(root, model, catalogue, t, done) {
 
             return;
         }
-        const card = event.target.closest?.('.op-card[data-id]');
-        if (!card) {
-            return;
-        }
-        if (cards.includes(card)) {
+        const card = cardOf(event);
+        if (card) {
             event.preventDefault();
-            if (card === chosen) {
-                unpick();
-            } else {
-                pick(card);
-            }
-        } else if (chosen && lit.includes(card)) {
-            event.preventDefault();
-            send(offers.get(chosen.dataset.id).get(card.dataset.id), card);
+            first = event.detail <= 1 ? card : first;
         }
     };
-    // En capture : `Échap` défait le choix de la carte AVANT que le bouton « Don't counter » (même touche) ne réponde.
-    const onKey = (event) => {
-        if (event.altKey || event.ctrlKey || event.metaKey || event.repeat || typeof event.key !== 'string') {
-            return;
+    const onDouble = (event) => {
+        const card = cardOf(event);
+        const actionId = card && card === first ? counterGestureOf(sends, card.dataset.id, COUNTER_CLICKS) : null;
+        if (actionId !== null) {
+            event.preventDefault();
+            send(actionId, card);
         }
-        const key = event.key.toLowerCase();
-        if (key === 'escape' && chosen) {
+    };
+    // En capture : `Échap` défait le choix de la carte AVANT que le bouton « Don't counter » (même touche) ne réponde ;
+    // `Entrée` envoie la carte prise au clavier, et rien sans elle.
+    const onKey = (event) => {
+        const key = keyOf(event);
+        if (chosen && (key === 'escape' || key === KEY_SEND)) {
             event.preventDefault();
             event.stopImmediatePropagation();
-            unpick();
+            if (key === KEY_SEND) {
+                send(sends.get(chosen.dataset.id), chosen);
+            } else {
+                unpick();
+            }
         } else if (key === KEY_COUNTER && cards[0] && !chosen) {
             event.preventDefault();
             pick(cards[0]);
         }
     };
     root.addEventListener('click', onClick);
+    root.addEventListener('dblclick', onDouble);
     document.addEventListener('keydown', onKey, true);
     let close = () => {
         close = () => {};
         root.removeEventListener('click', onClick);
+        root.removeEventListener('dblclick', onDouble);
         document.removeEventListener('keydown', onKey, true);
         chosen?.classList.remove(CHOSEN);
-        lit.forEach((node) => node.classList.remove(OFFERED));
     };
 
     return () => close();

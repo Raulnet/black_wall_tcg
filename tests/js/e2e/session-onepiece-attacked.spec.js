@@ -5,8 +5,10 @@
  *   - graine 5 : le CPU commence ; à son tour 3, il attaque le Leader du joueur, qui n'a aucun Personnage — l'étape de
  *     Blocage est sautée, la demande `counter` posée, chaque Contre offert n'a qu'un receveur, le Leader ;
  *   - graine 3 : le joueur commence ; à son tour 3, il joue Blenheim (`[Bloqueur]`, coût 2) ; au tour 4, le CPU attaque
- *     son Leader : la demande `block` est posée, puis `counter`, dont chaque Contre a deux receveurs (le Leader et
- *     Blenheim).
+ *     son Leader : la demande `block` est posée, puis `counter`, dont chaque Contre a deux receveurs offerts (le Leader
+ *     et Blenheim) — le double clic l'envoie à la carte attaquée (E6/4.30, ADR 0428).
+ *
+ * Aucune ligne de journal n'est tenue mot pour mot (E6/4.30) : leur libellé appartient au moteur, qui le reprend.
  *
  * Ce que l'écran joue se LIT pendant qu'il le joue (la méthode des 4.4 à 4.7) : un observateur posé avant le chargement
  * note chaque tracé de la flèche et chaque rétractation, chaque carte posée dans le panneau « En jeu », chaque écart de
@@ -160,7 +162,7 @@ const drawn = (board) => arrow(board).evaluate((svg) => ({
     target: svg.dataset.target ?? null,
 }));
 
-test('le CPU attaque le Leader : « Counter? », un Contre d’un clic, puis « Don’t counter » ; la carte au Trash', async ({
+test('le CPU attaque le Leader : « Counter? », un Contre d’un double clic, puis « Don’t counter » ; la carte au Trash', async ({
     page,
 }) => {
     const errors = [];
@@ -183,8 +185,8 @@ test('le CPU attaque le Leader : « Counter? », un Contre d’un clic, puis « 
     await expect(counter.locator('.op-side__q')).toHaveText('Counter?');
     const attack = served.derived[battle.attacker].power;
     const defense = served.derived['s0-c00'].power;
-    await expect(counter.locator('.op-side__why')).toContainText(`${attack} against `);
-    await expect(counter.locator('.op-side__why b').nth(1)).toHaveText(String(defense));
+    await expect(counter.locator('[data-counter-why]')).toContainText(`${attack} against `);
+    await expect(counter.locator('[data-counter-why] b').nth(1)).toHaveText(String(defense));
     await expect(counter.locator('[data-answer="no_counter"]')).toHaveText("Don't counter Esc");
     const seen = await played(page);
     expect(seen).toEqual(expect.arrayContaining([['strike'], ['clash']]));
@@ -198,11 +200,16 @@ test('le CPU attaque le Leader : « Counter? », un Contre d’un clic, puis « 
     expect(marked.sort()).toEqual([...cards].sort());
     await shot(page, 'op-attacked-counter');
 
-    // Un clic : un seul receveur, l'identifiant servi part ; la carte passe par « En jeu », puis au Trash.
+    // Un clic simple n'envoie rien ; le double clic, l'identifiant servi vers la carte attaquée ; la carte passe par
+    // « En jeu », puis au Trash (E6/4.30, ADR 0428).
     const chosen = cards[0];
     const trash = served.state.seats[0].zones.trash.length;
     const start = (await played(page)).length;
+    const quiet = sent.length;
     await handCard(board, chosen).click();
+    await page.waitForTimeout(600);
+    expect(sent).toHaveLength(quiet);
+    await handCard(board, chosen).dblclick();
     await expect.poll(() => sent.at(-1)).toBe(`counter_character:${chosen},s0-c00`);
     await posed(page, board, id, 'counter');
     await expect.poll(async () => (await played(page)).slice(start), { timeout: 30_000 })
@@ -211,22 +218,28 @@ test('le CPU attaque le Leader : « Counter? », un Contre d’un clic, puis « 
     expect(after.state.seats[0].zones.trash.map((one) => one.id)).toContain(chosen);
     expect(after.state.seats[0].zones.trash).toHaveLength(trash + 1);
     await expect(boardCard(board, 's0-c00').locator('.op-card__pow')).toHaveText(String(after.derived['s0-c00'].power));
-    await expect(counter.locator('.op-side__why b').nth(1)).toHaveText(String(after.derived['s0-c00'].power));
+    await expect(counter.locator('[data-counter-why] b').nth(1)).toHaveText(String(after.derived['s0-c00'].power));
+
+    // `C` prend la première carte offerte, `Entrée` l'envoie vers la carte attaquée — comme son double clic.
+    await page.keyboard.press('c');
+    const picked = board.locator('[data-hand="bottom"] > .op-card.fx-answer');
+    await expect(picked).toHaveCount(1);
+    const second = await picked.getAttribute('data-id');
+    await expect(counter.locator('[data-counter-why]')).toContainText('Enter confirms');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => sent.at(-1)).toBe(`counter_character:${second},s0-c00`);
+    await posed(page, board, id, 'counter');
 
     // `Échap` : « Don't counter » ; la bande se referme quand le combat n'est plus servi.
     await page.keyboard.press('Escape');
     await expect.poll(() => sent.at(-1)).toBe('no_counter');
-    await expect.poll(async () => (await logTexts(board)).some((line) => line === `${HUMAN} do not counter`),
-        { timeout: 60_000 }).toBe(true);
-    const lines = await logTexts(board);
-    expect(lines.some((line) => new RegExp(`^${HUMAN} counter with .+ \\(\\+\\d+\\)$`).test(line))).toBe(true);
     await expect.poll(async () => (await state(page, id)).state.battle, { timeout: 60_000 }).toBeNull();
     await expect.poll(async () => (await drawn(board)).shown, { timeout: 30_000 }).toBe(false);
     await expect(board.locator('[data-mid] .op-clash')).toHaveCount(0);
     expect(errors).toEqual([]);
 });
 
-test('le CPU attaque, le joueur bloque avec son `[Bloqueur]` : la flèche vise le bloqueur ; le Contre à deux clics', async ({
+test('le CPU attaque, le joueur bloque avec son `[Bloqueur]` : la flèche vise le bloqueur ; le Contre va au bloqueur', async ({
     page,
 }) => {
     const errors = [];
@@ -253,7 +266,7 @@ test('le CPU attaque, le joueur bloque avec son `[Bloqueur]` : la flèche vise l
     await posed(page, board, id, 'block');
     await expect(block.locator('.op-side__q')).toHaveText('Block?');
     await expect(block.locator('.op-side__why')).toContainText(' attacks ');
-    await expect(block.locator('[data-answer="no_block"]')).toHaveText("Don't block Enter");
+    await expect(block.locator('[data-answer="no_block"]')).toHaveText("Don't block Esc");
     const served = await state(page, id);
     const attacker = served.state.battle.attacker;
     expect(await drawn(board)).toEqual({ shown: true, attacker, target: 's0-c00' });
@@ -276,36 +289,34 @@ test('le CPU attaque, le joueur bloque avec son `[Bloqueur]` : la flèche vise l
     expect((await state(page, id)).state.battle.target).toBe(blenheim);
     await expect(board.locator('[data-mid] .op-phase .is-current .op-phase__step')).toHaveText('› Battle › Counter');
     await expect(board.locator('[data-mid] .op-clash__side--def .op-clash__name')).toHaveText('Blenheim');
-    expect(await logTexts(board)).toContain(`${HUMAN} block with Blenheim`);
+    await expect.poll(async () => (await logTexts(board)).length, { timeout: 30_000 }).toBeGreaterThan(0);
 
-    // Le Contre à deux receveurs : la carte choisie se lève, les receveurs s'allument, `Échap` défait le choix.
+    // Deux receveurs offerts (le Leader et Blenheim) : aucun choix à l'écran, le bonus va à la carte attaquée,
+    // Blenheim (ADR 0428). `C` prend la première carte offerte, `Échap` défait le choix, rien n'est envoyé.
     const offers = (await state(page, id)).legalActions.filter((one) => one.kind === 'counter_character');
     const card = offers[0].designates[0];
     const receivers = offers.filter((one) => one.designates[0] === card).map((one) => one.designates[1]);
     expect(receivers.sort()).toEqual(['s0-c00', blenheim].sort());
     const before = sent.length;
-    await handCard(board, card).click();
-    await expect(handCard(board, card)).toHaveClass(/fx-answer/);
-    const lit = await board.locator('[data-half="bottom"] .op-card.fx-select').evaluateAll(
-        (nodes) => nodes.map((node) => node.dataset.id));
-    expect(lit.sort()).toEqual([...receivers].sort());
-    await expect(counter.locator('.op-side__why')).toContainText('choose the card that receives it');
-    await shot(page, 'op-attacked-receivers');
-    await page.keyboard.press('Escape');
-    await expect(handCard(board, card)).not.toHaveClass(/fx-answer/);
-    await expect(board.locator('[data-half="bottom"] .op-card.fx-select')).toHaveCount(0);
-    expect(sent.length).toBe(before);
-
-    // `C` reprend la première carte offerte ; le second clic, sur Blenheim, envoie.
     await page.keyboard.press('c');
     await expect(board.locator('[data-hand="bottom"] > .op-card.fx-answer')).toHaveCount(1);
     const first = await board.locator('[data-hand="bottom"] > .op-card.fx-answer').getAttribute('data-id');
-    await boardCard(board, blenheim).click();
-    await expect.poll(() => sent.at(-1)).toBe(`counter_character:${first},${blenheim}`);
+    await expect(counter.locator('[data-counter-why]')).toContainText('Enter confirms');
+    await page.keyboard.press('Escape');
+    await expect(board.locator('[data-hand="bottom"] > .op-card.fx-answer')).toHaveCount(0);
+    expect(sent.length).toBe(before);
+    await expect(counter).toBeVisible();
+
+    // Le double clic sur un Personnage offert : vers Blenheim, la carte attaquée. (`C` prend la première carte offerte
+    // dans l'ordre de la main, ici l'Événement `[Contre]` : `first` n'est pas relu comme un Personnage.)
+    expect(first).toBeTruthy();
+    await handCard(board, card).dblclick();
+    await expect.poll(() => sent.at(-1)).toBe(`counter_character:${card},${blenheim}`);
     await posed(page, board, id, 'counter');
     await counter.locator('[data-answer="no_counter"]').click();
-    await expect.poll(async () => (await logTexts(board)).includes(`${HUMAN} do not counter`), { timeout: 60_000 })
-        .toBe(true);
+    await expect.poll(() => sent.at(-1)).toBe('no_counter');
+    await expect.poll(async () => (await state(page, id)).state.battle?.step ?? null, { timeout: 60_000 })
+        .not.toBe('counter');
     expect(errors).toEqual([]);
 });
 
@@ -319,12 +330,12 @@ test('rechargée pendant la demande `counter`, la page repose la flèche, la ban
     const counter = ask(board, 'counter');
     await posed(page, board, id, 'counter');
     const live = await drawn(board);
-    const why = await counter.locator('.op-side__why').innerHTML();
+    const why = await counter.locator('[data-counter-why]').innerHTML();
 
     await page.reload();
     await expect(counter).toBeVisible({ timeout: 30_000 });
     expect(await drawn(board)).toEqual(live);
-    await expect(counter.locator('.op-side__why')).toHaveJSProperty('innerHTML', why);
+    await expect(counter.locator('[data-counter-why]')).toHaveJSProperty('innerHTML', why);
     await expect(board.locator('[data-mid] .op-phase .is-current .op-phase__step')).toHaveText('› Battle › Counter');
     await expect(board.locator('[data-mid] .op-clash')).toBeVisible();
     await shot(page, 'op-attacked-reloaded');

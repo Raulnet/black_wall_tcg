@@ -225,7 +225,7 @@ test('@long le joueur passe chaque tour jusqu’à la fin de la partie : l’éc
         + ':not([data-ask-kind="mulligan"]):not([data-ask-kind="first_or_second"]):not([data-ask-kind="block"])'
         + ':not([data-ask-kind="counter"]):not([data-ask-kind="attack"]):not([data-ask-kind="trigger"])');
     // Les deux demandes du joueur attaqué, posées par l'écran (E6/4.8), et la demande `trigger` (E6/4.20) : leur refus
-    // se clique — « Don't activate — keep it ».
+    // — « Don't block », « Don't counter », « Don't activate — keep it » — se donne par `Échap` (ADR 0434, E6/4.30).
     const refuse = board.locator('[data-ask] [data-ask-kind="block"] [data-answer="no_block"],'
         + ' [data-ask] [data-ask-kind="counter"] [data-answer="no_counter"],'
         + ' [data-ask] [data-ask-kind="trigger"] [data-answer^="add_to_hand:"]');
@@ -244,7 +244,7 @@ test('@long le joueur passe chaque tour jusqu’à la fin de la partie : l’éc
         if (await refuse.first().isVisible()) {
             const rank = Number(await board.getAttribute('data-sequence'));
             const kind = await refuse.first().getAttribute('data-answer');
-            await refuse.first().click();
+            await page.keyboard.press('Escape');
             clicked.push(kind);
             await expect.poll(async () => Number(await board.getAttribute('data-sequence')), { timeout: 60_000 })
                 .toBeGreaterThan(rank);

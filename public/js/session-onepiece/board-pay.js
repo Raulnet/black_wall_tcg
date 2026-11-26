@@ -16,6 +16,12 @@ export const DISENGAGE_DON = 'disengage_don';
 export const PAY_COST = 'pay_cost';
 export const DECLINE_PLAY = 'decline_play';
 
+/**
+ * L'annulation du paiement d'un fait qui n'est pas `play_card` — le `[Contre]` d'un Événement (E5/4.30) : le moteur la
+ * nomme ainsi (ADR 0450, réponse 1), et l'écran connaît les deux noms ; « Cancel » porte celui qui est offert.
+ */
+export const DECLINE_COST = 'decline_cost';
+
 /** Les touches des deux réponses de la Demande (`KeyboardEvent.key`, comparé sans casse) : des identifiants. */
 export const KEY_CONFIRM = 'enter';
 export const KEY_CANCEL = 'escape';
@@ -35,7 +41,7 @@ export function payOffers(actions) {
         engage: byDon(ENGAGE_DON),
         disengage: byDon(DISENGAGE_DON),
         confirm: (actions ?? []).find((action) => action.kind === PAY_COST)?.id ?? null,
-        cancel: (actions ?? []).find((action) => action.kind === DECLINE_PLAY)?.id ?? null,
+        cancel: (actions ?? []).find((action) => [DECLINE_PLAY, DECLINE_COST].includes(action.kind))?.id ?? null,
     };
 }
 

@@ -1,6 +1,6 @@
 /*
  * LE PLATEAU ONE PIECE JOUE LA PARTIE — one-piece E6/4.3, E6/4.5, E6/4.6, E6/4.6.1, E6/4.7, E6/4.8, E6/4.10, E6/4.11,
- * E6/4.19, E6/4.20, E6/4.29.
+ * E6/4.19, E6/4.20, E6/4.29, E6/4.30.
  * Le seul module qui ENVOIE : `POST /advance` tant que la
  * projection le demande, `POST /action` quand la partie attend le joueur, chacun `{seq, …}` au rang qu'il a lu
  * (`.agent/routing.md`) — rien d'autre.
@@ -18,8 +18,10 @@
  *      premier des gestes répond. La demande `pay` (le tampon de paiement, E6/4.7) : un clic sur une DON!! l'engage ou
  *      la reprend, « Confirm » (Entrée) paie, « Cancel » (Échap) renonce — chaque geste rend le MÊME rang, sa
  *      projection à jour, qui est posé sans pas joué. Les demandes du joueur attaqué (E6/4.8, `board-battle-gesture.js`) :
- *      `block` — un clic sur un `[Bloqueur]` offert, « Don't block » (Entrée) — et `counter` — une carte de Contre
- *      offerte puis, s'il y en a plusieurs, son receveur ; « Counter… » (`C`), « Don't counter » (Échap). Rien
+ *      `block` — un clic sur un `[Bloqueur]` offert, « Don't block » (Échap, ADR 0434) — et `counter` — un double clic
+ *      sur une carte de Contre offerte, Personnage ou Événement, le bonus allant à la carte attaquée (E6/4.30, ADR 0428)
+ *      ; « Counter… » (`C`, puis Entrée), « Don't counter » (Échap) ; un Événement ouvre le tampon de la 4.7, que
+ *      « Cancel » annule par `decline_cost`, et les DON!! s'y inclinent d'avance comme pendant `main`. Rien
  *      d'offert, l'écran s'arrête. ATTAQUER (E6/4.10, `board-attack-gesture.js`) : pendant `main`, l'attaquant et sa
  *      cible se visent, puis se valident ; à « Attack », `declare_attack` part, puis — au rang qu'il rend — la réponse à
  *      la demande `attack_target` qui désigne la cible visée, et les deux pas se jouent une fois les deux réponses
@@ -216,7 +218,16 @@ function gestureOf(game, model) {
         return (done) => blockGesture(game.root, model, done);
     }
     if (model.awaiting.kind === 'counter') {
-        return (done) => counterGesture(game.root, model, game.catalogue, game.t, done);
+        // Le double clic d'une carte de Contre (E6/4.30), et les DON!! inclinées d'avance pendant la demande, quand le
+        // serveur les offre (E5/4.30, ADR 0450) : le geste de la 4.29, le premier qui répond retirant l'autre.
+        return (done) => {
+            const closers = [
+                counterGesture(game.root, model, game.catalogue, game.t, done),
+                engageGesture(game.root, model, done, game.drag),
+            ];
+
+            return () => closers.forEach((close) => close());
+        };
     }
     if (model.awaiting.kind === ATTACK_TARGET) {
         return (done) => targetGesture(game.root, model, done);

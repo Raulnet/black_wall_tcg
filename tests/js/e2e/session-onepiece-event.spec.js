@@ -314,7 +314,7 @@ test('le CPU contre par un Événement : sa carte passe par « En jeu », retour
     expect(errors).toEqual([]);
 });
 
-test('le joueur attaqué : un Événement `[Contre]` offert reste éteint, son tampon n’étant pas servi', async ({
+test('le joueur attaqué : un Événement `[Contre]` offert s’allume, son tampon étant servi (E6/4.30)', async ({
     page,
 }) => {
     const errors = [];
@@ -328,9 +328,9 @@ test('le joueur attaqué : un Événement `[Contre]` offert reste éteint, son t
 
     await expect(ask(board, 'counter')).toBeVisible({ timeout: 60_000 });
     for (const card of offered) {
-        await expect(handCard(board, card)).toHaveClass(/is-unplayable/);
+        await expect(handCard(board, card)).toHaveClass(/fx-select/);
+        await expect(handCard(board, card)).not.toHaveClass(/is-unplayable/);
     }
-    await shot(page, 'op-event-counter-off');
     expect(sent).toEqual([]);
     expect(errors).toEqual([]);
 });

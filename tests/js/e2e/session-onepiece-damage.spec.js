@@ -258,7 +258,7 @@ test('l’attaque ratée après un Contre : la valeur de l’attaquant rebondit,
         if (served.derived['s0-c00'].power > attack || !offer) {
             break;
         }
-        await handCard(board, offer.designates[0]).click();
+        await handCard(board, offer.designates[0]).dblclick();
         await expect.poll(() => sent.at(-1)).toBe(offer.id);
         await expect.poll(async () => (await state(page, id)).sequence).toBeGreaterThan(served.sequence);
     }

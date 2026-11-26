@@ -17,8 +17,9 @@ import { readBoard, readStep } from '../../../public/js/session-onepiece/board-r
 import { askHtml, clashHtml, inPlayHtml, phasesHtml } from '../../../public/js/session-onepiece/board-mid.js';
 import { planStep, playStep } from '../../../public/js/session-onepiece/board-step.js';
 import { handMarks } from '../../../public/js/session-onepiece/board-character.js';
-import { CHOSEN, KEY_COUNTER, KEY_NO_BLOCK, KEY_NO_COUNTER, OFFERED, arrowOf, battleShown, blockAskHtml, blockOffers,
-    counterAskHtml, counterMarks, counterOffers, counterPick, counterReceiverHtml } from
+import { CHOSEN, COUNTER_CLICKS, KEY_COUNTER, KEY_NO_BLOCK, KEY_NO_COUNTER, KEY_SEND, OFFERED, arrowOf, battleShown,
+    blockAskHtml, blockOffers, counterAskHtml, counterEventOffers, counterGestureOf, counterMarks, counterOffers,
+    counterReceiverHtml, counterSends } from
     '../../../public/js/session-onepiece/board-battle.js';
 import { boardText } from '../../../public/js/session-onepiece/board-text.js';
 
@@ -217,46 +218,63 @@ test('le blocage offert : exactement les `[Bloqueur]` servis, chacun avec son id
     assert.match(ask, /data-ask-kind="block"/);
     assert.match(ask, /<p class="op-side__q">Block\?<\/p>/);
     assert.match(ask, /<b>Marco<\/b> attacks <b>Ace<\/b>/);
-    assert.match(ask, new RegExp(`data-answer="no_block" data-key="${KEY_NO_BLOCK}">Don&#39;t block <kbd>Enter</kbd>`));
-    assert.match(blockAskHtml(model, FR, CATALOGUE), /Bloquer \?.*<b>Marco<\/b> attaque <b>Ace<\/b>.*Ne pas bloquer <kbd>Entrée/);
+    assert.equal(KEY_NO_BLOCK, 'escape', 'Échap refuse (ADR 0434)');
+    assert.match(ask, new RegExp(`data-answer="no_block" data-key="${KEY_NO_BLOCK}">Don&#39;t block <kbd>Esc</kbd>`));
+    assert.match(blockAskHtml(model, FR, CATALOGUE), /Bloquer \?.*<b>Marco<\/b> attaque <b>Ace<\/b>.*Ne pas bloquer <kbd>Échap/);
+    assert.doesNotMatch(ask, /data-key="enter"/, 'Entrée ne refuse rien');
     assert.deepEqual(handMarks(model, CATALOGUE), {}, 'la main n’est pas une réponse au blocage');
 });
 
-test('le Contre offert : la main marquée exactement, l’Événement éteint ; la Demande porte les deux puissances servies', () => {
+test('le Contre offert : la main marquée exactement, l’Événement allumé ; la Demande porte les deux puissances servies', () => {
     const data = served({ legalActions: COUNTER_OFFERED, derived: { 's0-c00': { power: 6000 } } });
     const model = readBoard(data, 0);
     const offers = counterOffers(model.actions);
-    assert.deepEqual([...offers.keys()], ['s0-c10', 's0-c11'], 'l’Événement `[Contre]` n’est pas posé');
+    assert.deepEqual([...offers.keys()], ['s0-c10', 's0-c11'], 'les Contres de Personnage');
+    assert.deepEqual([...counterEventOffers(model.actions)], [['s0-c12', 'counter_event:s0-c12']]);
     assert.deepEqual([...offers.get('s0-c10')], [['s0-c00', 'counter_character:s0-c10,s0-c00'],
         ['s0-c05', 'counter_character:s0-c10,s0-c05']]);
-    assert.deepEqual(handMarks(model, CATALOGUE), { 's0-c10': OFFERED, 's0-c11': OFFERED, 's0-c12': 'is-unplayable' });
-    assert.deepEqual(counterMarks(model, 'off'), { 's0-c10': OFFERED, 's0-c11': OFFERED, 's0-c12': 'off' });
+    assert.deepEqual(handMarks(model, CATALOGUE), { 's0-c10': OFFERED, 's0-c11': OFFERED, 's0-c12': OFFERED });
+    assert.deepEqual(counterMarks(model, 'off'), { 's0-c10': OFFERED, 's0-c11': OFFERED, 's0-c12': OFFERED });
 
     const ask = askHtml(model, EN, { live: true, catalogue: CATALOGUE });
     assert.match(ask, /<p class="op-side__q">Counter\?<\/p>/);
     assert.match(ask, /Marco <b>7000<\/b> against Ace <b>6000<\/b>/, 'les puissances servies, aucune comparaison');
     assert.match(ask, new RegExp(`data-counter-pick data-key="${KEY_COUNTER}">Counter… <kbd>C</kbd>`));
+    assert.match(ask, /data-counter-hint>Double click: counter, the bonus goes to the attacked card\.<\/p>/);
+    assert.match(counterAskHtml(model, FR, CATALOGUE), /Double clic : contrer, le bonus va à la carte attaquée\./);
     assert.match(ask, new RegExp(`data-answer="no_counter" data-key="${KEY_NO_COUNTER}">Don&#39;t counter <kbd>Esc`));
     assert.match(counterAskHtml(model, FR, CATALOGUE), /Contrer \?.*Marco <b>7000<\/b> contre Ace <b>6000<\/b>.*Ne pas contrer <kbd>Échap/);
 
     const alone = readBoard(served({ legalActions: [action('counter_event', ['s0-c12']), action('no_counter')] }), 0);
-    assert.doesNotMatch(counterAskHtml(alone, EN, CATALOGUE), /data-counter-pick/, 'sans Contre de Personnage, pas de « Counter… »');
+    assert.match(counterAskHtml(alone, EN, CATALOGUE), /data-counter-pick/, 'un Événement seul : « Counter… » aussi');
+    const none = readBoard(served({ legalActions: [action('no_counter')] }), 0);
+    assert.doesNotMatch(counterAskHtml(none, EN, CATALOGUE), /data-counter-pick|data-counter-hint/, 'rien d’offert');
     const unserved = readBoard(served({ legalActions: COUNTER_OFFERED, derived: { 's0-c00': {} } }), 0);
     assert.match(counterAskHtml(unserved, EN, CATALOGUE), /Ace <b>—<\/b>/, 'une puissance non servie : un tiret');
 });
 
-test('le receveur : un seul offert, le clic envoie ; plusieurs, un second clic choisit parmi eux', () => {
-    const many = counterOffers(COUNTER_OFFERED.map((one) => ({ ...one })));
-    const picked = counterPick(many, 's0-c11');
-    assert.deepEqual([...picked.receivers], [['s0-c00', 'counter_character:s0-c11,s0-c00'],
-        ['s0-c05', 'counter_character:s0-c11,s0-c05']]);
-    assert.equal(picked.send, undefined);
+test('le double clic envoie le Contre vers la carte attaquée ; un clic simple n’envoie rien (ADR 0428)', () => {
+    const model = readBoard(served({ legalActions: COUNTER_OFFERED }), 0);
+    const sends = counterSends(model);
+    assert.deepEqual([...sends], [['s0-c10', 'counter_character:s0-c10,s0-c00'],
+        ['s0-c11', 'counter_character:s0-c11,s0-c00'], ['s0-c12', 'counter_event:s0-c12']],
+    'le receveur est `battle.target`, jamais un autre offert');
+    assert.equal(counterGestureOf(sends, 's0-c11', COUNTER_CLICKS), 'counter_character:s0-c11,s0-c00');
+    assert.equal(counterGestureOf(sends, 's0-c12', COUNTER_CLICKS), 'counter_event:s0-c12');
+    assert.equal(counterGestureOf(sends, 's0-c11', 1), null, 'un clic simple');
+    assert.equal(counterGestureOf(sends, 's0-c99', COUNTER_CLICKS), null, 'une carte non offerte');
 
-    const one = counterOffers([action('counter_character', ['s0-c10', 's0-c00']), action('no_counter')]);
-    assert.deepEqual(counterPick(one, 's0-c10'), { send: 'counter_character:s0-c10,s0-c00' });
-    assert.equal(counterPick(one, 's0-c12'), null, 'une carte non offerte ne fait rien');
-    assert.match(counterReceiverHtml('Marco', EN), /Counter with <b>Marco<\/b>: choose the card that receives it/);
-    assert.match(counterReceiverHtml('Marco', FR), /Contrer avec <b>Marco<\/b> : choisissez/);
+    // La cible bloquée (`s0-c05`) : le bonus la suit ; un Personnage dont aucune offre ne la nomme n'a pas de geste.
+    const blocked = readBoard(served({ battle: { step: 'counter', attacker: 's1-c03', target: 's0-c05' },
+        legalActions: [action('counter_character', ['s0-c10', 's0-c00']), action('counter_character', ['s0-c11', 's0-c00']),
+            action('counter_character', ['s0-c11', 's0-c05']), action('no_counter')] }), 0);
+    assert.deepEqual([...counterSends(blocked)], [['s0-c11', 'counter_character:s0-c11,s0-c05']]);
+    assert.deepEqual(counterMarks(blocked, 'off'), { 's0-c10': 'off', 's0-c11': OFFERED, 's0-c12': 'off' });
+
+    assert.equal(KEY_SEND, 'enter', '`C` prend la carte, `Entrée` l’envoie');
+    assert.equal(KEY_NO_COUNTER, 'escape');
+    assert.match(counterReceiverHtml('Marco', EN), /Counter with <b>Marco<\/b>\? Enter confirms, Esc undoes the choice\./);
+    assert.match(counterReceiverHtml('Marco', FR), /Contrer avec <b>Marco<\/b> \? Entrée valide/);
     assert.equal(CHOSEN, 'fx-answer');
 });
 
