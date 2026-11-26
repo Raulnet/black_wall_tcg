@@ -233,7 +233,7 @@ effet n'est pas servie du tout.
 | `seed`, `draws` | **rien** : avec la graine, les mélanges — donc les deux decks et les deux mains — se recalculent | `3.2.2` |
 | `policyPicks` | **rien**, ni un siège ni l'appelant sans siège | ADR 0372 |
 | `artefacts`, `turn`, `firstPlayer`, `activeSeat`, `phase`, `outcome` | tels quels | — |
-| `pending` | la demande **s'il est le siège interrogé** ; `null` sinon, une demande `trigger` comprise | `10.1.5.2` |
+| `pending` | la demande **s'il est le siège interrogé** ; `null` sinon, une demande `trigger` comprise — sauf la demande **publique** : `discard_character` posée par l'action de jouer un sixième Personnage (aucun effet en cours de résolution), servie entière aux deux sièges ([ci-dessous](#demande-publique)) | `10.1.5.2`, `3.7.6.1` |
 | `battle` | tel quel, `attacker` et `target` publics ; **sans `checked`**, posé seulement pour une carte de Vie à `[Déclenchement]` | `7.1`, `10.1.5.1` |
 | `effects[]` | tels quels ; `cards` et `source.card` par leur nom de place quand la carte est cachée | `3.1.6` |
 | `resolution.queue`, `outcomes`, `activated` | sans les entrées d'une carte cachée (leur numéro et leur effet la nommeraient) | `8.6` |
@@ -242,7 +242,7 @@ effet n'est pas servie du tout.
 | `resolution.knockOut` | tel quel, les cartes cachées par leur nom de place, `applying` `null` si sa carte est cachée | `8.1.3.4.1` |
 | `resolution.revealed` | `[{id, card}]` : l'identité et le **numéro** des cartes révélées depuis le dernier fait ; dans leur zone elles restent cachées, l'ordre que leur propriétaire leur donne ensuite au dessous du deck aussi | `11.2.1`, `3.1.8` |
 | `seats[].zones.deck` | cachées, les deux decks, le sien compris — sauf les cartes de son deck que son propre effet regarde | `3.2.2`, `11.3.1` |
-| `seats[].zones.hand` | la sienne en clair, celle de l'adversaire cachée | `3.4.2`, `3.4.3` |
+| `seats[].zones.hand` | la sienne en clair, celle de l'adversaire cachée — sauf la carte dont la demande publique parle | `3.4.2`, `3.4.3`, `3.7.6.1` |
 | `seats[].zones.life` | cachées, les deux Vies, la sienne comprise — sauf une carte face visible, et la carte de sa Vie qu'une demande `trigger` lui pose | `3.10.2`, `3.10.2.1` |
 | `seats[].zones.trash`, `leader`, `character`, `stage` | telles quelles | `3.5.2`, `3.1.5` |
 | `seats[].don`, `battled`, `leaderDamagedWithoutLife` | tels quels, `holder` et `battled` par nom de place si la carte est cachée | `6.5.5.1` |
@@ -260,6 +260,20 @@ offrira une fois l'attaque déclarée — une vue, l'identifiant de l'action et 
 {"id": "declare_attack:s0-c00", "kind": "declare_attack", "label": "Attaquer avec cette carte",
  "designates": ["s0-c00"], "value": null, "targets": ["s1-c00"]}
 ```
+
+### La demande publique — le sixième Personnage
+
+<a id="demande-publique"></a>
+
+Entre le paiement d'un sixième Personnage et sa défausse (deux rangs, [`#step`](#step)), la carte jouée attend dans la
+main sous la demande `discard_character`. Payée et révélée par la règle (`2.7.2`, `3.7.6.1`), elle est servie **par son
+identité aux trois lecteurs** dès le rang du paiement, dans la main où elle est, les autres cartes de cette main restant
+cachées ; la demande est servie aux deux sièges sous `state.pending` et `awaiting` (`kind`, `seat`, `about`, `amount`),
+ses réponses (`legalActions`) au seul siège interrogé
+([ADR 0429](../../../../../docs/adr/0429-le-sixieme-personnage-one-piece-est-montre-dans-le-panneau-aux-deux-joueurs-pendant-qu-on-demande-la-defausse.md),
+[fiche E5/4.31](../../../../../docs/tasks/one-piece/E5-moteur/4.31-la-carte-du-sixieme-personnage-servie-aux-deux-joueurs-des-son-paiement.md),
+`OnePieceHiddenCards#publique`). Au rang de la défausse, son `move` de la main à la zone de Personnage ne porte donc
+plus `revealed` pour l'adversaire. Une défausse demandée pendant qu'un effet se résout reste au seul siège interrogé.
 
 ### Le paiement en cours — `payment` et `awaiting: pay`
 
@@ -376,7 +390,8 @@ pose, `move` de `hand` à `stage` ([`MainSteps`](../../Service/GameSetup/Step/Ma
 sixième Personnage écrit deux rangs : son `play_card` sert le paiement seul, la carte restant dans la main sous la
 demande `discard_character` ; le fait `discard_character` sert `don` de `given` à `rested` si le Personnage défaussé
 portait des DON!!, son `move` de `character` à `trash` — ce n'est pas un K.O. —, puis la pose de la carte demandée,
-`move` de `hand` à `character` ([`MainSteps`](../../Service/GameSetup/Step/MainSteps.php#sixieme)) ; une défausse
+`move` de `hand` à `character`, sans `revealed` : la carte est publique depuis son paiement
+([`#demande-publique`](#demande-publique)) ([`MainSteps`](../../Service/GameSetup/Step/MainSteps.php#sixieme)) ; une défausse
 demandée pendant un effet reste `partial`. Le fait `play_card` d'un Événement sert le même paiement, puis `move` de
 `hand` à `trash` — la carte « placée en haut de la défausse pour l'activer », révélée au siège qui ne la voyait pas ;
 l'état ne la tient dans aucune autre place pendant sa résolution

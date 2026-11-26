@@ -97,20 +97,18 @@ final class SixthCharacterStepsTest extends TestCase
     }
 
     /**
-     * The other seat did not see the card in the hand: the placing tells it the place name it had there (`revealed`);
-     * the discarded Character, public on the field, is named by its identity.
+     * One-piece E5/4.31 (ADR 0429) — the card was public from its payment, its discard asked of both seats: the
+     * placing names it by its identity for the other seat too, without `revealed`; the discarded Character as well.
      */
-    public function test_the_other_seat_reads_the_card_placed_by_its_place_in_the_hand(): void
+    public function test_the_other_seat_reads_the_card_placed_by_its_identity(): void
     {
         [$asked, $card] = self::asked(self::full());
         $discarded = $asked->state->seat(0)->zone(ZoneKind::Character)->ids()[0];
         $after = ResolveGames::answer($asked, 'discard_character:' . $discarded, self::referee())->state;
         $seen = StepMoves::of($asked->state, $after, self::fact('discard_character'))->served(new StepNames(1));
-        $place = OnePieceHiddenCards::for($asked->state, 1)->name($card);
 
-        self::assertMatchesRegularExpression('/^s0-hand-\d\d$/', $place);
-        self::assertSame([self::trashed($discarded), ['kind' => 'move', 'card' => $card, 'revealed' => $place,
-            ...array_slice(self::placed($card), 2)]], $seen);
+        self::assertFalse(OnePieceHiddenCards::for($asked->state, 1)->hides($card));
+        self::assertSame([self::trashed($discarded), self::placed($card)], $seen);
     }
 
     /** The player's deck reversed, the other seat reads the same bytes; read twice, the same bytes for every reader. */

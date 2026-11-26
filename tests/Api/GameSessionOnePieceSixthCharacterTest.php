@@ -8,7 +8,6 @@ use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
-use App\Plugin\OnePieceCardGame\Service\GameSetup\OnePieceHiddenCards;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
@@ -16,7 +15,9 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * routes. On a CPU game (seed `SEED`, the first of the demonstration pair that plays one) each sixth writes two ranks:
  * the `play_card` serves its payment alone and the line `main.play_character`, the card kept in the hand; the
  * `discard_character` serves the DON!! the discarded card held (given → rested), its `move` to the trash — no K.O. —,
- * then the card placed, `revealed` for the other seat, and the line `main.discard_character` in English and in French.
+ * then the card placed — by its identity for every reader, the card being public from its payment (E5/4.31, ADR 0429:
+ * the three readers read it and the request from the first rank) —, and the line `main.discard_character` in English
+ * and in French.
  * A human who fills its Character area answers the request by the routes and reads the same form.
  */
 final class GameSessionOnePieceSixthCharacterTest extends WebTestCase
@@ -52,6 +53,7 @@ final class GameSessionOnePieceSixthCharacterTest extends WebTestCase
         }
 
         self::assertSame(['sixths' => 3, 'withDon' => 0], $seen, 'seed 5: three sixth Characters');
+        self::assertSame('discard_character', $this->step(298, null)['kind'], 'the fiche E5/4.31: ranks 297 and 298');
     }
 
     /** A human fills its Character area and answers `discard_character` by the routes: the same two ranks. */
@@ -92,6 +94,7 @@ final class GameSessionOnePieceSixthCharacterTest extends WebTestCase
         foreach ([null, 0, 1] as $viewer) {
             self::assertSame($don, $this->step($rank, $viewer)['moves'], $at);
         }
+        $this->servedToEveryReader($rank, $after);
         $number = $before->seat($seat)->cardsById()[$card]->cardNumber;
         $this->assertOneLine(
             $rank,
@@ -103,8 +106,35 @@ final class GameSessionOnePieceSixthCharacterTest extends WebTestCase
     }
 
     /**
+     * One-piece E5/4.31 (ADR 0429) — at the rank of the payment, the three readers read the card by its identity in the
+     * hand and the request in its public part (kind, seat, `about`); its answers go to the seat asked alone, and the
+     * other cards of that hand stay hidden from the other seat.
+     */
+    private function servedToEveryReader(int $rank, GameState $after): void
+    {
+        $at = sprintf('rank %d', $rank);
+        $pending = $after->pending;
+        self::assertNotNull($pending, $at);
+        [$seat, $card] = [$pending->seat, $pending->about[0] ?? ''];
+        $hand = $after->seat($seat)->zone(ZoneKind::Hand);
+        foreach ([null, 0, 1] as $viewer) {
+            $projection = $this->projectionOf($rank, $viewer);
+            self::assertSame($pending->toArray(), $projection['state']['pending'], $at);
+            self::assertSame($pending->toArray(), $projection['awaiting'], $at);
+            $answers = array_column($projection['legalActions'], 'id');
+            self::assertSame($viewer === $seat, [] !== $answers, $at);
+            foreach ($projection['state']['seats'][$seat]['zones']['hand'] as $place => $served) {
+                $mine = $hand->cards[$place];
+                $hidden = ['id' => sprintf('s%d-hand-%02d', $seat, $place), 'hidden' => true];
+                $seen = null === $viewer || $viewer === $seat || $mine->id === $card;
+                self::assertSame($seen ? $mine->toArray() : $hidden, $served, $at);
+            }
+        }
+    }
+
+    /**
      * The `discard_character`: the DON!! of the discarded card, its `move` to the trash, then the card placed —
-     * `revealed` for the other seat —, and `main.discard_character`.
+     * by its identity for every reader (E5/4.31) —, and `main.discard_character`.
      *
      * @return int 1 when the discarded card held DON!!
      */
@@ -127,14 +157,14 @@ final class GameSessionOnePieceSixthCharacterTest extends WebTestCase
             'to' => ['seat' => $seat, 'zone' => 'character'], 'faceDown' => false];
         self::assertArrayNotHasKey('partial', $step, $at);
         self::assertSame([...$moves, $placed], $step['moves'], $at);
-        self::assertSame($step['moves'], $this->step($rank, $seat)['moves'], $at);
-        $place = OnePieceHiddenCards::for($before, 1 - $seat)->name($card);
-        self::assertMatchesRegularExpression(sprintf('/^s%d-hand-\d\d$/', $seat), $place, $at);
-        self::assertSame(
-            [...$moves, ['kind' => 'move', 'card' => $card, 'revealed' => $place, ...array_slice($placed, 2)]],
-            $this->step($rank, 1 - $seat)['moves'],
-            $at,
-        );
+        // E5/4.31: the card was public from its payment — the other seat reads the placing by identity, no `revealed`.
+        foreach ([$seat, 1 - $seat] as $viewer) {
+            self::assertSame($step['moves'], $this->step($rank, $viewer)['moves'], $at);
+        }
+        foreach ([null, 0, 1] as $viewer) {
+            $pending = $this->projectionOf($rank, $viewer)['state']['pending'];
+            self::assertNotSame('discard_character', $pending['kind'] ?? null, $at);
+        }
         $number = $before->seat($seat)->cardsById()[$gone]->cardNumber;
         $this->assertOneLine(
             $rank,

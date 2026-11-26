@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Service\GameSetup;
 
+use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
@@ -26,6 +27,12 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * A card an effect REVEALED (11.2.1) is
  * served beside, with its number (`OnePieceSeatMask`), never in its zone: the order the owner then gives it at the
  * bottom of the deck is what 3.1.8 keeps from the other player.
+ *
+ * <a id="publique"></a>
+ * **A request every reader sees** (one-piece E5/4.31, ADR 0429): `discard_character` posed by the action of 3.7.6.1,
+ * no effect resolving — the sixth Character, paid and revealed (2.7.2, 3.7.6.1), waits in its player's hand. The card
+ * it is about is seen by BOTH seats from the rank of its payment; the other cards of that hand stay hidden. A discard
+ * asked while an effect resolves (`Resolve/PlayByEffect`) is not one: it stays its seat's own.
  *
  * <a id="noms"></a>
  * **A hidden card is renamed by its PLACE** — `s1-hand-03`, the fourth card of seat 1's hand —, never by its identity:
@@ -59,6 +66,12 @@ final readonly class OnePieceHiddenCards
         return new self($names);
     }
 
+    /** [Above](#publique) — the request pending is served to both seats, the card it is about by its identity. */
+    public static function publicRequest(GameState $state): bool
+    {
+        return RequestKind::DiscardCharacter === $state->pending?->kind && null === $state->resolution->current;
+    }
+
     public function hides(string $id): bool
     {
         return isset($this->names[$id]);
@@ -73,15 +86,17 @@ final readonly class OnePieceHiddenCards
     /** @return array<string, true> [Above](#vues) — the cards of a secret zone `$viewer` sees anyway, its own only */
     private static function seen(GameState $state, int $viewer): array
     {
+        $owner = $viewer;
         $ids = [];
-        if (null !== $state->pending && $state->pending->seat === $viewer) {
-            $ids = $state->pending->about;
+        if (null !== $state->pending && (self::publicRequest($state) || $state->pending->seat === $viewer)) {
+            // A public request is about its asked seat's own cards (#publique), whoever reads.
+            [$ids, $owner] = [$state->pending->about, $state->pending->seat];
         }
         $current = $state->resolution->current;
         if (null !== $current && $current->effect->seat === $viewer) {
             $ids = [...$ids, ...array_merge(...array_values($current->designated))];
         }
-        $own = sprintf('s%d-', $viewer);
+        $own = sprintf('s%d-', $owner);
         $seen = [];
         foreach ($ids as $id) {
             if (str_starts_with($id, $own)) {

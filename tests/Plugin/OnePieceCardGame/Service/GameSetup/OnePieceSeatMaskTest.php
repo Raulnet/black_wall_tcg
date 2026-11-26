@@ -24,7 +24,8 @@ use PHPUnit\Framework\TestCase;
  *
  * The oracle is written apart from the mask: a seat may read the identity of a card of the field, of a trash, of its
  * own hand, of a Life card face up, of a card held in no zone (10.1.5.3), of a card an effect revealed (11.2.1), of a
- * card its own request is about, of a card its own resolving effect designated (11.3.1) — and of nothing else.
+ * card its own request is about, of a card its own resolving effect designated (11.3.1), of the sixth Character a
+ * `discard_character` of either seat is about (3.7.6.1, E5/4.31) — and of nothing else.
  */
 final class OnePieceSeatMaskTest extends TestCase
 {
@@ -88,6 +89,33 @@ final class OnePieceSeatMaskTest extends TestCase
         self::assertNull($other['pending']);
         self::assertStringNotContainsString($card, (string) json_encode($other));
         self::assertArrayNotHasKey('checked', $other['battle'] ?? []);
+    }
+
+    /**
+     * One-piece E5/4.31 (ADR 0429) — a sixth Character paid, its discard asked (3.7.6.1): both seats read the request
+     * and the card it is about by its identity, in the hand; the other cards of that hand stay hidden by their place.
+     */
+    public function test_the_discard_of_a_sixth_character_is_served_to_both_seats(): void
+    {
+        $state = self::first(static fn (GameState $one): bool => RequestKind::DiscardCharacter === $one->pending?->kind
+            && null === $one->resolution->current
+            && 1 < $one->seat($one->pending->seat)->zone(ZoneKind::Hand)->count());
+        $pending = $state->pending;
+        self::assertNotNull($pending);
+        [$asked, $card] = [$pending->seat, $pending->about[0] ?? ''];
+        $hand = $state->seat($asked)->zone(ZoneKind::Hand);
+
+        $other = OnePieceSeatMask::of($state, 1 - $asked);
+        self::assertSame($pending->toArray(), $other['pending']);
+        foreach ($other['seats'][$asked]['zones']['hand'] as $place => $served) {
+            $id = $hand->cards[$place]->id;
+            self::assertSame($id === $card ? $hand->cards[$place]->toArray() : ['id' => sprintf(
+                's%d-hand-%02d',
+                $asked,
+                $place,
+            ), 'hidden' => true], $served);
+        }
+        self::assertSame($pending->toArray(), OnePieceSeatMask::of($state, $asked)['pending']);
     }
 
     /** A search in progress (11.3.1): the cards looked at are read by the seat of the effect, by no other. */
@@ -196,13 +224,17 @@ final class OnePieceSeatMaskTest extends TestCase
             $ids[] = $card->id;
         }
         $asked = [];
+        $owner = $viewer;
         if ($viewer === $state->pending?->seat) {
             $asked = $state->pending->about;
+        } elseif (RequestKind::DiscardCharacter === $state->pending?->kind && null === $state->resolution->current) {
+            // E5/4.31, ADR 0429: the sixth Character paid and revealed (3.7.6.1), read by both seats.
+            [$asked, $owner] = [$state->pending->about, $state->pending->seat];
         }
         if ($viewer === $state->resolution->current?->effect->seat) {
             $asked = [...$asked, ...array_merge(...array_values($state->resolution->current->designated))];
         }
-        $own = array_filter($asked, static fn (string $id): bool => str_starts_with($id, sprintf('s%d-', $viewer)));
+        $own = array_filter($asked, static fn (string $id): bool => str_starts_with($id, sprintf('s%d-', $owner)));
 
         return [...$ids, ...$state->resolution->revealed, ...$own];
     }

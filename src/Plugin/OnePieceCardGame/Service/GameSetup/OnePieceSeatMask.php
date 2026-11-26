@@ -25,6 +25,8 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * hands, are recomputed), `policyPicks` (the CPU's own chance, ADR 0372), the request of the OTHER seat (`pending`,
  * `null` for it, the `[Déclenchement]` included) and `battle.checked` (set only for a Life card whose `[Déclenchement]`
  * will be asked). The cards an effect revealed (11.2.1) are served with their number, `resolution.revealed`.
+ * **But a public request** (`OnePieceHiddenCards#publique`, the discard of a sixth Character): served to both seats
+ * whole — its kind, its seat, the card it is about —, its answers staying with the seat asked (`legalActions`).
  */
 final class OnePieceSeatMask
 {
@@ -34,7 +36,8 @@ final class OnePieceSeatMask
         $hidden = OnePieceHiddenCards::for($state, $viewer);
         $data = $state->toArray();
         unset($data['seed'], $data['draws'], $data['policyPicks']);
-        if (null !== $state->pending && $state->pending->seat !== $viewer) {
+        $public = OnePieceHiddenCards::publicRequest($state);
+        if (null !== $state->pending && $state->pending->seat !== $viewer && !$public) {
             $data['pending'] = null;
         }
         if (is_array($data['battle'])) {

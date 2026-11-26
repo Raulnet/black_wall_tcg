@@ -31,7 +31,8 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\OnePieceStep;
  * <a id="ce-qu-elle-sert"></a>
  * Beside the state: `awaiting` — the request pending (`seat`, `kind`, `about`, `amount`), null while the game advances
  * or once it is over; `legalActions` and `arrangements` — the offer of that request, served to the seat it waits for
- * only, empty for the other seat and a spectator — and for a seat, `awaiting` itself is null when another is asked;
+ * only, empty for the other seat and a spectator — and for a seat, `awaiting` itself is null when another is asked,
+ * but for a public request (`OnePieceHiddenCards#publique`, the discard of a sixth Character, one-piece E5/4.31);
  * `advance` — whether `POST /advance` has a step to take (an imposed step, or a CPU seat asked); `outcome`;
  * `resumable` — false when the snapshot names other CardAst artefacts than those served (ADR 0366): it is read, never
  * resumed, nothing is offered on it and no value is derived from it; `step` — what wrote this rank and its moves in
@@ -86,7 +87,9 @@ final readonly class OnePieceProjection
             'resumable' => $resumable,
             'state' => null === $forSeat ? StatePolicy::engine($state) : OnePieceSeatMask::of($state, $forSeat),
             'derived' => $resumable ? (new OnePieceDerivedValues($this->engine->readers()))->of($state, $forSeat) : [],
-            'awaiting' => $masked && !$asked ? null : self::awaiting($offer, $buffer, $state, $forSeat),
+            'awaiting' => $masked && !$asked && !OnePieceHiddenCards::publicRequest($state)
+                ? null
+                : self::awaiting($offer, $buffer, $state, $forSeat),
             'legalActions' => $asked ? OnePieceLegalActions::of(
                 $offer,
                 $state,
