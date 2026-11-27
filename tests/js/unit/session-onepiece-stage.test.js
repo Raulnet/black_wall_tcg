@@ -2,7 +2,7 @@
  * Jouer un Lieu et le sixième Personnage à l'écran (one-piece E6/4.11) : un Lieu offert est jouable, au clic et au
  * glisser vers l'emplacement de Lieu (vide ou occupé) ou le panneau ; ses rangs (E5/4.17) donnent le paiement,
  * l'ancien Lieu au Trash par un simple trajet, puis la pose ; la demande `discard_character` (E5/4.18) est posée — la
- * Demande, les Personnages offerts, la carte payée levée — et son rang joue la défausse en `leave`, JAMAIS en `ko`,
+ * Demande, les Personnages offerts ; la carte payée au panneau depuis la 4.31 — et son rang joue la défausse en `leave`, JAMAIS en `ko`,
  * puis la pose de la carte payée ; les mêmes gestes de l'adversaire par leurs mouvements. Chaque pas finit par `pose` :
  * l'état posé après l'animation est celui du rendu direct. Les formes sont celles que le serveur sert (`state.md#step`),
  * réduites à ce qu'on éprouve ; le DOM est tenu par l'e2e `session-onepiece-stage.spec.js`.
@@ -177,24 +177,25 @@ const DISCARD_OFFER = FIVE.map((one) => action('discard_character', one.id));
 const asking = () => served({ awaiting: { kind: 'discard_character', seat: 0, about: ['s0-c10'] },
     legalActions: DISCARD_OFFER, characters: [FIVE, []] });
 
-test('la demande `discard_character` posée : la Demande, les cinq offerts, la carte payée levée', () => {
+test('la demande `discard_character` posée : la Demande, les cinq offerts ; la carte payée au panneau (E6/4.31)', () => {
     const model = readBoard(asking(), 0);
     assert.equal(waitingCard(model), 's0-c10');
     assert.deepEqual([...discardOffers(model.actions)], FIVE.map((one) => [one.id, `discard_character:${one.id}`]));
     const marks = handMarks(model, CATALOGUE);
-    assert.equal(marks['s0-c10'], PAYING, 'payée, elle attend dans la main, levée comme pendant le tampon');
+    assert.equal(marks['s0-c10'], undefined, 'payée, elle attend au panneau « En jeu » (E6/4.31), pas dans la main');
+    assert.ok(!Object.values(marks).includes(PAYING));
     assert.equal(Object.values(marks).filter((mark) => mark === UNPLAYABLE).length, 3);
     const html = askHtml(model, EN, { live: true, catalogue: CATALOGUE });
     assert.match(html, /data-ask-kind="discard_character"/);
     assert.match(html, /<p class="op-side__q">Trash a Character<\/p>/);
-    assert.match(html, /to play <b>Jinbe<\/b>, trash one of your Characters\. They are marked: a click trashes it\. This is not a K\.O\./);
+    assert.match(html, /trash one of your Characters before playing <b>Jinbe<\/b>\. They are marked: a click trashes it\. This is not a K\.O\./);
     assert.doesNotMatch(html, /data-answer/, 'aucun refus offert : la règle oblige à défausser');
     const fr = discardAskHtml(model, FR, CATALOGUE);
     assert.match(fr, /Défaussez un Personnage/);
-    assert.match(fr, /pour jouer <b>Jinbe<\/b>, défaussez un de vos Personnages\. Ils sont marqués : un clic le défausse\. Ce n(&#39;|&#x27;|')est pas un K\.O\./);
+    assert.match(fr, /défaussez un de vos Personnages avant de poser <b>Jinbe<\/b>\. Ils sont marqués : un clic le défausse\. Ce n(&#39;|&#x27;|')est pas un K\.O\./);
 });
 
-test('la demande `discard_character` de l’adversaire n’est pas servie au joueur : la Demande dit son tour', () => {
+test('sans demande servie, le tour de l’adversaire : la Demande dit son tour', () => {
     const data = served({ awaiting: null });
     data.projection.state.activeSeat = 1;
     const html = askHtml(readBoard(data, 0), EN, { live: true });

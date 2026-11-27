@@ -111,14 +111,22 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
     };
 
     /**
-     * L'élément d'une carte dans sa zone de départ : celle que le joueur a lâchée (`played`), par son identité si elle
-     * est dessinée, par le rang de sa place servie (`at`, une carte révélée), sinon la première libre.
+     * L'élément d'une carte dans sa zone de départ : celle que le joueur a lâchée (`played`), la carte de la main qui
+     * attend au panneau « En jeu » (le sixième Personnage, E6/4.31), par son identité si elle est dessinée, par le rang
+     * de sa place servie (`at`, une carte révélée), sinon la première libre.
      */
     const cardEl = (where, id, at = null) => {
         if (played?.card && id && played.id === id && !taken.has(played.card)) {
             taken.add(played.card);
 
             return played.card;
+        }
+        const waiting = where.zone === 'hand' && id
+            ? [...root.querySelectorAll('[data-in-play] .op-card[data-id]')].find((n) => n.dataset.id === id) : null;
+        if (waiting && !taken.has(waiting)) {
+            taken.add(waiting);
+
+            return waiting;
         }
         const box = container(where.seat, where.zone);
         const cards = box ? [...box.querySelectorAll('.op-card')].filter((node) => !taken.has(node)) : [];
@@ -271,6 +279,7 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
         life: (call) => life(call),
         trigger: (call) => trigger(call),
         release: (call) => release(call),
+        shown: (call) => shown(call),
         ko: (call) => {
             const element = byId(call.card.id) ?? cardEl(call.from, call.card.id);
             const to = pile(call.to.seat, call.to.zone);
@@ -495,6 +504,40 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
 
             return tick(call.to.seat, call.to.zone, 1);
         });
+    }
+
+    /**
+     * La carte payée d'un sixième Personnage portée au panneau « En jeu » (E6/4.31, ADR 0429, ligne 3.5) : elle quitte
+     * la main — par son identité chez le joueur, par sa place servie (`at`) chez l'adversaire, où elle est de dos — et
+     * va au panneau par la primitive qui y montre une carte (`present`, E6/4.8, E6/4.20), s'y retourne si elle était
+     * de dos ; le panneau reprend ensuite ce que le rendu direct du rang reçu y pose : la même carte, qui attend.
+     */
+    function shown(call) {
+        const element = cardEl(call.from, call.card.id, call.card.at);
+        const sec = root.querySelector('[data-in-play]')?.closest('.op-side__sec') ?? null;
+        if (!element || !sec) {
+            return null;
+        }
+        const facedown = element.classList.contains('is-facedown');
+        const saved = sec.innerHTML;
+        const printed = call.card.number ? catalogue[call.card.number] ?? null : null;
+        const mine = call.seat === viewer;
+        const box = hand(call.seat);
+        const left = box ? [...box.children].filter((node) => node.classList.contains('op-card')).length - 1 : 0;
+        box?.style.setProperty('--n', String(Math.max(left, 1)));
+
+        return anim.present(element, sec, {
+            tag: t.html('side.in_play'),
+            hint: t.html('in_play.discard'),
+            name: escapeHtml(printed?.name ?? call.card.number ?? ''),
+            num: escapeHtml(call.card.number ?? ''),
+            text: t.html(mine ? 'in_play.discard_mine' : 'in_play.discard_theirs'),
+            prepare: toBoardCard,
+        }).then(() => (facedown && call.card.number ? reveal(element, call.card.number) : null))
+            .then(() => {
+                sec.innerHTML = saved;
+                fillInPlay();
+            });
     }
 
     /** Le panneau « En jeu » tel que le rang reçu le pose (`inPlayHtml()`) : la pose qui suit n'y change rien. */

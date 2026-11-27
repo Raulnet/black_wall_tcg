@@ -276,7 +276,7 @@ test('remplacer un Lieu : l’ancien part au Trash par un simple trajet, puis le
     expect(errors).toEqual([]);
 });
 
-test('jouer un sixième Personnage : payé, il attend levé ; la Demande dit quoi défausser, un clic ; jamais de K.O.', async ({
+test('jouer un sixième Personnage : payé, il attend au panneau ; la Demande dit quoi défausser, un clic ; jamais de K.O.', async ({
     page,
 }) => {
     const errors = [];
@@ -292,13 +292,14 @@ test('jouer un sixième Personnage : payé, il attend levé ; la Demande dit quo
     await expect(ask(board, 'pay')).toBeVisible();
     await page.keyboard.press('Enter');
 
-    // Entre les deux rangs : la carte payée reste dans la main, levée ; les cinq Personnages offerts.
+    // Entre les deux rangs : la carte payée attend au panneau « En jeu » (E6/4.31) ; les cinq Personnages offerts.
     const discard = ask(board, 'discard_character');
     await expect(discard).toBeVisible({ timeout: 30_000 });
     await expect(discard.locator('.op-side__q')).toHaveText('Trash a Character');
-    await expect(discard.locator('.op-side__why')).toContainText('Your Character area is full: to play ');
+    await expect(discard.locator('.op-side__why')).toContainText('Your Character area is full: trash one of ');
     await expect(discard.locator('.op-side__why')).toContainText('This is not a K.O.');
-    await expect(handCard(board, sixth)).toHaveClass(/is-peek/);
+    await expect(handCard(board, sixth)).toHaveCount(0);
+    await expect(board.locator(`[data-in-play] .op-card[data-id="${sixth}"]`)).toBeVisible();
     await expect(board.locator('[data-half="bottom"] [data-zone="chars"] .op-card.fx-select')).toHaveCount(5);
     await shot(page, 'op-sixth-discard');
     const between = await api(page, 'get', `/api/sessions/${id}/state`);

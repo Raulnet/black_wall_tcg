@@ -1,6 +1,6 @@
 /*
  * LE PLATEAU ONE PIECE JOUE LA PARTIE — one-piece E6/4.3, E6/4.5, E6/4.6, E6/4.6.1, E6/4.7, E6/4.8, E6/4.10, E6/4.11,
- * E6/4.19, E6/4.20, E6/4.29, E6/4.30.
+ * E6/4.19, E6/4.20, E6/4.29, E6/4.30, E6/4.31.
  * Le seul module qui ENVOIE : `POST /advance` tant que la
  * projection le demande, `POST /action` quand la partie attend le joueur, chacun `{seq, …}` au rang qu'il a lu
  * (`.agent/routing.md`) — rien d'autre.
@@ -31,7 +31,8 @@
  *      est posée telle que servie (ses cibles marquées, un clic attaque). Un LIEU se joue comme un Personnage, par les
  *      mêmes gestes et le même tampon (E6/4.11) ; la demande `discard_character` du sixième Personnage
  *      (`board-discard-gesture.js`) : les Personnages offerts marqués, un clic défausse, la carte payée se posant à
- *      l'emplacement libéré ; la demande `trigger` (E6/4.20, `board-trigger.js`) : la carte de Vie au panneau,
+ *      l'emplacement libéré — entre les deux rangs, la carte payée attend au panneau « En jeu », chez le joueur comme chez
+ *      l'adversaire (E6/4.31) ; la demande `trigger` (E6/4.20, `board-trigger.js`) : la carte de Vie au panneau,
  *      « Activate » (Entrée) et « Don't activate — keep it » (Échap), les deux identifiants servis ; un ÉVÉNEMENT offert
  *      se joue comme un Personnage (E6/4.19), au clic ou glissé sur le panneau « En jeu », par le même tampon ; une
  *      DON!! s'incline d'avance au double clic et se reprend d'un clic (E6/4.29, `board-engage-gesture.js`) — le même
@@ -389,7 +390,7 @@ async function stepTo(game, next, chosen = [], played = null) {
     // Le plateau posé avant ce rang (E6/4.20) : une bande déjà montrée ne se rejoue pas, un combat levé la referme.
     const before = readBoard(game.current, game.viewer);
     if (step && !NOBODY.includes(step.kind) && step.seat !== null && step.seat !== after.viewer) {
-        game.root.querySelector('[data-ask]').innerHTML = askHtml(before, game.t, { live: true, deciding: true });
+        game.root.querySelector('[data-ask]').innerHTML = askHtml(before, game.t, { live: true, deciding: true, catalogue: game.catalogue });
         await window.OpAnim.wait(window.OpAnim.t(game.root, DECIDING));
     }
     const lines = readJournal(next).filter((line) => !game.seen.has(line.id));

@@ -8,7 +8,7 @@
  * le serveur offre `play_card:{carte}` pour lui (`legalActions`, E5/4.10) ; toutes les autres cartes de la main
  * s'éteignent (`.is-unplayable`, ligne 8.2 de l'épreuve). Pendant le paiement (`awaiting: pay`), la carte payée reste
  * levée (`is-peek`) et les autres sont éteintes, aucune n'étant offerte ; pendant la demande `discard_character` (le
- * sixième Personnage, E6/4.11), la carte payée — celle dont la demande parle (`awaiting.about`) — reste levée de même.
+ * sixième Personnage, E6/4.11), les autres restent éteintes, la carte payée attendant au panneau « En jeu » (E6/4.31).
  * Aucun coût n'est lu, aucune DON!! comptée : la catégorie imprimée (le catalogue) dit seulement quel GESTE prend la
  * carte offerte — ses destinations et son cartouche. Un Événement offert (E6/4.19) se joue au clic, ou glissé sur le
  * panneau « En jeu », sa seule destination (§ 6 bis de l'épreuve : « toute carte : le panneau ») ; le tampon est celui
@@ -100,11 +100,12 @@ export function handMarks(model, catalogue) {
         return {};
     }
     const offers = asked === 'main' ? playOffers(model.actions, me.hand.cards, catalogue) : new Map();
-    // La carte payée, levée : pendant le tampon, et sous la demande du sixième Personnage (E6/4.11).
-    const paid = asked === 'pay' ? model.payment?.card ?? null : waitingCard(model);
+    // La carte payée, levée pendant le tampon ; sous la demande du sixième Personnage, elle est au panneau (E6/4.31).
+    const paid = asked === 'pay' ? model.payment?.card ?? null : null;
+    const waiting = waitingCard(model);
     const marks = {};
     for (const card of me.hand.cards) {
-        if (!card.id) {
+        if (!card.id || card.id === waiting) {
             continue;
         }
         if (card.id === paid) {

@@ -1,9 +1,10 @@
 /*
- * LE SIXIÈME PERSONNAGE À L'ÉCRAN, posé sur le plateau — one-piece E6/4.11. La moitié DOM de `board-discard.js`.
+ * LE SIXIÈME PERSONNAGE À L'ÉCRAN, posé sur le plateau — one-piece E6/4.11, E6/4.31. La moitié DOM de
+ * `board-discard.js`.
  *
  * Pendant la demande `discard_character` du joueur, les Personnages de sa zone que le serveur offre de défausser
  * s'allument (`.fx-select`, la marque d'une carte offerte de la 4.8) ; un clic envoie `discard_character:{carte}`.
- * La carte payée reste levée dans la main (`handMarks()`, `board-character.js`).
+ * La carte payée attend au panneau « En jeu » (E6/4.31, `board-discard.js`) ; de là, elle se pose.
  *
  * Il ne décide rien : une carte n'est marquée que parce que l'offre la nomme ; rien ne part avant la réponse du
  * serveur (ADR 0423). La réponse dit aussi à `board-play.js` OÙ la carte payée se posera : à l'emplacement que la

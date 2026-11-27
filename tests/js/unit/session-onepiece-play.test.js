@@ -270,11 +270,11 @@ test('un Lieu joué : les mêmes primitives (le Lieu en place au Trash, la pose)
     assert.equal(beats[2][0].played, true);
 });
 
-test('le sixième Personnage : son paiement seul, puis la demande `discard_character` posée (E6/4.11)', () => {
+test('le sixième Personnage : son paiement, la carte au panneau (E6/4.31), puis la demande `discard_character` posée', () => {
     const data = served({ awaiting: { kind: 'discard_character', seat: 0, about: ['s0-c10'] },
         step: { sequence: 33, kind: 'play_card', seat: 0,
             moves: [{ kind: 'don', seat: 0, count: 2, from: 'active', to: 'rested', card: null }] } });
-    assert.deepEqual(plan(data).map((beat) => beat.map((call) => call.op)), [['don']]);
+    assert.deepEqual(plan(data).map((beat) => beat.map((call) => call.op)), [['don'], ['shown']]);
     assert.match(askHtml(readBoard(data, 0), EN, { live: true, catalogue: CATALOGUE }),
         /<p class="op-side__q">Trash a Character<\/p>/);
 });

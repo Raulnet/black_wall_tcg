@@ -17,7 +17,7 @@ import { payAskHtml } from './board-pay.js';
 import { aheadHtml } from './board-engage.js';
 import { battleShown, blockAskHtml, counterAskHtml } from './board-battle.js';
 import { targetAskHtml } from './board-attack.js';
-import { discardAskHtml } from './board-discard.js';
+import { discardAskHtml, discardInPlayHtml, discardTheirsHtml, waitingShown } from './board-discard.js';
 import { triggerAskHtml, triggerCard, triggerInPlayHtml } from './board-trigger.js';
 
 const STEPS = ['attack', 'block', 'counter', 'damage', 'end'];
@@ -126,14 +126,18 @@ export function findCard(model, id) {
 
 /**
  * Le bloc « En jeu » : la carte d'un `[Déclenchement]` d'abord (E6/4.20) — révélée hors de toute zone, à tous, ou
- * montrée au seul joueur que sa demande `trigger` interroge (ADR 0420) —, sinon la carte qui attaque pendant un combat ;
- * hors combat, la section reste, vide.
+ * montrée au seul joueur que sa demande `trigger` interroge (ADR 0420) —, puis la carte payée d'un sixième Personnage
+ * pendant la demande `discard_character`, aux deux joueurs (E6/4.31, ADR 0429), sinon la carte qui attaque pendant un
+ * combat ; hors combat, la section reste, vide.
  */
 export function inPlayHtml(model, catalogue, t) {
     const revealed = (model.outside ?? []).find((one) => one.number) ?? null;
     const asked = revealed ? null : triggerCard(model);
     if (revealed || asked) {
         return triggerInPlayHtml(revealed ?? asked, catalogue, t, asked !== null);
+    }
+    if (waitingShown(model)) {
+        return discardInPlayHtml(model, catalogue, t);
     }
     const card = battleShown(model) ? findCard(model, model.battle.attacker) : null;
     if (!card) {
@@ -180,7 +184,7 @@ export function askHtml(model, t, options = {}) {
         }
         if (!mine && Object.hasOwn(THEIRS, model.awaiting.kind)) {
             return `<section class="op-side__ask is-theirs" data-ask-kind="${kind}"${aria}>`
-                + THEIRS[model.awaiting.kind](t) + `${readOnly}${wait}</section>`;
+                + THEIRS[model.awaiting.kind](t, model, options.catalogue ?? {}) + `${readOnly}${wait}</section>`;
         }
         const question = t.html(mine ? 'ask.mine' : 'ask.theirs', { kind: `<span class="op-num">${kind}</span>` });
 
@@ -268,6 +272,8 @@ const THEIRS = {
         + `<p class="op-side__why">${t.html('ask.opponent_block_why')}</p>`,
     counter: (t) => `<p class="op-side__q">${t.html('ask.opponent_waits')}</p>`
         + `<p class="op-side__why">${t.html('ask.opponent_counter_why')}</p>`,
+    // Le sixième Personnage de l'adversaire (E6/4.31) : la demande lui est servie (E5/4.31), sa carte est au panneau.
+    discard_character: (t, model, catalogue) => discardTheirsHtml(model, t, catalogue),
 };
 
 /**

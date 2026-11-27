@@ -29,6 +29,7 @@ import { play } from './board-play.js';
 import { handMarks } from './board-character.js';
 import { drawArrow } from './board-battle-gesture.js';
 import { battleShown } from './board-battle.js';
+import { handShown } from './board-discard.js';
 
 const root = document.querySelector('[data-op-board]');
 
@@ -143,8 +144,9 @@ export function render(root, data, t, catalogue, viewer, options = {}) {
     }
     // La main éteinte ou levée (E6/4.7) ne se marque que sur l'écran qui joue : une page en lecture seule ne propose rien.
     const marks = options.live ? handMarks(model, catalogue) : {};
-    fillHand(root, them, catalogue, false, t);
-    fillHand(root, me, catalogue, true, t, marks);
+    // La carte payée d'un sixième Personnage est au panneau, plus dans la main dessinée (E6/4.31, ADR 0429).
+    fillHand(root, handShown(them, model), catalogue, false, t);
+    fillHand(root, handShown(me, model), catalogue, true, t, marks);
     const journal = holdJournal(held.get(root) ?? [], model.journal);
     held.set(root, journal);
     fillLog(root.querySelector('[data-log]'), logHtml({ ...model, journal }, t));

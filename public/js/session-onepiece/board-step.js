@@ -31,6 +31,7 @@
  *   | `move` du terrain au Trash, au combat | `ko`            | `ko` (le tampon, puis `leave`)          |
  *   | `move` de la Vie hors de toute zone   | `trigger`       | `present`, `flip`, `glow`              |
  *   | `move` d'hors de toute zone au Trash  | `release`       | `leave` du panneau « En jeu »          |
+ *   | (la carte payée d'un sixième, servie) | `shown`         | `present`, `flip` si de dos            |
  *
  * Les piles sont le deck et la Défausse (`PILES`) : une carte y entre et en sort sans place dessinée. Les mouvements
  * qui se suivent avec le même trajet (ou les mélanges qui se suivent) forment UN temps : les deux mélanges du rang 1
@@ -60,7 +61,11 @@
  * (`hand → stage`, sa marque). LE SIXIÈME PERSONNAGE (ligne 3.5) écrit deux rangs : le `play_card` ne sert que son
  * paiement, la carte restant en main sous la demande `discard_character` ; le fait `discard_character` sert les
  * DON!! de la carte défaussée (`given → rested`), son départ au Trash — un `leave`, JAMAIS le `ko` : il n'y a pas de
- * `clash` dans ce rang —, puis la pose de la carte payée (`hand → character`).
+ * `clash` dans ce rang —, puis la pose de la carte payée (`hand → character`). ENTRE LES DEUX (E6/4.31, ADR 0429) : le
+ * rang du paiement finit par un temps `shown` que le pas ne sert pas — la demande `discard_character` reçue, servie aux
+ * deux sièges (E5/4.31), nomme une carte de la main que l'écran montre au panneau « En jeu » (`present`), retournée chez
+ * l'adversaire, sa place servie (`at`) disant laquelle part ; la pose du rang suivant la prend au panneau. Ce n'est pas
+ * un mouvement inventé : l'état reçu la montre au panneau, le temps n'en est que le trajet.
  *
  * UN ÉVÉNEMENT (E6/4.19, lignes 3.8 et 4.9) : son fait — `play_card` en phase Principale, `counter` à l'étape de
  * Contre — sert le paiement (`don {active → rested}`) puis UN `move {hand → trash}`, `revealed` pour l'autre siège
@@ -108,6 +113,7 @@
  */
 
 import { PHASES } from './board-read.js';
+import { waitingShown } from './board-discard.js';
 
 export const MOVE_KINDS = ['move', 'shuffle', 'designate', 'turn_order', 'turn_start', 'phase', 'don', 'ready',
     'no_draw', 'expire', 'rest', 'attack', 'power', 'clash'];
@@ -155,7 +161,7 @@ export function planStep(step, after, viewer, before = null) {
             calls.push(call);
         }
     }
-    const planned = scored(paced(beats(calls), after), after);
+    const planned = waited(scored(paced(beats(calls), after), after), step, after, before);
     const band = bandOf(step, after, before);
     if (band === null) {
         return planned;
@@ -164,6 +170,20 @@ export function planStep(step, after, viewer, before = null) {
 
     return expiring < 0 ? [...planned, [band]]
         : [...planned.slice(0, expiring), [band], ...planned.slice(expiring)];
+}
+
+/**
+ * La carte payée d'un sixième Personnage portée au panneau (E6/4.31) : un temps `shown` à la fin du rang dont l'état
+ * reçu la montre et que le plateau d'avant ne montrait pas ; posé sans voyage dans un pas `partial`.
+ */
+function waited(planned, step, after, before) {
+    const shown = waitingShown(after);
+    if (!shown || step?.partial || waitingShown(before)?.card.id === shown.card.id) {
+        return planned;
+    }
+
+    return [...planned, [{ op: 'shown', seat: shown.seat, card: { id: shown.card.id, number: shown.card.number,
+        at: shown.at }, from: { seat: shown.seat, zone: 'hand' }, index: 0 }]];
 }
 
 /**
@@ -540,7 +560,7 @@ export function numberOf(model, id) {
  * puis `pose` — toujours, même quand le pas porte un mouvement inconnu (`error`, puis `pose` sans animation).
  *
  * @param {object} prims `{shuffle, banner, phase, enter, leave, move, count, don, ready, no_draw, expire, score, rest,
- *        attack, power, present, band, clash, life, ko, trigger, release, log, error, pose}`, chacun rendant une
+ *        attack, power, present, band, clash, life, ko, trigger, release, shown, log, error, pose}`, chacun rendant une
  *        promesse ou rien
  * @param {object|null} before le plateau posé avant ce rang (`planStep()`)
  */
