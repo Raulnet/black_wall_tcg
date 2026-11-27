@@ -91,6 +91,10 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  *   moves ([`EffectLines`](EffectLines.php)) — `effect.resolve`, `effect.nothing` or `effect.skipped`; an effect not
  *   activated or waiting for its cost writes none.
  *
+ * - **An answer to an effect that asks** (E5/4.23): its fact writes `effect.choose`, `effect.choose_count`,
+ *   `effect.choose_nothing`, `effect.decline` or `effect.option` when its rank is said in full
+ *   ([`AnswerLines`](AnswerLines.php)); any other keeps the admission.
+ *
  * Any other rank writes nothing — a phase reached, a step of a battle: no template says them yet.
  * `turn` is the turn the line happens in — the turn of the previous state, then the turn begun from its `turn_start`
  * on.
@@ -238,6 +242,10 @@ final class RankLines
         array $names,
     ): JournalEntry {
         [$before, $after] = $states;
+        $answer = AnswerLines::of($sequence, $before, $moves, $fact, $names);
+        if (null !== $answer) {
+            return $answer; // AnswerLines: an answer to an effect, its rank said in full (E5/4.23)
+        }
         $given = match ($fact->kind) {
             'give_don' => self::given($before, $moves),
             'play_card' => self::played($before, $moves, $after),

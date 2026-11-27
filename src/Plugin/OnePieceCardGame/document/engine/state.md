@@ -261,6 +261,32 @@ offrira une fois l'attaque déclarée — une vue, l'identifiant de l'action et 
  "designates": ["s0-c00"], "value": null, "targets": ["s1-c00"]}
 ```
 
+**Une action dont le « si » de tête est faux porte `idle: true`**, écrit seulement vrai : offerte et légale, choisie
+son coût se paie et rien ne se passe pour ce que le « si » gouverne — le « activable · sans effet » de l'écran (6.13),
+une vue, l'identifiant et le fait inchangés (`LegalAction#idle`, [`OnePieceLegalActions`](../../Service/GameSetup/OnePieceLegalActions.php#idle)).
+
+<a id="demande-d-effet"></a>
+
+**La demande d'un effet** (`target`, `choice`, `order`) porte dans `awaiting`, à côté de ses quatre clefs, ce que
+l'écran doit pouvoir dire ([`OnePieceEffectRequest`](../../Service/GameSetup/OnePieceEffectRequest.php#les-clefs),
+[fiche E5/4.23](../../../../../docs/tasks/one-piece/E5-moteur/4.23-les-demandes-d-effet-servies-ce-que-l-ecran-doit-pouvoir-dire-et-leurs-reponses.md)) —
+une vue, rien dans un snapshot :
+
+| Clef | Ce qu'elle dit |
+|---|---|
+| `source` | `{card, effect, text}` : l'effet en cours qui demande, `text` son texte anglais tel que l'artefact le découpe ; `null` pour la demande d'un remplacement et pour `order` ; une carte que le lecteur ne voit pas, par sa place, `hidden: true`, `effect` et `text` nuls |
+| `upTo` | l'offre permet moins que `amount` (« Ne rien choisir », une taille plus petite) : le nombre est un plafond |
+| `declinable` | l'offre porte une réponse qui refuse (`ActionKind::declines()`) |
+| `zones` | `[{key, min, max, ranked}]`, les cases de chaque rangement (`arrangements`) : `chosen`, ou `top` et `bottom` pour un rangement avec côtés ; vide sans rangement |
+| `entries` | pour `order` seul : `[{card, effect, text}]`, un par réponse, dans l'ordre de l'offre |
+
+```json
+{"kind": "target", "seat": 0, "about": ["s0-c13"], "amount": 1,
+ "source": {"card": "s0-c13", "effect": "t0",
+   "text": "[On Play] K.O. up to 2 of your opponent's Characters with 2000 base power or less."},
+ "upTo": true, "declinable": true, "zones": []}
+```
+
 ### La demande publique — le sixième Personnage
 
 <a id="demande-publique"></a>
@@ -370,7 +396,7 @@ lecture depuis l'état du rang précédent, l'état du rang lu et la ligne `sess
 |---|---|
 | `kind` | le genre du fait (`choose_turn_order`, `mulligan`, `play_card`…), `imposed` pour un pas imposé par les règles, `origin` au rang 0, `rollback` pour un rang recopié |
 | `seat` | le siège du fait, `null` sinon |
-| `moves` | la liste ordonnée, vide pour `origin` et `rollback` ; un vocabulaire fermé, [`StepMoveKind`](../../Service/GameSetup/Step/StepMoveKind.php) : `move`, `shuffle`, `designate`, `turn_order`, `turn_start`, `phase`, `don`, `ready`, `no_draw`, `expire`, `rest`, `attack`, `power`, `clash`, `game_over`, `effect` |
+| `moves` | la liste ordonnée, vide pour `origin` et `rollback` ; un vocabulaire fermé, [`StepMoveKind`](../../Service/GameSetup/Step/StepMoveKind.php) : `move`, `shuffle`, `designate`, `turn_order`, `turn_start`, `phase`, `don`, `ready`, `no_draw`, `expire`, `rest`, `attack`, `power`, `clash`, `game_over`, `effect`, `choose` |
 | `partial` | présente et `true` quand le pas n'est pas encore dit par le vocabulaire : les mouvements sont alors la différence des deux états, les `effect` du rang à leur place ([plus bas](#effet)) |
 
 L'ordre de chaque pas de la mise en place suit sa règle ([`SetupSteps`](../../Service/GameSetup/Step/SetupSteps.php)),
@@ -449,6 +475,7 @@ de Vie prises s'il y en a, puis `game_over` — le combat reste à son étape de
 | `clash` | `attacker`, `target`, `attack`, `defense`, `won` | les deux puissances comparées à l'étape de Dégât, lues par `CurrentPower` sur l'état d'avant, et si l'attaque passe (`attack` au moins `defense`) |
 | `game_over` | `result`, `winner`, `causes` | la partie finit, recopié d'[`outcome`](#outcome) : `victory`, `double_defeat`, `draw` ; une cause par siège, `null` pour le vainqueur ; le dernier mouvement de son rang ; la carte d'une fin par effet n'est pas servie, l'état n'en nomme aucune |
 | `effect` | `seat`, `card`, `effect`, `window`, `outcome` (`cause`, `missing` pour un `skipped`) | la carte `card` voit son effet `effect` ouvert par la fenêtre `window` ; `outcome` : `executed`, `skipped` ou `not_activated`, lu dans `resolution.outcomes`, `null` tant qu'il attend son coût ([ci-dessous](#effet)) |
+| `choose` | `seat`, `cards`, `top` | `seat` a choisi ces cartes pour l'effet qui demandait, dans son ordre ; chacune `{card}`, ou son nom de place et `hidden: true` pour un lecteur qui ne la voit pas (une DON!! par son identité, comme `payment.engaged`) ; `top`, écrit seulement pour un rangement avec côtés, combien vont au-dessus d'un deck ([ci-dessous](#reponse)) |
 
 <a id="effet"></a>
 
@@ -467,6 +494,18 @@ entier** — au moins un `effect`, aucun effet en cours ni en file, l'état d'ap
 sans `partial` ; tout autre rang d'un effet reste `partial`, ses `effect` servis quand même. Les fenêtres, une liste
 fermée : `on_play`, `when_attacking`, `on_opponents_attack`, `on_block`, `on_ko`, `activate_main`, `main`, `counter`,
 `trigger`, `end_of_your_turn`, `at_end_of_turn`, `at_end_of_battle`, `when`, `replacement`, `played_by_effect`.
+
+<a id="reponse"></a>
+
+**La réponse à un effet qui demande** ([`AnswerSteps`](../../Service/GameSetup/Step/AnswerSteps.php),
+[fiche E5/4.23](../../../../../docs/tasks/one-piece/E5-moteur/4.23-les-demandes-d-effet-servies-ce-que-l-ecran-doit-pouvoir-dire-et-leurs-reponses.md)) :
+le fait `respond_to_effect` écrit le choix dans la résolution, l'instruction s'applique au rang imposé suivant, qui
+reste `partial`. Son rang est **dit en entier** quand l'état d'après égale l'état d'avant hors `resolution` et
+`pending`, sans K.O. ni dégât qui attende un remplacement, sans carte révélée : il sert `choose` pour les cartes
+désignées (« Choisir cette cible », « Placer dans cet ordre »), rien pour « Ne rien choisir », un refus, une option, un
+nombre annoncé, puis ses `effect` (un coût refusé y garde son `not_activated`). Le fait `order_effects` ne sert aucun
+mouvement : l'effet choisi passe en tête de la file, et son `effect` est servi au rang imposé qui le prend. Un coût
+payé par la réponse (fiche 4.24) et un remplacement (fiche 4.27) restent `partial`.
 
 Une DON!! n'a pas d'identité servie : le mouvement porte un compte. **Un ordre écrit n'est jamais servi contre l'état** :
 s'il ne finit pas là où l'état met chaque carte, chaque DON!!, chaque orientation et la cible du combat
@@ -539,7 +578,11 @@ place parmi les mouvements, `partial` ou non** ([`EffectLines`](../../Service/Ga
 `effect.resolve` pour un `effect` `executed`, `effect.nothing` quand son rang est dit en entier par ses effets (« rien ne
 se passe »), `effect.skipped` pour un `skipped` ; aucune pour `not_activated` ni pour `outcome: null` ; `params` porte
 `number` (d'où `cardname`) et `window`, l'identifiant du moteur, que le texte remplace par son libellé (`window.{id}` du
-pool, `[Jouée]`, `[On Play]`…). **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
+pool, `[Jouée]`, `[On Play]`…). **Une réponse à un effet en écrit une**, quand son rang est dit en entier
+([`AnswerLines`](../../Service/GameSetup/Journal/AnswerLines.php)) : `effect.choose` (`number`, une carte publique),
+`effect.choose_count` (`count` : plusieurs cartes, ou une qu'un siège ne voit pas), `effect.choose_nothing`,
+`effect.decline` (la carte de l'effet refusé), `effect.option` (`count`, le rang de l'option à partir de 1) ; une
+instruction facultative appliquée, un nombre annoncé et un ordre gardent l'aveu. **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
 six ou atteint l'origine. **Un rang de `/rollback` n'écrit rien, et la lecture reprend au rang qu'il recopie** : après
 un retour arrière, le journal est celui du rang repris.
 

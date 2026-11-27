@@ -7,6 +7,7 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup;
 use App\Plugin\OnePieceCardGame\Game\Battle\AttackBans;
 use App\Plugin\OnePieceCardGame\Game\Battle\AttackRights;
 use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
+use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Card\TrackedCorpus;
 use App\Plugin\OnePieceCardGame\Game\DraftRules;
 use App\Plugin\OnePieceCardGame\Game\Effect\Readers;
@@ -27,6 +28,7 @@ final class OnePieceEngine
     private ?Readers $readers = null;
 
     private ?AttackRights $rights = null;
+    private ?ArtefactFiles $texts = null;
 
     public function referee(): Referee
     {
@@ -37,6 +39,12 @@ final class OnePieceEngine
     public function readers(): Readers
     {
         return $this->readers ??= Readers::of(new TrackedCorpus(), new ArtefactFiles());
+    }
+
+    /** The compiled texts of the cards — the text of an effect that asks, served in `awaiting` (one-piece E5/4.23). */
+    public function texts(): CompiledTexts
+    {
+        return $this->texts ??= new ArtefactFiles();
     }
 
     /**

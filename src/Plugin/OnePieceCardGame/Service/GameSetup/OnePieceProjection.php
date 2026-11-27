@@ -49,7 +49,10 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\OnePieceStep;
  * the engine's, for that seat alone.
  *
  * **Each `declare_attack` of `legalActions` carries `targets`** — the cards that attacker may aim at, a view served
- * to the seat asked alone (one-piece E5/4.13.1, [`OnePieceLegalActions`](OnePieceLegalActions.php#cibles)).
+ * to the seat asked alone (one-piece E5/4.13.1, [`OnePieceLegalActions`](OnePieceLegalActions.php#cibles)); an action
+ * whose head « si » is false carries `idle: true` ([`OnePieceLegalActions`](OnePieceLegalActions.php#idle)). The
+ * request of an effect (`target`, `choice`, `order`) carries in `awaiting` its `source`, `upTo`, `declinable`, `zones`
+ * — and `entries` for `order` ([`OnePieceEffectRequest`](OnePieceEffectRequest.php#les-clefs), one-piece E5/4.23).
  */
 final readonly class OnePieceProjection
 {
@@ -94,7 +97,7 @@ final readonly class OnePieceProjection
             'derived' => $resumable ? (new OnePieceDerivedValues($this->engine->readers()))->of($state, $forSeat) : [],
             'awaiting' => $masked && !$asked && !OnePieceHiddenCards::publicRequest($state)
                 ? null
-                : self::awaiting($offer, $buffer, $state, $forSeat),
+                : $this->awaiting($offer, $buffer, $state, $forSeat),
             'legalActions' => $asked ? OnePieceLegalActions::of(
                 $offer,
                 $state,
@@ -115,16 +118,18 @@ final readonly class OnePieceProjection
 
     /**
      * The request pending as served; during a payment, the card it is about named as `payment.for.card` is — by its
-     * place for whoever does not pay (ADR 0373).
+     * place for whoever does not pay (ADR 0373). The request of an effect also says which effect asks and how
+     * ([`OnePieceEffectRequest`](OnePieceEffectRequest.php#les-clefs), one-piece E5/4.23).
      *
      * @return array<string, mixed>|null
      */
-    private static function awaiting(?Offer $offer, PaymentBuffer $buffer, GameState $state, ?int $forSeat): ?array
+    private function awaiting(?Offer $offer, PaymentBuffer $buffer, GameState $state, ?int $forSeat): ?array
     {
         $awaiting = $offer?->request->toArray();
         $payer = $buffer->for?->seat;
         if (null === $awaiting || null === $payer) {
-            return $awaiting;
+            return null === $awaiting ? null
+                : (new OnePieceEffectRequest($this->engine->texts()))->served($awaiting, $offer, $state, $forSeat);
         }
         $awaiting['about'] = OnePiecePaymentView::names($offer->request->about, $state, $payer, $forSeat);
 

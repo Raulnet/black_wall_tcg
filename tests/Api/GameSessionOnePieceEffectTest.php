@@ -116,12 +116,12 @@ final class GameSessionOnePieceEffectTest extends WebTestCase
     /**
      * @param list<array<string, mixed>> $journal
      *
-     * @return list<array<string, mixed>> the effect lines `$rank` wrote
+     * @return list<array<string, mixed>> the effect lines `$rank` wrote — an answer's (E5/4.23) is not one
      */
     private function effectLines(array $journal, int $rank): array
     {
         return array_values(array_filter($journal, static fn (array $line): bool => $rank === $line['sequence']
-            && str_starts_with((string) $line['key'], 'effect.')));
+            && in_array($line['key'], ['effect.resolve', 'effect.nothing', 'effect.skipped'], true)));
     }
 
     /**

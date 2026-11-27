@@ -52,6 +52,20 @@ final class StepNames
         return ['card' => $after->hides($id) ? $after->name($id) : $before->name($id), 'hidden' => true];
     }
 
+    /**
+     * The cards of a `choose` (one-piece E5/4.23), each named as `card()` names a card of a move — `{card}`, or its
+     * place and `hidden: true`; a DON!! (no place) by its identity.
+     *
+     * @param list<string> $ids
+     *
+     * @return list<array{card: string, hidden?: true}>
+     */
+    public function chosen(array $ids, GameState $from, GameState $to): array
+    {
+        return array_map(fn (string $id): array => isset(StepPlaces::of($from)[$id]) || isset(StepPlaces::of($to)[$id])
+            ? $this->card($id, $from, $to) : ['card' => $id], $ids);
+    }
+
     /** [Above](#revele) — the place name `$id` had in `$from` for this seat, null when the seat saw it there. */
     public function revealed(string $id, GameState $from): ?string
     {

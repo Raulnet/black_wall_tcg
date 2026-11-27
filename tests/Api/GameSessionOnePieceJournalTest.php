@@ -53,8 +53,12 @@ final class GameSessionOnePieceJournalTest extends WebTestCase
     /** The keys of the end of the game and of an extra turn: `GameSessionOnePieceEndTest`'s and `EndStepsTest`'s. */
     private const array END = ['game.victory', 'game.concede', 'game.double_defeat', 'game.draw', 'turn.extra'];
 
-    /** The keys of an effect (E5/4.19): `GameSessionOnePieceEffectTest`'s and `EffectStepsTest`'s. */
-    private const array EFFECT = ['effect.resolve', 'effect.nothing', 'effect.skipped'];
+    /**
+     * The keys of an effect (E5/4.19): `GameSessionOnePieceEffectTest`'s and `EffectStepsTest`'s; of an answer to one
+     * (E5/4.23): `GameSessionOnePieceEffectRequestTest`'s and `AnswerStepsTest`'s.
+     */
+    private const array EFFECT = ['effect.resolve', 'effect.nothing', 'effect.skipped', 'effect.choose',
+        'effect.choose_count', 'effect.choose_nothing', 'effect.decline', 'effect.option'];
 
     public function test_every_key_of_the_setup_writes_its_english_sentence(): void
     {

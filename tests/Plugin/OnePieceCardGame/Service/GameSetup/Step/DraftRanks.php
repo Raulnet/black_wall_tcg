@@ -59,7 +59,7 @@ final class DraftRanks
             }
             if (null !== $fact) {
                 $after = $rules->apply($state, $fact);
-                yield [$state, $after, new StepFact($fact->kind->value, $fact->seat, $fact->option)];
+                yield [$state, $after, new StepFact($fact->kind->value, $fact->seat, $fact->option, $fact->cards)];
                 $state = $after;
             }
         }

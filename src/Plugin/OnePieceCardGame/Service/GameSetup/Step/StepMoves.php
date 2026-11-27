@@ -23,6 +23,10 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * **The effects a rank opened** ([`EffectSteps`](EffectSteps.php), E5/4.19) are served in every rank, `partial` or not,
  * among its other moves; an imposed rank whose only change they are is said by them in full.
  *
+ * <a id="reponses"></a>
+ * **The answer to an effect that asks** ([`AnswerSteps`](AnswerSteps.php), E5/4.23) is said in full when it changed
+ * nothing but the resolution: `choose` for the cards it designates, then its effects.
+ *
  * <a id="fin"></a>
  * **The rank where the game ends** ends with `game_over` ([`EndSteps`](EndSteps.php#fin), E5/4.28), `partial` or not:
  * the end is read in the two states whatever came before it.
@@ -54,7 +58,8 @@ final readonly class StepMoves
             : SetupSteps::fact($before, $after, $fact) ?? TurnEndSteps::fact($before, $after, $fact)
                 ?? MainSteps::fact($before, $after, $fact) ?? AttackSteps::fact($before, $after, $fact)
                 ?? BlockSteps::fact($before, $after, $fact) ?? CounterSteps::fact($before, $after, $fact)
-                ?? TriggerSteps::fact($before, $after, $fact) ?? EndSteps::fact($before, $after, $fact);
+                ?? TriggerSteps::fact($before, $after, $fact) ?? EndSteps::fact($before, $after, $fact)
+                ?? AnswerSteps::fact($before, $after, $fact);
         $over = EndSteps::over($before, $after);
         if (null !== $moves && self::covers($before, $after, $moves)) {
             return new self([...EffectSteps::placed($moves, $effects), ...$over], false);

@@ -27,7 +27,10 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  */
 final readonly class StepMove
 {
-    /** @param array<string, mixed> $fields */
+    /**
+     * @param array<string, mixed> $fields
+     * @param list<string>         $chosen the cards of a `choose`, by identity
+     */
     private function __construct(
         public StepMoveKind $kind,
         public array $fields,
@@ -37,7 +40,20 @@ final readonly class StepMove
         public bool $reveals = false,
         public ?GameState $seenIn = null,
         public bool $nothing = false,
+        public array $chosen = [],
     ) {
+    }
+
+    /**
+     * [Above](#choisi) — the cards `$seat` chose, in its order, each named as the reader sees it in the two states.
+     *
+     * @param list<string> $cards
+     */
+    public static function chosen(int $seat, array $cards, ?int $top, GameState $from, GameState $to): self
+    {
+        $fields = ['seat' => $seat, ...null === $top ? [] : ['top' => $top]];
+
+        return new self(StepMoveKind::Choose, $fields, null, $from, $to, false, null, false, $cards);
     }
 
     /**
@@ -102,6 +118,12 @@ final readonly class StepMove
     /** @return array<string, mixed> the move as `$names` serves it */
     public function toArray(StepNames $names): array
     {
+        if (StepMoveKind::Choose === $this->kind && null !== $this->from && null !== $this->to) {
+            $top = array_diff_key($this->fields, ['seat' => 0]);
+
+            return ['kind' => $this->kind->value, 'seat' => $this->fields['seat'],
+                'cards' => $names->chosen($this->chosen, $this->from, $this->to), ...$top];
+        }
         if (null === $this->card || null === $this->from || null === $this->to) {
             return ['kind' => $this->kind->value, ...$this->fields];
         }

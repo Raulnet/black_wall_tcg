@@ -52,6 +52,13 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
  * | `effect.resolve` | an `effect` move `executed` (8.6, E5/4.19, `EffectLines`) | `cardname`, `window` |
  * | `effect.nothing` | an `effect` move `executed` whose rank changed nothing else (4.10.1) | `cardname`, `window` |
  * | `effect.skipped` | an `effect` move `skipped`: not executed by the engine (E5/4.19) | `cardname`, `window` |
+ * | `effect.choose` | fact `respond_to_effect` choosing one public card (8.4.4, E5/4.23, `AnswerLines`) | `cardname`,
+ *   `subject` |
+ * | `effect.choose_count` | the same, several cards or one a seat does not see (E5/4.23) | `count`, `subject` |
+ * | `effect.choose_nothing` | the same, « Ne rien choisir » (8.4.4.1, E5/4.23) | `subject` |
+ * | `effect.decline` | the same, an effect or its cost declined (8.1.2, 8.3.1.4, E5/4.23) | `cardname` (the
+ *   effect's), `subject` |
+ * | `effect.option` | the same, one of several options (8.4.4, E5/4.23) | `count` (from 1), `subject` |
  *
  * `{window}` is filled by the LABEL of the window (`window.{id}` in the same pool, after the templates —
  * [`EffectWindow`](../Step/EffectWindow.php)), the line's `params` keeping the engine's identifier.
@@ -98,6 +105,11 @@ enum JournalKey: string
     case EffectResolve = 'effect.resolve';
     case EffectNothing = 'effect.nothing';
     case EffectSkipped = 'effect.skipped';
+    case EffectChoose = 'effect.choose';
+    case EffectChooseCount = 'effect.choose_count';
+    case EffectChooseNothing = 'effect.choose_nothing';
+    case EffectDecline = 'effect.decline';
+    case EffectOption = 'effect.option';
 
     /** @return list<string> the holes of the template, sorted */
     public function holes(): array
@@ -114,7 +126,9 @@ enum JournalKey: string
             self::BattleClash, self::BattleFailed => ['attack', 'defense'],
             self::EffectResolve, self::EffectNothing, self::EffectSkipped => ['cardname', 'window'],
             self::BattleDeclareAttack, self::BattleAttackTarget, self::BattleBlock,
-            self::MainDiscardCharacter, self::BattleTrigger => ['cardname', 'subject'],
+            self::MainDiscardCharacter, self::BattleTrigger, self::EffectChoose,
+            self::EffectDecline => ['cardname', 'subject'],
+            self::EffectChooseCount, self::EffectOption => ['count', 'subject'],
             default => ['subject'],
         };
     }
