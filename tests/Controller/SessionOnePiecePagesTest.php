@@ -169,9 +169,17 @@ final class SessionOnePiecePagesTest extends WebTestCase
         self::assertSame('Game tools', $crawler->filter('nav.op-tools')->attr('aria-label'));
         self::assertSame(
             ['Resume at the start of a turn (to come)', 'Board keys (to come)', 'Show or hide the hands',
-                'Full journal (to come)'],
+                'Full journal (to come)', 'Concede the game'],
             $crawler->filter('.op-tools__btn')->each(static fn ($button): string => (string) $button->attr('title')),
         );
+        // « Concede » (E6/4.22) is served hidden and off: `board.js` shows it to the seat that plays, from turn 1 on.
+        $concede = $crawler->filter('.op-tools__btn[data-tool="concede"]');
+        self::assertNotNull($concede->attr('hidden'));
+        self::assertNotNull($concede->attr('disabled'));
+        self::assertSame('Concede the game?', $crawler->filter('[data-concede] .op-modal__title')->text());
+        self::assertNotNull($crawler->filter('[data-concede]')->attr('hidden'), 'the confirmation is served closed');
+        self::assertSame(sprintf('/api/sessions/%d/concede', $id), $crawler->filter('[data-op-board]')
+            ->attr('data-concede-url'));
         self::assertSame(['R', '?', 'Spc'], $crawler->filter('.op-tools__key')->each(
             static fn ($key): string => $key->text(),
         ));

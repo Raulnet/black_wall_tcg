@@ -21,6 +21,7 @@ import { bonusLive, cardHtml, donBadgeHtml, escapeHtml, playedFlagHtml } from '.
 import { appendLog } from './board-log.js';
 import { clashHtml, inPlayHtml } from './board-mid.js';
 import { clashResultHtml } from './board-battle.js';
+import { playEnd } from './board-end-gesture.js';
 
 /** Ce qu'une carte fait dans le panneau « En jeu » avant de partir au Trash (E6/4.19) : s'illuminer, se tenir. */
 export const GLOW = 'glow';
@@ -280,6 +281,8 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
         trigger: (call) => trigger(call),
         release: (call) => release(call),
         shown: (call) => shown(call),
+        // La fin de partie (E6/4.22, démos B10 à B10d) : le tampon, le deck vide, la bannière qui reste, les marques.
+        end: (call) => playEnd(root, call, { t, viewer, half }),
         ko: (call) => {
             const element = byId(call.card.id) ?? cardEl(call.from, call.card.id);
             const to = pile(call.to.seat, call.to.zone);

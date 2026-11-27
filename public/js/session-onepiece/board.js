@@ -13,6 +13,9 @@
  * lues, si bien qu'une pose n'en retire aucune ; les plus anciennes se demandent quand le joueur remonte en haut de la
  * liste (`board-log-pages.js`, E6/4.32) ; et la touche Espace masque ou affiche les mains (`board-hands.js`).
  *
+ * Une partie finie se pose avec sa bannière qui reste et ses marques de fin (`board-end-gesture.js`, E6/4.22) ; le
+ * bouton « Concéder » n'est montré qu'à l'écran qui joue, du premier tour à la fin.
+ *
  * Il ne joue la partie (`board-play.js`) que pour le joueur qui tient un siège humain, au dernier rang : une page
  * ouverte à `?sequence=N`, ou regardée sans siège, se dessine et n'envoie rien (ADR 0365).
  *
@@ -32,6 +35,8 @@ import { handMarks } from './board-character.js';
 import { drawArrow } from './board-battle-gesture.js';
 import { battleShown } from './board-battle.js';
 import { handShown } from './board-discard.js';
+import { concedeOffered } from './board-end.js';
+import { poseEnd, showConcede } from './board-end-gesture.js';
 
 const root = document.querySelector('[data-op-board]');
 
@@ -181,6 +186,10 @@ export function render(root, data, t, catalogue, viewer, options = {}) {
     root.querySelector('[data-in-play]').innerHTML = inPlayHtml(model, catalogue, t);
     root.querySelector('[data-ask]').innerHTML = askHtml(model, t, { ...options, catalogue });
     root.querySelector('[data-state-sentence]').textContent = stateSentence(model, t);
+    // La partie finie (E6/4.22) : la bannière qui reste, les marques de fin, le tampon du coup final — posés sans
+    // animation, si bien qu'une page rechargée s'ouvre sur la même fin. « Concéder » n'est offert qu'à l'écran qui joue.
+    poseEnd(root, model, t);
+    showConcede(root, concedeOffered(model, options.live));
     // La flèche du combat, depuis `battle` seul (E6/4.8) : une page rechargée en plein combat la repose.
     last.set(root, model);
     drawArrow(root, model);

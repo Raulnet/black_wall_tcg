@@ -208,15 +208,17 @@ test('un rang `partial` : la comparaison se joue, aucune carte ne voyage', () =>
         [['clash'], ['band']]);
 });
 
-test('le coup final : la comparaison, la Vie s’il en reste, puis la flèche — `battle` resté à `end`, sans `expire`', () => {
+test('le coup final : la comparaison, la flèche rétractée, puis la fin — `battle` resté à `end`, sans `expire`', () => {
     const step = { sequence: 90, kind: 'imposed', seat: null, moves: [clash('s0-c00', 7000, 5000, true),
         { kind: 'game_over', result: 'victory', winner: 1, causes: ['no_life', null] }] };
     const data = served({ step, battle: { step: 'end', attacker: 's1-c03', target: 's0-c00' },
         zones0: { life: [] }, outcome: { result: 'victory', winner: 1 } });
     const beats = plan(data);
-    assert.deepEqual(ops(beats), [['clash'], ['band']]);
+    // La démo B10 : `unstrike`, PUIS le tampon sur le Leader et la bannière (E6/4.22).
+    assert.deepEqual(ops(beats), [['clash'], ['band'], ['end']]);
     assert.deepEqual(beats[0][0].verdict.key, 'clash.final');
     assert.equal(beats[1][0].battle, null);
+    assert.deepEqual(beats[2][0], { op: 'end', result: 'victory', winner: 1, causes: ['no_life', null], index: 0 });
 });
 
 test('un rang joué : la comparaison, la Vie, le score, la flèche, les bonus, le journal, puis la pose', async () => {

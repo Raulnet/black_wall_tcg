@@ -270,6 +270,13 @@ function readMove(move) {
         attack: Number.isInteger(move?.attack) ? move.attack : null,
         defense: Number.isInteger(move?.defense) ? move.defense : null,
         won: typeof move?.won === 'boolean' ? move.won : null,
+        // La fin (`game_over`, E5/4.28, E6/4.22) : le résultat, le gagnant, une cause par siège, recopiés ; le tour
+        // supplémentaire (`turn_start`, `extra: true`), servi seulement vrai.
+        result: typeof move?.result === 'string' ? move.result : null,
+        winner: Number.isInteger(move?.winner) ? move.winner : null,
+        causes: Array.isArray(move?.causes) ? move.causes.map((cause) => (typeof cause === 'string' ? cause : null))
+            : [],
+        extra: move?.extra === true,
     };
 }
 

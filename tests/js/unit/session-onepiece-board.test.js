@@ -283,12 +283,14 @@ test('the board in French: the words of the proof, the same markup', () => {
         "State 12. Turn 3, phase Main. Your Life: 2 cards. Opponent's Life: 1 cards.");
 });
 
-test('the outcome: three whole sentences, the winner never glued to a verb', () => {
-    const over = (winner) => readBoard(served(MIDGAME, { outcome: { winner, result: 'life' } }));
+test('the outcome (E6/4.22): the end said for the seat at the bottom, its cause in a whole sentence', () => {
+    const over = (winner, causes, result = 'victory') => readBoard(served(MIDGAME,
+        { outcome: { result, winner, causes } }));
 
-    assert.match(askHtml(over(0), EN), /Game over\.<\/p><p class="op-side__why">You won \(life\)\./);
-    assert.match(askHtml(over(1), EN), /Opponent won \(life\)\./);
-    assert.match(askHtml(over(null), EN), /Nobody won \(life\)\./);
-    assert.match(askHtml(over(0), FR), /Partie terminée\.<\/p><p class="op-side__why">Vous avez gagné \(life\)\./);
-    assert.match(askHtml(over(1), FR), /L&#39;adversaire a gagné \(life\)\./);
+    assert.match(askHtml(over(0, [null, 'no_life']), EN), /Game over\.<\/p><p class="op-side__why">Victory: The opposing Leader took damage with no Life card\./);
+    assert.match(askHtml(over(1, ['concession', null]), EN), /Defeat: You conceded\./);
+    assert.match(askHtml(over(null, ['loop', 'loop'], 'draw'), EN), /Draw: A loop no player can stop\./);
+    assert.match(askHtml(over(0, [null, null]), EN), /<p class="op-side__why">Victory\.<\/p>/, 'no cause served: the title alone');
+    assert.match(askHtml(over(1, ['deck_out', null]), FR), /Partie terminée\.<\/p><p class="op-side__why">Défaite : Deck vide : vous ne pouviez pas piocher\./);
+    assert.match(askHtml(over(0, [null, 'concession']), FR), /Victoire : L&#39;adversaire a concédé\./);
 });

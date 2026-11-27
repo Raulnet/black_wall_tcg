@@ -296,6 +296,23 @@ test('@long le joueur passe chaque tour jusqu’à la fin de la partie : l’éc
     await expect(over.locator('.op-side__q')).toHaveText('Game over.');
     await shot(page, 'op-end-game-over');
     const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
+    // La fin à l'écran (E6/4.22) : la bannière qui reste dit le résultat et la cause servie ; le coup final frappe le
+    // Leader battu (« KO! ») et la demi-page perdante porte sa marque.
+    const { result, winner, causes } = projection.outcome;
+    expect(result).toBe('victory');
+    const loser = 1 - winner;
+    const banner = board.locator('.op-bd > .op-banner--end');
+    const SENTENCES = {
+        no_life: ['The opposing Leader took damage with no Life card', 'Your Leader took damage with no Life card'],
+        deck_out: ['Deck out: your opponent could not draw', 'Deck out: you could not draw'],
+    };
+    const [wonText, lostText] = SENTENCES[causes[loser]];
+    await expect(banner).toHaveText(winner === 0 ? `Victory${wonText}` : `Defeat${lostText}`);
+    await expect(banner).toHaveClass(winner === 0 ? /is-victory/ : /is-defeat/);
+    const losing = board.locator(`[data-half="${loser === 0 ? 'bottom' : 'top'}"]`);
+    await expect(losing).toHaveClass(/is-out/);
+    await expect(losing.locator('.op-bp__end small')).toHaveCount(1);
+    await expect(losing.locator('[data-zone="lead"] .op-ko')).toHaveCount(causes[loser] === 'no_life' ? 1 : 0);
     compared += (await played(page)).filter((entry) => entry[0] === 'clash').length;
     // Les rangs qui ont servi une comparaison (E6/4.9), relus par les routes : l'écran a dû les jouer tous.
     const served = { clash: 0, failed: 0, life: 0, ko: 0 };

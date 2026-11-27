@@ -19,6 +19,7 @@ import { battleShown, blockAskHtml, counterAskHtml } from './board-battle.js';
 import { targetAskHtml } from './board-attack.js';
 import { discardAskHtml, discardInPlayHtml, discardTheirsHtml, waitingShown } from './board-discard.js';
 import { triggerAskHtml, triggerCard, triggerInPlayHtml } from './board-trigger.js';
+import { endShape } from './board-end.js';
 
 const STEPS = ['attack', 'block', 'counter', 'damage', 'end'];
 
@@ -171,7 +172,8 @@ export function askHtml(model, t, options = {}) {
 
         return `<section class="op-side__ask is-theirs" data-ask-kind="outcome"${over}>`
             + `<p class="op-side__q">${t.html('ask.over')}</p><p class="op-side__why">`
-            + `${t.html(wonKey(model), { result: escapeHtml(model.outcome.result ?? '') })}</p></section>`;
+            + `${endShape(model.outcome, model.viewer, t, model.seats.map((seat) => seat.position))?.why ?? ''}`
+            + '</p></section>';
     }
     const aria = ` aria-label="${t.html('ask.aria')}"`;
     if (model.awaiting) {
@@ -311,16 +313,6 @@ export function logHtml(model, t) {
 
         return `<li${fresh ? ' class="op-log__newturn"' : ''}>${logItemHtml(line, t)}</li>`;
     }).join('');
-}
-
-/** Qui a gagné, pour celui qui regarde : trois phrases entières, jamais un sujet collé à un verbe. */
-function wonKey(model) {
-    const winner = model.outcome.winner;
-    if (!Number.isInteger(winner)) {
-        return 'ask.won_nobody';
-    }
-
-    return winner === model.viewer ? 'ask.won_mine' : 'ask.won_theirs';
 }
 
 /** La phrase d'état pour les lecteurs d'écran (`.op-bd__state`, §11), en texte. */

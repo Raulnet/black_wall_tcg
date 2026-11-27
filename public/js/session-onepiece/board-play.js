@@ -38,6 +38,12 @@
  *      DON!! s'incline d'avance au double clic et se reprend d'un clic (E6/4.29, `board-engage-gesture.js`) — le même
  *      rang revient, sa projection à jour —, et la carte jouée ensuite se pose sans tampon si elles la couvrent ;
  *   3. sinon, si `projection.advance` est vrai : un pas, `POST /advance`.
+ * CONCÉDER (E6/4.22, E5/4.35) : à tout moment d'une partie en cours, le bouton des outils ouvre sa confirmation
+ * (`board-end-gesture.js`) ; confirmée, `POST /concede` part, sans corps ni `seq` (`concedeRequest()`, la SEULE
+ * fonction qui connaît la route). Acceptée, sa réponse est celle de `/action` : la boucle lâche ce qu'elle attendait
+ * (la question en cours est retirée, une réponse d'avance reçue après coup n'est pas jouée), puis joue le pas de la
+ * concession — `game_over`, la bannière — et s'arrête ; si la boucle était déjà arrêtée, le pas se joue aussitôt. Un
+ * refus se dit par la bulle de la règle sur le bouton, mot pour mot, et rien d'autre ne change.
  * Chaque réponse acceptée porte le rang neuf : son pas est joué (`board-step.js`, `board-anim.js`), ses lignes neuves
  * de journal écrites, puis l'état posé par le rendu de la 4.2. Un refus (`409`, `422`) se rend par la primitive
  * `refuse`, le message du serveur tel quel, puis l'état est relu par `GET /state`.
@@ -63,6 +69,7 @@ import { TRIGGER } from './board-trigger.js';
 import { dragBoard } from './board-drag.js';
 import { playStep } from './board-step.js';
 import { primitives, refusalHtml } from './board-anim.js';
+import { concedeTool } from './board-end-gesture.js';
 
 /** Ce que l'écran sait poser au joueur ; toute autre demande l'arrête. */
 const ASKED = [...Object.keys(ANSWERS), 'main', 'pay', 'block', 'counter', ATTACK_TARGET, DISCARD_CHARACTER, TRIGGER];
@@ -84,9 +91,27 @@ const DECIDING = '--op-t-hold';
 export async function play(root, context) {
     // `landing` : le Personnage en cours de paiement et l'emplacement où il a été lâché (E6/4.7), gardés jusqu'au rang
     // payé ; `paying` : le tampon est déjà ouvert à l'écran (ses DON!! ne s'offrent en mouvement qu'à l'ouverture).
+    // `conceded` : la réponse acceptée de `/concede`, jouée par `finish()` ; `interrupt` : lâche la question en cours.
     const game = { ...context, root, current: context.data, seen: new Set(readJournal(context.data).map(idOf)),
-        picked: [], drag: dragBoard(root), landing: null, paying: false, aimed: null };
+        picked: [], drag: dragBoard(root), landing: null, paying: false, aimed: null, conceded: null,
+        finished: false, running: true, interrupt: null };
+    concedeTool(root, () => concede(game));
+    try {
+        await loop(game);
+    } finally {
+        game.running = false;
+    }
+    if (game.conceded) {
+        await finish(game);
+    }
+}
+
+async function loop(game) {
+    const { root } = game;
     for (let guard = 0; guard < 10000; guard += 1) {
+        if (game.conceded) {
+            return;
+        }
         const model = readBoard(game.current, game.viewer);
         if (model.outcome) {
             return;
@@ -112,6 +137,10 @@ function idOf(line) {
 /** Un pas du moteur. Rend `false` quand il n'y a plus rien à avancer, ou que le serveur refuse. */
 async function advance(game, model) {
     const response = await send(game.root.dataset.advanceUrl, { seq: model.sequence });
+    if (game.conceded) {
+        // La partie a été concédée pendant la requête : sa fin se joue, pas ce pas-ci.
+        return true;
+    }
     if (!response.ok) {
         await refused(game, game.root.querySelector('[data-ask] .op-side__ask'), response.body);
 
@@ -147,10 +176,17 @@ async function answer(game, model) {
     } else {
         asked = await buttons(game, gestureOf(game, model));
     }
+    if (asked.interrupted || game.conceded) {
+        // La question lâchée par la concession (E6/4.22) : rien n'est envoyé.
+        return true;
+    }
     const [response] = await Promise.all([
         send(game.root.dataset.actionUrl, { seq: model.sequence, actionId: asked.actionId }),
         asked.settled,
     ]);
+    if (game.conceded) {
+        return true;
+    }
     if (!response.ok) {
         // La DON!! glissée revient à sa place (`back`, E6/4.6.1), puis la bulle ; la sélection de DON!! est gardée
         // (`game.picked`) : la demande reposée la repeint. Une attaque refusée : la flèche se rétracte (E6/4.10).
@@ -315,8 +351,11 @@ function buttons(game, also = null) {
             box.removeEventListener('click', onClick);
             document.removeEventListener('keydown', onKey);
             other();
+            game.interrupt = null;
             resolve(asked);
         };
+        // La concession acceptée (E6/4.22) lâche la question : ses gestes sont retirés, rien n'est envoyé.
+        game.interrupt = () => done({ interrupted: true, settled: Promise.resolve() });
         const choose = (button) => {
             if (!button) {
                 return;
@@ -427,8 +466,47 @@ async function refused(game, element, body) {
     unheld(game.root);
 }
 
+/**
+ * Concéder (E5/4.35) : l'envoi, puis — acceptée — la boucle lâche ce qu'elle attendait, ou la fin se joue si elle est
+ * déjà arrêtée ; refusée, la bulle de la règle sur le bouton.
+ */
+async function concede(game) {
+    const response = await concedeRequest(game.root.dataset.concedeUrl);
+    if (!response.ok) {
+        const { message } = readRefusal(response.body);
+        await window.OpAnim.refuse(game.root.querySelector('[data-tool="concede"]') ?? game.root,
+            refusalHtml(message ?? game.t.html('board.error')), game.root.querySelector('.op-table'));
+
+        return;
+    }
+    game.conceded = response.body.data;
+    if (game.running) {
+        game.interrupt?.();
+
+        return;
+    }
+    await finish(game);
+}
+
+/**
+ * LA requête de concession, isolée (E5/4.35, option A de ses questions encore ouvertes) : `POST`, sans corps ni `seq`.
+ * Si Raulnet tranche autrement (un `seq`, une ligne de journal du refus), c'est ici, et nulle part ailleurs.
+ */
+export function concedeRequest(url) {
+    return send(url, null);
+}
+
+/** La fin concédée jouée, une seule fois : le pas de la concession sur le plateau posé, puis sa pose. */
+async function finish(game) {
+    if (game.finished || !game.conceded) {
+        return;
+    }
+    game.finished = true;
+    await stepTo(game, withProjection(game.current, game.conceded));
+}
+
 async function send(url, payload) {
-    const response = await fetch(url, {
+    const response = await fetch(url, payload === null ? { method: 'post', headers: { Accept: 'application/json' } } : {
         method: 'post',
         headers: { Accept: 'application/json', 'content-type': 'application/json' },
         body: JSON.stringify(payload),

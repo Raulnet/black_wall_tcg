@@ -284,9 +284,12 @@ test('la place `outside` (E5/4.26) se joue depuis la E6/4.20 : au panneau, puis 
         { kind: 'move', card: 's0-c30', from: { seat: 0, zone: 'life' }, to: { seat: 0, zone: 'outside' }, faceDown: false },
         { kind: 'move', card: 's0-c30', from: { seat: 0, zone: 'outside' }, to: { seat: 0, zone: 'trash' }, faceDown: false },
         { kind: 'game_over', result: 'no_life', winner: 0, causes: [] }] } });
-    assert.ok(KNOWN_UNPLAYED.includes('game_over'));
-    assert.deepEqual(plan(data).map((beat) => beat.map((call) => call.op)), [['trigger'], ['score'], ['release']]);
+    // `game_over` se joue depuis la 4.22 : un temps `end`, le dernier.
+    assert.ok(!KNOWN_UNPLAYED.includes('game_over'));
+    assert.deepEqual(plan(data).map((beat) => beat.map((call) => call.op)),
+        [['trigger'], ['score'], ['release'], ['end']]);
     const { calls, prims } = recorder();
+    prims.end = (call) => calls.push(['end', call.op]);
     await playStep(readStep(data), readBoard(data, 0), 0, [], prims);
-    assert.deepEqual(calls.map((call) => call[0]), ['trigger', 'score', 'release', 'pose']);
+    assert.deepEqual(calls.map((call) => call[0]), ['trigger', 'score', 'release', 'end', 'pose']);
 });

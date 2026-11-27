@@ -46,7 +46,7 @@
         'turn.number', 'turn.mine', 'turn.mine_first', 'turn.theirs', 'turn.theirs_first', 'score.theirs',
         'clash.aria', 'clash.attacker', 'clash.attacked', 'clash.vs', 'clash.won', 'clash.lost', 'clash.failed',
         'clash.ko', 'clash.damage', 'clash.final', 'clash.hit', 'in_play.empty', 'ask.aria', 'ask.waiting',
-        'ask.over_aria', 'ask.over', 'ask.won_mine', 'ask.won_theirs', 'ask.won_nobody', 'ask.mine', 'ask.theirs',
+        'ask.over_aria', 'ask.over', 'ask.mine', 'ask.theirs',
         'ask.read_only', 'ask.advances', 'ask.nothing', 'state.sentence', 'state.turn', 'ask.opponent_decides',
         'ask.first_or_second', 'ask.first_or_second_why', 'ask.play_first', 'ask.play_second', 'ask.mulligan',
         'ask.mulligan_why', 'ask.main', 'ask.main_why', 'ask.main_engaged', 'ask.end_turn', 'ask.key_end_turn',
@@ -65,13 +65,20 @@
         'ask.discard_why', 'ask.opponent_discard_why', 'in_play.discard', 'in_play.discard_mine',
         'in_play.discard_theirs', 'ask.trigger', 'ask.trigger_why', 'ask.trigger_activate', 'ask.trigger_keep',
         'in_play.trigger', 'in_play.trigger_asked', 'in_play.trigger_revealed', 'play.event_label', 'in_play.event',
-        'in_play.event_main', 'ask.counter_double'
+        'in_play.event_main', 'ask.counter_double', 'banner.extra_turn', 'tools.concede', 'concede.title',
+        'concede.lead', 'concede.cancel', 'concede.key_cancel', 'concede.confirm', 'concede.close', 'end.victory',
+        'end.defeat', 'end.double', 'end.draw', 'end.lost_no_life', 'end.lost_deck_out', 'end.lost_concession',
+        'end.lost_card_effect', 'end.won_no_life', 'end.won_deck_out', 'end.won_concession', 'end.won_card_effect',
+        'end.double_why', 'end.draw_why', 'end.cause_no_life', 'end.cause_deck_out', 'end.cause_concession',
+        'end.cause_card_effect', 'end.cause_loop', 'end.ko', 'end.deck_out_mine', 'end.deck_out_theirs', 'end.why',
+        'end.why_alone'
     ] %}
     {% set board_text_holes = {
-        active: '{active}', attack: '{attack}', attacker: '{attacker}', card: '{card}', count: '{count}', deck: '{deck}',
-        defense: '{defense}', game: '{game}', given: '{given}', id: '{id}', key: '{key}', kind: '{kind}',
-        max: '{max}', mine: '{mine}', n: '{n}', phase: '{phase}', rested: '{rested}', result: '{result}',
-        sequence: '{sequence}', step: '{step}', target: '{target}', theirs: '{theirs}', turn: '{turn}'
+        active: '{active}', attack: '{attack}', attacker: '{attacker}', card: '{card}', cause: '{cause}',
+        count: '{count}', deck: '{deck}', defense: '{defense}', game: '{game}', given: '{given}', id: '{id}', key: '{key}',
+        kind: '{kind}', max: '{max}', mine: '{mine}', n: '{n}', phase: '{phase}', rested: '{rested}',
+        sequence: '{sequence}', step: '{step}', target: '{target}', theirs: '{theirs}', title: '{title}',
+        turn: '{turn}'
     } %}
     {% set texts = {} %}
     {% for key in board_text_keys %}
@@ -103,6 +110,7 @@
          data-state-url="{{ path('api_session_state', { id: session.id }) }}"
          data-advance-url="{{ path('api_session_advance', { id: session.id }) }}"
          data-action-url="{{ path('api_session_action', { id: session.id }) }}"
+         data-concede-url="{{ path('api_session_concede', { id: session.id }) }}"
          data-viewer="{{ viewer ?? '' }}"
          data-cards="{{ cards|json_encode }}"
          data-texts="{{ texts|json_encode }}">
@@ -138,6 +146,14 @@
                      stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12"/><path d="M8 12h12"/>
                     <path d="M8 18h12"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/></svg>
             </button>
+            {# Concéder (E6/4.22, ligne 3.14) : montré par `board.js` au joueur qui joue, du premier tour à la fin. #}
+            <button type="button" class="op-tools__btn" data-tool="concede" aria-expanded="false" hidden disabled
+                    aria-label="{{ 'tools.concede'|trans({}, 'onepiece_board') }}"
+                    title="{{ 'tools.concede'|trans({}, 'onepiece_board') }}">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/>
+                    <path d="M5 4h12l-2.5 4L17 12H5"/></svg>
+            </button>
             <a class="op-tools__label" href="{{ path('app_session_index', { game: game.id }) }}"
                title="{{ 'tools.games_title'|trans({}, 'onepiece_board') }}">
                 {{- 'tools.games'|trans({}, 'onepiece_board') -}}
@@ -164,6 +180,27 @@
                 <p class="op-bd__state" aria-live="polite" data-state-sentence></p>
                 {# La flèche du combat (E6/4.8), tracée par `OpAnim` depuis `battle` : vide tant qu'aucune attaque n'a de cible. #}
                 <svg class="op-strike" aria-hidden="true"><path class="op-strike__halo"/><path/><polygon/></svg>
+            </div>
+            {# La confirmation de « Concéder » (3.14) : une feuille d'outil sur la colonne du plateau, Échap l'annule. #}
+            <div class="op-veil op-veil--light" data-concede hidden>
+                <div class="op-modal op-modal--tool" role="dialog" aria-modal="true" aria-labelledby="op-concede-title">
+                    <div class="op-modal__head">
+                        <h2 class="op-modal__title" id="op-concede-title">
+                            {{- 'concede.title'|trans({}, 'onepiece_board') -}}
+                        </h2>
+                        <button type="button" class="op-modal__close" data-concede-cancel
+                                aria-label="{{ 'concede.close'|trans({}, 'onepiece_board') }}">×</button>
+                    </div>
+                    <p class="op-modal__lead">{{ 'concede.lead'|trans({}, 'onepiece_board') }}</p>
+                    <div class="op-modal__foot">
+                        <button type="button" class="op-btn op-btn--ghost" data-concede-cancel>
+                            {{- 'concede.cancel'|trans({}, 'onepiece_board') }}
+                            <kbd>{{ 'concede.key_cancel'|trans({}, 'onepiece_board') }}</kbd></button>
+                        <button type="button" class="op-btn" data-concede-confirm>
+                            {{- 'concede.confirm'|trans({}, 'onepiece_board') -}}
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
 

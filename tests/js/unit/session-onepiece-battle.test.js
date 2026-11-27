@@ -185,7 +185,8 @@ test('le rang qui finit le combat (`clash`) referme la bande ; la partie finie a
     const over = served({ step: { sequence: 90, kind: 'imposed', seat: null, moves: [clash,
         { kind: 'game_over' }] }, battle: { step: 'end', attacker: 's1-c03', target: 's0-c00' }, awaiting: null,
     outcome: { result: 'no_life', winner: 1 } });
-    assert.deepEqual(brief(plan(over)).map((beat) => beat[0][0]), ['clash', 'band']);
+    assert.deepEqual(brief(plan(over)).map((beat) => beat[0][0]), ['clash', 'band', 'end'],
+        'la flèche rétractée avant la fin (E6/4.22, démo B10)');
     assert.equal(plan(over)[1][0].battle, null);
     const model = readBoard(over, 0);
     assert.equal(battleShown(model), false);

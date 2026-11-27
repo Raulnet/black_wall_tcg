@@ -32,6 +32,7 @@
  *   | `move` de la Vie hors de toute zone   | `trigger`       | `present`, `flip`, `glow`              |
  *   | `move` d'hors de toute zone au Trash  | `release`       | `leave` du panneau « En jeu »          |
  *   | (la carte payée d'un sixième, servie) | `shown`         | `present`, `flip` si de dos            |
+ *   | `game_over` (E5/4.28)                 | `end`           | `play` du tampon, `refuse`, `banner`, `badge` |
  *
  * Les piles sont le deck et la Défausse (`PILES`) : une carte y entre et en sort sans place dessinée. Les mouvements
  * qui se suivent avec le même trajet (ou les mélanges qui se suivent) forment UN temps : les deux mélanges du rang 1
@@ -104,6 +105,13 @@
  * bande déjà montrée n'est pas rejouée, et un combat levé sans `clash` (le rang C) rétracte sa flèche avant les `expire`,
  * comme le rang d'un dégât simple.
  *
+ * LA FIN DE PARTIE (E6/4.22, lignes 7.1 à 7.8, démos B10 à B10d) : `game_over`, le dernier mouvement du rang qui finit
+ * la partie, est un temps `end` à lui — le tampon « KO! » sur le Leader battu sans Vie et le deck vide qui secoue,
+ * puis la bannière qui reste, puis la marque de chaque côté perdant (`board-end.js`). Il se joue aussi dans un rang
+ * `partial` (le coup final parti de l'étape d'Attaque, E5/4.28). Au coup final, la flèche se rétracte (`band` sans
+ * combat) AVANT ce temps, comme la démo B10 (`unstrike`, puis le tampon). LE TOUR SUPPLÉMENTAIRE (7.6) : un
+ * `turn_start` servi avec `extra: true` donne la variante de la bannière de tour, « Extra turn ».
+ *
  * Il ne DÉCIDE rien (`.agent/plateau.md`) : aucun mouvement inventé, aucun retiré, sauf ceux d'un pas `partial` —
  * la différence de deux états, sans ordre garanti — dont l'écran ne joue que les bannières et la phase ; ses cartes
  * se posent sans voyager. Un genre connu mais pas encore joué (`KNOWN_UNPLAYED`) ne donne aucun appel ; tout autre
@@ -114,18 +122,19 @@
 
 import { PHASES } from './board-read.js';
 import { waitingShown } from './board-discard.js';
+import { GAME_OVER, endCall } from './board-end.js';
 
 export const MOVE_KINDS = ['move', 'shuffle', 'designate', 'turn_order', 'turn_start', 'phase', 'don', 'ready',
-    'no_draw', 'expire', 'rest', 'attack', 'power', 'clash'];
+    'no_draw', 'expire', 'rest', 'attack', 'power', 'clash', GAME_OVER];
 
 /**
  * Les genres que le serveur sert et que l'écran CONNAÎT sans les jouer encore : un mouvement de ces genres ne lève
  * pas et ne donne aucun appel — son rang est posé par le rendu direct, comme les cartes d'un pas `partial`. Chacun
  * quitte cette liste pour `MOVE_KINDS` quand sa fiche d'écran le joue — `rest`, `attack` et `power` l'ont quittée à la
- * 4.8, `clash` à la 4.9 —, `game_over` (E5/4.28) à la 4.22, `effect` (E5/4.19) à la 4.12. Tout autre genre inconnu
+ * 4.8, `clash` à la 4.9, `game_over` (E5/4.28) à la 4.22 —, `effect` (E5/4.19) à la 4.12. Tout autre genre inconnu
  * lève toujours `unknown_move:…`.
  */
-export const KNOWN_UNPLAYED = ['game_over', 'effect'];
+export const KNOWN_UNPLAYED = ['effect'];
 
 
 /**
@@ -167,7 +176,9 @@ export function planStep(step, after, viewer, before = null) {
     if (band === null) {
         return planned;
     }
-    const expiring = band.battle === null ? planned.findIndex((beat) => beat.some((call) => call.op === 'expire')) : -1;
+    // La flèche se rétracte avant les bonus qui retombent (E6/4.9) et avant la fin de partie (E6/4.22, démo B10).
+    const expiring = band.battle === null
+        ? planned.findIndex((beat) => beat.some((call) => call.op === 'expire' || call.op === 'end')) : -1;
 
     return expiring < 0 ? [...planned, [band]]
         : [...planned.slice(0, expiring), [band], ...planned.slice(expiring)];
@@ -220,6 +231,8 @@ function callOf(move, after, viewer, step = null) {
     switch (move.kind) {
         case 'clash':
             return clashCall(move, after, step);
+        case GAME_OVER:
+            return endCall(move, after);
         case 'rest':
             return { op: 'rest', seat: move.seat, cards: move.cards };
         case 'attack':
@@ -320,6 +333,11 @@ function turnBanner(move, after, viewer) {
     const gutter = { turn: move.turn, seat: move.seat, who: `turn.${whose}${first}` };
     if (move.turn === 1) {
         return { op: 'banner', key: 'banner.game_start', sub: `banner.start_${whose}`, subHoles: { turn: 1 }, gutter };
+    }
+    if (move.extra === true) {
+        // Le tour supplémentaire (E5/4.28, ligne 7.6) : la variante de la bannière de tour.
+        return { op: 'banner', key: 'banner.extra_turn', sub: `banner.start_${whose}`, subHoles: { turn: move.turn },
+            gutter };
     }
 
     return { op: 'banner', key: 'turn.number', holes: { turn: move.turn }, sub: `banner.turn_${whose}`, gutter };
@@ -561,7 +579,7 @@ export function numberOf(model, id) {
  * puis `pose` — toujours, même quand le pas porte un mouvement inconnu (`error`, puis `pose` sans animation).
  *
  * @param {object} prims `{shuffle, banner, phase, enter, leave, move, count, don, ready, no_draw, expire, score, rest,
- *        attack, power, present, band, clash, life, ko, trigger, release, shown, log, error, pose}`, chacun rendant une
+ *        attack, power, present, band, clash, life, ko, trigger, release, shown, end, log, error, pose}`, chacun rendant une
  *        promesse ou rien
  * @param {object|null} before le plateau posé avant ce rang (`planStep()`)
  */
