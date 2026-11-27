@@ -10,7 +10,8 @@
  * combat aussi (E6/4.8).
  *
  * Le journal qu'il pose est celui qu'il TIENT (`board-log.js`, E6/4.6.2) : les lignes servies fusionnées à celles déjà
- * lues, si bien qu'une pose n'en retire aucune ; et la touche Espace masque ou affiche les mains (`board-hands.js`).
+ * lues, si bien qu'une pose n'en retire aucune ; les plus anciennes se demandent quand le joueur remonte en haut de la
+ * liste (`board-log-pages.js`, E6/4.32) ; et la touche Espace masque ou affiche les mains (`board-hands.js`).
  *
  * Il ne joue la partie (`board-play.js`) que pour le joueur qui tient un siège humain, au dernier rang : une page
  * ouverte à `?sequence=N`, ou regardée sans siège, se dessine et n'envoie rien (ADR 0365).
@@ -22,7 +23,8 @@
 import { readBoard } from './board-read.js';
 import { halfHtml, handHtml } from './board-view.js';
 import { askHtml, inPlayHtml, logHtml, midHtml, stateSentence } from './board-mid.js';
-import { fillLog, holdJournal } from './board-log.js';
+import { fillLog } from './board-log.js';
+import { NO_LOG, fetchPage, holdLog, logPages } from './board-log-pages.js';
 import { hands } from './board-hands.js';
 import { boardText } from './board-text.js';
 import { play } from './board-play.js';
@@ -33,7 +35,10 @@ import { handShown } from './board-discard.js';
 
 const root = document.querySelector('[data-op-board]');
 
-/** Les lignes du journal que le plateau tient, par plateau (E6/4.6.2) : une pose n'en retire aucune du haut. */
+/**
+ * Le journal que le plateau tient, par plateau : ses lignes (E6/4.6.2 — une pose n'en retire aucune du haut) et le
+ * curseur servi de la page d'avant (E6/4.32 — `null` : rien de plus à demander).
+ */
 const held = new WeakMap();
 
 /**
@@ -55,12 +60,35 @@ if (root) {
     }, true);
     const t = boardText(JSON.parse(root.dataset.texts || '{}'));
     hands(root);
+    pages(root, t);
     window.addEventListener('resize', () => {
         if (last.has(root)) {
             drawArrow(root, last.get(root));
         }
     });
     start(root, t);
+}
+
+/**
+ * Le journal chargé au défilement (E6/4.32, ADR 0426) : en haut de la liste, la page d'avant se demande au serveur et
+ * se pose au-dessus. Une page regardée en lecture seule remonte aussi : lire n'écrit rien.
+ */
+function pages(root, t) {
+    const list = root.querySelector('[data-log]');
+    const section = list.closest('.op-side__sec--log');
+    logPages(list, {
+        t,
+        get: () => held.get(root) ?? NO_LOG,
+        set: (log) => keep(root, log),
+        fetch: (before) => fetchPage(root.dataset.stateUrl, before),
+        marks: { more: section?.querySelector('[data-log-more]'), hint: section?.querySelector('[data-log-hint]') },
+    });
+}
+
+/** Le journal tenu, et sur la liste la marque qu'il remonte à l'origine (`data-log-whole`) : rien de plus à demander. */
+function keep(root, log) {
+    held.set(root, log);
+    root.querySelector('[data-log]').toggleAttribute('data-log-whole', log.before === null);
 }
 
 async function start(root, t) {
@@ -147,9 +175,9 @@ export function render(root, data, t, catalogue, viewer, options = {}) {
     // La carte payée d'un sixième Personnage est au panneau, plus dans la main dessinée (E6/4.31, ADR 0429).
     fillHand(root, handShown(them, model), catalogue, false, t);
     fillHand(root, handShown(me, model), catalogue, true, t, marks);
-    const journal = holdJournal(held.get(root) ?? [], model.journal);
-    held.set(root, journal);
-    fillLog(root.querySelector('[data-log]'), logHtml({ ...model, journal }, t));
+    const log = holdLog(held.get(root) ?? NO_LOG, model.journal, model.journalBefore);
+    keep(root, log);
+    fillLog(root.querySelector('[data-log]'), logHtml({ ...model, journal: log.lines }, t));
     root.querySelector('[data-in-play]').innerHTML = inPlayHtml(model, catalogue, t);
     root.querySelector('[data-ask]').innerHTML = askHtml(model, t, { ...options, catalogue });
     root.querySelector('[data-state-sentence]').textContent = stateSentence(model, t);

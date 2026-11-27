@@ -24,9 +24,10 @@ const BOTTOM = 8;
  * Les lignes que le plateau tient, après lecture d'un rang : celles qu'il tenait avant la première ligne servie, puis
  * les lignes servies. Le rang de la première ligne servie peut être coupé par le serveur (il sert les dernières) :
  * de ce rang, le plateau garde celui des deux qui en porte le plus. Rien de servi (le rang 0, une reprise à
- * l'origine) : rien de tenu. Un retour arrière sert des rangs plus anciens : ce qui les suivait tombe.
+ * l'origine) : rien de tenu. Un retour arrière sert des rangs plus anciens : ce qui les suivait tombe. Le plafond
+ * (`keep`) est celui de l'épreuve ; `board-log-pages.js` le lève pour savoir si une pose a fait tomber le haut.
  */
-export function holdJournal(held, served) {
+export function holdJournal(held, served, keep = LOG_KEEP) {
     if (served.length === 0) {
         return [];
     }
@@ -36,7 +37,7 @@ export function holdJournal(held, served) {
     const servedFirst = served.filter((line) => line.sequence === first);
     const boundary = heldFirst.length > servedFirst.length ? heldFirst : servedFirst;
 
-    return [...before, ...boundary, ...served.filter((line) => line.sequence !== first)].slice(-LOG_KEEP);
+    return [...before, ...boundary, ...served.filter((line) => line.sequence !== first)].slice(-keep);
 }
 
 /**
@@ -125,7 +126,7 @@ function atBottom(list) {
 }
 
 /** Un défilement immédiat, malgré le `scroll-behavior: smooth` de la feuille (comme `toBottom(true)` de l'épreuve). */
-function scrollTo(list, top) {
+export function scrollTo(list, top) {
     list.style.scrollBehavior = 'auto';
     list.scrollTop = top;
     list.style.scrollBehavior = '';

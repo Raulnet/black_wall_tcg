@@ -180,9 +180,11 @@ final class SessionOnePiecePagesTest extends WebTestCase
         self::assertSame(['Journal', 'In play'], $crawler->filter('.op-side__tag')->each(
             static fn ($tag): string => $tag->text(),
         ));
-        self::assertSame(['the whole game · scroll up ↑', 'battle'], $crawler->filter('.op-side__hint')->each(
-            static fn ($hint): string => $hint->text(),
-        ));
+        // The marker of a requested journal page (E6/4.32) is served hidden, next to the hint it stands in for.
+        self::assertSame(
+            ['the whole game · scroll up ↑', 'loading earlier moves…', 'battle'],
+            $crawler->filter('.op-side__hint')->each(static fn ($hint): string => $hint->text()),
+        );
         self::assertSame($this->pool('en'), $this->texts($crawler), 'the whole English catalogue, holes named');
     }
 

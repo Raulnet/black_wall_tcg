@@ -51,6 +51,8 @@ export function readBoard(data, viewerHint = null) {
         outcome: projection?.outcome ?? state.outcome ?? null,
         payment: readPayment(projection?.payment),
         journal: readJournal(data),
+        // Le curseur de la page d'avant (E5/4.34), opaque : seul `board-log-pages.js` le lit (E6/4.32).
+        journalBefore: readBefore(projection?.journalBefore),
     };
 }
 
@@ -277,7 +279,30 @@ function readMove(move) {
  * dit à l'écran ce qu'il a déjà écrit. `text` est `null` pour un genre sans gabarit : l'écran imprime alors `key`.
  */
 export function readJournal(data) {
-    const lines = Array.isArray(data?.projection?.journal) ? data.projection.journal : [];
+    return readLines(data?.projection?.journal);
+}
+
+/**
+ * UNE PAGE DU JOURNAL (`projection.journalPage`, E5/4.34, `state.md#journal-par-pages`) — one-piece E6/4.32 : ses
+ * lignes, lues comme celles de `journal`, et le curseur de la page d'avant (`null` : il n'y a plus rien). `null` quand
+ * la réponse n'en porte aucune, ou la sert `null` (un curseur faux) : aucune ligne n'est alors inventée.
+ */
+export function readPage(data) {
+    const page = data?.projection?.journalPage;
+    if (page === null || typeof page !== 'object' || !Array.isArray(page.lines)) {
+        return null;
+    }
+
+    return { lines: readLines(page.lines), before: readBefore(page.before) };
+}
+
+/** Un curseur servi, recopié tel quel : un objet, ou `null` (la lecture a atteint l'origine). */
+function readBefore(before) {
+    return before !== null && typeof before === 'object' ? before : null;
+}
+
+function readLines(served) {
+    const lines = Array.isArray(served) ? served : [];
     const positions = {};
 
     return lines.map((line) => {

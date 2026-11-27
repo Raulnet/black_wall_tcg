@@ -37,7 +37,7 @@
         'page.title', 'tools.aria', 'tools.resume', 'tools.keys', 'tools.hands', 'tools.hands_key', 'tools.journal',
         'tools.games', 'tools.games_title', 'tools.rank_title', 'board.aria', 'board.error', 'seat.mine',
         'seat.theirs', 'hand.mine', 'hand.theirs', 'hand.mine_count', 'hand.theirs_count', 'hand.theirs_bar',
-        'hand.mine_bar', 'hand.key', 'side.aria', 'side.journal', 'side.journal_hint', 'side.journal_list', 'side.in_play', 'side.in_play_hint', 'phase.refresh',
+        'hand.mine_bar', 'hand.key', 'side.aria', 'side.journal', 'side.journal_hint', 'side.journal_loading', 'side.journal_list', 'side.in_play', 'side.in_play_hint', 'phase.refresh',
         'phase.draw', 'phase.don', 'phase.main', 'phase.end', 'phase.aria', 'phase.battle_step', 'step.attack',
         'step.block', 'step.counter', 'step.damage', 'step.end', 'category.leader', 'category.personnage',
         'category.evenement', 'category.lieu', 'category.don', 'card.facedown', 'card.don', 'zone.count_title',
@@ -173,7 +173,9 @@
                      aria-label="{{ 'side.journal'|trans({}, 'onepiece_board') }}">
                 <div class="op-side__head">
                     <span class="op-side__tag">{{ 'side.journal'|trans({}, 'onepiece_board') }}</span>
-                    <span class="op-side__hint">{{ 'side.journal_hint'|trans({}, 'onepiece_board') }}</span>
+                    <span class="op-side__hint" data-log-hint>{{ 'side.journal_hint'|trans({}, 'onepiece_board') }}</span>
+                    {# Le repère de la page demandée (E6/4.32) : il remplace l'indication le temps de la demande. #}
+                    <span class="op-side__hint" data-log-more role="status" hidden>{{ 'side.journal_loading'|trans({}, 'onepiece_board') }}</span>
                 </div>
                 <ol class="op-log" data-log tabindex="0" role="log"
                     aria-label="{{ 'side.journal_list'|trans({}, 'onepiece_board') }}"></ol>

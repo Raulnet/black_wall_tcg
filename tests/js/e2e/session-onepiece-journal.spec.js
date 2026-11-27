@@ -166,3 +166,120 @@ test('une page rechargée s’ouvre calée en bas, ses traits de tour posés', a
     await expect(jump(board)).toBeHidden();
     expect(errors).toEqual([]);
 });
+
+/*
+ * LE JOURNAL CHARGÉ AU DÉFILEMENT (one-piece E6/4.32, ADR 0426) : une page rechargée tient les six lignes que le serveur
+ * sert ; en haut de la liste, la page d'avant se demande (`?journalBefore=S&journalSkip=K`, E5/4.34) et se pose
+ * au-dessus — jusqu'à la première ligne de la partie, la même que celle de la page jouée en direct depuis le rang 0.
+ */
+
+/** Les lignes de la liste : tour, phrase, trait de nouveau tour. */
+const lines = (board) => log(board).evaluate((list) => [...list.children].map((li) => [
+    li.querySelector('.op-log__turn')?.textContent, li.querySelector('.op-log__what')?.textContent,
+    li.classList.contains('op-log__newturn'),
+]));
+
+/** Les demandes de page, comptées ; chacune retenue `delay` ms pour que le repère se voie. */
+async function pagesAsked(page, delay) {
+    const asked = { total: 0, inFlight: 0, most: 0 };
+    await page.route(/\/api\/sessions\/\d+\/state\?.*journalBefore=/, async (route) => {
+        asked.total++;
+        asked.inFlight++;
+        asked.most = Math.max(asked.most, asked.inFlight);
+        const response = await route.fetch();
+        await new Promise((resolve) => { setTimeout(resolve, delay); });
+        asked.inFlight--;
+        await route.fulfill({ response });
+    });
+
+    return asked;
+}
+
+/** Remonte en haut de la liste une fois (`Début`), et attend que la page demandée soit posée — ou qu'il n'y ait rien. */
+async function climb(page, board) {
+    const held = (await reading(board)).lines;
+    await log(board).focus();
+    await page.keyboard.press('Home');
+    await expect.poll(async () => (await reading(board)).lines > held
+        || await log(board).getAttribute('data-log-whole') !== null).toBe(true);
+    await expect(log(board)).not.toHaveAttribute('aria-busy', 'true');
+}
+
+test('rechargée après plusieurs tours : six lignes, puis toute la partie en remontant, ni doublon ni trou',
+    async ({ page }) => {
+        const errors = [];
+        const id = await create(page, 7, 'pages');
+        const board = await open(page, id, errors);
+        await untilMain(page, board);
+        await endTurn(board).click();
+        await expect(endTurn(board)).toBeHidden({ timeout: 30_000 });
+        await idle(board);
+        await expect(log(board)).toHaveAttribute('data-log-whole', '');
+        const whole = await lines(board);
+        console.log(`partie #${id} : ${whole.length} lignes jouées en direct`);
+
+        const asked = await pagesAsked(page, 1500);
+        await page.reload();
+        await idle(board);
+        await expect.poll(async () => (await reading(board)).atBottom).toBe(true);
+        expect(await lines(board)).toEqual(whole.slice(-6).map((one, i) => (i === 0 ? [one[0], one[1], false] : one)));
+        await expect(log(board)).not.toHaveAttribute('data-log-whole');
+        expect(asked.total).toBe(0);
+        await expect(board.locator('[data-log-more]')).toBeHidden();
+
+        // La première remontée : le repère pendant la demande, la ligne lue gardée à sa place.
+        await log(board).focus();
+        await page.keyboard.press('Home');
+        await expect(board.locator('[data-log-more]')).toBeVisible();
+        await expect(board.locator('[data-log-hint]')).toBeHidden();
+        await shot(page, 'op-log-loading');
+        await expect(log(board)).not.toHaveAttribute('aria-busy', 'true');
+        await expect(board.locator('[data-log-more]')).toBeHidden();
+        await expect(board.locator('[data-log-hint]')).toBeVisible();
+        const first = await reading(board);
+        expect(first.lines).toBeGreaterThan(6);
+        expect(first.top).toBeGreaterThan(0);
+        expect(first.firstShown).toBe(false);
+        await shot(page, 'op-log-pages');
+
+        let guard = 0;
+        while (await log(board).getAttribute('data-log-whole') === null && guard++ < 20) {
+            await climb(page, board);
+        }
+        await expect(log(board)).toHaveAttribute('data-log-whole', '');
+        expect(await lines(board)).toEqual(whole);
+        expect(asked.most).toBe(1);
+        const total = asked.total;
+        await climb(page, board);
+        expect(asked.total).toBe(total);
+        console.log(`${asked.total} pages demandées pour ${whole.length} lignes`);
+        expect(errors).toEqual([]);
+    });
+
+test('remonté après un rechargement, un rang neuf arrive : la liste ne bouge pas, « ↓ N new » compte toujours',
+    async ({ page }) => {
+        const errors = [];
+        const id = await create(page, 7, 'pages-new');
+        const board = await open(page, id, errors);
+        await untilMain(page, board);
+        await page.reload();
+        await expect(endTurn(board)).toBeVisible({ timeout: 30_000 });
+        await expect.poll(async () => (await reading(board)).atBottom).toBe(true);
+        await climb(page, board);
+        const up = await reading(board);
+        expect(up.lines).toBeGreaterThan(6);
+        const read = await log(board).evaluate((list) => list.scrollTop);
+
+        await endTurn(board).click();
+        await expect(jump(board)).toBeVisible({ timeout: 60_000 });
+        await idle(board);
+        await expect(jump(board)).toHaveText(/^↓ \d+ new$/);
+        expect(Number(/\d+/.exec(await jump(board).textContent())[0])).toBeGreaterThan(1);
+        const still = await reading(board);
+        expect(await log(board).evaluate((list) => list.scrollTop)).toBe(read);
+        expect(still.lines).toBeGreaterThan(up.lines);
+
+        await jump(board).click();
+        await expect.poll(async () => (await reading(board)).atBottom).toBe(true);
+        expect(errors).toEqual([]);
+    });
