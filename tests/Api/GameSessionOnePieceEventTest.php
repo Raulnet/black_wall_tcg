@@ -15,7 +15,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * applies nothing) and on a human's game paid through the buffer (E5/4.11, the cost of the card alone): the payment
  * (`don`), then `move` from the hand to the trash, `revealed` to the other seat, without `partial`; one line
  * `main.play_event` in English and in French. The rank where its effect applies stays `partial` (ADR 0419); the one
- * where it applies nothing is served with no move and no line. The Event `[Contre]`: `GameSessionOnePieceCounterTest`.
+ * where it applies nothing is served by its `effect` move alone and the line `effect.nothing` (E5/4.19). The Event
+ * `[Contre]`: `GameSessionOnePieceCounterTest`.
  */
 final class GameSessionOnePieceEventTest extends WebTestCase
 {
@@ -54,10 +55,16 @@ final class GameSessionOnePieceEventTest extends WebTestCase
                 $idle = !($next['partial'] ?? false);
                 ++$seen[$idle ? 'idle' : 'applied'];
                 if ($idle) {
+                    $effect = ['kind' => 'effect', 'seat' => (int) $step['seat'], 'card' => $card, 'effect' => 't0',
+                        'window' => 'main', 'outcome' => 'executed'];
                     foreach ([null, 0, 1] as $viewer) {
-                        self::assertSame([], $this->step($rank + 1, $viewer)['moves'], 'nothing moved');
+                        self::assertSame([$effect], $this->step($rank + 1, $viewer)['moves'], 'its effect alone');
                     }
-                    self::assertSame([], $this->journalOf($rank + 1), 'no line');
+                    self::assertSame(
+                        ['effect.nothing'],
+                        array_column($this->journalOf($rank + 1), 'key'),
+                        'nothing happens (E5/4.19)',
+                    );
                 }
                 $examples[$idle ? 'idle' : 'applied'] ??= $this->example($rank);
             }
