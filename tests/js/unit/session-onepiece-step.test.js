@@ -288,7 +288,7 @@ test('un genre inconnu : une erreur en console et l’état posé, sans aucune a
 
 test('les genres servis que l’écran connaît sans les jouer encore : aucun appel, aucune erreur, la pose', async () => {
     // `rest`, `attack` et `power` se jouent depuis la 4.8, `clash` depuis la 4.9 (`session-onepiece-damage.test.js`).
-    assert.deepEqual(KNOWN_UNPLAYED, ['game_over']);
+    assert.deepEqual(KNOWN_UNPLAYED, ['game_over', 'effect']);
     const over = served({ step: { sequence: 22, kind: 'imposed', seat: null,
         moves: [{ kind: 'phase', phase: 'main' }, { kind: 'game_over' }] } });
     assert.deepEqual(plan(over).map((beat) => beat.map((call) => call.op)), [['phase']], 'le reste se joue');
