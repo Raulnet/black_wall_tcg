@@ -291,7 +291,7 @@ test('l’attaque ratée après un Contre : la valeur de l’attaquant rebondit,
     await expect(boardCard(board, 's0-c00').locator('.op-card__pow')).toHaveText(String(base));
     expect(after.state.seats[0].zones.life).toHaveLength(served.state.seats[0].zones.life.length);
     await expect.poll(() => logTexts(board))
-        .toContain(`The attack fails (${clash.attack} vs ${clash.defense})`);
+        .toContain(`The attack fails (${clash.attack} against ${clash.defense})`);
     expect(errors).toEqual([]);
 });
 
