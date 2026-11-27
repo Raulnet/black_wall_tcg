@@ -519,6 +519,21 @@ siège ni trou) ; le fait `concede` écrit `game.concede` avant elle ; un `turn_
 six ou atteint l'origine. **Un rang de `/rollback` n'écrit rien, et la lecture reprend au rang qu'il recopie** : après
 un retour arrière, le journal est celui du rang repris.
 
+<a id="journal-par-pages"></a>
+
+**Le reste se demande par page** ([ADR 0426](../../../../../docs/adr/0426-le-journal-one-piece-sert-ses-six-dernieres-lignes-et-le-reste-a-la-demande-quand-le-joueur-remonte.md),
+[fiche E5/4.34](../../../../../docs/tasks/one-piece/E5-moteur/4.34-le-journal-par-pages.md)). À côté de `journal`,
+**`journalBefore`** dit où commence la page d'avant : `{"sequence": S, "skip": K}` — le rang de la plus ancienne ligne
+servie et combien de lignes de ce rang le sont déjà —, `null` quand la lecture a atteint l'origine. **`GET
+/api/sessions/{id}/state?journalBefore=S&journalSkip=K`** sert en plus **`journalPage`** : `{"lines": [...],
+"before": {...}|null}`, les vingt lignes (`OnePieceJournal::PAGE`) qui précèdent les `K` plus récentes du journal lu au
+rang `S`, la plus récente en dernier, chacune servie comme une ligne de `journal` — même forme, même langue, même pour
+tout lecteur —, et le curseur de la page d'avant. Le paramètre se lit dans le plugin
+([`JournalPages`](../../Service/GameSetup/Journal/JournalPages.php#page-servie)), le contrat du Core n'en portant
+aucun ; sans `journalBefore`, aucune clef `journalPage` ; un curseur qui n'est pas deux entiers positifs ou nuls, ou un
+rang au-delà du rang lu, sert `journalPage: null`. **Le curseur dit le rang et le compte** parce qu'une lecture coupe
+un rang en son milieu ([`JournalCursor`](../../Service/GameSetup/Journal/JournalCursor.php#curseur)) ; une page ne
+relit que les snapshots de ses rangs ([`OnePieceJournal`](../../Service/GameSetup/Journal/OnePieceJournal.php#page)).
 
 ## Ce que le schéma ne tient pas
 

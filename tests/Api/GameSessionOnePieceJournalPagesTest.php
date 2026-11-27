@@ -77,6 +77,16 @@ final class GameSessionOnePieceJournalPagesTest extends WebTestCase
             self::assertNull($this->http($id, $wrong)['journalPage'], (string) json_encode($wrong));
         }
         self::assertSame(['lines' => [], 'before' => null], $this->http($id, ['journalBefore' => 0])['journalPage']);
+        if ('1' === getenv('ONEPIECE_JOURNAL_PAGES_MEASURE')) {
+            $next = ['journalBefore' => $page['before']['sequence'], 'journalSkip' => $page['before']['skip']];
+            file_put_contents(dirname(__DIR__, 2) . '/var/onepiece/journal-pages-example.json', json_encode([
+                'rank' => $last,
+                'journal' => $projection['journal'],
+                'journalBefore' => $cursor,
+                'page' => ['query' => $query, 'journalPage' => $page, 'fr' => array_column($french['lines'], 'text')],
+                'next' => ['query' => $next, 'journalPage' => $this->http($id, $next)['journalPage']],
+            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . "\n");
+        }
     }
 
     /**
