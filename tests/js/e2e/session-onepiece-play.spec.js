@@ -199,7 +199,7 @@ test('cliquer un Personnage, engager une DON!!, la reprendre, la ré-engager, co
         await expect(ask(board, 'pay')).toBeVisible();
         await expect(ask(board, 'pay').locator('.op-side__q')).toHaveText('Pay 1 DON!!');
         await expect(ask(board, 'pay').locator('.op-side__why'))
-            .toHaveText('To play Namur. Engaged DON!! are marked; a click releases them.');
+            .toHaveText('To play Namule. Engaged DON!! are marked; a click releases them.');
         await expect(ask(board, 'pay').locator('[data-answer="pay_cost"]')).toContainText('Confirm');
         await expect(ask(board, 'pay').locator(`[data-answer="decline_play:${namurs[0]}"]`)).toContainText('Cancel');
         await expect(handCard(board, namurs[0])).toHaveClass(/is-peek/);

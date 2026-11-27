@@ -13,7 +13,9 @@
     Aucun état dans le HTML (`.agent/routing.md`) : `session-onepiece/board.js` lit `GET /api/sessions/{id}/state` et
     remplit les demi-pages, les mains, la gouttière et le panneau. Ce que le HTML porte est ce que l'état ne nomme
     pas : le catalogue IMPRIMÉ des cartes des deux listes (`data-cards`, clefé par numéro — l'état ne porte que le
-    numéro) et le siège du joueur connecté (`data-viewer`).
+    numéro) et le siège du joueur connecté (`data-viewer`). Le nom d'une carte y suit la langue de la page, avec le
+    repli du journal (`JournalCardNames::pick()`, ADR 0433) : le français pour `fr…`, l'anglais sinon, l'autre quand
+    il manque, le numéro quand aucun n'est connu — une carte porte donc le même nom au panneau et dans la ligne.
 
     Ses textes sont ceux du domaine `onepiece_board` (ADR 0370), dans la langue de la requête que Symfony résout,
     l'anglais par défaut : le gabarit traduit les siens, et sert au JS le catalogue ENTIER de cette langue
@@ -83,7 +85,9 @@
         {% for line in (seat.deck ? seat.deck.deckCards : []) %}
             {% set card = line.card %}
             {% set cards = cards|merge({ (card.cardNumber): {
-                name: card.name,
+                name: (app.request.locale starts with 'fr')
+                    ? (card.name ?: card.englishName ?: card.cardNumber)
+                    : (card.englishName ?: card.name ?: card.cardNumber),
                 image: card.imgUrl,
                 category: card.category ? card.category.value : null,
                 cost: card.cost,

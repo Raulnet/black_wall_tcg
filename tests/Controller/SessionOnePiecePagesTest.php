@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\Core\Game\Entity\Game;
+use App\Plugin\OnePieceCardGame\Entity\CardOnePiece;
 use App\Plugin\OnePieceCardGame\Game\Card\TrackedCorpus;
 use App\Plugin\OnePieceCardGame\OnePieceGame;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardImporter;
@@ -13,6 +14,7 @@ use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardImporterValidator
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardImportOptions;
 use App\Plugin\OnePieceCardGame\Service\DeckImport\OnePieceDeckImporter;
 use App\Plugin\OnePieceCardGame\Service\DeckImport\OnePieceDeckListParser;
+use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalCardNames;
 use App\Repository\DeckRepository;
 use App\Repository\UserRepository;
 use App\User\Entity\User;
@@ -125,9 +127,12 @@ final class SessionOnePiecePagesTest extends WebTestCase
         $cards = (array) json_decode((string) $board->attr('data-cards'), true);
         self::assertArrayHasKey('OP16-001', $cards);
         self::assertArrayHasKey('OP16-022', $cards, 'the printed catalogue of both lists, keyed by number');
+        [$french, $english] = $this->names('OP16-001');
+        self::assertNotSame($french, $english, 'the Leader has two names (Portgas D. Ace, Portgas.D.Ace)');
         self::assertSame(
-            ['name' => 'Portgas D. Ace', 'category' => 'leader', 'life' => 5],
+            ['name' => $english, 'category' => 'leader', 'life' => 5],
             array_intersect_key((array) $cards['OP16-001'], ['name' => 1, 'category' => 1, 'life' => 1]),
+            'the English page names a card in English (ADR 0433)',
         );
         foreach (['top', 'bottom'] as $half) {
             self::assertCount(1, $crawler->filter(sprintf('.op-bd > section.op-bp[data-half="%s"]', $half)));
@@ -210,16 +215,129 @@ final class SessionOnePiecePagesTest extends WebTestCase
         self::assertSame($this->pool('fr'), $this->texts($crawler), 'the whole French catalogue, holes named');
     }
 
-    /** Creates a game, human at seat 0 against the CPU, and returns its id. */
-    private function createSession(): int
+    /**
+     * One-piece E5/4.33, livrable 3 (ADR 0433): a card bears the same name in the board's catalogue (`data-cards`, read
+     * by the panel, the hand, the enlarged card, `alt` and `aria-label`) and in the journal line that names it, in
+     * both languages — the fallback of `JournalCardNames::pick()`. Every number of the two lists is checked against
+     * that fallback, and one real line of a CPU-against-CPU game against the catalogue of the page.
+     */
+    public function test_a_card_bears_the_same_name_on_the_board_and_in_the_journal_in_both_languages(): void
+    {
+        $id = $this->createSession(['cpu', 'cpu']);
+        $line = $this->namingLine($id);
+        $number = (string) $line['params']['number'];
+        [$french, $english] = $this->names($number);
+        self::assertNotSame($french, $english, sprintf('%s has two names', $number));
+        self::assertNotNull($french, $number);
+        self::assertNotNull($english, $number);
+        $twoNames = 0;
+        foreach (['en' => $english, 'fr' => $french] as $locale => $name) {
+            if ('fr' === $locale) {
+                $this->speakFrench();
+            }
+            $crawler = $this->client->request('GET', sprintf('/sessions/%d', $id));
+            self::assertResponseIsSuccessful();
+            $cards = (array) json_decode((string) $crawler->filter('[data-op-board]')->attr('data-cards'), true);
+            foreach ($cards as $each => $card) {
+                [$fr, $en] = $this->names((string) $each);
+                $twoNames += $fr !== $en ? 1 : 0;
+                self::assertSame(JournalCardNames::pick($fr, $en, $locale), $card['name'], "$each in $locale");
+            }
+            $served = $this->lineAt($id, $line['sequence'], $line['key']);
+            self::assertSame($name, $served['params']['cardname'], $locale);
+            self::assertSame($name, $cards[$number]['name'], $locale);
+            self::assertStringContainsString($name, (string) $served['text'], $locale);
+        }
+        self::assertGreaterThan(0, $twoNames, 'the lists carry cards with two names');
+    }
+
+    /** Before `LocaleListener::onKernelRequest` (16), which reads `_locale`, after the router (32). */
+    private function speakFrench(): void
+    {
+        $dispatcher = static::getContainer()->get(EventDispatcherInterface::class);
+        \assert($dispatcher instanceof EventDispatcherInterface);
+        $dispatcher->addListener(KernelEvents::REQUEST, static function (RequestEvent $event): void {
+            $event->getRequest()->attributes->set('_locale', 'fr');
+        }, 20);
+    }
+
+    /**
+     * Advances a CPU-against-CPU game until a journal line names a card with two names.
+     *
+     * @return array<string, mixed> that line, as `/state` serves it in English
+     */
+    private function namingLine(int $id): array
+    {
+        for ($guard = 0; $guard < 400; ++$guard) {
+            $projection = $this->projection($id);
+            foreach ((array) $projection['journal'] as $line) {
+                \assert(is_array($line) && is_array($line['params']));
+                if (isset($line['params']['number'])) {
+                    [$french, $english] = $this->names((string) $line['params']['number']);
+                    if ($french !== $english) {
+                        return $line;
+                    }
+                }
+            }
+            $this->client->request(
+                'POST',
+                sprintf('/api/sessions/%d/advance', $id),
+                server: ['CONTENT_TYPE' => 'application/json'],
+                content: json_encode(['seq' => $projection['sequence']], JSON_THROW_ON_ERROR),
+            );
+            self::assertResponseIsSuccessful();
+        }
+        self::fail('no journal line names a card with two names');
+    }
+
+    /** @return array<string, mixed> the line of `$sequence` and `$key`, as `/state` serves it now */
+    private function lineAt(int $id, mixed $sequence, mixed $key): array
+    {
+        foreach ((array) $this->projection($id)['journal'] as $line) {
+            \assert(is_array($line));
+            if ($line['sequence'] === $sequence && $line['key'] === $key) {
+                return $line;
+            }
+        }
+        self::fail('the line is no longer served');
+    }
+
+    /** @return array<string, mixed> the projection `/state` serves */
+    private function projection(int $id): array
+    {
+        $this->client->request('GET', sprintf('/api/sessions/%d/state', $id));
+        self::assertResponseIsSuccessful();
+        $body = (array) json_decode((string) $this->client->getResponse()->getContent(), true);
+        \assert(is_array($body['data']) && is_array($body['data']['projection']));
+
+        return $body['data']['projection'];
+    }
+
+    /** @return array{?string, ?string} the French then the English name of `$number`'s base printing (ADR 0191) */
+    private function names(string $number): array
+    {
+        $card = $this->entityManager()->getRepository(CardOnePiece::class)->findOneBy([
+            'game' => $this->game, 'cardNumber' => $number, 'originId' => $number,
+        ]);
+        self::assertInstanceOf(CardOnePiece::class, $card, $number);
+
+        return [$card->getName(), $card->getEnglishName()];
+    }
+
+    /**
+     * Creates a game and returns its id.
+     *
+     * @param array{string, string} $controllers who plays each seat: the human at seat 0 against the CPU by default
+     */
+    private function createSession(array $controllers = ['human', 'cpu']): int
     {
         $this->client->request(
             'POST',
             '/api/sessions',
             server: ['CONTENT_TYPE' => 'application/json'],
             content: json_encode(['seats' => [
-                ['deck' => $this->decks[self::LISTS[0]], 'controller' => 'human'],
-                ['deck' => $this->decks[self::LISTS[1]], 'controller' => 'cpu'],
+                ['deck' => $this->decks[self::LISTS[0]], 'controller' => $controllers[0]],
+                ['deck' => $this->decks[self::LISTS[1]], 'controller' => $controllers[1]],
             ], 'seed' => 7], JSON_THROW_ON_ERROR),
         );
         self::assertResponseStatusCodeSame(201);

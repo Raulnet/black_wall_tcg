@@ -64,11 +64,11 @@ test('créer une partie One Piece humain contre CPU et arriver sur sa page', asy
         await expect(board).toHaveAttribute('data-status', 'setup');
         const mine = board.locator('[data-half="bottom"]');
         await expect(mine).toHaveAttribute('data-seat', '0');
-        await expect(mine.locator('[data-zone="lead"] .op-card__face-name')).toContainText('Portgas D. Ace');
+        await expect(mine.locator('[data-zone="lead"] .op-card__face-name')).toContainText('Portgas.D.Ace');
         await expect(mine.locator('[data-zone="deck"] .op-zone__n')).toHaveText('50');
         await expect(board.locator('[data-hand="bottom"] .op-card')).toHaveCount(0);
         const theirs = board.locator('[data-half="top"]');
-        await expect(theirs.locator('[data-zone="lead"] .op-card__face-name')).toContainText('Monkey D. Luffy');
+        await expect(theirs.locator('[data-zone="lead"] .op-card__face-name')).toContainText('Monkey.D.Luffy');
         await expect(theirs.locator('[data-zone="deck"] .op-zone__n')).toHaveText('50');
         await expect(page.locator('script[src="/js/session/main.js"]')).toHaveCount(0);
     } finally {
