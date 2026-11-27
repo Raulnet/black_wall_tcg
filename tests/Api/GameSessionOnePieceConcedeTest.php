@@ -111,7 +111,8 @@ final class GameSessionOnePieceConcedeTest extends WebTestCase
         self::assertSame($sequence + 1, $body['data']['sequence']);
         $this->entityManager()->clear();
         self::assertNull($this->bufferLine(), 'the line of the buffer is deleted');
-        self::assertNull($body['data']['payment'] ?? null);
+        self::assertArrayHasKey('payment', $body['data']);
+        self::assertNull($body['data']['payment'], 'the buffer is lost: nothing is served under `payment`');
     }
 
     public function test_a_game_not_begun_and_a_game_over_refuse_the_concession(): void
