@@ -22,7 +22,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 16/16 | [README](one-piece/E3-analyse-de-deck/README.md) |
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 66/66 | [README](one-piece/E4-compilateur/README.md) |
 | E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 78/86 | [README](one-piece/E5-moteur/README.md) |
-| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 20/37 | [README](one-piece/E6-plateau/README.md) |
+| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 21/37 | [README](one-piece/E6-plateau/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -322,7 +322,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.30](one-piece/E6-plateau/4.30-le-contre-au-double-clic-echap-refuse-le-contre-par-un-evenement.md) — Le contre au double clic, Échap refuse, le contre par un Événement · V4
 - [x] [4.30.1](one-piece/E6-plateau/4.30.1-une-carte-porte-le-meme-nom-au-panneau-et-dans-le-journal.md) — Une carte porte le même nom au panneau et dans le journal · V4
 - [x] [4.31](one-piece/E6-plateau/4.31-le-sixieme-personnage-au-panneau.md) — Le sixième Personnage au panneau · V4
-- [ ] [4.32](one-piece/E6-plateau/4.32-le-journal-charge-au-defilement.md) — Le journal chargé au défilement · V4
+- [x] [4.32](one-piece/E6-plateau/4.32-le-journal-charge-au-defilement.md) — Le journal chargé au défilement · V4
 - [ ] [5.1](one-piece/E6-plateau/5.1-la-cloture-une-partie-entiere-jouee-a-l-ecran-les-lignes-de-la-liste-rattachees.md) — La clôture : une partie entière jouée à l'écran, les lignes de la liste rattachées · V5
 
 ## phase-3
