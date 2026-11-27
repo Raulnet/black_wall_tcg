@@ -7,8 +7,8 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
 /**
  * The closed vocabulary of the moves a step serves (one-piece E5/4.6, ADR 0365 point 2) — opened by what the setup and
  * the mulligan need, then the start of a turn (E5/4.8), its end (E5/4.9) and the attack (E5/4.13), which the block
- * reuses (E5/4.14), the Counter (E5/4.15), the Damage step (E5/4.16) and the end of the game (E5/4.28); each task of
- * a game action adds its own cases.
+ * reuses (E5/4.14), the Counter (E5/4.15), the Damage step (E5/4.16), the end of the game (E5/4.28) and the effect
+ * that opens and resolves (E5/4.19); each task of a game action adds its own cases.
  *
  * | Case | Fields | What it says |
  * |---|---|---|
@@ -33,6 +33,9 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
  * | | | the state before it, and whether the attack passes (7.1.4, E5/4.16) |
  * | `game_over` | `result`, `winner`, `causes` | the game ends, `outcome` copied: `victory`, `double_defeat`, `draw`; |
  * | | | one cause per seat, null for the winner (1.2, 9.2.1, E5/4.28) — the last move of its rank |
+ * | `effect` | `seat`, `card`, `effect`, `window`, `outcome` | the card sees its effect opened by `window` |
+ * | | | (`EffectWindow`); `outcome` `executed`, `skipped` (with `cause`, `missing`) or `not_activated`, read in |
+ * | | | `resolution.outcomes`, null while it waits for its cost (8.6, E5/4.19, [`EffectSteps`](EffectSteps.php)) |
  *
  * `from` and `to` of a `don` are `don_deck`, `active`, `rested` or `given`; its `card` names the card that held them
  * or receives them, else null. A DON!! has no identity served: they are interchangeable (3.9.2), the move carries a
@@ -55,4 +58,5 @@ enum StepMoveKind: string
     case Power = 'power';
     case Clash = 'clash';
     case GameOver = 'game_over';
+    case Effect = 'effect';
 }

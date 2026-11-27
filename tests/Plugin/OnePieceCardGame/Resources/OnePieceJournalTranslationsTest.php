@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\OnePieceCardGame\Resources;
 
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalKey;
+use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\EffectWindow;
 use PHPUnit\Framework\TestCase;
 
 /**
  * **The pool of the light journal, `onepiece_journal`** (one-piece E5/4.7, ADR 0371).
  *
- * The two files hold the same keys — the closed list `JournalKey`, in its order — and every template the holes its key
- * declares, no more and no fewer. That the translator renders them, in both languages, on a real game, is
+ * The two files hold the same keys — the closed list `JournalKey`, in its order, then the label of each window of
+ * `EffectWindow` (E5/4.19) — and every template the holes its key declares, no more and no fewer, a label none.
+ * That the translator renders them, in both languages, on a real game, is
  * `GameSessionOnePieceJournalTest`'s.
  *
  * Static: no kernel.
@@ -38,13 +40,22 @@ final class OnePieceJournalTranslationsTest extends TestCase
     public function test_the_two_files_hold_the_closed_list_and_each_template_its_declared_holes(): void
     {
         $keys = array_map(static fn (JournalKey $key): string => $key->value, JournalKey::cases());
+        $labels = array_map(static fn (EffectWindow $window): string => $window->label(), EffectWindow::cases());
         foreach (['en', 'fr'] as $locale) {
             $pool = self::pool($locale);
-            self::assertSame($keys, array_keys($pool), $locale . ': the keys of JournalKey, in its order');
+            self::assertSame(
+                [...$keys, ...$labels],
+                array_keys($pool),
+                $locale . ': the keys of JournalKey, then the labels of EffectWindow, in their order',
+            );
             foreach (JournalKey::cases() as $key) {
                 self::assertNotSame('', $pool[$key->value]);
                 $holes = self::holes($pool[$key->value]);
                 self::assertSame($key->holes(), $holes, sprintf('%s: %s', $locale, $key->value));
+            }
+            foreach ($labels as $label) {
+                self::assertNotSame('', $pool[$label]);
+                self::assertSame([], self::holes($pool[$label]), sprintf('%s: %s, a label', $locale, $label));
             }
         }
     }

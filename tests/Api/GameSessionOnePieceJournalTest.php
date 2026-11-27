@@ -53,6 +53,9 @@ final class GameSessionOnePieceJournalTest extends WebTestCase
     /** The keys of the end of the game and of an extra turn: `GameSessionOnePieceEndTest`'s and `EndStepsTest`'s. */
     private const array END = ['game.victory', 'game.concede', 'game.double_defeat', 'game.draw', 'turn.extra'];
 
+    /** The keys of an effect (E5/4.19): `GameSessionOnePieceEffectTest`'s and `EffectStepsTest`'s. */
+    private const array EFFECT = ['effect.resolve', 'effect.nothing', 'effect.skipped'];
+
     public function test_every_key_of_the_setup_writes_its_english_sentence(): void
     {
         $runs = [
@@ -75,7 +78,9 @@ final class GameSessionOnePieceJournalTest extends WebTestCase
             }
         }
         $all = array_map(static fn (JournalKey $key): string => $key->value, JournalKey::cases());
-        $all = array_values(array_diff($all, self::START_OF_TURN, self::END_OF_TURN, self::MAIN, self::END));
+        $all = array_values(
+            array_diff($all, self::START_OF_TURN, self::END_OF_TURN, self::MAIN, self::END, self::EFFECT),
+        );
         sort($all);
         ksort($keys);
         self::assertSame($all, array_keys($keys), 'every key of the setup is written');

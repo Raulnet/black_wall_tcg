@@ -19,6 +19,10 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * ([`TurnSteps`](TurnSteps.php)) whose ordered moves do not end where the state says every card and every DON!! is
  * gets the same admission — the written order is never served against the state.
  *
+ * <a id="effets"></a>
+ * **The effects a rank opened** ([`EffectSteps`](EffectSteps.php), E5/4.19) are served in every rank, `partial` or not,
+ * among its other moves; an imposed rank whose only change they are is said by them in full.
+ *
  * <a id="fin"></a>
  * **The rank where the game ends** ends with `game_over` ([`EndSteps`](EndSteps.php#fin), E5/4.28), `partial` or not:
  * the end is read in the two states whatever came before it.
@@ -39,9 +43,13 @@ final readonly class StepMoves
 
     public static function of(GameState $before, GameState $after, ?StepFact $fact, ?CurrentPower $power = null): self
     {
+        $effects = EffectSteps::of($before, $after, $fact);
+        $idle = null === $fact ? EffectSteps::idle($before, $after, $effects) : null;
+        if (null !== $idle) {
+            return new self($idle, false);
+        }
         $moves = null === $fact
-            ? MainSteps::idleEvent($before, $after) ?? SetupSteps::imposed($before, $after)
-                ?? TurnSteps::imposed($before, $after)
+            ? SetupSteps::imposed($before, $after) ?? TurnSteps::imposed($before, $after)
                 ?? DamageSteps::imposed($before, $after, $power) ?? EndSteps::imposed($before, $after, $power)
             : SetupSteps::fact($before, $after, $fact) ?? TurnEndSteps::fact($before, $after, $fact)
                 ?? MainSteps::fact($before, $after, $fact) ?? AttackSteps::fact($before, $after, $fact)
@@ -49,16 +57,19 @@ final readonly class StepMoves
                 ?? TriggerSteps::fact($before, $after, $fact) ?? EndSteps::fact($before, $after, $fact);
         $over = EndSteps::over($before, $after);
         if (null !== $moves && self::covers($before, $after, $moves)) {
-            return new self([...$moves, ...$over], false);
+            return new self([...EffectSteps::placed($moves, $effects), ...$over], false);
         }
+        $difference = [...self::turn($before, $after), ...StepPlaces::difference($before, $after)];
 
-        return new self([...self::turn($before, $after), ...StepPlaces::difference($before, $after), ...$over], true);
+        return new self([...EffectSteps::placed($difference, $effects), ...$over], true);
     }
 
-    /** @return list<array<string, mixed>> */
+    /** @return list<array<string, mixed>> the moves `$names` is served — an `effect` of a card it does not see, none */
     public function served(StepNames $names): array
     {
-        return array_map(static fn (StepMove $move): array => $move->toArray($names), $this->moves);
+        $served = array_filter($this->moves, static fn (StepMove $move): bool => $move->servedTo($names));
+
+        return array_values(array_map(static fn (StepMove $move): array => $move->toArray($names), $served));
     }
 
     /**

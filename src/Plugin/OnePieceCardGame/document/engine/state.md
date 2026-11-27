@@ -370,8 +370,8 @@ lecture depuis l'état du rang précédent, l'état du rang lu et la ligne `sess
 |---|---|
 | `kind` | le genre du fait (`choose_turn_order`, `mulligan`, `play_card`…), `imposed` pour un pas imposé par les règles, `origin` au rang 0, `rollback` pour un rang recopié |
 | `seat` | le siège du fait, `null` sinon |
-| `moves` | la liste ordonnée, vide pour `origin` et `rollback` ; un vocabulaire fermé, [`StepMoveKind`](../../Service/GameSetup/Step/StepMoveKind.php) : `move`, `shuffle`, `designate`, `turn_order`, `turn_start`, `phase`, `don`, `ready`, `no_draw`, `expire`, `rest`, `attack`, `power`, `clash`, `game_over` |
-| `partial` | présente et `true` quand le pas n'est pas encore dit par le vocabulaire : les mouvements sont alors la différence des deux états |
+| `moves` | la liste ordonnée, vide pour `origin` et `rollback` ; un vocabulaire fermé, [`StepMoveKind`](../../Service/GameSetup/Step/StepMoveKind.php) : `move`, `shuffle`, `designate`, `turn_order`, `turn_start`, `phase`, `don`, `ready`, `no_draw`, `expire`, `rest`, `attack`, `power`, `clash`, `game_over`, `effect` |
+| `partial` | présente et `true` quand le pas n'est pas encore dit par le vocabulaire : les mouvements sont alors la différence des deux états, les `effect` du rang à leur place ([plus bas](#effet)) |
 
 L'ordre de chaque pas de la mise en place suit sa règle ([`SetupSteps`](../../Service/GameSetup/Step/SetupSteps.php)),
 celui du début d'un tour aussi ([`TurnSteps`](../../Service/GameSetup/Step/TurnSteps.php#ordre)) : `phase` Fin quand le
@@ -398,8 +398,8 @@ l'état ne la tient dans aucune autre place pendant sa résolution
 ([`MainSteps`](../../Service/GameSetup/Step/MainSteps.php#jouer-un-evenement)). Son effet se résout aux rangs imposés
 qui suivent, qui restent `partial` ; **le rang où l'effet d'un Événement n'applique rien** — un « si » de tête faux,
 un « jusqu'à 1 » sans rien à choisir : tous les effets en file `executed`, rien d'autre ne change que la demande
-reposée — **sert une liste vide, sans `partial`**
-([`MainSteps`](../../Service/GameSetup/Step/MainSteps.php#evenement-sans-effet)). Les deux faits d'une attaque gardent leurs deux rangs : le fait
+reposée — **est dit en entier par son `effect`** ([plus bas](#effet),
+[`MainSteps`](../../Service/GameSetup/Step/MainSteps.php#evenement-sans-effet)). Les deux faits d'une attaque gardent leurs deux rangs : le fait
 `declare_attack` sert `rest` de l'attaquant, le fait `choose_attack_target` sert `attack`
 ([`AttackSteps`](../../Service/GameSetup/Step/AttackSteps.php)) ; les rangs qui suivent la cible — un effet
 `[En attaquant]`, l'étape de Blocage — restent `partial`. Le fait `block` sert, quand il désigne un bloqueur, `rest`
@@ -448,6 +448,25 @@ de Vie prises s'il y en a, puis `game_over` — le combat reste à son étape de
 | `power` | `seat`, `card`, `amount` | `card` gagne `amount` de puissance pendant ce combat — le Contre d'un Personnage ; `StepTally` vérifie l'écart des effets en cours `power` sur la carte |
 | `clash` | `attacker`, `target`, `attack`, `defense`, `won` | les deux puissances comparées à l'étape de Dégât, lues par `CurrentPower` sur l'état d'avant, et si l'attaque passe (`attack` au moins `defense`) |
 | `game_over` | `result`, `winner`, `causes` | la partie finit, recopié d'[`outcome`](#outcome) : `victory`, `double_defeat`, `draw` ; une cause par siège, `null` pour le vainqueur ; le dernier mouvement de son rang ; la carte d'une fin par effet n'est pas servie, l'état n'en nomme aucune |
+| `effect` | `seat`, `card`, `effect`, `window`, `outcome` (`cause`, `missing` pour un `skipped`) | la carte `card` voit son effet `effect` ouvert par la fenêtre `window` ; `outcome` : `executed`, `skipped` ou `not_activated`, lu dans `resolution.outcomes`, `null` tant qu'il attend son coût ([ci-dessous](#effet)) |
+
+<a id="effet"></a>
+
+**Un effet** ([`EffectSteps`](../../Service/GameSetup/Step/EffectSteps.php), [`EffectWindow`](../../Service/GameSetup/Step/EffectWindow.php),
+[fiche E5/4.19](../../../../../docs/tasks/one-piece/E5-moteur/4.19-l-effet-qui-s-ouvre-et-se-resout-sa-carte-sa-fenetre-son-issue.md)) :
+un `effect` par **issue neuve** du rang — `resolution.outcomes` est vidé avant chaque fait, un rang imposé AJOUTE donc
+aux issues de l'état d'avant —, puis un `effect` à `outcome: null` pour l'effet `current` neuf qui n'a pas d'issue (il
+attend la réponse à son coût, `8.3.1.4`). L'issue s'écrit quand l'effet est pris de la file : un effet `executed` peut
+rester `current` le temps de ses demandes, servi une fois. Un effet en file n'est pas servi. **Sa place** : après le
+`move` de sa carte qui arrive sur le terrain dans le rang (le `[Jouée]` après l'arrivée), sinon avant les mouvements du
+rang, après un `phase` Fin qui l'ouvre — avant le départ d'un Personnage mis K.O. (`10.2.17.1`), avant les `expire` et
+le `turn_start` d'un rang qui finit le tour (`6.6.1.1`, `6.6.1.2`). **Une carte cachée** au siège qui lit, dans l'état
+d'après : son `effect` ne lui est pas servi, le masquage de `resolution`. **Un rang imposé que ses effets disent en
+entier** — au moins un `effect`, aucun effet en cours ni en file, l'état d'après égal à l'état d'avant hors
+`resolution` et `pending`, aucun K.O. en attente, aucune carte révélée, `outside` inchangé — sert ses `effect` seuls,
+sans `partial` ; tout autre rang d'un effet reste `partial`, ses `effect` servis quand même. Les fenêtres, une liste
+fermée : `on_play`, `when_attacking`, `on_opponents_attack`, `on_block`, `on_ko`, `activate_main`, `main`, `counter`,
+`trigger`, `end_of_your_turn`, `at_end_of_turn`, `at_end_of_battle`, `when`, `replacement`, `played_by_effect`.
 
 Une DON!! n'a pas d'identité servie : le mouvement porte un compte. **Un ordre écrit n'est jamais servi contre l'état** :
 s'il ne finit pas là où l'état met chaque carte, chaque DON!!, chaque orientation et la cible du combat
@@ -515,7 +534,12 @@ de la réponse** : refusé, `battle.damage`, la ligne d'un dégât simple ; acti
 (`subject`, `number`, `cardname`) ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#declenchement)). **La fin de partie en écrit
 une, la dernière de son rang** : `game.victory` (`subject` le vainqueur), `game.double_defeat` ou `game.draw` (sans
 siège ni trou) ; le fait `concede` écrit `game.concede` avant elle ; un `turn_start` à `extra` écrit `turn.extra` après
-`turn.start` ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#fin)). **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
+`turn.start` ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#fin)). **Un effet résolu en écrit une, à sa
+place parmi les mouvements, `partial` ou non** ([`EffectLines`](../../Service/GameSetup/Journal/EffectLines.php)) :
+`effect.resolve` pour un `effect` `executed`, `effect.nothing` quand son rang est dit en entier par ses effets (« rien ne
+se passe »), `effect.skipped` pour un `skipped` ; aucune pour `not_activated` ni pour `outcome: null` ; `params` porte
+`number` (d'où `cardname`) et `window`, l'identifiant du moteur, que le texte remplace par son libellé (`window.{id}` du
+pool, `[Jouée]`, `[On Play]`…). **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
 six ou atteint l'origine. **Un rang de `/rollback` n'écrit rien, et la lecture reprend au rang qu'il recopie** : après
 un retour arrière, le journal est celui du rang repris.
 

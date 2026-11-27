@@ -19,6 +19,11 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * **A card REVEALED by its move** (`revealed()`, one-piece E5/4.12) is a card move like the others, which also says,
  * to a seat that did not see the card where it was, the name it had there: `revealed: s1-hand-03`. Only the fact that
  * reveals a card builds it — a Character played from the hand —; the other card moves serve no such key.
+ *
+ * <a id="effet"></a>
+ * **An effect** (`effect()`, one-piece E5/4.19) is no card move — it moves nothing, `$card` stays null and
+ * `StepMoves::covers()` does not read it —, but it names a card: the state after the rank (`$seenIn`) says whether a
+ * seat sees that card, and a seat that does not is served no move at all (`servedTo()`), the masking of `resolution`.
  */
 final readonly class StepMove
 {
@@ -30,7 +35,32 @@ final readonly class StepMove
         public ?GameState $from = null,
         public ?GameState $to = null,
         public bool $reveals = false,
+        public ?GameState $seenIn = null,
+        public bool $nothing = false,
     ) {
+    }
+
+    /**
+     * [Above](#effet) — the effect `$fields` names, served to a seat only when its card is not hidden from it in
+     * `$after`. `$nothing` (never served, `withNothing()`) tells the journal its rank changed nothing else.
+     *
+     * @param array<string, int|string|null> $fields `seat`, `card`, `effect`, `window`, `outcome` (`EffectSteps`)
+     */
+    public static function effect(array $fields, GameState $after): self
+    {
+        return new self(StepMoveKind::Effect, $fields, null, null, null, false, $after);
+    }
+
+    /** The same effect move, said to have changed nothing (`effect.nothing`). */
+    public function withNothing(): self
+    {
+        return new self($this->kind, $this->fields, null, null, null, false, $this->seenIn, true);
+    }
+
+    /** Whether `$names` serves this move at all: an `effect` of a card its seat does not see is not served. */
+    public function servedTo(StepNames $names): bool
+    {
+        return null === $this->seenIn || !$names->hides((string) $this->fields['card'], $this->seenIn);
     }
 
     /** @param array<string, mixed> $fields */

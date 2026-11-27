@@ -182,8 +182,9 @@ final class DamageStepsTest extends TestCase
 
     /**
      * Each until its fiche: a K.O. that opens an `[On K.O.]`, and a rank from the Attack step in which an effect
-     * resolved — Koala's Leader `OP12-081`, « when this Leader attacks » (E5/4.32: `DamageSteps#attaque`) — `partial`,
-     * and no line. A Life card with a `[Trigger]` and a [Double attaque] are served since E5/4.26 (`TriggerStepsTest`),
+     * resolved — Koala's Leader `OP12-081`, « when this Leader attacks » (E5/4.32: `DamageSteps#attaque`) — `partial`;
+     * the `[On K.O.]` served all the same, before its card's departure, with its line (E5/4.19). A Life card with a
+     * `[Trigger]` and a [Double attaque] are served since E5/4.26 (`TriggerStepsTest`),
      * a Leader hit without Life since E5/4.28 (`EndStepsTest`).
      */
     public function test_what_is_not_this_step_stays_partial(): void
@@ -196,7 +197,19 @@ final class DamageStepsTest extends TestCase
             [$before, $after] = self::rank($declined);
             $moves = self::moves($before, $after);
             self::assertTrue($moves->partial, $case);
-            self::assertSame([], RankLines::of(40, $before, $moves, null, self::NAMES), $case);
+            $lines = RankLines::of(40, $before, $moves, null, self::NAMES);
+            self::assertSame(
+                [['effect.resolve', ['number' => self::AUGUR, 'window' => 'on_ko']]],
+                array_map(static fn ($line): array => [$line->key, $line->params], $lines),
+                $case . ': its effect is served, its line written (E5/4.19)',
+            );
+            $served = $moves->served(new StepNames(null));
+            $kinds = array_map(static fn (array $move): string => $move['kind'] . ':' . ($move['card'] ?? ''), $served);
+            $effect = array_search('effect:' . $target, $kinds, true);
+            $gone = array_search('move:' . $target, $kinds, true);
+            self::assertIsInt($effect, $case);
+            self::assertIsInt($gone, $case);
+            self::assertLessThan($gone, $effect, '[En cas de KO] activated on the field, then it leaves (10.2.17.1)');
         }
 
         $koala = self::fromAttack(ResolveGames::KOALA, ResolveGames::ROBIN, 1, $placed);
@@ -205,7 +218,14 @@ final class DamageStepsTest extends TestCase
         self::assertNotSame(json_encode($before->resolution->toArray()), json_encode($after->resolution->toArray()));
         $moves = self::moves($before, $after);
         self::assertTrue($moves->partial, 'from the Attack step, an effect resolved in the rank');
-        self::assertSame([], RankLines::of(40, $before, $moves, null, self::NAMES));
+        self::assertSame(
+            [['effect.resolve', 0, ['number' => 'OP12-081', 'window' => 'when']]],
+            array_map(
+                static fn ($line): array => [$line->key, $line->seat, $line->params],
+                RankLines::of(40, $before, $moves, null, self::NAMES),
+            ),
+            'its effect has its line (E5/4.19), the rank stays partial',
+        );
     }
 
     /**

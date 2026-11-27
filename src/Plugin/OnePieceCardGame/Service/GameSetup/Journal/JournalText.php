@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
 
+use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\EffectWindow;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -57,6 +58,24 @@ final readonly class JournalText
             throw new \LogicException(sprintf('The line %s has no value for %s.', $entry->key, $holes));
         }
 
-        return $this->translator->trans($template->value, $entry->params, self::DOMAIN);
+        return $this->translator->trans($template->value, $this->labelled($entry->params), self::DOMAIN);
+    }
+
+    /**
+     * The `{window}` hole filled by the label of the window (`window.{id}`, E5/4.19), in the language served — the
+     * identifier itself for a window `EffectWindow` does not know.
+     *
+     * @param array<string, int|string> $params
+     *
+     * @return array<string, int|string>
+     */
+    private function labelled(array $params): array
+    {
+        $window = EffectWindow::tryFrom((string) ($params['window'] ?? ''));
+        if (null === $window) {
+            return $params;
+        }
+
+        return [...$params, 'window' => $this->translator->trans($window->label(), [], self::DOMAIN)];
     }
 }

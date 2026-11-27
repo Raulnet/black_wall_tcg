@@ -86,7 +86,12 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  *   `game.victory` (`subject` the winner), `game.double_defeat` or `game.draw` (no seat, no hole). A turn taken after
  *   the seat's own (`turn_start` with `extra`) writes `turn.extra` after its `turn.start`.
  *
- * Any other rank writes nothing — a phase reached, a step of a battle, an effect: no template says them yet.
+ * <a id="effet"></a>
+ * - **An effect** (E5/4.19): each `effect` move of a rank, `partial` or not, writes its line where it stands among the
+ *   moves ([`EffectLines`](EffectLines.php)) — `effect.resolve`, `effect.nothing` or `effect.skipped`; an effect not
+ *   activated or waiting for its cost writes none.
+ *
+ * Any other rank writes nothing — a phase reached, a step of a battle: no template says them yet.
  * `turn` is the turn the line happens in — the turn of the previous state, then the turn begun from its `turn_start`
  * on.
  */
@@ -108,37 +113,73 @@ final class RankLines
     ): array {
         $lines = null === $fact ? [] : self::damaged(self::fact($sequence, [$before, $after], $moves, $fact, $names));
         $imposed = null === $fact && !$moves->partial;
+        $states = [$before, ...null === $after ? [] : [$after]];
         if ($imposed && null !== $before->battle) {
             $over = self::over($sequence, $before->turn, $moves, $names);
+            $effects = array_map(static fn (StepMove $move): ?JournalEntry => EffectLines::of(
+                $sequence,
+                $before->turn,
+                $move,
+                $states,
+            ), $moves->moves);
 
-            return [...self::battled($sequence, $before, $moves, $names), ...$over];
+            return [...array_filter($effects), ...self::battled($sequence, $before, $moves, $names), ...$over];
         }
-        [$setup, $start] = [$imposed && 0 === $before->turn, $imposed && 0 < $before->turn];
-        $turn = $before->turn;
-        $groups = [];
-        foreach ($moves->moves as $move) {
+        [$grouped, $turn] = self::grouped($sequence, $before->turn, $moves, $imposed, $states, $names);
+
+        return [...$lines, ...$grouped, ...self::over($sequence, $turn, $moves, $names)];
+    }
+
+    /**
+     * The lines of the moves in order: one per kind of move and seat for the setup and the start of a turn, one per
+     * `turn_start`, one per `effect` where it stands.
+     *
+     * @param list<GameState>    $states
+     * @param array<int, string> $names
+     *
+     * @return array{list<JournalEntry>, int} the lines, and the turn the last of them happens in
+     */
+    private static function grouped(
+        int $sequence,
+        int $turn,
+        StepMoves $moves,
+        bool $imposed,
+        array $states,
+        array $names,
+    ): array {
+        [$setup, $start] = [$imposed && 0 === $turn, $imposed && 0 < $turn];
+        [$groups, $counts] = [[], []];
+        foreach ($moves->moves as $position => $move) {
             if (StepMoveKind::TurnStart === $move->kind) {
                 $turn = (int) $move->fields['turn'];
             }
+            $effect = EffectLines::of($sequence, $turn, $move, $states);
             $group = $start && StepMoveKind::TurnStart !== $move->kind ? self::turn($move) : self::group($move, $setup);
-            if (null === $group) {
+            if (null !== $effect || null === $group) {
+                $groups += null === $effect ? [] : ['effect|' . $position => $effect];
                 continue;
             }
             [$key, $seat, $weight] = $group;
             $id = $key->value . '|' . $seat . '|' . $turn;
-            $groups[$id] ??= [$key, $seat, $turn, 0];
-            $groups[$id][3] += $weight;
+            $groups[$id] ??= [$key, $seat, $turn];
+            $counts[$id] = ($counts[$id] ?? 0) + $weight;
             if (StepMoveKind::TurnStart === $move->kind && true === ($move->fields['extra'] ?? false)) {
-                $extra = JournalKey::TurnExtra;
-                $groups[$extra->value . '|' . $seat . '|' . $turn] = [$extra, $seat, $turn, 1];
+                $extra = JournalKey::TurnExtra->value . '|' . $seat . '|' . $turn;
+                [$groups[$extra], $counts[$extra]] = [[JournalKey::TurnExtra, $seat, $turn], 1];
             }
         }
-        foreach ($groups as [$key, $seat, $turn, $count]) {
-            $params = self::params($key, $seat, $turn, $count, $names);
+        $lines = [];
+        foreach ($groups as $id => $group) {
+            if ($group instanceof JournalEntry) {
+                [$lines[], $turn] = [$group, $group->turn];
+                continue;
+            }
+            [$key, $seat, $turn] = $group;
+            $params = self::params($key, $seat, $turn, $counts[$id], $names);
             $lines[] = JournalEntry::of($sequence, $turn, $seat, $key, $params);
         }
 
-        return [...$lines, ...self::over($sequence, $turn, $moves, $names)];
+        return [$lines, $turn];
     }
 
     /**

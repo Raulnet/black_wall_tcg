@@ -49,6 +49,12 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
  * | `game.double_defeat` | the `game_over` of a double defeat (9.2.1, ADR 0295, E5/4.28) | — |
  * | `game.draw` | the `game_over` of a draw (11.1.1.1, E5/4.28) | — |
  * | `turn.extra` | a `turn_start` with `extra` (E5/4.28) | `subject` |
+ * | `effect.resolve` | an `effect` move `executed` (8.6, E5/4.19, `EffectLines`) | `cardname`, `window` |
+ * | `effect.nothing` | an `effect` move `executed` whose rank changed nothing else (4.10.1) | `cardname`, `window` |
+ * | `effect.skipped` | an `effect` move `skipped`: not executed by the engine (E5/4.19) | `cardname`, `window` |
+ *
+ * `{window}` is filled by the LABEL of the window (`window.{id}` in the same pool, after the templates —
+ * [`EffectWindow`](../Step/EffectWindow.php)), the line's `params` keeping the engine's identifier.
  */
 enum JournalKey: string
 {
@@ -89,6 +95,9 @@ enum JournalKey: string
     case GameDoubleDefeat = 'game.double_defeat';
     case GameDraw = 'game.draw';
     case TurnExtra = 'turn.extra';
+    case EffectResolve = 'effect.resolve';
+    case EffectNothing = 'effect.nothing';
+    case EffectSkipped = 'effect.skipped';
 
     /** @return list<string> the holes of the template, sorted */
     public function holes(): array
@@ -103,6 +112,7 @@ enum JournalKey: string
             self::BattleCounterCharacter => ['amount', 'cardname', 'subject'],
             self::BattleKo, self::BattleBanish => ['cardname'],
             self::BattleClash, self::BattleFailed => ['attack', 'defense'],
+            self::EffectResolve, self::EffectNothing, self::EffectSkipped => ['cardname', 'window'],
             self::BattleDeclareAttack, self::BattleAttackTarget, self::BattleBlock,
             self::MainDiscardCharacter, self::BattleTrigger => ['cardname', 'subject'],
             default => ['subject'],

@@ -63,6 +63,12 @@ final class StepNames
         return $hidden->hides($id) ? $hidden->name($id) : null;
     }
 
+    /** Whether this seat does NOT see `$id` in `$state` — never without a seat (an `effect` move, E5/4.19). */
+    public function hides(string $id, GameState $state): bool
+    {
+        return null !== $this->viewer && $this->hiddenIn($state)->hides($id);
+    }
+
     private function hiddenIn(GameState $state): OnePieceHiddenCards
     {
         if (!$this->hidden->offsetExists($state)) {

@@ -10,6 +10,7 @@ use App\Plugin\OnePieceCardGame\Game\Referee;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
+use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalEntry;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalKey;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\RankLines;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\OnePieceHiddenCards;
@@ -27,7 +28,7 @@ use PHPUnit\Framework\TestCase;
  * function of two states (`MainSteps#jouer-un-evenement`, `CounterSteps#evenement`), on a real game of the Draft played
  * by the stepwise referee to turn five (Robin against Kaido): the payment, then the card from the hand to the top of
  * the trash, revealed to the other seat; its line. The rank where its effect applies stays `partial` (ADR 0419) — but
- * one where it applies NOTHING is served with no move (`MainSteps#evenement-sans-effet`).
+ * one where it applies NOTHING is served by its `effect` move alone (`EffectSteps#seul`, E5/4.19).
  *
  * - `OP09-096` « My Era...Begins!! » — cost 1, « [Main] Look at 3 cards from the top of your deck … »;
  * - `OP16-058` — cost 1, « [Main] If you have 10 DON!! cards on your field, … »: idle at turn five (five DON!!);
@@ -75,7 +76,10 @@ final class EventStepsTest extends TestCase
         self::assertLine($game->state, $moves, self::played(), JournalKey::MainPlayEvent, 0, self::LOOK);
     }
 
-    /** An Event whose `[Principale]` applies nothing: its card served, then the rank of its effect with no move. */
+    /**
+     * An Event whose `[Principale]` applies nothing: its card served, then the rank of its effect with its `effect`
+     * move alone (E5/4.19), and its line « rien ne se passe ».
+     */
     public function test_an_event_whose_effect_applies_nothing_is_served_in_full(): void
     {
         [$game, $card] = ResolveGames::inHand(self::board(), 0, self::IDLE_MAIN);
@@ -86,8 +90,8 @@ final class EventStepsTest extends TestCase
         $next = self::next($after);
         $resolved = StepMoves::of($after->state, $next, null);
         self::assertFalse($resolved->partial, 'nothing moved: said in full');
-        self::assertSame([], $resolved->served(new StepNames(null)));
-        self::assertSame([], RankLines::of(41, $after->state, $resolved, null, self::NAMES));
+        self::assertSame([self::effect(0, $card, 'main')], $resolved->served(new StepNames(null)));
+        self::assertNothing(RankLines::of(41, $after->state, $resolved, null, self::NAMES), 0, self::IDLE_MAIN, 'main');
         self::assertSame(RequestKind::Main, $next->pending?->kind);
     }
 
@@ -124,7 +128,7 @@ final class EventStepsTest extends TestCase
         self::assertLine($asked->state, $moves, self::countered(), JournalKey::BattleCounterEvent, 0, self::KONG_GUN);
     }
 
-    /** An Event `[Contre]` whose head « si » is false: the counter served, the rank of its effect with no move. */
+    /** An Event `[Contre]` whose head « si » is false: the counter served, the rank of its effect with its `effect`. */
     public function test_an_event_counter_whose_effect_applies_nothing_is_served_in_full(): void
     {
         [$asked, $card] = self::asked(self::IDLE_COUNTER, self::referee(), self::ROBIN);
@@ -137,9 +141,26 @@ final class EventStepsTest extends TestCase
         $next = self::next($done);
         $resolved = StepMoves::of($done->state, $next, null);
         self::assertFalse($resolved->partial);
-        self::assertSame([], $resolved->served(new StepNames(null)));
-        self::assertSame([], RankLines::of(41, $done->state, $resolved, null, self::NAMES));
+        self::assertSame([self::effect(1, $card, 'counter')], $resolved->served(new StepNames(null)));
+        $lines = RankLines::of(41, $done->state, $resolved, null, self::NAMES);
+        self::assertNothing($lines, 1, self::IDLE_COUNTER, 'counter');
         self::assertSame(RequestKind::Counter, $next->pending?->kind, 'a card left to counter with: asked again');
+    }
+
+    /** @return array<string, mixed> the `effect` move of `$card`'s first effect, executed (E5/4.19) */
+    private static function effect(int $seat, string $card, string $window): array
+    {
+        return ['kind' => 'effect', 'seat' => $seat, 'card' => $card, 'effect' => 't0', 'window' => $window,
+            'outcome' => 'executed'];
+    }
+
+    /** @param list<JournalEntry> $lines the one line `effect.nothing` of `$number` opened by `$window` */
+    private static function assertNothing(array $lines, int $seat, string $number, string $window): void
+    {
+        self::assertSame(
+            [[JournalKey::EffectNothing->value, $seat, ['number' => $number, 'window' => $window]]],
+            array_map(static fn (JournalEntry $line): array => [$line->key, $line->seat, $line->params], $lines),
+        );
     }
 
     /** Read twice, the same bytes for every reader; an Event that also trashed a card of the hand is `partial`. */

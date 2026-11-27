@@ -4,13 +4,10 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
 
-use App\Plugin\OnePieceCardGame\Game\Play\PlayEffects;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
-use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\Phase;
-use App\Plugin\OnePieceCardGame\Game\State\QueuedEffect;
 use App\Plugin\OnePieceCardGame\Game\State\SeatState;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
@@ -67,11 +64,10 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *
  * <a id="evenement-sans-effet"></a>
  * **The imposed rank where an Event's effect applies NOTHING** (4.10.1, 1.3.2, one-piece E5/4.25) — its head « si »
- * false (« If you have 10 DON!! … »), « up to 1 » with nothing to choose — serves NO move, not `partial`: the effects
- * queued before (the Event's `[Principale]` or `[Contre]`, its card in its owner's trash in both states, and those
- * opened after it) all `executed` (`State/EffectOutcome`: a failed condition is part of an execution), nothing left
- * queued nor resolving, and the two states otherwise the same but for the request posed again. Nothing moved: the
- * rank is said in full without a word of the effect. Any other rank of an effect stays `partial` (ADR 0419).
+ * false (« If you have 10 DON!! … »), « up to 1 » with nothing to choose — is a rank its effects say in full
+ * ([`EffectSteps#seul`](EffectSteps.php#seul), E5/4.19): its `effect` moves, `executed` (`State/EffectOutcome`: a
+ * failed condition is part of an execution), not `partial`. Any other rank of an effect stays `partial` (ADR 0419),
+ * its effects served all the same.
  */
 final class MainSteps
 {
@@ -91,42 +87,6 @@ final class MainSteps
             'discard_character' => self::discardCharacter($before, $after, $fact->seat),
             default => null,
         };
-    }
-
-    /**
-     * [Above](#evenement-sans-effet) — `[]` when the imposed step from `$before` to `$after` resolved an Event's
-     * effect that changed nothing, else null.
-     *
-     * @return list<StepMove>|null
-     */
-    public static function idleEvent(GameState $before, GameState $after): ?array
-    {
-        [$queue, $resolution] = [$before->resolution->queue, $after->resolution];
-        $event = $queue[0] ?? null;
-        if (null === $event || !in_array($event->window, [PlayEffects::MAIN, PlayEffects::COUNTER], true)
-            || null !== $before->resolution->current || null !== $before->resolution->knockOut
-            || [] !== $resolution->queue || null !== $resolution->current || null !== $resolution->knockOut
-            || [] !== $resolution->revealed || [] !== $resolution->outside) {
-            return null;
-        }
-        foreach ([$before, $after] as $state) {
-            if (!in_array($event->card, $state->seat($event->seat)->zone(ZoneKind::Trash)->ids(), true)) {
-                return null;
-            }
-        }
-        $executed = array_map(
-            static fn (QueuedEffect $one): array => EffectOutcome::executed($one)->toArray(),
-            $queue,
-        );
-        $outcomes = array_map(static fn (EffectOutcome $one): array => $one->toArray(), $resolution->outcomes);
-
-        return $executed === $outcomes && self::still($before) === self::still($after) ? [] : null;
-    }
-
-    /** @return array<string, mixed> `$state` but for its resolution and its request: what a void effect leaves */
-    private static function still(GameState $state): array
-    {
-        return array_diff_key($state->toArray(), ['resolution' => true, 'pending' => true]);
     }
 
     /** @return list<StepMove>|null [above](#jouer-un-personnage) — null unless one card went from hand to Character */

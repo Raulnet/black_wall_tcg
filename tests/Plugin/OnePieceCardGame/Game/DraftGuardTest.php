@@ -70,6 +70,8 @@ final class DraftGuardTest extends TestCase
         self::DOOR_DIRECTORY . 'Step/EndSteps.php' => 'OnePieceSessionPlay.php',
         self::DOOR_DIRECTORY . 'Journal/OnePieceJournal.php' => 'OnePieceSessionPlay.php',
         self::DOOR_DIRECTORY . 'Journal/RankLines.php' => 'OnePieceSessionPlay.php',
+        self::DOOR_DIRECTORY . 'Step/EffectSteps.php' => 'OnePieceSessionPlay.php',
+        self::DOOR_DIRECTORY . 'Journal/EffectLines.php' => 'OnePieceSessionPlay.php',
     ];
 
     public function test_every_class_of_game_carries_draft_with_its_reason(): void
