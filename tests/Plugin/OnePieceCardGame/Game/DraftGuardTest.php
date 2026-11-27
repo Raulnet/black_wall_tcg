@@ -28,12 +28,13 @@ final class DraftGuardTest extends TestCase
 
     /**
      * The files outside `Game/` that may name the Draft engine — the seat contracts of the Core (ADR 0364) and the
-     * classes they delegate to (one-piece E5/4.4, E5/4.5, E5/4.6, E5/4.7, E5/4.8, E5/4.11, E5/4.13.1, E5/4.29), each with the contract file that reaches it
+     * classes they delegate to (one-piece E5/4.4, E5/4.5, E5/4.6, E5/4.7, E5/4.8, E5/4.11, E5/4.13.1, E5/4.29, E5/4.35), each with the contract file that reaches it
      * (null: it is one).
      */
     private const array DOORS = [
         self::DOOR_DIRECTORY . 'OnePieceSessionSetup.php' => null,
         self::DOOR_DIRECTORY . 'OnePieceSessionLifecycle.php' => null,
+        self::DOOR_DIRECTORY . 'OnePieceSessionConcede.php' => null,
         self::DOOR_DIRECTORY . 'OnePieceEngine.php' => 'OnePieceSessionPlay.php',
         self::DOOR_DIRECTORY . 'OnePieceSessionState.php' => 'OnePieceSessionPlay.php',
         self::DOOR_DIRECTORY . 'OnePieceProjection.php' => 'OnePieceSessionPlay.php',

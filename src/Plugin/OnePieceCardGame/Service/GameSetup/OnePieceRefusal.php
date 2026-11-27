@@ -30,6 +30,9 @@ enum OnePieceRefusal: string
     /** The game is over (1.2.1): nothing is asked of anyone. */
     case GameOver = 'game_over';
 
+    /** The game has not begun (5.2.1): its setup is before the game, which cannot be conceded yet. */
+    case GameNotStarted = 'game_not_started';
+
     /** The engine stopped with neither request nor end, or a CPU seat could not answer its own offer. */
     case EngineDefect = 'engine_defect';
 

@@ -73,6 +73,7 @@ quoi répondre**. Ils suivent tous la même forme, celle de `DeckChainsInterface
 | `AnalyseGameInterface` | les termes de l'état complet | `AnalyseGameService` |
 | `CardCatalogInterface` | le filtre, la page de cartes et la barre de filtres d'un jeu dont le modèle commun ne suffit pas | `CardCatalogService` |
 | `DeckLegalityInterface` | la checklist de construction d'un deck, chaque ligne avec sa règle ([ADR 0194](../docs/adr/0194-la-legalite-d-un-deck-est-un-contrat-optionnel-resolu-par-jeu.md)) | `DeckLegalityService` |
+| `GameSessionConcedeInterface` | la concession d'une partie en cours par un siège, à tout moment ([ADR 0425](../docs/adr/0425-la-concession-passe-par-une-route-du-core-utilisable-a-tout-moment.md)) | `GameSessionConcedeService` |
 | `DeckBuilderInterface` | le gabarit de l'écran de construction d'un deck et son contexte, Riftbound restant le chemin par défaut ([ADR 0197](../docs/adr/0197-le-constructeur-de-deck-d-un-jeu-est-un-contrat-optionnel.md)) | `DeckBuilderService` |
 
 **Ne pas les implémenter est une réponse, jamais un manque** : Magic et Cyberpunk n'ont ni corpus

@@ -89,6 +89,7 @@ publics. Un siège humain *est* un compte, d'où la création déjà gardée. Le
 | `POST /api/sessions/{id}/action` | idem, **plus un siège** (`403 NOT_A_PLAYER`) | idem |
 | `POST /api/sessions/{id}/advance` | idem | idem |
 | `POST /api/sessions/{id}/rollback` | idem | idem |
+| `POST /api/sessions/{id}/concede` | idem, **plus un siège** (`403 NOT_A_PLAYER`) | idem |
 
 Les trois lectures JSON n'exigent **aucun siège**, et c'est ce qui les distingue encore des
 écritures de la même route : lire où l'on peut revenir n'écrit rien.
@@ -129,6 +130,7 @@ Retournent exclusivement du JSON. Utilisés par le JS pour les interactions dyna
 | `/api/sessions/{id}/advance`           | POST    | **Un** pas du moteur (**écrite**)  |
 | `/api/sessions/{id}/rollback`          | GET     | Points de reprise (**écrite**)     |
 | `/api/sessions/{id}/rollback`          | POST    | Reprendre plus tôt (**écrite**)    |
+| `/api/sessions/{id}/concede`           | POST    | Concéder, à tout moment (**écrite**) |
 | `/api/sessions/{id}/journal`           | GET     | Journal des décisions (**écrite**) |
 | `/api/rules/{gameSlug}/{index}`       | GET     | Une règle depuis son numéro        |
 | `/api/decks/{id}/chains`              | GET     | Chaînes d'un deck (**écrite**)     |
@@ -220,6 +222,11 @@ mêmes tirages. Le `GET` rend les points de reprise (compte, aucun siège) ; le 
 partie sans humain (`409` périmé, `404 NO_SNAPSHOT`, `409 ALREADY_AT_TARGET`). Aucun plugin n'est traversé hors
 projection, et le statut suit l'état repris par `rewind_to_setup` / `rewind_to_play`, qui ne vont que vers l'arrière
 — [task-08](../docs/tasks/task-08-historique-replay-whatif.md#journal-des-agent).
+
+`POST /api/sessions/{id}/concede` **concède pour le siège de l'utilisateur, à tout moment** — hors de son tour, pendant
+une demande posée à l'autre siège : sans payload ni `seq`, par le contrat optionnel `GameSessionConcedeInterface` ; un
+jeu qui ne l'implémente pas répond `422 CONCESSION_UNSUPPORTED`, un refus de règle garde le code du plugin, et la
+réponse est celle de `/action` ([ADR 0425](../docs/adr/0425-la-concession-passe-par-une-route-du-core-utilisable-a-tout-moment.md)).
 
 `GET /api/sessions/{id}/journal` est l'exception qui confirme la règle : il **ne traverse aucun
 plugin**. Une décision consignée n'est que des identifiants opaques et du JSON (`session_decisions`,

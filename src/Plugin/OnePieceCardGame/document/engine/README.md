@@ -799,6 +799,10 @@ disparaît. Un tampon de paiement ouvert est perdu, sans fait
 **Le rejeu n'ouvre que cette porte** : `replay()` rejuge contre l'offre tout fait qui porte `answers`, et refuse un fait
 sans `answers` qui n'est pas un `concede` ; un `concede` qui porterait `answers` est refusé par sa règle, comme un
 abandon d'une partie finie. Aucune carte ne le lit : aucun effet ne le force ni ne le remplace.
+**Un siège humain l'envoie par `POST /api/sessions/{id}/concede`** (`Service/GameSetup/OnePieceSessionConcede`, le
+contrat optionnel `GameSessionConcedeInterface`) : un rang, sa ligne de journal, la ligne du tampon supprimée ; refusé
+sur une partie finie (`game_over`) ou pas encore commencée (`game_not_started`, 5.2.1)
+([fiche E5/4.35](../../../../../docs/tasks/one-piece/E5-moteur/4.35-la-concession-la-route-du-core-et-son-contrat.md)).
 
 ## Les effets en cours, la puissance et le coût
 
