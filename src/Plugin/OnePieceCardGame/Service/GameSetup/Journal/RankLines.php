@@ -68,8 +68,9 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  *   `battle.clash` with `attack` and `defense` (E5/4.33, ADR 0432) — the seat of that line is the attacker's —, then
  *   one line per card it took, the seat that takes it named: `battle.damage` for a Life card to the hand (`subject`
  *   the seat hit) — two under `[Double attaque]` —, `battle.banish` for a Life card trashed by `[Exil]` (`number`),
- *   `battle.ko` for its Character K.O.'d (`number`, its name the reading's); or `battle.failed`, without a hole, when
- *   the attack is lower — the attacker's, its powers said by the line before. A Life card whose `[Déclenchement]` is
+ *   `battle.ko` for its Character K.O.'d (`number`, its name the reading's), and `battle.damage` for the damage to a
+ *   Leader without Life that ends the game, before `game.victory` (ADR 0452); or `battle.failed` when the attack is
+ *   lower — the attacker's, its powers said again (`attack`, `defense`, ADR 0452). A Life card whose `[Déclenchement]` is
  *   asked has no line at that rank, a card leaving no zone for the trash none, the End of the battle (`expire`) none.
  *   A `partial` step writes nothing, as before.
  *
@@ -395,8 +396,8 @@ final class RankLines
 
     /**
      * [Above](#degat) — the lines of a rank of the Damage step: the powers compared when it compares, then the attack
-     * failed, or one line per card it took — a Life card to the hand, a Life card banished, a Character K.O.'d. A card leaving no zone for the trash (10.1.5.3)
-     * and the End (`expire`) write none.
+     * failed, or one line per card it took — a Life card to the hand, a Life card banished, a Character K.O.'d — and the
+     * damage of the final blow. A card leaving no zone for the trash (10.1.5.3) and the End (`expire`) write none.
      *
      * @param array<int, string> $names
      *
@@ -411,7 +412,9 @@ final class RankLines
             $params = ['attack' => (int) $first->fields['attack'], 'defense' => (int) $first->fields['defense']];
             $lines[] = JournalEntry::of($sequence, $before->turn, $active, JournalKey::BattleClash, $params);
             if (true !== $first->fields['won']) {
-                return [...$lines, JournalEntry::of($sequence, $before->turn, $active, JournalKey::BattleFailed, [])];
+                $failed = JournalEntry::of($sequence, $before->turn, $active, JournalKey::BattleFailed, $params);
+
+                return [...$lines, $failed];
             }
         }
         $defender = 1 - $active;
@@ -437,8 +440,30 @@ final class RankLines
             ));
             $lines[] = JournalEntry::of($sequence, $before->turn, $defender, $key, $params);
         }
+        if (self::finalBlow($moves, $active)) {
+            $subject = ['subject' => $names[$defender]];
+            $lines[] = JournalEntry::of($sequence, $before->turn, $defender, JournalKey::BattleDamage, $subject);
+        }
 
         return $lines;
+    }
+
+    /**
+     * [Above](#degat) — whether the rank ends the game by a damage to a Leader without Life (1.2.1.1.1, ADR 0452): its
+     * `game_over` names the attacker the winner and the defender lost for `no_life`.
+     */
+    private static function finalBlow(StepMoves $moves, int $active): bool
+    {
+        foreach ($moves->moves as $move) {
+            $causes = $move->fields['causes'] ?? null;
+            if (StepMoveKind::GameOver === $move->kind && 'victory' === $move->fields['result']
+                && $active === (int) $move->fields['winner'] && is_array($causes)
+                && 'no_life' === ($causes[1 - $active] ?? null)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @return array{number: string}|null the NUMBER of the card `$id` in `$before`, null when no seat holds it */

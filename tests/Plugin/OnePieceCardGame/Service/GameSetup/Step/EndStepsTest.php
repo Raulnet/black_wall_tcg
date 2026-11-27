@@ -65,9 +65,10 @@ final class EndStepsTest extends TestCase
         );
         self::assertSame('end', $after->battle?->toArray()['step'], 'the battle kept at its End step');
         self::assertSame(
-            [['battle.clash', 0, ['attack' => $served[0]['attack'], 'defense' => $served[0]['defense']]], ['game.victory', 0, ['subject' => 'Player 1']]],
+            [['battle.clash', 0, ['attack' => $served[0]['attack'], 'defense' => $served[0]['defense']]],
+                ['battle.damage', 1, ['subject' => 'Player 2']], ['game.victory', 0, ['subject' => 'Player 1']]],
             self::lines($before, $moves, null),
-            'the powers compared, then the result (E5/4.33)',
+            'the powers compared, the damage to a Leader without Life, then the result (ADR 0452)',
         );
     }
 
@@ -85,9 +86,11 @@ final class EndStepsTest extends TestCase
         self::assertSame([$last, 'life', 'hand'], [$served[1]['card'], $served[1]['from']['zone'],
             $served[1]['to']['zone']]);
         self::assertSame(
-            [['battle.clash', 0, ['attack' => $served[0]['attack'], 'defense' => $served[0]['defense']]], ['battle.damage', 1, ['subject' => 'Player 2']],
+            [['battle.clash', 0, ['attack' => $served[0]['attack'], 'defense' => $served[0]['defense']]],
+                ['battle.damage', 1, ['subject' => 'Player 2']], ['battle.damage', 1, ['subject' => 'Player 2']],
                 ['game.victory', 0, ['subject' => 'Player 1']]],
             self::lines($before, $moves, null),
+            'the last Life card, then the second damage on a Leader without Life (ADR 0452)',
         );
     }
 

@@ -36,11 +36,12 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
  * | `battle.counter_event` | fact `counter` of an Event (7.1.3.1.2, E5/4.25) | `cardname`, `cost` (paid), `subject` |
  * | `battle.no_counter` | fact `counter` without a card (7.1.3.1.3, E5/4.15) | `subject` |
  * | `battle.clash` | the Damage step, the powers compared (7.1.4.1, E5/4.33, ADR 0432) | `attack`, `defense` |
- * | `battle.damage` | the Damage step, a Life card to the hand (7.1.4.1.1.2, E5/4.16), or an activated
- *   `[Déclenchement]` before its own line (E5/4.33, ADR 0431) | `subject` (the seat hit) |
+ * | `battle.damage` | the Damage step, a Life card to the hand (7.1.4.1.1.2, E5/4.16), the damage to a Leader without
+ *   Life before `game.victory` (ADR 0452), or an activated `[Déclenchement]` before its own line (E5/4.33, ADR 0431) |
+ *   `subject` (the seat hit) |
  * | `battle.ko` | the Damage step, the Character attacked K.O.'d (7.1.4.1.2, E5/4.16) | `cardname` |
- * | `battle.failed` | the Damage step, the attack lower than the defense (7.1.4.2, E5/4.16) — its powers said by
- *   `battle.clash` (E5/4.33) | — |
+ * | `battle.failed` | the Damage step, the attack lower than the defense (7.1.4.2, E5/4.16) — its powers said again
+ *   after `battle.clash` (ADR 0452) | `attack`, `defense` |
  * | `battle.trigger` | fact `respond_to_trigger`, activated (10.1.5.1, E5/4.26) | `cardname`, `subject` |
  * | `battle.banish` | the Damage step, a Life card trashed by [Exil] (10.1.3.1, E5/4.26) | `cardname` |
  * | `game.victory` | the `game_over` of a victory (1.2.1, E5/4.28) | `subject` (the winner) |
@@ -93,7 +94,7 @@ enum JournalKey: string
     public function holes(): array
     {
         return match ($this) {
-            self::DecksShuffled, self::GameDoubleDefeat, self::GameDraw, self::BattleFailed => [],
+            self::DecksShuffled, self::GameDoubleDefeat, self::GameDraw => [],
             self::OpeningHand, self::Life, self::TurnDraw, self::TurnDon => ['count', 'subject'],
             self::TurnStart => ['subject', 'turn'],
             self::MainGiveDon => ['cardname', 'count', 'subject'],
@@ -101,7 +102,7 @@ enum JournalKey: string
             self::BattleCounterEvent => ['cardname', 'cost', 'subject'],
             self::BattleCounterCharacter => ['amount', 'cardname', 'subject'],
             self::BattleKo, self::BattleBanish => ['cardname'],
-            self::BattleClash => ['attack', 'defense'],
+            self::BattleClash, self::BattleFailed => ['attack', 'defense'],
             self::BattleDeclareAttack, self::BattleAttackTarget, self::BattleBlock,
             self::MainDiscardCharacter, self::BattleTrigger => ['cardname', 'subject'],
             default => ['subject'],

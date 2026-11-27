@@ -129,7 +129,10 @@ final class GameSessionOnePieceDamageTest extends WebTestCase
             foreach (array_slice($step['moves'], 1) as $move) {
                 self::assertSame('expire', $move['kind'], $at . ': nothing else when the attack fails');
             }
-            $this->assertLine($rank, 'battle.failed', [], ['The attack fails', 'L\'attaque échoue']);
+            $this->assertLine($rank, 'battle.failed', ['attack' => $clash['attack'], 'defense' => $clash['defense']], [
+                sprintf('The attack fails (%d against %d)', $clash['attack'], $clash['defense']),
+                sprintf('L\'attaque échoue (%d contre %d)', $clash['attack'], $clash['defense']),
+            ]);
 
             return 'failed';
         }

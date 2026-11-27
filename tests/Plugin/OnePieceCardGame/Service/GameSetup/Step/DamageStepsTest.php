@@ -116,7 +116,10 @@ final class DamageStepsTest extends TestCase
             $moves->served(new StepNames(0)),
         );
         self::assertSame(self::power($asked->state, 1, 's1-c00'), self::power($after, 1, 's1-c00'));
-        self::assertLine($before, $moves, JournalKey::BattleFailed, 0, []);
+        self::assertLine($before, $moves, JournalKey::BattleFailed, 0, [
+            'attack' => $clash['attack'],
+            'defense' => $clash['defense'],
+        ]);
     }
 
     /**

@@ -17,7 +17,8 @@ use Symfony\Component\Translation\LocaleSwitcher;
  * One-piece E5/4.28 — the end of the game in `projection.step` and `projection.journal`, on games played through the
  * Core's routes and read rank by rank: the demonstration pair, CPU against CPU.
  *
- * - seed 1: the final blow from the Damage step at rest — `clash` then `game_over`, served to the three readers;
+ * - seed 1: the final blow from the Damage step at rest — `clash` then `game_over`, served to the three readers, and
+ *   its lines `battle.clash`, `battle.damage`, `game.victory` (ADR 0452);
  * - seed 7: the final blow from the Attack step (the Block and Counter steps crossed in the same rank, neither offered),
  *   served since E5/4.32 as one from the Damage step (`DamageSteps#attaque`) — `clash` then `game_over`, no `partial`;
  * - a human who sends `concede` is refused — no source offers it (`OnePieceSessionAnswer::apply()` knows only
@@ -57,7 +58,7 @@ final class GameSessionOnePieceEndTest extends WebTestCase
             ['result' => 'victory', 'winner' => 0, 'causes' => [null, 'no_life']],
             $this->projectionOf($last, null)['outcome'],
         );
-        $this->assertOneLine($last, 'game.victory', ['subject' => 'Player 1'], ['%s win the game', '%s gagne la partie']);
+        $this->assertFinalBlow($last, 'Player 1', 'Player 2');
         $this->writeExample('end-final-blow-example.json', ['rank' => $last, 'step' => $examples,
             'journal' => $this->journalOf($last)]);
     }
@@ -87,7 +88,7 @@ final class GameSessionOnePieceEndTest extends WebTestCase
             );
             $examples[null === $viewer ? 'spectator' : 'seat' . $viewer] = $step;
         }
-        $this->assertOneLine($last, 'game.victory', ['subject' => 'Player 2'], ['%s win the game', '%s gagne la partie']);
+        $this->assertFinalBlow($last, 'Player 2', 'Player 1');
         $this->writeExample('end-final-blow-from-attack-example.json', ['rank' => $last, 'step' => $examples,
             'journal' => $this->journalOf($last)]);
     }
@@ -128,6 +129,30 @@ final class GameSessionOnePieceEndTest extends WebTestCase
     }
 
     /** The concession of `$seat` written as a fact of the routes: its rank, its journal line. */
+    /**
+     * ADR 0452 — the final blow on a Leader without Life: the powers compared, the damage taken by the seat that
+     * loses, then the victory, in English and in French.
+     */
+    private function assertFinalBlow(int $rank, string $winner, string $loser): void
+    {
+        $this->assertClash($rank);
+        $switcher = static::getContainer()->get(LocaleSwitcher::class);
+        \assert($switcher instanceof LocaleSwitcher);
+        $english = array_slice($this->journalOf($rank), -3);
+        $french = array_slice($switcher->runWithLocale('fr', fn (): array => $this->journalOf($rank)), -3);
+        self::assertSame(
+            ['battle.clash', 'battle.damage', 'game.victory'],
+            array_column($english, 'key'),
+            sprintf('rank %d', $rank),
+        );
+        self::assertSame(['subject' => $loser], $english[1]['params']);
+        self::assertSame(['subject' => $winner], $english[2]['params']);
+        self::assertSame([$loser . ' take 1 damage', $winner . ' win the game'], [$english[1]['text'],
+            $english[2]['text']]);
+        self::assertSame([$loser . ' subit 1 dégât', $winner . ' gagne la partie'], [$french[1]['text'],
+            $french[2]['text']]);
+    }
+
     private function concede(int $seat): int
     {
         $container = static::getContainer();

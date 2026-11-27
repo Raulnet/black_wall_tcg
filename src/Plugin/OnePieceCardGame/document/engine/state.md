@@ -506,7 +506,9 @@ servi ; `battle.counter_event` nomme l'Événement (`number`, `cardname`) et por
 ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#contrer)). **L'étape de Dégât écrit d'abord la comparaison**, `battle.clash` (`attack`,
 `defense`, au siège de l'attaquant), **puis une ligne par carte prise** : `battle.damage` nomme le siège qui subit
 (`subject`) — deux sous `[Double attaque]` —, `battle.banish` la carte de Vie exilée (`number`, `cardname`),
-`battle.ko` le Personnage mis K.O. (`number`, `cardname`) ; `battle.failed`, sans trou, quand l'attaque échoue ; la
+`battle.ko` le Personnage mis K.O. (`number`, `cardname`) ; `battle.failed` quand l'attaque échoue, ses puissances
+redites (`attack`, `defense`, ADR 0452) ; **le coup final sur un Leader
+sans Vie écrit son dégât**, `battle.damage` avant `game.victory` (même ADR) ; la
 carte de Vie dont le `[Déclenchement]` est demandé n'en écrit pas à ce rang, la fin du combat aucune
 ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#degat)). **Un `[Déclenchement]` écrit son dégât au rang
 de la réponse** : refusé, `battle.damage`, la ligne d'un dégât simple ; activé, `battle.damage` puis `battle.trigger`
@@ -516,6 +518,7 @@ siège ni trou) ; le fait `concede` écrit `game.concede` avant elle ; un `turn_
 `turn.start` ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#fin)). **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
 six ou atteint l'origine. **Un rang de `/rollback` n'écrit rien, et la lecture reprend au rang qu'il recopie** : après
 un retour arrière, le journal est celui du rang repris.
+
 
 ## Ce que le schéma ne tient pas
 
