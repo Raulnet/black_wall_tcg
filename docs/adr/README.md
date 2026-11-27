@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**389 ADR.**
+**390 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -395,3 +395,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0449](0449-la-puissance-changee-par-un-contre-d-evenement-one-piece-est-posee-sans-animation-jusqu-aux-effets-servis.md) | 2026-11-26 | acceptée | La puissance changée par un Contre d'Événement One Piece est posée sans animation jusqu'aux effets servis |
 | [0450](0450-cinq-reponses-de-raulnet-sur-le-contre-paye-au-tampon-et-le-combat-direct-one-piece-l-ecrit-tient.md) | 2026-11-26 | acceptée | Cinq réponses de Raulnet sur le contre payé au tampon et le combat direct One Piece : l'écrit tient |
 | [0451](0451-sept-reponses-de-raulnet-sur-incliner-ses-don-a-l-ecran-et-le-sixieme-personnage-one-piece-l-ecrit-tient.md) | 2026-11-26 | acceptée | Sept réponses de Raulnet sur incliner ses DON!! à l'écran et le sixième Personnage One Piece : l'écrit tient |
+| [0452](0452-le-journal-one-piece-redit-les-puissances-a-l-echec-d-une-attaque-et-ecrit-le-degat-du-coup-final.md) | 2026-11-27 | acceptée | Le journal One Piece redit les puissances à l'échec d'une attaque et écrit le dégât du coup final |
