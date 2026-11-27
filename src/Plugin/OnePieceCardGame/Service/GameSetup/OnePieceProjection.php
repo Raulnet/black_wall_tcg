@@ -14,6 +14,7 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\GameStateVersion;
 use App\Plugin\OnePieceCardGame\Game\State\OtherArtefacts;
 use App\Plugin\OnePieceCardGame\Game\State\StatePolicy;
+use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalPages;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\OnePieceJournal;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\OnePieceStep;
 
@@ -38,8 +39,10 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\OnePieceStep;
  * resumed, nothing is offered on it and no value is derived from it; `step` — what wrote this rank and its moves in
  * order, masked like the state (`Step/OnePieceStep`, one-piece E5/4.6), served at every rank, never stored;
  * `journal` — the last lines of the light journal up to this rank, translated, the same for every seat
- * (`Journal/OnePieceJournal`, one-piece E5/4.7); `payment` — the payment in progress of a human seat, its line re-read
- * at the LAST rank only (`OnePiecePayments`, `OnePiecePaymentView`, one-piece E5/4.11), null otherwise: while it is
+ * (`Journal/OnePieceJournal`, one-piece E5/4.7), and `journalBefore`, the cursor of the page before those lines, null
+ * once they reach the origin — `journalPage`, that page, served only when `/state` asks for it
+ * (`Journal/JournalPages`, one-piece E5/4.34, ADR 0426); `payment` — the payment in progress of a human seat, its line
+ * re-read at the LAST rank only (`OnePiecePayments`, `OnePiecePaymentView`, one-piece E5/4.11), null otherwise: while it is
  * open, `awaiting` is its `pay` request and `legalActions` its gestures, for the paying seat alone. The DON!! a human
  * seat engaged AHEAD of any card (ADR 0424, one-piece E5/4.29, `OnePieceDonsAhead`) are served to every reader
  * (ADR 0435), `payment.for` null, and its `main` or `counter` offer carries `engage_don` and `disengage_don` beside
@@ -55,6 +58,7 @@ final readonly class OnePieceProjection
         private OnePieceStep $step,
         private OnePieceJournal $journal,
         private OnePiecePayments $payments,
+        private JournalPages $pages,
     ) {
     }
 
@@ -78,6 +82,7 @@ final readonly class OnePieceProjection
             : null;
         $asked = null !== $offer && $offer->request->seat === $forSeat;
         $masked = null !== $forSeat;
+        $journal = $this->journal->reading($session, $snapshot, $state);
 
         return [
             'masked' => $masked,
@@ -101,10 +106,11 @@ final readonly class OnePieceProjection
             'advance' => $resumable && (!$atRest || self::cpuAsked($session, $offer)),
             'outcome' => $state->outcome?->toArray(),
             'step' => $this->step->of($session, $snapshot, $state, $forSeat),
-            'journal' => $this->journal->of($session, $snapshot, $state),
+            'journal' => $this->journal->served($session, $journal),
+            'journalBefore' => $journal->before?->toArray(),
             'payment' => OnePiecePaymentView::of($buffer, $state, $forSeat)
                 ?? OnePiecePaymentView::ahead($ahead),
-        ];
+        ] + $this->pages->of($session, $snapshot);
     }
 
     /**
