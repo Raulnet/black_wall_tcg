@@ -59,6 +59,15 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
  * | `effect.decline` | the same, an effect or its cost declined (8.1.2, 8.3.1.4, E5/4.23) | `cardname` (the
  *   effect's), `subject` |
  * | `effect.option` | the same, one of several options (8.4.4, E5/4.23) | `count` (from 1), `subject` |
+ * | `effect.draw`, `effect.discard`, `effect.mill`, `effect.search`, `effect.to_deck_count` | the cards of one seat an
+ *   effect draws, trashes from the hand or the deck, adds from the deck, places in the deck unseen (E5/4.20,
+ *   `EffectCardLines`) | `count`, `subject` |
+ * | `effect.to_hand`, `effect.to_deck`, `effect.ko`, `effect.trash` | a public card an effect returns to the hand,
+ *   places in the deck, K.O.s (10.2.1), trashes (E5/4.20) | `cardname` |
+ * | `effect.play`, `effect.reveal` | a card played by an effect (3.7.5), revealed (11.2.1) (E5/4.20) | `cardname`,
+ *   `subject` |
+ * | `effect.life_add`, `effect.life_take` | a card added to the Life, a Life card taken by an effect (E5/4.20) |
+ *   `subject` |
  *
  * `{window}` is filled by the LABEL of the window (`window.{id}` in the same pool, after the templates —
  * [`EffectWindow`](../Step/EffectWindow.php)), the line's `params` keeping the engine's identifier.
@@ -110,6 +119,19 @@ enum JournalKey: string
     case EffectChooseNothing = 'effect.choose_nothing';
     case EffectDecline = 'effect.decline';
     case EffectOption = 'effect.option';
+    case EffectDraw = 'effect.draw';
+    case EffectDiscard = 'effect.discard';
+    case EffectMill = 'effect.mill';
+    case EffectSearch = 'effect.search';
+    case EffectToHand = 'effect.to_hand';
+    case EffectToDeck = 'effect.to_deck';
+    case EffectToDeckCount = 'effect.to_deck_count';
+    case EffectPlay = 'effect.play';
+    case EffectKo = 'effect.ko';
+    case EffectTrash = 'effect.trash';
+    case EffectReveal = 'effect.reveal';
+    case EffectLifeAdd = 'effect.life_add';
+    case EffectLifeTake = 'effect.life_take';
 
     /** @return list<string> the holes of the template, sorted */
     public function holes(): array
@@ -122,13 +144,15 @@ enum JournalKey: string
             self::MainPlayCharacter, self::MainPlayStage, self::MainPlayEvent,
             self::BattleCounterEvent => ['cardname', 'cost', 'subject'],
             self::BattleCounterCharacter => ['amount', 'cardname', 'subject'],
-            self::BattleKo, self::BattleBanish => ['cardname'],
+            self::BattleKo, self::BattleBanish, self::EffectToHand, self::EffectToDeck, self::EffectKo,
+            self::EffectTrash => ['cardname'],
             self::BattleClash, self::BattleFailed => ['attack', 'defense'],
             self::EffectResolve, self::EffectNothing, self::EffectSkipped => ['cardname', 'window'],
             self::BattleDeclareAttack, self::BattleAttackTarget, self::BattleBlock,
             self::MainDiscardCharacter, self::BattleTrigger, self::EffectChoose,
-            self::EffectDecline => ['cardname', 'subject'],
-            self::EffectChooseCount, self::EffectOption => ['count', 'subject'],
+            self::EffectDecline, self::EffectPlay, self::EffectReveal => ['cardname', 'subject'],
+            self::EffectChooseCount, self::EffectOption, self::EffectDraw, self::EffectDiscard, self::EffectMill,
+            self::EffectSearch, self::EffectToDeckCount => ['count', 'subject'],
             default => ['subject'],
         };
     }

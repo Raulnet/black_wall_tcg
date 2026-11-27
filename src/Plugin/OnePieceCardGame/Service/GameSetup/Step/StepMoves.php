@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
 
 use App\Plugin\OnePieceCardGame\Game\Battle\CurrentPower;
+use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 
 /**
@@ -27,6 +28,11 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * **The answer to an effect that asks** ([`AnswerSteps`](AnswerSteps.php), E5/4.23) is said in full when it changed
  * nothing but the resolution: `choose` for the cards it designates, then its effects.
  *
+ * <a id="cartes"></a>
+ * **The cards an effect moves** ([`EffectCards`](EffectCards.php), E5/4.20) are said in an imposed rank when nothing
+ * else changed — the reason of each read, when it must be, in the compiled artefact of the effects (`$texts`, the
+ * engine's own `CompiledTexts`, [`EffectVerbs`](EffectVerbs.php#verbe)). Without it, that rank is `partial`.
+ *
  * <a id="fin"></a>
  * **The rank where the game ends** ends with `game_over` ([`EndSteps`](EndSteps.php#fin), E5/4.28), `partial` or not:
  * the end is read in the two states whatever came before it.
@@ -45,8 +51,13 @@ final readonly class StepMoves
     ) {
     }
 
-    public static function of(GameState $before, GameState $after, ?StepFact $fact, ?CurrentPower $power = null): self
-    {
+    public static function of(
+        GameState $before,
+        GameState $after,
+        ?StepFact $fact,
+        ?CurrentPower $power = null,
+        ?CompiledTexts $texts = null,
+    ): self {
         $effects = EffectSteps::of($before, $after, $fact);
         $idle = null === $fact ? EffectSteps::idle($before, $after, $effects) : null;
         if (null !== $idle) {
@@ -55,6 +66,7 @@ final readonly class StepMoves
         $moves = null === $fact
             ? SetupSteps::imposed($before, $after) ?? TurnSteps::imposed($before, $after)
                 ?? DamageSteps::imposed($before, $after, $power) ?? EndSteps::imposed($before, $after, $power)
+                ?? EffectCards::imposed($before, $after, $texts)
             : SetupSteps::fact($before, $after, $fact) ?? TurnEndSteps::fact($before, $after, $fact)
                 ?? MainSteps::fact($before, $after, $fact) ?? AttackSteps::fact($before, $after, $fact)
                 ?? BlockSteps::fact($before, $after, $fact) ?? CounterSteps::fact($before, $after, $fact)

@@ -75,7 +75,8 @@ final class DamageStepsTest extends TestCase
         $moves = self::moves($before, $after);
 
         self::assertFalse($moves->partial);
-        self::assertSame([self::clash($before, $target), ['kind' => 'move', 'card' => $target,
+        self::assertSame([self::clash($before, $target), ['kind' => 'ko', 'card' => $target], ['kind' => 'move',
+            'card' => $target,
             'from' => ['seat' => 1, 'zone' => 'character'], 'to' => ['seat' => 1, 'zone' => 'trash'],
             'faceDown' => false]], $moves->served(new StepNames(0)));
         self::assertTrue($moves->served(new StepNames(null))[0]['won']);
@@ -91,10 +92,10 @@ final class DamageStepsTest extends TestCase
 
         self::assertFalse($moves->partial);
         $served = $moves->served(new StepNames(1));
-        self::assertSame(['clash', 'don', 'move'], array_column($served, 'kind'));
+        self::assertSame(['clash', 'ko', 'don', 'move'], array_column($served, 'kind'), 'E5/4.20: ko first');
         self::assertSame(['kind' => 'don', 'seat' => 1, 'count' => 2, 'from' => 'given', 'to' => 'rested',
-            'card' => $target], $served[1]);
-        self::assertSame([$target, 'trash'], [$served[2]['card'], $served[2]['to']['zone']]);
+            'card' => $target], $served[2]);
+        self::assertSame([$target, 'trash'], [$served[3]['card'], $served[3]['to']['zone']]);
         self::assertCount(0, $after->seat(1)->donsGivenTo($target));
     }
 
@@ -140,9 +141,10 @@ final class DamageStepsTest extends TestCase
             $clash = self::clash($before, $target);
             self::assertTrue($clash['won'], $target);
             $served = $moves->served(new StepNames(null));
-            self::assertSame(['clash', 'move'], array_column($served, 'kind'), $target);
+            $kinds = 'character' === $from ? ['clash', 'ko', 'move'] : ['clash', 'move'];
+            self::assertSame($kinds, array_column($served, 'kind'), $target);
             self::assertSame($clash, $served[0], $target);
-            self::assertSame($from, $served[1]['from']['zone'], $target);
+            self::assertSame($from, $served[count($kinds) - 1]['from']['zone'], $target);
             self::assertNull($after->battle, $target);
             foreach ([0, 1] as $viewer) {
                 $again = self::moves(GameState::fromArray($before->toArray()), GameState::fromArray($after->toArray()));

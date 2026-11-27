@@ -59,7 +59,7 @@ final readonly class OnePieceStep
         $before = GameStateVersion::read($previous->getSchemaVersion(), $previous->getState());
         $row = $this->row($snapshot);
         $fact = null === $row ? null : StepFact::of($row);
-        $moves = StepMoves::of($before, $state, $fact, $this->engine->readers()->power);
+        $moves = StepMoves::of($before, $state, $fact, $this->engine->readers()->power, $this->engine->texts());
         [$kind, $seat] = TriggerSteps::served($fact, $forSeat);
         $step = self::frame($sequence, $kind, $seat, $moves->served(new StepNames($forSeat)));
 

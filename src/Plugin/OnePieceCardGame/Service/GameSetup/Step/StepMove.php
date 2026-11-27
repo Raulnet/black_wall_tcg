@@ -30,6 +30,7 @@ final readonly class StepMove
     /**
      * @param array<string, mixed> $fields
      * @param list<string>         $chosen the cards of a `choose`, by identity
+     * @param string|null          $verb   [below](#raison) — never served
      */
     private function __construct(
         public StepMoveKind $kind,
@@ -41,6 +42,7 @@ final readonly class StepMove
         public ?GameState $seenIn = null,
         public bool $nothing = false,
         public array $chosen = [],
+        public ?string $verb = null,
     ) {
     }
 
@@ -71,6 +73,27 @@ final readonly class StepMove
     public function withNothing(): self
     {
         return new self($this->kind, $this->fields, null, null, null, false, $this->seenIn, true);
+    }
+
+    /**
+     * [Above](#raison) — the same card move, its reason kept and `$fields` (`position`, `rested`) added after its own.
+     *
+     * @param array<string, mixed> $fields
+     */
+    public function saying(string $verb, array $fields = []): self
+    {
+        return new self(
+            $this->kind,
+            [...$this->fields, ...$fields],
+            $this->card,
+            $this->from,
+            $this->to,
+            $this->reveals,
+            $this->seenIn,
+            $this->nothing,
+            $this->chosen,
+            $verb,
+        );
     }
 
     /** Whether `$names` serves this move at all: an `effect` of a card its seat does not see is not served. */

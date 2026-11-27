@@ -117,7 +117,7 @@ final readonly class OnePieceJournal
             if (null === $copied) {
                 $row = $this->row($snapshot);
                 $fact = null === $row ? null : StepFact::of($row);
-                $moves = StepMoves::of($before, $state, $fact, $this->engine->readers()->power);
+                $moves = StepMoves::of($before, $state, $fact, $this->engine->readers()->power, $this->engine->texts());
                 $written = RankLines::of($snapshot->getSequence(), $before, $moves, $fact, $names, $state);
                 $lines = [...$written, ...$lines];
             }

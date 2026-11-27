@@ -91,6 +91,11 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  *   moves ([`EffectLines`](EffectLines.php)) — `effect.resolve`, `effect.nothing` or `effect.skipped`; an effect not
  *   activated or waiting for its cost writes none.
  *
+ * <a id="cartes"></a>
+ * - **The cards an effect moves** (E5/4.20): each card move whose reason the step kept writes its line where it stands
+ *   ([`EffectCardLines`](EffectCardLines.php)) — by count per seat or by card; its `ko`, its DON!! and a `reveal`'s
+ *   cards are said by those lines, a `shuffle` or a `flip` by none.
+ *
  * - **An answer to an effect that asks** (E5/4.23): its fact writes `effect.choose`, `effect.choose_count`,
  *   `effect.choose_nothing`, `effect.decline` or `effect.option` when its rank is said in full
  *   ([`AnswerLines`](AnswerLines.php)); any other keeps the admission.
@@ -120,14 +125,14 @@ final class RankLines
         $states = [$before, ...null === $after ? [] : [$after]];
         if ($imposed && null !== $before->battle) {
             $over = self::over($sequence, $before->turn, $moves, $names);
-            $effects = array_map(static fn (StepMove $move): ?JournalEntry => EffectLines::of(
-                $sequence,
-                $before->turn,
-                $move,
-                $states,
-            ), $moves->moves);
+            $said = EffectCardLines::of($sequence, $before->turn, $moves->moves, $states, $names);
+            $effects = [];
+            foreach ($moves->moves as $position => $move) {
+                $effects = [...$effects, ...array_filter([EffectLines::of($sequence, $before->turn, $move, $states)]),
+                    ...$said[$position] ?? []];
+            }
 
-            return [...array_filter($effects), ...self::battled($sequence, $before, $moves, $names), ...$over];
+            return [...$effects, ...self::battled($sequence, $before, $moves, $names), ...$over];
         }
         [$grouped, $turn] = self::grouped($sequence, $before->turn, $moves, $imposed, $states, $names);
 
@@ -153,9 +158,16 @@ final class RankLines
     ): array {
         [$setup, $start] = [$imposed && 0 === $turn, $imposed && 0 < $turn];
         [$groups, $counts] = [[], []];
+        $said = $imposed ? EffectCardLines::of($sequence, $turn, $moves->moves, $states, $names) : [];
         foreach ($moves->moves as $position => $move) {
             if (StepMoveKind::TurnStart === $move->kind) {
                 $turn = (int) $move->fields['turn'];
+            }
+            foreach ($said[$position] ?? [] as $index => $line) {
+                $groups['said|' . $position . '|' . $index] = $line;
+            }
+            if (null !== $move->verb) {
+                continue; // a card an effect moves, its K.O., its DON!!: EffectCardLines (E5/4.20)
             }
             $effect = EffectLines::of($sequence, $turn, $move, $states);
             $group = $start && StepMoveKind::TurnStart !== $move->kind ? self::turn($move) : self::group($move, $setup);
@@ -470,7 +482,7 @@ final class RankLines
         foreach ($moves->moves as $move) {
             $from = $move->fields['from'] ?? null;
             $to = $move->fields['to'] ?? null;
-            if (StepMoveKind::Move !== $move->kind || !is_array($from) || !is_array($to)) {
+            if (StepMoveKind::Move !== $move->kind || !is_array($from) || !is_array($to) || null !== $move->verb) {
                 continue;
             }
             [$key, $params] = match ($from['zone']) {

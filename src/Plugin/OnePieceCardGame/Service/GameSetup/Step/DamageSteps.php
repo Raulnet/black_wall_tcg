@@ -35,8 +35,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   its place to the other seat, `StepNames`, as a draw), or to its trash face up under `[Exil]` (10.1.3.1). Two under
  *   `[Double attaque]` (10.1.2.1). A Life card whose `[Déclenchement]` is asked stays on top of its Life: no move, and
  *   the rank ends there, the `trigger` request posed (10.1.5.1) — its answer is a fact ([`TriggerSteps`](TriggerSteps.php));
- * - the battle won on a **Character** (7.1.4.1.2, 10.2.1.2): `don {seat, count, from: given, to: rested, card}` when it
- *   held DON!! (6.5.5.4), then `move` from the Character area to the trash;
+ * - the battle won on a **Character** (7.1.4.1.2, 10.2.1.2): `ko {card}` (E5/4.20), `don {seat, count, from: given, to:
+ *   rested, card}` when it held DON!! (6.5.5.4), then `move` from the Character area to the trash;
  * - the battle lost (7.1.4.2): nothing more — « L'attaque échoue » is the line's;
  * - **the End** (7.1.5.3, 7.1.5.4): `expire {seat, cards}`, the effects « this battle » of the active seat then of the
  *   other that end, on the cards of the field after (`TurnEndSteps#expire`, the duration `this_battle`). `battle`
@@ -277,13 +277,13 @@ final class DamageSteps
     }
 
     /**
-     * [Above](#ordre) — the Character K.O.'d: its DON!! rested, then its move to the trash.
+     * [Above](#ordre) — the Character K.O.'d: `ko` (E5/4.20), its DON!! rested, then its move to the trash.
      *
      * @return list<StepMove>
      */
     private static function knockedOut(GameState $before, GameState $after, string $target, int $defender): array
     {
-        $moves = [];
+        $moves = [StepMove::plain(StepMoveKind::Ko, ['card' => $target])];
         $count = count($before->seat($defender)->donsGivenTo($target));
         if (0 < $count) {
             $moves[] = StepMove::plain(StepMoveKind::Don, [

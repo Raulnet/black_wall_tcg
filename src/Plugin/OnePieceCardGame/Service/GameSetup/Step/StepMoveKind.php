@@ -8,12 +8,14 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
  * The closed vocabulary of the moves a step serves (one-piece E5/4.6, ADR 0365 point 2) — opened by what the setup and
  * the mulligan need, then the start of a turn (E5/4.8), its end (E5/4.9) and the attack (E5/4.13), which the block
  * reuses (E5/4.14), the Counter (E5/4.15), the Damage step (E5/4.16), the end of the game (E5/4.28) and the effect
- * that opens and resolves (E5/4.19), the answer to an effect that asks (E5/4.23); each task of a game action adds its
+ * that opens and resolves (E5/4.19), the answer to an effect that asks (E5/4.23), the cards an effect moves (E5/4.20); each task of a game action adds its
  * own cases.
  *
  * | Case | Fields | What it says |
  * |---|---|---|
  * | `move` | `card`, `from: {seat, zone}`, `to: {seat, zone}`, `faceDown` | a card changes zone (`revealed`: E5/4.12) |
+ * | | | — `position` (`top`, `bottom`) for an arrival in a deck or a Life, `rested: true` for a card placed |
+ * | | | rested, each written only then (E5/4.20, [`EffectCards`](EffectCards.php)) |
  * | `shuffle` | `seat`, `zone` | a pile is shuffled |
  * | `designate` | `seat` | the draw names who chooses the turn order (5.2.1.4) |
  * | `turn_order` | `first` | the seat that plays first is announced (5.2.1.5) |
@@ -41,6 +43,12 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
  * | | | 3.1.7) — each `{card}`, or its place and `hidden: true` for a reader that does not see it; `top`, written |
  * | | | only then, how many go to the top of a deck (E5/4.23, [`AnswerSteps`](AnswerSteps.php)) |
  *
+ * | `ko` | `card` | the Character is K.O.'d (10.2.1) — before its DON!! and its `move` to the trash, by an effect |
+ * | | | or by a battle (E5/4.20) |
+ * | `reveal` | `seat`, `cards: [{card, number}]` | these cards of `seat` are revealed from a secret zone, to both |
+ * | | | players, their number served (11.2.1, `resolution.revealed`, E5/4.20) |
+ * | `flip` | `card`, `faceUp` | the Life card is turned face up or face down where it lies (3.10.2.1, E5/4.20) |
+ *
  * `from` and `to` of a `don` are `don_deck`, `active`, `rested` or `given`; its `card` names the card that held them
  * or receives them, else null. A DON!! has no identity served: they are interchangeable (3.9.2), the move carries a
  * count.
@@ -64,4 +72,7 @@ enum StepMoveKind: string
     case GameOver = 'game_over';
     case Effect = 'effect';
     case Choose = 'choose';
+    case Ko = 'ko';
+    case Reveal = 'reveal';
+    case Flip = 'flip';
 }

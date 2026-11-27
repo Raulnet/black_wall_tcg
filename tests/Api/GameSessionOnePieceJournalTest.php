@@ -55,10 +55,13 @@ final class GameSessionOnePieceJournalTest extends WebTestCase
 
     /**
      * The keys of an effect (E5/4.19): `GameSessionOnePieceEffectTest`'s and `EffectStepsTest`'s; of an answer to one
-     * (E5/4.23): `GameSessionOnePieceEffectRequestTest`'s and `AnswerStepsTest`'s.
+     * (E5/4.23): `GameSessionOnePieceEffectRequestTest`'s and `AnswerStepsTest`'s; of the cards an effect moves
+     * (E5/4.20): `GameSessionOnePieceEffectCardsTest`'s and `EffectCardsTest`'s.
      */
     private const array EFFECT = ['effect.resolve', 'effect.nothing', 'effect.skipped', 'effect.choose',
-        'effect.choose_count', 'effect.choose_nothing', 'effect.decline', 'effect.option'];
+        'effect.choose_count', 'effect.choose_nothing', 'effect.decline', 'effect.option', 'effect.draw',
+        'effect.discard', 'effect.mill', 'effect.search', 'effect.to_hand', 'effect.to_deck', 'effect.to_deck_count',
+        'effect.play', 'effect.ko', 'effect.trash', 'effect.reveal', 'effect.life_add', 'effect.life_take'];
 
     public function test_every_key_of_the_setup_writes_its_english_sentence(): void
     {
