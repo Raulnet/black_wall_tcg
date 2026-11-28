@@ -307,6 +307,16 @@ function readMove(move) {
         effect: typeof move?.effect === 'string' ? move.effect : null,
         window: typeof move?.window === 'string' ? move.window : null,
         outcome: typeof move?.outcome === 'string' ? move.outcome : null,
+        // Les cartes déplacées par un effet (E5/4.20, E6/4.13) : où une carte entre dans un deck ou une Vie
+        // (`position`), posée épuisée (`rested`, servi seulement vrai), la face d'un `flip` (`faceUp`), et les cartes
+        // d'un `reveal` avec leur numéro servi (`shown`) — `cards` n'y porte pas des identités.
+        position: ['top', 'bottom'].includes(move?.position) ? move.position : null,
+        rested: move?.rested === true,
+        faceUp: typeof move?.faceUp === 'boolean' ? move.faceUp : null,
+        shown: move?.kind === 'reveal' && Array.isArray(move?.cards)
+            ? move.cards.filter((one) => typeof one?.card === 'string')
+                .map((one) => ({ card: one.card, number: typeof one.number === 'string' ? one.number : null }))
+            : [],
     };
 }
 

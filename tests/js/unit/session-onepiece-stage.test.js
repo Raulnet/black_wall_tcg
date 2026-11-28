@@ -204,10 +204,13 @@ test('sans demande servie, le tour de l’adversaire : la Demande dit son tour',
 });
 
 /** Le rang du fait `discard_character` (E5/4.18) : les DON!! de la défaussée, son départ, puis la pose. */
-function discarded({ seat = 0, given = 0, revealed = null, clash = false } = {}) {
+function discarded({ seat = 0, given = 0, revealed = null, clash = false, ko = false } = {}) {
     const moves = [];
     if (clash) {
         moves.push({ kind: 'clash', attacker: 's1-c00', target: `s${seat}-c21`, attack: 6000, defense: 3000, won: true });
+    }
+    if (ko) {
+        moves.push({ kind: 'ko', card: `s${seat}-c21` });
     }
     if (given > 0) {
         moves.push({ kind: 'don', seat, count: given, from: 'given', to: 'rested', card: `s${seat}-c21` });
@@ -240,8 +243,11 @@ test('le rang de la défausse (3.5) : un simple départ au Trash — JAMAIS le t
         'la pose en dernier : l’état après animation est le rendu direct');
 });
 
-test('le même départ dans le rang d’un `clash` est le K.O. de la 4.9 : la différence est le `clash`, pas la zone', () => {
-    assert.deepEqual(ops(discarded({ clash: true })).flat().filter((op) => ['ko', 'leave'].includes(op)), ['ko']);
+test('le même départ est le K.O. quand le serveur sert `ko` (E5/4.20) : la différence est le `ko`, ni le `clash` ni la zone', () => {
+    // Depuis la 4.13, le `clash` du rang ne devine plus le K.O. : un départ sans `ko` reste un simple départ.
+    assert.deepEqual(ops(discarded({ clash: true })).flat().filter((op) => ['ko', 'leave'].includes(op)), ['leave']);
+    assert.deepEqual(ops(discarded({ clash: true, ko: true })).flat().filter((op) => ['ko', 'leave'].includes(op)),
+        ['ko']);
 });
 
 test('la défausse d’une carte qui portait des DON!! : elles reviennent épuisées d’abord, puis le départ, puis la pose', () => {

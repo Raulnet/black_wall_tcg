@@ -126,8 +126,9 @@ test('le dégât au Leader adverse, lu par le joueur (sa 4.10) : la carte entre 
 });
 
 test('le Personnage mis K.O. sans DON!! : la comparaison dit K.O., le tampon, puis le Trash', () => {
+    // Le `ko` servi (E5/4.20) dit le K.O. depuis la 4.13, au combat comme par un effet : le `clash` ne le devine plus.
     const step = { sequence: 269, kind: 'imposed', seat: null, moves: [clash('s0-c05', 3000, 2000, true),
-        { kind: 'move', card: 's0-c05', from: { seat: 0, zone: 'character' }, to: { seat: 0, zone: 'trash' },
+        { kind: 'ko', card: 's0-c05' }, { kind: 'move', card: 's0-c05', from: { seat: 0, zone: 'character' }, to: { seat: 0, zone: 'trash' },
             faceDown: false }] };
     const data = served({ step, zones0: { character: [], trash: [card('s0-c05', 'OP15-020')] } });
     const beats = plan(data);
@@ -135,19 +136,20 @@ test('le Personnage mis K.O. sans DON!! : la comparaison dit K.O., le tampon, pu
     assert.deepEqual(beats[0][0].verdict.key, 'clash.ko');
     assert.equal(beats[0][0].target.number, 'OP15-020', 'la carte K.O. nommée par l’état reçu, au Trash');
     assert.deepEqual({ ...beats[1][0], index: 0 }, { op: 'ko', card: { id: 's0-c05' },
-        from: { seat: 0, zone: 'character' }, to: { seat: 0, zone: 'trash' }, index: 0 });
+        from: { seat: 0, zone: 'character' }, to: { seat: 0, zone: 'trash' }, returning: null, index: 0 });
 });
 
-test('le Personnage mis K.O. avec ses DON!! : elles reviennent épuisées d’abord, puis le K.O.', () => {
+test('le Personnage mis K.O. avec ses DON!! : elles reviennent épuisées PENDANT le K.O. (B13, 5.3.9), un seul temps', () => {
     const step = { sequence: 69, kind: 'imposed', seat: null, moves: [clash('s0-c05', 3000, 2000, true),
-        { kind: 'don', seat: 0, count: 2, from: 'given', to: 'rested', card: 's0-c05' },
+        { kind: 'ko', card: 's0-c05' }, { kind: 'don', seat: 0, count: 2, from: 'given', to: 'rested', card: 's0-c05' },
         { kind: 'move', card: 's0-c05', from: { seat: 0, zone: 'character' }, to: { seat: 0, zone: 'trash' },
             faceDown: false }] };
     const data = served({ step, zones0: { character: [], trash: [card('s0-c05', 'OP15-020')] },
         don0: [{ id: 's0-d00', state: 'rested' }, { id: 's0-d01', state: 'rested' }] });
     const beats = plan(data);
-    assert.deepEqual(ops(beats), [['clash'], ['don'], ['ko'], ['band']]);
-    assert.deepEqual([beats[1][0].from, beats[1][0].to, beats[1][0].count], ['given', 'rested', 2]);
+    assert.deepEqual(ops(beats), [['clash'], ['ko'], ['band']]);
+    const back = beats[1][0].returning;
+    assert.deepEqual([back.op, back.from, back.to, back.count, back.card], ['don', 'given', 'rested', 2, 's0-c05']);
 });
 
 test('l’attaque ratée : la comparaison perdue, la flèche se rétracte, puis le Contre tombe à la puissance servie', () => {

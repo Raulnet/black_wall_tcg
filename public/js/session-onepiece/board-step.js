@@ -1,6 +1,6 @@
 /*
- * LE LECTEUR DE PAS DU PLATEAU ONE PIECE, sa moitié PURE — one-piece E6/4.3 à E6/4.6, E6/4.8, E6/4.9. Éprouvé par
- * `tests/js/unit/session-onepiece-step.test.js`, sans DOM.
+ * LE LECTEUR DE PAS DU PLATEAU ONE PIECE, sa moitié PURE — one-piece E6/4.3 à E6/4.6, E6/4.8, E6/4.9, E6/4.13.
+ * Éprouvé par `tests/js/unit/session-onepiece-step.test.js`, sans DOM.
  *
  * Un pas servi (`projection.step`, E5/4.6, `state.md#step`) devient une suite de TEMPS (`beats`), chacun une liste
  * d'appels de primitives joués ensemble ; les temps se jouent l'un après l'autre, dans l'ordre servi. `board-anim.js`
@@ -12,6 +12,10 @@
  *   | `move` d'une zone posée vers une pile | `leave`         | `flip` si elle se retourne, `leave`    |
  *   | `move` d'une zone posée à une autre   | `move`          | `flip` si elle se retourne, `move`     |
  *   | `move` d'une pile à une pile          | `count`         | `count` des deux compteurs             |
+ *   | `move` du deck au Trash (E6/4.13)     | `mill`          | `enter` de dos, `flip`, `leave`        |
+ *   | `ko` (E5/4.20), son `don`, son `move` | `ko`            | `ko`, et ses DON!! rendues en même temps|
+ *   | `reveal` (E5/4.20)                    | `reveal`        | `panel`, `enter`, puis `leave` rendue  |
+ *   | `flip` (E5/4.20)                      | `flip`          | `flip` sur place                       |
  *   | `shuffle`                             | `shuffle`       | `shuffle`                              |
  *   | `designate`, `turn_order`             | `banner`        | `banner`                               |
  *   | `turn_start`                          | `banner`        | `banner` (« Game start » au tour 1)    |
@@ -28,7 +32,6 @@
  *   | (le combat servi, `battle.step`)      | `band`          | `phase`, `clash` ; `unstrike` à la fin |
  *   | `clash` (E5/4.16)                     | `clash`         | `clash`, puis `rebound` si l'attaque rate |
  *   | `move` de la Vie à la main ou au Trash| `life`          | `move` ou `leave`, `flip` si vue, `value`|
- *   | `move` du terrain au Trash, au combat | `ko`            | `ko` (le tampon, puis `leave`)          |
  *   | `move` de la Vie hors de toute zone   | `trigger`       | `present`, `flip`, `glow`              |
  *   | `move` d'hors de toute zone au Trash  | `release`       | `leave` du panneau « En jeu »          |
  *   | (la carte payée d'un sixième, servie) | `shown`         | `present`, `flip` si de dos            |
@@ -91,8 +94,9 @@
  * Chaque carte de Vie prise (`life → hand`, `life → trash` sous `[Exil]`) est un temps à elle, dans l'ordre servi —
  * deux sous `[Double attaque]` —, puis un temps `score` pose le score de la gouttière au nombre SERVI ; le dessus de la
  * Vie est sa première carte (l'indice 0 de la zone servie), retournée à l'arrivée quand le siège la voit (`reveal`,
- * son numéro lu dans l'état reçu), restée de dos sinon. Un Personnage qui quitte le terrain pour le Trash dans le rang
- * d'un `clash` est le K.O. (`ko`) ; ses DON!! (`don {given → rested}`) reviennent avant, dans l'ordre servi. La flèche
+ * son numéro lu dans l'état reçu), restée de dos sinon. Le K.O. est le `ko` SERVI (E5/4.16, E5/4.20 ; depuis la
+ * 4.13, le `clash` du rang ne le devine plus) ; ses DON!! (`don {given → rested}`) reviennent PENDANT le tampon (démo
+ * B13, 5.3.9) — `board-moved.js`. La flèche
  * se rétracte (`band` sans combat) AVANT les `expire` « pendant ce combat », comme les démos B5 et B6, puis les bonus
  * retombent ; un rang sans `expire` (la partie finie, `battle` resté à `end`) la rétracte en dernier.
  *
@@ -121,6 +125,14 @@
  * un trajet. Les cartes qu'un effet en file marque « en attente » dans l'état reçu, et pas dans le plateau d'avant, la
  * reçoivent dans un dernier temps `waiting` (6.12, démo B9).
  *
+ * LES CARTES DÉPLACÉES PAR UN EFFET (E6/4.13, lignes 5.1.1 à 5.4.7, démos B13, B15, B16) : un rang imposé sert ses
+ * cartes dans l'ordre d'`EffectCards` (E5/4.20) — `board-moved.js` regroupe le `ko` et ce qu'il emporte, traduit
+ * `reveal`, `flip` et le deck qui part au Trash (`mill`) ; chaque trajet reste celui de la table, avec ce que le serveur
+ * sert à l'arrivée (`rested`, `position`). Une carte défaussée de la main par un effet part au Trash sans passer par
+ * « En jeu » (5.1.3 : le panneau reste au Contre et à l'Événement) ; une carte qui entre dans la main adverse s'y
+ * retourne ; une carte qui arrive sur le terrain depuis la Vie ou le Trash porte « Played this turn » comme depuis la
+ * main.
+ *
  * Il ne DÉCIDE rien (`.agent/plateau.md`) : aucun mouvement inventé, aucun retiré, sauf ceux d'un pas `partial` —
  * la différence de deux états, sans ordre garanti — dont l'écran ne joue que les bannières et la phase ; ses cartes
  * se posent sans voyager. Un genre connu mais pas encore joué (`KNOWN_UNPLAYED`) ne donne aucun appel ; tout autre
@@ -133,9 +145,11 @@ import { PHASES } from './board-read.js';
 import { waitingShown } from './board-discard.js';
 import { GAME_OVER, endCall } from './board-end.js';
 import { EFFECT, effectCall, waitingCall } from './board-effect.js';
+import { FLIP, KO, REVEAL, flipCall, groupsOf, koCall, landed, millCall, returningOf, revealCall } from
+    './board-moved.js';
 
 export const MOVE_KINDS = ['move', 'shuffle', 'designate', 'turn_order', 'turn_start', 'phase', 'don', 'ready',
-    'no_draw', 'expire', 'rest', 'attack', 'power', 'clash', GAME_OVER, EFFECT];
+    'no_draw', 'expire', 'rest', 'attack', 'power', 'clash', GAME_OVER, EFFECT, KO, REVEAL, FLIP];
 
 /**
  * Les genres que le serveur sert et que l'écran CONNAÎT sans les jouer encore : un mouvement de ces genres ne lève
@@ -145,7 +159,7 @@ export const MOVE_KINDS = ['move', 'shuffle', 'designate', 'turn_order', 'turn_s
  * `ko`, `reveal` et `flip` (E5/4.20) à la 4.13, `cost` et `mark` (E5/4.21) à la 4.14. Tout autre genre inconnu lève
  * toujours `unknown_move:…`.
  */
-export const KNOWN_UNPLAYED = ['choose', 'ko', 'reveal', 'flip', 'cost', 'mark'];
+export const KNOWN_UNPLAYED = ['choose', 'cost', 'mark'];
 
 
 /**
@@ -171,15 +185,16 @@ export const PILES = ['deck', 'trash'];
  */
 export function planStep(step, after, viewer, before = null, lines = []) {
     const calls = [];
-    for (const move of step?.moves ?? []) {
-        if (KNOWN_UNPLAYED.includes(move.kind)) {
+    const moves = step?.moves ?? [];
+    const { absorbed, groups } = groupsOf(moves, step?.kind ?? null);
+    for (const [at, move] of moves.entries()) {
+        if (KNOWN_UNPLAYED.includes(move.kind) || absorbed.has(at)) {
             continue;
         }
         if (!MOVE_KINDS.includes(move.kind)) {
             throw new Error(`unknown_move:${move.kind}`);
         }
-        const call = move.kind === EFFECT ? effectCall(move, numberOf(after, move.card), lines, step.sequence)
-            : callOf(move, after, viewer, step);
+        const call = moveCall(move, groups.get(at) ?? null, after, viewer, step, lines);
         if (call !== null && !(step.partial && (isCard(call) || call.op === 'expire'))) {
             calls.push(call);
         }
@@ -196,6 +211,22 @@ export function planStep(step, after, viewer, before = null, lines = []) {
 
     return expiring < 0 ? [...planned, [band]]
         : [...planned.slice(0, expiring), [band], ...planned.slice(expiring)];
+}
+
+/**
+ * L'appel d'un mouvement servi ; un départ du terrain qui emporte le `don` de ses DON!! (E6/4.13, 5.3.9) le porte en
+ * `returning`, joué en même temps que lui.
+ */
+function moveCall(move, group, after, viewer, step, lines) {
+    if (move.kind === EFFECT) {
+        return effectCall(move, numberOf(after, move.card), lines, step.sequence);
+    }
+    if (move.kind === KO) {
+        return koCall(move, group);
+    }
+    const call = callOf(move, after, viewer, step);
+
+    return call !== null && group?.don ? { ...call, returning: returningOf(group.don) } : call;
 }
 
 /**
@@ -273,6 +304,10 @@ function callOf(move, after, viewer, step = null) {
         case 'expire':
             return { op: 'expire', seat: move.seat,
                 cards: move.cards.map((id) => ({ id, power: powerOf(after, id) })) };
+        case REVEAL:
+            return revealCall(move);
+        case FLIP:
+            return flipCall(move, numberOf(after, move.card));
         default:
             return cardCall(move, after, viewer, step);
     }
@@ -294,7 +329,7 @@ function clashCall(move, after, step) {
         verdict = { key: 'clash.failed', holes: {} };
     } else if (after?.outcome) {
         verdict = { key: 'clash.final', holes: {} };
-    } else if (moves.some((one) => isKnockOut(one, true))) {
+    } else if (moves.some((one) => one.kind === KO)) {
         verdict = { key: 'clash.ko', holes: {} };
     } else if (lives + waiting > 0) {
         verdict = { key: 'clash.damage', holes: { count: lives + waiting } };
@@ -319,11 +354,6 @@ function cutDamages(move, after) {
     }
 
     return 1 + battle.damages;
-}
-
-/** Un Personnage qui quitte le terrain pour le Trash dans le rang d'un `clash` : le K.O. du combat (7.1.4.1.2). */
-function isKnockOut(move, clashed) {
-    return clashed && move.kind === 'move' && move.from.zone === 'character' && move.to.zone === 'trash';
 }
 
 /** Un mouvement `don` ; donné à une carte, il porte ce que l'état reçu sert d'elle : sa languette, sa puissance. */
@@ -364,6 +394,12 @@ function turnBanner(move, after, viewer) {
  * de la main vers la zone de Personnage ou de Lieu porte `played` si l'état reçu la dit arrivée pendant ce tour.
  */
 function cardCall(move, after, viewer, step = null) {
+    const call = routeCall(move, after, viewer, step);
+
+    return call === null ? null : landed(call, move);
+}
+
+function routeCall(move, after, viewer, step) {
     if (move.from.zone === 'life' && move.to.zone === OUTSIDE) {
         return triggerCall(move, after);
     }
@@ -374,18 +410,18 @@ function cardCall(move, after, viewer, step = null) {
     if (move.from.zone === OUTSIDE || move.to.zone === OUTSIDE) {
         return null;
     }
-    if (move.from.zone === 'hand' && move.to.zone === 'trash') {
+    if (move.from.zone === 'hand' && move.to.zone === 'trash' && step?.kind !== 'imposed') {
         return presentCall(move, after, step?.kind ?? null);
     }
     if (move.from.zone === 'life' && ['hand', 'trash'].includes(move.to.zone)) {
         return lifeCall(move, after);
     }
-    if (isKnockOut(move, (step?.moves ?? []).some((one) => one.kind === 'clash'))) {
-        return { op: 'ko', card: { id: move.card }, from: move.from, to: move.to };
-    }
     const fromPile = PILES.includes(move.from.zone);
     const toPile = PILES.includes(move.to.zone);
     const route = { from: move.from, to: move.to };
+    if (move.from.zone === 'deck' && move.to.zone === 'trash') {
+        return millCall(move, numberOf(after, move.card));
+    }
     if (fromPile && toPile) {
         return { op: 'count', ...route };
     }
@@ -394,22 +430,34 @@ function cardCall(move, after, viewer, step = null) {
         const faceDown = move.hidden || move.faceDown || number === null
             || (move.to.zone === 'hand' && move.to.seat !== viewer);
 
-        return { op: 'enter', card: { id: move.card, number, faceDown }, ...route };
+        return played({ op: 'enter', card: { id: move.card, number, faceDown }, ...route }, move, after);
     }
-    const flip = !move.hidden && move.faceDown;
+    // Une carte qui entre dans la main adverse s'y retourne (5.2.4) : le lecteur ne la voit plus.
+    const flip = !move.hidden && (move.faceDown || (move.to.zone === 'hand' && move.to.seat !== viewer));
     const call = { op: toPile ? 'leave' : 'move', card: { id: move.card, hidden: move.hidden }, flip, ...route };
-    if (toPile) {
-        return call;
-    }
     if (move.revealed !== null) {
+        // La carte qu'un effet défausse de la main adverse se retourne en route vers le Trash (5.1.3) ; celle qui
+        // arrive sur le terrain depuis une zone cachée (la main adverse, la Vie, 5.4.7) se retourne à l'arrivée.
         const at = Number.parseInt(move.revealed.match(/-(\d+)$/)?.[1] ?? '', 10);
         call.card = { ...call.card, at: Number.isInteger(at) ? at : null, reveal: numberOf(after, move.card) };
     }
-    if (move.from.zone === 'hand' && PLAYED_INTO.includes(move.to.zone)) {
-        call.played = arrivedOf(after, move.card) === after.turn && Number.isInteger(after.turn);
+    if (toPile) {
+        return call;
     }
 
-    return call;
+    return played(call, move, after);
+}
+
+/**
+ * Une carte qui arrive dans la zone de Personnage ou de Lieu porte `played` si l'état reçu la dit arrivée pendant ce
+ * tour (E6/4.7) — jouée de la main, ou par un effet du Trash, du deck ou de la Vie (5.2.9, 5.4.7).
+ */
+function played(call, move, after) {
+    if (!PLAYED_INTO.includes(move.to.zone) || move.from.zone === move.to.zone) {
+        return call;
+    }
+
+    return { ...call, played: arrivedOf(after, move.card) === after.turn && Number.isInteger(after.turn) };
 }
 
 /**
@@ -474,7 +522,7 @@ function arrivedOf(model, id) {
 
 function isCard(call) {
     return ['enter', 'leave', 'move', 'count', 'don', 'ready', 'rest', 'attack', 'power', 'present', 'life', 'ko',
-        'trigger', 'release'].includes(call.op);
+        'trigger', 'release', 'mill', REVEAL, FLIP].includes(call.op);
 }
 
 /** Les appels qui se suivent sur le même trajet font un temps ; chacun y porte son rang dans son siège. */
@@ -508,8 +556,15 @@ function groupOf(call) {
     if (call.op === 'don') {
         return `don:${call.from}:${call.to}`;
     }
-    if (['rest', 'attack', 'power', 'clash', 'life', 'ko', 'trigger', 'release', EFFECT, 'waiting']
+    if (call.op === FLIP) {
+        return FLIP;
+    }
+    if (['rest', 'attack', 'power', 'clash', 'life', 'ko', 'trigger', 'release', EFFECT, 'waiting', REVEAL]
         .includes(call.op)) {
+        return null;
+    }
+    if (call.returning) {
+        // Un départ qui rend ses DON!! est un temps à lui : ses DON!! reviennent pendant qu'il part (5.3.9).
         return null;
     }
     if (isCard(call)) {
@@ -523,7 +578,7 @@ function seatOf(call) {
     if (call.op === 'enter') {
         return call.to.seat;
     }
-    if (['don', 'ready', 'no_draw', 'score', 'expire', 'rest', 'power', 'life', 'trigger', EFFECT]
+    if (['don', 'ready', 'no_draw', 'score', 'expire', 'rest', 'power', 'life', 'trigger', EFFECT, REVEAL]
         .includes(call.op)) {
         return call.seat;
     }

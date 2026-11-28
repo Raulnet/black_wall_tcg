@@ -23,6 +23,7 @@ import { clashHtml, inPlayHtml } from './board-mid.js';
 import { clashResultHtml } from './board-battle.js';
 import { playEnd } from './board-end-gesture.js';
 import { effectShape, waitHtml } from './board-effect.js';
+import { arrival, handCount, handDelta, movedPrims } from './board-moved-anim.js';
 
 /** Ce qu'une carte fait dans le panneau « En jeu » avant de partir au Trash (E6/4.19) : s'illuminer, se tenir. */
 export const GLOW = 'glow';
@@ -166,7 +167,16 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
         return box?.querySelector('.op-slot.is-empty') ?? box?.querySelector('.op-slot') ?? box;
     };
 
+    // Les aides que les cartes déplacées par un effet partagent (E6/4.13, `board-moved-anim.js`).
+    const kit = { anim, t, catalogue, root, viewer, pile, zoneOf, hand, tick, reveal, cardEl, byId, fragment, cardHtml,
+        escape: escapeHtml };
+    const hands = (call) => [call.from?.seat, call.to?.seat].filter((seat, i, all) => Number.isInteger(seat)
+        && all.indexOf(seat) === i).forEach((seat) => handCount(kit, seat, handDelta(call, seat)));
+    /** Un départ du terrain et ses DON!! rendues EN MÊME TEMPS (5.3.9, démo B13) ; sans elles, le départ seul. */
+    const withDons = (call, depart) => (call.returning ? Promise.all([depart, donCall(call.returning)]) : depart);
+
     return {
+        ...movedPrims(kit),
         shuffle: (call) => (pile(call.seat, call.zone) ? anim.shuffle(pile(call.seat, call.zone)) : null),
         banner: (call) => {
             if (call.gutter) {
@@ -191,28 +201,41 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
             }
 
             return anim.enter(element, from, into, { index: call.index })
-                .then(() => Promise.all([tick(call.from.seat, call.from.zone, -1),
-                    call.to.zone === 'life' ? lifeTick(call.to.seat) : null]));
+                .then(() => {
+                    hands(call);
+
+                    return Promise.all([tick(call.from.seat, call.from.zone, -1),
+                        call.to.zone === 'life' ? lifeTick(call.to.seat) : null]);
+                })
+                .then(() => arrival(kit, call, element))
+                .then(() => (call.played ? anim.badge(element, playedFlagHtml(t)) : null));
         },
         leave: (call) => {
-            const element = cardEl(call.from, call.card.id);
+            const element = cardEl(call.from, call.card.id, call.card.at ?? null);
             const to = pile(call.to.seat, call.to.zone);
             if (!element || !to) {
                 return null;
             }
-            const turned = call.flip ? anim.flip(element, true) : Promise.resolve();
+            // Défaussée de la main adverse par un effet, elle se retourne en route (5.1.3) ; vue, elle se retourne
+            // face cachée vers le deck (5.2.5).
+            let turned = call.flip ? anim.flip(element, true) : Promise.resolve();
+            if (call.card.reveal) {
+                turned = reveal(element, call.card.reveal);
+            }
             // Une carte qui quitte un emplacement du terrain par un simple trajet (le Personnage défaussé pour un
             // sixième, le Lieu remplacé, E6/4.11) : sa légende part avec elle, l'emplacement se libère pour la pose
             // qui suit — sans le tampon du K.O. (ligne 3.5 de l'épreuve).
             const slot = element.closest('.op-slot');
             slot?.querySelector('.op-slot__cap')?.remove();
 
-            return turned.then(() => anim.leave(element, to, { index: call.index }))
+            return withDons(call, turned.then(() => anim.leave(element, to, { index: call.index }))
                 .then(() => {
                     slot?.classList.add('is-empty');
+                    hands(call);
 
                     return tick(call.to.seat, call.to.zone, 1);
-                });
+                })
+                .then(() => arrival(kit, call, null)));
         },
         move: (call) => {
             const element = cardEl(call.from, call.card.id, call.card.at ?? null);
@@ -221,13 +244,28 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
                 return null;
             }
             const turned = call.flip ? anim.flip(element, true) : Promise.resolve();
-            const prepare = call.from.zone === 'hand' && call.to.zone !== 'hand' ? toBoardCard : undefined;
+            const prepare = preparing(call);
+            // Une carte qui quitte le terrain (5.2.4) libère son emplacement ; une carte de Vie, sa place (5.4.7).
+            const slot = element.closest('.op-slot');
+            slot?.querySelector('.op-slot__cap')?.remove();
+            const down = call.from.zone === 'life' ? lifeGone(element, call.from.seat) : null;
 
-            return turned.then(() => anim.move(element, into, { index: call.index, prepare }))
+            return withDons(call, Promise.all([down, turned.then(() => anim.move(element, into,
+                { index: call.index, prepare }))])
+                .then(() => {
+                    if (slot && !slot.contains(element)) {
+                        slot.classList.add('is-empty');
+                    }
+                    hands(call);
+
+                    return call.to.zone === 'life' ? lifeTick(call.to.seat) : null;
+                })
                 .then(() => (call.card.reveal ? reveal(element, call.card.reveal) : null))
-                .then(() => (call.played ? anim.badge(element, playedFlagHtml(t)) : null));
+                .then(() => arrival(kit, call, element))
+                .then(() => (call.played ? anim.badge(element, playedFlagHtml(t)) : null)));
         },
-        count: (call) => Promise.all([tick(call.from.seat, call.from.zone, -1), tick(call.to.seat, call.to.zone, 1)]),
+        count: (call) => Promise.all([tick(call.from.seat, call.from.zone, call.from.zone === call.to.zone ? 0 : -1),
+            tick(call.to.seat, call.to.zone, call.from.zone === call.to.zone ? 0 : 1), arrival(kit, call, null)]),
         don: (call) => donCall(call),
         ready: (call) => {
             const cards = call.cards.map(byId).filter(Boolean);
@@ -302,8 +340,9 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
             const slot = element.closest('.op-slot');
             slot?.querySelector('.op-slot__cap')?.remove();
 
-            return anim.ko(element, to, counter(call.to.seat, call.to.zone))
-                .then(() => slot?.classList.add('is-empty'));
+            // Ses DON!! reviennent épuisées pendant le tampon et le départ (B13, 5.3.9).
+            return withDons(call, anim.ko(element, to, counter(call.to.seat, call.to.zone))
+                .then(() => slot?.classList.add('is-empty')));
         },
         // Le journal garde toute la partie et défile (E6/4.6.2) : chaque ligne neuve par `OpAnim.log`.
         log: (lines) => appendLog(root.querySelector('[data-log]'), lines, t),
@@ -616,6 +655,25 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
         }
     }
 
+    /**
+     * Ce qu'une carte fait en partant de sa zone : de la main vers le terrain, elle devient une carte posée ; du
+     * terrain vers une main, une carte de la main — droite, sans languette ni marque.
+     */
+    function preparing(call) {
+        if (call.from.zone === 'hand' && call.to.zone !== 'hand') {
+            return toBoardCard;
+        }
+
+        return call.to.zone === 'hand' && call.from.zone !== 'hand' ? toHandCard : undefined;
+    }
+
+    /** Une carte de Vie qui part pour le terrain (5.4.7) : sa place passe en pointillé, « n / Vie » baisse. */
+    function lifeGone(element, seat) {
+        element.closest('li')?.classList.add('is-gone');
+
+        return lifeDown(seat);
+    }
+
     /** « n / Vie » baisse d'une carte en route ; la marque de la dernière carte suit. La pose remet le nombre servi. */
     function lifeDown(seat) {
         const zone = zoneOf(seat, 'life');
@@ -842,6 +900,13 @@ function inPlayCopy(element) {
         .forEach((node) => node.remove());
 
     return copy;
+}
+
+/** Une carte du terrain rendue à la main (5.2.4) : droite, sans languette, marque ni repère d'effet. */
+function toHandCard(element) {
+    element.classList.remove('is-rested', 'fx-select', 'fx-target', 'op-anim-glow');
+    element.querySelectorAll('.op-card__don, .op-card__flag, .op-anim-kw, [data-fx-wait], [data-fx-void]')
+        .forEach((node) => node.remove());
 }
 
 /** Une carte de la main posée sur le plateau (`toBoardCard` de l'épreuve) : ni éventail, ni chiffres, ni marque. */
