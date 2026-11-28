@@ -309,7 +309,11 @@ test('le CPU contre par un Événement : sa carte passe par « En jeu », retour
     expect(number).toBe('OP16-058');
     // La carte de dos de la main adverse, prise à sa place servie (`revealed`), montrée « Counter » puis retournée.
     expect((await played(page)).filter((entry) => entry[0] === 'shown' && entry[2] === 'Counter')).toHaveLength(1);
-    expect((await played(page)).some((entry) => entry[0] === 'glow')).toBe(false);
+    // L'Événement se montre sans s'illuminer (démo B5) ; seule l'issue de son effet, servie au rang suivant, l'illumine
+    // au panneau « En jeu » (E6/4.12).
+    const seen = await played(page);
+    const effect = seen.findIndex((entry) => entry[0] === 'shown' && entry[2] === 'Effect · Counter');
+    expect(seen.slice(0, effect < 0 ? seen.length : effect).some((entry) => entry[0] === 'glow')).toBe(false);
     await expect(trashCount(board, 'top')).not.toHaveText(String(trashed), { timeout: 30_000 });
     expect(errors).toEqual([]);
 });
