@@ -43,6 +43,8 @@ export function readBoard(data, viewerHint = null) {
         battle: readBattle(state.battle),
         // Les cartes hors de toute zone pendant leur `[Déclenchement]` activé (`resolution.outside`, 10.1.5.3, E6/4.20).
         outside: listOf(state.resolution?.outside).map((card) => readCard(card)),
+        // Les effets en file, en cours et leurs issues (`resolution`, E5/4.19, E6/4.12) : la marque « en attente ».
+        effects: readEffects(state.resolution),
         viewer,
         seats,
         awaiting: projection?.awaiting ?? null,
@@ -90,10 +92,34 @@ export function readActions(actions) {
             designates: Array.isArray(action.designates)
                 ? action.designates.filter((id) => typeof id === 'string') : [],
             value: Number.isInteger(action.value) ? action.value : null,
+            // Une action offerte mais sans effet (`idle`, E5/4.23, 6.13), servie seulement vraie (E6/4.12).
+            ...(action.idle === true ? { idle: true } : {}),
             // Les cibles d'un attaquant, servies avec `declare_attack` seul (E5/4.13.1, E6/4.10) : absentes ailleurs.
             ...(Array.isArray(action.targets)
                 ? { targets: action.targets.filter((id) => typeof id === 'string') } : {}),
         }));
+}
+
+/**
+ * LES EFFETS DE LA RÉSOLUTION (`resolution`, `state.md#resolution`) — one-piece E6/4.12 : la carte et la fenêtre de
+ * chaque effet en file (`queue`), celle de l'effet en cours (`current.effect`), la carte, l'effet et l'issue de chaque
+ * effet ouvert depuis le dernier fait (`outcomes`). Recopiés : une entrée d'une carte cachée n'est pas servie.
+ */
+export function readEffects(resolution) {
+    const entry = (one) => ({
+        seat: Number.isInteger(one?.seat) ? one.seat : null,
+        card: typeof one?.card === 'string' ? one.card : null,
+        effect: typeof one?.effect === 'string' ? one.effect : null,
+        window: typeof one?.window === 'string' ? one.window : null,
+    });
+    const current = resolution?.current?.effect ?? null;
+
+    return {
+        queue: listOf(resolution?.queue).map(entry),
+        current: current !== null && typeof current === 'object' ? entry(current) : null,
+        outcomes: listOf(resolution?.outcomes).map((one) => ({ ...entry(one),
+            status: typeof one?.status === 'string' ? one.status : null })),
+    };
 }
 
 /** Le siège mis en bas : celui que la projection dit servir, sinon celui que la page connaît, sinon 0. */
@@ -277,6 +303,10 @@ function readMove(move) {
         causes: Array.isArray(move?.causes) ? move.causes.map((cause) => (typeof cause === 'string' ? cause : null))
             : [],
         extra: move?.extra === true,
+        // L'effet (E5/4.19, E6/4.12) : son identifiant, sa fenêtre et son issue, `null` tant qu'il attend son coût.
+        effect: typeof move?.effect === 'string' ? move.effect : null,
+        window: typeof move?.window === 'string' ? move.window : null,
+        outcome: typeof move?.outcome === 'string' ? move.outcome : null,
     };
 }
 
@@ -324,6 +354,8 @@ function readLines(served) {
             seat: Number.isInteger(line?.seat) ? line.seat : null,
             key: typeof line?.key === 'string' ? line.key : '',
             text: typeof line?.text === 'string' ? line.text : null,
+            // Les trous de la ligne (E6/4.12 : le numéro et la fenêtre d'un `effect.nothing`), recopiés.
+            params: line?.params !== null && typeof line?.params === 'object' ? line.params : {},
         };
     });
 }

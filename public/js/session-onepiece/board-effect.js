@@ -1,0 +1,159 @@
+/*
+ * L'EFFET JOUÉ À L'ÉCRAN — one-piece E6/4.12, sa moitié PURE (lignes 4.3, 4.4, 4.7, 5.2.2, 5.2.3, 6.12, 6.13 de
+ * l'épreuve, démos B2, B6, B9, B17). Éprouvé par `tests/js/unit/session-onepiece-effect.test.js`, sans DOM.
+ *
+ * Un mouvement `effect` (E5/4.19, `state.md#effet`) dit la carte qui agit, la fenêtre qui a ouvert son effet et son
+ * issue ; ce module en fait un appel du lecteur de pas (`board-step.js`), que `board-anim.js` joue : la carte montrée
+ * au panneau « En jeu » avec sa fenêtre, puis, selon l'issue servie —
+ *
+ *   | issue servie          | ce qui se voit                                                                  |
+ *   |-----------------------|----------------------------------------------------------------------------------|
+ *   | `executed`            | l'illumination (primitive 7) au mot-clef de la fenêtre ; son effet suit           |
+ *   | `executed`, la ligne `effect.nothing` du rang | l'illumination, puis « Condition not met: nothing happens » (6.13) |
+ *   | `not_activated`       | l'illumination, et rien ne suit                                                  |
+ *   | `skipped`             | le panneau dit l'aveu du moteur, SANS illumination                               |
+ *   | `null`                | la carte porte « en attente » (`.op-fx-wait`) : l'effet attend la réponse à son coût |
+ *
+ * L'ordre est celui du rang servi : le `[Jouée]` après l'arrivée de sa carte, le `[En cas de KO]` avant son départ —
+ * le serveur les place (E5/4.19), l'écran les joue dans l'ordre. Chaque effet est un temps à lui : un seul centre
+ * d'attention à la fois (§ 5).
+ *
+ * LES DEUX MARQUES DU RENDU DIRECT, posées aussi par l'animation : « en attente » sur la carte d'un effet en file
+ * (`resolution.queue`) ou pris sans issue (`resolution.current` sans entrée dans `resolution.outcomes` : il attend son
+ * coût, 8.3.1.4) ; « activable · sans effet » (`.op-void`, 6.13) sur la carte qu'une action offerte `idle` désigne, et
+ * dans le bouton de la Demande qui l'envoie. Il ne décide rien : les identités, les fenêtres, les issues et `idle` sont
+ * servis, recopiés.
+ */
+
+import { escapeHtml } from './board-view.js';
+
+export const EFFECT = 'effect';
+
+/** Les quinze fenêtres servies (`EffectWindow`, E5/4.19) ; celles d'un mot-clef imprimé entre crochets d'abord. */
+export const KEYWORD_WINDOWS = ['on_play', 'when_attacking', 'on_opponents_attack', 'on_block', 'on_ko',
+    'activate_main', 'main', 'counter', 'trigger', 'end_of_your_turn'];
+export const WINDOWS = [...KEYWORD_WINDOWS, 'at_end_of_turn', 'at_end_of_battle', 'when', 'replacement',
+    'played_by_effect'];
+
+/** La ligne de journal d'un effet exécuté qui n'a rien changé (E5/4.19, `JournalKey`). */
+export const NOTHING = 'effect.nothing';
+
+/**
+ * L'appel `effect` d'un mouvement servi : la carte par son identité et son numéro lu dans l'état reçu (`number`),
+ * la fenêtre, l'issue ; `nothing` dit que la ligne neuve du rang est `effect.nothing` pour cette carte et cette
+ * fenêtre — la ligne que le serveur écrit, jamais une condition relue ici.
+ *
+ * @param {object} move le mouvement `effect` lu par `readStep()`
+ * @param {?string} number le numéro de la carte dans l'état reçu, `null` s'il n'est pas servi
+ * @param {Array<object>} lines les lignes neuves du journal (`readJournal()`)
+ * @param {?number} sequence le rang du pas
+ */
+export function effectCall(move, number, lines = [], sequence = null) {
+    const nothing = move.outcome === 'executed' && number !== null && lines.some((line) => line.key === NOTHING
+        && (sequence === null || line.sequence === sequence)
+        && line.params?.number === number && line.params?.window === move.window);
+
+    return { op: EFFECT, seat: move.seat, card: { id: move.card, number }, window: move.window,
+        outcome: move.outcome, nothing };
+}
+
+/**
+ * Ce que l'appel montre, PUR : l'étiquette du panneau (la fenêtre, entre crochets quand c'est un mot-clef imprimé),
+ * le mot-clef de l'illumination (aucun pour une fenêtre qui n'en imprime pas, `at_end_of_turn`…), la ligne de calcul
+ * du panneau et ce que la carte fait.
+ *
+ * @returns {{hint: string, keyword: ?string, calc: ?string, glow: boolean, wait: boolean}} en balisage
+ */
+export function effectShape(call, t) {
+    const label = windowLabel(call.window, t);
+    const keyword = KEYWORD_WINDOWS.includes(call.window) ? label : null;
+    const hint = t.html('in_play.effect', { window: keyword ? `<span class="op-kw">${label}</span>` : label });
+    if (call.outcome === 'skipped') {
+        return { hint, keyword: null, calc: t.html('in_play.effect_skipped'), glow: false, wait: false };
+    }
+    if (call.outcome === null || call.outcome === undefined) {
+        return { hint, keyword: null, calc: t.html('in_play.effect_waiting'), glow: false, wait: true };
+    }
+    const calc = call.nothing ? t.html('in_play.effect_nothing') : null;
+
+    return { hint, keyword, calc, glow: true, wait: false };
+}
+
+/** Le nom d'une fenêtre, en balisage : traduit si elle est connue, sinon imprimé tel que servi. */
+export function windowLabel(window, t) {
+    return WINDOWS.includes(window) ? t.html(`window.${window}`) : escapeHtml(window ?? '');
+}
+
+/**
+ * Les cartes qui portent « en attente » dans un modèle (`readBoard()`) : celles d'un effet en file, et celle de
+ * l'effet en cours qui n'a pas encore d'issue (il attend son coût) — par identité, sans doublon, dans l'ordre servi.
+ */
+export function waitingCards(model) {
+    const effects = model?.effects;
+    if (!effects) {
+        return [];
+    }
+    const ids = effects.queue.map((entry) => entry.card);
+    const current = effects.current;
+    if (current && !effects.outcomes.some((one) => one.card === current.card && one.effect === current.effect)) {
+        ids.push(current.card);
+    }
+
+    return [...new Set(ids.filter((id) => typeof id === 'string'))];
+}
+
+/** Les cartes qu'une action offerte `idle` désigne (6.13), par identité, sans doublon. */
+export function idleCards(model) {
+    const ids = (model?.actions ?? []).filter((action) => action.idle).map((action) => action.designates[0]);
+
+    return [...new Set(ids.filter((id) => typeof id === 'string'))];
+}
+
+/** Les identifiants des actions offertes `idle` : le bouton de la Demande qui en envoie un porte le repère. */
+export function idleActions(model) {
+    return (model?.actions ?? []).filter((action) => action.idle).map((action) => action.id);
+}
+
+/** La marque « en attente » (`.op-fx-wait`, op-anim.css §17), en balisage. */
+export function waitHtml(t) {
+    return `<span class="op-fx-wait" data-fx-wait>${t.html('fx.waiting')}</span>`;
+}
+
+/** Le repère « activable · sans effet » (`.op-void`, 6.13), sur la carte ; `button` : sa forme courte, dans un bouton. */
+export function voidHtml(t, button = false) {
+    return `<span class="op-void" data-fx-void>${t.html(button ? 'fx.idle_button' : 'fx.idle')}</span>`;
+}
+
+/**
+ * Le temps qui pose « en attente » à la fin d'un pas : les cartes que l'état reçu marque et que le plateau d'avant ne
+ * marquait pas, hors celles qu'un `effect` du pas marque déjà (`outcome: null`) ; `null` sans carte.
+ */
+export function waitingCall(after, before, calls) {
+    const shown = new Set(waitingCards(before));
+    const marked = new Set(calls.filter((call) => call.op === EFFECT && effectWaits(call)).map((call) => call.card.id));
+    const cards = waitingCards(after).filter((id) => !shown.has(id) && !marked.has(id));
+
+    return cards.length > 0 ? { op: 'waiting', cards, index: 0 } : null;
+}
+
+function effectWaits(call) {
+    return call.outcome === null || call.outcome === undefined;
+}
+
+/**
+ * Le siège dont un pas résout un effet sans être la décision d'un siège (un rang imposé) : la Demande de l'autre
+ * joueur dit alors « Waiting for your opponent » pendant ses gestes (§ 5) ; `null` sinon.
+ */
+export function effectSeatOf(step) {
+    const effects = (step?.moves ?? []).filter((move) => move.kind === EFFECT);
+
+    return effects.length > 0 && step.seat === null ? effects[0].seat : null;
+}
+
+/** La Demande pendant l'effet de l'adversaire (§ 5, démo B5) : « Waiting for your opponent », la barre `.op-wait`. */
+export function theirEffectAskHtml(t) {
+    return `<section class="op-side__ask is-theirs" data-ask-kind="opponent_effect" aria-label="${t.html('ask.aria')}">`
+        + `<p class="op-side__q">${t.html('ask.opponent_waits')}</p>`
+        + `<p class="op-side__why">${t.html('ask.opponent_effect_why')}</p>`
+        + `<span class="op-wait" role="progressbar" aria-label="${t.html('ask.waiting')}"></span></section>`;
+}

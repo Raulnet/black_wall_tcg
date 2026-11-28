@@ -37,6 +37,7 @@ import { battleShown } from './board-battle.js';
 import { handShown } from './board-discard.js';
 import { concedeOffered } from './board-end.js';
 import { poseEnd, showConcede } from './board-end-gesture.js';
+import { idleActions, idleCards, voidHtml, waitHtml, waitingCards } from './board-effect.js';
 
 const root = document.querySelector('[data-op-board]');
 
@@ -185,6 +186,7 @@ export function render(root, data, t, catalogue, viewer, options = {}) {
     fillLog(root.querySelector('[data-log]'), logHtml({ ...model, journal: log.lines }, t));
     root.querySelector('[data-in-play]').innerHTML = inPlayHtml(model, catalogue, t);
     root.querySelector('[data-ask]').innerHTML = askHtml(model, t, { ...options, catalogue });
+    markEffects(root, model, t, options.live === true);
     root.querySelector('[data-state-sentence]').textContent = stateSentence(model, t);
     // La partie finie (E6/4.22) : la bannière qui reste, les marques de fin, le tampon du coup final — posés sans
     // animation, si bien qu'une page rechargée s'ouvre sur la même fin. « Concéder » n'est offert qu'à l'écran qui joue.
@@ -213,6 +215,27 @@ function heldClash(mid, model) {
     [...kept.classList].filter((name) => name.startsWith('op-anim')).forEach((name) => kept.classList.remove(name));
 
     return kept;
+}
+
+/**
+ * Les marques d'effet du rendu direct (E6/4.12) : « en attente » sur la carte d'un effet en file ou qui attend son coût
+ * (6.12) ; sur l'écran qui joue, « activable · sans effet » sur la carte qu'une action offerte `idle` désigne et dans
+ * le bouton de la Demande qui l'envoie (6.13). Les mêmes que l'animation pose : la pose qui la suit n'y change rien.
+ */
+function markEffects(root, model, t, live) {
+    const cards = [...root.querySelectorAll('[data-half] .op-card[data-id], [data-hand] .op-card[data-id]')];
+    const byId = (id) => cards.find((node) => node.dataset.id === id) ?? null;
+    waitingCards(model).map(byId).filter(Boolean).forEach((card) => card.insertAdjacentHTML('beforeend', waitHtml(t)));
+    if (!live) {
+        return;
+    }
+    idleCards(model).map(byId).filter(Boolean).forEach((card) => card.insertAdjacentHTML('beforeend', voidHtml(t)));
+    const idle = idleActions(model);
+    root.querySelectorAll('[data-ask] [data-answer]').forEach((button) => {
+        if (idle.includes(button.dataset.answer)) {
+            button.insertAdjacentHTML('beforeend', voidHtml(t, true));
+        }
+    });
 }
 
 function fillHalf(node, seat, model, catalogue, mine, t) {

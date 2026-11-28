@@ -1,6 +1,6 @@
 /*
  * LE PLATEAU ONE PIECE JOUE LA PARTIE — one-piece E6/4.3, E6/4.5, E6/4.6, E6/4.6.1, E6/4.7, E6/4.8, E6/4.10, E6/4.11,
- * E6/4.19, E6/4.20, E6/4.29, E6/4.30, E6/4.31.
+ * E6/4.12, E6/4.19, E6/4.20, E6/4.29, E6/4.30, E6/4.31.
  * Le seul module qui ENVOIE : `POST /advance` tant que la
  * projection le demande, `POST /action` quand la partie attend le joueur, chacun `{seq, …}` au rang qu'il a lu
  * (`.agent/routing.md`) — rien d'autre.
@@ -70,6 +70,7 @@ import { dragBoard } from './board-drag.js';
 import { playStep } from './board-step.js';
 import { primitives, refusalHtml } from './board-anim.js';
 import { concedeTool } from './board-end-gesture.js';
+import { effectSeatOf, theirEffectAskHtml } from './board-effect.js';
 
 /** Ce que l'écran sait poser au joueur ; toute autre demande l'arrête. */
 const ASKED = [...Object.keys(ANSWERS), 'main', 'pay', 'block', 'counter', ATTACK_TARGET, DISCARD_CHARACTER, TRIGGER];
@@ -431,6 +432,11 @@ async function stepTo(game, next, chosen = [], played = null) {
     if (step && !NOBODY.includes(step.kind) && step.seat !== null && step.seat !== after.viewer) {
         game.root.querySelector('[data-ask]').innerHTML = askHtml(before, game.t, { live: true, deciding: true, catalogue: game.catalogue });
         await window.OpAnim.wait(window.OpAnim.t(game.root, DECIDING));
+    }
+    const acting = effectSeatOf(step);
+    if (acting !== null && acting !== after.viewer) {
+        // L'effet de l'adversaire dans un rang imposé (E6/4.12, § 5) : la Demande dit qu'on l'attend, la barre défile.
+        game.root.querySelector('[data-ask]').innerHTML = theirEffectAskHtml(game.t);
     }
     const lines = readJournal(next).filter((line) => !game.seen.has(line.id));
     lines.forEach((line) => game.seen.add(line.id));

@@ -22,6 +22,7 @@ import { appendLog } from './board-log.js';
 import { clashHtml, inPlayHtml } from './board-mid.js';
 import { clashResultHtml } from './board-battle.js';
 import { playEnd } from './board-end-gesture.js';
+import { effectShape, waitHtml } from './board-effect.js';
 
 /** Ce qu'une carte fait dans le panneau « En jeu » avant de partir au Trash (E6/4.19) : s'illuminer, se tenir. */
 export const GLOW = 'glow';
@@ -283,6 +284,15 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
         shown: (call) => shown(call),
         // La fin de partie (E6/4.22, démos B10 à B10d) : le tampon, le deck vide, la bannière qui reste, les marques.
         end: (call) => playEnd(root, call, { t, viewer, half }),
+        // L'effet (E6/4.12, démos B2, B6, B17) : la carte au panneau « En jeu », illuminée selon son issue.
+        effect: (call) => effect(call),
+        // « En attente » sur les cartes d'un effet en file (E6/4.12, 6.12, démo B9).
+        waiting: (call) => {
+            const marks = call.cards.map(byId).filter((card) => card && !card.querySelector('[data-fx-wait]'))
+                .map((card) => anim.badge(card, waitHtml(t)));
+
+            return marks.length > 0 ? Promise.all(marks) : null;
+        },
         ko: (call) => {
             const element = byId(call.card.id) ?? cardEl(call.from, call.card.id);
             const to = pile(call.to.seat, call.to.zone);
@@ -543,6 +553,54 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
             });
     }
 
+    /**
+     * Un effet (E6/4.12, lignes 4.3, 5.2.3, 6.13, démos B2, B6, B17) : le panneau « En jeu » montre la carte qui agit
+     * — la copie de la carte du plateau (`inplay()` de l'épreuve), ou dessinée depuis son numéro servi — avec sa fenêtre (`inplay()` de l'épreuve) ; la carte du plateau
+     * perd sa marque « en attente » et s'illumine au mot-clef de sa fenêtre (`glow`), la copie du panneau quand le
+     * plateau ne la dessine pas (un rang `partial`) ; « Condition not met: nothing happens » s'écrit ensuite, le temps
+     * de la tenue (B17). L'aveu du moteur (`skipped`) se lit au panneau sans illumination ; l'effet qui attend son coût
+     * pose « en attente » sur sa carte. Le panneau reprend ensuite ce que le rendu direct y avait posé.
+     */
+    function effect(call) {
+        const sec = root.querySelector('[data-in-play]')?.closest('.op-side__sec') ?? null;
+        const number = call.card.number;
+        if (!sec || !number) {
+            return null;
+        }
+        const element = byId(call.card.id);
+        const printed = catalogue[number] ?? null;
+        const shape = effectShape(call, t);
+        const shown = element ? inPlayCopy(element)
+            : fragment(cardHtml({ id: call.card.id, number, rested: false }, catalogue, t));
+        const saved = sec.innerHTML;
+        const info = { tag: t.html('side.in_play'), hint: shape.hint, card: shown,
+            name: escapeHtml(printed?.name ?? number), num: escapeHtml(number) };
+        anim.panel(sec, { ...info, calc: shape.glow ? null : shape.calc });
+        const mark = element?.querySelector('[data-fx-wait]');
+        const unmarked = mark && !shape.wait ? anim.unbadge(mark) : Promise.resolve();
+        let acted;
+        if (shape.glow) {
+            acted = unmarked.then(() => anim.glow(element ?? shown, shape.keyword));
+        } else if (shape.wait && element && !mark) {
+            acted = anim.badge(element, waitHtml(t)).then(() => anim.wait(anim.t(root, '--op-t-hold')));
+        } else {
+            acted = unmarked.then(() => anim.wait(anim.t(root, '--op-t-hold')));
+        }
+
+        return acted.then(() => {
+            if (!shape.glow || !shape.calc) {
+                return null;
+            }
+            // La condition fausse, dite après l'illumination (démo B17) : la même carte, la ligne de calcul en plus.
+            anim.panel(sec, { ...info, card: shown, calc: shape.calc });
+            sec.querySelector('.op-side__calc')?.classList.add('is-void');
+
+            return anim.wait(anim.t(root, '--op-t-hold'));
+        }).then(() => {
+            sec.innerHTML = saved;
+        });
+    }
+
     /** Le panneau « En jeu » tel que le rang reçu le pose (`inPlayHtml()`) : la pose qui suit n'y change rien. */
     function fillInPlay() {
         const box = root.querySelector('[data-in-play]');
@@ -766,6 +824,24 @@ function lifePlace(zone, mine) {
     list.appendChild(added);
 
     return added;
+}
+
+/**
+ * La copie d'une carte du plateau montrée au panneau « En jeu » (`inplay()` de l'épreuve) : sans orientation, sans
+ * marque de geste, sans languette, sans étiquette ni repère d'effet.
+ */
+function inPlayCopy(element) {
+    const copy = element.cloneNode(true);
+    copy.classList.remove('is-rested', 'is-peek', 'fx-select', 'fx-answer', 'fx-source', 'fx-target', 'fx-drop',
+        'is-over', 'op-anim-glow', 'is-unplayable');
+    copy.removeAttribute('style');
+    copy.removeAttribute('tabindex');
+    // Une seule carte du plateau porte son identité : la copie ne se confond pas avec elle.
+    copy.removeAttribute('data-id');
+    copy.querySelectorAll('.op-card__don, .op-card__flag, .op-anim-kw, .op-card__chips, [data-fx-wait], [data-fx-void]')
+        .forEach((node) => node.remove());
+
+    return copy;
 }
 
 /** Une carte de la main posée sur le plateau (`toBoardCard` de l'épreuve) : ni éventail, ni chiffres, ni marque. */

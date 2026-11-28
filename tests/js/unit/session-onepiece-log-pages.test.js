@@ -185,7 +185,7 @@ test('la lecture : le curseur recopié tel quel, une page lue comme le journal, 
 
     const page = readPage({ projection: { journalPage: pageFor(model.journalBefore) } });
     assert.equal(page.lines.length, 20);
-    assert.deepEqual(Object.keys(page.lines[0]), ['id', 'sequence', 'turn', 'seat', 'key', 'text']);
+    assert.deepEqual(Object.keys(page.lines[0]), ['id', 'sequence', 'turn', 'seat', 'key', 'text', 'params']);
     assert.equal(readPage({ projection: {} }), null, 'sans `journalBefore`, aucune clef');
     assert.equal(readPage({ projection: { journalPage: null } }), null, 'un curseur faux');
 });

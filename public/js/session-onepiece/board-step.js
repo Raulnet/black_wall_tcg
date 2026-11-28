@@ -33,6 +33,8 @@
  *   | `move` d'hors de toute zone au Trash  | `release`       | `leave` du panneau « En jeu »          |
  *   | (la carte payée d'un sixième, servie) | `shown`         | `present`, `flip` si de dos            |
  *   | `game_over` (E5/4.28)                 | `end`           | `play` du tampon, `refuse`, `banner`, `badge` |
+ *   | `effect` (E5/4.19)                    | `effect`        | `panel`, `glow` ; `badge` « en attente »  |
+ *   | (les effets en file, servis)          | `waiting`       | `badge` « en attente »                 |
  *
  * Les piles sont le deck et la Défausse (`PILES`) : une carte y entre et en sort sans place dessinée. Les mouvements
  * qui se suivent avec le même trajet (ou les mélanges qui se suivent) forment UN temps : les deux mélanges du rang 1
@@ -112,6 +114,13 @@
  * combat) AVANT ce temps, comme la démo B10 (`unstrike`, puis le tampon). LE TOUR SUPPLÉMENTAIRE (7.6) : un
  * `turn_start` servi avec `extra: true` donne la variante de la bannière de tour, « Extra turn ».
  *
+ * L'EFFET (E6/4.12, lignes 4.3, 4.4, 4.7, 5.2.2, 5.2.3, 6.13, démos B2, B6, B17) : un mouvement `effect` est un
+ * temps à lui (`board-effect.js`) — la carte montrée au panneau « En jeu » avec sa fenêtre, illuminée selon son issue,
+ * « Condition not met: nothing happens » quand la ligne neuve du rang est `effect.nothing` —, dans l'ordre servi : le
+ * `[Jouée]` après l'arrivée, le `[En cas de KO]` avant le départ. Il se joue aussi dans un rang `partial` : ce n'est pas
+ * un trajet. Les cartes qu'un effet en file marque « en attente » dans l'état reçu, et pas dans le plateau d'avant, la
+ * reçoivent dans un dernier temps `waiting` (6.12, démo B9).
+ *
  * Il ne DÉCIDE rien (`.agent/plateau.md`) : aucun mouvement inventé, aucun retiré, sauf ceux d'un pas `partial` —
  * la différence de deux états, sans ordre garanti — dont l'écran ne joue que les bannières et la phase ; ses cartes
  * se posent sans voyager. Un genre connu mais pas encore joué (`KNOWN_UNPLAYED`) ne donne aucun appel ; tout autre
@@ -123,18 +132,19 @@
 import { PHASES } from './board-read.js';
 import { waitingShown } from './board-discard.js';
 import { GAME_OVER, endCall } from './board-end.js';
+import { EFFECT, effectCall, waitingCall } from './board-effect.js';
 
 export const MOVE_KINDS = ['move', 'shuffle', 'designate', 'turn_order', 'turn_start', 'phase', 'don', 'ready',
-    'no_draw', 'expire', 'rest', 'attack', 'power', 'clash', GAME_OVER];
+    'no_draw', 'expire', 'rest', 'attack', 'power', 'clash', GAME_OVER, EFFECT];
 
 /**
  * Les genres que le serveur sert et que l'écran CONNAÎT sans les jouer encore : un mouvement de ces genres ne lève
  * pas et ne donne aucun appel — son rang est posé par le rendu direct, comme les cartes d'un pas `partial`. Chacun
  * quitte cette liste pour `MOVE_KINDS` quand sa fiche d'écran le joue — `rest`, `attack` et `power` l'ont quittée à la
- * 4.8, `clash` à la 4.9, `game_over` (E5/4.28) à la 4.22 —, `effect` (E5/4.19) à la 4.12, `choose` (E5/4.23) à la 4.16,
+ * 4.8, `clash` à la 4.9, `game_over` (E5/4.28) à la 4.22, `effect` (E5/4.19) à la 4.12 —, `choose` (E5/4.23) à la 4.16,
  * `ko`, `reveal` et `flip` (E5/4.20) à la 4.13. Tout autre genre inconnu lève toujours `unknown_move:…`.
  */
-export const KNOWN_UNPLAYED = ['effect', 'choose', 'ko', 'reveal', 'flip'];
+export const KNOWN_UNPLAYED = ['choose', 'ko', 'reveal', 'flip'];
 
 
 /**
@@ -155,9 +165,10 @@ export const PILES = ['deck', 'trash'];
  * @param {number} viewer le siège en bas
  * @param {object|null} before le modèle du plateau posé avant ce rang (E6/4.20) : la bande déjà montrée ne se rejoue
  *        pas, un combat levé sans `clash` rétracte sa flèche ; `null`, la bande ne se lit que dans le rang reçu
+ * @param {Array<object>} lines les lignes neuves du journal (E6/4.12 : l'effet exécuté qui n'a rien changé)
  * @returns {Array<Array<object>>} les temps, chacun une liste d'appels
  */
-export function planStep(step, after, viewer, before = null) {
+export function planStep(step, after, viewer, before = null, lines = []) {
     const calls = [];
     for (const move of step?.moves ?? []) {
         if (KNOWN_UNPLAYED.includes(move.kind)) {
@@ -166,12 +177,14 @@ export function planStep(step, after, viewer, before = null) {
         if (!MOVE_KINDS.includes(move.kind)) {
             throw new Error(`unknown_move:${move.kind}`);
         }
-        const call = callOf(move, after, viewer, step);
+        const call = move.kind === EFFECT ? effectCall(move, numberOf(after, move.card), lines, step.sequence)
+            : callOf(move, after, viewer, step);
         if (call !== null && !(step.partial && (isCard(call) || call.op === 'expire'))) {
             calls.push(call);
         }
     }
-    const planned = waited(scored(paced(beats(calls), after), after), step, after, before);
+    const fx = waitingCall(after, before, calls);
+    const planned = waited(scored(paced(beats(fx ? [...calls, fx] : calls), after), after), step, after, before);
     const band = bandOf(step, after, before);
     if (band === null) {
         return planned;
@@ -494,7 +507,8 @@ function groupOf(call) {
     if (call.op === 'don') {
         return `don:${call.from}:${call.to}`;
     }
-    if (['rest', 'attack', 'power', 'clash', 'life', 'ko', 'trigger', 'release'].includes(call.op)) {
+    if (['rest', 'attack', 'power', 'clash', 'life', 'ko', 'trigger', 'release', EFFECT, 'waiting']
+        .includes(call.op)) {
         return null;
     }
     if (isCard(call)) {
@@ -508,7 +522,8 @@ function seatOf(call) {
     if (call.op === 'enter') {
         return call.to.seat;
     }
-    if (['don', 'ready', 'no_draw', 'score', 'expire', 'rest', 'power', 'life', 'trigger'].includes(call.op)) {
+    if (['don', 'ready', 'no_draw', 'score', 'expire', 'rest', 'power', 'life', 'trigger', EFFECT]
+        .includes(call.op)) {
         return call.seat;
     }
 
@@ -579,14 +594,15 @@ export function numberOf(model, id) {
  * puis `pose` — toujours, même quand le pas porte un mouvement inconnu (`error`, puis `pose` sans animation).
  *
  * @param {object} prims `{shuffle, banner, phase, enter, leave, move, count, don, ready, no_draw, expire, score, rest,
- *        attack, power, present, band, clash, life, ko, trigger, release, shown, end, log, error, pose}`, chacun rendant une
+ *        attack, power, present, band, clash, life, ko, trigger, release, shown, end, effect, waiting, log, error,
+ *        pose}`, chacun rendant une
  *        promesse ou rien
  * @param {object|null} before le plateau posé avant ce rang (`planStep()`)
  */
 export async function playStep(step, after, viewer, lines, prims, before = null) {
     let planned = [];
     try {
-        planned = planStep(step, after, viewer, before);
+        planned = planStep(step, after, viewer, before, lines);
     } catch (error) {
         prims.error(error);
         prims.pose();
