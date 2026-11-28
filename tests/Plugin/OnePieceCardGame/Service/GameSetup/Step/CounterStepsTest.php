@@ -44,7 +44,8 @@ final class CounterStepsTest extends TestCase
         self::assertFalse($moves->partial);
         $trashed = ['card' => $hand[0], 'from' => ['seat' => 1, 'zone' => 'hand'],
             'to' => ['seat' => 1, 'zone' => 'trash'], 'faceDown' => false];
-        $power = ['kind' => 'power', 'seat' => 1, 'card' => 's1-c00', 'amount' => 2000];
+        $power = ['kind' => 'power', 'seat' => 1, 'card' => 's1-c00', 'amount' => 2000,
+            'until' => 'this_battle'];
         foreach ([null, 1] as $viewer) {
             self::assertSame([['kind' => 'move', ...$trashed], $power], $moves->served(new StepNames($viewer)));
         }
@@ -78,7 +79,8 @@ final class CounterStepsTest extends TestCase
             self::assertFalse($moves->partial, $card);
             $served = $moves->served(new StepNames(null));
             self::assertSame([$card, 'trash'], [$served[0]['card'], $served[0]['to']['zone']]);
-            self::assertSame(['kind' => 'power', 'seat' => 1, 'card' => $target, 'amount' => $amount], $served[1]);
+            $power = ['kind' => 'power', 'seat' => 1, 'card' => $target, 'amount' => $amount, 'until' => 'this_battle'];
+            self::assertSame($power, $served[1]);
             self::assertSame($amount, self::power($after->state, $target) - self::power($before->state, $target));
         }
     }

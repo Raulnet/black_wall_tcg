@@ -33,6 +33,12 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * else changed — the reason of each read, when it must be, in the compiled artefact of the effects (`$texts`, the
  * engine's own `CompiledTexts`, [`EffectVerbs`](EffectVerbs.php#verbe)). Without it, that rank is `partial`.
  *
+ * <a id="valeurs"></a>
+ * **The values and the states an effect poses** ([`EffectValues`](EffectValues.php), E5/4.21) are said in the ranks
+ * whose cards an effect moves and in the answer to an effect: `rest`, `ready`, `power`, `cost`, `mark`. **An
+ * `[Once Per Turn]` used** ([`OncePerTurnMarks`](OncePerTurnMarks.php)) is a `mark` served in every rank, `partial` or
+ * not, beside the `effect` of its card.
+ *
  * <a id="fin"></a>
  * **The rank where the game ends** ends with `game_over` ([`EndSteps`](EndSteps.php#fin), E5/4.28), `partial` or not:
  * the end is read in the two states whatever came before it.
@@ -61,12 +67,12 @@ final readonly class StepMoves
         $effects = EffectSteps::of($before, $after, $fact);
         $idle = null === $fact ? EffectSteps::idle($before, $after, $effects) : null;
         if (null !== $idle) {
-            return new self($idle, false);
+            return new self(OncePerTurnMarks::placed($before, $after, $idle), false);
         }
         $moves = null === $fact
             ? SetupSteps::imposed($before, $after) ?? TurnSteps::imposed($before, $after)
                 ?? DamageSteps::imposed($before, $after, $power) ?? EndSteps::imposed($before, $after, $power)
-                ?? EffectCards::imposed($before, $after, $texts)
+                ?? EffectCards::imposed($before, $after, $texts, $power)
             : SetupSteps::fact($before, $after, $fact) ?? TurnEndSteps::fact($before, $after, $fact)
                 ?? MainSteps::fact($before, $after, $fact) ?? AttackSteps::fact($before, $after, $fact)
                 ?? BlockSteps::fact($before, $after, $fact) ?? CounterSteps::fact($before, $after, $fact)
@@ -74,11 +80,14 @@ final readonly class StepMoves
                 ?? AnswerSteps::fact($before, $after, $fact);
         $over = EndSteps::over($before, $after);
         if (null !== $moves && self::covers($before, $after, $moves)) {
-            return new self([...EffectSteps::placed($moves, $effects), ...$over], false);
+            $said = OncePerTurnMarks::placed($before, $after, EffectSteps::placed($moves, $effects));
+
+            return new self([...$said, ...$over], false);
         }
         $difference = [...self::turn($before, $after), ...StepPlaces::difference($before, $after)];
+        $placed = OncePerTurnMarks::placed($before, $after, EffectSteps::placed($difference, $effects));
 
-        return new self([...EffectSteps::placed($difference, $effects), ...$over], true);
+        return new self([...$placed, ...$over], true);
     }
 
     /** @return list<array<string, mixed>> the moves `$names` is served — an `effect` of a card it does not see, none */

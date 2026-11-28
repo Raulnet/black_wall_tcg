@@ -24,6 +24,12 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * **An effect** (`effect()`, one-piece E5/4.19) is no card move — it moves nothing, `$card` stays null and
  * `StepMoves::covers()` does not read it —, but it names a card: the state after the rank (`$seenIn`) says whether a
  * seat sees that card, and a seat that does not is served no move at all (`servedTo()`), the masking of `resolution`.
+ *
+ * <a id="valeur"></a>
+ * **A value or a state an effect poses** (`valued()`, `marked()`, one-piece E5/4.21) names its cards as a `choose`
+ * does: as the reader sees them in the two states, else by place and `hidden: true` — a cost changed in a hand. It is
+ * no card move (`$card` null). A `mark` of an `[Once Per Turn]` used keeps the state where its card is read
+ * (`$seenIn`): a reader that does not see the card is not served it, the masking of `resolution.activated`.
  */
 final readonly class StepMove
 {
@@ -99,7 +105,39 @@ final readonly class StepMove
     /** Whether `$names` serves this move at all: an `effect` of a card its seat does not see is not served. */
     public function servedTo(StepNames $names): bool
     {
-        return null === $this->seenIn || !$names->hides((string) $this->fields['card'], $this->seenIn);
+        if (null === $this->seenIn) {
+            return true;
+        }
+        $card = StepMoveKind::Mark === $this->kind ? ($this->chosen[0] ?? '') : (string) $this->fields['card'];
+
+        return !$names->hides($card, $this->seenIn);
+    }
+
+    /**
+     * [Above](#valeur) — a `power` or a `cost` on `$card`, named as the reader sees it in `$from` and `$to`.
+     *
+     * @param array<string, mixed> $fields `seat`, `card`, `amount` or `set`, `until`
+     */
+    public static function valued(StepMoveKind $kind, array $fields, GameState $from, GameState $to): self
+    {
+        return new self($kind, $fields, null, $from, $to, false, null, false, [(string) $fields['card']]);
+    }
+
+    /**
+     * [Above](#valeur) — a `mark` on `$cards`, each named as the reader sees it; served only to a reader that sees
+     * its first card in `$seenIn`, when given.
+     *
+     * @param array<string, mixed> $fields `seat`, `modifies`, `name`, `until` (`player`)
+     * @param list<string>         $cards
+     */
+    public static function marked(
+        array $fields,
+        array $cards,
+        GameState $from,
+        GameState $to,
+        ?GameState $seenIn = null,
+    ): self {
+        return new self(StepMoveKind::Mark, $fields, null, $from, $to, false, $seenIn, false, $cards);
     }
 
     /** @param array<string, mixed> $fields */
@@ -146,6 +184,16 @@ final readonly class StepMove
 
             return ['kind' => $this->kind->value, 'seat' => $this->fields['seat'],
                 'cards' => $names->chosen($this->chosen, $this->from, $this->to), ...$top];
+        }
+        if (StepMoveKind::Mark === $this->kind && null !== $this->from && null !== $this->to) {
+            $rest = array_diff_key($this->fields, ['seat' => 0]);
+
+            return ['kind' => $this->kind->value, 'seat' => $this->fields['seat'],
+                'cards' => $names->chosen($this->chosen, $this->from, $this->to), ...$rest];
+        }
+        if (null === $this->card && null !== $this->from && null !== $this->to && [] !== $this->chosen) {
+            return ['kind' => $this->kind->value, ...$this->fields,
+                ...$names->card($this->chosen[0], $this->from, $this->to)];
         }
         if (null === $this->card || null === $this->from || null === $this->to) {
             return ['kind' => $this->kind->value, ...$this->fields];

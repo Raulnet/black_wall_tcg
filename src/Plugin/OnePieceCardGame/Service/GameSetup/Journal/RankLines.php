@@ -96,6 +96,11 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  *   ([`EffectCardLines`](EffectCardLines.php)) — by count per seat or by card; its `ko`, its DON!! and a `reveal`'s
  *   cards are said by those lines, a `shuffle` or a `flip` by none.
  *
+ * <a id="valeurs"></a>
+ * - **The values and the states an effect poses** (E5/4.21): each `rest`, `ready`, `power`, `cost` or `mark` an effect
+ *   posed writes its line per card where it stands ([`EffectValueLines`](EffectValueLines.php)), in any rank said in
+ *   full; an `expire` none.
+ *
  * - **An answer to an effect that asks** (E5/4.23): its fact writes `effect.choose`, `effect.choose_count`,
  *   `effect.choose_nothing`, `effect.decline` or `effect.option` when its rank is said in full
  *   ([`AnswerLines`](AnswerLines.php)); any other keeps the admission.
@@ -125,7 +130,7 @@ final class RankLines
         $states = [$before, ...null === $after ? [] : [$after]];
         if ($imposed && null !== $before->battle) {
             $over = self::over($sequence, $before->turn, $moves, $names);
-            $said = EffectCardLines::of($sequence, $before->turn, $moves->moves, $states, $names);
+            $said = self::said($sequence, $before->turn, $moves, $states, $names);
             $effects = [];
             foreach ($moves->moves as $position => $move) {
                 $effects = [...$effects, ...array_filter([EffectLines::of($sequence, $before->turn, $move, $states)]),
@@ -158,7 +163,7 @@ final class RankLines
     ): array {
         [$setup, $start] = [$imposed && 0 === $turn, $imposed && 0 < $turn];
         [$groups, $counts] = [[], []];
-        $said = $imposed ? EffectCardLines::of($sequence, $turn, $moves->moves, $states, $names) : [];
+        $said = $moves->partial ? [] : self::said($sequence, $turn, $moves, $states, $names, $imposed);
         foreach ($moves->moves as $position => $move) {
             if (StepMoveKind::TurnStart === $move->kind) {
                 $turn = (int) $move->fields['turn'];
@@ -196,6 +201,33 @@ final class RankLines
         }
 
         return [$lines, $turn];
+    }
+
+    /**
+     * [Above](#cartes) — the lines of the cards an effect moves (an imposed rank) and of what it poses (any rank said
+     * in full, [`EffectValueLines`](EffectValueLines.php)), by the position of the move they stand at.
+     *
+     * @param list<GameState>    $states
+     * @param array<int, string> $names
+     *
+     * @return array<int, list<JournalEntry>>
+     */
+    private static function said(
+        int $sequence,
+        int $turn,
+        StepMoves $moves,
+        array $states,
+        array $names,
+        bool $imposed = true,
+    ): array {
+        $cards = $imposed ? EffectCardLines::of($sequence, $turn, $moves->moves, $states, $names) : [];
+        $said = EffectValueLines::of($sequence, $turn, $moves->moves, $states, $names);
+        foreach ($cards as $position => $lines) {
+            $said[$position] = [...$lines, ...$said[$position] ?? []];
+        }
+        ksort($said);
+
+        return $said;
     }
 
     /**

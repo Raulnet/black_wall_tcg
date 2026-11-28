@@ -20,6 +20,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalEntry;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalText;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\RankLines;
+use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoveKind;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepNames;
 use PHPUnit\Framework\TestCase;
@@ -460,13 +461,29 @@ final class EffectCardsTest extends TestCase
             $new = StepMoves::of($before, $after, $fact, self::power(), $texts);
             [$ranks, $was, $is] = [$ranks + 1, $was + ($old->partial ? 1 : 0), $is + ($new->partial ? 1 : 0)];
             $regressed += !$old->partial && $new->partial ? 1 : 0;
-            if ($old->partial && !$new->partial) {
+            if ($old->partial && !$new->partial && !self::poses($new)) {
                 $said[] = [sprintf('%s, rank %d', $game, $index), $before, $after, $fact, $new];
             }
         }
 
         return self::$census = ['said' => $said, 'ranks' => $ranks, 'before' => $was, 'after' => $is,
             'regressed' => $regressed];
+    }
+
+    /**
+     * Whether the rank also says what an effect poses (E5/4.21): `EffectValuesTest`'s, kept out of this census — the
+     * seventy games held twice would weigh on the memory of the suite.
+     */
+    private static function poses(StepMoves $moves): bool
+    {
+        foreach ($moves->moves as $move) {
+            $mark = StepMoveKind::Mark === $move->kind && 'once_per_turn' !== $move->fields['modifies'];
+            if ($mark || in_array($move->verb, ['rest', 'ready', 'power', 'cost', 'count'], true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** The line, its subject the first seat's, its card `X`, its window `W`: what the expected texts write. */

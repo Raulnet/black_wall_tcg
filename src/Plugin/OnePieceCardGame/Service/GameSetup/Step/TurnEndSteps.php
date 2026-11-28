@@ -23,9 +23,12 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * before and no longer in the state after, whose duration ends at that place (`EffectDuration`): `this_turn` for both
  * seats, and for the non-active seat `until_end_of_opponents_next_turn` / `…_next_end_phase` (ADR 0300). `seat` is the
  * seat whose effects end — the rule's order —; the cards are those of the Leader, Character and Stage areas of either
- * seat in the state before that the ended effects applied to, in the order they were applied. An ended effect on a
- * player, or on no card of the field, serves no move. An effect that ends in the Refresh phase of the next turn
- * (6.2.1, `next_refresh_phase`) is not served: the start of the turn (`TurnSteps`) is unchanged.
+ * seat in the state before that the ended effects applied to, in the order they were applied. **One per seat and per
+ * `modifies`** (E5/4.21, `expires()`), in the order of the effects: what falls is said — `power`, `keyword`… An ended
+ * effect on a player serves `cards: []` and `player`; one on no card of the field serves no move. The effects that end
+ * in the Refresh phase (6.2.1 `until_start_of_your_next_turn`, 6.2.4 `next_refresh_phase`) are the start of the turn's
+ * ([`TurnSteps`](TurnSteps.php#ordre)); the `[Once Per Turn]` used this turn fall here too, after the effects
+ * ([`OncePerTurnMarks`](OncePerTurnMarks.php#expire)).
  */
 final class TurnEndSteps
 {
@@ -50,19 +53,43 @@ final class TurnEndSteps
             return [];
         }
         $field = self::field($before);
-        $ended = self::ended($before, $after);
-        $moves = [];
-        foreach ([$active, 1 - $active] as $seat) {
-            $cards = [];
-            foreach ($ended as $effect) {
-                if ($effect->seat === $seat && self::endsAtTheEndPhase($effect, $active)) {
-                    $cards = [...$cards, ...array_values(array_intersect($effect->cards, $field))];
-                }
+        $ended = array_values(array_filter(
+            self::ended($before, $after),
+            static fn (ActiveEffect $effect): bool => self::endsAtTheEndPhase($effect, $active),
+        ));
+
+        return [...self::expires($ended, $active, $field), ...self::expires($ended, 1 - $active, $field),
+            ...OncePerTurnMarks::expired($before, $after)];
+    }
+
+    /**
+     * [Above](#expire) — the `expire` of `$seat`'s effects among `$ended`: one per `modifies` (and per player for an
+     * effect on a player), in the order of the effects, on the cards of `$field` they applied to.
+     *
+     * @param list<ActiveEffect> $ended
+     * @param list<string>       $field
+     *
+     * @return list<StepMove>
+     */
+    public static function expires(array $ended, int $seat, array $field): array
+    {
+        [$groups, $cards] = [[], []];
+        foreach ($ended as $effect) {
+            if ($effect->seat !== $seat) {
+                continue;
             }
-            if ([] !== $cards) {
-                $moves[] = StepMove::plain(StepMoveKind::Expire, ['seat' => $seat, 'cards' => array_values(
-                    array_unique($cards),
-                )]);
+            $modifies = $effect->modification->modifies->value;
+            $key = $modifies . '|' . ($effect->player ?? '');
+            $groups[$key] ??= ['seat' => $seat, 'modifies' => $modifies,
+                ...null === $effect->player ? [] : ['player' => $effect->player]];
+            $cards[$key] = [...$cards[$key] ?? [], ...array_values(array_intersect($effect->cards, $field))];
+        }
+        $moves = [];
+        foreach ($groups as $key => $fields) {
+            $on = array_values(array_unique($cards[$key]));
+            if ([] !== $on || isset($fields['player'])) {
+                $moves[] = StepMove::plain(StepMoveKind::Expire, ['seat' => $seat, 'cards' => $on,
+                    ...array_diff_key($fields, ['seat' => true])]);
             }
         }
 
@@ -81,7 +108,7 @@ final class TurnEndSteps
     }
 
     /** @return list<ActiveEffect> the effects in progress of `$before` that `$after` no longer has, counted once */
-    private static function ended(GameState $before, GameState $after): array
+    public static function ended(GameState $before, GameState $after): array
     {
         $left = [];
         foreach ($after->effects->effects as $effect) {
@@ -102,7 +129,7 @@ final class TurnEndSteps
     }
 
     /** @return list<string> the cards of the Leader, Character and Stage areas of both seats */
-    private static function field(GameState $state): array
+    public static function field(GameState $state): array
     {
         $ids = [];
         foreach ($state->seats as $seat) {

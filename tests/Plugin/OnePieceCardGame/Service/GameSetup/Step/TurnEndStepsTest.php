@@ -66,7 +66,7 @@ final class TurnEndStepsTest extends TestCase
         $moves = $served->served(new StepNames(null));
         self::assertSame([
             ['kind' => 'phase', 'phase' => 'end'],
-            ['kind' => 'expire', 'seat' => $active, 'cards' => [$leader]],
+            ['kind' => 'expire', 'seat' => $active, 'cards' => [$leader], 'modifies' => 'power'],
             ['kind' => 'turn_start', 'turn' => 2, 'seat' => 1 - $active],
         ], array_slice($moves, 0, 3));
         self::assertNotSame(self::power($end, $active, $leader), self::power($next, $active, $leader));
@@ -88,8 +88,8 @@ final class TurnEndStepsTest extends TestCase
         $end = self::end($main);
 
         self::assertSame([
-            ['kind' => 'expire', 'seat' => $active, 'cards' => [$theirs, $mine]],
-            ['kind' => 'expire', 'seat' => 1 - $active, 'cards' => [$theirs]],
+            ['kind' => 'expire', 'seat' => $active, 'cards' => [$theirs, $mine], 'modifies' => 'power'],
+            ['kind' => 'expire', 'seat' => 1 - $active, 'cards' => [$theirs], 'modifies' => 'power'],
         ], array_slice(StepMoves::of($end, self::playOn($end), null)->served(new StepNames(1 - $active)), 1, 2));
     }
 
@@ -119,12 +119,15 @@ final class TurnEndStepsTest extends TestCase
         $moves = StepMoves::of($later, self::playOn($later), null);
         self::assertFalse($moves->partial);
         self::assertSame(
-            ['kind' => 'expire', 'seat' => $active, 'cards' => [$leader]],
+            ['kind' => 'expire', 'seat' => $active, 'cards' => [$leader], 'modifies' => 'power'],
             $moves->served(new StepNames(null))[1],
         );
     }
 
-    /** An ended effect on a player, or on a card that is no longer on the field, serves no move. */
+    /**
+     * An ended effect on a card that is no longer on the field serves no move; one on a player serves `cards: []` and
+     * `player` (E5/4.21: `expire` says what falls, every effect).
+     */
     public function test_an_effect_on_no_card_of_the_field_serves_no_move(): void
     {
         $main = self::main();
@@ -143,7 +146,12 @@ final class TurnEndStepsTest extends TestCase
 
         self::assertCount(2, $end->effects->effects);
         self::assertTrue($next->effects->isEmpty());
-        self::assertNotContains('expire', self::kinds($end, $next));
+        $expired = array_values(array_filter(
+            StepMoves::of($end, $next, null)->served(new StepNames(null)),
+            static fn (array $move): bool => 'expire' === $move['kind'],
+        ));
+        self::assertSame([['kind' => 'expire', 'seat' => $active, 'cards' => [], 'modifies' => 'power',
+            'player' => 1 - $active]], $expired);
     }
 
     /**
@@ -181,7 +189,8 @@ final class TurnEndStepsTest extends TestCase
                 }
             }
         }
-        self::assertSame([[6, ['kind' => 'expire', 'seat' => 0, 'cards' => [$other]]]], $expired);
+        $expire = ['kind' => 'expire', 'seat' => 0, 'cards' => [$other], 'modifies' => 'power'];
+        self::assertSame([[6, $expire]], $expired);
     }
 
     /** The same end of turn with the active seat's deck reversed: what the other seat reads does not move. */

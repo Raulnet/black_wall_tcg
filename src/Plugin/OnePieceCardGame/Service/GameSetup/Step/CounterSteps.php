@@ -19,7 +19,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * <a id="personnage"></a>
  * **A Character of the hand** (7.1.3.1.1) serves TWO moves, in that order: `move {card, from: hand, to: trash,
  * faceDown: false}` — « défausser depuis sa main », the card revealed to all at this rank (`revealed`, E5/4.12) —, then
- * `power {seat, card, amount}` — the card `card` gains `amount` power for this battle. `amount` is the value of the
+ * `power {seat, card, amount, until}` — the card `card` gains `amount` power for this battle (`until`: `this_battle`,
+ * E5/4.21). `amount` is the value of the
  * effect in progress the fact WROTE (`CounterApplier::symbol()`: `power`, source effect `counter`, source card the card
  * trashed), read in the state after, never recomputed. The two states must read as that counter: the battle at its
  * Counter step before and after, ONE card of the seat's hand now in its trash, ONE effect in progress more, that one.
@@ -75,6 +76,7 @@ final class CounterSteps
                 'seat' => $fact->seat,
                 'card' => $effect->cards[0],
                 'amount' => (int) $effect->modification->amount,
+                'until' => $effect->duration->value,
             ]),
         ];
     }

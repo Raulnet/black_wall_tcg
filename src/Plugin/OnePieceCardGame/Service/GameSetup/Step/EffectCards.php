@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
 
+use App\Plugin\OnePieceCardGame\Game\Battle\CurrentPower;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
@@ -34,7 +35,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * `don` of the DON!! it held (from `given` to `rested`, 6.5.5.4), its `move` (with `position` for an arrival in a deck
  * or a Life, `rested: true` for a card placed rested, `revealed` for the seat that did not see it where it was and
  * sees it where it lands); then the cards of a deck set back on top or at the bottom of it (`move` from the deck to the
- * deck, `position`, [`ZoneOrder`](ZoneOrder.php#bloc)); then `flip {card, faceUp}`; then `shuffle {seat, zone}`.
+ * deck, `position`, [`ZoneOrder`](ZoneOrder.php#bloc)); then `flip {card, faceUp}`; then `shuffle {seat, zone}`;
+ * then what the rank poses (E5/4.21, [`EffectValues`](EffectValues.php#ordre)): `rest`, `ready`, then one `power`,
+ * `cost` or `mark` per effect in progress posed.
  */
 final class EffectCards
 {
@@ -44,8 +47,12 @@ final class EffectCards
     private const array OPEN = [ZoneKind::Trash, ZoneKind::Leader, ZoneKind::Character, ZoneKind::Stage];
 
     /** @return list<StepMove>|null [above](#ordre), null for a rank they do not say in full */
-    public static function imposed(GameState $before, GameState $after, ?CompiledTexts $texts): ?array
-    {
+    public static function imposed(
+        GameState $before,
+        GameState $after,
+        ?CompiledTexts $texts,
+        ?CurrentPower $power = null,
+    ): ?array {
         $departing = self::departing($before, $after);
         if (null === $texts || !self::working($before, $after)
             || !EffectCardRest::alone($before, $after, $departing)) {
@@ -65,14 +72,15 @@ final class EffectCards
             array_push($cards, ...$said);
         }
         $reposed = self::reposed($before, $after, $shuffled, $verbs);
-        if (null === $reposed) {
+        $values = EffectValues::of($before, $after, $departing, $power);
+        if (null === $reposed || null === $values) {
             return null;
         }
         $shuffles = array_map(static fn (int $seat): StepMove => StepMove::plain(StepMoveKind::Shuffle, [
             'seat' => $seat, 'zone' => ZoneKind::Deck->value,
         ]), $shuffled);
         $moves = [...self::revealed($before, $after), ...$cards, ...$reposed, ...self::flipped($before, $after),
-            ...$shuffles];
+            ...$shuffles, ...$values];
 
         // every move keeps a reason, its own line or none (Journal/EffectCardLines): no other line reads it
         return array_map(static fn (StepMove $move): StepMove => null === $move->verb
@@ -89,7 +97,7 @@ final class EffectCards
     }
 
     /** @return list<string> the cards of the field before that are elsewhere after */
-    private static function departing(GameState $before, GameState $after): array
+    public static function departing(GameState $before, GameState $after): array
     {
         $places = StepPlaces::of($after);
         $field = array_map(static fn (ZoneKind $zone): string => $zone->value, self::FIELD);

@@ -8,7 +8,8 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
  * The closed vocabulary of the moves a step serves (one-piece E5/4.6, ADR 0365 point 2) — opened by what the setup and
  * the mulligan need, then the start of a turn (E5/4.8), its end (E5/4.9) and the attack (E5/4.13), which the block
  * reuses (E5/4.14), the Counter (E5/4.15), the Damage step (E5/4.16), the end of the game (E5/4.28) and the effect
- * that opens and resolves (E5/4.19), the answer to an effect that asks (E5/4.23), the cards an effect moves (E5/4.20); each task of a game action adds its
+ * that opens and resolves (E5/4.19), the answer to an effect that asks (E5/4.23), the cards an effect moves (E5/4.20), the values and the
+ * states an effect poses (E5/4.21); each task of a game action adds its
  * own cases.
  *
  * | Case | Fields | What it says |
@@ -25,13 +26,15 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
  * | `don` | `seat`, `count`, `from`, `to`, `card` | `count` DON!! change place or state (E5/4.8) |
  * | `ready` | `seat`, `cards` | these cards of the field are set active, in one batch (6.2.4) |
  * | `no_draw` | `seat` | the Draw phase is skipped — the first turn of the first player (6.3.1) |
- * | `expire` | `seat`, `cards` | `seat`'s effects « this turn » (4.9) or « this battle » (7.1.5.3, E5/4.16) end on |
- * | | | these cards of the field, in one batch |
+ * | `expire` | `seat`, `cards`, `modifies` | `seat`'s effects that modify `modifies` end on these cards of the field, |
+ * | | | in one batch — every duration (`EffectDuration`), `player` and `cards: []` for an effect on a player, |
+ * | | | `once_per_turn` for the `[Once Per Turn]` used this turn (E5/4.21) |
  * | `rest` | `seat`, `cards` | these cards of the field are rested, in one batch — the attacker (7.1.1.1, E5/4.13), |
  * | | | the blocker (7.1.2.2, E5/4.14) |
  * | `attack` | `attacker`, `target` | the attack aims at this card, both public (7.1.1.2, E5/4.13) — or the blocker |
  * | | | that takes its place (7.1.2.2, E5/4.14) |
- * | `power` | `seat`, `card`, `amount` | `card` gains `amount` power for this battle — a Counter (7.1.3.1.1, E5/4.15) |
+ * | `power` | `seat`, `card`, `amount`, `until` | `card` gains `amount` power until `until` — a Counter (7.1.3.1.1, |
+ * | | | E5/4.15), an effect in progress posed (E5/4.21), `set` instead of `amount` for a base power set (4.9.2.1) |
  * | `clash` | `attacker`, `target`, `attack`, `defense`, `won` | the two powers compared at the Damage step, read on |
  * | | | the state before it, and whether the attack passes (7.1.4, E5/4.16) |
  * | `game_over` | `result`, `winner`, `causes` | the game ends, `outcome` copied: `victory`, `double_defeat`, `draw`; |
@@ -48,6 +51,11 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
  * | `reveal` | `seat`, `cards: [{card, number}]` | these cards of `seat` are revealed from a secret zone, to both |
  * | | | players, their number served (11.2.1, `resolution.revealed`, E5/4.20) |
  * | `flip` | `card`, `faceUp` | the Life card is turned face up or face down where it lies (3.10.2.1, E5/4.20) |
+ * | `cost` | `seat`, `card`, `amount` or `set`, `until` | `card`'s cost changes by `amount`, or its base is set to |
+ * | | | `set` (2.7.6, 4.9.2.2), until `until` — an effect in progress posed ([`EffectValues`](EffectValues.php)) |
+ * | `mark` | `seat`, `cards`, `modifies`, `name`, `until` | something is posed on these cards: a keyword granted, a |
+ * | | | verb forbidden, a window negated, an instruction deferred — `player` and `cards: []` for an effect on a |
+ * | | | player —, or an `[Once Per Turn]` used (`once_per_turn`, [`OncePerTurnMarks`](OncePerTurnMarks.php), E5/4.21) |
  *
  * `from` and `to` of a `don` are `don_deck`, `active`, `rested` or `given`; its `card` names the card that held them
  * or receives them, else null. A DON!! has no identity served: they are interchangeable (3.9.2), the move carries a
@@ -75,4 +83,6 @@ enum StepMoveKind: string
     case Ko = 'ko';
     case Reveal = 'reveal';
     case Flip = 'flip';
+    case Cost = 'cost';
+    case Mark = 'mark';
 }

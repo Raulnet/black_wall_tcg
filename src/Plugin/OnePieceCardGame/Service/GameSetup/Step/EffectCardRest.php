@@ -19,8 +19,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - the places of the cards — a card that stays where it was is the same card, but a Life card turned face up or down
  *   (3.10.2.1) —, which the moves say and `StepMoves::covers()` checks;
  * - the DON!! a card that leaves the field held, rested (6.5.5.4), and nothing else of the DON!!;
- * - the effects in progress, those before less what ends with a card that leaves the field (`ActiveEffects::leaving()`):
- *   no value set, no duration posed (E5/4.21).
+ * - the effects in progress, those before less what ends with a card that leaves the field (`ActiveEffects::leaving()`),
+ *   then those the rank POSES at their end ([`EffectValues`](EffectValues.php#pose), E5/4.21) — none that ends;
+ * - the orientation of a card of the field that stays, which `rest` and `ready` say and `StepTally` checks (E5/4.21).
  *
  * Everything else — the battle, the turn, the phase, the result, a seat's own marks — must be the same.
  */
@@ -37,11 +38,7 @@ final class EffectCardRest
         if (array_diff_key($before->toArray(), $aside) !== array_diff_key($after->toArray(), $aside)) {
             return false;
         }
-        $left = $before->effects;
-        foreach ($departing as $id) {
-            $left = $left->leaving($id);
-        }
-        if ($left->toArray() !== $after->effects->toArray()) {
+        if (null === EffectValues::posed($before, $after, $departing)) {
             return false;
         }
         foreach ([0, 1] as $seat) {
@@ -79,7 +76,7 @@ final class EffectCardRest
         return true;
     }
 
-    /** Each card of `$seat` that stayed in its zone the same — a Life card but for its face. */
+    /** Each card of `$seat` that stayed in its zone the same — a Life card but for its face, a field card its side. */
     private static function cards(GameState $before, GameState $after, int $seat): bool
     {
         foreach (ZoneKind::cardZones() as $zone) {
@@ -89,7 +86,7 @@ final class EffectCardRest
             }
             foreach ($after->seat($seat)->zone($zone)->cards as $card) {
                 $old = $was[$card->id] ?? null;
-                if (null !== $old && !self::same($old, $card, ZoneKind::Life === $zone)) {
+                if (null !== $old && !self::same($old, $card, $zone)) {
                     return false;
                 }
             }
@@ -98,8 +95,12 @@ final class EffectCardRest
         return true;
     }
 
-    private static function same(CardInstance $old, CardInstance $card, bool $life): bool
+    private static function same(CardInstance $old, CardInstance $card, ZoneKind $zone): bool
     {
-        return ($life ? $card->withFaceUp($old->faceUp) : $card)->toArray() === $old->toArray();
+        $card = ZoneKind::Life === $zone ? $card->withFaceUp($old->faceUp) : $card;
+        $card = null !== $card->orientation && null !== $old->orientation ? $card->withOrientation($old->orientation)
+            : $card;
+
+        return $card->toArray() === $old->toArray();
     }
 }

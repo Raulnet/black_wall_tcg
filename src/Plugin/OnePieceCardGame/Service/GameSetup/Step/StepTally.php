@@ -35,7 +35,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * **The power a `power` move gives** (E5/4.15) is read in the effects in progress, the half of the power the state
  * stores (`ActiveEffects::on()`): for each card a `power` move names, the `power` modifications on it after, minus
  * those before, must add up to the amounts the moves say. The current power itself — printed, permanents, DON!! — is
- * derived at each read by a service (`Battle/CurrentPower`), never by this pure function.
+ * derived at each read by a service (`Battle/CurrentPower`), never by this pure function — so a base power SET (`set`)
+ * and a power served by the value of its Count (E5/4.21, [`EffectValues`](EffectValues.php#ordre)) are not added.
  */
 final class StepTally
 {
@@ -110,7 +111,8 @@ final class StepTally
     {
         $said = [];
         foreach ($moves as $move) {
-            if (StepMoveKind::Power === $move->kind) {
+            if (StepMoveKind::Power === $move->kind && isset($move->fields['amount'])
+                && EffectValues::COUNT !== $move->verb) {
                 $card = (string) $move->fields['card'];
                 $said[$card] = ($said[$card] ?? 0) + (int) $move->fields['amount'];
             }

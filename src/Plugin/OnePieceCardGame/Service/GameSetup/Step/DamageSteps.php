@@ -6,6 +6,7 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
 
 use App\Plugin\OnePieceCardGame\Game\Battle\CurrentPower;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
+use App\Plugin\OnePieceCardGame\Game\State\ActiveEffect;
 use App\Plugin\OnePieceCardGame\Game\State\ActiveEffects;
 use App\Plugin\OnePieceCardGame\Game\State\Battle;
 use App\Plugin\OnePieceCardGame\Game\State\BattleStep;
@@ -38,8 +39,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - the battle won on a **Character** (7.1.4.1.2, 10.2.1.2): `ko {card}` (E5/4.20), `don {seat, count, from: given, to:
  *   rested, card}` when it held DON!! (6.5.5.4), then `move` from the Character area to the trash;
  * - the battle lost (7.1.4.2): nothing more — « L'attaque échoue » is the line's;
- * - **the End** (7.1.5.3, 7.1.5.4): `expire {seat, cards}`, the effects « this battle » of the active seat then of the
- *   other that end, on the cards of the field after (`TurnEndSteps#expire`, the duration `this_battle`). `battle`
+ * - **the End** (7.1.5.3, 7.1.5.4): `expire {seat, cards, modifies}`, the effects « this battle » of the active seat
+ *   then of the other that end, on the cards of the field after, one per `modifies` (`TurnEndSteps#expire`). `battle`
  *   becomes null.
  * A rank that starts at the End step serves its `expire` alone: its comparison was an earlier rank's. A rank resumed
  * after an activated `[Déclenchement]` whose effect is done starts with the card held in no zone placed on its owner's
@@ -313,17 +314,11 @@ final class DamageSteps
         $field = self::field($after);
         $moves = [];
         foreach ([$active, 1 - $active] as $seat) {
-            $cards = [];
-            foreach ($effects->effects as $effect) {
-                if (EffectDuration::ThisBattle === $effect->duration && $seat === $effect->seat) {
-                    $cards = [...$cards, ...array_values(array_intersect($effect->cards, $field))];
-                }
-            }
-            if ([] !== $cards) {
-                $moves[] = StepMove::plain(StepMoveKind::Expire, ['seat' => $seat, 'cards' => array_values(
-                    array_unique($cards),
-                )]);
-            }
+            $ending = array_values(array_filter(
+                $effects->effects,
+                static fn (ActiveEffect $effect): bool => EffectDuration::ThisBattle === $effect->duration,
+            ));
+            $moves = [...$moves, ...TurnEndSteps::expires($ending, $seat, $field)];
             $effects = $effects->ending(EffectDuration::ThisBattle, $seat);
         }
 

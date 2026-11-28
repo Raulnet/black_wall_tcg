@@ -82,7 +82,7 @@ final class GameSessionOnePieceCounterTest extends WebTestCase
         self::assertSame([
             ['kind' => 'move', 'card' => $card, 'from' => ['seat' => 0, 'zone' => 'hand'],
                 'to' => ['seat' => 0, 'zone' => 'trash'], 'faceDown' => false],
-            ['kind' => 'power', 'seat' => 0, 'card' => $receiver, 'amount' => $amount],
+            ['kind' => 'power', 'seat' => 0, 'card' => $receiver, 'amount' => $amount, 'until' => 'this_battle'],
         ], $step['moves']);
         self::assertArrayNotHasKey('partial', $step);
         self::assertSame($step, $this->step($rank, null));
@@ -145,7 +145,7 @@ final class GameSessionOnePieceCounterTest extends WebTestCase
         self::assertSame([
             ['kind' => 'move', 'card' => $card->id, 'from' => ['seat' => $seat, 'zone' => 'hand'],
                 'to' => ['seat' => $seat, 'zone' => 'trash'], 'faceDown' => false],
-            ['kind' => 'power', 'seat' => $seat, 'card' => $receiver, 'amount' => $amount],
+            ['kind' => 'power', 'seat' => $seat, 'card' => $receiver, 'amount' => $amount, 'until' => 'this_battle'],
         ], $step['moves'], $at);
         self::assertSame($step, $this->step($rank, $seat), $at);
         $opponent = $this->step($rank, 1 - $seat);

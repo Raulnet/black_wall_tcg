@@ -9,6 +9,7 @@ use App\Plugin\OnePieceCardGame\Game\Request\Arrangement;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\Battle;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
 
 /**
  * The rank of an ANSWER to an effect that asks (one-piece E5/4.23) — the facts `respond_to_effect` and `order_effects`.
@@ -17,14 +18,16 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * **The answer writes its choice INTO the resolution** (`Resolve/EffectAnswerApplier`, `Resolve/OrderApplier`): the
  * instruction applies at the next imposed rank, which stays the admission of the fiches 4.20 to 4.22. A rank of an
  * answer is therefore said in full when the state after equals the state before but for `resolution` and `pending` —
- * and `policyPicks`, the counter a CPU's answer moves, which is no fact of the game (ADR 0372) —,
+ * and `policyPicks`, the counter a CPU's answer moves, which is no fact of the game (ADR 0372), and what an effect
+ * poses ([`EffectValues`](EffectValues.php), E5/4.21: effects in progress added, cards of the field turned) —,
  * no K.O. waits for its replacement before or after, no damage waits for one (one-piece E5/4.27), no card is revealed
  * and `outside` is unchanged — a cost the answer pays (one-piece E5/4.24) changes the state, and stays `partial`.
  *
  * <a id="les-mouvements"></a>
  * **Its moves**: `choose {seat, cards}` (each card `{card}`, or its place and `hidden: true`) when the answer
  * designates cards (« Choisir cette cible », « Placer dans cet ordre », 8.4.4, 3.1.7), `top` the number going to the top of a deck when each card goes to a side (ADR 0277); none
- * for « Ne rien choisir », a declined effect or cost, an option, a number announced, an order — then the `effect` moves
+ * for « Ne rien choisir », a declined effect or cost, an option, a number announced, an order — then what an effect
+ * posed (`rest`, `ready`, `power`, `cost`, `mark`, E5/4.21) — then the `effect` moves
  * of the rank ([`EffectSteps`](EffectSteps.php)): a cost declined keeps its `not_activated`. **An order chosen**
  * (`order_effects`, 8.6.1.1) puts its effect at the head of the queue, where nothing is served (E5/4.19): its `effect`
  * is served at the imposed rank that takes it, so the effects of the group are served one by one in the order chosen.
@@ -41,11 +44,14 @@ final class AnswerSteps
             || !in_array($before->pending?->kind, self::ASKED, true) || !self::alone($before, $after)) {
             return null;
         }
+        $values = EffectValues::of($before, $after, [], null) ?? [];
+        $said = array_map(static fn (StepMove $move): StepMove => null === $move->verb
+            ? $move->saying($move->kind->value) : $move, $values);
         if (RequestKind::Target !== $before->pending->kind || [] === $fact->cards) {
-            return [];
+            return $said;
         }
 
-        return [StepMove::chosen($fact->seat, $fact->cards, Arrangement::top($fact->option), $before, $after)];
+        return [StepMove::chosen($fact->seat, $fact->cards, Arrangement::top($fact->option), $before, $after), ...$said];
     }
 
     /** [Above](#en-entier) — whether the answer changed nothing but the resolution and the request. */
@@ -57,6 +63,11 @@ final class AnswerSteps
             return false;
         }
 
+        $posed = EffectValues::posed($before, $after, []);
+        if (null === $posed || null === EffectValues::of($before, $after, [], null)) {
+            return false;
+        }
+        $after = StateEffects::replaced(EffectValues::unturned($before, $after), $before->effects);
         $aside = ['resolution' => true, 'pending' => true, 'policyPicks' => true]; // the CPU's own chance, ADR 0372
 
         return array_diff_key($before->toArray(), $aside) === array_diff_key($after->toArray(), $aside);

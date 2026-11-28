@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\OnePieceCardGame\Resources;
 
+use App\Plugin\OnePieceCardGame\Game\Effect\EffectKeyword;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalKey;
+use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalText;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\EffectWindow;
 use PHPUnit\Framework\TestCase;
 
@@ -12,7 +14,8 @@ use PHPUnit\Framework\TestCase;
  * **The pool of the light journal, `onepiece_journal`** (one-piece E5/4.7, ADR 0371).
  *
  * The two files hold the same keys — the closed list `JournalKey`, in its order, then the label of each window of
- * `EffectWindow` (E5/4.19) — and every template the holes its key declares, no more and no fewer, a label none.
+ * `EffectWindow` (E5/4.19), of each `EffectKeyword` and of each verb of `JournalText::VERBS` (E5/4.21) — and every
+ * template the holes its key declares, no more and no fewer, a label none.
  * That the translator renders them, in both languages, on a real game, is
  * `GameSessionOnePieceJournalTest`'s.
  *
@@ -40,13 +43,17 @@ final class OnePieceJournalTranslationsTest extends TestCase
     public function test_the_two_files_hold_the_closed_list_and_each_template_its_declared_holes(): void
     {
         $keys = array_map(static fn (JournalKey $key): string => $key->value, JournalKey::cases());
-        $labels = array_map(static fn (EffectWindow $window): string => $window->label(), EffectWindow::cases());
+        $labels = [
+            ...array_map(static fn (EffectWindow $window): string => $window->label(), EffectWindow::cases()),
+            ...array_map(static fn (EffectKeyword $keyword): string => 'keyword.' . $keyword->value, EffectKeyword::cases()),
+            ...array_map(static fn (string $verb): string => 'verb.' . $verb, JournalText::VERBS),
+        ];
         foreach (['en', 'fr'] as $locale) {
             $pool = self::pool($locale);
             self::assertSame(
                 [...$keys, ...$labels],
                 array_keys($pool),
-                $locale . ': the keys of JournalKey, then the labels of EffectWindow, in their order',
+                $locale . ': the keys of JournalKey, then the labels of EffectWindow, EffectKeyword, the verbs, in order',
             );
             foreach (JournalKey::cases() as $key) {
                 self::assertNotSame('', $pool[$key->value]);

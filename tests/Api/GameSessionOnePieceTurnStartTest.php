@@ -100,6 +100,7 @@ final class GameSessionOnePieceTurnStartTest extends WebTestCase
         $turn = $this->turns[$found];
         $seat = (int) $turn['after']->activeSeat;
         $moves = $turn['step']['moves'];
+        $moves = array_values(array_filter($moves, static fn (array $move): bool => 'expire' !== $move['kind']));
         self::assertSame(['phase', 'turn_start', 'phase'], array_column(array_slice($moves, 0, 3), 'kind'));
         $draw = (int) array_search(['kind' => 'phase', 'phase' => 'draw'], $moves, true);
         $refresh = array_slice($moves, 3, $draw - 3);

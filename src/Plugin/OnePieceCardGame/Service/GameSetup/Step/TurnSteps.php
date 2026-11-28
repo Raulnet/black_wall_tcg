@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
 
+use App\Plugin\OnePieceCardGame\Game\State\ActiveEffect;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
+use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\Orientation;
 use App\Plugin\OnePieceCardGame\Game\State\Phase;
@@ -18,9 +20,12 @@ use App\Plugin\OnePieceCardGame\Game\Turn\FirstTurn;
  * crosses the phases of a turn up to its Main phase. It answers null when the two states are not such a step.
  *
  * <a id="ordre"></a>
- * **The order**: `turn_start`; `phase` Refresh; **6.2.3** the given DON!! back to the cost area rested, card by card
- * (`don` from `given` to `rested`, its holder named); **6.2.4** everything set active — `ready` for the cards of the
- * Leader, Character and Stage areas, in one batch, then `don` from `rested` to `active`; `phase` Draw; **6.3.1** the
+ * **The order**: `turn_start`; `phase` Refresh; **6.2.1** the effects « until the start of your next turn » of the
+ * active seat that end (`expire`, one per `modifies`, E5/4.21); **6.2.3** the given DON!! back to the cost area rested,
+ * card by card (`don` from `given` to `rested`, its holder named); **6.2.4** everything set active — `ready` for the
+ * cards of the Leader, Character and Stage areas, in one batch, then the effects « … will not become active in your next
+ * Refresh Phase » that end on them (`expire`, `next_refresh_phase`, ADR 0330), then `don` from `rested` to `active`;
+ * `phase` Draw; **6.3.1** the
  * draw (`move` from the deck to the hand) or `no_draw` on the first turn of the first player; `phase` DON!!; **6.4.1**
  * the DON!! placed (`don` from `don_deck` to `active` — none when the DON!! deck is empty, 6.4.3); `phase` Main.
  *
@@ -109,7 +114,10 @@ final class TurnSteps
     private static function refresh(GameState $before, GameState $after, int $active): array
     {
         $seat = $before->seat($active);
-        $moves = [];
+        $ended = TurnEndSteps::ended($before, $after);
+        $field = TurnEndSteps::field($before);
+        $moves = TurnEndSteps::expires(array_values(array_filter($ended, static fn (ActiveEffect $effect): bool
+            => EffectDuration::UntilStartOfYourNextTurn === $effect->duration)), $active, $field);
         $returned = 0;
         $holders = [...$seat->zone(ZoneKind::Leader)->ids(), ...$seat->zone(ZoneKind::Character)->ids()];
         foreach ($holders as $holder) {
@@ -123,12 +131,42 @@ final class TurnSteps
         if ([] !== $ready) {
             $moves[] = StepMove::plain(StepMoveKind::Ready, ['seat' => $active, 'cards' => $ready]);
         }
+        $moves = [...$moves, ...self::refreshed($before, $after, $active)];
         $rested = count($seat->donsIn(DonState::Rested)) + $returned;
         if (0 < $rested) {
             $moves[] = self::don($active, $rested, DonState::Rested, DonState::Active, null);
         }
 
         return $moves;
+    }
+
+    /**
+     * [Above](#ordre) — 6.2.4, ADR 0330: the effects lasting `next_refresh_phase` that no longer apply to `$active`'s
+     * cards, one `expire` per seat of the effect and `modifies`, on the cards they left.
+     *
+     * @return list<StepMove>
+     */
+    private static function refreshed(GameState $before, GameState $after, int $active): array
+    {
+        $prefix = 's' . $active . '-';
+        $still = [];
+        foreach ($after->effects->effects as $effect) {
+            foreach (EffectDuration::NextRefreshPhase === $effect->duration ? $effect->cards : [] as $card) {
+                $still[$card . '|' . json_encode($effect->modification->toArray())] = true;
+            }
+        }
+        $left = [];
+        foreach ($before->effects->effects as $effect) {
+            $cards = array_values(array_filter($effect->cards, static fn (string $card): bool
+                => str_starts_with($card, $prefix)
+                && !isset($still[$card . '|' . json_encode($effect->modification->toArray())])));
+            if (EffectDuration::NextRefreshPhase === $effect->duration && [] !== $cards) {
+                $left[] = new ActiveEffect($effect->seat, $effect->modification, $cards, $effect->duration);
+            }
+        }
+        $field = TurnEndSteps::field($before);
+
+        return [...TurnEndSteps::expires($left, $active, $field), ...TurnEndSteps::expires($left, 1 - $active, $field)];
     }
 
     /** @return list<string> the cards of the Leader, Character and Stage areas rested before and active after */

@@ -74,7 +74,11 @@ final class AnswerStepsTest extends TestCase
             $cards = array_map(static fn (string $card): array => ['card' => $card], $fact->cards);
             $expected = $chooses ? [['kind' => 'choose', 'seat' => $fact->seat, 'cards' => $cards,
                 ...self::top($fact)]] : [];
-            $others = array_values(array_filter($served, static fn (array $move): bool => 'effect' !== $move['kind']));
+            $others = array_values(array_filter($served, static fn (array $move): bool => !in_array(
+                $move['kind'],
+                ['effect', 'mark', 'rest', 'ready', 'power', 'cost'], // what an effect posed: E5/4.21
+                true,
+            )));
             self::assertSame($expected, $others, self::at($fact));
         }
         self::assertGreaterThan(1000, $said);
@@ -205,12 +209,35 @@ final class AnswerStepsTest extends TestCase
     /** The rank changes nothing but the resolution and the request, no replacement around it — read independently. */
     private static function alone(GameState $before, GameState $after): bool
     {
-        $keys = ['resolution' => true, 'pending' => true, 'policyPicks' => true];
+        $keys = ['resolution' => true, 'pending' => true, 'policyPicks' => true, 'effects' => true];
         $replacing = null !== $before->resolution->knockOut || null !== $after->resolution->knockOut
             || 'asked' === $before->battle?->replacement;
+        $kept = $before->effects->toArray();
+        $posed = $kept === array_slice($after->effects->toArray(), 0, count($kept)); // E5/4.21: effects posed
 
-        return !$replacing && [] === $after->resolution->revealed
-            && array_diff_key($before->toArray(), $keys) === array_diff_key($after->toArray(), $keys);
+        return !$replacing && [] === $after->resolution->revealed && $posed
+            && self::still(array_diff_key($before->toArray(), $keys))
+            === self::still(array_diff_key($after->toArray(), $keys));
+    }
+
+    /**
+     * E5/4.21 — `$state` without the side of the cards of the field, which `rest` and `ready` say.
+     *
+     * @param array<string, mixed> $state
+     *
+     * @return array<string, mixed>
+     */
+    private static function still(array $state): array
+    {
+        foreach ($state['seats'] as $index => $seat) {
+            foreach (['leader', 'character', 'stage'] as $zone) {
+                foreach ($seat['zones'][$zone] as $at => $card) {
+                    unset($state['seats'][$index]['zones'][$zone][$at]['state']);
+                }
+            }
+        }
+
+        return $state;
     }
 
     /** @return array<string, int> */

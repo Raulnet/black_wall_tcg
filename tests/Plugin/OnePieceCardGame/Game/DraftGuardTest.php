@@ -81,6 +81,10 @@ final class DraftGuardTest extends TestCase
         self::DOOR_DIRECTORY . 'Step/EffectVerbs.php' => 'OnePieceSessionPlay.php',
         self::DOOR_DIRECTORY . 'Step/ZoneOrder.php' => 'OnePieceSessionPlay.php',
         self::DOOR_DIRECTORY . 'Journal/EffectCardLines.php' => 'OnePieceSessionPlay.php',
+        self::DOOR_DIRECTORY . 'Step/EffectValues.php' => 'OnePieceSessionPlay.php',
+        self::DOOR_DIRECTORY . 'Step/OncePerTurnMarks.php' => 'OnePieceSessionPlay.php',
+        self::DOOR_DIRECTORY . 'Journal/EffectValueLines.php' => 'OnePieceSessionPlay.php',
+        self::DOOR_DIRECTORY . 'Journal/JournalText.php' => 'OnePieceSessionPlay.php',
     ];
 
     public function test_every_class_of_game_carries_draft_with_its_reason(): void

@@ -66,7 +66,7 @@ final class GameSessionOnePieceTurnEndTest extends WebTestCase
             $before = $this->projector()->project($this->session(), $this->snapshot($rank - 1), null)['derived'];
             $after = $this->projector()->project($this->session(), $this->snapshot($rank), null)['derived'];
             $expire = array_filter($step['moves'], static fn (array $move): bool => 'expire' === $move['kind']);
-            foreach ($expire as $move) {
+            foreach (self::onCards(array_values($expire)) as $move) {
                 foreach ($move['cards'] as $card) {
                     self::assertNotSame($before[$card], $after[$card], $card);
                     $keywords = array_diff($before[$card]['keywords'] ?? [], $after[$card]['keywords'] ?? []);
@@ -146,11 +146,14 @@ final class GameSessionOnePieceTurnEndTest extends WebTestCase
             $expire[] = $move;
         }
         $active = (int) $before->activeSeat;
-        $seats = array_column($expire, 'seat');
+        $seats = array_column(array_filter($expire, static fn (array $move): bool => 'once_per_turn'
+            !== $move['modifies']), 'seat'); // the effects first, then the [Once Per Turn] used (E5/4.21)
         self::assertSame(array_values(array_intersect([$active, 1 - $active], $seats)), $seats);
         foreach ($expire as $move) {
+            $used = array_column($before->resolution->activated, 'card'); // an [Once Per Turn] used: E5/4.21
             foreach ($move['cards'] as $card) {
-                self::assertNotSame([], $before->effects->on($card), sprintf('rank %d: %s', $rank, $card));
+                self::assertNotSame([], 'once_per_turn' === $move['modifies'] ? array_keys($used, $card, true)
+                    : $before->effects->on($card), sprintf('rank %d: %s', $rank, $card));
             }
         }
         foreach ($before->effects->effects as $effect) {
@@ -163,11 +166,26 @@ final class GameSessionOnePieceTurnEndTest extends WebTestCase
             self::assertSame(json_encode($expire), json_encode($seen));
         }
         self::assertNotContains('expire', array_column($this->journalOf($rank), 'key'));
-        if ([] !== $expire) {
+        $onCards = self::onCards($expire);
+        if ([] !== $onCards) {
             $this->examples[$rank] = $step;
         }
 
-        return count($expire);
+        return count($onCards);
+    }
+
+    /**
+     * The `expire` of effects on cards — not those of an effect on a player nor of an `[Once Per Turn]` used, which
+     * E5/4.21 serves too.
+     *
+     * @param list<array<string, mixed>> $expire
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function onCards(array $expire): array
+    {
+        return array_values(array_filter($expire, static fn (array $move): bool => !isset($move['player'])
+            && 'once_per_turn' !== $move['modifies']));
     }
 
     /**

@@ -68,9 +68,17 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
  *   `subject` |
  * | `effect.life_add`, `effect.life_take` | a card added to the Life, a Life card taken by an effect (E5/4.20) |
  *   `subject` |
+ * | `effect.rest`, `effect.ready`, `effect.negate` | a public card an effect rests, sets active, whose effects it
+ *   negates (E5/4.21, `EffectValueLines`) | `cardname` |
+ * | `effect.power`, `effect.cost`, `effect.power_set`, `effect.cost_set` | a public card whose power or cost an effect
+ *   changes by `amount` (signed) or sets to `amount` (2.6.3, 2.7.6, 4.9.2, E5/4.21) | `amount`, `cardname` |
+ * | `effect.keyword`, `effect.cannot` | a keyword granted (10.1), a verb forbidden (1.3.3) — `keyword`, `verb` filled
+ *   by their labels (E5/4.21) | `cardname`, `keyword` or `verb` |
+ * | `effect.negate_player` | a window of a player's effects negated (8.2.1.1, E5/4.21) | `subject`, `window` |
  *
  * `{window}` is filled by the LABEL of the window (`window.{id}` in the same pool, after the templates —
- * [`EffectWindow`](../Step/EffectWindow.php)), the line's `params` keeping the engine's identifier.
+ * [`EffectWindow`](../Step/EffectWindow.php)), the line's `params` keeping the engine's identifier; `{keyword}` and
+ * `{verb}` the same way (`keyword.{id}`, `verb.{id}`, [`JournalText`](JournalText.php#libelles), E5/4.21).
  */
 enum JournalKey: string
 {
@@ -132,6 +140,16 @@ enum JournalKey: string
     case EffectReveal = 'effect.reveal';
     case EffectLifeAdd = 'effect.life_add';
     case EffectLifeTake = 'effect.life_take';
+    case EffectRest = 'effect.rest';
+    case EffectReady = 'effect.ready';
+    case EffectPower = 'effect.power';
+    case EffectPowerSet = 'effect.power_set';
+    case EffectCost = 'effect.cost';
+    case EffectCostSet = 'effect.cost_set';
+    case EffectKeyword = 'effect.keyword';
+    case EffectCannot = 'effect.cannot';
+    case EffectNegate = 'effect.negate';
+    case EffectNegatePlayer = 'effect.negate_player';
 
     /** @return list<string> the holes of the template, sorted */
     public function holes(): array
@@ -145,7 +163,11 @@ enum JournalKey: string
             self::BattleCounterEvent => ['cardname', 'cost', 'subject'],
             self::BattleCounterCharacter => ['amount', 'cardname', 'subject'],
             self::BattleKo, self::BattleBanish, self::EffectToHand, self::EffectToDeck, self::EffectKo,
-            self::EffectTrash => ['cardname'],
+            self::EffectTrash, self::EffectRest, self::EffectReady, self::EffectNegate => ['cardname'],
+            self::EffectPower, self::EffectPowerSet, self::EffectCost, self::EffectCostSet => ['amount', 'cardname'],
+            self::EffectKeyword => ['cardname', 'keyword'],
+            self::EffectCannot => ['cardname', 'verb'],
+            self::EffectNegatePlayer => ['subject', 'window'],
             self::BattleClash, self::BattleFailed => ['attack', 'defense'],
             self::EffectResolve, self::EffectNothing, self::EffectSkipped => ['cardname', 'window'],
             self::BattleDeclareAttack, self::BattleAttackTarget, self::BattleBlock,

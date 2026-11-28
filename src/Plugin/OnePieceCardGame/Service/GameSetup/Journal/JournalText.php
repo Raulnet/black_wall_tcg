@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
 
+use App\Plugin\OnePieceCardGame\Game\Effect\EffectKeyword;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\EffectWindow;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -18,6 +19,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final readonly class JournalText
 {
     public const string DOMAIN = 'onepiece_journal';
+
+    /** The verbs an interdiction names (`effects[].verb`) that have a label in the pool (`verb.{id}`). */
+    public const array VERBS = ['attack', 'rest', 'ko', 'block', 'set_active', 'play_character', 'add_life'];
 
     public function __construct(private TranslatorInterface $translator)
     {
@@ -65,6 +69,10 @@ final readonly class JournalText
      * The `{window}` hole filled by the label of the window (`window.{id}`, E5/4.19), in the language served — the
      * identifier itself for a window `EffectWindow` does not know.
      *
+     * <a id="libelles"></a>
+     * `{keyword}` and `{verb}` the same way (E5/4.21): `keyword.{id}` for an `EffectKeyword`, `verb.{id}` for a verb
+     * of `VERBS` — the verbs an interdiction of the engine names —, the identifier itself otherwise.
+     *
      * @param array<string, int|string> $params
      *
      * @return array<string, int|string>
@@ -72,10 +80,16 @@ final readonly class JournalText
     private function labelled(array $params): array
     {
         $window = EffectWindow::tryFrom((string) ($params['window'] ?? ''));
-        if (null === $window) {
-            return $params;
+        if (null !== $window) {
+            $params['window'] = $this->translator->trans($window->label(), [], self::DOMAIN);
+        }
+        if (null !== EffectKeyword::tryFrom((string) ($params['keyword'] ?? ''))) {
+            $params['keyword'] = $this->translator->trans('keyword.' . $params['keyword'], [], self::DOMAIN);
+        }
+        if (in_array($params['verb'] ?? null, self::VERBS, true)) {
+            $params['verb'] = $this->translator->trans('verb.' . $params['verb'], [], self::DOMAIN);
         }
 
-        return [...$params, 'window' => $this->translator->trans($window->label(), [], self::DOMAIN)];
+        return $params;
     }
 }

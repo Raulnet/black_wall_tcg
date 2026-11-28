@@ -396,7 +396,7 @@ lecture depuis l'état du rang précédent, l'état du rang lu et la ligne `sess
 |---|---|
 | `kind` | le genre du fait (`choose_turn_order`, `mulligan`, `play_card`…), `imposed` pour un pas imposé par les règles, `origin` au rang 0, `rollback` pour un rang recopié |
 | `seat` | le siège du fait, `null` sinon |
-| `moves` | la liste ordonnée, vide pour `origin` et `rollback` ; un vocabulaire fermé, [`StepMoveKind`](../../Service/GameSetup/Step/StepMoveKind.php) : `move`, `shuffle`, `designate`, `turn_order`, `turn_start`, `phase`, `don`, `ready`, `no_draw`, `expire`, `rest`, `attack`, `power`, `clash`, `game_over`, `effect`, `choose`, `ko`, `reveal`, `flip` |
+| `moves` | la liste ordonnée, vide pour `origin` et `rollback` ; un vocabulaire fermé, [`StepMoveKind`](../../Service/GameSetup/Step/StepMoveKind.php) : `move`, `shuffle`, `designate`, `turn_order`, `turn_start`, `phase`, `don`, `ready`, `no_draw`, `expire`, `rest`, `attack`, `power`, `clash`, `game_over`, `effect`, `choose`, `ko`, `reveal`, `flip`, `cost`, `mark` |
 | `partial` | présente et `true` quand le pas n'est pas encore dit par le vocabulaire : les mouvements sont alors la différence des deux états, les `effect` du rang à leur place ([plus bas](#effet)) |
 
 L'ordre de chaque pas de la mise en place suit sa règle ([`SetupSteps`](../../Service/GameSetup/Step/SetupSteps.php)),
@@ -468,10 +468,10 @@ de Vie prises s'il y en a, puis `game_over` — le combat reste à son étape de
 | `don` | `seat`, `count`, `from`, `to`, `card` | `count` DON!! changent de place ou d'état ; `from`, `to` : `don_deck`, `active`, `rested`, `given` ; `card` la carte qui les portait ou les reçoit, sinon `null` |
 | `ready` | `seat`, `cards` | ces cartes du terrain se redressent, en lot |
 | `no_draw` | `seat` | la Pioche est sautée (premier tour du premier joueur) |
-| `expire` | `seat`, `cards` | les effets de `seat` « pendant ce tour » ([`TurnEndSteps`](../../Service/GameSetup/Step/TurnEndSteps.php#expire)) ou « pendant ce combat » ([`DamageSteps`](../../Service/GameSetup/Step/DamageSteps.php#ordre)) s'arrêtent sur ces cartes du terrain, en lot |
+| `expire` | `seat`, `cards`, `modifies` | les effets de `seat` qui modifient `modifies` s'arrêtent sur ces cartes du terrain, en lot, un par `modifies` — « pendant ce tour » et « prochain tour adverse » ([`TurnEndSteps`](../../Service/GameSetup/Step/TurnEndSteps.php#expire)), « pendant ce combat » ([`DamageSteps`](../../Service/GameSetup/Step/DamageSteps.php#ordre)), à la Recharge ([`TurnSteps`](../../Service/GameSetup/Step/TurnSteps.php#ordre), `6.2.1`, `6.2.4`) ; `player` et `cards: []` pour un effet sur un joueur ; `once_per_turn` pour les `[Une fois par tour]` utilisés, en fin de tour ([ci-dessous](#valeurs)) |
 | `rest` | `seat`, `cards` | ces cartes du terrain s'épuisent, en lot — l'attaquant déclaré ou le bloqueur, le pendant de `ready` |
 | `attack` | `attacker`, `target` | l'attaque vise cette carte — la cible choisie ou le bloqueur ; deux cartes du terrain, publiques, servies par leur identité |
-| `power` | `seat`, `card`, `amount` | `card` gagne `amount` de puissance pendant ce combat — le Contre d'un Personnage ; `StepTally` vérifie l'écart des effets en cours `power` sur la carte |
+| `power` | `seat`, `card`, `amount`, `until` | `card` gagne `amount` de puissance jusqu'à `until` — le Contre d'un Personnage (`this_battle`), un effet en cours posé ([ci-dessous](#valeurs)), `set` au lieu d'`amount` pour une puissance de base fixée (`4.9.2.1`) ; `StepTally` vérifie l'écart des effets en cours `power` sur la carte |
 | `clash` | `attacker`, `target`, `attack`, `defense`, `won` | les deux puissances comparées à l'étape de Dégât, lues par `CurrentPower` sur l'état d'avant, et si l'attaque passe (`attack` au moins `defense`) |
 | `game_over` | `result`, `winner`, `causes` | la partie finit, recopié d'[`outcome`](#outcome) : `victory`, `double_defeat`, `draw` ; une cause par siège, `null` pour le vainqueur ; le dernier mouvement de son rang ; la carte d'une fin par effet n'est pas servie, l'état n'en nomme aucune |
 | `effect` | `seat`, `card`, `effect`, `window`, `outcome` (`cause`, `missing` pour un `skipped`) | la carte `card` voit son effet `effect` ouvert par la fenêtre `window` ; `outcome` : `executed`, `skipped` ou `not_activated`, lu dans `resolution.outcomes`, `null` tant qu'il attend son coût ([ci-dessous](#effet)) |
@@ -479,6 +479,8 @@ de Vie prises s'il y en a, puis `game_over` — le combat reste à son étape de
 | `ko` | `card` | le Personnage est mis K.O. (`10.2.1`) — avant le `don` de ses DON!! et son `move` vers la défausse, par un effet ([ci-dessous](#cartes)) ou par le combat |
 | `reveal` | `seat`, `cards: [{card, number}]` | ces cartes de `seat`, révélées d'une zone secrète aux deux joueurs (`resolution.revealed`, `11.2.1`), servies avec leur numéro à tout lecteur |
 | `flip` | `card`, `faceUp` | la carte de Vie est retournée face visible ou face cachée, sur place (`3.10.2.1`) |
+| `cost` | `seat`, `card`, `amount` ou `set`, `until` | le coût de `card` change de `amount` (signé, `2.7.6`), ou sa base est fixée à `set` (`4.9.2.2`), jusqu'à `until` ([ci-dessous](#valeurs)) |
+| `mark` | `seat`, `cards`, `modifies`, `name`, `until` | ce qui se pose sur ces cartes, lu tel quel dans `effects[]` : `keyword` (le mot-clef accordé), `cannot` (le verbe interdit), `negate` (la fenêtre annulée), `can`, `deferred` — `player` et `cards: []` pour un effet sur un joueur — ou un `[Une fois par tour]` utilisé (`once_per_turn`, `name` l'effet, lu dans `resolution.activated`) ([ci-dessous](#valeurs)) |
 
 <a id="effet"></a>
 
@@ -516,9 +518,9 @@ payé par la réponse (fiche 4.24) et un remplacement (fiche 4.27) restent `part
 [fiche E5/4.20](../../../../../docs/tasks/one-piece/E5-moteur/4.20-les-cartes-deplacees-par-un-effet-leurs-mouvements-et-leurs-lignes-de-journal.md)) :
 un rang imposé où un effet travaille est **dit en entier** quand tout ce qui change, hors `resolution` et `pending`, est
 dit par ses mouvements — les places des cartes, les DON!! d'une carte qui quitte le terrain, l'orientation d'une carte
-qui y arrive, la face d'une carte de Vie, l'ordre d'un deck, les effets en cours que le seul départ d'une carte retire ;
-une valeur posée, une autre DON!!, une carte qui reste et s'épuise, le combat qui change, un K.O. en attente ou une
-carte hors zone le laissent `partial`. Un rang dont seule la résolution change — un effet pris qui attend sa cible, une
+qui y arrive, la face d'une carte de Vie, l'ordre d'un deck, les effets en cours que le seul départ d'une carte retire,
+et ce que l'effet pose ([plus bas](#valeurs)) ; un effet qui tombe, une autre DON!!, le combat qui change, un K.O. en
+attente ou une carte hors zone le laissent `partial`. Un rang dont seule la résolution change — un effet pris qui attend sa cible, une
 instruction qui ne déplace rien — est dit par ses `effect`. **La raison de chaque carte** se lit dans les deux zones de
 son propriétaire qu'elle relie et, pour un départ du terrain vers la défausse, dans l'artefact de l'effet
 ([`EffectVerbs`](../../Service/GameSetup/Step/EffectVerbs.php#verbe)) : piochée, cherchée (désignée par l'effet),
@@ -531,6 +533,24 @@ terrain, ajoutée à la Vie, prise de la Vie ; une carte dont la raison ne se li
 ensuite —, `rested: true` pour une carte posée épuisée ; `revealed` (la clef de la 4.12) pour le siège qui ne voyait pas
 la carte là où elle était et la voit là où elle arrive (la défausse, le terrain). Un mélange se lit au compteur du hasard
 de l'état (`draws`) et à l'ordre relatif du deck ; une carte reposée doit être désignée par l'effet.
+
+<a id="valeurs"></a>
+
+**Les valeurs et les états qu'un effet pose** ([`EffectValues`](../../Service/GameSetup/Step/EffectValues.php),
+[`OncePerTurnMarks`](../../Service/GameSetup/Step/OncePerTurnMarks.php),
+[fiche E5/4.21](../../../../../docs/tasks/one-piece/E5-moteur/4.21-les-etats-et-les-valeurs-poses-par-un-effet-leurs-mouvements-et-leurs-lignes.md)) :
+un rang imposé où un effet travaille, et la réponse à un effet, sont dits en entier aussi quand ils **posent** des effets
+en cours (ajoutés à la fin d'`effects[]`) et épuisent ou redressent des cartes du terrain qui restent ; un effet qui
+tombe dans ce rang, hors départ d'une carte, le laisse `partial`. **L'ordre**, après les mouvements de cartes : `rest`,
+`ready` (un par siège propriétaire), puis un mouvement par effet posé, dans l'ordre d'`effects[]` — `power` ou `cost`
+par carte (`seat` le siège de l'effet, `amount` signé ou `set`, `until`), `mark` pour un nom (`modifies` et `name` tels
+qu'`effects[]` les écrit). Un `count` de puissance est servi par sa valeur du moment (la puissance que `CurrentPower` lit
+avec l'effet, moins sans), la suite se lit dans `derived` ; un `count` de coût laisse le rang `partial`. Une carte
+cachée au lecteur (un coût en main) y est nommée par sa place, `hidden: true`. **Un `[Une fois par tour]` utilisé**
+sert `mark {seat, cards: [card], modifies: once_per_turn, name, until: this_turn}` dans **tout rang**, `partial` ou non,
+juste après l'`effect` de sa carte et de son effet s'il est servi, sinon après le dernier `effect`, sinon en dernier ;
+non servi au lecteur qui ne voit pas sa carte ; les entrées `end_of_your_turn:` n'en servent pas ; il tombe par `expire`
+(`once_per_turn`, un par propriétaire) dans le rang qui finit le tour.
 
 Une DON!! n'a pas d'identité servie : le mouvement porte un compte. **Un ordre écrit n'est jamais servi contre l'état** :
 s'il ne finit pas là où l'état met chaque carte, chaque DON!!, chaque orientation et la cible du combat
@@ -613,7 +633,13 @@ carte**, à la place de leur premier mouvement ([`EffectCardLines`](../../Servic
 `effect.to_hand`, `effect.to_deck`, `effect.ko`, `effect.trash` (`number`, `cardname`) ; `effect.play`, `effect.reveal`
 (`subject`, `number`, `cardname`) ; `effect.life_add`, `effect.life_take` (`subject`) — une carte n'y est nommée que si
 les deux sièges la voient dans l'un des deux états, sinon la ligne prend la forme au compte ; `ko`, `don`, `shuffle` et
-`flip` n'en écrivent pas d'autre. **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
+`flip` n'en écrivent pas d'autre. **Les valeurs et les états qu'un effet pose en écrivent une par carte**, à la place
+de leur mouvement, dans tout rang dit en entier ([`EffectValueLines`](../../Service/GameSetup/Journal/EffectValueLines.php)) :
+`effect.rest`, `effect.ready`, `effect.negate` (`number`, `cardname`) ; `effect.power`, `effect.cost` (`amount` signé,
+`+1000`), `effect.power_set`, `effect.cost_set` (`amount` la valeur fixée) ; `effect.keyword` (`keyword`), `effect.cannot`
+(`verb`), que le texte remplace par leur libellé (`keyword.{id}`, `verb.{id}` du pool) ; `effect.negate_player`
+(`subject` le joueur, `window`) ; une carte cachée à un siège n'y est pas nommée ; `deferred`, `can`, une interdiction
+sur un joueur, `once_per_turn` et `expire` n'en écrivent pas. **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
 six ou atteint l'origine. **Un rang de `/rollback` n'écrit rien, et la lecture reprend au rang qu'il recopie** : après
 un retour arrière, le journal est celui du rang repris.
 

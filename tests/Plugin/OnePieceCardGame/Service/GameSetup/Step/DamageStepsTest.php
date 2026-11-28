@@ -113,7 +113,7 @@ final class DamageStepsTest extends TestCase
         self::assertFalse($clash['won']);
         self::assertSame($clash['defense'] - 2000, self::power($asked->state, 1, 's1-c00'));
         self::assertSame(
-            [$clash, ['kind' => 'expire', 'seat' => 1, 'cards' => ['s1-c00']]],
+            [$clash, ['kind' => 'expire', 'seat' => 1, 'cards' => ['s1-c00'], 'modifies' => 'power']],
             $moves->served(new StepNames(0)),
         );
         self::assertSame(self::power($asked->state, 1, 's1-c00'), self::power($after, 1, 's1-c00'));
