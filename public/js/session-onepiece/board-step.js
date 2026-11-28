@@ -131,10 +131,10 @@ export const MOVE_KINDS = ['move', 'shuffle', 'designate', 'turn_order', 'turn_s
  * Les genres que le serveur sert et que l'écran CONNAÎT sans les jouer encore : un mouvement de ces genres ne lève
  * pas et ne donne aucun appel — son rang est posé par le rendu direct, comme les cartes d'un pas `partial`. Chacun
  * quitte cette liste pour `MOVE_KINDS` quand sa fiche d'écran le joue — `rest`, `attack` et `power` l'ont quittée à la
- * 4.8, `clash` à la 4.9, `game_over` (E5/4.28) à la 4.22 —, `effect` (E5/4.19) à la 4.12, `choose` (E5/4.23) à la 4.16. Tout
- * autre genre inconnu lève toujours `unknown_move:…`.
+ * 4.8, `clash` à la 4.9, `game_over` (E5/4.28) à la 4.22 —, `effect` (E5/4.19) à la 4.12, `choose` (E5/4.23) à la 4.16,
+ * `ko`, `reveal` et `flip` (E5/4.20) à la 4.13. Tout autre genre inconnu lève toujours `unknown_move:…`.
  */
-export const KNOWN_UNPLAYED = ['effect', 'choose'];
+export const KNOWN_UNPLAYED = ['effect', 'choose', 'ko', 'reveal', 'flip'];
 
 
 /**
