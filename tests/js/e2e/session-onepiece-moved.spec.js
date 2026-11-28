@@ -5,7 +5,7 @@
  * Ce qui précède le rang se joue PAR LES ROUTES (la méthode des 4.10, 4.12 et 4.20) : la politique fixe — jouer la
  * première carte offerte, attaquer le Leader adverse avec chaque attaquant offert une fois par tour, payer, refuser
  * chaque question —, rejouée à l'identique à graine égale. Les rangs viennent d'une sonde non suivie qui a joué cette
- * politique sur les graines 1 à 6, cinq paires de listes (fiche 4.13, mesures) ; chaque rang est un rang imposé, non
+ * politique sur les graines 1 à 6, huit paires de listes (fiche 4.13, mesures) ; chaque rang est un rang imposé, non
  * `partial`, que la page ouverte au rang d'avant joue elle-même :
  *
  *   - une PIOCHE par effet : Barbe Noire contre Kaido, graine 6, rang 9 — une carte du deck à la main du joueur ;
@@ -46,6 +46,12 @@ const FROM_TRASH = { decks: [BLACK, KOALA], seed: 6, rank: 110 };
 test.setTimeout(600_000);
 
 function observe() {
+    // La barre de Symfony cachée dès le chargement : la capture n'attend pas une feuille ajoutée après coup.
+    document.addEventListener('DOMContentLoaded', () => {
+        const style = document.createElement('style');
+        style.textContent = '.sf-toolbar, .sf-minitoolbar { display: none !important; }';
+        document.head.appendChild(style);
+    });
     window.__played = [];
     const note = (...entry) => window.__played.push(entry);
     new MutationObserver((mutations) => {
@@ -176,9 +182,8 @@ async function open(page, id, errors) {
 }
 
 async function shot(page, name) {
-    await page.addStyleTag({ content: '.sf-toolbar, .sf-minitoolbar { display: none !important; }' });
-    await page.screenshot({ path: `${SHOTS}/${name}.png` });
     await page.screenshot({ path: `${CAPTURES}/${name}.png` });
+    await page.screenshot({ path: `${SHOTS}/${name}.png` });
 }
 
 const played = (page) => page.evaluate(() => window.__played);
