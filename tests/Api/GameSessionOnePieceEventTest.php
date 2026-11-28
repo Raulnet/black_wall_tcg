@@ -52,7 +52,7 @@ final class GameSessionOnePieceEventTest extends WebTestCase
                 $this->event($rank, $step, $before, $card);
                 $next = $this->step($rank + 1, null);
                 self::assertSame('imposed', $next['kind']);
-                $idle = !($next['partial'] ?? false);
+                $idle = !($next['partial'] ?? false) && null === $this->state($rank + 1)->resolution->current;
                 ++$seen[$idle ? 'idle' : 'applied'];
                 if ($idle) {
                     $effect = ['kind' => 'effect', 'seat' => (int) $step['seat'], 'card' => $card, 'effect' => 't0',

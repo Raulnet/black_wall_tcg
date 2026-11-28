@@ -137,7 +137,7 @@ final class GameSessionOnePieceDamageTest extends WebTestCase
             return 'failed';
         }
         $moved = $step['moves'][count(array_filter($step['moves'], static fn (array $move): bool
-            => in_array($move['kind'], ['clash', 'don'], true)))];
+            => in_array($move['kind'], ['clash', 'ko', 'don'], true)))];
         if ('life' === $moved['from']['zone']) {
             $this->assertPrivate($rank, $moved, 1 - $active, $after);
             $this->assertOneLine($rank, 'battle.damage', ['subject' => $subject], self::DAMAGE);
@@ -146,6 +146,7 @@ final class GameSessionOnePieceDamageTest extends WebTestCase
         }
         self::assertSame([$target, 'character', 'trash'], [$moved['card'], $moved['from']['zone'],
             $moved['to']['zone']], $at);
+        self::assertSame(['kind' => 'ko', 'card' => $target], $step['moves'][1], $at . ': its K.O. first (E5/4.20)');
         $number = $before->seat(1 - $active)->cardsById()[$target]->cardNumber;
         [$english, $french] = $this->names($number);
         $this->assertLine($rank, 'battle.ko', ['number' => $number, 'cardname' => $english], [
