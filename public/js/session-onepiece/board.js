@@ -38,6 +38,7 @@ import { handShown } from './board-discard.js';
 import { concedeOffered } from './board-end.js';
 import { poseEnd, showConcede } from './board-end-gesture.js';
 import { idleActions, idleCards, voidHtml, waitHtml, waitingCards } from './board-effect.js';
+import { cardValuesHtml, playerValuesHtml } from './board-values.js';
 
 const root = document.querySelector('[data-op-board]');
 
@@ -187,6 +188,7 @@ export function render(root, data, t, catalogue, viewer, options = {}) {
     root.querySelector('[data-in-play]').innerHTML = inPlayHtml(model, catalogue, t);
     root.querySelector('[data-ask]').innerHTML = askHtml(model, t, { ...options, catalogue });
     markEffects(root, model, t, options.live === true);
+    markValues(root, model, t, catalogue);
     root.querySelector('[data-state-sentence]').textContent = stateSentence(model, t);
     // La partie finie (E6/4.22) : la bannière qui reste, les marques de fin, le tampon du coup final — posés sans
     // animation, si bien qu'une page rechargée s'ouvre sur la même fin. « Concéder » n'est offert qu'à l'écran qui joue.
@@ -236,6 +238,31 @@ function markEffects(root, model, t, live) {
             button.insertAdjacentHTML('beforeend', voidHtml(t, true));
         }
     });
+}
+
+/**
+ * Les valeurs, les marques et les durées du rendu direct (E6/4.14) : sur chaque carte du terrain, ses étiquettes
+ * (`cardValuesHtml`) ; sur la zone du Leader de chaque joueur, les marques d'un effet sur lui (`playerValuesHtml`) —
+ * les mêmes que l'animation pose, depuis `effects[]` et `resolution.activated` de l'état reçu.
+ */
+function markValues(root, model, t, catalogue) {
+    for (const seat of model.seats) {
+        const half = root.querySelector(`[data-half="${seat.position === model.viewer ? 'bottom' : 'top'}"]`);
+        for (const card of [seat.leader, seat.stage, ...seat.characters].filter((one) => one?.id && one.number)) {
+            const node = [...(half?.querySelectorAll('.op-card[data-id]') ?? [])]
+                .find((one) => one.dataset.id === card.id);
+            const html = node ? cardValuesHtml(model, card, catalogue[card.number] ?? null, t,
+                [...node.children].some((one) => one.matches('[data-played]'))) : '';
+            if (html) {
+                node.insertAdjacentHTML('beforeend', html);
+            }
+        }
+        const lead = half?.querySelector('[data-zone="lead"]');
+        const marks = playerValuesHtml(model, seat.position, t);
+        if (lead && marks) {
+            lead.insertAdjacentHTML('beforeend', marks);
+        }
+    }
 }
 
 function fillHalf(node, seat, model, catalogue, mine, t) {

@@ -24,6 +24,8 @@ import { clashResultHtml } from './board-battle.js';
 import { playEnd } from './board-end-gesture.js';
 import { cardTextHtml, effectShape, waitHtml } from './board-effect.js';
 import { arrival, handCount, handDelta, movedPrims } from './board-moved-anim.js';
+import { valuesPrims } from './board-values-anim.js';
+import { negatedOf } from './board-values.js';
 
 /** Ce qu'une carte fait dans le panneau « En jeu » avant de partir au Trash (E6/4.19) : s'illuminer, se tenir. */
 export const GLOW = 'glow';
@@ -169,7 +171,7 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
 
     // Les aides que les cartes déplacées par un effet partagent (E6/4.13, `board-moved-anim.js`).
     const kit = { anim, t, catalogue, root, viewer, pile, zoneOf, hand, tick, reveal, cardEl, byId, fragment, cardHtml,
-        escape: escapeHtml };
+        escape: escapeHtml, copy: inPlayCopy };
     const hands = (call) => [call.from?.seat, call.to?.seat].filter((seat, i, all) => Number.isInteger(seat)
         && all.indexOf(seat) === i).forEach((seat) => handCount(kit, seat, handDelta(call, seat)));
     /** Un départ du terrain et ses DON!! rendues EN MÊME TEMPS (5.3.9, démo B13) ; sans elles, le départ seul. */
@@ -177,6 +179,8 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
 
     return {
         ...movedPrims(kit),
+        // Les valeurs, les marques et les durées d'un effet (E6/4.14) : `power`, `cost`, `mark`, `expire`.
+        ...valuesPrims(kit),
         shuffle: (call) => (pile(call.seat, call.zone) ? anim.shuffle(pile(call.seat, call.zone)) : null),
         banner: (call) => {
             if (call.gutter) {
@@ -273,11 +277,6 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
 
             return cards.length > 0 ? anim.rest(cards, false) : null;
         },
-        expire: (call) => {
-            const falls = call.cards.map((card) => fall(byId(card.id), card.power)).filter(Boolean);
-
-            return falls.length > 0 ? Promise.all(falls) : null;
-        },
         no_draw: (call) => {
             const deck = zoneOf(call.seat, 'deck');
 
@@ -304,15 +303,6 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
             return cards.length > 0 ? anim.rest(cards, true) : null;
         },
         attack: (call) => strike(call.attacker, call.target),
-        power: (call) => {
-            const node = byId(call.card)?.querySelector('.op-card__pow');
-            if (!node || !Number.isInteger(call.power)) {
-                return null;
-            }
-            node.classList.add('is-up');
-
-            return anim.value(node, String(call.power), Number.isInteger(call.amount) ? `+${call.amount}` : null);
-        },
         present: (call) => present(call),
         band: (call) => band(call.battle),
         clash: (call) => clash(call),
@@ -614,7 +604,8 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
             : fragment(cardHtml({ id: call.card.id, number, rested: false }, catalogue, t));
         const saved = sec.innerHTML;
         const info = { tag: t.html('side.in_play'), hint: shape.hint, card: shown,
-            name: escapeHtml(printed?.name ?? number), num: escapeHtml(number), text: cardTextHtml(printed) };
+            name: escapeHtml(printed?.name ?? number), num: escapeHtml(number),
+            text: cardTextHtml(printed, negatedOf(model, call.card.id)) };
         anim.panel(sec, { ...info, calc: shape.glow ? null : shape.calc });
         const mark = element?.querySelector('[data-fx-wait]');
         const unmarked = mark && !shape.wait ? anim.unbadge(mark) : Promise.resolve();
@@ -698,28 +689,6 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
         element.dataset.card = number;
 
         return anim.flip(element, false);
-    }
-
-    /**
-     * Un effet « pendant ce tour » s'arrête sur une carte (E5/4.9, ligne 2.9) : sa puissance affichée prend celle que
-     * l'état reçu sert, avec son écart, et la marque « en hausse » tombe. Rien n'est joué quand la puissance affichée
-     * ne change pas — un mot-clef qui retombe —, ni pour une carte sans puissance dessinée ou servie : la pose suffit.
-     */
-    function fall(card, power) {
-        const node = card?.querySelector('.op-card__pow');
-        const shown = Number.parseInt(node?.textContent ?? '', 10);
-        if (!node || !Number.isInteger(power) || !Number.isInteger(shown) || shown === power) {
-            return null;
-        }
-        node.classList.remove('is-up');
-        const cap = card.closest('.op-slot')?.querySelector('.op-slot__cap b');
-        if (cap) {
-            cap.classList.remove('is-up');
-            cap.textContent = String(power);
-        }
-        const sign = power > shown ? '+' : '−';
-
-        return anim.value(node, String(power), `${sign}${Math.abs(power - shown)}`);
     }
 
     /**
