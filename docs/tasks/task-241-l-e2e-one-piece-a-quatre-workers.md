@@ -22,7 +22,7 @@ L'essai n'a rien modifié au dépôt : un serveur de plus sur le port 8002, cont
 1. **Une cible `make` pour l'e2e One Piece en parallèle** (nom à proposer, `WORKERS=4` par défaut), qui démarre un serveur e2e à plusieurs processus et joue les seuls fichiers One Piece ; `make js-e2e` et `make js-e2e-full` restent ce qu'ils sont.
 2. **Riftbound reste en série** : ses fichiers reprennent des états pré-montés partagés par retour arrière, et le commentaire de `playwright.config.js` dit pourquoi un second worker en ferait une course. La séparation se fait par projets Playwright ou par cible, à l'agent de proposer la forme la plus simple — sans qu'un plugin emprunte l'outillage de l'autre (ADR 0064).
 3. **L'indépendance des scénarios One Piece, vérifiée et non supposée** : aucun ne lit une partie qu'un autre a créée, aucun ne dépend de l'ordre ni d'un compteur global de la base ; ce qui en dépendrait est nommé et corrigé ou laissé en série.
-4. **La stabilité mesurée** : cinq passages de suite à quatre workers, le compte de verts et la durée de chacun ; tout rouge rejoué seul et dit. Puis la même mesure à 2, 6 et 8 workers, pour choisir le défaut sur une mesure.
+4. **La stabilité mesurée** : cinq passages de suite à quatre workers, le compte de verts et la durée de chacun ; tout rouge rejoué seul et dit.
 5. **Les sorties rangées sous `var/`** (traces, captures d'échec), comme l'essai (`var/e2e-parallel/`) ; les captures des fiches que les scénarios réécrivent dans `docs/` : l'agent dit ce qu'elles coûtent en parallèle et propose où elles devraient vivre, sans les déplacer.
 6. **Ce que les fichiers longs coûtent** : pour les trois plus lents, ce que donnerait `fullyParallel` à l'intérieur du fichier, mesuré sur un passage.
 
@@ -34,7 +34,7 @@ L'essai n'a rien modifié au dépôt : un serveur de plus sur le port 8002, cont
 
 ## Ce qui est tranché d'avance
 
-- L'e2e One Piece se joue en parallèle ; le défaut de workers se choisit sur la mesure.
+- L'e2e One Piece se joue en parallèle, **à quatre workers par défaut** (Raulnet, 2026-11-29, sur les deux essais : « 4 workers est suffisant ») ; `WORKERS=` reste réglable, aucune autre valeur n'est à mesurer.
 - La base e2e reste une seule base ; un second serveur n'est pas une seconde façon de servir le projet, c'est le même `php -S` avec plusieurs processus.
 - Aucune reprise automatique (`retries: 0` reste) : un scénario qui ne passe qu'au second essai est un défaut.
 
