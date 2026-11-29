@@ -10,7 +10,8 @@
  *
  *   - une PIOCHE par effet : Barbe Noire contre Kaido, graine 6, rang 9 — une carte du deck à la main du joueur ;
  *   - une DÉFAUSSE du dessus du deck : Barbe Noire contre Koala, graine 3, rang 21 — trois cartes au Trash du joueur ;
- *   - une RECHERCHE : Barbe Noire contre Koala, graine 5, rang 21 — une carte du deck adverse à la main du CPU, de dos ;
+ *   - une RECHERCHE : Barbe Noire contre Koala, graine 5, rang 21 — une carte du deck adverse à la main du CPU, de dos
+ *     (révélée au panneau d'abord depuis la E5/4.20.1, puis du panneau à la main : E6/4.13.1) ;
  *   - un K.O. par un effet : Barbe Noire contre Koala, graine 2, rang 71 — un Personnage du joueur, le tampon « KO! » ;
  *   - des cartes REPOSÉES sous le deck : Luffy contre Ace, graine 2, rang 13 — « Bottom of deck » sur le deck du joueur ;
  *   - une carte JOUÉE par un effet depuis le Trash : Barbe Noire contre Koala, graine 6, rang 110 (le CPU).
@@ -248,7 +249,7 @@ test('5.1.4 défausser du dessus du deck : trois cartes nées de dos sur le deck
     expect(errors).toEqual([]);
 });
 
-test('5.1.8 une recherche du CPU : la carte entre DE DOS dans la main adverse — le privé reste privé', async ({ page }) => {
+test('5.1.8 une recherche du CPU : la carte révélée entre dans la main adverse, puis y est de dos', async ({ page }) => {
     const errors = [];
     const { id, board, served } = await playRank(page, SEARCH, 'search', errors);
     const moves = served.step.moves.filter((one) => one.kind === 'move');
@@ -257,9 +258,14 @@ test('5.1.8 une recherche du CPU : la carte entre DE DOS dans la main adverse �
     await expect.poll(async () => (await played(page)).some((entry) => entry[0] === 'born' && entry[1] === 'top'),
         { timeout: 60_000, intervals: [50] }).toBe(true);
     await shot(page, 'op-moved-search');
+    // Depuis la E5/4.20.1 ce rang sert le `reveal` de sa carte, relié au `move` par son nom : la carte entre dans la
+    // main DEPUIS le panneau, de face — elle est révélée à tous — et s'y retourne (E6/4.13.1).
+    const shown = served.step.moves.find((one) => one.kind === 'reveal');
+    expect(shown?.cards[0].card).toBe(moves[0].card);
     const born = (await played(page)).filter((entry) => entry[0] === 'born' && entry[1] === 'top');
-    expect(born.every((entry) => entry[2] === null)).toBe(true);
+    expect(born.map((entry) => entry[2])).toEqual([shown.cards[0].number]);
     await settled(page, board, id);
+    await expect(board.locator(`[data-hand="top"] .op-card[data-card="${shown.cards[0].number}"]`)).toHaveCount(0);
     expect(errors).toEqual([]);
 });
 
