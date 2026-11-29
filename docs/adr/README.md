@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**398 ADR.**
+**399 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -404,3 +404,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0458](0458-deux-reponses-de-raulnet-sur-le-texte-de-l-effet-au-panneau-one-piece-le-texte-entier-ses-mots-clefs-en-pastilles.md) | 2026-11-29 | acceptée | Deux réponses de Raulnet sur le texte de l'effet au panneau One Piece : le texte entier, ses mots-clefs en pastilles |
 | [0459](0459-un-test-libere-dans-teardown-tout-ce-qu-il-tient-et-le-recree-dans-setup.md) | 2026-11-29 | acceptée | Un test libère dans `tearDown` tout ce qu'il tient, et le recrée dans `setUp` |
 | [0460](0460-trois-reponses-de-raulnet-sur-les-dos-le-mulligan-et-le-bouton-games-du-plateau-one-piece.md) | 2026-11-29 | acceptée | Trois réponses de Raulnet sur les dos, le mulligan et le bouton « Games » du plateau One Piece |
+| [0461](0461-le-detail-d-une-carte-du-plateau-one-piece-le-survol-au-panneau-et-le-clic-droit-qui-ouvre-une-fenetre-au-centre.md) | 2026-11-29 | acceptée | Le détail d'une carte du plateau One Piece : le survol au panneau, et le clic droit qui ouvre une fenêtre au centre |
