@@ -96,7 +96,7 @@ final class OptionalActionTest extends TestCase
      */
     private function asked(string $number, int $characters = 0): array
     {
-        $game = TurnGames::turns(ResolveGames::atTurnFive(ResolveGames::KAIDO, ResolveGames::ROBIN), 4);
+        $game = TurnGames::heldTurns(ResolveGames::atTurnFive(ResolveGames::KAIDO, ResolveGames::ROBIN), 4);
         $robin = [];
         for ($index = 0; $index < $characters; ++$index) {
             [$game, $robin[]] = CostGames::onField($game, 1, 'EB04-018');

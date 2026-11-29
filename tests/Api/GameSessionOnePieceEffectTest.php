@@ -89,7 +89,7 @@ final class GameSessionOnePieceEffectTest extends WebTestCase
      */
     private function assertMasked(int $id, int $rank, array $effects): void
     {
-        $state = GameStateVersion::read('1.0', $this->snapshot($id, $rank)->getState());
+        $state = GameStateVersion::read(GameStateVersion::CURRENT, $this->snapshot($id, $rank)->getState());
         foreach ([0, 1] as $viewer) {
             $hidden = OnePieceHiddenCards::for($state, $viewer);
             $seen = array_values(array_filter(

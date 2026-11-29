@@ -14,8 +14,9 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  *   the winner none;
  * - a **double defeat** (`doubleDefeat()`): both seats meet a defeat condition at the same rule processing (9.2.1) and
  *   both lose, no winner — each carries its own cause, the same or not (one by the deck, the other by its Leader);
- * - a **draw** (`draw()`): the infinite loop of 11.1.1.1, no winner, both seats carrying `loop`. No rule of the Draft
- *   produces one yet: the form exists so that a draw is never written as a double defeat.
+ * - a **draw** (`draw()`): no winner, both seats carrying the same cause — the infinite loop of 11.1.1.1 (`loop`), which
+ *   no rule of the Draft produces yet, or six turns passed in a row, three by each player (`idle_turns`, a rule of the
+ *   platform, ADR 0462, `End/IdleTurns`). A draw is never written as a double defeat.
  *
  * The turn of the end is `GameState::$turn`, which no step moves once the game is over: it is not stored twice. A
  * re-read throws on an outcome whose result, winner and causes disagree.
@@ -51,16 +52,23 @@ final readonly class GameOutcome
         return new self(GameResult::DoubleDefeat, null, [$seat0, $seat1]);
     }
 
-    /** 11.1.1.1 — the « match nul » of a loop nobody can stop. */
-    public static function draw(): self
+    /** 11.1.1.1 — the « match nul » of a loop nobody can stop; ADR 0462 — that of six turns passed in a row. */
+    public static function draw(EndCause $cause = EndCause::UnstoppableLoop): self
     {
-        return new self(GameResult::Draw, null, [EndCause::UnstoppableLoop, EndCause::UnstoppableLoop]);
+        if (!$cause->draws()) {
+            throw new \InvalidArgumentException(sprintf('A draw is not ended by %s.', $cause->value));
+        }
+
+        return new self(GameResult::Draw, null, [$cause, $cause]);
     }
 
-    /** The rule of the end: the losing seat's cause for a victory, the result's own rule otherwise. */
+    /**
+     * The rule of the end: the cause's for a victory or a draw — the losing seat's, or the one both seats carry
+     * (`11.1.1.1`, `ADR 0462`) —, the result's own for a double defeat (9.2.1).
+     */
     public function rule(): string
     {
-        return GameResult::Victory === $this->result ? $this->cause->rule() : $this->result->rule();
+        return GameResult::DoubleDefeat === $this->result ? $this->result->rule() : $this->cause->rule();
     }
 
     /** How a trace names the end: the loser's cause for a victory (`no_life`), else `double_defeat:no_life,deck_out`. */
@@ -104,7 +112,9 @@ final readonly class GameOutcome
                 $read[0] ?? throw new \UnexpectedValueException('Seat 0 of a double defeat carries a cause.'),
                 $read[1] ?? throw new \UnexpectedValueException('Seat 1 of a double defeat carries a cause.'),
             ),
-            GameResult::Draw => self::draw(),
+            GameResult::Draw => self::draw(
+                $read[0] ?? throw new \UnexpectedValueException('Both seats of a draw carry its cause.'),
+            ),
         };
         if ($outcome->toArray() !== ['result' => $data['result'], 'winner' => $winner, 'causes' => $causes]) {
             throw new \UnexpectedValueException('An outcome whose result, winner and causes disagree.');

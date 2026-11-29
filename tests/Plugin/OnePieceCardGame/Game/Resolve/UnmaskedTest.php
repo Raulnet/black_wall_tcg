@@ -66,7 +66,7 @@ final class UnmaskedTest extends TestCase
      */
     public function test_other_than_with_no_value_is_other_than_this_card(): void
     {
-        $game = TurnGames::turns(ResolveGames::atTurnFive(ResolveGames::KAIDO, ResolveGames::ROBIN), 4);
+        $game = TurnGames::heldTurns(ResolveGames::atTurnFive(ResolveGames::KAIDO, ResolveGames::ROBIN), 4);
         [$game, $theirs] = CostGames::onField($game, 1, self::ROBIN_CHARACTER);
         [$game, $theirs2] = CostGames::onField($game, 1, self::ROBIN_CHARACTER);
         [$game, $mine] = CostGames::onField($game, 0, self::ROBIN_CHARACTER);

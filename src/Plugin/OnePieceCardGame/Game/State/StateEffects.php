@@ -31,6 +31,7 @@ final class StateEffects
             $state->draws,
             $state->resolution,
             $state->policyPicks,
+            $state->lastGestureTurn,
         );
     }
 }

@@ -134,7 +134,7 @@ final class EffectValuesTest extends TestCase
             $found[$move['modifies'] . (isset($move['player']) ? '/player' : '')] ??= $at;
         }
         ksort($found);
-        self::assertSame(['base_power', 'cannot', 'cost', 'deferred/player', 'keyword', 'negate', 'negate/player',
+        self::assertSame(['cannot', 'cost', 'deferred/player', 'keyword', 'negate', 'negate/player',
             'once_per_turn', 'power'], array_keys($found));
     }
 
@@ -364,7 +364,7 @@ final class EffectValuesTest extends TestCase
                 'marks' => count($census['marks']), 'ends' => count($census['ends']), 'forms' => $census['forms']];
             file_put_contents($path, json_encode($measure) . "\n");
         }
-        self::assertSame(19860, $census['ranks']);
+        self::assertSame(18793, $census['ranks']);
     }
 
     /**

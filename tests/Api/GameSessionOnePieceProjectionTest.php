@@ -37,7 +37,7 @@ final class GameSessionOnePieceProjectionTest extends WebTestCase
                 : $this->act($id, $projection['sequence'], $projection['legalActions'][0]['id'])['data'];
         }
         $projection = $this->projection($id);
-        $whole = GameStateVersion::read('1.0', $this->snapshots()->findLatest($this->session($id))?->getState() ?? []);
+        $whole = GameStateVersion::read(GameStateVersion::CURRENT, $this->snapshots()->findLatest($this->session($id))?->getState() ?? []);
 
         self::assertTrue($projection['masked']);
         self::assertSame(0, $projection['forSeat']);

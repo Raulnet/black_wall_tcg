@@ -39,6 +39,7 @@ use App\Plugin\OnePieceCardGame\Game\Cost\CostStage;
 use App\Plugin\OnePieceCardGame\Game\Cost\CostTargetSource;
 use App\Plugin\OnePieceCardGame\Game\Effect\Readers;
 use App\Plugin\OnePieceCardGame\Game\End\ConcessionApplier;
+use App\Plugin\OnePieceCardGame\Game\End\CountedGestures;
 use App\Plugin\OnePieceCardGame\Game\End\RuleProcessing;
 use App\Plugin\OnePieceCardGame\Game\Fact\ComposedFactApplier;
 use App\Plugin\OnePieceCardGame\Game\GiveDon\GiveDonApplier;
@@ -141,7 +142,7 @@ final class DraftRules
         $steps = self::procedures($cards, $texts, $readers, $resolve, $battle, $choices, $zones);
 
         return new Referee(
-            new ComposedFactApplier(
+            new CountedGestures(new ComposedFactApplier(
                 new SetupApplier(),
                 new TurnApplier(),
                 new GiveDonApplier(),
@@ -154,7 +155,7 @@ final class DraftRules
                 new TriggerApplier($texts, $zones),
                 new CounterApplier($values, $events, $costs, $activations),
                 new OrderApplier($order = new EffectOrder($texts)),
-            ),
+            )),
             new Advance(new RuleProcessing(), $steps),
             new LegalActionSources([
                 new FirstOrSecondSource(), new MulliganSource(), new EndMainPhaseSource(), new GiveDonSource(),

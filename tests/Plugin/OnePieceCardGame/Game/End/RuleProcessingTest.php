@@ -199,7 +199,7 @@ final class RuleProcessingTest extends TestCase
     public function test_the_seat_not_asked_concedes_during_a_payment(): void
     {
         $referee = SetupGames::referee();
-        $game = self::paying(TurnGames::turns(TurnGames::setUp(5, TurnGames::ROBIN, TurnGames::KOALA), 6));
+        $game = self::paying(TurnGames::turns(TurnGames::setUp(5, TurnGames::ROBIN, TurnGames::KOALA), 5));
         $payer = (int) $game->buffer->request()?->seat;
 
         $over = $referee->concede($game, 1 - $payer);

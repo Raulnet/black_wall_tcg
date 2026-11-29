@@ -75,9 +75,21 @@ final class RuleCitationTest extends TestCase
         foreach (self::VOCABULARIES as $enum) {
             self::assertTrue(enum_exists($enum));
             foreach ($enum::cases() as $case) {
+                if ($case instanceof EndCause && !$case->fromRulebook()) {
+                    continue; // a rule of the platform: its decision is checked below
+                }
                 self::assertArrayHasKey($case->rule(), $rules, $enum . '::' . $case->name);
             }
         }
+    }
+
+    /** The one cause no rule founds names the decision that does (ADR 0462), and that decision exists. */
+    public function test_the_platform_cause_names_an_existing_decision(): void
+    {
+        $platform = array_values(array_filter(EndCause::cases(), static fn (EndCause $cause): bool => !$cause->fromRulebook()));
+        self::assertSame([EndCause::IdleTurns], $platform);
+        self::assertSame('ADR 0462', EndCause::IdleTurns->rule());
+        self::assertCount(1, (array) glob(dirname(__DIR__, 5) . '/docs/adr/0462-*.md'));
     }
 
     public function test_the_zone_sub_rules_exist_and_are_those_the_zones_are_numbered_by(): void

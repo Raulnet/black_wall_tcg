@@ -29,6 +29,12 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * draws, a rollback included. Only the one that answers for a CPU seat writes it (`StatePolicy::picked()`); a
  * replay of the facts asks no policy and leaves it where the origin put it (`[0, 0]`). Never served to a seat.
  *
+ * <a id="tours-passes"></a>
+ * **`lastGestureTurn` is the last turn in which a gesture that counts was made** — a card played, an attack declared,
+ * an effect activated (ADR 0463, `End/IdleTurns`) —, 0 before any. It is what the draw of six turns passed in a row
+ * (ADR 0462) reads, and the one thing of it nothing else re-derives: the count of turns passed is the turn minus it.
+ * Only `End/CountedGestures` writes it; every other `with…` carries it unchanged.
+ *
  * <a id="le-tampon-n-est-pas-ici"></a>
  * **The payment buffer is NOT part of the state** (ADR 0224): it lives beside it, in `LiveGame`, and is never in a
  * serialised state, a snapshot or a recorded fact.
@@ -47,7 +53,8 @@ final readonly class GameState
 
     /**
      * @param array{0: SeatState, 1: SeatState} $seats
-     * @param array{0: int, 1: int}             $policyPicks [the picks of each seat's policy](#le-hasard-du-cpu)
+     * @param array{0: int, 1: int}             $policyPicks     [the picks of each seat's policy](#le-hasard-du-cpu)
+     * @param int                               $lastGestureTurn [the last turn a gesture counted](#tours-passes)
      */
     public function __construct(
         public int $seed,
@@ -64,7 +71,11 @@ final readonly class GameState
         public int $draws = 0,
         public EffectResolution $resolution = new EffectResolution(),
         public array $policyPicks = [0, 0],
+        public int $lastGestureTurn = 0,
     ) {
+        if ($lastGestureTurn < 0 || $lastGestureTurn > $turn) {
+            throw new \InvalidArgumentException('The last turn a gesture counted is a turn already begun, or 0.');
+        }
         if ($draws < 0) {
             throw new \InvalidArgumentException('The draws already made from the seed cannot be negative.');
         }
@@ -106,6 +117,7 @@ final readonly class GameState
             $this->draws,
             $this->resolution,
             $this->policyPicks,
+            $this->lastGestureTurn,
         );
     }
 
@@ -127,6 +139,7 @@ final readonly class GameState
             $this->draws,
             $this->resolution,
             $this->policyPicks,
+            $this->lastGestureTurn,
         );
     }
 
@@ -147,6 +160,7 @@ final readonly class GameState
             $this->draws,
             $this->resolution,
             $this->policyPicks,
+            $this->lastGestureTurn,
         );
     }
 
@@ -168,6 +182,7 @@ final readonly class GameState
             $this->draws,
             $this->resolution,
             $this->policyPicks,
+            $this->lastGestureTurn,
         );
     }
 
@@ -188,6 +203,7 @@ final readonly class GameState
             $this->draws,
             $this->resolution,
             $this->policyPicks,
+            $this->lastGestureTurn,
         );
     }
 
@@ -208,6 +224,7 @@ final readonly class GameState
             $this->draws,
             $this->resolution,
             $this->policyPicks,
+            $this->lastGestureTurn,
         );
     }
 
@@ -233,6 +250,32 @@ final readonly class GameState
             $draws,
             $this->resolution,
             $this->policyPicks,
+            $this->lastGestureTurn,
+        );
+    }
+
+    /**
+     * A gesture that counts was made in this turn ([above](#tours-passes)). An eleventh public method, for the reason
+     * `withDraws()` gives: one `with…` per thing that changes.
+     */
+    public function withLastGestureTurn(): self
+    {
+        return new self(
+            $this->seed,
+            $this->artefacts,
+            $this->seats,
+            $this->turn,
+            $this->firstPlayer,
+            $this->activeSeat,
+            $this->phase,
+            $this->battle,
+            $this->outcome,
+            $this->pending,
+            $this->effects,
+            $this->draws,
+            $this->resolution,
+            $this->policyPicks,
+            $this->turn,
         );
     }
 
@@ -245,6 +288,7 @@ final readonly class GameState
             'draws' => $this->draws,
             'policyPicks' => $this->policyPicks,
             'turn' => $this->turn,
+            'lastGestureTurn' => $this->lastGestureTurn,
             'firstPlayer' => $this->firstPlayer,
             'activeSeat' => $this->activeSeat,
             'phase' => $this->phase?->value,
@@ -298,6 +342,7 @@ final readonly class GameState
             ArrayReader::int($data, 'draws'),
             EffectResolution::fromArray(ArrayReader::nullableArray($data, 'resolution')),
             self::picks(ArrayReader::array($data, 'policyPicks')),
+            ArrayReader::int($data, 'lastGestureTurn'),
         );
     }
 }

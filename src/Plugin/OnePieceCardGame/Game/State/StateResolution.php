@@ -30,6 +30,7 @@ final class StateResolution
             $state->draws,
             $resolution,
             $state->policyPicks,
+            $state->lastGestureTurn,
         );
     }
 }

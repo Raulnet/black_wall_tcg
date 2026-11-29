@@ -48,7 +48,7 @@ final readonly class GameEnd
     {
         return match ($this->kind) {
             EndKind::Outcome => sprintf(
-                'finie au tour %d : %s (%s, règle %s)',
+                'finie au tour %d : %s (%s, %s%s)',
                 $this->turn,
                 match (true) {
                     null !== $this->winner => sprintf('le siège %d gagne', $this->winner),
@@ -56,6 +56,7 @@ final readonly class GameEnd
                     default => 'les deux sièges perdent',
                 },
                 $this->cause,
+                str_starts_with((string) $this->rule, 'ADR') ? '' : 'règle ', // ADR 0462: a rule of the platform
                 $this->rule,
             ),
             EndKind::TurnLimit => sprintf('arrêtée à la limite de %d tours, sans fin de partie', $this->limit),

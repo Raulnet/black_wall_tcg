@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\OnePieceCardGame\Game\Turn;
 
+use App\Plugin\OnePieceCardGame\Game\End\IdleTurns;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactLog;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\EndCause;
+use App\Plugin\OnePieceCardGame\Game\State\GameResult;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\GameStateInvariants;
 use App\Plugin\OnePieceCardGame\Game\State\Phase;
@@ -20,6 +22,10 @@ use PHPUnit\Framework\TestCase;
  * 6.2 → 6.6 from end to end, through THE loop: after the setup, two seats that only end their Main phase move the
  * game on turn after turn — the DON!! and the hands counted by the rule at every turn, the invariants of fiche 1.1 on
  * every state, the log replayed to the same bytes.
+ *
+ * Since one-piece E5/4.36, six turns passed in a row end the game in a draw (ADR 0462): played as such, two seats
+ * that only end their Main phase draw at the end of turn 6. The longer games of this class hold the count at zero
+ * (`TurnGames::held()`), which arranges the state — those are not replayed.
  */
 final class TurnTest extends TestCase
 {
@@ -44,6 +50,7 @@ final class TurnTest extends TestCase
         self::assertNotNull($first);
 
         for ($turn = 1; $turn <= self::TURNS; ++$turn) {
+            $game = TurnGames::held($game);
             $state = $game->state;
             self::assertSame([$turn, Phase::Main], [$state->turn, $state->phase]);
             self::assertSame(0 === $turn % 2 ? 1 - $first : $first, $state->activeSeat, '6.6.1.4: the seats alternate');
@@ -57,6 +64,32 @@ final class TurnTest extends TestCase
         }
 
         self::assertSame(3 + self::TURNS, $game->log->count(), 'three answers of the setup, one per turn');
+        self::assertNull($game->state->outcome, 'the count held at zero, no draw');
+    }
+
+    /**
+     * ADR 0462, ADR 0463 — the same seats, played as they are: six turns passed in a row, three by each, and the game
+     * is a draw at the end of the sixth (`idle_turns`), the turn not moved, nothing pending; the log replays to it.
+     */
+    #[DataProvider('pairs')]
+    public function test_six_turns_passed_in_a_row_are_a_draw(string $list0, string $list1, int $seed): void
+    {
+        $game = TurnGames::setUp($seed, $list0, $list1);
+        for ($turn = 1; $turn <= IdleTurns::LIMIT; ++$turn) {
+            self::assertNull($game->state->outcome, sprintf('turn %d', $turn));
+            self::assertSame($turn - 1, IdleTurns::passed($game->state));
+            $game = TurnGames::endMainPhase($game);
+        }
+
+        $state = $game->state;
+        self::assertNotNull($state->outcome);
+        self::assertSame(GameResult::Draw, $state->outcome->result);
+        self::assertSame([EndCause::IdleTurns, EndCause::IdleTurns], $state->outcome->causes);
+        self::assertNull($state->outcome->winner);
+        self::assertSame('ADR 0462', $state->outcome->rule());
+        self::assertSame([6, Phase::End, null], [$state->turn, $state->phase, $state->pending]);
+        self::assertSame(['turns' => 6, 'limit' => 6, 'seats' => [3, 3], 'seatLimit' => 3], IdleTurns::served($state));
+        self::assertSame(3 + IdleTurns::LIMIT, $game->log->count());
         $referee = SetupGames::referee();
         self::assertSame(SetupGames::bytes($game->state), SetupGames::bytes($referee->replay($game->log)));
         $reread = FactLog::fromArray(json_decode(json_encode($game->log->toArray(), JSON_THROW_ON_ERROR), true));
@@ -115,7 +148,7 @@ final class TurnTest extends TestCase
     {
         $game = TurnGames::setUp(5, TurnGames::ROBIN, TurnGames::KOALA);
         for ($turn = 1; $turn <= 200 && null === $game->state->outcome; ++$turn) {
-            $game = TurnGames::endMainPhase($game);
+            $game = TurnGames::endMainPhase(TurnGames::held($game)); // the count held: no draw of ADR 0462
             self::assertSame([], GameStateInvariants::violations($game->state));
         }
 
@@ -130,7 +163,6 @@ final class TurnTest extends TestCase
         self::assertGreaterThan(0, $state->seat(1 - $loser)->zone(ZoneKind::Deck)->count());
         self::assertSame(Phase::Don, $state->phase, 'the end comes right after the draw, before the DON!! phase');
         self::assertNull($state->pending);
-        self::assertSame(SetupGames::bytes($state), SetupGames::bytes(SetupGames::referee()->replay($game->log)));
     }
 
     /**

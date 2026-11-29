@@ -26,7 +26,7 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * <a id="artefacts"></a>
  * **`resume()` is `read()` that also asks whether the artefacts served are those that played** (ADR 0366). A state
  * names the version of the CardAst artefacts of its cards (`GameState::$artefacts`); its effects are named by the
- * identifiers those artefacts give them. `read()` re-reads any 1.0 payload whatever its artefacts — a snapshot is
+ * identifiers those artefacts give them. `read()` re-reads any 1.0 or 1.1 payload whatever its artefacts — a snapshot is
  * always readable —, `resume()` THROWS `OtherArtefacts` when the artefacts on disk are not those the state names: the
  * game re-reads, it does not resume, and it says so instead of mis-reading an effect.
  */
@@ -39,24 +39,44 @@ final class GameStateVersion
      * reads as a rule number (`RuleCitationTest`).
      */
     public const int MAJOR = 1;
-    public const int MINOR = 0;
+    public const int MINOR = 1;
     public const string CURRENT = self::MAJOR . '.' . self::MINOR;
 
-    /** @param array<mixed> $payload the stored state, decoded */
+    /** The version before the current one, still read ([below](#un-etat-1-0)). */
+    public const string PREVIOUS = self::MAJOR . '.' . (self::MINOR - 1);
+
+    /**
+     * <a id="un-etat-1-0"></a>
+     * **A 1.0 payload reads as a 1.1 one whose count of turns passed is ZERO** (one-piece E5/4.36): it has no
+     * `lastGestureTurn`, which the re-read writes as the turn before its own (`turn − 1`, 0 before the first) — the
+     * turns before it are not known passed, the turn in progress may still be. Everything else reads as before: the
+     * payload compared without that one key.
+     *
+     * @param array<mixed> $payload the stored state, decoded
+     */
     public static function read(string $version, array $payload): GameState
     {
-        if (self::CURRENT !== $version) {
+        if (self::CURRENT !== $version && self::PREVIOUS !== $version) {
             throw new \UnexpectedValueException(sprintf(
-                'State contract version "%s" is unknown: this engine reads %s.',
+                'State contract version "%s" is unknown: this engine reads %s and %s.',
                 $version,
+                self::PREVIOUS,
                 self::CURRENT,
             ));
         }
-        $state = GameState::fromArray($payload);
-        if (self::canonical($state->toArray()) !== self::canonical($payload)) {
-            throw new \UnexpectedValueException(
-                'A state payload carries a key or a value the state does not write: it is not a 1.0 payload.',
-            );
+        $read = $payload;
+        if (self::PREVIOUS === $version) {
+            if (array_key_exists('lastGestureTurn', $payload)) {
+                throw new \UnexpectedValueException('A 1.0 payload carries no lastGestureTurn.');
+            }
+            $read['lastGestureTurn'] = max(0, (is_int($payload['turn'] ?? null) ? $payload['turn'] : 0) - 1);
+        }
+        $state = GameState::fromArray($read);
+        if (self::canonical($state->toArray()) !== self::canonical($read)) {
+            throw new \UnexpectedValueException(sprintf(
+                'A state payload carries a key or a value the state does not write: it is not a %s payload.',
+                $version,
+            ));
         }
 
         return $state;

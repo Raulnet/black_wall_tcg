@@ -67,7 +67,7 @@ final class GameSessionOnePiecePlayTest extends WebTestCase
             self::assertSame($bytes, $states[$index], sprintf('State at rest %d differs from the Draft.', $index));
         }
 
-        $final = GameStateVersion::read('1.0', $this->snapshots()->findLatest($session)?->getState() ?? []);
+        $final = GameStateVersion::read(GameStateVersion::CURRENT, $this->snapshots()->findLatest($session)?->getState() ?? []);
         self::assertSame($this->draftFinal, json_encode($final->toArray()), 'The last state, policy counters included.');
         $outcome = $final->outcome;
         self::assertNotNull($outcome);

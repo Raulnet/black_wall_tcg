@@ -6,6 +6,7 @@ namespace App\Tests\Plugin\OnePieceCardGame\Game\State;
 
 use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\DraftRules;
+use App\Plugin\OnePieceCardGame\Game\End\IdleTurns;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Policy\PolicyChance;
 use App\Plugin\OnePieceCardGame\Game\Policy\PolicyName;
@@ -19,6 +20,7 @@ use App\Plugin\OnePieceCardGame\Game\State\OtherArtefacts;
 use App\Plugin\OnePieceCardGame\Game\State\StatePolicy;
 use App\Plugin\OnePieceCardGame\Schema\JsonSchemaSubset;
 use App\Tests\Plugin\OnePieceCardGame\Game\Setup\SetupGames;
+use App\Tests\Plugin\OnePieceCardGame\Game\Turn\TurnGames;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -94,11 +96,13 @@ final class GameStateContractTest extends TestCase
         $card = $payload['seats'][0]['zones']['leader'][0];
         $battle = ['step' => 'attack', 'attacker' => $card['id'], 'target' => null];
         $refused = [
-            'a later version' => ['1.1', $payload],
+            'a later version' => ['1.2', $payload],
             'no version' => ['', $payload],
-            'a key the state does not read' => ['1.0', ['clock' => 12] + $payload],
-            'a flag written false' => ['1.0', ['battle' => $battle + ['blocked' => false]] + $payload],
-            'a card with a power' => ['1.0', self::withLeader($payload, $card + ['power' => 5000])],
+            'a key the state does not read' => ['1.1', ['clock' => 12] + $payload],
+            'a flag written false' => ['1.1', ['battle' => $battle + ['blocked' => false]] + $payload],
+            'a card with a power' => ['1.1', self::withLeader($payload, $card + ['power' => 5000])],
+            'a 1.0 payload that carries the key of the 1.1' => ['1.0', $payload],
+            'a 1.0 payload with a key it does not read' => ['1.0', ['clock' => 12] + self::previous($payload)],
         ];
         foreach ($refused as $label => [$version, $data]) {
             try {
@@ -122,6 +126,27 @@ final class GameStateContractTest extends TestCase
      * `[0, 0]` at the origin, carried by every rule unchanged; a payload without it, or with another shape, is refused
      * by the re-read and by the schema.
      */
+    /**
+     * One-piece E5/4.36 — a 1.0 payload has no `lastGestureTurn`: it re-reads with a count of turns passed at ZERO,
+     * the turn in progress still open (`turn − 1`), and is written back as 1.1 with that one key more.
+     */
+    public function test_a_payload_of_the_version_before_reads_with_no_turn_passed(): void
+    {
+        $game = TurnGames::turns(TurnGames::setUp(5, TurnGames::ROBIN, TurnGames::KOALA), 4);
+        self::assertSame(4, IdleTurns::passed($game->state), 'four turns passed in a row, on the 1.1 state');
+        $previous = self::previous(self::stored($game->state));
+
+        $read = GameStateVersion::read('1.0', $previous);
+
+        self::assertSame(5, $read->turn);
+        self::assertSame(4, $read->lastGestureTurn);
+        self::assertSame(0, IdleTurns::passed($read));
+        self::assertSame($previous, self::previous(self::stored($read)), 'every other key reads as written');
+        self::assertSame(0, GameStateVersion::read('1.0', self::previous(self::stored(
+            SetupGames::started(3, TurnGames::ROBIN, TurnGames::KOALA)->state,
+        )))->lastGestureTurn, 'before the first turn, 0');
+    }
+
     public function test_the_counter_of_the_policies_is_two_counts_written_at_the_origin(): void
     {
         $state = SetupGames::started(3, 'koala_hand_cream_11_10_2026', 'robin_dalen_11_12_2026')->state;
@@ -213,6 +238,20 @@ final class GameStateContractTest extends TestCase
     private static function stored(GameState $state): array
     {
         return (array) json_decode(SetupGames::bytes($state), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * A payload as the version before wrote it: without `lastGestureTurn`.
+     *
+     * @param array<mixed> $payload
+     *
+     * @return array<mixed>
+     */
+    private static function previous(array $payload): array
+    {
+        unset($payload['lastGestureTurn']);
+
+        return $payload;
     }
 
     /**

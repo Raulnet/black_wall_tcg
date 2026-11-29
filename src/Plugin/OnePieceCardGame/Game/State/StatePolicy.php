@@ -48,6 +48,7 @@ final class StatePolicy
             $state->draws,
             $state->resolution,
             $picks,
+            $state->lastGestureTurn,
         );
     }
 

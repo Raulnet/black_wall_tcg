@@ -37,6 +37,26 @@ final class TurnGames
         return $game;
     }
 
+    /**
+     * `$turns` turns ended as `turns()` does, each one first marked as a turn in which a gesture counted
+     * (`GameState::withLastGestureTurn()`): SCAFFOLDING, to reach a later turn without the draw of six turns passed
+     * (ADR 0462) ending the game on the way. The state is arranged, not played: its log does not replay to it.
+     */
+    public static function heldTurns(LiveGame $game, int $turns): LiveGame
+    {
+        for ($turn = 0; $turn < $turns; ++$turn) {
+            $game = self::endMainPhase(self::held($game));
+        }
+
+        return $game;
+    }
+
+    /** The turn in progress marked as one in which a gesture counted ([above](#heldTurns)), the log kept. */
+    public static function held(LiveGame $game): LiveGame
+    {
+        return new LiveGame($game->state->withLastGestureTurn(), $game->buffer, $game->log);
+    }
+
     public static function endMainPhase(LiveGame $game): LiveGame
     {
         return self::answer($game, 'end_main_phase');

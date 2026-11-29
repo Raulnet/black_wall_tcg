@@ -86,7 +86,7 @@ final class SecondSliceTest extends TestCase
     public function test_choose_one_asks_the_bullet_then_applies_it_alone(int $option): void
     {
         $referee = DraftRules::referee(SetupGames::corpus(), new WithoutEffectTexts(self::LINLIN, 't0'));
-        $game = TurnGames::turns(ResolveGames::atTurnFive(ResolveGames::KAIDO, ResolveGames::ROBIN), 4);
+        $game = TurnGames::heldTurns(ResolveGames::atTurnFive(ResolveGames::KAIDO, ResolveGames::ROBIN), 4);
         $game = FieldGames::allDon($game, 0);
         [$game, $linlin] = ResolveGames::inHand($game, 0, self::LINLIN);
         $hand = $game->state->seat(0)->zone(ZoneKind::Hand)->count();
@@ -121,7 +121,7 @@ final class SecondSliceTest extends TestCase
      */
     public function test_a_play_of_a_list_of_names_offers_the_cards_bearing_one_of_them(): void
     {
-        $game = TurnGames::turns(ResolveGames::atTurnFive(ResolveGames::KAIDO, ResolveGames::ROBIN), 4);
+        $game = TurnGames::heldTurns(ResolveGames::atTurnFive(ResolveGames::KAIDO, ResolveGames::ROBIN), 4);
         [$game, $performers] = CostGames::onField($game, 0, self::PERFORMERS);
         $others = array_fill(0, $game->state->seat(0)->zone(ZoneKind::Hand)->count(), self::HAWKINS);
         $game = CostGames::hand($game, 0, [0 => self::KING, 1 => self::QUEEN] + $others);
@@ -193,7 +193,7 @@ final class SecondSliceTest extends TestCase
     #[DataProvider('arrivals')]
     public function test_negate_the_effect_of_a_character_then_ko_it(bool $thisTurn): void
     {
-        $game = TurnGames::turns(ResolveGames::atTurnFive(ResolveGames::KAIDO, ResolveGames::TEACH), 4);
+        $game = TurnGames::heldTurns(ResolveGames::atTurnFive(ResolveGames::KAIDO, ResolveGames::TEACH), 4);
         $game = FieldGames::allDon($game, 0);
         [$game, $augur] = CostGames::onField($game, 1, self::AUGUR);
         if ($thisTurn) {

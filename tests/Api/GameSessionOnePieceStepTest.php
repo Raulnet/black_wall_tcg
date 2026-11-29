@@ -33,7 +33,7 @@ final class GameSessionOnePieceStepTest extends WebTestCase
             array_column($steps, 'kind'),
         );
         [$designate, $order, $hands, $mulligan1, $mulligan2, $life] = $steps;
-        $state = fn (int $rank) => GameStateVersion::read('1.0', $this->snapshot($id, $rank)->getState());
+        $state = fn (int $rank) => GameStateVersion::read(GameStateVersion::CURRENT, $this->snapshot($id, $rank)->getState());
 
         $chooser = $state($ranks[0])->pending?->seat;
         self::assertSame([
