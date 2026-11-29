@@ -45,6 +45,8 @@ export function readBoard(data, viewerHint = null) {
         outside: listOf(state.resolution?.outside).map((card) => readCard(card)),
         // Les effets en file, en cours et leurs issues (`resolution`, E5/4.19, E6/4.12) : la marque « en attente ».
         effects: readEffects(state.resolution),
+        // Les effets en cours (`effects[]`, E5/4.21, E6/4.14) : les valeurs, les marques et leurs durées.
+        values: readValues(state.effects),
         viewer,
         seats,
         awaiting: projection?.awaiting ?? null,
@@ -117,11 +119,39 @@ export function readEffects(resolution) {
     const current = resolution?.current?.effect ?? null;
 
     return {
+        // Les `[Une fois par tour]` activés ce tour (`activated`, E5/4.21, E6/4.14) : la marque « 1×/turn · used ».
+        activated: listOf(resolution?.activated).filter((one) => typeof one?.card === 'string')
+            .map((one) => ({ card: one.card, effect: typeof one.effect === 'string' ? one.effect : null })),
         queue: listOf(resolution?.queue).map(entry),
         current: current !== null && typeof current === 'object' ? entry(current) : null,
         outcomes: listOf(resolution?.outcomes).map((one) => ({ ...entry(one),
             status: typeof one?.status === 'string' ? one.status : null })),
     };
+}
+
+/**
+ * LES EFFETS EN COURS (`effects[]`, `state.md#effects`) — one-piece E6/4.14 : le siège de l'effet, ce qu'il modifie,
+ * son nombre (`amount`, ou la base fixée d'un `base_*`, ou `null` pour un compte), le nom qu'il pose (le mot-clef, la
+ * fenêtre, le verbe), ses cartes, sa durée, le joueur visé. Recopiés : rien n'est compté ni relu ici.
+ */
+export function readValues(effects) {
+    const nameOf = (one) => [one?.keyword, one?.window, one?.verb].find((name) => typeof name === 'string') ?? null;
+
+    return listOf(effects).filter((one) => typeof one?.modifies === 'string').map((one) => {
+        const base = one.modifies === 'base_power' || one.modifies === 'base_cost';
+        const amount = Number.isInteger(one.amount) ? one.amount : null;
+
+        return {
+            seat: Number.isInteger(one.seat) ? one.seat : null,
+            modifies: one.modifies,
+            amount: base ? null : amount,
+            set: base ? amount : null,
+            name: nameOf(one),
+            cards: listOf(one.cards).filter((id) => typeof id === 'string'),
+            until: typeof one.until === 'string' ? one.until : null,
+            player: Number.isInteger(one.player) ? one.player : null,
+        };
+    });
 }
 
 /** Le siège mis en bas : celui que la projection dit servir, sinon celui que la page connaît, sinon 0. */
@@ -290,11 +320,20 @@ function readMove(move) {
         turn: Number.isInteger(move?.turn) ? move.turn : null,
         phase: typeof move?.phase === 'string' ? move.phase : null,
         count: Number.isInteger(move?.count) ? move.count : null,
-        cards: Array.isArray(move?.cards) ? move.cards.filter((id) => typeof id === 'string') : [],
+        // Les cartes d'un `mark` sont servies `{card, hidden?}` (E5/4.21) : leurs identités, comme celles d'un `ready`.
+        cards: Array.isArray(move?.cards) ? move.cards.map((one) => (move?.kind === 'mark' ? one?.card : one))
+            .filter((id) => typeof id === 'string') : [],
         revealed: typeof move?.revealed === 'string' ? move.revealed : null,
         attacker: typeof move?.attacker === 'string' ? move.attacker : null,
         target: typeof move?.target === 'string' ? move.target : null,
         amount: Number.isInteger(move?.amount) ? move.amount : null,
+        // Les valeurs et les marques d'un effet (E5/4.21, E6/4.14) : la base fixée (`set`), ce que l'effet modifie,
+        // le nom qu'il pose, sa durée, le joueur visé — recopiés.
+        set: Number.isInteger(move?.set) ? move.set : null,
+        modifies: typeof move?.modifies === 'string' ? move.modifies : null,
+        name: typeof move?.name === 'string' ? move.name : null,
+        until: typeof move?.until === 'string' ? move.until : null,
+        player: Number.isInteger(move?.player) ? move.player : null,
         attack: Number.isInteger(move?.attack) ? move.attack : null,
         defense: Number.isInteger(move?.defense) ? move.defense : null,
         won: typeof move?.won === 'boolean' ? move.won : null,

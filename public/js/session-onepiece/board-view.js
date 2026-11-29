@@ -91,9 +91,14 @@ function faceHtml(number, printed, t) {
         + `<div class="op-card__face-name">${escapeHtml(name)}<small>${escapeHtml(number)}</small></div></div>`;
 }
 
-/** Ce qu'une carte en jeu porte par-dessus son image : la puissance SERVIE, le nombre de DON!! données. */
+/**
+ * Ce qu'une carte en jeu porte par-dessus son image : la puissance SERVIE — `is-up` ou `is-down` quand elle diffère
+ * de l'imprimée (ligne 8.4, E6/4.14) —, le nombre de DON!! données.
+ */
 function playMarksHtml(card, printed, t) {
-    const power = card.power !== null ? `<span class="op-card__pow">${card.power}</span>` : '';
+    const shift = powerTrend(card.power, printed?.power);
+    const power = card.power !== null
+        ? `<span class="op-card__pow${shift ? ` ${shift}` : ''}">${card.power}</span>` : '';
     const don = card.don > 0 ? donBadgeHtml(card.don, bonusLive(card.power, printed), t) : '';
 
     return power + don;
@@ -108,6 +113,18 @@ export function donBadgeHtml(n, live, t) {
     return `<span class="op-card__don${live ? ' is-live' : ''}">${t.html('card.don')} <b>×${n}</b></span>`;
 }
 
+/**
+ * La tendance d'une valeur servie face à l'imprimée (8.4) : `is-up`, `is-down`, `''` quand elles sont égales ou que
+ * l'une manque — deux nombres comparés, aucun bonus compté.
+ */
+export function powerTrend(served, printed) {
+    if (!Number.isInteger(served) || !Number.isInteger(printed) || served === printed) {
+        return '';
+    }
+
+    return served > printed ? 'is-up' : 'is-down';
+}
+
 /** La puissance servie dépasse-t-elle l'imprimée ? `false` quand l'une des deux manque. */
 export function bonusLive(power, printed) {
     return Number.isInteger(power) && Number.isInteger(printed?.power) && power > printed.power;
@@ -119,8 +136,10 @@ function chipsHtml(card, printed) {
         return '';
     }
     const counter = Number.isInteger(printed?.counter) ? `+${printed.counter}` : '—';
+    // Le coût courant qui diffère de l'imprimé (5.2.12, démo B15) : la pastille le dit.
+    const shift = powerTrend(card.cost, printed?.cost);
 
-    return `<span class="op-card__chips"><span class="op-cost">${card.cost ?? '—'}</span>`
+    return `<span class="op-card__chips"><span class="op-cost${shift ? ` ${shift}` : ''}">${card.cost ?? '—'}</span>`
         + `<span>${card.power ?? '—'}</span><span class="is-ctr">${counter}</span></span>`;
 }
 
@@ -144,7 +163,8 @@ export function slotHtml(card, catalogue, t, turn = null) {
         return '<div class="op-slot is-empty"></div>';
     }
     const name = card.number ? catalogue[card.number]?.name ?? card.number : '';
-    const power = card.power !== null ? ` · <b>${card.power}</b>` : '';
+    const up = powerTrend(card.power, catalogue[card.number]?.power) === 'is-up' ? ' class="is-up"' : '';
+    const power = card.power !== null ? ` · <b${up}>${card.power}</b>` : '';
     const cap = card.rested && card.number ? `<span class="op-slot__cap">${escapeHtml(name)}${power}</span>` : '';
 
     const played = arrivedThisTurn(card, turn);

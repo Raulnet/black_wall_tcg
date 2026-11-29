@@ -79,14 +79,23 @@
         'window.on_play', 'window.when_attacking', 'window.on_opponents_attack', 'window.on_block', 'window.on_ko',
         'window.activate_main', 'window.main', 'window.counter', 'window.trigger', 'window.end_of_your_turn',
         'window.at_end_of_turn', 'window.at_end_of_battle', 'window.when', 'window.replacement',
-        'window.played_by_effect', 'in_play.reveal', 'deck.placed_top', 'deck.placed_bottom'
+        'window.played_by_effect', 'in_play.reveal', 'deck.placed_top', 'deck.placed_bottom',
+        'keyword.rush', 'keyword.double_attack', 'keyword.banish', 'keyword.blocker', 'keyword.trigger',
+        'keyword.rush_character', 'keyword.unblockable', 'verb.attack', 'verb.attack_target', 'verb.rest', 'verb.ko',
+        'verb.ko_in_battle', 'verb.ko_by_opponents', 'verb.ko_by_your', 'verb.ko_by_effect', 'verb.block',
+        'verb.set_active', 'verb.play_character', 'verb.add_life', 'until.this_turn', 'until.this_battle',
+        'until.until_start_of_your_next_turn', 'until.until_end_of_opponents_next_turn',
+        'until.until_end_of_opponents_next_end_phase', 'until.next_refresh_phase', 'mark.keyword', 'mark.shield',
+        'mark.lock', 'mark.negate', 'mark.negate_window', 'mark.can', 'mark.deferred', 'mark.once', 'value.set',
+        'value.cost', 'value.lasting', 'value.calc', 'card.cost', 'in_play.value'
     ] %}
     {% set board_text_holes = {
-        active: '{active}', attack: '{attack}', attacker: '{attacker}', card: '{card}', cause: '{cause}',
-        count: '{count}', deck: '{deck}', defense: '{defense}', game: '{game}', given: '{given}', id: '{id}', key: '{key}',
-        kind: '{kind}', max: '{max}', mine: '{mine}', n: '{n}', phase: '{phase}', rested: '{rested}',
-        sequence: '{sequence}', step: '{step}', target: '{target}', theirs: '{theirs}', title: '{title}',
-        turn: '{turn}', window: '{window}'
+        active: '{active}', amount: '{amount}', attack: '{attack}', attacker: '{attacker}', card: '{card}',
+        cause: '{cause}', cost: '{cost}', count: '{count}', deck: '{deck}', defense: '{defense}', game: '{game}',
+        given: '{given}', id: '{id}', key: '{key}', keyword: '{keyword}', kind: '{kind}', max: '{max}', mine: '{mine}',
+        n: '{n}', name: '{name}', phase: '{phase}', rested: '{rested}', sequence: '{sequence}', step: '{step}',
+        target: '{target}', theirs: '{theirs}', title: '{title}', turn: '{turn}', until: '{until}', verb: '{verb}',
+        what: '{what}', window: '{window}'
     } %}
     {% set texts = {} %}
     {% for key in board_text_keys %}

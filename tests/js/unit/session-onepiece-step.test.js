@@ -83,9 +83,10 @@ function plan(data) {
 const brief = (beats) => beats.map((beat) => beat.map((call) => [call.op, call.card?.id ?? call.key ?? call.phase
     ?? call.seat, call.index]));
 
-test('le vocabulaire de l’écran est celui des E5/4.6, 4.8, 4.9, 4.13 à 4.16, 4.19, 4.20 et 4.28, dix-neuf genres', () => {
+test('le vocabulaire de l’écran : celui des E5/4.6, 4.8, 4.9, 4.13 à 4.16, 4.19 à 4.21, 4.28 — 21 genres', () => {
     assert.deepEqual(MOVE_KINDS, ['move', 'shuffle', 'designate', 'turn_order', 'turn_start', 'phase', 'don', 'ready',
-        'no_draw', 'expire', 'rest', 'attack', 'power', 'clash', 'game_over', 'effect', 'ko', 'reveal', 'flip']);
+        'no_draw', 'expire', 'rest', 'attack', 'power', 'clash', 'game_over', 'effect', 'ko', 'reveal', 'flip', 'cost',
+        'mark']);
 });
 
 test('rang 1 : les deux mélanges ENSEMBLE, puis la bannière du tirage, vue par le siège qui regarde', () => {
@@ -289,7 +290,8 @@ test('un genre inconnu : une erreur en console et l’état posé, sans aucune a
 test('`game_over` se joue depuis la 4.22, en dernier ; `choose` reste connu sans être joué', async () => {
     // `rest`, `attack` et `power` se jouent depuis la 4.8, `clash` depuis la 4.9, `game_over` depuis la 4.22, `effect`
     // depuis la 4.12, `ko`, `reveal` et `flip` depuis la 4.13.
-    assert.deepEqual(KNOWN_UNPLAYED, ['choose', 'cost', 'mark']);
+    // `cost` et `mark` (E5/4.21) se jouent depuis la 4.14.
+    assert.deepEqual(KNOWN_UNPLAYED, ['choose']);
     assert.ok(MOVE_KINDS.includes('game_over'));
     const over = served({ step: { sequence: 22, kind: 'imposed', seat: null,
         moves: [{ kind: 'phase', phase: 'main' }, { kind: 'game_over', result: 'draw', winner: null,

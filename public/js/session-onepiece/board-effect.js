@@ -86,15 +86,21 @@ export function effectShape(call, t) {
  * les touche pas. Le texte ENTIER, pas le seul effet qui joue : l'écran ne découpe rien. Une carte sans texte servi
  * rend `''`, et le panneau n'a pas de ligne vide.
  *
+ * DES EFFETS ANNULÉS (5.2.17, E6/4.14) : `negated` — un effet en cours `negate` sur cette carte, servi — barre le texte
+ * entier (`data-negated`) ; l'écran ne cherche pas quelle partie du texte l'annulation vise.
+ *
  * @param {?object} printed l'entrée du catalogue (`data-cards`), `null` si le numéro n'y est pas
+ * @param {boolean} negated les effets de la carte sont annulés
  */
-export function cardTextHtml(printed) {
+export function cardTextHtml(printed, negated = false) {
     const text = printed?.text;
     if (typeof text !== 'string' || text === '') {
         return '';
     }
+    const struck = negated ? ' data-negated="" style="white-space: pre-line; text-decoration: line-through"'
+        : ' style="white-space: pre-line"';
 
-    return `<span data-card-text style="white-space: pre-line">${escapeHtml(text)}</span>`;
+    return `<span data-card-text${struck}>${escapeHtml(text)}</span>`;
 }
 
 /**
@@ -104,8 +110,9 @@ export function cardTextHtml(printed) {
  *
  * @param {object} model le modèle (`readBoard()`)
  * @param {?object} card la carte de l'état par son identité, `null` si le plateau ne la porte pas
+ * @param {boolean} negated ses effets sont annulés (`negatedOf()`, `board-values.js`) : son texte se barre
  */
-export function effectInPlayHtml(model, card, catalogue, drawCard) {
+export function effectInPlayHtml(model, card, catalogue, drawCard, negated = false) {
     const current = model?.effects?.current ?? null;
     const number = card?.number ?? current?.number ?? null;
     if (!current || !number) {
@@ -113,7 +120,7 @@ export function effectInPlayHtml(model, card, catalogue, drawCard) {
     }
     const printed = catalogue[number] ?? null;
     const shown = drawCard({ ...(card ?? { id: current.card, number }), rested: false });
-    const text = cardTextHtml(printed);
+    const text = cardTextHtml(printed, negated);
 
     return `<div class="op-side__card" data-in-play-effect>${shown}</div>`
         + `<div class="op-side__name"><strong>${escapeHtml(printed?.name ?? number)}</strong>`

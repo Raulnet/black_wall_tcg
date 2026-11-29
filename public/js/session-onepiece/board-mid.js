@@ -21,6 +21,7 @@ import { discardAskHtml, discardInPlayHtml, discardTheirsHtml, waitingShown } fr
 import { triggerAskHtml, triggerCard, triggerInPlayHtml } from './board-trigger.js';
 import { endShape } from './board-end.js';
 import { effectInPlayHtml } from './board-effect.js';
+import { negatedOf } from './board-values.js';
 
 const STEPS = ['attack', 'block', 'counter', 'damage', 'end'];
 
@@ -143,7 +144,8 @@ export function inPlayHtml(model, catalogue, t) {
         return discardInPlayHtml(model, catalogue, t);
     }
     const effect = effectInPlayHtml(model, findCard(model, model.effects?.current?.card), catalogue,
-        (shown) => cardHtml(shown, catalogue, t, { inPlay: true }));
+        (shown) => cardHtml(shown, catalogue, t, { inPlay: true }),
+        negatedOf(model, model.effects?.current?.card ?? null));
     if (effect) {
         return effect;
     }

@@ -37,6 +37,10 @@
  *   | (la carte payée d'un sixième, servie) | `shown`         | `present`, `flip` si de dos            |
  *   | `game_over` (E5/4.28)                 | `end`           | `play` du tampon, `refuse`, `banner`, `badge` |
  *   | `effect` (E5/4.19)                    | `effect`        | `panel`, `glow` ; `badge` « en attente »  |
+ *   | `power` d'un effet (E5/4.21)          | `power`         | `value` avec l'écart, `panel` la durée  |
+ *   | `cost` (E5/4.21, E6/4.14)             | `cost`          | `value` de la pastille, ou `badge`     |
+ *   | `mark` (E5/4.21, E6/4.14)             | `mark`          | `badge` sur la carte ou le joueur      |
+ *   | `expire` d'une marque, d'un coût      | `expire`        | `unbadge`, `value`                     |
  *   | (les effets en file, servis)          | `waiting`       | `badge` « en attente »                 |
  *
  * Les piles sont le deck et la Défausse (`PILES`) : une carte y entre et en sort sans place dessinée. Les mouvements
@@ -133,6 +137,11 @@
  * retourne ; une carte qui arrive sur le terrain depuis la Vie ou le Trash porte « Played this turn » comme depuis la
  * main.
  *
+ * LES VALEURS, LES MARQUES ET LES DURÉES (E6/4.14, lignes 2.9, 3.12, 5.2.7 à 5.2.17, 8.4, démos B3, B4, B9, B15) :
+ * `power`, `cost` et `mark` sont des temps à eux, dans l'ordre servi (`board-values.js`) ; `mark` se joue aussi dans un
+ * rang `partial` (le `[Une fois par tour]` utilisé y est servi, ADR 0456 point 5) : ce n'est pas un trajet. Un
+ * `expire` dit par son `modifies` ce qui retombe, sur des cartes ou sur un joueur.
+ *
  * Il ne DÉCIDE rien (`.agent/plateau.md`) : aucun mouvement inventé, aucun retiré, sauf ceux d'un pas `partial` —
  * la différence de deux états, sans ordre garanti — dont l'écran ne joue que les bannières et la phase ; ses cartes
  * se posent sans voyager. Un genre connu mais pas encore joué (`KNOWN_UNPLAYED`) ne donne aucun appel ; tout autre
@@ -147,9 +156,10 @@ import { GAME_OVER, endCall } from './board-end.js';
 import { EFFECT, effectCall, waitingCall } from './board-effect.js';
 import { FLIP, KO, REVEAL, flipCall, groupsOf, koCall, landed, millCall, returningOf, revealCall } from
     './board-moved.js';
+import { COST, MARK, costCall, expiring, expiringCard, lastingOf, markCall } from './board-values.js';
 
 export const MOVE_KINDS = ['move', 'shuffle', 'designate', 'turn_order', 'turn_start', 'phase', 'don', 'ready',
-    'no_draw', 'expire', 'rest', 'attack', 'power', 'clash', GAME_OVER, EFFECT, KO, REVEAL, FLIP];
+    'no_draw', 'expire', 'rest', 'attack', 'power', 'clash', GAME_OVER, EFFECT, KO, REVEAL, FLIP, COST, MARK];
 
 /**
  * Les genres que le serveur sert et que l'écran CONNAÎT sans les jouer encore : un mouvement de ces genres ne lève
@@ -159,7 +169,7 @@ export const MOVE_KINDS = ['move', 'shuffle', 'designate', 'turn_order', 'turn_s
  * `ko`, `reveal` et `flip` (E5/4.20) à la 4.13, `cost` et `mark` (E5/4.21) à la 4.14. Tout autre genre inconnu lève
  * toujours `unknown_move:…`.
  */
-export const KNOWN_UNPLAYED = ['choose', 'cost', 'mark'];
+export const KNOWN_UNPLAYED = ['choose'];
 
 
 /**
@@ -283,8 +293,12 @@ function callOf(move, after, viewer, step = null) {
         case 'attack':
             return { op: 'attack', attacker: move.attacker, target: move.target };
         case 'power':
-            return { op: 'power', seat: move.seat, card: move.card, amount: move.amount,
-                power: powerOf(after, move.card) };
+            return powerCall(move, after, step);
+        case COST:
+            return { ...costCall(move, costOf(after, move.card), lastingOf(after, move.card)),
+                number: move.hidden ? null : numberOf(after, move.card) };
+        case MARK:
+            return { ...markCall(move, after), numbers: move.cards.map((id) => numberOf(after, id)) };
         case 'shuffle':
             return { op: 'shuffle', seat: move.seat, zone: move.zone };
         case 'designate':
@@ -302,8 +316,7 @@ function callOf(move, after, viewer, step = null) {
         case 'no_draw':
             return { op: 'no_draw', seat: move.seat };
         case 'expire':
-            return { op: 'expire', seat: move.seat,
-                cards: move.cards.map((id) => ({ id, power: powerOf(after, id) })) };
+            return expireCall(move, after);
         case REVEAL:
             return revealCall(move);
         case FLIP:
@@ -311,6 +324,36 @@ function callOf(move, after, viewer, step = null) {
         default:
             return cardCall(move, after, viewer, step);
     }
+}
+
+/**
+ * Une puissance servie (E5/4.15) ; posée par un effet (E5/4.21, E6/4.14), elle porte aussi sa base fixée, sa durée, ce
+ * qui dure sur la carte et le numéro de la carte (le panneau la nomme). Le Contre d'un Personnage (E6/4.8) garde sa
+ * carte au panneau : `quiet`, la valeur s'y pose sans le reprendre.
+ */
+function powerCall(move, after, step) {
+    const call = { op: 'power', seat: move.seat, card: move.card, amount: move.amount,
+        power: powerOf(after, move.card) };
+    if (move.until === null && move.set === null) {
+        return call;
+    }
+
+    return { ...call, set: move.set, until: move.until, modifies: 'power', number: numberOf(after, move.card),
+        lasting: lastingOf(after, move.card), quiet: step?.kind === 'counter' };
+}
+
+/**
+ * Un `expire` (E5/4.9) : la puissance que l'état reçu sert à chaque carte ; coupé par ce qui tombe (E5/4.21, ADR 0456
+ * point 6), il dit aussi `modifies` et le joueur visé, et chaque carte ce qu'elle garde (E6/4.14, `board-values.js`).
+ */
+function expireCall(move, after) {
+    if (move.modifies === null && move.player === null) {
+        return { op: 'expire', seat: move.seat, cards: move.cards.map((id) => ({ id, power: powerOf(after, id) })) };
+    }
+
+    return { op: 'expire', seat: move.seat, ...expiring(move, after),
+        cards: move.cards.map((id) => ({ id, power: powerOf(after, id), cost: costOf(after, id),
+            ...expiringCard(after, id) })) };
 }
 
 /**
@@ -522,7 +565,7 @@ function arrivedOf(model, id) {
 
 function isCard(call) {
     return ['enter', 'leave', 'move', 'count', 'don', 'ready', 'rest', 'attack', 'power', 'present', 'life', 'ko',
-        'trigger', 'release', 'mill', REVEAL, FLIP].includes(call.op);
+        'trigger', 'release', 'mill', REVEAL, FLIP, COST].includes(call.op);
 }
 
 /** Les appels qui se suivent sur le même trajet font un temps ; chacun y porte son rang dans son siège. */
@@ -559,8 +602,8 @@ function groupOf(call) {
     if (call.op === FLIP) {
         return FLIP;
     }
-    if (['rest', 'attack', 'power', 'clash', 'life', 'ko', 'trigger', 'release', EFFECT, 'waiting', REVEAL]
-        .includes(call.op)) {
+    if (['rest', 'attack', 'power', 'clash', 'life', 'ko', 'trigger', 'release', EFFECT, 'waiting', REVEAL, COST,
+        MARK].includes(call.op)) {
         return null;
     }
     if (call.returning) {
@@ -578,8 +621,8 @@ function seatOf(call) {
     if (call.op === 'enter') {
         return call.to.seat;
     }
-    if (['don', 'ready', 'no_draw', 'score', 'expire', 'rest', 'power', 'life', 'trigger', EFFECT, REVEAL]
-        .includes(call.op)) {
+    if (['don', 'ready', 'no_draw', 'score', 'expire', 'rest', 'power', 'life', 'trigger', EFFECT, REVEAL, COST,
+        MARK].includes(call.op)) {
         return call.seat;
     }
 
@@ -613,6 +656,18 @@ function lifeOf(model, position) {
 /** La puissance que l'état reçu sert à une carte du terrain, par son identité ; `null` si elle n'est pas servie. */
 export function powerOf(model, id) {
     return onBoard(model, id)?.power ?? null;
+}
+
+/** Le coût que l'état reçu sert à une carte du terrain ou de la main, par son identité ; `null` s'il n'est pas servi. */
+export function costOf(model, id) {
+    for (const seat of model?.seats ?? []) {
+        const found = [seat.leader, seat.stage, ...seat.characters, ...seat.hand.cards].find((card) => card?.id === id);
+        if (found) {
+            return found.cost;
+        }
+    }
+
+    return null;
 }
 
 /** Le nombre de DON!! données qu'une carte du terrain porte dans l'état reçu ; `null` si elle n'y est pas. */

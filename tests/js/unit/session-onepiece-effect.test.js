@@ -89,7 +89,8 @@ function recorder() {
 test('`effect` est joué depuis la 4.12 : il quitte les genres connus sans être joués', () => {
     assert.ok(MOVE_KINDS.includes('effect'));
     // `ko`, `reveal` et `flip` les ont quittés à la 4.13.
-    assert.deepEqual(KNOWN_UNPLAYED, ['choose', 'cost', 'mark']);
+    // `cost` et `mark` (E5/4.21) se jouent depuis la 4.14.
+    assert.deepEqual(KNOWN_UNPLAYED, ['choose']);
 });
 
 test('rang 17 : le `[Jouée]` exécuté qui n’a rien changé — illumination, puis « nothing happens », en un temps', () => {
