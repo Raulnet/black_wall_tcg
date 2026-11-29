@@ -22,7 +22,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 16/16 | [README](one-piece/E3-analyse-de-deck/README.md) |
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 66/66 | [README](one-piece/E4-compilateur/README.md) |
 | E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 84/89 | [README](one-piece/E5-moteur/README.md) |
-| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 29/46 | [README](one-piece/E6-plateau/README.md) |
+| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 31/46 | [README](one-piece/E6-plateau/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -333,8 +333,8 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.34](one-piece/E6-plateau/4.34-la-fenetre-du-mulligan-agrandie.md) — La fenêtre du mulligan agrandie · V4
 - [x] [4.35](one-piece/E6-plateau/4.35-le-lien-games-de-la-barre-d-outils-en-bouton.md) — Le lien « Games » de la barre d'outils, en bouton · V4
 - [x] [4.36](one-piece/E6-plateau/4.36-le-dos-des-cartes-sur-le-plateau.md) — Le dos des cartes sur le plateau · V4
-- [ ] [4.36.1](one-piece/E6-plateau/4.36.1-trois-reprises-le-dos-allege-la-carte-du-mulligan-bornee-l-icone-de-sortie.md) — Trois reprises : le dos allégé, la carte du mulligan bornée, l'icône de sortie · V4
-- [ ] [4.37](one-piece/E6-plateau/4.37-le-menu-contextuel-d-une-carte-et-son-detail-en-fenetre.md) — Le menu contextuel d'une carte, et son détail en fenêtre · V4
+- [x] [4.36.1](one-piece/E6-plateau/4.36.1-trois-reprises-le-dos-allege-la-carte-du-mulligan-bornee-l-icone-de-sortie.md) — Trois reprises : le dos allégé, la carte du mulligan bornée, l'icône de sortie · V4
+- [x] [4.37](one-piece/E6-plateau/4.37-le-menu-contextuel-d-une-carte-et-son-detail-en-fenetre.md) — Le menu contextuel d'une carte, et son détail en fenêtre · V4
 - [ ] [5.1](one-piece/E6-plateau/5.1-la-cloture-une-partie-entiere-jouee-a-l-ecran-les-lignes-de-la-liste-rattachees.md) — La clôture : une partie entière jouée à l'écran, les lignes de la liste rattachées · V5
 
 ## phase-3
