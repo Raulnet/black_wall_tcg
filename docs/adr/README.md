@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**399 ADR.**
+**400 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -405,3 +405,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0459](0459-un-test-libere-dans-teardown-tout-ce-qu-il-tient-et-le-recree-dans-setup.md) | 2026-11-29 | acceptée | Un test libère dans `tearDown` tout ce qu'il tient, et le recrée dans `setUp` |
 | [0460](0460-trois-reponses-de-raulnet-sur-les-dos-le-mulligan-et-le-bouton-games-du-plateau-one-piece.md) | 2026-11-29 | acceptée | Trois réponses de Raulnet sur les dos, le mulligan et le bouton « Games » du plateau One Piece |
 | [0461](0461-le-detail-d-une-carte-du-plateau-one-piece-le-survol-au-panneau-et-le-clic-droit-qui-ouvre-une-fenetre-au-centre.md) | 2026-11-29 | acceptée | Le détail d'une carte du plateau One Piece : le survol au panneau, et le clic droit qui ouvre une fenêtre au centre |
+| [0462](0462-une-partie-one-piece-est-nulle-quand-les-deux-joueurs-passent-leur-tour-trois-fois-de-suite.md) | 2026-11-29 | acceptée | Une partie One Piece est nulle quand les deux joueurs passent leur tour trois fois de suite |
