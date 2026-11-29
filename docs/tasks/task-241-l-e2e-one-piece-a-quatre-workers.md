@@ -11,6 +11,9 @@ La suite e2e du plateau One Piece joue chaque scénario sur une partie neuve, à
 | en série, un worker (avant les E6/4.33 à 4.36) | 81 | 81 verts | 52,5 min |
 | en série, dans le worktree de la E6/4.36 | 88 | 87 verts, `journal:208` rouge | 55,2 min |
 | **essai : `--workers=4`, un second `php -S` avec `PHP_CLI_SERVER_WORKERS=4`** | 88 | **88 verts** | **20,7 min** |
+| essai : `--workers=8`, `PHP_CLI_SERVER_WORKERS=8`, **deux agents au travail sur la machine** (charge 5 à 10 pour 16 cœurs) | 91 | 90 verts, « un refus rendu » de `setup` rouge | 19,8 min |
+
+**Huit workers ne gagnent rien sur quatre dans ces conditions** : chaque fichier y dure plus longtemps (`end-turn` 10,5 min contre 6,8, `values` 7,5 contre 6,2), et le plus long borne le passage ; la mesure à huit n'est pas à machine égale (deux agents tournaient, dont un jouait les suites PHP), elle est à refaire au repos. Le rouge est la course connue du second clic perdu, rouge aussi en série.
 
 L'essai n'a rien modifié au dépôt : un serveur de plus sur le port 8002, contre la même base e2e, et `--workers=4` en ligne de commande. Les trois scénarios connus comme sensibles à la charge (`journal:208`, « un refus rendu » de `setup`, `attack:361`) y sont passés. Un seul passage : ce n'est pas encore une preuve de stabilité. Les fichiers les plus longs bornent le gain (`session-onepiece-end-turn` 6,8 min, `session-onepiece-values` 6,2 min), Playwright ne parallélisant ici que par fichier.
 
