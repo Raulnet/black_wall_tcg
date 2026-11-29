@@ -465,7 +465,7 @@ de Vie prises s'il y en a, puis `game_over` — le combat reste à son étape de
 
 | Genre | Champs | Ce qu'il dit |
 |---|---|---|
-| `don` | `seat`, `count`, `from`, `to`, `card` | `count` DON!! changent de place ou d'état ; `from`, `to` : `don_deck`, `active`, `rested`, `given` ; `card` la carte qui les portait ou les reçoit, sinon `null` |
+| `don` | `seat`, `count`, `from`, `to`, `card` | `count` DON!! changent de place ou d'état ; `from`, `to` : `don_deck`, `active`, `rested`, `given` ; `card` la carte qui les portait ou les reçoit, sinon `null` ; un `seat` le propriétaire des DON!!, pour celles qu'un effet déplace aussi ([ci-dessous](#don)) |
 | `ready` | `seat`, `cards` | ces cartes du terrain se redressent, en lot |
 | `no_draw` | `seat` | la Pioche est sautée (premier tour du premier joueur) |
 | `expire` | `seat`, `cards`, `modifies` | les effets de `seat` qui modifient `modifies` s'arrêtent sur ces cartes du terrain, en lot, un par `modifies` — « pendant ce tour » et « prochain tour adverse » ([`TurnEndSteps`](../../Service/GameSetup/Step/TurnEndSteps.php#expire)), « pendant ce combat » ([`DamageSteps`](../../Service/GameSetup/Step/DamageSteps.php#ordre)), à la Recharge ([`TurnSteps`](../../Service/GameSetup/Step/TurnSteps.php#ordre), `6.2.1`, `6.2.4`) ; `player` et `cards: []` pour un effet sur un joueur ; `once_per_turn` pour les `[Une fois par tour]` utilisés, en fin de tour ([ci-dessous](#valeurs)) |
@@ -519,7 +519,7 @@ payé par la réponse (fiche 4.24) et un remplacement (fiche 4.27) restent `part
 un rang imposé où un effet travaille est **dit en entier** quand tout ce qui change, hors `resolution` et `pending`, est
 dit par ses mouvements — les places des cartes, les DON!! d'une carte qui quitte le terrain, l'orientation d'une carte
 qui y arrive, la face d'une carte de Vie, l'ordre d'un deck, les effets en cours que le seul départ d'une carte retire,
-et ce que l'effet pose ([plus bas](#valeurs)) ; un effet qui tombe, une autre DON!!, le combat qui change, un K.O. en
+et ce que l'effet pose ([plus bas](#valeurs)) ; un effet qui tombe, une DON!! hors des routes servies ([plus bas](#don)), le combat qui change, un K.O. en
 attente ou une carte hors zone le laissent `partial`. Un rang dont seule la résolution change — un effet pris qui attend sa cible, une
 instruction qui ne déplace rien — est dit par ses `effect`. **La raison de chaque carte** se lit dans les deux zones de
 son propriétaire qu'elle relie et, pour un départ du terrain vers la défausse, dans l'artefact de l'effet
@@ -528,7 +528,7 @@ défaussée de la main, du deck ou de la Vie, renvoyée en main, posée dans le 
 terrain, ajoutée à la Vie, prise de la Vie ; une carte dont la raison ne se lit pas laisse le rang `partial`.
 **L'ordre** : les `effect` à leur place, `reveal`, puis chaque carte dans l'ordre de l'état d'après — `ko`, `don` de
 `given` à `rested`, `move` —, les cartes d'un deck reposées au-dessus ou au-dessous (`move` de `deck` à `deck`), `flip`,
-`shuffle` en dernier. **`move` y gagne deux champs**, écrits seulement quand ils disent quelque chose : `position`
+`shuffle`, puis les DON!! que l'effet déplace ([plus bas](#don)). **`move` y gagne deux champs**, écrits seulement quand ils disent quelque chose : `position`
 (`top`, `bottom`) pour une arrivée dans un deck ou une Vie et pour une carte reposée — absente dans un deck mélangé
 ensuite —, `rested: true` pour une carte posée épuisée ; `revealed` (la clef de la 4.12) pour le siège qui ne voyait pas
 la carte là où elle était et la voit là où elle arrive (la défausse, le terrain). Un mélange se lit au compteur du hasard
@@ -563,6 +563,20 @@ sert `mark {seat, cards: [card], modifies: once_per_turn, name, until: this_turn
 juste après l'`effect` de sa carte et de son effet s'il est servi, sinon après le dernier `effect`, sinon en dernier ;
 non servi au lecteur qui ne voit pas sa carte ; les entrées `end_of_your_turn:` n'en servent pas ; il tombe par `expire`
 (`once_per_turn`, un par propriétaire) dans le rang qui finit le tour.
+
+<a id="don"></a>
+
+**Les DON!! qu'un effet déplace** ([`EffectDons`](../../Service/GameSetup/Step/EffectDons.php),
+[fiche E5/4.22](../../../../../docs/tasks/one-piece/E5-moteur/4.22-les-don-deplacees-par-un-effet-leurs-mouvements-et-leurs-lignes.md)) :
+un rang imposé où un effet travaille est dit en entier aussi quand ses DON!! changent par une route servie, chacune un
+`don` de la forme de toujours — `don_deck → active | rested` (ajoutées), `active | rested | given → don_deck`
+(renvoyées, `card` la carte qui portait), `rested → given` (données épuisées, `card` la carte qui reçoit),
+`rested → active` (redressées), `active → rested` (épuisées hors d'un paiement). **Un `don` par siège, par route et par
+carte**, `seat` le propriétaire des DON!! — l'adversaire pour un effet sur les siennes —, par siège puis dans l'ordre de
+`seats[].don` de la première de chaque groupe, après les mouvements de cartes et avant ce que l'effet pose. Une DON!!
+se suit par son identité d'un état à l'autre ; toute autre route (une DON!! qui change de porteur, donnée active…) laisse
+le rang `partial`, comme le coût `DON!! −X` d'un effet (fiche 4.24). Le seuil `[DON!! xX]` n'est pas un mouvement :
+`derived.don` sert le nombre de DON!! données à une carte, pas le `X` de ses effets.
 
 Une DON!! n'a pas d'identité servie : le mouvement porte un compte. **Un ordre écrit n'est jamais servi contre l'état** :
 s'il ne finit pas là où l'état met chaque carte, chaque DON!!, chaque orientation et la cible du combat
@@ -646,7 +660,10 @@ carte**, à la place de leur premier mouvement ([`EffectCardLines`](../../Servic
 (`subject`, `number`, `cardname` — une par carte révélée, celle d'une recherche comprise, avant l'`effect.search` de
 son siège) ; `effect.life_add`, `effect.life_take` (`subject`) — une carte n'y est nommée que si
 les deux sièges la voient dans l'un des deux états, sinon la ligne prend la forme au compte ; `ko`, `don`, `shuffle` et
-`flip` n'en écrivent pas d'autre. **Les valeurs et les états qu'un effet pose en écrivent une par carte**, à la place
+`flip` n'en écrivent pas d'autre. **Les DON!! qu'un effet déplace en écrivent une par `don`**, à sa place
+([`EffectDonLines`](../../Service/GameSetup/Journal/EffectDonLines.php)) : `effect.don_add`, `effect.don_return`,
+`effect.don_ready`, `effect.don_rest` (`subject` le propriétaire des DON!!, `count`), `effect.don_give` (la carte qui
+reçoit en plus, `number`, `cardname`). **Les valeurs et les états qu'un effet pose en écrivent une par carte**, à la place
 de leur mouvement, dans tout rang dit en entier ([`EffectValueLines`](../../Service/GameSetup/Journal/EffectValueLines.php)) :
 `effect.rest`, `effect.ready`, `effect.negate` (`number`, `cardname`) ; `effect.power`, `effect.cost` (`amount` signé,
 `+1000`), `effect.power_set`, `effect.cost_set` (`amount` la valeur fixée) ; `effect.keyword` (`keyword`), `effect.cannot`

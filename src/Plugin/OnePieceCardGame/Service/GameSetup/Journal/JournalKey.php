@@ -75,6 +75,9 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
  * | `effect.keyword`, `effect.cannot` | a keyword granted (10.1), a verb forbidden (1.3.3) — `keyword`, `verb` filled
  *   by their labels (E5/4.21) | `cardname`, `keyword` or `verb` |
  * | `effect.negate_player` | a window of a player's effects negated (8.2.1.1, E5/4.21) | `subject`, `window` |
+ * | `effect.don_add`, `effect.don_return`, `effect.don_ready`, `effect.don_rest` | DON!! an effect adds from the DON!!
+ *   deck, returns to it, sets active, rests (E5/4.22, `EffectDonLines`) | `count`, `subject` (the DON!!' owner) |
+ * | `effect.don_give` | rested DON!! an effect gives to a card (6.5.5.1, E5/4.22) | `cardname`, `count`, `subject` |
  *
  * `{window}` is filled by the LABEL of the window (`window.{id}` in the same pool, after the templates —
  * [`EffectWindow`](../Step/EffectWindow.php)), the line's `params` keeping the engine's identifier; `{keyword}` and
@@ -150,6 +153,11 @@ enum JournalKey: string
     case EffectCannot = 'effect.cannot';
     case EffectNegate = 'effect.negate';
     case EffectNegatePlayer = 'effect.negate_player';
+    case EffectDonAdd = 'effect.don_add';
+    case EffectDonReturn = 'effect.don_return';
+    case EffectDonGive = 'effect.don_give';
+    case EffectDonReady = 'effect.don_ready';
+    case EffectDonRest = 'effect.don_rest';
 
     /** @return list<string> the holes of the template, sorted */
     public function holes(): array
@@ -158,7 +166,7 @@ enum JournalKey: string
             self::DecksShuffled, self::GameDoubleDefeat, self::GameDraw => [],
             self::OpeningHand, self::Life, self::TurnDraw, self::TurnDon => ['count', 'subject'],
             self::TurnStart => ['subject', 'turn'],
-            self::MainGiveDon => ['cardname', 'count', 'subject'],
+            self::MainGiveDon, self::EffectDonGive => ['cardname', 'count', 'subject'],
             self::MainPlayCharacter, self::MainPlayStage, self::MainPlayEvent,
             self::BattleCounterEvent => ['cardname', 'cost', 'subject'],
             self::BattleCounterCharacter => ['amount', 'cardname', 'subject'],
@@ -174,7 +182,8 @@ enum JournalKey: string
             self::MainDiscardCharacter, self::BattleTrigger, self::EffectChoose,
             self::EffectDecline, self::EffectPlay, self::EffectReveal => ['cardname', 'subject'],
             self::EffectChooseCount, self::EffectOption, self::EffectDraw, self::EffectDiscard, self::EffectMill,
-            self::EffectSearch, self::EffectToDeckCount => ['count', 'subject'],
+            self::EffectSearch, self::EffectToDeckCount, self::EffectDonAdd, self::EffectDonReturn,
+            self::EffectDonReady, self::EffectDonRest => ['count', 'subject'],
             default => ['subject'],
         };
     }

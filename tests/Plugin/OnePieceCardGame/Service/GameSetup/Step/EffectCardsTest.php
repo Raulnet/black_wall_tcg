@@ -690,14 +690,15 @@ final class EffectCardsTest extends TestCase
     }
 
     /**
-     * Whether the rank also says what an effect poses (E5/4.21): `EffectValuesTest`'s, kept out of this census — the
-     * seventy games held twice would weigh on the memory of the suite.
+     * Whether the rank also says what an effect poses (E5/4.21) or the DON!! it moves (E5/4.22): `EffectValuesTest`'s,
+     * kept out of this census — the seventy games held twice would weigh on the memory of the suite.
      */
     private static function poses(StepMoves $moves): bool
     {
         foreach ($moves->moves as $move) {
             $mark = StepMoveKind::Mark === $move->kind && 'once_per_turn' !== $move->fields['modifies'];
-            if ($mark || in_array($move->verb, ['rest', 'ready', 'power', 'cost', 'count'], true)) {
+            $dons = ['don_add', 'don_return', 'don_give', 'don_ready', 'don_rest'];
+            if ($mark || in_array($move->verb, ['rest', 'ready', 'power', 'cost', 'count', ...$dons], true)) {
                 return true;
             }
         }

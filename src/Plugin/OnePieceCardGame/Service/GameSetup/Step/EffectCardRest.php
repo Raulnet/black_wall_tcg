@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
 
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
-use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
@@ -18,7 +17,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - the game's draw counter (`draws`), which a shuffle moves (3.2.4, [`ZoneOrder`](ZoneOrder.php#melange));
  * - the places of the cards — a card that stays where it was is the same card, but a Life card turned face up or down
  *   (3.10.2.1) —, which the moves say and `StepMoves::covers()` checks;
- * - the DON!! a card that leaves the field held, rested (6.5.5.4), and nothing else of the DON!!;
+ * - the DON!! a card that leaves the field held, rested (6.5.5.4), and the DON!! the effect moves by a route
+ *   [`EffectDons`](EffectDons.php#routes) serves (E5/4.22) — nothing else of the DON!!;
  * - the effects in progress, those before less what ends with a card that leaves the field (`ActiveEffects::leaving()`),
  *   then those the rank POSES at their end ([`EffectValues`](EffectValues.php#pose), E5/4.21) — none that ends;
  * - the orientation of a card of the field that stays, which `rest` and `ready` say and `StepTally` checks (E5/4.21).
@@ -38,37 +38,15 @@ final class EffectCardRest
         if (array_diff_key($before->toArray(), $aside) !== array_diff_key($after->toArray(), $aside)) {
             return false;
         }
-        if (null === EffectValues::posed($before, $after, $departing)) {
+        if (null === EffectValues::posed($before, $after, $departing)
+            || null === EffectDons::of($before, $after, $departing)) {
             return false;
         }
         foreach ([0, 1] as $seat) {
             $aside = ['zones' => true, 'don' => true];
             [$one, $other] = [$before->seat($seat)->toArray(), $after->seat($seat)->toArray()];
             if (array_diff_key($one, $aside) !== array_diff_key($other, $aside)
-                || !self::dons($before, $after, $seat, $departing) || !self::cards($before, $after, $seat)) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    /**
-     * Each DON!! of `$seat` the same, or given to a card that left and rested.
-     *
-     * @param list<string> $departing
-     */
-    private static function dons(GameState $before, GameState $after, int $seat, array $departing): bool
-    {
-        [$was, $is] = [$before->seat($seat)->dons, $after->seat($seat)->dons];
-        if (count($was) !== count($is)) {
-            return false;
-        }
-        foreach ($was as $index => $don) {
-            $now = $is[$index];
-            $rested = DonState::Given === $don->state && in_array($don->holder, $departing, true)
-                && DonState::Rested === $now->state && null === $now->holder && $don->id === $now->id;
-            if (!$rested && $don->toArray() !== $now->toArray()) {
+                || !self::cards($before, $after, $seat)) {
                 return false;
             }
         }

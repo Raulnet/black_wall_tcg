@@ -101,6 +101,10 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  *   posed writes its line per card where it stands ([`EffectValueLines`](EffectValueLines.php)), in any rank said in
  *   full; an `expire` none.
  *
+ * <a id="don"></a>
+ * - **The DON!! an effect moves** (E5/4.22): each `don` move of a route [`EffectDons`](../Step/EffectDons.php) serves
+ *   writes its line where it stands ([`EffectDonLines`](EffectDonLines.php)), in an imposed rank said in full.
+ *
  * - **An answer to an effect that asks** (E5/4.23): its fact writes `effect.choose`, `effect.choose_count`,
  *   `effect.choose_nothing`, `effect.decline` or `effect.option` when its rank is said in full
  *   ([`AnswerLines`](AnswerLines.php)); any other keeps the admission.
@@ -221,9 +225,12 @@ final class RankLines
         bool $imposed = true,
     ): array {
         $cards = $imposed ? EffectCardLines::of($sequence, $turn, $moves->moves, $states, $names) : [];
+        $dons = $imposed ? EffectDonLines::of($sequence, $turn, $moves->moves, $states, $names) : [];
         $said = EffectValueLines::of($sequence, $turn, $moves->moves, $states, $names);
-        foreach ($cards as $position => $lines) {
-            $said[$position] = [...$lines, ...$said[$position] ?? []];
+        foreach ([$cards, $dons] as $before) {
+            foreach ($before as $position => $lines) {
+                $said[$position] = [...$lines, ...$said[$position] ?? []];
+            }
         }
         ksort($said);
 

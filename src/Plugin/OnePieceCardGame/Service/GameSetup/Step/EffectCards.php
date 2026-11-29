@@ -45,6 +45,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * or a Life, `rested: true` for a card placed rested, `revealed` for the seat that did not see it where it was and
  * sees it where it lands); then the cards of a deck set back on top or at the bottom of it (`move` from the deck to the
  * deck, `position`, [`ZoneOrder`](ZoneOrder.php#bloc)); then `flip {card, faceUp}`; then `shuffle {seat, zone}`;
+ * then the DON!! the effect moves (E5/4.22, [`EffectDons`](EffectDons.php#ordre)), one `don` per seat, route and card;
  * then what the rank poses (E5/4.21, [`EffectValues`](EffectValues.php#ordre)): `rest`, `ready`, then one `power`,
  * `cost` or `mark` per effect in progress posed.
  */
@@ -82,7 +83,8 @@ final class EffectCards
         }
         $reposed = self::reposed($before, $after, $shuffled, $verbs);
         $values = EffectValues::of($before, $after, $departing, $power);
-        if (null === $reposed || null === $values) {
+        $dons = EffectDons::of($before, $after, $departing);
+        if (null === $reposed || null === $values || null === $dons) {
             return null;
         }
         $shuffles = array_map(static fn (int $seat): StepMove => StepMove::plain(StepMoveKind::Shuffle, [
@@ -90,7 +92,7 @@ final class EffectCards
         ]), $shuffled);
         $moves = [...self::revealed($before, $after), ...self::searched($before, $after, $cards, $verbs), ...$cards,
             ...$reposed, ...self::flipped($before, $after),
-            ...$shuffles, ...$values];
+            ...$shuffles, ...$dons, ...$values];
 
         // every move keeps a reason, its own line or none (Journal/EffectCardLines): no other line reads it
         return array_map(static fn (StepMove $move): StepMove => null === $move->verb
