@@ -38,14 +38,29 @@ const states = new WeakMap();
 
 /**
  * Les blocs du détail d'un numéro, en balisage — les blocs du panneau de l'épreuve (`OpAnim.panel()`) : l'en-tête
- * « In play · hover », la carte, son nom et son numéro, ses caractéristiques imprimées, son texte. Composé du SEUL
- * catalogue (`data-cards[numéro]`) : `null` sans numéro, ou pour un numéro que le catalogue ne porte pas.
+ * « In play · hover », puis ceux de `detailBlocksHtml()`. Composé du SEUL catalogue (`data-cards[numéro]`) : `null`
+ * sans numéro, ou pour un numéro que le catalogue ne porte pas.
  *
  * @param {?string} number le numéro servi de la carte (`data-card`)
  * @param {object} catalogue le catalogue imprimé de la page
  * @param {object} t les textes du plateau (`boardText()`)
  */
 export function detailHtml(number, catalogue, t) {
+    const blocks = detailBlocksHtml(number, catalogue, t);
+    if (blocks === null) {
+        return null;
+    }
+
+    return `<div class="op-side__head" ${DETAIL}><span class="op-side__tag">${t.html('side.in_play')}</span>`
+        + `<span class="op-side__hint">${t.html('detail.hint')}</span></div>${blocks}`;
+}
+
+/**
+ * Le détail d'un numéro SANS son en-tête : la carte agrandie, son nom et son numéro, ses caractéristiques imprimées,
+ * son texte. C'est ce que le panneau montre sous « In play · hover », et ce que la fenêtre du clic droit montre sous
+ * son titre (E6/4.37) — un seul balisage pour les deux ; `null` comme `detailHtml()`.
+ */
+export function detailBlocksHtml(number, catalogue, t) {
     const printed = typeof number === 'string' && number !== '' ? catalogue?.[number] ?? null : null;
     if (!printed) {
         return null;
@@ -54,9 +69,7 @@ export function detailHtml(number, catalogue, t) {
     const characteristics = printedHtml(printed, t);
     const text = cardTextHtml(printed);
 
-    return `<div class="op-side__head"${mark}><span class="op-side__tag">${t.html('side.in_play')}</span>`
-        + `<span class="op-side__hint">${t.html('detail.hint')}</span></div>`
-        + `<div class="op-side__card"${mark}><div class="op-side__stack">`
+    return `<div class="op-side__card"${mark}><div class="op-side__stack">`
         + `${cardHtml({ number, rested: false }, catalogue, t)}</div></div>`
         + `<div class="op-side__name"${mark}><strong>${escapeHtml(printed.name ?? number)}</strong>`
         + `<span>${escapeHtml(number)}</span></div>`
@@ -238,6 +251,11 @@ export function holdDetail(root, on) {
     state.held = on;
 }
 
+/** Le détail est-il tenu fermé par un pas animé ? Le menu de la E6/4.37 ne s'ouvre pas non plus pendant ce temps. */
+export function detailHeld(root) {
+    return states.get(root)?.held === true;
+}
+
 /** La touche `I`, sans modificateur, hors d'un champ de saisie. */
 export function isDetailKey(event) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.repeat || typeof event.key !== 'string') {
@@ -248,7 +266,8 @@ export function isDetailKey(event) {
     return event.key.toLowerCase() === 'i' && !/^(input|select|textarea)$/i.test(tag);
 }
 
-function faceUp(node) {
+/** La carte de face sous un nœud, hors du calque d'un glisser ; `null` sinon (une carte de dos, rien dessous). */
+export function faceUp(node) {
     const card = node instanceof Element ? node.closest(FACE_UP) : null;
 
     return card && !card.closest('.op-drag-layer') && !card.classList.contains('is-dragging') ? card : null;

@@ -72,6 +72,7 @@ import { primitives, refusalHtml } from './board-anim.js';
 import { concedeTool } from './board-end-gesture.js';
 import { effectSeatOf, theirEffectAskHtml } from './board-effect.js';
 import { holdDetail } from './board-detail.js';
+import { closeCardMenu } from './board-card-menu.js';
 
 /** Ce que l'écran sait poser au joueur ; toute autre demande l'arrête. */
 const ASKED = [...Object.keys(ANSWERS), 'main', 'pay', 'block', 'counter', ATTACK_TARGET, DISCARD_CHARACTER, TRIGGER];
@@ -449,6 +450,8 @@ async function stepTo(game, next, chosen = [], played = null) {
     });
     // Le pas animé tient le panneau (E6/4.33) : aucun détail de carte ne s'y ouvre avant la pose.
     holdDetail(game.root, true);
+    // Un pas du serveur ferme le menu d'une carte et sa fenêtre (E6/4.37) : la partie gagne l'écran.
+    closeCardMenu(game.root);
     try {
         await playStep(step, after, after.viewer, lines, prims, before);
     } finally {

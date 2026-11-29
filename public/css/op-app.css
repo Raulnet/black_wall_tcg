@@ -36,3 +36,21 @@
   width: 100%;
   --look-h: max(84px, min((100cqi - 172px) * 7 / 25, 100cqh - 340px));
 }
+
+/* Le menu contextuel d'une carte (E6/4.37, ADR 0461). Le thème n'a AUCUN menu ancré à un point : il a ses morceaux —
+   la feuille par-dessus (`op-modal` : le papier, le double trait « ceci est par-dessus ») et ses boutons
+   (`op-btn op-btn--ghost` dans une modale : la case, l'encre, le survol au guide), employés tels quels. Manque
+   l'ancrage au pointeur, que rien d'autre ne donne : `position: fixed` (la modale est `relative`, posée dans un voile),
+   `left`/`top` posés en JS au geste ; `z-index` au-dessus du voile d'une fenêtre de consultation (20), le mulligan
+   compris ; la largeur de ses entrées au lieu de la feuille de 980 px ; une marge intérieure à la mesure d'une liste,
+   non d'une fenêtre ; les entrées en colonne. À REMONTER AU DESIGN : un composant « menu contextuel » ancré à un point
+   — sa largeur, son ombre, son entrée animée, son repli au bord de l'écran. */
+.op-ink .op-menu {
+  position: fixed;
+  z-index: 40;
+  width: max-content;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}

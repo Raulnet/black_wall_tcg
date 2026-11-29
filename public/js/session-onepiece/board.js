@@ -40,6 +40,7 @@ import { poseEnd, showConcede } from './board-end-gesture.js';
 import { idleActions, idleCards, voidHtml, waitHtml, waitingCards } from './board-effect.js';
 import { cardValuesHtml, playerValuesHtml } from './board-values.js';
 import { cardDetail, closeDetail } from './board-detail.js';
+import { cardMenu, closeCardMenu } from './board-card-menu.js';
 
 const root = document.querySelector('[data-op-board]');
 
@@ -71,6 +72,8 @@ if (root) {
     pages(root, t);
     // Le détail d'une carte au panneau « En jeu » (E6/4.33), au survol ou à `I` — en lecture seule aussi.
     cardDetail(root, { t, catalogue: JSON.parse(root.dataset.cards || '{}') });
+    // Le clic droit sur une carte : un menu, dont « Details » ouvre la carte en fenêtre (E6/4.37) — en lecture seule aussi.
+    cardMenu(root, { t, catalogue: JSON.parse(root.dataset.cards || '{}') });
     window.addEventListener('resize', () => {
         if (last.has(root)) {
             drawArrow(root, last.get(root));
@@ -190,6 +193,8 @@ export function render(root, data, t, catalogue, viewer, options = {}) {
     fillLog(root.querySelector('[data-log]'), logHtml({ ...model, journal: log.lines }, t));
     // L'état reçu gagne le panneau (E6/4.33) : un détail ouvert se ferme avant que l'attente en cours n'y soit écrite.
     closeDetail(root);
+    // Un état reçu ferme aussi le menu d'une carte et sa fenêtre (E6/4.37) : les cartes qu'ils désignaient sont redessinées.
+    closeCardMenu(root);
     root.querySelector('[data-in-play]').innerHTML = inPlayHtml(model, catalogue, t);
     root.querySelector('[data-ask]').innerHTML = askHtml(model, t, { ...options, catalogue });
     markEffects(root, model, t, options.live === true);

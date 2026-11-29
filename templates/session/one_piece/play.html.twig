@@ -90,7 +90,8 @@
         'until.until_end_of_opponents_next_end_phase', 'until.next_refresh_phase', 'mark.keyword', 'mark.shield',
         'mark.lock', 'mark.negate', 'mark.negate_window', 'mark.can', 'mark.deferred', 'mark.once', 'value.set',
         'value.cost', 'value.lasting', 'value.calc', 'card.cost', 'in_play.value', 'detail.hint',
-        'detail.power', 'detail.counter', 'detail.life'
+        'detail.power', 'detail.counter', 'detail.life', 'menu.aria', 'menu.details', 'detail.window_title',
+        'detail.close'
     ] %}
     {% set board_text_holes = {
         active: '{active}', amount: '{amount}', attack: '{attack}', attacker: '{attacker}', card: '{card}',
@@ -228,6 +229,22 @@
                             {{- 'concede.confirm'|trans({}, 'onepiece_board') -}}
                         </button>
                     </div>
+                </div>
+            </div>
+            {# Le détail d'une carte en fenêtre (E6/4.37, ADR 0461), ouvert par « Details » du clic droit : une feuille
+               d'outil sur la colonne du plateau, rien n'y est suspendu. `board-card-menu.js` y pose le balisage du
+               détail du panneau (E6/4.33) ; Échap, la croix ou le voile la ferment. #}
+            <div class="op-veil op-veil--light" data-card-window hidden>
+                <div class="op-modal op-modal--tool" role="dialog" aria-modal="true"
+                     aria-labelledby="op-card-window-title">
+                    <div class="op-modal__head">
+                        <h2 class="op-modal__title" id="op-card-window-title">
+                            {{- 'detail.window_title'|trans({}, 'onepiece_board') -}}
+                        </h2>
+                        <button type="button" class="op-modal__close" data-card-window-close
+                                aria-label="{{ 'detail.close'|trans({}, 'onepiece_board') }}">×</button>
+                    </div>
+                    <div data-card-window-body></div>
                 </div>
             </div>
         </div>
