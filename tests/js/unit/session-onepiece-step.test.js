@@ -289,7 +289,7 @@ test('un genre inconnu : une erreur en console et l’état posé, sans aucune a
 test('`game_over` se joue depuis la 4.22, en dernier ; `choose` reste connu sans être joué', async () => {
     // `rest`, `attack` et `power` se jouent depuis la 4.8, `clash` depuis la 4.9, `game_over` depuis la 4.22, `effect`
     // depuis la 4.12.
-    assert.deepEqual(KNOWN_UNPLAYED, ['choose', 'ko', 'reveal', 'flip']);
+    assert.deepEqual(KNOWN_UNPLAYED, ['choose', 'ko', 'reveal', 'flip', 'cost', 'mark']);
     assert.ok(MOVE_KINDS.includes('game_over'));
     const over = served({ step: { sequence: 22, kind: 'imposed', seat: null,
         moves: [{ kind: 'phase', phase: 'main' }, { kind: 'game_over', result: 'draw', winner: null,

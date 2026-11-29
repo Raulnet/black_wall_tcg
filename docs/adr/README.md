@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**393 ADR.**
+**395 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -399,3 +399,5 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0453](0453-trois-reponses-de-raulnet-sur-le-contre-one-piece-a-l-ecran-l-ecrit-tient.md) | 2026-11-27 | acceptée | Trois réponses de Raulnet sur le contre One Piece à l'écran : l'écrit tient |
 | [0454](0454-quatre-reponses-de-raulnet-sur-les-cartes-deplacees-par-un-effet-one-piece-la-carte-revelee-par-une-recherche-se-montre.md) | 2026-11-28 | acceptée | Quatre réponses de Raulnet sur les cartes déplacées par un effet One Piece : la carte révélée par une recherche se montre |
 | [0455](0455-trois-reponses-de-raulnet-sur-l-effet-joue-a-l-ecran-one-piece-le-panneau-ecrit-le-texte-de-l-effet.md) | 2026-11-28 | acceptée | Trois réponses de Raulnet sur l'effet joué à l'écran One Piece : le panneau écrit le texte de l'effet |
+| [0456](0456-six-reponses-de-raulnet-sur-les-etats-et-les-valeurs-poses-par-un-effet-one-piece-la-ligne-ecrit-la-duree.md) | 2026-11-29 | acceptée | Six réponses de Raulnet sur les états et les valeurs posés par un effet One Piece : la ligne écrit la durée |
+| [0457](0457-trois-reponses-de-raulnet-sur-les-cartes-deplacees-par-un-effet-a-l-ecran-one-piece-le-reveal-dit-d-ou-part-la-carte-et-ou-elle-va.md) | 2026-11-29 | acceptée | Trois réponses de Raulnet sur les cartes déplacées par un effet à l'écran One Piece : le `reveal` dit d'où part la carte et où elle va |

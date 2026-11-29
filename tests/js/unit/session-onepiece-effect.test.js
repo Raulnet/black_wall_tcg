@@ -87,7 +87,7 @@ function recorder() {
 
 test('`effect` est joué depuis la 4.12 : il quitte les genres connus sans être joués', () => {
     assert.ok(MOVE_KINDS.includes('effect'));
-    assert.deepEqual(KNOWN_UNPLAYED, ['choose', 'ko', 'reveal', 'flip']);
+    assert.deepEqual(KNOWN_UNPLAYED, ['choose', 'ko', 'reveal', 'flip', 'cost', 'mark']);
 });
 
 test('rang 17 : le `[Jouée]` exécuté qui n’a rien changé — illumination, puis « nothing happens », en un temps', () => {
