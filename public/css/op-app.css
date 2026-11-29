@@ -31,10 +31,20 @@
    moins ses 80 px de cadres et de marges, moins quatre écarts de 10 px) partagée en cinq, au gabarit 5/7 —, bornée
    par la hauteur de la colonne moins ce que la fenêtre porte autour des cartes (≈ 290 px : titre, chapeau, en-tête
    de la case, pied). La fenêtre se distingue par la clef de sa case (`data-zone="mulligan"`, posée par
-   `board-play.js`) : défausser, ordonner et consulter une pile gardent la taille du thème. */
+   `board-play.js`) : défausser, ordonner et consulter une pile gardent la taille du thème.
+   La carte a une borne haute (E6/4.36.1, ADR 0460) : 224 px, la carte agrandie du panneau « En jeu » — le thème
+   l'écrit en littéral (`.op-side__card .op-card { --card-h: min(224px, 28cqh) }`), aucun jeton ne la porte, d'où le
+   même nombre ici ; au-delà, la carte ne grandit plus avec l'écran. */
 .op-ink .op-modal--look:has(.op-look__zone[data-zone="mulligan"]) {
   width: 100%;
-  --look-h: max(84px, min((100cqi - 172px) * 7 / 25, 100cqh - 340px));
+  --look-h: max(84px, min(224px, (100cqi - 172px) * 7 / 25, 100cqh - 340px));
+}
+
+/* Bornées, les cinq cartes ne remplissent plus la rangée d'une fenêtre large (E6/4.36.1) : elles s'y centrent. Le
+   thème ne centre que les rangées de la main et du côté (`.op-look__zone--hand`, `--side`) ; la case du mulligan
+   n'en est aucune, sa rangée partait à gauche. */
+.op-ink .op-look__zone[data-zone="mulligan"] .op-look__row {
+  justify-content: center;
 }
 
 /* Le menu contextuel d'une carte (E6/4.37, ADR 0461). Le thème n'a AUCUN menu ancré à un point : il a ses morceaux —

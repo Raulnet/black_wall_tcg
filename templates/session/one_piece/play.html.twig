@@ -178,14 +178,13 @@
                     <path d="M5 4h12l-2.5 4L17 12H5"/></svg>
             </button>
             {# Le retour à la liste des parties (E6/4.35) : un bouton de la barre, qui reste un lien — la navigation ne
-               passe pas par le JS. #}
+               passe pas par le JS. Son icône est une flèche de sortie, quitter la partie (E6/4.36.1, ADR 0460). #}
             <a class="op-tools__btn" href="{{ path('app_session_index', { game: game.id }) }}"
                aria-label="{{ 'tools.games'|trans({}, 'onepiece_board') }}"
                title="{{ 'tools.games_title'|trans({}, 'onepiece_board') }}">
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                     stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/>
-                    <rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5"
-                    rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/></svg>
+                     stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                    <path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
             </a>
             <span class="op-tools__label" data-rank
                   title="{{ 'tools.rank_title'|trans({}, 'onepiece_board') }}"></span>
