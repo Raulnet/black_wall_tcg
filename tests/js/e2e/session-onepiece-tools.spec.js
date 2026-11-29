@@ -35,6 +35,11 @@ test('« games » est un bouton de la barre qui reste un lien vers la liste des 
     await expect(games).toHaveAttribute('title', 'Games played');
     await expect(games).toHaveText('');
     await expect(games.locator('svg')).toHaveCount(1);
+    // Son icône est une flèche de sortie (E6/4.36.1, ADR 0460) : la porte et la flèche, plus la grille de quatre carrés.
+    await expect(games.locator('svg rect')).toHaveCount(0);
+    await expect(games.locator('svg path')).toHaveCount(3);
+    await expect(games.locator('svg')).toHaveAttribute('viewBox', '0 0 24 24');
+    await expect(games.locator('svg')).toHaveAttribute('stroke-width', '2');
     const hands = tools.locator('[data-tool="hands"]');
     const size = async (node) => node.evaluate((n) => {
         const box = n.getBoundingClientRect();
@@ -50,6 +55,7 @@ test('« games » est un bouton de la barre qui reste un lien vers la liste des 
     await expect(tools.locator('.op-tools__label[data-rank]')).toHaveCount(1);
     await page.addStyleTag({ content: '.sf-toolbar, .sf-minitoolbar { display: none !important; }' });
     await tools.screenshot({ path: `${CAPTURES}/op-tools-after.png` });
+    await tools.screenshot({ path: '../../docs/tasks/one-piece/E6-plateau/4.36.1-captures/op-tools-exit.png' });
 
     // Le survol prend l'encre de guidage des autres boutons ; le clic suit le lien, sans JS.
     await games.hover();

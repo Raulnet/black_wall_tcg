@@ -21,7 +21,7 @@ import { TAG, deckId } from './_game.js';
 const ACE = 'Démonstration — Portgas D. Ace, rouge';
 const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
-const LOOK_CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.34-captures';
+const LOOK_CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.36.1-captures';
 const HUMAN = `${TAG}op-setup human`;
 const CPU = `${TAG}op-setup cpu`;
 
@@ -151,11 +151,13 @@ test('premier ou second, puis garder : les mélanges, la main de départ, le jou
 });
 
 /*
- * La fenêtre du mulligan agrandie (E6/4.34) : aux trois tailles d'écran de la fiche, les cinq cartes sur UNE rangée,
- * la fenêtre dans la colonne du plateau, son pied visible. La borne : au moins deux fois la carte que le thème donne
- * à cette colonne (`clamp(84px, 13cqh, 132px)`, la hauteur de la colonne lue dans la page) — la plus petite mesure,
- * à 1 440 × 900, en fait 2,2 fois (253,7 px contre 114,9). Une capture par taille dans `4.34-captures/`.
+ * La fenêtre du mulligan agrandie (E6/4.34), sa carte bornée (E6/4.36.1, ADR 0460) : aux trois tailles d'écran de la
+ * fiche, les cinq cartes sur UNE rangée, centrées dans la fenêtre, la fenêtre dans la colonne du plateau, son pied
+ * visible. La hauteur de la carte est celle MESURÉE à chaque taille : 211,7 px à 1 280 × 720 (la largeur de la colonne
+ * la tient sous la borne), 224 px — la borne, la carte agrandie du panneau — à 1 440 × 900 et 1 920 × 1 080, contre
+ * 253,7 et 362,9 avant la borne. Une capture par taille dans `4.36.1-captures/`.
  */
+const MULLIGAN_CARD = { 1280: 211.7, 1440: 224, 1920: 224 };
 for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080]]) {
     test(`le mulligan à ${width} × ${height} : cinq cartes lisibles sur une rangée, la fenêtre dans la colonne`, async ({
         page,
@@ -166,15 +168,20 @@ for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080]]) {
         const m = await page.evaluate(() => {
             const box = (node) => node.getBoundingClientRect();
             const cards = [...document.querySelectorAll('.op-look__item .op-card')].map(box);
-            return { cards: cards.map((c) => ({ top: Math.round(c.top), height: c.height })),
+            return { cards: cards.map((c) => ({ top: Math.round(c.top), height: c.height, left: c.left,
+                right: c.right })),
+                row: box(document.querySelector('.op-look__zone[data-zone="mulligan"] .op-look__row')),
                 table: box(document.querySelector('.op-table')),
                 modal: box(document.querySelector('.op-modal--look')),
                 foot: box(document.querySelector('.op-modal--look .op-modal__foot')) };
         });
-        const theme = Math.min(132, Math.max(84, 0.13 * m.table.height));
         expect(m.cards).toHaveLength(5);
         expect(new Set(m.cards.map((c) => c.top)).size, 'une seule rangée').toBe(1);
-        m.cards.forEach((c) => expect(c.height).toBeGreaterThanOrEqual(2 * theme));
+        m.cards.forEach((c) => expect(c.height).toBeCloseTo(MULLIGAN_CARD[width], 0));
+        m.cards.forEach((c) => expect(c.height).toBeLessThanOrEqual(224.5));
+        // Centrées : autant de place à gauche de la première qu'à droite de la dernière, au pixel près.
+        const [first, last] = [m.cards[0], m.cards[m.cards.length - 1]];
+        expect(Math.abs((first.left - m.row.left) - (m.row.right - last.right))).toBeLessThanOrEqual(1.5);
         expect(m.modal.left).toBeGreaterThanOrEqual(m.table.left);
         expect(m.modal.right).toBeLessThanOrEqual(m.table.right);
         expect(m.foot.bottom).toBeLessThanOrEqual(m.table.bottom);

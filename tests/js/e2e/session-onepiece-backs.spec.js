@@ -17,6 +17,7 @@ import { TAG, deckId } from './_game.js';
 const ACE = 'Démonstration — Portgas D. Ace, rouge';
 const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.36-captures';
+const RESIZED_CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.36.1-captures';
 const HUMAN = `${TAG}op-backs human`;
 const CPU = `${TAG}op-backs cpu`;
 const IMAGES = '/images/game/one_piece/';
@@ -116,6 +117,15 @@ test('chaque carte de dos montre le dos du jeu, chaque DON!! piochée sa face ; 
     await expectPainted(board, '[data-half="top"] .op-life .op-card.is-facedown', BACK, 1);
     await expectPainted(board, '[data-zone="cost"] .op-don__card', FACE_DON, 3);
     await shot(page, 'op-backs-in-game');
+    // Le dos allégé (E6/4.36.1, ADR 0460) : servi au gabarit des dos de Riftbound, et peint à l'identique.
+    const natural = await page.evaluate(async (src) => {
+        const image = new Image();
+        image.src = src;
+        await image.decode();
+        return [image.naturalWidth, image.naturalHeight];
+    }, BACK);
+    expect(natural).toEqual([515, 719]);
+    await page.screenshot({ path: `${RESIZED_CAPTURES}/op-back-deck-515x719.png` });
 
     // Les cartes nées de dos pendant les animations (la Vie posée, les pioches adverses) : toutes portent un dos.
     const born = await page.evaluate(() => window.__born);
