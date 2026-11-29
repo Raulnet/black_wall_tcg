@@ -16,6 +16,9 @@
     numéro) et le siège du joueur connecté (`data-viewer`). Le nom d'une carte y suit la langue de la page, avec le
     repli du journal (`JournalCardNames::pick()`, ADR 0433) : le français pour `fr…`, l'anglais sinon, l'autre quand
     il manque, le numéro quand aucun n'est connu — une carte porte donc le même nom au panneau et dans la ligne.
+    Son TEXTE imprimé y est servi en anglais dans les deux langues de la page, la langue de référence des cartes
+    (ADR 0206, ADR 0455 point 1) : le texte puis le `[Trigger]` (2.11.2), séparés par un retour à la ligne, `null`
+    quand la carte n'en imprime aucun — le panneau « En jeu » l'écrit sous la carte d'un effet (E6/4.12.1).
 
     Ses textes sont ceux du domaine `onepiece_board` (ADR 0370), dans la langue de la requête que Symfony résout,
     l'anglais par défaut : le gabarit traduit les siens, et sert au JS le catalogue ENTIER de cette langue
@@ -97,6 +100,7 @@
         {% endif %}
         {% for line in (seat.deck ? seat.deck.deckCards : []) %}
             {% set card = line.card %}
+            {% set printed = [card.englishText, card.englishTriggerText]|filter(part => part is not empty) %}
             {% set cards = cards|merge({ (card.cardNumber): {
                 name: (app.request.locale starts with 'fr')
                     ? (card.name ?: card.englishName ?: card.cardNumber)
@@ -107,6 +111,7 @@
                 power: card.power,
                 counter: card.counter,
                 life: card.life,
+                text: printed is empty ? null : printed|join("\n"),
             } }) %}
         {% endfor %}
     {% endfor %}

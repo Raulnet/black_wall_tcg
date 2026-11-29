@@ -15,7 +15,8 @@ import { readFileSync } from 'node:fs';
 
 import { readBoard, readJournal, readStep } from '../../../public/js/session-onepiece/board-read.js';
 import { KNOWN_UNPLAYED, MOVE_KINDS, planStep, playStep } from '../../../public/js/session-onepiece/board-step.js';
-import { WINDOWS, effectSeatOf, effectShape, idleActions, idleCards, theirEffectAskHtml, voidHtml, waitHtml,
+import { inPlayHtml } from '../../../public/js/session-onepiece/board-mid.js';
+import { WINDOWS, cardTextHtml, effectSeatOf, effectShape, idleActions, idleCards, theirEffectAskHtml, voidHtml, waitHtml,
     waitingCards, windowLabel } from '../../../public/js/session-onepiece/board-effect.js';
 import { boardText } from '../../../public/js/session-onepiece/board-text.js';
 
@@ -255,4 +256,52 @@ test('les quinze fenêtres ont leur nom dans les deux langues ; une fenêtre inc
     assert.equal(windowLabel('activate_main', EN), 'Activate: Main');
     assert.equal(windowLabel('on_ko', FR), 'En cas de KO');
     assert.equal(windowLabel('<weird>', EN), '&lt;weird&gt;');
+});
+
+/* ------------------------------------------------------------------- E6/4.12.1 : le texte imprimé au panneau */
+
+// Le texte que le gabarit sert pour Haruta (`OP17-009`, son anglais, deux effets, ADR 0206) : recopié du corpus.
+const HARUTA_TEXT = '[Opponent\'s Turn] This Character gains +3000 power.\n[On Play] K.O. up to 1 of your opponent\'s '
+    + 'Characters with 2000 base power or less.';
+const CATALOGUE = {
+    'OP17-009': { name: 'Haruta', category: 'character', cost: 3, power: 4000, text: HARUTA_TEXT },
+    'OP17-016': { name: 'Rakuyo', category: 'character', cost: 3, power: 4000, text: null },
+};
+const TEXT_OPEN = '<span data-card-text style="white-space: pre-line">';
+
+test('4.12.1 : le texte du catalogue recopié et échappé, ENTIER — ni relu, ni découpé, ni le seul effet qui joue', () => {
+    const html = cardTextHtml(CATALOGUE['OP17-009']);
+    assert.equal(html, `${TEXT_OPEN}${HARUTA_TEXT.replaceAll('\'', '&#39;')}</span>`);
+    // Les deux effets, le retour à la ligne imprimé gardé tel quel : l'écran ne coupe pas au `[On Play]` qui joue.
+    assert.ok(html.includes('[Opponent&#39;s Turn]') && html.includes('\n[On Play]'));
+    assert.equal(cardTextHtml({ text: '<b>[Main]</b> & "x"' }),
+        `${TEXT_OPEN}&lt;b&gt;[Main]&lt;/b&gt; &amp; &quot;x&quot;</span>`, 'du balisage servi reste du texte');
+    for (const printed of [CATALOGUE['OP17-016'], { text: '' }, {}, null, { text: 42 }]) {
+        assert.equal(cardTextHtml(printed), '', 'sans texte servi : aucune ligne');
+    }
+});
+
+test('4.12.1 : le rendu direct pendant un effet — la carte de `resolution.current`, son nom et son texte imprimé', () => {
+    const haruta = [card('s0-c09', 'OP17-009')];
+    const current = { effect: queued(0, 's0-c09', 'OP17-009', 'on_play'), next: 0, designated: {}, decisions: [] };
+    const data = served({ characters: [haruta, []], awaiting: { seat: 0, kind: 'target' },
+        resolution: { queue: [], current, outcomes: [] } });
+    for (const t of [EN, FR]) {
+        const html = inPlayHtml(readBoard(data, 0), CATALOGUE, t);
+        assert.match(html, /^<div class="op-side__card" data-in-play-effect><div class="op-card"[^>]* data-id="s0-c09"/);
+        assert.ok(html.includes('<strong>Haruta</strong><span>OP17-009</span>'));
+        assert.ok(html.endsWith(`<p class="op-side__text">${cardTextHtml(CATALOGUE['OP17-009'])}</p>`),
+            'le même texte, en anglais dans les deux langues de la page');
+    }
+    // La carte que le plateau ne porte plus se dessine depuis le numéro servi avec l'effet.
+    const gone = served({ resolution: { queue: [], current, outcomes: [] } });
+    assert.ok(inPlayHtml(readBoard(gone, 0), CATALOGUE, EN).includes('<span>OP17-009</span>'));
+    // Une carte sans texte servi : la carte et son nom, sans ligne vide.
+    const rakuyo = served({ characters: [[card('s0-c15', 'OP17-016')], []], resolution: { queue: [],
+        current: { effect: queued(0, 's0-c15', 'OP17-016', 'on_play'), next: 0 }, outcomes: [] } });
+    const bare = inPlayHtml(readBoard(rakuyo, 0), CATALOGUE, EN);
+    assert.ok(bare.endsWith('<strong>Rakuyo</strong><span>OP17-016</span></div>'));
+    assert.ok(!bare.includes('op-side__text'));
+    // Sans effet en cours, le panneau reste celui d'avant : vide hors combat.
+    assert.ok(inPlayHtml(readBoard(served(), 0), CATALOGUE, EN).includes('data-in-play-empty'));
 });

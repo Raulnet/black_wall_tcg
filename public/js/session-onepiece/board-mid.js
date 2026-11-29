@@ -20,6 +20,7 @@ import { targetAskHtml } from './board-attack.js';
 import { discardAskHtml, discardInPlayHtml, discardTheirsHtml, waitingShown } from './board-discard.js';
 import { triggerAskHtml, triggerCard, triggerInPlayHtml } from './board-trigger.js';
 import { endShape } from './board-end.js';
+import { effectInPlayHtml } from './board-effect.js';
 
 const STEPS = ['attack', 'block', 'counter', 'damage', 'end'];
 
@@ -128,8 +129,9 @@ export function findCard(model, id) {
 /**
  * Le bloc « En jeu » : la carte d'un `[Déclenchement]` d'abord (E6/4.20) — révélée hors de toute zone, à tous, ou
  * montrée au seul joueur que sa demande `trigger` interroge (ADR 0420) —, puis la carte payée d'un sixième Personnage
- * pendant la demande `discard_character`, aux deux joueurs (E6/4.31, ADR 0429), sinon la carte qui attaque pendant un
- * combat ; hors combat, la section reste, vide.
+ * pendant la demande `discard_character`, aux deux joueurs (E6/4.31, ADR 0429), puis la carte de l'effet en cours
+ * avec son texte imprimé (E6/4.12.1, `effectInPlayHtml()`), sinon la carte qui attaque pendant un combat ; hors
+ * combat, la section reste, vide.
  */
 export function inPlayHtml(model, catalogue, t) {
     const revealed = (model.outside ?? []).find((one) => one.number) ?? null;
@@ -139,6 +141,11 @@ export function inPlayHtml(model, catalogue, t) {
     }
     if (waitingShown(model)) {
         return discardInPlayHtml(model, catalogue, t);
+    }
+    const effect = effectInPlayHtml(model, findCard(model, model.effects?.current?.card), catalogue,
+        (shown) => cardHtml(shown, catalogue, t, { inPlay: true }));
+    if (effect) {
+        return effect;
     }
     const card = battleShown(model) ? findCard(model, model.battle.attacker) : null;
     if (!card) {

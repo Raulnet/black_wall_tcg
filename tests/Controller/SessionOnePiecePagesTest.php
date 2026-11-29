@@ -261,6 +261,40 @@ final class SessionOnePiecePagesTest extends WebTestCase
         self::assertGreaterThan(0, $twoNames, 'the lists carry cards with two names');
     }
 
+    /**
+     * One-piece E6/4.12.1 (ADR 0455, point 1): the catalogue serves each card's printed text in English, the cards'
+     * reference language (ADR 0206), in both languages of the page — its text, then its `[Trigger]` text (2.11.2) on
+     * the next line, `null` for a card that prints neither. Every number of the two lists is checked.
+     */
+    public function test_the_catalogue_serves_the_printed_english_text_in_both_languages(): void
+    {
+        $id = $this->createSession();
+        $served = [];
+        foreach (['en', 'fr'] as $locale) {
+            if ('fr' === $locale) {
+                $this->speakFrench();
+            }
+            $crawler = $this->client->request('GET', sprintf('/sessions/%d', $id));
+            self::assertResponseIsSuccessful();
+            $served[$locale] = (array) json_decode((string) $crawler->filter('[data-op-board]')->attr('data-cards'), true);
+        }
+        self::assertSame(array_column($served['en'], 'text'), array_column($served['fr'], 'text'), 'English in both');
+        $texts = 0;
+        foreach ($served['en'] as $number => $printed) {
+            $card = $this->entityManager()->getRepository(CardOnePiece::class)->findOneBy([
+                'game' => $this->game, 'cardNumber' => (string) $number, 'originId' => (string) $number,
+            ]);
+            self::assertInstanceOf(CardOnePiece::class, $card, (string) $number);
+            $parts = array_values(array_filter(
+                [$card->getEnglishText(), $card->getEnglishTriggerText()],
+                static fn (?string $part): bool => null !== $part && '' !== $part,
+            ));
+            self::assertSame([] === $parts ? null : implode("\n", $parts), $printed['text'], (string) $number);
+            $texts += null !== $printed['text'] ? 1 : 0;
+        }
+        self::assertGreaterThan(0, $texts, 'the lists carry cards with a text');
+    }
+
     /** Before `LocaleListener::onKernelRequest` (16), which reads `_locale`, after the router (32). */
     private function speakFrench(): void
     {

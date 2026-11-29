@@ -109,6 +109,8 @@ export function readEffects(resolution) {
     const entry = (one) => ({
         seat: Number.isInteger(one?.seat) ? one.seat : null,
         card: typeof one?.card === 'string' ? one.card : null,
+        // Le numéro de sa carte, servi avec l'entrée (E5/4.19) : le panneau d'une page rechargée la dessine (E6/4.12.1).
+        number: typeof one?.number === 'string' ? one.number : null,
         effect: typeof one?.effect === 'string' ? one.effect : null,
         window: typeof one?.window === 'string' ? one.window : null,
     });

@@ -22,7 +22,7 @@ import { appendLog } from './board-log.js';
 import { clashHtml, inPlayHtml } from './board-mid.js';
 import { clashResultHtml } from './board-battle.js';
 import { playEnd } from './board-end-gesture.js';
-import { effectShape, waitHtml } from './board-effect.js';
+import { cardTextHtml, effectShape, waitHtml } from './board-effect.js';
 import { arrival, handCount, handDelta, movedPrims } from './board-moved-anim.js';
 
 /** Ce qu'une carte fait dans le panneau « En jeu » avant de partir au Trash (E6/4.19) : s'illuminer, se tenir. */
@@ -598,7 +598,8 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
      * perd sa marque « en attente » et s'illumine au mot-clef de sa fenêtre (`glow`), la copie du panneau quand le
      * plateau ne la dessine pas (un rang `partial`) ; « Condition not met: nothing happens » s'écrit ensuite, le temps
      * de la tenue (B17). L'aveu du moteur (`skipped`) se lit au panneau sans illumination ; l'effet qui attend son coût
-     * pose « en attente » sur sa carte. Le panneau reprend ensuite ce que le rendu direct y avait posé.
+     * pose « en attente » sur sa carte. Le texte imprimé de la carte s'écrit sous elle (E6/4.12.1, `cardTextHtml()`),
+     * sans ligne quand le catalogue n'en sert pas. Le panneau reprend ensuite ce que le rendu direct y avait posé.
      */
     function effect(call) {
         const sec = root.querySelector('[data-in-play]')?.closest('.op-side__sec') ?? null;
@@ -613,7 +614,7 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
             : fragment(cardHtml({ id: call.card.id, number, rested: false }, catalogue, t));
         const saved = sec.innerHTML;
         const info = { tag: t.html('side.in_play'), hint: shape.hint, card: shown,
-            name: escapeHtml(printed?.name ?? number), num: escapeHtml(number) };
+            name: escapeHtml(printed?.name ?? number), num: escapeHtml(number), text: cardTextHtml(printed) };
         anim.panel(sec, { ...info, calc: shape.glow ? null : shape.calc });
         const mark = element?.querySelector('[data-fx-wait]');
         const unmarked = mark && !shape.wait ? anim.unbadge(mark) : Promise.resolve();

@@ -79,6 +79,48 @@ export function effectShape(call, t) {
     return { hint, keyword, calc, glow: true, wait: false };
 }
 
+/**
+ * LE TEXTE IMPRIMÉ de la carte qui agit (E6/4.12.1, ADR 0455 point 1, démos B2, B9, B17) : celui que le catalogue de
+ * la page sert (`data-cards[numéro].text`, l'anglais de la carte, ADR 0206), son `[Trigger]` compris — RECOPIÉ et
+ * échappé, jamais relu, découpé ni interprété ; ses retours à la ligne imprimés se voient par `white-space`, le JS ne
+ * les touche pas. Le texte ENTIER, pas le seul effet qui joue : l'écran ne découpe rien. Une carte sans texte servi
+ * rend `''`, et le panneau n'a pas de ligne vide.
+ *
+ * @param {?object} printed l'entrée du catalogue (`data-cards`), `null` si le numéro n'y est pas
+ */
+export function cardTextHtml(printed) {
+    const text = printed?.text;
+    if (typeof text !== 'string' || text === '') {
+        return '';
+    }
+
+    return `<span data-card-text style="white-space: pre-line">${escapeHtml(text)}</span>`;
+}
+
+/**
+ * Le panneau « En jeu » du RENDU DIRECT pendant un effet (E6/4.12.1, livrable 3) : la carte de l'effet en cours
+ * (`resolution.current.effect`, sa carte par identité et son numéro servis), son nom et son texte imprimé — ce que
+ * l'animation y a écrit, pour une page rechargée pendant l'effet. `null` sans effet en cours, ou sans numéro servi.
+ *
+ * @param {object} model le modèle (`readBoard()`)
+ * @param {?object} card la carte de l'état par son identité, `null` si le plateau ne la porte pas
+ */
+export function effectInPlayHtml(model, card, catalogue, drawCard) {
+    const current = model?.effects?.current ?? null;
+    const number = card?.number ?? current?.number ?? null;
+    if (!current || !number) {
+        return null;
+    }
+    const printed = catalogue[number] ?? null;
+    const shown = drawCard({ ...(card ?? { id: current.card, number }), rested: false });
+    const text = cardTextHtml(printed);
+
+    return `<div class="op-side__card" data-in-play-effect>${shown}</div>`
+        + `<div class="op-side__name"><strong>${escapeHtml(printed?.name ?? number)}</strong>`
+        + `<span>${escapeHtml(number)}</span></div>`
+        + (text ? `<p class="op-side__text">${text}</p>` : '');
+}
+
 /** Le nom d'une fenêtre, en balisage : traduit si elle est connue, sinon imprimé tel que servi. */
 export function windowLabel(window, t) {
     return WINDOWS.includes(window) ? t.html(`window.${window}`) : escapeHtml(window ?? '');
