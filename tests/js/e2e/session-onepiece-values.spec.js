@@ -9,7 +9,15 @@
  * rangs viennent d'une sonde non suivie qui a joué cette politique sur les graines 1 à 6, huit paires de listes (fiche
  * 4.14, mesures) ; la page ouverte au rang d'avant joue elle-même le rang nommé :
  *
- *   SCENARIOS (ci-dessous)
+ *   - une PUISSANCE −2000 « ce tour » posée par le CPU : Barbe Noire contre Kaido, graine 3, rang 185 (la politique
+ *     des 4.10 à 4.13, `decline`), retombée à la fin du tour, rang 191 ;
+ *   - un COÛT −3 « ce tour » sur un Personnage adverse : Barbe Noire contre Kaido, graine 6, rangs 88 et 105 ;
+ *   - une INTERDICTION d'attaquer posée par le CPU : Kaido contre Robin, graine 3, rang 102 ;
+ *   - les `[Jouée]` du CPU ANNULÉS, une marque sur un joueur : Barbe Noire contre Kaido, graine 2, rang 123 ;
+ *   - un `[Une fois par tour]` UTILISÉ par le CPU : Barbe Noire contre Koala, graine 2, rang 107.
+ *
+ * Un MOT-CLEF gagné ne se joue dans aucune des parties sondées : il est tenu par les tests unitaires
+ * (`session-onepiece-values.test.js`), comme `can`, une carte annulée et une puissance fixée.
  *
  * Un observateur posé avant le chargement note ce que l'écran joue : chaque étiquette posée sur une carte ou un
  * joueur (`data-mark-key`), chaque durée écrite sur une carte (`data-until`), chaque écart qui s'envole
