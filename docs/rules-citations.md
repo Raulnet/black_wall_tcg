@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 982 |
 | Fichiers citants | 1 776 |
 | Citations vers un numéro **inexistant** | 2 943 |
-| Candidats que la grammaire ne classe pas | 17 504 |
+| Candidats que la grammaire ne classe pas | 17 505 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 38 268 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 38 271 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 13 871 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
 | millier | 11 079 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 7 391 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 6 604 | une date `AAAA-MM-JJ` |
+| pas-un-numero-du-reglement | 7 392 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 6 607 | une date `AAAA-MM-JJ` |
 | unite | 205 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 114 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 85 | un pourcentage |
@@ -5031,7 +5031,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 100 | 202 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
 | 101 | 200 | `CLAUDE.md` — make test-suites-check # chaque test dans exactement une suite (2 091 = 1274+217+499+101) |
 | 117 | 197 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
-| 119 | 193 | `docs/adr/0030-schema-1-28-istoken-et-tokenscreated.md` — **Décideur** : tranché par les règles 180.1, 186.1… |
+| 119 | 194 | `docs/adr/0030-schema-1-28-istoken-et-tokenscreated.md` — **Décideur** : tranché par les règles 180.1, 186.1… |
 | 107 | 185 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
 | 102 | 173 | `docs/CARDAST.md` — « here » **postnominal** (102 artefacts), et que le moteur lit depuis la task-40 tranche… |
 | 103 | 166 | `.agent/mesures.md` — <a id="cible-declenchee-remesure"></a>**`#cible-declenchee-remesure`** (2026-08-27) →… |

@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**404 ADR.**
+**405 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -410,3 +410,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0464](0464-deux-reponses-de-raulnet-sur-le-detail-d-une-carte-en-fenetre-one-piece-la-carte-a-sa-hauteur-maximale-un-menu-sans-contour.md) | 2026-11-29 | acceptée — son point 1 est remplacé par l'ADR 0465 | Deux réponses de Raulnet sur le détail d'une carte en fenêtre One Piece : la carte à sa hauteur maximale, un menu sans contour |
 | [0465](0465-la-fenetre-de-detail-one-piece-la-carte-a-300-px-a-gauche-le-texte-a-droite-le-retour-aux-parties-en-premier-fleche-a-gauche.md) | 2026-11-29 | acceptée — remplace le point 1 de l'ADR 0464 | La fenêtre de détail One Piece : la carte à 300 px à gauche, le texte à droite ; le retour aux parties en premier, flèche à gauche |
 | [0466](0466-le-teardown-s-ecrit-dans-chaque-classe-de-test.md) | 2026-11-29 | acceptée | Le `tearDown` s'écrit dans chaque classe de test |
+| [0467](0467-un-test-unitaire-ne-partage-aucune-valeur-avec-un-autre.md) | 2026-11-29 | acceptée | Un test unitaire ne partage aucune valeur avec un autre |
