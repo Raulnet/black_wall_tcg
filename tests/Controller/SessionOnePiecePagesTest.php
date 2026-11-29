@@ -154,6 +154,21 @@ final class SessionOnePiecePagesTest extends WebTestCase
             self::assertStringContainsString('/onepiece/ink-panel/' . $file, $html);
         }
         self::assertStringContainsString('/js/session-onepiece/board.js', $html);
+        // The board's application sheet (E6/4.36), after the layer it completes; every file it names is served.
+        self::assertGreaterThan(
+            (int) strpos($html, '/onepiece/ink-panel/theme-ink-panel.css'),
+            (int) strpos($html, '/css/op-app.css'),
+            'op-app.css is loaded after the theme',
+        );
+        $public = __DIR__ . '/../../public';
+        preg_match_all('~url\((/[^)]+)\)~', (string) file_get_contents($public . '/css/op-app.css'), $urls);
+        self::assertSame([
+            '/images/game/one_piece/back-deck.png', '/images/game/one_piece/back-don.png',
+            '/images/game/one_piece/back-leader.png', '/images/game/one_piece/don_face.jpg',
+        ], $urls[1]);
+        foreach ($urls[1] as $url) {
+            self::assertFileExists($public . $url);
+        }
         $outside = '//*[contains(concat(" ", normalize-space(@class)), " op-")'
             . ' and not(ancestor-or-self::*[contains(concat(" ", normalize-space(@class), " "), " op-ink ")])]';
         self::assertCount(0, $crawler->filterXPath($outside), 'no .op-* class outside an .op-ink container (ADR 0184)');

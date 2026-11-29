@@ -1,0 +1,24 @@
+/*
+ * La feuille APPLICATIVE du plateau One Piece (one-piece E6/4.36) — celle que la spécification nomme
+ * (`getdesign-onepiece.md`, « Le dos des cartes »), chargée après la couche Ink Panel par
+ * `templates/session/one_piece/play.html.twig` et par lui seul.
+ *
+ * La couche (`public/onepiece/ink-panel/`) est une copie de l'épreuve : elle se resynchronise et ne s'édite pas. Ce
+ * qui suit est ce que le thème laisse au gabarit ou ne sait pas faire, sous les règles que `.agent/frontend.md` donne
+ * à `app.css` : la seule propriété à changer, les jetons `--op-*`, aucune couleur littérale, et pour chaque règle le
+ * commentaire qui dit pourquoi le thème ne convenait pas. Chaque sélecteur part de `.op-ink` : rien ici n'atteint un
+ * écran Riftbound (`SessionInkPanelNonInterferenceTest`).
+ */
+
+/* Le dos des cartes et la face des DON!! (E6/4.36). Le thème déclare les quatre images à `none` : il ne connaît
+   aucun fichier, le gabarit les fournit — « une ressource de l'application, pas de la couche ». Les fichiers sont
+   rangés à côté des dos de Riftbound, et l'épreuve les branche de la même façon (`op-anim-kit.html`). */
+.op-ink {
+  --op-back:        url(/images/game/one_piece/back-deck.png);
+  --op-back-don:    url(/images/game/one_piece/back-don.png);
+  --op-back-leader: url(/images/game/one_piece/back-leader.png);
+  /* La face d'une DON!! piochée : sans image, le thème dessine une fiche papier et écrit « DON » à l'encre ; avec
+     l'image, le mot imprimé sur la carte suffit, d'où le texte de repli rendu transparent, comme l'épreuve. */
+  --op-face-don:      url(/images/game/one_piece/don_face.jpg);
+  --op-face-don-text: transparent;
+}

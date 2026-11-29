@@ -16,6 +16,10 @@ use PHPUnit\Framework\TestCase;
  *    carries an `.op-*` selector or the `.op-ink` container. What a test cannot see — that a platform sheet was not
  *    edited at all — is the merge diff's to show; this one catches the edit that would serve the layer.
  *
+ * The board's APPLICATION sheet, `public/css/op-app.css` (E6/4.36), is the one sheet of `public/css/` that names
+ * `.op-ink`: it is not a platform sheet but what the specification leaves to the template (the card backs). It is held
+ * apart: loaded by the game page alone, after the layer, and every one of its selectors starts at `.op-ink`.
+ *
  * Static: no kernel, no database. Lives under `tests/Controller/` with the page test it completes.
  */
 final class SessionInkPanelNonInterferenceTest extends TestCase
@@ -23,6 +27,8 @@ final class SessionInkPanelNonInterferenceTest extends TestCase
     private const string ROOT = __DIR__ . '/../../';
 
     private const string GAME_PAGE = 'templates/session/one_piece/play.html.twig';
+
+    private const string APP_SHEET = 'public/css/op-app.css';
 
     private const array LAYER = ['theme-ink-panel.css', 'op-anim.css', 'op-fonts.css', 'op-anim.js', 'op-dnd.js',
         'op-look.js'];
@@ -67,7 +73,7 @@ final class SessionInkPanelNonInterferenceTest extends TestCase
 
     public function test_no_platform_sheet_serves_the_layer(): void
     {
-        $sheets = $this->files('public/css', 'css');
+        $sheets = array_values(array_diff($this->files('public/css', 'css'), [self::APP_SHEET]));
         self::assertContains('public/css/theme-neon-rift.css', $sheets);
         self::assertContains('public/css/app.css', $sheets);
 
@@ -78,6 +84,31 @@ final class SessionInkPanelNonInterferenceTest extends TestCase
 
         self::assertSame([], $serving);
         self::assertStringNotContainsString('ink-panel', $this->read('templates/base.html.twig'));
+    }
+
+    public function test_the_application_sheet_is_the_game_page_s_alone_after_the_layer_inside_op_ink(): void
+    {
+        $loaders = array_values(array_filter(
+            $this->files('templates', 'twig'),
+            fn (string $template): bool => str_contains($this->read($template), 'op-app.css'),
+        ));
+        self::assertSame([self::GAME_PAGE], $loaders);
+
+        $page = $this->read(self::GAME_PAGE);
+        $app = (int) strpos($page, '/css/op-app.css');
+        foreach (['op-fonts.css', 'theme-ink-panel.css', 'op-anim.css'] as $layer) {
+            self::assertLessThan($app, (int) strpos($page, '/onepiece/ink-panel/' . $layer), $layer . ' first');
+        }
+
+        $sheet = (string) preg_replace('~/\*.*?\*/~s', '', $this->read(self::APP_SHEET));
+        self::assertDoesNotMatchRegularExpression('/#[0-9A-Fa-f]{3,8}\b/', $sheet, 'no literal colour');
+        preg_match_all('/([^{}]+)\{[^{}]*\}/', $sheet, $rules);
+        self::assertNotEmpty($rules[1]);
+        foreach ($rules[1] as $selectors) {
+            foreach (explode(',', $selectors) as $selector) {
+                self::assertStringStartsWith('.op-ink', trim($selector), 'every rule is inside the .op-ink container');
+            }
+        }
     }
 
     /** @return list<string> paths relative to the project root, sorted */
