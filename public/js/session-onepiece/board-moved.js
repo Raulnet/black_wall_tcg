@@ -10,7 +10,11 @@
  *
  *   - `ko`, puis le `don` et le `move` de LA carte → `ko` : le tampon et la secousse, puis le Trash ; ses DON!!
  *     reviennent épuisées EN MÊME TEMPS (B13, 5.3.9) ;
- *   - `reveal {seat, cards}` → `reveal` : chaque carte montrée au panneau « En jeu », puis rendue (5.1.9) ;
+ *   - `reveal {seat, from, cards}` → `reveal` : chaque carte montrée au panneau « En jeu », née de la zone servie dans
+ *     `from` (E5/4.20.1, ADR 0457 point 2), puis rendue (5.1.9) ;
+ *   - `reveal`, puis le `move` du MÊME nom de carte de cette zone vers une main → `reveal` dont la carte porte sa
+ *     destination (`to`) : montrée au panneau, elle va de là à la main sans repasser par sa zone, retournée en entrant
+ *     dans une main que le lecteur ne voit pas (5.1.8, ADR 0457 point 3) ; le `move` est absorbé ;
  *   - `flip {card, faceUp}` → `flip` : la carte se retourne sur place (5.4.5) ;
  *   - `move` du deck au Trash → `mill` : née de dos sur le deck, retournée en route, au Trash (5.1.4) ;
  *   - `don {given → rested}` puis le départ du terrain de sa carte, dans un rang imposé → `returning` sur le départ :
@@ -34,12 +38,50 @@ export const FIELD = ['character', 'stage', 'leader'];
 const isReturn = (move, id) => move.kind === 'don' && move.card === id && move.from.zone === 'given'
     && move.to.zone === 'rested';
 const isDeparture = (move, id) => move.kind === 'move' && move.card === id && FIELD.includes(move.from.zone);
+const samePlace = (a, b) => a.seat === b.seat && a.zone === b.zone;
+
+/**
+ * Le `move` qu'un `reveal` relie (E5/4.20.1, `state.md#recherche-revelee`) : le premier `move` qui le suit et porte
+ * le MÊME nom de carte — l'identité pour son propriétaire, la place de main pour l'autre siège, l'écran ne compare que
+ * deux noms servis —, parti de la zone servie dans `from` et arrivé dans une main. Sans `from`, ou quand ce premier
+ * `move` va ailleurs, aucun lien : le geste reste celui de la 4.13 (montrée, puis rendue).
+ */
+function linkOf(moves, at, name, absorbed) {
+    const from = moves[at].from;
+    if (from.zone === null) {
+        return -1;
+    }
+    const next = moves.findIndex((one, i) => i > at && !absorbed.has(i) && one.kind === 'move' && one.card === name);
+
+    return next >= 0 && samePlace(moves[next].from, from) && moves[next].to.zone === 'hand' ? next : -1;
+}
+
+/** Chaque `reveal` et les `move` que ses cartes montrées relient (`linkOf`), absorbés. */
+function linked(moves, absorbed, groups) {
+    moves.forEach((move, at) => {
+        if (move.kind !== REVEAL) {
+            return;
+        }
+        const links = new Map();
+        move.shown.filter((one) => one.number !== null).forEach((one) => {
+            const next = linkOf(moves, at, one.card, absorbed);
+            if (next >= 0) {
+                absorbed.add(next);
+                links.set(one.card, moves[next]);
+            }
+        });
+        if (links.size > 0) {
+            groups.set(at, { links });
+        }
+    });
+}
 
 /**
  * Ce que les mouvements servis regroupent : pour chaque `ko`, le `don` qui rend les DON!! de sa carte et le `move` qui
- * la porte au Trash ; dans un rang imposé (`imposed`), pour chaque `don {given → rested}` d'une carte, le départ du
- * terrain de cette carte qui le suit. Rend, par rang servi, ce qu'il absorbe (`absorbed`, les rangs sautés) et ce
- * qu'il porte (`groups`, rang du `ko` ou du départ → `{don, move}`).
+ * la porte au Trash ; pour chaque `reveal`, le `move` que chacune de ses cartes montrées relie (`links`, nom →
+ * `move`) ; dans un rang imposé (`imposed`), pour chaque `don {given → rested}` d'une carte, le départ du terrain de
+ * cette carte qui le suit. Rend, par rang servi, ce qu'il absorbe (`absorbed`, les rangs sautés) et ce
+ * qu'il porte (`groups`, rang du `ko` ou du départ → `{don, move}`, rang du `reveal` → `{links}`).
  *
  * @param {Array<object>} moves les mouvements lus par `readStep()`
  * @param {?string} kind le genre du pas
@@ -56,6 +98,7 @@ export function groupsOf(moves, kind = null) {
         [don, departs].filter((i) => i >= 0).forEach((i) => absorbed.add(i));
         groups.set(at, { don: don >= 0 ? moves[don] : null, move: departs >= 0 ? moves[departs] : null });
     });
+    linked(moves, absorbed, groups);
     if (kind !== 'imposed') {
         return { absorbed, groups };
     }
@@ -93,13 +136,23 @@ export function koCall(move, group) {
 }
 
 /**
- * Les cartes révélées (5.1.9) : leur identité et leur numéro SERVIS — le serveur les montre à tous ; une carte sans
- * numéro servi n'est pas montrée.
+ * Les cartes révélées (5.1.9) : leur nom et leur numéro SERVIS — le serveur les montre à tous ; une carte sans numéro
+ * servi n'est pas montrée. `from` est la zone servie d'où elles partent (`null` : non servie, le deck de leur siège).
+ * Une carte que le `reveal` relie à son `move` (`group.links`) porte sa destination (`to`) et sa face à l'arrivée
+ * (`faceDown` : une main que le lecteur ne voit pas, ou le `move` caché ou face cachée) — recopiées, jamais déduites.
  */
-export function revealCall(move) {
-    const cards = move.shown.filter((one) => one.number !== null).map((one) => ({ id: one.card, number: one.number }));
+export function revealCall(move, group = null, viewer = null) {
+    const linked = (one) => {
+        const next = group?.links?.get(one.card) ?? null;
 
-    return cards.length === 0 ? null : { op: REVEAL, seat: move.seat, cards };
+        return next === null ? {} : { to: next.to,
+            faceDown: next.hidden || next.faceDown || next.to.seat !== viewer };
+    };
+    const cards = move.shown.filter((one) => one.number !== null)
+        .map((one) => ({ id: one.card, number: one.number, ...linked(one) }));
+
+    return cards.length === 0 ? null : { op: REVEAL, seat: move.seat,
+        from: move.from.zone === null ? null : move.from, cards };
 }
 
 /** Une carte retournée sur place (5.4.5) : sa face servie, son numéro lu dans l'état reçu quand elle se montre. */

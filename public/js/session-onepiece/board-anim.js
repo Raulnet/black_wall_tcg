@@ -171,7 +171,7 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
 
     // Les aides que les cartes déplacées par un effet partagent (E6/4.13, `board-moved-anim.js`).
     const kit = { anim, t, catalogue, root, viewer, pile, zoneOf, hand, tick, reveal, cardEl, byId, fragment, cardHtml,
-        escape: escapeHtml, copy: inPlayCopy };
+        landing, escape: escapeHtml, copy: inPlayCopy };
     const hands = (call) => [call.from?.seat, call.to?.seat].filter((seat, i, all) => Number.isInteger(seat)
         && all.indexOf(seat) === i).forEach((seat) => handCount(kit, seat, handDelta(call, seat)));
     /** Un départ du terrain et ses DON!! rendues EN MÊME TEMPS (5.3.9, démo B13) ; sans elles, le départ seul. */

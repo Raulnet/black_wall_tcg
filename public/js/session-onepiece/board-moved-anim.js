@@ -6,9 +6,11 @@
  *
  *   - `mill` (5.1.4) : la carte naît de dos sur le deck, va au Trash, s'y retourne à son numéro servi, puis s'y range
  *     — primitives 1 et 4 ; les deux compteurs suivent ;
- *   - `reveal` (5.1.9) : chaque carte montrée au panneau « En jeu » (primitive 6) — née de sa carte dessinée, ou du
- *     deck de son siège quand le plateau ne la dessine pas —, tenue, puis rendue d'où elle vient ; le panneau reprend
- *     ensuite ce que le rendu direct y avait posé ;
+ *   - `reveal` (5.1.9) : chaque carte montrée au panneau « En jeu » (primitive 6) — née de sa carte dessinée, sinon
+ *     de la zone servie dans `from` (E5/4.20.1, la main adverse comprise), sinon du deck de son siège —, tenue, puis
+ *     rendue d'où elle vient ; une carte que le `reveal` relie à son `move` (5.1.8) va du panneau à la main
+ *     (primitive 1) et s'y retourne quand le lecteur ne la voit pas (primitive 4), la pile qu'elle quitte et la main
+ *     comptées ; le panneau reprend ensuite ce que le rendu direct y avait posé ;
  *   - `flip` (5.4.5) : la carte se retourne sur place (primitive 4) ;
  *   - l'ARRIVÉE (5.2.9, 5.1.7, 5.1.11) : posée épuisée, elle se couche (primitive 3) ; entrée dans un deck à une
  *     position servie, le deck le dit le temps de la tenue (primitive 12, comme la pioche sautée) ;
@@ -49,7 +51,7 @@ export function movedPrims(kit) {
             }
             const saved = sec.innerHTML;
 
-            return call.cards.reduce((chain, card) => chain.then(() => show(sec, call.seat, card)), Promise.resolve())
+            return call.cards.reduce((chain, card) => chain.then(() => show(sec, call, card)), Promise.resolve())
                 .then(() => {
                     sec.innerHTML = saved;
                 });
@@ -65,24 +67,59 @@ export function movedPrims(kit) {
         },
     };
 
-    /** Une carte révélée, montrée au panneau puis rendue (5.1.9) : de sa carte dessinée, ou du deck de son siège. */
-    function show(sec, seat, card) {
-        const origin = kit.byId(card.id) ?? kit.pile(seat, 'deck');
+    /**
+     * D'où naît une carte révélée que le plateau ne dessine pas : la zone servie (`from`) — sa pile, la main, la zone
+     * —, sinon le deck de son siège (la 4.13, un `reveal` sans `from`).
+     */
+    function originOf(call) {
+        const from = call.from;
+        if (from === null) {
+            return kit.pile(call.seat, 'deck');
+        }
+
+        return from.zone === 'hand' ? kit.hand(from.seat)
+            : kit.pile(from.seat, from.zone) ?? kit.zoneOf(from.seat, from.zone);
+    }
+
+    /**
+     * Une carte révélée, montrée au panneau (5.1.9) : de sa carte dessinée, sinon de sa zone ; puis rendue d'où elle
+     * vient, ou, reliée à son `move` (5.1.8), envoyée du panneau à la main.
+     */
+    function show(sec, call, card) {
+        const origin = kit.byId(card.id) ?? originOf(call);
         const printed = kit.catalogue[card.number] ?? null;
-        const sprite = kit.fragment(kit.cardHtml({ id: null, number: card.number, rested: false }, kit.catalogue, t));
+        const sprite = kit.fragment(kit.cardHtml({ id: card.to ? card.id : null, number: card.number, rested: false },
+            kit.catalogue, t));
         const slot = anim.panel(sec, { tag: t.html('side.in_play'), hint: t.html('in_play.reveal'),
             name: kit.escape(printed?.name ?? card.number), num: kit.escape(card.number) });
         if (!origin || !slot) {
             return null;
         }
+        const leaves = card.to && call.from !== null && origin === kit.pile(call.from.seat, call.from.zone);
 
         return anim.enter(sprite, origin, slot.parentNode, { before: slot })
             .then(() => {
                 slot.remove();
 
-                return anim.wait(anim.t(root, '--op-t-hold'));
+                return Promise.all([leaves ? kit.tick(call.from.seat, call.from.zone, -1) : null,
+                    anim.wait(anim.t(root, '--op-t-hold'))]);
             })
-            .then(() => anim.leave(sprite, origin));
+            .then(() => (card.to ? toHand(sprite, call, card, origin) : anim.leave(sprite, origin)));
+    }
+
+    /** Du panneau à la main (5.1.8) : la carte s'y pose, la barre suit, puis elle se retourne pour l'adversaire. */
+    function toHand(sprite, call, card, origin) {
+        const into = kit.landing(card.to, sprite);
+        if (!into) {
+            return anim.leave(sprite, origin);
+        }
+
+        return anim.move(sprite, into, { index: 0 })
+            .then(() => {
+                handCount(kit, card.to.seat, handDelta({ from: call.from, to: card.to }, card.to.seat));
+
+                return card.faceDown ? anim.flip(sprite, true) : null;
+            });
     }
 }
 

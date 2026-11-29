@@ -234,6 +234,9 @@ function moveCall(move, group, after, viewer, step, lines) {
     if (move.kind === KO) {
         return koCall(move, group);
     }
+    if (move.kind === REVEAL) {
+        return revealCall(move, group, viewer);
+    }
     const call = callOf(move, after, viewer, step);
 
     return call !== null && group?.don ? { ...call, returning: returningOf(group.don) } : call;
@@ -317,8 +320,6 @@ function callOf(move, after, viewer, step = null) {
             return { op: 'no_draw', seat: move.seat };
         case 'expire':
             return expireCall(move, after);
-        case REVEAL:
-            return revealCall(move);
         case FLIP:
             return flipCall(move, numberOf(after, move.card));
         default:
