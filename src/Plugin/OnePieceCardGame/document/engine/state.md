@@ -477,7 +477,7 @@ de Vie prises s'il y en a, puis `game_over` — le combat reste à son étape de
 | `effect` | `seat`, `card`, `effect`, `window`, `outcome` (`cause`, `missing` pour un `skipped`) | la carte `card` voit son effet `effect` ouvert par la fenêtre `window` ; `outcome` : `executed`, `skipped` ou `not_activated`, lu dans `resolution.outcomes`, `null` tant qu'il attend son coût ([ci-dessous](#effet)) |
 | `choose` | `seat`, `cards`, `top` | `seat` a choisi ces cartes pour l'effet qui demandait, dans son ordre ; chacune `{card}`, ou son nom de place et `hidden: true` pour un lecteur qui ne la voit pas (une DON!! par son identité, comme `payment.engaged`) ; `top`, écrit seulement pour un rangement avec côtés, combien vont au-dessus d'un deck ([ci-dessous](#reponse)) |
 | `ko` | `card` | le Personnage est mis K.O. (`10.2.1`) — avant le `don` de ses DON!! et son `move` vers la défausse, par un effet ([ci-dessous](#cartes)) ou par le combat |
-| `reveal` | `seat`, `cards: [{card, number}]` | ces cartes de `seat`, révélées d'une zone secrète aux deux joueurs (`resolution.revealed`, `11.2.1`), servies avec leur numéro à tout lecteur |
+| `reveal` | `seat`, `from: {seat, zone}`, `cards: [{card, number}]` | ces cartes de `seat`, révélées de la zone secrète `from` aux deux joueurs, servies avec leur numéro à tout lecteur : celles de `resolution.revealed` (`11.2.1`), et la carte qu'une recherche révèle puis ajoute à la main ([ci-dessous](#recherche-revelee)) |
 | `flip` | `card`, `faceUp` | la carte de Vie est retournée face visible ou face cachée, sur place (`3.10.2.1`) |
 | `cost` | `seat`, `card`, `amount` ou `set`, `until` | le coût de `card` change de `amount` (signé, `2.7.6`), ou sa base est fixée à `set` (`4.9.2.2`), jusqu'à `until` ([ci-dessous](#valeurs)) |
 | `mark` | `seat`, `cards`, `modifies`, `name`, `until` | ce qui se pose sur ces cartes, lu tel quel dans `effects[]` : `keyword` (le mot-clef accordé), `cannot` (le verbe interdit), `negate` (la fenêtre annulée), `can`, `deferred` — `player` et `cards: []` pour un effet sur un joueur — ou un `[Une fois par tour]` utilisé (`once_per_turn`, `name` l'effet, lu dans `resolution.activated`) ([ci-dessous](#valeurs)) |
@@ -533,6 +533,18 @@ terrain, ajoutée à la Vie, prise de la Vie ; une carte dont la raison ne se li
 ensuite —, `rested: true` pour une carte posée épuisée ; `revealed` (la clef de la 4.12) pour le siège qui ne voyait pas
 la carte là où elle était et la voit là où elle arrive (la défausse, le terrain). Un mélange se lit au compteur du hasard
 de l'état (`draws`) et à l'ordre relatif du deck ; une carte reposée doit être désignée par l'effet.
+
+<a id="recherche-revelee"></a>
+
+**La carte qu'une recherche révèle** (« reveal up to 1 … and add it to your hand »,
+[fiche E5/4.20.1](../../../../../docs/tasks/one-piece/E5-moteur/4.20.1-la-carte-revelee-par-une-recherche-se-montre.md),
+[ADR 0454](../../../../../docs/adr/0454-quatre-reponses-de-raulnet-sur-les-cartes-deplacees-par-un-effet-one-piece-la-carte-revelee-par-une-recherche-se-montre.md),
+[ADR 0457](../../../../../docs/adr/0457-trois-reponses-de-raulnet-sur-les-cartes-deplacees-par-un-effet-a-l-ecran-one-piece-le-reveal-dit-d-ou-part-la-carte-et-ou-elle-va.md)) :
+la carte qu'une instruction `reveal` a désignée et qui va du deck à la main dans le rang est servie `reveal`, `from`
+son deck, avant son `move`, son numéro servi aux deux sièges ; un lecteur qui ne la voit pas la lit sous le nom de place
+que son `move` lui donne dans la main (`s1-hand-09`), le même que ce `move` : jamais son identité. L'état servi ne la
+montre jamais, et dès le rang suivant elle est une carte de la main comme une autre. « Jusqu'à 1 » sans carte choisie
+ne révèle rien ; une carte ajoutée sans `reveal` imprimé reste servie cachée à l'autre siège.
 
 <a id="valeurs"></a>
 
@@ -631,7 +643,8 @@ instruction facultative appliquée, un nombre annoncé et un ordre gardent l'ave
 carte**, à la place de leur premier mouvement ([`EffectCardLines`](../../Service/GameSetup/Journal/EffectCardLines.php)) :
 `effect.draw`, `effect.discard`, `effect.mill`, `effect.search`, `effect.to_deck_count` (`subject`, `count`) ;
 `effect.to_hand`, `effect.to_deck`, `effect.ko`, `effect.trash` (`number`, `cardname`) ; `effect.play`, `effect.reveal`
-(`subject`, `number`, `cardname`) ; `effect.life_add`, `effect.life_take` (`subject`) — une carte n'y est nommée que si
+(`subject`, `number`, `cardname` — une par carte révélée, celle d'une recherche comprise, avant l'`effect.search` de
+son siège) ; `effect.life_add`, `effect.life_take` (`subject`) — une carte n'y est nommée que si
 les deux sièges la voient dans l'un des deux états, sinon la ligne prend la forme au compte ; `ko`, `don`, `shuffle` et
 `flip` n'en écrivent pas d'autre. **Les valeurs et les états qu'un effet pose en écrivent une par carte**, à la place
 de leur mouvement, dans tout rang dit en entier ([`EffectValueLines`](../../Service/GameSetup/Journal/EffectValueLines.php)) :

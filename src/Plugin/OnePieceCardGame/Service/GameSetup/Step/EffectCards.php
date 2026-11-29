@@ -29,9 +29,18 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * `to_deck`; to the Character or Stage area `play` (3.7.5); from the field to the trash `ko` (10.2.1) or `trash`, by the
  * verb ([`EffectVerbs`](EffectVerbs.php#verbe)); to the Life `life_add`; from the Life to the hand `life_take`.
  *
+ * <a id="recherche-revelee"></a>
+ * **A card a search reveals** (« reveal up to 1 … and add it to your hand », one-piece E5/4.20.1, ADR 0454): the card
+ * a `reveal` instruction designated ([`EffectVerbs`](EffectVerbs.php)) that goes from the deck to the hand in the rank
+ * is served `reveal` before its move, its number to BOTH seats for that rank only — named, for a seat that does not
+ * see it, by the place its move gives it in the hand (`s1-hand-09`, the name of that move, ADR 0457 point 3). The state
+ * served never shows it: from the next rank on it is a card of a hand like the others. « Up to 1 » with no card chosen
+ * moves nothing and reveals nothing.
+ *
  * <a id="ordre"></a>
- * **The moves, in order**: `reveal {seat, cards}` for the cards newly revealed (`resolution.revealed`, 11.2.1, with
- * their number); then each card that changed place, in the order of the state after — `ko {card}` for a K.O., the
+ * **The moves, in order**: `reveal {seat, from, cards}` for the cards newly revealed (`resolution.revealed`, 11.2.1,
+ * with their number, `from` the zone they are revealed from — ADR 0457 point 2), then for the cards a search reveals
+ * ([above](#recherche-revelee)); then each card that changed place, in the order of the state after — `ko {card}` for a K.O., the
  * `don` of the DON!! it held (from `given` to `rested`, 6.5.5.4), its `move` (with `position` for an arrival in a deck
  * or a Life, `rested: true` for a card placed rested, `revealed` for the seat that did not see it where it was and
  * sees it where it lands); then the cards of a deck set back on top or at the bottom of it (`move` from the deck to the
@@ -79,7 +88,8 @@ final class EffectCards
         $shuffles = array_map(static fn (int $seat): StepMove => StepMove::plain(StepMoveKind::Shuffle, [
             'seat' => $seat, 'zone' => ZoneKind::Deck->value,
         ]), $shuffled);
-        $moves = [...self::revealed($before, $after), ...$cards, ...$reposed, ...self::flipped($before, $after),
+        $moves = [...self::revealed($before, $after), ...self::searched($before, $after, $cards, $verbs), ...$cards,
+            ...$reposed, ...self::flipped($before, $after),
             ...$shuffles, ...$values];
 
         // every move keeps a reason, its own line or none (Journal/EffectCardLines): no other line reads it
@@ -235,22 +245,56 @@ final class EffectCards
         return $moves;
     }
 
-    /** @return list<StepMove> `reveal` per seat, the cards newly in `resolution.revealed` with their number */
+    /**
+     * @return list<StepMove> `reveal` per seat and zone, the cards newly in `resolution.revealed` with their number and
+     *     the zone they are revealed from
+     */
     private static function revealed(GameState $before, GameState $after): array
     {
         $new = array_values(array_diff($after->resolution->revealed, $before->resolution->revealed));
+        [$places, $was] = [StepPlaces::of($after), StepPlaces::of($before)];
+        $groups = [];
+        foreach ($new as $id) {
+            $place = $was[$id] ?? $places[$id] ?? null;
+            $card = null === $place ? null : $before->seat($place['seat'])->cardsById()[$id]
+                ?? $after->seat($place['seat'])->cardsById()[$id] ?? null;
+            if (null !== $place && null !== $card) {
+                $groups[$place['seat'] . '|' . $place['zone']][] = ['card' => $id, 'number' => $card->cardNumber];
+            }
+        }
+        ksort($groups);
         $moves = [];
-        foreach ([0, 1] as $seat) {
-            $cards = [];
-            foreach ($new as $id) {
-                $card = $after->seat($seat)->cardsById()[$id] ?? $before->seat($seat)->cardsById()[$id] ?? null;
-                if (null !== $card) {
-                    $cards[] = ['card' => $id, 'number' => $card->cardNumber];
-                }
+        foreach ($groups as $key => $cards) {
+            [$seat, $zone] = explode('|', $key);
+            $from = ['seat' => (int) $seat, 'zone' => $zone];
+            $moves[] = StepMove::plain(StepMoveKind::Reveal, ['seat' => (int) $seat, 'from' => $from, 'cards' => $cards]);
+        }
+
+        return $moves;
+    }
+
+    /**
+     * [Above](#recherche-revelee) — `reveal` per seat, the cards a `reveal` instruction designated that a search moves
+     * from the deck to the hand in the rank, but those `resolution.revealed` already names.
+     *
+     * @param list<StepMove> $cards the moves of the cards that changed place
+     *
+     * @return list<StepMove>
+     */
+    private static function searched(GameState $before, GameState $after, array $cards, EffectVerbs $verbs): array
+    {
+        $named = [...$before->resolution->revealed, ...$after->resolution->revealed];
+        $shown = [];
+        foreach ($cards as $move) {
+            $id = (string) $move->card;
+            if (EffectCardReason::SEARCH === $move->verb && $verbs->revealing($id) && !in_array($id, $named, true)) {
+                $shown[$move->fields['from']['seat']][] = $id;
             }
-            if ([] !== $cards) {
-                $moves[] = StepMove::plain(StepMoveKind::Reveal, ['seat' => $seat, 'cards' => $cards]);
-            }
+        }
+        ksort($shown);
+        $moves = [];
+        foreach ($shown as $seat => $ids) {
+            $moves[] = StepMove::shown($seat, ZoneKind::Deck, $ids, $before, $after);
         }
 
         return $moves;

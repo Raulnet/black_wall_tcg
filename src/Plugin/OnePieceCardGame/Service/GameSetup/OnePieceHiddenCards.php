@@ -26,7 +26,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * opponent's deck or Life was looked at or chosen unseen — those stay hidden (question 3 of the fiche E5/4.5).
  * A card an effect REVEALED (11.2.1) is
  * served beside, with its number (`OnePieceSeatMask`), never in its zone: the order the owner then gives it at the
- * bottom of the deck is what 3.1.8 keeps from the other player.
+ * bottom of the deck is what 3.1.8 keeps from the other player. A card a search reveals and adds to the hand
+ * (one-piece E5/4.20.1) is shown by the step of that rank alone (`Step/EffectCards#recherche-revelee`), under its
+ * place: no state opens it.
  *
  * <a id="publique"></a>
  * **A request every reader sees** (one-piece E5/4.31, ADR 0429): `discard_character` posed by the action of 3.7.6.1,

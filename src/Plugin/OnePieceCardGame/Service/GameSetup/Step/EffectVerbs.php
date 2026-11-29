@@ -66,6 +66,23 @@ final readonly class EffectVerbs
     }
 
     /**
+     * Whether a `reveal` instruction of the rank designated `$card` — « reveal up to 1 … and add it to your hand »
+     * ([`EffectCards`](EffectCards.php#recherche-revelee), one-piece E5/4.20.1): any of its designations, the
+     * `look_at` before it designating the same card too.
+     */
+    public function revealing(string $card): bool
+    {
+        foreach ($this->designated as $node => $ids) {
+            $instruction = substr($node, 0, (int) strrpos($node, '.'));
+            if ('reveal' === ($this->verbs[$instruction] ?? null) && in_array($card, $ids, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * [Above](#verbe) — which of `$verbs` moved `$card`: the verb of the instruction that designated it, else the only
      * one of them the effects of the rank carry; null when neither decides.
      *
