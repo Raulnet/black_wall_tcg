@@ -22,7 +22,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 16/16 | [README](one-piece/E3-analyse-de-deck/README.md) |
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 66/66 | [README](one-piece/E4-compilateur/README.md) |
 | E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 84/88 | [README](one-piece/E5-moteur/README.md) |
-| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 28/46 | [README](one-piece/E6-plateau/README.md) |
+| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 29/46 | [README](one-piece/E6-plateau/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -328,7 +328,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.30.1](one-piece/E6-plateau/4.30.1-une-carte-porte-le-meme-nom-au-panneau-et-dans-le-journal.md) — Une carte porte le même nom au panneau et dans le journal · V4
 - [x] [4.31](one-piece/E6-plateau/4.31-le-sixieme-personnage-au-panneau.md) — Le sixième Personnage au panneau · V4
 - [x] [4.32](one-piece/E6-plateau/4.32-le-journal-charge-au-defilement.md) — Le journal chargé au défilement · V4
-- [ ] [4.33](one-piece/E6-plateau/4.33-le-detail-d-une-carte-au-panneau-en-jeu.md) — Le détail d'une carte au panneau « En jeu » · V4
+- [x] [4.33](one-piece/E6-plateau/4.33-le-detail-d-une-carte-au-panneau-en-jeu.md) — Le détail d'une carte au panneau « En jeu » · V4
 - [x] [4.34](one-piece/E6-plateau/4.34-la-fenetre-du-mulligan-agrandie.md) — La fenêtre du mulligan agrandie · V4
 - [x] [4.35](one-piece/E6-plateau/4.35-le-lien-games-de-la-barre-d-outils-en-bouton.md) — Le lien « Games » de la barre d'outils, en bouton · V4
 - [x] [4.36](one-piece/E6-plateau/4.36-le-dos-des-cartes-sur-le-plateau.md) — Le dos des cartes sur le plateau · V4
