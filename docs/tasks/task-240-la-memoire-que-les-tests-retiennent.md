@@ -31,10 +31,7 @@ Une soixantaine de fichiers sous `tests/Plugin/OnePieceCardGame` portent un `pri
 
 **T1 — la mesure, avant toute correction.** Un relevé de la mémoire retenue classe par classe (`memory_get_usage()` après `gc_collect_cycles()`, à la fin de chaque classe de test) sur un passage entier de chacune des quatre suites, par une extension PHPUnit inscrite au bloc `<extensions>` de `phpunit.dist.xml` (vide aujourd'hui) et active sur demande seulement (une variable d'environnement, une cible `make test-memory`) ; son relevé dans `var/`. La fiche publie, par suite : le pic, la mémoire retenue à la fin, les vingt classes qui en retiennent le plus, et la part de ce que tiennent les instances contre celle des `static`. **L'agent s'arrête là et rend la mesure** : la suite se décide dessus.
 
-**T2 — la règle de l'ADR 0459, pour toutes les suites.** Tout ce qu'une instance de test tient est libéré dans `tearDown`, où qu'il ait été posé ; ce dont un test a besoin est recréé dans `setUp`. L'agent propose la forme d'après la T1 et la rend en question avant de l'écrire :
-- *option A* — un seul endroit pour tous : une classe de base ou un trait dont le `tearDown` remet à leur valeur initiale toutes les propriétés d'instance déclarées par la classe de test (par réflexion), que chaque test du dépôt emploie ; un garde (`make test-suites-check` ou un test) refuse une classe de test qui ne l'emploie pas ;
-- *option B* — un `tearDown` écrit à la main dans chaque classe, et un garde qui refuse une propriété d'instance qu'il ne libère pas.
-Dans les deux cas, une propriété typée non nullable se traite sans changer ce que le test éprouve (la rendre nullable, ou la désinitialiser) ; une valeur qu'un test lisait d'un test précédent est un défaut à nommer, pas à préserver.
+**T2 — la règle de l'ADR 0459, pour toutes les suites.** Tout ce qu'une instance de test tient est libéré dans `tearDown`, où qu'il ait été posé ; ce dont un test a besoin est recréé dans `setUp`. **La forme est tranchée ([ADR 0466](../adr/0466-le-teardown-s-ecrit-dans-chaque-classe-de-test.md)) : un `tearDown` écrit dans chaque classe de test**, et un garde qui refuse une propriété d'instance qu'il ne libère pas — ni classe de base ni trait qui le ferait par réflexion. Une propriété typée non nullable se traite sans changer ce que le test éprouve (la rendre nullable, ou la désinitialiser) ; une valeur qu'un test lisait d'un test précédent est un défaut à nommer, pas à préserver. Un `tearDown` qui existe déjà appelle `parent::tearDown()` là où le parent en a un (un `KernelTestCase` éteint son noyau dans le sien).
 
 **T3 — les `static`**, là où la T1 les désigne : libérés par `tearDownAfterClass` quand ils sont à une classe ; pour une aide partagée (`SetupGames`), l'agent mesure ce que coûte de la reconstruire et rend la question (la libérer à chaque classe, ou la garder et le dire).
 
@@ -49,7 +46,7 @@ Dans les deux cas, une propriété typée non nullable se traite sans changer ce
 
 ## Ce qui est tranché d'avance
 
-- L'ADR 0459 : tout libérer dans `tearDown`, recréer dans `setUp` ; la limite n'est pas montée.
+- L'ADR 0459 : tout libérer dans `tearDown`, recréer dans `setUp` ; la limite n'est pas montée. L'ADR 0466 : un `tearDown` par classe.
 - **Tous les tests PHP du dépôt, sans exception** : `tests/Core`, `tests/Plugin/*`, `tests/Api`, `tests/Controller`, `tests/Twig` et tout autre dossier de `tests/` — la T2 ne s'arrête pas aux classes que la mesure désigne, et son garde tient la règle pour les tests à venir.
 - Rien sous `src/`. L'extension de mesure vit sous `tests/`.
 - Les deux plugins sont traités chacun dans ses tests, sans aide commune entre eux (ADR 0064) ; ce qui est commun vit sous `tests/` hors des dossiers de plugin.
