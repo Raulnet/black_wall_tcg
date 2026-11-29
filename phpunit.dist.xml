@@ -146,6 +146,10 @@
         </deprecationTrigger>
     </source>
 
+    <!--
+        Inerte tant que TEST_MEMORY_REPORT n'est pas posée : seule `make test-memory` la pose (task-240).
+    -->
     <extensions>
+        <bootstrap class="App\Tests\Support\PhpUnit\MemoryRecorderExtension"/>
     </extensions>
 </phpunit>
