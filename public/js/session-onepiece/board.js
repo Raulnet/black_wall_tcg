@@ -39,6 +39,7 @@ import { concedeOffered } from './board-end.js';
 import { poseEnd, showConcede } from './board-end-gesture.js';
 import { idleActions, idleCards, voidHtml, waitHtml, waitingCards } from './board-effect.js';
 import { cardValuesHtml, playerValuesHtml } from './board-values.js';
+import { cardDetail, closeDetail } from './board-detail.js';
 
 const root = document.querySelector('[data-op-board]');
 
@@ -68,6 +69,8 @@ if (root) {
     const t = boardText(JSON.parse(root.dataset.texts || '{}'));
     hands(root);
     pages(root, t);
+    // Le détail d'une carte au panneau « En jeu » (E6/4.33), au survol ou à `I` — en lecture seule aussi.
+    cardDetail(root, { t, catalogue: JSON.parse(root.dataset.cards || '{}') });
     window.addEventListener('resize', () => {
         if (last.has(root)) {
             drawArrow(root, last.get(root));
@@ -185,6 +188,8 @@ export function render(root, data, t, catalogue, viewer, options = {}) {
     const log = holdLog(held.get(root) ?? NO_LOG, model.journal, model.journalBefore);
     keep(root, log);
     fillLog(root.querySelector('[data-log]'), logHtml({ ...model, journal: log.lines }, t));
+    // L'état reçu gagne le panneau (E6/4.33) : un détail ouvert se ferme avant que l'attente en cours n'y soit écrite.
+    closeDetail(root);
     root.querySelector('[data-in-play]').innerHTML = inPlayHtml(model, catalogue, t);
     root.querySelector('[data-ask]').innerHTML = askHtml(model, t, { ...options, catalogue });
     markEffects(root, model, t, options.live === true);
