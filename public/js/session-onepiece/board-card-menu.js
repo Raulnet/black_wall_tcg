@@ -4,9 +4,10 @@
  * Le clic droit sur une carte de face du plateau — là où la E6/4.33 offre déjà un détail : la main, les deux terrains,
  * la fenêtre de consultation (`OpLook`, le mulligan compris), une carte tenue au panneau — ouvre un petit menu ancré au
  * pointeur. Une seule entrée aujourd'hui, « Details », qui ouvre une fenêtre au centre de la colonne du plateau : la
- * carte en grand, son nom, son numéro, ses caractéristiques imprimées et son texte anglais entier — le balisage du
- * panneau (`detailBlocksHtml()`, `board-detail.js`), repris tel quel. Une carte de dos, ou un numéro que le catalogue ne
- * porte pas, n'a aucune entrée : le clic droit y reste celui du navigateur.
+ * carte à gauche, 300 px de haut, et à sa droite son nom, son numéro, ses caractéristiques imprimées et son texte
+ * anglais entier (E6/4.37.1, ADR 0465) — le balisage du panneau (`detailBlocksHtml()`, `board-detail.js`), repris tel
+ * quel, que la seule feuille `op-app.css` dispose autrement dans la fenêtre. Une carte de dos, ou un numéro que le
+ * catalogue ne porte pas, n'a aucune entrée : le clic droit y reste celui du navigateur.
  *
  * LE GESTE EST CELUI DU PLATEAU RIFTBOUND (task-32), recopié dans sa forme et non importé (ADR 0064) : la touche du
  * menu contextuel ou `Maj` + `F10` sur la carte qui a le focus ouvre le menu sous elle ; les flèches, `Début` et `Fin`
@@ -53,12 +54,15 @@ export function menuEntries(number, catalogue) {
     return known ? [{ key: 'details' }] : [];
 }
 
-/** Le balisage du menu : une feuille du thème (`op-modal`), une entrée par bouton (`op-btn op-btn--ghost`). */
+/**
+ * Le balisage du menu : une liste à un seul trait (`op-menu`, sans la feuille `op-modal` ni son double trait —
+ * E6/4.37.1, ADR 0464 point 2), une entrée par bouton (`op-btn op-btn--ghost`).
+ */
 export function menuHtml(entries, t) {
     const items = entries.map((entry) => `<button type="button" class="op-btn op-btn--ghost" role="menuitem"`
         + ` tabindex="-1" data-menu-entry="${entry.key}">${t.html(`menu.${entry.key}`)}</button>`).join('');
 
-    return `<div class="op-modal op-menu" role="menu" tabindex="-1" aria-label="${t.html('menu.aria')}" ${MENU}>`
+    return `<div class="op-menu" role="menu" tabindex="-1" aria-label="${t.html('menu.aria')}" ${MENU}>`
         + `${items}</div>`;
 }
 

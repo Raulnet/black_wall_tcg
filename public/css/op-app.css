@@ -47,20 +47,154 @@
   justify-content: center;
 }
 
-/* Le menu contextuel d'une carte (E6/4.37, ADR 0461). Le thème n'a AUCUN menu ancré à un point : il a ses morceaux —
-   la feuille par-dessus (`op-modal` : le papier, le double trait « ceci est par-dessus ») et ses boutons
-   (`op-btn op-btn--ghost` dans une modale : la case, l'encre, le survol au guide), employés tels quels. Manque
-   l'ancrage au pointeur, que rien d'autre ne donne : `position: fixed` (la modale est `relative`, posée dans un voile),
-   `left`/`top` posés en JS au geste ; `z-index` au-dessus du voile d'une fenêtre de consultation (20), le mulligan
-   compris ; la largeur de ses entrées au lieu de la feuille de 980 px ; une marge intérieure à la mesure d'une liste,
-   non d'une fenêtre ; les entrées en colonne. À REMONTER AU DESIGN : un composant « menu contextuel » ancré à un point
-   — sa largeur, son ombre, son entrée animée, son repli au bord de l'écran. */
+/* Le menu contextuel d'une carte (E6/4.37, ADR 0461 ; un seul trait depuis la E6/4.37.1, ADR 0464 point 2). Le thème
+   n'a AUCUN menu ancré à un point. La 4.37 y posait sa feuille par-dessus (`op-modal` : le papier, le trait de case et
+   le double trait « ceci est par-dessus ») autour d'un bouton cerné à son tour — trois contours pour une entrée. Le
+   menu n'est plus une `op-modal` : c'est une liste posée sur l'intérieur d'une case (`--op-case`), cernée d'UN trait de
+   case à l'encre (`--op-stroke`, `--op-ink`), sans le double trait. S'y ajoute l'ancrage au pointeur, que rien d'autre
+   ne donne : `position: fixed`, `left`/`top` posés en JS au geste ; `z-index` au-dessus du voile d'une fenêtre de
+   consultation (20), le mulligan compris ; la largeur de ses entrées ; une marge intérieure à la mesure d'une liste ;
+   les entrées en colonne. À REMONTER AU DESIGN : un composant « menu contextuel » ancré à un point — un seul trait
+   d'encre sur l'intérieur d'une case, ses entrées sans cadre et pleines au survol ; restent à dessiner sa largeur, son
+   ombre, son entrée animée, son repli au bord de l'écran. */
 .op-ink .op-menu {
   position: fixed;
   z-index: 40;
   width: max-content;
-  padding: 6px;
+  padding: 4px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
+  background: var(--op-case);
+  color: var(--op-ink);
+  border: var(--op-stroke) solid var(--op-ink);
+}
+
+/* Une entrée du menu (E6/4.37.1). Hors d'une `op-modal`, l'entrée fantôme du thème (`.op-btn--ghost`) est l'encre
+   claire d'un bouton posé sur l'encre (`--op-case` sur fond transparent) : illisible sur la case du menu. La 4.37 la
+   tenait de `.op-ink .op-modal .op-btn--ghost`, cadre compris. Ici : l'encre sur fond transparent, SANS cadre (le
+   trait reste transparent, sa largeur gardée pour que le survol ne déplace rien), alignée à gauche comme une ligne de
+   liste, à la cible de clic et au corps de la 4.37 (les mesures d'`.op-ink .op-modal .op-btn`). Le survol et le focus
+   gardent ceux du thème : le plein au guide (`.op-btn:hover`), que ce sélecteur plus fort doit redire, et le halo
+   `:focus-visible` de la couche, qu'il ne touche pas. */
+/* Le menu lui-même prend le focus quand il s'ouvre à la souris (la flèche entre ensuite dans ses entrées) : le halo
+   `:focus-visible` de la couche lui rendait le second contour que la 4.37.1 retire. Le focus visible reste celui de
+   l'entrée qui l'a ; la liste ouverte se voit assez sans halo. */
+.op-ink .op-menu:focus-visible {
+  outline: none;
+}
+
+.op-ink .op-menu .op-btn {
+  background: transparent;
+  color: var(--op-ink);
+  border-color: transparent;
+  text-align: left;
+  font-size: 1.0625rem;
+  padding: 9px 18px 10px;
+}
+
+.op-ink .op-menu .op-btn:hover {
+  background: var(--op-guide);
+  border-color: var(--op-guide);
+  color: var(--op-case);
+}
+
+/* La fenêtre de détail disposée en fiche (E6/4.37.1, ADR 0465) : la carte à GAUCHE, 300 px de haut, et à sa droite le
+   nom, le numéro, les caractéristiques et le texte — la disposition de la fiche d'une carte (`/cards/{id}`). Le thème
+   a une fiche (`.op-fiche`, 300 px de colonne, une carte de 420 px), mais pour un ÉCRAN : ses blocs sont les siens
+   (`op-fiche__stats`), pas ceux du panneau que la fenêtre reprend (`detailBlocksHtml()`), et sa carte n'est pas de
+   300 px. La feuille d'outil (`op-modal--tool`) n'a que 460 px : la fenêtre prend la largeur qu'il faut au texte à
+   côté d'une carte de 214 px (300 × 5/7). */
+.op-ink .op-modal--card {
+  width: min(100%, 720px);
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+/* La grille de la fiche : la carte sur toute la hauteur de la colonne de gauche ; à droite le nom, les caractéristiques
+   (absentes d'une carte qui n'en imprime pas : leur rang s'efface) puis le texte, qui prend le reste. Les blocs se
+   suivent par leur marge et non par un `row-gap`, qu'une rangée vide garderait. La feuille d'outil est une colonne
+   flexible : sans `flex: none`, une colonne de plateau basse rétrécissait la grille sous la hauteur de la carte, et le
+   texte débordait sous elle ; la feuille défile plutôt. */
+.op-ink .op-card-window {
+  flex: none;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  column-gap: 24px;
+  align-items: start;
+}
+
+/* La carte de la fenêtre : 300 px de haut, fixes (ADR 0465 — ni la hauteur maximale de l'ADR 0464, ni les
+   `min(224px, 28cqh)` de la carte agrandie du panneau que le thème lui donnait, `.op-side__card .op-card`). Le thème
+   centre la carte du panneau dans sa colonne et l'écarte du haut ; ici elle part du coin de la colonne de gauche. */
+.op-ink .op-card-window .op-side__card {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  padding: 0;
+}
+
+.op-ink .op-card-window .op-side__card .op-card {
+  --card-h: 300px;
+}
+
+/* La pile de la carte réserve sous elle la place de la languette « DON!! » d'une carte en jeu (`.op-side__stack`,
+   14 px et plus) et sa ligne de texte : la fenêtre montre la carte imprimée, sans DON!!, et la colonne de droite se
+   borne à la hauteur de la pile — sans ce retrait, le texte descendait d'une vingtaine de pixels sous la carte. */
+.op-ink .op-card-window .op-side__stack {
+  display: flex;
+  padding: 0;
+}
+
+/* Le nom, les caractéristiques et le texte, à droite, chacun à son rang : le thème les empile dans le panneau. */
+.op-ink .op-card-window .op-side__name {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0 0 8px;
+}
+
+.op-ink .op-card-window .op-side__calc {
+  grid-column: 2;
+  grid-row: 2;
+  margin: 0 0 8px;
+}
+
+/* Le texte défile SEUL quand il dépasse la hauteur de la carte : sans hauteur propre (`height: 0`), il ne fait pas
+   grandir la fenêtre, et il prend toute celle que la carte laisse sous le nom et les caractéristiques (`min-height:
+   100%` de son rang). Le thème ne borne pas le texte du panneau : il le masque quand la colonne est basse. */
+.op-ink .op-card-window .op-side__text {
+  grid-column: 2;
+  grid-row: 3;
+  height: 0;
+  min-height: 100%;
+  overflow-y: auto;
+}
+
+/* Trop étroite pour les deux côte à côte (la colonne du plateau sous 600 px : la carte, l'écart et au moins 240 px de
+   texte ne tiennent plus dans la fenêtre), la fiche passe en une colonne — la carte en haut, centrée, le texte dessous,
+   à sa hauteur, la fenêtre défilant s'il le faut. C'est ce que la fiche de `/cards/{id}` fait sur un écran étroit. */
+@container op-table (max-width: 600px) {
+  .op-ink .op-card-window {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  .op-ink .op-card-window .op-side__card {
+    grid-row: auto;
+    justify-content: center;
+    margin-bottom: 12px;
+  }
+
+  .op-ink .op-card-window .op-side__name,
+  .op-ink .op-card-window .op-side__calc,
+  .op-ink .op-card-window .op-side__text {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .op-ink .op-card-window .op-side__text {
+    height: auto;
+    min-height: 0;
+    overflow-y: visible;
+  }
 }

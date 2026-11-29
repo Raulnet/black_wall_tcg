@@ -138,6 +138,17 @@
          data-cards="{{ cards|json_encode }}"
          data-texts="{{ texts|json_encode }}">
         <nav class="op-tools" aria-label="{{ 'tools.aria'|trans({}, 'onepiece_board') }}">
+            {# Le retour à la liste des parties (E6/4.35) : un bouton de la barre, qui reste un lien — la navigation ne
+               passe pas par le JS. Il est le premier de la barre, et son icône est une flèche de sortie qui pointe vers
+               la GAUCHE, quitter la partie (E6/4.37.1, ADR 0465 ; la flèche à droite était celle de la 4.36.1). #}
+            <a class="op-tools__btn" href="{{ path('app_session_index', { game: game.id }) }}"
+               aria-label="{{ 'tools.games'|trans({}, 'onepiece_board') }}"
+               title="{{ 'tools.games_title'|trans({}, 'onepiece_board') }}">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M8 7l-5 5 5 5"/>
+                    <path d="M3 12h12"/></svg>
+            </a>
             <button type="button" class="op-tools__btn" disabled
                     aria-label="{{ 'tools.resume'|trans({}, 'onepiece_board') }}"
                     title="{{ 'tools.resume'|trans({}, 'onepiece_board') }}">
@@ -177,15 +188,6 @@
                      stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/>
                     <path d="M5 4h12l-2.5 4L17 12H5"/></svg>
             </button>
-            {# Le retour à la liste des parties (E6/4.35) : un bouton de la barre, qui reste un lien — la navigation ne
-               passe pas par le JS. Son icône est une flèche de sortie, quitter la partie (E6/4.36.1, ADR 0460). #}
-            <a class="op-tools__btn" href="{{ path('app_session_index', { game: game.id }) }}"
-               aria-label="{{ 'tools.games'|trans({}, 'onepiece_board') }}"
-               title="{{ 'tools.games_title'|trans({}, 'onepiece_board') }}">
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                     stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                    <path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
-            </a>
             <span class="op-tools__label" data-rank
                   title="{{ 'tools.rank_title'|trans({}, 'onepiece_board') }}"></span>
         </nav>
@@ -232,9 +234,10 @@
             </div>
             {# Le détail d'une carte en fenêtre (E6/4.37, ADR 0461), ouvert par « Details » du clic droit : une feuille
                d'outil sur la colonne du plateau, rien n'y est suspendu. `board-card-menu.js` y pose le balisage du
-               détail du panneau (E6/4.33) ; Échap, la croix ou le voile la ferment. #}
+               détail du panneau (E6/4.33), que `op-app.css` dispose en fiche : la carte à gauche, le texte à droite
+               (`op-modal--card`, `op-card-window` — E6/4.37.1, ADR 0465) ; Échap, la croix ou le voile la ferment. #}
             <div class="op-veil op-veil--light" data-card-window hidden>
-                <div class="op-modal op-modal--tool" role="dialog" aria-modal="true"
+                <div class="op-modal op-modal--tool op-modal--card" role="dialog" aria-modal="true"
                      aria-labelledby="op-card-window-title">
                     <div class="op-modal__head">
                         <h2 class="op-modal__title" id="op-card-window-title">
@@ -243,7 +246,7 @@
                         <button type="button" class="op-modal__close" data-card-window-close
                                 aria-label="{{ 'detail.close'|trans({}, 'onepiece_board') }}">×</button>
                     </div>
-                    <div data-card-window-body></div>
+                    <div class="op-card-window" data-card-window-body></div>
                 </div>
             </div>
         </div>

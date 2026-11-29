@@ -42,9 +42,9 @@ test('une carte de face a l’entrée « Details » ; une carte de dos, ou un nu
     assert.deepEqual(menuEntries('OP17-009', {}), []);
 });
 
-test('le menu : une feuille du thème, une entrée par bouton, dans la langue de la page', () => {
+test('le menu : un seul trait, une entrée par bouton, dans la langue de la page', () => {
     const en = menuHtml(menuEntries('OP17-009', CATALOGUE), EN);
-    assert.match(en, /^<div class="op-modal op-menu" role="menu" tabindex="-1" aria-label="Card actions" data-card-menu>/);
+    assert.match(en, /^<div class="op-menu" role="menu" tabindex="-1" aria-label="Card actions" data-card-menu>/);
     assert.match(en, /<button type="button" class="op-btn op-btn--ghost" role="menuitem" tabindex="-1" data-menu-entry="details">Details<\/button><\/div>$/);
     assert.match(menuHtml([{ key: 'details' }], FR), /aria-label="Actions de la carte".+>Détails<\/button>/);
 });
