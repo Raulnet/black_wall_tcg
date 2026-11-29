@@ -403,13 +403,15 @@ async function mulligan(game) {
         move: true,
         readonly: true,
         cards,
-        zones: [{ key: 'pile', tag: t.html('look.mulligan_zone'), rule: t.html('look.mulligan_rule'), ranked: false }],
+        // La clef de la case est le modificateur de CETTE fenêtre (E6/4.34) : `op-look.js` la pose en `data-zone`, et
+        // `op-app.css` agrandit les cartes de la fenêtre qui la porte, aucune autre.
+        zones: [{ key: 'mulligan', tag: t.html('look.mulligan_zone'), rule: t.html('look.mulligan_rule'), ranked: false }],
         actions: [
             { key: 'keep', label: t.html('look.keep'), kbd: t.html('look.key_keep') },
             { key: 'redraw', label: t.html('look.redraw'), kbd: t.html('look.key_redraw') },
         ],
     });
-    const back = look.zones.pile.map((item) => item.querySelector('.op-card')).filter(Boolean);
+    const back = look.zones.mulligan.map((item) => item.querySelector('.op-card')).filter(Boolean);
     const returning = window.OpAnim.batch(back, (card, i) => window.OpAnim.move(card, hand, { index: i }));
 
     return {

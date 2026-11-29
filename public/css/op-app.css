@@ -22,3 +22,17 @@
   --op-face-don:      url(/images/game/one_piece/don_face.jpg);
   --op-face-don-text: transparent;
 }
+
+/* La fenêtre du mulligan agrandie (E6/4.34). Le thème donne à toute fenêtre de consultation en cases superposées une
+   carte de 84 à 132 px (`.op-modal--look:has(.op-look--rows)`) dans une fenêtre d'au plus 1 040 px : de quoi ranger
+   une main entière, pas de quoi LIRE cinq cartes — nom, coût, puissance et illustration ne s'y distinguent pas. Le
+   mulligan n'a que cinq cartes et rien à ranger : sa fenêtre prend la largeur de la colonne du plateau (le voile
+   garde ses 24 px), et la carte la hauteur qui met les cinq sur une rangée — la largeur de la rangée (la fenêtre
+   moins ses 80 px de cadres et de marges, moins quatre écarts de 10 px) partagée en cinq, au gabarit 5/7 —, bornée
+   par la hauteur de la colonne moins ce que la fenêtre porte autour des cartes (≈ 290 px : titre, chapeau, en-tête
+   de la case, pied). La fenêtre se distingue par la clef de sa case (`data-zone="mulligan"`, posée par
+   `board-play.js`) : défausser, ordonner et consulter une pile gardent la taille du thème. */
+.op-ink .op-modal--look:has(.op-look__zone[data-zone="mulligan"]) {
+  width: 100%;
+  --look-h: max(84px, min((100cqi - 172px) * 7 / 25, 100cqh - 340px));
+}

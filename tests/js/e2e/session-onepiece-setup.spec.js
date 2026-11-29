@@ -21,6 +21,7 @@ import { TAG, deckId } from './_game.js';
 const ACE = 'Démonstration — Portgas D. Ace, rouge';
 const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
+const LOOK_CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.34-captures';
 const HUMAN = `${TAG}op-setup human`;
 const CPU = `${TAG}op-setup cpu`;
 
@@ -148,6 +149,40 @@ test('premier ou second, puis garder : les mélanges, la main de départ, le jou
 
     await expectPosedLikeDirect(page, board);
 });
+
+/*
+ * La fenêtre du mulligan agrandie (E6/4.34) : aux trois tailles d'écran de la fiche, les cinq cartes sur UNE rangée,
+ * la fenêtre dans la colonne du plateau, son pied visible. La borne : au moins deux fois la carte que le thème donne
+ * à cette colonne (`clamp(84px, 13cqh, 132px)`, la hauteur de la colonne lue dans la page) — la plus petite mesure,
+ * à 1 440 × 900, en fait 2,2 fois (253,7 px contre 114,9). Une capture par taille dans `4.34-captures/`.
+ */
+for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080]]) {
+    test(`le mulligan à ${width} × ${height} : cinq cartes lisibles sur une rangée, la fenêtre dans la colonne`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width, height });
+        const { board } = await open(page, 3, `look ${width}`);
+        const look = await untilMulligan(page, board);
+        const m = await page.evaluate(() => {
+            const box = (node) => node.getBoundingClientRect();
+            const cards = [...document.querySelectorAll('.op-look__item .op-card')].map(box);
+            return { cards: cards.map((c) => ({ top: Math.round(c.top), height: c.height })),
+                table: box(document.querySelector('.op-table')),
+                modal: box(document.querySelector('.op-modal--look')),
+                foot: box(document.querySelector('.op-modal--look .op-modal__foot')) };
+        });
+        const theme = Math.min(132, Math.max(84, 0.13 * m.table.height));
+        expect(m.cards).toHaveLength(5);
+        expect(new Set(m.cards.map((c) => c.top)).size, 'une seule rangée').toBe(1);
+        m.cards.forEach((c) => expect(c.height).toBeGreaterThanOrEqual(2 * theme));
+        expect(m.modal.left).toBeGreaterThanOrEqual(m.table.left);
+        expect(m.modal.right).toBeLessThanOrEqual(m.table.right);
+        expect(m.foot.bottom).toBeLessThanOrEqual(m.table.bottom);
+        await expect(look.locator('[data-act="redraw"]')).toBeInViewport();
+        await page.addStyleTag({ content: '.sf-toolbar, .sf-minitoolbar { display: none !important; }' });
+        await page.screenshot({ path: `${LOOK_CAPTURES}/op-mulligan-${width}x${height}.png` });
+    });
+}
 
 test('repiocher : cinq cartes nouvelles, le deck à 45, puis la Vie', async ({ page }) => {
     const { board } = await open(page, 3, 'redraw');
