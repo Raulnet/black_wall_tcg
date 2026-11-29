@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**400 ADR.**
+**401 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -406,3 +406,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0460](0460-trois-reponses-de-raulnet-sur-les-dos-le-mulligan-et-le-bouton-games-du-plateau-one-piece.md) | 2026-11-29 | acceptée | Trois réponses de Raulnet sur les dos, le mulligan et le bouton « Games » du plateau One Piece |
 | [0461](0461-le-detail-d-une-carte-du-plateau-one-piece-le-survol-au-panneau-et-le-clic-droit-qui-ouvre-une-fenetre-au-centre.md) | 2026-11-29 | acceptée | Le détail d'une carte du plateau One Piece : le survol au panneau, et le clic droit qui ouvre une fenêtre au centre |
 | [0462](0462-une-partie-one-piece-est-nulle-quand-les-deux-joueurs-passent-leur-tour-trois-fois-de-suite.md) | 2026-11-29 | acceptée | Une partie One Piece est nulle quand les deux joueurs passent leur tour trois fois de suite |
+| [0463](0463-trois-reponses-de-raulnet-sur-la-partie-nulle-one-piece-une-don-donnee-ne-compte-pas-un-compte-commun-le-compte-montre.md) | 2026-11-29 | acceptée | Trois réponses de Raulnet sur la partie nulle One Piece : une DON!! donnée ne compte pas, un compte commun, le compte montré |
