@@ -2,14 +2,18 @@
  * LE MENU CONTEXTUEL D'UNE CARTE, ET SON DÉTAIL EN FENÊTRE (one-piece E6/4.37, ADR 0461) — humain (siège 0, liste
  * Ace) contre CPU (liste Luffy).
  *
- * Quatre scénarios, une capture par geste dans `4.37-captures/` :
+ * Quatre scénarios, une capture par geste dans `4.37.1-captures/` (celles de la 4.37 restent dans `4.37-captures/`,
+ * la forme d'avant) :
  *   - le clic droit sur une carte de la main, puis « Details » : la fenêtre au centre montre la carte en grand, son
  *     nom, son numéro, son texte — ceux du catalogue servi ; puis sur un Personnage adverse, pendant que l'effet de
  *     Haruta attend sa cible (la partie de la 4.12.1) : la question garde ses gestes, l'effet reste au panneau ; une
  *     carte de dos n'a pas de menu ;
  *   - dans la fenêtre du mulligan : la fenêtre de détail passe au-dessus d'elle, et la rend telle quelle ;
  *   - au clavier seul : `Maj` + `F10` sur la carte qui a le focus, `Entrée`, puis `Échap` rend le focus à la carte ;
- *     `Échap` sur le menu le ferme et rend aussi le focus.
+ *     `Échap` sur le menu le ferme et rend aussi le focus ;
+ *   - la fenêtre disposée en fiche (E6/4.37.1, ADR 0465), mesurée à trois tailles d'écran : la carte à gauche, 300 px
+ *     de haut, le texte à sa droite ; puis la largeur sous laquelle le texte passe sous la carte. Le menu n'a qu'un
+ *     trait (ADR 0464, point 2) : chaque scénario qui l'ouvre le vérifie.
  *
  * Ce qui précède le geste se joue PAR LES ROUTES, la politique fixe de `session-onepiece-detail.spec.js`.
  */
@@ -21,7 +25,7 @@ import { TAG, deckId } from './_game.js';
 const ACE = 'Démonstration — Portgas D. Ace, rouge';
 const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
-const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.37-captures';
+const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.37.1-captures';
 const HUMAN = `${TAG}op-card-menu human`;
 const CPU = `${TAG}op-card-menu cpu`;
 const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
@@ -135,6 +139,53 @@ function watchErrors(page) {
 const menuOf = (board) => board.locator('[data-card-menu]');
 const windowOf = (board) => board.locator('[data-card-window]');
 
+/** Le menu ouvert n'a qu'UN trait (E6/4.37.1, ADR 0464 point 2) : pas de double trait, une entrée sans cadre. */
+async function expectOneStroke(board) {
+    const menu = menuOf(board);
+    await expect(menu).not.toHaveClass(/op-modal/);
+    const look = await menu.evaluate((node) => {
+        const entry = node.querySelector('[data-menu-entry]');
+        const [own, item] = [getComputedStyle(node), getComputedStyle(entry)];
+
+        return { outline: own.outlineStyle, border: own.borderTopStyle, entry: item.borderTopColor,
+            height: entry.getBoundingClientRect().height };
+    });
+    expect(look.outline).toBe('none');
+    expect(look.border).toBe('solid');
+    expect(look.entry).toBe('rgba(0, 0, 0, 0)');
+    expect(look.height).toBeGreaterThanOrEqual(40);
+}
+
+/**
+ * La fenêtre disposée en fiche (E6/4.37.1, ADR 0465) : la carte à gauche, 300 px de haut à ±1 px, le nom et le texte à
+ * sa droite. Rend les boîtes lues, pour les mesures.
+ */
+async function expectFiche(board) {
+    // L'entrée de la fenêtre est animée (`op-anim-swap`, ses blocs décalés un à un) : on mesure l'état posé.
+    await windowOf(board).evaluate((veil) => Promise.all(veil.getAnimations({ subtree: true })
+        .map((animation) => animation.finished)));
+    const boxes = await windowOf(board).evaluate((veil) => {
+        const box = (selector) => {
+            const node = veil.querySelector(selector);
+
+            return node ? node.getBoundingClientRect().toJSON() : null;
+        };
+        const image = veil.querySelector('.op-side__card .op-card img');
+
+        return { card: box('.op-side__card .op-card'), name: box('.op-side__name'), text: box('.op-side__text'),
+            image: image ? { natural: image.naturalHeight, width: image.naturalWidth } : null };
+    });
+    expect(Math.abs(boxes.card.height - 300)).toBeLessThanOrEqual(1);
+    expect(boxes.name.left).toBeGreaterThanOrEqual(boxes.card.right);
+    expect(boxes.name.top).toBeLessThan(boxes.card.bottom);
+    if (boxes.text) {
+        expect(boxes.text.left).toBeGreaterThanOrEqual(boxes.card.right);
+        expect(boxes.text.bottom).toBeLessThanOrEqual(boxes.card.bottom + 1);
+    }
+
+    return boxes;
+}
+
 /** La fenêtre ouverte montre le numéro, composé du catalogue servi : la carte, son nom, son numéro, son texte. */
 async function expectWindowOf(board, number) {
     const printed = JSON.parse(await board.getAttribute('data-cards'))[number];
@@ -154,6 +205,7 @@ async function details(page, board, card) {
     const menu = menuOf(board);
     await expect(menu).toBeVisible();
     await expect(menu.locator('[data-menu-entry]')).toHaveText(['Details']);
+    await expectOneStroke(board);
     await menu.locator('[data-menu-entry="details"]').click();
     await expect(menu).toHaveCount(0);
 }
@@ -173,9 +225,13 @@ test('le clic droit sur une carte de la main puis sur un Personnage adverse : «
         const hand = board.locator('[data-hand="bottom"] > .op-card[data-card]').first();
         await hand.click({ button: 'right' });
         await expect(menuOf(board)).toBeVisible();
+        await expectOneStroke(board);
         await shot(page, 'op-menu-hand');
+        await menuOf(board).locator('[data-menu-entry="details"]').hover();
+        await shot(page, 'op-menu-hand-hover');
         await menuOf(board).locator('[data-menu-entry="details"]').click();
         await expectWindowOf(board, await hand.getAttribute('data-card'));
+        await expectFiche(board);
         await shot(page, 'op-menu-hand-details');
         await windowOf(board).locator('[data-card-window-close]').click();
         await expect(windowOf(board)).toBeHidden();
@@ -184,8 +240,10 @@ test('le clic droit sur une carte de la main puis sur un Personnage adverse : «
         await expect(theirs).toHaveCount(1);
         await details(page, board, theirs);
         await expectWindowOf(board, await theirs.getAttribute('data-card'));
+        await expectFiche(board);
         await shot(page, 'op-menu-theirs-details');
-        // Un clic sur le voile ferme la fenêtre ; rien n'a été envoyé, la question attend toujours, l'effet est au panneau.
+        // Un clic sur le voile ferme la fenêtre ; rien n'a été envoyé, la question attend toujours, l'effet est au
+        // panneau.
         await windowOf(board).click({ position: { x: 4, y: 4 } });
         await expect(windowOf(board)).toBeHidden();
         await expect(ask).toBeVisible();
@@ -251,6 +309,8 @@ test('au clavier seul : Maj + F10, Entrée, puis Échap rend le focus à la cart
     await expect(entry).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await expect(entry).toBeFocused();
+    // Le focus visible reste le halo de la couche (`.op-ink :focus-visible`) : le menu n'a plus de cadre à lui prêter.
+    expect(await entry.evaluate((node) => getComputedStyle(node).outlineStyle)).toBe('solid');
     await shot(page, 'op-menu-key');
     await page.keyboard.press('Enter');
     await expectWindowOf(board, number);
@@ -264,3 +324,55 @@ test('au clavier seul : Maj + F10, Entrée, puis Échap rend le focus à la cart
     await expect(board.locator('[data-ask] [data-ask-kind="main"]')).toBeVisible();
     expect(errors).toEqual([]);
 });
+
+test('la fenêtre en fiche, mesurée : 300 px de carte à trois tailles, le texte dessous sous une largeur',
+    async ({ page }, info) => {
+        const errors = watchErrors(page);
+        const id = await create(page, 3, 'fiche');
+        await page.setViewportSize({ width: 1280, height: 720 });
+        await page.goto(`/sessions/${id}`);
+        const board = page.locator('[data-op-board]');
+        const first = board.locator('[data-ask] .op-side__ask[data-ask-kind="first_or_second"]');
+        await expect(first).toBeVisible({ timeout: 60_000 });
+        await first.locator('[data-answer="play_first"]').click();
+        const look = page.locator('.op-look-veil');
+        await expect(look.locator('.op-look__item .op-card')).toHaveCount(5);
+        await expect(look.locator('[data-act="keep"]')).toBeFocused();
+        const card = look.locator('.op-look__item .op-card').first();
+        await details(page, board, card);
+        await expectWindowOf(board, await card.getAttribute('data-card'));
+
+        const measured = {};
+        const table = () => page.locator('.op-table').evaluate((node) => node.getBoundingClientRect().width);
+        const heights = () => page.locator('.op-table').evaluate((node) => ({
+            table: node.getBoundingClientRect().height,
+            modal: node.querySelector('.op-modal--card').getBoundingClientRect().height,
+        }));
+        for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080]]) {
+            await page.setViewportSize({ width, height });
+            const boxes = await expectFiche(board);
+            measured[`${width}x${height}`] = { card: boxes.card.height, cardWidth: boxes.card.width,
+                table: await table(), heights: await heights(), image: boxes.image };
+            await shot(page, `op-card-window-${width}x${height}`);
+        }
+
+        // La largeur sous laquelle le texte passe sous la carte : la première, en descendant de 10 px en 10 px.
+        let stacked = null;
+        for (let width = 1280; width >= 640 && stacked === null; width -= 10) {
+            await page.setViewportSize({ width, height: 720 });
+            const below = await windowOf(board).evaluate((veil) => {
+                const [card, name] = ['.op-side__card .op-card', '.op-side__name']
+                    .map((selector) => veil.querySelector(selector).getBoundingClientRect());
+
+                return name.top >= card.bottom ? card.height : null;
+            });
+            if (below !== null) {
+                stacked = { viewport: width, table: await table(), card: below };
+                await shot(page, 'op-card-window-narrow');
+            }
+        }
+        measured.stacked = stacked;
+        await info.attach('measures', { body: JSON.stringify(measured), contentType: 'application/json' });
+        console.log(`MEASURES ${JSON.stringify(measured)}`);
+        expect(errors).toEqual([]);
+    });

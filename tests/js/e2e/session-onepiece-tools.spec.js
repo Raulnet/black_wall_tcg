@@ -3,7 +3,8 @@
  * barre d'outils lue telle que le navigateur la peint : le retour à la liste des parties est un bouton de la barre
  * (44 × 44, le cadre, l'icône, l'encre du survol) qui reste un lien, et le rang reste l'étiquette qu'il est.
  *
- * La capture de la barre va dans `4.35-captures/`.
+ * La capture de la barre va dans `4.35-captures/` ; celle du retour en premier, flèche à gauche, dans
+ * `4.37.1-captures/` (E6/4.37.1).
  */
 
 import { expect, test } from '@playwright/test';
@@ -40,6 +41,19 @@ test('« games » est un bouton de la barre qui reste un lien vers la liste des 
     await expect(games.locator('svg path')).toHaveCount(3);
     await expect(games.locator('svg')).toHaveAttribute('viewBox', '0 0 24 24');
     await expect(games.locator('svg')).toHaveAttribute('stroke-width', '2');
+    // Le premier enfant de la barre, avant « reprendre », et sa flèche pointe vers la GAUCHE (E6/4.37.1, ADR 0465) :
+    // la pointe est le point le plus à gauche du dessin, la porte à droite.
+    await expect(tools.locator('> *').first()).toHaveAttribute('href', /\/sessions\?game=\d+$/);
+    await expect(tools.locator('> *').nth(1)).toHaveAttribute('title', 'Resume at the start of a turn (to come)');
+    const arrow = await games.locator('svg path').evaluateAll((paths) => paths.map((one) => {
+        const box = one.getBBox();
+
+        return { x: box.x, width: box.width };
+    }));
+    const [door, head, shaft] = arrow;
+    expect(head.x).toBe(3);
+    expect(shaft.x).toBe(3);
+    expect(door.x).toBeGreaterThan(head.x + head.width);
     const hands = tools.locator('[data-tool="hands"]');
     const size = async (node) => node.evaluate((n) => {
         const box = n.getBoundingClientRect();
@@ -56,6 +70,7 @@ test('« games » est un bouton de la barre qui reste un lien vers la liste des 
     await page.addStyleTag({ content: '.sf-toolbar, .sf-minitoolbar { display: none !important; }' });
     await tools.screenshot({ path: `${CAPTURES}/op-tools-after.png` });
     await tools.screenshot({ path: '../../docs/tasks/one-piece/E6-plateau/4.36.1-captures/op-tools-exit.png' });
+    await tools.screenshot({ path: '../../docs/tasks/one-piece/E6-plateau/4.37.1-captures/op-tools-back-first.png' });
 
     // Le survol prend l'encre de guidage des autres boutons ; le clic suit le lien, sans JS.
     await games.hover();
