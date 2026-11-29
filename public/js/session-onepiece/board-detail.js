@@ -14,8 +14,10 @@
  * le tient fermé du début à la fin (`holdDetail`) — un effet, une carte révélée, un tampon ne sont jamais effacés.
  *
  * AUCUN GESTE N'EST GÊNÉ : rien ne s'ouvre pendant un glisser (`is-dragging-card`, `op-dnd.js`), une visée
- * (`is-aiming`), un dépôt offert sur le panneau (`fx-drop`) ni un pas animé. Les temps sont ceux de l'épreuve : le
- * survol s'ouvre après 260 ms, se referme 400 ms après qu'il a cessé. Le détail n'envoie rien.
+ * (`is-aiming`), un dépôt offert sur le panneau (`fx-drop`) ni un pas animé ; et une carte arrivée sous un pointeur
+ * immobile — le plateau reposé après un clic — n'ouvre rien tant que le pointeur n'a pas bougé (`armed`). Les temps
+ * sont ceux de l'épreuve : le survol s'ouvre après 260 ms, se referme 400 ms après qu'il a cessé. Le détail n'envoie
+ * rien.
  *
  * La moitié PURE (`detailHtml`, `showDetail`, `hideDetail`) est éprouvée par `tests/js/unit/session-onepiece-detail
  * .test.js` ; le survol et la touche par `tests/js/e2e/session-onepiece-detail.spec.js`.
@@ -119,7 +121,8 @@ export function hideDetail(sec) {
  * @param {{t: object, catalogue: object}} context
  */
 export function cardDetail(root, { t, catalogue }) {
-    const state = { held: false, shown: null, by: null, hovered: null, timer: null };
+    // `armed` : le pointeur a BOUGÉ depuis la dernière pose ; `at` : où il était vu la dernière fois.
+    const state = { held: false, shown: null, by: null, hovered: null, timer: null, armed: false, at: null };
     states.set(root, state);
     const later = (ms, fn) => {
         clearTimeout(state.timer);
@@ -156,10 +159,19 @@ export function cardDetail(root, { t, catalogue }) {
         }
         state.hovered = card;
         later(OPEN_MS, () => {
-            if (state.hovered === card && card.isConnected) {
+            if (state.hovered === card && card.isConnected && state.armed) {
                 open(card, 'hover');
             }
         });
+    });
+    // Un survol est un geste du joueur : une carte arrivée sous un pointeur IMMOBILE (le plateau reposé après un clic)
+    // n'ouvre rien. Un mouvement à la même place — celui que le navigateur rejoue après une mise en page — non plus.
+    document.addEventListener('pointermove', (event) => {
+        const at = `${event.clientX},${event.clientY}`;
+        if (at !== state.at) {
+            state.at = at;
+            state.armed = true;
+        }
     });
     root.addEventListener('pointerout', (event) => {
         const card = faceUp(event.target);
@@ -207,6 +219,7 @@ export function closeDetail(root) {
     clearTimeout(state.timer);
     state.shown = null;
     state.by = null;
+    state.armed = false;
     const sec = panelOf(root);
     if (sec) {
         hideDetail(sec);
