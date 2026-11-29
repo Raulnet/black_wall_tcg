@@ -59,7 +59,7 @@ Ouverte le 2026-11-23 ([ADR 0364](../../../adr/0364-le-moteur-one-piece-sort-du-
 | [4.36](4.36-le-dos-des-cartes-sur-le-plateau.md) | Le dos des cartes sur le plateau | V4 |
 | [4.36.1](4.36.1-trois-reprises-le-dos-allege-la-carte-du-mulligan-bornee-l-icone-de-sortie.md) | Trois reprises : le dos allégé, la carte du mulligan bornée, l'icône de sortie | V4 |
 | [4.37](4.37-le-menu-contextuel-d-une-carte-et-son-detail-en-fenetre.md) | Le menu contextuel d'une carte, et son détail en fenêtre | V4 |
-| [4.37.1](4.37.1-la-carte-du-detail-a-sa-hauteur-maximale-un-menu-sans-contour.md) | La carte du détail à sa hauteur maximale, un menu sans contour | V4 |
+| [4.37.1](4.37.1-la-fenetre-de-detail-la-carte-a-gauche-le-texte-a-droite-un-menu-sans-contour-le-retour-en-premier.md) | La fenêtre de détail : la carte à gauche, le texte à droite ; un menu sans contour ; le retour en premier | V4 |
 | [5.1](5.1-la-cloture-une-partie-entiere-jouee-a-l-ecran-les-lignes-de-la-liste-rattachees.md) | La clôture : une partie entière jouée à l'écran, les lignes de la liste rattachées | V5 |
 
 **Chaque fiche d'action porte quatre sections que Raulnet valide avant le lancement** : *Ce que le snapshot porte* (les clefs de l'état écrites par cette action), *Ce que la projection sert* (ce que chaque siège voit, ce qui est caché), *La ligne de journal*, *L'animation* (la ligne de `op-board-actions-animations.md` et la séquence du kit).

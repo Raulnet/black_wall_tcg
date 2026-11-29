@@ -1,7 +1,7 @@
 # ADR 0464 — Deux réponses de Raulnet sur le détail d'une carte en fenêtre One Piece : la carte à sa hauteur maximale, un menu sans contour
 
 **Date** : 2026-11-29
-**Statut** : acceptée
+**Statut** : acceptée — son point 1 est remplacé par l'ADR 0465
 **Décideur** : Raulnet, en conversation, après l'avoir vu à l'écran — rédigé par Fable
 **Task** : `docs/tasks/one-piece/E6-plateau/4.37-le-menu-contextuel-d-une-carte-et-son-detail-en-fenetre.md`
 

@@ -335,7 +335,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.36](one-piece/E6-plateau/4.36-le-dos-des-cartes-sur-le-plateau.md) — Le dos des cartes sur le plateau · V4
 - [x] [4.36.1](one-piece/E6-plateau/4.36.1-trois-reprises-le-dos-allege-la-carte-du-mulligan-bornee-l-icone-de-sortie.md) — Trois reprises : le dos allégé, la carte du mulligan bornée, l'icône de sortie · V4
 - [x] [4.37](one-piece/E6-plateau/4.37-le-menu-contextuel-d-une-carte-et-son-detail-en-fenetre.md) — Le menu contextuel d'une carte, et son détail en fenêtre · V4
-- [ ] [4.37.1](one-piece/E6-plateau/4.37.1-la-carte-du-detail-a-sa-hauteur-maximale-un-menu-sans-contour.md) — La carte du détail à sa hauteur maximale, un menu sans contour · V4
+- [ ] [4.37.1](one-piece/E6-plateau/4.37.1-la-fenetre-de-detail-la-carte-a-gauche-le-texte-a-droite-un-menu-sans-contour-le-retour-en-premier.md) — La fenêtre de détail : la carte à gauche, le texte à droite ; un menu sans contour ; le retour en premier · V4
 - [ ] [5.1](one-piece/E6-plateau/5.1-la-cloture-une-partie-entiere-jouee-a-l-ecran-les-lignes-de-la-liste-rattachees.md) — La clôture : une partie entière jouée à l'écran, les lignes de la liste rattachées · V5
 
 ## phase-3
