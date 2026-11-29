@@ -53,6 +53,10 @@ Ouverte le 2026-11-23 ([ADR 0364](../../../adr/0364-le-moteur-one-piece-sort-du-
 | [4.26](4.26-le-selecteur-de-langue-du-plateau.md) | Le sélecteur de langue du plateau | V4 |
 | [4.27](4.27-reprendre-la-partie-le-retour-arriere-a-l-ecran.md) | Reprendre la partie : le retour arrière à l'écran | V4 |
 | [4.28](4.28-les-touches-du-plateau-et-leur-liste.md) | Les touches du plateau et leur liste | V4 |
+| [4.33](4.33-le-detail-d-une-carte-au-panneau-en-jeu.md) | Le détail d'une carte au panneau « En jeu » | V4 |
+| [4.34](4.34-la-fenetre-du-mulligan-agrandie.md) | La fenêtre du mulligan agrandie | V4 |
+| [4.35](4.35-le-lien-games-de-la-barre-d-outils-en-bouton.md) | Le lien « Games » de la barre d'outils, en bouton | V4 |
+| [4.36](4.36-le-dos-des-cartes-sur-le-plateau.md) | Le dos des cartes sur le plateau | V4 |
 | [5.1](5.1-la-cloture-une-partie-entiere-jouee-a-l-ecran-les-lignes-de-la-liste-rattachees.md) | La clôture : une partie entière jouée à l'écran, les lignes de la liste rattachées | V5 |
 
 **Chaque fiche d'action porte quatre sections que Raulnet valide avant le lancement** : *Ce que le snapshot porte* (les clefs de l'état écrites par cette action), *Ce que la projection sert* (ce que chaque siège voit, ce qui est caché), *La ligne de journal*, *L'animation* (la ligne de `op-board-actions-animations.md` et la séquence du kit).
