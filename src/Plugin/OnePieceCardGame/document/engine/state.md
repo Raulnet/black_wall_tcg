@@ -1,4 +1,4 @@
-# Le contrat d'état 1.0 — ce qu'un snapshot One Piece porte
+# Le contrat d'état 1.1 — ce qu'un snapshot One Piece porte
 
 <a id="contrat"></a>
 
@@ -14,8 +14,10 @@ Ce fichier dit chaque clef telle que le code l'écrit, et la règle qu'elle cite
 
 <a id="version"></a>
 
-- **`1.0`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
-  jamais dedans ; le `$comment` du schéma nomme la même.
+- **`1.1`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
+  jamais dedans ; le `$comment` du schéma nomme la même. **Un payload `1.0` se relit encore** : il n'a pas
+  `lastGestureTurn`, que la relecture écrit au tour d'avant le sien (`turn − 1`, `0` avant le premier) — un compte de
+  tours passés à zéro, le tour en cours pouvant encore l'être ([plus bas](#last-gesture-turn)).
 - **La relecture lève** (`GameStateVersion::read()`) sur une version inconnue, et sur un payload qu'elle ne réécrirait
   pas à l'identique : une clef manquante, un type faux, une valeur hors d'un vocabulaire fermé (ce que
   `GameState::fromArray()` refusait déjà), **et** une clef que l'état ne lit pas ou une clef écrite là où l'état
@@ -36,6 +38,7 @@ Ce fichier dit chaque clef telle que le code l'écrit, et la règle qu'elle cite
 | `draws` | le nombre de tirages déjà faits sur la graine : un rejeu retombe sur les mêmes | — |
 | `policyPicks` | le compteur de hasard de la politique de chaque siège, `[siège 0, siège 1]` : les tirages qu'elle a déjà faits ([plus bas](#policy-picks)) | — |
 | `turn` | le tour, `0` avant le premier | `5.2.1.8`, `6.1.1` |
+| `lastGestureTurn` | le dernier tour où un geste qui compte a été fait, `0` avant le premier ([plus bas](#last-gesture-turn)) | ADR 0462 |
 | `firstPlayer` | le siège qui joue en premier, `null` avant qu'il soit annoncé | `5.2.1.5` |
 | `activeSeat` | le joueur au tour actif, `null` avant le premier tour | `6.1.1` |
 | `phase` | `refresh`, `draw`, `don`, `main`, `end`, ou `null` avant le premier tour | `6.2` → `6.6` |
@@ -74,6 +77,18 @@ un siège CPU sur les mêmes tirages, retour arrière compris
 il entre dans la 1.0 sans en changer le numéro. **Aucune règle ne le lit, et la projection ne le sert à aucun siège.**
 Un rejeu des faits (`Referee::replay()`) ne demande rien à une politique et le laisse à `[0, 0]` : la comparaison d'une
 partie à son rejeu se fait sans lui (`StatePolicy::engine()`).
+
+## Le dernier geste qui compte — `lastGestureTurn`
+
+<a id="last-gesture-turn"></a>
+
+Le tour où le joueur au tour actif a pour la dernière fois joué une carte, déclaré une attaque ou activé un effet
+(`Game/End/CountedGestures`), `0` avant le premier ; toute autre règle le recopie. La partie nulle de six tours passés
+de suite, trois par joueur, se lit dessus — **une règle de la plateforme**, aucun numéro du règlement
+([ADR 0462](../../../../../docs/adr/0462-une-partie-one-piece-est-nulle-quand-les-deux-joueurs-passent-leur-tour-trois-fois-de-suite.md),
+[ADR 0463](../../../../../docs/adr/0463-trois-reponses-de-raulnet-sur-la-partie-nulle-one-piece-une-don-donnee-ne-compte-pas-un-compte-commun-le-compte-montre.md)).
+Le compte n'est pas stocké : c'est le tour moins cette clef (`Game/End/IdleTurns`), et la projection le sert
+([`idleTurns`](#idle-turns)). Entrée par la `1.1`.
 
 ## Un siège — `seats[]`
 
@@ -125,7 +140,8 @@ dit.
 
 `result` (`victory`, `1.2.1` ; `double_defeat`, `9.2.1` ; `draw`, `11.1.1.1`), `winner` (le siège, `null` hors d'une
 victoire), `causes` (une par siège, `null` pour le vainqueur : `no_life` `9.2.1.1`, `deck_out` `9.2.1.2`,
-`concession` `1.2.3`, `card_effect` `1.2.5`, `loop` `11.1.1.1`). La relecture refuse un résultat, un vainqueur et des
+`concession` `1.2.3`, `card_effect` `1.2.5`, `loop` `11.1.1.1`, `idle_turns` — un `draw`, les deux sièges la
+portant — ADR 0462, une règle de la plateforme). La relecture refuse un résultat, un vainqueur et des
 causes qui ne s'accordent pas.
 
 ## La demande — `pending`
@@ -232,7 +248,7 @@ effet n'est pas servie du tout.
 |---|---|---|
 | `seed`, `draws` | **rien** : avec la graine, les mélanges — donc les deux decks et les deux mains — se recalculent | `3.2.2` |
 | `policyPicks` | **rien**, ni un siège ni l'appelant sans siège | ADR 0372 |
-| `artefacts`, `turn`, `firstPlayer`, `activeSeat`, `phase`, `outcome` | tels quels | — |
+| `artefacts`, `turn`, `lastGestureTurn`, `firstPlayer`, `activeSeat`, `phase`, `outcome` | tels quels | — |
 | `pending` | la demande **s'il est le siège interrogé** ; `null` sinon, une demande `trigger` comprise — sauf la demande **publique** : `discard_character` posée par l'action de jouer un sixième Personnage (aucun effet en cours de résolution), servie entière aux deux sièges ([ci-dessous](#demande-publique)) | `10.1.5.2`, `3.7.6.1` |
 | `battle` | tel quel, `attacker` et `target` publics ; **sans `checked`**, posé seulement pour une carte de Vie à `[Déclenchement]` | `7.1`, `10.1.5.1` |
 | `effects[]` | tels quels ; `cards` et `source.card` par leur nom de place quand la carte est cachée | `3.1.6` |
@@ -246,6 +262,18 @@ effet n'est pas servie du tout.
 | `seats[].zones.life` | cachées, les deux Vies, la sienne comprise — sauf une carte face visible, et la carte de sa Vie qu'une demande `trigger` lui pose | `3.10.2`, `3.10.2.1` |
 | `seats[].zones.trash`, `leader`, `character`, `stage` | telles quelles | `3.5.2`, `3.1.5` |
 | `seats[].don`, `battled`, `leaderDamagedWithoutLife` | tels quels, `holder` et `battled` par nom de place si la carte est cachée | `6.5.5.1` |
+
+<a id="idle-turns"></a>
+
+**Le compte des tours passés, `idleTurns`**, est servi à côté de l'état, **le même à chaque lecteur**, un siège comme
+l'appelant sans siège (ADR 0463, point 3 — `Game/End/IdleTurns::served()`) : `turns`, les tours passés de suite et
+**terminés** (le tour en cours ne compte qu'une fois fini), `limit` (`6`), `seats`, la part de chaque siège, siège 0
+puis siège 1, et `seatLimit` (`3`). Toujours servi : à zéro partout avant le premier tour et dès qu'un geste a compté
+dans le tour qui vient de finir ; `turns: 6` sur la partie qu'il a finie.
+
+```json
+{"turns": 4, "limit": 6, "seats": [2, 2], "seatLimit": 3}
+```
 
 **À côté de l'état**, la projection sert `derived` — par identité visible du terrain et de la main que le siège voit :
 `power`, `cost`, `keywords` (les `EffectKeyword` qu'elle a), `don` (les DON!! qui lui sont données), une clef absente

@@ -71,7 +71,7 @@ l'attribut ([La porte](#la-porte)).
 | `Game/Effect/` | la valeur dérivée, la lecture des mots-clefs d'effet, les effets permanents lus et les `Count` comptés, et la composition de ces lecteurs (`Readers`) ([Les effets en cours](#effets-en-cours), [Les mots-clefs](#mots-clefs)) |
 | `Game/Resolve/` | l'exécuteur d'effets : la vérification, l'ordre de résolution, les conditions, les verbes, ce qu'un effet désigne sur le terrain, les réponses à un effet qui demande, le K.O. et les fenêtres qu'il ouvre, ce qui protège d'un K.O., les interdictions et les invalidations ([L'exécuteur](#executeur), [Le terrain](#terrain), [Le K.O.](#en-cas-de-ko), [Remplacer, interdire, invalider](#remplacer-interdire-invalider)) |
 | `Game/Cost/` | les coûts d'effet et l'activation, `8.3` et `6.5.4` : lire un coût, le payer, `[Activation : Principale]`, `[Une fois par tour]` ([Les coûts d'effet](#couts-d-effet)) |
-| `Game/End/` | le traitement des règles et ses deux défaites, `9.1`, `9.2.1`, et l'abandon, `1.2.3` ([La fin de partie](#fin-de-partie)) |
+| `Game/End/` | le traitement des règles et ses deux défaites, `9.1`, `9.2.1`, l'abandon, `1.2.3`, et le nul de six tours passés, une règle de la plateforme ([La fin de partie](#fin-de-partie)) |
 
 ## Comment l'état est fait
 
@@ -778,16 +778,29 @@ boucle sans fin (`11.1.1.1`). Chaque siège porte sa cause, la même ou non (l'u
 <a id="partie-finie"></a>
 
 **Une partie finie** porte `GameState::$outcome` (`State/GameOutcome`) : son résultat (`State/GameResult`, chaque
-valeur citant sa règle) — une **victoire** (`1.2.1`), une **double défaite** (`9.2.1`) ou un **match nul**
-(`11.1.1.1`, dont aucune règle du Draft n'est encore le producteur : la forme existe pour qu'un nul ne s'écrive jamais
-comme une double défaite) —, le vainqueur ou `null`, et la cause que porte chaque siège (`EndCause`), le gagnant d'une
+valeur citant sa règle) — une **victoire** (`1.2.1`), une **double défaite** (`9.2.1`) ou un **match nul**, par la
+boucle de `11.1.1.1` (`loop`, qu'aucune règle du Draft ne produit) ou par six tours passés de suite (`idle_turns`,
+[plus bas](#tours-passes)) —, le vainqueur ou `null`, et la cause que porte chaque siège (`EndCause`), le gagnant d'une
 victoire n'en portant aucune. Sérialisé `{"result": "victory", "winner": 1, "causes": ["no_life", null]}` ; une
 relecture lève sur un résultat, un vainqueur et des causes qui se contredisent. La trace nomme la fin par la cause du
-perdant (`no_life`), ou par `double_defeat:no_life,deck_out` et `draw:loop,loop`. Son tour est `GameState::$turn`,
+perdant (`no_life`), ou par `double_defeat:no_life,deck_out`, `draw:loop,loop` et `draw:idle_turns,idle_turns`. Son tour est `GameState::$turn`,
 qu'aucun pas ne bouge plus. Elle n'a **plus de demande** (la fin la
 remplace), n'offre **aucune action**, `Advance` n'y fait plus aucun pas ; `judge()` refuse toute réponse par la règle de
 sa fin, et `AdvancingRules` refuse tout fait de la même règle — un abandon compris. `GameStateInvariants` refuse une
 partie finie qui demande encore.
+
+<a id="tours-passes"></a>
+
+**Six tours passés de suite, trois par joueur, font un match nul** — une règle de la **plateforme**, pas du règlement
+([ADR 0462](../../../../../docs/adr/0462-une-partie-one-piece-est-nulle-quand-les-deux-joueurs-passent-leur-tour-trois-fois-de-suite.md)) :
+aucun numéro ne la fonde, la cause `idle_turns` cite la décision (`EndCause::PLATFORM_RULE`, `ADR 0462`). Un tour est
+passé quand le joueur au tour actif n'y joue aucune carte, ne déclare aucune attaque et n'active aucun effet ; donner des
+DON!!, le début du tour, bloquer ou contrer ne comptent pas, et le compte est commun : le premier geste qui compte le remet
+à zéro ([ADR 0463](../../../../../docs/adr/0463-trois-reponses-de-raulnet-sur-la-partie-nulle-one-piece-une-don-donnee-ne-compte-pas-un-compte-commun-le-compte-montre.md)).
+`End/CountedGestures` écrit le tour du dernier geste qui compte (`GameState::$lastGestureTurn`), `End/IdleTurns` dit le
+compte et quand il finit la partie : à la phase de Fin, une fois les effets « Fin de votre tour » résolus, le tour non
+avancé (`Turn/EndPhase`). Une défaite passe avant, le traitement des règles tournant en tête de chaque pas
+([fiche E5/4.36](../../../../../docs/tasks/one-piece/E5-moteur/4.36-la-partie-nulle-apres-trois-tours-passes-par-chaque-joueur.md)).
 
 <a id="abandon"></a>
 
