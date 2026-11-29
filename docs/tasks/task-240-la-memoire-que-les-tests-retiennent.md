@@ -55,3 +55,259 @@ Une soixantaine de fichiers sous `tests/Plugin/OnePieceCardGame` portent un `pri
 ## Hors périmètre
 
 Les tests JavaScript ; l'instabilité de `session-onepiece-journal.spec.js:208` ; le rouge connu `HomeConsoleTest`.
+
+## Mesures
+
+<a id="t1-releve-240"></a>
+### T1 — le relevé, avant toute correction (`main` `20d00574` + l'extension, 2026-11-29)
+
+**Comment.** `make test-memory SUITE=… MEMORY_LIMIT=2G` : l'extension `tests/Support/PhpUnit/MemoryRecorderExtension.php`
+(PHPUnit 12.5.31, PHP 8.4.26) écrit `var/test-memory/{suite}.csv`, une ligne par classe après `gc_collect_cycles()`.
+**La limite est relevée à 2 Go pour CE passage seul** (`-d memory_limit=2G`), pour que `core` aille au bout ;
+`docker/php/conf.d/memory-limit.ini` n'est pas touché. Trois mots, pour lire les chiffres :
+
+- *retenu* : `memory_get_usage()` après le ramasse-miettes — les octets vivants ;
+- *pic vivant* : `memory_get_peak_usage()` relevé à la fin de chaque test (PHPUnit 12 le remet à zéro à chaque
+  `Test\Prepared`, `DispatchingEmitter::testPrepared()`) ;
+- *pic réel* : `memory_get_usage(true)` — les blocs pris au système. **C'est lui que `memory_limit` compare**
+  (`zend_alloc.c` confronte la demande à `real_size`), et c'est lui que PHPUnit imprime en « Memory: ». Le réel ne
+  redescend presque pas : un pic de 140 Mo laisse ses blocs au processus.
+
+| Suite | Tests | Classes | Avant le 1er test | dont construction de la suite | Retenu à la fin | Pic vivant | Pic réel | Durée |
+|---|---|---|---|---|---|---|---|---|
+| `core` | 3 449 | 329 | 71,7 Mo | 52,1 Mo | **306,9 Mo** | 425,1 Mo | **511 Mo** | 4 min 25 s |
+| `engine` | 4 932 | 524 | 84,6 Mo | 65,0 Mo | 181,4 Mo | 1 106,4 Mo | 1,16 Go | 47 min 17 s |
+| `cardast` | 509 | 53 | 27,1 Mo | 7,5 Mo | 105,4 Mo | 137,1 Mo | 169 Mo | 12 s |
+| `deck` | 853 | 67 | 31,2 Mo | 11,6 Mo | 99,4 Mo | 117,5 Mo | 129 Mo | 16 s |
+
+`core` : 3 449 tests, un rouge (`HomeConsoleTest`, connu, hors périmètre), 3 notices PHPUnit. `engine` : vert ; ses
+dernières minutes ont tourné à côté des mesures de construction ci-dessous (même conteneur, 16 cœurs), sa durée est
+donc un majorant. L'amorçage (PHPUnit + `tests/bootstrap.php`) pèse 19,6 Mo dans les quatre.
+
+**`engine` ne passe que parce que trois de ses tests montent la limite eux-mêmes** —
+`ini_set('memory_limit', '1536M')` dans `PlaysEverythingTest`, `ChainSeatTest`, `ChainCommittedPaymentTest` (le
+premier depuis la task-182). Le passage s'exécute donc sous 1,5 Go dès sa 200e classe. Mesuré : `PlaysEverythingTest`
+monte seul à 1 106 Mo vivants ; `GameSessionOnePieceEffectTest`, qui ne touche pas la limite, à 520 Mo vivants dans
+la suite et **493 Mo réels joué seul** (1 test, 58 s, vert) — dans la suite, il passe grâce à la limite qu'un autre
+test a laissée. Avant la 200e classe, le pic réel d'`engine` est 491 Mo (`ResponseAuditPlayedSessionTest`, l'incident
+du 2026-11-13). C'est une entorse au point 4 de l'ADR 0459, non touchée par la T1.
+
+<a id="t1-instances-240"></a>
+### Ce que tiennent les instances : rien après leur test (mesuré)
+
+Le fait de départ « PHPUnit garde chaque instance de `TestCase` jusqu'à la fin du processus » **est faux pour la
+version installée**. `PHPUnit\Framework\TestSuite::run()` (12.5.31) vide `$this->tests`, puis dépile chaque test
+(`array_pop`) avant de le jouer : une fois joué, plus rien ne le référence. Sonde mesurée (une classe de deux tests, le
+premier pose 50 Mo dans une propriété d'instance et garde une `WeakReference` sur lui-même) : au second test de la
+MÊME classe, la référence est déjà nulle et la mémoire est redescendue à 19,8 Mo. **Une propriété d'instance ne vit
+que le temps de son test** : elle compte dans le pic de ce test, jamais dans le retenu.
+
+<a id="t1-core-240"></a>
+### `core` — les vingt plus gros écarts, et ce qui les tient
+
+Écart = retenu à la fin de la classe moins retenu à la fin de la précédente. Les quatre colonnes de droite donnent
+l'écart de la MÊME classe dans quatre passages d'expérience non commités ([plus bas](#t1-experience-240)) : les
+`static` des classes de test remis à leur valeur par défaut à la fin de chaque classe ; les mêmes plus ceux des aides
+de `tests/` et de `src/` ; `opcache.enable_cli=1` (le code compilé sort du tas) ; les deux. **La colonne qui tombe à
+zéro nomme la cause.**
+
+| # | classe | tests | écart (Mo) | cumul | statics remis | + aides et src | opcache | les deux |
+|---|---|---|---|---|---|---|---|---|
+| 1 | `Core\Card\Legality\CardLegalityTablesTest` | 7 | 21,5 | 21,5 | 21,5 | 21,5 | 4,9 | 4,9 |
+| 2 | `OnePieceCardGame\Resources\CardAstContractFixturesTest` | 62 | 19,2 | 40,8 | −0,1 | −0,1 | 19,2 | −0,1 |
+| 3 | `OnePieceCardGame\Resources\CardAstSchemaTest` | 97 | 19,2 | 59,9 | −0,2 | −0,2 | 19,2 | −0,2 |
+| 4 | `OnePieceCardGame\Service\GameSetup\OnePieceSeatMaskTest` | 6 | 9,5 | 69,4 | 0,0 | 0,0 | 9,5 | 0,0 |
+| 5 | `OnePieceCardGame\Game\Battle\BattleTest` | 27 | 8,7 | 78,1 | 8,7 | 5,6 | 3,8 | 0,8 |
+| 6 | `OnePieceCardGame\Service\GameSetup\Step\EffectStepsTest` | 8 | 7,2 | 85,3 | 0,0 | 0,0 | 7,2 | 0,0 |
+| 7 | `OnePieceCardGame\Service\GameSetup\Step\AnswerStepsTest` | 5 | 6,5 | 91,8 | 1,1 | 1,0 | 5,8 | 0,3 |
+| 8 | `OnePieceCardGame\Ast\Assembly\AttackConditionsReadingsTest` | 11 | 6,2 | 98,0 | 6,2 | 6,2 | 3,2 | 3,2 |
+| 9 | `OnePieceCardGame\Service\GameSetup\Step\EffectCardsTest` | 11 | 5,5 | 103,5 | 0,1 | 0,1 | 5,4 | 0,0 |
+| 10 | `OnePieceCardGame\Ast\Instruction\ActorCauseZoneTest` | 13 | 4,6 | 108,1 | 0,0 | 0,0 | 4,5 | 0,0 |
+| 11 | `OnePieceCardGame\Ast\Cost\OnePieceCostParserTest` | 32 | 4,5 | 112,5 | −0,1 | −0,1 | 4,5 | −0,1 |
+| 12 | `OnePieceCardGame\Ast\Selector\OnePieceSelectorParserTest` | 69 | 4,2 | 116,8 | −0,1 | −0,1 | 4,2 | −0,1 |
+| 13 | `Api\CardCatalogControllerTest` | 10 | 4,2 | 121,0 | 4,2 | 4,2 | 0,8 | 0,8 |
+| 14 | `OnePieceCardGame\Ast\Assembly\SchemaOneFiveReadingsTest` | 11 | 3,3 | 124,3 | 3,3 | 3,3 | 3,3 | 3,3 |
+| 15 | `OnePieceCardGame\Ast\Segmentation\OnePieceEffectSegmenterTest` | 46 | 3,3 | 127,5 | −0,1 | −0,1 | 3,3 | −0,1 |
+| 16 | `OnePieceCardGame\Ast\Lexing\OnePieceTextLexerTest` | 50 | 3,2 | 130,7 | −0,1 | −0,1 | 3,2 | −0,1 |
+| 17 | `OnePieceCardGame\Ast\Golden\SecondSetGoldenTest` | 31 | 3,0 | 133,7 | 2,0 | 2,0 | 3,0 | 2,0 |
+| 18 | `OnePieceCardGame\Ast\Assembly\RetainedCardsTest` | 5 | 2,8 | 136,5 | 2,8 | 2,8 | 2,8 | 2,8 |
+| 19 | `OnePieceCardGame\Ast\Assembly\EnteredCardsTest` | 4 | 2,8 | 139,3 | 2,8 | 2,8 | 2,8 | 2,8 |
+| 20 | `OnePieceCardGame\Ast\Assembly\ReadableFormsTest` | 12 | 2,7 | 142,0 | 2,7 | 2,7 | 2,7 | 2,7 |
+
+Les causes, **mesurées** par la colonne qui s'annule, **lues** dans le code pour le nom de la valeur :
+
+- **`static` de la classe de test, jamais libéré** — 2 et 3 (`$corpus`, le corpus en tableau, 19,4 Mo chacun : deux
+  copies du même fichier), 4 (`$states`), 6 (`$census`, sans `tearDownAfterClass`), 7 et 9 (`$power`, un
+  `CurrentPower` d'environ 5,4 Mo : leur `tearDownAfterClass` ne libère que `$census`), 10 à 12, 15, 16 (parseurs,
+  lexique et faces gardés par la classe ou par sa base `InstructionTestCase` / `SelectorTestCase`).
+- **`static` DE FONCTION** (`static $assembler = null;` dans une méthode) — 8, 14, 17 à 20 : aucune des trois
+  expériences ne les touche, et c'est la preuve. La réflexion ne sait pas remettre à zéro une variable statique de
+  fonction, `tearDownAfterClass` ne l'atteint pas sans réécrire la méthode. Mesuré à part (construction identique à
+  `RetainedCardsTest::assemble()`) : **2,8 Mo et 0,13 s par assembleur**. 35 classes de
+  `tests/Plugin/OnePieceCardGame/Ast` en gardent un ; leur somme d'écarts reste à **82,8 Mo** quand tout le reste est
+  libéré et le code sorti du tas.
+- **Code compilé et premier noyau Symfony** — 1 (le premier `bootKernel()` du passage : 16,6 Mo de ses 21,5 sont du
+  code), 13, et la part « opcache » de 5. Sans opcache en CLI (`opcache.enable_cli => Off`), chaque classe chargée
+  reste dans le tas jusqu'à la fin : **77,5 Mo du retenu final de `core` sont du code** (306,9 → 229,5 Mo sous
+  opcache). Ce n'est la fuite d'aucun test, et aucun `tearDown` n'y touche.
+- **Aides partagées de `tests/` et caches de `src/`** — 5 (`SetupGames::$corpus`, `PermanentReading::$read`, que
+  toute la famille `Game/` lit) : leur remise à zéro à chaque classe ne rend que **3,4 Mo** sur toute la suite.
+- **Data provider** : aucun des vingt — ils pèsent avant le premier test ([ci-dessous](#t1-providers-240)).
+- **Propriété d'instance jamais libérée** : aucune, par construction ([ci-dessus](#t1-instances-240)).
+
+<a id="t1-providers-240"></a>
+### Avant le premier test — ce que coûtent les data providers
+
+PHPUnit appelle TOUS les providers en construisant la suite, avant `ExecutionStarted`, et range chaque jeu de données
+dans l'instance de test qui le recevra ; l'instance, et ses données avec elle, part après son test. Mesuré sur `core` :
+**52,1 Mo** entre l'amorçage et le premier test, dont 33,3 Mo sous opcache — donc **~19 Mo de code de test compilé** ;
+les 128 providers de `core` laissent **15,9 Mo** à la sortie de leur appel (sonde sur `DataProviderMethodFinished`,
+0,34 s en tout, le plus lourd 0,82 Mo : `FifteenthSetGoldenTest::testTheArtifactIsTheGoldenOne`) ; le reste, ~17 Mo,
+est l'arbre des 3 449 instances et de leurs métadonnées. `engine` : 65,0 Mo avant le premier test, 3,6 Mo laissés par
+ses 121 providers. **Les providers ne font pas franchir la limite** : ce qu'ils posent est payé une fois et rendu au
+fil du passage.
+
+<a id="t1-512-240"></a>
+### Pourquoi `core` franchit 512 Mo depuis la E5/4.22
+
+Le passage meurt sur le **réel**, pas sur le vivant. Mesuré :
+
+- quand `RulebookLocaleTest` commence (classe 324 sur 329), `core` **retient 303,1 Mo** et a déjà pris **489 Mo réels**
+  au système ;
+- ces 489 Mo viennent des deux pics des relevés des soixante-dix parties : `AnswerStepsTest` (423,8 Mo vivants, le réel
+  passe à 479 Mo) et `EffectCardsTest` (425,1 Mo, 483 Mo réels) ; leur `$census` (142 et 136 Mo) est libéré par
+  `tearDownAfterClass`, mais les blocs restent au processus ;
+- `RulebookLocaleTest` et `RulebookXrefIdentityTest` travaillent sur 113 Mo vivants (303 → 416 Mo), et le réel arrive à
+  **507 puis 511 Mo** — sous 512 Mo à 1 Mo près dans ce passage-ci, au-dessus dans ceux du 2026-11-29 selon l'ordre des
+  blocs.
+
+La E5/4.22 n'a pas posé un gros coupable : elle a ajouté des tests aux relevés de parties (`EffectValuesTest` +155
+lignes, `EffectCardsTest`) et les quelques Mo qui manquaient. **Lu, non mesuré** : le relevé n'a pas été rejoué sur
+`e9827e54`. La réponse chiffrée : **306,9 Mo retenus, dont ~95 Mo de `static` de classes de test, ~83 Mo de `static`
+de fonction, ~78 Mo de code compilé, ~3 Mo d'aides et de caches de `src/`, le reste (~50 Mo) l'amorçage, les providers
+et le premier noyau** — plus 113 Mo de travail des tests du règlement, sur un réel que les deux relevés de 140 Mo ont
+déjà porté à 483 Mo.
+
+<a id="t1-experience-240"></a>
+### L'expérience — ce que rend chaque geste (non commitée, annulée)
+
+Passages entiers de `core`, `-d memory_limit=2G`, même base, même ordre. Les variantes 2 à 5 passent par une extension
+et une configuration d'expérience jamais suivies (`phpunit.t240.xml`, `var/t240/`) ; la 6e ajoute à la main quatre
+`tearDownAfterClass` (`CardAstContractFixturesTest::$corpus`, `CardAstSchemaTest::$corpus`,
+`OnePieceSeatMaskTest::$states`, `EffectStepsTest::$census`), retirés par `git checkout` après le passage.
+
+| Variante | Retenu à la fin | Pic vivant | Pic réel | Rendu (réel) | Durée |
+|---|---|---|---|---|---|
+| 1. référence | 306,9 Mo | 425,1 Mo | 511 Mo | — | 266 s |
+| 2. `static` des classes de test remis à la fin de chaque classe | 212,3 Mo | 347,4 Mo | 425 Mo | **−86 Mo** | 245 s |
+| 3. + aides de `tests/` et caches de `src/` | 208,9 Mo | 347,3 Mo | 421 Mo | −90 Mo | 254 s |
+| 4. `opcache.enable_cli=1` seul | 229,5 Mo | 356,0 Mo | 438 Mo | −73 Mo | 229 s |
+| 5. 3 + 4 | 130,0 Mo | 276,9 Mo | 348 Mo | −163 Mo | 240 s |
+| 6. quatre `tearDownAfterClass` à la main | 258,4 Mo | 378,4 Mo | 467 Mo | **−44 Mo** | 271 s |
+
+Les mêmes comptes partout (3 449, un rouge `HomeConsoleTest`, 3 notices). Quatre lignes écrites à la main rendent
+48,6 Mo retenus et 44 Mo réels : `core` repasse sous 512 Mo avec 45 Mo de marge ; la variante 2 en laisse 87. Aucune
+ne touche aux `static` de fonction (~83 Mo).
+
+<a id="t1-statics-240"></a>
+### L'inventaire des `static` de donnée sous `tests/` (ADR 0467)
+
+Relevé par analyse du source (non suivi) : **150 déclarations dans 85 fichiers**, toutes sous `tests/Plugin/` — aucune
+dans `tests/Core`, `tests/Api`, `tests/Controller`, `tests/Twig`, `tests/Command`. **8** sont libérées par un
+`tearDownAfterClass`.
+
+| Dossier | Propriétés `static` | `static` de fonction | Ce qu'elles portent |
+|---|---|---|---|
+| `Plugin/OnePieceCardGame/Ast` | 56 | 34 | 37 × `?TrackedCardCorpus $corpus` (les faces, paresseuses) ; 34 × `static $assembler` ; parseurs, lexeur, segmenteur, faces, schéma |
+| `Plugin/OnePieceCardGame/Service` | 11 | 0 | 5 × `$census` (les relevés des soixante-dix parties), 4 × `?CurrentPower $power`, `$states`, `$rules` |
+| `Plugin/OnePieceCardGame/Resources` | 8 | 0 | 4 × `$corpus` (le corpus en tableau), `$texts`, `$rules` |
+| `Plugin/OnePieceCardGame/Game` | 1 | 0 | `SetupGames::$corpus` (`TrackedCorpus`) — lu par 83 appels dans 49 fichiers |
+| `Plugin/OnePieceCardGame/Deck`, `Query` | 1 | 1 | `$keywordIds`, `static $cards` |
+| `Plugin/Riftbound/Ast` | 28 | 0 | 7 × `$cards` + 7 × `?AstAssembler` (posés en `setUpBeforeClass`), deux `InteractionIndex`, `ChainYield`, `ChainCeiling`, les tables d'`EffectEventMapTest` |
+| `Plugin/Riftbound/Game`, `Service`, `Scenario`, `Analyzer` | 6 | 4 | des compteurs (`$placed`, `$count`), `BeliefServiceTest::$game`, `AgreementReaderTest::$base`, `DeclaredCorpusPathsTest::$baseline`, `static $corpus` de `RiftboundCardTypeRepairTest` |
+
+Les compteurs (`$placed`, `$count`, 5 déclarations) portent un état et non une donnée : un test qui lit un
+identifiant laissé par un autre dépend de l'ordre, l'ADR 0467 les vise aussi. **Hors `tests/`** : deux caches de
+`src/` (`PermanentReading::$read`, `TagVocabulary::$originIdByLabel`), mesurés à quelques Mo, hors périmètre.
+
+**Leur poids et UNE reconstruction** — mesurés un par un dans un processus neuf (la méthode qui remplit la valeur est
+appelée, puis rappelée après remise à zéro ; « tenu » = mémoire vivante gardée, données seules au second appel) :
+
+| Valeur | Tenu (données) | Une reconstruction | Qui la lit |
+|---|---|---|---|
+| `AnswerStepsTest::$census` | 142,3 Mo | 13,3 s | ses 5 tests |
+| `EffectCardsTest::$census` | 135,6 Mo | 14,3 s | ses 11 tests |
+| `EffectValuesTest::$census` | 41,3 Mo | 13,6 s | ses 9 tests |
+| `OnePieceEffectRequestTest::$census` | 14,1 Mo | 20,1 s | ses 3 tests |
+| `EffectStepsTest::$census` | 7,3 Mo | 13,3 s | ses 8 tests |
+| `OnePieceSeatMaskTest::$states` | 9,5 Mo | 3,9 s | ses 6 tests |
+| `CardAstContractFixturesTest::$corpus`, `CardAstSchemaTest::$corpus` | 19,4 Mo chacun | 0,02 s | 62 et 97 tests |
+| `static $assembler` (un des 35) | 2,8 Mo | 0,13 s | 609 tests en tout |
+| `SetupGames::$corpus` (lu en entier, 3 001 cartes) | 3,1 Mo | 0,03 s | 83 appels, 49 fichiers |
+| `TrackedCardCorpus` (toutes les faces) | 1,7 Mo | 0,03 s | 37 classes |
+| `SetupGames::referee()` (non gardé : rebâti à chaque appel) | 3,5 Mo | 0,02 s | — |
+| Riftbound `MechanicFacetTest::setUpBeforeClass` | 0,1 Mo (11,1 Mo au premier appel, code compris) | 0,39 s | 15 tests |
+| Riftbound `InteractionIndexTest::setUpBeforeClass` | 0,1 Mo (5,1 Mo) | 0,32 s | 23 tests |
+| Riftbound `AdditionalCostPhaseTest::setUpBeforeClass` | 1,1 Mo (6,0 Mo) | 0,01 s | 5 tests |
+
+**Reconstruire à chaque test — EXTRAPOLATION**, une reconstruction × (tests − 1), rien de joué : les cinq `$census`
+ajouteraient 53 + 143 + 109 + 40 + 93 s, `$states` 19 s, les 35 assembleurs 75 s, les deux corpus en tableau 3 s,
+Riftbound ~13 s : **`core` passerait de ~4 min 25 s à ~13 min**, dont 438 s pour les cinq `$census` seuls ; `cardast`
+gagnerait ~13 s. Le reste est sous la seconde.
+
+<a id="t1-partage-240"></a>
+### Les classes dont le partage est la raison d'être
+
+Celles qui construisent une fois le relevé des soixante-dix parties (`DraftRanks::all()`) ou du corpus entier pour
+beaucoup d'assertions. Durée de la classe dans le passage de référence ; sa construction est au tableau précédent.
+
+| Classe | Méthodes de test | Durée | Pic vivant | Ce qu'elle rejoue |
+|---|---|---|---|---|
+| `OnePieceCardGame\Service\GameSetup\Step\AnswerStepsTest` | 5 | 17,1 s | 423,8 Mo | les 70 parties |
+| `…\Step\EffectCardsTest` | 11 | 16,0 s | 425,1 Mo | les 70 parties (deux appels à `DraftRanks::all()`) |
+| `…\Step\EffectValuesTest` | 9 | 14,9 s | 343,6 Mo | les 70 parties (deux appels) |
+| `…\Step\EffectStepsTest` | 8 | 13,8 s | 315,9 Mo | les 70 parties |
+| `…\GameSetup\OnePieceEffectRequestTest` | 3 | 23,4 s | 285,3 Mo | les 70 parties |
+| `…\GameSetup\OnePieceSeatMaskTest` | 6 | 4,5 s | 282,5 Mo | des parties jouées, leurs états |
+| `OnePieceCardGame\Resources\CardAstContractFixturesTest` | 62 (provider) | 0,2 s | 249,3 Mo | le corpus en tableau |
+| `OnePieceCardGame\Resources\CardAstSchemaTest` | 97 (provider) | 0,2 s | 268,5 Mo | le corpus en tableau |
+
+Les six premières font **89,7 s sur 266** (34 % de `core`) et portent les deux pics qui montent le réel. Les deux
+dernières ne coûtent que 19,4 Mo et 0,02 s par construction : reconstruites à chaque test, elles ne posent pas de
+question de durée. Les 35 classes d'AST à `static $assembler` n'en sont pas : l'assembleur est un outil, pas un relevé.
+Côté `engine`, aucune classe ne partage un relevé par `static` ; ses coûts sont par test — `PlaysEverythingTest`
+(6 tests, 413 s, 1 106 Mo), les `Api\GameSessionOnePiece*` (1 à 5 tests, 36 à 128 s chacune, jusqu'à 520 Mo).
+
+<a id="t1-t2-240"></a>
+### Ce que la T2 (un `tearDown` par classe, ADR 0466) toucherait — compté
+
+Analyse du source (non suivie) : une propriété d'instance déclarée dans une classe `*Test.php`, et un `tearDown()` qui
+la remet à `null` ou l'`unset` — faute de quoi elle est « à libérer ».
+
+| Dossier | Classes | Avec propriétés d'instance | dont avec un `tearDown` | Classes à toucher | Propriétés à libérer | Typées non nullables / propriétés |
+|---|---|---|---|---|---|---|
+| `tests/Api` | 85 | 54 | 42 | 52 | 93 | 92 / 111 |
+| `tests/Controller` | 16 | 11 | 11 | 7 | 12 | 12 / 19 |
+| `tests/Core` | 45 | 10 | 7 | 10 | 15 | 14 / 15 |
+| `tests/Plugin/OnePieceCardGame` | 292 | 39 | 32 | 39 | 79 | 75 / 79 |
+| `tests/Plugin/Riftbound` | 532 | 57 | 32 | 57 | 70 | 63 / 70 |
+| `tests/Plugin/Magic` | 1 | 1 | 0 | 1 | 1 | 1 / 1 |
+| `tests/Twig` | 2 | 2 | 0 | 2 | 2 | 2 / 2 |
+| `tests/Command` | 1 | 1 | 1 | 1 | 1 | 1 / 1 |
+| **Total** | **974** | **175** | **125** | **169** | **273** | **260 / 298** |
+
+140 classes ont déjà un `tearDown` (le plus souvent l'extinction d'un noyau) ; 125 d'entre elles portent des
+propriétés et sont à compléter. Aucune propriété n'est `readonly`. **Ce que la T2 libérerait du retenu, d'après la
+mesure : 0 Mo** — une instance part avec son test — et au plus ce que chaque test tient pendant qu'il tourne. Elle tient
+la règle ; elle ne règle pas le dépassement de `core`.
+
+Le garde proposé : **un test sous `tests/`, hors des dossiers de plugin**, qui parcourt chaque `*Test.php` et, pour
+chaque classe concrète de `TestCase`, lit par réflexion ses propriétés d'instance DÉCLARÉES par elle
+(`getProperties()` filtré sur `getDeclaringClass()`), puis refuse celle que le corps de son `tearDown()` (lu par
+`token_get_all`) ne remet pas à `null` ni n'`unset`, en nommant classe et propriété ; le même test refuse, pour la T3,
+une propriété `static` non constante et une variable `static` de fonction sous `tests/`. Rangé dans une suite pour que
+`make test-suites-check` le compte.
+
+**Ce que ni la T2 ni un `tearDownAfterClass` ne couvrent** : les `static` de fonction (~83 Mo, 39 déclarations, dont
+35 assembleurs) ; le code compilé (~78 Mo, que seul `opcache.enable_cli` sortirait du tas — un réglage d'image, pas une
+règle de test) ; le premier noyau Symfony ; les caches `static` de `src/` (hors périmètre).
