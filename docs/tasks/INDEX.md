@@ -21,8 +21,8 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 21/21 | [README](one-piece/E2-construction-de-deck/README.md) |
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 16/16 | [README](one-piece/E3-analyse-de-deck/README.md) |
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 66/66 | [README](one-piece/E4-compilateur/README.md) |
-| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 82/88 | [README](one-piece/E5-moteur/README.md) |
-| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 23/39 | [README](one-piece/E6-plateau/README.md) |
+| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 83/88 | [README](one-piece/E5-moteur/README.md) |
+| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 24/40 | [README](one-piece/E6-plateau/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -267,7 +267,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.18](one-piece/E5-moteur/4.18-le-sixieme-personnage-sa-defausse-son-mouvement-et-sa-ligne-de-journal.md) — Le sixième Personnage : sa défausse, son mouvement et sa ligne de journal · V4
 - [x] [4.19](one-piece/E5-moteur/4.19-l-effet-qui-s-ouvre-et-se-resout-sa-carte-sa-fenetre-son-issue.md) — L'effet qui s'ouvre et se résout : sa carte, sa fenêtre, son issue · V4
 - [x] [4.20](one-piece/E5-moteur/4.20-les-cartes-deplacees-par-un-effet-leurs-mouvements-et-leurs-lignes-de-journal.md) — Les cartes déplacées par un effet : leurs mouvements et leurs lignes de journal · V4
-- [ ] [4.20.1](one-piece/E5-moteur/4.20.1-la-carte-revelee-par-une-recherche-se-montre.md) — La carte révélée par une recherche se montre · V4
+- [x] [4.20.1](one-piece/E5-moteur/4.20.1-la-carte-revelee-par-une-recherche-se-montre.md) — La carte révélée par une recherche se montre · V4
 - [x] [4.21](one-piece/E5-moteur/4.21-les-etats-et-les-valeurs-poses-par-un-effet-leurs-mouvements-et-leurs-lignes.md) — Les états et les valeurs posés par un effet : leurs mouvements et leurs lignes · V4
 - [ ] [4.21.1](one-piece/E5-moteur/4.21.1-la-ligne-d-une-valeur-posee-ecrit-sa-duree.md) — La ligne d'une valeur posée écrit sa durée · V4
 - [ ] [4.22](one-piece/E5-moteur/4.22-les-don-deplacees-par-un-effet-leurs-mouvements-et-leurs-lignes.md) — Les DON!! déplacées par un effet : leurs mouvements et leurs lignes · V4
@@ -305,9 +305,10 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.11](one-piece/E6-plateau/4.11-jouer-un-lieu-et-le-sixieme-personnage-a-l-ecran.md) — Jouer un Lieu et le sixième Personnage à l'écran · V4
 - [ ] [4.12](one-piece/E6-plateau/4.12-l-effet-joue-a-l-ecran-la-carte-qui-agit-en-jeu-son-issue.md) — L'effet joué à l'écran : la carte qui agit, « En jeu », son issue · V4
 - [x] [4.12.1](one-piece/E6-plateau/4.12.1-le-texte-de-l-effet-au-panneau-en-jeu.md) — Le texte de l'effet au panneau « En jeu » · V4
+- [ ] [4.12.2](one-piece/E6-plateau/4.12.2-les-mots-clefs-du-texte-de-l-effet-en-pastilles.md) — Les mots-clefs du texte de l'effet, en pastilles · V4
 - [ ] [4.13](one-piece/E6-plateau/4.13-les-cartes-deplacees-par-un-effet-a-l-ecran.md) — Les cartes déplacées par un effet, à l'écran · V4
 - [ ] [4.13.1](one-piece/E6-plateau/4.13.1-la-carte-revelee-part-de-sa-zone-et-va-du-panneau-a-la-main.md) — La carte révélée part de sa zone et va du panneau à la main · V4
-- [ ] [4.14](one-piece/E6-plateau/4.14-les-valeurs-les-marques-et-les-durees-a-l-ecran.md) — Les valeurs, les marques et les durées, à l'écran · V4
+- [x] [4.14](one-piece/E6-plateau/4.14-les-valeurs-les-marques-et-les-durees-a-l-ecran.md) — Les valeurs, les marques et les durées, à l'écran · V4
 - [ ] [4.15](one-piece/E6-plateau/4.15-les-don-par-effet-a-l-ecran.md) — Les DON!! par effet, à l'écran · V4
 - [ ] [4.16](one-piece/E6-plateau/4.16-les-demandes-d-effet-a-l-ecran-cibler-ne-rien-choisir-oui-ou-non-choisir-une-option.md) — Les demandes d'effet à l'écran : cibler, ne rien choisir, oui ou non, choisir une option · V4
 - [ ] [4.17](one-piece/E6-plateau/4.17-la-fenetre-de-consultation-branchee-regarder-garder-ranger-defausser-ordonner-ses-effets.md) — La fenêtre de consultation branchée : regarder, garder, ranger, défausser, ordonner ses effets · V4
