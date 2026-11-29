@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
 
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
+use App\Plugin\OnePieceCardGame\Game\State\EndCause;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepFact;
@@ -255,7 +256,7 @@ final class RankLines
 
     /**
      * [Above](#fin) — the line of the `game_over` a rank serves: `game.victory` its winner, `game.double_defeat` or
-     * `game.draw` no seat; none without one.
+     * `game.draw` no seat — `game.draw_idle_turns` for the draw of six turns passed (ADR 0462); none without one.
      *
      * @param array<int, string> $names
      *
@@ -274,11 +275,19 @@ final class RankLines
                     'subject' => $names[(int) $winner],
                 ]),
                 'double_defeat' => JournalEntry::of($sequence, $turn, null, JournalKey::GameDoubleDefeat, []),
-                default => JournalEntry::of($sequence, $turn, null, JournalKey::GameDraw, []),
+                default => JournalEntry::of($sequence, $turn, null, self::draw($move->fields['causes']), []),
             };
         }
 
         return $lines;
+    }
+
+    /** The line of a draw: by its cause, the one both seats carry (`idle_turns`, ADR 0462, or the loop). */
+    private static function draw(mixed $causes): JournalKey
+    {
+        return is_array($causes) && EndCause::IdleTurns->value === ($causes[0] ?? null)
+            ? JournalKey::GameDrawIdleTurns
+            : JournalKey::GameDraw;
     }
 
     /**

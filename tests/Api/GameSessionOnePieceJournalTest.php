@@ -51,7 +51,8 @@ final class GameSessionOnePieceJournalTest extends WebTestCase
         'main.play_event', 'battle.counter_event', 'battle.clash'];
 
     /** The keys of the end of the game and of an extra turn: `GameSessionOnePieceEndTest`'s and `EndStepsTest`'s. */
-    private const array END = ['game.victory', 'game.concede', 'game.double_defeat', 'game.draw', 'turn.extra'];
+    private const array END = ['game.victory', 'game.concede', 'game.double_defeat', 'game.draw', 'game.draw_idle_turns',
+        'turn.extra'];
 
     /**
      * The keys of an effect (E5/4.19): `GameSessionOnePieceEffectTest`'s and `EffectStepsTest`'s; of an answer to one

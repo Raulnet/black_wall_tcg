@@ -28,6 +28,7 @@ use App\Tests\Plugin\OnePieceCardGame\Game\Play\PlayGames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Resolve\FieldGames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Resolve\ResolveGames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Setup\SetupGames;
+use App\Tests\Plugin\OnePieceCardGame\Game\Turn\TurnGames;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -163,6 +164,26 @@ final class EndStepsTest extends TestCase
             $drawn->served(new StepNames(null)),
         );
         self::assertSame([['game.draw', null, []]], self::lines($state, $drawn, null));
+    }
+
+    /**
+     * ADR 0462 — the sixth turn passed in a row: the rank of its End phase is the end alone, `game_over` a draw by
+     * `idle_turns` for every reader, and its line `game.draw_idle_turns`.
+     */
+    public function test_six_turns_passed_serve_the_draw_alone(): void
+    {
+        $game = TurnGames::turns(TurnGames::setUp(5, TurnGames::ROBIN, TurnGames::KOALA), 5);
+        [$before, $after] = self::rank(ResolveGames::answer($game, 'end_main_phase', self::referee()));
+        $moves = self::moves($before, $after);
+
+        self::assertFalse($moves->partial);
+        foreach ([null, 0, 1] as $viewer) {
+            self::assertSame(
+                [['kind' => 'game_over', 'result' => 'draw', 'winner' => null, 'causes' => ['idle_turns', 'idle_turns']]],
+                $moves->served(new StepNames($viewer)),
+            );
+        }
+        self::assertSame([['game.draw_idle_turns', null, []]], self::lines($before, $moves, null));
     }
 
     /**

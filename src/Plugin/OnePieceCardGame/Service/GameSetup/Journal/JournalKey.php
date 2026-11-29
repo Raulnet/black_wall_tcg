@@ -48,6 +48,7 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
  * | `game.concede` | fact `concede` (1.2.3, E5/4.28) | `subject` (the seat that concedes) |
  * | `game.double_defeat` | the `game_over` of a double defeat (9.2.1, ADR 0295, E5/4.28) | — |
  * | `game.draw` | the `game_over` of a draw (11.1.1.1, E5/4.28) | — |
+ * | `game.draw_idle_turns` | the `game_over` of a draw by six turns passed in a row (ADR 0462, E5/4.36) | — |
  * | `turn.extra` | a `turn_start` with `extra` (E5/4.28) | `subject` |
  * | `effect.resolve` | an `effect` move `executed` (8.6, E5/4.19, `EffectLines`) | `cardname`, `window` |
  * | `effect.nothing` | an `effect` move `executed` whose rank changed nothing else (4.10.1) | `cardname`, `window` |
@@ -121,6 +122,7 @@ enum JournalKey: string
     case GameConcede = 'game.concede';
     case GameDoubleDefeat = 'game.double_defeat';
     case GameDraw = 'game.draw';
+    case GameDrawIdleTurns = 'game.draw_idle_turns';
     case TurnExtra = 'turn.extra';
     case EffectResolve = 'effect.resolve';
     case EffectNothing = 'effect.nothing';
@@ -163,7 +165,7 @@ enum JournalKey: string
     public function holes(): array
     {
         return match ($this) {
-            self::DecksShuffled, self::GameDoubleDefeat, self::GameDraw => [],
+            self::DecksShuffled, self::GameDoubleDefeat, self::GameDraw, self::GameDrawIdleTurns => [],
             self::OpeningHand, self::Life, self::TurnDraw, self::TurnDon => ['count', 'subject'],
             self::TurnStart => ['subject', 'turn'],
             self::MainGiveDon, self::EffectDonGive => ['cardname', 'count', 'subject'],

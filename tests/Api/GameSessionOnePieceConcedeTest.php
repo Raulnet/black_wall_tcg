@@ -48,6 +48,11 @@ final class GameSessionOnePieceConcedeTest extends WebTestCase
             $served['step']['moves'],
         );
         self::assertFalse($served['advance']);
+        $idle = $served['idleTurns'];
+        self::assertSame(['turns', 'limit', 'seats', 'seatLimit'], array_keys($idle), 'E5/4.36, ADR 0463: the count served');
+        self::assertSame([6, 3], [$idle['limit'], $idle['seatLimit']]);
+        self::assertSame($idle['turns'], $idle['seats'][0] + $idle['seats'][1]);
+        self::assertSame($projection['idleTurns'], $idle, 'a concession is no gesture that counts');
         $this->assertConcessionLines($sequence + 1);
         $decision = $this->decisionOf($sequence + 1);
         self::assertSame(['concede', 'concede', '1.2.3', 'accepted', []], [

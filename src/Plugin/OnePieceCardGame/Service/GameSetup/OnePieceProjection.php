@@ -6,6 +6,7 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup;
 
 use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
+use App\Plugin\OnePieceCardGame\Game\End\IdleTurns;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\PaymentBuffer;
 use App\Plugin\OnePieceCardGame\Game\Request\Arrangement;
@@ -35,7 +36,8 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\OnePieceStep;
  * only, empty for the other seat and a spectator — and for a seat, `awaiting` itself is null when another is asked,
  * but for a public request (`OnePieceHiddenCards#publique`, the discard of a sixth Character, one-piece E5/4.31);
  * `advance` — whether `POST /advance` has a step to take (an imposed step, or a CPU seat asked); `outcome`;
- * `resumable` — false when the snapshot names other CardAst artefacts than those served (ADR 0366): it is read, never
+ * `idleTurns` — the turns passed in a row and the share of each seat, with their limits, the same for every reader
+ * (ADR 0463, `End/IdleTurns#servi`); `resumable` — false when the snapshot names other CardAst artefacts than those served (ADR 0366): it is read, never
  * resumed, nothing is offered on it and no value is derived from it; `step` — what wrote this rank and its moves in
  * order, masked like the state (`Step/OnePieceStep`, one-piece E5/4.6), served at every rank, never stored;
  * `journal` — the last lines of the light journal up to this rank, translated, the same for every seat
@@ -108,6 +110,7 @@ final readonly class OnePieceProjection
             'arrangements' => $asked ? self::arrangements($offer) : [],
             'advance' => $resumable && (!$atRest || self::cpuAsked($session, $offer)),
             'outcome' => $state->outcome?->toArray(),
+            'idleTurns' => IdleTurns::served($state),
             'step' => $this->step->of($session, $snapshot, $state, $forSeat),
             'journal' => $this->journal->served($session, $journal),
             'journalBefore' => $journal->before?->toArray(),
