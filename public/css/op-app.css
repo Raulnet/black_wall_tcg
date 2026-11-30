@@ -50,13 +50,14 @@
 /* Le menu contextuel d'une carte (E6/4.37, ADR 0461 ; un seul trait depuis la E6/4.37.1, ADR 0464 point 2). Le thème
    n'a AUCUN menu ancré à un point. La 4.37 y posait sa feuille par-dessus (`op-modal` : le papier, le trait de case et
    le double trait « ceci est par-dessus ») autour d'un bouton cerné à son tour — trois contours pour une entrée. Le
-   menu n'est plus une `op-modal` : c'est une liste posée sur l'intérieur d'une case (`--op-case`), cernée d'UN trait de
-   case à l'encre (`--op-stroke`, `--op-ink`), sans le double trait. S'y ajoute l'ancrage au pointeur, que rien d'autre
+   menu n'est plus une `op-modal` : c'est une liste posée sur l'intérieur d'une case (`--op-case`), cernée d'UN trait
+   fin à l'encre (`--op-stroke-sm`, 1,5 px, le bord d'une carte ou d'une puce — E6/4.37.2, ADR 0470 point 1 ; le trait
+   de case, 3 px, jusqu'à la 4.37.1), sans le double trait. S'y ajoute l'ancrage au pointeur, que rien d'autre
    ne donne : `position: fixed`, `left`/`top` posés en JS au geste ; `z-index` au-dessus du voile d'une fenêtre de
    consultation (20), le mulligan compris ; la largeur de ses entrées ; une marge intérieure à la mesure d'une liste ;
    les entrées en colonne. À REMONTER AU DESIGN : un composant « menu contextuel » ancré à un point — un seul trait
-   d'encre sur l'intérieur d'une case, ses entrées sans cadre et pleines au survol ; restent à dessiner sa largeur, son
-   ombre, son entrée animée, son repli au bord de l'écran. */
+   fin d'encre sur l'intérieur d'une case, ses entrées sans cadre et pleines au survol ; restent à dessiner sa
+   largeur, son ombre, son entrée animée, son repli au bord de l'écran. */
 .op-ink .op-menu {
   position: fixed;
   z-index: 40;
@@ -67,7 +68,7 @@
   gap: 2px;
   background: var(--op-case);
   color: var(--op-ink);
-  border: var(--op-stroke) solid var(--op-ink);
+  border: var(--op-stroke-sm) solid var(--op-ink);
 }
 
 /* Une entrée du menu (E6/4.37.1). Hors d'une `op-modal`, l'entrée fantôme du thème (`.op-btn--ghost`) est l'encre
@@ -99,14 +100,15 @@
   color: var(--op-case);
 }
 
-/* La fenêtre de détail disposée en fiche (E6/4.37.1, ADR 0465) : la carte à GAUCHE, 300 px de haut, et à sa droite le
-   nom, le numéro, les caractéristiques et le texte — la disposition de la fiche d'une carte (`/cards/{id}`). Le thème
-   a une fiche (`.op-fiche`, 300 px de colonne, une carte de 420 px), mais pour un ÉCRAN : ses blocs sont les siens
-   (`op-fiche__stats`), pas ceux du panneau que la fenêtre reprend (`detailBlocksHtml()`), et sa carte n'est pas de
-   300 px. La feuille d'outil (`op-modal--tool`) n'a que 460 px : la fenêtre prend la largeur qu'il faut au texte à
-   côté d'une carte de 214 px (300 × 5/7). */
+/* La fenêtre de détail disposée en fiche (E6/4.37.1, ADR 0465 ; la carte à 30 % de la hauteur depuis la E6/4.37.2,
+   ADR 0470) : la carte à GAUCHE et à sa droite le nom, le numéro, les caractéristiques et le texte — la disposition de
+   la fiche d'une carte (`/cards/{id}`). Le thème a une fiche (`.op-fiche`, 300 px de colonne, une carte de 420 px),
+   mais pour un ÉCRAN : ses blocs sont les siens (`op-fiche__stats`), pas ceux du panneau que la fenêtre reprend
+   (`detailBlocksHtml()`). La feuille d'outil (`op-modal--tool`) n'a que 460 px : la fenêtre prend la largeur de la
+   carte (30vh × 5/7), de l'écart (24 px), des marges de la feuille (40 px) et de 442 px de texte — ce que la 4.37.1
+   lui laissait à côté d'une carte de 300 px —, bornée par la colonne du plateau. */
 .op-ink .op-modal--card {
-  width: min(100%, 720px);
+  width: min(100%, 30vh * 5 / 7 + 506px);
   max-height: 100%;
   overflow-y: auto;
 }
@@ -125,9 +127,11 @@
   align-items: start;
 }
 
-/* La carte de la fenêtre : 300 px de haut, fixes (ADR 0465 — ni la hauteur maximale de l'ADR 0464, ni les
-   `min(224px, 28cqh)` de la carte agrandie du panneau que le thème lui donnait, `.op-side__card .op-card`). Le thème
-   centre la carte du panneau dans sa colonne et l'écarte du haut ; ici elle part du coin de la colonne de gauche. */
+/* La carte de la fenêtre : 30 % de la hauteur de la fenêtre du NAVIGATEUR (ADR 0470 point 2 : 216 px à 720, 324 px à
+   1 080, 648 px à 2 160), à la place des 300 px fixes de l'ADR 0465 qu'un écran 4K rendait petits. `vh` et non
+   `cqh` : la hauteur dite est celle de l'écran, pas celle de la colonne du plateau (le conteneur `op-table`), plus
+   basse de la barre d'outils. Le thème centre la carte du panneau dans sa colonne et l'écarte du haut ; ici elle part
+   du coin de la colonne de gauche. */
 .op-ink .op-card-window .op-side__card {
   grid-column: 1;
   grid-row: 1 / -1;
@@ -135,7 +139,7 @@
 }
 
 .op-ink .op-card-window .op-side__card .op-card {
-  --card-h: 300px;
+  --card-h: 30vh;
 }
 
 /* La pile de la carte réserve sous elle la place de la languette « DON!! » d'une carte en jeu (`.op-side__stack`,
@@ -161,7 +165,9 @@
 
 /* Le texte défile SEUL quand il dépasse la hauteur de la carte : sans hauteur propre (`height: 0`), il ne fait pas
    grandir la fenêtre, et il prend toute celle que la carte laisse sous le nom et les caractéristiques (`min-height:
-   100%` de son rang). Le thème ne borne pas le texte du panneau : il le masque quand la colonne est basse. */
+   100%` de son rang). Le thème ne borne pas le texte du panneau : il le masque quand la colonne est basse. Il ne passe
+   JAMAIS sous la carte (ADR 0470 point 3 : la `@container op-table` de la 4.37.1 qui mettait la fiche en une colonne
+   sous 600 px est retirée) : une colonne de plateau étroite le resserre (`minmax(0, 1fr)`), il défile plus tôt. */
 .op-ink .op-card-window .op-side__text {
   grid-column: 2;
   grid-row: 3;
@@ -170,31 +176,3 @@
   overflow-y: auto;
 }
 
-/* Trop étroite pour les deux côte à côte (la colonne du plateau sous 600 px : la carte, l'écart et au moins 240 px de
-   texte ne tiennent plus dans la fenêtre), la fiche passe en une colonne — la carte en haut, centrée, le texte dessous,
-   à sa hauteur, la fenêtre défilant s'il le faut. C'est ce que la fiche de `/cards/{id}` fait sur un écran étroit. */
-@container op-table (max-width: 600px) {
-  .op-ink .op-card-window {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
-  }
-
-  .op-ink .op-card-window .op-side__card {
-    grid-row: auto;
-    justify-content: center;
-    margin-bottom: 12px;
-  }
-
-  .op-ink .op-card-window .op-side__name,
-  .op-ink .op-card-window .op-side__calc,
-  .op-ink .op-card-window .op-side__text {
-    grid-column: 1;
-    grid-row: auto;
-  }
-
-  .op-ink .op-card-window .op-side__text {
-    height: auto;
-    min-height: 0;
-    overflow-y: visible;
-  }
-}
