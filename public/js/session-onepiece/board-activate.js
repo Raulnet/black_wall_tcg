@@ -50,8 +50,9 @@ export function cardName(model, id, catalogue) {
 }
 
 function buttonHtml(id, label) {
+    // Le libellé dans un seul `span` : le bouton du thème écarte ses enfants (le libellé, sa touche).
     return `<button type="button" class="op-btn op-btn--ghost" data-answer="${escapeHtml(id)}" data-activate>`
-        + `${label}</button>`;
+        + `<span>${label}</span></button>`;
 }
 
 /**

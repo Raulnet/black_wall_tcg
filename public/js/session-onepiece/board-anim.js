@@ -729,6 +729,30 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
      * elles sont interchangeables, la pose remet la zone telle que l'état la sert, à l'ordre affiché près) — se
      * couchent en lot, puis glissent vers les épuisées ; le bilan suit. Celles en trop restent marquées.
      */
+    /**
+     * `DON!! −X` (ligne 5.3.3, démo B14, E6/4.18) : n DON!! de la zone de Coût — redressées ou épuisées, d'où le
+     * mouvement les sert, les engagées au renvoi d'abord (`data-returning`) — quittent la zone pour le deck DON!!, son
+     * compte monté d'une chacune ; une DON!! donnée qui part (`given`) efface la languette de sa carte, la pose recompte.
+     */
+    function giveBack(call, box, n) {
+        const to = pile(call.seat, 'dond') ?? box;
+        if (call.from === 'given') {
+            const badge = byId(call.card)?.querySelector('.op-card__don');
+
+            return badge ? anim.unbadge(badge).then(() => tick(call.seat, 'dond', n)) : tick(call.seat, 'dond', n);
+        }
+        const pick = call.from === 'rested' ? '.op-don__card.is-rested' : '.op-don__card:not(.is-rested)';
+        const all = [...box.querySelectorAll(pick)];
+        const leaving = [...all.filter((don) => don.hasAttribute('data-returning')),
+            ...all.filter((don) => !don.hasAttribute('data-returning'))].slice(0, n);
+        if (leaving.length === 0) {
+            return null;
+        }
+
+        return anim.batch(leaving, (don, i) => anim.leave(don, to, { index: i })
+            .then(() => tick(call.seat, 'dond', 1))).then(() => donSync(call.seat));
+    }
+
     function pay(call, box, n) {
         // Les premières inclinées d'abord (ADR 0435, réponse 3) : leur rang servi dans `payment.engaged`.
         const engaged = [...box.querySelectorAll('.op-don__card[data-engaged]:not(.is-rested)')]
@@ -819,6 +843,9 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
                 .then(() => tick(call.seat, 'dond', -1));
 
             return anim.batch(range, enter).then(() => donSync(call.seat, { 1: -n }));
+        }
+        if (call.to === 'don_deck') {
+            return giveBack(call, box, n);
         }
         if (call.from === 'active' && call.to === 'given') {
             return give(call, box, n);

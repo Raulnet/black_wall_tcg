@@ -339,8 +339,9 @@ test('pas assez : une DON!! inclinée, un Ace de coût 3 — le tampon s’ouvre
         await expect(ask(board, 'pay').locator('.op-side__q')).toHaveText('Pay 3 DON!!');
         expect(await marks(board)).toEqual([free[2]]);
         const paying = await served(page, id);
-        expect(paying.payment).toEqual({ seat: 0, for: { kind: 'play_card', card: ace }, due: { rest: 3 },
-            engaged: [free[2]] });
+        // La forme servie depuis la E5/4.24 : `due` porte aussi `return` et `cards`, et `returning`, `chosen` (E6/4.18).
+        expect(paying.payment).toEqual({ seat: 0, for: { kind: 'play_card', card: ace },
+            due: { rest: 3, return: 0, cards: 0 }, engaged: [free[2]], returning: [], chosen: [] });
         expect(paying.sequence).toBe(before);
         await expect(handCard(board, ace)).toHaveClass(/is-peek/);
         await shot(page, 'op-engage-short', true);

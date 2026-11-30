@@ -8,7 +8,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { readBoard } from '../../../public/js/session-onepiece/board-read.js';
+import { readBoard, readStep } from '../../../public/js/session-onepiece/board-read.js';
+import { planStep } from '../../../public/js/session-onepiece/board-step.js';
 import { askHtml } from '../../../public/js/session-onepiece/board-mid.js';
 import { activateChoiceHtml, activateClick, activateHtml, activateOffers, offersActivate } from
     '../../../public/js/session-onepiece/board-activate.js';
@@ -84,8 +85,9 @@ test('les activations offertes : par carte, dans l’ordre servi ; un bouton cha
     assert.equal(offersActivate(model), true);
     assert.deepEqual([...activateOffers(model.actions).keys()], ['s0-c08', 's0-c09']);
     const html = askHtml(model, EN, { live: true, catalogue: CATALOGUE });
-    assert.match(html, /data-answer="activate_effect:s0-c08=1" data-activate>Activate <b>Laffitte<\/b><\/button>/);
-    assert.match(html, /data-answer="activate_effect:s0-c09=2" data-activate>Activate <b>Nami<\/b> · effect 2</);
+    assert.match(html,
+        /data-answer="activate_effect:s0-c08=1" data-activate><span>Activate <b>Laffitte<\/b><\/span><\/button>/);
+    assert.match(html, /data-answer="activate_effect:s0-c09=2" data-activate><span>Activate <b>Nami<\/b> · effect 2</);
     assert.ok(html.indexOf('data-activate') < html.indexOf('end_main_phase'), 'avant « End turn »');
     assert.match(activateHtml(model, FR, CATALOGUE), />Activer <b>Laffitte<\/b></);
     assert.equal(activateHtml(readBoard(served({ legalActions: [action('end_main_phase')] }), 0), EN, CATALOGUE), '');
@@ -100,8 +102,8 @@ test('le clic sur une carte activable : sa seule activation part ; plusieurs ouv
     assert.equal(activateClick(model, 's0-c00'), null, 'une carte que l’offre ne nomme pas');
     const choice = activateChoiceHtml(model, 's0-c09', EN, CATALOGUE);
     assert.match(choice, /Which effect of <b>Nami<\/b>\?/);
-    assert.match(choice, /data-answer="activate_effect:s0-c09=1" data-activate>Effect 1</);
-    assert.match(choice, /data-answer="activate_effect:s0-c09=2" data-activate>Effect 2</);
+    assert.match(choice, /data-answer="activate_effect:s0-c09=1" data-activate><span>Effect 1</);
+    assert.match(choice, /data-answer="activate_effect:s0-c09=2" data-activate><span>Effect 2</);
     assert.match(choice, /data-activate-cancel>Cancel <kbd>Esc<\/kbd>/);
     assert.doesNotMatch(choice, /data-answer="[^"]*cancel/, 'Cancel n’envoie rien');
     assert.match(activateChoiceHtml(model, 's0-c09', FR, CATALOGUE), /Quel effet de <b>Nami<\/b> \?/);
@@ -206,4 +208,21 @@ test('un `pay_cost` nu seul est « Confirm » ; le paiement d’une carte jouée
     const html = payAskHtml(play, EN, CATALOGUE);
     assert.match(html, /To play <b>Gerd<\/b>\./);
     assert.match(html, />Cancel <kbd>Esc<\/kbd>/);
+});
+
+test('l’activation jouée, vue des deux sièges : le coût (DON!! épuisée ou renvoyée, la carte épuisée), sans partiel', () => {
+    const step = { sequence: 11, kind: 'activate_effect', seat: 0, moves: [
+        { kind: 'don', seat: 0, count: 1, from: 'active', to: 'rested', card: null },
+        { kind: 'don', seat: 0, count: 1, from: 'rested', to: 'don_deck', card: null },
+        { kind: 'rest', seat: 0, cards: ['s0-c08'] }] };
+    for (const viewer of [0, 1]) {
+        const data = served();
+        data.projection.forSeat = viewer;
+        data.projection.step = step;
+        const calls = planStep(readStep(data), readBoard(data, viewer), viewer).flat();
+        const ops = calls.map((call) => call.op);
+        assert.ok(ops.includes('rest'), 'chaque siège voit la carte s’épuiser');
+        assert.deepEqual(calls.filter((call) => call.op === 'don').map((call) => [call.from, call.to]),
+            [['active', 'rested'], ['rested', 'don_deck']]);
+    }
 });

@@ -313,8 +313,11 @@ test('6.13 : l’action offerte sans effet — « activatable · no effect » su
 
     const leader = board.locator(`[data-half="bottom"] .op-card[data-id="${idle[0].designates[0]}"]`);
     await expect(leader.locator('[data-fx-void]')).toHaveText('activatable · no effect');
-    // Une seule marque : les autres actions offertes n'en portent pas.
-    await expect(board.locator('[data-fx-void]')).toHaveCount(1);
+    // Deux marques, la carte et le bouton « Activate » de la Demande qui envoie l'action `idle` (E6/4.18 : l'épreuve
+    // pose le repère « aussi dans le bouton de l'offre », 6.13) ; les autres actions offertes n'en portent pas.
+    await expect(ask(board, 'main').locator(`[data-activate][data-answer="${idle[0].id}"] [data-fx-void]`))
+        .toHaveCount(1);
+    await expect(board.locator('[data-fx-void]')).toHaveCount(2);
     await shot(page, 'op-effect-idle');
     expect(sent).toEqual([]);
     expect(errors).toEqual([]);

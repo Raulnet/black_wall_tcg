@@ -1,0 +1,341 @@
+/*
+ * ACTIVER UN EFFET ET PAYER SON COÛT, À L'ÉCRAN (one-piece E6/4.18) — humain (siège 0) contre CPU, sur des parties
+ * réelles.
+ *
+ * Ce qui précède la demande se joue PAR LES ROUTES, avec la politique de la 4.16 (jouer la première carte offerte,
+ * attaquer le Leader adverse avec chaque attaquant offert une fois par tour, payer, désigner la première cible offerte,
+ * refuser toute autre question — et n'activer aucun effet), rejouée à l'identique à graine égale. Les cartes viennent
+ * d'une sonde non suivie (fiche 4.18, mesures) :
+ *
+ *   - la liste Teach, graine 1 : le Leader `OP09-081`, `[Activate: Main]` dont le coût fait défausser une carte de la
+ *     main — la demande `target` du paiement (`due.cards`) ;
+ *   - la liste Teach, graine 1 : `OP09-095`, ① et « ce Personnage » — le tampon `due.rest` ;
+ *   - la liste Koala, graine 2 : `OP17-086`, « You may trash 1 {Elbaph} type card from your hand: Draw 2 cards » — le
+ *     « Yes » d'un coût facultatif, refusé par les routes jusqu'à la E5/4.24, le cas qui a motivé la fiche ;
+ *   - la liste Kaido, graine 1 : `OP17-058`, « [When Attacking] [Once Per Turn] DON!! −1: … » — le tampon
+ *     `due.return`.
+ */
+
+import { expect, test } from '@playwright/test';
+
+import { TAG, deckId } from './_game.js';
+
+const ACE = 'Démonstration — Portgas D. Ace, rouge';
+const KOALA = 'koala_hand_cream_11_10_2026';
+const TEACH = 'black_teach_sabotee_yp_11_08_2026';
+const KAIDO = 'purple_kaido_shimomon_11_12_2026';
+const SHOTS = 'test-results';
+const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.18-captures';
+const HUMAN = `${TAG}op-activate human`;
+const CPU = `${TAG}op-activate cpu`;
+const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
+    'choose_nothing', 'decline_replacement', 'keep_hand', 'play_first', 'discard_character', 'choose_option'];
+
+test.setTimeout(600_000);
+
+const api = async (page, method, url, data) => {
+    const response = await page.request[method](url, data ? { data } : undefined);
+    const body = await response.json();
+    expect(body.success, JSON.stringify(body.error ?? {})).toBe(true);
+
+    return body.data;
+};
+
+async function create(page, decks, seed, label) {
+    const ids = [await deckId(page, decks[0]), await deckId(page, decks[1])];
+    const created = await api(page, 'post', '/api/sessions', {
+        seats: [{ deck: ids[0], controller: 'human', name: HUMAN }, { deck: ids[1], controller: 'cpu', name: CPU }],
+        seed,
+        matchId: `${TAG}op-activate ${label}`,
+    });
+
+    return created.sessionId;
+}
+
+/** La politique de la 4.16 : aucune activation n'est prise. */
+function answerOf(projection, attacked) {
+    const { awaiting: asked, legalActions: acts, arrangements: arranged } = projection;
+    if (asked.kind === 'main') {
+        const play = acts.find((one) => one.kind === 'play_card');
+        const attack = acts.find((one) => one.kind === 'declare_attack' && !attacked.has(one.designates[0]));
+        if (play) {
+            return play.id;
+        }
+        if (attack) {
+            attacked.add(attack.designates[0]);
+
+            return attack.id;
+        }
+
+        return acts.find((one) => one.kind === 'end_main_phase').id;
+    }
+    if (asked.kind === 'attack_target') {
+        const leader = projection.state.seats[1].zones.leader[0].id;
+
+        return (acts.find((one) => one.designates?.[0] === leader) ?? acts[0]).id;
+    }
+    if (asked.kind === 'pay') {
+        return (acts.find((one) => one.id === 'pay_cost') ?? acts.find((one) => one.kind === 'pay_cost')
+            ?? acts.find((one) => one.kind.startsWith('decline'))).id;
+    }
+    if (asked.kind === 'target') {
+        const pick = acts.find((one) => one.kind === 'choose_target');
+        const many = arranged.find((one) => one.kind === 'choose_target');
+        if (pick) {
+            return pick.id;
+        }
+        if (many) {
+            return `choose_target:${many.candidates.slice(0, many.sizes[0]).join(',')}`;
+        }
+    }
+    const declined = DECLINES.map((kind) => acts.find((one) => one.kind === kind)).find(Boolean);
+    if (declined || acts[0]) {
+        return (declined ?? acts[0]).id;
+    }
+    const ranged = arranged.find((one) => one.kind === 'place_in_order');
+
+    return `place_in_order:${ranged.candidates.slice(0, ranged.sizes[0]).join(',')}${ranged.sides ? '=0' : ''}`;
+}
+
+const zonesOf = (projection) => projection.state.seats.flatMap((seat) => Object.values(seat.zones)
+    .filter(Array.isArray).flat());
+const numberOf = (projection, id) => zonesOf(projection).find((one) => one?.id === id)?.card ?? null;
+
+/** La demande `main` du joueur où l'activation de la carte `number` est offerte. */
+const activable = (number) => (projection) => projection.awaiting?.seat === 0 && projection.awaiting.kind === 'main'
+    && projection.legalActions.some((one) => one.kind === 'activate_effect'
+        && numberOf(projection, one.designates[0]) === number);
+
+/** La demande `kind` de la carte `number` posée au joueur. */
+const askedBy = (kind, number) => (projection) => projection.awaiting?.seat === 0
+    && projection.awaiting.kind === kind && numberOf(projection, projection.awaiting.source?.card) === number;
+
+async function drive(page, id, until) {
+    let attacked = new Set();
+    let turn = null;
+    for (let guard = 0; guard < 3000; guard += 1) {
+        const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
+        expect(projection.outcome).toBeNull();
+        if (until(projection)) {
+            return projection;
+        }
+        if (projection.state.turn !== turn) {
+            attacked = new Set();
+            turn = projection.state.turn;
+        }
+        if (projection.awaiting?.seat !== 0) {
+            expect(projection.advance).toBe(true);
+            await api(page, 'post', `/api/sessions/${id}/advance`, { seq: projection.sequence });
+            continue;
+        }
+        await api(page, 'post', `/api/sessions/${id}/action`, { seq: projection.sequence,
+            actionId: answerOf(projection, attacked) });
+    }
+    throw new Error('the request never came');
+}
+
+/** La page ouverte, ses erreurs de console et ses envois `/action` relevés — les images refusées exceptées (4.5). */
+async function open(page, id, errors, sent) {
+    page.on('console', (message) => {
+        const image = /\.(png|jpe?g|webp|gif)(\?|$)/i.test(message.location()?.url ?? '');
+        if (message.type() === 'error' && !(image && message.text().startsWith('Failed to load resource'))) {
+            errors.push(message.text());
+        }
+    });
+    page.on('pageerror', (error) => errors.push(String(error)));
+    page.on('request', (request) => {
+        if (request.method() === 'POST' && /\/action$/.test(request.url())) {
+            sent.push(request.postDataJSON().actionId);
+        }
+    });
+    await page.goto(`/sessions/${id}`);
+
+    return page.locator('[data-op-board]');
+}
+
+async function shot(page, name) {
+    await page.addStyleTag({ content: '.sf-toolbar, .sf-minitoolbar { display: none !important; }' });
+    await page.screenshot({ path: `${SHOTS}/${name}.png` });
+    await page.screenshot({ path: `${CAPTURES}/${name}.png` });
+}
+
+const ask = (board, kind) => board.locator(`[data-ask] [data-ask-kind="${kind}"]`);
+const state = async (page, id) => (await api(page, 'get', `/api/sessions/${id}/state`)).projection;
+const offered = (board) => board.locator('.op-card.fx-select').evaluateAll((nodes) => nodes.map((n) => n.dataset.id)
+    .sort());
+const rankOf = async (board) => Number(await board.getAttribute('data-sequence'));
+const nameOf = async (board, number) => JSON.parse(await board.getAttribute('data-cards'))[number].name;
+const activation = (served, number) => served.legalActions.find((one) => one.kind === 'activate_effect'
+    && numberOf(served, one.designates[0]) === number);
+const choices = (served) => served.legalActions.filter((one) => one.kind === 'choose_target')
+    .map((one) => one.designates[0]).sort();
+
+test('le Leader `OP09-081` : la carte activable au clic, le coût d’une carte de la main, « Don’t pay », puis payé', async ({
+    page,
+}) => {
+    const errors = [];
+    const sent = [];
+    const id = await create(page, [TEACH, ACE], 1, 'teach-leader');
+    const before = await drive(page, id, activable('OP09-081'));
+    const offer = activation(before, 'OP09-081');
+    const leader = offer.designates[0];
+    const board = await open(page, id, errors, sent);
+    const main = ask(board, 'main');
+    await expect(main.locator(`[data-activate][data-answer="${offer.id}"]`)).toContainText(
+        `Activate ${await nameOf(board, 'OP09-081')}`, { timeout: 90_000 });
+    await expect(board).toHaveAttribute('data-sequence', String(before.sequence));
+    // Aucune attaque n'est offerte au premier tour : le Leader activable est marqué, et lui seul de son terrain.
+    expect(before.legalActions.some((one) => one.kind === 'declare_attack')).toBe(false);
+    await expect(board.locator(`[data-half="bottom"] .op-card[data-id="${leader}"]`)).toHaveClass(/fx-select/);
+    await shot(page, 'op-activate-offered');
+    await board.locator(`[data-half="bottom"] .op-card[data-id="${leader}"]`).click();
+    // Le coût : une carte de la main à défausser, la demande `target` du paiement, dite comme un paiement.
+    const target = ask(board, 'target');
+    await expect(target.locator('.op-side__q')).toHaveText('Pay the cost: choose 1 card(s)', { timeout: 60_000 });
+    const paying = await state(page, id);
+    expect(paying.sequence).toBe(before.sequence);
+    expect(paying.payment.for.kind).toBe('activate_effect');
+    expect(paying.payment.due.cards).toBe(1);
+    await expect(target.locator('[data-request-by]')).toHaveText(`To pay for ${await nameOf(board, 'OP09-081')}.`);
+    await expect(target.locator('[data-answer="choose_nothing"]')).toContainText('Don\'t pay');
+    expect(await offered(board)).toEqual(choices(paying));
+    await shot(page, 'op-activate-cost-card');
+    await page.keyboard.press('Escape');
+    await expect(main.locator(`[data-activate][data-answer="${offer.id}"]`)).toBeVisible({ timeout: 60_000 });
+    expect((await state(page, id)).payment).toBeNull();
+    expect(await rankOf(board)).toBe(before.sequence);
+    // Activée de nouveau, la carte choisie paie : un rang, la carte de la main au Trash.
+    await board.locator(`[data-half="bottom"] .op-card[data-id="${leader}"]`).click();
+    await expect(target.locator('.op-side__q')).toHaveText('Pay the cost: choose 1 card(s)', { timeout: 60_000 });
+    const [paid] = choices(await state(page, id));
+    await board.locator(`[data-hand="bottom"] .op-card[data-id="${paid}"]`).click();
+    await expect.poll(() => rankOf(board), { timeout: 60_000 }).toBeGreaterThan(before.sequence);
+    expect(sent).toEqual([offer.id, 'choose_nothing', offer.id, `choose_target:${paid}`]);
+    const after = await state(page, id);
+    expect(after.state.seats[0].zones.trash.map((one) => one.id)).toContain(paid);
+    expect(after.payment).toBeNull();
+    expect(errors).toEqual([]);
+});
+
+test('`OP09-095` (①) : « Activate » dans la Demande, « Don’t pay », puis une DON!! engagée, la page rechargée, payée', async ({
+    page,
+}) => {
+    const errors = [];
+    const sent = [];
+    const id = await create(page, [TEACH, ACE], 1, 'teach-095');
+    const before = await drive(page, id, activable('OP09-095'));
+    const offer = activation(before, 'OP09-095');
+    const character = offer.designates[0];
+    const board = await open(page, id, errors, sent);
+    const main = ask(board, 'main');
+    const button = main.locator(`[data-activate][data-answer="${offer.id}"]`);
+    await expect(button).toBeVisible({ timeout: 90_000 });
+    await button.click();
+    const pay = ask(board, 'pay');
+    await expect(pay.locator('.op-side__q')).toHaveText('Pay 1 DON!!', { timeout: 60_000 });
+    await expect(pay).toContainText(`To activate ${await nameOf(board, 'OP09-095')}.`);
+    await expect(pay.locator('[data-answer="pay_cost"]')).toContainText('Confirm');
+    await expect(pay.locator('[data-answer="decline_cost"]')).toContainText('Don\'t pay');
+    const served = await state(page, id);
+    const engage = served.legalActions.filter((one) => one.kind === 'engage_don').map((one) => one.designates[0]);
+    await expect(board.locator('[data-half="bottom"] [data-zone="cost"] .op-don__card.fx-select'))
+        .toHaveCount(engage.length);
+    await shot(page, 'op-activate-pay');
+    // « Don't pay » : le tampon vidé, la Demande `main` reposée, aucun rang.
+    await page.keyboard.press('Escape');
+    await expect(button).toBeVisible({ timeout: 60_000 });
+    expect((await state(page, id)).payment).toBeNull();
+    await button.click();
+    await expect(pay.locator('.op-side__q')).toHaveText('Pay 1 DON!!', { timeout: 60_000 });
+    const don = engage[0];
+    // La DON!! cliquée par son bord haut : la main du joueur couvre le bas de la zone de Coût (session-onepiece-play).
+    await board.locator(`[data-half="bottom"] [data-zone="cost"] .op-don__card[data-don="${don}"]`)
+        .click({ position: { x: 30, y: 8 } });
+    await expect(board.locator(`[data-zone="cost"] .op-don__card[data-don="${don}"]`)).toHaveClass(/is-chosen/,
+        { timeout: 60_000 });
+    // La page rechargée pendant le paiement : le tampon servi est reposé, la DON!! engagée marquée.
+    await page.reload();
+    await expect(pay.locator('.op-side__q')).toHaveText('Pay 1 DON!!', { timeout: 90_000 });
+    await expect(board.locator(`[data-zone="cost"] .op-don__card[data-don="${don}"]`)).toHaveClass(/is-chosen/);
+    await shot(page, 'op-activate-pay-reloaded');
+    const rested = served.state.seats[0].don.filter((one) => one.state === 'rested').length;
+    await page.keyboard.press('Enter');
+    await expect.poll(() => rankOf(board), { timeout: 60_000 }).toBeGreaterThan(before.sequence);
+    expect(sent).toEqual([offer.id, 'decline_cost', offer.id, `engage_don:${don}`, 'pay_cost']);
+    const after = await state(page, id);
+    expect(after.payment).toBeNull();
+    expect(after.state.seats[0].don.filter((one) => one.state === 'rested').length).toBeGreaterThan(rested);
+    const card = after.state.seats[0].zones.character.find((one) => one.id === character);
+    expect(card?.state).toBe('rested');
+    await expect(board.locator('.op-log')).toContainText(await nameOf(board, 'OP09-095'));
+    await shot(page, 'op-activate-paid');
+    expect(errors).toEqual([]);
+});
+
+test('`OP17-086` : le « Yes » d’un coût facultatif, son texte servi, puis la carte {Elbaph} choisie paie', async ({
+    page,
+}) => {
+    const errors = [];
+    const sent = [];
+    const id = await create(page, [KOALA, ACE], 2, 'koala-086');
+    const before = await drive(page, id, askedBy('choice', 'OP17-086'));
+    const board = await open(page, id, errors, sent);
+    const choice = ask(board, 'choice');
+    await expect(choice.locator('[data-request-text]')).toContainText('You may trash 1 {Elbaph} type card',
+        { timeout: 90_000 });
+    await shot(page, 'op-activate-may');
+    await page.keyboard.press('Enter');
+    const target = ask(board, 'target');
+    await expect(target.locator('.op-side__q')).toHaveText('Pay the cost: choose 1 card(s)', { timeout: 60_000 });
+    const paying = await state(page, id);
+    expect(paying.payment.for.kind).toBe('respond_to_effect');
+    expect(await offered(board)).toEqual(choices(paying));
+    await shot(page, 'op-activate-may-cost');
+    const [paid] = choices(paying);
+    await board.locator(`[data-hand="bottom"] .op-card[data-id="${paid}"]`).click();
+    await expect.poll(() => rankOf(board), { timeout: 60_000 }).toBeGreaterThan(before.sequence);
+    expect(sent).toEqual(['apply_effect', `choose_target:${paid}`]);
+    const after = await state(page, id);
+    expect(after.state.seats[0].zones.trash.map((one) => one.id)).toContain(paid);
+    expect(errors).toEqual([]);
+});
+
+test('`OP17-058` (`DON!! −1`) : le « Yes », « Return 1 DON!! », la DON!! désignée marquée, « Confirm » la renvoie', async ({
+    page,
+}) => {
+    const errors = [];
+    const sent = [];
+    const id = await create(page, [KAIDO, ACE], 1, 'kaido-058');
+    const before = await drive(page, id, askedBy('choice', 'OP17-058'));
+    const board = await open(page, id, errors, sent);
+    const choice = ask(board, 'choice');
+    await expect(choice.locator('[data-request-text]')).toContainText('DON!! −1', { timeout: 90_000 });
+    await page.keyboard.press('Enter');
+    const pay = ask(board, 'pay');
+    await expect(pay.locator('.op-side__q')).toHaveText('Return 1 DON!!', { timeout: 60_000 });
+    const served = await state(page, id);
+    expect(served.payment.for.kind).toBe('respond_to_effect');
+    expect(served.payment.due.return).toBe(1);
+    // Aucune répartition choisie pour le joueur : « Confirm » n'est pas offert tant que la DON!! n'est pas désignée.
+    await expect(pay.locator('[data-answer^="pay_cost"]')).toHaveCount(0);
+    await expect(pay.locator('[data-answer="decline_cost"]')).toContainText('Don\'t pay');
+    const back = served.legalActions.filter((one) => one.kind === 'return_don').map((one) => one.designates[0]);
+    const drawn = await board.locator('[data-half="bottom"] [data-zone="cost"] .op-don__card[data-don]')
+        .evaluateAll((nodes) => nodes.map((node) => node.dataset.don));
+    const don = back.find((one) => drawn.includes(one));
+    // La DON!! cliquée par son bord haut : la main du joueur couvre le bas de la zone de Coût (session-onepiece-play).
+    await board.locator(`[data-half="bottom"] [data-zone="cost"] .op-don__card[data-don="${don}"]`)
+        .click({ position: { x: 30, y: 8 } });
+    await expect(board.locator(`[data-zone="cost"] .op-don__card[data-don="${don}"]`)).toHaveAttribute(
+        'data-returning', '', { timeout: 60_000 });
+    await expect(pay.locator('[data-answer="pay_cost"]')).toBeVisible();
+    await shot(page, 'op-activate-don-minus');
+    const deck = served.state.seats[0].don.filter((one) => one.state === 'deck').length;
+    await page.keyboard.press('Enter');
+    await expect.poll(() => rankOf(board), { timeout: 60_000 }).toBeGreaterThan(before.sequence);
+    expect(sent).toEqual(['apply_effect', `return_don:${don}`, 'pay_cost']);
+    const after = await state(page, id);
+    expect(after.state.seats[0].don.filter((one) => one.state === 'deck').length).toBe(deck + 1);
+    expect(after.payment).toBeNull();
+    expect(errors).toEqual([]);
+});
