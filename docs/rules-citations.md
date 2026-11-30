@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 62 410 |
+| Citations retenues | 62 411 |
 | — structurelles | 6 638 |
-| — documentaires | 39 113 |
+| — documentaires | 39 114 |
 | — historiques | 16 659 |
 | Règles distinctes citées | 1 982 |
-| Fichiers citants | 1 778 |
+| Fichiers citants | 1 779 |
 | Citations vers un numéro **inexistant** | 2 944 |
-| Candidats que la grammaire ne classe pas | 17 769 |
+| Candidats que la grammaire ne classe pas | 17 771 |
 
 ## Par racine
 
@@ -23,22 +23,22 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 19 103 |
+| docs | 19 104 |
 | src/Plugin/Riftbound | 29 863 |
 | tests/Api | 1 757 |
 | tests/Plugin/Riftbound | 11 619 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 410.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 411.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 38 479 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 38 486 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 14 184 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 11 399 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 7 552 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 6 686 | une date `AAAA-MM-JJ` |
+| millier | 11 407 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 7 555 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 6 693 | une date `AAAA-MM-JJ` |
 | unite | 336 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 113 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 91 | un pourcentage |
@@ -212,7 +212,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 124 | — | 120 | 26 | 79 | 15 | `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 124.1 | — | 260 | 13 | 181 | 66 | `src/Plugin/Riftbound/Game/CardInstance.php`, `src/Plugin/Riftbound/Game/Cleanup/Cleanup.php`,… |
 | 124.2 | — | 13 | 0 | 12 | 1 | `src/Plugin/Riftbound/Game/CardInstance.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundBattlefieldView.php`,… |
-| 125 | Cards | 15 | 0 | 0 | 15 | `docs/tasks/task-180-unl-rangs-31-a-51-de-combat-experience-a-ivern-nurturer.md`, `docs/tasks/journal-plans-24-a-34.md`,… |
+| 125 | Cards | 16 | 0 | 1 | 15 | `docs/tasks/task-180-unl-rangs-31-a-51-de-combat-experience-a-ivern-nurturer.md`, `docs/tasks/journal-plans-24-a-34.md`,… |
 | 126 | — | 27 | 0 | 0 | 27 | `docs/tasks/journal-plans-24-a-34.md`, `docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md`,… |
 | 127 | Ownership | 14 | 1 | 3 | 10 | `docs/tasks/task-129-une-carte-change-de-zone-par-instruction.md`,… |
 | 127.1 | — | 154 | 23 | 102 | 29 | `tests/Plugin/Riftbound/Game/Effect/EffectExecutorTest.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
