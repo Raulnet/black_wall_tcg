@@ -47,6 +47,45 @@ final class ClosureMeasure
     }
 
     /**
+     * @param array<string, mixed> $measure
+     *
+     * @return list<string> the genres no rank of which is `partial`, in order
+     */
+    public static function served(array $measure): array
+    {
+        return array_keys(array_filter($measure['genres'], static fn (array $one): bool => 0 === $one['partial']));
+    }
+
+    /**
+     * <a id="garde"></a> The guard of `ClosureSurvey`: what the measure breaks of the tracked list `$tracked` — a genre
+     * listed and `partial` again, a genre listed and no longer played, a genre served in full and not listed. None:
+     * `[]`.
+     *
+     * @param array<string, mixed> $measure
+     * @param list<string>         $tracked
+     *
+     * @return list<string>
+     */
+    public static function guard(array $measure, array $tracked): array
+    {
+        $failures = [];
+        foreach ($tracked as $genre) {
+            $one = $measure['genres'][$genre] ?? null;
+            if (null === $one) {
+                $failures[] = $genre . ': listed, no rank of this genre any more — rewrite the list (WRITE=1)';
+            } elseif (0 < $one['partial']) {
+                $failures[] = sprintf('%s: served without `partial`, %d of its %d ranks `partial` again', $genre,
+                    $one['partial'], $one['ranks']);
+            }
+        }
+        foreach (array_diff(self::served($measure), $tracked) as $genre) {
+            $failures[] = $genre . ': served without `partial` now, not listed — rewrite the list (WRITE=1)';
+        }
+
+        return $failures;
+    }
+
+    /**
      * The measure as the fiche publishes it: the genres, the families, their causes and cards, the lines.
      *
      * @param array<string, mixed> $measure

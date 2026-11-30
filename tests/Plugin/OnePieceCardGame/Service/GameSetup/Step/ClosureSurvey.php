@@ -13,11 +13,18 @@ use PHPUnit\Framework\Assert;
  *
  * - each rank counted by its genre (`StepGenre`), `partial` or not; each `partial` rank named by its family, its cause
  *   and its card (`PartialCause`); each journal line whose key has no template counted by its key;
+ * - over the seventy games, <a id="garde"></a>**the guard** (`ClosureMeasure::guard()`): every genre the tracked file
+ *   `SERVED` lists — the genres no rank of which was `partial` when it was written — is still played and has no
+ *   `partial` rank, and every genre with none is listed; `ONEPIECE_CLOSURE_WRITE=1` rewrites the file from the games
+ *   (`make onepiece-step-closure WRITE=1`);
  * - `ONEPIECE_CLOSURE_MEASURE=1` writes the whole measure, each `partial` rank named, to
  *   `var/onepiece/closure-measure.json`, and the tables the fiche publishes to `closure-measure.md`.
  */
 final class ClosureSurvey implements DraftSurvey
 {
+    /** The tracked list of the genres served without `partial` — the guard's reference. */
+    public const string SERVED = __DIR__ . '/../../../../../../resources/engine-coverage/one_piece.steps.json';
+
     private const array NAMES = ['Player 1', 'Player 2'];
 
     /** @var array<string, array{int, int}> per genre, its ranks and its `partial` ranks */
@@ -69,6 +76,11 @@ final class ClosureSurvey implements DraftSurvey
             ClosureMeasure::write($measure, $path . '.json');
             file_put_contents($path . '.md', ClosureMeasure::markdown($measure));
         }
-        Assert::assertSame($measure['ranks'], array_sum(array_column($measure['genres'], 'ranks')));
+        if ('1' === getenv('ONEPIECE_CLOSURE_WRITE')) {
+            ClosureMeasure::write(['game' => 'one_piece', 'served' => ClosureMeasure::served($measure)], self::SERVED);
+        }
+        $tracked = json_decode((string) file_get_contents(self::SERVED), true, 512, JSON_THROW_ON_ERROR)['served'];
+        Assert::assertSame([], ClosureMeasure::guard($measure, $tracked), basename(self::SERVED) . ', against the '
+            . 'seventy games');
     }
 }

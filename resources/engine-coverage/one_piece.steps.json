@@ -1,0 +1,19 @@
+{
+    "game": "one_piece",
+    "served": [
+        "fact:activate_effect",
+        "fact:block",
+        "fact:choose_attack_target",
+        "fact:choose_turn_order",
+        "fact:declare_attack",
+        "fact:discard_character",
+        "fact:end_main_phase",
+        "fact:give_don",
+        "fact:mulligan",
+        "fact:reset_idle_turns",
+        "fact:respond_to_effect",
+        "imposed:phase",
+        "imposed:setup",
+        "imposed:turn_start"
+    ]
+}
