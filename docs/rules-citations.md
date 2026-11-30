@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 982 |
 | Fichiers citants | 1 779 |
 | Citations vers un numéro **inexistant** | 2 944 |
-| Candidats que la grammaire ne classe pas | 17 781 |
+| Candidats que la grammaire ne classe pas | 17 786 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 38 504 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 38 512 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 14 184 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 11 421 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 7 563 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 6 704 | une date `AAAA-MM-JJ` |
+| millier | 11 429 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 7 566 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 6 710 | une date `AAAA-MM-JJ` |
 | unite | 340 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 113 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 91 | un pourcentage |
@@ -2613,7 +2613,7 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 439.2.b.1 | documentaire | `docs/rules-diff-2026-10-09.md` | 516 | \| 439.2.b.1 \| — \| Permanents will be Created at any location on the Board… |
 | 439.2.b.2 | documentaire | `docs/rules-diff-2026-10-09.md` | 517 | \| 439.2.b.2 \| — \| Spells will be Created on the Chain. \| |
 | 103.2.d | documentaire | `docs/rules-diff-2026-10-09.md` | 740 | \| 133.7.b \| 103.2.d \| |
-| 408.2.b | historique | `docs/tasks/INDEX.md` | 491 | - [x]… |
+| 408.2.b | historique | `docs/tasks/INDEX.md` | 492 | - [x]… |
 | 237 | historique | `docs/tasks/ecrans/E1-listes-paginees/README.md` | 38 | Aucun ⚖️ d'étape : la source est une spec déjà tranchée. Les ⚖️ de la 237… |
 | 236 | historique | `docs/tasks/ecrans/E1-listes-paginees/task-237-la-pagination-de-la-liste-des-decks.md` | 5 | **Cadrée le 2026-11-01** (Raulnet, pendant la 236 : « *Et rajouter une… |
 | 236 | historique | `docs/tasks/ecrans/E1-listes-paginees/task-237-la-pagination-de-la-liste-des-decks.md` | 7 | affectée à `opus-moteur` en worktree, **en file après la 236** (un seul agent à… |
@@ -4296,7 +4296,7 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 464.2.d | historique | `docs/tasks/task-24-smart-pass-showdown.md` | 158 | donné à l'Attaquant (464.2.d) puis tourne entre deux tâches imposées. |
 | 465.1 | historique | `docs/tasks/task-24-smart-pass-showdown.md` | 277 | fenêtre. Les Steps 2 et 3 n'y tombent jamais — la 465.1 et la 466.2 en font des… |
 | 465.1 | historique | `docs/tasks/task-24-smart-pass-showdown.md` | 535 | Combat, 60 Combats sur 30 parties CPU vs CPU. Les Steps 2 et 3 n'y tombent… |
-| 297.00 | historique | `docs/tasks/task-240-la-memoire-que-les-tests-retiennent.md` | 465 | `memory-limit.ini` non touché) : 3 539 tests, « Memory: 297.00 MB », 4 min 2 s,… |
+| 297.00 | historique | `docs/tasks/task-240-la-memoire-que-les-tests-retiennent.md` | 471 | `memory-limit.ini` non touché) : 3 539 tests, « Memory: 297.00 MB », 4 min 2 s,… |
 | 477.3 | historique | `docs/tasks/task-25-became-mighty.md` | 36 | active un `[Assault X]` — 807.1.d.1), la résolution d'un `modifier` (477.3), la… |
 | 477.2 | historique | `docs/tasks/task-25-became-mighty.md` | 37 | (703) et un mot-clef accordé (477.2). `#became-mighty-relu` le dit en toutes… |
 | 323.14 | historique | `docs/tasks/task-25-became-mighty.md` | 107 | 323.14. Deux raisons de règle : la 323.2 pose les désignations qui activent un… |
