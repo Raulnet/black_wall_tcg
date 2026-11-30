@@ -27,16 +27,20 @@ final class ClosureMeasureTest extends TestCase
     {
         $measure = self::measure(['fact:give_don' => [12, 1], 'imposed:turn_start' => [5, 0]]);
 
-        self::assertSame(['fact:give_don: served without `partial`, 1 of its 12 ranks `partial` again'],
-            ClosureMeasure::guard($measure, self::TRACKED));
+        self::assertSame(
+            ['fact:give_don: served without `partial`, 1 of its 12 ranks `partial` again'],
+            ClosureMeasure::guard($measure, self::TRACKED),
+        );
     }
 
     public function test_a_genre_listed_and_no_longer_played_is_red(): void
     {
         $failures = ClosureMeasure::guard(self::measure(['fact:give_don' => [12, 0]]), self::TRACKED);
 
-        self::assertSame(['imposed:turn_start: listed, no rank of this genre any more — rewrite the list (WRITE=1)'],
-            $failures);
+        self::assertSame(
+            ['imposed:turn_start: listed, no rank of this genre any more — rewrite the list (WRITE=1)'],
+            $failures,
+        );
     }
 
     public function test_a_genre_served_in_full_and_not_listed_is_red(): void
@@ -44,8 +48,10 @@ final class ClosureMeasureTest extends TestCase
         $measure = self::measure(['fact:give_don' => [12, 0], 'imposed:turn_start' => [5, 0],
             'fact:block' => [3, 0]]);
 
-        self::assertSame(['fact:block: served without `partial` now, not listed — rewrite the list (WRITE=1)'],
-            ClosureMeasure::guard($measure, self::TRACKED));
+        self::assertSame(
+            ['fact:block: served without `partial` now, not listed — rewrite the list (WRITE=1)'],
+            ClosureMeasure::guard($measure, self::TRACKED),
+        );
     }
 
     public function test_the_records_of_two_games_add_up_and_each_partial_rank_is_named(): void
@@ -72,7 +78,9 @@ final class ClosureMeasureTest extends TestCase
      */
     private static function measure(array $genres): array
     {
-        return ['genres' => array_map(static fn (array $one): array => ['ranks' => $one[0], 'partial' => $one[1]],
-            $genres)];
+        return ['genres' => array_map(
+            static fn (array $one): array => ['ranks' => $one[0], 'partial' => $one[1]],
+            $genres,
+        )];
     }
 }

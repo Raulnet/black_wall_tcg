@@ -74,8 +74,12 @@ final class ClosureMeasure
             if (null === $one) {
                 $failures[] = $genre . ': listed, no rank of this genre any more — rewrite the list (WRITE=1)';
             } elseif (0 < $one['partial']) {
-                $failures[] = sprintf('%s: served without `partial`, %d of its %d ranks `partial` again', $genre,
-                    $one['partial'], $one['ranks']);
+                $failures[] = sprintf(
+                    '%s: served without `partial`, %d of its %d ranks `partial` again',
+                    $genre,
+                    $one['partial'],
+                    $one['ranks'],
+                );
             }
         }
         foreach (array_diff(self::served($measure), $tracked) as $genre) {
@@ -92,9 +96,15 @@ final class ClosureMeasure
      */
     public static function markdown(array $measure): string
     {
-        $out = sprintf("%d ranks, %d `partial` (%d without the artefacts), %d journal lines, %d without a template\n\n"
-            . "| genre | ranks | `partial` |\n|---|---|---|\n", $measure['ranks'], $measure['partial'],
-            $measure['plainPartial'], $measure['lines'], array_sum($measure['untemplated']));
+        $out = sprintf(
+            "%d ranks, %d `partial` (%d without the artefacts), %d journal lines, %d without a template\n\n"
+            . "| genre | ranks | `partial` |\n|---|---|---|\n",
+            $measure['ranks'],
+            $measure['partial'],
+            $measure['plainPartial'],
+            $measure['lines'],
+            array_sum($measure['untemplated']),
+        );
         foreach ($measure['genres'] as $genre => $one) {
             $out .= sprintf("| `%s` | %d | %d |\n", $genre, $one['ranks'], $one['partial']);
         }
@@ -103,10 +113,19 @@ final class ClosureMeasure
             $causes = $one['causes'];
             uasort($causes, static fn (array $a, array $b): int => $b['partial'] <=> $a['partial']);
             foreach ($causes as $cause => $detail) {
-                $cards = array_map(static fn (string $card, int $count): string => $card . ' ' . $count,
-                    array_keys($detail['cards']), $detail['cards']);
-                $out .= sprintf("| %s (%d) | %s | `%s` | %d | %s |\n", $family, $one['partial'], $one['fiche'],
-                    $cause, $detail['partial'], implode(', ', $cards));
+                $cards = [];
+                foreach ($detail['cards'] as $card => $count) {
+                    $cards[] = $card . ' ' . $count;
+                }
+                $out .= sprintf(
+                    "| %s (%d) | %s | `%s` | %d | %s |\n",
+                    $family,
+                    $one['partial'],
+                    $one['fiche'],
+                    $cause,
+                    $detail['partial'],
+                    implode(', ', $cards),
+                );
             }
         }
         $out .= "\n| key without a template | lines |\n|---|---|\n";

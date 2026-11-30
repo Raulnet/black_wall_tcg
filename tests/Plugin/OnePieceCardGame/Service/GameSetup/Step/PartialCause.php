@@ -86,7 +86,7 @@ final class PartialCause
 
     private static function card(GameState $before, GameState $after, DraftRank $rank): string
     {
-        $effect = $after->resolution->current?->effect ?? $before->resolution->current?->effect;
+        $effect = ($after->resolution->current ?? $before->resolution->current)?->effect;
         if (null !== $effect) {
             return $effect->number;
         }
@@ -95,7 +95,8 @@ final class PartialCause
         if ([] !== $outcomes) {
             return $outcomes[0]->number;
         }
-        $id = $before->battle?->attacker ?? $after->battle?->attacker ?? ($rank->fact?->cards[0] ?? null);
+        $battle = $before->battle ?? $after->battle;
+        $id = null !== $battle ? $battle->attacker : ($rank->fact->cards[0] ?? null);
 
         return is_string($id) ? self::number($before, $after, $id) : '-';
     }

@@ -40,7 +40,7 @@ final class StepGenre
             null !== $after->outcome && null === $before->outcome => 'game_over',
             null !== $battle && null === $after->battle => 'battle_end',
             null !== $battle && BattleStep::Damage === $battle->step => 'damage',
-            null !== $battle && $battle->step !== $after->battle?->step => 'battle_step',
+            null !== $battle && $battle->step !== $after->battle->step => 'battle_step',
             $before->resolution->toArray() !== $after->resolution->toArray() => 'effect',
             $before->pending?->toArray() !== $after->pending?->toArray() => 'request',
             default => 'other',
