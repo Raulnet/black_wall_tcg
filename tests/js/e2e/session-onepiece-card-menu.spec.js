@@ -2,8 +2,8 @@
  * LE MENU CONTEXTUEL D'UNE CARTE, ET SON DÉTAIL EN FENÊTRE (one-piece E6/4.37, ADR 0461) — humain (siège 0, liste
  * Ace) contre CPU (liste Luffy).
  *
- * Quatre scénarios, une capture par geste dans `4.37.2-captures/` (celles de la 4.37 et de la 4.37.1 restent dans
- * leurs dossiers, la forme d'avant) :
+ * Quatre scénarios, une capture par geste dans `4.37.3-captures/` (celles de la 4.37, de la 4.37.1 et de la 4.37.2
+ * restent dans leurs dossiers, la forme d'avant) :
  *   - le clic droit sur une carte de la main, puis « Details » : la fenêtre au centre montre la carte en grand, son
  *     nom, son numéro, son texte — ceux du catalogue servi ; puis sur un Personnage adverse, pendant que l'effet de
  *     Haruta attend sa cible (la partie de la 4.12.1) : la question garde ses gestes, l'effet reste au panneau ; une
@@ -13,7 +13,9 @@
  *     `Échap` sur le menu le ferme et rend aussi le focus ;
  *   - la fenêtre disposée en fiche (E6/4.37.1, ADR 0465 ; E6/4.37.2, ADR 0470), mesurée à trois tailles d'écran, 4K
  *     comprise : la carte à gauche, 30 % de la hauteur de l'écran, le texte à sa droite ; puis, de 10 px en 10 px, des
- *     colonnes de plateau de plus en plus étroites, où le texte reste à droite et se resserre. Le menu n'a qu'un trait,
+ *     colonnes de plateau de plus en plus étroites, où le texte reste à droite et se resserre ; le corps du texte suit
+ *     la hauteur (E6/4.37.3, ADR 0471 point 3) : celui du thème à 720, × hauteur / 720 au-delà, et autant de caractères
+ *     par ligne aux trois tailles. Le menu n'a qu'un trait,
  *     le trait fin (ADR 0464 point 2, ADR 0470 point 1) : chaque scénario qui l'ouvre le vérifie.
  *
  * Ce qui précède le geste se joue PAR LES ROUTES, la politique fixe de `session-onepiece-detail.spec.js`.
@@ -26,7 +28,7 @@ import { TAG, deckId } from './_game.js';
 const ACE = 'Démonstration — Portgas D. Ace, rouge';
 const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
-const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.37.2-captures';
+const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.37.3-captures';
 const HUMAN = `${TAG}op-card-menu human`;
 const CPU = `${TAG}op-card-menu cpu`;
 const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
@@ -173,8 +175,17 @@ async function expectOneStroke(board) {
 }
 
 /**
+ * Les corps du thème au panneau (`theme-ink-panel.css`), ceux de la fenêtre à 720 de haut et au-dessous : le nom, le
+ * numéro, les caractéristiques, le texte (E6/4.37.3).
+ */
+const BODY = { name: 20, number: 11, calc: 12, text: 13 };
+
+/**
  * La fenêtre disposée en fiche (E6/4.37.1, ADR 0465) : la carte à gauche, 30 % de la hauteur de l'écran à ±1 px
- * (E6/4.37.2, ADR 0470), le nom et le texte à sa droite, jamais dessous. Rend les boîtes lues, pour les mesures.
+ * (E6/4.37.2, ADR 0470), le nom et le texte à sa droite, jamais dessous ; les corps du texte suivent la hauteur
+ * (E6/4.37.3, ADR 0471 point 3), chacun `BODY × max(1, hauteur / 720)` à ±0,5 px. Rend les boîtes, les corps et les
+ * caractères par ligne du texte de règle (un rang par ligne rendue, compté caractère par caractère, et la largeur
+ * moyenne d'un caractère), pour les mesures.
  */
 async function expectFiche(board) {
     // L'entrée de la fenêtre est animée (`op-anim-swap`, ses blocs décalés un à un) : on mesure l'état posé.
@@ -187,11 +198,53 @@ async function expectFiche(board) {
             return node ? node.getBoundingClientRect().toJSON() : null;
         };
         const image = veil.querySelector('.op-side__card .op-card img');
+        const size = (selector) => {
+            const node = veil.querySelector(selector);
+
+            return node ? parseFloat(getComputedStyle(node).fontSize) : null;
+        };
+        const perLine = () => {
+            const node = veil.querySelector('.op-side__text [data-card-text]');
+            const counts = [];
+            let top = null;
+            let advance = 0;
+            for (let text = node?.firstChild; text; text = text.nextSibling) {
+                for (let at = 0; text.nodeType === Node.TEXT_NODE && at < text.length; at += 1) {
+                    const range = document.createRange();
+                    range.setStart(text, at);
+                    range.setEnd(text, at + 1);
+                    const rect = range.getClientRects()[0];
+                    if (!rect || /\s/.test(text.data[at])) {
+                        continue;
+                    }
+                    if (top === null || Math.abs(rect.top - top) > rect.height / 2) {
+                        counts.push(0);
+                        top = rect.top;
+                    }
+                    counts[counts.length - 1] += 1;
+                    advance += rect.width;
+                }
+            }
+            const glyphs = counts.reduce((sum, count) => sum + count, 0);
+
+            // Les lignes rendues, et la largeur moyenne d'un caractère : le texte de la colonne divisé par elle est
+            // la capacité d'une ligne, qu'une coupure de mot ne fait pas sauter d'un mot entier.
+            return { lines: counts, glyph: glyphs ? advance / glyphs : null };
+        };
 
         return { card: box('.op-side__card .op-card'), name: box('.op-side__name'), text: box('.op-side__text'),
             image: image ? { natural: image.naturalHeight, width: image.naturalWidth } : null,
-            viewport: window.innerHeight };
+            viewport: window.innerHeight,
+            fonts: { name: size('.op-side__name strong'), number: size('.op-side__name span'),
+                calc: size('.op-side__calc'), text: size('.op-side__text') },
+            perLine: perLine() };
     });
+    const unit = Math.max(1, boxes.viewport / 720);
+    for (const [block, body] of Object.entries(BODY)) {
+        if (boxes.fonts[block] !== null) {
+            expect(Math.abs(boxes.fonts[block] - body * unit), block).toBeLessThanOrEqual(0.5);
+        }
+    }
     expect(Math.abs(boxes.card.height - boxes.viewport * 0.3)).toBeLessThanOrEqual(1);
     expect(boxes.name.left).toBeGreaterThanOrEqual(boxes.card.right);
     expect(boxes.name.top).toBeLessThan(boxes.card.bottom);
@@ -344,7 +397,7 @@ test('au clavier seul : Maj + F10, Entrée, puis Échap rend le focus à la cart
     expect(errors).toEqual([]);
 });
 
-test('la fenêtre en fiche, mesurée : la carte à 30 % de la hauteur à trois tailles, le texte toujours à droite',
+test('la fenêtre en fiche, mesurée : la carte et le texte suivent la hauteur à trois tailles, le texte à droite',
     async ({ browser, page }, info) => {
         const errors = watchErrors(page);
         const id = await create(page, 3, 'fiche');
@@ -372,10 +425,17 @@ test('la fenêtre en fiche, mesurée : la carte à 30 % de la hauteur à trois t
         for (const [width, height] of [[1280, 720], [1920, 1080], [3840, 2160]]) {
             await page.setViewportSize({ width, height });
             const boxes = await expectFiche(board);
+            const sheet = await table();
+            // La fenêtre ne défile à aucune des trois tailles (E6/4.37.3, livrable 3) : seul le texte défile.
+            expect(sheet.scrolls).toBe(false);
             measured[`${width}x${height}`] = { card: round(boxes.card), text: round(boxes.text),
-                table: await table(), image: boxes.image };
+                table: sheet, image: boxes.image, fonts: boxes.fonts, perLine: boxes.perLine,
+                capacity: boxes.text.width / boxes.perLine.glyph };
             await shot(page, `op-card-window-${width}x${height}`);
         }
+        // Le texte garde à 4K la ligne qu'il a à 1 080 (livrable 2) : la capacité d'une ligne, en caractères moyens,
+        // à un caractère près.
+        expect(Math.abs(measured['3840x2160'].capacity - measured['1920x1080'].capacity)).toBeLessThanOrEqual(1);
 
         // Des colonnes de plus en plus étroites, de 10 px en 10 px : le texte reste à droite de la carte (ADR 0470,
         // point 3), il se resserre. La capture est celle de l'écran de 950 px, où la 4.37.1 le passait dessous.
