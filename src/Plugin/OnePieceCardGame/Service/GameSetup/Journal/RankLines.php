@@ -51,7 +51,8 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  *   move rested (0 without one), and the number of the card its `move` placed; **of a Stage** (E5/4.17),
  *   `main.play_stage` with the same params — the Stage it replaced has no line, its `move` to the trash says it;
  *   **of an Event** (E5/4.25), `main.play_event` with the same params, the card its `move` put on top of the trash —
- *   its effect has no line here (ADR 0419). A `partial` step keeps the admission.
+ *   its effect has no line here (ADR 0419), nor the cost of its effect paid with it (E5/5.2.4) — the card is the first
+ *   `move` from the hand. A `partial` step keeps the admission.
  *
  * <a id="sixieme"></a>
  * - **The sixth Character** (E5/4.18) writes two lines, one per fact: its `play_card` writes `main.play_character` —
@@ -71,8 +72,8 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  * <a id="contrer"></a>
  * - **The fact `counter` of a Character** (E5/4.15) writes `battle.counter_character` with the number of the card its
  *   `move` trashed and `amount`, the one of its `power` move; **of an Event `[Contre]`** (E5/4.25),
- *   `battle.counter_event` with the number of the card its `move` trashed and `cost`, the DON!! its `don` move rested
- *   (0 without one); `battle.no_counter` when it serves no move. A `partial` step keeps the admission.
+ *   `battle.counter_event` with the number of the card its first `move` trashed from the hand and `cost`, the DON!!
+ *   its `don` move rested (0 without one) — the cost of its `[Contre]` has no line (E5/5.2.4); `battle.no_counter` when it serves no move. A `partial` step keeps the admission.
  *
  * <a id="degat"></a>
  * - **The Damage step** (an imposed step during a battle, E5/4.16, E5/4.26) writes, at its `clash` — the first move
@@ -393,9 +394,8 @@ final class RankLines
         if ($moves->partial) {
             return null;
         }
-        $placed = [] === $moves->moves ? null : $moves->moves[count($moves->moves) - 1];
-        $to = $placed?->fields['to'] ?? null;
-        $id = null !== $placed?->card && is_array($to) ? $placed->card : self::sixth($after);
+        $placed = self::fromHand($moves);
+        $id = $placed->card ?? self::sixth($after);
         $don = $moves->moves[0] ?? null;
         $cost = StepMoveKind::Don === $don?->kind ? (int) $don->fields['count'] : 0;
         $number = self::number($before, $id);
@@ -432,10 +432,26 @@ final class RankLines
         return null;
     }
 
-    /** [Above](#jouer-un-personnage) — the key of a card played: by the zone its last `move` reaches. */
+    /**
+     * [Above](#jouer-un-personnage) — the card played: the FIRST `move` from the hand — the card placed after its
+     * payment and a Stage replaced, the Event before the moves of its effect's cost (E5/5.2.4). Null for none.
+     */
+    private static function fromHand(StepMoves $moves): ?StepMove
+    {
+        foreach ($moves->moves as $move) {
+            $from = $move->fields['from'] ?? null;
+            if (StepMoveKind::Move === $move->kind && is_array($from) && ZoneKind::Hand->value === $from['zone']) {
+                return $move;
+            }
+        }
+
+        return null;
+    }
+
+    /** [Above](#jouer-un-personnage) — the key of a card played: by the zone its `move` from the hand reaches. */
     private static function playKey(StepMoves $moves): JournalKey
     {
-        $to = $moves->moves[count($moves->moves) - 1]->fields['to'] ?? null;
+        $to = self::fromHand($moves)?->fields['to'] ?? null;
 
         return match (is_array($to) ? $to['zone'] : null) {
             ZoneKind::Stage->value => JournalKey::MainPlayStage,
@@ -496,11 +512,11 @@ final class RankLines
         }
         [$move, $power] = [$moves->moves[0], $moves->moves[1] ?? null];
         if (StepMoveKind::Power !== $power?->kind) {
-            $trashed = $moves->moves[count($moves->moves) - 1];
-            $number = self::number($before, $trashed->card);
+            $trashed = self::fromHand($moves);
+            $number = self::number($before, $trashed?->card);
             $cost = StepMoveKind::Don === $move->kind ? (int) $move->fields['count'] : 0;
 
-            return null === $number || StepMoveKind::Move !== $trashed->kind ? null : ['cost' => $cost, ...$number];
+            return null === $number ? null : ['cost' => $cost, ...$number];
         }
         $number = self::number($before, $move->card);
 

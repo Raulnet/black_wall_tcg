@@ -36,8 +36,10 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * `don {seat, count, from: active, to: rested, card: null}` — none for a cost of zero —, then
  * `move {card, from: hand, to: trash, faceDown: false}`, `revealed` to the other seat. The two states must read as
  * that counter: the battle at its Counter step before and after, NO effect in progress more — its `[Contre]` is only
- * queued (`CounterApplier`), it applies in the following imposed ranks, which stay `partial` (ADR 0419). Several
- * counters in one step are one fact and one rank each, each served alone.
+ * queued (`CounterApplier`), it applies in the following imposed ranks. **The cost of that `[Contre]`**, paid with the
+ * card (`DON!! −1`, « You may trash 1 card from your hand: »), follows, read by `CostSteps` as for an Event played
+ * ([`MainSteps`](MainSteps.php#cout-de-l-effet), one-piece E5/5.2.4). Several counters in one step are one fact and
+ * one rank each, each served alone.
  */
 final class CounterSteps
 {
@@ -59,7 +61,7 @@ final class CounterSteps
         }
         if ([] === $added) {
             return BattleStep::Counter === $after->battle?->step
-                ? MainSteps::playEvent($before, $after, $fact->seat)
+                ? MainSteps::playEvent($before, $after, $fact->seat, $fact->cards[0] ?? null)
                 : null;
         }
         $effect = $added[0];

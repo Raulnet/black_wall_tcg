@@ -58,9 +58,15 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * l'activer »: `move {card, from: hand, to: trash, faceDown: false}`, `revealed` as a Character's. The card is the ONE
  * card of the seat that was in its hand and is on top of its trash after; the Event is held in no other place while it
  * resolves — the state puts it in the trash at this rank (`Play/PlayApplier`), its `[Principale]` only QUEUED
- * (`Play/PlayEffects::eventActivated()`). Its effect resolves in the following imposed ranks, which stay `partial`
- * (ADR 0419). A `[Principale]` whose own cost is paid with the card (ADR 0255) and moves anything but DON!! rested — a
- * card of the hand trashed, a DON!! returned — does not end where the state says: `partial`.
+ * (`Play/PlayEffects::eventActivated()`). Its effect resolves in the following imposed ranks.
+ *
+ * <a id="cout-de-l-effet"></a>
+ * **The cost of the effect played, paid with the card** (ADR 0255, 8.3.1, one-piece E5/5.2.4) — the `DON!! −2` of a
+ * `[Principale]`, the cost of a `[Contre]` (`Battle/CounterApplier`): its moves follow the card's, as the engine pays
+ * it (`Play/EventMainCost#l-ordre`), read by [`CostSteps`](CostSteps.php#ordre) from the state where the Event is on
+ * top of the trash and its cost rested ([`EventPlaced`](EventPlaced.php#etat)) to the state after — the DON!! returned
+ * to the DON!! deck (`card` the card that held a given one), the card of the hand trashed, revealed. The Event is the
+ * card the fact names; with no cost, that reading serves nothing more. A cost `CostSteps` does not say: `partial`.
  *
  * <a id="evenement-sans-effet"></a>
  * **The imposed rank where an Event's effect applies NOTHING** (4.10.1, 1.3.2, one-piece E5/4.25) — its head « si »
@@ -94,7 +100,7 @@ final class MainSteps
             'give_don' => self::giveDon($before->seat($fact->seat), $after->seat($fact->seat)),
             'play_card' => self::playCharacter($before, $after, $fact->seat)
                 ?? self::playStage($before, $after, $fact->seat) ?? self::playSixth($before, $after, $fact->seat)
-                ?? self::playEvent($before, $after, $fact->seat),
+                ?? self::playEvent($before, $after, $fact->seat, $fact->cards[0] ?? null),
             'discard_character' => self::discardCharacter($before, $after, $fact->seat),
             'activate_effect' => CostSteps::of($before, $after),
             'reset_idle_turns' => self::reset($before, $after),
@@ -144,22 +150,27 @@ final class MainSteps
     }
 
     /**
-     * [Above](#jouer-un-evenement) — the payment, then the Event from the hand to the top of the trash; null unless
-     * one card of the hand is on top of the trash after. The `counter` of an Event `[Contre]` serves the same
-     * ([`CounterSteps`](CounterSteps.php#evenement)).
+     * [Above](#jouer-un-evenement) — the payment, then the Event from the hand to the top of the trash, then the cost
+     * of its effect ([above](#cout-de-l-effet)); null unless `$card` — the card the fact names, else the ONE card of
+     * the hand now in the trash — goes from the hand to the trash and the rest is a cost. The `counter` of an Event
+     * `[Contre]` serves the same ([`CounterSteps`](CounterSteps.php#evenement)).
      *
      * @return list<StepMove>|null
      */
-    public static function playEvent(GameState $before, GameState $after, int $seat): ?array
+    public static function playEvent(GameState $before, GameState $after, int $seat, ?string $card = null): ?array
     {
-        $trashed = self::placed($before, $after, $seat, ZoneKind::Trash);
-        $paid = self::payment($before, $after, $seat);
-        if (null === $trashed || null === $paid || $trashed !== ($after->seat($seat)->zone(ZoneKind::Trash)->ids()[0]
-            ?? null)) {
+        $card ??= self::placed($before, $after, $seat, ZoneKind::Trash);
+        $placed = null === $card ? null : EventPlaced::state($before, $after, $seat, $card);
+        if (null === $card || null === $placed) {
+            return null;
+        }
+        $paid = self::payment($before, $placed, $seat);
+        $cost = CostSteps::of($placed, $after);
+        if (null === $paid || null === $cost) {
             return null;
         }
 
-        return [...$paid, self::fromHand($trashed, $seat, ZoneKind::Trash, $before, $after)];
+        return [...$paid, self::fromHand($card, $seat, ZoneKind::Trash, $before, $after), ...$cost];
     }
 
     /**

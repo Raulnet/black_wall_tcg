@@ -94,6 +94,7 @@ final class DraftGuardTest extends TestCase
         self::DOOR_DIRECTORY . 'Step/RequestSteps.php' => 'OnePieceSessionPlay.php',
         self::DOOR_DIRECTORY . 'Step/BattleStepSteps.php' => 'OnePieceSessionPlay.php',
         self::DOOR_DIRECTORY . 'Step/BattleEffectSteps.php' => 'OnePieceSessionPlay.php',
+        self::DOOR_DIRECTORY . 'Step/EventPlaced.php' => 'OnePieceSessionPlay.php',
     ];
 
     public function test_every_class_of_game_carries_draft_with_its_reason(): void

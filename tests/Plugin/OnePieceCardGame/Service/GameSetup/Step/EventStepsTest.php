@@ -28,7 +28,8 @@ use PHPUnit\Framework\TestCase;
  * function of two states (`MainSteps#jouer-un-evenement`, `CounterSteps#evenement`), on a real game of the Draft played
  * by the stepwise referee to turn five (Robin against Kaido): the payment, then the card from the hand to the top of
  * the trash, revealed to the other seat; its line. The rank where its effect applies stays `partial` (ADR 0419) — but
- * one where it applies NOTHING is served by its `effect` move alone (`EffectSteps#seul`, E5/4.19).
+ * one where it applies NOTHING is served by its `effect` move alone (`EffectSteps#seul`, E5/4.19). The cost of its
+ * effect paid with it is `EventCostStepsTest`'s (E5/5.2.4).
  *
  * - `OP09-096` « My Era...Begins!! » — cost 1, « [Main] Look at 3 cards from the top of your deck … »;
  * - `OP16-058` — cost 1, « [Main] If you have 10 DON!! cards on your field, … »: idle at turn five (five DON!!);
@@ -163,8 +164,12 @@ final class EventStepsTest extends TestCase
         );
     }
 
-    /** Read twice, the same bytes for every reader; an Event that also trashed a card of the hand is `partial`. */
-    public function test_the_moves_are_pure_and_a_second_card_trashed_is_partial(): void
+    /**
+     * Read twice, the same bytes for every reader; an Event that also gives a DON!! — a route no cost takes
+     * (`CostSteps`) — is `partial`. A second card of the hand trashed is read as the cost of its effect since
+     * E5/5.2.4 (`EventCostStepsTest`).
+     */
+    public function test_the_moves_are_pure_and_a_don_given_with_it_is_partial(): void
     {
         [$game, $card] = ResolveGames::inHand(self::board(), 0, self::LOOK);
         $after = ResolveGames::play($game, $card, self::referee());
@@ -176,9 +181,15 @@ final class EventStepsTest extends TestCase
             );
         }
         $wrong = $after->state->toArray();
-        array_unshift($wrong['seats'][0]['zones']['trash'], array_shift($wrong['seats'][0]['zones']['hand']));
+        $leader = $wrong['seats'][0]['zones']['leader'][0]['id'];
+        foreach ($wrong['seats'][0]['don'] as $index => $don) {
+            if ('active' === $don['state']) {
+                $wrong['seats'][0]['don'][$index] = ['id' => $don['id'], 'state' => 'given', 'holder' => $leader];
+                break;
+            }
+        }
         $partial = StepMoves::of($game->state, GameState::fromArray($wrong), self::played());
-        self::assertTrue($partial->partial, 'two cards of the hand trashed');
+        self::assertTrue($partial->partial, 'a DON!! given with the Event');
         $lines = RankLines::of(40, $game->state, $partial, self::played(), self::NAMES);
         self::assertSame(['play_card', ['subject' => 'Player 1']], [$lines[0]->key, $lines[0]->params]);
     }
