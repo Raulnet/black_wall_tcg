@@ -315,6 +315,16 @@ découverte sur `node --check`, le ⚖️ des parties gardées : tout tient, et 
 qui accueillera les parcours quand les gestes reviendront. Le jugement de la task sur l'idiome
 `file_get_contents(...public/js/...)` tient aussi — la suppression n'en retire que l'objet.
 
+### Note du 2026-11-30 — le plateau One Piece à quatre workers (task-241)
+
+`workers: 1` reste le réglage de `playwright.config.js`, donc de `make js-e2e` et de `make js-e2e-full`, qui
+jouent toujours toute la suite en série contre `make e2e-server` (port 8001). Une cible de plus,
+`make js-e2e-onepiece`, joue les seuls fichiers `session-onepiece-*` et `session-new-onepiece` à `WORKERS=4`
+workers (`--workers` en ligne de commande) contre un `php -S` à autant de processus (`PHP_CLI_SERVER_WORKERS`,
+port 8002), devant la même base e2e. Riftbound reste en série pour la raison que le commentaire de la config
+donne : ses plateaux pré-montés se reprennent par retour arrière. Ce qui a été vérifié, mesuré et laissé en série
+est dans [la task-241](task-241-l-e2e-one-piece-a-quatre-workers.md#livree).
+
 ## Écarté nommément
 
 - **Les modules non importables dans Node, un par un.** `session-play.js` (1 962 lignes) fait
