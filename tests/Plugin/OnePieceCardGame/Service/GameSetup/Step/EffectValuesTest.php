@@ -56,7 +56,9 @@ final class EffectValuesTest extends TestCase
         $expected = ['kind' => 'power', 'seat' => $seat, 'card' => $card, 'set' => 0, 'until' => 'this_turn'];
         self::assertSame($expected, $move);
         $line = self::line($before, $set, 'effect.power_set');
-        self::assertSame(['X: power becomes 0', 'X : la puissance devient 0'], $line);
+        $until = ' until the end of the turn';
+        $jusqua = ' jusqu\'à la fin du tour';
+        self::assertSame(['X: power becomes 0' . $until, 'X : la puissance devient 0' . $jusqua], $line);
 
         $cost = self::posing($before, $after, new ActiveEffect($seat, new Modification(
             ModifiedValue::BaseCost,
@@ -64,7 +66,8 @@ final class EffectValuesTest extends TestCase
             't9',
             5,
         ), [$card], EffectDuration::ThisTurn));
-        self::assertSame(['X: cost becomes 5', 'X : le coût devient 5'], self::line($before, $cost, 'effect.cost_set'));
+        $cost = self::line($before, $cost, 'effect.cost_set');
+        self::assertSame(['X: cost becomes 5' . $until, 'X : le coût devient 5' . $jusqua], $cost);
 
         $can = self::posing($before, $after, new ActiveEffect($seat, new Modification(
             ModifiedValue::Can,
@@ -122,6 +125,39 @@ final class EffectValuesTest extends TestCase
             $inHand,
         ));
         self::assertNotContains('effect.cost', $keys, 'a card hidden to a seat is named in no line');
+    }
+
+    /**
+     * E5/4.21.1 — the two durations no game writes a line of, their label naming its seat: the effect's for « your
+     * next turn » (6.2.1), the owner of the card for its next Refresh Phase (6.2.4) — on a real rank arranged.
+     */
+    public function test_the_durations_no_game_writes_name_their_seat_on_a_real_rank_arranged(): void
+    {
+        [$before, $after, $card, $seat] = self::base();
+        $named = self::NAMES[$seat];
+        $next = self::posing($before, $after, new ActiveEffect($seat, new Modification(
+            ModifiedValue::Power,
+            $card,
+            't9',
+            1000,
+        ), [$card], EffectDuration::UntilStartOfYourNextTurn));
+        self::assertSame([
+            sprintf('X: +1000 power until the start of %s\'s next turn', $named),
+            sprintf('X : +1000 de puissance jusqu\'au début du prochain tour de %s', $named),
+        ], self::line($before, $next, 'effect.power'));
+
+        $theirs = sprintf('s%d-c00', 1 - $seat);
+        $refresh = self::posing($before, $after, new ActiveEffect($seat, new Modification(
+            ModifiedValue::Cannot,
+            $card,
+            't9',
+            keyword: 'set_active',
+        ), [$theirs], EffectDuration::NextRefreshPhase));
+        $owner = self::NAMES[1 - $seat];
+        self::assertSame([
+            sprintf('X cannot become active until %s\'s next Refresh Phase', $owner),
+            sprintf('X ne peut pas être redressé jusqu\'à la prochaine phase de Recharge de %s', $owner),
+        ], self::line($before, $refresh, 'effect.cannot'));
     }
 
     /** 6.2.1 and 6.2.4: the durations that fall at the Refresh, on a real start of a turn arranged. */

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
 
 use App\Plugin\OnePieceCardGame\Game\Effect\EffectKeyword;
+use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\EffectWindow;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -22,6 +23,9 @@ final readonly class JournalText
 
     /** The verbs an interdiction names (`effects[].verb`) that have a label in the pool (`verb.{id}`). */
     public const array VERBS = ['attack', 'rest', 'ko', 'block', 'set_active', 'play_character', 'add_life'];
+
+    /** [Below](#duree) — the holes a line may leave without a value, filled by nothing. */
+    public const array OPTIONAL = ['until'];
 
     public function __construct(private TranslatorInterface $translator)
     {
@@ -55,14 +59,19 @@ final readonly class JournalText
         if (null === $template) {
             return null;
         }
-        $missing = array_diff($template->holes(), array_keys($entry->params));
+        $missing = array_diff($template->holes(), array_keys($entry->params), self::OPTIONAL);
         if ([] !== $missing) {
             $holes = implode(', ', $missing);
 
             throw new \LogicException(sprintf('The line %s has no value for %s.', $entry->key, $holes));
         }
 
-        return $this->translator->trans($template->value, $this->labelled($entry->params), self::DOMAIN);
+        $params = $this->labelled($entry->params);
+        if (in_array('until', $template->holes(), true)) {
+            $params['until'] = $this->until($entry->params);
+        }
+
+        return $this->translator->trans($template->value, $params, self::DOMAIN);
     }
 
     /**
@@ -91,5 +100,26 @@ final readonly class JournalText
         }
 
         return $params;
+    }
+
+    /**
+     * <a id="duree"></a>
+     * The `{until}` hole (E5/4.21.1, ADR 0456 point 1): a space then the label of the duration (`until.{id}` in the
+     * same pool, its `{subject}` filled by `until_subject`), the identifier itself for a duration `EffectDuration`
+     * does not know — and NOTHING for a line without `until`, a value posed with no duration, whose sentence is then
+     * the value alone ([`EffectValueLines`](EffectValueLines.php#duree)).
+     *
+     * @param array<string, int|string> $params
+     */
+    private function until(array $params): string
+    {
+        if (!isset($params['until'])) {
+            return '';
+        }
+        $until = EffectDuration::tryFrom((string) $params['until']);
+        $subject = ['subject' => $params['until_subject'] ?? ''];
+
+        return ' ' . (null === $until ? (string) $params['until']
+            : $this->translator->trans('until.' . $until->value, $subject, self::DOMAIN));
     }
 }

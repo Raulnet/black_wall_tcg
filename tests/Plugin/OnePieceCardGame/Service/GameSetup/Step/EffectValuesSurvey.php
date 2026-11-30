@@ -26,7 +26,7 @@ use Symfony\Component\Translation\Translator;
  *
  * Over the seventy games: the eight lines and the thirteen forms, the eight durations that fall, more than five hundred
  * `[Once Per Turn]` marks, some in a `partial` rank, the four routes of a DON!! and their three lines, the 19 864
- * ranks, and the measure `ONEPIECE_VALUES_MEASURE`.
+ * ranks, the four durations their lines write (E5/4.21.1), and the measure `ONEPIECE_VALUES_MEASURE`.
  */
 final class EffectValuesSurvey implements DraftSurvey
 {
@@ -48,6 +48,12 @@ final class EffectValuesSurvey implements DraftSurvey
 
     /** @var array<string, list<string>> */
     private array $lines = [];
+
+    /** @var array<string, int> the lines of this fiche, by key and duration (E5/4.21.1) — `effect.power/this_turn` */
+    private array $untils = [];
+
+    /** @var array<string, list<string>> the first line of each duration, in English then in French (E5/4.21.1) */
+    private array $untilLines = [];
 
     /** @var array<string, string> each duration that falls, by what it modifies, and the first rank of it */
     private array $ended = [];
@@ -94,7 +100,8 @@ final class EffectValuesSurvey implements DraftSurvey
     public function record(): array
     {
         return [...$this->counts, 'forms' => $this->forms, 'lines' => $this->lines, 'ended' => $this->ended,
-            'routes' => $this->routes, 'donLines' => $this->donLines];
+            'routes' => $this->routes, 'donLines' => $this->donLines, 'untils' => $this->untils,
+            'untilLines' => $this->untilLines];
     }
 
     public static function compare(array $records): void
@@ -110,15 +117,31 @@ final class EffectValuesSurvey implements DraftSurvey
             return $merged;
         };
         Assert::assertSame([
-            'effect.cannot' => ['X cannot attack', 'X ne peut pas attaquer'],
-            'effect.cost' => ['X: -N cost', 'X : -N de coût'],
-            'effect.keyword' => ['X gains [Rush]', 'X gagne [Initiative]'],
-            'effect.negate' => ['X: effects negated', 'X : effets annulés'],
-            'effect.negate_player' => ['Player 1: [On Play] effects negated', 'Player 1 : effets [Jouée] annulés'],
-            'effect.power' => ['X: +N power', 'X : +N de puissance'],
+            'effect.cannot' => ['X cannot attack until the end of the turn',
+                'X ne peut pas attaquer jusqu\'à la fin du tour'],
+            'effect.cost' => ['X: -N cost until the end of the turn', 'X : -N de coût jusqu\'à la fin du tour'],
+            'effect.keyword' => ['X gains [Rush] until the end of the turn',
+                'X gagne [Initiative] jusqu\'à la fin du tour'],
+            'effect.negate' => ['X: effects negated until the end of the turn',
+                'X : effets annulés jusqu\'à la fin du tour'],
+            'effect.negate_player' => ['Player 1: [On Play] effects negated until the end of Player 2\'s next turn',
+                'Player 1 : effets [Jouée] annulés jusqu\'à la fin du prochain tour de Player 2'],
+            'effect.power' => ['X: +N power until the end of the battle',
+                'X : +N de puissance jusqu\'à la fin du combat'],
             'effect.ready' => ['X is set active', 'X est redressé'],
             'effect.rest' => ['X is rested', 'X est épuisé'],
         ], $first('lines'));
+        Assert::assertSame([
+            '-' => ['X is rested', 'X est épuisé'],
+            'this_battle' => ['X: +N power until the end of the battle',
+                'X : +N de puissance jusqu\'à la fin du combat'],
+            'this_turn' => ['X: -N power until the end of the turn', 'X : -N de puissance jusqu\'à la fin du tour'],
+            'until_end_of_opponents_next_end_phase' => ['X cannot attack until the end of Player 2\'s next End Phase',
+                'X ne peut pas attaquer jusqu\'à la fin de la prochaine phase de Fin de Player 2'],
+            'until_end_of_opponents_next_turn' => [
+                'Player 1: [On Play] effects negated until the end of Player 2\'s next turn',
+                'Player 1 : effets [Jouée] annulés jusqu\'à la fin du prochain tour de Player 2'],
+        ], $first('untilLines'), 'E5/4.21.1: the four durations the games write, and the lines without one');
         $forms = [];
         foreach (array_column($records, 'forms') as $one) {
             foreach ($one as $form => $count) {
@@ -150,7 +173,8 @@ final class EffectValuesSurvey implements DraftSurvey
         if ('1' === getenv('ONEPIECE_VALUES_MEASURE')) {
             $path = dirname(__DIR__, 6) . '/var/onepiece/effect-values-measure.json';
             $measure = ['ranks' => $sum('ranks'), 'partial' => $sum('partial'), 'posed' => $sum('posed'),
-                'dons' => $sum('dons'), 'marks' => $sum('marks'), 'ends' => $sum('ends'), 'forms' => $forms];
+                'dons' => $sum('dons'), 'marks' => $sum('marks'), 'ends' => $sum('ends'), 'forms' => $forms,
+                'untils' => self::untils($records), 'untilLines' => $first('untilLines')];
             file_put_contents($path, json_encode($measure) . "\n");
         }
         Assert::assertSame(19864, $sum('ranks'));
@@ -248,9 +272,13 @@ final class EffectValuesSurvey implements DraftSurvey
         [$at, $moves] = [$rank->at, $rank->read()];
         Assert::assertFalse($moves->partial, $at);
         foreach (RankLines::of(1, $rank->before, $moves, $rank->fact, self::NAMES, $rank->after) as $line) {
-            if (in_array($line->key, self::KEYS, true) && !isset($this->lines[$line->key])) {
-                $this->lines[$line->key] = self::texts(self::first($line));
+            if (!in_array($line->key, self::KEYS, true)) {
+                continue;
             }
+            $this->lines[$line->key] ??= self::texts(self::first($line));
+            $until = (string) ($line->params['until'] ?? '-');
+            $this->untils[$line->key . '/' . $until] = ($this->untils[$line->key . '/' . $until] ?? 0) + 1;
+            $this->untilLines[$until] ??= self::texts(self::first($line));
         }
         $served = array_map(static fn (?int $viewer): array => self::posed($moves, $viewer), [null, 0, 1]);
         Assert::assertSame($served[0], self::posed($moves, null), $at . ': pure');
@@ -304,6 +332,26 @@ final class EffectValuesSurvey implements DraftSurvey
                 Assert::assertSame($effect['effect'], $move['name'], $at);
             }
         }
+    }
+
+    /**
+     * E5/4.21.1 — the lines of this fiche by key and duration, summed over `$records` (`-` a line without one).
+     *
+     * @param array<string, array<string, mixed>> $records
+     *
+     * @return array<string, int>
+     */
+    public static function untils(array $records): array
+    {
+        $untils = [];
+        foreach (array_column($records, 'untils') as $one) {
+            foreach ($one as $form => $count) {
+                $untils[$form] = ($untils[$form] ?? 0) + $count;
+            }
+        }
+        ksort($untils);
+
+        return $untils;
     }
 
     /** The line, its subject the first seat's, its card `X`, its count `N`. */

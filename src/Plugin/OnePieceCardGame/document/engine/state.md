@@ -750,7 +750,13 @@ de leur mouvement, dans tout rang dit en entier ([`EffectValueLines`](../../Serv
 `effect.rest`, `effect.ready`, `effect.negate` (`number`, `cardname`) ; `effect.power`, `effect.cost` (`amount` signé,
 `+1000`), `effect.power_set`, `effect.cost_set` (`amount` la valeur fixée) ; `effect.keyword` (`keyword`), `effect.cannot`
 (`verb`), que le texte remplace par leur libellé (`keyword.{id}`, `verb.{id}` du pool) ; `effect.negate_player`
-(`subject` le joueur, `window`) ; une carte cachée à un siège n'y est pas nommée ; `deferred`, `can`, une interdiction
+(`subject` le joueur, `window`) ; **chacune de ces six dernières écrit sa durée** : `until`, l'identifiant du moteur
+que le texte remplace par une espace et son libellé (`until.{id}` du pool, « … jusqu'à la fin du tour »), et
+`until_subject`, le siège que ce libellé nomme (celui de l'effet pour « votre prochain tour », l'autre pour « le prochain
+… adverse », le propriétaire de la carte pour sa prochaine phase de Recharge) — sans durée, ni l'un ni l'autre, et la
+phrase est la valeur seule ([`EffectValueLines`](../../Service/GameSetup/Journal/EffectValueLines.php#duree),
+[ADR 0456](../../../../../docs/adr/0456-six-reponses-de-raulnet-sur-les-etats-et-les-valeurs-poses-par-un-effet-one-piece-la-ligne-ecrit-la-duree.md)) ;
+une carte cachée à un siège n'y est pas nommée ; `deferred`, `can`, une interdiction
 sur un joueur, `once_per_turn` et `expire` n'en écrivent pas. **Une protection qui joue en écrit une**,
 `effect.prevent` (`number`, `cardname`), à la place de son `prevent`, après `battle.clash` dans un combat
 ([`ReplacementLines`](../../Service/GameSetup/Journal/ReplacementLines.php)). **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient

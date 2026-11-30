@@ -76,20 +76,24 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
  *   `subject` |
  * | `effect.life_add`, `effect.life_take` | a card added to the Life, a Life card taken by an effect (E5/4.20) |
  *   `subject` |
- * | `effect.rest`, `effect.ready`, `effect.negate` | a public card an effect rests, sets active, whose effects it
- *   negates (E5/4.21, `EffectValueLines`) | `cardname` |
+ * | `effect.rest`, `effect.ready` | a public card an effect rests, sets active (E5/4.21, `EffectValueLines`) |
+ *   `cardname` |
+ * | `effect.negate` | a public card whose effects an effect negates (E5/4.21) | `cardname`, `until` |
  * | `effect.power`, `effect.cost`, `effect.power_set`, `effect.cost_set` | a public card whose power or cost an effect
- *   changes by `amount` (signed) or sets to `amount` (2.6.3, 2.7.6, 4.9.2, E5/4.21) | `amount`, `cardname` |
+ *   changes by `amount` (signed) or sets to `amount` (2.6.3, 2.7.6, 4.9.2, E5/4.21) | `amount`, `cardname`, `until` |
  * | `effect.keyword`, `effect.cannot` | a keyword granted (10.1), a verb forbidden (1.3.3) — `keyword`, `verb` filled
- *   by their labels (E5/4.21) | `cardname`, `keyword` or `verb` |
- * | `effect.negate_player` | a window of a player's effects negated (8.2.1.1, E5/4.21) | `subject`, `window` |
+ *   by their labels (E5/4.21) | `cardname`, `keyword` or `verb`, `until` |
+ * | `effect.negate_player` | a window of a player's effects negated (8.2.1.1, E5/4.21) | `subject`, `until`,
+ *   `window` |
  * | `effect.don_add`, `effect.don_return`, `effect.don_ready`, `effect.don_rest` | DON!! an effect adds from the DON!!
  *   deck, returns to it, sets active, rests (E5/4.22, `EffectDonLines`) | `count`, `subject` (the DON!!' owner) |
  * | `effect.don_give` | rested DON!! an effect gives to a card (6.5.5.1, E5/4.22) | `cardname`, `count`, `subject` |
  *
  * `{window}` is filled by the LABEL of the window (`window.{id}` in the same pool, after the templates —
  * [`EffectWindow`](../Step/EffectWindow.php)), the line's `params` keeping the engine's identifier; `{keyword}` and
- * `{verb}` the same way (`keyword.{id}`, `verb.{id}`, [`JournalText`](JournalText.php#libelles), E5/4.21).
+ * `{verb}` the same way (`keyword.{id}`, `verb.{id}`, [`JournalText`](JournalText.php#libelles), E5/4.21); `{until}`
+ * by a space and the label of the duration (`until.{id}`), or by nothing for a line without one — the only hole a
+ * line may leave without a value ([`JournalText`](JournalText.php#duree), E5/4.21.1).
  */
 enum JournalKey: string
 {
@@ -185,12 +189,14 @@ enum JournalKey: string
             self::BattleCounterEvent => ['cardname', 'cost', 'subject'],
             self::BattleCounterCharacter => ['amount', 'cardname', 'subject'],
             self::BattleKo, self::BattleBanish, self::EffectToHand, self::EffectToDeck, self::EffectKo,
-            self::EffectTrash, self::EffectRest, self::EffectReady, self::EffectNegate, self::EffectReplace,
+            self::EffectTrash, self::EffectRest, self::EffectReady, self::EffectReplace,
             self::EffectPrevent => ['cardname'],
-            self::EffectPower, self::EffectPowerSet, self::EffectCost, self::EffectCostSet => ['amount', 'cardname'],
-            self::EffectKeyword => ['cardname', 'keyword'],
-            self::EffectCannot => ['cardname', 'verb'],
-            self::EffectNegatePlayer => ['subject', 'window'],
+            self::EffectPower, self::EffectPowerSet, self::EffectCost,
+            self::EffectCostSet => ['amount', 'cardname', 'until'],
+            self::EffectKeyword => ['cardname', 'keyword', 'until'],
+            self::EffectCannot => ['cardname', 'until', 'verb'],
+            self::EffectNegate => ['cardname', 'until'],
+            self::EffectNegatePlayer => ['subject', 'until', 'window'],
             self::BattleClash, self::BattleFailed => ['attack', 'defense'],
             self::EffectResolve, self::EffectNothing, self::EffectSkipped => ['cardname', 'window'],
             self::BattleDeclareAttack, self::BattleAttackTarget, self::BattleBlock,

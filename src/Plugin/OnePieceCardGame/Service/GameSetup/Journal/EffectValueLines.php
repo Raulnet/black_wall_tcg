@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
 
+use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\ModifiedValue;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\OnePieceHiddenCards;
@@ -22,6 +23,13 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoveKind;
  * - `mark`: `effect.keyword` (`keyword`, its label the text's), `effect.cannot` (`verb`), `effect.negate`, per card;
  *   `effect.negate_player` (`subject` the player, `window`) for a window of a player negated. A `deferred`, a `can`,
  *   an interdiction on a player and an `[Once Per Turn]` used write none; an `expire` none.
+ *
+ * <a id="duree"></a>
+ * **A line of a value or a state posed writes its duration** (one-piece E5/4.21.1, ADR 0456 point 1): `params` carries
+ * `until`, the engine's identifier the text replaces by its label (`until.{id}` of the pool,
+ * [`JournalText`](JournalText.php#duree)), and `until_subject`, the seat that label names — the effect's for « your
+ * next turn », the other for « your opponent's next … », the owner of the card for the next Refresh Phase, none for
+ * this turn or this battle. A move without a duration writes neither, and its line is the value alone.
  *
  * <a id="secret"></a>
  * **A card is named only when both seats see it in one of the two states** — a cost changed in a hand writes no line.
@@ -84,9 +92,10 @@ final class EffectValueLines
         }
         $lines = [];
         foreach ($cards as $card) {
-            $number = self::number((string) $card, $states);
+            [$number, $owner] = self::number((string) $card, $states) ?? [null, null];
             if (null !== $number) {
-                $params = ['number' => $number, ...null === $value ? [] : ['amount' => $value]];
+                $params = ['number' => $number, ...null === $value ? [] : ['amount' => $value],
+                    ...self::until($move, $owner, $names)];
                 $lines[] = JournalEntry::of($sequence, $turn, $seat, $key, $params);
             }
         }
@@ -112,7 +121,7 @@ final class EffectValueLines
         };
         if (isset($fields['player'])) {
             $player = (int) $fields['player'];
-            $negated = ['subject' => $names[$player], 'window' => $name];
+            $negated = ['subject' => $names[$player], 'window' => $name, ...self::until($move, $player, $names)];
 
             return ModifiedValue::Negate->value === $fields['modifies']
                 ? [JournalEntry::of($sequence, $turn, $player, JournalKey::EffectNegatePlayer, $negated)] : [];
@@ -122,9 +131,10 @@ final class EffectValueLines
         }
         $lines = [];
         foreach ($move->chosen as $card) {
-            $number = self::number($card, $states);
+            [$number, $owner] = self::number($card, $states) ?? [null, null];
             if (null !== $number) {
-                $lines[] = JournalEntry::of($sequence, $turn, $seat, $key[0], ['number' => $number, ...$key[1]]);
+                $params = ['number' => $number, ...$key[1], ...self::until($move, $owner, $names)];
+                $lines[] = JournalEntry::of($sequence, $turn, $seat, $key[0], $params);
             }
         }
 
@@ -142,20 +152,47 @@ final class EffectValueLines
     }
 
     /**
-     * [Above](#secret) — the number of `$card` when both seats see it in one of `$states`, else null.
+     * [Above](#duree) — `until` and `until_subject` of a line, none for a move without a duration.
+     *
+     * @param array<int, string> $names
+     *
+     * @return array<string, string>
+     */
+    private static function until(StepMove $move, ?int $owner, array $names): array
+    {
+        $until = EffectDuration::tryFrom((string) ($move->fields['until'] ?? ''));
+        if (null === $until) {
+            return [];
+        }
+        $seat = (int) $move->fields['seat'];
+        $named = match ($until) {
+            EffectDuration::ThisTurn, EffectDuration::ThisBattle => null,
+            EffectDuration::UntilStartOfYourNextTurn => $seat,
+            EffectDuration::UntilEndOfOpponentsNextTurn, EffectDuration::UntilEndOfOpponentsNextEndPhase => 1 - $seat,
+            EffectDuration::NextRefreshPhase => $owner,
+        };
+
+        return ['until' => $until->value, ...null === $named ? [] : ['until_subject' => $names[$named]]];
+    }
+
+    /**
+     * [Above](#secret) — the number of `$card` and the seat that owns it when both seats see it in one of `$states`,
+     * else null.
      *
      * @param list<GameState> $states
+     *
+     * @return array{string, int}|null
      */
-    private static function number(string $card, array $states): ?string
+    private static function number(string $card, array $states): ?array
     {
         foreach ($states as $state) {
             if (OnePieceHiddenCards::for($state, 0)->hides($card) || OnePieceHiddenCards::for($state, 1)->hides($card)) {
                 continue;
             }
-            foreach ($state->seats as $seat) {
+            foreach ($state->seats as $index => $seat) {
                 $found = $seat->cardsById()[$card] ?? null;
                 if (null !== $found) {
-                    return $found->cardNumber;
+                    return [$found->cardNumber, $index];
                 }
             }
         }

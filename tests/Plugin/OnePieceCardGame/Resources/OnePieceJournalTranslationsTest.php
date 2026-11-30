@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\OnePieceCardGame\Resources;
 
 use App\Plugin\OnePieceCardGame\Game\Effect\EffectKeyword;
+use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalKey;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalText;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\EffectWindow;
@@ -14,8 +15,9 @@ use PHPUnit\Framework\TestCase;
  * **The pool of the light journal, `onepiece_journal`** (one-piece E5/4.7, ADR 0371).
  *
  * The two files hold the same keys — the closed list `JournalKey`, in its order, then the label of each window of
- * `EffectWindow` (E5/4.19), of each `EffectKeyword` and of each verb of `JournalText::VERBS` (E5/4.21) — and every
- * template the holes its key declares, no more and no fewer, a label none.
+ * `EffectWindow` (E5/4.19), of each `EffectKeyword` and of each verb of `JournalText::VERBS` (E5/4.21), of each
+ * `EffectDuration` (E5/4.21.1) — and every template the holes its key declares, no more and no fewer, a label none
+ * but the `{subject}` of a duration that names a seat.
  * That the translator renders them, in both languages, on a real game, is
  * `GameSessionOnePieceJournalTest`'s.
  *
@@ -47,13 +49,19 @@ final class OnePieceJournalTranslationsTest extends TestCase
             ...array_map(static fn (EffectWindow $window): string => $window->label(), EffectWindow::cases()),
             ...array_map(static fn (EffectKeyword $keyword): string => 'keyword.' . $keyword->value, EffectKeyword::cases()),
             ...array_map(static fn (string $verb): string => 'verb.' . $verb, JournalText::VERBS),
+            ...array_map(
+                static fn (EffectDuration $until): string => 'until.' . $until->value,
+                EffectDuration::cases(),
+            ),
         ];
+        $named = ['until.until_start_of_your_next_turn', 'until.until_end_of_opponents_next_turn',
+            'until.until_end_of_opponents_next_end_phase', 'until.next_refresh_phase'];
         foreach (['en', 'fr'] as $locale) {
             $pool = self::pool($locale);
             self::assertSame(
                 [...$keys, ...$labels],
                 array_keys($pool),
-                $locale . ': the keys of JournalKey, then the labels of EffectWindow, EffectKeyword, the verbs, in order',
+                $locale . ': the keys of JournalKey, then the labels of the windows, keywords, verbs, durations',
             );
             foreach (JournalKey::cases() as $key) {
                 self::assertNotSame('', $pool[$key->value]);
@@ -62,7 +70,8 @@ final class OnePieceJournalTranslationsTest extends TestCase
             }
             foreach ($labels as $label) {
                 self::assertNotSame('', $pool[$label]);
-                self::assertSame([], self::holes($pool[$label]), sprintf('%s: %s, a label', $locale, $label));
+                $holes = in_array($label, $named, true) ? ['subject'] : [];
+                self::assertSame($holes, self::holes($pool[$label]), sprintf('%s: %s, a label', $locale, $label));
             }
         }
     }

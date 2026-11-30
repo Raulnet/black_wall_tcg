@@ -43,6 +43,28 @@ final class JournalTextTest extends TestCase
         self::text('en')->text(JournalEntry::of(9, 0, 1, JournalKey::Life, ['subject' => 'Player 2']));
     }
 
+    /**
+     * E5/4.21.1 — `{until}` is the label of the duration, its `{subject}` the seat it names; a line without `until` is
+     * the value alone, no hole left empty; a duration the engine does not know, its identifier.
+     */
+    public function test_the_duration_of_a_value_is_its_label_or_nothing(): void
+    {
+        $line = static fn (array $until): JournalEntry => JournalEntry::of(9, 1, 0, JournalKey::EffectPower, [
+            'number' => 'OP01-001', 'cardname' => 'Zoro', 'amount' => '+1000', ...$until]);
+
+        self::assertSame('Zoro: +1000 power until the end of the turn', self::text('en')->text($line(
+            ['until' => 'this_turn'],
+        )));
+        $next = ['until' => 'until_end_of_opponents_next_turn', 'until_subject' => 'Player 2'];
+        self::assertSame('Zoro : +1000 de puissance jusqu\'à la fin du prochain tour de Player 2', self::text('fr')
+            ->text($line($next)));
+        self::assertSame('Zoro: +1000 power', self::text('en')->text($line([])));
+        self::assertSame('Zoro : +1000 de puissance', self::text('fr')->text($line([])));
+        self::assertSame('Zoro: +1000 power while_attacking', self::text('en')->text($line(
+            ['until' => 'while_attacking'],
+        )));
+    }
+
     public function test_a_kind_of_fact_without_template_is_served_without_text(): void
     {
         $entry = new JournalEntry(40, 3, 1, 'play_card', ['subject' => 'Player 2']);
