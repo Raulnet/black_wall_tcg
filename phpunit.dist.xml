@@ -113,6 +113,8 @@
             <directory>tests/Core/Mechanics</directory>
             <directory>tests/Core/Evaluation</directory>
             <directory>tests/Twig</directory>
+            <!-- Le garde des `static` de donnée sous `tests/` (ADR 0467, son exception : ADR 0478). -->
+            <directory>tests/Support</directory>
             <!--
                 Les parseurs de règlement vivent dans le plugin de leur jeu depuis l'ADR
                 0064, et ils restent du domaine `core` : ce qu'ils éprouvent est le règlement,

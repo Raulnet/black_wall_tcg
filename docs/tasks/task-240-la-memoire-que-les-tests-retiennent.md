@@ -433,19 +433,25 @@ remplissait des `static` devient `setUp` (18), un `tearDownAfterClass` qui ne fa
 les trois qui supprimaient un fichier temporaire deviennent `tearDown`. Les compteurs (`$placed`, `$count`) repartent de
 zéro à chaque test. Aucune affirmation touchée, aucun test ajouté ni retiré par la T3.
 
-**Ce qui reste : `SetupGames::$corpus`, et donc le garde.** Mesuré : sans sa mémoire (`corpus()` rend un
-`TrackedCorpus` neuf, qui relit et décode le corpus à son premier `card()`), `core` passe de 4 min 11 s à **plus de
-12 min** et n'était qu'à sa 222e classe sur 334 quand le passage a été arrêté — `BattleTest` 215 s, `PlayTest` 78 s,
-`EffectsInProgressTest` 41 s : `SetupGames::referee()` est appelé à chaque réponse par les aides `PlayGames`,
-`BattleGames`, `ResolveGames`, `FieldGames`, `TurnGames`, `CostGames`, statiques elles aussi. Faire de `SetupGames` un
-objet que le test crée, comme la fiche le dit, demande que ces six aides en deviennent aussi : **~2 580 appels dans
-121 fichiers** (`ResolveGames::` 1 272, `FieldGames::` 496, `PlayGames::` 444, `BattleGames::` 223, `TurnGames::` 90,
-`CostGames::` 55). Ce n'est pas fait dans cette session. Le garde (`tests/Support/NoStaticDataTest.php`, rangé dans
-`core`, lecture par jetons : refuse une propriété `static` non constante et une variable `static` de fonction, laisse
-`static function`, `static fn`, `static::`, `new static` et le type de retour `static`, avec un test de son détecteur)
-est écrit et a tourné : il rougit sur **`tests/Plugin/OnePieceCardGame/Game/Setup/SetupGames.php:28` et rien
-d'autre**. Il n'est pas commité — commité, il rougirait `core` ; commité avec une exception, il supprimerait un refus.
-Il entre avec la conversion de `SetupGames`.
+**L'exception : `SetupGames::$corpus`, et le garde qui la nomme** ([ADR 0478](../adr/0478-le-static-setupgames-corpus-reste-comme-exception-nommee-et-le-garde-des-static-de-donnee-entre.md)).
+Mesuré : sans sa mémoire (`corpus()` rend un `TrackedCorpus` neuf, qui relit et décode le corpus à son premier
+`card()`), `core` passe de 4 min 11 s à **plus de 12 min** et n'était qu'à sa 222e classe sur 334 quand le passage a
+été arrêté — `BattleTest` 215 s, `PlayTest` 78 s, `EffectsInProgressTest` 41 s : `SetupGames::referee()` est appelé à
+chaque réponse par les aides `PlayGames`, `BattleGames`, `ResolveGames`, `FieldGames`, `TurnGames`, `CostGames`,
+statiques elles aussi. Faire de `SetupGames` un objet que le test crée demanderait que ces six aides en deviennent
+aussi : **~2 580 appels dans 121 fichiers** (`ResolveGames::` 1 272, `FieldGames::` 496, `PlayGames::` 444,
+`BattleGames::` 223, `TurnGames::` 90, `CostGames::` 55). Raulnet a tranché : le `static` reste (3,1 Mo, il ne retient
+pas de mémoire), aucune task ne convertit ces aides.
+
+Le garde est **`tests/Support/NoStaticDataTest.php`, dans la suite `core`** (`<directory>tests/Support</directory>`).
+Il lit les jetons : il refuse une propriété `static` non constante et une variable `static` de fonction sous `tests/`,
+et laisse `static function`, `static fn`, `static::`, `new static` et le type de retour `static`. Son exception est
+**une seule, écrite par son nom** : le fichier `Plugin/OnePieceCardGame/Game/Setup/SetupGames.php` et la PROPRIÉTÉ
+`$corpus` (un `static` précédé d'un modificateur de visibilité) — ni un motif, ni une liste ; une seconde exception est
+un nouvel ADR. Quatre tests : l'arbre entier (vert), le détecteur (les mêmes lignes qu'à la T3), l'exception qui ne
+couvre que cette propriété (un second `static` du même fichier et une variable `static $corpus` de fonction y sont
+refusés, la même propriété dans un autre fichier aussi), et l'exception qui couvre encore quelque chose (le jour où
+`$corpus` disparaît, le garde demande qu'on la retire).
 
 <a id="t4-240"></a>
 ### T4 — la mesure rejouée (`main` `58c6c058` + T3 bis + T3, 2026-11-30)
@@ -477,3 +483,11 @@ sur `58c6c058` — aucun test de ces trois suites n'a changé entre les deux.
   — `make db-test` n'importe pas de listes ; sans rapport avec la tranche.
 - `make test-suites-check` : **9 833** = 4 932 + 509 + 853 + 3 539 (le compte que porte `CLAUDE.md`, « 2 091 », date
   d'avant et n'a pas été touché : `CLAUDE.md` est hors de ce que la task écrit).
+
+<a id="garde-240"></a>
+### Le garde entré (`main` `5b9d9202` + la tranche, 2026-11-30)
+
+- `make test ARGS=tests/Support` : 4 tests, 5 assertions, verts — l'arbre courant ne porte aucun `static` de donnée
+  hors `SetupGames::$corpus` ; aucun n'est entré depuis la T3.
+- `make test-suites-check` : **9 866 → 9 870** = 4 942 + 509 + 853 + 3 566 (`core` 3 562 → 3 566, les quatre tests du
+  garde) ; le total de `CLAUDE.md` est mis à jour.
