@@ -177,10 +177,10 @@ final class GameSessionOnePieceSixthCharacterTest extends WebTestCase
     }
 
     /**
-     * The human's next answer, or the CPU advanced: a `play_card` first when one is offered (paid by `pay_cost`, a
-     * payment the routes refuse skipped), then pay, end the main phase, decline a block or a counter, else the first
-     * action or the first answer an arrangement allows (`ResolveGames::first()`) the routes accept — an effect's
-     * payment they do not serve yet is skipped.
+     * The human's next answer, or the CPU advanced: a `play_card` first when one is offered, then pay — `pay_cost`,
+     * `pay_cost:{dons}`, or a card of a cost to choose while a payment asks one (one-piece E5/4.24) —, end the main
+     * phase, decline a block or a counter, else the first action or the first answer an arrangement allows
+     * (`ResolveGames::first()`) the routes accept.
      *
      * @param array<string, mixed> $projection
      *
@@ -214,7 +214,12 @@ final class GameSessionOnePieceSixthCharacterTest extends WebTestCase
             $projection['arrangements'] ?? [],
         )];
         self::assertNotSame([], $actions, (string) json_encode(array_diff_key($projection, ['state' => 0])));
-        $passing = array_values(array_intersect(['pay_cost', 'end_main_phase', 'no_block', 'no_counter'], $actions));
+        $paying = array_values(array_filter($actions, static fn (string $id): bool => str_starts_with($id, 'pay_cost')
+            || (null !== ($projection['payment']['for'] ?? null) && str_starts_with($id, 'choose_target:'))));
+        $passing = [...array_slice($paying, 0, 1), ...array_values(array_intersect(
+            ['end_main_phase', 'no_block', 'no_counter'],
+            $actions,
+        ))];
         foreach ([...$passing, ...$actions] as $next) {
             $body = $this->send($path, ['seq' => $sequence, 'actionId' => $next]);
             if (true === ($body['success'] ?? false)) {

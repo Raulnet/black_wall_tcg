@@ -144,8 +144,9 @@ final class GameSessionOnePieceDonsAheadTest extends WebTestCase
         $first = $this->ids($main, 'engage_don:')[1];
         $this->gesture($id, $sequence, 'engage_don:' . $first);
         $opened = $this->gesture($id, $sequence, 'play_card:' . $card);
-        self::assertSame(['seat' => 0, 'for' => ['kind' => 'play_card', 'card' => $card], 'due' => ['rest' => $due],
-            'engaged' => [$first]], $opened['payment']);
+        self::assertSame(['seat' => 0, 'for' => ['kind' => 'play_card', 'card' => $card],
+            'due' => ['rest' => $due, 'return' => 0, 'cards' => 0], 'engaged' => [$first], 'returning' => [],
+            'chosen' => []], $opened['payment']);
         self::assertSame('pay', $opened['awaiting']['kind']);
         $this->example($id, 'not-enough');
 

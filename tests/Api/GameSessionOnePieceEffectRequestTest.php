@@ -117,9 +117,10 @@ final class GameSessionOnePieceEffectRequestTest extends WebTestCase
         $sequence = (int) $after['sequence'];
         $this->assertAnswered($sequence, []);
         $number = $this->state($sequence - 1)->seat(0)->cardsById()[$awaiting['source']['card']]->cardNumber;
-        $this->assertOneLine($sequence, 'effect.decline', ['subject' => 'Player 1', 'number' => $number], [
-            '%s decline the effect of %s',
-            '%s refuse l\'effet de %s',
+        // OP16-009's « You may … : » cost declined: `effect.decline_cost` (one-piece E5/4.24), no longer `effect.decline`
+        $this->assertOneLine($sequence, 'effect.decline_cost', ['subject' => 'Player 1', 'number' => $number], [
+            '%s do not pay the cost of %s',
+            '%s ne paie pas le coût de %s',
         ]);
     }
 
