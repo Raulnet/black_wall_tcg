@@ -21,8 +21,8 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 21/21 | [README](one-piece/E2-construction-de-deck/README.md) |
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 16/16 | [README](one-piece/E3-analyse-de-deck/README.md) |
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 66/66 | [README](one-piece/E4-compilateur/README.md) |
-| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 85/89 | [README](one-piece/E5-moteur/README.md) |
-| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 32/47 | [README](one-piece/E6-plateau/README.md) |
+| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 85/90 | [README](one-piece/E5-moteur/README.md) |
+| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 32/48 | [README](one-piece/E6-plateau/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -285,6 +285,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.34](one-piece/E5-moteur/4.34-le-journal-par-pages.md) — Le journal par pages · V4
 - [x] [4.35](one-piece/E5-moteur/4.35-la-concession-la-route-du-core-et-son-contrat.md) — La concession : la route du Core et son contrat · V4
 - [x] [4.36](one-piece/E5-moteur/4.36-la-partie-nulle-apres-trois-tours-passes-par-chaque-joueur.md) — La partie nulle après trois tours passés par chaque joueur · V4
+- [ ] [4.36.1](one-piece/E5-moteur/4.36.1-une-action-qui-remet-le-compte-des-tours-passes-a-zero-une-reponse-a-un-effet-compte.md) — Une action qui remet le compte des tours passés à zéro ; une réponse à un effet compte · V4
 - [x] [5.1](one-piece/E5-moteur/5.1-la-mesure-du-draft.md) — La mesure du Draft · V5
 - [ ] [5.2](one-piece/E5-moteur/5.2-la-mesure-de-cloture-aucun-rang-partial-aucune-ligne-sans-gabarit.md) — La mesure de clôture : aucun rang `partial`, aucune ligne sans gabarit · V5
 
@@ -336,6 +337,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.36.1](one-piece/E6-plateau/4.36.1-trois-reprises-le-dos-allege-la-carte-du-mulligan-bornee-l-icone-de-sortie.md) — Trois reprises : le dos allégé, la carte du mulligan bornée, l'icône de sortie · V4
 - [x] [4.37](one-piece/E6-plateau/4.37-le-menu-contextuel-d-une-carte-et-son-detail-en-fenetre.md) — Le menu contextuel d'une carte, et son détail en fenêtre · V4
 - [x] [4.37.1](one-piece/E6-plateau/4.37.1-la-fenetre-de-detail-la-carte-a-gauche-le-texte-a-droite-un-menu-sans-contour-le-retour-en-premier.md) — La fenêtre de détail : la carte à gauche, le texte à droite ; un menu sans contour ; le retour en premier · V4
+- [ ] [4.37.2](one-piece/E6-plateau/4.37.2-la-carte-de-la-fenetre-a-30-pour-cent-de-la-hauteur-le-texte-toujours-a-droite-le-menu-au-trait-fin.md) — La carte de la fenêtre à 30 % de la hauteur, le texte toujours à droite, le menu au trait fin · V4
 - [ ] [5.1](one-piece/E6-plateau/5.1-la-cloture-une-partie-entiere-jouee-a-l-ecran-les-lignes-de-la-liste-rattachees.md) — La clôture : une partie entière jouée à l'écran, les lignes de la liste rattachées · V5
 
 ## phase-3

@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**406 ADR.**
+**408 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -412,3 +412,5 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0466](0466-le-teardown-s-ecrit-dans-chaque-classe-de-test.md) | 2026-11-29 | remplacée par ADR-0468 | Le `tearDown` s'écrit dans chaque classe de test |
 | [0467](0467-un-test-unitaire-ne-partage-aucune-valeur-avec-un-autre.md) | 2026-11-29 | acceptée | Un test unitaire ne partage aucune valeur avec un autre |
 | [0468](0468-le-teardown-par-classe-est-abandonne-les-releves-des-parties-simulees-s-ecrivent-dans-un-json-compare-a-la-fin.md) | 2026-11-30 | acceptée | Le `tearDown` par classe est abandonné ; les relevés des parties simulées s'écrivent dans un JSON, comparé à la fin |
+| [0469](0469-quatre-reponses-de-raulnet-sur-la-partie-nulle-one-piece-et-une-action-qui-remet-le-compte-des-tours-passes-a-zero.md) | 2026-11-30 | acceptée — complète l'ADR 0463 | Quatre réponses de Raulnet sur la partie nulle One Piece, et une action qui remet le compte des tours passés à zéro |
+| [0470](0470-la-fenetre-de-detail-one-piece-la-carte-a-30-pour-cent-de-la-hauteur-le-texte-toujours-a-droite-le-menu-au-trait-fin.md) | 2026-11-30 | acceptée — remplace le point 1 de l'ADR 0465 | La fenêtre de détail One Piece : la carte à 30 % de la hauteur, le texte toujours à droite, le menu au trait fin |
