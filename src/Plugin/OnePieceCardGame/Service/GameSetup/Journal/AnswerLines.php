@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
 
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
+use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\OnePieceHiddenCards;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepFact;
@@ -17,7 +18,9 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  * - cards chosen (a `target` request): `effect.choose` naming the one card when it is public — neither seat is hidden
  *   it in the state the choice was made on —, else `effect.choose_count`, the number chosen;
  * - « Ne rien choisir »: `effect.choose_nothing`;
- * - an effect or its cost declined (`decline`): `effect.decline`, the card of the effect, when it is public;
+ * - an effect declined (`decline`): `effect.decline`, the card of the effect, when it is public; a « You may … : »
+ *   cost declined — the effect noted not activated by 8.3.1.4 in the state after (one-piece E5/4.24) —
+ *   `effect.decline_cost`, the same card;
  * - an option (`o{n}`): `effect.option`, `count` its rank from 1.
  *
  * Anything else — an optional instruction applied, a number announced, an order (`order_effects`) — has no template
@@ -32,11 +35,12 @@ final class AnswerLines
         StepMoves $moves,
         StepFact $fact,
         array $names,
+        ?GameState $after = null,
     ): ?JournalEntry {
         if ('respond_to_effect' !== $fact->kind || $moves->partial) {
             return null;
         }
-        [$key, $params] = self::said($before, $fact) ?? [null, []];
+        [$key, $params] = self::said($before, $fact, $after) ?? [null, []];
         if (null === $key) {
             return null;
         }
@@ -48,7 +52,7 @@ final class AnswerLines
     }
 
     /** @return array{JournalKey, array<string, int|string>}|null */
-    private static function said(GameState $before, StepFact $fact): ?array
+    private static function said(GameState $before, StepFact $fact, ?GameState $after): ?array
     {
         if (RequestKind::Target === $before->pending?->kind) {
             if ([] === $fact->cards) {
@@ -64,13 +68,25 @@ final class AnswerLines
             $card = $before->resolution->current?->effect->card;
             $number = null === $card ? null : self::public($before, $card);
 
-            return null === $number ? null : [JournalKey::EffectDecline, ['number' => $number]];
+            $key = self::costDeclined($before, $after) ? JournalKey::EffectDeclineCost : JournalKey::EffectDecline;
+
+            return null === $number ? null : [$key, ['number' => $number]];
         }
         if (1 === preg_match('/^o(\d+)$/', (string) $fact->option, $match)) {
             return [JournalKey::EffectOption, ['count' => (int) $match[1] + 1]];
         }
 
         return null;
+    }
+
+    /** Whether the answer left the effect not activated for its cost not paid (8.3.1.4). */
+    private static function costDeclined(GameState $before, ?GameState $after): bool
+    {
+        $outcomes = $after?->resolution->outcomes ?? [];
+        $last = $outcomes[count($outcomes) - 1] ?? null;
+
+        return $outcomes != $before->resolution->outcomes && EffectOutcome::NOT_ACTIVATED === $last?->status
+            && '8.3.1.4' === $last->missing;
     }
 
     /** The number of `$card` when neither seat is hidden it in `$state`, else null. */

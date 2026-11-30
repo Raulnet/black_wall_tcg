@@ -8,6 +8,7 @@ use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
 use App\Plugin\OnePieceCardGame\Game\Request\Arrangement;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\Battle;
+use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
 
@@ -22,7 +23,13 @@ use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
  * an answer in its seat's own turn marks (ADR 0469, `Game/End/IdleTurns#geste-qui-compte`), and what an effect
  * poses ([`EffectValues`](EffectValues.php), E5/4.21: effects in progress added, cards of the field turned) —,
  * no K.O. waits for its replacement before or after, no damage waits for one (one-piece E5/4.27), no card is revealed
- * and `outside` is unchanged — a cost the answer pays (one-piece E5/4.24) changes the state, and stays `partial`.
+ * and `outside` is unchanged.
+ *
+ * <a id="cout"></a>
+ * **A « You may … : » cost answered « Yes »** (`apply` to the `choice` of a cost awaiting, 8.3.1.4, one-piece
+ * E5/4.24) changes the state by its cost: it is said in full by the cost's moves
+ * ([`CostSteps`](CostSteps.php#ordre)) when the effect is noted executed in the rank and nothing else of the
+ * resolution waits — then its `effect` move, as every rank's.
  *
  * <a id="les-mouvements"></a>
  * **Its moves**: `choose {seat, cards}` (each card `{card}`, or its place and `hidden: true`) when the answer
@@ -42,8 +49,11 @@ final class AnswerSteps
     public static function fact(GameState $before, GameState $after, StepFact $fact): ?array
     {
         if (!in_array($fact->kind, array_map(static fn (FactKind $kind): string => $kind->value, self::ANSWERS), true)
-            || !in_array($before->pending?->kind, self::ASKED, true) || !self::alone($before, $after)) {
+            || !in_array($before->pending?->kind, self::ASKED, true)) {
             return null;
+        }
+        if (!self::alone($before, $after)) {
+            return self::paid($before, $after, $fact);
         }
         $values = EffectValues::of($before, $after, [], null) ?? [];
         $said = array_map(static fn (StepMove $move): StepMove => null === $move->verb
@@ -53,6 +63,21 @@ final class AnswerSteps
         }
 
         return [StepMove::chosen($fact->seat, $fact->cards, Arrangement::top($fact->option), $before, $after), ...$said];
+    }
+
+    /** @return list<StepMove>|null [above](#cout) — the moves of the cost « Yes » paid, null for another answer */
+    private static function paid(GameState $before, GameState $after, StepFact $fact): ?array
+    {
+        [$was, $is] = [$before->resolution, $after->resolution];
+        $outcome = $is->outcomes[count($is->outcomes) - 1] ?? null;
+        if ('apply' !== $fact->option || RequestKind::Choice !== $before->pending?->kind || null === $was->current
+            || $is->outcomes == $was->outcomes || EffectOutcome::EXECUTED !== $outcome?->status
+            || $outcome->card !== $was->current->effect->card || null !== $is->knockOut || [] !== $is->revealed
+            || $was->outside != $is->outside || Battle::ASKED === $before->battle?->replacement) {
+            return null;
+        }
+
+        return CostSteps::of($before, $after);
     }
 
     /** [Above](#en-entier) — whether the answer changed nothing but the resolution and the request. */

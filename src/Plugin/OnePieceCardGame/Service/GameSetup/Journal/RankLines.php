@@ -35,6 +35,12 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  * - **The fact `reset_idle_turns`** (ADR 0469, E5/4.36.1) writes `main.reset_idle_turns`, `subject` the seat that
  *   reset the count of the turns passed; a `partial` step keeps the admission.
  *
+ * <a id="activer"></a>
+ * - **The fact `activate_effect`** (E5/4.24) writes `main.activate` with the number of the card activated (the fact's
+ *   card, its name the reading's), its rank said in full ([`CostSteps`](../Step/CostSteps.php)); the cost has no line
+ *   of its own, its moves say it, and the effect writes its own at the rank that resolves it. A `partial` step keeps
+ *   the admission.
+ *
  * <a id="donner"></a>
  * - **The fact `give_don`** (E5/4.10) writes `main.give_don` with the count of its `don` move and the number of the
  *   card that received — its name is the reading's (`JournalCardNames`), in the language served. A `partial` step
@@ -306,7 +312,7 @@ final class RankLines
         array $names,
     ): JournalEntry {
         [$before, $after] = $states;
-        $answer = AnswerLines::of($sequence, $before, $moves, $fact, $names);
+        $answer = AnswerLines::of($sequence, $before, $moves, $fact, $names, $after);
         if (null !== $answer) {
             return $answer; // AnswerLines: an answer to an effect, its rank said in full (E5/4.23)
         }
@@ -319,6 +325,7 @@ final class RankLines
             'block' => self::blocked($before, $moves),
             'counter' => self::countered($before, $moves),
             'respond_to_trigger' => self::triggered($before, $moves),
+            'activate_effect' => $moves->partial ? null : self::number($before, $fact->cards[0] ?? null),
             default => null,
         };
         $key = match ($fact->kind) {
@@ -340,6 +347,7 @@ final class RankLines
                 : ([] === $given ? JournalKey::BattleDamage : JournalKey::BattleTrigger),
             'concede' => $moves->partial ? null : JournalKey::GameConcede,
             'reset_idle_turns' => $moves->partial ? null : JournalKey::MainResetIdleTurns,
+            'activate_effect' => null === $given ? null : JournalKey::MainActivate,
             default => null,
         };
         $params = ['subject' => $names[$fact->seat], ...$given ?? []];

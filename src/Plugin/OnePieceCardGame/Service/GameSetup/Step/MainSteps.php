@@ -69,6 +69,12 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * failed condition is part of an execution), not `partial`. Any other rank of an effect stays `partial` (ADR 0419),
  * its effects served all the same.
  *
+ * <a id="activer"></a>
+ * **The fact `activate_effect`** (6.5.4.1, 8.3.1, one-piece E5/4.24) serves its COST, nothing else: the DON!! it rests
+ * or returns, the cards it moves, the cards it rests — [`CostSteps`](CostSteps.php#ordre). The effect is only queued
+ * (`activate_main`): its `effect` move is served at the imposed rank that resolves it (E5/4.19). A cost a rank does not
+ * say in full answers null: `partial`.
+ *
  * <a id="remettre-a-zero"></a>
  * **The fact `reset_idle_turns`** (ADR 0469, `Game/End/IdleTurns#remettre-a-zero`) serves NO move: nothing of the game
  * moves, the `main` request stays asked, and only `lastGestureTurn` changes — what the count served beside the state
@@ -90,6 +96,7 @@ final class MainSteps
                 ?? self::playStage($before, $after, $fact->seat) ?? self::playSixth($before, $after, $fact->seat)
                 ?? self::playEvent($before, $after, $fact->seat),
             'discard_character' => self::discardCharacter($before, $after, $fact->seat),
+            'activate_effect' => CostSteps::of($before, $after),
             'reset_idle_turns' => self::reset($before, $after),
             default => null,
         };

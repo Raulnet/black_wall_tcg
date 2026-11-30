@@ -109,6 +109,28 @@ final readonly class StepMove
         );
     }
 
+    /**
+     * The same move, `$fields` (`position`) added after its own and no reason given — a cost's move
+     * ([`CostSteps`](CostSteps.php#ordre), one-piece E5/4.24).
+     *
+     * @param array<string, mixed> $fields
+     */
+    public function adding(array $fields): self
+    {
+        return new self(
+            $this->kind,
+            [...$this->fields, ...$fields],
+            $this->card,
+            $this->from,
+            $this->to,
+            $this->reveals,
+            $this->seenIn,
+            $this->nothing,
+            $this->chosen,
+            $this->verb,
+        );
+    }
+
     /** Whether `$names` serves this move at all: an `effect` of a card its seat does not see is not served. */
     public function servedTo(StepNames $names): bool
     {

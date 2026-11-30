@@ -190,7 +190,7 @@ final class EffectCards
      *
      * @return array<string, string|true>|null
      */
-    private static function fields(
+    public static function fields(
         GameState $before,
         GameState $after,
         int $seat,
@@ -303,7 +303,7 @@ final class EffectCards
     }
 
     /** @return list<StepMove> `flip` for each Life card that stayed and turned face up or down */
-    private static function flipped(GameState $before, GameState $after): array
+    public static function flipped(GameState $before, GameState $after): array
     {
         $moves = [];
         foreach ([0, 1] as $seat) {

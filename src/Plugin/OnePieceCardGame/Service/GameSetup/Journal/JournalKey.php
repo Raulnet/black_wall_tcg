@@ -29,6 +29,7 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
  * | `main.play_event` | fact `play_card` of an Event (2.7.3, E5/4.25) | `cardname`, `cost` (paid), `subject` |
  * | `main.discard_character` | fact `discard_character` (3.7.6.1, E5/4.18) | `cardname` (the discarded), `subject` |
  * | `main.reset_idle_turns` | fact `reset_idle_turns` (ADR 0469, E5/4.36.1) | `subject` |
+ * | `main.activate` | fact `activate_effect` (6.5.4.1, E5/4.24) | `cardname` (the activated), `subject` |
  * | `battle.declare_attack` | fact `declare_attack` (7.1.1.1, E5/4.13) | `cardname` (the attacker), `subject` |
  * | `battle.attack_target` | fact `choose_attack_target` (7.1.1.2, E5/4.13) | `cardname` (the target), `subject` |
  * | `battle.block` | fact `block` with a blocker (7.1.2.2, E5/4.14) | `cardname` (the blocker), `subject` |
@@ -58,7 +59,8 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
  *   `subject` |
  * | `effect.choose_count` | the same, several cards or one a seat does not see (E5/4.23) | `count`, `subject` |
  * | `effect.choose_nothing` | the same, « Ne rien choisir » (8.4.4.1, E5/4.23) | `subject` |
- * | `effect.decline` | the same, an effect or its cost declined (8.1.2, 8.3.1.4, E5/4.23) | `cardname` (the
+ * | `effect.decline` | the same, an effect declined (8.1.2, E5/4.23) | `cardname` (the effect's), `subject` |
+ * | `effect.decline_cost` | the same, a « You may … : » cost not paid (8.3.1.4, E5/4.24) | `cardname` (the
  *   effect's), `subject` |
  * | `effect.option` | the same, one of several options (8.4.4, E5/4.23) | `count` (from 1), `subject` |
  * | `effect.draw`, `effect.discard`, `effect.mill`, `effect.search`, `effect.to_deck_count` | the cards of one seat an
@@ -107,6 +109,7 @@ enum JournalKey: string
     case MainPlayEvent = 'main.play_event';
     case MainDiscardCharacter = 'main.discard_character';
     case MainResetIdleTurns = 'main.reset_idle_turns';
+    case MainActivate = 'main.activate';
     case BattleDeclareAttack = 'battle.declare_attack';
     case BattleAttackTarget = 'battle.attack_target';
     case BattleBlock = 'battle.block';
@@ -133,6 +136,7 @@ enum JournalKey: string
     case EffectChooseCount = 'effect.choose_count';
     case EffectChooseNothing = 'effect.choose_nothing';
     case EffectDecline = 'effect.decline';
+    case EffectDeclineCost = 'effect.decline_cost';
     case EffectOption = 'effect.option';
     case EffectDraw = 'effect.draw';
     case EffectDiscard = 'effect.discard';
@@ -184,7 +188,8 @@ enum JournalKey: string
             self::EffectResolve, self::EffectNothing, self::EffectSkipped => ['cardname', 'window'],
             self::BattleDeclareAttack, self::BattleAttackTarget, self::BattleBlock,
             self::MainDiscardCharacter, self::BattleTrigger, self::EffectChoose,
-            self::EffectDecline, self::EffectPlay, self::EffectReveal => ['cardname', 'subject'],
+            self::EffectDecline, self::EffectDeclineCost, self::EffectPlay, self::EffectReveal,
+            self::MainActivate => ['cardname', 'subject'],
             self::EffectChooseCount, self::EffectOption, self::EffectDraw, self::EffectDiscard, self::EffectMill,
             self::EffectSearch, self::EffectToDeckCount, self::EffectDonAdd, self::EffectDonReturn,
             self::EffectDonReady, self::EffectDonRest => ['count', 'subject'],
