@@ -2,8 +2,8 @@
  * LE MENU CONTEXTUEL D'UNE CARTE, ET SON DÉTAIL EN FENÊTRE (one-piece E6/4.37, ADR 0461) — humain (siège 0, liste
  * Ace) contre CPU (liste Luffy).
  *
- * Quatre scénarios, une capture par geste dans `4.37.3-captures/` (celles de la 4.37, de la 4.37.1 et de la 4.37.2
- * restent dans leurs dossiers, la forme d'avant) :
+ * Quatre scénarios, une capture par geste dans `4.37.4-captures/` (celles de la 4.37, de la 4.37.1, de la 4.37.2 et
+ * de la 4.37.3 restent dans leurs dossiers, la forme d'avant) :
  *   - le clic droit sur une carte de la main, puis « Details » : la fenêtre au centre montre la carte en grand, son
  *     nom, son numéro, son texte — ceux du catalogue servi ; puis sur un Personnage adverse, pendant que l'effet de
  *     Haruta attend sa cible (la partie de la 4.12.1) : la question garde ses gestes, l'effet reste au panneau ; une
@@ -14,8 +14,9 @@
  *   - la fenêtre disposée en fiche (E6/4.37.1, ADR 0465 ; E6/4.37.2, ADR 0470), mesurée à trois tailles d'écran, 4K
  *     comprise : la carte à gauche, 30 % de la hauteur de l'écran, le texte à sa droite ; puis, de 10 px en 10 px, des
  *     colonnes de plateau de plus en plus étroites, où le texte reste à droite et se resserre ; le corps du texte suit
- *     la hauteur (E6/4.37.3, ADR 0471 point 3) : celui du thème à 720, × hauteur / 720 au-delà, et autant de caractères
- *     par ligne aux trois tailles. Le menu n'a qu'un trait,
+ *     la hauteur (E6/4.37.3, ADR 0471 point 3), amorti de moitié (E6/4.37.4, ADR 0474 point 1) : celui du thème à
+ *     720, × (1 + (hauteur / 720 − 1) / 2) au-delà, l'en-tête de la feuille compris (ADR 0474 point 2), et autant de
+ *     caractères par ligne aux trois tailles. Le menu n'a qu'un trait,
  *     le trait fin (ADR 0464 point 2, ADR 0470 point 1) : chaque scénario qui l'ouvre le vérifie.
  *
  * Ce qui précède le geste se joue PAR LES ROUTES, la politique fixe de `session-onepiece-detail.spec.js`.
@@ -28,7 +29,7 @@ import { TAG, deckId } from './_game.js';
 const ACE = 'Démonstration — Portgas D. Ace, rouge';
 const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
-const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.37.3-captures';
+const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.37.4-captures';
 const HUMAN = `${TAG}op-card-menu human`;
 const CPU = `${TAG}op-card-menu cpu`;
 const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
@@ -176,16 +177,27 @@ async function expectOneStroke(board) {
 
 /**
  * Les corps du thème au panneau (`theme-ink-panel.css`), ceux de la fenêtre à 720 de haut et au-dessous : le nom, le
- * numéro, les caractéristiques, le texte (E6/4.37.3).
+ * numéro, les caractéristiques, le texte (E6/4.37.3) ; et ceux de l'en-tête d'une feuille d'outil (`.op-modal--tool`) :
+ * le titre et la croix (E6/4.37.4).
  */
-const BODY = { name: 20, number: 11, calc: 12, text: 13 };
+const BODY = { name: 20, number: 11, calc: 12, text: 13, title: 15, close: 20 };
+
+/** La croix d'une feuille d'outil du thème : 44 px de côté, la cible de clic que la fenêtre ne réduit jamais. */
+const CLOSE = 44;
+
+/**
+ * Le pixel de la fenêtre (ADR 0474 point 1) : 1 jusqu'à 720 de haut, puis la moitié de l'écart de la hauteur à 720 —
+ * 1,25 à 1 080, 2 à 2 160.
+ */
+const windowUnit = (height) => 1 + Math.max(0, height / 720 - 1) / 2;
 
 /**
  * La fenêtre disposée en fiche (E6/4.37.1, ADR 0465) : la carte à gauche, 30 % de la hauteur de l'écran à ±1 px
- * (E6/4.37.2, ADR 0470), le nom et le texte à sa droite, jamais dessous ; les corps du texte suivent la hauteur
- * (E6/4.37.3, ADR 0471 point 3), chacun `BODY × max(1, hauteur / 720)` à ±0,5 px. Rend les boîtes, les corps et les
- * caractères par ligne du texte de règle (un rang par ligne rendue, compté caractère par caractère, et la largeur
- * moyenne d'un caractère), pour les mesures.
+ * (E6/4.37.2, ADR 0470), le nom et le texte à sa droite, jamais dessous ; les corps du texte et de l'en-tête suivent
+ * la hauteur (E6/4.37.3, ADR 0471 point 3 ; E6/4.37.4, ADR 0474), chacun `BODY × windowUnit(hauteur)` à ±0,5 px, la
+ * croix `CLOSE × windowUnit(hauteur)` de côté. Rend les boîtes, les corps, les caractères par ligne du texte de règle
+ * (un rang par ligne rendue, compté caractère par caractère, et la largeur moyenne d'un caractère) et ce que sa
+ * colonne contient de lignes avant de défiler, pour les mesures.
  */
 async function expectFiche(board) {
     // L'entrée de la fenêtre est animée (`op-anim-swap`, ses blocs décalés un à un) : on mesure l'état posé.
@@ -232,18 +244,38 @@ async function expectFiche(board) {
             return { lines: counts, glyph: glyphs ? advance / glyphs : null };
         };
 
+        // La colonne du texte défile seule (`height: 0`, `min-height: 100%`) : sa hauteur sur l'interligne est le
+        // nombre de lignes qu'elle montre avant de défiler.
+        const column = () => {
+            const node = veil.querySelector('.op-side__text');
+            if (!node) {
+                return null;
+            }
+            const line = parseFloat(getComputedStyle(node).lineHeight);
+
+            return { height: node.clientHeight, content: node.scrollHeight, line,
+                lines: Math.floor(node.clientHeight / line), scrolls: node.scrollHeight > node.clientHeight };
+        };
+
         return { card: box('.op-side__card .op-card'), name: box('.op-side__name'), text: box('.op-side__text'),
+            title: box('.op-modal__title'), close: box('.op-modal__close'),
             image: image ? { natural: image.naturalHeight, width: image.naturalWidth } : null,
             viewport: window.innerHeight,
             fonts: { name: size('.op-side__name strong'), number: size('.op-side__name span'),
-                calc: size('.op-side__calc'), text: size('.op-side__text') },
-            perLine: perLine() };
+                calc: size('.op-side__calc'), text: size('.op-side__text'),
+                title: size('.op-modal__title'), close: size('.op-modal__close') },
+            perLine: perLine(), column: column() };
     });
-    const unit = Math.max(1, boxes.viewport / 720);
+    const unit = windowUnit(boxes.viewport);
     for (const [block, body] of Object.entries(BODY)) {
         if (boxes.fonts[block] !== null) {
             expect(Math.abs(boxes.fonts[block] - body * unit), block).toBeLessThanOrEqual(0.5);
         }
+    }
+    // La croix grandit avec l'en-tête, et sa cible de clic n'est jamais plus petite que celle du thème.
+    for (const side of [boxes.close.width, boxes.close.height]) {
+        expect(Math.abs(side - CLOSE * unit), 'close').toBeLessThanOrEqual(0.5);
+        expect(side).toBeGreaterThanOrEqual(CLOSE - 0.5);
     }
     expect(Math.abs(boxes.card.height - boxes.viewport * 0.3)).toBeLessThanOrEqual(1);
     expect(boxes.name.left).toBeGreaterThanOrEqual(boxes.card.right);
@@ -430,10 +462,12 @@ test('la fenêtre en fiche, mesurée : la carte et le texte suivent la hauteur �
             await page.setViewportSize({ width, height });
             const boxes = await expectFiche(board);
             const sheet = await table();
-            // La fenêtre ne défile à aucune des trois tailles (E6/4.37.3, livrable 3) : seul le texte défile.
+            // La fenêtre ne défile à aucune des trois tailles (E6/4.37.3, livrable 3 ; E6/4.37.4) : seul le texte
+            // défile, et `column` dit s'il le fait et à partir de combien de lignes.
             expect(sheet.scrolls).toBe(false);
             measured[`${width}x${height}`] = { card: round(boxes.card), text: round(boxes.text),
                 table: sheet, image: boxes.image, fonts: boxes.fonts, perLine: boxes.perLine,
+                title: round(boxes.title), close: round(boxes.close), column: boxes.column,
                 capacity: boxes.text.width / boxes.perLine.glyph };
             await shot(page, `op-card-window-${width}x${height}`);
         }
