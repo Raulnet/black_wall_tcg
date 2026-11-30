@@ -29,37 +29,37 @@ final class OnePieceEffectSegmenterTest extends TestCase
     private const FIXTURES = __DIR__ . '/../../Fixtures/CardAst/valid';
 
     /** @var array<string, array{text: ?string, triggerText: ?string}>|null */
-    private static ?array $faces = null;
-    private static ?OnePieceTextLexer $lexer = null;
-    private static ?OnePieceEffectSegmenter $segmenter = null;
+    private ?array $faces = null;
+    private ?OnePieceTextLexer $lexer = null;
+    private ?OnePieceEffectSegmenter $segmenter = null;
 
-    private static function segment(string $text): SegmentedSection
+    private function segment(string $text): SegmentedSection
     {
         $dictionary = self::PLUGIN . '/Resources/Dictionary';
         $lexicon = new OnePieceLexicon($dictionary);
-        self::$lexer ??= new OnePieceTextLexer($lexicon, new OnePieceKeywordExtractor($dictionary . '/keywords.json'));
-        self::$segmenter ??= new OnePieceEffectSegmenter($lexicon, $dictionary);
+        $this->lexer ??= new OnePieceTextLexer($lexicon, new OnePieceKeywordExtractor($dictionary . '/keywords.json'));
+        $this->segmenter ??= new OnePieceEffectSegmenter($lexicon, $dictionary);
 
-        return self::$segmenter->segment(self::$lexer->lex($text, 'en'));
+        return $this->segmenter->segment($this->lexer->lex($text, 'en'));
     }
 
     /** @return array<string, array{text: ?string, triggerText: ?string}> */
-    private static function faces(): array
+    private function faces(): array
     {
-        if (self::$faces === null) {
+        if ($this->faces === null) {
             $corpus = json_decode((string) file_get_contents(self::PLUGIN . '/Cards/cards.normalized.json'), true);
-            self::$faces = [];
+            $this->faces = [];
             foreach ($corpus['cards'] as $card) {
-                self::$faces[$card['number']] = $card['english'] ?? ['text' => null, 'triggerText' => null];
+                $this->faces[$card['number']] = $card['english'] ?? ['text' => null, 'triggerText' => null];
             }
         }
 
-        return self::$faces;
+        return $this->faces;
     }
 
-    private static function face(string $number, string $section = 'text'): string
+    private function face(string $number, string $section = 'text'): string
     {
-        $text = self::faces()[$number][$section] ?? null;
+        $text = $this->faces()[$number][$section] ?? null;
         self::assertIsString($text, "{$number} has an English {$section}");
 
         return $text;
@@ -93,7 +93,7 @@ final class OnePieceEffectSegmenterTest extends TestCase
         foreach (['text' => 'text', 'trigger' => 'triggerText'] as $section => $field) {
             $text = $fixture['english'][$field];
             $effects = $fixture['artifact'][$section];
-            $segmented = $text === null ? null : self::segment($text);
+            $segmented = $text === null ? null : $this->segment($text);
             self::assertCount(\count($effects), $segmented->segments ?? [], "{$fixture['card']} {$section}");
             foreach ($effects as $index => $effect) {
                 self::assertNotNull($segmented);
@@ -196,7 +196,7 @@ final class OnePieceEffectSegmenterTest extends TestCase
 
     public function test_a_simple_effect_is_one_window_and_one_clause(): void
     {
-        $effect = self::segment(self::face('OP01-029', 'triggerText'))->segments;
+        $effect = $this->segment($this->face('OP01-029', 'triggerText'))->segments;
 
         self::assertCount(1, $effect);
         self::assertSame(['[Trigger]'], self::texts($effect[0], PartKind::EffectKeyword));
@@ -208,7 +208,7 @@ final class OnePieceEffectSegmenterTest extends TestCase
 
     public function test_two_lines_are_two_effects_with_their_own_headers(): void
     {
-        $effects = self::segment(self::face('EB01-001'))->segments;
+        $effects = $this->segment($this->face('EB01-001'))->segments;
 
         self::assertCount(2, $effects);
         self::assertSame([], $effects[0]->windows);
@@ -219,7 +219,7 @@ final class OnePieceEffectSegmenterTest extends TestCase
 
     public function test_what_precedes_the_colon_is_the_cost(): void
     {
-        $effect = self::segment(self::face('OP01-003'))->segments[0];
+        $effect = $this->segment($this->face('OP01-003'))->segments[0];
 
         self::assertNotNull($effect->cost);
         self::assertFalse($effect->cost->optional);
@@ -229,7 +229,7 @@ final class OnePieceEffectSegmenterTest extends TestCase
 
     public function test_you_may_before_a_cost_makes_it_optional(): void
     {
-        $effect = self::segment(self::face('EB01-002'))->segments[1];
+        $effect = $this->segment($this->face('EB01-002'))->segments[1];
 
         self::assertNotNull($effect->cost);
         self::assertTrue($effect->cost->optional);
@@ -243,8 +243,8 @@ final class OnePieceEffectSegmenterTest extends TestCase
 
     public function test_then_does_not_bind_and_if_does(): void
     {
-        $then = self::segment(self::face('OP04-038'))->segments[0]->clauses;
-        $if = self::segment(self::face('OP03-043'))->segments[0]->clauses;
+        $then = $this->segment($this->face('OP04-038'))->segments[0]->clauses;
+        $if = $this->segment($this->face('OP03-043'))->segments[0]->clauses;
 
         self::assertSame([null, ClauseLink::Then], array_map(static fn (Clause $c): ?ClauseLink => $c->link, $then));
         self::assertSame(
@@ -258,21 +258,21 @@ final class OnePieceEffectSegmenterTest extends TestCase
 
     public function test_a_condition_opens_the_effect_and_keeps_its_listed_commas(): void
     {
-        $effect = self::segment(self::face('OP11-117'))->segments[0];
-        $clause = self::segment(self::face('OP01-029'))->segments[0]->clauses[1];
+        $effect = $this->segment($this->face('OP11-117'))->segments[0];
+        $clause = $this->segment($this->face('OP01-029'))->segments[0]->clauses[1];
 
         self::assertSame('If your Leader is [Shirahoshi]', $effect->condition?->text());
         self::assertSame(ClauseLink::Then, $clause->link);
         self::assertSame('if you have 2 or less Life cards', $clause->condition?->text());
         self::assertSame(
             'If your Leader has the {Blackbeard Pirates} type, and this Character was played on this turn',
-            self::segment(self::face('OP10-086'))->segments[1]->condition?->text(),
+            $this->segment($this->face('OP10-086'))->segments[1]->condition?->text(),
         );
     }
 
     public function test_the_note_of_a_keyword_is_dropped_and_names_it(): void
     {
-        $effect = self::segment(self::face('EB01-017'))->segments[0];
+        $effect = $this->segment($this->face('EB01-017'))->segments[0];
         $note = $effect->ofKind(PartKind::NoteDropped)[0];
 
         self::assertSame('blocker', $note->keyword);
@@ -282,7 +282,7 @@ final class OnePieceEffectSegmenterTest extends TestCase
 
     public function test_a_parenthesis_that_explains_no_keyword_is_kept_in_the_body(): void
     {
-        $clause = self::segment(self::face('OP02-051'))->segments[0]->clauses[0];
+        $clause = $this->segment($this->face('OP02-051'))->segments[0]->clauses[0];
         $notes = array_values(array_filter(
             $clause->parts,
             static fn (SegmentPart $p): bool => $p->kind === PartKind::NoteKept,
@@ -298,7 +298,7 @@ final class OnePieceEffectSegmenterTest extends TestCase
 
     public function test_two_headers_and_a_slash_are_one_effect_with_two_windows(): void
     {
-        $effects = self::segment(self::face('OP04-038'))->segments;
+        $effects = $this->segment($this->face('OP04-038'))->segments;
 
         self::assertCount(1, $effects);
         $windows = array_map(static fn (SegmentPart $p): ?string => $p->keyword, $effects[0]->windows);
@@ -308,8 +308,8 @@ final class OnePieceEffectSegmenterTest extends TestCase
 
     public function test_a_list_of_options_belongs_to_the_clause_that_announces_it(): void
     {
-        $effects = self::segment(self::face('EB01-052'))->segments;
-        $dash = self::segment(self::face('ST07-010'))->segments[0]->clauses[0];
+        $effects = $this->segment($this->face('EB01-052'))->segments;
+        $dash = $this->segment($this->face('ST07-010'))->segments[0]->clauses[0];
 
         self::assertCount(2, $effects);
         $choose = $effects[1]->clauses[0];
@@ -323,8 +323,8 @@ final class OnePieceEffectSegmenterTest extends TestCase
 
     public function test_a_permanent_effect_without_a_verb_is_an_effect(): void
     {
-        $treat = self::segment(self::face('EB02-016'))->segments;
-        $rules = self::segment(self::face('OP01-075'))->segments[0];
+        $treat = $this->segment($this->face('EB02-016'))->segments;
+        $rules = $this->segment($this->face('OP01-075'))->segments[0];
 
         self::assertCount(2, $treat);
         self::assertTrue($treat[0]->accordingToRules);
@@ -336,7 +336,7 @@ final class OnePieceEffectSegmenterTest extends TestCase
 
     public function test_a_colon_inside_a_keyword_or_announcing_a_list_closes_no_cost(): void
     {
-        $choose = self::segment(self::face('OP06-021'))->segments[0];
+        $choose = $this->segment($this->face('OP06-021'))->segments[0];
 
         self::assertSame(['[Activate: Main]'], self::texts($choose, PartKind::Window));
         self::assertNull($choose->cost);
@@ -345,8 +345,8 @@ final class OnePieceEffectSegmenterTest extends TestCase
 
     public function test_a_header_after_the_end_of_a_sentence_opens_an_effect_on_the_same_line(): void
     {
-        $period = self::segment(self::face('EB01-002'))->segments;
-        $note = self::segment(self::face('EB01-006'))->segments;
+        $period = $this->segment($this->face('EB01-002'))->segments;
+        $note = $this->segment($this->face('EB01-006'))->segments;
 
         self::assertCount(2, $period);
         self::assertSame(['[On Your Opponent\'s Attack]'], self::texts($period[1], PartKind::Window));
@@ -356,8 +356,8 @@ final class OnePieceEffectSegmenterTest extends TestCase
 
     public function test_and_before_a_verb_or_a_condition_opens_a_clause_and_instead_of_stays_in_the_body(): void
     {
-        $clauses = self::segment(self::face('OP03-027'))->segments[0]->clauses;
-        $insteadOf = self::segment(self::face('OP05-001'))->segments[0]->clauses[0];
+        $clauses = $this->segment($this->face('OP03-027'))->segments[0]->clauses;
+        $insteadOf = $this->segment($this->face('OP05-001'))->segments[0]->clauses[0];
 
         self::assertSame(ClauseLink::And, $clauses[1]->link);
         self::assertSame('if you don\'t have [Buchi]', $clauses[1]->condition?->text());
@@ -369,14 +369,14 @@ final class OnePieceEffectSegmenterTest extends TestCase
     {
         $failed = [];
         $sections = 0;
-        foreach (self::faces() as $number => $face) {
+        foreach ($this->faces() as $number => $face) {
             foreach (['text', 'triggerText'] as $field) {
                 $text = $face[$field] ?? null;
                 if ($text === null) {
                     continue;
                 }
                 ++$sections;
-                if (!self::segment($text)->covers($text)) {
+                if (!$this->segment($text)->covers($text)) {
                     $failed[] = "{$number} {$field}";
                 }
             }
@@ -392,8 +392,8 @@ final class OnePieceEffectSegmenterTest extends TestCase
             static fn (SegmentPart $p): array => $p->toArray(),
             $s->parts(),
         ));
-        $text = self::face('EB01-052');
+        $text = $this->face('EB01-052');
 
-        self::assertSame($dump(self::segment($text)), $dump(self::segment($text)));
+        self::assertSame($dump($this->segment($text)), $dump($this->segment($text)));
     }
 }

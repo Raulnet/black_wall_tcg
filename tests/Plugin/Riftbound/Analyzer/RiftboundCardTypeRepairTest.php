@@ -31,6 +31,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class RiftboundCardTypeRepairTest extends TestCase
 {
+    private mixed $corpus = null;
+
     /**
      * Les six types imprimés. Tout autre mot de la ligne imprimée — le « None » des jetons —
      * n'est pas un type et ne doit rien produire.
@@ -143,19 +145,18 @@ final class RiftboundCardTypeRepairTest extends TestCase
      */
     private function corpus(): array
     {
-        static $corpus = null;
 
-        if ($corpus === null) {
+        if ($this->corpus === null) {
             $path = \dirname(__DIR__, 4) . '/src/Plugin/Riftbound/Resources/Cards/cards.json';
             $data = json_decode((string) file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
 
             $normalizer = new RiftboundCardNormalizer();
-            $corpus = array_values(array_filter(
+            $this->corpus = array_values(array_filter(
                 $data['cards'] ?? [],
                 static fn (mixed $card): bool => $normalizer->isCorpusCard($card),
             ));
         }
 
-        return $corpus;
+        return $this->corpus;
     }
 }

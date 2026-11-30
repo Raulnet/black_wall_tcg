@@ -31,7 +31,7 @@ final class LexiconOverlapsTest extends TestCase
     private const CORPUS = '/src/Plugin/OnePieceCardGame/Cards/cards.normalized.json';
 
     /** @var array<string, string>|null card number => English text and [Trigger] */
-    private static ?array $texts = null;
+    private ?array $texts = null;
 
     public function test_the_declared_overlaps_are_the_ones_the_lexicon_knows(): void
     {
@@ -66,7 +66,7 @@ final class LexiconOverlapsTest extends TestCase
             }
             $pattern = LexiconFormPattern::compile(new LexiconForm($form, []), $table, $entry);
             foreach ($overlap['outside'] ?? [] as $card) {
-                self::assertMatchesRegularExpression($pattern, self::texts()[$card], "{$card} does not print {$form}");
+                self::assertMatchesRegularExpression($pattern, $this->texts()[$card], "{$card} does not print {$form}");
             }
         }
     }
@@ -126,7 +126,7 @@ final class LexiconOverlapsTest extends TestCase
         array $entries,
     ): void {
         $table = self::table();
-        self::assertStringContainsString($printed, self::texts()[$card]);
+        self::assertStringContainsString($printed, $this->texts()[$card]);
         $offset = 0;
         foreach ($entries as [$dictionary, $id]) {
             $entry = new LexiconEntry($dictionary, $id);
@@ -157,19 +157,19 @@ final class LexiconOverlapsTest extends TestCase
     }
 
     /** @return array<string, string> */
-    private static function texts(): array
+    private function texts(): array
     {
-        if (self::$texts === null) {
-            self::$texts = [];
+        if ($this->texts === null) {
+            $this->texts = [];
             foreach (self::json(self::CORPUS)['cards'] as $card) {
                 $english = $card['english'] ?? null;
                 if (\is_array($english)) {
-                    self::$texts[$card['number']] = ($english['text'] ?? '') . "\n" . ($english['triggerText'] ?? '');
+                    $this->texts[$card['number']] = ($english['text'] ?? '') . "\n" . ($english['triggerText'] ?? '');
                 }
             }
         }
 
-        return self::$texts;
+        return $this->texts;
     }
 
     /** @return array<mixed> */

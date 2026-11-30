@@ -29,6 +29,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class FourthSetGoldenTest extends TestCase
 {
+    private ?OnePieceAstAssembler $assembler = null;
+
     private const PLUGIN = __DIR__ . '/../../../../../src/Plugin/OnePieceCardGame';
     private const GOLDEN = __DIR__ . '/../../Fixtures/CardAst/golden/OP-04';
     private const PRODUCED_BY = '5.1.7';
@@ -38,7 +40,7 @@ final class FourthSetGoldenTest extends TestCase
         'battle_partner', 'copied_value', 'none_of_prohibition', 'alternative_zone', 'number_of', 'battle_ko_event',
         'coordinated_subject', 'lost_attribute_icon'];
 
-    private static ?TrackedCardCorpus $corpus = null;
+    private ?TrackedCardCorpus $corpus = null;
 
     /** @return iterable<string, array{array<string, mixed>}> */
     public static function fixtures(): iterable
@@ -56,7 +58,7 @@ final class FourthSetGoldenTest extends TestCase
     public function testTheArtifactIsTheGoldenOne(array $fixture): void
     {
         $number = (string) $fixture['card'];
-        $face = self::corpus()->face($number);
+        $face = $this->corpus()->face($number);
 
         self::assertNotNull($face, $number);
         self::assertSame('OP-04', $fixture['set']);
@@ -66,7 +68,7 @@ final class FourthSetGoldenTest extends TestCase
             [$face->text, $face->triggerText],
             "{$number}: the golden face is the tracked corpus's",
         );
-        self::assertSame(self::canonical($fixture['artifact']), self::canonical(self::artifact($number)), $number);
+        self::assertSame(self::canonical($fixture['artifact']), self::canonical($this->artifact($number)), $number);
     }
 
     public function testEveryFormAndFamilyHasAGoldenCard(): void
@@ -88,7 +90,7 @@ final class FourthSetGoldenTest extends TestCase
      */
     public function testACardThatWillNotBecomeActive(): void
     {
-        $instruction = self::artifact('OP04-031')['text'][0]['instructions'][0];
+        $instruction = $this->artifact('OP04-031')['text'][0]['instructions'][0];
 
         self::assertSame(['will_not', null, 'active', true], [$instruction['predicate'], $instruction['verb'],
             $instruction['state'], $instruction['resolved']]);
@@ -100,7 +102,7 @@ final class FourthSetGoldenTest extends TestCase
     /** « Then, this Character will not become active in YOUR next Refresh Phase » — the phase's owner is printed. */
     public function testTheRefreshPhaseOfItsOwnController(): void
     {
-        $instruction = self::artifact('OP04-090')['text'][1]['instructions'][1];
+        $instruction = $this->artifact('OP04-090')['text'][1]['instructions'][1];
 
         self::assertSame(['will_not', 'active', 'your', 'then'], [$instruction['predicate'], $instruction['state'],
             $instruction['phase']['owner'], $instruction['link']]);
@@ -113,7 +115,7 @@ final class FourthSetGoldenTest extends TestCase
      */
     public function testBecomeWithoutAStateIsNotAnArrival(): void
     {
-        $effect = self::artifact('OP04-069')['text'][0];
+        $effect = $this->artifact('OP04-069')['text'][0];
 
         // The instruction is read since E4/5.1.31 (schema 1.10, « attacking », `Selector.battle`): still no state.
         self::assertTrue($effect['instructions'][0]['resolved']);
@@ -123,7 +125,7 @@ final class FourthSetGoldenTest extends TestCase
     /** « If you have a [Kung Fu Jugon] other than this Character » — a card name, the card itself excluded. */
     public function testANameOtherThanTheCardItself(): void
     {
-        $object = self::artifact('OP04-005')['text'][0]['condition']['object'];
+        $object = $this->artifact('OP04-005')['text'][0]['condition']['object'];
 
         self::assertTrue($object['resolved']);
         self::assertSame([], $object['categories']);
@@ -132,11 +134,11 @@ final class FourthSetGoldenTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private static function artifact(string $number): array
+    private function artifact(string $number): array
     {
-        $face = self::corpus()->face($number);
+        $face = $this->corpus()->face($number);
         self::assertNotNull($face, $number);
-        $artifact = self::assemble($number, $face);
+        $artifact = $this->assemble($number, $face);
         $validation = (new OnePieceAstValidator(self::PLUGIN . '/Resources/Schema/CardAst.schema.json'))
             ->validate($artifact, $face->text, $face->triggerText);
         self::assertSame([], array_map('strval', $validation->violations), $number);
@@ -145,25 +147,24 @@ final class FourthSetGoldenTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private static function assemble(string $number, CardFace $face): array
+    private function assemble(string $number, CardFace $face): array
     {
-        static $assembler = null;
         $dictionary = self::PLUGIN . '/Resources/Dictionary';
-        if ($assembler === null) {
+        if ($this->assembler === null) {
             $lexicon = new OnePieceLexicon($dictionary);
             $selectors = new OnePieceSelectorParser($lexicon, $dictionary);
-            $assembler = new OnePieceAstAssembler(
+            $this->assembler = new OnePieceAstAssembler(
                 $lexicon,
                 new OnePieceTextLexer($lexicon, new OnePieceKeywordExtractor($dictionary . '/keywords.json')),
                 new OnePieceEffectSegmenter($lexicon, $dictionary),
                 new OnePieceInstructionParser($lexicon, $selectors, $dictionary),
                 new OnePieceCostParser($lexicon, $selectors, $dictionary),
-                self::corpus(),
+                $this->corpus(),
                 $dictionary,
             );
         }
 
-        return $assembler->assemble($number, $face);
+        return $this->assembler->assemble($number, $face);
     }
 
     /**
@@ -183,9 +184,9 @@ final class FourthSetGoldenTest extends TestCase
         );
     }
 
-    private static function corpus(): TrackedCardCorpus
+    private function corpus(): TrackedCardCorpus
     {
-        return self::$corpus ??= new TrackedCardCorpus(
+        return $this->corpus ??= new TrackedCardCorpus(
             self::PLUGIN . '/Cards/cards.normalized.json',
             self::PLUGIN . '/Resources/Dictionary',
         );

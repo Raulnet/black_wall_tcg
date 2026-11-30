@@ -20,7 +20,7 @@ final class ActorCauseZoneTest extends InstructionTestCase
 {
     public function testTheSubjectOfAConjugatedVerbIsItsActor(): void
     {
-        $node = self::nodes('OP01-102')['t0.i0'];
+        $node = $this->nodes('OP01-102')['t0.i0'];
 
         self::assertTrue($node['resolved']);
         self::assertSame('trash', $node['verb']);
@@ -28,23 +28,23 @@ final class ActorCauseZoneTest extends InstructionTestCase
             $node['actor']['source']['text'], $node['actor']['categories']]);
         self::assertSame(['card'], $node['target']['categories']);
         self::assertSame(['hand_zone', 'their'], [$node['from']['zone'], $node['from']['owner']]);
-        self::assertSame([], self::schemaErrors($node));
+        self::assertSame([], $this->schemaErrors($node));
     }
 
     public function testTheSubjectOfAProhibitionIsItsActorNotItsTarget(): void
     {
-        $node = self::nodes('OP04-001')['t0.i0'];
+        $node = $this->nodes('OP04-001')['t0.i0'];
 
         self::assertTrue($node['resolved']);
         self::assertSame(['attack', 'cannot'], [$node['verb'], $node['predicate']]);
         self::assertSame(['this', ['leader']], [$node['actor']['owner'], $node['actor']['categories']]);
         self::assertNull($node['target']);
-        self::assertSame([], self::schemaErrors($node));
+        self::assertSame([], $this->schemaErrors($node));
     }
 
     public function testAProhibitionOnAPlayerHasItsObjectAsTarget(): void
     {
-        $node = self::firstWith('OP14-020', 'actor');
+        $node = $this->firstWith('OP14-020', 'actor');
 
         self::assertTrue($node['resolved']);
         self::assertSame(['play', 'cannot', 'this_turn'], [$node['verb'], $node['predicate'], $node['duration']]);
@@ -58,7 +58,7 @@ final class ActorCauseZoneTest extends InstructionTestCase
      */
     public function testAlsoIsTheFlagOfThePermission(): void
     {
-        $node = self::nodes('OP01-021')['t0.i0'];
+        $node = $this->nodes('OP01-021')['t0.i0'];
 
         self::assertTrue($node['resolved']);
         self::assertTrue($node['also']);
@@ -71,7 +71,7 @@ final class ActorCauseZoneTest extends InstructionTestCase
     /** `Your opponent trashes 1 card … and reveals their hand`: `reveals` has the subject of `trashes`. */
     public function testAConjugatedVerbAfterAndHasTheActorBeforeIt(): void
     {
-        $nodes = self::nodes('OP07-090');
+        $nodes = $this->nodes('OP07-090');
 
         self::assertSame(['reveal', 't0.i1.actor', ['opponent_player']], [$nodes['t0.i1']['verb'],
             $nodes['t0.i1']['actor']['id'], $nodes['t0.i1']['actor']['categories']]);
@@ -82,7 +82,7 @@ final class ActorCauseZoneTest extends InstructionTestCase
     /** `Your opponent chooses 1 card from your hand; trash that card.`: the imperative is the effect's player's. */
     public function testAnImperativeHasNoActor(): void
     {
-        $nodes = self::nodes('OP01-038');
+        $nodes = $this->nodes('OP01-038');
 
         self::assertSame(['opponent_player'], $nodes['t1.i0']['actor']['categories']);
         self::assertSame('trash', $nodes['t1.i1']['verb']);
@@ -91,7 +91,7 @@ final class ActorCauseZoneTest extends InstructionTestCase
 
     public function testAPassiveSubjectStaysTheTargetAndInBattleIsTheCause(): void
     {
-        $node = self::nodes('OP06-012')['t0.i0'];
+        $node = $this->nodes('OP06-012')['t0.i0'];
 
         self::assertTrue($node['resolved']);
         self::assertNull($node['actor']);
@@ -101,12 +101,12 @@ final class ActorCauseZoneTest extends InstructionTestCase
             ['source' => 1],
         ));
         self::assertSame('in battle', $node['cause']['source']['text']);
-        self::assertSame([], self::schemaErrors($node));
+        self::assertSame([], $this->schemaErrors($node));
     }
 
     public function testInBattleByNamesTheAgent(): void
     {
-        $node = self::nodes('OP09-025')['t0.i0'];
+        $node = $this->nodes('OP09-025')['t0.i0'];
 
         self::assertTrue($node['resolved']);
         self::assertSame(['battle', 't0.i0.cause', ['leader']], [$node['cause']['cause'],
@@ -116,8 +116,8 @@ final class ActorCauseZoneTest extends InstructionTestCase
 
     public function testByAnEffectIsTheCauseWithTheEffectsOwner(): void
     {
-        $owned = self::firstWith('OP10-070', 'cause');
-        $any = self::nodes('OP02-102')['t0.i0'];
+        $owned = $this->firstWith('OP10-070', 'cause');
+        $any = $this->nodes('OP02-102')['t0.i0'];
 
         self::assertSame(['card_effect', 'opponents', null], [$owned['cause']['cause'], $owned['cause']['owner'],
             $owned['cause']['agent']]);
@@ -131,18 +131,18 @@ final class ActorCauseZoneTest extends InstructionTestCase
      */
     public function testByBeforeAnythingButAnEffectIsNoCause(): void
     {
-        foreach (self::nodes('OP02-025') as $id => $node) {
+        foreach ($this->nodes('OP02-025') as $id => $node) {
             self::assertNull($node['cause'] ?? null, "OP02-025 {$id}");
         }
         foreach (['EB05-061', 'OP15-098'] as $card) {
-            self::assertSame(['player', 'opponents'], [self::nodes($card)['t0.r']['cause']['cause'],
-                self::nodes($card)['t0.r']['cause']['owner']], $card);
+            self::assertSame(['player', 'opponents'], [$this->nodes($card)['t0.r']['cause']['cause'],
+                $this->nodes($card)['t0.r']['cause']['owner']], $card);
         }
     }
 
     public function testTheEventOfAConditionIsAVerb(): void
     {
-        $condition = self::nodes('OP05-001')['t0.c'];
+        $condition = $this->nodes('OP05-001')['t0.c'];
 
         self::assertTrue($condition['resolved']);
         self::assertSame(['would', 'ko'], [$condition['predicate'], $condition['verb']]);
@@ -155,7 +155,7 @@ final class ActorCauseZoneTest extends InstructionTestCase
      */
     public function testAFactOverADurationIsNotAnEvent(): void
     {
-        $condition = self::nodes('EB03-013')['t0.i0']['condition'];
+        $condition = $this->nodes('EB03-013')['t0.i0']['condition'];
 
         self::assertNull($condition['verb']);
         self::assertTrue($condition['resolved']);
@@ -164,20 +164,20 @@ final class ActorCauseZoneTest extends InstructionTestCase
 
     public function testAZonePrintedAsTheObjectIsTheZone(): void
     {
-        $node = self::nodes('OP01-069')['t0.i1'];
+        $node = $this->nodes('OP01-069')['t0.i1'];
 
         self::assertTrue($node['resolved']);
         self::assertSame(['shuffle', null], [$node['verb'], $node['target']]);
         self::assertSame(['deck_zone', 'your', 'your deck'], [$node['zone']['zone'], $node['zone']['owner'],
             $node['zone']['source']['text']]);
         self::assertSame([null, null], [$node['from'], $node['to']]);
-        self::assertSame([], self::schemaErrors($node));
+        self::assertSame([], $this->schemaErrors($node));
     }
 
     /** @return array<string, mixed> */
-    private static function firstWith(string $card, string $field): array
+    private function firstWith(string $card, string $field): array
     {
-        foreach (self::nodes($card) as $node) {
+        foreach ($this->nodes($card) as $node) {
             if (($node[$field] ?? null) !== null) {
                 return $node;
             }

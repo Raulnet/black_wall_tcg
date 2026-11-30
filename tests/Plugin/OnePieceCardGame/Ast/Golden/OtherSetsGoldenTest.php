@@ -30,6 +30,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class OtherSetsGoldenTest extends TestCase
 {
+    private ?OnePieceAstAssembler $assembler = null;
+
     private const PLUGIN = __DIR__ . '/../../../../../src/Plugin/OnePieceCardGame';
     private const GOLDEN = __DIR__ . '/../../Fixtures/CardAst/golden';
     private const PRODUCED_BY = '5.1.22';
@@ -40,7 +42,7 @@ final class OtherSetsGoldenTest extends TestCase
         'restated_replaced_event', 'alternative_zone', 'alternative_value', 'coordinated_object', 'granted_replacement',
         'coordinated_groups'];
 
-    private static ?TrackedCardCorpus $corpus = null;
+    private ?TrackedCardCorpus $corpus = null;
 
     /** @return iterable<string, array{array<string, mixed>}> */
     public static function fixtures(): iterable
@@ -58,7 +60,7 @@ final class OtherSetsGoldenTest extends TestCase
     public function testTheArtifactIsTheGoldenOne(array $fixture): void
     {
         $number = (string) $fixture['card'];
-        $face = self::corpus()->face($number);
+        $face = $this->corpus()->face($number);
 
         self::assertNotNull($face, $number);
         self::assertDoesNotMatchRegularExpression(self::MAIN_SET, (string) $fixture['set'], $number);
@@ -67,7 +69,7 @@ final class OtherSetsGoldenTest extends TestCase
             [$face->text, $face->triggerText],
             "{$number}: the golden face is the tracked corpus's",
         );
-        self::assertSame(self::canonical($fixture['artifact']), self::canonical(self::artifact($number)), $number);
+        self::assertSame(self::canonical($fixture['artifact']), self::canonical($this->artifact($number)), $number);
     }
 
     public function testEveryFormAndFamilyHasAGoldenCard(): void
@@ -93,7 +95,7 @@ final class OtherSetsGoldenTest extends TestCase
     {
         $leaf = static fn (array $l): array => [$l['subject']['owner'], $l['subject']['categories'], $l['predicate']];
         foreach (['EB02-006' => 0, 'ST23-002' => 1] as $number => $effect) {
-            $condition = self::artifact($number)['text'][$effect]['instructions'][0]['condition'];
+            $condition = $this->artifact($number)['text'][$effect]['instructions'][0]['condition'];
 
             self::assertSame(['or', true], [$condition['operator'], $condition['resolved']], $number);
             self::assertSame(
@@ -105,12 +107,12 @@ final class OtherSetsGoldenTest extends TestCase
         }
         // « and there are no other [Oars] cards » is the existence, on the field the first leaf prints (E4/5.1.27,
         // ADR 0275).
-        $oars = self::artifact('OP15-080')['text'][0]['condition'];
+        $oars = $this->artifact('OP15-080')['text'][0]['condition'];
         self::assertSame(['and', true, 'is', null, ['field', 'your']], [$oars['operator'], $oars['resolved'],
             $oars['operands'][1]['predicate'], $oars['operands'][1]['object'],
             [$oars['operands'][1]['subject']['zone']['zone'], $oars['operands'][1]['subject']['zone']['owner']]]);
-        self::assertSame(['and', true], [self::artifact('OP06-088')['text'][0]['condition']['operator'],
-            self::artifact('OP06-088')['text'][0]['condition']['resolved']]);
+        self::assertSame(['and', true], [$this->artifact('OP06-088')['text'][0]['condition']['operator'],
+            $this->artifact('OP06-088')['text'][0]['condition']['resolved']]);
     }
 
     /**
@@ -120,7 +122,7 @@ final class OtherSetsGoldenTest extends TestCase
     public function testBattlesAndKnockOutsIsOneEvent(): void
     {
         foreach (['OP02-094', 'OP04-086'] as $number) {
-            $event = self::artifact($number)['text'][0]['windows'][0]['event'];
+            $event = $this->artifact($number)['text'][0]['windows'][0]['event'];
 
             self::assertSame([true, 'opponents', ['character'], 'is', 'ko', 'battle', 'this', ['character']], [
                 $event['resolved'], $event['subject']['owner'], $event['subject']['categories'], $event['predicate'],
@@ -131,26 +133,25 @@ final class OtherSetsGoldenTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private static function artifact(string $number): array
+    private function artifact(string $number): array
     {
-        $face = self::corpus()->face($number);
+        $face = $this->corpus()->face($number);
         self::assertNotNull($face, $number);
-        static $assembler = null;
         $dictionary = self::PLUGIN . '/Resources/Dictionary';
-        if ($assembler === null) {
+        if ($this->assembler === null) {
             $lexicon = new OnePieceLexicon($dictionary);
             $selectors = new OnePieceSelectorParser($lexicon, $dictionary);
-            $assembler = new OnePieceAstAssembler(
+            $this->assembler = new OnePieceAstAssembler(
                 $lexicon,
                 new OnePieceTextLexer($lexicon, new OnePieceKeywordExtractor($dictionary . '/keywords.json')),
                 new OnePieceEffectSegmenter($lexicon, $dictionary),
                 new OnePieceInstructionParser($lexicon, $selectors, $dictionary),
                 new OnePieceCostParser($lexicon, $selectors, $dictionary),
-                self::corpus(),
+                $this->corpus(),
                 $dictionary,
             );
         }
-        $artifact = $assembler->assemble($number, $face);
+        $artifact = $this->assembler->assemble($number, $face);
         $validation = (new OnePieceAstValidator(self::PLUGIN . '/Resources/Schema/CardAst.schema.json'))
             ->validate($artifact, $face->text, $face->triggerText);
         self::assertSame([], array_map('strval', $validation->violations), $number);
@@ -174,9 +175,9 @@ final class OtherSetsGoldenTest extends TestCase
         );
     }
 
-    private static function corpus(): TrackedCardCorpus
+    private function corpus(): TrackedCardCorpus
     {
-        return self::$corpus ??= new TrackedCardCorpus(
+        return $this->corpus ??= new TrackedCardCorpus(
             self::PLUGIN . '/Cards/cards.normalized.json',
             self::PLUGIN . '/Resources/Dictionary',
         );

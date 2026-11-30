@@ -39,15 +39,15 @@ final class InteractionIndexTest extends TestCase
     private const KNOWLEDGE = __DIR__ . '/../../../../src/Plugin/Riftbound/Resources/Knowledge';
 
     /** @var array{cards: int, provides: array<string, list<string>>, requires: array<string, list<string>>, selfReplays: array<string, list<array{route: string, gesture: string, cost: bool}>>} */
-    private static array $index;
+    private array $index;
 
-    public static function setUpBeforeClass(): void
+    protected function setUp(): void
     {
         if ((glob(self::KNOWLEDGE . '/CardAst/*.json') ?: []) === []) {
             self::markTestSkipped('No generated CardAst artifacts - run `riftbound:ast:generate` first.');
         }
 
-        self::$index = (new InteractionIndexBuilder(
+        $this->index = (new InteractionIndexBuilder(
             self::KNOWLEDGE . '/CardAst',
             new EffectEventMap(self::KNOWLEDGE . '/EffectEventMap.json'),
             new EffectZoneMap(self::KNOWLEDGE . '/EffectZoneMap.json'),
@@ -77,8 +77,8 @@ final class InteractionIndexTest extends TestCase
      */
     public function test_the_reference_pair_meets_on_a_single_key(): void
     {
-        self::assertContains('ogn-173-298', self::$index['provides']['event:move_completed']);
-        self::assertContains('ogn-185-298', self::$index['requires']['event:move_completed']);
+        self::assertContains('ogn-173-298', $this->index['provides']['event:move_completed']);
+        self::assertContains('ogn-185-298', $this->index['requires']['event:move_completed']);
     }
 
     /**
@@ -90,15 +90,15 @@ final class InteractionIndexTest extends TestCase
     public function test_a_zone_key_carries_its_side_and_never_defaults_to_self(): void
     {
         foreach (['zone:self:trash', 'zone:opponent:trash', 'zone:either:trash'] as $key) {
-            self::assertArrayHasKey($key, self::$index['provides'], $key);
-            self::assertNotEmpty(self::$index['provides'][$key]);
+            self::assertArrayHasKey($key, $this->index['provides'], $key);
+            self::assertNotEmpty($this->index['provides'][$key]);
         }
 
         // Le côté indéterminé est le cas MAJORITAIRE des kills, pas une queue de distribution :
         // c'est ce qui rend le défaut si tentant, et si faux.
         self::assertGreaterThan(
-            \count(self::$index['provides']['fills:kill:opponent']),
-            \count(self::$index['provides']['fills:kill:either']),
+            \count($this->index['provides']['fills:kill:opponent']),
+            \count($this->index['provides']['fills:kill:either']),
         );
     }
 
@@ -110,7 +110,7 @@ final class InteractionIndexTest extends TestCase
     public function test_the_three_trash_producers_stay_distinguishable(): void
     {
         $producers = [];
-        foreach (array_keys(self::$index['provides']) as $key) {
+        foreach (array_keys($this->index['provides']) as $key) {
             if (str_starts_with($key, 'fills:')) {
                 $producers[explode(':', $key)[1]] = true;
             }
@@ -130,7 +130,7 @@ final class InteractionIndexTest extends TestCase
     {
         // `Trash Talk` (ogn-134-298) défausse en COÛT d'une capacité activée : elle n'existe
         // sur cette clef que parce que les coûts sont lus.
-        self::assertGreaterThanOrEqual(20, \count(self::$index['provides']['fills:discard:self']));
+        self::assertGreaterThanOrEqual(20, \count($this->index['provides']['fills:discard:self']));
     }
 
     /**
@@ -143,15 +143,15 @@ final class InteractionIndexTest extends TestCase
      */
     public function test_a_cost_puts_its_source_zone_on_the_requires_side(): void
     {
-        $demand = self::$index['requires']['zone:self:trash'] ?? [];
+        $demand = $this->index['requires']['zone:self:trash'] ?? [];
 
         self::assertContains('ven-167-166', $demand, 'Vi, Destructive paie depuis sa trash.');
         self::assertContains('sfd-019-221', $demand, 'Assembly Rig aussi.');
 
         // Et la rencontre a lieu : les fournisseurs de cette pile sont dans l'index en face.
         $supply = array_merge(
-            self::$index['provides']['zone:self:trash'] ?? [],
-            self::$index['provides']['zone:either:trash'] ?? [],
+            $this->index['provides']['zone:self:trash'] ?? [],
+            $this->index['provides']['zone:either:trash'] ?? [],
         );
         self::assertGreaterThan(\count($demand), \count($supply));
     }
@@ -174,7 +174,7 @@ final class InteractionIndexTest extends TestCase
      */
     public function test_a_from_zone_puts_its_origin_on_the_requires_side(): void
     {
-        $demand = self::$index['requires']['zone:self:trash'] ?? [];
+        $demand = $this->index['requires']['zone:self:trash'] ?? [];
 
         self::assertContains('sfd-140-221', $demand, 'Fizz joue un sort DEPUIS sa défausse.');
         self::assertContains('ogn-037-298', $demand, 'Immortal Phoenix s\'y rejoue lui-même.');
@@ -196,7 +196,7 @@ final class InteractionIndexTest extends TestCase
      */
     public function test_a_declared_origin_replaces_what_the_table_says_of_the_verb(): void
     {
-        $hand = self::$index['requires']['zone:self:hand'] ?? [];
+        $hand = $this->index['requires']['zone:self:hand'] ?? [];
 
         self::assertNotContains('sfd-140-221', $hand, 'Fizz ne puise dans aucune main.');
         self::assertNotContains('ogn-037-298', $hand, 'Immortal Phoenix se joue depuis le Trash.');
@@ -219,7 +219,7 @@ final class InteractionIndexTest extends TestCase
         $ceiling = new ChainCeiling(new EffectEventMap(self::KNOWLEDGE . '/EffectEventMap.json'), new NodeEffect());
         $checked = 0;
 
-        foreach (self::$index['provides'] as $key => $cardIds) {
+        foreach ($this->index['provides'] as $key => $cardIds) {
             if (!str_starts_with($key, 'event:')) {
                 continue;
             }
@@ -314,7 +314,7 @@ final class InteractionIndexTest extends TestCase
         $yield = new ChainYield();
         $checked = 0;
 
-        foreach (self::$index['requires'] as $key => $cardIds) {
+        foreach ($this->index['requires'] as $key => $cardIds) {
             if (!str_starts_with($key, 'event:')) {
                 continue;
             }
@@ -369,10 +369,10 @@ final class InteractionIndexTest extends TestCase
         foreach ($creators as $cardId) {
             self::assertContains(
                 $cardId,
-                self::$index['provides']['event:entered_board'],
+                $this->index['provides']['event:entered_board'],
                 sprintf('%s crée un token, donc fait entrer un objet sur le plateau.', $cardId),
             );
-            self::assertContains($cardId, self::$index['provides']['zone:self:battlefield']);
+            self::assertContains($cardId, $this->index['provides']['zone:self:battlefield']);
         }
     }
 
@@ -388,10 +388,10 @@ final class InteractionIndexTest extends TestCase
      */
     public function test_a_created_token_is_never_credited_as_a_played_card(): void
     {
-        self::assertContains('sfd-140-221', self::$index['provides']['event:card_played'], 'Fizz rejoue une carte.');
+        self::assertContains('sfd-140-221', $this->index['provides']['event:card_played'], 'Fizz rejoue une carte.');
         self::assertNotContains(
             'sfd-130-221',
-            self::$index['provides']['event:card_played'],
+            $this->index['provides']['event:card_played'],
             'Treasure Hunter joue un TOKEN : la règle 185 en fait autre chose qu\'une carte.',
         );
     }
@@ -400,7 +400,7 @@ final class InteractionIndexTest extends TestCase
     public function test_every_indexed_card_exists(): void
     {
         $listed = [];
-        foreach ([self::$index['provides'], self::$index['requires']] as $facet) {
+        foreach ([$this->index['provides'], $this->index['requires']] as $facet) {
             foreach ($facet as $cards) {
                 foreach ($cards as $cardId) {
                     $listed[$cardId] = true;
@@ -431,12 +431,12 @@ final class InteractionIndexTest extends TestCase
     public function test_a_granted_keyword_is_offered_on_the_provides_side(): void
     {
         $keys = array_filter(
-            array_keys(self::$index['provides']),
+            array_keys($this->index['provides']),
             static fn (string $key): bool => str_starts_with($key, 'keyword:'),
         );
 
         self::assertNotSame([], $keys, 'Aucune clef `keyword:*` — la lecture de `grantedKeywordId` est de nouveau inatteignable.');
-        self::assertContains('sfd-197-221', self::$index['provides']['keyword:weaponmaster'] ?? []);
+        self::assertContains('sfd-197-221', $this->index['provides']['keyword:weaponmaster'] ?? []);
     }
 
     /**
@@ -452,7 +452,7 @@ final class InteractionIndexTest extends TestCase
     public function test_no_card_requires_a_keyword_today(): void
     {
         $keys = array_filter(
-            array_keys(self::$index['requires']),
+            array_keys($this->index['requires']),
             static fn (string $key): bool => str_starts_with($key, 'keyword:'),
         );
 
@@ -469,8 +469,8 @@ final class InteractionIndexTest extends TestCase
      */
     public function test_a_permanent_that_is_returned_killed_or_banished_leaves_the_board(): void
     {
-        self::assertContains('ogn-181-298', self::$index['provides']['event:left_board'] ?? []);
-        self::assertContains('ogn-186-298', self::$index['requires']['event:left_board'] ?? []);
+        self::assertContains('ogn-181-298', $this->index['provides']['event:left_board'] ?? []);
+        self::assertContains('ogn-186-298', $this->index['requires']['event:left_board'] ?? []);
     }
 
     /**
@@ -499,11 +499,11 @@ final class InteractionIndexTest extends TestCase
      */
     public function test_the_hand_route_meets_on_a_replay_key(): void
     {
-        self::assertContains('ogn-181-298', self::$index['provides'][ReplayRoute::HAND_SELF] ?? []);
-        self::assertContains('rad-061-167', self::$index['provides'][ReplayRoute::HAND_SELF]);
-        self::assertContains('unl-053-219', self::$index['requires'][ReplayRoute::HAND_SELF] ?? []);
-        self::assertContains('ogn-169-298', self::$index['provides'][ReplayRoute::HAND_EITHER] ?? []);
-        self::assertNotContains('ogn-169-298', self::$index['provides'][ReplayRoute::HAND_SELF]);
+        self::assertContains('ogn-181-298', $this->index['provides'][ReplayRoute::HAND_SELF] ?? []);
+        self::assertContains('rad-061-167', $this->index['provides'][ReplayRoute::HAND_SELF]);
+        self::assertContains('unl-053-219', $this->index['requires'][ReplayRoute::HAND_SELF] ?? []);
+        self::assertContains('ogn-169-298', $this->index['provides'][ReplayRoute::HAND_EITHER] ?? []);
+        self::assertNotContains('ogn-169-298', $this->index['provides'][ReplayRoute::HAND_SELF]);
     }
 
     /**
@@ -512,12 +512,12 @@ final class InteractionIndexTest extends TestCase
      */
     public function test_the_trash_route_is_typed_by_the_replayer_filter(): void
     {
-        self::assertContains('ogn-169-298', self::$index['provides'][ReplayRoute::TRASH_SPELL] ?? []);
-        self::assertContains('sfd-140-221', self::$index['requires'][ReplayRoute::TRASH_SPELL] ?? []);
-        self::assertNotContains('sfd-140-221', self::$index['requires']['replay:trash:unit:kill'] ?? []);
+        self::assertContains('ogn-169-298', $this->index['provides'][ReplayRoute::TRASH_SPELL] ?? []);
+        self::assertContains('sfd-140-221', $this->index['requires'][ReplayRoute::TRASH_SPELL] ?? []);
+        self::assertNotContains('sfd-140-221', $this->index['requires']['replay:trash:unit:kill'] ?? []);
 
         foreach ([...ReplayRoute::trashPermanentKeys('unit'), ...ReplayRoute::trashPermanentKeys('gear')] as $key) {
-            self::assertContains('rad-135-167', self::$index['requires'][$key] ?? [], $key);
+            self::assertContains('rad-135-167', $this->index['requires'][$key] ?? [], $key);
         }
     }
 
@@ -529,14 +529,14 @@ final class InteractionIndexTest extends TestCase
     {
         foreach (ReplayRoute::PATHS as $path) {
             $fills = [
-                ...(self::$index['provides']['fills:' . $path . ':self'] ?? []),
-                ...($path === 'kill' ? (self::$index['provides']['fills:kill:either'] ?? []) : []),
+                ...($this->index['provides']['fills:' . $path . ':self'] ?? []),
+                ...($path === 'kill' ? ($this->index['provides']['fills:kill:either'] ?? []) : []),
             ];
 
             foreach (['unit', 'gear'] as $type) {
                 $key = 'replay:trash:' . $type . ':' . $path;
-                self::assertNotSame([], self::$index['provides'][$key] ?? [], $key);
-                self::assertSame([], array_values(array_diff(self::$index['provides'][$key], $fills)), $key);
+                self::assertNotSame([], $this->index['provides'][$key] ?? [], $key);
+                self::assertSame([], array_values(array_diff($this->index['provides'][$key], $fills)), $key);
             }
         }
     }
@@ -548,12 +548,12 @@ final class InteractionIndexTest extends TestCase
      */
     public function test_the_deck_route_and_the_card_that_moves_itself(): void
     {
-        self::assertContains('ogn-212-298', self::$index['provides'][ReplayRoute::DECK] ?? []);
-        self::assertContains('rad-012-167', self::$index['provides'][ReplayRoute::DECK]);
-        self::assertNotContains('ogn-110-298', self::$index['provides'][ReplayRoute::DECK]);
+        self::assertContains('ogn-212-298', $this->index['provides'][ReplayRoute::DECK] ?? []);
+        self::assertContains('rad-012-167', $this->index['provides'][ReplayRoute::DECK]);
+        self::assertNotContains('ogn-110-298', $this->index['provides'][ReplayRoute::DECK]);
         self::assertSame(
             [['route' => 'deck', 'gesture' => 'recycle', 'cost' => true]],
-            self::$index['selfReplays']['ogn-110-298'] ?? [],
+            $this->index['selfReplays']['ogn-110-298'] ?? [],
         );
     }
 
@@ -568,7 +568,7 @@ final class InteractionIndexTest extends TestCase
         $checked = 0;
 
         foreach (['provides', 'requires'] as $side) {
-            foreach (self::$index[$side] as $key => $cardIds) {
+            foreach ($this->index[$side] as $key => $cardIds) {
                 if (!ReplayRoute::isReplayKey($key) || ReplayRoute::moverSide($key) !== $side) {
                     continue;
                 }
@@ -589,8 +589,8 @@ final class InteractionIndexTest extends TestCase
 
     public function test_an_alternative_trigger_is_a_requirement_too(): void
     {
-        self::assertContains('ogn-121-298', self::$index['requires']['event:card_played'] ?? []);
-        self::assertContains('rad-012-167', self::$index['requires']['event:left_board'] ?? []);
-        self::assertContains('sfd-232-221', self::$index['requires']['event:conquered'] ?? []);
+        self::assertContains('ogn-121-298', $this->index['requires']['event:card_played'] ?? []);
+        self::assertContains('rad-012-167', $this->index['requires']['event:left_board'] ?? []);
+        self::assertContains('sfd-232-221', $this->index['requires']['event:conquered'] ?? []);
     }
 }

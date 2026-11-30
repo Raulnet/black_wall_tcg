@@ -26,7 +26,7 @@ final class RealDeckListsTest extends TestCase
     private const KOALA = 'koala_hand_cream_11_10_2026.txt';
 
     /** @var array<string, string>|null card number => category */
-    private static ?array $corpus = null;
+    private ?array $corpus = null;
 
     /**
      * @return array<string, array{string, list<string>}> file => the numbers the tracked corpus lacks
@@ -54,7 +54,7 @@ final class RealDeckListsTest extends TestCase
         self::assertTrue($list->report->isEmpty(), json_encode($list->report->toArray(), \JSON_THROW_ON_ERROR));
         self::assertSame(basename($file, '.txt'), $list->name);
         self::assertSame(51, array_sum($list->quantities()), 'One Leader and fifty copies.');
-        $missing = array_values(array_diff(array_keys($list->quantities()), array_keys(self::corpus())));
+        $missing = array_values(array_diff(array_keys($list->quantities()), array_keys($this->corpus())));
         sort($missing);
         self::assertSame($absent, $missing, 'The numbers the tracked corpus lacks (⚖️ E1-10).');
     }
@@ -69,7 +69,7 @@ final class RealDeckListsTest extends TestCase
             ->quantities();
         $leaders = array_filter(
             $quantities,
-            static fn (string $number): bool => 'leader' === (self::corpus()[$number] ?? null),
+            fn (string $number): bool => 'leader' === ($this->corpus()[$number] ?? null),
             \ARRAY_FILTER_USE_KEY,
         );
 
@@ -96,18 +96,18 @@ final class RealDeckListsTest extends TestCase
     /**
      * @return array<string, string>
      */
-    private static function corpus(): array
+    private function corpus(): array
     {
-        if (null === self::$corpus) {
+        if (null === $this->corpus) {
             /** @var array{cards: list<array{number: string, category: string}>} $data */
             $data = json_decode(
                 (string) file_get_contents(self::PLUGIN . '/Cards/cards.normalized.json'),
                 true,
                 flags: \JSON_THROW_ON_ERROR,
             );
-            self::$corpus = array_column($data['cards'], 'category', 'number');
+            $this->corpus = array_column($data['cards'], 'category', 'number');
         }
 
-        return self::$corpus;
+        return $this->corpus;
     }
 }

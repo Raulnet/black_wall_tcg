@@ -40,7 +40,7 @@ final class WitnessSetGoldenTest extends TestCase
     /** What the Set must cover, one card at least each (⚖️ E4-8); `OP-01` prints no replacement (see below). */
     private const CATEGORIES = ['automatic', 'activated', 'permanent', 'counter', 'trigger', 'cost', 'condition'];
 
-    private static ?TrackedCardCorpus $corpus = null;
+    private ?TrackedCardCorpus $corpus = null;
 
     /** @return iterable<string, array{array<string, mixed>}> */
     public static function fixtures(): iterable
@@ -56,7 +56,7 @@ final class WitnessSetGoldenTest extends TestCase
     public function testTheArtifactIsTheGoldenOne(array $fixture): void
     {
         $number = (string) $fixture['card'];
-        $face = self::corpus()->face($number);
+        $face = $this->corpus()->face($number);
 
         self::assertNotNull($face, $number);
         self::assertSame('OP-01', $fixture['set']);
@@ -66,7 +66,7 @@ final class WitnessSetGoldenTest extends TestCase
             [$face->text, $face->triggerText],
             "{$number}: the golden face is the tracked corpus's",
         );
-        $artifact = self::assemble($number, $face);
+        $artifact = $this->assemble($number, $face);
 
         self::assertSame(self::canonical($fixture['artifact']), self::canonical($artifact), $number);
         $validation = (new OnePieceAstValidator(self::PLUGIN . '/Resources/Schema/CardAst.schema.json'))
@@ -93,18 +93,18 @@ final class WitnessSetGoldenTest extends TestCase
      */
     public function testTheWitnessSetPrintsNoReplacement(): void
     {
-        foreach (self::corpus()->numbers() as $number) {
+        foreach ($this->corpus()->numbers() as $number) {
             if (!str_starts_with($number, 'OP01-')) {
                 continue;
             }
-            $face = self::corpus()->face($number);
+            $face = $this->corpus()->face($number);
             self::assertNotNull($face, $number);
             self::assertStringNotContainsString('instead', ($face->text ?? '') . ($face->triggerText ?? ''), $number);
         }
     }
 
     /** @return array<string, mixed> */
-    private static function assemble(string $number, CardFace $face): array
+    private function assemble(string $number, CardFace $face): array
     {
         $dictionary = self::PLUGIN . '/Resources/Dictionary';
         $lexicon = new OnePieceLexicon($dictionary);
@@ -116,7 +116,7 @@ final class WitnessSetGoldenTest extends TestCase
             new OnePieceEffectSegmenter($lexicon, $dictionary),
             new OnePieceInstructionParser($lexicon, $selectors, $dictionary),
             new OnePieceCostParser($lexicon, $selectors, $dictionary),
-            self::corpus(),
+            $this->corpus(),
             $dictionary,
         ))->assemble($number, $face);
     }
@@ -135,9 +135,9 @@ final class WitnessSetGoldenTest extends TestCase
         return array_map(static fn (mixed $value): mixed => \is_array($value) ? self::canonical($value) : $value, $node);
     }
 
-    private static function corpus(): TrackedCardCorpus
+    private function corpus(): TrackedCardCorpus
     {
-        return self::$corpus ??= new TrackedCardCorpus(
+        return $this->corpus ??= new TrackedCardCorpus(
             self::PLUGIN . '/Cards/cards.normalized.json',
             self::PLUGIN . '/Resources/Dictionary',
         );

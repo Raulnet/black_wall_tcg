@@ -61,7 +61,7 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
         $found = [];
         foreach (['text', 'trigger'] as $section) {
             try {
-                $nodes = self::nodes($card, $section);
+                $nodes = $this->nodes($card, $section);
             } catch (\Throwable) {
                 continue;
             }
@@ -77,7 +77,7 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
 
     public function testADeclarativeReadsItsLongSubjectWholeBeforeItsPredicate(): void
     {
-        $read = self::nodes('EB01-001')['t0.i0'];
+        $read = $this->nodes('EB01-001')['t0.i0'];
 
         self::assertSame('All of your {Land of Wano} type Character cards without a Counter', $read['target']['source']['text']);
         self::assertSame('has', $read['predicate']);
@@ -88,17 +88,17 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
 
     public function testASimpleConditionIsALeaf(): void
     {
-        $condition = self::nodes('OP01-029')['t0.i1']['condition'];
+        $condition = $this->nodes('OP01-029')['t0.i1']['condition'];
 
         self::assertSame(['t0.i1.c', 'has', false], [$condition['id'], $condition['predicate'], $condition['negated']]);
         self::assertSame(['self_player'], $condition['subject']['categories']);
         self::assertSame('or_less', $condition['object']['quantity']['comparator']);
-        self::assertSame([], self::schemaErrors($condition, 'Condition'));
+        self::assertSame([], $this->schemaErrors($condition, 'Condition'));
     }
 
     public function testTwoConditionsJoinedByAndAreACompound(): void
     {
-        $condition = self::nodes('EB01-012')['t0.i0']['condition'];
+        $condition = $this->nodes('EB01-012')['t0.i0']['condition'];
 
         self::assertSame('and', $condition['operator']);
         self::assertSame(['t0.i0.c.c0', 't0.i0.c.c1'], array_column($condition['operands'], 'id'));
@@ -107,7 +107,7 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
         self::assertSame(['exactly_n', 0], [$condition['operands'][1]['object']['quantity']['quantity'],
             $condition['operands'][1]['object']['quantity']['value']]);
         self::assertTrue($condition['resolved']);
-        self::assertSame([], self::schemaErrors($condition, 'Condition'));
+        self::assertSame([], $this->schemaErrors($condition, 'Condition'));
     }
 
     /**
@@ -116,19 +116,19 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
      */
     public function testANegatedConditionIsNegatedByTheFoldMarker(): void
     {
-        $condition = self::nodes('OP01-044')['t1.i0']['condition'];
+        $condition = $this->nodes('OP01-044')['t1.i0']['condition'];
 
         self::assertSame('has', $condition['predicate']);
         self::assertTrue($condition['negated']);
         self::assertTrue($condition['resolved']);
         self::assertArrayNotHasKey('_unparsed', $condition);
-        self::assertSame([], self::schemaErrors($condition, 'Condition'));
+        self::assertSame([], $this->schemaErrors($condition, 'Condition'));
     }
 
     /** `If they do not,`: the form `do not` of `did` printed alone is that predicate, negated (OP05-099). */
     public function testADidPrintedNegativeIsNegated(): void
     {
-        $condition = self::nodes('OP05-099')['t0.i1']['condition'];
+        $condition = $this->nodes('OP05-099')['t0.i1']['condition'];
 
         self::assertSame(['did', true, true], [$condition['predicate'], $condition['negated'], $condition['resolved']]);
     }
@@ -139,7 +139,7 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
      */
     public function testANegatedArrivalIsAProhibition(): void
     {
-        $node = self::firstWith('OP05-040', 'predicate');
+        $node = $this->firstWith('OP05-040', 'predicate');
 
         self::assertSame(['will_not', 'active', true], [$node['predicate'], $node['state'], $node['resolved']]);
         self::assertArrayNotHasKey('_unparsed', $node);
@@ -148,18 +148,18 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
     /** `If there is a Character with a cost of 8 or more`: a predicate before its subject (OP10-058). */
     public function testThereIsOpensAConditionOfExistence(): void
     {
-        $condition = self::nodes('OP10-058')['t0.i0']['condition'];
+        $condition = $this->nodes('OP10-058')['t0.i0']['condition'];
 
         self::assertSame(['is', false, true], [$condition['predicate'], $condition['negated'], $condition['resolved']]);
         self::assertSame(['character'], $condition['subject']['categories']);
         self::assertNull($condition['object']);
-        self::assertSame([], self::schemaErrors($condition, 'Condition'));
+        self::assertSame([], $this->schemaErrors($condition, 'Condition'));
     }
 
     /** `If the only Characters on your field are {X} type Characters`: `the only` is the quantity `all` (EB02-010). */
     public function testTheOnlyIsAllInTheSubject(): void
     {
-        $condition = self::nodes('EB02-010')['t0.i0']['condition'];
+        $condition = $this->nodes('EB02-010')['t0.i0']['condition'];
 
         self::assertSame('all', $condition['subject']['quantity']['quantity']);
         self::assertTrue($condition['resolved']);
@@ -168,7 +168,7 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
     /** `add up to 1 DON!! card as rested from your DON!! deck`: `as rested` is the state (OP18-075). */
     public function testAsRestedIsTheState(): void
     {
-        $node = self::nodes('OP18-075')['t0.i1'];
+        $node = $this->nodes('OP18-075')['t0.i1'];
 
         self::assertSame(['add', 'rested', true], [$node['verb'], $node['state'], $node['resolved']]);
     }
@@ -179,7 +179,7 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
      */
     public function testNoneIsNeverTheObjectOfAnElidedVerb(): void
     {
-        $nodes = self::nodes('EB02-022');
+        $nodes = $this->nodes('EB02-022');
 
         self::assertArrayNotHasKey('t0.i1', $nodes);
         self::assertArrayNotHasKey('_unparsed', $nodes['t0.i0']);
@@ -188,7 +188,7 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
 
     public function testAPossessiveSubjectAndItsFilterAreAnIncludes(): void
     {
-        $node = self::firstWith('EB02-028', 'condition');
+        $node = $this->firstWith('EB02-028', 'condition');
 
         self::assertSame('includes', $node['condition']['predicate']);
         self::assertSame('type_including', $node['condition']['object']['filter']);
@@ -196,7 +196,7 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
 
     public function testGainsAKeywordIsAGrant(): void
     {
-        $read = self::nodes('EB04-030')['t1.i0'];
+        $read = $this->nodes('EB04-030')['t1.i0'];
 
         self::assertSame([['keyword' => 'rush', 'source' => ['text' => '[Rush]', 'start' => 202, 'end' => 208],
             'longForm' => false]], $read['grants']);
@@ -205,8 +205,8 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
 
     public function testASignedModifierWithADuration(): void
     {
-        $gain = self::nodes('OP01-003')['t0.i1'];
-        $give = self::nodes('OP13-003')['t1.i0'];
+        $gain = $this->nodes('OP01-003')['t0.i1'];
+        $give = $this->nodes('OP13-003')['t1.i0'];
 
         self::assertSame([1000, 'this_turn'], [$gain['modifier']['value'], $gain['duration']]);
         self::assertSame(['power_decrease', -2000, 'give_modifier'], [$give['modifier']['modifier'],
@@ -215,7 +215,7 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
 
     public function testTwoInstructionsOfOneBodyAreLinkedByAnd(): void
     {
-        $nodes = self::clauseWith('OP04-001', 'Draw 1 card')->instructions;
+        $nodes = $this->clauseWith('OP04-001', 'Draw 1 card')->instructions;
 
         self::assertSame(['draw', null], [$nodes[0]['verb'], $nodes[0]['link']]);
         self::assertSame(['gains', 'and', ['rush']], [$nodes[1]['predicate'], $nodes[1]['link'],
@@ -225,7 +225,7 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
 
     public function testAListJoinedByAndStaysInsideTheGroup(): void
     {
-        $nodes = self::clauseWith('EB02-007', 'Leader and Character cards')->instructions;
+        $nodes = $this->clauseWith('EB02-007', 'Leader and Character cards')->instructions;
 
         self::assertCount(1, $nodes);
         self::assertSame(['leader_or_character'], $nodes[0]['target']['categories']);
@@ -234,7 +234,7 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
 
     public function testAnElidedVerbTakesTheVerbBeforeIt(): void
     {
-        $nodes = self::clauseWith('OP01-096', 'K.O. up to 1')->instructions;
+        $nodes = $this->clauseWith('OP01-096', 'K.O. up to 1')->instructions;
 
         self::assertSame(['ko', 'ko'], array_column($nodes, 'verb'));
         self::assertSame('and', $nodes[1]['link']);
@@ -243,7 +243,7 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
 
     public function testATrailingIfIsTheInstructionsCondition(): void
     {
-        $node = self::clauseWith('OP01-078', 'Draw 1 card if')->instructions[0];
+        $node = $this->clauseWith('OP01-078', 'Draw 1 card if')->instructions[0];
 
         self::assertSame('Draw 1 card if you have 5 or less cards in your hand', $node['source']['text']);
         self::assertSame('has', $node['condition']['predicate']);
@@ -252,7 +252,7 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
 
     public function testAnAnaphoraTakesUpTheLatestSelectorAndTheRestTheCardsLookedAt(): void
     {
-        $nodes = self::nodes('OP01-016');
+        $nodes = $this->nodes('OP01-016');
 
         self::assertSame('t0.i1.target', $nodes['t0.i2']['target']['refersTo']);
         self::assertSame('t0.i0.target', $nodes['t0.i3']['target']['refersTo']);
@@ -260,19 +260,19 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
 
     public function testAnAnaphoraWithNoReferentStaysOpen(): void
     {
-        $text = self::face('OP01-016');
-        $clause = self::segments($text)[0]->clauses[2];
-        $parsed = self::parser()->parse($clause, new InstructionContext('t0', 'text', $text, 'en', 2));
+        $text = $this->face('OP01-016');
+        $clause = $this->segments($text)[0]->clauses[2];
+        $parsed = $this->parser()->parse($clause, new InstructionContext('t0', 'text', $text, 'en', 2));
 
         self::assertSame(['t0.i2.target' => AnaphoraKind::Pronoun], $parsed->anaphora);
         self::assertNull($parsed->instructions[0]['target']['refersTo']);
         self::assertFalse($parsed->instructions[0]['resolved']);
-        self::assertNotSame([], self::schemaErrors($parsed->instructions[0]));
+        self::assertNotSame([], $this->schemaErrors($parsed->instructions[0]));
     }
 
     public function testAListOfOptionsIsTheChoicesOfTheClause(): void
     {
-        $node = self::nodes('ST07-010')['t0.i0'];
+        $node = $this->nodes('ST07-010')['t0.i0'];
 
         self::assertSame('choose', $node['verb']);
         self::assertCount(2, $node['choices']);
@@ -289,12 +289,12 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
 
     public function testAReplacedEventIsAWouldInstruction(): void
     {
-        $replaced = self::nodes('EB04-030')['t0.r'];
+        $replaced = $this->nodes('EB04-030')['t0.r'];
 
         self::assertSame(['ko', 'would'], [$replaced['verb'], $replaced['predicate']]);
         self::assertSame('this Character would be K.O.\'d', $replaced['source']['text']);
         self::assertSame('t0.r.target', $replaced['target']['id']);
-        self::assertSame([], self::schemaErrors($replaced));
+        self::assertSame([], $this->schemaErrors($replaced));
     }
 
     /**
@@ -304,7 +304,7 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
      */
     public function testWhatTheSchemaDoesNotRepresentIsLeft(): void
     {
-        $node = self::nodes('OP03-032')['t0.i0'];
+        $node = $this->nodes('OP03-032')['t0.i0'];
 
         self::assertSame(['ko', 'cannot'], [$node['verb'], $node['predicate']]);
         self::assertFalse($node['resolved']);
@@ -313,22 +313,22 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
 
     public function testAClauseWithNoVerbOfTheDictionariesIsOneUnresolvedInstruction(): void
     {
-        $parsed = self::clauses('OP15-058')[0];
+        $parsed = $this->clauses('OP15-058')[0];
 
         self::assertSame(ParsedClause::UNRESOLVED, $parsed->status());
         self::assertSame([null, null], [$parsed->instructions[0]['verb'], $parsed->instructions[0]['predicate']]);
         self::assertSame($parsed->instructions[0]['source'], $parsed->instructions[0]['_unparsed'][0]);
-        self::assertSame([], self::schemaErrors($parsed->instructions[0]));
+        self::assertSame([], $this->schemaErrors($parsed->instructions[0]));
     }
 
     /** The sources and the remainders cover every word of the body; a connector between two is the second's `link`. */
     #[DataProvider('cards')]
     public function testTheSourcesCoverTheBody(string $card): void
     {
-        $text = self::face($card);
-        $clauses = self::clauses($card);
+        $text = $this->face($card);
+        $clauses = $this->clauses($card);
         $all = [];
-        foreach (self::segments($text) as $segment) {
+        foreach ($this->segments($text) as $segment) {
             array_push($all, ...$segment->clauses);
         }
         foreach ($all as $index => $clause) {
@@ -358,8 +358,8 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
 
     public function testTheSameClauseGivesTheSameNodes(): void
     {
-        self::assertSame(json_encode(self::clauses('OP01-016')), json_encode(self::clauses('OP01-016')));
-        self::assertSame(json_encode(self::nodes('EB04-030')), json_encode(self::nodes('EB04-030')));
+        self::assertSame(json_encode($this->clauses('OP01-016')), json_encode($this->clauses('OP01-016')));
+        self::assertSame(json_encode($this->nodes('EB04-030')), json_encode($this->nodes('EB04-030')));
     }
 
     public function testAPrefixOfAnotherSectionIsRefused(): void
@@ -369,9 +369,9 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
         new InstructionContext('g0', 'text', 'Draw 1 card.', 'en');
     }
 
-    private static function clauseWith(string $card, string $fragment): ParsedClause
+    private function clauseWith(string $card, string $fragment): ParsedClause
     {
-        foreach (self::clauses($card) as $parsed) {
+        foreach ($this->clauses($card) as $parsed) {
             foreach ($parsed->instructions as $node) {
                 if (str_contains((string) $node['source']['text'], $fragment)) {
                     return $parsed;
@@ -382,9 +382,9 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
     }
 
     /** @return array<string, mixed> */
-    private static function firstWith(string $card, string $field): array
+    private function firstWith(string $card, string $field): array
     {
-        foreach (self::nodes($card) as $node) {
+        foreach ($this->nodes($card) as $node) {
             if (($node[$field] ?? null) !== null) {
                 return $node;
             }

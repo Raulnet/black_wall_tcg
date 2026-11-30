@@ -25,10 +25,12 @@ use PHPUnit\Framework\TestCase;
  */
 final class TwoDescriptionsReadingTest extends TestCase
 {
+    private ?OnePieceAstAssembler $assembler = null;
+
     private const PLUGIN = __DIR__ . '/../../../../../src/Plugin/OnePieceCardGame';
     private const GOLDEN = __DIR__ . '/../../Fixtures/CardAst/golden/OP-17/OP17-004.json';
 
-    private static ?TrackedCardCorpus $corpus = null;
+    private ?TrackedCardCorpus $corpus = null;
 
     public function testTheArtifactIsTheGoldenOne(): void
     {
@@ -36,19 +38,19 @@ final class TwoDescriptionsReadingTest extends TestCase
         self::assertIsArray($fixture);
         self::assertSame('5.1.4', $fixture['producedBy']);
         self::assertContains('two_descriptions', $fixture['covers']);
-        $face = self::corpus()->face('OP17-004');
+        $face = $this->corpus()->face('OP17-004');
 
         self::assertNotNull($face);
         self::assertSame(
             [$fixture['english']['text'], $fixture['english']['triggerText']],
             [$face->text, $face->triggerText],
         );
-        self::assertSame(self::canonical($fixture['artifact']), self::canonical(self::artifact('OP17-004')));
+        self::assertSame(self::canonical($fixture['artifact']), self::canonical($this->artifact('OP17-004')));
     }
 
     public function testTheTwoDescriptionsAreOneFilterAlternative(): void
     {
-        $target = self::artifact('OP17-004')['text'][0]['instructions'][0]['target'];
+        $target = $this->artifact('OP17-004')['text'][0]['instructions'][0]['target'];
 
         self::assertSame(['character'], $target['categories']);
         self::assertSame(['up_to_n', 1], [$target['quantity']['quantity'], $target['quantity']['value']]);
@@ -64,7 +66,7 @@ final class TwoDescriptionsReadingTest extends TestCase
      */
     public function testAComplementBetweenCommasHoldsForBothDescriptions(): void
     {
-        $instruction = self::artifact('OP16-001')['text'][0]['instructions'][0];
+        $instruction = $this->artifact('OP16-001')['text'][0]['instructions'][0];
         $filters = $instruction['target']['filters'];
 
         self::assertTrue($instruction['resolved']);
@@ -77,17 +79,17 @@ final class TwoDescriptionsReadingTest extends TestCase
     /** The Leader and a Character with the SAME filter stay the composed category, never an alternative. */
     public function testTheLeaderOrACharacterStaysTheComposedCategory(): void
     {
-        $target = self::artifact('OP17-017')['text'][0]['instructions'][0]['target'];
+        $target = $this->artifact('OP17-017')['text'][0]['instructions'][0]['target'];
 
         self::assertSame(['leader_or_character'], $target['categories']);
         self::assertSame('type_including', $target['filters'][0]['filter']);
     }
 
     /** @return array<string, mixed> */
-    private static function artifact(string $number): array
+    private function artifact(string $number): array
     {
-        $face = self::corpus()->face($number);
-        $artifact = self::assemble($number, $face);
+        $face = $this->corpus()->face($number);
+        $artifact = $this->assemble($number, $face);
         $validation = (new OnePieceAstValidator(self::PLUGIN . '/Resources/Schema/CardAst.schema.json'))
             ->validate($artifact, $face?->text, $face?->triggerText);
         self::assertSame([], array_map('strval', $validation->violations), $number);
@@ -96,25 +98,24 @@ final class TwoDescriptionsReadingTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private static function assemble(string $number, ?CardFace $face): array
+    private function assemble(string $number, ?CardFace $face): array
     {
-        static $assembler = null;
         $dictionary = self::PLUGIN . '/Resources/Dictionary';
-        if ($assembler === null) {
+        if ($this->assembler === null) {
             $lexicon = new OnePieceLexicon($dictionary);
             $selectors = new OnePieceSelectorParser($lexicon, $dictionary);
-            $assembler = new OnePieceAstAssembler(
+            $this->assembler = new OnePieceAstAssembler(
                 $lexicon,
                 new OnePieceTextLexer($lexicon, new OnePieceKeywordExtractor($dictionary . '/keywords.json')),
                 new OnePieceEffectSegmenter($lexicon, $dictionary),
                 new OnePieceInstructionParser($lexicon, $selectors, $dictionary),
                 new OnePieceCostParser($lexicon, $selectors, $dictionary),
-                self::corpus(),
+                $this->corpus(),
                 $dictionary,
             );
         }
 
-        return $assembler->assemble($number, $face);
+        return $this->assembler->assemble($number, $face);
     }
 
     /**
@@ -134,9 +135,9 @@ final class TwoDescriptionsReadingTest extends TestCase
         );
     }
 
-    private static function corpus(): TrackedCardCorpus
+    private function corpus(): TrackedCardCorpus
     {
-        return self::$corpus ??= new TrackedCardCorpus(
+        return $this->corpus ??= new TrackedCardCorpus(
             self::PLUGIN . '/Cards/cards.normalized.json',
             self::PLUGIN . '/Resources/Dictionary',
         );

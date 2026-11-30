@@ -51,7 +51,7 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
         ?string $owner,
         array $categories,
     ): void {
-        $read = self::readIn($card, $at);
+        $read = $this->readIn($card, $at);
 
         self::assertSame(SelectorReading::Selection, $read->reading);
         self::assertTrue($read->isFullyResolved(), (string) json_encode($read->node));
@@ -64,23 +64,23 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
     public function testYourLifeCardsIsACategoryAtTheHeadOfAGroupAndAZoneAfterAPosition(): void
     {
         // EB01-040 « turn 1 card from the top of your Life cards face-up »: after a position, the zone.
-        $card = self::readIn('EB01-040', '1 card from the top');
+        $card = $this->readIn('EB01-040', '1 card from the top');
         self::assertSame(['card'], $card->node['categories'] ?? null);
         self::assertSame('source', $card->direction);
         self::assertSame(['life_zone', 'your', 'top'], [$card->zone['zone'] ?? null, $card->zone['owner'] ?? null,
             $card->zone['position'] ?? null]);
         // EB01-059 « trash cards from the top of your Life cards »: opened by « your », the category.
-        $group = self::read('your Life cards to your hand');
+        $group = $this->read('your Life cards to your hand');
         self::assertSame(['life_card'], $group->node['categories'] ?? null);
         self::assertSame('your', $group->node['owner']);
         // Opening the span with nothing before it, the zone cannot be meant — it needs a direction, a position or a
         // zone owner before it (E4/5.1.1, OP02-004 « you cannot add Life cards to your hand »): the category.
-        $alone = self::read('Life cards to your hand');
+        $alone = $this->read('Life cards to your hand');
         self::assertSame(SelectorReading::Selection, $alone->reading);
         self::assertSame(['life_card'], $alone->node['categories'] ?? null);
         self::assertNull($alone->node['owner']);
         // A choice with a verb (`rest`) is still left with both candidates: there, the verb.
-        $rest = self::read('rest up to 1 of your opponent\'s Characters');
+        $rest = $this->read('rest up to 1 of your opponent\'s Characters');
         self::assertSame(SelectorReading::None, $rest->reading);
         self::assertEquals(
             [new LexiconEntry('instructions', 'rest'), new LexiconEntry('selector', 'rest_of_cards')],
@@ -98,7 +98,7 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
     #[DataProvider('opponentsPossessive')]
     public function testYourOpponentsAloneIsAPlayersPossessiveNotACardSelector(string $card, string $at): void
     {
-        $read = self::readIn($card, $at);
+        $read = $this->readIn($card, $at);
 
         self::assertSame(SelectorReading::Determiner, $read->reading);
         self::assertSame('opponents', $read->owner);
@@ -108,7 +108,7 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
 
     public function testYourOpponentsHandIsAZone(): void
     {
-        $read = self::readIn('OP01-105', "your opponent's hand");
+        $read = $this->readIn('OP01-105', "your opponent's hand");
 
         self::assertSame(SelectorReading::Zone, $read->reading);
         self::assertNull($read->node);
@@ -117,7 +117,7 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
 
     public function testNOrLessLifeCardsIsACountNotASelection(): void
     {
-        $read = self::readIn('EB01-003', '2 or less Life cards');
+        $read = $this->readIn('EB01-003', '2 or less Life cards');
 
         self::assertSame(SelectorReading::Count, $read->reading);
         self::assertSame(
@@ -178,14 +178,14 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
     #[DataProvider('filters')]
     public function testAFilter(string $card, string $at, int $index, array $expected, string $field = 'text'): void
     {
-        $read = self::readIn($card, $at, $field);
+        $read = $this->readIn($card, $at, $field);
         $filter = $read->node['filters'][$index] ?? null;
 
         self::assertIsArray($filter, (string) json_encode($read->node));
         self::assertSame($expected, [$filter['filter'], $filter['comparator'], $filter['value'], $filter['valueMax'],
             $filter['resolved']]);
         self::assertSame(mb_substr(
-            self::face($card, $field),
+            $this->face($card, $field),
             $filter['source']['start'],
             $filter['source']['end'] - $filter['source']['start'],
         ), $filter['source']['text']);
@@ -193,11 +193,11 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
 
     public function testATypeFilterWithTwoTypesIsOneValueAny(): void
     {
-        $read = self::readIn('EB01-002', 'up to 1 of your opponent');
+        $read = $this->readIn('EB01-002', 'up to 1 of your opponent');
         self::assertSame('opponents', $read->node['owner'] ?? null);
 
-        $filter = self::parser()->parse(
-            self::tokens('the {Land of Wano} or {Whitebeard Pirates} type,'),
+        $filter = $this->parser()->parse(
+            $this->tokens('the {Land of Wano} or {Whitebeard Pirates} type,'),
             't0.c',
             'object',
             'text',
@@ -208,12 +208,12 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
             ['reference' => 'type', 'text' => 'Land of Wano', 'target' => null],
             ['reference' => 'type', 'text' => 'Whitebeard Pirates', 'target' => null],
         ]], $filter->filters[0]['value']);
-        self::assertSame([], self::schemaErrors($filter->filters[0], 'Filter'));
+        self::assertSame([], $this->schemaErrors($filter->filters[0], 'Filter'));
     }
 
     public function testADeclaredCompositionOfTwoCategories(): void
     {
-        $read = self::readIn('OP10-043', '1 of your');
+        $read = $this->readIn('OP10-043', '1 of your');
 
         self::assertTrue($read->isFullyResolved());
         self::assertSame(['leader', 'stage_card'], $read->node['categories'] ?? null);
@@ -223,7 +223,7 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
     public function testTheClosingNounIsReadWithTheFirstCategoryOfAComposition(): void
     {
         // OP15-106 « play up to 1 yellow Character or Stage card »: `Character card` or `Stage card`.
-        $read = self::readIn('OP15-106', 'up to 1 yellow', 'triggerText');
+        $read = $this->readIn('OP15-106', 'up to 1 yellow', 'triggerText');
 
         self::assertSame(['character_card', 'stage_card'], $read->node['categories'] ?? null);
         self::assertTrue($read->node['resolved'] ?? false);
@@ -244,7 +244,7 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
     #[DataProvider('compositions')]
     public function testACompositionTheSelectorParserNamedIsDeclared(string $card, string $at, array $categories): void
     {
-        $read = self::readIn($card, $at);
+        $read = $this->readIn($card, $at);
 
         self::assertSame($categories, $read->node['categories'] ?? null);
         self::assertTrue($read->node['resolved'], (string) json_encode($read->node));
@@ -254,7 +254,7 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
     {
         // No card prints « Stages or Leader »: the pair is not declared, never one composition. Since E4/5.1.24
         // (schema 1.9) the two categories are two branches of one group (`any`), the owner printed once on both.
-        $read = self::read('up to 1 of your Stages or Leader.');
+        $read = $this->read('up to 1 of your Stages or Leader.');
 
         self::assertSame([], $read->node['categories'] ?? null);
         self::assertSame([['stage'], ['leader']], array_column($read->node['any'] ?? [], 'categories'));
@@ -263,12 +263,12 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
 
     public function testTheNegationOfAFilterIsTheSameFilterNegated(): void
     {
-        $counter = self::readIn('EB01-001', 'All of')->node['filters'][1] ?? [];
-        $keyword = self::readIn('EB03-001', 'up to 1 of your Characters')->node['filters'][0] ?? [];
-        $an = self::readIn('PRB01-001', 'Up to 1 of')->node['filters'][0] ?? [];
+        $counter = $this->readIn('EB01-001', 'All of')->node['filters'][1] ?? [];
+        $keyword = $this->readIn('EB03-001', 'up to 1 of your Characters')->node['filters'][0] ?? [];
+        $an = $this->readIn('PRB01-001', 'Up to 1 of')->node['filters'][0] ?? [];
         // « one of your Characters with the <Wisdom> attribute and without [Blocker] »: since E4/1.4.3 the attribute is
         // a form (`with the {attribute} attribute`), the group reads both filters, the second one negated.
-        $group = self::readIn('EB05-010', 'one of your Characters')->node;
+        $group = $this->readIn('EB05-010', 'one of your Characters')->node;
         $bare = $group['filters'][1] ?? [];
         self::assertTrue($group['resolved'] ?? false);
         self::assertSame(['attribute', ['attribute' => 'sagesse']], [$group['filters'][0]['filter'] ?? null,
@@ -288,12 +288,12 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
             ['has_keyword', ['keyword' => 'blocker'], true],
             [$bare['filter'], $bare['value'], $bare['negated']],
         );
-        self::assertFalse(self::readIn('EB02-044', 'up to 1 black')->node['filters'][0]['negated'] ?? true);
+        self::assertFalse($this->readIn('EB02-044', 'up to 1 black')->node['filters'][0]['negated'] ?? true);
     }
 
     public function testAZoneWithItsPositionAndOrderIsReturnedWithItsDirection(): void
     {
-        $read = self::readIn('OP01-016', 'the rest');
+        $read = $this->readIn('OP01-016', 'the rest');
 
         self::assertSame('the rest', $read->node['source']['text'] ?? null);
         self::assertNull($read->node['zone'] ?? null, 'a destination is the instruction\'s, not the selector\'s');
@@ -302,13 +302,13 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
             'zone' => 'deck_zone', 'owner' => 'your', 'position' => 'bottom', 'order' => 'any_order',
             'source' => ['text' => 'at the bottom of your deck in any order', 'start' => 159, 'end' => 198],
         ], $read->zone);
-        self::assertSame([], self::schemaErrors((array) $read->zone, 'ZoneRef'));
-        self::assertSame(\count(self::from(self::tokens(self::face('OP01-016')), 150)) - 1, $read->consumed);
+        self::assertSame([], $this->schemaErrors((array) $read->zone, 'ZoneRef'));
+        self::assertSame(\count(self::from($this->tokens($this->face('OP01-016')), 150)) - 1, $read->consumed);
     }
 
     public function testALocationZoneIsInTheNode(): void
     {
-        $read = self::readIn('OP13-003', '9 or less DON!! cards');
+        $read = $this->readIn('OP13-003', '9 or less DON!! cards');
 
         self::assertSame('location', $read->direction);
         self::assertSame('field', $read->node['zone']['zone'] ?? null);
@@ -317,7 +317,7 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
 
     public function testAZoneOnItsOwn(): void
     {
-        $read = self::read('from the top of your deck; reveal');
+        $read = $this->read('from the top of your deck; reveal');
 
         self::assertSame(SelectorReading::Zone, $read->reading);
         self::assertSame('source', $read->direction);
@@ -337,35 +337,35 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
     #[DataProvider('anaphoras')]
     public function testAnAnaphoraIsMarkedAndResolvedByTheCaller(string $card, string $at, AnaphoraKind $kind): void
     {
-        $read = self::readIn($card, $at);
+        $read = $this->readIn($card, $at);
 
         self::assertSame($kind, $read->anaphora);
         self::assertIsArray($read->node);
         self::assertArrayHasKey('refersTo', $read->node);
         self::assertNull($read->node['refersTo']);
-        self::assertNotSame([], self::schemaErrors((array) $read->node), 'an anaphora needs its referent');
-        self::assertSame([], self::schemaErrors($read->withReferent('t0.i0.target')));
+        self::assertNotSame([], $this->schemaErrors((array) $read->node), 'an anaphora needs its referent');
+        self::assertSame([], $this->schemaErrors($read->withReferent('t0.i0.target')));
         self::assertSame('t0.i0.target', $read->withReferent('t0.i0.target')['refersTo']);
     }
 
     public function testAGroupItCannotReadIsReturnedUnresolvedWithItsText(): void
     {
-        $read = self::read('up to 1 additional DON!! card and rest it.');
+        $read = $this->read('up to 1 additional DON!! card and rest it.');
 
         self::assertSame(SelectorReading::Selection, $read->reading);
         self::assertFalse($read->node['resolved'] ?? true);
         self::assertSame([['text' => 'additional', 'start' => 8, 'end' => 18]], $read->node['_unparsed']);
         self::assertSame(['don_card'], $read->node['categories']);
-        self::assertSame([], self::schemaErrors((array) $read->node));
+        self::assertSame([], $this->schemaErrors((array) $read->node));
     }
 
     public function testAQuantityWithNoCategoryIsUnresolvedAndAComputedCountIsLeft(): void
     {
-        $count = self::read('the number of DON!! cards on your field is');
+        $count = $this->read('the number of DON!! cards on your field is');
         self::assertFalse($count->node['resolved'] ?? true);
         self::assertSame('number of', $count->node['_unparsed'][0]['text'] ?? null);
 
-        $headless = self::read('up to 1 of your opponent\'s turn');
+        $headless = $this->read('up to 1 of your opponent\'s turn');
         self::assertSame(SelectorReading::Selection, $headless->reading);
         self::assertSame([], $headless->node['categories'] ?? null);
         self::assertFalse($headless->node['resolved']);
@@ -383,7 +383,7 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
     #[DataProvider('notAGroup')]
     public function testASpanThatOpensNoGroupConsumesNothing(string $text): void
     {
-        $read = self::read($text);
+        $read = $this->read($text);
 
         self::assertSame(SelectorReading::None, $read->reading);
         self::assertSame(0, $read->consumed);
@@ -392,7 +392,7 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
 
     public function testRestOpeningTheSpanIsTheVerbsAndLeftWithItsCandidates(): void
     {
-        $read = self::read('rest up to 1 of your opponent\'s Characters');
+        $read = $this->read('rest up to 1 of your opponent\'s Characters');
 
         self::assertSame(SelectorReading::None, $read->reading);
         self::assertEquals(
@@ -403,7 +403,7 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
 
     public function testAPossessiveEndsTheGroup(): void
     {
-        $read = self::readIn('EB05-044', "your Leader's type");
+        $read = $this->readIn('EB05-044', "your Leader's type");
 
         self::assertTrue($read->possessive);
         self::assertSame("your Leader's", $read->node['source']['text'] ?? null);
@@ -411,7 +411,7 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
 
     public function testAKeywordAfterWithAIsAFormOfHasKeyword(): void
     {
-        $read = self::read('up to 1 Character card with a [Trigger] from your hand');
+        $read = $this->read('up to 1 Character card with a [Trigger] from your hand');
 
         self::assertSame('has_keyword', $read->node['filters'][0]['filter'] ?? null);
         self::assertTrue($read->node['filters'][0]['resolved'] ?? false);
@@ -423,7 +423,7 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
     public function testACardNameAfterWithAIsNoKeyword(): void
     {
         // `with a {name}` is a form of has_keyword: a card name in its brackets is never read as a name there.
-        $read = self::read('up to 1 Character card with a [Nami] from your hand');
+        $read = $this->read('up to 1 Character card with a [Nami] from your hand');
 
         $filter = $read->node['filters'][0] ?? [];
         self::assertSame(['has_keyword', null, false], [$filter['filter'], $filter['value'], $filter['resolved']]);
@@ -432,13 +432,13 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
     public function testThePrefixMustBeOfTheSection(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        self::parser()->parse(self::tokens('this Character'), 't0.i0', 'target', 'trigger', 'en');
+        $this->parser()->parse($this->tokens('this Character'), 't0.i0', 'target', 'trigger', 'en');
     }
 
     public function testAnUnknownLanguageIsRefused(): void
     {
         $this->expectException(UnknownLexiconLanguage::class);
-        self::parser()->parse(self::tokens('this Character'), 't0.i0', 'target', 'text', 'xx');
+        $this->parser()->parse($this->tokens('this Character'), 't0.i0', 'target', 'text', 'xx');
     }
 
     /**
@@ -448,17 +448,17 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
     public function testEverySelectorReadOnTheCorpusPassesTheSchema(): void
     {
         $nodes = 0;
-        foreach (self::scan(5) as $read) {
+        foreach ($this->scan(5) as $read) {
             if ($read->node !== null) {
                 $node = self::withoutHandoff($read->anaphora === null ? $read->node : $read->withReferent('t0.i0'));
-                self::assertSame([], self::schemaErrors($node), (string) json_encode($node));
+                self::assertSame([], $this->schemaErrors($node), (string) json_encode($node));
                 ++$nodes;
             }
             if ($read->zone !== null) {
-                self::assertSame([], self::schemaErrors($read->zone, 'ZoneRef'), (string) json_encode($read->zone));
+                self::assertSame([], $this->schemaErrors($read->zone, 'ZoneRef'), (string) json_encode($read->zone));
             }
             foreach ($read->filters as $filter) {
-                self::assertSame([], self::schemaErrors($filter, 'Filter'), (string) json_encode($filter));
+                self::assertSame([], $this->schemaErrors($filter, 'Filter'), (string) json_encode($filter));
             }
         }
         self::assertGreaterThan(1000, $nodes);
@@ -485,8 +485,8 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
 
     public function testTheReadingIsDeterministic(): void
     {
-        $first = json_encode(array_map(self::dump(...), iterator_to_array(self::scan(40), false)));
-        $second = json_encode(array_map(self::dump(...), iterator_to_array(self::scan(40), false)));
+        $first = json_encode(array_map(self::dump(...), iterator_to_array($this->scan(40), false)));
+        $second = json_encode(array_map(self::dump(...), iterator_to_array($this->scan(40), false)));
 
         self::assertSame($first, $second);
         self::assertGreaterThan(100, \strlen((string) $first));
@@ -497,10 +497,10 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
      *
      * @return \Generator<ParsedSelector>
      */
-    private static function scan(int $every): \Generator
+    private function scan(int $every): \Generator
     {
         $index = 0;
-        foreach (self::faces() as $face) {
+        foreach ($this->faces() as $face) {
             if ($index++ % $every !== 0) {
                 continue;
             }
@@ -508,11 +508,11 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
                 if (!\is_string($text)) {
                     continue;
                 }
-                $tokens = self::tokens($text);
+                $tokens = $this->tokens($text);
                 for ($i = 0; $i < \count($tokens); ++$i) {
                     $span = \array_slice($tokens, $i);
-                    if (self::parser()->opens($span, 'en') !== null) {
-                        $read = self::parser()->parse($span, 't0.i0', 'target', 'text', 'en');
+                    if ($this->parser()->opens($span, 'en') !== null) {
+                        $read = $this->parser()->parse($span, 't0.i0', 'target', 'text', 'en');
                         yield $read;
                         $i += max(0, $read->consumed - 1);
                     }

@@ -33,36 +33,36 @@ final class MechanicFacetTest extends TestCase
     private const KNOWLEDGE = __DIR__ . '/../../../../src/Plugin/Riftbound/Resources/Knowledge';
 
     /** @var array<string, mixed> */
-    private static array $index;
+    private array $index;
 
-    private static InteractionIndex $reader;
+    private InteractionIndex $reader;
 
-    private static string $path;
+    private string $path;
 
-    public static function setUpBeforeClass(): void
+    protected function setUp(): void
     {
         if ((glob(self::KNOWLEDGE . '/CardAst/*.json') ?: []) === []) {
             self::markTestSkipped('No generated CardAst artifacts - run `riftbound:ast:generate` first.');
         }
 
-        self::$index = self::builder()->build();
-        self::$path = (string) tempnam(sys_get_temp_dir(), 'interaction-index');
-        file_put_contents(self::$path, json_encode(self::$index));
-        self::$reader = new InteractionIndex(self::$path);
+        $this->index = self::builder()->build();
+        $this->path = (string) tempnam(sys_get_temp_dir(), 'interaction-index');
+        file_put_contents($this->path, json_encode($this->index));
+        $this->reader = new InteractionIndex($this->path);
     }
 
-    public static function tearDownAfterClass(): void
+    protected function tearDown(): void
     {
-        if (isset(self::$path) && is_file(self::$path)) {
-            unlink(self::$path);
+        if (isset($this->path) && is_file($this->path)) {
+            unlink($this->path);
         }
     }
 
     public function test_the_schema_is_the_builder_s_and_carries_a_mechanics_section(): void
     {
-        self::assertSame(InteractionIndexBuilder::SCHEMA_VERSION, self::$index['schemaVersion']);
+        self::assertSame(InteractionIndexBuilder::SCHEMA_VERSION, $this->index['schemaVersion']);
         foreach (['entries', 'byVerb', 'byAs', 'byWhose', 'byWhat', 'byFrom', 'byTo'] as $section) {
-            self::assertArrayHasKey($section, self::$index['mechanics']);
+            self::assertArrayHasKey($section, $this->index['mechanics']);
         }
     }
 
@@ -71,13 +71,13 @@ final class MechanicFacetTest extends TestCase
     {
         self::assertContains(
             $this->entry('return', 'cost', 'friendly', ['unit'], null, 'hand', 'additional_cost'),
-            self::$reader->mechanicsOf('rad-061-167'),
+            $this->reader->mechanicsOf('rad-061-167'),
         );
     }
 
     public function test_pack_of_wonders_returns_a_friendly_unit_or_gear_as_an_effect_and_replays_it(): void
     {
-        $entries = self::$reader->mechanicsOf('ogn-181-298');
+        $entries = $this->reader->mechanicsOf('ogn-181-298');
 
         self::assertContains($this->entry('return', 'effect', 'friendly', ['gear', 'unit'], null, 'hand'), $entries);
         // La famille `replay:` est un VERBE de la facette, tel que la 233 l'a écrit — pas une dimension de plus.
@@ -89,7 +89,7 @@ final class MechanicFacetTest extends TestCase
 
     public function test_scuttle_crab_draws_and_listens_to_its_own_entry(): void
     {
-        $entries = self::$reader->mechanicsOf('unl-053-219');
+        $entries = $this->reader->mechanicsOf('unl-053-219');
 
         self::assertContains($this->entry('draw', 'effect', 'friendly', ['any'], 'main_deck', 'hand'), $entries);
         self::assertContains($this->entry('listen:card_played', 'trigger', 'self', ['unit'], null, null), $entries);
@@ -99,7 +99,7 @@ final class MechanicFacetTest extends TestCase
     {
         self::assertContains(
             $this->entry('play', 'effect', 'friendly', ['spell'], 'trash', null),
-            self::$reader->mechanicsOf('sfd-140-221'),
+            $this->reader->mechanicsOf('sfd-140-221'),
         );
     }
 
@@ -108,7 +108,7 @@ final class MechanicFacetTest extends TestCase
     {
         self::assertContains(
             $this->entry('listen:left_board', 'trigger', 'self', ['gear'], null, null),
-            self::$reader->mechanicsOf('rad-012-167'),
+            $this->reader->mechanicsOf('rad-012-167'),
         );
     }
 
@@ -117,7 +117,7 @@ final class MechanicFacetTest extends TestCase
     {
         self::assertContains(
             $this->entry('recycle', 'cost', 'self', ['unit'], null, 'main_deck', 'cost_gated'),
-            self::$reader->mechanicsOf('ogn-110-298'),
+            $this->reader->mechanicsOf('ogn-110-298'),
         );
     }
 
@@ -128,13 +128,13 @@ final class MechanicFacetTest extends TestCase
     public function test_every_card_under_a_fills_key_is_under_its_verb(): void
     {
         $checked = 0;
-        foreach (self::$index['provides'] as $key => $cardIds) {
+        foreach ($this->index['provides'] as $key => $cardIds) {
             if (!str_starts_with($key, 'fills:')) {
                 continue;
             }
 
             $verb = explode(':', $key)[1];
-            $byVerb = self::$index['mechanics']['byVerb'][$verb] ?? [];
+            $byVerb = $this->index['mechanics']['byVerb'][$verb] ?? [];
             $lost = array_values(array_diff($cardIds, $byVerb));
             self::assertSame([], $lost, sprintf('%s perdues par byVerb[%s].', $key, $verb));
             $checked += \count($cardIds);
@@ -146,9 +146,9 @@ final class MechanicFacetTest extends TestCase
     /** Ce qu'une carte écoute : la facette lit le même nœud que `requires`, donc les deux listes sont égales. */
     public function test_every_listened_event_is_the_requires_side_of_the_index(): void
     {
-        foreach (self::$index['requires'] as $key => $cardIds) {
+        foreach ($this->index['requires'] as $key => $cardIds) {
             if (str_starts_with($key, 'event:')) {
-                self::assertSame($cardIds, self::$index['mechanics']['byVerb']['listen:' . substr($key, 6)] ?? []);
+                self::assertSame($cardIds, $this->index['mechanics']['byVerb']['listen:' . substr($key, 6)] ?? []);
             }
         }
     }
@@ -163,7 +163,7 @@ final class MechanicFacetTest extends TestCase
         foreach (glob(self::KNOWLEDGE . '/CardAst/*.json') ?: [] as $path) {
             $artifact = json_decode((string) file_get_contents($path), true);
             self::assertIsArray($artifact);
-            $verbs = array_column(self::$reader->mechanicsOf((string) $artifact['cardId']), 'verb');
+            $verbs = array_column($this->reader->mechanicsOf((string) $artifact['cardId']), 'verb');
 
             foreach ($this->effectIds($artifact) as $effectId) {
                 self::assertContains($effectId, $verbs, sprintf('%s : `%s` sans entrée.', $artifact['cardId'], $effectId));
@@ -176,8 +176,8 @@ final class MechanicFacetTest extends TestCase
 
     public function test_every_self_replay_has_its_entry(): void
     {
-        foreach (self::$index['selfReplays'] as $cardId => $facts) {
-            $entries = self::$reader->mechanicsOf($cardId);
+        foreach ($this->index['selfReplays'] as $cardId => $facts) {
+            $entries = $this->reader->mechanicsOf($cardId);
             foreach ($facts as $fact) {
                 // `[Flow]` (829) : le mot-clef porte le geste, depuis la trash.
                 $found = array_filter($entries, static fn (array $entry): bool => $entry['whose'] === 'self' && (
@@ -197,31 +197,31 @@ final class MechanicFacetTest extends TestCase
     public function test_a_query_intersects_the_dimensions_on_a_single_entry(): void
     {
         $criteria = ['verb' => 'return', 'whose' => 'friendly', 'to' => 'hand'];
-        $cards = self::$reader->cardsWithMechanic($criteria);
+        $cards = $this->reader->cardsWithMechanic($criteria);
 
         self::assertContains('rad-061-167', $cards);
         self::assertContains('ogn-181-298', $cards);
         self::assertNotContains('ogn-281-298', $cards);
-        $toChampionZone = self::$reader->cardsWithMechanic(['verb' => 'return', 'to' => 'champion_zone']);
+        $toChampionZone = $this->reader->cardsWithMechanic(['verb' => 'return', 'to' => 'champion_zone']);
         self::assertContains('ogn-281-298', $toChampionZone);
 
         $naive = array_intersect(
-            self::$index['mechanics']['byVerb']['return'],
-            self::$index['mechanics']['byWhose']['friendly'],
-            self::$index['mechanics']['byTo']['hand'],
+            $this->index['mechanics']['byVerb']['return'],
+            $this->index['mechanics']['byWhose']['friendly'],
+            $this->index['mechanics']['byTo']['hand'],
         );
         self::assertLessThan(\count($naive), \count($cards), 'L\'intersection par carte rend plus que l\'entrée.');
     }
 
     public function test_an_unknown_value_is_no_card_and_never_every_card(): void
     {
-        self::assertSame([], self::$reader->cardsWithMechanic(['verb' => 'teleport']));
-        self::assertSame([], self::$reader->cardsWithMechanic(['verb' => 'draw', 'from' => 'banishment']));
+        self::assertSame([], $this->reader->cardsWithMechanic(['verb' => 'teleport']));
+        self::assertSame([], $this->reader->cardsWithMechanic(['verb' => 'draw', 'from' => 'banishment']));
     }
 
     public function test_the_whitelist_is_what_the_index_publishes(): void
     {
-        $values = self::$reader->mechanicValues();
+        $values = $this->reader->mechanicValues();
 
         self::assertSame(['verb', 'as', 'whose', 'what', 'from', 'to'], array_keys($values));
         self::assertSame(['cost', 'effect', 'keyword', 'trigger'], $values['as']);
@@ -235,7 +235,7 @@ final class MechanicFacetTest extends TestCase
     {
         $second = self::builder()->build();
         unset($second['generatedAt']);
-        $first = self::$index;
+        $first = $this->index;
         unset($first['generatedAt']);
 
         self::assertSame(json_encode($first), json_encode($second));

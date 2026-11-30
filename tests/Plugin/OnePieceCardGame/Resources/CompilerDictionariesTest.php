@@ -69,7 +69,7 @@ final class CompilerDictionariesTest extends TestCase
     private const LINKS = ['then', 'if', 'and', 'or'];
 
     /** @var array<string, true>|null */
-    private static ?array $rules = null;
+    private ?array $rules = null;
 
     /**
      * @return iterable<string, array{string}>
@@ -154,7 +154,7 @@ final class CompilerDictionariesTest extends TestCase
 
     public function test_every_rule_cited_exists_in_the_rulebook(): void
     {
-        $rules = self::rules();
+        $rules = $this->rules();
         $cited = 0;
         foreach (array_keys(self::FILES) as $file) {
             foreach (self::entries($file) as $entry) {
@@ -383,17 +383,17 @@ final class CompilerDictionariesTest extends TestCase
     /**
      * @return array<string, true> every number of the rulebook
      */
-    private static function rules(): array
+    private function rules(): array
     {
-        if (self::$rules === null) {
+        if ($this->rules === null) {
             $contents = (string) file_get_contents(self::ROOT . self::RULEBOOK);
-            self::$rules = [];
+            $this->rules = [];
             foreach ((new OnePieceRulebookParser())->parse($contents)->rules as $rule) {
-                self::$rules[$rule->ruleIndex] = true;
+                $this->rules[$rule->ruleIndex] = true;
             }
         }
 
-        return self::$rules;
+        return $this->rules;
     }
 
     /**

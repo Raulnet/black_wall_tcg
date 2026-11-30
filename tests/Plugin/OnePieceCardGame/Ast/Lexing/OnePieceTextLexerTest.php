@@ -26,7 +26,7 @@ final class OnePieceTextLexerTest extends TestCase
     private const FIXTURES = __DIR__ . '/../../Fixtures/CardAst/valid';
 
     /** @var array<string, array{text: ?string, triggerText: ?string}>|null */
-    private static ?array $faces = null;
+    private ?array $faces = null;
 
     private static function lexer(): OnePieceTextLexer
     {
@@ -39,16 +39,16 @@ final class OnePieceTextLexerTest extends TestCase
     }
 
     /** The English section of a card of the tracked corpus. */
-    private static function face(string $number, string $section = 'text'): string
+    private function face(string $number, string $section = 'text'): string
     {
-        if (self::$faces === null) {
+        if ($this->faces === null) {
             $corpus = json_decode((string) file_get_contents(self::PLUGIN . '/Cards/cards.normalized.json'), true);
-            self::$faces = [];
+            $this->faces = [];
             foreach ($corpus['cards'] as $card) {
-                self::$faces[$card['number']] = $card['english'] ?? ['text' => null, 'triggerText' => null];
+                $this->faces[$card['number']] = $card['english'] ?? ['text' => null, 'triggerText' => null];
             }
         }
-        $text = self::$faces[$number][$section] ?? null;
+        $text = $this->faces[$number][$section] ?? null;
         self::assertIsString($text, "{$number} has an English {$section}");
 
         return $text;
@@ -113,7 +113,7 @@ final class OnePieceTextLexerTest extends TestCase
 
     public function test_op01_003_cuts_headers_a_don_symbol_a_note_a_cost_colon_types_and_numbers(): void
     {
-        $lexed = self::lex(self::face('OP01-003'));
+        $lexed = self::lex($this->face('OP01-003'));
         $shape = self::shape($lexed);
 
         self::assertSame([
@@ -133,7 +133,7 @@ final class OnePieceTextLexerTest extends TestCase
 
     public function test_positions_are_code_points_not_bytes(): void
     {
-        $text = self::face('OP01-003');
+        $text = $this->face('OP01-003');
         $symbol = self::first(self::lex($text), TokenKind::DonSymbol);
 
         self::assertSame(33, $symbol->start);
@@ -146,13 +146,13 @@ final class OnePieceTextLexerTest extends TestCase
 
     public function test_a_keyword_with_a_value_and_the_don_minus_cost(): void
     {
-        $lexed = self::lex(self::face('EB04-030'));
+        $lexed = self::lex($this->face('EB04-030'));
         $cost = self::first($lexed, TokenKind::DonMinus);
 
         self::assertSame(['DON!! −2', 2, 'don_minus_x'], [$cost->text, $cost->value, $cost->keyword]);
         self::assertContains(['keyword', '[Rush]'], self::shape($lexed));
         self::assertContains(['word', "K.O.'d"], self::shape($lexed));
-        $don = self::first(self::lex(self::face('OP01-001')), TokenKind::Keyword);
+        $don = self::first(self::lex($this->face('OP01-001')), TokenKind::Keyword);
         self::assertSame(['don_x', 1], [$don->keyword, $don->value]);
     }
 
@@ -160,16 +160,16 @@ final class OnePieceTextLexerTest extends TestCase
     {
         self::assertSame(
             [['keyword', '[Main]'], ['slash', '/'], ['keyword', '[Counter]'], ['word', 'Rest']],
-            \array_slice(self::shape(self::lex(self::face('OP04-038'))), 0, 4),
+            \array_slice(self::shape(self::lex($this->face('OP04-038'))), 0, 4),
         );
     }
 
     public function test_the_trigger_section_opens_with_its_heading_and_a_newline_is_a_token(): void
     {
-        $trigger = self::first(self::lex(self::face('OP01-029', 'triggerText')), TokenKind::Keyword);
+        $trigger = self::first(self::lex($this->face('OP01-029', 'triggerText')), TokenKind::Keyword);
         self::assertSame(['trigger', 0], [$trigger->keyword, $trigger->start]);
 
-        $newline = self::first(self::lex(self::face('EB01-001')), TokenKind::Newline);
+        $newline = self::first(self::lex($this->face('EB01-001')), TokenKind::Newline);
         self::assertSame("\n", $newline->text);
     }
 
@@ -184,11 +184,11 @@ final class OnePieceTextLexerTest extends TestCase
             'EB02-032' => '[Galley-La Company]',
         ];
         foreach ($cases as $number => $name) {
-            $names = array_map(static fn (Token $t): string => $t->text, self::lex(self::face($number))
+            $names = array_map(static fn (Token $t): string => $t->text, self::lex($this->face($number))
                 ->ofKind(TokenKind::CardName));
             self::assertContains($name, $names, $number);
         }
-        $galdino = self::lex(self::face('OP09-056'));
+        $galdino = self::lex($this->face('OP09-056'));
         self::assertSame([], $galdino->ofKind(TokenKind::ParenOpen), 'the parenthesis stays inside the name');
     }
 
@@ -196,7 +196,7 @@ final class OnePieceTextLexerTest extends TestCase
     {
         // No card text prints a bracketed name with `&`, but the corpus has such names (« Kid & Killer »): the text
         // of OP01-016 with that name in place of [Nami].
-        $text = str_replace('[Nami]', '[Kid & Killer]', self::face('OP01-016'));
+        $text = str_replace('[Nami]', '[Kid & Killer]', $this->face('OP01-016'));
         $name = self::first(self::lex($text), TokenKind::CardName);
 
         self::assertSame(['[Kid & Killer]', 'Kid & Killer'], [$name->text, $name->inner]);
@@ -205,10 +205,10 @@ final class OnePieceTextLexerTest extends TestCase
 
     public function test_quote_and_attribute_in_both_widths(): void
     {
-        $quote = self::first(self::lex(self::face('EB02-028')), TokenKind::Quote);
+        $quote = self::first(self::lex($this->face('EB02-028')), TokenKind::Quote);
         self::assertSame(['"Whitebeard Pirates"', 'Whitebeard Pirates'], [$quote->text, $quote->inner]);
 
-        $full = self::first(self::lex(self::face('OP01-024')), TokenKind::Attribute);
+        $full = self::first(self::lex($this->face('OP01-024')), TokenKind::Attribute);
         self::assertSame(['＜Strike＞', 'Strike', 8], [$full->text, $full->inner, $full->length()]);
     }
 
@@ -216,7 +216,7 @@ final class OnePieceTextLexerTest extends TestCase
     {
         $cases = ['OP13-003' => '−2000', 'P-076' => '－1', 'OP09-089' => '–2'];
         foreach ($cases as $number => $printed) {
-            $numbers = self::lex(self::face($number))->ofKind(TokenKind::Number);
+            $numbers = self::lex($this->face($number))->ofKind(TokenKind::Number);
             $token = array_values(array_filter($numbers, static fn (Token $t): bool => $t->value < 0))[0];
             self::assertSame($printed, $token->text, $number);
             self::assertSame('−' . mb_substr($printed, 1), $token->folded, $number);
@@ -228,7 +228,7 @@ final class OnePieceTextLexerTest extends TestCase
 
     public function test_the_curly_apostrophe_is_kept_and_folded_in_the_view(): void
     {
-        $words = self::lex(self::face('ST08-013'))->ofKind(TokenKind::Word);
+        $words = self::lex($this->face('ST08-013'))->ofKind(TokenKind::Word);
         $curly = array_values(array_filter($words, static fn (Token $t): bool => str_contains($t->text, '’')))[0];
 
         self::assertSame(['opponent’s', "opponent's"], [$curly->text, $curly->folded]);
@@ -236,13 +236,13 @@ final class OnePieceTextLexerTest extends TestCase
 
     public function test_a_hyphen_opening_an_option_is_a_bullet_and_keeps_its_text(): void
     {
-        $lexed = self::lex(self::face('ST07-010'));
+        $lexed = self::lex($this->face('ST07-010'));
         $bullets = $lexed->ofKind(TokenKind::Bullet);
 
         self::assertSame([], $lexed->ofKind(TokenKind::Unknown));
         self::assertCount(2, $bullets);
         self::assertSame(['-', '•'], [$bullets[0]->text, $bullets[0]->folded]);
-        self::assertSame(self::face('ST07-010'), $lexed->text());
+        self::assertSame($this->face('ST07-010'), $lexed->text());
     }
 
     public function test_a_hyphen_anywhere_but_at_the_head_of_a_line_is_never_a_bullet(): void
@@ -266,7 +266,7 @@ final class OnePieceTextLexerTest extends TestCase
 
     public function test_an_unclosed_or_nested_bracket_is_reported_not_guessed(): void
     {
-        $text = self::face('OP01-016');
+        $text = $this->face('OP01-016');
         $texts = static fn (LexedText $lexed): array => array_map(
             static fn (Token $t): string => $t->text,
             $lexed->ofKind(TokenKind::Unbalanced),
@@ -283,24 +283,24 @@ final class OnePieceTextLexerTest extends TestCase
 
     public function test_an_unpaired_parenthesis_is_reported(): void
     {
-        $text = str_replace('.)', '.', self::face('EB01-017'));
+        $text = str_replace('.)', '.', $this->face('EB01-017'));
         $unpaired = self::lex($text)->unpairedParentheses();
 
         self::assertCount(1, $unpaired);
         self::assertSame(['(', 10], [$unpaired[0]->text, $unpaired[0]->start]);
-        self::assertSame([], self::lex(self::face('EB01-017'))->unpairedParentheses());
+        self::assertSame([], self::lex($this->face('EB01-017'))->unpairedParentheses());
     }
 
     public function test_a_language_without_a_lexicon_is_refused(): void
     {
         $this->expectException(UnknownLexiconLanguage::class);
 
-        self::lexer()->lex(self::face('OP01-001'), 'fr');
+        self::lexer()->lex($this->face('OP01-001'), 'fr');
     }
 
     public function test_the_same_text_gives_the_same_tokens(): void
     {
-        $text = self::face('EB04-030');
+        $text = $this->face('EB04-030');
         $first = array_map(static fn (Token $t): array => $t->toArray(), self::lexer()->lex($text, 'en')->tokens);
         $second = array_map(static fn (Token $t): array => $t->toArray(), self::lexer()->lex($text, 'en')->tokens);
 

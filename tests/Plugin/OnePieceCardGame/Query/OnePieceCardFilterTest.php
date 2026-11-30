@@ -24,11 +24,11 @@ final class OnePieceCardFilterTest extends TestCase
     private const DICTIONARY = '/src/Plugin/OnePieceCardGame/Resources/Dictionary/keywords.json';
 
     /** @var list<string> */
-    private static array $keywordIds;
+    private array $keywordIds;
 
-    public static function setUpBeforeClass(): void
+    protected function setUp(): void
     {
-        self::$keywordIds = (new OnePieceKeywordDictionary(self::ROOT . self::DICTIONARY))->ids();
+        $this->keywordIds = (new OnePieceKeywordDictionary(self::ROOT . self::DICTIONARY))->ids();
     }
 
     public function testEachCriterionIsRead(): void
@@ -217,7 +217,7 @@ final class OnePieceCardFilterTest extends TestCase
             'category' => $values(OnePieceCardCategory::cases()),
             'color' => $values(OnePieceColor::cases()),
             'attribute' => $values(OnePieceAttribute::cases()),
-            'keyword' => self::$keywordIds,
+            'keyword' => $this->keywordIds,
             'language' => $values(OnePieceCardLanguage::cases()),
         ]);
 
@@ -225,13 +225,13 @@ final class OnePieceCardFilterTest extends TestCase
         self::assertSame(OnePieceColor::cases(), $filter->colors);
         self::assertSame(OnePieceAttribute::cases(), $filter->attributes);
         self::assertSame(OnePieceCardLanguage::cases(), $filter->languages);
-        $sorted = self::$keywordIds;
+        $sorted = $this->keywordIds;
         sort($sorted);
         self::assertSame($sorted, $filter->keywords);
         self::assertSame([], $filter->discarded());
 
         $dictionary = json_decode((string) file_get_contents(self::ROOT . self::DICTIONARY), true);
-        self::assertSame(array_column($dictionary['keywords'], 'id'), self::$keywordIds);
+        self::assertSame(array_column($dictionary['keywords'], 'id'), $this->keywordIds);
     }
 
     /** No value of an enum, no id or printed form of the dictionary, is a string literal of the Query code. */
@@ -264,6 +264,6 @@ final class OnePieceCardFilterTest extends TestCase
     /** @param array<string, mixed> $query */
     private function filter(array $query): OnePieceCardFilter
     {
-        return OnePieceCardFilter::fromQuery($query, self::$keywordIds);
+        return OnePieceCardFilter::fromQuery($query, $this->keywordIds);
     }
 }

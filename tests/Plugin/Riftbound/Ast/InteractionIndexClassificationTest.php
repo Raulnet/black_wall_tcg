@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
  * Deux fixtures écrites à la main : un index 1.2 (section absente) et un index 1.3 (deux cartes, une non classée),
  * dont la version est calculée par `ClassificationVersion::fromSection()` pour que la fixture soit cohérente.
  *
- * À côté d'`InteractionIndexTest` et non dedans : celui-ci se saute entier sans artefacts (`setUpBeforeClass`), et
+ * À côté d'`InteractionIndexTest` et non dedans : celui-ci se saute entier sans artefacts (`setUp`), et
  * ces fixtures ne lisent aucun artefact — elles doivent tourner sur un dépôt fraîchement cloné.
  */
 final class InteractionIndexClassificationTest extends TestCase

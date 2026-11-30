@@ -34,7 +34,7 @@ final class KeywordDictionaryTest extends TestCase
     private const EN_WITNESSES = __DIR__ . '/../Fixtures/en-keyword-witnesses.json';
 
     /** @var array<string, ParsedRule>|null */
-    private static ?array $rules = null;
+    private ?array $rules = null;
 
     public function test_the_schema_uses_only_the_keywords_this_test_validates(): void
     {
@@ -79,7 +79,7 @@ final class KeywordDictionaryTest extends TestCase
 
     public function test_every_entry_cites_a_rule_of_the_rulebook_whose_text_prints_its_form(): void
     {
-        $rules = self::rules();
+        $rules = $this->rules();
         foreach (self::keywords() as $keyword) {
             $id = $keyword['id'];
             self::assertArrayHasKey($keyword['rule'], $rules, $id);
@@ -105,7 +105,7 @@ final class KeywordDictionaryTest extends TestCase
 
     public function test_every_variant_is_printed_where_it_says(): void
     {
-        $rules = self::rules();
+        $rules = $this->rules();
         $variants = 0;
         foreach (self::keywords() as $keyword) {
             foreach ($keyword['variants'] as $variant) {
@@ -127,7 +127,7 @@ final class KeywordDictionaryTest extends TestCase
     {
         $byRule = array_count_values(array_column(self::keywords(), 'rule'));
         $headings = ['10.1' => 0, '10.2' => 0];
-        foreach (self::rules() as $number => $rule) {
+        foreach ($this->rules() as $number => $rule) {
             if ($rule->depth !== 3 || !isset($headings[(string) $rule->parentIndex])) {
                 continue;
             }
@@ -303,18 +303,18 @@ final class KeywordDictionaryTest extends TestCase
     /**
      * @return array<string, ParsedRule> the parsed rulebook, by number
      */
-    private static function rules(): array
+    private function rules(): array
     {
-        if (self::$rules === null) {
+        if ($this->rules === null) {
             $source = self::json(self::DICTIONARY)['source']['document'];
             $contents = (string) file_get_contents(self::ROOT . self::DOCUMENT . $source);
-            self::$rules = [];
+            $this->rules = [];
             foreach ((new OnePieceRulebookParser())->parse($contents)->rules as $rule) {
-                self::$rules[$rule->ruleIndex] = $rule;
+                $this->rules[$rule->ruleIndex] = $rule;
             }
         }
 
-        return self::$rules;
+        return $this->rules;
     }
 
     /**

@@ -41,54 +41,54 @@ final class InteractionIndexBuilderTest extends TestCase
     private const NOT_IN_CORPUS = 'unl-049-219';
 
     /** @var array<string, mixed> */
-    private static array $index;
+    private array $index;
 
-    private static string $path;
+    private string $path;
 
-    private static InteractionIndex $reader;
+    private InteractionIndex $reader;
 
-    public static function setUpBeforeClass(): void
+    protected function setUp(): void
     {
-        self::$index = self::builder()->build();
-        self::$path = (string) tempnam(sys_get_temp_dir(), 'interaction-index-1-3-');
-        file_put_contents(self::$path, json_encode(
-            self::$index,
+        $this->index = self::builder()->build();
+        $this->path = (string) tempnam(sys_get_temp_dir(), 'interaction-index-1-3-');
+        file_put_contents($this->path, json_encode(
+            $this->index,
             \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES,
         ));
-        self::$reader = new InteractionIndex(self::$path);
+        $this->reader = new InteractionIndex($this->path);
     }
 
-    public static function tearDownAfterClass(): void
+    protected function tearDown(): void
     {
-        if (isset(self::$path) && is_file(self::$path)) {
-            unlink(self::$path);
+        if (isset($this->path) && is_file($this->path)) {
+            unlink($this->path);
         }
     }
 
     public function test_the_schema_is_1_3_and_classification_is_the_only_added_section(): void
     {
-        self::assertSame('1.3', self::$index['schemaVersion']);
+        self::assertSame('1.3', $this->index['schemaVersion']);
         self::assertSame(
             [
                 'schemaVersion', 'generatedAt', 'cards',
                 'provides', 'requires', 'selfReplays', 'mechanics', 'classification',
             ],
-            array_keys(self::$index),
+            array_keys($this->index),
         );
         self::assertSame(
             ['version', 'cards', 'unclassified', 'byFamily', 'medianEnergy'],
-            array_keys(self::section()),
+            array_keys($this->section()),
         );
     }
 
     public function test_the_version_read_back_is_the_one_recomputed_from_the_section(): void
     {
-        $section = self::section();
+        $section = $this->section();
         $content = $section;
         unset($content['version']);
         $recomputed = ClassificationVersion::fromSection('1.3', $content);
 
-        $version = self::$reader->classificationVersion();
+        $version = $this->reader->classificationVersion();
         self::assertNotNull($version);
         self::assertTrue($recomputed->equals($version));
         self::assertSame((string) $recomputed, $section['version']);
@@ -97,7 +97,7 @@ final class InteractionIndexBuilderTest extends TestCase
 
     public function test_a_classified_card_reads_back_with_its_family_and_its_legend_tag(): void
     {
-        $hextechRay = self::$reader->classificationOf('ogn-009-298');
+        $hextechRay = $this->reader->classificationOf('ogn-009-298');
         self::assertNotNull($hextechRay);
         self::assertFalse($hextechRay->isUnclassified());
         self::assertContains(
@@ -106,30 +106,30 @@ final class InteractionIndexBuilderTest extends TestCase
         );
 
         // Le tag passe par la carte fabriquée du corpus (`NormalizedCards#sans-base`), slugifié comme l'importeur.
-        self::assertSame('kai_sa', self::$reader->classificationOf('ogn-247-298')?->championTag);
-        self::assertNull(self::$reader->classificationOf('ven-155-166')?->championTag);
+        self::assertSame('kai_sa', $this->reader->classificationOf('ogn-247-298')?->championTag);
+        self::assertNull($this->reader->classificationOf('ven-155-166')?->championTag);
     }
 
     public function test_an_unclassified_card_is_in_cards_and_in_the_sorted_unclassified_list(): void
     {
-        $unclassified = self::$reader->unclassified();
+        $unclassified = $this->reader->unclassified();
         self::assertContains('ogn-001-298', $unclassified);
         $sorted = $unclassified;
         sort($sorted, \SORT_STRING);
         self::assertSame($sorted, $unclassified);
 
-        $blazingScorcher = self::$reader->classificationOf('ogn-001-298');
+        $blazingScorcher = $this->reader->classificationOf('ogn-001-298');
         self::assertNotNull($blazingScorcher);
         self::assertTrue($blazingScorcher->isUnclassified());
     }
 
     public function test_a_card_the_corpus_does_not_carry_has_no_entry(): void
     {
-        self::assertNull(self::$reader->classificationOf(self::NOT_IN_CORPUS));
-        self::assertNotContains(self::NOT_IN_CORPUS, self::$reader->unclassified());
-        self::assertSame(20, self::$index['cards']);
-        self::assertCount(19, self::section()['cards']);
-        $keys = array_keys(self::section()['cards']);
+        self::assertNull($this->reader->classificationOf(self::NOT_IN_CORPUS));
+        self::assertNotContains(self::NOT_IN_CORPUS, $this->reader->unclassified());
+        self::assertSame(20, $this->index['cards']);
+        self::assertCount(19, $this->section()['cards']);
+        $keys = array_keys($this->section()['cards']);
         $sorted = $keys;
         sort($sorted, \SORT_STRING);
         self::assertSame($sorted, $keys);
@@ -141,13 +141,13 @@ final class InteractionIndexBuilderTest extends TestCase
      */
     public function test_the_median_energy_is_the_lower_median_of_the_corpus_units(): void
     {
-        self::assertSame(4, self::$reader->medianEnergy());
+        self::assertSame(4, $this->reader->medianEnergy());
         self::assertSame(4, (new NormalizedCards(self::CORPUS))->medianEnergy());
     }
 
     public function test_by_family_counts_cards_over_every_ranked_family(): void
     {
-        $byFamily = self::$reader->byFamily();
+        $byFamily = $this->reader->byFamily();
         $ranked = array_filter(
             array_map(static fn (EffectFamily $family): string => $family->value, EffectFamily::cases()),
             static fn (string $family): bool => EffectFamily::Unclassified->value !== $family,
@@ -156,8 +156,8 @@ final class InteractionIndexBuilderTest extends TestCase
         self::assertSame($ranked, array_keys($byFamily));
 
         $expected = array_fill_keys($ranked, 0);
-        foreach (array_keys(self::section()['cards']) as $cardId) {
-            $card = self::$reader->classificationOf((string) $cardId);
+        foreach (array_keys($this->section()['cards']) as $cardId) {
+            $card = $this->reader->classificationOf((string) $cardId);
             self::assertNotNull($card);
             $families = array_unique(array_map(static fn ($effect): string => $effect->family->value, $card->effects));
             foreach ($families as $family) {
@@ -171,21 +171,21 @@ final class InteractionIndexBuilderTest extends TestCase
     public function test_two_builds_write_the_same_section_and_the_file_keeps_its_canonical_form(): void
     {
         $again = self::builder()->build();
-        self::assertSame(self::$index['classification']['version'], $again['classification']['version']);
-        self::assertSame(json_encode(self::$index['classification']), json_encode($again['classification']));
+        self::assertSame($this->index['classification']['version'], $again['classification']['version']);
+        self::assertSame(json_encode($this->index['classification']), json_encode($again['classification']));
 
-        $decoded = json_decode((string) file_get_contents(self::$path), true);
+        $decoded = json_decode((string) file_get_contents($this->path), true);
         self::assertIsArray($decoded);
         self::assertSame(
-            ClassificationVersion::canonicalJson(self::section()),
+            ClassificationVersion::canonicalJson($this->section()),
             ClassificationVersion::canonicalJson($decoded['classification']),
         );
     }
 
     /** @return array<string, mixed> */
-    private static function section(): array
+    private function section(): array
     {
-        $section = self::$index['classification'];
+        $section = $this->index['classification'];
         self::assertIsArray($section);
 
         return $section;

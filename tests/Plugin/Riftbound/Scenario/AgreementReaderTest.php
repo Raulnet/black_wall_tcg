@@ -25,14 +25,14 @@ final class AgreementReaderTest extends TestCase
     private const DRAFT_FILE = __DIR__ . '/../Fixtures/Scenarios/lux-garen-frozen-draft.json';
     private const GOLDEN = __DIR__ . '/fixtures/agreement-report.md';
 
-    private static ?Scenario $base = null;
+    private ?Scenario $base = null;
 
     public function testSameOrNeighbouringBandsAreAnAgreement(): void
     {
         $report = (new AgreementReader())->compare([
-            self::at('a', PertinenceBand::Irrelevant, PertinenceBand::Irrelevant),
-            self::at('b', PertinenceBand::Relevant, PertinenceBand::HighlyRelevant),
-            self::at('c', PertinenceBand::Marginal, PertinenceBand::Irrelevant),
+            $this->at('a', PertinenceBand::Irrelevant, PertinenceBand::Irrelevant),
+            $this->at('b', PertinenceBand::Relevant, PertinenceBand::HighlyRelevant),
+            $this->at('c', PertinenceBand::Marginal, PertinenceBand::Irrelevant),
         ]);
 
         self::assertSame(AgreementReport::AGREEMENT, $report->verdict());
@@ -44,9 +44,9 @@ final class AgreementReaderTest extends TestCase
     public function testTwoBandsApartIsADisagreement(): void
     {
         $report = (new AgreementReader())->compare([
-            self::at('near', PertinenceBand::Relevant, PertinenceBand::Marginal),
-            self::at('far', PertinenceBand::Irrelevant, PertinenceBand::Relevant),
-            self::at('farthest', PertinenceBand::HighlyRelevant, PertinenceBand::Irrelevant),
+            $this->at('near', PertinenceBand::Relevant, PertinenceBand::Marginal),
+            $this->at('far', PertinenceBand::Irrelevant, PertinenceBand::Relevant),
+            $this->at('farthest', PertinenceBand::HighlyRelevant, PertinenceBand::Irrelevant),
         ]);
 
         self::assertSame(AgreementReport::DISAGREEMENT, $report->verdict());
@@ -64,8 +64,8 @@ final class AgreementReaderTest extends TestCase
     public function testOneMissingSecondReadingMakesThePendingVerdictEvenOverADisagreement(): void
     {
         $report = (new AgreementReader())->compare([
-            self::at('far', PertinenceBand::Irrelevant, PertinenceBand::HighlyRelevant),
-            self::at('waiting', PertinenceBand::Marginal, null),
+            $this->at('far', PertinenceBand::Irrelevant, PertinenceBand::HighlyRelevant),
+            $this->at('waiting', PertinenceBand::Marginal, null),
         ]);
 
         self::assertSame(AgreementReport::PENDING, $report->verdict());
@@ -83,9 +83,9 @@ final class AgreementReaderTest extends TestCase
     public function testCoverageCountsTheFirstReadersBandAndKeepsEmptyBandsAtZero(): void
     {
         $report = (new AgreementReader())->compare([
-            self::at('a', PertinenceBand::Relevant, PertinenceBand::Irrelevant),
-            self::at('b', PertinenceBand::Relevant, null),
-            self::at('c', PertinenceBand::Irrelevant, PertinenceBand::Irrelevant),
+            $this->at('a', PertinenceBand::Relevant, PertinenceBand::Irrelevant),
+            $this->at('b', PertinenceBand::Relevant, null),
+            $this->at('c', PertinenceBand::Irrelevant, PertinenceBand::Irrelevant),
         ]);
 
         self::assertSame(
@@ -97,8 +97,8 @@ final class AgreementReaderTest extends TestCase
     public function testAPositionWithoutReferenceBandIsCountedAndLeftOut(): void
     {
         $report = (new AgreementReader())->compare([
-            self::at('classified', PertinenceBand::Marginal, PertinenceBand::Marginal),
-            self::at('unclassified', null, null),
+            $this->at('classified', PertinenceBand::Marginal, PertinenceBand::Marginal),
+            $this->at('unclassified', null, null),
         ]);
 
         self::assertSame(['classified'], array_map(static fn ($p): string => $p->slug, $report->positions));
@@ -110,11 +110,11 @@ final class AgreementReaderTest extends TestCase
     public function testTheMarkdownTableIsFrozen(): void
     {
         $report = (new AgreementReader())->compare([
-            self::at('same-band', PertinenceBand::Relevant, PertinenceBand::Relevant),
-            self::at('one-band', PertinenceBand::Marginal, PertinenceBand::Relevant),
-            self::at('two-bands', PertinenceBand::Irrelevant, PertinenceBand::Relevant),
-            self::at('waiting', PertinenceBand::HighlyRelevant, null),
-            self::at('scripted', null, null),
+            $this->at('same-band', PertinenceBand::Relevant, PertinenceBand::Relevant),
+            $this->at('one-band', PertinenceBand::Marginal, PertinenceBand::Relevant),
+            $this->at('two-bands', PertinenceBand::Irrelevant, PertinenceBand::Relevant),
+            $this->at('waiting', PertinenceBand::HighlyRelevant, null),
+            $this->at('scripted', null, null),
         ]);
 
         self::assertStringEqualsFile(self::GOLDEN, $report->toMarkdown());
@@ -143,9 +143,9 @@ final class AgreementReaderTest extends TestCase
         );
     }
 
-    private static function at(string $slug, ?PertinenceBand $first, ?PertinenceBand $second): Scenario
+    private function at(string $slug, ?PertinenceBand $first, ?PertinenceBand $second): Scenario
     {
-        $base = self::$base ??= (new ScenarioReader())->read(self::V2_FILE);
+        $base = $this->base ??= (new ScenarioReader())->read(self::V2_FILE);
         $readAt = new DateTimeImmutable('2026-11-10');
         $band = $first === null ? null : new ReferenceBand(
             $first,

@@ -117,25 +117,25 @@ final class DictionaryRulebookAnchorTest extends TestCase
     ];
 
     /** @var array<string, string> numéro de règle => nom, pour les entrées qui portent un nom */
-    private static array $named = [];
+    private array $named = [];
 
     /** @var array<string, true> */
-    private static array $numbers = [];
+    private array $numbers = [];
 
-    public static function setUpBeforeClass(): void
+    protected function setUp(): void
     {
         $contents = file_get_contents(self::RULEBOOK);
         self::assertIsString($contents, 'Le règlement suivi est illisible.');
 
         foreach ((new RiftboundRulebookParser())->parse($contents)->rules as $rule) {
-            self::$numbers[$rule->ruleIndex] = true;
+            $this->numbers[$rule->ruleIndex] = true;
 
             $name = $rule->kind === RuleKind::Rule
                 ? self::boldName($rule->text)
                 : $rule->title;
 
-            if ($name !== null && !isset(self::$named[$rule->ruleIndex])) {
-                self::$named[$rule->ruleIndex] = $name;
+            if ($name !== null && !isset($this->named[$rule->ruleIndex])) {
+                $this->named[$rule->ruleIndex] = $name;
             }
         }
     }
@@ -155,7 +155,7 @@ final class DictionaryRulebookAnchorTest extends TestCase
             $declared[self::slug((string) $entry['name'])] = (string) $entry['id'];
         }
 
-        $expected = self::namedBetween(self::KEYWORDS_FROM, self::KEYWORDS_TO);
+        $expected = $this->namedBetween(self::KEYWORDS_FROM, self::KEYWORDS_TO);
         self::assertCount(25, $expected, 'Le glossaire 805-829 nomme 25 mots-clés.');
 
         foreach ($expected as $number => $name) {
@@ -204,7 +204,7 @@ final class DictionaryRulebookAnchorTest extends TestCase
             foreach ($defines as $number) {
                 self::assertArrayHasKey(
                     $number,
-                    self::$numbers,
+                    $this->numbers,
                     sprintf('`%s` cite la règle %s, que le règlement ne porte pas.', $id, $number),
                 );
             }
@@ -228,7 +228,7 @@ final class DictionaryRulebookAnchorTest extends TestCase
             }
         }
 
-        $actions = self::namedBetween(self::ACTIONS_FROM, self::ACTIONS_TO);
+        $actions = $this->namedBetween(self::ACTIONS_FROM, self::ACTIONS_TO);
         self::assertCount(34, $actions, 'La plage 409-445 nomme 34 têtes.');
 
         foreach ($actions as $number => $name) {
@@ -285,7 +285,7 @@ final class DictionaryRulebookAnchorTest extends TestCase
 
                 self::assertArrayHasKey(
                     $number,
-                    self::$numbers,
+                    $this->numbers,
                     sprintf('`%s` cite la règle %s, que le règlement ne porte pas.', $id, $number),
                 );
             }
@@ -305,7 +305,7 @@ final class DictionaryRulebookAnchorTest extends TestCase
     {
         foreach (self::STALE_CITATIONS as $id => $numbers) {
             foreach ($numbers as $number) {
-                self::assertArrayNotHasKey($number, self::$numbers, sprintf(
+                self::assertArrayNotHasKey($number, $this->numbers, sprintf(
                     'Le règlement porte de nouveau la règle %s : la citation de `%s` a cessé '
                     . "d'être périmée, et c'est cette liste qu'il faut reprendre.",
                     $number,
@@ -350,11 +350,11 @@ final class DictionaryRulebookAnchorTest extends TestCase
      *
      * @return array<int|string, string>
      */
-    private static function namedBetween(int $from, int $to): array
+    private function namedBetween(int $from, int $to): array
     {
         $found = [];
 
-        foreach (self::$named as $index => $name) {
+        foreach ($this->named as $index => $name) {
             // PHP retourne une clef `'305'` en `int`, donc le numéro se relit en chaîne avant
             // toute comparaison — un `ctype_digit(305)` est déprécié et, surtout, `'103.3'` et
             // `103` ne doivent pas se ressembler ici.

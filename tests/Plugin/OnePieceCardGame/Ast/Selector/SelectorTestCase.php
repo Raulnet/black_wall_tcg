@@ -22,50 +22,50 @@ abstract class SelectorTestCase extends TestCase
     protected const PLUGIN = __DIR__ . '/../../../../../src/Plugin/OnePieceCardGame';
     protected const FIXTURES = __DIR__ . '/../../Fixtures/CardAst/valid';
 
-    private static ?OnePieceSelectorParser $parser = null;
-    private static ?OnePieceTextLexer $lexer = null;
+    private ?OnePieceSelectorParser $parser = null;
+    private ?OnePieceTextLexer $lexer = null;
 
     /** @var array<string, array{text: ?string, triggerText: ?string}>|null */
-    private static ?array $faces = null;
+    private ?array $faces = null;
 
     /** @var array<string, mixed>|null */
-    private static ?array $schema = null;
+    private ?array $schema = null;
 
-    protected static function parser(): OnePieceSelectorParser
+    protected function parser(): OnePieceSelectorParser
     {
         $dictionary = self::PLUGIN . '/Resources/Dictionary';
 
-        return self::$parser ??= new OnePieceSelectorParser(new OnePieceLexicon($dictionary), $dictionary);
+        return $this->parser ??= new OnePieceSelectorParser(new OnePieceLexicon($dictionary), $dictionary);
     }
 
     /** @return list<Token> */
-    protected static function tokens(string $text): array
+    protected function tokens(string $text): array
     {
         $dictionary = self::PLUGIN . '/Resources/Dictionary';
-        self::$lexer ??= new OnePieceTextLexer(
+        $this->lexer ??= new OnePieceTextLexer(
             new OnePieceLexicon($dictionary),
             new OnePieceKeywordExtractor($dictionary . '/keywords.json'),
         );
 
-        return self::$lexer->lex($text, 'en')->tokens;
+        return $this->lexer->lex($text, 'en')->tokens;
     }
 
     /** Reads the group that opens a text, as the node `t0.i0.target` of the section `text`. */
-    protected static function read(string $text): ParsedSelector
+    protected function read(string $text): ParsedSelector
     {
-        return self::parser()->parse(self::tokens($text), 't0.i0', 'target', 'text', 'en');
+        return $this->parser()->parse($this->tokens($text), 't0.i0', 'target', 'text', 'en');
     }
 
     /**
      * Reads the group that opens at a printed fragment of a real card's English text.
      */
-    protected static function readIn(string $number, string $fragment, string $field = 'text'): ParsedSelector
+    protected function readIn(string $number, string $fragment, string $field = 'text'): ParsedSelector
     {
-        $text = self::face($number, $field);
+        $text = $this->face($number, $field);
         $start = mb_strpos($text, $fragment);
         self::assertIsInt($start, "{$number} prints « {$fragment} »");
 
-        return self::parser()->parse(self::from(self::tokens($text), $start), 't0.i0', 'target', 'text', 'en');
+        return $this->parser()->parse(self::from($this->tokens($text), $start), 't0.i0', 'target', 'text', 'en');
     }
 
     /**
@@ -86,27 +86,27 @@ abstract class SelectorTestCase extends TestCase
     }
 
     /** The English section of a card of the tracked corpus. */
-    protected static function face(string $number, string $field = 'text'): string
+    protected function face(string $number, string $field = 'text'): string
     {
-        if (self::$faces === null) {
+        if ($this->faces === null) {
             $corpus = json_decode((string) file_get_contents(self::PLUGIN . '/Cards/cards.normalized.json'), true);
-            self::$faces = [];
+            $this->faces = [];
             foreach ($corpus['cards'] as $card) {
-                self::$faces[$card['number']] ??= $card['english'] ?? ['text' => null, 'triggerText' => null];
+                $this->faces[$card['number']] ??= $card['english'] ?? ['text' => null, 'triggerText' => null];
             }
         }
-        $text = self::$faces[$number][$field] ?? null;
+        $text = $this->faces[$number][$field] ?? null;
         self::assertIsString($text, "{$number} has an English {$field}");
 
         return $text;
     }
 
     /** @return array<string, array{text: ?string, triggerText: ?string}> */
-    protected static function faces(): array
+    protected function faces(): array
     {
-        self::face('OP01-016');
+        $this->face('OP01-016');
 
-        return self::$faces ?? [];
+        return $this->faces ?? [];
     }
 
     /**
@@ -116,13 +116,13 @@ abstract class SelectorTestCase extends TestCase
      *
      * @return list<string>
      */
-    protected static function schemaErrors(array $node, string $definition = 'Selector'): array
+    protected function schemaErrors(array $node, string $definition = 'Selector'): array
     {
-        self::$schema ??= (array) json_decode(
+        $this->schema ??= (array) json_decode(
             (string) file_get_contents(self::PLUGIN . '/Resources/Schema/CardAst.schema.json'),
             true,
         );
 
-        return JsonSchemaSubset::validate($node, ['$ref' => "#/\$defs/{$definition}", '$defs' => self::$schema['$defs']]);
+        return JsonSchemaSubset::validate($node, ['$ref' => "#/\$defs/{$definition}", '$defs' => $this->schema['$defs']]);
     }
 }

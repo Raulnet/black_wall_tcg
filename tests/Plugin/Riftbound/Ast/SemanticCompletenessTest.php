@@ -39,15 +39,15 @@ use PHPUnit\Framework\TestCase;
  */
 final class SemanticCompletenessTest extends TestCase
 {
-    private static ?AstAssembler $assembler = null;
+    private ?AstAssembler $assembler = null;
 
     /** @var array<string, array{rulesText: string, isSpell: bool}> */
-    private static array $cards = [];
+    private array $cards = [];
 
-    public static function setUpBeforeClass(): void
+    protected function setUp(): void
     {
         $root = \dirname(__DIR__, 4);
-        self::$assembler = AstAssemblerFactory::create($root . '/src/Plugin/Riftbound/Resources/Knowledge');
+        $this->assembler = AstAssemblerFactory::create($root . '/src/Plugin/Riftbound/Resources/Knowledge');
 
         $raw = json_decode(
             (string) file_get_contents($root . '/src/Plugin/Riftbound/Resources/Cards/cards.normalized.json'),
@@ -60,7 +60,7 @@ final class SemanticCompletenessTest extends TestCase
             }
 
             $cardTypeIds = array_column($card['classification']['cardTypes'] ?? [], 'id');
-            self::$cards[$id] = [
+            $this->cards[$id] = [
                 'rulesText' => $card['rules']['text'] ?? '',
                 'isSpell' => \in_array('spell', $cardTypeIds, true),
             ];
@@ -1273,12 +1273,12 @@ final class SemanticCompletenessTest extends TestCase
      */
     private function assemble(string $cardId): array
     {
-        self::assertArrayHasKey($cardId, self::$cards, "{$cardId} is not in the corpus.");
+        self::assertArrayHasKey($cardId, $this->cards, "{$cardId} is not in the corpus.");
 
-        return self::$assembler->assemble(
+        return $this->assembler->assemble(
             $cardId,
-            self::$cards[$cardId]['rulesText'],
-            self::$cards[$cardId]['isSpell'],
+            $this->cards[$cardId]['rulesText'],
+            $this->cards[$cardId]['isSpell'],
         );
     }
 }

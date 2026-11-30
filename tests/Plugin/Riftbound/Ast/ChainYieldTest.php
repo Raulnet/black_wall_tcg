@@ -18,15 +18,15 @@ final class ChainYieldTest extends TestCase
 {
     private const KNOWLEDGE = __DIR__ . '/../../../../src/Plugin/Riftbound/Resources/Knowledge';
 
-    private static ChainYield $yield;
+    private ChainYield $yield;
 
-    public static function setUpBeforeClass(): void
+    protected function setUp(): void
     {
         if ((glob(self::KNOWLEDGE . '/CardAst/*.json') ?: []) === []) {
             self::markTestSkipped('No generated CardAst artifacts - run `riftbound:ast:generate` first.');
         }
 
-        self::$yield = new ChainYield();
+        $this->yield = new ChainYield();
     }
 
     /**
@@ -131,7 +131,7 @@ final class ChainYieldTest extends TestCase
      */
     public function test_a_constant_cost_reduction_is_priced_in_points(): void
     {
-        $rendered = self::$yield->forTrigger([
+        $rendered = $this->yield->forTrigger([
             'abilities' => [[
                 'kind' => 'triggered',
                 'trigger' => ['events' => ['card_played']],
@@ -188,7 +188,7 @@ final class ChainYieldTest extends TestCase
         $unnamed = [];
         foreach ($this->artifacts() as $artifact) {
             foreach ($this->triggerEventsOf($artifact) as $eventId) {
-                foreach (array_keys(self::$yield->forTrigger($artifact, $eventId, 1)['unpriced']) as $reason) {
+                foreach (array_keys($this->yield->forTrigger($artifact, $eventId, 1)['unpriced']) as $reason) {
                     if (str_starts_with($reason, 'node:')) {
                         $unnamed[$reason][] = (string) ($artifact['cardId'] ?? '?');
                     }
@@ -229,7 +229,7 @@ final class ChainYieldTest extends TestCase
         $seen = [];
         foreach ($this->artifacts() as $artifact) {
             foreach ($this->triggerEventsOf($artifact) as $eventId) {
-                $rendered = self::$yield->forTrigger($artifact, $eventId, 1);
+                $rendered = $this->yield->forTrigger($artifact, $eventId, 1);
                 foreach ([...array_keys($rendered['total']['gains']), ...array_keys($rendered['total']['costs'])] as $unit) {
                     $seen[explode(':', $unit)[0]] = true;
                 }
@@ -343,6 +343,6 @@ final class ChainYieldTest extends TestCase
         self::assertIsArray($raw);
 
         /** @var array<string, mixed> $raw */
-        return self::$yield->forTrigger($raw, $eventId, $occurrences);
+        return $this->yield->forTrigger($raw, $eventId, $occurrences);
     }
 }

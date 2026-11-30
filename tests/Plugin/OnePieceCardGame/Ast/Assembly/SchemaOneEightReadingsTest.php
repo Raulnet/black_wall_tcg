@@ -31,10 +31,12 @@ use PHPUnit\Framework\TestCase;
  */
 final class SchemaOneEightReadingsTest extends TestCase
 {
+    private ?OnePieceAstAssembler $assembler = null;
+
     private const PLUGIN = __DIR__ . '/../../../../../src/Plugin/OnePieceCardGame';
     private const GOLDEN = __DIR__ . '/../../Fixtures/CardAst/golden';
 
-    private static ?TrackedCardCorpus $corpus = null;
+    private ?TrackedCardCorpus $corpus = null;
 
     /** @return iterable<string, array{array<string, mixed>}> */
     public static function goldens(): iterable
@@ -52,14 +54,14 @@ final class SchemaOneEightReadingsTest extends TestCase
     public function testTheArtifactIsTheGoldenOne(array $fixture): void
     {
         $number = (string) $fixture['card'];
-        $face = self::corpus()->face($number);
+        $face = $this->corpus()->face($number);
 
         self::assertNotNull($face, $number);
         self::assertSame(
             [$fixture['english']['text'], $fixture['english']['triggerText']],
             [$face->text, $face->triggerText],
         );
-        self::assertSame(self::canonical($fixture['artifact']), self::canonical(self::artifact($number)), $number);
+        self::assertSame(self::canonical($fixture['artifact']), self::canonical($this->artifact($number)), $number);
     }
 
     public function testEveryFormHasItsGoldenCard(): void
@@ -80,7 +82,7 @@ final class SchemaOneEightReadingsTest extends TestCase
     /** 10.2.12.1: « it is your opponent's turn » has no subject; the clause before « and if » holds no condition. */
     public function testATurnIsAConditionWithNoSubject(): void
     {
-        [$first, $second] = self::artifact('OP17-119')['text'][0]['instructions'];
+        [$first, $second] = $this->artifact('OP17-119')['text'][0]['instructions'];
 
         self::assertNull($first['condition']);
         self::assertSame(['cost_increase', 12], [$first['modifier']['modifier'], $first['modifier']['value']]);
@@ -91,18 +93,18 @@ final class SchemaOneEightReadingsTest extends TestCase
     /** ADR 0229: a bare plural under a sum is chosen; a quantity printed is kept; a sum after « and » is unread. */
     public function testASumBoundsWhatIsChosen(): void
     {
-        $chosen = self::artifact('OP17-119')['text'][1]['instructions'][0]['target'];
+        $chosen = $this->artifact('OP17-119')['text'][1]['instructions'][0]['target'];
         self::assertSame(['chosen', true, null], [$chosen['quantity']['quantity'], $chosen['quantity']['implicit'],
             $chosen['quantity']['source']]);
         self::assertSame(['cost', 'or_less', 4], [$chosen['total']['characteristic'], $chosen['total']['comparator'],
             $chosen['total']['value']]);
 
-        $printed = self::artifact('OP05-007')['text'][0]['instructions'][0]['target'];
+        $printed = $this->artifact('OP05-007')['text'][0]['instructions'][0]['target'];
         self::assertSame(['up_to_n', 2, 'power'], [$printed['quantity']['quantity'], $printed['quantity']['value'],
             $printed['total']['characteristic']]);
 
         // Since E4/5.1.24 (schema 1.9): « with different card names and a total cost of 9 or less » reads both.
-        $both = self::artifact('OP17-118')['text'][1]['instructions'][1]['target'];
+        $both = $this->artifact('OP17-118')['text'][1]['instructions'][1]['target'];
         self::assertSame(['card_name', 'cost', 9], [$both['distinct'], $both['total']['characteristic'],
             $both['total']['value']]);
     }
@@ -110,7 +112,7 @@ final class SchemaOneEightReadingsTest extends TestCase
     /** 1.3.6: « at least 3 less than the number in your opponent's hand » — the same cards, the other player's zone. */
     public function testTheSecondCountElidedIsTheFirstGroupInTheZonePrinted(): void
     {
-        $object = self::artifact('OP09-092')['text'][0]['instructions'][0]['condition']['object'];
+        $object = $this->artifact('OP09-092')['text'][0]['instructions'][0]['condition']['object'];
         $count = $object['quantity']['value'];
 
         self::assertSame(['or_less', -3], [$object['quantity']['comparator'], $count['offset']]);
@@ -118,38 +120,38 @@ final class SchemaOneEightReadingsTest extends TestCase
             $object['zone']['owner']]);
         self::assertSame([['card'], 'hand_zone', 'opponents'], [$count['counted']['categories'],
             $count['counted']['zone']['zone'], $count['counted']['zone']['owner']]);
-        self::assertArrayNotHasKey('offset', self::artifact('EB02-035')['text'][1]['instructions'][0]['condition']
+        self::assertArrayNotHasKey('offset', $this->artifact('EB02-035')['text'][1]['instructions'][0]['condition']
             ['object']['quantity']['value']);
     }
 
     /** 6.6.1.1, 7.1.5.2: a window of no phase at the head of a clause defers it; « until the end … » is a duration. */
     public function testAWindowAtTheHeadOfAClauseDefersIt(): void
     {
-        $battle = self::artifact('OP02-064')['text'][0]['instructions'][1];
+        $battle = $this->artifact('OP02-064')['text'][0]['instructions'][1];
         self::assertSame(['place', 'at_end_of_battle'], [$battle['verb'], $battle['window']['window']]);
 
-        $turn = self::artifact('OP08-074')['text'][0]['instructions'][2];
+        $turn = $this->artifact('OP08-074')['text'][0]['instructions'][2];
         self::assertSame(['return', 'at_end_of_turn', 'field'], [$turn['verb'], $turn['window']['window'],
             $turn['from']['zone']]);
         self::assertSame('equal', $turn['until']['object']['quantity']['comparator']);
 
-        self::assertStringNotContainsString('"until"', (string) json_encode(self::artifact('OP09-093')));
+        self::assertStringNotContainsString('"until"', (string) json_encode($this->artifact('OP09-093')));
     }
 
     /** 8.1.3.1.1, ADR 0257: the mark is on a window declared in a sentence of its own, never under a bracketed one. */
     public function testOnlyADeclaredWindowCarriesTheMark(): void
     {
-        self::assertTrue(self::artifact('OP16-048')['text'][1]['windows'][0]['declared']);
-        self::assertTrue(self::artifact('OP11-040')['text'][0]['windows'][0]['declared']);
-        self::assertStringNotContainsString('"declared"', (string) json_encode(self::artifact('OP11-043')));
-        self::assertStringNotContainsString('"declared"', (string) json_encode(self::artifact('OP01-004')));
+        self::assertTrue($this->artifact('OP16-048')['text'][1]['windows'][0]['declared']);
+        self::assertTrue($this->artifact('OP11-040')['text'][0]['windows'][0]['declared']);
+        self::assertStringNotContainsString('"declared"', (string) json_encode($this->artifact('OP11-043')));
+        self::assertStringNotContainsString('"declared"', (string) json_encode($this->artifact('OP01-004')));
     }
 
     /** @return array<string, mixed> */
-    private static function artifact(string $number): array
+    private function artifact(string $number): array
     {
-        $face = self::corpus()->face($number);
-        $artifact = self::assemble($number, $face);
+        $face = $this->corpus()->face($number);
+        $artifact = $this->assemble($number, $face);
         $validation = (new OnePieceAstValidator(self::PLUGIN . '/Resources/Schema/CardAst.schema.json'))
             ->validate($artifact, $face?->text, $face?->triggerText);
         self::assertSame([], array_map('strval', $validation->violations), $number);
@@ -158,25 +160,24 @@ final class SchemaOneEightReadingsTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private static function assemble(string $number, ?CardFace $face): array
+    private function assemble(string $number, ?CardFace $face): array
     {
-        static $assembler = null;
         $dictionary = self::PLUGIN . '/Resources/Dictionary';
-        if ($assembler === null) {
+        if ($this->assembler === null) {
             $lexicon = new OnePieceLexicon($dictionary);
             $selectors = new OnePieceSelectorParser($lexicon, $dictionary);
-            $assembler = new OnePieceAstAssembler(
+            $this->assembler = new OnePieceAstAssembler(
                 $lexicon,
                 new OnePieceTextLexer($lexicon, new OnePieceKeywordExtractor($dictionary . '/keywords.json')),
                 new OnePieceEffectSegmenter($lexicon, $dictionary),
                 new OnePieceInstructionParser($lexicon, $selectors, $dictionary),
                 new OnePieceCostParser($lexicon, $selectors, $dictionary),
-                self::corpus(),
+                $this->corpus(),
                 $dictionary,
             );
         }
 
-        return $assembler->assemble($number, $face);
+        return $this->assembler->assemble($number, $face);
     }
 
     /**
@@ -196,9 +197,9 @@ final class SchemaOneEightReadingsTest extends TestCase
         );
     }
 
-    private static function corpus(): TrackedCardCorpus
+    private function corpus(): TrackedCardCorpus
     {
-        return self::$corpus ??= new TrackedCardCorpus(
+        return $this->corpus ??= new TrackedCardCorpus(
             self::PLUGIN . '/Cards/cards.normalized.json',
             self::PLUGIN . '/Resources/Dictionary',
         );

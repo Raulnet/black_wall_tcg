@@ -524,12 +524,12 @@ final class CostResolverTest extends TestCase
         return $game;
     }
 
-    private static int $placed = 0;
+    private int $placed = 0;
 
     private function place(Boardgame $game, string $cardId, int $seatIndex): CardInstance
     {
         $card = new CardInstance(
-            sprintf('i-%s-%d-%d', $cardId, $seatIndex, ++self::$placed),
+            sprintf('i-%s-%d-%d', $cardId, $seatIndex, ++$this->placed),
             $cardId,
             $seatIndex,
             $seatIndex,

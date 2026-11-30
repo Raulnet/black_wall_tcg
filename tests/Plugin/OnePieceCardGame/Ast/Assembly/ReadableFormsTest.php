@@ -28,10 +28,12 @@ use PHPUnit\Framework\TestCase;
  */
 final class ReadableFormsTest extends TestCase
 {
+    private ?OnePieceAstAssembler $assembler = null;
+
     private const PLUGIN = __DIR__ . '/../../../../../src/Plugin/OnePieceCardGame';
     private const GOLDEN = __DIR__ . '/../../Fixtures/CardAst/golden';
 
-    private static ?TrackedCardCorpus $corpus = null;
+    private ?TrackedCardCorpus $corpus = null;
 
     /** @return iterable<string, array{array<string, mixed>}> */
     public static function goldens(): iterable
@@ -49,14 +51,14 @@ final class ReadableFormsTest extends TestCase
     public function testTheArtifactIsTheGoldenOne(array $fixture): void
     {
         $number = (string) $fixture['card'];
-        $face = self::corpus()->face($number);
+        $face = $this->corpus()->face($number);
 
         self::assertNotNull($face, $number);
         self::assertSame(
             [$fixture['english']['text'], $fixture['english']['triggerText']],
             [$face->text, $face->triggerText],
         );
-        self::assertSame(self::canonical($fixture['artifact']), self::canonical(self::artifact($number)), $number);
+        self::assertSame(self::canonical($fixture['artifact']), self::canonical($this->artifact($number)), $number);
     }
 
     public function testEveryFormHasItsGoldenCard(): void
@@ -76,27 +78,27 @@ final class ReadableFormsTest extends TestCase
     /** ADR 0275: an existence with no zone, after `and`, looks at the field the first leaf prints. */
     public function testAnExistenceWithNoZoneTakesTheFieldOfTheFirstLeaf(): void
     {
-        $leaf = self::artifact('OP15-080')['text'][0]['condition']['operands'][1];
+        $leaf = $this->artifact('OP15-080')['text'][0]['condition']['operands'][1];
 
         self::assertSame(['is', null, 'exactly_n', 0], [$leaf['predicate'], $leaf['object'],
             $leaf['subject']['quantity']['quantity'], $leaf['subject']['quantity']['value']]);
         self::assertSame(['other_than', 'name'], array_column($leaf['subject']['filters'], 'filter'));
         self::assertSame(['field', 'your'], [$leaf['subject']['zone']['zone'], $leaf['subject']['zone']['owner']]);
         // An existence that prints no other leaf keeps its reading: no zone (EB03-046).
-        self::assertNull(self::artifact('EB03-046')['text'][0]['instructions'][0]['condition']['subject']['zone']);
+        self::assertNull($this->artifact('EB03-046')['text'][0]['instructions'][0]['condition']['subject']['zone']);
     }
 
     /** ADR 0279: « If this Character battles … , <an action> » is triggered when the battle begins. */
     public function testIfThisCharacterBattlesIsATrigger(): void
     {
-        $effect = self::artifact('ST02-010')['text'][0];
+        $effect = $this->artifact('ST02-010')['text'][0];
 
         self::assertSame(['automatic', null], [$effect['category'], $effect['condition']]);
         self::assertSame(['when', 'battles', 't0.w0'], [$effect['windows'][0]['window'],
             $effect['windows'][0]['event']['predicate'], $effect['windows'][0]['event']['id']]);
         self::assertSame(['don_x', 'once_per_turn', 'your_turn'], array_column($effect['restrictions'], 'keyword'));
         // The same form under a window of activation is left as it was (OP12-020, a question to Raulnet).
-        $leader = self::artifact('OP12-020')['text'][0];
+        $leader = $this->artifact('OP12-020')['text'][0];
         self::assertSame(['activated', 'battles'], [$leader['category'],
             $leader['instructions'][0]['condition']['predicate']]);
     }
@@ -107,11 +109,11 @@ final class ReadableFormsTest extends TestCase
      */
     public function testKriegCountsTheDonGivenToTheRecipientOfHisOnPlay(): void
     {
-        $count = self::artifact('OP15-008')['text'][1]['instructions'][0]['modifier']['value'];
+        $count = $this->artifact('OP15-008')['text'][1]['instructions'][0]['modifier']['value'];
 
         self::assertSame([1, -1000, 'given_don', 't0.i0.recipient'], [$count['divisor'], $count['multiplier'],
             $count['sum'], $count['counted']['refersTo']]);
-        self::assertTrue(self::artifact('OP15-008')['text'][1]['resolved']);
+        self::assertTrue($this->artifact('OP15-008')['text'][1]['resolved']);
     }
 
     /** Two possible referents in the earlier effects, or a referent in the effect itself: the rule does not apply. */
@@ -119,16 +121,16 @@ final class ReadableFormsTest extends TestCase
     {
         // OP15-031: « If the chosen Character has a cost equal to the number of DON!! cards given to it » — its own
         // effect: « it » is the chosen Character, read in its own scope by E4/5.1.28 (`NovemberAnswersTest`).
-        self::assertSame('t0.i0.target', self::artifact('OP15-031')['text'][0]['instructions'][1]['condition']['object']
+        self::assertSame('t0.i0.target', $this->artifact('OP15-031')['text'][0]['instructions'][1]['condition']['object']
             ['value']['of']['refersTo']);
         // OP05-080, « shuffle it » (a deck, `zone_anaphora`): no earlier effect, still open.
-        self::assertFalse(self::artifact('OP05-080')['text'][0]['resolved']);
+        self::assertFalse($this->artifact('OP05-080')['text'][0]['resolved']);
     }
 
     /** « with a cost of 3 or 4 »: two values of one filter, a `FilterAny` of two `equal`. */
     public function testASecondValueOfTheSameFilter(): void
     {
-        $actor = self::artifact('P-084')['text'][1]['instructions'][0]['actor'];
+        $actor = $this->artifact('P-084')['text'][1]['instructions'][0]['actor'];
         $any = $actor['filters'][0]['any'];
 
         self::assertSame([['cost', 'equal', 3], ['cost', 'equal', 4]], array_map(
@@ -141,19 +143,19 @@ final class ReadableFormsTest extends TestCase
     /** « 6 or less cards in your hand and a Character with … »: one group per leaf; one group joined by `and` stays one. */
     public function testAnIndefiniteGroupAfterACount(): void
     {
-        $condition = self::artifact('ST14-006')['text'][1]['instructions'][0]['condition'];
+        $condition = $this->artifact('ST14-006')['text'][1]['instructions'][0]['condition'];
 
         self::assertSame(['and', 'has', 'indefinite', null], [$condition['operator'],
             $condition['operands'][1]['predicate'], $condition['operands'][1]['object']['owner'],
             $condition['operands'][1]['object']['zone']]);
-        $one = self::artifact('OP16-005')['text'][0]['condition'];
+        $one = $this->artifact('OP16-005')['text'][0]['condition'];
         self::assertSame(['power', 'type_including'], array_column($one['object']['filters'], 'filter'));
     }
 
     /** « the selected Character », no instruction selecting: the one card a predicate's target let the player select. */
     public function testSelectedTakesUpThePredicatesTarget(): void
     {
-        $target = self::artifact('EB02-021')['text'][0]['instructions'][1]['target'];
+        $target = $this->artifact('EB02-021')['text'][0]['instructions'][1]['target'];
 
         self::assertSame([true, 't0.i0.target'], [$target['resolved'], $target['refersTo']]);
     }
@@ -165,15 +167,15 @@ final class ReadableFormsTest extends TestCase
         $cards = ['PRB02-009' => 0, 'ST30-016' => 0, 'ST31-004' => 1, 'OP11-092' => 0, 'EB02-039' => 0, 'OP05-001' => 0, 'OP15-092' => 0, 'OP13-064' => 0,
             'OP01-062' => 0, 'OP07-031' => 1, 'OP10-036' => 0];
         foreach ($cards as $number => $at) {
-            self::assertFalse(self::artifact($number)['text'][$at]['resolved'], $number);
+            self::assertFalse($this->artifact($number)['text'][$at]['resolved'], $number);
         }
     }
 
     /** @return array<string, mixed> */
-    private static function artifact(string $number): array
+    private function artifact(string $number): array
     {
-        $face = self::corpus()->face($number);
-        $artifact = self::assemble($number, $face);
+        $face = $this->corpus()->face($number);
+        $artifact = $this->assemble($number, $face);
         $validation = (new OnePieceAstValidator(self::PLUGIN . '/Resources/Schema/CardAst.schema.json'))
             ->validate($artifact, $face?->text, $face?->triggerText);
         self::assertSame([], array_map('strval', $validation->violations), $number);
@@ -182,25 +184,24 @@ final class ReadableFormsTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private static function assemble(string $number, ?CardFace $face): array
+    private function assemble(string $number, ?CardFace $face): array
     {
-        static $assembler = null;
         $dictionary = self::PLUGIN . '/Resources/Dictionary';
-        if ($assembler === null) {
+        if ($this->assembler === null) {
             $lexicon = new OnePieceLexicon($dictionary);
             $selectors = new OnePieceSelectorParser($lexicon, $dictionary);
-            $assembler = new OnePieceAstAssembler(
+            $this->assembler = new OnePieceAstAssembler(
                 $lexicon,
                 new OnePieceTextLexer($lexicon, new OnePieceKeywordExtractor($dictionary . '/keywords.json')),
                 new OnePieceEffectSegmenter($lexicon, $dictionary),
                 new OnePieceInstructionParser($lexicon, $selectors, $dictionary),
                 new OnePieceCostParser($lexicon, $selectors, $dictionary),
-                self::corpus(),
+                $this->corpus(),
                 $dictionary,
             );
         }
 
-        return $assembler->assemble($number, $face);
+        return $this->assembler->assemble($number, $face);
     }
 
     /**
@@ -220,9 +221,9 @@ final class ReadableFormsTest extends TestCase
         );
     }
 
-    private static function corpus(): TrackedCardCorpus
+    private function corpus(): TrackedCardCorpus
     {
-        return self::$corpus ??= new TrackedCardCorpus(
+        return $this->corpus ??= new TrackedCardCorpus(
             self::PLUGIN . '/Cards/cards.normalized.json',
             self::PLUGIN . '/Resources/Dictionary',
         );

@@ -84,9 +84,9 @@ final class SelectorFixturesTest extends SelectorTestCase
     public function testTheCallerHandsTheParticipleItRead(): void
     {
         $expected = self::find('OP13-003', 't0.i0.target');
-        $text = self::face('OP13-003');
-        $tokens = self::from(self::tokens($text), $expected['source']['start']);
-        $parsed = self::parser()->parse($tokens, 't0.i0', 'target', 'text', 'en');
+        $text = $this->face('OP13-003');
+        $tokens = self::from($this->tokens($text), $expected['source']['start']);
+        $parsed = $this->parser()->parse($tokens, 't0.i0', 'target', 'text', 'en');
 
         self::assertSame('1 DON!! card', $parsed->node['source']['text'] ?? null);
         $remainder = array_values(array_filter(
@@ -134,10 +134,10 @@ final class SelectorFixturesTest extends SelectorTestCase
     private function readFixture(string $card, array $expected): array
     {
         $section = str_starts_with($expected['id'], 'g') ? 'trigger' : 'text';
-        $text = self::face($card, $section === 'trigger' ? 'triggerText' : 'text');
+        $text = $this->face($card, $section === 'trigger' ? 'triggerText' : 'text');
         $cut = strrpos($expected['id'], '.');
-        $parsed = self::parser()->parse(
-            self::from(self::tokens($text), $expected['source']['start']),
+        $parsed = $this->parser()->parse(
+            self::from($this->tokens($text), $expected['source']['start']),
             substr($expected['id'], 0, (int) $cut),
             substr($expected['id'], (int) $cut + 1),
             $section,

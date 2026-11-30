@@ -30,13 +30,15 @@ use PHPUnit\Framework\TestCase;
  */
 final class SharedPrecisionGoldenTest extends TestCase
 {
+    private ?OnePieceAstAssembler $assembler = null;
+
     private const PLUGIN = __DIR__ . '/../../../../../src/Plugin/OnePieceCardGame';
     private const GOLDEN = __DIR__ . '/../../Fixtures/CardAst/golden';
     private const PRODUCED_BY = '5.1.23';
     private const FORMS = ['shared_source', 'shared_possessive', 'coordinated_value', 'coordinated_categories',
         'coordinated_names'];
 
-    private static ?TrackedCardCorpus $corpus = null;
+    private ?TrackedCardCorpus $corpus = null;
 
     /** @return iterable<string, array{array<string, mixed>}> */
     public static function fixtures(): iterable
@@ -54,7 +56,7 @@ final class SharedPrecisionGoldenTest extends TestCase
     public function testTheArtifactIsTheGoldenOne(array $fixture): void
     {
         $number = (string) $fixture['card'];
-        $face = self::corpus()->face($number);
+        $face = $this->corpus()->face($number);
 
         self::assertNotNull($face, $number);
         self::assertSame(
@@ -62,7 +64,7 @@ final class SharedPrecisionGoldenTest extends TestCase
             [$face->text, $face->triggerText],
             "{$number}: the golden face is the tracked corpus's",
         );
-        self::assertSame(self::canonical($fixture['artifact']), self::canonical(self::artifact($number)), $number);
+        self::assertSame(self::canonical($fixture['artifact']), self::canonical($this->artifact($number)), $number);
     }
 
     public function testEveryFormHasAGoldenCard(): void
@@ -86,7 +88,7 @@ final class SharedPrecisionGoldenTest extends TestCase
     public function testATrailingComplementHoldsForBothBranches(): void
     {
         foreach (['OP09-046' => 'cost', 'OP09-056' => 'other_than', 'OP17-007' => 'power'] as $number => $shared) {
-            $target = self::instructions($number)[$number === 'OP09-056' ? 1 : 0]['target'];
+            $target = $this->instructions($number)[$number === 'OP09-056' ? 1 : 0]['target'];
 
             self::assertTrue($target['resolved'], $number);
             self::assertSame([null, $shared], self::kinds($target['filters']), $number);
@@ -103,21 +105,21 @@ final class SharedPrecisionGoldenTest extends TestCase
      */
     public function testASourcePrintedAfterTheLastHoldsForEach(): void
     {
-        $sunday = self::instructions('OP14-084');
+        $sunday = $this->instructions('OP14-084');
         self::assertSame(['trash_zone', 'trash_zone'], array_column(array_column($sunday, 'from'), 'zone'));
         self::assertSame([['or_less', 4], ['equal', 1]], array_map(
             static fn (array $i): array => [end($i['target']['filters'])['comparator'],
                 end($i['target']['filters'])['value']],
             $sunday,
         ));
-        foreach (self::instructions('OP16-105') as $play) {
+        foreach ($this->instructions('OP16-105') as $play) {
             self::assertSame(['play', 'trash_zone', ['name', 'cost'], 4], [$play['verb'], $play['from']['zone'],
                 array_column($play['target']['filters'], 'filter'), $play['target']['filters'][1]['value']]);
         }
-        $kinemon = self::instructions('OP10-026');
+        $kinemon = $this->instructions('OP10-026');
         self::assertSame('this', $kinemon[0]['target']['owner']);
         self::assertNull($kinemon[0]['from']);
-        self::assertNull(self::instructions('EB03-049')[0]['from']);
+        self::assertNull($this->instructions('EB03-049')[0]['from']);
     }
 
     /**
@@ -128,12 +130,12 @@ final class SharedPrecisionGoldenTest extends TestCase
      */
     public function testAPossessiveBeforeTheFirstHoldsForBoth(): void
     {
-        $foxy = self::instructions('OP07-059')[1]['target'];
+        $foxy = $this->instructions('OP07-059')[1]['target'];
         self::assertSame(['opponents', ['state']], [$foxy['owner'], array_column($foxy['filters'], 'filter')]);
-        $alvida = self::instructions('EB03-021')[2]['target'];
+        $alvida = $this->instructions('EB03-021')[2]['target'];
         self::assertSame(['opponents', ['base_cost']], [$alvida['owner'], array_column($alvida['filters'], 'filter')]);
         $placed = array_values(array_filter(
-            self::instructions('EB01-030'),
+            $this->instructions('EB01-030'),
             static fn (array $i): bool => $i['verb'] === 'place',
         ));
         self::assertSame(['this', null], [$placed[0]['target']['owner'], $placed[1]['target']['owner']]);
@@ -145,7 +147,7 @@ final class SharedPrecisionGoldenTest extends TestCase
      */
     public function testACountAfterTheSecondModifierHoldsForBoth(): void
     {
-        $lucci = self::instructions('EB04-048');
+        $lucci = $this->instructions('EB04-048');
         self::assertSame([[1000, 5, 't0.i0.count'], [2, 5, 't0.i1.count']], array_map(
             static fn (array $i): array => [$i['modifier']['value']['multiplier'], $i['modifier']['value']['divisor'],
                 $i['modifier']['value']['counted']['id']],
@@ -153,7 +155,7 @@ final class SharedPrecisionGoldenTest extends TestCase
         ));
         self::assertSame([2000, 5], array_map(
             static fn (array $i): mixed => $i['modifier']['value'],
-            \array_slice(self::instructions('OP12-063'), 0, 2),
+            \array_slice($this->instructions('OP12-063'), 0, 2),
         ));
     }
 
@@ -168,11 +170,11 @@ final class SharedPrecisionGoldenTest extends TestCase
         self::assertSame([
             ['becomes', 'your', ['characteristic' => 'base_power', 'value' => 6000], null],
             ['becomes', 'this', ['characteristic' => 'base_power', 'value' => 6000], null],
-        ], array_map($read, \array_slice(self::instructions('OP15-070'), 2, 2)));
+        ], array_map($read, \array_slice($this->instructions('OP15-070'), 2, 2)));
         self::assertSame([
             ['becomes', 'your', ['characteristic' => 'base_power', 'value' => 7000], 'this_turn'],
             ['becomes', 'this', ['characteristic' => 'base_power', 'value' => 7000], 'this_turn'],
-        ], array_map($read, \array_slice(self::instructions('OP16-015'), 2, 2)));
+        ], array_map($read, \array_slice($this->instructions('OP16-015'), 2, 2)));
     }
 
     /**
@@ -183,14 +185,14 @@ final class SharedPrecisionGoldenTest extends TestCase
      */
     public function testAConjunctionUnderAllIsAUnion(): void
     {
-        $names = self::instructions('ST26-001')[1]['target']['filters'][0];
+        $names = $this->instructions('ST26-001')[1]['target']['filters'][0];
         self::assertSame(['name', ['San-Gorou', 'Sanji']], [$names['filter'],
             array_column($names['value']['any'], 'text')]);
-        $law = self::instructions('OP12-073')[2];
+        $law = $this->instructions('OP12-073')[2];
         self::assertSame(['name', 'type'], array_column($law['target']['filters'][0]['any'], 'filter'));
-        $drake = self::instructions('ST02-014')[0]['target'];
+        $drake = $this->instructions('ST02-014')[0]['target'];
         self::assertSame(['all', ['leader', 'character']], [$drake['quantity']['quantity'], $drake['categories']]);
-        self::assertFalse(self::instructions('ST30-016')[1]['condition']['object']['resolved']);
+        self::assertFalse($this->instructions('ST30-016')[1]['condition']['object']['resolved']);
     }
 
     /**
@@ -210,9 +212,9 @@ final class SharedPrecisionGoldenTest extends TestCase
      *
      * @return list<array<string, mixed>>
      */
-    private static function instructions(string $number): array
+    private function instructions(string $number): array
     {
-        $artifact = self::artifact($number);
+        $artifact = $this->artifact($number);
         $all = [];
         foreach ([...$artifact['text'], ...$artifact['trigger']] as $effect) {
             foreach ($effect['cost']['actions'] ?? [] as $action) {
@@ -227,26 +229,25 @@ final class SharedPrecisionGoldenTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private static function artifact(string $number): array
+    private function artifact(string $number): array
     {
-        $face = self::corpus()->face($number);
+        $face = $this->corpus()->face($number);
         self::assertNotNull($face, $number);
-        static $assembler = null;
         $dictionary = self::PLUGIN . '/Resources/Dictionary';
-        if ($assembler === null) {
+        if ($this->assembler === null) {
             $lexicon = new OnePieceLexicon($dictionary);
             $selectors = new OnePieceSelectorParser($lexicon, $dictionary);
-            $assembler = new OnePieceAstAssembler(
+            $this->assembler = new OnePieceAstAssembler(
                 $lexicon,
                 new OnePieceTextLexer($lexicon, new OnePieceKeywordExtractor($dictionary . '/keywords.json')),
                 new OnePieceEffectSegmenter($lexicon, $dictionary),
                 new OnePieceInstructionParser($lexicon, $selectors, $dictionary),
                 new OnePieceCostParser($lexicon, $selectors, $dictionary),
-                self::corpus(),
+                $this->corpus(),
                 $dictionary,
             );
         }
-        $artifact = $assembler->assemble($number, $face);
+        $artifact = $this->assembler->assemble($number, $face);
         $validation = (new OnePieceAstValidator(self::PLUGIN . '/Resources/Schema/CardAst.schema.json'))
             ->validate($artifact, $face->text, $face->triggerText);
         self::assertSame([], array_map('strval', $validation->violations), $number);
@@ -271,9 +272,9 @@ final class SharedPrecisionGoldenTest extends TestCase
         );
     }
 
-    private static function corpus(): TrackedCardCorpus
+    private function corpus(): TrackedCardCorpus
     {
-        return self::$corpus ??= new TrackedCardCorpus(
+        return $this->corpus ??= new TrackedCardCorpus(
             self::PLUGIN . '/Cards/cards.normalized.json',
             self::PLUGIN . '/Resources/Dictionary',
         );

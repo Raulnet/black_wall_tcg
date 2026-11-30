@@ -39,14 +39,14 @@ final class DeclaredCorpusPathsTest extends TestCase
 
     private const NAMESPACE = 'App\Plugin\Riftbound\Service\DeckAnalyse\\';
 
-    private static CorpusBaseline $baseline;
+    private CorpusBaseline $baseline;
 
-    public static function setUpBeforeClass(): void
+    protected function setUp(): void
     {
         $payload = json_decode((string) file_get_contents(self::BASELINE), true);
         self::assertIsArray($payload);
 
-        self::$baseline = CorpusBaseline::fromArray($payload);
+        $this->baseline = CorpusBaseline::fromArray($payload);
     }
 
     /** Sans ça, tous les cas ci-dessous seraient vrais pour rien. */
@@ -74,7 +74,7 @@ final class DeclaredCorpusPathsTest extends TestCase
     public function test_every_declared_path_exists_separates_and_covers_the_corpus(): void
     {
         foreach (self::paths() as $path => $origin) {
-            $distribution = self::$baseline->distribution($path);
+            $distribution = $this->baseline->distribution($path);
 
             self::assertNotNull($distribution, sprintf('%s (%s) : absent de la ligne de base', $path, $origin));
             self::assertNotSame(
@@ -83,7 +83,7 @@ final class DeclaredCorpusPathsTest extends TestCase
                 sprintf('%s (%s) : plat, il ne sépare aucun deck', $path, $origin),
             );
             self::assertSame(
-                self::$baseline->deckCount(),
+                $this->baseline->deckCount(),
                 $distribution->count(),
                 sprintf('%s (%s) : partiel, il manque à certains decks', $path, $origin),
             );
@@ -99,7 +99,7 @@ final class DeclaredCorpusPathsTest extends TestCase
     {
         $checked = 0;
         foreach (self::axes() as [$axis, $origin]) {
-            $distribution = self::$baseline->distribution($axis->path);
+            $distribution = $this->baseline->distribution($axis->path);
             self::assertNotNull($distribution);
 
             $threshold = self::threshold($axis, $distribution);

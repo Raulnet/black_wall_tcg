@@ -31,6 +31,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class EnemyGrantWithAFloorTest extends TestCase
 {
+    private int $placed = 0;
+
     private const CORPUS = __DIR__ . '/../../../../../src/Plugin/Riftbound/Resources/Knowledge/CardAst';
 
     public function test_leona_compiles_an_enemy_population_with_a_floor(): void
@@ -108,8 +110,7 @@ final class EnemyGrantWithAFloorTest extends TestCase
 
     private function place(Boardgame $game, string $cardId, int $seat, int $battlefield): CardInstance
     {
-        static $placed = 0;
-        $card = new CardInstance(sprintf('i-%s-%d', $cardId, ++$placed), $cardId, $seat, $seat, ZoneId::Battlefield);
+        $card = new CardInstance(sprintf('i-%s-%d', $cardId, ++$this->placed), $cardId, $seat, $seat, ZoneId::Battlefield);
         $game->battlefieldAt($battlefield)->units->add($card);
 
         return $card;

@@ -29,6 +29,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class TenthSetGoldenTest extends TestCase
 {
+    private ?OnePieceAstAssembler $assembler = null;
+
     private const PLUGIN = __DIR__ . '/../../../../../src/Plugin/OnePieceCardGame';
     private const GOLDEN = __DIR__ . '/../../Fixtures/CardAst/golden/OP-10';
     private const PRODUCED_BY = '5.1.13';
@@ -38,7 +40,7 @@ final class TenthSetGoldenTest extends TestCase
         'shared_destination', 'characteristic_total', 'once_per_turn_protection', 'each_of_groups', 'split_selection',
         'window_in_clause', 'combined_total', 'coordinated_subject'];
 
-    private static ?TrackedCardCorpus $corpus = null;
+    private ?TrackedCardCorpus $corpus = null;
 
     /** @return iterable<string, array{array<string, mixed>}> */
     public static function fixtures(): iterable
@@ -56,7 +58,7 @@ final class TenthSetGoldenTest extends TestCase
     public function testTheArtifactIsTheGoldenOne(array $fixture): void
     {
         $number = (string) $fixture['card'];
-        $face = self::corpus()->face($number);
+        $face = $this->corpus()->face($number);
 
         self::assertNotNull($face, $number);
         self::assertSame('OP-10', $fixture['set']);
@@ -66,7 +68,7 @@ final class TenthSetGoldenTest extends TestCase
             [$face->text, $face->triggerText],
             "{$number}: the golden face is the tracked corpus's",
         );
-        self::assertSame(self::canonical($fixture['artifact']), self::canonical(self::artifact($number)), $number);
+        self::assertSame(self::canonical($fixture['artifact']), self::canonical($this->artifact($number)), $number);
     }
 
     public function testEveryFormAndFamilyHasAGoldenCard(): void
@@ -90,8 +92,8 @@ final class TenthSetGoldenTest extends TestCase
      */
     public function testTheEffectsOfACategoryAreACause(): void
     {
-        $cause = self::artifact('OP10-030')['text'][1]['instructions'][1]['cause'];
-        $own = self::artifact('OP02-004')['text'][0]['instructions'][1]['cause'];
+        $cause = $this->artifact('OP10-030')['text'][1]['instructions'][1]['cause'];
+        $own = $this->artifact('OP02-004')['text'][0]['instructions'][1]['cause'];
 
         self::assertSame(['card_effect', null], [$cause['cause'], $cause['owner']]);
         self::assertSame([['character'], null, null, []], [$cause['of']['categories'], $cause['of']['owner'],
@@ -109,8 +111,8 @@ final class TenthSetGoldenTest extends TestCase
      */
     public function testAReplacedEventPrintedAsWhatAPlayerHas(): void
     {
-        $replaced = self::artifact('OP10-032')['text'][0]['replaces'];
-        $guard = self::assembled('OP10-032', 'If you have a green Character that has 5000 power, you may rest this '
+        $replaced = $this->artifact('OP10-032')['text'][0]['replaces'];
+        $guard = $this->assembled('OP10-032', 'If you have a green Character that has 5000 power, you may rest this '
             . 'Character instead.')['text'][0]['replaces'];
 
         self::assertSame(['leave', 'would', true], [$replaced['verb'], $replaced['predicate'], $replaced['resolved']]);
@@ -126,7 +128,7 @@ final class TenthSetGoldenTest extends TestCase
      */
     public function testTheMisprintedCostIsTheCostFilter(): void
     {
-        $filters = self::artifact('OP10-079')['text'][0]['instructions'][0]['target']['filters'];
+        $filters = $this->artifact('OP10-079')['text'][0]['instructions'][0]['target']['filters'];
 
         self::assertSame([['cost', 'or_less', 5, true]], array_map(
             static fn (array $filter): array => [$filter['filter'], $filter['comparator'], $filter['value'],
@@ -143,9 +145,9 @@ final class TenthSetGoldenTest extends TestCase
      */
     public function testACountElidedAfterTheConnector(): void
     {
-        $condition = self::artifact('OP10-080')['text'][0]['instructions'][1]['condition'];
-        $or = self::artifact('ST10-002')['text'][0]['instructions'][0]['condition'];
-        $guard = self::artifact('OP05-060')['text'][0]['instructions'][0]['condition'];
+        $condition = $this->artifact('OP10-080')['text'][0]['instructions'][1]['condition'];
+        $or = $this->artifact('ST10-002')['text'][0]['instructions'][0]['condition'];
+        $guard = $this->artifact('OP05-060')['text'][0]['instructions'][0]['condition'];
 
         self::assertSame(['and', true], [$condition['operator'], $condition['resolved']]);
         self::assertSame([[7, 'or_more', 'field'], [5, 'or_less', 'hand_zone']], array_map(
@@ -168,8 +170,8 @@ final class TenthSetGoldenTest extends TestCase
      */
     public function testACommaBeforeAndJoinsTwoLeaves(): void
     {
-        $condition = self::artifact('OP10-086')['text'][1]['instructions'][0]['condition'];
-        $guard = self::artifact('EB01-020')['text'][0]['instructions'][0]['condition'];
+        $condition = $this->artifact('OP10-086')['text'][1]['instructions'][0]['condition'];
+        $guard = $this->artifact('EB01-020')['text'][0]['instructions'][0]['condition'];
 
         self::assertSame(['and', true], [$condition['operator'], $condition['resolved']]);
         self::assertSame([['leader'], ['character']], array_map(
@@ -189,9 +191,9 @@ final class TenthSetGoldenTest extends TestCase
      */
     public function testTheDestinationOfTwoObjectsOfOneVerb(): void
     {
-        $cost = self::artifact('OP10-026')['text'][0]['cost']['actions'];
-        $effect = self::artifact('OP06-056')['text'][0]['instructions'];
-        $guard = self::artifact('ST13-016')['text'][1]['instructions'];
+        $cost = $this->artifact('OP10-026')['text'][0]['cost']['actions'];
+        $effect = $this->artifact('OP06-056')['text'][0]['instructions'];
+        $guard = $this->artifact('ST13-016')['text'][1]['instructions'];
 
         self::assertSame($cost[1]['instruction']['to'], $cost[0]['instruction']['to']);
         self::assertSame(['deck_zone', 'bottom', 'any_order'], [$cost[0]['instruction']['to']['zone'],
@@ -203,11 +205,11 @@ final class TenthSetGoldenTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private static function artifact(string $number): array
+    private function artifact(string $number): array
     {
-        $face = self::corpus()->face($number);
+        $face = $this->corpus()->face($number);
         self::assertNotNull($face, $number);
-        $artifact = self::assemble($number, $face);
+        $artifact = $this->assemble($number, $face);
         $validation = (new OnePieceAstValidator(self::PLUGIN . '/Resources/Schema/CardAst.schema.json'))
             ->validate($artifact, $face->text, $face->triggerText);
         self::assertSame([], array_map('strval', $validation->violations), $number);
@@ -220,31 +222,30 @@ final class TenthSetGoldenTest extends TestCase
      *
      * @return array<string, mixed>
      */
-    private static function assembled(string $number, string $text): array
+    private function assembled(string $number, string $text): array
     {
-        return self::assemble($number, new CardFace('en', $text, null));
+        return $this->assemble($number, new CardFace('en', $text, null));
     }
 
     /** @return array<string, mixed> */
-    private static function assemble(string $number, CardFace $face): array
+    private function assemble(string $number, CardFace $face): array
     {
-        static $assembler = null;
         $dictionary = self::PLUGIN . '/Resources/Dictionary';
-        if ($assembler === null) {
+        if ($this->assembler === null) {
             $lexicon = new OnePieceLexicon($dictionary);
             $selectors = new OnePieceSelectorParser($lexicon, $dictionary);
-            $assembler = new OnePieceAstAssembler(
+            $this->assembler = new OnePieceAstAssembler(
                 $lexicon,
                 new OnePieceTextLexer($lexicon, new OnePieceKeywordExtractor($dictionary . '/keywords.json')),
                 new OnePieceEffectSegmenter($lexicon, $dictionary),
                 new OnePieceInstructionParser($lexicon, $selectors, $dictionary),
                 new OnePieceCostParser($lexicon, $selectors, $dictionary),
-                self::corpus(),
+                $this->corpus(),
                 $dictionary,
             );
         }
 
-        return $assembler->assemble($number, $face);
+        return $this->assembler->assemble($number, $face);
     }
 
     /**
@@ -264,9 +265,9 @@ final class TenthSetGoldenTest extends TestCase
         );
     }
 
-    private static function corpus(): TrackedCardCorpus
+    private function corpus(): TrackedCardCorpus
     {
-        return self::$corpus ??= new TrackedCardCorpus(
+        return $this->corpus ??= new TrackedCardCorpus(
             self::PLUGIN . '/Cards/cards.normalized.json',
             self::PLUGIN . '/Resources/Dictionary',
         );

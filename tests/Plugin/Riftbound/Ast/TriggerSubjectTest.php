@@ -40,15 +40,15 @@ use PHPUnit\Framework\TestCase;
  */
 final class TriggerSubjectTest extends TestCase
 {
-    private static ?AstAssembler $assembler = null;
+    private ?AstAssembler $assembler = null;
 
     /** @var array<string, array{rulesText: string, isSpell: bool}> */
-    private static array $cards = [];
+    private array $cards = [];
 
-    public static function setUpBeforeClass(): void
+    protected function setUp(): void
     {
         $root = \dirname(__DIR__, 4);
-        self::$assembler = AstAssemblerFactory::create($root . '/src/Plugin/Riftbound/Resources/Knowledge');
+        $this->assembler = AstAssemblerFactory::create($root . '/src/Plugin/Riftbound/Resources/Knowledge');
 
         $raw = json_decode(
             (string) file_get_contents($root . '/src/Plugin/Riftbound/Resources/Cards/cards.normalized.json'),
@@ -60,7 +60,7 @@ final class TriggerSubjectTest extends TestCase
                 continue;
             }
             $cardTypeIds = array_column($card['classification']['cardTypes'] ?? [], 'id');
-            self::$cards[$id] = [
+            $this->cards[$id] = [
                 'rulesText' => $card['rules']['text'] ?? '',
                 'isSpell' => \in_array('spell', $cardTypeIds, true),
             ];
@@ -540,7 +540,7 @@ final class TriggerSubjectTest extends TestCase
      */
     public function test_a_span_that_already_reads_as_one_subject_is_not_split(): void
     {
-        foreach (array_keys(self::$cards) as $cardId) {
+        foreach (array_keys($this->cards) as $cardId) {
             foreach ($this->triggerNodesOf($cardId) as $trigger) {
                 if (!isset($trigger['alternatives'])) {
                     continue;
@@ -573,7 +573,7 @@ final class TriggerSubjectTest extends TestCase
     public function test_every_trigger_node_of_the_corpus_carries_a_subject(): void
     {
         $missing = [];
-        foreach (array_keys(self::$cards) as $cardId) {
+        foreach (array_keys($this->cards) as $cardId) {
             foreach ($this->triggerNodesOf($cardId) as $trigger) {
                 if (!\array_key_exists('subject', $trigger)) {
                     $missing[] = $cardId;
@@ -597,7 +597,7 @@ final class TriggerSubjectTest extends TestCase
     {
         $places = [];
         $senses = [];
-        foreach (array_keys(self::$cards) as $cardId) {
+        foreach (array_keys($this->cards) as $cardId) {
             foreach ($this->triggerNodesOf($cardId) as $trigger) {
                 $places[] = $trigger['subject']['location'];
                 $senses[] = $trigger['subject']['direction'];
@@ -637,7 +637,7 @@ final class TriggerSubjectTest extends TestCase
         ];
 
         $seen = [];
-        foreach (array_keys(self::$cards) as $cardId) {
+        foreach (array_keys($this->cards) as $cardId) {
             foreach ($this->triggerNodesOf($cardId) as $trigger) {
                 self::assertIsArray($trigger['subject']['restrictions'], $cardId);
                 foreach ($trigger['subject']['restrictions'] as $restriction) {
@@ -692,9 +692,9 @@ final class TriggerSubjectTest extends TestCase
     /** @return list<array<mixed>> */
     private function triggerNodesOf(string $cardId): array
     {
-        self::assertArrayHasKey($cardId, self::$cards, "Unknown corpus card {$cardId}.");
-        $card = self::$cards[$cardId];
-        $ast = self::$assembler?->assemble($cardId, $card['rulesText'], $card['isSpell']) ?? [];
+        self::assertArrayHasKey($cardId, $this->cards, "Unknown corpus card {$cardId}.");
+        $card = $this->cards[$cardId];
+        $ast = $this->assembler?->assemble($cardId, $card['rulesText'], $card['isSpell']) ?? [];
 
         $found = [];
         self::collectTriggers($ast, $found);

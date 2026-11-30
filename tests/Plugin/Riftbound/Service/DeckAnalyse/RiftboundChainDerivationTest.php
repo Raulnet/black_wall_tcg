@@ -76,9 +76,9 @@ final class RiftboundChainDerivationTest extends TestCase
     /** `Falling Comet` (ogn-085-298, 5 Energy) — un sort hors de la portée de Fizz. */
     private const FALLING_COMET = 'ogn-085-298';
 
-    private static string $indexPath;
+    private string $indexPath;
 
-    public static function setUpBeforeClass(): void
+    protected function setUp(): void
     {
         if ((glob(self::KNOWLEDGE . '/CardAst/*.json') ?: []) === []) {
             self::markTestSkipped('No generated CardAst artifacts - run `riftbound:ast:generate` first.');
@@ -103,14 +103,14 @@ final class RiftboundChainDerivationTest extends TestCase
             new NormalizedCards(self::KNOWLEDGE . '/../Cards/cards.normalized.json'),
         ))->build();
 
-        self::$indexPath = sys_get_temp_dir() . '/chain-derivation-' . uniqid() . '.json';
-        file_put_contents(self::$indexPath, (string) json_encode($index));
+        $this->indexPath = sys_get_temp_dir() . '/chain-derivation-' . uniqid() . '.json';
+        file_put_contents($this->indexPath, (string) json_encode($index));
     }
 
-    public static function tearDownAfterClass(): void
+    protected function tearDown(): void
     {
-        if (is_file(self::$indexPath)) {
-            unlink(self::$indexPath);
+        if (isset($this->indexPath) && is_file($this->indexPath)) {
+            unlink($this->indexPath);
         }
     }
 
@@ -303,7 +303,7 @@ final class RiftboundChainDerivationTest extends TestCase
     private function derive(array $cardIds): array
     {
         return (new RiftboundDeckInteractions(
-            new InteractionIndex(self::$indexPath),
+            new InteractionIndex($this->indexPath),
             new ChainCeiling(new EffectEventMap(self::KNOWLEDGE . '/EffectEventMap.json'), new NodeEffect()),
             new ChainYield(),
             new RiftboundCardAstReader(self::KNOWLEDGE . '/CardAst'),

@@ -18,7 +18,7 @@ final class SelectorSchemaOneTwoTest extends SelectorTestCase
 {
     public function testTheParticipleOfAnAnaphoraIsHandedToTheAssembler(): void
     {
-        $node = self::node(self::readIn('OP01-063', 'the revealed card'));
+        $node = self::node($this->readIn('OP01-063', 'the revealed card'));
 
         self::assertSame(['the revealed card', 'definite', ['card']], [$node['source']['text'], $node['owner'],
             $node['categories']]);
@@ -31,12 +31,12 @@ final class SelectorSchemaOneTwoTest extends SelectorTestCase
     public function testAParticipleNoCategoryFollowsOpensNoGroup(): void
     {
         // OP11-066: « If the revealed card has the chosen cost » — a cost is no category: `the` is a determiner.
-        self::assertSame(SelectorReading::Determiner, self::readIn('OP11-066', 'the chosen cost')->reading);
+        self::assertSame(SelectorReading::Determiner, $this->readIn('OP11-066', 'the chosen cost')->reading);
     }
 
     public function testThePastFactIsAFilter(): void
     {
-        $read = self::readIn('EB03-013', 'played on this turn');
+        $read = $this->readIn('EB03-013', 'played on this turn');
 
         self::assertSame(SelectorReading::Filter, $read->reading);
         self::assertCount(1, $read->filters);
@@ -46,7 +46,7 @@ final class SelectorSchemaOneTwoTest extends SelectorTestCase
             ['past_event', $value, true, 'played on this turn'],
             [$filter['filter'], $filter['value'], $filter['resolved'], $filter['source']['text']],
         );
-        self::assertSame([], self::schemaErrors($read->filters[0], 'Filter'));
+        self::assertSame([], $this->schemaErrors($read->filters[0], 'Filter'));
     }
 
     /** @return iterable<string, array{string, string, list<string>, string}> */
@@ -72,20 +72,20 @@ final class SelectorSchemaOneTwoTest extends SelectorTestCase
         array $filters,
         string $source,
     ): void {
-        $read = self::readIn($card, $at);
+        $read = $this->readIn($card, $at);
         $any = self::node($read)['filters'][0] ?? [];
 
         self::assertTrue($read->isFullyResolved(), (string) json_encode($read->node));
         self::assertSame($filters, array_column($any['any'] ?? [], 'filter'));
         self::assertSame($source, $any['source']['text'] ?? null);
-        self::assertSame([], self::schemaErrors(self::node($read)));
+        self::assertSame([], $this->schemaErrors(self::node($read)));
     }
 
     public function testANameAlternativeBeforeACategoryThatIsNotAnyCardIsNotRead(): void
     {
         // OP07-013: « [Portgas.D.Ace] or red Event » — Ace is no Event: the category describes one branch only. Never a
         // `FilterAny` under `event`; since E4/5.1.24 (schema 1.9) two branches of one group, the name's headless.
-        $node = self::node(self::readIn('OP07-013', 'up to 1 [Portgas.D.Ace]'));
+        $node = self::node($this->readIn('OP07-013', 'up to 1 [Portgas.D.Ace]'));
 
         self::assertTrue($node['resolved']);
         self::assertSame([[], ['event']], array_column($node['any'], 'categories'));
@@ -97,15 +97,15 @@ final class SelectorSchemaOneTwoTest extends SelectorTestCase
     {
         // OP09-046: « … type Character card or Character card with a type including … with a cost of 5 or less » —
         // the complement holds for both branches (ADR 0268): a filter of the group beside the alternative.
-        $node = self::node(self::readIn('OP09-046', 'up to 1 {Cross Guild}'));
+        $node = self::node($this->readIn('OP09-046', 'up to 1 {Cross Guild}'));
         self::assertTrue($node['resolved']);
         self::assertSame([null, 'cost'], array_map(static fn (array $f): ?string => $f['filter'] ?? null, $node['filters']));
         // The bounds: a complement of a characteristic a branch prints itself, or a first branch printing two, is not
         // shared — nothing is read.
-        self::assertFalse(self::node(self::read(
+        self::assertFalse(self::node($this->read(
             'up to 1 {Cross Guild} type Character card or Character card with a cost of 3 with a cost of 5 or less',
         ))['resolved']);
-        self::assertFalse(self::node(self::read(
+        self::assertFalse(self::node($this->read(
             'up to 1 red {Cross Guild} type Character card or Character card with a type including "Baroque Works" '
             . 'with a cost of 5 or less',
         ))['resolved']);
@@ -113,7 +113,7 @@ final class SelectorSchemaOneTwoTest extends SelectorTestCase
 
     public function testBothATypeAndAKeywordAreTwoRequiredFilters(): void
     {
-        $read = self::readIn('EB05-005', 'Up to 3 of your Characters');
+        $read = $this->readIn('EB05-005', 'Up to 3 of your Characters');
 
         self::assertTrue($read->isFullyResolved());
         self::assertSame(['type', 'has_keyword'], array_column(self::node($read)['filters'], 'filter'));
@@ -122,7 +122,7 @@ final class SelectorSchemaOneTwoTest extends SelectorTestCase
     public function testAnAlternativeIsNotReadAsTheObjectOfACondition(): void
     {
         // OP13-025: « has the {FILM} type or the <Strike> attribute » — `ConditionLeaf.object` holds no `FilterAny`.
-        $read = self::readIn('OP13-025', 'the {FILM} type');
+        $read = $this->readIn('OP13-025', 'the {FILM} type');
 
         self::assertSame(SelectorReading::Filter, $read->reading);
         self::assertSame(['type', 'attribute'], array_column($read->filters, 'filter'));
@@ -131,16 +131,16 @@ final class SelectorSchemaOneTwoTest extends SelectorTestCase
 
     public function testABarePluralIsHandedToTheAssembler(): void
     {
-        $node = self::node(self::readIn('OP01-067', 'blue Events'));
+        $node = self::node($this->readIn('OP01-067', 'blue Events'));
 
         self::assertNull($node['quantity']);
         self::assertTrue($node[ParsedSelector::BARE_PLURAL] ?? false);
-        self::assertArrayNotHasKey(ParsedSelector::BARE_PLURAL, self::node(self::readIn('OP01-002', '1 of your')));
+        self::assertArrayNotHasKey(ParsedSelector::BARE_PLURAL, self::node($this->readIn('OP01-002', '1 of your')));
     }
 
     public function testAnOwnedExclusionIsACardValue(): void
     {
-        $node = self::node(self::readIn('OP01-099', '{Kurozumi Clan}'));
+        $node = self::node($this->readIn('OP01-099', '{Kurozumi Clan}'));
         $other = $node['filters'][1];
 
         self::assertTrue($node['resolved']);
@@ -152,7 +152,7 @@ final class SelectorSchemaOneTwoTest extends SelectorTestCase
 
     public function testARelativeClauseIsAFilterOfItsGroup(): void
     {
-        $read = self::readIn('OP01-120', 'a [Blocker] Character');
+        $read = $this->readIn('OP01-120', 'a [Blocker] Character');
         $power = self::node($read)['filters'][1] ?? [];
 
         self::assertTrue($read->isFullyResolved());
@@ -163,7 +163,7 @@ final class SelectorSchemaOneTwoTest extends SelectorTestCase
 
     public function testARelativeClauseAfterAZoneReadsAColourOfOtherCards(): void
     {
-        $read = self::readIn('OP01-002', 'up to 1 Character with');
+        $read = $this->readIn('OP01-002', 'up to 1 Character with');
         $color = self::node($read)['filters'][1] ?? [];
 
         self::assertSame('up to 1 Character with a cost of 5 or less', self::node($read)['source']['text']);
@@ -177,7 +177,7 @@ final class SelectorSchemaOneTwoTest extends SelectorTestCase
     {
         // OP15-038: « … that has 2 or more DON!! cards given will not become active … » — the relative is the
         // group's, and since E4/5.1.24 (schema 1.9) the filter `given_don` reads it.
-        $node = self::node(self::readIn('OP15-038', 'Up to 1 of your'));
+        $node = self::node($this->readIn('OP15-038', 'Up to 1 of your'));
 
         self::assertTrue($node['resolved']);
         $given = array_values(array_filter(

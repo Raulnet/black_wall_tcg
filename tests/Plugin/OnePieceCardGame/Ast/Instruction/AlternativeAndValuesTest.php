@@ -22,7 +22,7 @@ final class AlternativeAndValuesTest extends InstructionTestCase
 {
     public function testTwoActionsAreTwoOptionsOfAContainer(): void
     {
-        $node = self::nodes('OP11-050')['t0.i0'];
+        $node = $this->nodes('OP11-050')['t0.i0'];
 
         self::assertTrue($node['resolved']);
         self::assertSame([null, null, null], [$node['verb'], $node['predicate'], $node['target']]);
@@ -41,7 +41,7 @@ final class AlternativeAndValuesTest extends InstructionTestCase
      */
     public function testTwoGroupsAreTwoOptionsAndAPronounAfterThemTakesUpTheAlternative(): void
     {
-        $nodes = self::nodes('OP12-017');
+        $nodes = $this->nodes('OP12-017');
         [[$first], [$second]] = $nodes['t0.i1']['choices'];
 
         self::assertSame(['reveal', 'reveal'], [$first['verb'], $second['verb']]);
@@ -70,7 +70,7 @@ final class AlternativeAndValuesTest extends InstructionTestCase
     #[DataProvider('notAlternatives')]
     public function testWhatIsNotAnAlternativeIsLeft(string $card, string $id, string $left): void
     {
-        $node = self::nodes($card)[$id];
+        $node = $this->nodes($card)[$id];
 
         self::assertSame([], $node['choices']);
         self::assertFalse($node['resolved']);
@@ -79,7 +79,7 @@ final class AlternativeAndValuesTest extends InstructionTestCase
 
     public function testACountIsTheModifiersValue(): void
     {
-        $node = self::nodes('OP01-083')['t0.i0'];
+        $node = $this->nodes('OP01-083')['t0.i0'];
         $count = $node['modifier']['value'];
 
         self::assertTrue($node['resolved']);
@@ -97,8 +97,8 @@ final class AlternativeAndValuesTest extends InstructionTestCase
      */
     public function testACountOfEachAndTheGivenDonCards(): void
     {
-        $each = self::nodes('P-024')['t0.i0']['modifier']['value'];
-        $given = self::nodes('OP15-008')['t1.i0']['modifier']['value'];
+        $each = $this->nodes('P-024')['t0.i0']['modifier']['value'];
+        $given = $this->nodes('OP15-008')['t1.i0']['modifier']['value'];
 
         self::assertSame([1, 1000, 'your Characters'], [$each['divisor'], $each['multiplier'],
             $each['counted']['source']['text']]);
@@ -109,7 +109,7 @@ final class AlternativeAndValuesTest extends InstructionTestCase
 
     public function testTreatThisCardsNameAsIsTheVerbAndTheName(): void
     {
-        $node = self::nodes('OP01-121')['t0.i0'];
+        $node = $this->nodes('OP01-121')['t0.i0'];
 
         self::assertTrue($node['resolved']);
         self::assertTrue($node['also']);
@@ -123,7 +123,7 @@ final class AlternativeAndValuesTest extends InstructionTestCase
      */
     public function testASecondNameIsASecondInstruction(): void
     {
-        $nodes = self::nodes('EB04-038');
+        $nodes = $this->nodes('EB04-038');
 
         self::assertTrue($nodes['t0.i0']['resolved']);
         self::assertSame(['treat_name_as', true, 'this card', 'Donquixote Rosinante', '[Donquixote Rosinante]'], [
@@ -134,7 +134,7 @@ final class AlternativeAndValuesTest extends InstructionTestCase
 
     public function testTheEffectOfACardIsTheTargetOfActivate(): void
     {
-        $node = self::nodes('OP01-115', 'trigger')['g0.i0'];
+        $node = $this->nodes('OP01-115', 'trigger')['g0.i0'];
 
         self::assertTrue($node['resolved']);
         self::assertSame(['g0.i0.target', 'main', 'g0.i0.target.of', 'this card'], [$node['target']['id'],
@@ -143,7 +143,7 @@ final class AlternativeAndValuesTest extends InstructionTestCase
 
     public function testRemovedFromTheFieldIsLeave(): void
     {
-        $node = self::nodes('OP02-027')['t0.i0'];
+        $node = $this->nodes('OP02-027')['t0.i0'];
 
         self::assertTrue($node['resolved']);
         self::assertSame(['leave', 'cannot', 'field'], [$node['verb'], $node['predicate'], $node['from']['zone']]);

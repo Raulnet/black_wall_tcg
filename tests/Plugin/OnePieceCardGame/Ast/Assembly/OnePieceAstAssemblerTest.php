@@ -37,7 +37,7 @@ final class OnePieceAstAssemblerTest extends TestCase
     private const PLUGIN = __DIR__ . '/../../../../../src/Plugin/OnePieceCardGame';
     private const FIXTURES = __DIR__ . '/../../Fixtures/CardAst/valid';
 
-    private static ?TrackedCardCorpus $corpus = null;
+    private ?TrackedCardCorpus $corpus = null;
 
     /** @return iterable<string, array{array<string, mixed>}> */
     public static function fixtures(): iterable
@@ -52,7 +52,7 @@ final class OnePieceAstAssemblerTest extends TestCase
     #[DataProvider('fixtures')]
     public function testTheArtifactIsTheFixture(array $fixture): void
     {
-        $artifact = self::assemble($fixture['card'], self::face($fixture['english']));
+        $artifact = $this->assemble($fixture['card'], self::face($fixture['english']));
 
         self::assertSame(self::canonical($fixture['artifact']), self::canonical($artifact));
         self::assertValid($artifact, $fixture['english']);
@@ -68,7 +68,7 @@ final class OnePieceAstAssemblerTest extends TestCase
     public function testAnAdditionalModifierIsReadWithItsFlag(): void
     {
         $fixture = self::fixture('OP01-029');
-        $artifact = self::assemble('OP01-029', self::face($fixture['english']));
+        $artifact = $this->assemble('OP01-029', self::face($fixture['english']));
         $read = $artifact['text'][0]['instructions'][1];
 
         self::assertTrue($read['resolved']);
@@ -86,9 +86,9 @@ final class OnePieceAstAssemblerTest extends TestCase
      */
     public function testAWindowsEventIsAVerb(): void
     {
-        $active = self::assembleNumber('OP04-024')['text'][0]['windows'][0]['event'];
-        $passive = self::assembleNumber('OP01-061')['text'][0]['windows'][0]['event'] ?? null;
-        $intransitive = self::assembleNumber('OP05-109')['text'][0]['windows'][0]['event'] ?? null;
+        $active = $this->assembleNumber('OP04-024')['text'][0]['windows'][0]['event'];
+        $passive = $this->assembleNumber('OP01-061')['text'][0]['windows'][0]['event'] ?? null;
+        $intransitive = $this->assembleNumber('OP05-109')['text'][0]['windows'][0]['event'] ?? null;
 
         self::assertSame([true, null, 'play', ['opponent_player'], ['character']], [$active['resolved'],
             $active['predicate'], $active['verb'], $active['subject']['categories'], $active['object']['categories']]);
@@ -120,7 +120,7 @@ final class OnePieceAstAssemblerTest extends TestCase
     #[DataProvider('categories')]
     public function testTheCategoryOfAnEffect(string $number, string $section, string $id, ?string $category): void
     {
-        $artifact = self::assembleNumber($number);
+        $artifact = $this->assembleNumber($number);
         $effect = self::effect($artifact, $section, $id);
 
         self::assertSame($category, $effect['category']);
@@ -136,7 +136,7 @@ final class OnePieceAstAssemblerTest extends TestCase
     /** The three places of a header condition. */
     public function testTheHeaderConditionOfAReplacementIsItsReplacedEvent(): void
     {
-        $effect = self::effect(self::assembleNumber('EB04-030'), 'text', 't0');
+        $effect = self::effect($this->assembleNumber('EB04-030'), 'text', 't0');
 
         self::assertSame('t0.r', $effect['replaces']['id']);
         self::assertSame('would', $effect['replaces']['predicate']);
@@ -146,7 +146,7 @@ final class OnePieceAstAssemblerTest extends TestCase
 
     public function testTheHeaderConditionOfAPermanentEffectIsTheEffects(): void
     {
-        $effect = self::effect(self::assembleNumber('OP13-003'), 'text', 't0');
+        $effect = self::effect($this->assembleNumber('OP13-003'), 'text', 't0');
 
         self::assertSame('t0.c', $effect['condition']['id']);
         self::assertNull($effect['instructions'][0]['condition']);
@@ -154,7 +154,7 @@ final class OnePieceAstAssemblerTest extends TestCase
 
     public function testTheHeaderConditionOfAnyOtherEffectIsTheFirstInstructions(): void
     {
-        $effect = self::effect(self::assembleNumber('EB01-001'), 'text', 't1');
+        $effect = self::effect($this->assembleNumber('EB01-001'), 'text', 't1');
 
         self::assertNull($effect['condition']);
         self::assertSame('t1.i0.c', $effect['instructions'][0]['condition']['id']);
@@ -163,7 +163,7 @@ final class OnePieceAstAssemblerTest extends TestCase
 
     public function testAReferenceIsResolvedAgainstTheCorpus(): void
     {
-        $filters = self::effect(self::assembleNumber('OP01-016'), 'text', 't0')['instructions'][1]['target']['filters'];
+        $filters = self::effect($this->assembleNumber('OP01-016'), 'text', 't0')['instructions'][1]['target']['filters'];
 
         self::assertSame(['reference' => 'name', 'text' => 'Nami', 'target' => ['cards' => 35, 'example' => 'EB02-017']], $filters[1]['value']);
     }
@@ -172,7 +172,7 @@ final class OnePieceAstAssemblerTest extends TestCase
     {
         $corpus = new InMemoryReferenceCorpus(['OP01-001' => ['name' => 'Luffy', 'types' => ['Straw Hat Crew']]]);
         $fixture = self::fixture('OP01-016');
-        $artifact = self::assemble('OP01-016', self::face($fixture['english']), $corpus);
+        $artifact = $this->assemble('OP01-016', self::face($fixture['english']), $corpus);
         $filters = $artifact['text'][0]['instructions'][1]['target']['filters'];
 
         self::assertSame(['cards' => 1, 'example' => 'OP01-001'], $filters[0]['value']['target']);
@@ -186,7 +186,7 @@ final class OnePieceAstAssemblerTest extends TestCase
 
     public function testACardWithNoEnglishFaceIsAnEmptyArtifactThatSaysSo(): void
     {
-        $artifact = self::assemble('OP01-016', null);
+        $artifact = $this->assemble('OP01-016', null);
 
         self::assertSame([], $artifact['text']);
         self::assertSame([], $artifact['trigger']);
@@ -196,7 +196,7 @@ final class OnePieceAstAssemblerTest extends TestCase
 
     public function testACardWithNoTextHasNoEffectAndNoDiagnostic(): void
     {
-        $artifact = self::assemble('EB01-005', new CardFace('en', null, null));
+        $artifact = $this->assemble('EB01-005', new CardFace('en', null, null));
 
         self::assertSame(['schemaVersion' => '1.10', 'card' => 'EB01-005', 'language' => 'en', 'text' => [],
             'trigger' => [], 'diagnostics' => []], $artifact);
@@ -214,9 +214,9 @@ final class OnePieceAstAssemblerTest extends TestCase
         }
         self::assertGreaterThan(1, $printings);
         self::assertGreaterThan(34, $namiPrintings);
-        self::assertCount(1, array_keys(self::corpus()->numbers(), 'OP01-016', true));
-        self::assertSame(35, self::corpus()->named('Nami')?->cards);
-        self::assertSame(self::canonical(self::fixture('OP01-016')['artifact']), self::canonical(self::assembleNumber('OP01-016')));
+        self::assertCount(1, array_keys($this->corpus()->numbers(), 'OP01-016', true));
+        self::assertSame(35, $this->corpus()->named('Nami')?->cards);
+        self::assertSame(self::canonical(self::fixture('OP01-016')['artifact']), self::canonical($this->assembleNumber('OP01-016')));
     }
 
     /** @return iterable<string, array{string, string}> */
@@ -231,7 +231,7 @@ final class OnePieceAstAssemblerTest extends TestCase
     #[DataProvider('codes')]
     public function testADiagnosticOfEachCode(string $number, string $code): void
     {
-        $codes = array_column(self::assembleNumber($number)['diagnostics'], 'code');
+        $codes = array_column($this->assembleNumber($number)['diagnostics'], 'code');
 
         self::assertContains($code, $codes);
     }
@@ -243,7 +243,7 @@ final class OnePieceAstAssemblerTest extends TestCase
         $lexicon = new OnePieceLexicon(self::PLUGIN . '/Resources/Dictionary');
         $lexer = new OnePieceTextLexer($lexicon, new OnePieceKeywordExtractor(self::PLUGIN . '/Resources/Dictionary/keywords.json'));
         $segment = (new OnePieceEffectSegmenter($lexicon, self::PLUGIN . '/Resources/Dictionary'))->segment($lexer->lex($text, 'en'))->segments[0];
-        $effect = self::assemble('OP01-001', new CardFace('en', $text, null))['text'][0];
+        $effect = $this->assemble('OP01-001', new CardFace('en', $text, null))['text'][0];
         $effect['instructions'][0]['source'] = ['text' => 'Draw', 'start' => 10, 'end' => 14];
 
         self::assertSame(
@@ -260,7 +260,7 @@ final class OnePieceAstAssemblerTest extends TestCase
     public function testAnAnaphoraWithoutReferentIsASelectorNotRead(): void
     {
         foreach (['OP05-080' => 't0'] as $number => $id) {
-            $artifact = self::assembleNumber($number);
+            $artifact = $this->assembleNumber($number);
             $selector = self::effect($artifact, 'text', $id)['cost']['actions'][1]['instruction']['target'];
 
             self::assertFalse($selector['resolved'], $number);
@@ -278,8 +278,8 @@ final class OnePieceAstAssemblerTest extends TestCase
     public function testTheArtifactIsDeterministicToTheByte(): void
     {
         foreach (['OP01-016', 'EB04-030', 'OP15-058', 'OP02-051'] as $number) {
-            $first = json_encode(self::assembleNumber($number), \JSON_UNESCAPED_UNICODE);
-            $second = json_encode(self::assemble($number, self::corpus()->face($number), new TrackedCardCorpus(
+            $first = json_encode($this->assembleNumber($number), \JSON_UNESCAPED_UNICODE);
+            $second = json_encode($this->assemble($number, $this->corpus()->face($number), new TrackedCardCorpus(
                 self::PLUGIN . '/Cards/cards.normalized.json',
                 self::PLUGIN . '/Resources/Dictionary',
             )), \JSON_UNESCAPED_UNICODE);
@@ -306,17 +306,17 @@ final class OnePieceAstAssemblerTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private static function assembleNumber(string $number): array
+    private function assembleNumber(string $number): array
     {
-        $face = self::corpus()->face($number);
-        $artifact = self::assemble($number, $face);
+        $face = $this->corpus()->face($number);
+        $artifact = $this->assemble($number, $face);
         self::assertValid($artifact, ['text' => $face?->text, 'triggerText' => $face?->triggerText]);
 
         return $artifact;
     }
 
     /** @return array<string, mixed> */
-    private static function assemble(string $number, ?CardFace $face, ?ReferenceCorpus $corpus = null): array
+    private function assemble(string $number, ?CardFace $face, ?ReferenceCorpus $corpus = null): array
     {
         $dictionary = self::PLUGIN . '/Resources/Dictionary';
         $lexicon = new OnePieceLexicon($dictionary);
@@ -328,7 +328,7 @@ final class OnePieceAstAssemblerTest extends TestCase
             new OnePieceEffectSegmenter($lexicon, $dictionary),
             new OnePieceInstructionParser($lexicon, $selectors, $dictionary),
             new OnePieceCostParser($lexicon, $selectors, $dictionary),
-            $corpus ?? self::corpus(),
+            $corpus ?? $this->corpus(),
             $dictionary,
         ))->assemble($number, $face);
     }
@@ -372,9 +372,9 @@ final class OnePieceAstAssemblerTest extends TestCase
         return json_decode((string) file_get_contents(self::FIXTURES . "/{$number}.json"), true);
     }
 
-    private static function corpus(): TrackedCardCorpus
+    private function corpus(): TrackedCardCorpus
     {
-        return self::$corpus ??= new TrackedCardCorpus(
+        return $this->corpus ??= new TrackedCardCorpus(
             self::PLUGIN . '/Cards/cards.normalized.json',
             self::PLUGIN . '/Resources/Dictionary',
         );

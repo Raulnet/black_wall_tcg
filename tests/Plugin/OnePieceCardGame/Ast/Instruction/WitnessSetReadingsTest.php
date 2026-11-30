@@ -20,7 +20,7 @@ final class WitnessSetReadingsTest extends InstructionTestCase
 {
     public function testADoubleObjectGivesTheDonCardsToTheFirstGroup(): void
     {
-        $node = self::nodes('OP01-024')['t1.i0'];
+        $node = $this->nodes('OP01-024')['t1.i0'];
 
         self::assertTrue($node['resolved']);
         self::assertSame('give_don', $node['verb']);
@@ -34,12 +34,12 @@ final class WitnessSetReadingsTest extends InstructionTestCase
             ['quantity' => 1, 'value' => 1],
         ));
         self::assertSame([['state' => 'rested']], array_column($node['target']['filters'], 'value'));
-        self::assertSame([], self::schemaErrors($node));
+        self::assertSame([], $this->schemaErrors($node));
     }
 
     public function testADoubleObjectAfterThen(): void
     {
-        $node = self::nodes('OP01-013')['t0.i1'];
+        $node = $this->nodes('OP01-013')['t0.i1'];
 
         self::assertTrue($node['resolved']);
         self::assertSame('then', $node['link']);
@@ -51,7 +51,7 @@ final class WitnessSetReadingsTest extends InstructionTestCase
     /** A distributive « each » is read since E4/5.1.24 (schema 1.9): the quantity holds for each recipient. */
     public function testADistributiveEachIsLeft(): void
     {
-        $node = self::nodes('ST30-014')['t0.i0'];
+        $node = $this->nodes('ST30-014')['t0.i0'];
 
         self::assertTrue($node['resolved']);
         self::assertSame('give_don', $node['verb']);
@@ -63,7 +63,7 @@ final class WitnessSetReadingsTest extends InstructionTestCase
     /** A group followed by a modifier is the plain reading: one object, the modifier (`give_modifier`). */
     public function testAModifierIsNotADoubleObject(): void
     {
-        $node = self::nodes('OP01-006')['t0.i0'];
+        $node = $this->nodes('OP01-006')['t0.i0'];
 
         self::assertTrue($node['resolved']);
         self::assertSame('give_modifier', $node['verb']);
@@ -73,7 +73,7 @@ final class WitnessSetReadingsTest extends InstructionTestCase
 
     public function testAStateAloneIsTheObjectOfACondition(): void
     {
-        $condition = self::nodes('OP01-051')['t0.c'];
+        $condition = $this->nodes('OP01-051')['t0.c'];
 
         self::assertTrue($condition['resolved']);
         self::assertSame('is', $condition['predicate']);
@@ -81,12 +81,12 @@ final class WitnessSetReadingsTest extends InstructionTestCase
         self::assertSame('state', $condition['object']['filter']);
         self::assertSame(['state' => 'rested'], $condition['object']['value']);
         self::assertArrayNotHasKey('id', $condition['object']);
-        self::assertSame([], self::schemaErrors($condition, 'Condition'));
+        self::assertSame([], $this->schemaErrors($condition, 'Condition'));
     }
 
     public function testAStateAloneAfterAPluralSubject(): void
     {
-        $condition = self::nodes('OP02-027')['t0.c'];
+        $condition = $this->nodes('OP02-027')['t0.c'];
 
         self::assertTrue($condition['resolved']);
         self::assertSame(['state' => 'rested'], $condition['object']['value']);
@@ -96,7 +96,7 @@ final class WitnessSetReadingsTest extends InstructionTestCase
     /** A state with a category after it is still a group (« 2 or more rested Characters »). */
     public function testAStateBeforeACategoryStaysAGroup(): void
     {
-        $condition = self::nodes('OP01-032')['t0.c'];
+        $condition = $this->nodes('OP01-032')['t0.c'];
 
         self::assertTrue($condition['resolved']);
         self::assertSame('t0.c.object', $condition['object']['id']);

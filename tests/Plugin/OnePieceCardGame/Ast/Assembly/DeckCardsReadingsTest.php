@@ -34,10 +34,12 @@ use PHPUnit\Framework\TestCase;
  */
 final class DeckCardsReadingsTest extends TestCase
 {
+    private ?OnePieceAstAssembler $assembler = null;
+
     private const PLUGIN = __DIR__ . '/../../../../../src/Plugin/OnePieceCardGame';
     private const GOLDEN = __DIR__ . '/../../Fixtures/CardAst/golden';
 
-    private static ?TrackedCardCorpus $corpus = null;
+    private ?TrackedCardCorpus $corpus = null;
 
     /** @return iterable<string, array{array<string, mixed>}> */
     public static function goldens(): iterable
@@ -55,14 +57,14 @@ final class DeckCardsReadingsTest extends TestCase
     public function testTheArtifactIsTheGoldenOne(array $fixture): void
     {
         $number = (string) $fixture['card'];
-        $face = self::corpus()->face($number);
+        $face = $this->corpus()->face($number);
 
         self::assertNotNull($face, $number);
         self::assertSame(
             [$fixture['english']['text'], $fixture['english']['triggerText']],
             [$face->text, $face->triggerText],
         );
-        self::assertSame(self::canonical($fixture['artifact']), self::canonical(self::artifact($number)), $number);
+        self::assertSame(self::canonical($fixture['artifact']), self::canonical($this->artifact($number)), $number);
     }
 
     public function testEveryFormHasItsGoldenCard(): void
@@ -83,7 +85,7 @@ final class DeckCardsReadingsTest extends TestCase
 
     public function testARevealAfterALookDesignatesAmongTheCardsLookedAt(): void
     {
-        $instructions = self::artifact('OP09-095')['text'][0]['instructions'];
+        $instructions = $this->artifact('OP09-095')['text'][0]['instructions'];
 
         self::assertSame(['look_at', 'reveal', 'add', 'place'], array_column($instructions, 'verb'));
         self::assertSame('t0.i0.target', $instructions[1]['target']['refersTo']);
@@ -95,18 +97,18 @@ final class DeckCardsReadingsTest extends TestCase
 
     public function testAnotherActionAfterALookDesignatesAmongTheCardsLookedAt(): void
     {
-        $add = self::artifact('OP16-021')['text'][0]['instructions'][1];
+        $add = $this->artifact('OP16-021')['text'][0]['instructions'][1];
         self::assertSame(['add', 'and', 't0.i0.target'], [$add['verb'], $add['link'], $add['target']['refersTo']]);
 
         // `Then,` is another sentence: what it does is not among the cards looked at (OP11-062).
-        $then = self::artifact('OP11-062')['text'][0]['instructions'][1];
+        $then = $this->artifact('OP11-062')['text'][0]['instructions'][1];
         self::assertSame('then', $then['link']);
         self::assertNull($then['target']['refersTo'] ?? null);
     }
 
     public function testTheLeaderOrOneCharacterIsOneGroupOnlyWhenWrittenAsOne(): void
     {
-        $recipient = self::artifact('OP16-052')['text'][0]['instructions'][0]['recipient'];
+        $recipient = $this->artifact('OP16-052')['text'][0]['instructions'][0]['recipient'];
         self::assertSame(['leader_or_character'], $recipient['categories']);
         self::assertSame(['exactly_n', 1, 'your'], [$recipient['quantity']['quantity'], $recipient['quantity']['value'],
             $recipient['owner']]);
@@ -114,13 +116,13 @@ final class DeckCardsReadingsTest extends TestCase
 
         // Two different filters (« [Monkey.D.Luffy] Characters » · « Characters with a type including … »): never the
         // composed category — one `character` of either description (ADR 0228, the complement on both).
-        $luffy = self::artifact('OP16-001')['text'][0]['instructions'][0]['target'];
+        $luffy = $this->artifact('OP16-001')['text'][0]['instructions'][0]['target'];
         self::assertSame(['character'], $luffy['categories']);
     }
 
     public function testACommaInASeriesClosedByAndIsAnd(): void
     {
-        $instructions = self::artifact('OP16-026')['text'][0]['instructions'];
+        $instructions = $this->artifact('OP16-026')['text'][0]['instructions'];
         self::assertSame(['look_at', 'reveal', 'add', 'place', 'play'], array_column($instructions, 'verb'));
         self::assertSame([null, 'and', 'and', 'and', 'then'], array_column($instructions, 'link'));
         self::assertSame('t0.i1.target', $instructions[2]['target']['refersTo']);
@@ -128,7 +130,7 @@ final class DeckCardsReadingsTest extends TestCase
 
     public function testNegateTheEffectOfIsTheEffectOfTheCardAndItIsTheCard(): void
     {
-        $instructions = self::artifact('OP17-063')['text'][1]['instructions'];
+        $instructions = $this->artifact('OP17-063')['text'][1]['instructions'];
         self::assertSame(['negate', 'this_turn'], [$instructions[0]['verb'], $instructions[0]['duration']]);
         self::assertNull($instructions[0]['target']['window']);
         self::assertSame(['character'], $instructions[0]['target']['of']['categories']);
@@ -139,7 +141,7 @@ final class DeckCardsReadingsTest extends TestCase
     {
         // « Set … and up to 1 of your DON!! cards as active »: `set_active` whose closing part follows the second
         // object (E4/5.1.14), never a value fixed — until then the state was left unread on a `set_value`.
-        $instructions = self::artifact('OP18-031')['text'][1]['instructions'];
+        $instructions = $this->artifact('OP18-031')['text'][1]['instructions'];
         self::assertSame([['set_active', null, true], ['set_active', null, true]], array_map(
             static fn (array $set): array => [$set['verb'], $set['state'], $set['resolved']],
             $instructions,
@@ -148,7 +150,7 @@ final class DeckCardsReadingsTest extends TestCase
 
     public function testARevealWithNoLookBeforeItKeepsItsOwnZone(): void
     {
-        $reveal = self::artifact('OP04-011')['text'][0]['instructions'][0];
+        $reveal = $this->artifact('OP04-011')['text'][0]['instructions'][0];
 
         self::assertSame('reveal', $reveal['verb']);
         self::assertSame('deck_zone', $reveal['from']['zone']);
@@ -157,7 +159,7 @@ final class DeckCardsReadingsTest extends TestCase
 
     public function testADeclaredWindowIsTheEffectsWindowAndNoInstruction(): void
     {
-        $effect = self::artifact('OP16-048')['text'][1];
+        $effect = $this->artifact('OP16-048')['text'][1];
 
         self::assertSame('automatic', $effect['category']);
         self::assertSame('when', $effect['windows'][0]['window']);
@@ -165,17 +167,17 @@ final class DeckCardsReadingsTest extends TestCase
         self::assertSame(['t1.i0'], array_column($effect['instructions'], 'id'));
         self::assertSame('gains', $effect['instructions'][0]['predicate']);
 
-        $atStart = self::artifact('OP11-040');
+        $atStart = $this->artifact('OP11-040');
         self::assertSame('at_start_of_turn', $atStart['text'][0]['windows'][0]['window']);
         self::assertNull($atStart['text'][0]['windows'][0]['event']);
         self::assertSame([], $atStart['diagnostics']);
     }
 
     /** @return array<string, mixed> */
-    private static function artifact(string $number): array
+    private function artifact(string $number): array
     {
-        $face = self::corpus()->face($number);
-        $artifact = self::assemble($number, $face);
+        $face = $this->corpus()->face($number);
+        $artifact = $this->assemble($number, $face);
         $validation = (new OnePieceAstValidator(self::PLUGIN . '/Resources/Schema/CardAst.schema.json'))
             ->validate($artifact, $face?->text, $face?->triggerText);
         self::assertSame([], array_map('strval', $validation->violations), $number);
@@ -184,25 +186,24 @@ final class DeckCardsReadingsTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private static function assemble(string $number, ?CardFace $face): array
+    private function assemble(string $number, ?CardFace $face): array
     {
-        static $assembler = null;
         $dictionary = self::PLUGIN . '/Resources/Dictionary';
-        if ($assembler === null) {
+        if ($this->assembler === null) {
             $lexicon = new OnePieceLexicon($dictionary);
             $selectors = new OnePieceSelectorParser($lexicon, $dictionary);
-            $assembler = new OnePieceAstAssembler(
+            $this->assembler = new OnePieceAstAssembler(
                 $lexicon,
                 new OnePieceTextLexer($lexicon, new OnePieceKeywordExtractor($dictionary . '/keywords.json')),
                 new OnePieceEffectSegmenter($lexicon, $dictionary),
                 new OnePieceInstructionParser($lexicon, $selectors, $dictionary),
                 new OnePieceCostParser($lexicon, $selectors, $dictionary),
-                self::corpus(),
+                $this->corpus(),
                 $dictionary,
             );
         }
 
-        return $assembler->assemble($number, $face);
+        return $this->assembler->assemble($number, $face);
     }
 
     /**
@@ -222,9 +223,9 @@ final class DeckCardsReadingsTest extends TestCase
         );
     }
 
-    private static function corpus(): TrackedCardCorpus
+    private function corpus(): TrackedCardCorpus
     {
-        return self::$corpus ??= new TrackedCardCorpus(
+        return $this->corpus ??= new TrackedCardCorpus(
             self::PLUGIN . '/Cards/cards.normalized.json',
             self::PLUGIN . '/Resources/Dictionary',
         );

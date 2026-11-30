@@ -16,12 +16,12 @@ use PHPUnit\Framework\TestCase;
 final class OnePieceFormCensusTest extends TestCase
 {
     /** @var array<string, mixed> */
-    private static array $report;
+    private array $report;
 
-    public static function setUpBeforeClass(): void
+    protected function setUp(): void
     {
         $corpus = CensusCorpusBuilder::build(CensusFixture::printings());
-        self::$report = CensusFixture::census()->census($corpus, 3)->toArray();
+        $this->report = CensusFixture::census()->census($corpus, 3)->toArray();
     }
 
     public function testANumberPrintedTwiceIsCountedOnceAndItsDivergenceListed(): void
@@ -29,23 +29,23 @@ final class OnePieceFormCensusTest extends TestCase
         $corpus = CensusCorpusBuilder::build(CensusFixture::printings());
         $rebecca = array_values(array_filter($corpus->cards, static fn ($c): bool => $c->number === 'OP05-091'));
 
-        self::assertSame(11, self::$report['synthesis']['numbers']);
-        self::assertSame(12, self::$report['synthesis']['printings']);
+        self::assertSame(11, $this->report['synthesis']['numbers']);
+        self::assertSame(12, $this->report['synthesis']['printings']);
         self::assertCount(1, $rebecca);
         self::assertSame('OP05-091', $rebecca[0]->retainedId, 'the base printing, not the first served');
         self::assertSame(2, $rebecca[0]->printings);
-        self::assertSame(1, self::$report['synthesis']['divergentNumbers']);
-        self::assertSame(['OP05-091_p2'], self::$report['divergences'][0]['variants'][0]['ids']);
-        self::assertSame(2, self::$report['families']['headers']['rows'][array_search(
+        self::assertSame(1, $this->report['synthesis']['divergentNumbers']);
+        self::assertSame(['OP05-091_p2'], $this->report['divergences'][0]['variants'][0]['ids']);
+        self::assertSame(2, $this->report['families']['headers']['rows'][array_search(
             '[Blocker]',
-            array_column(self::$report['families']['headers']['rows'], 'form'),
+            array_column($this->report['families']['headers']['rows'], 'form'),
             true,
         )]['occurrences'], 'the Blocker of OP05-091 once, not once per printing');
     }
 
     public function testTheSynthesis(): void
     {
-        $synthesis = self::$report['synthesis'];
+        $synthesis = $this->report['synthesis'];
 
         self::assertSame(10, $synthesis['withText']);
         self::assertSame(1, $synthesis['withTrigger']);
@@ -60,112 +60,112 @@ final class OnePieceFormCensusTest extends TestCase
 
     public function testTheHeaders(): void
     {
-        self::assertRow(6, 6, 'mot-clef on_play (10.2.6, keyword)', CensusFamily::Headers, '[On Play]');
-        self::assertRow(1, 1, 'mot-clef don_x (10.2.9, keyword)', CensusFamily::Headers, '[DON!! xN]');
+        $this->assertRow(6, 6, 'mot-clef on_play (10.2.6, keyword)', CensusFamily::Headers, '[On Play]');
+        $this->assertRow(1, 1, 'mot-clef don_x (10.2.9, keyword)', CensusFamily::Headers, '[DON!! xN]');
         // Since `keywords.json` 1.2 (one-piece E4/1.3) the English form is the dictionary's: no longer unfiled.
         $rushCharacter = 'mot-clef rush_character (10.1.6, effect_keyword)';
-        self::assertRow(1, 1, $rushCharacter, CensusFamily::Headers, '[Rush: Character]');
-        self::assertRow(1, 1, '2 crochet(s)', CensusFamily::HeaderCombinations, "[Opponent's Turn] [On K.O.]");
-        self::assertRow(1, 1, '2 crochet(s)', CensusFamily::HeaderCombinations, '[Activate: Main] [Once Per Turn]');
-        self::assertSame(11, self::family(CensusFamily::HeaderCombinations)['filed']['forms']);
+        $this->assertRow(1, 1, $rushCharacter, CensusFamily::Headers, '[Rush: Character]');
+        $this->assertRow(1, 1, '2 crochet(s)', CensusFamily::HeaderCombinations, "[Opponent's Turn] [On K.O.]");
+        $this->assertRow(1, 1, '2 crochet(s)', CensusFamily::HeaderCombinations, '[Activate: Main] [Once Per Turn]');
+        self::assertSame(11, $this->family(CensusFamily::HeaderCombinations)['filed']['forms']);
     }
 
     public function testTheInlineBracketsTellAKeywordFromACardName(): void
     {
-        self::assertRow(2, 2, 'mot-clef rush (10.1.1, effect_keyword)', CensusFamily::InlineBrackets, '[Rush]');
-        self::assertRow(1, 1, 'nom de carte', CensusFamily::InlineBrackets, '[Rebecca]');
+        $this->assertRow(2, 2, 'mot-clef rush (10.1.1, effect_keyword)', CensusFamily::InlineBrackets, '[Rush]');
+        $this->assertRow(1, 1, 'nom de carte', CensusFamily::InlineBrackets, '[Rebecca]');
         // Neither name is printed by a card of the fixture: against the corpus, they are what is not filed.
-        self::assertRow(1, 1, 'ni mot-clef ni nom', CensusFamily::InlineBrackets, '[Sanji]', true);
+        $this->assertRow(1, 1, 'ni mot-clef ni nom', CensusFamily::InlineBrackets, '[Sanji]', true);
         $unblockable = 'mot-clef unblockable (10.1.7, effect_keyword)';
-        self::assertRow(1, 1, $unblockable, CensusFamily::InlineBrackets, '[Unblockable]');
+        $this->assertRow(1, 1, $unblockable, CensusFamily::InlineBrackets, '[Unblockable]');
     }
 
     public function testTheTypesAndTheirForms(): void
     {
-        self::assertRow(3, 2, 'type du corpus', CensusFamily::Types, '{Neptunian}');
-        self::assertRow(1, 1, 'inclus dans un type du corpus', CensusFamily::Types, '"Baroque Works"');
-        self::assertRow(3, 2, '', CensusFamily::TypeForms, '{T} type');
-        self::assertRow(1, 1, '', CensusFamily::TypeForms, 'has the {T} type');
-        self::assertRow(1, 1, '', CensusFamily::TypeForms, 'a type including "Q"');
-        self::assertRow(1, 1, '', CensusFamily::TypeForms, '{T} or {T} type');
+        $this->assertRow(3, 2, 'type du corpus', CensusFamily::Types, '{Neptunian}');
+        $this->assertRow(1, 1, 'inclus dans un type du corpus', CensusFamily::Types, '"Baroque Works"');
+        $this->assertRow(3, 2, '', CensusFamily::TypeForms, '{T} type');
+        $this->assertRow(1, 1, '', CensusFamily::TypeForms, 'has the {T} type');
+        $this->assertRow(1, 1, '', CensusFamily::TypeForms, 'a type including "Q"');
+        $this->assertRow(1, 1, '', CensusFamily::TypeForms, '{T} or {T} type');
     }
 
     public function testTheDonSymbolsAndTheCosts(): void
     {
-        self::assertRow(1, 1, 'chiffre cerclé U+2780', CensusFamily::DonSymbols, "\u{2783}");
-        self::assertRow(1, 1, 'DON!! −N', CensusFamily::DonSymbols, 'DON!! −N');
-        self::assertRow(1, 1, 'symbole DON!!', CensusFamily::Costs, 'DON(N)');
-        self::assertRow(1, 1, 'DON!! −N', CensusFamily::Costs, 'DON!! −N');
-        self::assertRow(1, 1, 'optionnel', CensusFamily::Costs, 'You may trash N Event from your hand');
-        self::assertRow(1, 1, 'optionnel', CensusFamily::Costs, 'You may rest this Character');
-        self::assertSame(4, self::family(CensusFamily::Costs)['filed']['occurrences']);
+        $this->assertRow(1, 1, 'chiffre cerclé U+2780', CensusFamily::DonSymbols, "\u{2783}");
+        $this->assertRow(1, 1, 'DON!! −N', CensusFamily::DonSymbols, 'DON!! −N');
+        $this->assertRow(1, 1, 'symbole DON!!', CensusFamily::Costs, 'DON(N)');
+        $this->assertRow(1, 1, 'DON!! −N', CensusFamily::Costs, 'DON!! −N');
+        $this->assertRow(1, 1, 'optionnel', CensusFamily::Costs, 'You may trash N Event from your hand');
+        $this->assertRow(1, 1, 'optionnel', CensusFamily::Costs, 'You may rest this Character');
+        self::assertSame(4, $this->family(CensusFamily::Costs)['filed']['occurrences']);
     }
 
     public function testTheVerbs(): void
     {
-        self::assertRow(2, 2, 'impératif', CensusFamily::Verbs, 'draw');
-        self::assertRow(1, 1, 'impératif', CensusFamily::Verbs, 'K.O.');
-        self::assertRow(1, 1, 'impératif', CensusFamily::Verbs, 'look at');
-        self::assertRow(1, 1, 'impératif', CensusFamily::Verbs, 'set … as active');
-        self::assertRow(3, 3, 'déclaratif', CensusFamily::Verbs, '… gains');
-        self::assertRow(1, 1, 'déclaratif', CensusFamily::Verbs, '… places');
-        self::assertRow(1, 1, 'condition', CensusFamily::Verbs, '… has');
+        $this->assertRow(2, 2, 'impératif', CensusFamily::Verbs, 'draw');
+        $this->assertRow(1, 1, 'impératif', CensusFamily::Verbs, 'K.O.');
+        $this->assertRow(1, 1, 'impératif', CensusFamily::Verbs, 'look at');
+        $this->assertRow(1, 1, 'impératif', CensusFamily::Verbs, 'set … as active');
+        $this->assertRow(3, 3, 'déclaratif', CensusFamily::Verbs, '… gains');
+        $this->assertRow(1, 1, 'déclaratif', CensusFamily::Verbs, '… places');
+        $this->assertRow(1, 1, 'condition', CensusFamily::Verbs, '… has');
         // `Your Leader with the {Cross Guild} type or a type including "…"`: the pattern ends the subject too early.
-        self::assertRow(1, 1, '', CensusFamily::Verbs, 'Your Leader with the', true);
+        $this->assertRow(1, 1, '', CensusFamily::Verbs, 'Your Leader with the', true);
     }
 
     public function testTheSelectorsAndTheirParts(): void
     {
         $selector = CensusFamily::Selectors;
-        self::assertRow(1, 1, '', $selector, "up to N of your opponent's Characters with N power or less");
-        self::assertRow(1, 1, '', $selector, 'up to N COLOR Character card with a cost of N to N other than [NAME]');
-        self::assertRow(1, 1, '', CensusFamily::Selectors, 'the rest');
-        self::assertRow(3, 2, '', CensusFamily::SelectorQuantities, 'up to N of');
-        self::assertRow(2, 1, '', CensusFamily::SelectorOwners, "your opponent's");
-        self::assertRow(1, 1, '', CensusFamily::SelectorCategories, 'Stages');
-        self::assertRow(4, 4, '', CensusFamily::SelectorFilters, 'with a cost of N or less');
-        self::assertRow(1, 1, '', CensusFamily::SelectorFilters, 'other than [NAME]');
+        $this->assertRow(1, 1, '', $selector, "up to N of your opponent's Characters with N power or less");
+        $this->assertRow(1, 1, '', $selector, 'up to N COLOR Character card with a cost of N to N other than [NAME]');
+        $this->assertRow(1, 1, '', CensusFamily::Selectors, 'the rest');
+        $this->assertRow(3, 2, '', CensusFamily::SelectorQuantities, 'up to N of');
+        $this->assertRow(2, 1, '', CensusFamily::SelectorOwners, "your opponent's");
+        $this->assertRow(1, 1, '', CensusFamily::SelectorCategories, 'Stages');
+        $this->assertRow(4, 4, '', CensusFamily::SelectorFilters, 'with a cost of N or less');
+        $this->assertRow(1, 1, '', CensusFamily::SelectorFilters, 'other than [NAME]');
     }
 
     public function testZonesDurationsModifiersAndConnectors(): void
     {
-        self::assertRow(3, 3, '', CensusFamily::Zones, 'from your hand');
-        self::assertRow(1, 1, '', CensusFamily::Zones, 'at the bottom of their deck');
-        self::assertRow(3, 3, '', CensusFamily::Durations, 'during this turn');
-        self::assertRow(1, 1, '', CensusFamily::Modifiers, '+N power');
-        self::assertRow(4, 4, 'coût', CensusFamily::Connectors, ': (coût)');
-        self::assertRow(3, 3, 'phrase', CensusFamily::Connectors, 'Then,');
-        self::assertRow(1, 1, 'clause', CensusFamily::Connectors, 'and (clause)');
+        $this->assertRow(3, 3, '', CensusFamily::Zones, 'from your hand');
+        $this->assertRow(1, 1, '', CensusFamily::Zones, 'at the bottom of their deck');
+        $this->assertRow(3, 3, '', CensusFamily::Durations, 'during this turn');
+        $this->assertRow(1, 1, '', CensusFamily::Modifiers, '+N power');
+        $this->assertRow(4, 4, 'coût', CensusFamily::Connectors, ': (coût)');
+        $this->assertRow(3, 3, 'phrase', CensusFamily::Connectors, 'Then,');
+        $this->assertRow(1, 1, 'clause', CensusFamily::Connectors, 'and (clause)');
     }
 
     public function testTheParenthesesSayWhatTheyFollowAndAreReadByNoOtherFamily(): void
     {
         $notes = CensusFamily::Parentheses;
-        self::assertRow(1, 1, 'note du mot-clef blocker', $notes, '(After your opponent declares an attack, you may '
+        $this->assertRow(1, 1, 'note du mot-clef blocker', $notes, '(After your opponent declares an attack, you may '
             . 'rest this card to make it the new target of the attack.)');
-        self::assertRow(1, 1, 'note du mot-clef rush', $notes, '(This card can attack on the turn in which it is '
+        $this->assertRow(1, 1, 'note du mot-clef rush', $notes, '(This card can attack on the turn in which it is '
             . 'played.)');
-        self::assertRow(1, 1, 'note d\'un symbole de DON!! (hors dictionnaire)', CensusFamily::Parentheses, '(You may '
+        $this->assertRow(1, 1, 'note d\'un symbole de DON!! (hors dictionnaire)', CensusFamily::Parentheses, '(You may '
             . 'rest the specified number of DON!! cards in your cost area.)');
-        self::assertRow(
+        $this->assertRow(
             1,
             1,
             'note du mot-clef unblockable (à distance)',
             CensusFamily::Parentheses,
             '(This card cannot be blocked.)',
         );
-        self::assertNotContains('This card', array_column(self::family(CensusFamily::Selectors)['rows'], 'form'));
-        self::assertNotContains('cannot', array_column(self::family(CensusFamily::Connectors)['rows'], 'form'));
+        self::assertNotContains('This card', array_column($this->family(CensusFamily::Selectors)['rows'], 'form'));
+        self::assertNotContains('cannot', array_column($this->family(CensusFamily::Connectors)['rows'], 'form'));
     }
 
     public function testTheCoverageAndTheResidue(): void
     {
-        $headers = self::family(CensusFamily::Headers)['coverage'];
+        $headers = $this->family(CensusFamily::Headers)['coverage'];
 
         self::assertSame(['top' => 5, 'occurrences' => 68.4, 'cards' => 50.0], $headers[0]);
         self::assertSame(['top' => 'toutes', 'occurrences' => 100.0, 'cards' => 100.0], $headers[4]);
-        self::assertSame(97.0, self::$report['synthesis']['coveredShare']);
-        self::assertRow(1, 1, '', CensusFamily::Residue, 'the same number of cards');
+        self::assertSame(97.0, $this->report['synthesis']['coveredShare']);
+        $this->assertRow(1, 1, '', CensusFamily::Residue, 'the same number of cards');
     }
 
     public function testTwoRunsGiveTheSameBytes(): void
@@ -173,10 +173,10 @@ final class OnePieceFormCensusTest extends TestCase
         $again = CensusFixture::census()->census(CensusCorpusBuilder::build(CensusFixture::printings()), 3)->toArray();
 
         self::assertSame(
-            json_encode(self::$report, \JSON_THROW_ON_ERROR),
+            json_encode($this->report, \JSON_THROW_ON_ERROR),
             json_encode($again, \JSON_THROW_ON_ERROR),
         );
-        self::assertSame(CensusMarkdown::render(self::$report), CensusMarkdown::render($again));
+        self::assertSame(CensusMarkdown::render($this->report), CensusMarkdown::render($again));
     }
 
     public function testExplainReadsOneCard(): void
@@ -193,12 +193,12 @@ final class OnePieceFormCensusTest extends TestCase
     /**
      * @return array<string, mixed>
      */
-    private static function family(CensusFamily $family): array
+    private function family(CensusFamily $family): array
     {
-        return self::$report['families'][$family->value];
+        return $this->report['families'][$family->value];
     }
 
-    private static function assertRow(
+    private function assertRow(
         int $occurrences,
         int $cards,
         string $detail,
@@ -206,7 +206,7 @@ final class OnePieceFormCensusTest extends TestCase
         string $form,
         bool $unfiled = false,
     ): void {
-        $rows = self::family($family)[$unfiled ? 'unfiledRows' : 'rows'];
+        $rows = $this->family($family)[$unfiled ? 'unfiledRows' : 'rows'];
         $found = array_values(array_filter($rows, static fn (array $r): bool => $r['form'] === $form));
         self::assertCount(1, $found, \sprintf('%s : « %s » absent', $family->value, $form));
         self::assertSame(

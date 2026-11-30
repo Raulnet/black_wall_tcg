@@ -34,14 +34,14 @@ use PHPUnit\Framework\TestCase;
  */
 final class VendettaKeywordAbilityTest extends TestCase
 {
-    private static ?AstAssembler $assembler = null;
+    private ?AstAssembler $assembler = null;
     /** @var array<string, array{rulesText: string, isSpell: bool}> */
-    private static array $cards = [];
+    private array $cards = [];
 
-    public static function setUpBeforeClass(): void
+    protected function setUp(): void
     {
         $root = \dirname(__DIR__, 4);
-        self::$assembler = AstAssemblerFactory::create($root . '/src/Plugin/Riftbound/Resources/Knowledge');
+        $this->assembler = AstAssemblerFactory::create($root . '/src/Plugin/Riftbound/Resources/Knowledge');
 
         $raw = json_decode((string) file_get_contents($root . '/src/Plugin/Riftbound/Resources/Cards/cards.normalized.json'), true);
         foreach ($raw['cards'] ?? $raw as $card) {
@@ -50,7 +50,7 @@ final class VendettaKeywordAbilityTest extends TestCase
                 continue;
             }
             $cardTypeIds = array_column($card['classification']['cardTypes'] ?? [], 'id');
-            self::$cards[$id] = [
+            $this->cards[$id] = [
                 'rulesText' => $card['rules']['text'] ?? '',
                 'isSpell' => \in_array('spell', $cardTypeIds, true),
             ];
@@ -60,10 +60,10 @@ final class VendettaKeywordAbilityTest extends TestCase
     /** @return array<string, mixed> */
     private function assemble(string $cardId): array
     {
-        self::assertArrayHasKey($cardId, self::$cards, "Card {$cardId} not found in normalized corpus.");
-        $card = self::$cards[$cardId];
+        self::assertArrayHasKey($cardId, $this->cards, "Card {$cardId} not found in normalized corpus.");
+        $card = $this->cards[$cardId];
 
-        return self::$assembler->assemble($cardId, $card['rulesText'], $card['isSpell']);
+        return $this->assembler->assemble($cardId, $card['rulesText'], $card['isSpell']);
     }
 
     /**
@@ -274,7 +274,7 @@ final class VendettaKeywordAbilityTest extends TestCase
     public function testEveryPrintedFlowCardExposesTheKeywordId(): void
     {
         $printed = [];
-        foreach (self::$cards as $cardId => $card) {
+        foreach ($this->cards as $cardId => $card) {
             foreach (preg_split('/\R/u', $card['rulesText']) ?: [] as $line) {
                 if (str_starts_with(trim($line), '[Flow]')) {
                     $printed[] = $cardId;

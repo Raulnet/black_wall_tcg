@@ -29,15 +29,15 @@ final class OnePieceCostParserTest extends TestCase
     private const PLUGIN = __DIR__ . '/../../../../../src/Plugin/OnePieceCardGame';
     private const FIXTURES = __DIR__ . '/../../Fixtures/CardAst/valid';
 
-    private static ?OnePieceCostParser $parser = null;
-    private static ?OnePieceTextLexer $lexer = null;
-    private static ?OnePieceEffectSegmenter $segmenter = null;
+    private ?OnePieceCostParser $parser = null;
+    private ?OnePieceTextLexer $lexer = null;
+    private ?OnePieceEffectSegmenter $segmenter = null;
 
     /** @var array<string, array{text: ?string, triggerText: ?string}>|null */
-    private static ?array $faces = null;
+    private ?array $faces = null;
 
     /** @var array<string, mixed>|null */
-    private static ?array $schema = null;
+    private ?array $schema = null;
 
     /** @return iterable<string, array{string, string, int, array<string, mixed>}> */
     public static function fixtureCosts(): iterable
@@ -59,11 +59,11 @@ final class OnePieceCostParserTest extends TestCase
     #[DataProvider('fixtureCosts')]
     public function testTheCostOfAFixtureIsTheFixture(string $card, string $section, int $index, array $expected): void
     {
-        $parsed = self::costs($card, $section)[$index] ?? null;
+        $parsed = $this->costs($card, $section)[$index] ?? null;
 
         self::assertNotNull($parsed, "{$card} has a cost on its effect {$index}");
         self::assertSame(self::comparable($expected), self::comparable($parsed->node));
-        self::assertSame([], self::schemaErrors($parsed->node));
+        self::assertSame([], $this->schemaErrors($parsed->node));
     }
 
     public function testThreeFixturesCarryACost(): void
@@ -110,7 +110,7 @@ final class OnePieceCostParserTest extends TestCase
         ?string $to,
         ?string $state,
     ): void {
-        $parsed = self::firstCost($card);
+        $parsed = $this->firstCost($card);
         $instruction = $parsed->actions()[0]['instruction'] ?? null;
 
         self::assertTrue($parsed->isFullyResolved(), json_encode($parsed->node, \JSON_UNESCAPED_UNICODE) ?: '');
@@ -123,13 +123,13 @@ final class OnePieceCostParserTest extends TestCase
         self::assertSame($to, $instruction['to']['zone'] ?? null);
         self::assertSame($state, $instruction['state']);
         self::assertFalse($instruction['optional'], 'the cost is optional, not its instruction');
-        self::assertSame([], self::schemaErrors($parsed->node));
+        self::assertSame([], $this->schemaErrors($parsed->node));
     }
 
     public function testAnOptionalCostAndAMandatoryOne(): void
     {
-        $optional = self::firstCost('EB02-052');
-        $mandatory = self::firstCost('OP01-003');
+        $optional = $this->firstCost('EB02-052');
+        $mandatory = $this->firstCost('OP01-003');
 
         self::assertTrue($optional->node['optional']);
         self::assertSame('You may trash 1 card from your hand', $optional->node['source']['text']);
@@ -139,7 +139,7 @@ final class OnePieceCostParserTest extends TestCase
 
     public function testTheCircledSymbolCarriesItsDigit(): void
     {
-        $action = self::firstCost('OP01-002')->actions()[0];
+        $action = $this->firstCost('OP01-002')->actions()[0];
 
         self::assertSame('don_rest_symbol', $action['symbol']);
         self::assertSame(2, $action['value']);
@@ -148,7 +148,7 @@ final class OnePieceCostParserTest extends TestCase
 
     public function testDonMinusCarriesItsValue(): void
     {
-        $parsed = self::firstCost('EB01-031');
+        $parsed = $this->firstCost('EB01-031');
 
         self::assertTrue($parsed->isFullyResolved());
         self::assertSame('don_minus_x', $parsed->actions()[0]['keyword']);
@@ -157,7 +157,7 @@ final class OnePieceCostParserTest extends TestCase
 
     public function testTwoActionsJoinedByAndInPrintedOrder(): void
     {
-        $parsed = self::firstCost('OP02-092');
+        $parsed = $this->firstCost('OP02-092');
         [$first, $second] = array_map(static fn (array $action): array => $action['instruction'], $parsed->actions());
 
         self::assertTrue($parsed->isFullyResolved());
@@ -169,7 +169,7 @@ final class OnePieceCostParserTest extends TestCase
 
     public function testASymbolThenAnOptionalInstruction(): void
     {
-        $parsed = self::costs('OP11-070', 'text')[1];
+        $parsed = $this->costs('OP11-070', 'text')[1];
         $instruction = $parsed->actions()[1]['instruction'];
 
         self::assertTrue($parsed->isFullyResolved());
@@ -182,7 +182,7 @@ final class OnePieceCostParserTest extends TestCase
 
     public function testTheObjectOfAnElidedVerbTakesThePreviousVerb(): void
     {
-        $parsed = self::firstCost('EB02-025');
+        $parsed = $this->firstCost('EB02-025');
         $second = $parsed->actions()[1]['instruction'];
 
         self::assertTrue($parsed->isFullyResolved());
@@ -193,42 +193,42 @@ final class OnePieceCostParserTest extends TestCase
     /** `You can trash …:` — `can` is a marker of the `optional` fold (E4/1.4.2): the cost is optional and read. */
     public function testYouCanMakesTheCostOptional(): void
     {
-        $parsed = self::firstCost('OP01-031');
+        $parsed = $this->firstCost('OP01-031');
         $instruction = $parsed->actions()[0]['instruction'];
 
         self::assertSame(ParsedCost::RESOLVED, $parsed->status());
         self::assertTrue($parsed->node['optional']);
         self::assertSame(['trash', true], [$instruction['verb'], $instruction['resolved']]);
-        self::assertSame([], self::schemaErrors($parsed->node));
+        self::assertSame([], $this->schemaErrors($parsed->node));
     }
 
     public function testAnIllegibleCostIsReturnedWithItsText(): void
     {
         // EB01-004 was this test's card until the selector parser read an owner before the quantity (E4/2.3.1): the
         // corpus has no illegible cost left, so the text is written here — `reorganize` is no verb of the dictionaries.
-        $segment = self::segment('[Activate: Main] You may reorganize your hand: Draw 1 card.')[0];
+        $segment = $this->segment('[Activate: Main] You may reorganize your hand: Draw 1 card.')[0];
         self::assertNotNull($segment->cost);
-        $parsed = self::parser()->parse($segment->cost, 't0', 'text', 'en');
+        $parsed = $this->parser()->parse($segment->cost, 't0', 'text', 'en');
         $instruction = $parsed->actions()[0]['instruction'];
 
         self::assertSame(ParsedCost::UNRESOLVED, $parsed->status());
         self::assertFalse($parsed->node['resolved']);
         self::assertNull($instruction['verb']);
         self::assertSame('reorganize your hand', $instruction['_unparsed'][0]['text']);
-        self::assertSame([], self::schemaErrors($parsed->node));
+        self::assertSame([], $this->schemaErrors($parsed->node));
     }
 
     /** `your 1 active Leader`: the owner printed before the quantity (E4/2.3.1) — EB01-004's cost is read whole. */
     public function testAnOwnerBeforeTheQuantityIsRead(): void
     {
-        $parsed = self::firstCost('EB01-004');
+        $parsed = $this->firstCost('EB01-004');
         $target = $parsed->actions()[0]['instruction']['target'];
 
         self::assertSame(ParsedCost::RESOLVED, $parsed->status());
         self::assertSame('your 1 active Leader', $target['source']['text']);
         self::assertSame(['your', 'exactly_n', 1, ['leader']], [$target['owner'], $target['quantity']['quantity'],
             $target['quantity']['value'], $target['categories']]);
-        self::assertSame([], self::schemaErrors($parsed->node));
+        self::assertSame([], $this->schemaErrors($parsed->node));
     }
 
     /**
@@ -237,32 +237,32 @@ final class OnePieceCostParserTest extends TestCase
      */
     public function testAHalfReadCostKeepsTheRest(): void
     {
-        $parsed = self::firstCost('OP13-079');
+        $parsed = $this->firstCost('OP13-079');
         $instruction = $parsed->actions()[0]['instruction'];
 
         self::assertSame(ParsedCost::PARTIAL, $parsed->status());
         self::assertSame('trash', $instruction['verb']);
         self::assertFalse($instruction['resolved']);
         self::assertSame('or 1 card from your hand', $instruction['_unparsed'][0]['text']);
-        self::assertSame([], self::schemaErrors($parsed->node));
+        self::assertSame([], $this->schemaErrors($parsed->node));
     }
 
     /** `trash 1 card from your hand or rest 1 of your DON!! cards` (E4/2.4.2): a cost offers two actions. */
     public function testACostOfTwoActionsIsAnAlternative(): void
     {
-        $parsed = self::firstCost('OP17-020');
+        $parsed = $this->firstCost('OP17-020');
         $instruction = $parsed->actions()[0]['instruction'];
 
         self::assertSame(ParsedCost::RESOLVED, $parsed->status());
         self::assertSame([null, 2], [$instruction['verb'], \count($instruction['choices'])]);
         self::assertSame(['trash', 'rest'], [$instruction['choices'][0][0]['verb'], $instruction['choices'][1][0]['verb']]);
         self::assertSame('or', $instruction['choices'][1][0]['link']);
-        self::assertSame([], self::schemaErrors($parsed->node));
+        self::assertSame([], $this->schemaErrors($parsed->node));
     }
 
     public function testAnAnaphoraIsReturnedWithItsMarkerAndNoReferent(): void
     {
-        $parsed = self::firstCost('OP05-080');
+        $parsed = $this->firstCost('OP05-080');
         $shuffle = $parsed->actions()[1]['instruction'];
 
         self::assertSame(['t0.k.i1.target' => AnaphoraKind::Pronoun], $parsed->anaphora);
@@ -274,12 +274,12 @@ final class OnePieceCostParserTest extends TestCase
     public function testEveryCostOfTheCorpusPassesTheSchema(): void
     {
         $costs = 0;
-        foreach (array_keys(self::faces()) as $card) {
+        foreach (array_keys($this->faces()) as $card) {
             foreach (['text', 'trigger'] as $section) {
-                foreach (self::costs($card, $section) as $parsed) {
+                foreach ($this->costs($card, $section) as $parsed) {
                     ++$costs;
                     if ($parsed->anaphora === []) {
-                        self::assertSame([], self::schemaErrors($parsed->node), "{$card} {$parsed->node['id']}");
+                        self::assertSame([], $this->schemaErrors($parsed->node), "{$card} {$parsed->node['id']}");
                     }
                 }
             }
@@ -290,10 +290,10 @@ final class OnePieceCostParserTest extends TestCase
 
     public function testTheSameCostGivesTheSameNodeAndTheTokensReadTheSame(): void
     {
-        [$segment, $tokens] = self::segmentCost('OP02-092');
-        $once = self::parser()->parse($segment, 't0', 'text', 'en');
-        $twice = self::parser()->parse($segment, 't0', 'text', 'en');
-        $byTokens = self::parser()->parseTokens($tokens, true, 't0', 'text', 'en');
+        [$segment, $tokens] = $this->segmentCost('OP02-092');
+        $once = $this->parser()->parse($segment, 't0', 'text', 'en');
+        $twice = $this->parser()->parse($segment, 't0', 'text', 'en');
+        $byTokens = $this->parser()->parseTokens($tokens, true, 't0', 'text', 'en');
 
         self::assertSame(json_encode($once->node), json_encode($twice->node));
         self::assertSame(json_encode($once->node), json_encode($byTokens->node));
@@ -301,18 +301,18 @@ final class OnePieceCostParserTest extends TestCase
 
     public function testAPrefixOfAnotherSectionIsRefused(): void
     {
-        [$segment] = self::segmentCost('OP02-092');
+        [$segment] = $this->segmentCost('OP02-092');
 
         $this->expectException(\InvalidArgumentException::class);
-        self::parser()->parse($segment, 't0', 'trigger', 'en');
+        $this->parser()->parse($segment, 't0', 'trigger', 'en');
     }
 
-    private static function parser(): OnePieceCostParser
+    private function parser(): OnePieceCostParser
     {
         $dictionary = self::PLUGIN . '/Resources/Dictionary';
         $lexicon = new OnePieceLexicon($dictionary);
 
-        return self::$parser ??= new OnePieceCostParser(
+        return $this->parser ??= new OnePieceCostParser(
             $lexicon,
             new OnePieceSelectorParser($lexicon, $dictionary),
             $dictionary,
@@ -320,17 +320,17 @@ final class OnePieceCostParserTest extends TestCase
     }
 
     /** @return array<int, ParsedCost> effect index => its cost */
-    private static function costs(string $card, string $section): array
+    private function costs(string $card, string $section): array
     {
-        $text = self::faces()[$card][$section === 'text' ? 'text' : 'triggerText'] ?? null;
+        $text = $this->faces()[$card][$section === 'text' ? 'text' : 'triggerText'] ?? null;
         if ($text === null) {
             return [];
         }
         $costs = [];
-        foreach (self::segment($text) as $index => $segment) {
+        foreach ($this->segment($text) as $index => $segment) {
             if ($segment->cost !== null) {
                 $prefix = ($section === 'text' ? 't' : 'g') . $index;
-                $costs[$index] = self::parser()->parse($segment->cost, $prefix, $section, 'en');
+                $costs[$index] = $this->parser()->parse($segment->cost, $prefix, $section, 'en');
             }
         }
 
@@ -338,9 +338,9 @@ final class OnePieceCostParserTest extends TestCase
     }
 
     /** The first cost of a card's text, or of its `[Trigger]` when its text has none. */
-    private static function firstCost(string $card): ParsedCost
+    private function firstCost(string $card): ParsedCost
     {
-        $costs = self::costs($card, 'text') ?: self::costs($card, 'trigger');
+        $costs = $this->costs($card, 'text') ?: $this->costs($card, 'trigger');
         self::assertNotSame([], $costs, "{$card} has a cost");
 
         return $costs[array_key_first($costs)];
@@ -351,9 +351,9 @@ final class OnePieceCostParserTest extends TestCase
      *
      * @return array{SegmentCost, list<\App\Plugin\OnePieceCardGame\Ast\Lexing\Token>}
      */
-    private static function segmentCost(string $card): array
+    private function segmentCost(string $card): array
     {
-        foreach (self::segment((string) self::faces()[$card]['text']) as $segment) {
+        foreach ($this->segment((string) $this->faces()[$card]['text']) as $segment) {
             if ($segment->cost !== null) {
                 $tokens = [];
                 foreach ([...$segment->cost->parts] as $part) {
@@ -369,28 +369,28 @@ final class OnePieceCostParserTest extends TestCase
     }
 
     /** @return list<\App\Plugin\OnePieceCardGame\Ast\Segmentation\EffectSegment> */
-    private static function segment(string $text): array
+    private function segment(string $text): array
     {
         $dictionary = self::PLUGIN . '/Resources/Dictionary';
         $lexicon = new OnePieceLexicon($dictionary);
-        self::$lexer ??= new OnePieceTextLexer($lexicon, new OnePieceKeywordExtractor($dictionary . '/keywords.json'));
-        self::$segmenter ??= new OnePieceEffectSegmenter($lexicon, $dictionary);
+        $this->lexer ??= new OnePieceTextLexer($lexicon, new OnePieceKeywordExtractor($dictionary . '/keywords.json'));
+        $this->segmenter ??= new OnePieceEffectSegmenter($lexicon, $dictionary);
 
-        return self::$segmenter->segment(self::$lexer->lex($text, 'en'))->segments;
+        return $this->segmenter->segment($this->lexer->lex($text, 'en'))->segments;
     }
 
     /** @return array<string, array{text: ?string, triggerText: ?string}> */
-    private static function faces(): array
+    private function faces(): array
     {
-        if (self::$faces === null) {
+        if ($this->faces === null) {
             $corpus = json_decode((string) file_get_contents(self::PLUGIN . '/Cards/cards.normalized.json'), true);
-            self::$faces = [];
+            $this->faces = [];
             foreach ($corpus['cards'] as $card) {
-                self::$faces[$card['number']] ??= $card['english'] ?? ['text' => null, 'triggerText' => null];
+                $this->faces[$card['number']] ??= $card['english'] ?? ['text' => null, 'triggerText' => null];
             }
         }
 
-        return self::$faces;
+        return $this->faces;
     }
 
     /**
@@ -420,13 +420,13 @@ final class OnePieceCostParserTest extends TestCase
      *
      * @return list<string>
      */
-    private static function schemaErrors(array $node): array
+    private function schemaErrors(array $node): array
     {
-        self::$schema ??= (array) json_decode(
+        $this->schema ??= (array) json_decode(
             (string) file_get_contents(self::PLUGIN . '/Resources/Schema/CardAst.schema.json'),
             true,
         );
 
-        return JsonSchemaSubset::validate($node, ['$ref' => '#/$defs/Cost', '$defs' => self::$schema['$defs']]);
+        return JsonSchemaSubset::validate($node, ['$ref' => '#/$defs/Cost', '$defs' => $this->schema['$defs']]);
     }
 }

@@ -17,20 +17,20 @@ final class SelectorAfterInstructionsTest extends SelectorTestCase
     /** `has 7000 power or more`: a number filter that opens on its value is a `Filter` reading, one filter. */
     public function testANumberFilterAloneAfterAPredicateIsAFilterReading(): void
     {
-        $read = self::readIn('OP05-004', '7000 power or more');
+        $read = $this->readIn('OP05-004', '7000 power or more');
 
         self::assertSame(SelectorReading::Filter, $read->reading);
         self::assertCount(1, $read->filters);
         self::assertSame(['power', 'or_more', 7000, true], [$read->filters[0]['filter'],
             $read->filters[0]['comparator'], $read->filters[0]['value'], $read->filters[0]['resolved']]);
         self::assertSame('7000 power or more', $read->filters[0]['source']['text']);
-        self::assertSame([], self::schemaErrors($read->filters[0], 'Filter'));
+        self::assertSame([], $this->schemaErrors($read->filters[0], 'Filter'));
     }
 
     /** Any other epithet opening the span still opens a group: `[Koala] or [Monkey.D.Luffy]` is a headless group. */
     public function testANameOpeningTheSpanStillOpensAGroup(): void
     {
-        $read = self::readIn('OP12-087', '[Koala] or');
+        $read = $this->readIn('OP12-087', '[Koala] or');
 
         self::assertSame(SelectorReading::Selection, $read->reading);
     }
@@ -55,17 +55,17 @@ final class SelectorAfterInstructionsTest extends SelectorTestCase
         string $at,
         array $filters,
     ): void {
-        $read = self::readIn($card, $at);
+        $read = $this->readIn($card, $at);
 
         self::assertSame($filters, array_column(self::node($read)['filters'], 'filter'));
         self::assertTrue($read->isFullyResolved(), (string) json_encode($read->node));
-        self::assertSame([], self::schemaErrors(self::node($read)));
+        self::assertSame([], $this->schemaErrors(self::node($read)));
     }
 
     /** `or` between two filters is the `FilterAny` of the schema 1.2 (E4/2.3.2): the card meets one of them. */
     public function testTheCoordinatorBetweenTwoFiltersIsAnAlternative(): void
     {
-        $read = self::readIn('EB03-046', 'a Character with a cost of 0');
+        $read = $this->readIn('EB03-046', 'a Character with a cost of 0');
         $any = self::node($read)['filters'][0] ?? [];
 
         self::assertTrue($read->isFullyResolved(), (string) json_encode($read->node));
@@ -75,7 +75,7 @@ final class SelectorAfterInstructionsTest extends SelectorTestCase
             $any['any'] ?? [],
         ));
         self::assertSame('with a cost of 0 or with a cost of 8 or more', $any['source']['text'] ?? null);
-        self::assertSame([], self::schemaErrors(self::node($read)));
+        self::assertSame([], $this->schemaErrors(self::node($read)));
     }
 
     /**
@@ -85,17 +85,17 @@ final class SelectorAfterInstructionsTest extends SelectorTestCase
      */
     public function testTheConjunctionBetweenTwoEpithetsUnderAllIsAUnion(): void
     {
-        $node = self::node(self::readIn('ST26-001', 'all of your [San-Gorou]'));
+        $node = self::node($this->readIn('ST26-001', 'all of your [San-Gorou]'));
 
         self::assertTrue($node['resolved']);
         self::assertSame(['San-Gorou', 'Sanji'], array_column($node['filters'][0]['value']['any'] ?? [], 'text'));
-        self::assertFalse(self::node(self::read('up to 1 [San-Gorou] and [Sanji] Character'))['resolved'] ?? true);
+        self::assertFalse(self::node($this->read('up to 1 [San-Gorou] and [Sanji] Character'))['resolved'] ?? true);
     }
 
     /** `your or your opponent's Life cards`: the zone of either player — no owner, the source over both. */
     public function testACoordinatedOwnerIsTheZoneOfEitherPlayer(): void
     {
-        $read = self::readIn('EB02-053', 'up to 1 card from');
+        $read = $this->readIn('EB02-053', 'up to 1 card from');
 
         self::assertSame('source', $read->direction);
         self::assertIsArray($read->zone);
@@ -108,7 +108,7 @@ final class SelectorAfterInstructionsTest extends SelectorTestCase
     /** `your 1 active Leader`: the owner printed before the quantity. */
     public function testAnOwnerBeforeTheQuantity(): void
     {
-        $read = self::readIn('EB01-004', 'your 1 active Leader');
+        $read = $this->readIn('EB01-004', 'your 1 active Leader');
 
         $node = self::node($read);
         self::assertSame('your 1 active Leader', $node['source']['text']);
@@ -130,7 +130,7 @@ final class SelectorAfterInstructionsTest extends SelectorTestCase
     #[DataProvider('appositions')]
     public function testANameAfterTheCategory(string $card, string $at, string $name): void
     {
-        $read = self::readIn($card, $at);
+        $read = $this->readIn($card, $at);
 
         $filter = self::node($read)['filters'][0];
         self::assertSame($at, self::node($read)['source']['text']);
@@ -162,7 +162,7 @@ final class SelectorAfterInstructionsTest extends SelectorTestCase
         array $filters,
         array $categories,
     ): void {
-        $read = self::readIn($card, $at);
+        $read = $this->readIn($card, $at);
 
         $node = self::node($read);
         self::assertSame($filters, array_column($node['filters'], 'filter'));
@@ -174,7 +174,7 @@ final class SelectorAfterInstructionsTest extends SelectorTestCase
 
     public function testOtherThanANameKeepsTheName(): void
     {
-        $read = self::readIn('EB02-047', 'up to 1 Character card');
+        $read = $this->readIn('EB02-047', 'up to 1 Character card');
         $other = array_values(array_filter(
             self::node($read)['filters'],
             static fn (array $filter): bool => $filter['filter'] === 'other_than',
@@ -189,21 +189,21 @@ final class SelectorAfterInstructionsTest extends SelectorTestCase
      */
     public function testWhatAPossessivePossessesIsLeftUnresolved(): void
     {
-        $read = self::readIn('EB01-020', "this card's [Main] effect", 'triggerText');
+        $read = $this->readIn('EB01-020', "this card's [Main] effect", 'triggerText');
 
         self::assertFalse($read->possessive);
         self::assertSame("this card's [Main] effect", self::node($read)['source']['text'] ?? null);
         self::assertSame('[Main] effect', self::node($read)['_unparsed'][0]['text'] ?? null);
         self::assertFalse(self::node($read)['resolved']);
-        self::assertSame([], self::schemaErrors(self::node($read)));
+        self::assertSame([], $this->schemaErrors(self::node($read)));
     }
 
     /** What is not an effect stays the caller's: `the opponent's Character`, `your Leader's card name`. */
     public function testAPossessiveFollowedByAnythingElseStillEndsTheGroup(): void
     {
-        self::assertSame("your Leader's", self::node(self::readIn('OP16-015', "your Leader's card"))['source']['text']);
+        self::assertSame("your Leader's", self::node($this->readIn('OP16-015', "your Leader's card"))['source']['text']);
         // « the opponent's » is a form of the owner `opponents` since E4/5.1.31 (lexicon 1.33): no possessive.
-        $read = self::readIn('OP04-047', "the opponent's Character you");
+        $read = $this->readIn('OP04-047', "the opponent's Character you");
         self::assertFalse($read->possessive);
         self::assertSame('opponents', self::node($read)['owner'] ?? null);
     }

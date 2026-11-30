@@ -26,13 +26,13 @@ final class DemonstrationDecksTest extends TestCase
     private const MAIN_CATEGORIES = ['personnage', 'evenement', 'lieu'];
 
     /** @var array<string, array{category: string, colors: list<string>, base: bool}>|null */
-    private static ?array $corpus = null;
+    private ?array $corpus = null;
 
     public function test_there_are_two_lists_one_single_coloured_leader_and_one_two_coloured(): void
     {
         $colours = [];
         foreach (self::lists() as [$file]) {
-            $colours[] = \count(self::corpus()[$this->leader($file)]['colors']);
+            $colours[] = \count($this->corpus()[$this->leader($file)]['colors']);
         }
         sort($colours);
 
@@ -55,12 +55,12 @@ final class DemonstrationDecksTest extends TestCase
     {
         $quantities = (new OnePieceDeckListParser())->parse((string) file_get_contents($file))->quantities();
         $leader = $this->leader($file);
-        $leaderColours = self::corpus()[$leader]['colors'];
+        $leaderColours = $this->corpus()[$leader]['colors'];
         $overrides = self::overrides();
         $main = 0;
         foreach ($quantities as $number => $quantity) {
-            self::assertArrayHasKey($number, self::corpus(), $number . ' is not a card of the tracked corpus.');
-            $card = self::corpus()[$number];
+            self::assertArrayHasKey($number, $this->corpus(), $number . ' is not a card of the tracked corpus.');
+            $card = $this->corpus()[$number];
             self::assertTrue($card['base'], $number . ' has no base printing.');
             self::assertNotContains($number, $overrides, $number . ' modifies the construction rules.');
             self::assertLessThanOrEqual(4, $quantity, $number . ': more than four copies (5.1.2.3).');
@@ -94,7 +94,7 @@ final class DemonstrationDecksTest extends TestCase
         $quantities = (new OnePieceDeckListParser())->parse((string) file_get_contents($file))->quantities();
         $leaders = array_values(array_filter(
             array_keys($quantities),
-            static fn (string $number): bool => 'leader' === (self::corpus()[$number]['category'] ?? null),
+            fn (string $number): bool => 'leader' === ($this->corpus()[$number]['category'] ?? null),
         ));
         self::assertCount(1, $leaders, basename($file) . ': exactly one Leader (5.1.2).');
 
@@ -104,9 +104,9 @@ final class DemonstrationDecksTest extends TestCase
     /**
      * @return array<string, array{category: string, colors: list<string>, base: bool}>
      */
-    private static function corpus(): array
+    private function corpus(): array
     {
-        if (null === self::$corpus) {
+        if (null === $this->corpus) {
             /**
              * @var array{cards: list<array{
              *     number: string, category: string, colors: list<string>, printings: list<array{id: string, base: bool}>
@@ -117,13 +117,13 @@ final class DemonstrationDecksTest extends TestCase
                 true,
                 flags: \JSON_THROW_ON_ERROR,
             );
-            self::$corpus = [];
+            $this->corpus = [];
             foreach ($data['cards'] as $card) {
                 $base = array_filter(
                     $card['printings'],
                     static fn (array $printing): bool => $printing['base'] && $printing['id'] === $card['number'],
                 );
-                self::$corpus[$card['number']] = [
+                $this->corpus[$card['number']] = [
                     'category' => $card['category'],
                     'colors' => $card['colors'],
                     'base' => [] !== $base,
@@ -131,7 +131,7 @@ final class DemonstrationDecksTest extends TestCase
             }
         }
 
-        return self::$corpus;
+        return $this->corpus;
     }
 
     /**

@@ -29,6 +29,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class NinthSetGoldenTest extends TestCase
 {
+    private ?OnePieceAstAssembler $assembler = null;
+
     private const PLUGIN = __DIR__ . '/../../../../../src/Plugin/OnePieceCardGame';
     private const GOLDEN = __DIR__ . '/../../Fixtures/CardAst/golden/OP-09';
     private const PRODUCED_BY = '5.1.12';
@@ -37,7 +39,7 @@ final class NinthSetGoldenTest extends TestCase
     private const FORMS = ['filter_conjunction', 'either_or', 'alternative_grant', 'trailing_complement', 'number_of',
         'none_of_prohibition', 'coordinated_subject', 'keyword_effect'];
 
-    private static ?TrackedCardCorpus $corpus = null;
+    private ?TrackedCardCorpus $corpus = null;
 
     /** @return iterable<string, array{array<string, mixed>}> */
     public static function fixtures(): iterable
@@ -55,7 +57,7 @@ final class NinthSetGoldenTest extends TestCase
     public function testTheArtifactIsTheGoldenOne(array $fixture): void
     {
         $number = (string) $fixture['card'];
-        $face = self::corpus()->face($number);
+        $face = $this->corpus()->face($number);
 
         self::assertNotNull($face, $number);
         self::assertSame('OP-09', $fixture['set']);
@@ -65,7 +67,7 @@ final class NinthSetGoldenTest extends TestCase
             [$face->text, $face->triggerText],
             "{$number}: the golden face is the tracked corpus's",
         );
-        self::assertSame(self::canonical($fixture['artifact']), self::canonical(self::artifact($number)), $number);
+        self::assertSame(self::canonical($fixture['artifact']), self::canonical($this->artifact($number)), $number);
     }
 
     public function testEveryFormAndFamilyHasAGoldenCard(): void
@@ -88,8 +90,8 @@ final class NinthSetGoldenTest extends TestCase
      */
     public function testTwoFiltersASubjectHas(): void
     {
-        $condition = self::artifact('OP09-017')['text'][0]['condition'];
-        $kept = self::artifact('OP09-039')['text'][0]['instructions'][0]['condition'];
+        $condition = $this->artifact('OP09-017')['text'][0]['condition'];
+        $kept = $this->artifact('OP09-039')['text'][0]['instructions'][0]['condition'];
 
         self::assertSame(['and', true], [$condition['operator'], $condition['resolved']]);
         self::assertSame([['leader'], ['leader']], array_map(
@@ -112,8 +114,8 @@ final class NinthSetGoldenTest extends TestCase
      */
     public function testEitherOfTwoSubjects(): void
     {
-        $condition = self::artifact('OP09-118')['text'][1]['instructions'][0]['condition'];
-        $guard = self::artifact('OP09-114')['text'][0]['instructions'][0]['condition'];
+        $condition = $this->artifact('OP09-118')['text'][1]['instructions'][0]['condition'];
+        $guard = $this->artifact('OP09-114')['text'][0]['instructions'][0]['condition'];
 
         self::assertSame(['or', true], [$condition['operator'], $condition['resolved']]);
         foreach ($condition['operands'] as $k => $leaf) {
@@ -137,8 +139,8 @@ final class NinthSetGoldenTest extends TestCase
      */
     public function testAnEventElidedAfterOr(): void
     {
-        $event = self::artifact('OP10-042')['text'][1]['windows'][0]['event'];
-        $replaced = self::artifact('OP08-045')['text'][0]['replaces'];
+        $event = $this->artifact('OP10-042')['text'][1]['windows'][0]['event'];
+        $replaced = $this->artifact('OP08-045')['text'][0]['replaces'];
 
         self::assertSame(['or', true], [$event['operator'], $event['resolved']]);
         self::assertSame(['leave', 'ko'], array_column($event['operands'], 'verb'));
@@ -159,12 +161,12 @@ final class NinthSetGoldenTest extends TestCase
      */
     public function testAKeywordListClosedByOrIsNotGiven(): void
     {
-        $alternative = self::artifact('OP09-084')['text'][0]['instructions'][0];
-        $joined = self::assembled('OP09-084', '[On Play] This Character gains [Rush] and [Blocker] during this turn.')
+        $alternative = $this->artifact('OP09-084')['text'][0]['instructions'][0];
+        $joined = $this->assembled('OP09-084', '[On Play] This Character gains [Rush] and [Blocker] during this turn.')
             ['text'][0]['instructions'][0];
 
         self::assertSame([[], false], [$alternative['grants'], $alternative['resolved']]);
-        self::assertFalse(self::artifact('OP18-085')['text'][0]['instructions'][0]['resolved']);
+        self::assertFalse($this->artifact('OP18-085')['text'][0]['instructions'][0]['resolved']);
         self::assertSame(['rush', 'blocker'], array_column($joined['grants'], 'keyword'));
         self::assertTrue($joined['resolved']);
     }
@@ -177,8 +179,8 @@ final class NinthSetGoldenTest extends TestCase
      */
     public function testATrailingComplementBoundsBothBranches(): void
     {
-        $trailing = self::artifact('OP09-046')['text'][0]['instructions'][0]['target'];
-        $read = self::artifact('OP09-044')['text'][0]['instructions'][1]['target'];
+        $trailing = $this->artifact('OP09-046')['text'][0]['instructions'][0]['target'];
+        $read = $this->artifact('OP09-044')['text'][0]['instructions'][1]['target'];
 
         self::assertTrue($trailing['resolved']);
         self::assertSame([null, 'cost'], array_map(static fn (array $f): ?string => $f['filter'] ?? null, $trailing['filters']));
@@ -187,11 +189,11 @@ final class NinthSetGoldenTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private static function artifact(string $number): array
+    private function artifact(string $number): array
     {
-        $face = self::corpus()->face($number);
+        $face = $this->corpus()->face($number);
         self::assertNotNull($face, $number);
-        $artifact = self::assemble($number, $face);
+        $artifact = $this->assemble($number, $face);
         $validation = (new OnePieceAstValidator(self::PLUGIN . '/Resources/Schema/CardAst.schema.json'))
             ->validate($artifact, $face->text, $face->triggerText);
         self::assertSame([], array_map('strval', $validation->violations), $number);
@@ -204,31 +206,30 @@ final class NinthSetGoldenTest extends TestCase
      *
      * @return array<string, mixed>
      */
-    private static function assembled(string $number, string $text): array
+    private function assembled(string $number, string $text): array
     {
-        return self::assemble($number, new CardFace('en', $text, null));
+        return $this->assemble($number, new CardFace('en', $text, null));
     }
 
     /** @return array<string, mixed> */
-    private static function assemble(string $number, CardFace $face): array
+    private function assemble(string $number, CardFace $face): array
     {
-        static $assembler = null;
         $dictionary = self::PLUGIN . '/Resources/Dictionary';
-        if ($assembler === null) {
+        if ($this->assembler === null) {
             $lexicon = new OnePieceLexicon($dictionary);
             $selectors = new OnePieceSelectorParser($lexicon, $dictionary);
-            $assembler = new OnePieceAstAssembler(
+            $this->assembler = new OnePieceAstAssembler(
                 $lexicon,
                 new OnePieceTextLexer($lexicon, new OnePieceKeywordExtractor($dictionary . '/keywords.json')),
                 new OnePieceEffectSegmenter($lexicon, $dictionary),
                 new OnePieceInstructionParser($lexicon, $selectors, $dictionary),
                 new OnePieceCostParser($lexicon, $selectors, $dictionary),
-                self::corpus(),
+                $this->corpus(),
                 $dictionary,
             );
         }
 
-        return $assembler->assemble($number, $face);
+        return $this->assembler->assemble($number, $face);
     }
 
     /**
@@ -248,9 +249,9 @@ final class NinthSetGoldenTest extends TestCase
         );
     }
 
-    private static function corpus(): TrackedCardCorpus
+    private function corpus(): TrackedCardCorpus
     {
-        return self::$corpus ??= new TrackedCardCorpus(
+        return $this->corpus ??= new TrackedCardCorpus(
             self::PLUGIN . '/Cards/cards.normalized.json',
             self::PLUGIN . '/Resources/Dictionary',
         );

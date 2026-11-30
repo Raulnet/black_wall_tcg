@@ -15,7 +15,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
  * resolves a name or a type against the corpus (E4/3.1). `refersTo` IS compared: the parser fills it.
  *
  * Every node is read as the fixture writes it. `OP01-029 t0.i1` (`that card gains an additional +2000 power`) carries
- * the flag `Modifier.additional` since E4/2.4.2 ({@see self::testAnAdditionalModifierIsReadAsTheFixtureWritesIt()}).
+ * the flag `Modifier.additional` since E4/2.4.2 ({@see $this->testAnAdditionalModifierIsReadAsTheFixtureWritesIt()}).
  */
 final class InstructionFixturesTest extends InstructionTestCase
 {
@@ -34,7 +34,7 @@ final class InstructionFixturesTest extends InstructionTestCase
     #[DataProvider('fixtureNodes')]
     public function testTheParserReadsTheFixture(string $card, string $section, array $expected): void
     {
-        $read = self::nodes($card, $section)[$expected['id']] ?? null;
+        $read = $this->nodes($card, $section)[$expected['id']] ?? null;
 
         self::assertNotNull($read, "{$card} {$expected['id']} is read");
         self::assertEquals(self::comparable($expected), self::comparable($read));
@@ -54,7 +54,7 @@ final class InstructionFixturesTest extends InstructionTestCase
     public function testAnAdditionalModifierIsReadAsTheFixtureWritesIt(): void
     {
         $fixture = json_decode((string) file_get_contents(self::FIXTURES . '/OP01-029.json'), true);
-        $read = self::nodes('OP01-029')['t0.i1'];
+        $read = $this->nodes('OP01-029')['t0.i1'];
 
         self::assertEquals(self::comparable($fixture['artifact']['text'][0]['instructions'][1]), self::comparable($read));
         self::assertTrue($read['resolved']);

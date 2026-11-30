@@ -24,15 +24,15 @@ final class ChainCeilingTest extends TestCase
 {
     private const KNOWLEDGE = __DIR__ . '/../../../../src/Plugin/Riftbound/Resources/Knowledge';
 
-    private static ChainCeiling $ceiling;
+    private ChainCeiling $ceiling;
 
-    public static function setUpBeforeClass(): void
+    protected function setUp(): void
     {
         if ((glob(self::KNOWLEDGE . '/CardAst/*.json') ?: []) === []) {
             self::markTestSkipped('No generated CardAst artifacts - run `riftbound:ast:generate` first.');
         }
 
-        self::$ceiling = new ChainCeiling(new EffectEventMap(self::KNOWLEDGE . '/EffectEventMap.json'), new NodeEffect());
+        $this->ceiling = new ChainCeiling(new EffectEventMap(self::KNOWLEDGE . '/EffectEventMap.json'), new NodeEffect());
     }
 
     /** Le chiffre du cadrage, décomposé pour qu'un écart dise lequel des trois termes a bougé. */
@@ -91,6 +91,6 @@ final class ChainCeilingTest extends TestCase
         self::assertIsArray($raw);
 
         /** @var array<string, mixed> $raw */
-        return self::$ceiling->forEvent($raw, $eventId);
+        return $this->ceiling->forEvent($raw, $eventId);
     }
 }

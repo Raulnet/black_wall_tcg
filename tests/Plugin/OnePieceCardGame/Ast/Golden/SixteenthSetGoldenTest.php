@@ -29,6 +29,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class SixteenthSetGoldenTest extends TestCase
 {
+    private ?OnePieceAstAssembler $assembler = null;
+
     private const PLUGIN = __DIR__ . '/../../../../../src/Plugin/OnePieceCardGame';
     private const GOLDEN = __DIR__ . '/../../Fixtures/CardAst/golden/OP-16';
     private const PRODUCED_BY = '5.1.19';
@@ -38,7 +40,7 @@ final class SixteenthSetGoldenTest extends TestCase
         'past_event_object', 'shared_source', 'copied_value', 'distinct_selection', 'deck_construction_rule',
         'keyword_effect', 'alternative_zone', 'only_characters'];
 
-    private static ?TrackedCardCorpus $corpus = null;
+    private ?TrackedCardCorpus $corpus = null;
 
     /** @return iterable<string, array{array<string, mixed>}> */
     public static function fixtures(): iterable
@@ -56,7 +58,7 @@ final class SixteenthSetGoldenTest extends TestCase
     public function testTheArtifactIsTheGoldenOne(array $fixture): void
     {
         $number = (string) $fixture['card'];
-        $face = self::corpus()->face($number);
+        $face = $this->corpus()->face($number);
 
         self::assertNotNull($face, $number);
         self::assertSame('OP-16', $fixture['set']);
@@ -66,7 +68,7 @@ final class SixteenthSetGoldenTest extends TestCase
             [$face->text, $face->triggerText],
             "{$number}: the golden face is the tracked corpus's",
         );
-        self::assertSame(self::canonical($fixture['artifact']), self::canonical(self::artifact($number)), $number);
+        self::assertSame(self::canonical($fixture['artifact']), self::canonical($this->artifact($number)), $number);
     }
 
     public function testEveryFormAndFamilyHasAGoldenCard(): void
@@ -90,8 +92,8 @@ final class SixteenthSetGoldenTest extends TestCase
      */
     public function testTheTargetOfTheAttack(): void
     {
-        $kid = self::artifact('ST36-005')['text'][0]['instructions'][0];
-        $teach = self::artifact('OP16-080')['text'][1]['instructions'][0];
+        $kid = $this->artifact('ST36-005')['text'][0]['instructions'][0];
+        $teach = $this->artifact('OP16-080')['text'][1]['instructions'][0];
 
         self::assertSame([true, 'change_attack_target', 'your', 'name'], [$kid['resolved'], $kid['verb'],
             $kid['target']['owner'], $kid['target']['filters'][0]['filter']]);
@@ -99,7 +101,7 @@ final class SixteenthSetGoldenTest extends TestCase
         self::assertSame([true, 'change_attack_target', null, ['leader'], ['character_card']], [$teach['resolved'],
             $teach['verb'], $teach['target']['owner'], $teach['target']['oneOf'][0]['categories'],
             $teach['target']['oneOf'][1]['categories']]);
-        $guard = self::artifact('EB01-038')['text'][0]['instructions'][1];
+        $guard = $this->artifact('EB01-038')['text'][0]['instructions'][1];
         self::assertSame(['change_attack_target', 't0.i0.target'], [$guard['verb'], $guard['target']['refersTo']]);
     }
 
@@ -110,14 +112,14 @@ final class SixteenthSetGoldenTest extends TestCase
      */
     public function testAZoneAsTheSubjectOfACount(): void
     {
-        $condition = self::artifact('OP15-022')['text'][1]['instructions'][1]['condition'];
+        $condition = $this->artifact('OP15-022')['text'][1]['instructions'][1]['condition'];
 
         self::assertSame([true, ['self_player'], 'has', 'exactly_n', 0, 'deck_zone', 'your'], [$condition['resolved'],
             $condition['subject']['categories'], $condition['predicate'], $condition['object']['quantity']['quantity'],
             $condition['object']['quantity']['value'], $condition['object']['zone']['zone'],
             $condition['object']['zone']['owner']]);
         foreach (['if the deck has 0 cards', 'if your deck does not have 0 cards'] as $printed) {
-            $guard = self::assembled('OP15-022', '[Activate: Main] Trash 4 cards from the top of your deck. Then, '
+            $guard = $this->assembled('OP15-022', '[Activate: Main] Trash 4 cards from the top of your deck. Then, '
                 . "{$printed}, set up to 1 of your Characters as active.");
             $subject = $guard['text'][0]['instructions'][1]['condition']['subject'] ?? null;
             self::assertNotSame(['self_player'], $subject['categories'] ?? null, $printed);
@@ -125,11 +127,11 @@ final class SixteenthSetGoldenTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private static function artifact(string $number): array
+    private function artifact(string $number): array
     {
-        $face = self::corpus()->face($number);
+        $face = $this->corpus()->face($number);
         self::assertNotNull($face, $number);
-        $artifact = self::assemble($number, $face);
+        $artifact = $this->assemble($number, $face);
         $validation = (new OnePieceAstValidator(self::PLUGIN . '/Resources/Schema/CardAst.schema.json'))
             ->validate($artifact, $face->text, $face->triggerText);
         self::assertSame([], array_map('strval', $validation->violations), $number);
@@ -142,31 +144,30 @@ final class SixteenthSetGoldenTest extends TestCase
      *
      * @return array<string, mixed>
      */
-    private static function assembled(string $number, string $text): array
+    private function assembled(string $number, string $text): array
     {
-        return self::assemble($number, new CardFace('en', $text, null));
+        return $this->assemble($number, new CardFace('en', $text, null));
     }
 
     /** @return array<string, mixed> */
-    private static function assemble(string $number, CardFace $face): array
+    private function assemble(string $number, CardFace $face): array
     {
-        static $assembler = null;
         $dictionary = self::PLUGIN . '/Resources/Dictionary';
-        if ($assembler === null) {
+        if ($this->assembler === null) {
             $lexicon = new OnePieceLexicon($dictionary);
             $selectors = new OnePieceSelectorParser($lexicon, $dictionary);
-            $assembler = new OnePieceAstAssembler(
+            $this->assembler = new OnePieceAstAssembler(
                 $lexicon,
                 new OnePieceTextLexer($lexicon, new OnePieceKeywordExtractor($dictionary . '/keywords.json')),
                 new OnePieceEffectSegmenter($lexicon, $dictionary),
                 new OnePieceInstructionParser($lexicon, $selectors, $dictionary),
                 new OnePieceCostParser($lexicon, $selectors, $dictionary),
-                self::corpus(),
+                $this->corpus(),
                 $dictionary,
             );
         }
 
-        return $assembler->assemble($number, $face);
+        return $this->assembler->assemble($number, $face);
     }
 
     /**
@@ -186,9 +187,9 @@ final class SixteenthSetGoldenTest extends TestCase
         );
     }
 
-    private static function corpus(): TrackedCardCorpus
+    private function corpus(): TrackedCardCorpus
     {
-        return self::$corpus ??= new TrackedCardCorpus(
+        return $this->corpus ??= new TrackedCardCorpus(
             self::PLUGIN . '/Cards/cards.normalized.json',
             self::PLUGIN . '/Resources/Dictionary',
         );

@@ -28,10 +28,12 @@ use PHPUnit\Framework\TestCase;
  */
 final class SchemaOneNineRemainingTest extends TestCase
 {
+    private ?OnePieceAstAssembler $assembler = null;
+
     private const PLUGIN = __DIR__ . '/../../../../../src/Plugin/OnePieceCardGame';
     private const GOLDEN = __DIR__ . '/../../Fixtures/CardAst/golden';
 
-    private static ?TrackedCardCorpus $corpus = null;
+    private ?TrackedCardCorpus $corpus = null;
 
     /** @return iterable<string, array{array<string, mixed>}> */
     public static function goldens(): iterable
@@ -49,14 +51,14 @@ final class SchemaOneNineRemainingTest extends TestCase
     public function testTheArtifactIsTheGoldenOne(array $fixture): void
     {
         $number = (string) $fixture['card'];
-        $face = self::corpus()->face($number);
+        $face = $this->corpus()->face($number);
 
         self::assertNotNull($face, $number);
         self::assertSame(
             [$fixture['english']['text'], $fixture['english']['triggerText']],
             [$face->text, $face->triggerText],
         );
-        self::assertSame(self::canonical($fixture['artifact']), self::canonical(self::artifact($number)), $number);
+        self::assertSame(self::canonical($fixture['artifact']), self::canonical($this->artifact($number)), $number);
     }
 
     public function testEveryFamilyHasItsGoldenCard(): void
@@ -80,23 +82,23 @@ final class SchemaOneNineRemainingTest extends TestCase
             'OP09-033' => ['text', 0, 0, 'ko'], 'ST06-016' => ['trigger', 0, 1, 'ko'],
             'OP08-043' => ['text', 0, 1, 'attack']];
         foreach ($cases as $number => [$section, $effect, $at, $verb]) {
-            $instruction = self::artifact($number)[$section][$effect]['instructions'][$at];
+            $instruction = $this->artifact($number)[$section][$effect]['instructions'][$at];
             self::assertSame([true, 'cannot', $verb], [$instruction['resolved'], $instruction['predicate'],
                 $instruction['verb']], $number);
         }
         // The subject is the target of a passive, every card of the bare plural (as « your Characters cannot … »).
-        $target = self::artifact('OP04-083')['text'][1]['instructions'][0]['target'];
+        $target = $this->artifact('OP04-083')['text'][1]['instructions'][0]['target'];
         self::assertSame([['character'], 'your', 'all', true], [$target['categories'], $target['owner'],
             $target['quantity']['quantity'], $target['quantity']['implicit']]);
         // An active verb: the subject is the actor, here an anaphora to the selection.
-        $actor = self::artifact('OP08-043')['text'][0]['instructions'][1]['actor'];
+        $actor = $this->artifact('OP08-043')['text'][0]['instructions'][1]['actor'];
         self::assertSame('t0.i0.target', $actor['refersTo']);
     }
 
     /** ADR 0271: a cost paid at each attack, lifting the prohibition for that attack only; never a condition. */
     public function testTheAttackTaxIsACostPerAttack(): void
     {
-        $instruction = self::artifact('OP08-043')['text'][0]['instructions'][1];
+        $instruction = $this->artifact('OP08-043')['text'][0]['instructions'][1];
         $action = $instruction['unlessCost']['actions'][0]['instruction'];
 
         self::assertNull($instruction['unless']);
@@ -105,7 +107,7 @@ final class SchemaOneNineRemainingTest extends TestCase
         self::assertSame([['opponent_player'], 'trash', 2, 'hand_zone', 'their'], [$action['actor']['categories'],
             $action['verb'], $action['target']['quantity']['value'], $action['from']['zone'], $action['from']['owner']]);
         // « unless » followed by a condition stays the condition it was (schema 1.6).
-        $condition = self::artifact('EB04-005')['text'][0]['instructions'][0];
+        $condition = $this->artifact('EB04-005')['text'][0]['instructions'][0];
         self::assertSame('has', $condition['unless']['predicate']);
         self::assertArrayNotHasKey('unlessCost', $condition);
     }
@@ -113,9 +115,9 @@ final class SchemaOneNineRemainingTest extends TestCase
     /** 10.2.10.1: « DON!! −X » as an action is the return of X DON!! from the field to the DON!! deck. */
     public function testDonMinusAsAnActionIsAReturn(): void
     {
-        $written = self::artifact('EB04-030')['text'][0]['instructions'][0];
+        $written = $this->artifact('EB04-030')['text'][0]['instructions'][0];
         foreach (['OP18-068' => 0, 'OP18-069' => 0, 'OP18-071' => 0] as $number => $at) {
-            $instruction = self::artifact($number)['text'][0]['instructions'][$at];
+            $instruction = $this->artifact($number)['text'][0]['instructions'][$at];
             self::assertSame('DON!! −1', $instruction['target']['source']['text'], $number);
             foreach (['optional', 'verb', 'from', 'to'] as $field) {
                 self::assertSame(self::bare($written[$field]), self::bare($instruction[$field]), "{$number} {$field}");
@@ -123,7 +125,7 @@ final class SchemaOneNineRemainingTest extends TestCase
             self::assertSame(self::bare($written['target']), self::bare($instruction['target']), $number);
         }
         // « you may DON!! −1 and rest this Character »: one choice for both.
-        self::assertSame('t0.i1', self::artifact('OP18-069')['text'][0]['instructions'][0]['optionalScope']);
+        self::assertSame('t0.i1', $this->artifact('OP18-069')['text'][0]['instructions'][0]['optionalScope']);
     }
 
     /** ADR 0268: a plural participle takes up every selection of the run; `refersTo` stays a string or null. */
@@ -131,19 +133,19 @@ final class SchemaOneNineRemainingTest extends TestCase
     {
         foreach (['OP07-059' => [0, 2, ['t0.i0.target', 't0.i1.target']],
             'OP14-009' => [1, 2, ['t1.i0.target', 't1.i1.target']]] as $number => [$effect, $at, $all]) {
-            $target = self::artifact($number)['text'][$effect]['instructions'][$at]['target'];
+            $target = $this->artifact($number)['text'][$effect]['instructions'][$at]['target'];
             self::assertSame([true, null, $all], [$target['resolved'], $target['refersTo'], $target['refersToAll']]);
         }
         // A singular participle keeps `refersTo`; EB02-021 takes up the target `gains` let the player select (5.1.27).
-        self::assertArrayNotHasKey('refersToAll', self::artifact('EB02-021')['text'][0]['instructions'][1]['target']);
-        $selected = self::artifact('EB02-021')['text'][0]['instructions'][1]['target'];
+        self::assertArrayNotHasKey('refersToAll', $this->artifact('EB02-021')['text'][0]['instructions'][1]['target']);
+        $selected = $this->artifact('EB02-021')['text'][0]['instructions'][1]['target'];
         self::assertSame('t0.i0.target', $selected['refersTo']);
     }
 
     /** ADR 0267: Nami's effect replaces the defeat of an empty deck; « you win the game » alone stays automatic. */
     public function testTheDefeatOfAnEmptyDeckIsReplaced(): void
     {
-        $effect = self::artifact('OP03-040')['text'][0];
+        $effect = $this->artifact('OP03-040')['text'][0];
         $replaces = $effect['replaces'];
 
         self::assertSame(['replacement', [], true], [$effect['category'], $effect['windows'], $effect['resolved']]);
@@ -153,13 +155,13 @@ final class SchemaOneNineRemainingTest extends TestCase
             $replaces['condition']['count']['counted']['zone']['zone'],
             $replaces['condition']['count']['counted']['zone']['owner'], $replaces['condition']['quantity']['value']]);
         self::assertSame('wins_game', $effect['instructions'][0]['predicate']);
-        self::assertSame('automatic', self::artifact('OP09-118')['text'][1]['category']);
+        self::assertSame('automatic', $this->artifact('OP09-118')['text'][1]['category']);
     }
 
     /** 8.1.3.4: a [Counter] that grants a replacement for the duration its event prints. */
     public function testAReplacementIsGranted(): void
     {
-        $effect = self::artifact('EB02-030')['text'][0];
+        $effect = $this->artifact('EB02-030')['text'][0];
         $granting = $effect['instructions'][0];
         $granted = $granting['granted'];
 
@@ -177,7 +179,7 @@ final class SchemaOneNineRemainingTest extends TestCase
         // OP15-008 (Krieg) is read by E4/5.1.27 (`SchemaOneNineReadableFormsTest`), OP15-022 (Brook) by E4/5.1.28,
         // OP05-058 by E4/5.1.31 (schema 1.10, `SchemaOneTenReadingsTest`).
         foreach (['P-117' => 0] as $number => $at) {
-            self::assertFalse(self::artifact($number)['text'][$at]['resolved'], $number);
+            self::assertFalse($this->artifact($number)['text'][$at]['resolved'], $number);
         }
     }
 
@@ -197,10 +199,10 @@ final class SchemaOneNineRemainingTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private static function artifact(string $number): array
+    private function artifact(string $number): array
     {
-        $face = self::corpus()->face($number);
-        $artifact = self::assemble($number, $face);
+        $face = $this->corpus()->face($number);
+        $artifact = $this->assemble($number, $face);
         $validation = (new OnePieceAstValidator(self::PLUGIN . '/Resources/Schema/CardAst.schema.json'))
             ->validate($artifact, $face?->text, $face?->triggerText);
         self::assertSame([], array_map('strval', $validation->violations), $number);
@@ -209,25 +211,24 @@ final class SchemaOneNineRemainingTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private static function assemble(string $number, ?CardFace $face): array
+    private function assemble(string $number, ?CardFace $face): array
     {
-        static $assembler = null;
         $dictionary = self::PLUGIN . '/Resources/Dictionary';
-        if ($assembler === null) {
+        if ($this->assembler === null) {
             $lexicon = new OnePieceLexicon($dictionary);
             $selectors = new OnePieceSelectorParser($lexicon, $dictionary);
-            $assembler = new OnePieceAstAssembler(
+            $this->assembler = new OnePieceAstAssembler(
                 $lexicon,
                 new OnePieceTextLexer($lexicon, new OnePieceKeywordExtractor($dictionary . '/keywords.json')),
                 new OnePieceEffectSegmenter($lexicon, $dictionary),
                 new OnePieceInstructionParser($lexicon, $selectors, $dictionary),
                 new OnePieceCostParser($lexicon, $selectors, $dictionary),
-                self::corpus(),
+                $this->corpus(),
                 $dictionary,
             );
         }
 
-        return $assembler->assemble($number, $face);
+        return $this->assembler->assemble($number, $face);
     }
 
     /**
@@ -247,9 +248,9 @@ final class SchemaOneNineRemainingTest extends TestCase
         );
     }
 
-    private static function corpus(): TrackedCardCorpus
+    private function corpus(): TrackedCardCorpus
     {
-        return self::$corpus ??= new TrackedCardCorpus(
+        return $this->corpus ??= new TrackedCardCorpus(
             self::PLUGIN . '/Cards/cards.normalized.json',
             self::PLUGIN . '/Resources/Dictionary',
         );

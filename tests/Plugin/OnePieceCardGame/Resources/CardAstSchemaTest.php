@@ -71,7 +71,7 @@ final class CardAstSchemaTest extends TestCase
     private const OWN_VOCABULARIES = ['Link', 'Operator', 'ReferenceKind', 'DiagnosticCode'];
 
     /** @var array<string, array<string, mixed>>|null */
-    private static ?array $corpus = null;
+    private ?array $corpus = null;
 
     /**
      * @return iterable<string, array{string}>
@@ -119,7 +119,7 @@ final class CardAstSchemaTest extends TestCase
     public function test_a_fixture_reads_its_card_and_only_its_card(string $file): void
     {
         $fixture = self::json($file);
-        $english = self::corpus()[$fixture['card']]['english'];
+        $english = $this->corpus()[$fixture['card']]['english'];
 
         self::assertIsArray($english, "{$fixture['card']} has no English face");
         self::assertSame(['name' => $english['name'], 'text' => $english['text'],
@@ -244,13 +244,13 @@ final class CardAstSchemaTest extends TestCase
     /**
      * @return array<string, array<string, mixed>> the corpus's cards by number
      */
-    private static function corpus(): array
+    private function corpus(): array
     {
-        if (self::$corpus === null) {
-            self::$corpus = array_column(self::json(self::ROOT . self::CORPUS)['cards'], null, 'number');
+        if ($this->corpus === null) {
+            $this->corpus = array_column(self::json(self::ROOT . self::CORPUS)['cards'], null, 'number');
         }
 
-        return self::$corpus;
+        return $this->corpus;
     }
 
     /** `OP01-016` is `valid/OP01-016`; `contract/OP01-083` names its folder. */

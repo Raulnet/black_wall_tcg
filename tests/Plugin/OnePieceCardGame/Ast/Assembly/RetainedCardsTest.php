@@ -28,14 +28,16 @@ use PHPUnit\Framework\TestCase;
  */
 final class RetainedCardsTest extends TestCase
 {
+    private ?OnePieceAstAssembler $assembler = null;
+
     private const PLUGIN = __DIR__ . '/../../../../../src/Plugin/OnePieceCardGame';
 
-    private static ?TrackedCardCorpus $corpus = null;
+    private ?TrackedCardCorpus $corpus = null;
 
     /** OP17-040: the marker and the period close an optional cost, as the colon would; the next sentence is the body. */
     public function testAnActivationMarkerClosesTheCost(): void
     {
-        $effect = self::artifact('OP17-040')['text'][1];
+        $effect = $this->artifact('OP17-040')['text'][1];
 
         self::assertTrue($effect['resolved']);
         self::assertSame(['automatic', 'when'], [$effect['category'], $effect['windows'][0]['window']]);
@@ -53,7 +55,7 @@ final class RetainedCardsTest extends TestCase
     /** OP05-100: « would leave the field » is written as « would be removed from the field » is. */
     public function testTheZoneLeftIsTheSource(): void
     {
-        $replaced = self::artifact('OP05-100')['text'][1]['replaces'];
+        $replaced = $this->artifact('OP05-100')['text'][1]['replaces'];
 
         self::assertTrue($replaced['resolved']);
         self::assertSame(
@@ -66,7 +68,7 @@ final class RetainedCardsTest extends TestCase
     /** OP11-023: three leaves, the first closed by a comma, the last joined by `and`: one compound `and`. */
     public function testAConditionListIsOneConjunction(): void
     {
-        $effect = self::artifact('OP11-023')['text'][0];
+        $effect = $this->artifact('OP11-023')['text'][0];
 
         self::assertTrue($effect['resolved']);
         self::assertSame('and', $effect['condition']['operator']);
@@ -80,7 +82,7 @@ final class RetainedCardsTest extends TestCase
     /** A body opening on its subject after a comma (« add … and set it as active, and add … ») is not a leaf. */
     public function testABodyIsNotReadAsALeaf(): void
     {
-        $effect = self::artifact('OP16-075')['text'][0];
+        $effect = $this->artifact('OP16-075')['text'][0];
 
         self::assertSame('If your Leader has the {Navy} type', $effect['instructions'][0]['condition']['source']['text']);
     }
@@ -91,9 +93,9 @@ final class RetainedCardsTest extends TestCase
      */
     public function testTheMissingSourceIsNotWritten(): void
     {
-        $field = self::artifact('OP03-123')['text'][0]['instructions'][0];
-        $self = self::artifact('ST09-002')['trigger'][0]['instructions'][1];
-        $prohibition = self::artifact('EB05-021')['text'][0]['instructions'][2];
+        $field = $this->artifact('OP03-123')['text'][0]['instructions'][0];
+        $self = $this->artifact('ST09-002')['trigger'][0]['instructions'][1];
+        $prohibition = $this->artifact('EB05-021')['text'][0]['instructions'][2];
 
         self::assertSame(['add', ['character'], null], [$field['verb'], $field['target']['categories'], $field['from']]);
         self::assertSame(['add', 'this', null], [$self['verb'], $self['target']['owner'], $self['from']]);
@@ -102,10 +104,10 @@ final class RetainedCardsTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private static function artifact(string $number): array
+    private function artifact(string $number): array
     {
-        $face = self::corpus()->face($number);
-        $artifact = self::assemble($number, $face);
+        $face = $this->corpus()->face($number);
+        $artifact = $this->assemble($number, $face);
         $validation = (new OnePieceAstValidator(self::PLUGIN . '/Resources/Schema/CardAst.schema.json'))
             ->validate($artifact, $face?->text, $face?->triggerText);
         self::assertSame([], array_map('strval', $validation->violations), $number);
@@ -114,30 +116,29 @@ final class RetainedCardsTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private static function assemble(string $number, ?CardFace $face): array
+    private function assemble(string $number, ?CardFace $face): array
     {
-        static $assembler = null;
         $dictionary = self::PLUGIN . '/Resources/Dictionary';
-        if ($assembler === null) {
+        if ($this->assembler === null) {
             $lexicon = new OnePieceLexicon($dictionary);
             $selectors = new OnePieceSelectorParser($lexicon, $dictionary);
-            $assembler = new OnePieceAstAssembler(
+            $this->assembler = new OnePieceAstAssembler(
                 $lexicon,
                 new OnePieceTextLexer($lexicon, new OnePieceKeywordExtractor($dictionary . '/keywords.json')),
                 new OnePieceEffectSegmenter($lexicon, $dictionary),
                 new OnePieceInstructionParser($lexicon, $selectors, $dictionary),
                 new OnePieceCostParser($lexicon, $selectors, $dictionary),
-                self::corpus(),
+                $this->corpus(),
                 $dictionary,
             );
         }
 
-        return $assembler->assemble($number, $face);
+        return $this->assembler->assemble($number, $face);
     }
 
-    private static function corpus(): TrackedCardCorpus
+    private function corpus(): TrackedCardCorpus
     {
-        return self::$corpus ??= new TrackedCardCorpus(
+        return $this->corpus ??= new TrackedCardCorpus(
             self::PLUGIN . '/Cards/cards.normalized.json',
             self::PLUGIN . '/Resources/Dictionary',
         );

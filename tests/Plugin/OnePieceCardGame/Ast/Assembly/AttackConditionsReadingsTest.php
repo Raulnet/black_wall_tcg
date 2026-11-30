@@ -30,10 +30,12 @@ use PHPUnit\Framework\TestCase;
  */
 final class AttackConditionsReadingsTest extends TestCase
 {
+    private ?OnePieceAstAssembler $assembler = null;
+
     private const PLUGIN = __DIR__ . '/../../../../../src/Plugin/OnePieceCardGame';
     private const GOLDEN = __DIR__ . '/../../Fixtures/CardAst/golden';
 
-    private static ?TrackedCardCorpus $corpus = null;
+    private ?TrackedCardCorpus $corpus = null;
 
     /** @return iterable<string, array{array<string, mixed>}> */
     public static function goldens(): iterable
@@ -51,14 +53,14 @@ final class AttackConditionsReadingsTest extends TestCase
     public function testTheArtifactIsTheGoldenOne(array $fixture): void
     {
         $number = (string) $fixture['card'];
-        $face = self::corpus()->face($number);
+        $face = $this->corpus()->face($number);
 
         self::assertNotNull($face, $number);
         self::assertSame(
             [$fixture['english']['text'], $fixture['english']['triggerText']],
             [$face->text, $face->triggerText],
         );
-        self::assertSame(self::canonical($fixture['artifact']), self::canonical(self::artifact($number)), $number);
+        self::assertSame(self::canonical($fixture['artifact']), self::canonical($this->artifact($number)), $number);
     }
 
     public function testEveryFormHasItsGoldenCard(): void
@@ -75,7 +77,7 @@ final class AttackConditionsReadingsTest extends TestCase
 
     public function testACarriedLongFormIsTheCardsKeywordWithNoInstructionLeft(): void
     {
-        $effect = self::artifact('OP07-032')['text'][0];
+        $effect = $this->artifact('OP07-032')['text'][0];
 
         self::assertSame([], $effect['instructions']);
         self::assertSame([['keyword' => 'rush_character', 'source' => ['text' =>
@@ -86,7 +88,7 @@ final class AttackConditionsReadingsTest extends TestCase
     /** Under a condition, or to other cards, the keyword is GIVEN, as « gains [Rush] » is. */
     public function testAGrantedLongFormIsAGainsWithItsCondition(): void
     {
-        $effect = self::artifact('EB02-019')['text'][0];
+        $effect = $this->artifact('EB02-019')['text'][0];
         $instruction = $effect['instructions'][0];
 
         self::assertNotNull($effect['condition']);
@@ -99,7 +101,7 @@ final class AttackConditionsReadingsTest extends TestCase
     /** The reminder of `[Rush: Character]` is its long form word for word: it is set aside, one keyword is read. */
     public function testAReminderBetweenParenthesesIsNeverReadAsALongForm(): void
     {
-        $artifact = self::artifact('EB04-011');
+        $artifact = $this->artifact('EB04-011');
         $keywords = [];
         $effects = [$artifact['text'], $artifact['trigger']];
         array_walk_recursive($effects, static function (mixed $value, string|int $key) use (&$keywords): void {
@@ -114,7 +116,7 @@ final class AttackConditionsReadingsTest extends TestCase
 
     public function testAProhibitionInACircumstanceIsNoKeyword(): void
     {
-        $instruction = self::artifact('OP03-004')['text'][0]['instructions'][0];
+        $instruction = $this->artifact('OP03-004')['text'][0]['instructions'][0];
 
         self::assertSame(['attack', 'cannot', 'turn_played', null, [], 'leader'], [$instruction['verb'],
             $instruction['predicate'], $instruction['circumstance'], $instruction['duration'], $instruction['grants'],
@@ -124,7 +126,7 @@ final class AttackConditionsReadingsTest extends TestCase
     /** « cannot attack unless X »: the attack is allowed when X holds — X read as printed, never negated. */
     public function testTheExceptionOfAProhibitionIsTheConditionAsPrinted(): void
     {
-        $instruction = self::artifact('EB04-005')['text'][0]['instructions'][0];
+        $instruction = $this->artifact('EB04-005')['text'][0]['instructions'][0];
 
         self::assertSame(['attack', 'cannot', null], [$instruction['verb'], $instruction['predicate'],
             $instruction['condition']]);
@@ -135,10 +137,10 @@ final class AttackConditionsReadingsTest extends TestCase
 
     public function testAnyUnderAProhibitionIsEachAndAnyNumberOfStaysAChoice(): void
     {
-        $prohibition = self::artifact('OP01-051')['text'][0]['instructions'][0];
-        $choice = self::artifact('OP03-001')['text'][0]['instructions'][0];
+        $prohibition = $this->artifact('OP01-051')['text'][0]['instructions'][0];
+        $choice = $this->artifact('OP03-001')['text'][0]['instructions'][0];
         // E4/5.1.26.1: the replaced event of the replacement EB02-030 grants (`Instruction.granted`).
-        $existential = self::artifact('EB02-030')['text'][0]['instructions'][0]['granted']['replaces'];
+        $existential = $this->artifact('EB02-030')['text'][0]['instructions'][0]['granted']['replaces'];
 
         self::assertSame(
             ['cannot', 'each'],
@@ -150,10 +152,10 @@ final class AttackConditionsReadingsTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private static function artifact(string $number): array
+    private function artifact(string $number): array
     {
-        $face = self::corpus()->face($number);
-        $artifact = self::assemble($number, $face);
+        $face = $this->corpus()->face($number);
+        $artifact = $this->assemble($number, $face);
         $validation = (new OnePieceAstValidator(self::PLUGIN . '/Resources/Schema/CardAst.schema.json'))
             ->validate($artifact, $face?->text, $face?->triggerText);
         self::assertSame([], array_map('strval', $validation->violations), $number);
@@ -162,25 +164,24 @@ final class AttackConditionsReadingsTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private static function assemble(string $number, ?CardFace $face): array
+    private function assemble(string $number, ?CardFace $face): array
     {
-        static $assembler = null;
         $dictionary = self::PLUGIN . '/Resources/Dictionary';
-        if ($assembler === null) {
+        if ($this->assembler === null) {
             $lexicon = new OnePieceLexicon($dictionary);
             $selectors = new OnePieceSelectorParser($lexicon, $dictionary);
-            $assembler = new OnePieceAstAssembler(
+            $this->assembler = new OnePieceAstAssembler(
                 $lexicon,
                 new OnePieceTextLexer($lexicon, new OnePieceKeywordExtractor($dictionary . '/keywords.json')),
                 new OnePieceEffectSegmenter($lexicon, $dictionary),
                 new OnePieceInstructionParser($lexicon, $selectors, $dictionary),
                 new OnePieceCostParser($lexicon, $selectors, $dictionary),
-                self::corpus(),
+                $this->corpus(),
                 $dictionary,
             );
         }
 
-        return $assembler->assemble($number, $face);
+        return $this->assembler->assemble($number, $face);
     }
 
     /**
@@ -200,9 +201,9 @@ final class AttackConditionsReadingsTest extends TestCase
         );
     }
 
-    private static function corpus(): TrackedCardCorpus
+    private function corpus(): TrackedCardCorpus
     {
-        return self::$corpus ??= new TrackedCardCorpus(
+        return $this->corpus ??= new TrackedCardCorpus(
             self::PLUGIN . '/Cards/cards.normalized.json',
             self::PLUGIN . '/Resources/Dictionary',
         );

@@ -29,22 +29,22 @@ abstract class InstructionTestCase extends TestCase
     protected const PLUGIN = __DIR__ . '/../../../../../src/Plugin/OnePieceCardGame';
     protected const FIXTURES = __DIR__ . '/../../Fixtures/CardAst/valid';
 
-    private static ?OnePieceInstructionParser $parser = null;
-    private static ?OnePieceTextLexer $lexer = null;
-    private static ?OnePieceEffectSegmenter $segmenter = null;
+    private ?OnePieceInstructionParser $parser = null;
+    private ?OnePieceTextLexer $lexer = null;
+    private ?OnePieceEffectSegmenter $segmenter = null;
 
     /** @var array<string, array{text: ?string, triggerText: ?string}>|null */
-    private static ?array $faces = null;
+    private ?array $faces = null;
 
     /** @var array<string, mixed>|null */
-    private static ?array $schema = null;
+    private ?array $schema = null;
 
-    protected static function parser(): OnePieceInstructionParser
+    protected function parser(): OnePieceInstructionParser
     {
         $dictionary = self::PLUGIN . '/Resources/Dictionary';
         $lexicon = new OnePieceLexicon($dictionary);
 
-        return self::$parser ??= new OnePieceInstructionParser(
+        return $this->parser ??= new OnePieceInstructionParser(
             $lexicon,
             new OnePieceSelectorParser($lexicon, $dictionary),
             $dictionary,
@@ -52,14 +52,14 @@ abstract class InstructionTestCase extends TestCase
     }
 
     /** @return list<EffectSegment> */
-    protected static function segments(string $text): array
+    protected function segments(string $text): array
     {
         $dictionary = self::PLUGIN . '/Resources/Dictionary';
         $lexicon = new OnePieceLexicon($dictionary);
-        self::$lexer ??= new OnePieceTextLexer($lexicon, new OnePieceKeywordExtractor($dictionary . '/keywords.json'));
-        self::$segmenter ??= new OnePieceEffectSegmenter($lexicon, $dictionary);
+        $this->lexer ??= new OnePieceTextLexer($lexicon, new OnePieceKeywordExtractor($dictionary . '/keywords.json'));
+        $this->segmenter ??= new OnePieceEffectSegmenter($lexicon, $dictionary);
 
-        return self::$segmenter->segment(self::$lexer->lex($text, 'en'))->segments;
+        return $this->segmenter->segment($this->lexer->lex($text, 'en'))->segments;
     }
 
     /**
@@ -68,10 +68,10 @@ abstract class InstructionTestCase extends TestCase
      *
      * @return array<string, array<string, mixed>>
      */
-    protected static function nodes(string $number, string $section = 'text'): array
+    protected function nodes(string $number, string $section = 'text'): array
     {
         $nodes = [];
-        foreach (self::clauses($number, $section) as $parsed) {
+        foreach ($this->clauses($number, $section) as $parsed) {
             foreach ($parsed->instructions as $instruction) {
                 $nodes[(string) $instruction['id']] = $instruction;
             }
@@ -79,7 +79,7 @@ abstract class InstructionTestCase extends TestCase
                 $nodes[(string) $parsed->replaces['id']] = $parsed->replaces;
             }
         }
-        foreach (self::headers($number, $section) as $node) {
+        foreach ($this->headers($number, $section) as $node) {
             $nodes[(string) $node['id']] = $node;
         }
 
@@ -87,19 +87,19 @@ abstract class InstructionTestCase extends TestCase
     }
 
     /** @return list<ParsedClause> the clauses of a section, each read in the context the previous one left */
-    protected static function clauses(string $number, string $section = 'text'): array
+    protected function clauses(string $number, string $section = 'text'): array
     {
-        $text = self::face($number, $section === 'text' ? 'text' : 'triggerText');
+        $text = $this->face($number, $section === 'text' ? 'text' : 'triggerText');
         $clauses = [];
-        foreach (self::segments($text) as $segment) {
+        foreach ($this->segments($text) as $segment) {
             $context = self::context($segment, $section, $text);
             $header = self::place($segment) === 'clause' ? $segment->condition : null;
             if ($segment->condition !== null && self::place($segment) === 'effect') {
-                $condition = self::parser()->condition($segment->condition->tokens, "{$context->prefix}.c", $context)[0];
+                $condition = $this->parser()->condition($segment->condition->tokens, "{$context->prefix}.c", $context)[0];
                 $context = new InstructionContext($context->prefix, $section, $text, 'en', 0, $context->scope->withCondition($condition));
             }
             foreach ($segment->clauses as $index => $clause) {
-                $parsed = self::parser()->parse($clause, $context, $index === 0 ? $header : null);
+                $parsed = $this->parser()->parse($clause, $context, $index === 0 ? $header : null);
                 $clauses[] = $parsed;
                 $context = $parsed->next;
             }
@@ -109,20 +109,20 @@ abstract class InstructionTestCase extends TestCase
     }
 
     /** @return list<array<string, mixed>> the header conditions read on their own: `t0.c` and `t0.r` */
-    protected static function headers(string $number, string $section = 'text'): array
+    protected function headers(string $number, string $section = 'text'): array
     {
-        $text = self::face($number, $section === 'text' ? 'text' : 'triggerText');
+        $text = $this->face($number, $section === 'text' ? 'text' : 'triggerText');
         $nodes = [];
-        foreach (self::segments($text) as $segment) {
+        foreach ($this->segments($text) as $segment) {
             $context = self::context($segment, $section, $text);
             if ($segment->condition === null) {
                 continue;
             }
             $place = self::place($segment);
             if ($place === 'replaces') {
-                $nodes[] = self::parser()->replaced($segment->condition->tokens, "{$context->prefix}.r", $context);
+                $nodes[] = $this->parser()->replaced($segment->condition->tokens, "{$context->prefix}.r", $context);
             } elseif ($place === 'effect') {
-                $nodes[] = self::parser()->condition($segment->condition->tokens, "{$context->prefix}.c", $context)[0];
+                $nodes[] = $this->parser()->condition($segment->condition->tokens, "{$context->prefix}.c", $context)[0];
             }
         }
 
@@ -130,16 +130,16 @@ abstract class InstructionTestCase extends TestCase
     }
 
     /** The English section of a card of the tracked corpus. */
-    protected static function face(string $number, string $field = 'text'): string
+    protected function face(string $number, string $field = 'text'): string
     {
-        if (self::$faces === null) {
+        if ($this->faces === null) {
             $corpus = json_decode((string) file_get_contents(self::PLUGIN . '/Cards/cards.normalized.json'), true);
-            self::$faces = [];
+            $this->faces = [];
             foreach ($corpus['cards'] as $card) {
-                self::$faces[$card['number']] ??= $card['english'] ?? ['text' => null, 'triggerText' => null];
+                $this->faces[$card['number']] ??= $card['english'] ?? ['text' => null, 'triggerText' => null];
             }
         }
-        $text = self::$faces[$number][$field] ?? null;
+        $text = $this->faces[$number][$field] ?? null;
         self::assertIsString($text, "{$number} has an English {$field}");
 
         return $text;
@@ -152,14 +152,14 @@ abstract class InstructionTestCase extends TestCase
      *
      * @return list<string>
      */
-    protected static function schemaErrors(array $node, string $definition = 'Instruction'): array
+    protected function schemaErrors(array $node, string $definition = 'Instruction'): array
     {
-        self::$schema ??= (array) json_decode(
+        $this->schema ??= (array) json_decode(
             (string) file_get_contents(self::PLUGIN . '/Resources/Schema/CardAst.schema.json'),
             true,
         );
 
-        return JsonSchemaSubset::validate($node, ['$ref' => "#/\$defs/{$definition}", '$defs' => self::$schema['$defs']]);
+        return JsonSchemaSubset::validate($node, ['$ref' => "#/\$defs/{$definition}", '$defs' => $this->schema['$defs']]);
     }
 
     /**

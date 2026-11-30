@@ -52,7 +52,7 @@ final class OnePieceKeywordExtractorTest extends TestCase
     ];
 
     /** @var array<string, ParsedRule>|null */
-    private static ?array $rules = null;
+    private ?array $rules = null;
 
     public function test_every_bracketed_entry_is_recognised_in_the_rule_that_defines_it(): void
     {
@@ -60,7 +60,7 @@ final class OnePieceKeywordExtractorTest extends TestCase
             if ($entry['bracketed'] !== true || isset($entry['parameter'])) {
                 continue;
             }
-            $definition = self::rule($entry['rule'] . '.1');
+            $definition = $this->rule($entry['rule'] . '.1');
 
             self::assertContainsEquals(new PrintedKeyword($entry['id']), self::extract($definition)->keywords);
         }
@@ -69,18 +69,18 @@ final class OnePieceKeywordExtractorTest extends TestCase
     public function test_the_parameterised_bracketed_entry_is_recognised_on_its_card_form_with_its_value(): void
     {
         // 10.2.9.1 prints `[DON!! xX]`: X is the symbol, not a value — so the definition gives no keyword…
-        self::assertSame([], self::ids(self::extract(self::rule('10.2.9.1'))));
-        self::assertContains('[DON!! xX]', self::extract(self::rule('10.2.9.1'))->undeclared);
+        self::assertSame([], self::ids(self::extract($this->rule('10.2.9.1'))));
+        self::assertContains('[DON!! xX]', self::extract($this->rule('10.2.9.1'))->undeclared);
         // …and the card form gives one, valued.
         self::assertEquals([new PrintedKeyword('don_x', 1)], self::extract('[DON!! x1]')->keywords);
     }
 
     public function test_the_unbracketed_entries_are_recognised_in_their_definitions(): void
     {
-        self::assertEquals([new PrintedKeyword('ko')], self::extract(self::rule('10.2.1.2'))->keywords);
-        self::assertEquals([new PrintedKeyword('trash')], self::extract(self::rule('10.2.14.1'))->keywords);
+        self::assertEquals([new PrintedKeyword('ko')], self::extract($this->rule('10.2.1.2'))->keywords);
+        self::assertEquals([new PrintedKeyword('trash')], self::extract($this->rule('10.2.14.1'))->keywords);
         // 10.2.10.1 prints « DON!! -X »: no integer, no value, no keyword.
-        self::assertSame([], self::extract(self::rule('10.2.10.1'))->keywords);
+        self::assertSame([], self::extract($this->rule('10.2.10.1'))->keywords);
         // Constructed: no text at hand prints an integer there.
         $constructed = self::extract('DON!! -3 : piochez 1 carte.');
         self::assertEquals([new PrintedKeyword('don_minus_x', 3)], $constructed->keywords);
@@ -121,7 +121,7 @@ final class OnePieceKeywordExtractorTest extends TestCase
     public function test_the_order_mixes_bracketed_and_unbracketed_forms_and_runs_through_the_trigger_text(): void
     {
         // 10.2.1.3, as printed: `[En cas de KO]` first, then a « mise KO » outside the brackets.
-        self::assertSame(['on_ko', 'ko'], self::ids(self::extract(self::rule('10.2.1.3'))));
+        self::assertSame(['on_ko', 'ko'], self::ids(self::extract($this->rule('10.2.1.3'))));
         self::assertSame(['on_ko'], self::ids(self::extract('[En cas de KO]')));
 
         $extraction = (new OnePieceKeywordExtractor(self::ROOT . self::DICTIONARY))
@@ -133,7 +133,7 @@ final class OnePieceKeywordExtractorTest extends TestCase
     public function test_the_counter_value_is_not_the_counter_keyword(): void
     {
         // 7.1.3.1.1 prints the Counter value of a Character (2.10), 10.2.4 the keyword of an Event.
-        $value = self::extract(self::rule('7.1.3.1.1'));
+        $value = self::extract($this->rule('7.1.3.1.1'));
 
         self::assertNotContains('counter', self::ids($value));
         self::assertContains('[(Symbole) Contre]', $value->undeclared);
@@ -142,7 +142,7 @@ final class OnePieceKeywordExtractorTest extends TestCase
     public function test_the_attested_typography_is_normalised_and_the_printed_span_is_kept(): void
     {
         // The space of the 10.2.9 heading is removed before comparison; the span is returned as printed.
-        self::assertSame(['[DON !! xX]'], self::extract(self::rule('10.2.9'))->undeclared);
+        self::assertSame(['[DON !! xX]'], self::extract($this->rule('10.2.9'))->undeclared);
         self::assertEquals([new PrintedKeyword('don_x', 2)], self::extract('[DON !! x2]')->keywords);
         // Constructed: one cited name in both apostrophes is a single undeclared span, as first printed.
         $curly = "[Prisonniers d\u{2019}Impel Down]";
@@ -175,7 +175,7 @@ final class OnePieceKeywordExtractorTest extends TestCase
     {
         $unbracketed = [];
         $undeclared = [];
-        foreach (self::rules() as $number => $rule) {
+        foreach ($this->rules() as $number => $rule) {
             $extraction = self::extract($rule->text);
             foreach (array_intersect(self::ids($extraction), ['ko', 'trash', 'don_minus_x']) as $id) {
                 $unbracketed[$id][] = $number;
@@ -308,27 +308,27 @@ final class OnePieceKeywordExtractorTest extends TestCase
         return self::json(self::ROOT . self::DICTIONARY)['keywords'];
     }
 
-    private static function rule(string $number): string
+    private function rule(string $number): string
     {
-        self::assertArrayHasKey($number, self::rules());
+        self::assertArrayHasKey($number, $this->rules());
 
-        return self::rules()[$number]->text;
+        return $this->rules()[$number]->text;
     }
 
     /**
      * @return array<string, ParsedRule>
      */
-    private static function rules(): array
+    private function rules(): array
     {
-        if (self::$rules === null) {
+        if ($this->rules === null) {
             $parsed = (new OnePieceRulebookParser())->parse((string) file_get_contents(self::ROOT . self::RULEBOOK));
-            self::$rules = [];
+            $this->rules = [];
             foreach ($parsed->rules as $rule) {
-                self::$rules[$rule->ruleIndex] = $rule;
+                $this->rules[$rule->ruleIndex] = $rule;
             }
         }
 
-        return self::$rules;
+        return $this->rules;
     }
 
     /**

@@ -54,7 +54,7 @@ final class BeliefServiceTest extends KernelTestCase
     private const STEPS = 160;
 
     /** @var array{0: PublicHistory, 1: PublicHistory, 2: RiftboundDeckComposition, 3: RiftboundDeckComposition}|null */
-    private static ?array $game = null;
+    private ?array $game = null;
 
     public function testRebuildEqualsExtendAtEveryRankForBothSeatsOnBothBoxSets(): void
     {
@@ -138,11 +138,11 @@ final class BeliefServiceTest extends KernelTestCase
     /** @return array{0: array<int, PublicHistory>, 1: array<int, RiftboundDeckComposition>} */
     private function game(): array
     {
-        if (self::$game === null) {
-            self::$game = $this->play();
+        if ($this->game === null) {
+            $this->game = $this->play();
         }
 
-        return [[self::$game[0], self::$game[1]], [self::$game[2], self::$game[3]]];
+        return [[$this->game[0], $this->game[1]], [$this->game[2], $this->game[3]]];
     }
 
     /** @return array{0: PublicHistory, 1: PublicHistory, 2: RiftboundDeckComposition, 3: RiftboundDeckComposition} */

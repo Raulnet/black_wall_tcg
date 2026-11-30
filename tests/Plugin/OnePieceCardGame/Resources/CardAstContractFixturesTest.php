@@ -44,7 +44,7 @@ final class CardAstContractFixturesTest extends TestCase
     ];
 
     /** @var array<string, array<string, mixed>>|null */
-    private static ?array $corpus = null;
+    private ?array $corpus = null;
 
     /**
      * @return iterable<string, array{string}>
@@ -68,7 +68,7 @@ final class CardAstContractFixturesTest extends TestCase
     {
         $fixture = self::json($file);
         $artifact = $fixture['artifact'];
-        $english = self::corpus()[$fixture['card']]['english'];
+        $english = $this->corpus()[$fixture['card']]['english'];
 
         self::assertSame([], JsonSchemaSubset::validate($artifact, self::schema()));
         self::assertSame([$fixture['card'], basename($file, '.json')], [$artifact['card'], $artifact['card']]);
@@ -131,13 +131,13 @@ final class CardAstContractFixturesTest extends TestCase
     /**
      * @return array<string, array<string, mixed>> the corpus's cards by number
      */
-    private static function corpus(): array
+    private function corpus(): array
     {
-        if (self::$corpus === null) {
-            self::$corpus = array_column(self::json(self::ROOT . self::CORPUS)['cards'], null, 'number');
+        if ($this->corpus === null) {
+            $this->corpus = array_column(self::json(self::ROOT . self::CORPUS)['cards'], null, 'number');
         }
 
-        return self::$corpus;
+        return $this->corpus;
     }
 
     /**

@@ -29,10 +29,12 @@ use PHPUnit\Framework\TestCase;
  */
 final class EnteredCardsTest extends TestCase
 {
+    private ?OnePieceAstAssembler $assembler = null;
+
     private const PLUGIN = __DIR__ . '/../../../../../src/Plugin/OnePieceCardGame';
     private const GOLDEN = __DIR__ . '/../../Fixtures/CardAst/golden';
 
-    private static ?TrackedCardCorpus $corpus = null;
+    private ?TrackedCardCorpus $corpus = null;
 
     /** @return iterable<string, array{array<string, mixed>}> */
     public static function goldens(): iterable
@@ -50,20 +52,20 @@ final class EnteredCardsTest extends TestCase
     public function testTheArtifactIsTheGoldenOne(array $fixture): void
     {
         $number = (string) $fixture['card'];
-        $face = self::corpus()->face($number);
+        $face = $this->corpus()->face($number);
 
         self::assertNotNull($face, $number);
         self::assertSame(
             [$fixture['english']['text'], $fixture['english']['triggerText']],
             [$face->text, $face->triggerText],
         );
-        self::assertSame(self::canonical($fixture['artifact']), self::canonical(self::artifact($number)), $number);
+        self::assertSame(self::canonical($fixture['artifact']), self::canonical($this->artifact($number)), $number);
     }
 
     /** P-118: the cost printed after the comma bounds both descriptions of the alternative; the source follows it. */
     public function testACommaComplementBoundsTheWholeAlternative(): void
     {
-        $instruction = self::artifact('P-118')['text'][0]['instructions'][0];
+        $instruction = $this->artifact('P-118')['text'][0]['instructions'][0];
         $filters = $instruction['target']['filters'];
 
         self::assertTrue($instruction['resolved']);
@@ -81,33 +83,33 @@ final class EnteredCardsTest extends TestCase
      */
     public function testTheOtherEnteredCardsKeepTheirRemainder(): void
     {
-        $instruction = self::artifact('P-059')['text'][0]['instructions'][1];
+        $instruction = $this->artifact('P-059')['text'][0]['instructions'][1];
         self::assertSame('for every returned Character', $instruction['_unparsed'][0]['text'] ?? null);
-        $recipient = self::artifact('P-136')['text'][0]['instructions'][0]['recipient'];
+        $recipient = $this->artifact('P-136')['text'][0]['instructions'][0]['recipient'];
         self::assertSame([['leader'], ['character']], array_column($recipient['oneOf'], 'categories'));
-        $leaf = self::artifact('P-159')['text'][0]['instructions'][0]['condition'];
+        $leaf = $this->artifact('P-159')['text'][0]['instructions'][0]['condition'];
         self::assertSame(
             [['leader'], ['don_card']],
             [$leaf['object']['givenTo']['categories'], $leaf['object']['categories']],
         );
-        self::assertFalse(self::artifact('P-088')['trigger'][0]['resolved']);
+        self::assertFalse($this->artifact('P-088')['trigger'][0]['resolved']);
     }
 
     /** OP03-009 and ST13-001, entered by their English base (ADR 0315), are read whole. */
     public function testTheCardsEnteredByTheirEnglishBaseAreReadWhole(): void
     {
         foreach (['OP03-009', 'ST13-001'] as $number) {
-            $artifact = self::artifact($number);
+            $artifact = $this->artifact($number);
             self::assertSame('en', $artifact['language'], $number);
             self::assertTrue($artifact['text'][0]['resolved'], $number);
         }
     }
 
     /** @return array<string, mixed> */
-    private static function artifact(string $number): array
+    private function artifact(string $number): array
     {
-        $face = self::corpus()->face($number);
-        $artifact = self::assemble($number, $face);
+        $face = $this->corpus()->face($number);
+        $artifact = $this->assemble($number, $face);
         $validation = (new OnePieceAstValidator(self::PLUGIN . '/Resources/Schema/CardAst.schema.json'))
             ->validate($artifact, $face?->text, $face?->triggerText);
         self::assertSame([], array_map('strval', $validation->violations), $number);
@@ -116,25 +118,24 @@ final class EnteredCardsTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private static function assemble(string $number, ?CardFace $face): array
+    private function assemble(string $number, ?CardFace $face): array
     {
-        static $assembler = null;
         $dictionary = self::PLUGIN . '/Resources/Dictionary';
-        if ($assembler === null) {
+        if ($this->assembler === null) {
             $lexicon = new OnePieceLexicon($dictionary);
             $selectors = new OnePieceSelectorParser($lexicon, $dictionary);
-            $assembler = new OnePieceAstAssembler(
+            $this->assembler = new OnePieceAstAssembler(
                 $lexicon,
                 new OnePieceTextLexer($lexicon, new OnePieceKeywordExtractor($dictionary . '/keywords.json')),
                 new OnePieceEffectSegmenter($lexicon, $dictionary),
                 new OnePieceInstructionParser($lexicon, $selectors, $dictionary),
                 new OnePieceCostParser($lexicon, $selectors, $dictionary),
-                self::corpus(),
+                $this->corpus(),
                 $dictionary,
             );
         }
 
-        return $assembler->assemble($number, $face);
+        return $this->assembler->assemble($number, $face);
     }
 
     /**
@@ -154,9 +155,9 @@ final class EnteredCardsTest extends TestCase
         );
     }
 
-    private static function corpus(): TrackedCardCorpus
+    private function corpus(): TrackedCardCorpus
     {
-        return self::$corpus ??= new TrackedCardCorpus(
+        return $this->corpus ??= new TrackedCardCorpus(
             self::PLUGIN . '/Cards/cards.normalized.json',
             self::PLUGIN . '/Resources/Dictionary',
         );

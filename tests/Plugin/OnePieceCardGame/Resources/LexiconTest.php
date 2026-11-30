@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
  *   the "without a printed form" list held HERE ({@see self::UNPRINTED}): a new dictionary entry fails this test
  *   until the lexicon says how the cards print it;
  * - every form is printed by the cards it cites, on the English face of the tracked corpus (⚖️ E4-7);
- * - a form listed under two entries is DECLARED ({@see self::test_a_form_shared_by_two_entries_is_declared()}), and a
+ * - a form listed under two entries is DECLARED ({@see $this->test_a_form_shared_by_two_entries_is_declared()}), and a
  *   declaration names exactly the entries that list it: no form leads to two identifiers by accident;
  * - every LISTED fold is its base form plus one of its suffixes, and every READ fold does what it says on a printed
  *   case;
@@ -71,7 +71,7 @@ final class LexiconTest extends TestCase
     ];
 
     /** @var array<string, string>|null card number => English text and [Trigger] */
-    private static ?array $texts = null;
+    private ?array $texts = null;
 
     public function test_the_schema_uses_only_the_keywords_the_subset_validates(): void
     {
@@ -166,7 +166,7 @@ final class LexiconTest extends TestCase
     public function test_every_form_is_printed_by_the_cards_it_cites(): void
     {
         $table = self::table();
-        $texts = self::texts();
+        $texts = $this->texts();
         $checked = 0;
         foreach ($table->entries() as $entry) {
             foreach ($table->forms($entry) as $form) {
@@ -345,7 +345,7 @@ final class LexiconTest extends TestCase
         foreach ($raw['values'] as $value) {
             foreach ($value['cards'] as $card) {
                 $pattern = sprintf($printed, preg_quote($value['printed'], '/'));
-                self::assertMatchesRegularExpression($pattern, self::texts()[$card] ?? '', "{$card}: {$value['printed']}");
+                self::assertMatchesRegularExpression($pattern, $this->texts()[$card] ?? '', "{$card}: {$value['printed']}");
             }
         }
     }
@@ -446,19 +446,19 @@ final class LexiconTest extends TestCase
     }
 
     /** @return array<string, string> */
-    private static function texts(): array
+    private function texts(): array
     {
-        if (self::$texts === null) {
-            self::$texts = [];
+        if ($this->texts === null) {
+            $this->texts = [];
             foreach (self::json(self::CORPUS)['cards'] as $card) {
                 $english = $card['english'] ?? null;
                 if (\is_array($english)) {
-                    self::$texts[$card['number']] = ($english['text'] ?? '') . "\n" . ($english['triggerText'] ?? '');
+                    $this->texts[$card['number']] = ($english['text'] ?? '') . "\n" . ($english['triggerText'] ?? '');
                 }
             }
         }
 
-        return self::$texts;
+        return $this->texts;
     }
 
     /** @return array<mixed> */

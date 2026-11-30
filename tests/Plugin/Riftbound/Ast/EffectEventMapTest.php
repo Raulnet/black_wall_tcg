@@ -34,26 +34,26 @@ final class EffectEventMapTest extends TestCase
     private const RULEBOOK = __DIR__ . '/../../../../src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md';
 
     /** @var array{relations: array<string, string>, links: list<array<string, mixed>>} */
-    private static array $map;
+    private array $map;
 
     /** @var array<string, true> */
-    private static array $effects = [];
+    private array $effects = [];
 
     /** @var array<string, true> */
-    private static array $events = [];
+    private array $events = [];
 
-    public static function setUpBeforeClass(): void
+    protected function setUp(): void
     {
         /** @var array{relations: array<string, string>, links: list<array<string, mixed>>} $map */
         $map = self::decode(self::KNOWLEDGE . '/EffectEventMap.json');
-        self::$map = $map;
+        $this->map = $map;
 
         foreach (self::decode(self::KNOWLEDGE . '/EffectDictionary.json')['effects'] as $entry) {
-            self::$effects[(string) $entry['id']] = true;
+            $this->effects[(string) $entry['id']] = true;
         }
 
         foreach (self::decode(self::KNOWLEDGE . '/EventDictionary.json')['events'] as $entry) {
-            self::$events[(string) $entry['id']] = true;
+            $this->events[(string) $entry['id']] = true;
         }
     }
 
@@ -64,16 +64,16 @@ final class EffectEventMapTest extends TestCase
      */
     public function test_both_sides_of_every_link_belong_to_their_closed_vocabulary(): void
     {
-        foreach (self::$map['links'] as $link) {
+        foreach ($this->map['links'] as $link) {
             $effectId = (string) $link['effectId'];
-            self::assertArrayHasKey($effectId, self::$effects, sprintf(
+            self::assertArrayHasKey($effectId, $this->effects, sprintf(
                 'effectId "%s" absent de EffectDictionary — étendre le dictionnaire, jamais la table seule.',
                 $effectId,
             ));
 
             if ($link['eventId'] !== null) {
                 $eventId = (string) $link['eventId'];
-                self::assertArrayHasKey($eventId, self::$events, sprintf(
+                self::assertArrayHasKey($eventId, $this->events, sprintf(
                     'eventId "%s" absent de EventDictionary.',
                     $eventId,
                 ));
@@ -88,24 +88,24 @@ final class EffectEventMapTest extends TestCase
     public function test_every_effect_of_the_vocabulary_gets_an_answer(): void
     {
         $answered = [];
-        foreach (self::$map['links'] as $link) {
+        foreach ($this->map['links'] as $link) {
             $answered[(string) $link['effectId']] = true;
         }
 
-        self::assertSame([], array_keys(array_diff_key(self::$effects, $answered)));
+        self::assertSame([], array_keys(array_diff_key($this->effects, $answered)));
     }
 
     /** `eventId: null` et `relation: none` disent la même chose : l'un sans l'autre est un bug. */
     public function test_the_absence_of_an_event_is_stated_on_both_fields(): void
     {
-        foreach (self::$map['links'] as $link) {
+        foreach ($this->map['links'] as $link) {
             self::assertSame(
                 $link['eventId'] === null,
                 $link['relation'] === 'none',
                 sprintf('Incohérence none/eventId sur "%s".', (string) $link['effectId']),
             );
 
-            self::assertArrayHasKey((string) $link['relation'], self::$map['relations']);
+            self::assertArrayHasKey((string) $link['relation'], $this->map['relations']);
         }
     }
 
@@ -122,7 +122,7 @@ final class EffectEventMapTest extends TestCase
     {
         $rulebook = (string) file_get_contents(self::RULEBOOK);
 
-        foreach (self::$map['links'] as $link) {
+        foreach ($this->map['links'] as $link) {
             /** @var list<string> $rules */
             $rules = $link['rules'];
             self::assertNotEmpty($rules, sprintf('Entrée sans règle : "%s".', (string) $link['effectId']));
@@ -154,7 +154,7 @@ final class EffectEventMapTest extends TestCase
     public function test_no_effect_answers_twice_with_the_same_relation(): void
     {
         $seen = [];
-        foreach (self::$map['links'] as $link) {
+        foreach ($this->map['links'] as $link) {
             $key = $link['effectId'] . '|' . $link['relation'] . '|' . ($link['origin'] ?? '');
             self::assertArrayNotHasKey($key, $seen, sprintf('Doublon : %s.', $key));
             $seen[$key] = true;
@@ -190,7 +190,7 @@ final class EffectEventMapTest extends TestCase
             }
 
             foreach ($matches[1] as $effectId) {
-                if (!isset(self::$effects[$effectId])) {
+                if (!isset($this->effects[$effectId])) {
                     $undeclared[$effectId] = basename($path, '.json');
                 }
             }

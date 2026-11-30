@@ -32,10 +32,12 @@ use PHPUnit\Framework\TestCase;
  */
 final class SchemaOneSevenReadingsTest extends TestCase
 {
+    private ?OnePieceAstAssembler $assembler = null;
+
     private const PLUGIN = __DIR__ . '/../../../../../src/Plugin/OnePieceCardGame';
     private const GOLDEN = __DIR__ . '/../../Fixtures/CardAst/golden';
 
-    private static ?TrackedCardCorpus $corpus = null;
+    private ?TrackedCardCorpus $corpus = null;
 
     /** @return iterable<string, array{array<string, mixed>}> */
     public static function goldens(): iterable
@@ -53,14 +55,14 @@ final class SchemaOneSevenReadingsTest extends TestCase
     public function testTheArtifactIsTheGoldenOne(array $fixture): void
     {
         $number = (string) $fixture['card'];
-        $face = self::corpus()->face($number);
+        $face = $this->corpus()->face($number);
 
         self::assertNotNull($face, $number);
         self::assertSame(
             [$fixture['english']['text'], $fixture['english']['triggerText']],
             [$face->text, $face->triggerText],
         );
-        self::assertSame(self::canonical($fixture['artifact']), self::canonical(self::artifact($number)), $number);
+        self::assertSame(self::canonical($fixture['artifact']), self::canonical($this->artifact($number)), $number);
     }
 
     public function testEveryFormHasItsGoldenCard(): void
@@ -81,12 +83,12 @@ final class SchemaOneSevenReadingsTest extends TestCase
     /** 8.1.3.4, 4.6: the replaced event is a predicate; a replaced K.O. keeps its verb and no `replacedPredicate`. */
     public function testTheReplacedPredicateIsWrittenOnlyWhenTheEventIsAPredicate(): void
     {
-        $damage = self::artifact('EB05-052')['text'][0]['replaces'];
+        $damage = $this->artifact('EB05-052')['text'][0]['replaces'];
         self::assertSame(['would', 'takes_damage', null], [$damage['predicate'], $damage['replacedPredicate'],
             $damage['verb']]);
         self::assertSame(['self_player'], $damage['target']['categories']);
 
-        $ko = self::artifact('EB04-031')['text'][0]['replaces'];
+        $ko = $this->artifact('EB04-031')['text'][0]['replaces'];
         self::assertSame(['would', 'ko'], [$ko['predicate'], $ko['verb']]);
         self::assertArrayNotHasKey('replacedPredicate', $ko);
     }
@@ -97,10 +99,10 @@ final class SchemaOneSevenReadingsTest extends TestCase
      */
     public function testADistinctNameCountIsAModifiersCountOnly(): void
     {
-        $count = self::artifact('OP16-034')['text'][0]['instructions'][0]['modifier']['value'];
+        $count = $this->artifact('OP16-034')['text'][0]['instructions'][0]['modifier']['value'];
         self::assertSame(['card_name', 1, 1000], [$count['distinct'], $count['divisor'], $count['multiplier']]);
 
-        $play = self::artifact('OP06-062')['text'][0]['instructions'][0];
+        $play = $this->artifact('OP06-062')['text'][0]['instructions'][0];
         self::assertSame('card_name', $play['target']['distinct']);
         self::assertStringNotContainsString('"counted"', (string) json_encode($play));
     }
@@ -113,14 +115,14 @@ final class SchemaOneSevenReadingsTest extends TestCase
             ['EB05-046', 1, ['base_power', 7000]], ['OP07-002', 0, ['power', 0]],
         ];
         foreach ($values as [$number, $effect, $value]) {
-            $instruction = self::artifact($number)['text'][$effect]['instructions'][0];
+            $instruction = $this->artifact($number)['text'][$effect]['instructions'][0];
             $fixed = [$instruction['value']['characteristic'], $instruction['value']['value']];
             self::assertSame($value, $fixed, $number);
             self::assertNull($instruction['modifier'], $number);
         }
         // « Your monocolored Leader's base power »: the value is read, and since lexicon 1.26 (E4/5.1.20) the word is
         // the filter `multicolored`, negated (2.3.2, 2.3.6).
-        $monocolored = self::artifact('OP17-005')['text'][1]['instructions'][0];
+        $monocolored = $this->artifact('OP17-005')['text'][1]['instructions'][0];
         self::assertTrue($monocolored['resolved']);
         self::assertSame(['base_power', 8000], [$monocolored['value']['characteristic'], $monocolored['value']['value']]);
     }
@@ -128,18 +130,18 @@ final class SchemaOneSevenReadingsTest extends TestCase
     /** 2.3.6: `multicolored` is the object of `is`, alone or as one side of an alternative (OP13-051). */
     public function testMulticoloredIsAFilterWithNoValue(): void
     {
-        $leaf = self::artifact('OP14-108')['text'][0]['instructions'][0]['condition']['operands'][0];
+        $leaf = $this->artifact('OP14-108')['text'][0]['instructions'][0]['condition']['operands'][0];
         self::assertSame(['is', 'multicolored', null], [$leaf['predicate'], $leaf['object']['filter'],
             $leaf['object']['value']]);
 
-        $any = self::artifact('OP13-051')['text'][0]['instructions'][0]['condition']['object']['filters'][0]['any'];
+        $any = $this->artifact('OP13-051')['text'][0]['instructions'][0]['condition']['object']['filters'][0]['any'];
         self::assertSame(['name', 'multicolored'], array_column($any, 'filter'));
     }
 
     /** 10.2.1.3: the card whose effect is the cause; a window printed again after `or` is one event `or` another. */
     public function testTheCauseOfAnEffectIsTheCardAndTheRepeatedWindowIsOneEvent(): void
     {
-        $event = self::artifact('OP12-081')['text'][1]['windows'][0]['event'];
+        $event = $this->artifact('OP12-081')['text'][1]['windows'][0]['event'];
         $operands = array_column($event['operands'], 'id');
         self::assertSame(['or', ['t1.w0.c0', 't1.w0.c1']], [$event['operator'], $operands]);
         $cause = $event['operands'][1]['cause'];
@@ -147,13 +149,13 @@ final class SchemaOneSevenReadingsTest extends TestCase
         self::assertSame(['t1.w0.c1.cause', ['character']], [$cause['of']['id'], $cause['of']['categories']]);
 
         // « by your opponent's effect »: no card named, no `of`.
-        self::assertArrayNotHasKey('of', self::artifact('EB01-057')['text'][0]['windows'][0]['event']['cause']);
+        self::assertArrayNotHasKey('of', $this->artifact('EB01-057')['text'][0]['windows'][0]['event']['cause']);
     }
 
     /** « additional »: the zone of the `add` before it in the sentence, copied; never across « Then, ». */
     public function testAnAdditionalCardTakesTheSourceOfTheAddBeforeIt(): void
     {
-        $instructions = self::artifact('EB04-031')['text'][1]['instructions'];
+        $instructions = $this->artifact('EB04-031')['text'][1]['instructions'];
         self::assertSame($instructions[0]['from'], $instructions[2]['from']);
         self::assertTrue($instructions[2]['resolved']);
     }
@@ -161,27 +163,27 @@ final class SchemaOneSevenReadingsTest extends TestCase
     /** An action right after a `reveal` that prints its own zone designates the revealed card. */
     public function testTheActionAfterARevealDesignatesTheRevealedCard(): void
     {
-        $instructions = self::artifact('OP06-057')['text'][0]['instructions'];
+        $instructions = $this->artifact('OP06-057')['text'][0]['instructions'];
         self::assertSame(['play', 't0.i1.target'], [$instructions[2]['verb'], $instructions[2]['target']['refersTo']]);
         self::assertNull($instructions[2]['from']);
 
         // A `look_at` before the `reveal`: the reveal is among the cards looked at, the action takes it up by « it ».
-        $looked = self::artifact('OP09-095')['text'][0]['instructions'];
+        $looked = $this->artifact('OP09-095')['text'][0]['instructions'];
         self::assertSame('t0.i1.target', $looked[2]['target']['refersTo']);
     }
 
     /** A duration printed once after « A and B », both continuous; an action that happens once never takes it. */
     public function testADurationPrintedOnceHoldsForBothContinuousInstructions(): void
     {
-        $instructions = self::artifact('OP09-097')['text'][0]['instructions'];
+        $instructions = $this->artifact('OP09-097')['text'][0]['instructions'];
         self::assertSame(['this_turn', 'this_turn'], array_column($instructions, 'duration'));
 
-        $draw = self::artifact('OP09-119')['text'][0]['instructions'];
+        $draw = $this->artifact('OP09-119')['text'][0]['instructions'];
         self::assertSame(['draw', null], [$draw[0]['verb'], $draw[0]['duration']]);
         self::assertSame('this_turn', $draw[1]['duration']);
 
         // « Then, » is another sentence: OP09-093's first `negate` keeps its own duration.
-        $teach = self::artifact('OP09-093')['text'][1]['instructions'];
+        $teach = $this->artifact('OP09-093')['text'][1]['instructions'];
         self::assertSame(
             ['this_turn', 'until_end_of_opponents_next_turn', 'until_end_of_opponents_next_turn'],
             array_column($teach, 'duration'),
@@ -189,10 +191,10 @@ final class SchemaOneSevenReadingsTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private static function artifact(string $number): array
+    private function artifact(string $number): array
     {
-        $face = self::corpus()->face($number);
-        $artifact = self::assemble($number, $face);
+        $face = $this->corpus()->face($number);
+        $artifact = $this->assemble($number, $face);
         $validation = (new OnePieceAstValidator(self::PLUGIN . '/Resources/Schema/CardAst.schema.json'))
             ->validate($artifact, $face?->text, $face?->triggerText);
         self::assertSame([], array_map('strval', $validation->violations), $number);
@@ -201,25 +203,24 @@ final class SchemaOneSevenReadingsTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private static function assemble(string $number, ?CardFace $face): array
+    private function assemble(string $number, ?CardFace $face): array
     {
-        static $assembler = null;
         $dictionary = self::PLUGIN . '/Resources/Dictionary';
-        if ($assembler === null) {
+        if ($this->assembler === null) {
             $lexicon = new OnePieceLexicon($dictionary);
             $selectors = new OnePieceSelectorParser($lexicon, $dictionary);
-            $assembler = new OnePieceAstAssembler(
+            $this->assembler = new OnePieceAstAssembler(
                 $lexicon,
                 new OnePieceTextLexer($lexicon, new OnePieceKeywordExtractor($dictionary . '/keywords.json')),
                 new OnePieceEffectSegmenter($lexicon, $dictionary),
                 new OnePieceInstructionParser($lexicon, $selectors, $dictionary),
                 new OnePieceCostParser($lexicon, $selectors, $dictionary),
-                self::corpus(),
+                $this->corpus(),
                 $dictionary,
             );
         }
 
-        return $assembler->assemble($number, $face);
+        return $this->assembler->assemble($number, $face);
     }
 
     /**
@@ -239,9 +240,9 @@ final class SchemaOneSevenReadingsTest extends TestCase
         );
     }
 
-    private static function corpus(): TrackedCardCorpus
+    private function corpus(): TrackedCardCorpus
     {
-        return self::$corpus ??= new TrackedCardCorpus(
+        return $this->corpus ??= new TrackedCardCorpus(
             self::PLUGIN . '/Cards/cards.normalized.json',
             self::PLUGIN . '/Resources/Dictionary',
         );

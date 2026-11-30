@@ -146,7 +146,7 @@ final class LayersResolverTest extends TestCase
     private const COMMANDER_ANY_CARD = 'commander-any-card';
 
     /** Un compteur d'unicité pour `place()` — deux cartes identiques cohabitent dans ces tests. */
-    private static int $placed = 0;
+    private int $placed = 0;
 
     /** 142.4.b — sans désignation, la Might courante est l'imprimée. */
     public function test_an_undesignated_unit_reads_its_printed_might(): void
@@ -1953,7 +1953,7 @@ final class LayersResolverTest extends TestCase
         int $seatIndex = 0,
     ): CardInstance {
         $card = new CardInstance(
-            sprintf('i-%s-%s-%d-%d-%d', $cardId, $zone->value, $index, $seatIndex, ++self::$placed),
+            sprintf('i-%s-%s-%d-%d-%d', $cardId, $zone->value, $index, $seatIndex, ++$this->placed),
             $cardId,
             $seatIndex,
             $seatIndex,

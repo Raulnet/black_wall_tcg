@@ -35,15 +35,15 @@ use PHPUnit\Framework\TestCase;
  */
 final class EquipKeywordAbilityTest extends TestCase
 {
-    private static ?AstAssembler $assembler = null;
+    private ?AstAssembler $assembler = null;
 
     /** @var array<string, array{rulesText: string, isSpell: bool}> */
-    private static array $cards = [];
+    private array $cards = [];
 
-    public static function setUpBeforeClass(): void
+    protected function setUp(): void
     {
         $root = \dirname(__DIR__, 4);
-        self::$assembler = AstAssemblerFactory::create($root . '/src/Plugin/Riftbound/Resources/Knowledge');
+        $this->assembler = AstAssemblerFactory::create($root . '/src/Plugin/Riftbound/Resources/Knowledge');
 
         $raw = json_decode((string) file_get_contents($root . '/src/Plugin/Riftbound/Resources/Cards/cards.normalized.json'), true);
         foreach ($raw['cards'] ?? $raw as $card) {
@@ -52,7 +52,7 @@ final class EquipKeywordAbilityTest extends TestCase
                 continue;
             }
 
-            self::$cards[$id] = [
+            $this->cards[$id] = [
                 'rulesText' => $card['rules']['text'] ?? '',
                 'isSpell' => \in_array('spell', array_column($card['classification']['cardTypes'] ?? [], 'id'), true),
             ];
@@ -156,7 +156,7 @@ final class EquipKeywordAbilityTest extends TestCase
         $named = 0;
         $withoutDestination = [];
 
-        foreach (self::$cards as $cardId => $card) {
+        foreach ($this->cards as $cardId => $card) {
             if (!str_contains($card['rulesText'], 'Equip')) {
                 continue;
             }
@@ -228,7 +228,7 @@ final class EquipKeywordAbilityTest extends TestCase
     {
         $hostless = [];
 
-        foreach (array_keys(self::$cards) as $cardId) {
+        foreach (array_keys($this->cards) as $cardId) {
             if ($this->hasHostlessAttach($this->assemble($cardId)['abilities'] ?? [])) {
                 $hostless[] = $cardId;
             }
@@ -261,11 +261,11 @@ final class EquipKeywordAbilityTest extends TestCase
     /** @return array<string, mixed> */
     private function assemble(string $cardId): array
     {
-        self::assertArrayHasKey($cardId, self::$cards, "Card {$cardId} not found in normalized corpus.");
-        self::assertInstanceOf(AstAssembler::class, self::$assembler);
-        $card = self::$cards[$cardId];
+        self::assertArrayHasKey($cardId, $this->cards, "Card {$cardId} not found in normalized corpus.");
+        self::assertInstanceOf(AstAssembler::class, $this->assembler);
+        $card = $this->cards[$cardId];
 
-        return self::$assembler->assemble($cardId, $card['rulesText'], $card['isSpell']);
+        return $this->assembler->assemble($cardId, $card['rulesText'], $card['isSpell']);
     }
 
     /**

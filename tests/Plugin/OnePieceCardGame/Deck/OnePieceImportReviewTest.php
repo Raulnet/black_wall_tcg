@@ -32,6 +32,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class OnePieceImportReviewTest extends KernelTestCase
 {
+    private mixed $cards = null;
+
     private const PLUGIN = __DIR__ . '/../../../../src/Plugin/OnePieceCardGame';
     private const FIXTURES = __DIR__ . '/../Fixtures/decks';
     private const KOALA = 'koala_hand_cream_11_10_2026.txt';
@@ -67,7 +69,7 @@ final class OnePieceImportReviewTest extends KernelTestCase
         $set = (new CardSet())->setOriginId('622117')->setName('OP-17 (test)')->setGame($this->game);
         $this->entityManager->persist($this->game);
         $this->entityManager->persist($set);
-        foreach (self::corpusCards() as $number => [$name, $category]) {
+        foreach ($this->corpusCards() as $number => [$name, $category]) {
             $this->card($set, $number, $number, $name, $category);
         }
         $this->card($set, 'OP17-084_p1', 'OP17-084', 'Parallel', OnePieceCardCategory::Character);
@@ -98,7 +100,7 @@ final class OnePieceImportReviewTest extends KernelTestCase
         self::assertSame(50, $result['preview']['main_copies']);
         self::assertSame(\count($result['preview']['lines']), $result['preview']['numbers']);
         self::assertSame(
-            ['card_number' => 'OP17-084', 'name' => self::corpusCards()['OP17-084'][0], 'quantity' => 3,
+            ['card_number' => 'OP17-084', 'name' => $this->corpusCards()['OP17-084'][0], 'quantity' => 3,
                 'section' => 'main', 'position' => 3],
             $result['preview']['lines'][1],
         );
@@ -327,11 +329,10 @@ final class OnePieceImportReviewTest extends KernelTestCase
      * @return array<string, array{string, OnePieceCardCategory}> number => [name, category], for the numbers the
      *                                                             four real lists name and the corpus serves
      */
-    private static function corpusCards(): array
+    private function corpusCards(): array
     {
-        static $cards = null;
-        if (null !== $cards) {
-            return $cards;
+        if (null !== $this->cards) {
+            return $this->cards;
         }
         $wanted = [];
         foreach (glob(self::FIXTURES . '/*.txt') ?: [] as $file) {
@@ -345,14 +346,14 @@ final class OnePieceImportReviewTest extends KernelTestCase
             true,
             flags: \JSON_THROW_ON_ERROR,
         );
-        $cards = [];
+        $this->cards = [];
         foreach ($corpus['cards'] as $card) {
             if (isset($wanted[$card['number']]) && !\in_array($card['number'], self::WITHHELD, true)) {
-                $cards[$card['number']] = [$card['name'], OnePieceCardCategory::from($card['category'])];
+                $this->cards[$card['number']] = [$card['name'], OnePieceCardCategory::from($card['category'])];
             }
         }
 
-        return $cards;
+        return $this->cards;
     }
 
     private function card(CardSet $set, string $printing, string $number, string $name, OnePieceCardCategory $cat): void

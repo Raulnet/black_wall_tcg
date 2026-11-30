@@ -40,6 +40,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class OgnSeerPouchAvaMundoEkkoTest extends KernelTestCase
 {
+    private int $count = 0;
+
     /** @return iterable<string, array{string}> */
     public static function entering(): iterable
     {
@@ -190,8 +192,7 @@ final class OgnSeerPouchAvaMundoEkkoTest extends KernelTestCase
 
     private function place(Boardgame $game, string $cardId, int $seat): CardInstance
     {
-        static $count = 0;
-        $card = new CardInstance(sprintf('i-%s-%d-%d', $cardId, $seat, ++$count), $cardId, $seat, $seat, ZoneId::Battlefield);
+        $card = new CardInstance(sprintf('i-%s-%d-%d', $cardId, $seat, ++$this->count), $cardId, $seat, $seat, ZoneId::Battlefield);
         $game->battlefieldAt(0)->units->add($card);
 
         return $card;
