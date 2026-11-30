@@ -440,7 +440,7 @@ lecture depuis l'état du rang précédent, l'état du rang lu et la ligne `sess
 |---|---|
 | `kind` | le genre du fait (`choose_turn_order`, `mulligan`, `play_card`…), `imposed` pour un pas imposé par les règles, `origin` au rang 0, `rollback` pour un rang recopié |
 | `seat` | le siège du fait, `null` sinon |
-| `moves` | la liste ordonnée, vide pour `origin` et `rollback` ; un vocabulaire fermé, [`StepMoveKind`](../../Service/GameSetup/Step/StepMoveKind.php) : `move`, `shuffle`, `designate`, `turn_order`, `turn_start`, `phase`, `don`, `ready`, `no_draw`, `expire`, `rest`, `attack`, `power`, `clash`, `game_over`, `effect`, `choose`, `ko`, `reveal`, `flip`, `cost`, `mark`, `replace`, `prevent` |
+| `moves` | la liste ordonnée, vide pour `origin` et `rollback`, et vide sans `partial` pour un pas imposé qui ne pose que la demande suivante ([plus bas](#rang-vide)) ; un vocabulaire fermé, [`StepMoveKind`](../../Service/GameSetup/Step/StepMoveKind.php) : `move`, `shuffle`, `designate`, `turn_order`, `turn_start`, `phase`, `don`, `ready`, `no_draw`, `expire`, `rest`, `attack`, `power`, `clash`, `game_over`, `effect`, `choose`, `ko`, `reveal`, `flip`, `cost`, `mark`, `replace`, `prevent` |
 | `partial` | présente et `true` quand le pas n'est pas encore dit par le vocabulaire : les mouvements sont alors la différence des deux états, les `effect` du rang à leur place ([plus bas](#effet)) |
 
 L'ordre de chaque pas de la mise en place suit sa règle ([`SetupSteps`](../../Service/GameSetup/Step/SetupSteps.php)),
@@ -534,6 +534,16 @@ de Vie prises s'il y en a, puis `game_over` — le combat reste à son étape de
 | `replace` | `seat`, `card`, `effect`, `instead` | l'effet `effect` de `card` remplace ce qui allait arriver : `instead` vaut `ko` (le K.O. qui attend), `leave` (un départ du terrain, `knockOut.to`) ou `damage` (le dégât du combat) ; les mouvements de son action suivent ([plus bas](#remplacement)) |
 | `prevent` | `seat`, `card`, `by` | le K.O. visant `card`, au siège `seat`, échoue : l'effet en cours `cannot` nommé `by` le protège (`1.3.3`, [plus bas](#remplacement)) |
 | `mark` | `seat`, `cards`, `modifies`, `name`, `until` | ce qui se pose sur ces cartes, lu tel quel dans `effects[]` : `keyword` (le mot-clef accordé), `cannot` (le verbe interdit), `negate` (la fenêtre annulée), `can`, `deferred` — `player` et `cards: []` pour un effet sur un joueur — ou un `[Une fois par tour]` utilisé (`once_per_turn`, `name` l'effet, lu dans `resolution.activated`) ([ci-dessous](#valeurs)) |
+
+<a id="rang-vide"></a>
+
+**Un rang servi par une liste vide** : un pas imposé dont les deux états ne diffèrent que par `pending` — rien n'a
+bougé, seule la demande suivante est posée (après un `give_don`, un contre, un `play_card`, un `block`, un
+`respond_to_effect`, un `discard_character`) — sert `moves: []` sans `partial`. Aucun genre de mouvement ne nomme la
+demande : elle est la clef `pending` de l'état, servie à côté. Toute autre différence et le rang est dit par une autre
+lecture, ou reste `partial` ([`RequestSteps`](../../Service/GameSetup/Step/RequestSteps.php#demande),
+[ADR 0475](../../../../../docs/adr/0475-deux-reponses-de-raulnet-sur-la-mesure-de-cloture-one-piece-le-rang-qui-ne-pose-qu-une-demande-est-servi-par-une-liste-vide-le-genre-du-garde-se-lit-dans-les-etats.md),
+fiche E5/5.2.1).
 
 <a id="effet"></a>
 
