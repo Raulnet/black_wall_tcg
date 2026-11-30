@@ -67,6 +67,19 @@ export function requestOf(model) {
 }
 
 function targetOf(model) {
+    const request = targetShape(model);
+    const shown = visibleIds(model);
+
+    // Une candidate que le plateau ne dessine pas (une carte regardée du deck) : la fenêtre (4.17, `board-look.js`).
+    return request === null || request.candidates.some((id) => !shown.has(id)) ? null : request;
+}
+
+/**
+ * Une désignation telle que l'offre la sert — `choose_target` énumérées, « Ne rien choisir », au plus une désignation
+ * de N cartes en `arrangements` —, ses candidates où qu'elles soient ; `null` pour toute autre forme. Le panneau la
+ * pose quand le plateau dessine ses candidates (`requestOf()`), la fenêtre de consultation sinon (E6/4.17).
+ */
+export function targetShape(model) {
     const actions = model.actions ?? [];
     const arrangements = model.arrangements ?? [];
     if (arrangements.some((one) => one.kind !== CHOOSE_TARGET || one.sides)
@@ -86,8 +99,7 @@ function targetOf(model) {
         return null;
     }
     const candidates = [...new Set([...picks.keys(), ...(arranged?.candidates ?? [])])];
-    const shown = visibleIds(model);
-    if (candidates.length === 0 || candidates.some((id) => !shown.has(id))) {
+    if (candidates.length === 0) {
         return null;
     }
     const sizes = arranged ? arranged.sizes : [...new Set(actions.filter((one) => one.kind === CHOOSE_TARGET)

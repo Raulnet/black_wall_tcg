@@ -1,6 +1,6 @@
 /*
  * LE PLATEAU ONE PIECE JOUE LA PARTIE — one-piece E6/4.3, E6/4.5, E6/4.6, E6/4.6.1, E6/4.7, E6/4.8, E6/4.10, E6/4.11,
- * E6/4.12, E6/4.16, E6/4.19, E6/4.20, E6/4.29, E6/4.30, E6/4.31.
+ * E6/4.12, E6/4.16, E6/4.17, E6/4.19, E6/4.20, E6/4.29, E6/4.30, E6/4.31.
  * Le seul module qui ENVOIE : `POST /advance` tant que la
  * projection le demande, `POST /action` quand la partie attend le joueur, chacun `{seq, …}` au rang qu'il a lu
  * (`.agent/routing.md`) — rien d'autre.
@@ -39,8 +39,9 @@
  *      rang revient, sa projection à jour —, et la carte jouée ensuite se pose sans tampon si elles la couvrent ; les
  *      demandes d'effet `target` et `choice` (E6/4.16, `board-request-gesture.js`) : les cartes que l'offre nomme
  *      surlignées, un clic désigne, « Confirm » (Entrée) valide une désignation de plusieurs, « Choose nothing »,
- *      « Yes » / « No » (Entrée, Échap) dans la Demande, les options en modale ; un rangement ou l'ordre des effets
- *      (4.17) l'arrête, imprimé par son genre ;
+ *      « Yes » / « No » (Entrée, Échap) dans la Demande, les options en modale ; regarder les cartes du deck et en
+ *      garder, ranger (`place_in_order`) et l'ordre de ses effets (`order`) dans la fenêtre de consultation `OpLook`
+ *      (E6/4.17, `board-look-gesture.js`), « Valider » (Entrée) envoyant la répartition une fois ;
  *   3. sinon, si `projection.advance` est vrai : un pas, `POST /advance`.
  * CONCÉDER (E6/4.22, E5/4.35) : à tout moment d'une partie en cours, le bouton des outils ouvre sa confirmation
  * (`board-end-gesture.js`) ; confirmée, `POST /concede` part, sans corps ni `seq` (`concedeRequest()`, la SEULE
@@ -72,6 +73,8 @@ import { discardGesture } from './board-discard-gesture.js';
 import { TRIGGER } from './board-trigger.js';
 import { CHOICE, TARGET, requestOf } from './board-request.js';
 import { requestGesture } from './board-request-gesture.js';
+import { ORDER, lookOf } from './board-look.js';
+import { lookGesture } from './board-look-gesture.js';
 import { dragBoard } from './board-drag.js';
 import { playStep } from './board-step.js';
 import { primitives, refusalHtml } from './board-anim.js';
@@ -82,7 +85,7 @@ import { closeCardMenu } from './board-card-menu.js';
 
 /** Ce que l'écran sait poser au joueur ; toute autre demande l'arrête. */
 const ASKED = [...Object.keys(ANSWERS), 'main', 'pay', 'block', 'counter', ATTACK_TARGET, DISCARD_CHARACTER, TRIGGER,
-    TARGET, CHOICE];
+    TARGET, CHOICE, ORDER];
 
 /** Les genres de pas qui ne sont la décision d'aucun siège. */
 const NOBODY = ['imposed', 'origin', 'rollback'];
@@ -177,14 +180,18 @@ async function answer(game, model) {
         // La demande `main` sans réponse que l'écran sache poser : il s'arrête (E6/4.5, E6/4.6, E6/4.7, E6/4.10).
         return false;
     }
-    if ([TARGET, CHOICE].includes(model.awaiting.kind) && requestOf(model) === null) {
-        // Une demande d'effet que l'écran ne pose pas (un rangement, l'ordre des effets : 4.17) : il s'arrête dessus.
+    // Regarder, ranger, l'ordre de ses effets : la fenêtre de consultation (E6/4.17).
+    const look = lookOf(model);
+    if ([TARGET, CHOICE, ORDER].includes(model.awaiting.kind) && requestOf(model) === null && look === null) {
+        // Une demande d'effet que l'écran ne pose ni au panneau ni en fenêtre : il s'arrête dessus.
         return false;
     }
     let asked;
     const aimed = model.awaiting.kind === ATTACK_TARGET ? await aimedTarget(game, model) : null;
     if (aimed) {
         asked = aimed;
+    } else if (look) {
+        asked = await lookGesture(game, model, look);
     } else if (model.awaiting.kind === 'mulligan') {
         asked = await mulligan(game);
     } else {

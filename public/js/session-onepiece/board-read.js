@@ -204,7 +204,9 @@ function readSeat(seat, position, servedSeats, derived = {}) {
         characters: listOf(zones.character).map(card),
         stage: listOf(zones.stage).map(card)[0] ?? null,
         hand: { count: countOf(zones.hand), cards: listOf(zones.hand).map(card) },
-        deck: { count: countOf(zones.deck) },
+        // Les cartes du deck telles que servies : de dos, sauf celles qu'un effet du lecteur regarde
+        // (`OnePieceHiddenCards#vues`) — la fenêtre de consultation les montre (E6/4.17).
+        deck: { count: countOf(zones.deck), cards: listOf(zones.deck).map(card) },
         trash: { count: countOf(zones.trash), cards: listOf(zones.trash).map(card) },
         life: { count: countOf(zones.life), cards: listOf(zones.life).map(card) },
         don: donCounts(seat?.don),

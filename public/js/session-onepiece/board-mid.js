@@ -22,7 +22,8 @@ import { triggerAskHtml, triggerCard, triggerInPlayHtml } from './board-trigger.
 import { endShape } from './board-end.js';
 import { effectInPlayHtml } from './board-effect.js';
 import { negatedOf } from './board-values.js';
-import { CHOICE, TARGET, requestAskHtml, requestOf } from './board-request.js';
+import { CHOICE, TARGET, requestAskHtml, requestOf, sourceName } from './board-request.js';
+import { ORDER, lookAskHtml, lookOf } from './board-look.js';
 import { idleHtml, keepPlayingHtml } from './board-idle.js';
 
 const STEPS = ['attack', 'block', 'counter', 'damage', 'end'];
@@ -192,8 +193,9 @@ export function askHtml(model, t, options = {}) {
     if (model.awaiting) {
         const mine = model.awaiting.seat === model.viewer;
         const kind = escapeHtml(model.awaiting.kind ?? '');
-        // Une demande d'effet que l'écran ne sait pas poser (un rangement, un ordre, 4.17) reste imprimée (E6/4.16).
-        const posed = ![TARGET, CHOICE].includes(model.awaiting.kind) || requestOf(model) !== null;
+        // Une demande d'effet que l'écran ne sait poser ni au panneau (E6/4.16) ni en fenêtre (E6/4.17) reste imprimée.
+        const posed = ![TARGET, CHOICE, ORDER].includes(model.awaiting.kind) || requestOf(model) !== null
+            || lookOf(model) !== null;
         if (mine && options.live && posed && Object.hasOwn(QUESTIONS, model.awaiting.kind)) {
             return `<section class="op-side__ask" data-ask-kind="${kind}"${aria}>`
                 + QUESTIONS[model.awaiting.kind](t, model.actions ?? [], model, options.catalogue ?? {})
@@ -259,8 +261,11 @@ const QUESTIONS = {
     // La carte de Vie à `[Déclenchement]` (E6/4.20, `board-trigger.js`) : l'activer, ou la garder en main.
     trigger: (t, actions, model, catalogue) => triggerAskHtml(model, t, catalogue),
     // Les demandes d'effet (E6/4.16, `board-request.js`) : cibler, ne rien choisir, oui ou non, une option.
-    target: (t, actions, model, catalogue) => requestAskHtml(model, t, catalogue),
+    target: (t, actions, model, catalogue) => requestAskHtml(model, t, catalogue)
+        ?? lookAskHtml(model, t, sourceName(model, catalogue)),
     choice: (t, actions, model, catalogue) => requestAskHtml(model, t, catalogue),
+    // Regarder, ranger, l'ordre de ses effets (E6/4.17, `board-look.js`) : la question ici, la réponse en fenêtre.
+    order: (t, actions, model, catalogue) => lookAskHtml(model, t, sourceName(model, catalogue)),
 };
 
 /**
