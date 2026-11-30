@@ -223,6 +223,10 @@ test('un effet en cours au panneau : le survol d’une carte de la main puis d�
         await expect(board.locator('[data-ask] [data-ask-kind="target"]')).toBeVisible({ timeout: 60_000 });
         const effectText = board.locator('[data-in-play] .op-side__text [data-card-text]');
         await expect(effectText).toHaveText(HARUTA);
+        // La demande est posée à l'écran (E6/4.16) : ses cibles du terrain abaissent les mains, Espace les remonte.
+        await expect(board).toHaveAttribute('data-hands', 'lowered');
+        await page.keyboard.press('Space');
+        await expect(board).toHaveAttribute('data-hands', 'shown');
 
         const hand = board.locator('[data-hand="bottom"] > .op-card[data-card]').first();
         await hand.hover();

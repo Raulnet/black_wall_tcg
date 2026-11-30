@@ -9,7 +9,9 @@
  * joueur en joue une à l'écran (E6/4.10 — le premier attaquant offert, sa première cible servie, au clic, « Attack »),
  * puis passe son tour. Quand le CPU attaque, l'écran pose les demandes
  * `block` et `counter` (E6/4.8) : le scénario clique « Don't block » et « Don't counter » ; la demande `trigger`
- * (E6/4.20), « Don't activate — keep it ». Une question que l'écran ne sait pas encore poser (un effet) l'arrête,
+ * (E6/4.20), « Don't activate — keep it ». Les demandes d'effet que l'écran pose (E6/4.16 : cibler, ne rien
+ * choisir, oui ou non, une option) se répondent À L'ÉCRAN — le refus offert par `Échap`, sinon les cartes surlignées,
+ * sinon la première option. Une question que l'écran ne sait pas encore poser (un rangement, 4.17) l'arrête,
  * imprimée telle quelle : le scénario y répond alors PAR LES ROUTES — le refus offert —, puis recharge la page, qui reprend la partie seule (écart au cadrage, fiche 4.5).
  */
 
@@ -202,6 +204,53 @@ test('« End turn » au clic au tour 1, le tour du CPU se déroule, puis la touc
 const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
     'choose_nothing', 'decline_replacement'];
 
+/** Une réponse sans action énumérée (un rangement, 4.17) : les premières candidates de l'arrangement servi. */
+function arrangedOf(projection) {
+    const one = projection.arrangements[0];
+    const ids = one.candidates.slice(0, one.sizes[0]).join(',');
+
+    return { kind: one.kind, id: `${one.kind}:${ids}${one.sides ? '=0' : ''}` };
+}
+
+/**
+ * Une demande d'effet posée à l'écran (E6/4.16) : la modale des options, la touche `1` ; un refus offert (« Choose
+ * nothing », « No », « Don't replace »), `Échap` ; sinon les candidates surlignées cliquées jusqu'à une réponse, puis
+ * `Entrée` pour une désignation de plusieurs. Rend le genre de la réponse donnée.
+ */
+async function answerRequest(page, board) {
+    if (await board.locator('.op-veil[data-request]').isVisible()) {
+        await page.keyboard.press('1');
+
+        return 'option';
+    }
+    const refusal = board.locator('[data-ask] [data-answer][data-key="escape"]');
+    if (await refusal.count() > 0) {
+        const kind = await refusal.first().getAttribute('data-answer');
+        await page.keyboard.press('Escape');
+
+        return kind;
+    }
+    const yes = board.locator('[data-ask] [data-ask-kind="choice"] [data-answer][data-key="enter"]');
+    if (await yes.count() > 0) {
+        await page.keyboard.press('Enter');
+
+        return 'apply';
+    }
+    const confirm = board.locator('[data-ask] [data-request-confirm]');
+    const cards = board.locator('.op-card.fx-select');
+    if (await confirm.count() === 0) {
+        await cards.first().click();
+
+        return 'choose_target';
+    }
+    for (let i = 0; i < await cards.count() && !(await confirm.getAttribute('data-answer')); i += 1) {
+        await cards.nth(i).click();
+    }
+    await page.keyboard.press('Enter');
+
+    return 'choose_target_n';
+}
+
 const api = async (page, method, url, data) => {
     const response = await page.request[method](url, data ? { data } : undefined);
     const body = await response.json();
@@ -236,10 +285,21 @@ test('@long le joueur passe chaque tour jusqu’à la fin de la partie : l’éc
     // Les attaques du joueur (E6/4.10) : le tour, l'attaquant et sa cible ; et les tours où une attaque était offerte.
     const attacks = [];
     const offeredTurns = new Set();
+    // Les demandes d'effet que l'écran pose (E6/4.16) : leur refus à l'écran, sinon leur première réponse.
+    const posedRequest = board.locator('[data-ask] [data-ask-kind="target"] [data-request-by],'
+        + ' [data-ask] [data-ask-kind="choice"] [data-answer], .op-veil[data-request]');
+    const onScreen = [];
     for (let guard = 0; guard < 600; guard += 1) {
         await expect(over.or(endTurn(board)).or(stopped).or(refuse).first()).toBeVisible({ timeout: 180_000 });
         if (await over.isVisible()) {
             break;
+        }
+        if (await posedRequest.first().isVisible()) {
+            const rank = Number(await board.getAttribute('data-sequence'));
+            onScreen.push(await answerRequest(page, board));
+            await expect.poll(async () => Number(await board.getAttribute('data-sequence')), { timeout: 60_000 })
+                .toBeGreaterThan(rank);
+            continue;
         }
         if (await refuse.first().isVisible()) {
             const rank = Number(await board.getAttribute('data-sequence'));
@@ -286,7 +346,7 @@ test('@long le joueur passe chaque tour jusqu’à la fin de la partie : l’éc
             continue;
         }
         const action = DECLINES.map((kind) => projection.legalActions.find((one) => one.kind === kind))
-            .find(Boolean) ?? projection.legalActions[0];
+            .find(Boolean) ?? projection.legalActions[0] ?? arrangedOf(projection);
         answered.push(`${projection.awaiting.kind}→${action.kind}`);
         await api(page, 'post', `/api/sessions/${id}/action`, { seq: projection.sequence, actionId: action.id });
         compared += (await played(page)).filter((entry) => entry[0] === 'clash').length;
@@ -330,7 +390,8 @@ test('@long le joueur passe chaque tour jusqu’à la fin de la partie : l’éc
     console.log(`partie #${id} : tour ${projection.state.turn}, issue ${JSON.stringify(projection.outcome)}, `
         + `${presses} « End turn », ${clicked.length} refus cliqués (${clicked.filter((k) => k === 'no_block').length}`
         + ` no_block, ${clicked.filter((k) => k === 'no_counter').length} no_counter), ${answered.length} réponses par`
-        + ` les routes (${answered.join(', ')}), ${compared} comparaisons jouées à l'écran pour ${served.clash}`
+        + ` les routes (${answered.join(', ')}), ${onScreen.length} demandes d'effet à l'écran`
+        + ` (${onScreen.join(', ')}), ${compared} comparaisons jouées à l'écran pour ${served.clash}`
         + ` servies (${served.failed} ratées, ${served.life} cartes de Vie prises, ${served.ko} K.O.), `
         + `${attacks.length} attaques du joueur sur ${offeredTurns.size} tours où elle était offerte, ${seconds} s`);
     expect(attacks.length, 'une attaque du joueur par tour où elle est offerte').toBe(offeredTurns.size);
@@ -338,6 +399,9 @@ test('@long le joueur passe chaque tour jusqu’à la fin de la partie : l’éc
     expect(compared, 'chaque comparaison servie jouée à l’écran').toBe(served.clash);
     expect(answered.filter((one) => /^(block|counter|trigger)→/.test(one)), 'l’écran pose block, counter et trigger')
         .toEqual([]);
+    // Une demande d'effet ne passe plus par les routes que si l'écran ne la pose pas (un rangement, 4.17) (E6/4.16).
+    expect(answered.filter((one) => /^(target|choice)→(?!place_in_order|resolve_first)/.test(one)),
+        'l’écran pose cibler, ne rien choisir, oui ou non, une option').toEqual([]);
     expect(projection.outcome).not.toBeNull();
     expect(errors).toEqual([]);
 });

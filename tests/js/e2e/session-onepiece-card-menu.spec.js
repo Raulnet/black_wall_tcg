@@ -293,6 +293,10 @@ test('le clic droit sur une carte de la main puis sur un Personnage adverse : «
         const board = page.locator('[data-op-board]');
         const ask = board.locator('[data-ask] [data-ask-kind="target"]');
         await expect(ask).toBeVisible({ timeout: 60_000 });
+        // La demande est posée à l'écran (E6/4.16) : ses cibles du terrain abaissent les mains, Espace les remonte.
+        await expect(board).toHaveAttribute('data-hands', 'lowered');
+        await page.keyboard.press('Space');
+        await expect(board).toHaveAttribute('data-hands', 'shown');
 
         const hand = board.locator('[data-hand="bottom"] > .op-card[data-card]').first();
         await hand.click({ button: 'right' });
