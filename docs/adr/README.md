@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**408 ADR.**
+**410 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -414,3 +414,5 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0468](0468-le-teardown-par-classe-est-abandonne-les-releves-des-parties-simulees-s-ecrivent-dans-un-json-compare-a-la-fin.md) | 2026-11-30 | acceptée | Le `tearDown` par classe est abandonné ; les relevés des parties simulées s'écrivent dans un JSON, comparé à la fin |
 | [0469](0469-quatre-reponses-de-raulnet-sur-la-partie-nulle-one-piece-et-une-action-qui-remet-le-compte-des-tours-passes-a-zero.md) | 2026-11-30 | acceptée — complète l'ADR 0463 | Quatre réponses de Raulnet sur la partie nulle One Piece, et une action qui remet le compte des tours passés à zéro |
 | [0470](0470-la-fenetre-de-detail-one-piece-la-carte-a-30-pour-cent-de-la-hauteur-le-texte-toujours-a-droite-le-menu-au-trait-fin.md) | 2026-11-30 | acceptée — remplace le point 1 de l'ADR 0465 | La fenêtre de détail One Piece : la carte à 30 % de la hauteur, le texte toujours à droite, le menu au trait fin |
+| [0471](0471-trois-reponses-de-raulnet-sur-la-fenetre-de-detail-one-piece-l-ecran-etroit-laisse-le-jeton-du-trait-garde-le-texte-suit-la-hauteur.md) | 2026-11-30 | acceptée | Trois réponses de Raulnet sur la fenêtre de détail One Piece : l'écran étroit laissé, le jeton du trait gardé, le texte suit la hauteur |
+| [0472](0472-quatre-reponses-de-raulnet-sur-les-tours-passes-a-l-ecran-one-piece-la-part-de-chacun-le-bouton-pres-de-la-fin-de-phase-je-continue.md) | 2026-11-30 | acceptée | Quatre réponses de Raulnet sur les tours passés à l'écran One Piece : la part de chacun, le bouton près de la fin de phase, « Je continue » |
