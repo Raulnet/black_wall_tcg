@@ -43,6 +43,10 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * `[Once Per Turn]` used** ([`OncePerTurnMarks`](OncePerTurnMarks.php)) is a `mark` served in every rank, `partial` or
  * not, beside the `effect` of its card.
  *
+ * <a id="demande"></a>
+ * **An imposed rank that only poses the next request** ([`RequestSteps`](RequestSteps.php#demande), E5/5.2.1) is
+ * served by an empty list, without `partial`: nothing moved, and the request is the state's own key.
+ *
  * <a id="fin"></a>
  * **The rank where the game ends** ends with `game_over` ([`EndSteps`](EndSteps.php#fin), E5/4.28), `partial` or not:
  * the end is read in the two states whatever came before it.
@@ -76,7 +80,7 @@ final readonly class StepMoves
         $moves = null === $fact
             ? SetupSteps::imposed($before, $after) ?? TurnSteps::imposed($before, $after)
                 ?? DamageSteps::imposed($before, $after, $power) ?? EndSteps::imposed($before, $after, $power)
-                ?? EffectCards::imposed($before, $after, $texts, $power)
+                ?? EffectCards::imposed($before, $after, $texts, $power) ?? RequestSteps::imposed($before, $after)
             : SetupSteps::fact($before, $after, $fact) ?? TurnEndSteps::fact($before, $after, $fact)
                 ?? MainSteps::fact($before, $after, $fact) ?? AttackSteps::fact($before, $after, $fact)
                 ?? BlockSteps::fact($before, $after, $fact) ?? CounterSteps::fact($before, $after, $fact)

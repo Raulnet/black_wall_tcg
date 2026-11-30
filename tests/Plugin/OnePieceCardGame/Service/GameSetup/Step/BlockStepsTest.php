@@ -10,6 +10,7 @@ use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalKey;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\RankLines;
+use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\RequestSteps;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepFact;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepNames;
@@ -99,7 +100,8 @@ final class BlockStepsTest extends TestCase
 
     /**
      * An `[On Block]` card blocks: the block itself serves its two moves; the ranks of its effect that follow — until
-     * its target is asked — stay `partial`, `battle.blocked` served as the state has it.
+     * its target is asked — stay `partial`, but the one that only poses the next request (8.6), served by an empty
+     * list (E5/5.2.1, `RequestSteps`); `battle.blocked` served as the state has it.
      */
     public function test_the_ranks_of_an_on_block_effect_stay_partial(): void
     {
@@ -112,7 +114,10 @@ final class BlockStepsTest extends TestCase
         for ($ranks = 0; RequestKind::Target !== $state->pending?->kind; ++$ranks) {
             $next = self::referee()->step($state);
             self::assertNotNull($next, 'the [On Block] asks its target');
-            self::assertTrue(StepMoves::of($state, $next->state, null)->partial, $next->procedure->rule());
+            $moves = StepMoves::of($state, $next->state, null);
+            $alone = [] === RequestSteps::imposed($state, $next->state);
+            self::assertSame(!$alone, $moves->partial, $next->procedure->rule());
+            self::assertTrue(!$alone || [] === $moves->moves, $next->procedure->rule());
             $state = $next->state;
         }
         self::assertGreaterThan(0, $ranks);

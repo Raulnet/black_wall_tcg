@@ -10,6 +10,7 @@ use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalKey;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\RankLines;
+use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\RequestSteps;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepFact;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepNames;
@@ -117,7 +118,8 @@ final class AttackStepsTest extends TestCase
 
     /**
      * Kaido's Leader prints « [When Attacking] … DON!! −1 » (ADR 0251): the ranks that follow its target — the
-     * effects of the attack (7.1.1.3) — stay `partial` until their fiche.
+     * effects of the attack (7.1.1.3) — stay `partial` until their fiche, but the one that only poses the next
+     * request (8.6), served by an empty list (E5/5.2.1, `RequestSteps`).
      */
     public function test_the_ranks_of_a_when_attacking_effect_stay_partial(): void
     {
@@ -128,7 +130,10 @@ final class AttackStepsTest extends TestCase
         for ($ranks = 0; RequestKind::Choice !== $state->pending?->kind; ++$ranks) {
             $next = self::referee()->step($state);
             self::assertNotNull($next, 'the window of the [When Attacking] opens');
-            self::assertTrue(StepMoves::of($state, $next->state, null)->partial, $next->procedure->rule());
+            $moves = StepMoves::of($state, $next->state, null);
+            $alone = [] === RequestSteps::imposed($state, $next->state);
+            self::assertSame(!$alone, $moves->partial, $next->procedure->rule());
+            self::assertTrue(!$alone || [] === $moves->moves, $next->procedure->rule());
             $state = $next->state;
         }
         self::assertGreaterThan(0, $ranks);
