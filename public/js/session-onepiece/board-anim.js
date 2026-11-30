@@ -25,6 +25,7 @@ import { playEnd } from './board-end-gesture.js';
 import { cardTextHtml, effectShape, waitHtml } from './board-effect.js';
 import { arrival, handCount, handDelta, movedPrims } from './board-moved-anim.js';
 import { valuesPrims } from './board-values-anim.js';
+import { replacePrims } from './board-replace-anim.js';
 import { negatedOf } from './board-values.js';
 import { donRoute, donSelector } from './board-don.js';
 
@@ -182,6 +183,8 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
         ...movedPrims(kit),
         // Les valeurs, les marques et les durées d'un effet (E6/4.14) : `power`, `cost`, `mark`, `expire`.
         ...valuesPrims(kit),
+        // Les remplacements et la protection qui joue (E6/4.21) : `replace`, `prevent`.
+        ...replacePrims(kit),
         shuffle: (call) => (pile(call.seat, call.zone) ? anim.shuffle(pile(call.seat, call.zone)) : null),
         banner: (call) => {
             if (call.gutter) {

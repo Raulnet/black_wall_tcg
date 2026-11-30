@@ -42,6 +42,8 @@
  *   | `mark` (E5/4.21, E6/4.14)             | `mark`          | `badge` sur la carte ou le joueur      |
  *   | `expire` d'une marque, d'un coût      | `expire`        | `unbadge`, `value`                     |
  *   | (les effets en file, servis)          | `waiting`       | `badge` « en attente »                 |
+ *   | `replace` (E5/4.27, E6/4.21)          | `replace`       | le fait remplacé à mi-course, qui revient |
+ *   | `prevent` (E5/4.27, E6/4.21)          | `prevent`       | `badge` bouclier si absent, `deflect`  |
  *
  * Les piles sont le deck et la Défausse (`PILES`) : une carte y entre et en sort sans place dessinée. Les mouvements
  * qui se suivent avec le même trajet (ou les mélanges qui se suivent) forment UN temps : les deux mélanges du rang 1
@@ -142,6 +144,11 @@
  * rang `partial` (le `[Une fois par tour]` utilisé y est servi, ADR 0456 point 5) : ce n'est pas un trajet. Un
  * `expire` dit par son `modifies` ce qui retombe, sur des cartes ou sur un joueur.
  *
+ * LES REMPLACEMENTS ET LA PROTECTION QUI JOUE (E6/4.21, lignes 5.2.15 et 5.2.18, `board-replace.js`) : `replace` est
+ * un temps à lui, après l'`effect` qui remplace et avant les mouvements de son action — le fait remplacé, lu dans le
+ * plateau d'AVANT, part à mi-course et revient, puis la suite servie se joue par ses genres. `prevent` est un temps à
+ * lui après le `clash` : le bouclier de la carte encaisse, et le verdict du choc dit « Protected » au lieu de « Hit ».
+ *
  * Il ne DÉCIDE rien (`.agent/plateau.md`) : aucun mouvement inventé, aucun retiré, sauf ceux d'un pas `partial` —
  * la différence de deux états, sans ordre garanti — dont l'écran ne joue que les bannières et la phase ; ses cartes
  * se posent sans voyager. Un genre connu mais pas encore joué (`KNOWN_UNPLAYED`) ne donne aucun appel ; tout autre
@@ -157,10 +164,12 @@ import { EFFECT, effectCall, waitingCall } from './board-effect.js';
 import { FLIP, KO, REVEAL, flipCall, groupsOf, koCall, landed, millCall, returningOf, revealCall } from
     './board-moved.js';
 import { CHOOSE, chooseCall } from './board-request.js';
+import { PREVENT, REPLACE, preventCall, replaceCall } from './board-replace.js';
 import { COST, MARK, costCall, expiring, expiringCard, lastingOf, markCall } from './board-values.js';
 
 export const MOVE_KINDS = ['move', 'shuffle', 'designate', 'turn_order', 'turn_start', 'phase', 'don', 'ready',
-    'no_draw', 'expire', 'rest', 'attack', 'power', 'clash', GAME_OVER, EFFECT, KO, REVEAL, FLIP, COST, MARK, CHOOSE];
+    'no_draw', 'expire', 'rest', 'attack', 'power', 'clash', GAME_OVER, EFFECT, KO, REVEAL, FLIP, COST, MARK, CHOOSE, REPLACE,
+    PREVENT];
 
 /**
  * Les genres que le serveur sert et que l'écran CONNAÎT sans les jouer encore : un mouvement de ces genres ne lève
@@ -205,7 +214,7 @@ export function planStep(step, after, viewer, before = null, lines = []) {
         if (!MOVE_KINDS.includes(move.kind)) {
             throw new Error(`unknown_move:${move.kind}`);
         }
-        const call = moveCall(move, groups.get(at) ?? null, after, viewer, step, lines);
+        const call = moveCall(move, groups.get(at) ?? null, { after, before }, viewer, step, lines);
         if (call !== null && !(step.partial && (isCard(call) || call.op === 'expire'))) {
             calls.push(call);
         }
@@ -228,7 +237,13 @@ export function planStep(step, after, viewer, before = null, lines = []) {
  * L'appel d'un mouvement servi ; un départ du terrain qui emporte le `don` de ses DON!! (E6/4.13, 5.3.9) le porte en
  * `returning`, joué en même temps que lui.
  */
-function moveCall(move, group, after, viewer, step, lines) {
+function moveCall(move, group, { after, before }, viewer, step, lines) {
+    if (move.kind === REPLACE) {
+        return replaceCall(move, numberOf(after, move.card), before);
+    }
+    if (move.kind === PREVENT) {
+        return preventCall(move, numberOf(after, move.card));
+    }
     if (move.kind === EFFECT) {
         return effectCall(move, numberOf(after, move.card), lines, step.sequence);
     }
@@ -378,6 +393,9 @@ function clashCall(move, after, step) {
         verdict = { key: 'clash.failed', holes: {} };
     } else if (after?.outcome) {
         verdict = { key: 'clash.final', holes: {} };
+    } else if (moves.some((one) => one.kind === PREVENT && one.card === move.target)) {
+        // La protection qui joue (E6/4.21, 5.2.15) : le K.O. de la cible échoue, servi par son `prevent`.
+        verdict = { key: 'clash.protected', holes: {} };
     } else if (moves.some((one) => one.kind === KO)) {
         verdict = { key: 'clash.ko', holes: {} };
     } else if (lives + waiting > 0) {
@@ -574,7 +592,7 @@ function arrivedOf(model, id) {
 
 function isCard(call) {
     return ['enter', 'leave', 'move', 'count', 'don', 'ready', 'rest', 'attack', 'power', 'present', 'life', 'ko',
-        'trigger', 'release', 'mill', REVEAL, FLIP, COST].includes(call.op);
+        'trigger', 'release', 'mill', REVEAL, FLIP, COST, REPLACE].includes(call.op);
 }
 
 /** Les appels qui se suivent sur le même trajet font un temps ; chacun y porte son rang dans son siège. */
@@ -612,7 +630,7 @@ function groupOf(call) {
         return FLIP;
     }
     if (['rest', 'attack', 'power', 'clash', 'life', 'ko', 'trigger', 'release', EFFECT, 'waiting', REVEAL, COST,
-        MARK].includes(call.op)) {
+        MARK, REPLACE, PREVENT].includes(call.op)) {
         return null;
     }
     if (call.returning) {
@@ -631,7 +649,7 @@ function seatOf(call) {
         return call.to.seat;
     }
     if (['don', 'ready', 'no_draw', 'score', 'expire', 'rest', 'power', 'life', 'trigger', EFFECT, REVEAL, COST,
-        MARK].includes(call.op)) {
+        MARK, REPLACE, PREVENT].includes(call.op)) {
         return call.seat;
     }
 
@@ -714,8 +732,8 @@ export function numberOf(model, id) {
  * puis `pose` — toujours, même quand le pas porte un mouvement inconnu (`error`, puis `pose` sans animation).
  *
  * @param {object} prims `{shuffle, banner, phase, enter, leave, move, count, don, ready, no_draw, expire, score, rest,
- *        attack, power, present, band, clash, life, ko, trigger, release, shown, end, effect, waiting, log, error,
- *        pose}`, chacun rendant une
+ *        attack, power, present, band, clash, life, ko, trigger, release, shown, end, effect, waiting, replace,
+ *        prevent, log, error, pose}`, chacun rendant une
  *        promesse ou rien
  * @param {object|null} before le plateau posé avant ce rang (`planStep()`)
  */

@@ -47,6 +47,8 @@ export function readBoard(data, viewerHint = null) {
         outside: listOf(state.resolution?.outside).map((card) => readCard(card)),
         // Les effets en file, en cours et leurs issues (`resolution`, E5/4.19, E6/4.12) : la marque « en attente ».
         effects: readEffects(state.resolution),
+        // Le K.O. ou le départ qui attend la réponse à un remplacement (`resolution.knockOut`, E5/4.27, E6/4.21).
+        knockOut: readKnockOut(state.resolution?.knockOut),
         // Les effets en cours (`effects[]`, E5/4.21, E6/4.14) : les valeurs, les marques et leurs durées.
         values: readValues(state.effects),
         viewer,
@@ -308,6 +310,20 @@ function readBattle(battle) {
 }
 
 /**
+ * LE K.O. QUI ATTEND SON REMPLACEMENT (`resolution.knockOut`, `state.md#resolution`, E5/4.27) — one-piece E6/4.21 : la
+ * carte, son siège et sa destination (`to`, une valeur de `ZoneKind`, absente pour un K.O. qui va au Trash). Recopiés ;
+ * `null` quand rien n'attend. Le plateau d'avant un rang de remplacement y lit le premier trajet, qui s'interrompt.
+ */
+export function readKnockOut(knockOut) {
+    if (knockOut === null || typeof knockOut !== 'object' || typeof knockOut.card !== 'string') {
+        return null;
+    }
+
+    return { card: knockOut.card, seat: Number.isInteger(knockOut.seat) ? knockOut.seat : null,
+        to: typeof knockOut.to === 'string' ? knockOut.to : null };
+}
+
+/**
  * LE PAS QUI A ÉCRIT LE RANG LU (`projection.step`, E5/4.6, `state.md#step`) — one-piece E6/4.3. Recopié, jamais
  * complété : `moves` dans l'ordre servi, `partial` vrai seulement s'il est servi vrai. `null` quand rien n'est servi.
  */
@@ -395,6 +411,10 @@ function readMove(move) {
             ? move.cards.filter((one) => typeof one?.card === 'string')
                 .map((one) => ({ card: one.card, number: typeof one.number === 'string' ? one.number : null }))
             : [],
+        // Un remplacement (`replace`, E5/4.27, E6/4.21) : le fait qu'il remplace ; une protection qui joue (`prevent`) :
+        // l'effet en cours qui protège — recopiés.
+        instead: typeof move?.instead === 'string' ? move.instead : null,
+        by: typeof move?.by === 'string' ? move.by : null,
     };
 }
 
