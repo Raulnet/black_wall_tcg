@@ -25,7 +25,7 @@ use Symfony\Component\Translation\Translator;
  * - the DON!! an effect moves (one-piece E5/4.22): the effect's seat's, the same to every reader, its line.
  *
  * Over the seventy games: the eight lines and the thirteen forms, the eight durations that fall, more than five hundred
- * `[Once Per Turn]` marks, some in a `partial` rank, the four routes of a DON!! and their three lines, the 18 793
+ * `[Once Per Turn]` marks, some in a `partial` rank, the four routes of a DON!! and their three lines, the 19 864
  * ranks, and the measure `ONEPIECE_VALUES_MEASURE`.
  */
 final class EffectValuesSurvey implements DraftSurvey
@@ -134,7 +134,7 @@ final class EffectValuesSurvey implements DraftSurvey
             'mark:negate:on_play/until_end_of_opponents_next_turn', 'power/this_battle', 'power/this_turn', 'ready',
             'rest',
         ], $names);
-        Assert::assertSame(['cannot', 'cost', 'deferred/player', 'keyword', 'negate', 'negate/player',
+        Assert::assertSame(['base_power', 'cannot', 'cost', 'deferred/player', 'keyword', 'negate', 'negate/player',
             'once_per_turn', 'power'], array_keys($first('ended')));
         Assert::assertGreaterThan(500, $sum('marks'));
         Assert::assertGreaterThan(0, $sum('marksPartial'), 'served in partial ranks too');
@@ -153,7 +153,7 @@ final class EffectValuesSurvey implements DraftSurvey
                 'dons' => $sum('dons'), 'marks' => $sum('marks'), 'ends' => $sum('ends'), 'forms' => $forms];
             file_put_contents($path, json_encode($measure) . "\n");
         }
-        Assert::assertSame(18793, $sum('ranks'));
+        Assert::assertSame(19864, $sum('ranks'));
     }
 
     /**

@@ -14,6 +14,7 @@ use App\Plugin\OnePieceCardGame\Game\DraftRules;
 use App\Plugin\OnePieceCardGame\Game\Effect\Readers;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Policy\CpuAnswers;
+use App\Plugin\OnePieceCardGame\Game\Policy\PolicyAnswer;
 use App\Plugin\OnePieceCardGame\Game\Policy\SeatPolicy;
 use App\Plugin\OnePieceCardGame\Game\Referee;
 use App\Plugin\OnePieceCardGame\Game\Request\Offer;
@@ -91,7 +92,9 @@ final readonly class DraftGame
                     $offer->request->kind->value,
                 ), $offer->request->kind->rule()), $tally);
             }
-            $answer = $policies[$seat]->choose($cpu, StatePolicy::chance($game->state, $seat));
+            $chance = StatePolicy::chance($game->state, $seat);
+            $reset = CpuAnswers::atTheLimit($offer); // ADR 0469: taken at once at the limit, never drawn
+            $answer = null === $reset ? $policies[$seat]->choose($cpu, $chance) : new PolicyAnswer($reset, $chance);
             $game = new LiveGame(StatePolicy::picked($game->state, $answer->chance), $game->buffer, $game->log);
             try {
                 $ruling = $this->referee->answer($game, $seat, $answer->actionId);

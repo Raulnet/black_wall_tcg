@@ -7,6 +7,7 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup;
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Policy\CpuAnswers;
+use App\Plugin\OnePieceCardGame\Game\Policy\PolicyAnswer;
 use App\Plugin\OnePieceCardGame\Game\Policy\PolicyChance;
 use App\Plugin\OnePieceCardGame\Game\Policy\SeatPolicy;
 use App\Plugin\OnePieceCardGame\Game\Referee;
@@ -45,7 +46,8 @@ final class OnePieceCpuAnswer
                 'The `%s` request offers no answer but gestures of the buffer, which a CPU seat never makes.',
                 $offer->request->kind->value,
             ), $offer->request->kind->rule());
-            $chosen = $policy->choose($cpu, $chance);
+            $reset = CpuAnswers::atTheLimit($offer); // ADR 0469: taken at once at the limit, never drawn
+            $chosen = null === $reset ? $policy->choose($cpu, $chance) : new PolicyAnswer($reset, $chance);
             $chance = $chosen->chance;
             $answers[] = $chosen->actionId;
             $game = self::ruled($referee, $game, $seat, $chosen->actionId);
