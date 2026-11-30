@@ -38,7 +38,8 @@ export function replacePrims(kit) {
             const drawn = [...element.querySelectorAll('[data-mark-key]')]
                 .find((node) => node.dataset.markKey === markKey(mark));
             const shield = drawn ? Promise.resolve(drawn)
-                : anim.badge(element, flagHtml(mark, t, element.querySelectorAll(':scope > .op-card__flag').length));
+                : anim.badge(element, flagHtml(mark, t, [...element.children]
+                    .filter((node) => node.classList.contains('op-card__flag')).length));
 
             return shield.then((flag) => anim.deflect(flag));
         },
@@ -73,7 +74,8 @@ export function replacePrims(kit) {
         if (opened) {
             board.classList.add('op-anim-open');
         }
-        const run = element.animate([{ translate: '0 0' }, { translate: `${dx}px ${dy}px`, offset: 0.5 },
+        const half = [dx, dy].map((n) => `${n}px`).join(' ');
+        const run = element.animate([{ translate: '0 0' }, { translate: half, offset: 0.5 },
             { translate: '0 0' }], { duration: anim.t(element, '--op-t-move'), easing: 'ease-in-out' });
 
         return run.finished.catch(() => null).then(() => {
