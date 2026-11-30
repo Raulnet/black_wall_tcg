@@ -75,15 +75,17 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  *   (0 without one); `battle.no_counter` when it serves no move. A `partial` step keeps the admission.
  *
  * <a id="degat"></a>
- * - **The Damage step** (an imposed step during a battle, E5/4.16, E5/4.26) writes first, when it compares,
- *   `battle.clash` with `attack` and `defense` (E5/4.33, ADR 0432) — the seat of that line is the attacker's —, then
+ * - **The Damage step** (an imposed step during a battle, E5/4.16, E5/4.26) writes, at its `clash` — the first move
+ *   of the rank, or behind an effect that comes first (E5/5.2.3, E5/5.2.3.1) —, `battle.clash` with `attack` and
+ *   `defense` (E5/4.33, ADR 0432) — the seat of that line is the attacker's —, then
  *   one line per card it took, the seat that takes it named: `battle.damage` for a Life card to the hand (`subject`
  *   the seat hit) — two under `[Double attaque]` —, `battle.banish` for a Life card trashed by `[Exil]` (`number`),
  *   `battle.ko` for its Character K.O.'d (`number`, its name the reading's), and `battle.damage` for the damage to a
  *   Leader without Life that ends the game, before `game.victory` (ADR 0452); or `battle.failed` when the attack is
  *   lower — the attacker's, its powers said again (`attack`, `defense`, ADR 0452). A Life card whose `[Déclenchement]` is
  *   asked has no line at that rank, a card leaving no zone for the trash none, the End of the battle (`expire`) none.
- *   A `partial` step writes nothing, as before.
+ *   Each line stands at its move, among the lines of the effect the rank also serves; the final blow's damage is the
+ *   last of them. A `partial` step writes nothing, as before.
  *
  * <a id="declenchement"></a>
  * - **The fact `respond_to_trigger`** (E5/4.26) writes, declined, `battle.damage` (`subject` the seat that declines) —
@@ -149,13 +151,14 @@ final class RankLines
         if ($imposed && null !== $before->battle) {
             $over = self::over($sequence, $before->turn, $moves, $names);
             $said = self::said($sequence, $before->turn, $moves, $states, $names);
-            $effects = [];
+            $battled = self::battled($sequence, $before, $moves, $names);
+            $lines = [];
             foreach ($moves->moves as $position => $move) {
-                $effects = [...$effects, ...array_filter([EffectLines::of($sequence, $before->turn, $move, $states)]),
-                    ...$said[$position] ?? []];
+                $lines = [...$lines, ...array_filter([EffectLines::of($sequence, $before->turn, $move, $states)]),
+                    ...$said[$position] ?? [], ...$battled[$position] ?? []];
             }
 
-            return [...$effects, ...self::battled($sequence, $before, $moves, $names), ...$over];
+            return [...$lines, ...self::finalBlow($sequence, $before, $moves, $names), ...$over];
         }
         [$grouped, $turn] = self::grouped($sequence, $before->turn, $moves, $imposed, $states, $names);
 
@@ -522,77 +525,94 @@ final class RankLines
     }
 
     /**
-     * [Above](#degat) — the lines of a rank of the Damage step: the powers compared when it compares, then the attack
-     * failed, or one line per card it took — a Life card to the hand, a Life card banished, a Character K.O.'d — and the
-     * damage of the final blow. A card leaving no zone for the trash (10.1.5.3) and the End (`expire`) write none.
+     * [Above](#degat) — the lines of a rank of the Damage step, by the position of the move they stand at: the powers
+     * compared at its `clash`, wherever it stands — an effect may come first (E5/5.2.3.1) —, then the attack failed, or
+     * one line per card it took — a Life card to the hand, a Life card banished, a Character K.O.'d. A card leaving no
+     * zone for the trash (10.1.5.3) and the End (`expire`) write none.
      *
      * @param array<int, string> $names
      *
-     * @return list<JournalEntry>
+     * @return array<int, list<JournalEntry>>
      */
     private static function battled(int $sequence, GameState $before, StepMoves $moves, array $names): array
     {
         $active = (int) $before->activeSeat;
-        $first = $moves->moves[0] ?? null;
         $lines = [];
-        if (StepMoveKind::Clash === $first?->kind) {
-            $params = ['attack' => (int) $first->fields['attack'], 'defense' => (int) $first->fields['defense']];
-            $lines[] = JournalEntry::of($sequence, $before->turn, $active, JournalKey::BattleClash, $params);
-            if (true !== $first->fields['won']) {
-                $failed = JournalEntry::of($sequence, $before->turn, $active, JournalKey::BattleFailed, $params);
-
-                return [...$lines, $failed];
+        foreach ($moves->moves as $position => $move) {
+            if (StepMoveKind::Clash === $move->kind) {
+                $params = ['attack' => (int) $move->fields['attack'], 'defense' => (int) $move->fields['defense']];
+                $keys = true === $move->fields['won'] ? [JournalKey::BattleClash]
+                    : [JournalKey::BattleClash, JournalKey::BattleFailed];
+                $lines[$position] = array_map(static fn (JournalKey $key): JournalEntry
+                    => JournalEntry::of($sequence, $before->turn, $active, $key, $params), $keys);
+                if (true !== $move->fields['won']) {
+                    return $lines; // the attack failed: nothing taken
+                }
+                continue;
             }
-        }
-        $defender = 1 - $active;
-        foreach ($moves->moves as $move) {
             $prevented = ReplacementLines::prevented($sequence, $before->turn, $move, [$before]);
-            $lines = null === $prevented ? $lines : [...$lines, $prevented]; // E5/4.27: the K.O. forbidden
-            $from = $move->fields['from'] ?? null;
-            $to = $move->fields['to'] ?? null;
-            if (StepMoveKind::Move !== $move->kind || !is_array($from) || !is_array($to) || null !== $move->verb) {
-                continue;
-            }
-            [$key, $params] = match ($from['zone']) {
-                ZoneKind::Life->value => ZoneKind::Hand->value === $to['zone']
-                    ? [JournalKey::BattleDamage, ['subject' => $names[$defender]]]
-                    : [JournalKey::BattleBanish, self::number($before, $move->card)],
-                ZoneKind::Character->value => [JournalKey::BattleKo, self::number($before, $move->card)],
-                default => [null, null],
-            };
-            if (null === $key) {
-                continue;
-            }
-            $params ??= throw new \LogicException(sprintf(
-                'The card a battle took at rank %d is in no seat of the state before.',
-                $sequence,
-            ));
-            $lines[] = JournalEntry::of($sequence, $before->turn, $defender, $key, $params);
-        }
-        if (self::finalBlow($moves, $active)) {
-            $subject = ['subject' => $names[$defender]];
-            $lines[] = JournalEntry::of($sequence, $before->turn, $defender, JournalKey::BattleDamage, $subject);
+            $took = self::took($sequence, $before, $move, $names[1 - $active]);
+            $lines[$position] = [...null === $prevented ? [] : [$prevented], // E5/4.27: the K.O. forbidden
+                ...null === $took ? [] : [JournalEntry::of($sequence, $before->turn, 1 - $active, ...$took)]];
         }
 
         return $lines;
     }
 
     /**
-     * [Above](#degat) — whether the rank ends the game by a damage to a Leader without Life (1.2.1.1.1, ADR 0452): its
-     * `game_over` names the attacker the winner and the defender lost for `no_life`.
+     * [Above](#degat) — what a battle took by `$move`, as a key and its params: a Life card to the hand, a Life card
+     * banished, a Character K.O.'d; null for any other move — a card an effect moves among them.
+     *
+     * @return array{JournalKey, array<string, string>}|null
      */
-    private static function finalBlow(StepMoves $moves, int $active): bool
+    private static function took(int $sequence, GameState $before, StepMove $move, string $defender): ?array
     {
+        $from = $move->fields['from'] ?? null;
+        $to = $move->fields['to'] ?? null;
+        if (StepMoveKind::Move !== $move->kind || !is_array($from) || !is_array($to) || null !== $move->verb) {
+            return null;
+        }
+        [$key, $params] = match ($from['zone']) {
+            ZoneKind::Life->value => ZoneKind::Hand->value === $to['zone']
+                ? [JournalKey::BattleDamage, ['subject' => $defender]]
+                : [JournalKey::BattleBanish, self::number($before, $move->card)],
+            ZoneKind::Character->value => [JournalKey::BattleKo, self::number($before, $move->card)],
+            default => [null, null],
+        };
+        if (null === $key) {
+            return null;
+        }
+
+        return [$key, $params ?? throw new \LogicException(sprintf(
+            'The card a battle took at rank %d is in no seat of the state before.',
+            $sequence,
+        ))];
+    }
+
+    /**
+     * [Above](#degat) — the damage of the final blow, last of the battle's lines: the rank ends the game by a damage to
+     * a Leader without Life (1.2.1.1.1, ADR 0452), its `game_over` naming the attacker the winner and the defender lost
+     * for `no_life`.
+     *
+     * @param array<int, string> $names
+     *
+     * @return list<JournalEntry>
+     */
+    private static function finalBlow(int $sequence, GameState $before, StepMoves $moves, array $names): array
+    {
+        $active = (int) $before->activeSeat;
         foreach ($moves->moves as $move) {
             $causes = $move->fields['causes'] ?? null;
             if (StepMoveKind::GameOver === $move->kind && 'victory' === $move->fields['result']
                 && $active === (int) $move->fields['winner'] && is_array($causes)
                 && 'no_life' === ($causes[1 - $active] ?? null)) {
-                return true;
+                $subject = ['subject' => $names[1 - $active]];
+
+                return [JournalEntry::of($sequence, $before->turn, 1 - $active, JournalKey::BattleDamage, $subject)];
             }
         }
 
-        return false;
+        return [];
     }
 
     /** @return array{number: string}|null the NUMBER of the card `$id` in `$before`, null when no seat holds it */

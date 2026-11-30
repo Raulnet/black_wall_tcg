@@ -751,7 +751,9 @@ cible, chacune par `number` et `cardname` ([`RankLines`](../../Service/GameSetup
 `battle.counter_character` nomme la carte défaussée (`number`, `cardname`) et porte `amount`, la valeur du `power`
 servi ; `battle.counter_event` nomme l'Événement (`number`, `cardname`) et porte `cost`, le coût payé ;
 `battle.no_counter` dit le refus
-([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#contrer)). **L'étape de Dégât écrit d'abord la comparaison**, `battle.clash` (`attack`,
+([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#contrer)). **L'étape de Dégât écrit la comparaison à la place de son `clash`**, en tête du
+rang ou derrière l'effet qui le précède ([plus haut](#fin-du-combat-et-effet)), chaque ligne du combat à la place de
+son mouvement parmi celles de l'effet : `battle.clash` (`attack`,
 `defense`, au siège de l'attaquant), **puis une ligne par carte prise** : `battle.damage` nomme le siège qui subit
 (`subject`) — deux sous `[Double attaque]` —, `battle.banish` la carte de Vie exilée (`number`, `cardname`),
 `battle.ko` le Personnage mis K.O. (`number`, `cardname`) ; `battle.failed` quand l'attaque échoue, ses puissances

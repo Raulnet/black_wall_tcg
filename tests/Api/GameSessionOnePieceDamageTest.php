@@ -149,8 +149,13 @@ final class GameSessionOnePieceDamageTest extends WebTestCase
             $step['moves'][$at + 2]['from']['zone'], $step['moves'][$at + 2]['to']['zone']], $where);
         self::assertNotContains('expire', $kinds, $where . ': the End is not over');
         $number = $before->seat(1 - (int) $before->activeSeat)->cardsById()[$clash['target']]->cardNumber;
-        self::assertContains(['key' => 'battle.ko', 'number' => $number], array_map(static fn (array $line): array
-            => ['key' => $line['key'], 'number' => $line['params']['number'] ?? null], $this->journalOf($rank)));
+        $journal = array_values(array_filter($this->journalOf($rank), static fn (array $line): bool
+            => in_array($line['key'], ['battle.clash', 'battle.ko'], true)));
+        self::assertSame([ // E5/5.2.3.1: the clash said behind the effect, then the K.O.
+            ['battle.clash', ['attack' => $clash['attack'], 'defense' => $clash['defense']]],
+            ['battle.ko', $number],
+        ], array_map(static fn (array $line): array => [$line['key'], 'battle.ko' === $line['key']
+            ? $line['params']['number'] : $line['params']], $journal), $where);
 
         return true;
     }
