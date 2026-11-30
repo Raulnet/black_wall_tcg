@@ -26,6 +26,7 @@
 
 import { escapeHtml } from './board-view.js';
 import { windowLabel } from './board-effect.js';
+import { paidName } from './board-pay.js';
 
 export const TARGET = 'target';
 export const CHOICE = 'choice';
@@ -116,6 +117,9 @@ export function targetShape(model) {
         amount: Number.isInteger(model.awaiting.amount) ? model.awaiting.amount : Math.max(...sizes),
         upTo: model.awaiting.upTo === true,
         inHand: candidates.some((id) => hand.has(id)),
+        // Les cartes d'un COÛT à choisir (E5/4.24, `payment.due.cards`, E6/4.18) : la même demande, dite comme un
+        // paiement — « Don't pay » pour `choose_nothing`, qui y vide le tampon.
+        cost: (model.payment?.kind ?? null) !== null && (model.payment?.dueCards ?? 0) > 0,
     };
 }
 
@@ -232,11 +236,21 @@ export function requestAskHtml(model, t, catalogue, selection = null) {
     // Qui demande : la source servie ; une demande de remplacement n'en a pas (`source: null`, E5/4.23).
     const by = model.awaiting.source ? `<p class="op-side__why" data-request-by>${byHtml(model, t, catalogue)}</p>`
         : '';
+    if (request.kind === TARGET && request.cost) {
+        const card = `<b>${escapeHtml(paidName(model, catalogue) ?? model.payment.card ?? '—')}</b>`;
+
+        return targetAskHtml(request, t, selection ?? startSelection(request),
+            `<p class="op-side__why" data-request-by>${t.html('ask.cost_target_why', { card })}</p>`);
+    }
     if (request.kind === TARGET) {
         return targetAskHtml(request, t, selection ?? startSelection(request), by);
     }
     if (request.kind === 'yesno') {
-        return `<p class="op-side__q">${t.html('ask.effect_may')}</p>${by}`
+        // Le texte servi de l'effet (`awaiting.source.text`) : son coût facultatif s'y lit, avant le paiement (6.4, B14).
+        const text = model.awaiting.source?.text ?? null;
+        const said = text ? `<p class="op-side__why" data-request-text>${escapeHtml(text)}</p>` : '';
+
+        return `<p class="op-side__q">${t.html('ask.effect_may')}</p>${by}${said}`
             + `<p class="op-side__why">${t.html('ask.effect_may_why')}</p><div class="op-side__actions">`
             + (request.yes ? button(request.yes, KEY_CONFIRM, t.html('ask.effect_yes'), 'ask.key_confirm', t, false)
                 : '')
@@ -253,14 +267,16 @@ export function requestAskHtml(model, t, catalogue, selection = null) {
 
 function targetAskHtml(request, t, selection, by) {
     const n = request.amount;
-    const question = t.html(request.upTo ? 'ask.effect_target_up_to' : 'ask.effect_target', { n });
+    const asked = request.cost ? 'ask.cost_target' : 'ask.effect_target';
+    const question = t.html(request.upTo && !request.cost ? 'ask.effect_target_up_to' : asked, { n });
     const hint = t.html(request.multi ? 'ask.effect_target_multi' : 'ask.effect_target_why');
     const count = request.multi ? `<p class="op-side__why" data-request-count>`
         + `${t.html('ask.effect_target_count', { count: selection.length, n })}</p>` : '';
     const answer = request.multi ? answerOf(request, selection) : null;
     const confirm = request.multi ? button(answer, KEY_CONFIRM, t.html('ask.effect_confirm'), 'ask.key_confirm', t,
         false, ` data-request-confirm${answer === null ? ' disabled' : ''}`) : '';
-    const nothing = request.nothing ? button(request.nothing, KEY_REFUSE, t.html('ask.effect_nothing'),
+    const nothing = request.nothing ? button(request.nothing, KEY_REFUSE,
+        t.html(request.cost ? 'ask.pay_decline' : 'ask.effect_nothing'),
         'ask.key_cancel', t, true) : '';
     const actions = confirm || nothing ? `<div class="op-side__actions">${confirm}${nothing}</div>` : '';
 

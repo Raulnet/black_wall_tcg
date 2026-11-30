@@ -69,20 +69,28 @@ export function readBoard(data, viewerHint = null) {
 /**
  * LE PAIEMENT EN COURS (`projection.payment`, E5/4.11, `state.md#payment`) — one-piece E6/4.7. Recopié : le siège qui
  * paie, ce qu'il règle (`for.kind`, `for.card` — l'identité pour lui, un nom de place pour l'adversaire, ADR 0373), le
- * dû (`due.rest`) et les DON!! engagées dans l'ordre des gestes. `null` quand aucun paiement n'est servi ; aucun compte
- * n'est fait ici, pas même celui des DON!! qui manquent.
+ * dû (`due.rest`) et les DON!! engagées dans l'ordre des gestes ; depuis la E6/4.18, le reste du dû d'un coût d'effet
+ * (`due.return`, `due.cards`), les DON!! engagées au renvoi (`returning`) et les cartes prises (`chosen`). `null` quand
+ * aucun paiement n'est servi ; aucun compte n'est fait ici, pas même celui des DON!! qui manquent.
  */
 export function readPayment(payment) {
     if (payment === null || typeof payment !== 'object') {
         return null;
     }
+    const ids = (list) => (Array.isArray(list) ? list.filter((id) => typeof id === 'string') : []);
 
     return {
         seat: Number.isInteger(payment.seat) ? payment.seat : null,
         kind: typeof payment.for?.kind === 'string' ? payment.for.kind : null,
         card: typeof payment.for?.card === 'string' ? payment.for.card : null,
         due: Number.isInteger(payment.due?.rest) ? payment.due.rest : null,
-        engaged: Array.isArray(payment.engaged) ? payment.engaged.filter((id) => typeof id === 'string') : [],
+        engaged: ids(payment.engaged),
+        // Le coût d'un effet (E5/4.24, E6/4.18) : les DON!! à renvoyer au deck DON!! (`DON!! −X`) et les cartes encore à
+        // choisir, dues ; celles qui sont engagées au renvoi, et les cartes que le coût prend déjà.
+        dueReturn: Number.isInteger(payment.due?.return) ? payment.due.return : 0,
+        dueCards: Number.isInteger(payment.due?.cards) ? payment.due.cards : 0,
+        returning: ids(payment.returning),
+        chosen: ids(payment.chosen),
     };
 }
 

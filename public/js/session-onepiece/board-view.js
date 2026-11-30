@@ -262,7 +262,7 @@ export function shownOrder(served, engaged, shown) {
  * `engaged` (l'ordre des gestes, E5/4.29) disant laquelle paie d'abord (ADR 0435). `shown` : les
  * redressées dessinées juste avant (`[{id, engaged}]`), dont l'ordre est gardé (`shownOrder`, `board-engage.js`).
  */
-export function costZoneHtml(seat, t, engaged = [], shown = []) {
+export function costZoneHtml(seat, t, engaged = [], shown = [], returning = []) {
     const don = seat.don;
     const tag = t.html('zone.cost');
     if (don === null) {
@@ -271,15 +271,19 @@ export function costZoneHtml(seat, t, engaged = [], shown = []) {
     const mark = t.html('cost.don_card');
     const one = (id, rested) => {
         const on = !rested && id !== null && engaged.includes(id);
-        const classes = ['op-don__card', rested ? 'is-rested' : '', on ? 'is-chosen' : ''].filter(Boolean).join(' ');
+        // Engagée au renvoi (`DON!! −X`, E6/4.18), redressée ou épuisée : le même trait plein, et `data-returning`.
+        const back = id !== null && returning.includes(id);
+        const classes = ['op-don__card', rested ? 'is-rested' : '', on || back ? 'is-chosen' : ''].filter(Boolean)
+            .join(' ');
 
-        const rank = on ? ` data-engaged="${engaged.indexOf(id)}"` : '';
+        const rank = (on ? ` data-engaged="${engaged.indexOf(id)}"` : '') + (back ? ' data-returning' : '');
 
         return `<span class="${classes}"${id ? ` data-don="${escapeHtml(id)}"` : ''}${rank}>${mark}</span>`;
     };
     const ids = (list, n) => Array.from({ length: n }, (_, i) => list?.[i] ?? null);
     // L'ordre affiché des redressées, tenu par la page (E6/4.29, `shownOrder`) : la marque reste à sa place.
-    const cards = shownOrder(ids(seat.dons?.active, don.active), engaged, shown).map((id) => one(id, false)).join('')
+    const marked = [...engaged, ...returning];
+    const cards = shownOrder(ids(seat.dons?.active, don.active), marked, shown).map((id) => one(id, false)).join('')
         + ids(seat.dons?.rested, don.rested).map((id) => one(id, true)).join('');
     const b = (n) => `<b>${n}</b>`;
 
@@ -329,7 +333,7 @@ export function halfHtml(seat, catalogue, mine, t, context = {}) {
     const zones = {
         deck: deckZoneHtml(seat, t),
         stage: stageZoneHtml(seat, catalogue, t, turn),
-        cost: costZoneHtml(seat, t, context.engaged ?? [], context.shown ?? []),
+        cost: costZoneHtml(seat, t, context.engaged ?? [], context.shown ?? [], context.returning ?? []),
         dond: donDeckZoneHtml(seat, t),
         life: lifeZoneHtml(seat, catalogue, mine, t),
         trash: trashZoneHtml(seat, t),

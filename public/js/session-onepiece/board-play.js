@@ -1,6 +1,6 @@
 /*
  * LE PLATEAU ONE PIECE JOUE LA PARTIE — one-piece E6/4.3, E6/4.5, E6/4.6, E6/4.6.1, E6/4.7, E6/4.8, E6/4.10, E6/4.11,
- * E6/4.12, E6/4.16, E6/4.17, E6/4.19, E6/4.20, E6/4.29, E6/4.30, E6/4.31.
+ * E6/4.12, E6/4.16, E6/4.17, E6/4.18, E6/4.19, E6/4.20, E6/4.29, E6/4.30, E6/4.31.
  * Le seul module qui ENVOIE : `POST /advance` tant que la
  * projection le demande, `POST /action` quand la partie attend le joueur, chacun `{seq, …}` au rang qu'il a lu
  * (`.agent/routing.md`) — rien d'autre.
@@ -41,7 +41,11 @@
  *      surlignées, un clic désigne, « Confirm » (Entrée) valide une désignation de plusieurs, « Choose nothing »,
  *      « Yes » / « No » (Entrée, Échap) dans la Demande, les options en modale ; regarder les cartes du deck et en
  *      garder, ranger (`place_in_order`) et l'ordre de ses effets (`order`) dans la fenêtre de consultation `OpLook`
- *      (E6/4.17, `board-look-gesture.js`), « Valider » (Entrée) envoyant la répartition une fois ;
+ *      (E6/4.17, `board-look-gesture.js`), « Valider » (Entrée) envoyant la répartition une fois ; ACTIVER UN EFFET
+ *      (E6/4.18, `board-activate-gesture.js`) : pendant `main`, un bouton « Activate X » par activation offerte dans la
+ *      Demande, et la carte activable qui n'attaque pas marquée, un clic l'activant ; le tampon de la 4.7 s'ouvre sur
+ *      ce que le coût doit (`due.rest`, `due.return`), « Don't pay » envoyant `decline_cost`, et les cartes d'un coût
+ *      se désignent comme une demande `target` (4.16) ;
  *   3. sinon, si `projection.advance` est vrai : un pas, `POST /advance`.
  * CONCÉDER (E6/4.22, E5/4.35) : à tout moment d'une partie en cours, le bouton des outils ouvre sa confirmation
  * (`board-end-gesture.js`) ; confirmée, `POST /concede` part, sans corps ni `seq` (`concedeRequest()`, la SEULE
@@ -65,6 +69,8 @@ import { offersPlay } from './board-character.js';
 import { characterGesture } from './board-character-gesture.js';
 import { payGesture } from './board-pay-gesture.js';
 import { engageGesture } from './board-engage-gesture.js';
+import { offersActivate } from './board-activate.js';
+import { activateGesture } from './board-activate-gesture.js';
 import { blockGesture, counterGesture } from './board-battle-gesture.js';
 import { ATTACK_TARGET, afterDeclare, goneText, offersAttack } from './board-attack.js';
 import { aimArrow, attackGesture, targetGesture } from './board-attack-gesture.js';
@@ -176,8 +182,8 @@ async function advance(game, model) {
 async function answer(game, model) {
     const main = model.awaiting.kind === 'main';
     if (main && !model.actions.some((action) => action.kind === END_TURN) && !offersGive(model.actions)
-        && !offersPlay(model, game.catalogue) && !offersAttack(model)) {
-        // La demande `main` sans réponse que l'écran sache poser : il s'arrête (E6/4.5, E6/4.6, E6/4.7, E6/4.10).
+        && !offersPlay(model, game.catalogue) && !offersAttack(model) && !offersActivate(model)) {
+        // La demande `main` sans réponse que l'écran sache poser : il s'arrête (E6/4.5, E6/4.6, E6/4.7, E6/4.10, E6/4.18).
         return false;
     }
     // Regarder, ranger, l'ordre de ses effets : la fenêtre de consultation (E6/4.17).
@@ -261,6 +267,8 @@ function gestureOf(game, model) {
                 attackGesture(game.root, model, game.catalogue, game.t, done, game.drag),
                 // Incliner une DON!! d'avance, ou la reprendre (E6/4.29) : après le don, dont il rend la marque.
                 engageGesture(game.root, model, done, game.drag),
+                // Activer un effet (E6/4.18) : la carte activable qui n'attaque pas, au clic ; les boutons de la Demande.
+                activateGesture(game.root, model, game, done),
             ];
 
             return () => closers.forEach((close) => close());

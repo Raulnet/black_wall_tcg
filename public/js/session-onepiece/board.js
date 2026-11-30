@@ -285,11 +285,15 @@ function fillHalf(node, seat, model, catalogue, mine, t) {
     node.classList.toggle('op-bp--active', seat.position === model.activeSeat);
     // Le tour servi (la marque « Played this turn ») et les DON!! que le paiement en cours de ce siège a engagées.
     const engaged = model.payment?.seat === seat.position ? model.payment.engaged : [];
+    // Les DON!! engagées au renvoi d'un coût d'effet (`DON!! −X`, E6/4.18).
+    const returning = model.payment?.seat === seat.position ? model.payment.returning ?? [] : [];
     const chosen = mine ? placed.get(node.closest('[data-op-board]')) ?? {} : {};
     // Les DON!! redressées telles que la zone les dessinait (E6/4.29) : leur ordre affiché est gardé.
     const shown = [...node.querySelectorAll('[data-zone=cost] .op-don__card:not(.is-rested)')]
-        .map((don) => ({ id: don.dataset.don ?? null, engaged: don.hasAttribute('data-engaged') }));
-    node.innerHTML = halfHtml(seat, catalogue, mine, t, { turn: model.turn, engaged, placed: chosen, shown });
+        .map((don) => ({ id: don.dataset.don ?? null,
+            engaged: don.hasAttribute('data-engaged') || don.hasAttribute('data-returning') }));
+    node.innerHTML = halfHtml(seat, catalogue, mine, t, { turn: model.turn, engaged, placed: chosen, shown,
+        returning });
 }
 
 function fillHand(root, seat, catalogue, mine, t, marks = {}) {

@@ -122,7 +122,7 @@ test('la main pendant le paiement : la carte payée reste levée, les autres ét
 
 test('le tampon lu tel que servi ; `null` sans paiement', () => {
     assert.deepEqual(readBoard(paying(), 0).payment, { seat: 0, kind: 'play_card', card: 's0-c10', due: 5,
-        engaged: ['s0-d01', 's0-d03'] });
+        engaged: ['s0-d01', 's0-d03'], dueReturn: 0, dueCards: 0, returning: [], chosen: [] });
     assert.equal(readPayment(null), null);
     assert.equal(readBoard(served(), 0).payment, null);
     assert.equal(readPayment({ seat: 0, for: { kind: 'play_card', card: 's0-hand-02' }, due: { rest: 3 }, engaged: [] })

@@ -7,6 +7,10 @@
  * une DON!! envoie le geste que le serveur offre pour elle — `engage_don` ou `disengage_don` — et rien si aucun ne
  * l'est. « Confirm » et « Cancel » sont les boutons de la Demande (`board-pay.js`, `board-play.js`).
  *
+ * LE COÛT D'UN EFFET (E6/4.18) : une DON!! que le serveur offre de renvoyer au deck DON!! (`return_don`, `DON!! −X`),
+ * redressée ou épuisée, s'offre de même, et un clic envoie ce geste ; celles qui sont engagées au renvoi portent le même
+ * trait plein (`is-chosen`, `data-returning`), posé par le rendu direct depuis `payment.returning`.
+ *
  * Il ne décide rien : la marque d'une DON!! engagée vient de la réponse du serveur, jamais du clic (ADR 0423).
  */
 
@@ -22,7 +26,8 @@ const DONS = '[data-half=bottom] [data-zone=cost] .op-don__card[data-don]';
 export function payGesture(root, model, done, opening = false) {
     const offers = payOffers(model.actions);
     const dons = [...root.querySelectorAll(DONS)].filter((don) => donGesture(offers, don.dataset.don) !== null);
-    const free = dons.filter((don) => offers.engage.has(don.dataset.don));
+    // Celles que le serveur offre d'engager, à l'épuisement ou au renvoi (`return_don`, E6/4.18) : redressées ou non.
+    const free = dons.filter((don) => offers.engage.has(don.dataset.don) || offers.back.has(don.dataset.don));
     if (opening && free.length > 0) {
         window.OpAnim.offer(free);
     } else {
