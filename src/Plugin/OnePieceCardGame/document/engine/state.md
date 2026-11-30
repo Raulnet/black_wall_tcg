@@ -440,7 +440,7 @@ lecture depuis l'état du rang précédent, l'état du rang lu et la ligne `sess
 |---|---|
 | `kind` | le genre du fait (`choose_turn_order`, `mulligan`, `play_card`…), `imposed` pour un pas imposé par les règles, `origin` au rang 0, `rollback` pour un rang recopié |
 | `seat` | le siège du fait, `null` sinon |
-| `moves` | la liste ordonnée, vide pour `origin` et `rollback` ; un vocabulaire fermé, [`StepMoveKind`](../../Service/GameSetup/Step/StepMoveKind.php) : `move`, `shuffle`, `designate`, `turn_order`, `turn_start`, `phase`, `don`, `ready`, `no_draw`, `expire`, `rest`, `attack`, `power`, `clash`, `game_over`, `effect`, `choose`, `ko`, `reveal`, `flip`, `cost`, `mark` |
+| `moves` | la liste ordonnée, vide pour `origin` et `rollback` ; un vocabulaire fermé, [`StepMoveKind`](../../Service/GameSetup/Step/StepMoveKind.php) : `move`, `shuffle`, `designate`, `turn_order`, `turn_start`, `phase`, `don`, `ready`, `no_draw`, `expire`, `rest`, `attack`, `power`, `clash`, `game_over`, `effect`, `choose`, `ko`, `reveal`, `flip`, `cost`, `mark`, `replace`, `prevent` |
 | `partial` | présente et `true` quand le pas n'est pas encore dit par le vocabulaire : les mouvements sont alors la différence des deux états, les `effect` du rang à leur place ([plus bas](#effet)) |
 
 L'ordre de chaque pas de la mise en place suit sa règle ([`SetupSteps`](../../Service/GameSetup/Step/SetupSteps.php)),
@@ -493,7 +493,8 @@ les étapes de Blocage et de Contre traversées n'écrivent ni mouvement ni lign
 gagné, un `move` par dégât, dans l'ordre, de la carte du dessus de la Vie — de `life` à `hand`, privée, nommée par sa
 place pour l'autre siège ; de `life` à `trash`, publique, sous `[Exil]` ; deux sous `[Double attaque]`
 ([`LifeSteps`](../../Service/GameSetup/Step/LifeSteps.php)) — ou le Personnage mis K.O., `ko`, `don` de `given` à `rested`
-s'il portait des DON!! puis `move` de `character` à `trash`, puis les `expire` « pendant ce combat » du siège actif et
+s'il portait des DON!! puis `move` de `character` à `trash` — ou, un effet en cours `cannot` interdisant ce K.O.,
+`prevent` et le Personnage reste ([plus bas](#remplacement)) —, puis les `expire` « pendant ce combat » du siège actif et
 de l'autre ; `battle` est levé ([`DamageSteps`](../../Service/GameSetup/Step/DamageSteps.php)). **Une carte de Vie à
 `[Déclenchement]` coupe le rang** : elle reste sur le dessus de la Vie, sans mouvement, le rang finit sur la demande
 `trigger`, `battle.damages` disant les dégâts restants ; le fait `respond_to_trigger` refusé sert `move` de `life` à
@@ -502,7 +503,8 @@ activé `move` de `life` à `outside` (la carte révélée hors de toute zone, `
 imposé qui suit reprend l'étape de Dégât (sans `clash`), en commençant, quand l'effet d'un `[Déclenchement]` activé est
 fini, par `move` d'`outside` à `trash` ([`TriggerSteps`](../../Service/GameSetup/Step/TriggerSteps.php)). Restent
 `partial` : un rang où l'effet d'un `[Déclenchement]` s'applique encore (ses mouvements, dont la carte vers la
-défausse, sont la différence), un remplacement du dégât, un effet ouvert par le dégât, le K.O. ou la Fin, le rang parti
+défausse, sont la différence), le rang qui finit sur la demande de remplacement d'un dégât et celui qui reprend
+le dégât après la réponse ([plus bas](#remplacement)), un effet ouvert par le dégât, le K.O. ou la Fin, le rang parti
 de l'étape d'Attaque où un effet s'est ouvert (`[En attaquant]`, `[Attaque adverse]`, « quand … attaque »), et celui
 qui finit sur une demande de blocage ou de contre. **Le rang où la partie finit se termine par `game_over`**, `outcome` recopié, qu'il soit
 `partial` ou non ([`EndSteps`](../../Service/GameSetup/Step/EndSteps.php#fin)) : le coup final sert `clash`, les cartes
@@ -529,6 +531,8 @@ de Vie prises s'il y en a, puis `game_over` — le combat reste à son étape de
 | `reveal` | `seat`, `from: {seat, zone}`, `cards: [{card, number}]` | ces cartes de `seat`, révélées de la zone secrète `from` aux deux joueurs, servies avec leur numéro à tout lecteur : celles de `resolution.revealed` (`11.2.1`), et la carte qu'une recherche révèle puis ajoute à la main ([ci-dessous](#recherche-revelee)) |
 | `flip` | `card`, `faceUp` | la carte de Vie est retournée face visible ou face cachée, sur place (`3.10.2.1`) |
 | `cost` | `seat`, `card`, `amount` ou `set`, `until` | le coût de `card` change de `amount` (signé, `2.7.6`), ou sa base est fixée à `set` (`4.9.2.2`), jusqu'à `until` ([ci-dessous](#valeurs)) |
+| `replace` | `seat`, `card`, `effect`, `instead` | l'effet `effect` de `card` remplace ce qui allait arriver : `instead` vaut `ko` (le K.O. qui attend), `leave` (un départ du terrain, `knockOut.to`) ou `damage` (le dégât du combat) ; les mouvements de son action suivent ([plus bas](#remplacement)) |
+| `prevent` | `seat`, `card`, `by` | le K.O. visant `card`, au siège `seat`, échoue : l'effet en cours `cannot` nommé `by` le protège (`1.3.3`, [plus bas](#remplacement)) |
 | `mark` | `seat`, `cards`, `modifies`, `name`, `until` | ce qui se pose sur ces cartes, lu tel quel dans `effects[]` : `keyword` (le mot-clef accordé), `cannot` (le verbe interdit), `negate` (la fenêtre annulée), `can`, `deferred` — `player` et `cards: []` pour un effet sur un joueur — ou un `[Une fois par tour]` utilisé (`once_per_turn`, `name` l'effet, lu dans `resolution.activated`) ([ci-dessous](#valeurs)) |
 
 <a id="effet"></a>
@@ -561,8 +565,30 @@ nombre annoncé, puis ses `effect` (un coût refusé y garde son `not_activated`
 mouvement : l'effet choisi passe en tête de la file, et son `effect` est servi au rang imposé qui le prend. **Le « Oui »
 à un coût « You may … : »** (`apply`, `8.3.1.4`) est dit en entier par les mouvements de son coût, ceux d'une
 activation ([`AnswerSteps#cout`](../../Service/GameSetup/Step/AnswerSteps.php#cout)), quand l'effet y est noté
-`executed` et que rien d'autre de la résolution n'attend ; son `effect` vient avant eux. Un remplacement (fiche 4.27)
-reste `partial`.
+`executed` et que rien d'autre de la résolution n'attend ; son `effect` vient avant eux. La réponse à un remplacement
+est dite [plus bas](#remplacement).
+
+<a id="remplacement"></a>
+
+**Un remplacement et une protection qui joue** ([`ReplacementSteps`](../../Service/GameSetup/Step/ReplacementSteps.php),
+[`ProtectionSteps`](../../Service/GameSetup/Step/ProtectionSteps.php),
+[fiche E5/4.27](../../../../../docs/tasks/one-piece/E5-moteur/4.27-les-remplacements-et-la-protection-qui-joue-leurs-mouvements-et-leurs-lignes.md)) :
+le fait `respond_to_effect` qui répond à un K.O. en attente (`resolution.knockOut`) ou à un dégât en attente
+(`battle.replacement: asked`), `8.1.3.4`. **Appliqué** (`t{n}`, sa carte d'abord) : `replace {seat, card, effect,
+instead}`, puis les mouvements de son action par leurs genres — les DON!! renvoyées (`don`), les cartes déplacées
+(`move`, précédé du `don` des DON!! d'une carte qui quitte le terrain), `flip`, `rest` et ce qu'il pose ; « K.O. this
+Character instead » sert `ko` avant les mouvements de sa carte, lu dans l'artefact. Une action qui demande encore
+(« place 3 cards from your trash … in any order ») sert `replace` seul à ce rang ; chaque carte désignée ensuite est
+un `choose`, et le rang de la dernière désignation sert son `choose` puis les mouvements de l'action. **Refusé**
+(`decline`) : aucun mouvement propre, son `effect` garde `not_activated` ; quand le K.O. a lieu alors, `ko`, le `don`
+de ses DON!! et son `move` vers la défausse ; quand l'autre siège est demandé à son tour (`8.1.3.4.2`), rien d'autre.
+Ses `effect` viennent d'abord, comme dans tout rang. Restent `partial` : le rang qui finit sur la demande de
+remplacement (le K.O. ou le dégât qui attend ne déplace rien), celui qui reprend le dégât après la réponse, et un rang
+où la même instruction met K.O. un autre Personnage après celui-ci (`knockOut.then`). **La protection qui joue** — un
+K.O. qu'un effet en cours `cannot` (`ko`, `ko_in_battle`, `ko_by_opponents`, `ko_by_your`, `ko_by_effect`) interdit —
+sert `prevent {seat, card, by}` là où l'état nomme la carte visée : la cible d'un combat gagné, après `clash` et à la
+place de `ko` ; la carte qu'une instruction `ko` a désignée (`resolution.current.designated`). Une interdiction
+imprimée (fenêtre `permanent`) n'est pas servie : son issue nomme la carte qui protège, jamais la carte protégée.
 
 <a id="cartes"></a>
 
@@ -707,7 +733,8 @@ pool, `[Jouée]`, `[On Play]`…). **Une réponse à un effet en écrit une**, q
 ([`AnswerLines`](../../Service/GameSetup/Journal/AnswerLines.php)) : `effect.choose` (`number`, une carte publique),
 `effect.choose_count` (`count` : plusieurs cartes, ou une qu'un siège ne voit pas), `effect.choose_nothing`,
 `effect.decline` (la carte de l'effet refusé), `effect.decline_cost` (un coût « You may … : » non payé, `8.3.1.4`, la
-même carte), `effect.option` (`count`, le rang de l'option à partir de 1) ; une instruction facultative appliquée, le
+même carte), `effect.option` (`count`, le rang de l'option à partir de 1), et pour la réponse à un remplacement `effect.replace`
+(la carte qui remplace) ou `effect.decline` (la carte du premier remplacement refusé) ; une instruction facultative appliquée, le
 « Oui » à un coût payé, un nombre annoncé et un ordre gardent l'aveu. **Les cartes qu'un effet déplace en écrivent une par siège ou par
 carte**, à la place de leur premier mouvement ([`EffectCardLines`](../../Service/GameSetup/Journal/EffectCardLines.php)) :
 `effect.draw`, `effect.discard`, `effect.mill`, `effect.search`, `effect.to_deck_count` (`subject`, `count`) ;
@@ -724,7 +751,9 @@ de leur mouvement, dans tout rang dit en entier ([`EffectValueLines`](../../Serv
 `+1000`), `effect.power_set`, `effect.cost_set` (`amount` la valeur fixée) ; `effect.keyword` (`keyword`), `effect.cannot`
 (`verb`), que le texte remplace par leur libellé (`keyword.{id}`, `verb.{id}` du pool) ; `effect.negate_player`
 (`subject` le joueur, `window`) ; une carte cachée à un siège n'y est pas nommée ; `deferred`, `can`, une interdiction
-sur un joueur, `once_per_turn` et `expire` n'en écrivent pas. **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
+sur un joueur, `once_per_turn` et `expire` n'en écrivent pas. **Une protection qui joue en écrit une**,
+`effect.prevent` (`number`, `cardname`), à la place de son `prevent`, après `battle.clash` dans un combat
+([`ReplacementLines`](../../Service/GameSetup/Journal/ReplacementLines.php)). **Six lignes au plus** (`OnePieceJournal::LIMIT`) : la lecture remonte rang par rang et s'arrête dès qu'elle en tient
 six ou atteint l'origine. **Un rang de `/rollback` n'écrit rien, et la lecture reprend au rang qu'il recopie** : après
 un retour arrière, le journal est celui du rang repris.
 
