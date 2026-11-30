@@ -313,3 +313,110 @@ une propriété `static` non constante et une variable `static` de fonction sous
 **Ce que ni la T2 ni un `tearDownAfterClass` ne couvrent** : les `static` de fonction (~83 Mo, 39 déclarations, dont
 35 assembleurs) ; le code compilé (~78 Mo, que seul `opcache.enable_cli` sortirait du tas — un réglage d'image, pas une
 règle de test) ; le premier noyau Symfony ; les caches `static` de `src/` (hors périmètre).
+
+<a id="t3bis-240"></a>
+### T3 bis — les relevés des soixante-dix parties dans un JSON (`main` `58c6c058` + la tranche, 2026-11-30)
+
+**La forme.** Les cinq `$census` deviennent cinq **relevés** (`Step/DraftSurvey` : `rank()` affirme sur place,
+`record()` rend des scalaires et des tableaux, `compare()` fait les comparaisons d'ensemble) : `AnswerSurvey`,
+`EffectCardsSurvey`, `EffectValuesSurvey`, `EffectStepsSurvey`, `GameSetup/EffectRequestSurvey`. **Une seule classe,
+`Step/SeventyGamesTest`, joue chaque partie une fois pour les cinq** : 70 tests `test_a_game_is_read_rank_by_rank_and
+_recorded` (provider `DraftRanks::games()`, deux listes et une graine), chacun lit ses rangs par les cinq relevés et
+ajoute son relevé à `var/onepiece/seventy-games.json` (`Step/DraftRecords`), puis cinq comparaisons, une par fiche,
+relisent le fichier entier. Le fichier est vidé par `setUpBeforeClass` (une méthode statique sans état) : rejouée seule,
+une comparaison échoue en nommant les parties qui manquent (« 70 of the 70 games have no record in … — replay the class
+whole », vérifié). `OnePieceSeatMaskTest::$states` se partageait entre six tests : même forme, une partie par test
+(21 parties, `var/onepiece/seat-mask.json`) et une comparaison. Les tests qui voulaient **le premier rang** d'une sorte
+(les rangs de base des cartes arrangées, le premier rang qui bouge une DON!!, l'état 200, le premier `[Déclenchement]`…)
+jouent les parties dans l'ordre jusqu'à lui (`DraftRanks::all()`, paresseux) : une fixture refaite à chaque test, le même
+rang qu'avant.
+
+**L'équivalence, mesurée.** Les sept fichiers de mesure (`ONEPIECE_ANSWER_MEASURE`, `ONEPIECE_CARDS_MEASURE` × 3,
+`ONEPIECE_VALUES_MEASURE`, `ONEPIECE_MASK_MEASURE` × 2) écrits par les classes d'avant (rejouées depuis `main`) et par
+celles d'après sont **identiques octet pour octet** (`md5sum`).
+
+**Une fois par classe contre une fois pour les cinq** — chaque variante seule, dans un processus neuf (`phpunit` sur le
+fichier, deux passages) ; la variante « par classe » a été écrite pour la mesure (cinq classes à un relevé chacune) et
+retirée :
+
+| Variante | Tests | Durée | Pic réel (« Memory: ») |
+|---|---|---|---|
+| une fois par classe (5 × 70 parties) | 355 | 83,7 s · 80,9 s | 62,5 Mo |
+| **une fois pour les cinq** (70 parties) | 75 | **24,2 s · 23,6 s** | **60,5 Mo** |
+
+Pas d'égalité : le pic est le même à 2 Mo près, la durée tombe au tiers. **Une fois pour les cinq.**
+
+**Dans `core`** (`make test-memory SUITE=core MEMORY_LIMIT=2G`, même conteneur) :
+
+| Passage | Tests | Retenu à la fin | Pic vivant | Pic réel | Durée | Les six classes |
+|---|---|---|---|---|---|---|
+| `main` `58c6c058` | 3 464 | 306,1 Mo | 419,0 Mo (`EffectCardsTest`) | **505 Mo** | 215,7 s | 72,1 s |
+| + T3 bis | 3 539 | 279,7 Mo | 389,4 Mo (`RulebookLocaleTest`) | **453 Mo** | 177,9 s | 32,0 s (+ `SeventyGamesTest`) |
+
+Le rouge connu `HomeConsoleTest` et les 3 notices PHPUnit, dans les deux. Le plus haut pic vivant n'est plus un relevé :
+`SeventyGamesTest` monte à 296,5 Mo (une partie à la fois), `RulebookLocaleTest` à 389,4 Mo sur ce qui reste retenu.
+
+**Les comptes, classe par classe** (`core`, +75) : `SeventyGamesTest` +75 (70 parties, 5 comparaisons) ;
+`OnePieceSeatMaskTest` 6 → 27 (21 parties et une comparaison à la place d'un test) ; `AnswerStepsTest` 5 → 1 ;
+`EffectCardsTest` 11 → 4 ; `EffectValuesTest` 9 → 4 ; `EffectStepsTest` 8 → 5 ; `OnePieceEffectRequestTest` 3 → 1.
+
+<a id="t3bis-affirmations-240"></a>
+### T3 bis — chaque affirmation d'avant, et où elle vit
+
+« Partie » = `SeventyGamesTest::test_a_game_is_read_rank_by_rank_and_recorded` (ou le test d'une partie de
+`OnePieceSeatMaskTest`), par le relevé nommé ; « comparaison » = le test de comparaison de la fiche. **Renforcée** : ce
+qui ne se vérifiait que sur le premier rang trouvé se vérifie maintenant sur chaque rang de chaque partie, et « il en
+existe au moins un » passe à la comparaison avec le même message.
+
+| Classe · test d'avant | Affirmation | Où elle vit |
+|---|---|---|
+| `AnswerStepsTest` · `…said_in_full_by_what_it_chose` | `partial` ⇔ le rang touche autre chose que la résolution ; les `choose` attendus | partie (`AnswerSurvey::saidInFull`) |
+| | plus de 1 000 réponses dites en entier | comparaison `test_the_answers_of_the_seventy_games` |
+| `AnswerStepsTest` · `…writes_its_line_in_both_languages` | la clef et les deux textes de chaque réponse | partie (`AnswerSurvey::line`) |
+| | les six clefs vues | comparaison |
+| `AnswerStepsTest` · `…secret_zone_is_its_place…` | les cartes servies à chacun, pur (sur le premier rang trouvé) | partie, **renforcée** (chaque rang) |
+| | au moins une carte d'une zone secrète | comparaison, même message |
+| `AnswerStepsTest` · `…the_seventy_games_are_measured` | `ranks > 0`, la mesure `ONEPIECE_ANSWER_MEASURE` | comparaison |
+| `AnswerStepsTest` · `…an_order_chosen…` | (tablier arrangé) | inchangé, `AnswerStepsTest` |
+| `EffectCardsTest` · `…said_in_full_on_the_seventy_games` | rang imposé, le K.O. avant le déplacement | partie (`EffectCardsSurvey::inFull`) |
+| | aucun rang régressé, moins de `partial`, les neuf routes | comparaison `test_the_cards_the_effects_of_the_seventy_games_move` |
+| `EffectCardsTest` · `…the_don_of_a_character_knocked_out…` | DON!! `given → rested` (sur le premier rang trouvé) | partie, **renforcée** ; « au moins un » en comparaison |
+| `EffectCardsTest` · `…served_as_each_reader_may_see_it` | caché ⇔ lecteur adverse et zone secrète, pur, formes des places | partie (`readers`) |
+| | `deck>hand hidden` et `deck>trash` vus | comparaison |
+| `EffectCardsTest` · `…each_line…names_no_hidden_card` | aucune ligne `effect.draw` ne nomme sa carte (sur la première de chaque clef) | partie, sur la première de chaque clef de CHAQUE partie |
+| | les onze textes, ceux de la première ligne des soixante-dix parties | comparaison (la première partie qui porte la clef) |
+| `EffectCardsTest` · `…a_search_reveals_is_shown_to_both_seats…` | `reveal` avant le déplacement, les numéros, la ligne | partie (`reveal`) |
+| | au moins un rang, la mesure `search-reveal` | comparaison |
+| `EffectCardsTest` · `…no_card_chosen_and_a_search_without_reveal…` | pas de `reveal`, la carte cachée à l'autre | partie (`noReveal`) |
+| | les deux cas vus, la mesure `search-unrevealed` | comparaison |
+| `EffectCardsTest` · `…the_seventy_games_are_measured` | `ranks > 0`, la mesure `effect-cards` | comparaison |
+| `EffectCardsTest` · verbes non joués, `shuffle`, `trashed_is_no_ko`, `private_again_at_the_next_rank` | (rangs réels arrangés) | inchangés, `EffectCardsTest` ; le rang de base, le premier des soixante-dix, joué jusqu'à lui |
+| `EffectValuesTest` · `…each_form…with_its_line` | chaque rang qui pose dit en entier | partie (`EffectValuesSurvey::posedRank`) |
+| | les huit textes (le premier de chaque clef), les treize formes | comparaison `test_the_values_the_effects_of_the_seventy_games_pose` |
+| `EffectValuesTest` · `…served_to_every_reader_and_a_reading_is_pure` | les trois lecteurs, pur, marque de joueur vide, `until` | partie |
+| `EffectValuesTest` · `…falls_by_its_expire…` | les huit `modifies` qui tombent | comparaison |
+| `EffectValuesTest` · `…an_once_per_turn_used…` | `once_per_turn` / `this_turn`, le nom de l'effet voisin, à chaque rang | partie (`marks`) |
+| | plus de 500 marques, dont en rang `partial` | comparaison |
+| | (rang arrangé) la marque cachée avec sa carte | `EffectValuesTest::test_an_once_per_turn_used_is_hidden_with_its_card` |
+| `EffectValuesTest` · `…each_route_of_a_don…` | fait nul, pur, trois lecteurs, le siège de l'effet | partie (`donRank`) |
+| | les quatre routes, leurs cartes, les trois lignes | comparaison |
+| `EffectValuesTest` · `…the_seventy_games_are_measured` | 18 793 rangs, la mesure `effect-values` | comparaison |
+| `EffectValuesTest` · formes non jouées, Refresh, routes non jouées | (rangs réels arrangés) | inchangés ; les rangs de base joués jusqu'à eux |
+| `EffectStepsTest` · `…every_window…` | l'`effect` servi = ce que l'état dit, ses lignes, leurs textes, **sur le premier rang des soixante-dix parties** par fenêtre (`executed` d'abord) | comparaison `test_the_windows_the_seventy_games_open`, sur le relevé scalaire du premier rang de chaque fenêtre de chaque partie, la même sélection |
+| | les douze fenêtres | comparaison |
+| `EffectStepsTest` · `…hidden_from_the_other_seat…` | non servi à l'autre siège, chaque rang | partie ; « non vide » en comparaison |
+| `EffectStepsTest` · `…the_effect_moves_are_pure` | deux lectures, mêmes octets (sur les premiers rangs des soixante-dix) | partie, **renforcée** (le premier rang de chaque fenêtre de CHAQUE partie) |
+| `EffectStepsTest` · `On Block`, `End phase`, fin de combat, effet sauté, ordre | (tabliers arrangés) | inchangés |
+| `OnePieceEffectRequestTest` · `…requests_of_the_seventy_games…` | `declinable`, `zones`, `source` ; une autre requête servie telle quelle | partie (`EffectRequestSurvey`) |
+| | les trois sortes | comparaison `test_the_requests_of_the_seventy_games` |
+| `OnePieceEffectRequestTest` · `…a_source_the_reader_does_not_see…` | la source par sa place (sur le premier rang trouvé) | partie, **renforcée** ; aucun → `markTestIncomplete` en comparaison, comme avant |
+| `OnePieceEffectRequestTest` · `…an_order_serves…` | (tablier arrangé) | inchangé |
+| `OnePieceSeatMaskTest` · `…no_seat_ever_reads…` | l'oracle, par état et par siège ; ni `seed`, ni `draws`, ni `policyPicks` | une partie par test |
+| | plus de 1 000 états, la mesure `mask` | `test_the_games_read_are_more_than_a_thousand_states` |
+| `OnePieceSeatMaskTest` · les cinq autres | (un état choisi) | inchangés ; l'état joué jusqu'à lui |
+
+**Le seul écart de forme** : `EffectStepsTest` vérifiait sur place le premier rang de chaque fenêtre des soixante-dix
+parties. Vérifiée sur le premier rang de chaque fenêtre de CHAQUE partie, l'affirmation des textes est fausse dans 40
+parties sur 70 (`[Activate: Main] — nothing happens`, `[On Play] — nothing happens` : un effet exécuté qui n'a rien
+fait) ; elle n'a donc pas été renforcée : chaque partie relève les scalaires de son premier rang, et la comparaison
+choisit le premier des soixante-dix comme avant et y fait les mêmes affirmations. Aucun `GameState` dans le JSON.
