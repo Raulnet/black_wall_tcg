@@ -297,7 +297,16 @@ async function expectWindowOf(board, number) {
     await expect(veil.locator('.op-side__name strong')).toHaveText(printed.name);
     await expect(veil.locator(`.op-side__card .op-card[data-card="${number}"]`)).toHaveCount(1);
     if (printed.text) {
-        await expect(veil.locator('.op-side__text [data-card-text]')).toHaveText(printed.text);
+        // Le texte servi est balisé (E6/4.12.2) : la fenêtre le pose tel quel, l'écran en lit les mots sans crochets.
+        const read = await board.page().evaluate((markup) => {
+            const node = document.createElement('div');
+            node.innerHTML = markup;
+
+            return node.textContent;
+        }, printed.text);
+        await expect(veil.locator('.op-side__text [data-card-text]')).toHaveText(read);
+        await expect(veil.locator('.op-side__text [data-card-text] .op-kw'))
+            .toHaveCount((printed.text.match(/<span class="op-kw[ "]/g) ?? []).length);
     }
 }
 

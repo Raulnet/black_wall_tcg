@@ -138,6 +138,24 @@ final class OnePieceKeywordExtractor
         return new KeywordExtraction(self::firstAppearances($hits), array_values($undeclared));
     }
 
+    /**
+     * The keyword of the closed dictionary that ONE bracketed span prints (`[On Play]`, `[DON!! x1]`), read as
+     * `extract()` reads it — normalised, matched whole — or `null` when no entry declares it.
+     *
+     * Public since one-piece E6/4.12.2: the board's markup ({@see OnePieceKeywordMarkup}) draws each span the
+     * dictionary knows as a pastille, and a second copy of the patterns would drift from this one.
+     *
+     * @param string $language the card's language, `fr` or `en` — any other throws, a caller's defect
+     */
+    public function bracketedKeyword(string $span, string $language = self::DEFAULT_LANGUAGE): ?PrintedKeyword
+    {
+        if (!isset($this->bracketed[$language])) {
+            throw new \InvalidArgumentException("No keyword form in the language {$language}");
+        }
+
+        return $this->matchBracketed(self::normalize($span), $language);
+    }
+
     private function matchBracketed(string $span, string $language): ?PrintedKeyword
     {
         foreach ($this->bracketed[$language] as $entry) {

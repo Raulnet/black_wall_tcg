@@ -262,25 +262,36 @@ test('les quinze fenêtres ont leur nom dans les deux langues ; une fenêtre inc
 
 /* ------------------------------------------------------------------- E6/4.12.1 : le texte imprimé au panneau */
 
-// Le texte que le gabarit sert pour Haruta (`OP17-009`, son anglais, deux effets, ADR 0206) : recopié du corpus.
-const HARUTA_TEXT = '[Opponent\'s Turn] This Character gains +3000 power.\n[On Play] K.O. up to 1 of your opponent\'s '
-    + 'Characters with 2000 base power or less.';
+// Le texte que le gabarit sert pour Haruta (`OP17-009`, son anglais, deux effets, ADR 0206), balisé par le serveur
+// depuis la E6/4.12.2 : ses mots-clefs en pastilles, le reste échappé.
+const HARUTA_TEXT = '<span class="op-kw">Opponent&apos;s Turn</span> This Character gains +3000 power.\n'
+    + '<span class="op-kw">On Play</span> K.O. up to 1 of your opponent&apos;s Characters with 2000 base power or less.';
 const CATALOGUE = {
     'OP17-009': { name: 'Haruta', category: 'character', cost: 3, power: 4000, text: HARUTA_TEXT },
     'OP17-016': { name: 'Rakuyo', category: 'character', cost: 3, power: 4000, text: null },
 };
 const TEXT_OPEN = '<span data-card-text style="white-space: pre-line">';
 
-test('4.12.1 : le texte du catalogue recopié et échappé, ENTIER — ni relu, ni découpé, ni le seul effet qui joue', () => {
+test('4.12.1 : le texte du catalogue recopié, ENTIER — ni relu, ni découpé, ni le seul effet qui joue', () => {
     const html = cardTextHtml(CATALOGUE['OP17-009']);
-    assert.equal(html, `${TEXT_OPEN}${HARUTA_TEXT.replaceAll('\'', '&#39;')}</span>`);
-    // Les deux effets, le retour à la ligne imprimé gardé tel quel : l'écran ne coupe pas au `[On Play]` qui joue.
-    assert.ok(html.includes('[Opponent&#39;s Turn]') && html.includes('\n[On Play]'));
-    assert.equal(cardTextHtml({ text: '<b>[Main]</b> & "x"' }),
-        `${TEXT_OPEN}&lt;b&gt;[Main]&lt;/b&gt; &amp; &quot;x&quot;</span>`, 'du balisage servi reste du texte');
+    assert.equal(html, `${TEXT_OPEN}${HARUTA_TEXT}</span>`);
+    // Les deux effets, le retour à la ligne imprimé gardé tel quel : l'écran ne coupe pas au `On Play` qui joue.
+    assert.ok(html.includes('Opponent&apos;s Turn</span>') && html.includes('\n<span class="op-kw">On Play</span>'));
     for (const printed of [CATALOGUE['OP17-016'], { text: '' }, {}, null, { text: 42 }]) {
         assert.equal(cardTextHtml(printed), '', 'sans texte servi : aucune ligne');
     }
+});
+
+test('4.12.2 : le balisage servi est POSÉ SANS TRANSFORMATION — ni ré-échappé, ni ses crochets relus', () => {
+    // Le serveur est la seule frontière d'échappement (ADR 0458 point 2) : ce qu'il sert se pose octet pour octet.
+    const served = '<span class="op-kw op-kw--effect">Blocker</span> &lt;b&gt; &amp; &quot;x&quot; [Unknown]\n'
+        + '<span class="op-kw">DON!! x<span class="op-kw__x">1</span></span> [Main]';
+    assert.equal(cardTextHtml({ text: served }), `${TEXT_OPEN}${served}</span>`);
+    // Un `[…]` resté en lettres n'est pas changé en pastille par l'écran : il ne lit pas les crochets.
+    assert.ok(!cardTextHtml({ text: '[On Play] x' }).includes('op-kw'));
+    // Le texte barré d'effets annulés (E6/4.14) garde ses pastilles.
+    assert.equal(cardTextHtml({ text: served }, true),
+        `<span data-card-text data-negated="" style="white-space: pre-line; text-decoration: line-through">${served}</span>`);
 });
 
 test('4.12.1 : le rendu direct pendant un effet — la carte de `resolution.current`, son nom et son texte imprimé', () => {

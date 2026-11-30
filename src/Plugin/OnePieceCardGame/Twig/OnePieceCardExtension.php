@@ -10,6 +10,7 @@ use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
 use App\Plugin\OnePieceCardGame\Query\OnePieceKeywordDictionary;
 use App\Plugin\OnePieceCardGame\Query\OnePieceLabels;
+use App\Plugin\OnePieceCardGame\Service\Keyword\OnePieceKeywordMarkup;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
@@ -20,12 +21,18 @@ use Twig\TwigFunction;
  *
  * The entity stores values (`rouge`, `personnage`) and keyword `id`s (`don_x`, without its value — ⚖️ E1-14); the
  * labels are `OnePieceLabels`', the printed forms and rule numbers the dictionary's — read here, never copied into
- * the template. Neither function returns HTML: Twig escapes what they return.
+ * the template. None of the first three returns HTML: Twig escapes what they return.
+ *
+ * The fourth, `one_piece_keyword_markup`, is the game board's (one-piece E6/4.12.2, ADR 0458 point 2): a printed
+ * text, escaped, its bracketed keywords drawn as pastilles — {@see OnePieceKeywordMarkup}, the one escaping boundary
+ * of the text the board poses as is.
  */
 final class OnePieceCardExtension extends AbstractExtension
 {
-    public function __construct(private readonly OnePieceKeywordDictionary $dictionary)
-    {
+    public function __construct(
+        private readonly OnePieceKeywordDictionary $dictionary,
+        private readonly OnePieceKeywordMarkup $markup,
+    ) {
     }
 
     public function getFunctions(): array
@@ -34,6 +41,7 @@ final class OnePieceCardExtension extends AbstractExtension
             new TwigFunction('one_piece_label', $this->label(...)),
             new TwigFunction('one_piece_keywords', $this->keywords(...)),
             new TwigFunction('one_piece_foreign_language', $this->foreignLanguage(...)),
+            new TwigFunction('one_piece_keyword_markup', $this->markup->markup(...)),
         ];
     }
 

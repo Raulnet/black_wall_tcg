@@ -317,10 +317,94 @@ final class SessionOnePiecePagesTest extends WebTestCase
                 [$card->getEnglishText(), $card->getEnglishTriggerText()],
                 static fn (?string $part): bool => null !== $part && '' !== $part,
             ));
-            self::assertSame([] === $parts ? null : implode("\n", $parts), $printed['text'], (string) $number);
+            $text = [] === $parts ? null : implode("\n", $parts);
+            self::assertSame($text, null === $printed['text'] ? null : self::read($printed['text']), (string) $number);
             $texts += null !== $printed['text'] ? 1 : 0;
         }
         self::assertGreaterThan(0, $texts, 'the lists carry cards with a text');
+    }
+
+    /**
+     * One-piece E6/4.12.2 (ADR 0458, point 2): the text the catalogue serves is ALREADY MARKED UP — escaped, each
+     * bracketed keyword of the dictionary a pastille (`.op-kw`), every other `[…]` in letters. Every number of the
+     * two lists of the e2e: its markup, read back (pastilles turned into their brackets, entities decoded), is the
+     * printed English text; no `<` of the text survives unescaped; every pastille names a bracketed form the
+     * dictionary declares; and the lists do carry pastilles of the three kinds the design draws.
+     */
+    public function test_the_catalogue_serves_the_text_marked_up_with_the_keywords_of_the_dictionary(): void
+    {
+        $id = $this->createSession();
+        $crawler = $this->client->request('GET', sprintf('/sessions/%d', $id));
+        self::assertResponseIsSuccessful();
+        $served = (array) json_decode((string) $crawler->filter('[data-op-board]')->attr('data-cards'), true);
+        $declared = $this->declaredEnglishForms();
+        $classes = [];
+        foreach ($served as $number => $printed) {
+            if (null === $printed['text']) {
+                continue;
+            }
+            $html = (string) $printed['text'];
+            $outside = (string) preg_replace('~<span class="op-kw[^"]*">.*?</span>(</span>)?~', '', $html);
+            self::assertStringNotContainsString('<', $outside, "$number: nothing but a pastille is markup");
+            preg_match_all(
+                '~<span class="(op-kw[^"]*)">((?:[^<]|<span class="op-kw__x">[0-9]+</span>)*)</span>~',
+                $html,
+                $pastilles,
+                \PREG_SET_ORDER,
+            );
+            foreach ($pastilles as [, $class, $word]) {
+                $classes[$class] = true;
+                $form = '[' . html_entity_decode(strip_tags($word), \ENT_QUOTES | \ENT_HTML5) . ']';
+                self::assertContains((string) preg_replace('/[0-9]+/', 'X', $form), $declared, "$number: $form");
+            }
+        }
+        self::assertSame(
+            ['op-kw', 'op-kw op-kw--effect', 'op-kw op-kw--trigger'],
+            self::sorted(array_keys($classes)),
+            'the three weights of the design are served',
+        );
+    }
+
+    /** The text a served markup says: each pastille back into its brackets, its entities decoded. */
+    private static function read(string $html): string
+    {
+        $bracketed = (string) preg_replace_callback(
+            '~<span class="op-kw[^"]*">((?:[^<]|<span class="op-kw__x">[0-9]+</span>)*)</span>~',
+            static fn (array $m): string => '[' . strip_tags($m[1]) . ']',
+            $html,
+        );
+
+        return html_entity_decode($bracketed, \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
+    }
+
+    /**
+     * @param list<string> $values
+     *
+     * @return list<string>
+     */
+    private static function sorted(array $values): array
+    {
+        sort($values);
+
+        return $values;
+    }
+
+    /** @return list<string> every bracketed English form the dictionary declares, its parameter as `X` */
+    private function declaredEnglishForms(): array
+    {
+        $path = \dirname(__DIR__, 2) . '/src/Plugin/OnePieceCardGame/Resources/Dictionary/keywords.json';
+        $dictionary = json_decode((string) file_get_contents($path), true, 512, \JSON_THROW_ON_ERROR);
+        $forms = [];
+        foreach ($dictionary['keywords'] as $entry) {
+            if (true === $entry['bracketed'] && \is_array($entry['english'] ?? null)) {
+                $forms[] = (string) $entry['english']['printed'];
+                foreach ($entry['english']['variants'] ?? [] as $variant) {
+                    $forms[] = (string) $variant['form'];
+                }
+            }
+        }
+
+        return $forms;
     }
 
     /** Before `LocaleListener::onKernelRequest` (16), which reads `_locale`, after the router (32). */

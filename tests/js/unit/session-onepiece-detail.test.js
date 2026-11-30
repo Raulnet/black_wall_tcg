@@ -30,8 +30,9 @@ function messages(locale) {
 const EN = boardText(messages('en'));
 const FR = boardText(messages('fr'));
 
-const HARUTA = '[Opponent\'s Turn] This Character gains +3000 power.\n[On Play] K.O. up to 1 of your opponent\'s '
-    + 'Characters with 2000 base power or less.';
+// Le texte servi, balisé par le serveur depuis la E6/4.12.2 : ses mots-clefs en pastilles, le reste échappé.
+const HARUTA = '<span class="op-kw">Opponent&apos;s Turn</span> This Character gains +3000 power.\n'
+    + '<span class="op-kw">On Play</span> K.O. up to 1 of your opponent&apos;s Characters with 2000 base power or less.';
 const CATALOGUE = {
     'OP17-009': { name: 'Haruta', image: null, category: 'personnage', cost: 3, power: 4000, counter: 1000,
         life: null, text: HARUTA },
@@ -51,7 +52,7 @@ test('le détail d’un Personnage : la carte, son nom, son numéro, ses caract�
     assert.match(html, /<p class="op-side__calc" data-card-detail>Character · Cost 3 · <strong>4000<\/strong> power · Counter \+1000<\/p>/);
     // Le texte ENTIER, ses deux effets, recopié comme au panneau d'un effet (E6/4.12.1).
     assert.match(html, /<p class="op-side__text" data-card-detail><span data-card-text style="white-space: pre-line">/);
-    assert.match(html, /\[Opponent.+Turn\] This Character gains \+3000 power\.\n\[On Play\] K\.O\. up to 1 /);
+    assert.ok(html.includes(`${HARUTA}</span></p>`), 'posé tel que servi, ses pastilles comprises (E6/4.12.2)');
     // Chaque bloc porte la marque du détail : c'est elle que le panneau retire.
     assert.equal((html.match(/data-card-detail/g) ?? []).length, 5);
 });

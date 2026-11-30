@@ -81,13 +81,16 @@ export function effectShape(call, t) {
 
 /**
  * LE TEXTE IMPRIMÉ de la carte qui agit (E6/4.12.1, ADR 0455 point 1, démos B2, B9, B17) : celui que le catalogue de
- * la page sert (`data-cards[numéro].text`, l'anglais de la carte, ADR 0206), son `[Trigger]` compris — RECOPIÉ et
- * échappé, jamais relu, découpé ni interprété ; ses retours à la ligne imprimés se voient par `white-space`, le JS ne
- * les touche pas. Le texte ENTIER, pas le seul effet qui joue : l'écran ne découpe rien. Une carte sans texte servi
+ * la page sert (`data-cards[numéro].text`, l'anglais de la carte, ADR 0206), son `[Trigger]` compris — POSÉ TEL QUEL,
+ * jamais relu, découpé ni interprété. Le serveur le sert DÉJÀ BALISÉ (E6/4.12.2, ADR 0458 point 2) : échappé, chaque
+ * mot-clef du dictionnaire en pastille (`.op-kw`) — la seule frontière d'échappement de ce texte est côté serveur, le
+ * JS ne relit pas les crochets et n'échappe pas une seconde fois. Ses retours à la ligne imprimés se voient par
+ * `white-space`, le JS ne les touche pas. Le texte ENTIER, pas le seul effet qui joue : l'écran ne découpe rien. Une carte sans texte servi
  * rend `''`, et le panneau n'a pas de ligne vide.
  *
  * DES EFFETS ANNULÉS (5.2.17, E6/4.14) : `negated` — un effet en cours `negate` sur cette carte, servi — barre le texte
- * entier (`data-negated`) ; l'écran ne cherche pas quelle partie du texte l'annulation vise.
+ * entier (`data-negated`) ; l'écran ne cherche pas quelle partie du texte l'annulation vise. Le texte barré garde ses
+ * pastilles (E6/4.12.2) : `.op-kw` est une boîte en ligne (`inline-flex`), que le trait du texte ne traverse pas.
  *
  * @param {?object} printed l'entrée du catalogue (`data-cards`), `null` si le numéro n'y est pas
  * @param {boolean} negated les effets de la carte sont annulés
@@ -100,7 +103,7 @@ export function cardTextHtml(printed, negated = false) {
     const struck = negated ? ' data-negated="" style="white-space: pre-line; text-decoration: line-through"'
         : ' style="white-space: pre-line"';
 
-    return `<span data-card-text${struck}>${escapeHtml(text)}</span>`;
+    return `<span data-card-text${struck}>${text}</span>`;
 }
 
 /**

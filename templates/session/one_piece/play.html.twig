@@ -18,7 +18,10 @@
     il manque, le numéro quand aucun n'est connu — une carte porte donc le même nom au panneau et dans la ligne.
     Son TEXTE imprimé y est servi en anglais dans les deux langues de la page, la langue de référence des cartes
     (ADR 0206, ADR 0455 point 1) : le texte puis le `[Trigger]` (2.11.2), séparés par un retour à la ligne, `null`
-    quand la carte n'en imprime aucun — le panneau « En jeu » l'écrit sous la carte d'un effet (E6/4.12.1).
+    quand la carte n'en imprime aucun — le panneau « En jeu » l'écrit sous la carte d'un effet (E6/4.12.1). Il est
+    servi DÉJÀ BALISÉ (E6/4.12.2, ADR 0458 point 2) : `one_piece_keyword_markup()` l'échappe et dessine chaque mot-clef
+    entre crochets que le dictionnaire connaît en pastille (`.op-kw`) — la seule frontière d'échappement de ce texte,
+    l'écran le pose tel quel.
 
     Ses textes sont ceux du domaine `onepiece_board` (ADR 0370), dans la langue de la requête que Symfony résout,
     l'anglais par défaut : le gabarit traduit les siens, et sert au JS le catalogue ENTIER de cette langue
@@ -141,7 +144,7 @@
                 power: card.power,
                 counter: card.counter,
                 life: card.life,
-                text: printed is empty ? null : printed|join("\n"),
+                text: printed is empty ? null : one_piece_keyword_markup(printed|join("\n")),
             } }) %}
         {% endfor %}
     {% endfor %}

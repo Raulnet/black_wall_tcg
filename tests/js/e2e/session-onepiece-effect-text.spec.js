@@ -9,6 +9,11 @@
  * la page rechargée sur la demande de l'effet écrit le même au rendu direct. Le texte attendu est celui du catalogue
  * servi (`data-cards`), en anglais dans les deux langues de la page (ADR 0206) : le texte ENTIER de Haruta, ses deux
  * effets, jamais le seul `[On Play]` qui joue.
+ *
+ * DEPUIS LA E6/4.12.2 (ADR 0458 point 2), le catalogue sert ce texte DÉJÀ BALISÉ — échappé, ses deux mots-clefs en
+ * pastilles (`.op-kw`, les crochets dessinés par le thème) — et le panneau le pose tel quel : le texte LU à l'écran est
+ * celui de la carte sans ses crochets, et les deux pastilles sont là, à l'animation comme au rendu direct. Les captures
+ * de cette spec vont dans `4.12.2-captures/`.
  */
 
 import { expect, test } from '@playwright/test';
@@ -18,14 +23,18 @@ import { TAG, deckId } from './_game.js';
 const ACE = 'Démonstration — Portgas D. Ace, rouge';
 const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
-const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.12.1-captures';
+const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.12.2-captures';
 const HUMAN = `${TAG}op-effect-text human`;
 const CPU = `${TAG}op-effect-text cpu`;
 const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
     'choose_nothing', 'decline_replacement', 'keep_hand', 'play_first'];
 const ON_PLAY = { seed: 4, card: 'OP17-009' };
-const HARUTA = '[Opponent\'s Turn] This Character gains +3000 power.\n[On Play] K.O. up to 1 of your opponent\'s '
+// Le texte servi (`data-cards`), balisé par le serveur ; et ce qu'en lit l'écran, les crochets étant dessinés.
+const HARUTA = '<span class="op-kw">Opponent&apos;s Turn</span> This Character gains +3000 power.\n'
+    + '<span class="op-kw">On Play</span> K.O. up to 1 of your opponent&apos;s Characters with 2000 base power or less.';
+const HARUTA_READ = 'Opponent\'s Turn This Character gains +3000 power.\nOn Play K.O. up to 1 of your opponent\'s '
     + 'Characters with 2000 base power or less.';
+const KEYWORDS = ['Opponent\'s Turn', 'On Play'];
 
 test.setTimeout(600_000);
 
@@ -36,7 +45,8 @@ function observe() {
             m.addedNodes.forEach((node) => {
                 const text = node.nodeType === 1 ? node.querySelector?.('[data-card-text]') : null;
                 if (text && node.closest('.op-side__sec')) {
-                    window.__texts.push([text.textContent, node.closest('.op-side__sec')
+                    const pastilles = [...text.querySelectorAll('.op-kw')].map((kw) => kw.textContent).join('|');
+                    window.__texts.push([text.textContent, pastilles, node.closest('.op-side__sec')
                         .querySelector('.op-side__hint')?.textContent ?? null]);
                 }
             });
@@ -155,24 +165,26 @@ test('le `[Jouée]` de Haruta au panneau « En jeu » avec son texte imprimé, �
     const board = page.locator('[data-op-board]');
     const ask = (kind) => board.locator(`[data-ask] [data-ask-kind="${kind}"]`);
     await expect(ask('pay')).toBeVisible({ timeout: 60_000 });
-    // Le catalogue servi : le texte anglais entier de la carte (ADR 0206).
+    // Le catalogue servi : le texte anglais entier de la carte (ADR 0206), balisé par le serveur (E6/4.12.2).
     expect(JSON.parse(await board.getAttribute('data-cards'))[ON_PLAY.card].text).toBe(HARUTA);
     await expect(inPlayText(board)).toHaveCount(0);
 
     await page.keyboard.press('Enter');
     // L'animation : la carte au panneau sous « Effect · On Play », son texte écrit sous elle.
     await expect.poll(() => page.evaluate(() => window.__texts), { timeout: 60_000 })
-        .toContainEqual([HARUTA, 'Effect · On Play']);
-    await shot(page, 'op-effect-text-on-play');
+        .toContainEqual([HARUTA_READ, KEYWORDS.join('|'), 'Effect · On Play']);
+    await shot(page, 'op-effect-keywords-on-play');
     await expect(ask('target')).toBeVisible({ timeout: 90_000 });
-    await expect(inPlayText(board)).toHaveText(HARUTA);
+    await expect(inPlayText(board)).toHaveText(HARUTA_READ);
+    await expect(inPlayText(board).locator('.op-kw')).toHaveText(KEYWORDS);
 
     // Le rendu direct : la page rechargée pendant l'effet (sa demande `target`) écrit le même texte.
     await page.reload();
     await expect(ask('target')).toBeVisible({ timeout: 60_000 });
-    await expect(inPlayText(board)).toHaveText(HARUTA);
+    await expect(inPlayText(board)).toHaveText(HARUTA_READ);
+    await expect(inPlayText(board).locator('.op-kw')).toHaveText(KEYWORDS);
     await expect(board.locator('[data-in-play] [data-in-play-effect] .op-card')).toHaveCount(1);
-    await shot(page, 'op-effect-text-reloaded');
+    await shot(page, 'op-effect-keywords-reloaded');
     // La page française sert le même texte anglais : `SessionOnePiecePagesTest` le tient (l'application n'offre aucun
     // moyen de demander le français à un navigateur).
     expect(errors).toEqual([]);

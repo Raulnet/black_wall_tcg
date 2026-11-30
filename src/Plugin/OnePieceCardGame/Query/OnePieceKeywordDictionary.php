@@ -32,6 +32,9 @@ final readonly class OnePieceKeywordDictionary
     /** @var array<string, array{printed: string, rule: string, english: ?string}> */
     private array $entries;
 
+    /** @var array<string, string> id => its family (`effect_keyword` for 10.1, `keyword` for 10.2) */
+    private array $families;
+
     public function __construct(
         #[Autowire('%kernel.project_dir%/src/Plugin/OnePieceCardGame/Resources/Dictionary/keywords.json')]
         string $dictionaryPath,
@@ -46,7 +49,9 @@ final readonly class OnePieceKeywordDictionary
         }
 
         $entries = [];
+        $families = [];
         foreach ($decoded['keywords'] as $entry) {
+            $families[(string) $entry['id']] = (string) $entry['family'];
             $english = $entry['english']['printed'] ?? null;
             $entries[(string) $entry['id']] = [
                 'printed' => (string) $entry['printed'],
@@ -55,6 +60,7 @@ final readonly class OnePieceKeywordDictionary
             ];
         }
         $this->entries = $entries;
+        $this->families = $families;
     }
 
     /**
@@ -76,6 +82,15 @@ final readonly class OnePieceKeywordDictionary
     public function entries(): array
     {
         return $this->entries;
+    }
+
+    /**
+     * The family the dictionary files a keyword under — `effect_keyword` (10.1) or `keyword` (10.2) —, `null` for an
+     * id it does not know. The board draws the two with two weights (one-piece E6/4.12.2, the design's § 7.1).
+     */
+    public function family(string $id): ?string
+    {
+        return $this->families[$id] ?? null;
     }
 
     /**

@@ -27,8 +27,17 @@ const CPU = `${TAG}op-detail cpu`;
 const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
     'choose_nothing', 'decline_replacement', 'keep_hand', 'play_first'];
 const ON_PLAY = { seed: 4, card: 'OP17-009' };
-const HARUTA = '[Opponent\'s Turn] This Character gains +3000 power.\n[On Play] K.O. up to 1 of your opponent\'s '
+// Le texte que l'écran LIT : le serveur sert les mots-clefs en pastilles (E6/4.12.2), leurs crochets dessinés.
+const HARUTA = 'Opponent\'s Turn This Character gains +3000 power.\nOn Play K.O. up to 1 of your opponent\'s '
     + 'Characters with 2000 base power or less.';
+
+/** Le texte que l'écran lit d'un balisage servi (E6/4.12.2) : ses balises posées, ses entités lues. */
+const readOf = (page, html) => page.evaluate((markup) => {
+    const node = document.createElement('div');
+    node.innerHTML = markup;
+
+    return node.textContent;
+}, html);
 
 test.setTimeout(600_000);
 
@@ -139,13 +148,14 @@ const detail = (board) => board.locator('.op-side__sec [data-card-detail]');
 /** Le détail ouvert est celui du numéro, composé du catalogue servi : nom, numéro, texte. */
 async function expectDetailOf(board, number) {
     const printed = JSON.parse(await board.getAttribute('data-cards'))[number];
+    const read = printed.text ? await readOf(board.page(), printed.text) : null;
     await expect(board.locator('.op-side__sec .op-side__name[data-card-detail] span')).toHaveText(number);
     await expect(board.locator('.op-side__sec .op-side__name[data-card-detail] strong')).toHaveText(printed.name);
     await expect(board.locator(`.op-side__sec .op-side__card[data-card-detail] .op-card[data-card="${number}"]`))
         .toHaveCount(1);
     if (printed.text) {
         await expect(board.locator('.op-side__sec .op-side__text[data-card-detail] [data-card-text]'))
-            .toHaveText(printed.text);
+            .toHaveText(read);
     }
     // Ce que le panneau portait est masqué, pas effacé.
     await expect(board.locator('[data-in-play]')).toBeHidden();
