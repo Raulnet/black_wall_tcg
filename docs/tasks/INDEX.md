@@ -21,7 +21,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 21/21 | [README](one-piece/E2-construction-de-deck/README.md) |
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 16/16 | [README](one-piece/E3-analyse-de-deck/README.md) |
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 66/66 | [README](one-piece/E4-compilateur/README.md) |
-| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 92/93 | [README](one-piece/E5-moteur/README.md) |
+| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 93/93 | [README](one-piece/E5-moteur/README.md) |
 | E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 49/53 | [README](one-piece/E6-plateau/README.md) |
 
 ### One Piece — E0 : Règlement
@@ -290,7 +290,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [5.2](one-piece/E5-moteur/5.2-la-mesure-de-cloture-aucun-rang-partial-aucune-ligne-sans-gabarit.md) — La mesure de clôture : aucun rang `partial`, aucune ligne sans gabarit · V5
 - [x] [5.2.1](one-piece/E5-moteur/5.2.1-le-rang-impose-qui-ne-pose-que-la-demande-est-servi-par-une-liste-vide.md) — Le rang imposé qui ne pose que la demande est servi par une liste vide · V5
 - [x] [5.2.2](one-piece/E5-moteur/5.2.2-l-etape-du-combat-franchie-le-mouvement-battle-step.md) — L'étape du combat franchie : le mouvement `battle_step` · V5
-- [ ] [5.2.3](one-piece/E5-moteur/5.2.3-la-fin-du-combat-et-le-degat-avec-l-effet-qui-s-y-resout.md) — La fin du combat et le dégât, avec l'effet qui s'y résout · V5
+- [x] [5.2.3](one-piece/E5-moteur/5.2.3-la-fin-du-combat-et-le-degat-avec-l-effet-qui-s-y-resout.md) — La fin du combat et le dégât, avec l'effet qui s'y résout · V5
 
 ### One Piece — E6 : Plateau
 
