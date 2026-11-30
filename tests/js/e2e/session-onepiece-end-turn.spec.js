@@ -145,11 +145,18 @@ test('« End turn » au clic au tour 1, le tour du CPU se déroule, puis la touc
     await untilMain(board, 1);
     const first = Number(await board.getAttribute('data-sequence'));
 
-    // La demande `main` : la question, la phase, un seul bouton — aucune carte n'est une réponse.
+    // La demande `main` : la question, la phase, un seul bouton de réponse — aucune carte n'est une réponse. Les
+    // autres boutons sont les activations que le serveur offre (E6/4.18), ni plus ni moins : au tour 1, celle du
+    // Leader Ace (OP16-001, `[Activate: Main] [Once Per Turn]`, sans coût, « Up to 1 » — 6.5.4.1, 10.2.2.1, 8.4.4.1).
     const ask = board.locator('[data-ask] [data-ask-kind="main"]');
     await expect(ask.locator('.op-side__q')).toHaveText('Your turn');
     await expect(ask.locator('.op-side__why')).toHaveText('Main Phase.');
-    await expect(ask.locator('button')).toHaveCount(1);
+    await expect(ask.locator('button:not([data-activate])')).toHaveCount(1);
+    const activations = (await api(page, 'get', `/api/sessions/${id}/state`)).projection.legalActions
+        .filter((one) => one.kind === 'activate_effect').map((one) => one.id);
+    await expect(ask.locator('button[data-activate]')).toHaveCount(activations.length);
+    expect(await ask.locator('button[data-activate]').evaluateAll((all) => all.map((one) => one.dataset.answer)))
+        .toEqual(activations);
     await expect(endTurn(board)).toHaveText('End turn F');
     await shot(page, 'op-end-main');
 
