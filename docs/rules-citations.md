@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 982 |
 | Fichiers citants | 1 776 |
 | Citations vers un numéro **inexistant** | 2 943 |
-| Candidats que la grammaire ne classe pas | 17 586 |
+| Candidats que la grammaire ne classe pas | 17 613 |
 
 ## Par racine
 
@@ -34,14 +34,14 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 38 347 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 38 351 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 14 103 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 11 180 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 7 456 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 6 645 | une date `AAAA-MM-JJ` |
-| unite | 316 | une unité collée (`px`, `ms`, `Mo`…) |
+| millier | 11 211 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 7 467 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 6 647 | une date `AAAA-MM-JJ` |
+| unite | 323 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 114 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
-| pourcentage | 90 | un pourcentage |
+| pourcentage | 91 | un pourcentage |
 | url | 49 | une adresse |
 | flottant | 2 | un flottant PHP (`200.0`) — aucune règle ne porte un segment `0` |
 
@@ -5026,7 +5026,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 429 | 253 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
 | 108 | 234 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
 | 150 | 234 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
-| 422 | 214 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
+| 422 | 215 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 200 | 206 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
 | 100 | 202 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
 | 101 | 200 | `CLAUDE.md` — make test-suites-check # chaque test dans exactement une suite (2 091 = 1274+217+499+101) |
