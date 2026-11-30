@@ -92,6 +92,7 @@ import { effectSeatOf, theirEffectAskHtml } from './board-effect.js';
 import { holdDetail } from './board-detail.js';
 import { closeCardMenu } from './board-card-menu.js';
 import { stepSkipper } from './board-skip.js';
+import { arrangeBoard } from './board-arrange.js';
 
 /** Ce que l'écran sait poser au joueur ; toute autre demande l'arrête. */
 const ASKED = [...Object.keys(ANSWERS), 'main', 'pay', 'block', 'counter', ATTACK_TARGET, DISCARD_CHARACTER, TRIGGER,
@@ -119,6 +120,10 @@ export async function play(root, context) {
         picked: [], drag: dragBoard(root), landing: null, paying: false, aimed: null, conceded: null,
         finished: false, running: true, interrupt: null, skipper: stepSkipper(root, window.OpAnim) };
     concedeTool(root, () => concede(game));
+    // Ranger sa main et ses Personnages (E6/4.25) : branché une fois, vivant seulement quand l'écran attend le joueur.
+    if (context.layout) {
+        game.drag.arrange(arrangeBoard(root, context.layout, context.t));
+    }
     try {
         await loop(game);
     } finally {
@@ -127,6 +132,8 @@ export async function play(root, context) {
     if (game.conceded) {
         await finish(game);
     }
+    // L'écran s'est arrêté : plus aucun pas ne se joue, le joueur range à loisir.
+    game.drag.rest(true);
 }
 
 async function loop(game) {
@@ -182,6 +189,35 @@ async function advance(game, model) {
     return true;
 }
 
+/**
+ * Le temps où l'écran attend le joueur, et lui seul : le rangement (E6/4.25) n'y vit que là — jamais pendant un pas,
+ * dont le pointeur saute la fin (E6/4.24).
+ */
+async function resting(game, wait) {
+    game.drag.rest(true);
+    try {
+        return await wait();
+    } finally {
+        game.drag.rest(false);
+    }
+}
+
+/** La réponse du joueur à la question servie, par le geste qui la pose. */
+async function ask(game, model, look) {
+    const aimed = model.awaiting.kind === ATTACK_TARGET ? await aimedTarget(game, model) : null;
+    if (aimed) {
+        return aimed;
+    }
+    if (look) {
+        return lookGesture(game, model, look);
+    }
+    if (model.awaiting.kind === 'mulligan') {
+        return mulligan(game);
+    }
+
+    return buttons(game, gestureOf(game, model));
+}
+
 /** Une question au joueur : sa réponse, l'envoi, puis le pas qu'elle a écrit ou le refus. */
 async function answer(game, model) {
     const main = model.awaiting.kind === 'main';
@@ -196,17 +232,7 @@ async function answer(game, model) {
         // Une demande d'effet que l'écran ne pose ni au panneau ni en fenêtre : il s'arrête dessus.
         return false;
     }
-    let asked;
-    const aimed = model.awaiting.kind === ATTACK_TARGET ? await aimedTarget(game, model) : null;
-    if (aimed) {
-        asked = aimed;
-    } else if (look) {
-        asked = await lookGesture(game, model, look);
-    } else if (model.awaiting.kind === 'mulligan') {
-        asked = await mulligan(game);
-    } else {
-        asked = await buttons(game, gestureOf(game, model));
-    }
+    const asked = await resting(game, () => ask(game, model, look));
     if (asked.interrupted || game.conceded) {
         // La question lâchée par la concession (E6/4.22) : rien n'est envoyé.
         return true;

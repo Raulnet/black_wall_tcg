@@ -147,8 +147,8 @@ export function goneText(model, aimed, t, catalogue) {
  * d'une identité) : éprouvable sans DOM. Les trois chemins d'`op-dnd.js` — le clic, le glisser, le clavier — finissent
  * par le même `onAttack(carte, cible)`, donc par la même validation (`validate`).
  *
- * Ranger un Personnage au glisser n'est pas branché (écart 3 de la fiche) : glissé dans sa rangée, l'attaquant n'a
- * aucune destination et revient à sa place.
+ * Glissé dans sa rangée, l'attaquant ne prend pas ce geste : `kindOf` rend `null`, et `board-drag.js` passe la main au
+ * rangement des Personnages (E6/4.25, `board-arrange.js`).
  *
  * @param {object} p
  * @param {Map<string, {actionId: string, targets: string[]}>} p.offers `attackOffers()`

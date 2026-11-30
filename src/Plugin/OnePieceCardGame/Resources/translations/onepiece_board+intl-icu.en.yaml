@@ -369,3 +369,5 @@ pile.lead: "Read only: nothing moves, nothing is sent. No. 1 is the top of the p
 pile.rule: "No. 1 = the top"
 pile.close: "Close"
 pile.key_close: "Esc"
+arrange.swap: "Swap"
+arrange.move: "Move here"

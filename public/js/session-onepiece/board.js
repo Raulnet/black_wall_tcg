@@ -13,6 +13,10 @@
  * lues, si bien qu'une pose n'en retire aucune ; les plus anciennes se demandent quand le joueur remonte en haut de la
  * liste (`board-log-pages.js`, E6/4.32) ; et la touche Espace masque ou affiche les mains (`board-hands.js`).
  *
+ * Le joueur range sa main et ses Personnages au glisser ou par Alt + ← → (`board-arrange.js`, E6/4.25) : une préférence
+ * d'affichage gardée par partie et par siège dans le stockage du navigateur, que ce rendu applique à chaque pose — la
+ * main dans l'ordre rangé, chaque Personnage sur son emplacement. Rien n'est envoyé, l'ordre servi n'est pas touché.
+ *
  * Un clic sur un Trash ouvre la fenêtre de consultation en lecture seule (`board-pile-gesture.js`, E6/4.23).
  *
  * Une partie finie se pose avec sa bannière qui reste et ses marques de fin (`board-end-gesture.js`, E6/4.22) ; le
@@ -44,6 +48,7 @@ import { cardValuesHtml, playerValuesHtml } from './board-values.js';
 import { cardDetail, closeDetail } from './board-detail.js';
 import { cardMenu, closeCardMenu } from './board-card-menu.js';
 import { pileLook } from './board-pile-gesture.js';
+import { browserStorage, layoutKey, layoutStore, orderHand } from './board-arrange.js';
 
 const root = document.querySelector('[data-op-board]');
 
@@ -54,11 +59,12 @@ const root = document.querySelector('[data-op-board]');
 const held = new WeakMap();
 
 /**
- * Les emplacements où le joueur a lâché ses Personnages (E6/4.7, écart 5), par plateau : identité → rang. Un choix
- * d'affichage tenu par la page, que le rendu direct respecte tant que l'emplacement est libre ; une page rechargée
- * repart de l'ordre de l'état.
+ * Le rangement du joueur, par plateau (E6/4.25) : l'ordre de sa main, et les emplacements de ses Personnages —
+ * identité → rang, ceux où il les a lâchés (E6/4.7, écart 5) ou rangés. Un choix d'affichage gardé par partie et par
+ * siège dans le stockage du navigateur, que le rendu direct respecte (un emplacement tant qu'il est libre) ; sans
+ * stockage, la page repart de l'ordre de l'état.
  */
-const placed = new WeakMap();
+const layouts = new WeakMap();
 
 /** Le dernier modèle posé, par plateau : la flèche du combat se recalcule au redimensionnement (E6/4.8). */
 const last = new WeakMap();
@@ -114,6 +120,9 @@ async function start(root, t) {
     const ranked = sequence !== null && /^\d+$/.test(sequence);
     const viewer = viewerOf(root);
     const catalogue = JSON.parse(root.dataset.cards || '{}');
+    if (viewer !== null) {
+        layouts.set(root, layoutStore(browserStorage(), layoutKey(root.dataset.stateUrl, viewer)));
+    }
     let data;
     try {
         data = await read(root, t, ranked ? sequence : null);
@@ -131,10 +140,8 @@ async function start(root, t) {
         await play(root, {
             t, catalogue, viewer, data,
             render: (next, options) => render(root, next, t, catalogue, viewer, options),
-            place: (id, slot) => {
-                const known = placed.get(root) ?? {};
-                placed.set(root, { ...known, [id]: slot });
-            },
+            place: (id, slot) => layouts.get(root)?.place(id, slot),
+            layout: layouts.get(root) ?? null,
             read: () => read(root, t, null),
         });
     } catch (error) {
@@ -292,7 +299,7 @@ function fillHalf(node, seat, model, catalogue, mine, t) {
     const engaged = model.payment?.seat === seat.position ? model.payment.engaged : [];
     // Les DON!! engagées au renvoi d'un coût d'effet (`DON!! −X`, E6/4.18).
     const returning = model.payment?.seat === seat.position ? model.payment.returning ?? [] : [];
-    const chosen = mine ? placed.get(node.closest('[data-op-board]')) ?? {} : {};
+    const chosen = mine ? layouts.get(node.closest('[data-op-board]'))?.chars() ?? {} : {};
     // Les DON!! redressées telles que la zone les dessinait (E6/4.29) : leur ordre affiché est gardé.
     const shown = [...node.querySelectorAll('[data-zone=cost] .op-don__card:not(.is-rested)')]
         .map((don) => ({ id: don.dataset.don ?? null,
@@ -303,7 +310,10 @@ function fillHalf(node, seat, model, catalogue, mine, t) {
 
 function fillHand(root, seat, catalogue, mine, t, marks = {}) {
     const node = root.querySelector(mine ? '[data-hand="bottom"]' : '[data-hand="top"]');
-    const hand = seat ? handHtml(seat, catalogue, mine, t, marks) : { n: 0, html: '' };
+    const kept = mine ? layouts.get(root)?.hand() ?? [] : [];
+    const ranged = seat && kept.length > 0
+        ? { ...seat, hand: { ...seat.hand, cards: orderHand(seat.hand.cards, kept) } } : seat;
+    const hand = ranged ? handHtml(ranged, catalogue, mine, t, marks) : { n: 0, html: '' };
     node.style.setProperty('--n', String(Math.max(hand.n, 1)));
     node.dataset.count = String(hand.n);
     node.setAttribute('aria-label', t.text(mine ? 'hand.mine_count' : 'hand.theirs_count', { n: hand.n }));

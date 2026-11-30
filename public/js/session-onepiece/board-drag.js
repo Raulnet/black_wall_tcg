@@ -17,15 +17,21 @@
  * Ce qu'il garantit, et qu'`op-dnd.js` ne sait pas faire seul :
  *   - il n'est ACTIF (`enabled`) que tant qu'un geste est branché ;
  *   - une carte qu'AUCUN geste branché ne prend ne se glisse pas, et Alt + ← → ne la range pas : `op-dnd.js` rend
- *     glissables toute la main, les Personnages et le Leader, et ranger est une préférence d'affichage que cette
- *     étape ne branche pas (fiche 4.6.1, écart 1). Le pointeur posé sur elle s'arrête avant lui (phase de capture) ;
- *     son clic, lui, passe — ce n'est pas un glisser ;
+ *     glissables toute la main, les Personnages et le Leader. Le pointeur posé sur elle s'arrête avant lui (phase de
+ *     capture) ; son clic, lui, passe — ce n'est pas un glisser ;
+ *   - RANGER (E6/4.25, `board-arrange.js`) est un geste à part, branché une fois (`arrange()`) et consulté EN DERNIER,
+ *     seulement quand l'écran attend le joueur (`rest(true)`) : jamais pendant un pas joué, dont le pointeur appartient
+ *     au saut de la E6/4.24 (`board-skip.js`). Il prend la main du joueur et ses Personnages ; un Personnage glissé
+ *     dans sa rangée se range même quand un autre geste le prend (attaquer), puisque `op-dnd.js` ne le soulève que
+ *     de côté — vers le haut, c'est une attaque ; `onReorder` (la main rangée) lui revient ;
  *   - au retrait d'un geste, la sélection de DON!! qu'il prenait se vide et la carte qu'il tenait au clavier est
  *     reposée ; au retrait du dernier, `op-dnd.js` s'éteint.
  *
  * Il ne décide rien (`.agent/plateau.md`) : les destinations sont celles que le geste rend, et un geste ne rend que ce
  * que le serveur offre.
  */
+
+import { ARRANGE } from './board-arrange.js';
 
 /** Les touches qui rangent une carte dans sa zone (`op-dnd.js`, Alt + ← →), comparées sans casse. */
 const ARRANGE_KEYS = ['arrowleft', 'arrowright'];
@@ -38,16 +44,23 @@ const ARRANGE_KEYS = ['arrowleft', 'arrowright'];
  */
 export function dragBoard(root, DnD = window.OpDnD) {
     const gestures = [];
-    const owner = (card) => (card ? gestures.find((gesture) => gesture.claims(card)) ?? null : null);
+    // Le rangement (E6/4.25) : consulté en dernier, et seulement au repos.
+    const tidy = { gesture: null, resting: false };
+    const arranging = (card) => (tidy.resting && tidy.gesture?.claims(card) ? tidy.gesture : null);
+    const owner = (card) => (card ? gestures.find((gesture) => gesture.claims(card)) ?? arranging(card) : null);
     const byKind = (kind) => gestures.find((gesture) => (gesture.kinds ?? []).includes(kind)) ?? null;
-    const of = (card, kind) => owner(card) ?? byKind(kind);
+    const of = (card, kind) => (kind === ARRANGE && arranging(card) ? tidy.gesture : owner(card) ?? byKind(kind));
+    const kindOf = (card) => owner(card)?.kindOf(card) ?? arranging(card)?.kindOf(card) ?? null;
+    const enable = () => {
+        dnd.enabled = gestures.length > 0 || (tidy.resting && tidy.gesture !== null);
+    };
     const dnd = new DnD(root, {
-        kindOf: (card) => owner(card)?.kindOf(card) ?? null,
+        kindOf,
         targets: (card, kind) => of(card, kind)?.targets(card, kind) ?? [],
         label: (card, kind, target, n) => of(card, kind)?.label(card, kind, target, n) ?? '',
         onDrop: (card, target, kind, back, group) => of(card, kind)?.onDrop(card, target, kind, back, group),
         onSelect: (sel) => gestures.forEach((gesture) => gesture.onSelect?.(sel)),
-        onReorder: () => {},
+        onReorder: (zone) => (tidy.resting ? tidy.gesture?.onReorder?.(zone) : null),
         // Le geste 4, attaquer (E6/4.10) : chaque option rendue au geste qui prend l'attaquant.
         canAttack: (card) => owner(card)?.canAttack?.(card) ?? false,
         attackTargets: (card) => owner(card)?.attackTargets?.(card) ?? [],
@@ -64,22 +77,35 @@ export function dragBoard(root, DnD = window.OpDnD) {
 
         return dnd.enabled && card && !owner(card);
     };
+    // Seul le rangement branché (aucun geste d'une question) : l'événement passe aux autres écoutes du plateau — un clic
+    // sur une DON!! pendant le tampon de paiement (E6/4.7) —, `op-dnd.js` seul ne le voit pas, le temps de sa diffusion.
+    const refuse = (event) => {
+        if (gestures.length > 0) {
+            event.stopPropagation();
+
+            return;
+        }
+        dnd.enabled = false;
+        setTimeout(enable, 0);
+    };
     root.addEventListener('pointerdown', (event) => {
         if (unclaimed(event.target)) {
-            event.stopPropagation();
             // Ni le glisser natif de son image (E6/4.10) : tirée, une carte qu'aucun geste ne prend ne part pas.
-            event.preventDefault?.();
+            if (gestures.length > 0) {
+                event.preventDefault?.();
+            }
+            refuse(event);
         }
     }, true);
     root.addEventListener('keydown', (event) => {
         if (event.altKey && ARRANGE_KEYS.includes(event.key?.toLowerCase()) && unclaimed(event.target)) {
-            event.stopPropagation();
+            refuse(event);
         }
     }, true);
     root.addEventListener('click', (event) => {
         const don = dnd.enabled ? dnd.isDon(event.target) : null;
         if (don && !owner(don)) {
-            event.stopPropagation();
+            refuse(event);
         }
     }, true);
 
@@ -107,9 +133,27 @@ export function dragBoard(root, DnD = window.OpDnD) {
             if (selected) {
                 dnd.clearSel();
             }
-            dnd.enabled = gestures.length > 0;
+            enable();
         };
     };
 
-    return { open, dnd };
+    /** Branche le rangement, une fois pour la partie (E6/4.25). */
+    const arrange = (gesture) => {
+        tidy.gesture = gesture;
+        enable();
+    };
+
+    /** L'écran attend le joueur (`true`), ou joue un pas (`false`) : le rangement ne vit qu'au repos. */
+    const rest = (on) => {
+        // Le pas qui commence repose une carte tenue au clavier pour la ranger : rien n'est rangé.
+        const held = dnd.s?.kbd && !dnd.s.aim ? dnd.s : null;
+        if (!on && held && (held.kind === ARRANGE || !gestures.some((gesture) => gesture.claims(held.card)))) {
+            dnd.kbdEnd(null);
+        }
+        tidy.resting = on;
+        tidy.gesture?.rest?.(on);
+        enable();
+    };
+
+    return { open, dnd, arrange, rest };
 }

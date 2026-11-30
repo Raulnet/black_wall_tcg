@@ -367,3 +367,5 @@ pile.lead: "Lecture seule : rien ne bouge, rien n'est envoyé. La n° 1 est le d
 pile.rule: "n° 1 = le dessus"
 pile.close: "Fermer"
 pile.key_close: "Échap"
+arrange.swap: "Échanger"
+arrange.move: "Déplacer ici"
