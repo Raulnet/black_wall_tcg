@@ -28,6 +28,10 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * **The answer to an effect that asks** ([`AnswerSteps`](AnswerSteps.php), E5/4.23) is said in full when it changed
  * nothing but the resolution: `choose` for the cards it designates, then its effects.
  *
+ * <a id="remplacements"></a>
+ * **The answer to a replacement** ([`ReplacementSteps`](ReplacementSteps.php), E5/4.27) is said in full by `replace`
+ * and the moves of its action, or, declined, by the K.O. that then happens; the action's `ko` read in `$texts`.
+ *
  * <a id="cartes"></a>
  * **The cards an effect moves** ([`EffectCards`](EffectCards.php), E5/4.20) are said in an imposed rank when nothing
  * else changed — the reason of each read, when it must be, in the compiled artefact of the effects (`$texts`, the
@@ -77,6 +81,7 @@ final readonly class StepMoves
                 ?? MainSteps::fact($before, $after, $fact) ?? AttackSteps::fact($before, $after, $fact)
                 ?? BlockSteps::fact($before, $after, $fact) ?? CounterSteps::fact($before, $after, $fact)
                 ?? TriggerSteps::fact($before, $after, $fact) ?? EndSteps::fact($before, $after, $fact)
+                ?? ReplacementSteps::fact($before, $after, $fact, $texts)
                 ?? AnswerSteps::fact($before, $after, $fact);
         $over = EndSteps::over($before, $after);
         if (null !== $moves && self::covers($before, $after, $moves)) {

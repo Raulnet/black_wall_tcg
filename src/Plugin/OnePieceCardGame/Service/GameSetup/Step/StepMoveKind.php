@@ -56,6 +56,11 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
  * | `mark` | `seat`, `cards`, `modifies`, `name`, `until` | something is posed on these cards: a keyword granted, a |
  * | | | verb forbidden, a window negated, an instruction deferred — `player` and `cards: []` for an effect on a |
  * | | | player —, or an `[Once Per Turn]` used (`once_per_turn`, [`OncePerTurnMarks`](OncePerTurnMarks.php), E5/4.21) |
+ * | `replace` | `seat`, `card`, `effect`, `instead` | `card`'s effect replaces what was to happen: `instead` `ko`, |
+ * | | | `leave` or `damage` (8.1.3.4, E5/4.27, [`ReplacementSteps`](ReplacementSteps.php)) — its action's moves |
+ * | | | follow |
+ * | `prevent` | `seat`, `card`, `by` | the K.O. aimed at `seat`'s `card` fails, the effect in progress `cannot` named |
+ * | | | `by` protecting it (1.3.3, E5/4.27, [`ProtectionSteps`](ProtectionSteps.php)) |
  *
  * `from` and `to` of a `don` are `don_deck`, `active`, `rested` or `given`; its `card` names the card that held them
  * or receives them, else null. A DON!! has no identity served: they are interchangeable (3.9.2), the move carries a
@@ -85,4 +90,6 @@ enum StepMoveKind: string
     case Flip = 'flip';
     case Cost = 'cost';
     case Mark = 'mark';
+    case Replace = 'replace';
+    case Prevent = 'prevent';
 }

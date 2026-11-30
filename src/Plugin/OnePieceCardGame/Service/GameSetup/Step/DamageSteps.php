@@ -37,7 +37,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   `[Double attaque]` (10.1.2.1). A Life card whose `[Déclenchement]` is asked stays on top of its Life: no move, and
  *   the rank ends there, the `trigger` request posed (10.1.5.1) — its answer is a fact ([`TriggerSteps`](TriggerSteps.php));
  * - the battle won on a **Character** (7.1.4.1.2, 10.2.1.2): `ko {card}` (E5/4.20), `don {seat, count, from: given, to:
- *   rested, card}` when it held DON!! (6.5.5.4), then `move` from the Character area to the trash;
+ *   rested, card}` when it held DON!! (6.5.5.4), then `move` from the Character area to the trash — or, an effect in
+ *   progress forbidding that K.O. (1.3.3), `prevent {seat, card, by}` and the Character stays
+ *   ([`ProtectionSteps`](ProtectionSteps.php), E5/4.27);
  * - the battle lost (7.1.4.2): nothing more — « L'attaque échoue » is the line's;
  * - **the End** (7.1.5.3, 7.1.5.4): `expire {seat, cards, modifies}`, the effects « this battle » of the active seat
  *   then of the other that end, on the cards of the field after, one per `modifies` (`TurnEndSteps#expire`). `battle`
@@ -48,7 +50,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *
  * <a id="partiel"></a>
  * **What stays `partial`**, each until its fiche: a `[Déclenchement]` whose effect still resolves (ADR 0419, E5/4.19 to
- * E5/4.22), a replacement of the damage (E5/4.27), an
+ * E5/4.22), the rank that asks a replacement of the damage and the one that resumes it after the answer (its answer is
+ * [`ReplacementSteps`](ReplacementSteps.php)'s, E5/4.27), an
  * effect the damage, the K.O. or the End opened (« when … deals damage », `[En cas de KO]`, « at the end of this
  * battle »): the two states must read as THIS step — the battle lifted with the `main` request posed to the active
  * seat, or kept at its Damage step with the `trigger` request posed to the other; no effect opened (`resolution`
@@ -232,6 +235,12 @@ final class DamageSteps
         }
         if (null !== $after->battle) {
             return null;
+        }
+        $prevented = ProtectionSteps::battled($before, $after, $defender, (string) $battle->target);
+        if (null !== $prevented) { // E5/4.27: the K.O. forbidden, the Character stays
+            $expired = self::ended($before, $after, $before->effects);
+
+            return null === $expired ? null : [$clash, $prevented, ...$expired];
         }
         $moves = self::knockedOut($before, $after, (string) $battle->target, $defender);
         $expired = self::ended($before, $after, $before->effects->leaving((string) $battle->target));

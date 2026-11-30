@@ -83,6 +83,24 @@ final readonly class EffectVerbs
     }
 
     /**
+     * The cards an instruction `$verb` of the rank designated, once each in the order of the designations — the
+     * Characters a `ko` aimed at ([`ProtectionSteps`](ProtectionSteps.php), one-piece E5/4.27).
+     *
+     * @return list<string>
+     */
+    public function designatedBy(string $verb): array
+    {
+        $cards = [];
+        foreach ($this->designated as $node => $ids) {
+            if ($verb === ($this->verbs[substr($node, 0, (int) strrpos($node, '.'))] ?? null)) {
+                $cards = [...$cards, ...$ids];
+            }
+        }
+
+        return array_values(array_unique($cards));
+    }
+
+    /**
      * [Above](#verbe) — which of `$verbs` moved `$card`: the verb of the instruction that designated it, else the only
      * one of them the effects of the rank carry; null when neither decides.
      *

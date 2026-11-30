@@ -21,7 +21,8 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  * - an effect declined (`decline`): `effect.decline`, the card of the effect, when it is public; a « You may … : »
  *   cost declined — the effect noted not activated by 8.3.1.4 in the state after (one-piece E5/4.24) —
  *   `effect.decline_cost`, the same card;
- * - an option (`o{n}`): `effect.option`, `count` its rank from 1.
+ * - an option (`o{n}`): `effect.option`, `count` its rank from 1;
+ * - the answer to a replacement: `effect.replace` or `effect.decline` ([`ReplacementLines`](ReplacementLines.php)).
  *
  * Anything else — an optional instruction applied, a number announced, an order (`order_effects`) — has no template
  * yet (a question of the fiche): null, the caller keeps the admission.
@@ -54,6 +55,9 @@ final class AnswerLines
     /** @return array{JournalKey, array<string, int|string>}|null */
     private static function said(GameState $before, StepFact $fact, ?GameState $after): ?array
     {
+        if (ReplacementLines::asks($before)) {
+            return ReplacementLines::answered($before, $fact, $after); // E5/4.27
+        }
         if (RequestKind::Target === $before->pending?->kind) {
             if ([] === $fact->cards) {
                 return [JournalKey::EffectChooseNothing, []];

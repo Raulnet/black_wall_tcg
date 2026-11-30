@@ -116,6 +116,9 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  * - **The DON!! an effect moves** (E5/4.22): each `don` move of a route [`EffectDons`](../Step/EffectDons.php) serves
  *   writes its line where it stands ([`EffectDonLines`](EffectDonLines.php)), in an imposed rank said in full.
  *
+ * - **A replacement, a protection that plays** (E5/4.27): the answer to a replacement writes `effect.replace` or
+ *   `effect.decline`, a `prevent` move `effect.prevent` where it stands ([`ReplacementLines`](ReplacementLines.php)).
+ *
  * - **An answer to an effect that asks** (E5/4.23): its fact writes `effect.choose`, `effect.choose_count`,
  *   `effect.choose_nothing`, `effect.decline` or `effect.option` when its rank is said in full
  *   ([`AnswerLines`](AnswerLines.php)); any other keeps the admission.
@@ -186,7 +189,9 @@ final class RankLines
             foreach ($said[$position] ?? [] as $index => $line) {
                 $groups['said|' . $position . '|' . $index] = $line;
             }
-            if (null !== $move->verb) {
+            $prevented = ReplacementLines::prevented($sequence, $turn, $move, $states); // E5/4.27
+            if (null !== $prevented || null !== $move->verb) {
+                $groups += null === $prevented ? [] : ['prevent|' . $position => $prevented];
                 continue; // a card an effect moves, its K.O., its DON!!: EffectCardLines (E5/4.20)
             }
             $effect = EffectLines::of($sequence, $turn, $move, $states);
@@ -541,6 +546,8 @@ final class RankLines
         }
         $defender = 1 - $active;
         foreach ($moves->moves as $move) {
+            $prevented = ReplacementLines::prevented($sequence, $before->turn, $move, [$before]);
+            $lines = null === $prevented ? $lines : [...$lines, $prevented]; // E5/4.27: the K.O. forbidden
             $from = $move->fields['from'] ?? null;
             $to = $move->fields['to'] ?? null;
             if (StepMoveKind::Move !== $move->kind || !is_array($from) || !is_array($to) || null !== $move->verb) {

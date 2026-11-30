@@ -47,7 +47,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * deck, `position`, [`ZoneOrder`](ZoneOrder.php#bloc)); then `flip {card, faceUp}`; then `shuffle {seat, zone}`;
  * then the DON!! the effect moves (E5/4.22, [`EffectDons`](EffectDons.php#ordre)), one `don` per seat, route and card;
  * then what the rank poses (E5/4.21, [`EffectValues`](EffectValues.php#ordre)): `rest`, `ready`, then one `power`,
- * `cost` or `mark` per effect in progress posed.
+ * `cost` or `mark` per effect in progress posed, then `prevent` for each Character a `ko` aimed at that an effect in
+ * progress protects (E5/4.27, [`ProtectionSteps`](ProtectionSteps.php)).
  */
 final class EffectCards
 {
@@ -92,7 +93,7 @@ final class EffectCards
         ]), $shuffled);
         $moves = [...self::revealed($before, $after), ...self::searched($before, $after, $cards, $verbs), ...$cards,
             ...$reposed, ...self::flipped($before, $after),
-            ...$shuffles, ...$dons, ...$values];
+            ...$shuffles, ...$dons, ...$values, ...ProtectionSteps::prevented($before, $after, $verbs)];
 
         // every move keeps a reason, its own line or none (Journal/EffectCardLines): no other line reads it
         return array_map(static fn (StepMove $move): StepMove => null === $move->verb

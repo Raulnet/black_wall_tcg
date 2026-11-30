@@ -13,6 +13,7 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\OnePieceHiddenCards;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\CostSteps;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepFact;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMove;
+use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepNames;
 use PHPUnit\Framework\Assert;
 use Symfony\Component\Translation\Loader\YamlFileLoader;
@@ -28,8 +29,9 @@ use Symfony\Component\Translation\Translator;
  * - each answer writes its line in English and in French; a card chosen from a secret zone is its place to the seat
  *   that does not see it.
  *
- * Over the seventy games: more than a thousand answers said in full, at least one cost paid, the seven keys of their
- * lines, at least one card chosen from a secret zone, and the measure `ONEPIECE_ANSWER_MEASURE`.
+ * Over the seventy games: more than a thousand answers said in full, at least one cost paid, at least one answer to a
+ * replacement said in full (E5/4.27), the eight keys of their lines, at least one card chosen from a secret zone, and
+ * the measure `ONEPIECE_ANSWER_MEASURE`.
  */
 final class AnswerSurvey implements DraftSurvey
 {
@@ -45,6 +47,7 @@ final class AnswerSurvey implements DraftSurvey
         'effect.decline' => ['Player 1 decline the effect of X', 'Player 1 refuse l\'effet de X'],
         'effect.decline_cost' => ['Player 1 do not pay the cost of X', 'Player 1 ne paie pas le coût de X'],
         'effect.option' => ['Player 1 choose option %d', 'Player 1 choisit l\'option %d'],
+        'effect.replace' => ['X: instead', 'X : à la place'],
     ];
 
     private int $ranks = 0;
@@ -56,6 +59,8 @@ final class AnswerSurvey implements DraftSurvey
     private int $secret = 0;
 
     private int $paid = 0;
+
+    private int $replaced = 0;
 
     /** @var array<string, true> */
     private array $keys = [];
@@ -76,7 +81,8 @@ final class AnswerSurvey implements DraftSurvey
     public function record(): array
     {
         return ['ranks' => $this->ranks, 'partial' => $this->partial, 'said' => $this->said,
-            'secret' => $this->secret, 'paid' => $this->paid, 'keys' => array_keys($this->keys)];
+            'secret' => $this->secret, 'paid' => $this->paid,
+            'replaced' => $this->replaced, 'keys' => array_keys($this->keys)];
     }
 
     public static function compare(array $records): void
@@ -86,12 +92,14 @@ final class AnswerSurvey implements DraftSurvey
         $keys = array_unique(array_merge(...array_column($records, 'keys')));
         sort($keys);
         Assert::assertSame(['effect.choose', 'effect.choose_count', 'effect.choose_nothing', 'effect.decline',
-            'effect.decline_cost', 'effect.option', 'respond_to_effect'], $keys);
+            'effect.decline_cost', 'effect.option', 'effect.replace', 'respond_to_effect'], $keys);
+        Assert::assertGreaterThan(0, $sum('replaced'), 'No answer to a replacement said in full.');
         Assert::assertGreaterThan(0, $sum('paid'), 'No « You may … : » cost paid said in full.');
         Assert::assertGreaterThan(0, $sum('secret'), 'No card chosen from a secret zone.');
         if ('1' === getenv('ONEPIECE_ANSWER_MEASURE')) {
             $path = dirname(__DIR__, 6) . '/var/onepiece/answer-measure.json';
-            file_put_contents($path, json_encode(['ranks' => $sum('ranks'), 'partial' => $sum('partial')]) . "\n");
+            file_put_contents($path, json_encode(['ranks' => $sum('ranks'), 'partial' => $sum('partial'),
+                'replaced' => $sum('replaced')]) . "\n");
         }
         Assert::assertGreaterThan(0, $sum('ranks'));
     }
@@ -100,6 +108,11 @@ final class AnswerSurvey implements DraftSurvey
     private function saidInFull(DraftRank $rank, StepFact $fact): void
     {
         $moves = $rank->plain();
+        if (self::replacing($rank->before)) {
+            $this->replacement($rank, $fact, $moves);
+
+            return;
+        }
         $cost = self::alone($rank->before, $rank->after) ? null : self::paid($rank, $fact);
         Assert::assertSame(!self::alone($rank->before, $rank->after) && null === $cost, $moves->partial, self::at(
             $rank,
@@ -151,6 +164,36 @@ final class AnswerSurvey implements DraftSurvey
         $served = array_map(static fn (StepMove $move): array => $move->toArray(new StepNames(null)), $cost);
 
         return array_values(array_filter($served, static fn (array $move): bool => 'mark' !== $move['kind']));
+    }
+
+    /**
+     * E5/4.27 — every answer to a replacement of the protocol is said in full: applied, its `replace` before the moves
+     * of its action; declined or a card designated, no `replace`.
+     */
+    private function replacement(DraftRank $rank, StepFact $fact, StepMoves $moves): void
+    {
+        Assert::assertFalse($moves->partial, self::at($rank, $fact));
+        ++$this->replaced;
+        $served = array_values(array_filter(
+            $moves->served(new StepNames(null)),
+            static fn (array $move): bool => 'effect' !== $move['kind'] && 'mark' !== $move['kind'],
+        ));
+        $replace = array_values(array_filter($served, static fn (array $move): bool => 'replace' === $move['kind']));
+        if (1 !== preg_match('/^t\d+$/', (string) $fact->option)) {
+            Assert::assertSame([], $replace, self::at($rank, $fact));
+
+            return;
+        }
+        $instead = null !== $rank->before->resolution->knockOut
+            ? (null === $rank->before->resolution->knockOut->to ? 'ko' : 'leave') : 'damage';
+        Assert::assertSame([['kind' => 'replace', 'seat' => $fact->seat, 'card' => $fact->cards[0],
+            'effect' => $fact->option, 'instead' => $instead]], [$served[0]], self::at($rank, $fact));
+    }
+
+    /** Whether a K.O. or a damage waits for its replacement in `$state`. */
+    private static function replacing(GameState $state): bool
+    {
+        return null !== $state->resolution->knockOut || 'asked' === $state->battle?->replacement;
     }
 
     /** Each answer writes its line in both languages. */

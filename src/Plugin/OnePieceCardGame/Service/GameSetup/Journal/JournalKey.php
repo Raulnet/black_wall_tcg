@@ -63,6 +63,10 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
  * | `effect.decline_cost` | the same, a « You may … : » cost not paid (8.3.1.4, E5/4.24) | `cardname` (the
  *   effect's), `subject` |
  * | `effect.option` | the same, one of several options (8.4.4, E5/4.23) | `count` (from 1), `subject` |
+ * | `effect.replace` | the same, a replacement applied (8.1.3.4, E5/4.27, `ReplacementLines`) | `cardname` (the
+ *   replacement's) |
+ * | `effect.prevent` | a K.O. a protection makes fail (1.3.3, E5/4.27, `ReplacementLines`) | `cardname` (the
+ *   protected) |
  * | `effect.draw`, `effect.discard`, `effect.mill`, `effect.search`, `effect.to_deck_count` | the cards of one seat an
  *   effect draws, trashes from the hand or the deck, adds from the deck, places in the deck unseen (E5/4.20,
  *   `EffectCardLines`) | `count`, `subject` |
@@ -138,6 +142,8 @@ enum JournalKey: string
     case EffectDecline = 'effect.decline';
     case EffectDeclineCost = 'effect.decline_cost';
     case EffectOption = 'effect.option';
+    case EffectReplace = 'effect.replace';
+    case EffectPrevent = 'effect.prevent';
     case EffectDraw = 'effect.draw';
     case EffectDiscard = 'effect.discard';
     case EffectMill = 'effect.mill';
@@ -179,7 +185,8 @@ enum JournalKey: string
             self::BattleCounterEvent => ['cardname', 'cost', 'subject'],
             self::BattleCounterCharacter => ['amount', 'cardname', 'subject'],
             self::BattleKo, self::BattleBanish, self::EffectToHand, self::EffectToDeck, self::EffectKo,
-            self::EffectTrash, self::EffectRest, self::EffectReady, self::EffectNegate => ['cardname'],
+            self::EffectTrash, self::EffectRest, self::EffectReady, self::EffectNegate, self::EffectReplace,
+            self::EffectPrevent => ['cardname'],
             self::EffectPower, self::EffectPowerSet, self::EffectCost, self::EffectCostSet => ['amount', 'cardname'],
             self::EffectKeyword => ['cardname', 'keyword'],
             self::EffectCannot => ['cardname', 'verb'],
