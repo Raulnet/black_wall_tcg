@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**417 ADR.**
+**418 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -423,3 +423,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0478](0478-le-static-setupgames-corpus-reste-comme-exception-nommee-et-le-garde-des-static-de-donnee-entre.md) | 2026-11-30 | acceptée | Le `static` `SetupGames::$corpus` reste, comme exception nommée ; le garde des `static` de donnée entre |
 | [0479](0479-defausser-n-cartes-de-sa-main-par-un-effet-se-designe-dans-la-fenetre-de-defausse-one-piece.md) | 2026-11-30 | acceptée | Défausser N cartes de sa main par un effet se désigne dans la fenêtre de défausse (One Piece) |
 | [0480](0480-le-bouton-d-une-option-d-effet-porte-le-texte-de-cette-option-servi-par-la-projection-one-piece.md) | 2026-11-30 | acceptée | Le bouton d'une option d'effet porte le texte de cette option, servi par la projection (One Piece) |
+| [0481](0481-trois-reponses-de-raulnet-sur-la-remise-a-zero-du-compte-des-tours-passes-one-piece.md) | 2026-11-30 | acceptée | Trois réponses de Raulnet sur la remise à zéro du compte des tours passés (One Piece) |
