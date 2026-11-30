@@ -5,8 +5,8 @@
  * Ce qui précède le geste éprouvé se joue PAR LES ROUTES (la méthode de la 4.10) : une politique fixe — jouer le Lieu
  * offert, sinon le premier Personnage offert, payer, finir sa phase, refuser chaque question —, rejouée à l'identique à
  * graine égale, jusqu'à la demande `main` où le geste se présente ; puis la page s'ouvre et le joueur joue À L'ÉCRAN.
- * L'effet `[Jouée]` de Moby Dick (regarder 3 cartes) pose ensuite une question que l'écran ne sait pas encore poser
- * (E6/4.17) : il s'arrête dessus, imprimée par son genre, et le scénario n'en lit que ce qui précède.
+ * L'effet `[Jouée]` de Moby Dick (regarder 3 cartes) pose ensuite une question que la fenêtre de consultation pose
+ * (E6/4.17, `session-onepiece-look.spec.js`) : le scénario n'en lit que ce qui précède.
  *
  * Un observateur posé avant le chargement note ce que l'écran joue : une carte qui se pose dans un emplacement, une
  * marque « Played this turn », et tout tampon de K.O. (`.op-ko`) — la défausse du sixième n'en pose aucun.

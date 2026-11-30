@@ -200,7 +200,7 @@ function eventId(projection) {
 
 /**
  * Le fait joué : « En jeu », « Event », l'illumination « Main », la carte au Trash (le compteur +1), la ligne ; puis
- * l'écran arrêté sur la question que son effet pose, imprimée par son genre (4.17), au rang servi.
+ * l'écran sur la question que son effet pose, au rang servi.
  */
 async function eventPlayed(page, board, id, event, trashed) {
     await expect(trashCount(board, 'bottom')).toHaveText(String(trashed + 1), { timeout: 30_000 });

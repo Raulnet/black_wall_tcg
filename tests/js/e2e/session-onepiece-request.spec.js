@@ -312,9 +312,10 @@ test('`OP16-118` « … or … » : les options côte à côte en modale, la tou
     await expect.poll(() => rankOf(board), { timeout: 60_000 }).toBeGreaterThan(rank);
     expect(sent).toEqual(['choose_option=1']);
     await expect(veil).toHaveCount(0);
-    // La demande suivante range les cartes regardées (4.17) : l'écran s'y arrête, imprimée par son genre.
-    await expect(board.locator('[data-ask] [data-ask-kind="target"] .op-side__q')).toContainText('target',
+    // La demande suivante range les cartes regardées : elle s'ouvre dans la fenêtre de consultation (E6/4.17).
+    await expect(board.locator('[data-ask] [data-ask-kind="target"] .op-side__q')).toHaveText('Answer in the window',
         { timeout: 90_000 });
+    await expect(board.locator('.op-look-veil')).toBeVisible();
     expect(errors).toEqual([]);
 });
 
