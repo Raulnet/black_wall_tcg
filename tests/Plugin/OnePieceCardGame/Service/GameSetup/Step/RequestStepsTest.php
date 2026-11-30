@@ -56,7 +56,7 @@ final class RequestStepsTest extends TestCase
         foreach ($this->ranks() as [$rank]) {
             $genre = StepGenre::of($rank->before, $rank->after, $rank->fact);
             $request ??= 'imposed:request' === $genre ? $rank : null;
-            $step ??= 'imposed:battle_step' === $genre && $rank->read()->partial ? $rank : null;
+            $step ??= 'imposed:battle_step' === $genre ? $rank : null;
             if (null !== $request && null !== $step) {
                 break;
             }
@@ -65,7 +65,7 @@ final class RequestStepsTest extends TestCase
         self::assertNotNull($step);
 
         self::assertNull(RequestSteps::imposed($step->before, $step->after), $step->at . ': the battle step crossed');
-        self::assertTrue($step->read()->partial, $step->at);
+        self::assertNotSame([], $step->read()->moves, $step->at . ': served by its `battle_step` (E5/5.2.2)');
 
         $after = $request->after->toArray();
         $after['policyPicks'] = [$after['policyPicks'][0] + 1, $after['policyPicks'][1]];

@@ -92,7 +92,11 @@ final class EffectValuesSurvey implements DraftSurvey
         $fields = array_map(static fn (StepMove $move): array => $move->fields, $moves->moves);
         if (in_array('once_per_turn', array_column($fields, 'modifies'), true)) {
             ++$this->counts['marks'];
-            $this->counts['marksPartial'] += $moves->partial ? 1 : 0;
+            // E5/5.2.3: no rank read with the artefacts is `partial` AND marks any more; the same rank read without
+            // them (an effect's rank is then `partial`) still serves its mark — the admission keeps it
+            $plain = array_map(static fn (StepMove $move): array => $move->fields, $rank->plain()->moves);
+            $this->counts['marksPartial'] += $rank->plain()->partial
+                && in_array('once_per_turn', array_column($plain, 'modifies'), true) ? 1 : 0;
             self::marks($rank->at, $moves->served(new StepNames(null)));
         }
     }

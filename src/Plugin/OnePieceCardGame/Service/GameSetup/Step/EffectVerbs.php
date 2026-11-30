@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
 
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
+use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\QueuedEffect;
 
@@ -19,6 +20,12 @@ use App\Plugin\OnePieceCardGame\Game\State\QueuedEffect;
  * no instruction designated is read by the verbs of every effect of the rank — the one taken before it, the ones taken
  * in it (their new outcomes), the one current after it, their costs included. A rank whose verbs do not decide leaves
  * the card unsaid.
+ *
+ * <a id="duree"></a>
+ * **The durations they carry** (`lasts()`, one-piece E5/5.2.3): every `duration` an instruction of those effects
+ * that resolve writes in the artefact — the one current before or after, the outcomes `executed`, not one skipped or
+ * not activated: what a rank whose value appears and ends between its two states cannot show
+ * ([`BattleEffectSteps`](BattleEffectSteps.php#invisible)).
  */
 final readonly class EffectVerbs
 {
@@ -26,31 +33,47 @@ final readonly class EffectVerbs
      * @param array<string, string>       $verbs      instruction id => its verb
      * @param list<string>                $carried    every verb of the effects, their costs included
      * @param array<string, list<string>> $designated node id => identities, before then after
+     * @param list<string>                $durations  every duration an instruction of the effects writes
      */
-    private function __construct(private array $verbs, private array $carried, private array $designated)
-    {
+    private function __construct(
+        private array $verbs,
+        private array $carried,
+        private array $designated,
+        private array $durations = [],
+    ) {
     }
 
     public static function of(CompiledTexts $texts, GameState $before, GameState $after): self
     {
         $effects = array_filter([$before->resolution->current?->effect, $after->resolution->current?->effect]);
-        $effects = array_map(static fn (QueuedEffect $effect): array => [$effect->number, $effect->effect], $effects);
+        $effects = array_map(
+            static fn (QueuedEffect $effect): array => [$effect->number, $effect->effect, true],
+            $effects,
+        );
         foreach (array_slice($after->resolution->outcomes, count($before->resolution->outcomes)) as $outcome) {
-            $effects[] = [$outcome->number, $outcome->effect];
+            $effects[] = [$outcome->number, $outcome->effect, EffectOutcome::EXECUTED === $outcome->status];
         }
-        [$verbs, $carried] = [[], []];
-        foreach ($effects as [$number, $id]) {
+        [$verbs, $carried, $durations] = [[], [], []];
+        foreach ($effects as [$number, $id, $ran]) {
             foreach ($texts->effects($number) as $effect) {
                 foreach ($id === $effect->id() ? self::walk($effect->node->data) : [] as [$node, $verb]) {
                     $verbs += null === $node ? [] : [$node => $verb];
                     $carried[] = $verb;
                 }
+                $durations = [...$durations, ...($ran && $id === $effect->id()
+                    ? self::durations($effect->node->data) : [])];
             }
         }
         $designated = [...$before->resolution->current->designated ?? [],
             ...$after->resolution->current->designated ?? []];
 
-        return new self($verbs, $carried, $designated);
+        return new self($verbs, $carried, $designated, $durations);
+    }
+
+    /** [Above](#duree) — whether an instruction of the effects of the rank lasts `$duration` (`this_battle`). */
+    public function lasts(string $duration): bool
+    {
+        return in_array($duration, $this->durations, true);
     }
 
     /** Whether one of the effects of the rank carries `$verb`. */
@@ -145,5 +168,22 @@ final readonly class EffectVerbs
         }
 
         return $verbs;
+    }
+
+    /**
+     * @param array<mixed> $data
+     *
+     * @return list<string> every `duration` a node of `$data` writes
+     */
+    private static function durations(array $data): array
+    {
+        $durations = is_string($data['duration'] ?? null) ? [$data['duration']] : [];
+        foreach ($data as $value) {
+            if (is_array($value)) {
+                array_push($durations, ...self::durations($value));
+            }
+        }
+
+        return $durations;
     }
 }

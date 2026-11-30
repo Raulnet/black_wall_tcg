@@ -69,6 +69,17 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * leaves the rank `partial`, its moves the difference of the two states. The crossed steps write no move and no line
  * of their own.
  *
+ * **From the Block step too** (E5/5.2.3): a battle at rest at its Block step, not blocked — the effect it waited for
+ * resolved there at an earlier rank — crosses the Block step's end, the Counter step and comes to the Damage step the
+ * same way, under the same conditions.
+ *
+ * <a id="tenu"></a>
+ * **The battle kept at its End step** (`held()`, E5/5.2.3): the battle compared, a Character K.O.'d, and the effect
+ * that K.O. opened (`[En cas de KO]`, 10.2.17, or « when … is K.O.'d ») waits for its request before the End
+ * (7.1.5): the battle is kept at its End step, its effects « this battle » still running — no `expire`. The state
+ * before is the one the effect did not touch yet ([`BattleEffectSteps`](BattleEffectSteps.php#etat)): the same
+ * resolution as after.
+ *
  * <a id="coup-final"></a>
  * **The final blow** (7.1.4.1.1.1, 9.2.1.1, E5/4.28, `finalBlow()`): a damage dealt to a Leader with no Life left moves
  * nothing, and the rule processing ends the game at the next step — the End is never played, the battle kept at its
@@ -80,6 +91,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 final class DamageSteps
 {
     private const array FIELD = [ZoneKind::Leader, ZoneKind::Character, ZoneKind::Stage];
+
+    /** [Below](#attaque) — the steps a rank starts from at rest, the steps up to the Damage step crossed in it. */
+    private const array CROSSED = [BattleStep::Attack, BattleStep::Block];
 
     /** @return list<StepMove>|null the moves of the damage and the end of a battle, null when the states are not it */
     public static function imposed(GameState $before, GameState $after, ?CurrentPower $power): ?array
@@ -139,13 +153,58 @@ final class DamageSteps
     }
 
     /**
-     * [Above](#attaque) — `$before` at rest at its Attack step, its target chosen, and nothing opened in the rank: the
-     * state the Damage step started from, its battle at the Damage step. Any other `$before` is returned as it is.
+     * [Above](#tenu) — the moves of the battle compared and the Character K.O.'d, the battle then kept at its End step
+     * by the effect that K.O. opened: `clash`, `ko`, its DON!!, its move; no `expire`. Null when the states are not it.
+     *
+     * @return list<StepMove>|null
+     */
+    public static function held(GameState $before, GameState $after, ?CurrentPower $power): ?array
+    {
+        $battle = $before->battle;
+        $active = $before->activeSeat;
+        if (null === $battle || null === $battle->target || null === $active || null === $power
+            || !self::opened($before, $after, $battle)) {
+            return null;
+        }
+        $defender = 1 - $active;
+        $clash = self::clash($before, $battle, $active, $power);
+        $leader = $before->seat($defender)->zone(ZoneKind::Leader)->ids();
+        $left = $before->effects->leaving($battle->target)->toArray();
+        if (null === $clash || true !== $clash->fields['won'] || in_array($battle->target, $leader, true)
+            || json_encode($left) !== json_encode($after->effects->toArray())) {
+            return null;
+        }
+
+        return [$clash, ...self::knockedOut($before, $after, $battle->target, $defender)];
+    }
+
+    /**
+     * [Above](#tenu) — a battle at rest at its Counter or Damage step, then kept at its End step, the same attacker
+     * and target, the request an effect current after poses: nothing else of the resolution changed.
+     */
+    private static function opened(GameState $before, GameState $after, Battle $battle): bool
+    {
+        $kept = $after->battle;
+
+        return in_array($battle->step, [BattleStep::Counter, BattleStep::Damage], true)
+            && null === $before->pending && null === $before->outcome && null === $after->outcome
+            && null === $battle->replacement && null === $battle->checked && null === $battle->damages
+            && null !== $kept && BattleStep::End === $kept->step
+            && $kept->attacker === $battle->attacker && $kept->target === $battle->target
+            && null !== $after->pending && null !== $after->resolution->current
+            && Phase::Main === $after->phase && $after->turn === $before->turn
+            && json_encode($before->resolution->toArray()) === json_encode($after->resolution->toArray());
+    }
+
+    /**
+     * [Above](#attaque) — `$before` at rest at its Attack or Block step, its target chosen, and nothing opened in the
+     * rank: the state the Damage step started from, its battle at the Damage step. Any other `$before` is returned as
+     * it is.
      */
     private static function crossed(GameState $before, GameState $after): GameState
     {
         $battle = $before->battle;
-        if (null === $battle || BattleStep::Attack !== $battle->step || null === $battle->target
+        if (null === $battle || !in_array($battle->step, self::CROSSED, true) || null === $battle->target
             || $battle->blocked || $battle->ending || null !== $battle->checked || null !== $battle->damages
             || null !== $before->pending || null !== $before->outcome
             || !$before->resolution->isIdle() || [] !== $before->resolution->outside

@@ -1,0 +1,252 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
+
+use App\Plugin\OnePieceCardGame\Game\Battle\CurrentPower;
+use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
+use App\Plugin\OnePieceCardGame\Game\State\BattleStep;
+use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
+use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
+
+/**
+ * <a id="fin-du-combat"></a>
+ * **The Damage step and the End of a battle, with the effect that resolves in the same rank** (one-piece E5/5.2.3,
+ * ADR 0476): an imposed rank that comes to the Damage step or past it — the battle lifted, or kept at its Damage step
+ * for a `[Déclenchement]`, or kept at its End step for an effect — while an effect opens, resolves or closes in it.
+ * Its moves are the battle's ([`DamageSteps`](DamageSteps.php#ordre), the steps it crosses writing none, ADR 0430) and
+ * the effect's ([`EffectCards`](EffectCards.php#en-entier) and the values it poses), each read on its half of the rank.
+ *
+ * <a id="etat"></a>
+ * **The two halves** meet at one state (`worked()`): the state before with everything the effect did — its
+ * resolution, the cards it moved (where the state after has them), the DON!! it moved, the orientations it changed,
+ * the values it posed, the shuffles it drew — and nothing the battle did: the battle, the request, its target K.O.'d
+ * and the Life cards it dealt where the state before has them, the seats' own marks. `EffectCards` reads the state
+ * before to that one, `DamageSteps` that one to the state after: what each says is checked by its own reader, and the
+ * whole list by `StepMoves::covers()`.
+ *
+ * <a id="ordre"></a>
+ * **The order** is the engine's, read in the window of the effect: an effect at work before the rank, or one the
+ * Attack step opens (7.1.1.3: `[En attaquant]`, `[Attaque adverse]`, « when … attacks »), is done before the Damage
+ * step — its cards and values first, then the battle's moves; an `[En cas de KO]` (10.2.17) or a « when … » that the
+ * battle's K.O. opens comes after that K.O. — the battle's moves, then the effect's, then the `expire` of the End. The
+ * `effect` moves themselves are placed by `StepMoves` as everywhere ([`EffectSteps`](EffectSteps.php#ordre)).
+ *
+ * <a id="invisible"></a>
+ * **What stays `partial`**: an effect at work in the rank that lasts « this battle » (a `[Contre]` « gains +1000
+ * power during this battle », 7.1.3.1.2) — the value is posed, compared by the Damage step and ended by the End in the
+ * same rank, so neither state shows it and the `clash` would read a wrong power; an effect that designated a card the
+ * battle moves; an effect the K.O. opens that poses a value; a `[Déclenchement]` held in no zone (`resolution.outside`,
+ * E5/4.26), a replacement, the end of the game — each its fiche's.
+ */
+final class BattleEffectSteps
+{
+    private const array REACHED = [BattleStep::Damage, BattleStep::End];
+
+    /** The windows of an effect the battle's K.O. opens (10.2.17, 8.1.3.1.1): after the K.O., not before the damage. */
+    private const array AFTER_KO = [EffectWindow::OnKo, EffectWindow::When];
+
+    /** @return list<StepMove>|null [above](#ordre), null for a rank that is not one */
+    public static function imposed(
+        GameState $before,
+        GameState $after,
+        ?CompiledTexts $texts,
+        ?CurrentPower $power = null,
+    ): ?array {
+        [$was, $is] = [$before->battle, $after->battle];
+        if (null === $texts || null === $was || null === $was->target || null !== $before->pending
+            || null !== $after->outcome || (null !== $is && ($is->step === $was->step
+                || !in_array($is->step, self::REACHED, true) || $is->target !== $was->target))
+            || [] !== $before->resolution->outside || [] !== $after->resolution->outside
+            || json_encode($before->resolution->toArray()) === json_encode($after->resolution->toArray())) {
+            return null;
+        }
+        $verbs = EffectVerbs::of($texts, $before, $after);
+        $fought = self::fought($before, $after);
+        foreach ($fought as $id) {
+            if ($verbs->designates($id)) {
+                return null;
+            }
+        }
+        if ($verbs->lasts(EffectDuration::ThisBattle->value)) { // [above](#invisible)
+            return null;
+        }
+        $worked = self::worked($before, $after, $fought);
+        $effect = EffectCards::imposed($before, $worked, $texts, $power);
+        $battle = null === $effect ? null
+            : DamageSteps::imposed($worked, $after, $power) ?? DamageSteps::held($worked, $after, $power);
+
+        return null === $effect || null === $battle ? null : self::ordered($before, $after, $fought, $effect, $battle);
+    }
+
+    /**
+     * The cards the battle moved — its target K.O.'d (from the field to the trash) or the Life cards it dealt to the
+     * defender's Leader — read only when the rank starts before the End, where nothing is compared any more.
+     *
+     * @return list<string>
+     */
+    private static function fought(GameState $before, GameState $after): array
+    {
+        $battle = $before->battle;
+        $active = $before->activeSeat;
+        if (null === $battle || null === $battle->target || null === $active || BattleStep::End === $battle->step) {
+            return [];
+        }
+        $defender = 1 - $active;
+        [$was, $is] = [StepPlaces::of($before), StepPlaces::of($after)];
+        $leader = $before->seat($defender)->zone(ZoneKind::Leader)->ids();
+        if (!in_array($battle->target, $leader, true)) {
+            $place = $was[$battle->target] ?? null;
+
+            return ZoneKind::Character->value === ($place['zone'] ?? null) && ($is[$battle->target] ?? null) !== $place
+                ? [$battle->target] : [];
+        }
+
+        return array_values(array_filter(
+            $before->seat($defender)->zone(ZoneKind::Life)->ids(),
+            static fn (string $id): bool => ($is[$id] ?? null) !== $was[$id],
+        ));
+    }
+
+    /**
+     * [Above](#etat) — the state before with what the effect did and nothing the battle did.
+     *
+     * @param list<string> $fought
+     */
+    private static function worked(GameState $before, GameState $after, array $fought): GameState
+    {
+        $state = $before->toArray();
+        $later = $after->toArray();
+        $state['resolution'] = $later['resolution'];
+        $state['draws'] = $later['draws'];
+        $state['effects'] = self::effects($before, $after, $fought);
+        foreach ([0, 1] as $seat) {
+            $state['seats'][$seat]['zones'] = self::zones($before, $after, $seat, $fought);
+            $state['seats'][$seat]['don'] = self::dons($before, $after, $seat, $fought);
+        }
+
+        return GameState::fromArray($state);
+    }
+
+    /**
+     * The effects in progress of `worked()`: those before, less the cards the effect took off the field, then those the
+     * state after carries that the state before did not — the ones the rank posed.
+     *
+     * @param list<string> $fought
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function effects(GameState $before, GameState $after, array $fought): array
+    {
+        $left = $before->effects;
+        foreach (array_diff(EffectCards::departing($before, $after), $fought) as $id) {
+            $left = $left->leaving($id);
+        }
+        $was = array_map(static fn (array $effect): string => (string) json_encode($effect), $before->effects->toArray());
+        $posed = array_values(array_filter(
+            $after->effects->toArray(),
+            static fn (array $effect): bool => !in_array(json_encode($effect), $was, true),
+        ));
+
+        return [...$left->toArray(), ...$posed];
+    }
+
+    /**
+     * The zones of `$seat` in `worked()`: those after, but for the cards the battle moved — each where the state
+     * before has it, at its place there.
+     *
+     * @param list<string> $fought
+     *
+     * @return array<string, list<array<string, int|string|bool>>>
+     */
+    private static function zones(GameState $before, GameState $after, int $seat, array $fought): array
+    {
+        $zones = [];
+        foreach (ZoneKind::cardZones() as $kind) {
+            $cards = array_values(array_filter(
+                $after->seat($seat)->zone($kind)->cards,
+                static fn ($card): bool => !in_array($card->id, $fought, true),
+            ));
+            $data = array_map(static fn ($card): array => $card->toArray(), $cards);
+            foreach ($before->seat($seat)->zone($kind)->cards as $index => $card) {
+                if (in_array($card->id, $fought, true)) {
+                    array_splice($data, min($index, count($data)), 0, [$card->toArray()]);
+                }
+            }
+            $zones[$kind->value] = $data;
+        }
+
+        return $zones;
+    }
+
+    /**
+     * The DON!! of `$seat` in `worked()`: those after, but the ones a card the battle moved held, as before.
+     *
+     * @param list<string> $fought
+     *
+     * @return list<array<string, string>>
+     */
+    private static function dons(GameState $before, GameState $after, int $seat, array $fought): array
+    {
+        $was = [];
+        foreach ($before->seat($seat)->dons as $don) {
+            $was[$don->id] = $don;
+        }
+
+        return array_map(static fn ($don): array => in_array($was[$don->id]->holder ?? null, $fought, true)
+            ? $was[$don->id]->toArray() : $don->toArray(), $after->seat($seat)->dons);
+    }
+
+    /**
+     * [Above](#ordre) — the effect's moves before the battle's, or, after a K.O. that opened the effect, between the
+     * battle's and its `expire`; null when an effect of either kind meets one the K.O. opened, or that one poses a value.
+     *
+     * @param list<string>   $fought
+     * @param list<StepMove> $effect
+     * @param list<StepMove> $battle
+     *
+     * @return list<StepMove>|null
+     */
+    private static function ordered(
+        GameState $before,
+        GameState $after,
+        array $fought,
+        array $effect,
+        array $battle,
+    ): ?array {
+        $knocked = in_array($before->battle?->target, $fought, true); // a Character: the Life cards are not it
+        if (!$knocked || !self::opened($before, $after)) {
+            return [...$effect, ...$battle];
+        }
+        $values = [StepMoveKind::Power, StepMoveKind::Cost];
+        foreach ($effect as $move) {
+            if (in_array($move->kind, $values, true)) {
+                return null;
+            }
+        }
+        if (!$before->resolution->isIdle()) {
+            return null;
+        }
+        $end = count($battle);
+        while (0 < $end && StepMoveKind::Expire === $battle[$end - 1]->kind) {
+            --$end;
+        }
+
+        return [...array_slice($battle, 0, $end), ...$effect, ...array_slice($battle, $end)];
+    }
+
+    /** Whether an effect new to the rank has a window the battle's K.O. opens. */
+    private static function opened(GameState $before, GameState $after): bool
+    {
+        $windows = array_map(static fn (EffectWindow $window): string => $window->value, self::AFTER_KO);
+        foreach (EffectSteps::of($before, $after, null) as $move) {
+            if (in_array($move->fields['window'], $windows, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

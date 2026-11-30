@@ -19,7 +19,8 @@ use PHPUnit\Framework\TestCase;
  * last, without `partial`, on the ranks of real games of the protocol as a session writes them (`DraftRanks`): the
  * first rank of each case the closing measure of the E5/5.2 named — the step alone (Attack → Block, Attack → Counter,
  * Block → Counter), an effect that opens, one that closes, an outcome, a card an effect moves — found in three games
- * of the first pair (seeds 1 to 3). A rank that reaches the End of the battle is not this one: it stays `partial`.
+ * of the first pair (seeds 1 to 3). A rank that reaches the End of the battle is not this one: `BattleEffectSteps`
+ * serves it (E5/5.2.3).
  */
 final class BattleStepStepsTest extends TestCase
 {
@@ -68,7 +69,7 @@ final class BattleStepStepsTest extends TestCase
         }
         self::assertNotNull($end);
         self::assertNull(BattleStepSteps::imposed($end->before, $end->after, $end->texts, $end->power), $end->at);
-        self::assertTrue($end->read()->partial, $end->at);
+        self::assertFalse($end->read()->partial, $end->at . ': served by `BattleEffectSteps` since E5/5.2.3');
 
         $alone = null;
         foreach ($this->ranks(self::SECOND, [1]) as $rank) {
