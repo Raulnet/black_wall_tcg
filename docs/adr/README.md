@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**420 ADR.**
+**421 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -426,3 +426,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0481](0481-trois-reponses-de-raulnet-sur-la-remise-a-zero-du-compte-des-tours-passes-one-piece.md) | 2026-11-30 | acceptée | Trois réponses de Raulnet sur la remise à zéro du compte des tours passés (One Piece) |
 | [0482](0482-les-espacements-de-la-fenetre-d-une-carte-grandissent-avec-l-ecran-comme-son-texte-one-piece.md) | 2026-11-30 | acceptée | Les espacements de la fenêtre d'une carte grandissent avec l'écran, comme son texte (One Piece) |
 | [0483](0483-trois-reponses-de-raulnet-sur-les-tours-passes-a-l-ecran-un-seul-avertissement-je-continue-plein-la-nulle-de-l-e2e-sur-un-plateau-monte-one-piece.md) | 2026-11-30 | acceptée | Trois réponses de Raulnet sur les tours passés à l'écran : un seul avertissement, « Je continue » plein, la nulle de l'e2e sur un plateau monté (One Piece) |
+| [0484](0484-six-reponses-de-raulnet-sur-le-cout-d-un-effet-paye-par-un-humain-one-piece.md) | 2026-11-30 | acceptée | Six réponses de Raulnet sur le coût d'un effet payé par un humain (One Piece) |
