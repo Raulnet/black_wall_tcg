@@ -1,6 +1,6 @@
 /*
  * LE PLATEAU ONE PIECE JOUE LA PARTIE — one-piece E6/4.3, E6/4.5, E6/4.6, E6/4.6.1, E6/4.7, E6/4.8, E6/4.10, E6/4.11,
- * E6/4.12, E6/4.16, E6/4.17, E6/4.18, E6/4.19, E6/4.20, E6/4.29, E6/4.30, E6/4.31.
+ * E6/4.12, E6/4.16, E6/4.17, E6/4.18, E6/4.19, E6/4.20, E6/4.23, E6/4.29, E6/4.30, E6/4.31.
  * Le seul module qui ENVOIE : `POST /advance` tant que la
  * projection le demande, `POST /action` quand la partie attend le joueur, chacun `{seq, …}` au rang qu'il a lu
  * (`.agent/routing.md`) — rien d'autre.
@@ -81,6 +81,7 @@ import { CHOICE, TARGET, requestOf } from './board-request.js';
 import { requestGesture } from './board-request-gesture.js';
 import { ORDER, lookOf } from './board-look.js';
 import { lookGesture } from './board-look-gesture.js';
+import { pileClosed } from './board-pile-gesture.js';
 import { dragBoard } from './board-drag.js';
 import { playStep } from './board-step.js';
 import { primitives, refusalHtml } from './board-anim.js';
@@ -459,6 +460,8 @@ async function mulligan(game) {
  * qu'il vient de jouer et l'emplacement où il l'a lâché (E6/4.7).
  */
 async function stepTo(game, next, chosen = [], played = null) {
+    // Un Trash consulté (E6/4.23) : le pas attend que sa fenêtre se ferme — elle fait attendre la partie, sans la couper.
+    await pileClosed(game.root);
     const after = readBoard(next, game.viewer);
     const step = readStep(next);
     // Le plateau posé avant ce rang (E6/4.20) : une bande déjà montrée ne se rejoue pas, un combat levé la referme.

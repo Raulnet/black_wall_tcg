@@ -25,8 +25,8 @@ function deckOf(root) {
     return root.querySelector('[data-half=bottom]')?.querySelector(DECK) ?? null;
 }
 
-/** Une carte dessinée de face depuis son numéro servi, de dos sans lui. */
-function drawn(card, game) {
+/** Une carte dessinée de face depuis son numéro servi, de dos sans lui — la consultation d'une pile aussi (E6/4.23). */
+export function drawn(card, game) {
     const holder = document.createElement('div');
     holder.innerHTML = cardHtml(card.number ? { id: card.id, number: card.number } : null, game.catalogue, game.t);
 

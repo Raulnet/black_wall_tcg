@@ -13,6 +13,8 @@
  * lues, si bien qu'une pose n'en retire aucune ; les plus anciennes se demandent quand le joueur remonte en haut de la
  * liste (`board-log-pages.js`, E6/4.32) ; et la touche Espace masque ou affiche les mains (`board-hands.js`).
  *
+ * Un clic sur un Trash ouvre la fenêtre de consultation en lecture seule (`board-pile-gesture.js`, E6/4.23).
+ *
  * Une partie finie se pose avec sa bannière qui reste et ses marques de fin (`board-end-gesture.js`, E6/4.22) ; le
  * bouton « Concéder » n'est montré qu'à l'écran qui joue, du premier tour à la fin.
  *
@@ -41,6 +43,7 @@ import { idleActions, idleCards, voidHtml, waitHtml, waitingCards } from './boar
 import { cardValuesHtml, playerValuesHtml } from './board-values.js';
 import { cardDetail, closeDetail } from './board-detail.js';
 import { cardMenu, closeCardMenu } from './board-card-menu.js';
+import { pileLook } from './board-pile-gesture.js';
 
 const root = document.querySelector('[data-op-board]');
 
@@ -74,6 +77,8 @@ if (root) {
     cardDetail(root, { t, catalogue: JSON.parse(root.dataset.cards || '{}') });
     // Le clic droit sur une carte : un menu, dont « Details » ouvre la carte en fenêtre (E6/4.37) — en lecture seule aussi.
     cardMenu(root, { t, catalogue: JSON.parse(root.dataset.cards || '{}') });
+    // Un clic sur un Trash le consulte en lecture seule (E6/4.23) — à tout moment, en lecture seule aussi : rien n'est envoyé.
+    pileLook(root, { t, catalogue: JSON.parse(root.dataset.cards || '{}'), model: () => last.get(root) ?? null });
     window.addEventListener('resize', () => {
         if (last.has(root)) {
             drawArrow(root, last.get(root));
