@@ -270,8 +270,14 @@ test('remonté après un rechargement, un rang neuf arrive : la liste ne bouge p
         expect(up.lines).toBeGreaterThan(6);
         const read = await log(board).evaluate((list) => list.scrollTop);
 
+        // La première ligne s'écrit PENDANT le pas de fin de tour, avant sa pose : « ↓ 1 new » et le « End turn »
+        // du rang d'avant sont alors affichés ensemble, et l'écran passerait pour « au repos » au premier compte
+        // (mesuré sous charge). Le repos se lit à un rang plus récent que celui du geste.
+        const ended = Number(await board.getAttribute('data-sequence'));
         await endTurn(board).click();
         await expect(jump(board)).toBeVisible({ timeout: 60_000 });
+        await expect.poll(async () => Number(await board.getAttribute('data-sequence')), { timeout: 60_000 })
+            .toBeGreaterThan(ended);
         await idle(board);
         await expect(jump(board)).toHaveText(/^↓ \d+ new$/);
         expect(Number(/\d+/.exec(await jump(board).textContent())[0])).toBeGreaterThan(1);

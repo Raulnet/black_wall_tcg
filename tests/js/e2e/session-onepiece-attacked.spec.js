@@ -145,15 +145,23 @@ async function untilMain(page, board, id, turn) {
     { timeout: 120_000 }).toBe(true);
 }
 
-/** La demande dite posée par l'écran au rang que le serveur sert : la Demande d'avant reste affichée pendant le pas. */
-async function posed(page, board, id, kind) {
+/**
+ * La demande dite posée par l'écran au rang que le serveur sert : la Demande d'avant reste affichée pendant le pas.
+ * `after` : le rang que l'écran montrait au geste. Tant que la réponse n'est pas revenue, le serveur sert encore ce
+ * rang et l'écran le montre — la même demande, déjà répondue : la condition est vraie AVANT le geste. Le rang posé
+ * doit donc être plus récent que lui (mesuré sous charge : posée lue au rang 20, servi 21 l'instant d'après).
+ */
+async function posed(page, board, id, kind, after = -1) {
     await expect.poll(async () => {
         const served = await state(page, id);
+        const shown = Number(await board.getAttribute('data-sequence'));
 
         return served.awaiting?.kind === kind && await ask(board, kind).isVisible()
-            && Number(await board.getAttribute('data-sequence')) === served.sequence;
+            && shown === served.sequence && shown > after;
     }, { timeout: 60_000 }).toBe(true);
 }
+
+const rank = async (board) => Number(await board.getAttribute('data-sequence'));
 
 /** La flèche telle que l'écran la montre : affichée, et les deux cartes qu'elle relie. */
 const drawn = (board) => arrow(board).evaluate((svg) => ({
@@ -209,9 +217,10 @@ test('le CPU attaque le Leader : « Counter? », un Contre d’un double clic, p
     await handCard(board, chosen).click();
     await page.waitForTimeout(600);
     expect(sent).toHaveLength(quiet);
+    const countered = await rank(board);
     await handCard(board, chosen).dblclick();
     await expect.poll(() => sent.at(-1)).toBe(`counter_character:${chosen},s0-c00`);
-    await posed(page, board, id, 'counter');
+    await posed(page, board, id, 'counter', countered);
     await expect.poll(async () => (await played(page)).slice(start), { timeout: 30_000 })
         .toEqual(expect.arrayContaining([['in_play', chosen], ['delta', expect.stringMatching(/^\+\d+$/)]]));
     const after = await state(page, id);
@@ -226,9 +235,10 @@ test('le CPU attaque le Leader : « Counter? », un Contre d’un double clic, p
     await expect(picked).toHaveCount(1);
     const second = await picked.getAttribute('data-id');
     await expect(counter.locator('[data-counter-why]')).toContainText('Enter confirms');
+    const keyed = await rank(board);
     await page.keyboard.press('Enter');
     await expect.poll(() => sent.at(-1)).toBe(`counter_character:${second},s0-c00`);
-    await posed(page, board, id, 'counter');
+    await posed(page, board, id, 'counter', keyed);
 
     // `Échap` : « Don't counter » ; la bande se referme quand le combat n'est plus servi.
     await page.keyboard.press('Escape');
@@ -310,9 +320,10 @@ test('le CPU attaque, le joueur bloque avec son `[Bloqueur]` : la flèche vise l
     // Le double clic sur un Personnage offert : vers Blenheim, la carte attaquée. (`C` prend la première carte offerte
     // dans l'ordre de la main, ici l'Événement `[Contre]` : `first` n'est pas relu comme un Personnage.)
     expect(first).toBeTruthy();
+    const countered = await rank(board);
     await handCard(board, card).dblclick();
     await expect.poll(() => sent.at(-1)).toBe(`counter_character:${card},${blenheim}`);
-    await posed(page, board, id, 'counter');
+    await posed(page, board, id, 'counter', countered);
     await counter.locator('[data-answer="no_counter"]').click();
     await expect.poll(() => sent.at(-1)).toBe('no_counter');
     await expect.poll(async () => (await state(page, id)).state.battle?.step ?? null, { timeout: 60_000 })

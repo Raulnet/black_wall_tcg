@@ -278,10 +278,15 @@ async function attackOnScreen(page, id, board, main) {
     await expect(to).toHaveClass(/fx-drop/);
     await to.click();
     await board.locator('[data-ask] [data-ask-kind="attack"] [data-attack="go"]').click();
+    // Au rang de l'attaque, sans combat et la demande `main` posée, la condition est déjà vraie : tant que la
+    // déclaration n'est pas arrivée au serveur, elle se lit AVANT le combat (mesuré : lue au premier essai, rien de
+    // joué). Le rang posé doit être plus récent que celui où le joueur a attaqué.
     await expect.poll(async () => {
         const served = await state(page, id);
+        const shown = await rank(board);
 
-        return served.state.battle === null && served.awaiting?.kind === 'main' && await rank(board) === served.sequence;
+        return served.state.battle === null && served.awaiting?.kind === 'main' && shown === served.sequence
+            && shown > main.sequence;
     }, { timeout: 120_000 }).toBe(true);
 
     return (await played(page)).slice(start);
