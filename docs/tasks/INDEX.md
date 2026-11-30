@@ -22,7 +22,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 16/16 | [README](one-piece/E3-analyse-de-deck/README.md) |
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 66/66 | [README](one-piece/E4-compilateur/README.md) |
 | E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 88/90 | [README](one-piece/E5-moteur/README.md) |
-| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 40/51 | [README](one-piece/E6-plateau/README.md) |
+| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 41/51 | [README](one-piece/E6-plateau/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -314,7 +314,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [ ] [4.15](one-piece/E6-plateau/4.15-les-don-par-effet-a-l-ecran.md) — Les DON!! par effet, à l'écran · V4
 - [x] [4.16](one-piece/E6-plateau/4.16-les-demandes-d-effet-a-l-ecran-cibler-ne-rien-choisir-oui-ou-non-choisir-une-option.md) — Les demandes d'effet à l'écran : cibler, ne rien choisir, oui ou non, choisir une option · V4
 - [x] [4.17](one-piece/E6-plateau/4.17-la-fenetre-de-consultation-branchee-regarder-garder-ranger-defausser-ordonner-ses-effets.md) — La fenêtre de consultation branchée : regarder, garder, ranger, défausser, ordonner ses effets · V4
-- [ ] [4.18](one-piece/E6-plateau/4.18-activer-un-effet-et-payer-son-cout-a-l-ecran.md) — Activer un effet et payer son coût, à l'écran · V4
+- [x] [4.18](one-piece/E6-plateau/4.18-activer-un-effet-et-payer-son-cout-a-l-ecran.md) — Activer un effet et payer son coût, à l'écran · V4
 - [x] [4.19](one-piece/E6-plateau/4.19-jouer-un-evenement-et-contrer-par-un-evenement-a-l-ecran.md) — Jouer un Événement et contrer par un Événement, à l'écran · V4
 - [x] [4.20](one-piece/E6-plateau/4.20-le-declenchement-double-attaque-et-exil-a-l-ecran.md) — Le [Déclenchement], [Double attaque] et [Exil], à l'écran · V4
 - [ ] [4.21](one-piece/E6-plateau/4.21-les-remplacements-et-la-protection-qui-joue-a-l-ecran.md) — Les remplacements et la protection qui joue, à l'écran · V4
