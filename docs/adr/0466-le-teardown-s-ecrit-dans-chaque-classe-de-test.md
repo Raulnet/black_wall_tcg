@@ -1,7 +1,7 @@
 # ADR 0466 — Le `tearDown` s'écrit dans chaque classe de test
 
 **Date** : 2026-11-29
-**Statut** : acceptée
+**Statut** : remplacée par ADR-0468
 **Décideur** : Raulnet, en conversation — rédigé par Fable
 **Task** : `docs/tasks/task-240-la-memoire-que-les-tests-retiennent.md`
 

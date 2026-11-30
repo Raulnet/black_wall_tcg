@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**405 ADR.**
+**406 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -409,5 +409,6 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0463](0463-trois-reponses-de-raulnet-sur-la-partie-nulle-one-piece-une-don-donnee-ne-compte-pas-un-compte-commun-le-compte-montre.md) | 2026-11-29 | acceptée | Trois réponses de Raulnet sur la partie nulle One Piece : une DON!! donnée ne compte pas, un compte commun, le compte montré |
 | [0464](0464-deux-reponses-de-raulnet-sur-le-detail-d-une-carte-en-fenetre-one-piece-la-carte-a-sa-hauteur-maximale-un-menu-sans-contour.md) | 2026-11-29 | acceptée — son point 1 est remplacé par l'ADR 0465 | Deux réponses de Raulnet sur le détail d'une carte en fenêtre One Piece : la carte à sa hauteur maximale, un menu sans contour |
 | [0465](0465-la-fenetre-de-detail-one-piece-la-carte-a-300-px-a-gauche-le-texte-a-droite-le-retour-aux-parties-en-premier-fleche-a-gauche.md) | 2026-11-29 | acceptée — remplace le point 1 de l'ADR 0464 | La fenêtre de détail One Piece : la carte à 300 px à gauche, le texte à droite ; le retour aux parties en premier, flèche à gauche |
-| [0466](0466-le-teardown-s-ecrit-dans-chaque-classe-de-test.md) | 2026-11-29 | acceptée | Le `tearDown` s'écrit dans chaque classe de test |
+| [0466](0466-le-teardown-s-ecrit-dans-chaque-classe-de-test.md) | 2026-11-29 | remplacée par ADR-0468 | Le `tearDown` s'écrit dans chaque classe de test |
 | [0467](0467-un-test-unitaire-ne-partage-aucune-valeur-avec-un-autre.md) | 2026-11-29 | acceptée | Un test unitaire ne partage aucune valeur avec un autre |
+| [0468](0468-le-teardown-par-classe-est-abandonne-les-releves-des-parties-simulees-s-ecrivent-dans-un-json-compare-a-la-fin.md) | 2026-11-30 | acceptée | Le `tearDown` par classe est abandonné ; les relevés des parties simulées s'écrivent dans un JSON, comparé à la fin |
