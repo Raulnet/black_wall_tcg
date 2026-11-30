@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**427 ADR.**
+**428 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -433,3 +433,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0488](0488-trois-reponses-de-raulnet-sur-la-duree-ecrite-au-journal-et-ses-six-libelles-valides-one-piece.md) | 2026-11-30 | acceptée | Trois réponses de Raulnet sur la durée écrite au journal, et ses six libellés validés (One Piece) |
 | [0489](0489-trois-reponses-de-raulnet-sur-les-mots-clefs-en-pastilles-partout-barrees-quand-le-texte-est-annule-le-seuil-de-don-en-multiplication-one-piece.md) | 2026-11-30 | acceptée | Trois réponses de Raulnet sur les mots-clefs en pastilles : partout, barrées quand le texte est annulé, le seuil de DON!! en « × » (One Piece) |
 | [0490](0490-trois-reponses-de-raulnet-sur-les-don-par-effet-a-l-ecran-le-seuil-atteint-s-illumine-la-languette-descend-la-don-redressee-devant-les-epuisees-one-piece.md) | 2026-11-30 | acceptée | Trois réponses de Raulnet sur les DON!! par effet à l'écran : le seuil atteint s'illumine, la languette descend, la DON!! redressée devant les épuisées (One Piece) |
+| [0491](0491-trois-reponses-de-raulnet-sur-les-remplacements-a-l-ecran-le-demi-trajet-anime-par-le-plateau-le-verdict-protege-le-degat-remplace-one-piece.md) | 2026-11-30 | acceptée | Trois réponses de Raulnet sur les remplacements à l'écran : le demi-trajet animé par le plateau, le verdict « Protégé », le dégât remplacé (One Piece) |
