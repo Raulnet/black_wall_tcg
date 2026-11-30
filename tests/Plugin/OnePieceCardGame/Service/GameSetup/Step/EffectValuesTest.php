@@ -23,121 +23,25 @@ use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
 use App\Plugin\OnePieceCardGame\Game\State\StateResolution;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalEntry;
-use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalText;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\RankLines;
-use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMove;
-use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoveKind;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepNames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Setup\SetupGames;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Translation\Loader\YamlFileLoader;
-use Symfony\Component\Translation\Translator;
 
 /**
  * One-piece E5/4.21 — the values and the states an effect poses (`EffectValues`, `OncePerTurnMarks`, `EffectValueLines`)
- * and every duration that falls (`expire`), on the RANKS of the seventy games of `make onepiece-draft-measure` as a
- * session writes them (`DraftRanks`), the engine's artefacts read:
+ * and every duration that falls (`expire`), the engine's artefacts read. What the seventy games of
+ * `make onepiece-draft-measure` pose is `EffectValuesSurvey`'s, played game by game by `SeventyGamesTest` (task-240,
+ * ADR 0468); here, on the state of a real rank changed as the engine writes it:
  *
- * - each kind and each `modifies` the games play, on its first real rank: the move, its duration, its line in English
- *   and in French, the same to every reader, pure;
- * - what no game plays — a base set, a Count, `can`, a cost in a hand, a duration that falls at the Refresh — on the
- *   state of a real rank changed as the engine writes it;
- * - the `[Once Per Turn]` used, served in every rank, and its `expire` at the end of the turn;
- * - the DON!! an effect moves (one-piece E5/4.22, `EffectDons`, `EffectDonLines`): each route the games play on its
- *   first real rank, its line in both languages, the same to every reader; the routes no game plays — returned, rested,
- *   the opponent's — on the DON!! of a real rank arranged as the engine writes them. Kept in THIS census: a class of its
- *   own replaying the seventy games would carry the suite past its memory.
+ * - what no game plays — a base set, a Count, `can`, a cost in a hand, a duration that falls at the Refresh;
+ * - the `[Once Per Turn]` used, hidden with its card;
+ * - the routes of a DON!! no game plays (one-piece E5/4.22) — returned, rested, the opponent's.
  */
 final class EffectValuesTest extends TestCase
 {
-    /** The keys of the lines this fiche writes. */
-    public const array KEYS = ['effect.rest', 'effect.ready', 'effect.power', 'effect.power_set', 'effect.cost',
-        'effect.cost_set', 'effect.keyword', 'effect.cannot', 'effect.negate', 'effect.negate_player'];
-
     private const array NAMES = ['Player 1', 'Player 2'];
-    private const array POSED = ['rest', 'ready', 'power', 'cost', 'mark'];
-    private const string POOL = __DIR__
-        . '/../../../../../../src/Plugin/OnePieceCardGame/Resources/translations/onepiece_journal+intl-icu.%s.yaml';
-
-    /**
-     * @var array{ranks: int, partial: int, said: int, posed: list<list<mixed>>, dons: list<list<mixed>>,
-     *     marks: list<list<mixed>>, ends: list<list<mixed>>, forms: array<string, int>}|null
-     */
-    private static ?array $census = null;
-
-    private static ?CurrentPower $power = null;
-
-    public static function tearDownAfterClass(): void
-    {
-        [self::$census, self::$power] = [null, null];
-    }
-
-    /** Each form the games play, on its first real rank, and its line in both languages. */
-    public function test_each_form_the_games_play_is_said_on_a_real_rank_with_its_line(): void
-    {
-        $lines = [];
-        foreach (self::census()['posed'] as [$at, $before, $after, $fact, $moves]) {
-            self::assertFalse($moves->partial, $at);
-            foreach (RankLines::of(1, $before, $moves, $fact, self::NAMES, $after) as $line) {
-                if (in_array($line->key, self::KEYS, true) && !isset($lines[$line->key])) {
-                    $lines[$line->key] = self::texts(self::first($line));
-                }
-            }
-        }
-        ksort($lines);
-        self::assertSame([
-            'effect.cannot' => ['X cannot attack', 'X ne peut pas attaquer'],
-            'effect.cost' => ['X: -N cost', 'X : -N de coût'],
-            'effect.keyword' => ['X gains [Rush]', 'X gagne [Initiative]'],
-            'effect.negate' => ['X: effects negated', 'X : effets annulés'],
-            'effect.negate_player' => ['Player 1: [On Play] effects negated', 'Player 1 : effets [Jouée] annulés'],
-            'effect.power' => ['X: +N power', 'X : +N de puissance'],
-            'effect.ready' => ['X is set active', 'X est redressé'],
-            'effect.rest' => ['X is rested', 'X est épuisé'],
-        ], $lines);
-        $forms = array_keys(self::census()['forms']);
-        sort($forms);
-        self::assertSame([
-            'cost', 'mark:cannot:attack/this_turn', 'mark:cannot:attack/until_end_of_opponents_next_end_phase',
-            'mark:cannot:rest/until_end_of_opponents_next_end_phase', 'mark:deferred:at_end_of_turn/this_turn',
-            'mark:keyword:double_attack/this_turn', 'mark:keyword:rush/this_turn', 'mark:negate:all/this_turn',
-            'mark:negate:on_play/until_end_of_opponents_next_turn', 'power/this_battle', 'power/this_turn', 'ready',
-            'rest',
-        ], $forms);
-    }
-
-    /** The moves as each reader may see them: the same for the three, pure, a player's mark with `cards: []`. */
-    public function test_each_move_is_served_to_every_reader_and_a_reading_is_pure(): void
-    {
-        foreach (self::census()['posed'] as [$at, , , , $moves]) {
-            $served = array_map(static fn (?int $viewer): array => self::posed($moves, $viewer), [null, 0, 1]);
-            self::assertSame($served[0], self::posed($moves, null), $at . ': pure');
-            self::assertSame($served[0], $served[1], $at);
-            self::assertSame($served[0], $served[2], $at);
-            foreach ($served[0] as $move) {
-                if ('mark' === $move['kind'] && isset($move['player'])) {
-                    self::assertSame([], $move['cards'], $at);
-                }
-                if (in_array($move['kind'], ['power', 'cost'], true)) {
-                    self::assertArrayHasKey('until', $move, $at);
-                }
-            }
-        }
-    }
-
-    /** Each value the games pose falls by an `expire` that names it, a player's and an `[Once Per Turn]` too. */
-    public function test_a_power_posed_falls_by_its_expire_where_its_duration_ends(): void
-    {
-        $found = [];
-        foreach (self::census()['ends'] as [$at, $move]) {
-            $found[$move['modifies'] . (isset($move['player']) ? '/player' : '')] ??= $at;
-        }
-        ksort($found);
-        self::assertSame(['cannot', 'cost', 'deferred/player', 'keyword', 'negate', 'negate/player',
-            'once_per_turn', 'power'], array_keys($found));
-    }
-
     /** What no game plays: a base set, a Count of power, `can`, a cost in a hand — on a real rank arranged. */
     public function test_the_forms_no_game_plays_on_a_real_rank_arranged(): void
     {
@@ -206,7 +110,7 @@ final class EffectValuesTest extends TestCase
         ), [$hand], EffectDuration::ThisTurn));
         $moves = StepMoves::of($before, $inHand, null, self::power(), new ArtefactFiles());
         self::assertFalse($moves->partial);
-        $theirs = self::posed($moves, 1 - $seat);
+        $theirs = EffectValuesSurvey::posed($moves, 1 - $seat);
         self::assertTrue($theirs[count($theirs) - 1]['hidden'] ?? false, 'a cost in a hand, by its place');
         self::assertMatchesRegularExpression('/-hand-\d\d$/', (string) $theirs[count($theirs) - 1]['card']);
         $keys = array_map(static fn (JournalEntry $line): string => $line->key, RankLines::of(
@@ -249,27 +153,12 @@ final class EffectValuesTest extends TestCase
         self::assertLessThan(array_search($expires[count($expires) - 2], $served, true), $refreshAt);
     }
 
-    /** 10.2.13 — an `[Once Per Turn]` used, served beside its effect in every rank, hidden with its card. */
-    public function test_an_once_per_turn_used_is_marked_beside_its_effect_and_hidden_with_its_card(): void
+    /**
+     * 10.2.13 — an `[Once Per Turn]` used, hidden with its card. Served beside its effect in every rank of the seventy
+     * games: `EffectValuesSurvey`'s.
+     */
+    public function test_an_once_per_turn_used_is_hidden_with_its_card(): void
     {
-        $census = self::census();
-        self::assertGreaterThan(500, count($census['marks']));
-        $partial = 0;
-        foreach ($census['marks'] as [$at, $partly, $served]) {
-            $partial += $partly ? 1 : 0;
-            foreach ($served as $index => $move) {
-                if ('mark' !== $move['kind']) {
-                    continue;
-                }
-                self::assertSame(['once_per_turn', 'this_turn'], [$move['modifies'], $move['until']], $at);
-                $effect = $served[$index - 1] ?? null;
-                if ('effect' === ($effect['kind'] ?? null) && $effect['card'] === $move['cards'][0]['card']) {
-                    self::assertSame($effect['effect'], $move['name'], $at);
-                }
-            }
-        }
-        self::assertGreaterThan(0, $partial, 'served in partial ranks too');
-
         [$before, $after] = self::turn();
         $hand = $after->seat(1)->zone(ZoneKind::Hand)->ids()[0];
         $used = StateResolution::replaced($after, new EffectResolution(
@@ -287,43 +176,10 @@ final class EffectValuesTest extends TestCase
         self::assertSame([], $mark(0), 'the other seat does not see the card');
     }
 
-    /** E5/4.22 — each route of a DON!! the games play, on its first real rank, its line, the same to every reader. */
-    public function test_each_route_of_a_don_the_games_play_is_said_on_a_real_rank_with_its_line(): void
-    {
-        [$routes, $lines] = [[], []];
-        foreach (self::census()['dons'] as [$at, $before, $after, $fact, $moves]) {
-            self::assertNull($fact, $at);
-            $served = array_map(static fn (?int $viewer): array => self::dons($moves, $viewer), [null, 0, 1]);
-            self::assertSame($served[0], self::dons($moves, null), $at . ': pure');
-            self::assertSame($served[0], $served[1], $at);
-            self::assertSame($served[0], $served[2], $at);
-            $effect = $before->resolution->current?->effect->seat ?? $after->resolution->current?->effect->seat;
-            foreach ($served[0] as $move) {
-                self::assertSame($effect, $move['seat'], $at . ': the DON!! are the effect\'s seat\'s');
-                $routes[$move['from'] . '>' . $move['to']] ??= $move;
-            }
-            foreach (RankLines::of(1, $before, $moves, $fact, self::NAMES, $after) as $line) {
-                if (str_starts_with($line->key, 'effect.don_') && !isset($lines[$line->key])) {
-                    $lines[$line->key] = self::texts(self::counted($line));
-                }
-            }
-        }
-        ksort($routes);
-        ksort($lines);
-        self::assertSame(['don_deck>active', 'don_deck>rested', 'rested>active', 'rested>given'], array_keys($routes));
-        self::assertNull($routes['don_deck>active']['card']);
-        self::assertMatchesRegularExpression('/^s[01]-c\d\d$/', (string) $routes['rested>given']['card']);
-        self::assertSame([
-            'effect.don_add' => ['Player 1 add N DON!!', 'Player 1 ajoute N DON!!'],
-            'effect.don_give' => ['Player 1 give N rested DON!! to X', 'Player 1 donne N DON!! épuisée(s) à X'],
-            'effect.don_ready' => ['Player 1 set N DON!! active', 'Player 1 redresse N DON!!'],
-        ], $lines);
-    }
-
     /** E5/4.22 — what no game plays, on the opponent's DON!! of a real rank arranged: returned, rested, given, readied. */
     public function test_the_routes_of_a_don_no_game_plays_on_a_real_rank_arranged(): void
     {
-        [, $before, $after] = self::census()['dons'][0];
+        [$before, $after] = self::firstDons();
         $other = 1 - (int) ($before->resolution->current?->effect->seat ?? $after->resolution->current?->effect->seat);
         $leader = sprintf('s%d-c00', $other);
         $was = self::donning($before, $other, [DonState::Active, DonState::Rested, DonState::Given], $leader);
@@ -353,112 +209,43 @@ final class EffectValuesTest extends TestCase
         self::assertTrue($moves->partial, 'a DON!! that changes its holder is no route served');
     }
 
-    /** The measure of the fiche, written only when asked (`ONEPIECE_VALUES_MEASURE=1`). */
-    public function test_the_seventy_games_are_measured(): void
-    {
-        $census = self::census();
-        if ('1' === getenv('ONEPIECE_VALUES_MEASURE')) {
-            $path = dirname(__DIR__, 6) . '/var/onepiece/effect-values-measure.json';
-            $measure = ['ranks' => $census['ranks'], 'partial' => $census['partial'], 'posed' => count($census['posed']),
-                'dons' => count($census['dons']),
-                'marks' => count($census['marks']), 'ends' => count($census['ends']), 'forms' => $census['forms']];
-            file_put_contents($path, json_encode($measure) . "\n");
-        }
-        self::assertSame(18793, $census['ranks']);
-    }
-
-    /**
-     * @return array{ranks: int, partial: int, said: int, posed: list<list<mixed>>, dons: list<list<mixed>>,
-     *     marks: list<list<mixed>>, ends: list<list<mixed>>, forms: array<string, int>}
-     */
-    private static function census(): array
-    {
-        if (null !== self::$census) {
-            return self::$census;
-        }
-        $texts = new ArtefactFiles();
-        $census = ['ranks' => 0, 'partial' => 0, 'said' => 0, 'posed' => [], 'dons' => [], 'marks' => [], 'ends' => [],
-            'forms' => []];
-        [$at, $index] = [null, 0];
-        foreach (DraftRanks::all() as [$pair, $seed, $before, $after, $fact]) {
-            $game = $pair . ' #' . $seed;
-            [$index, $at] = [$game === $at ? $index + 1 : 1, $game];
-            $moves = StepMoves::of($before, $after, $fact, self::power(), $texts);
-            ++$census['ranks'];
-            $census['partial'] += $moves->partial ? 1 : 0;
-            $where = sprintf('%s, rank %d', $game, $index);
-            $posed = false;
-            foreach ($moves->moves as $move) {
-                $form = self::form($move->kind->value, $move->verb, $move->fields);
-                if (null !== $form) {
-                    $census['forms'][$form] = ($census['forms'][$form] ?? 0) + 1;
-                    $posed = true;
-                }
-                if ('expire' === $move->kind->value && !$moves->partial) {
-                    $census['ends'][] = [$where, $move->fields];
-                }
-            }
-            $rank = [$where, $before, $after, $fact, $moves];
-            if ($posed && !$moves->partial) {
-                $census['posed'][] = $rank;
-            }
-            if (!$moves->partial && [] !== self::dons($moves, null)) {
-                $census['dons'][] = $rank;
-            }
-            $fields = array_map(static fn (StepMove $move): array => $move->fields, $moves->moves);
-            if (in_array('once_per_turn', array_column($fields, 'modifies'), true)) {
-                $census['marks'][] = [$where, $moves->partial, $moves->served(new StepNames(null))];
-            }
-        }
-
-        return self::$census = $census;
-    }
-
-    /**
-     * The form of a move this fiche poses — `power/this_turn`, `mark:keyword:rush/this_turn`, `rest` —, null for any
-     * other (a `rest` of an attack, the Counter's `power`, an `[Once Per Turn]`).
-     *
-     * @param array<string, mixed> $fields
-     */
-    private static function form(string $kind, ?string $verb, array $fields): ?string
-    {
-        $used = 'once_per_turn' === ($fields['modifies'] ?? null);
-        if (null === $verb || !in_array($kind, self::POSED, true) || $used) {
-            return null;
-        }
-
-        return match ($kind) {
-            'mark' => 'mark:' . $fields['modifies'] . ':' . $fields['name'] . '/' . $fields['until'],
-            'power' => 'power/' . $fields['until'],
-            default => $kind,
-        };
-    }
-
-    /** @return list<array<string, mixed>> the moves this fiche poses, as `$viewer` is served them */
-    private static function posed(StepMoves $moves, ?int $viewer): array
-    {
-        return array_values(array_filter(
-            $moves->served(new StepNames($viewer)),
-            static fn (array $move): bool => in_array($move['kind'], self::POSED, true)
-                && 'once_per_turn' !== ($move['modifies'] ?? null),
-        ));
-    }
-
     /**
      * A real imposed rank said in full where an effect is at work, its Leader on the field: the base of the arranged
-     * ranks — the state before, after, the card, its seat.
+     * ranks — the state before, after, the card, its seat —, the first of the seventy games, played until it comes.
      *
      * @return array{GameState, GameState, string, int}
      */
     private static function base(): array
     {
-        foreach (self::census()['posed'] as [, $before, $after, $fact]) {
+        [$power, $texts] = [self::power(), new ArtefactFiles()];
+        foreach (DraftRanks::all() as [, , $before, $after, $fact]) {
+            $moves = StepMoves::of($before, $after, $fact, $power, $texts);
+            if ($moves->partial || !EffectValuesSurvey::poses($moves)) {
+                continue;
+            }
             $seat = (int) $after->activeSeat;
             if (null === $fact && null === $after->battle && [] !== $after->seat($seat)->zone(ZoneKind::Hand)->ids()) {
                 return [$before, $after, sprintf('s%d-c00', $seat), $seat];
             }
         }
         self::fail('No base rank.');
+    }
+
+    /**
+     * The first real rank of the seventy games said in full where an effect moves a DON!!, played until it comes.
+     *
+     * @return array{GameState, GameState}
+     */
+    private static function firstDons(): array
+    {
+        [$power, $texts] = [self::power(), new ArtefactFiles()];
+        foreach (DraftRanks::all() as [, , $before, $after, $fact]) {
+            $moves = StepMoves::of($before, $after, $fact, $power, $texts);
+            if (!$moves->partial && [] !== EffectValuesSurvey::dons($moves, null)) {
+                return [$before, $after];
+            }
+        }
+        self::fail('No rank moves a DON!!.');
     }
 
     /** `$after` with `$effect` posed at the end of its effects in progress. */
@@ -486,7 +273,7 @@ final class EffectValuesTest extends TestCase
         $moves = StepMoves::of($before, $after, null, self::power(), new ArtefactFiles());
         foreach (RankLines::of(1, $before, $moves, null, self::NAMES, $after) as $line) {
             if ($key === $line->key) {
-                return self::texts(self::first($line, false));
+                return EffectValuesSurvey::texts(EffectValuesSurvey::first($line, false));
             }
         }
         self::fail('No line ' . $key);
@@ -507,50 +294,6 @@ final class EffectValuesTest extends TestCase
             }
         }
         self::fail('No turn.');
-    }
-
-    /** The line, its subject the first seat's, its card `X`, an amount `N` unless kept. */
-    private static function first(JournalEntry $line, bool $amount = true): JournalEntry
-    {
-        $value = (string) ($line->params['amount'] ?? '');
-
-        return new JournalEntry($line->sequence, $line->turn, $line->seat, $line->key, [
-            ...$line->params,
-            ...isset($line->params['subject']) ? ['subject' => self::NAMES[0]] : [],
-            ...isset($line->params['number']) ? ['cardname' => 'X'] : [],
-            ...$amount && isset($line->params['amount']) ? ['amount' => $value[0] . 'N'] : [],
-        ]);
-    }
-
-    /** @return list<string> the line in English then in French */
-    private static function texts(JournalEntry $line): array
-    {
-        return array_map(static function (string $locale) use ($line): string {
-            $translator = new Translator($locale);
-            $translator->addLoader('yaml', new YamlFileLoader());
-            foreach (['en', 'fr'] as $one) {
-                $translator->addResource('yaml', sprintf(self::POOL, $one), $one, JournalText::DOMAIN . '+intl-icu');
-            }
-
-            return (string) (new JournalText($translator))->text($line);
-        }, ['en', 'fr']);
-    }
-
-    /**
-     * @return list<array<string, mixed>> the `don` moves of the DON!! an effect moves (E5/4.22), as `$viewer` is
-     *     served them — not those of a card that leaves the field
-     */
-    private static function dons(StepMoves $moves, ?int $viewer): array
-    {
-        $served = $moves->served(new StepNames($viewer));
-        $dons = [];
-        foreach ($moves->moves as $index => $move) {
-            if (StepMoveKind::Don === $move->kind && str_starts_with((string) $move->verb, 'don_')) {
-                $dons[] = $served[$index];
-            }
-        }
-
-        return $dons;
     }
 
     /**
@@ -575,7 +318,7 @@ final class EffectValuesTest extends TestCase
         $moves = StepMoves::of($before, $after, null, self::power(), new ArtefactFiles());
         self::assertFalse($moves->partial);
 
-        return array_values(array_filter(self::dons($moves, null), static fn (array $move): bool
+        return array_values(array_filter(EffectValuesSurvey::dons($moves, null), static fn (array $move): bool
             => $seat === $move['seat']));
     }
 
@@ -585,26 +328,16 @@ final class EffectValuesTest extends TestCase
         $moves = StepMoves::of($before, $after, null, self::power(), new ArtefactFiles());
         foreach (RankLines::of(1, $before, $moves, null, self::NAMES, $after) as $line) {
             if ($key === $line->key) {
-                return self::texts($line);
+                return EffectValuesSurvey::texts($line);
             }
         }
         self::fail('No line ' . $key);
     }
 
-    /** The line, its subject the first seat's, its card `X`, its count `N`. */
-    private static function counted(JournalEntry $line): JournalEntry
-    {
-        return new JournalEntry($line->sequence, $line->turn, $line->seat, $line->key, [
-            ...$line->params,
-            'subject' => self::NAMES[0],
-            'count' => 'N',
-            ...isset($line->params['number']) ? ['cardname' => 'X'] : [],
-        ]);
-    }
-
+    /** The engine's reader of a power, built afresh. */
     private static function power(): CurrentPower
     {
-        return self::$power ??= Readers::of(self::corpus(), new ArtefactFiles())->power;
+        return Readers::of(self::corpus(), new ArtefactFiles())->power;
     }
 
     private static function corpus(): TrackedCorpus

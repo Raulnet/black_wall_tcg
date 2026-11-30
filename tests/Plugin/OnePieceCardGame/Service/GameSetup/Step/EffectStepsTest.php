@@ -23,9 +23,7 @@ use App\Plugin\OnePieceCardGame\Game\State\Orientation;
 use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalEntry;
-use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalText;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\RankLines;
-use App\Plugin\OnePieceCardGame\Service\GameSetup\OnePieceHiddenCards;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\EffectSteps;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepFact;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMove;
@@ -39,90 +37,19 @@ use App\Tests\Plugin\OnePieceCardGame\Game\Resolve\ResolveGames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Resolve\UncategorisedTexts;
 use App\Tests\Plugin\OnePieceCardGame\Game\Setup\SetupGames;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Translation\Loader\YamlFileLoader;
-use Symfony\Component\Translation\Translator;
 
 /**
  * One-piece E5/4.19 — the effect that opens and resolves (`EffectSteps`): its card, its window, its outcome, as a pure
  * function of two states and the fact, on the RANKS of real games as a session writes them (`DraftRanks`).
  *
- * - every window the seventy games of `make onepiece-draft-measure` open, read on the first rank that serves it: the
- *   `effect` move as the state wrote its outcome, its line in English and in French; an effect of a card hidden from
- *   the other seat, not served to it;
+ * - what the seventy games of `make onepiece-draft-measure` open is `EffectStepsSurvey`'s, played game by game by
+ *   `SeventyGamesTest` (task-240, ADR 0468);
  * - the three windows the seventy games never open, on arranged boards of the Draft: `[On Block]` (`OP05-036`),
  *   `[End of Your Turn]` (`OP14-023`, `OP02-029`, with a bonus of this turn that falls after them), « at the end of a
  *   battle » (`ST08-013`); an effect the engine skips (`OP12-081` with its category taken out, `UncategorisedTexts`).
  */
 final class EffectStepsTest extends TestCase
 {
-    private const array NAMES = ['Player 1', 'Player 2'];
-    private const string POOL = __DIR__
-        . '/../../../../../../src/Plugin/OnePieceCardGame/Resources/translations/onepiece_journal+intl-icu.%s.yaml';
-
-    /** The windows the seventy games open, and each label in English then French. */
-    private const array SEEN = [
-        'activate_main' => ['[Activate: Main]', '[Activation : Principale]'],
-        'at_end_of_turn' => ['At the end of this turn', 'À la fin de ce tour'],
-        'counter' => ['[Counter]', '[Contre]'],
-        'main' => ['[Main]', '[Principale]'],
-        'on_ko' => ['[On K.O.]', '[En cas de KO]'],
-        'on_opponents_attack' => ["[On Your Opponent's Attack]", '[Attaque adverse]'],
-        'on_play' => ['[On Play]', '[Jouée]'],
-        'played_by_effect' => ['Played by an effect', 'Jouée par un effet'],
-        'replacement' => ['Instead', 'À la place'],
-        'trigger' => ['[Trigger]', '[Déclenchement]'],
-        'when' => ['When…', 'Quand…'],
-        'when_attacking' => ['[When Attacking]', '[En attaquant]'],
-    ];
-
-    /** @var array{firsts: array<string, list<mixed>>, hidden: list<list<mixed>>}|null the census, read once */
-    private static ?array $census = null;
-
-    private static ?CurrentPower $power = null;
-
-    public function test_every_window_the_seventy_games_open_serves_its_effect_its_outcome_and_its_line(): void
-    {
-        $firsts = self::census()['firsts'];
-        ksort($firsts);
-        self::assertSame(array_keys(self::SEEN), array_keys($firsts));
-        foreach ($firsts as $window => [$before, $after, $fact, $moves]) {
-            $effect = self::effectOf($moves, $window);
-            self::assertSame(self::expected($before, $after, $fact, $effect), $effect, $window);
-            $lines = self::effectLines(RankLines::of(40, $before, $moves, $fact, self::NAMES, $after), $window);
-            if (EffectOutcome::EXECUTED !== $effect['outcome']) {
-                self::assertSame([], $lines, $window . ': not resolved, no line');
-                continue;
-            }
-            $executed = array_filter($moves->served(new StepNames(null)), static fn (array $move): bool => 'effect'
-                === $move['kind'] && $window === $move['window'] && EffectOutcome::EXECUTED === $move['outcome']);
-            self::assertCount(count($executed), $lines, $window . ': one line per effect executed');
-            self::assertSame((int) $effect['seat'], $lines[0]->seat);
-            [$english, $french] = self::SEEN[$window];
-            self::assertSame(['X: ' . $english, 'X : ' . $french], self::texts($lines[0]), $window);
-        }
-    }
-
-    /** A `[Jouée]` whose card a seat no longer sees at the end of its rank: not served to it, served to the others. */
-    public function test_an_effect_of_a_card_hidden_from_the_other_seat_is_not_served_to_it(): void
-    {
-        $hidden = self::census()['hidden'];
-        self::assertNotSame([], $hidden, 'the demonstration lists, seeds 2, 3 and 7');
-        foreach ($hidden as [, $after, , $moves]) {
-            $effects = array_filter($moves->moves, static fn (StepMove $move): bool => self::hidden($after, $move));
-            self::assertNotSame([], $effects);
-            foreach ($effects as $effect) {
-                [$seat, $card] = [(int) $effect->fields['seat'], (string) $effect->fields['card']];
-                $for = static fn (?int $viewer): array => array_values(array_filter(
-                    $moves->served(new StepNames($viewer)),
-                    static fn (array $move): bool => 'effect' === $move['kind'] && $card === $move['card'],
-                ));
-                self::assertNotSame([], $for(null));
-                self::assertSame($for(null), $for($seat), 'its owner sees it');
-                self::assertSame([], $for(1 - $seat), 'the masking of `resolution`: not named, not served');
-            }
-        }
-    }
-
     public function test_an_on_block_effect_is_served_at_the_rank_it_opens(): void
     {
         $game = ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO);
@@ -137,10 +64,10 @@ final class EffectStepsTest extends TestCase
         $game = PlayGames::effectAnswers(PlayGames::answer($game, 'block:' . $blocker));
 
         [$before, $after, $fact, $moves] = self::first($game->log, 'on_block');
-        $effect = self::effectOf($moves, 'on_block');
+        $effect = EffectStepsSurvey::effectOf($moves, 'on_block');
         self::assertSame(['kind' => 'effect', 'seat' => 1, 'card' => $blocker, 'effect' => $effect['effect'],
             'window' => 'on_block', 'outcome' => $effect['outcome']], $effect);
-        self::assertSame(self::expected($before, $after, $fact, $effect), $effect);
+        self::assertSame(EffectStepsSurvey::expected($before, $after, $fact, $effect), $effect);
     }
 
     /**
@@ -168,18 +95,19 @@ final class EffectStepsTest extends TestCase
             $game = PlayGames::answer($game, in_array($order, $ids, true) ? $order : $ids[0]);
         }
 
+        $power = self::power();
         $served = [];
         $lines = [];
         foreach (DraftRanks::of($game->log) as [$before, $after, $fact]) {
-            $moves = StepMoves::of($before, $after, $fact, self::power());
+            $moves = StepMoves::of($before, $after, $fact, $power);
             foreach ($moves->served(new StepNames(null)) as $move) {
                 if ('effect' === $move['kind'] && 'end_of_your_turn' === $move['window'] && null !== $move['outcome']
                     || 'expire' === $move['kind'] && 0 === $move['seat']) {
                     $served[] = $move['kind'] . ':' . ($move['card'] ?? implode(',', $move['cards']));
                 }
             }
-            $lines = [...$lines, ...self::effectLines(
-                RankLines::of(1, $before, $moves, $fact, self::NAMES, $after),
+            $lines = [...$lines, ...EffectStepsSurvey::effectLines(
+                RankLines::of(1, $before, $moves, $fact, EffectStepsSurvey::NAMES, $after),
                 'end_of_your_turn',
             )];
         }
@@ -188,7 +116,7 @@ final class EffectStepsTest extends TestCase
             static fn (JournalEntry $line): string => (string) $line->params['number'],
             $lines,
         ));
-        self::assertSame(['X: [End of Your Turn]', 'X : [Fin de votre tour]'], self::texts($lines[0]));
+        self::assertSame(['X: [End of Your Turn]', 'X : [Fin de votre tour]'], EffectStepsSurvey::texts($lines[0]));
     }
 
     /** « At the end of a battle in which this Character battles … » (`ST08-013`), its window served. */
@@ -211,9 +139,9 @@ final class EffectStepsTest extends TestCase
         $done = PlayGames::effectAnswers(PlayGames::answer($ended, 'apply_effect'));
 
         [$before, $after, $fact, $moves] = self::first($done->log, 'at_end_of_battle');
-        $effect = self::effectOf($moves, 'at_end_of_battle');
+        $effect = EffectStepsSurvey::effectOf($moves, 'at_end_of_battle');
         self::assertSame([$attacker, $bentham], [$effect['seat'], $effect['card']]);
-        self::assertSame(self::expected($before, $after, $fact, $effect), $effect);
+        self::assertSame(EffectStepsSurvey::expected($before, $after, $fact, $effect), $effect);
     }
 
     /** An effect the engine skips is served with its outcome, its cause and what it misses, and its line says so. */
@@ -224,9 +152,9 @@ final class EffectStepsTest extends TestCase
         [$game, $sanji] = ResolveGames::inHand($board, 0, 'OP17-082');
         $done = ResolveGames::play($game, $sanji, $uncategorised);
 
-        $found = null;
+        [$found, $power] = [null, self::power()];
         foreach (DraftRanks::of($done->log, $uncategorised) as [$before, $after, $fact]) {
-            $moves = StepMoves::of($before, $after, $fact, self::power());
+            $moves = StepMoves::of($before, $after, $fact, $power);
             foreach ($moves->served(new StepNames(null)) as $move) {
                 if ('effect' === $move['kind'] && 'skipped' === $move['outcome']) {
                     $found ??= [$before, $after, $fact, $moves, $move];
@@ -236,13 +164,13 @@ final class EffectStepsTest extends TestCase
         self::assertNotNull($found, 'a skipped effect');
         [$before, $after, $fact, $moves, $move] = $found;
         self::assertSame(['ast', 'effet en jeu dont la catégorie n\'est pas lue'], [$move['cause'], $move['missing']]);
-        $lines = self::effectLines(RankLines::of(1, $before, $moves, $fact, self::NAMES, $after), $move['window']);
+        $lines = EffectStepsSurvey::effectLines(RankLines::of(1, $before, $moves, $fact, EffectStepsSurvey::NAMES, $after), $move['window']);
         self::assertSame('effect.skipped', $lines[0]->key);
-        $label = self::SEEN[$move['window']];
+        $label = EffectStepsSurvey::SEEN[$move['window']];
         self::assertSame([
             'X: ' . $label[0] . ' — effect not executed by the engine',
             'X : ' . $label[1] . ' — effet non exécuté par le moteur',
-        ], self::texts($lines[0]));
+        ], EffectStepsSurvey::texts($lines[0]));
     }
 
     /**
@@ -280,93 +208,12 @@ final class EffectStepsTest extends TestCase
         );
     }
 
-    /** Read twice, the same bytes for every reader, on every rank of the census that serves an effect. */
-    public function test_the_effect_moves_are_pure(): void
-    {
-        foreach (self::census()['firsts'] as [$before, $after, $fact]) {
-            foreach ([null, 0, 1] as $viewer) {
-                $again = [GameState::fromArray($before->toArray()), GameState::fromArray($after->toArray()), $fact];
-                self::assertSame(
-                    json_encode(StepMoves::of($before, $after, $fact, self::power())->served(new StepNames($viewer))),
-                    json_encode(StepMoves::of(...[...$again, self::power()])->served(new StepNames($viewer))),
-                );
-            }
-        }
-    }
-
-    /**
-     * What the state says of `$effect`: the outcome NEW to the rank (`EffectSteps#neuves`), or null for the effect
-     * `current` that waits for its cost.
-     *
-     * @param array<string, mixed> $effect
-     *
-     * @return array<string, mixed>
-     */
-    private static function expected(GameState $before, GameState $after, ?StepFact $fact, array $effect): array
-    {
-        $outcomes = $after->resolution->outcomes;
-        $new = null === $fact ? array_slice($outcomes, count($before->resolution->outcomes)) : $outcomes;
-        foreach ($new as $outcome) {
-            if ($outcome->card === $effect['card'] && $outcome->effect === $effect['effect']) {
-                return ['kind' => 'effect', 'seat' => $outcome->seat, 'card' => $outcome->card,
-                    'effect' => $outcome->effect, 'window' => $outcome->window, 'outcome' => $outcome->status,
-                    ...EffectOutcome::SKIPPED === $outcome->status
-                        ? ['cause' => $outcome->cause, 'missing' => $outcome->missing] : []];
-            }
-        }
-        $current = $after->resolution->current?->effect;
-        self::assertNotNull($current, 'an effect with no new outcome is the one resolving');
-
-        return ['kind' => 'effect', 'seat' => $current->seat, 'card' => $current->card, 'effect' => $current->effect,
-            'window' => $current->window, 'outcome' => null];
-    }
-
-    /** @return array<string, mixed> the first `effect` move of `$window` the rank serves without a seat */
-    private static function effectOf(StepMoves $moves, string $window): array
-    {
-        foreach ($moves->served(new StepNames(null)) as $move) {
-            if ('effect' === $move['kind'] && $window === $move['window']) {
-                return $move;
-            }
-        }
-        self::fail('no effect ' . $window);
-    }
-
-    /**
-     * @param list<JournalEntry> $lines
-     *
-     * @return list<JournalEntry> the effect lines of `$window`
-     */
-    private static function effectLines(array $lines, string $window): array
-    {
-        return array_values(array_filter($lines, static fn (JournalEntry $line): bool => str_starts_with(
-            $line->key,
-            'effect.',
-        ) && $window === $line->params['window']));
-    }
-
-    /** @return list<string> the line in English then in French, its card named `X` */
-    private static function texts(JournalEntry $line): array
-    {
-        $named = new JournalEntry($line->sequence, $line->turn, $line->seat, $line->key, [...$line->params,
-            'cardname' => 'X']);
-
-        return array_map(static function (string $locale) use ($named): string {
-            $translator = new Translator($locale);
-            $translator->addLoader('yaml', new YamlFileLoader());
-            foreach (['en', 'fr'] as $one) {
-                $translator->addResource('yaml', sprintf(self::POOL, $one), $one, JournalText::DOMAIN . '+intl-icu');
-            }
-
-            return (string) (new JournalText($translator))->text($named);
-        }, ['en', 'fr']);
-    }
-
     /** @return array{GameState, GameState, StepFact|null, StepMoves} the first rank of `$log` serving `$window` */
     private static function first(FactLog $log, string $window, ?Referee $referee = null): array
     {
+        $power = self::power();
         foreach (DraftRanks::of($log, $referee) as [$before, $after, $fact]) {
-            $moves = StepMoves::of($before, $after, $fact, self::power());
+            $moves = StepMoves::of($before, $after, $fact, $power);
             foreach ($moves->moves as $move) {
                 if ('effect' === $move->kind->value && $window === $move->fields['window']) {
                     return [$before, $after, $fact, $moves];
@@ -376,49 +223,9 @@ final class EffectStepsTest extends TestCase
         self::fail('no rank serves ' . $window);
     }
 
-    /**
-     * One pass over the ranks of the seventy games: for each window, the first rank serving an `executed` effect of
-     * it (any outcome when it has none), and the ranks serving an effect of a card hidden from the other seat.
-     *
-     * @return array{firsts: array<string, list<mixed>>, hidden: list<list<mixed>>} a rank: before, after, fact, moves
-     */
-    private static function census(): array
-    {
-        if (null !== self::$census) {
-            return self::$census;
-        }
-        [$firsts, $executed, $hidden] = [[], [], []];
-        foreach (DraftRanks::all() as [, , $before, $after, $fact]) {
-            $moves = StepMoves::of($before, $after, $fact, self::power());
-            foreach ($moves->moves as $move) {
-                if ('effect' !== $move->kind->value) {
-                    continue;
-                }
-                $window = (string) $move->fields['window'];
-                $isExecuted = EffectOutcome::EXECUTED === $move->fields['outcome'];
-                if (!isset($firsts[$window]) || ($isExecuted && !isset($executed[$window]))) {
-                    $firsts[$window] = [$before, $after, $fact, $moves];
-                    $executed[$window] = $isExecuted ? true : null;
-                }
-                if (self::hidden($after, $move)) {
-                    $hidden[] = [$before, $after, $fact, $moves];
-                }
-            }
-        }
-
-        return self::$census = ['firsts' => $firsts, 'hidden' => $hidden];
-    }
-
-    /** Whether `$move` is an `effect` of a card the other seat does not see in `$after`. */
-    private static function hidden(GameState $after, StepMove $move): bool
-    {
-        return StepMoveKind::Effect === $move->kind
-            && OnePieceHiddenCards::for($after, 1 - (int) $move->fields['seat'])->hides((string) $move->fields['card']);
-    }
-
-    /** The engine's reader of a power, which the Damage step's `clash` reads (`StepMoves#puissance`). */
+    /** The engine's reader of a power, which the Damage step's `clash` reads (`StepMoves#puissance`), built afresh. */
     private static function power(): CurrentPower
     {
-        return self::$power ??= Readers::of(new TrackedCorpus(), new ArtefactFiles())->power;
+        return Readers::of(new TrackedCorpus(), new ArtefactFiles())->power;
     }
 }

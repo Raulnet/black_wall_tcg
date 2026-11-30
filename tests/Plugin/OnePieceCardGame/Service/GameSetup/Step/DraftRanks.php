@@ -24,26 +24,55 @@ use App\Tests\Plugin\OnePieceCardGame\Game\Setup\SetupGames;
  * the next request from the first turn on. What `projection.step` reads of a rank: the state before, the state after,
  * the fact.
  *
- * `all()` replays the games of `make onepiece-draft-measure` — the seven pairs of the protocol, seeds 1 to 10.
+ * `all()` replays the games of `make onepiece-draft-measure` — the seven pairs of the protocol, seeds 1 to 10 — one
+ * after the other and lazily: a test that wants the first rank of a kind stops at it. `games()` names them for a data
+ * provider, `game()` plays one.
  */
 final class DraftRanks
 {
     /** @return \Generator<int, array{string, int, GameState, GameState, StepFact|null}> pair, seed, the rank */
     public static function all(): \Generator
     {
-        $cards = SetupGames::corpus();
-        $lists = new DeckLists();
-        $draft = DraftGame::create($cards, new ArtefactFiles());
-        $policy = PolicyName::default();
-        foreach (ProtocolPairs::of($lists) as $pair) {
-            for ($seed = 1; $seed <= 10; ++$seed) {
-                $origin = DraftRules::origin($cards, $seed, $lists->text($pair[0]), $lists->text($pair[1]));
-                $log = $draft->play($origin, [$policy->policy(), $policy->policy()], new GameLimits(200))->game->log;
-                foreach (self::of($log) as [$before, $after, $fact]) {
-                    yield [$pair[0] . ' / ' . $pair[1], $seed, $before, $after, $fact];
-                }
+        foreach (self::games() as [$first, $second, $seed]) {
+            foreach (self::game($first, $second, $seed) as [$before, $after, $fact]) {
+                yield [$first . ' / ' . $second, $seed, $before, $after, $fact];
             }
         }
+    }
+
+    /**
+     * The seventy games as SCALARS, a data provider's (task-240, ADR 0468): each list of the pair and the seed, keyed
+     * by the name of the game — `koala / black_teach #3` — in the order `all()` plays them.
+     *
+     * @return array<string, array{string, string, int}>
+     */
+    public static function games(): array
+    {
+        $games = [];
+        foreach (ProtocolPairs::of(new DeckLists()) as $pair) {
+            for ($seed = 1; $seed <= 10; ++$seed) {
+                $games[sprintf('%s / %s #%d', $pair[0], $pair[1], $seed)] = [$pair[0], $pair[1], $seed];
+            }
+        }
+
+        return $games;
+    }
+
+    /**
+     * The ranks of ONE game of the protocol, played here: nothing of it outlives the generator.
+     *
+     * @return \Generator<int, array{GameState, GameState, StepFact|null}> before, after, fact
+     */
+    public static function game(string $first, string $second, int $seed): \Generator
+    {
+        $cards = SetupGames::corpus();
+        $lists = new DeckLists();
+        $origin = DraftRules::origin($cards, $seed, $lists->text($first), $lists->text($second));
+        $policy = PolicyName::default();
+        $played = DraftGame::create($cards, new ArtefactFiles())
+            ->play($origin, [$policy->policy(), $policy->policy()], new GameLimits(200));
+
+        yield from self::of($played->game->log);
     }
 
     /** @return \Generator<int, array{GameState, GameState, StepFact|null}> the ranks of `$log`: before, after, fact */
