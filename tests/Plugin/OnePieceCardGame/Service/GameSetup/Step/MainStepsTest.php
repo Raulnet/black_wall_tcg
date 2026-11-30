@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\OnePieceCardGame\Service\GameSetup\Step;
 
+use App\Plugin\OnePieceCardGame\Game\End\IdleTurns;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Referee;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
@@ -15,6 +16,7 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepNames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Resolve\FieldGames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Resolve\ResolveGames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Setup\SetupGames;
+use App\Tests\Plugin\OnePieceCardGame\Game\Turn\TurnGames;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -95,6 +97,30 @@ final class MainStepsTest extends TestCase
         self::assertTrue($moves->partial);
         $lines = RankLines::of(40, $before, $moves, new StepFact('give_don', 0), ['Player 1', 'Player 2']);
         self::assertSame(['give_don', ['subject' => 'Player 1']], [$lines[0]->key, $lines[0]->params]);
+    }
+
+    /**
+     * One-piece E5/4.36.1 — the fact `reset_idle_turns` (ADR 0469): no move for any reader, not `partial`, the count
+     * served beside it back to zero, and one line `main.reset_idle_turns` naming its seat.
+     */
+    public function test_the_reset_of_the_count_serves_no_move_and_its_line(): void
+    {
+        $game = TurnGames::turns(TurnGames::setUp(7, TurnGames::ROBIN, TurnGames::KOALA), 4);
+        $seat = (int) $game->state->activeSeat;
+        $after = ResolveGames::answer($game, 'reset_idle_turns=4', self::referee())->state;
+        $fact = new StepFact('reset_idle_turns', $seat);
+        $moves = StepMoves::of($game->state, $after, $fact);
+
+        self::assertFalse($moves->partial);
+        foreach ([null, 0, 1] as $viewer) {
+            self::assertSame([], $moves->served(new StepNames($viewer)));
+        }
+        self::assertSame([4, 0], [IdleTurns::served($game->state)['turns'], IdleTurns::served($after)['turns']]);
+        $lines = RankLines::of(40, $game->state, $moves, $fact, ['Player 1', 'Player 2']);
+        self::assertSame(
+            [[JournalKey::MainResetIdleTurns->value, $seat, ['subject' => ['Player 1', 'Player 2'][$seat]]]],
+            array_map(static fn ($line): array => [$line->key, $line->seat, $line->params], $lines),
+        );
     }
 
     private static function assertLine(GameState $before, StepMoves $moves, int $count, string $card): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Game\Fact;
 
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\End\IdleTurns;
 use App\Plugin\OnePieceCardGame\Game\State\CitesRule;
 
 /**
@@ -33,6 +34,7 @@ use App\Plugin\OnePieceCardGame\Game\State\CitesRule;
  * - `discard_character` — the Character trashed for a sixth one (3.7.6.1);
  * - `order_effects` — the card whose effect resolves first among the effects of its seat opened together (8.6.1.1,
  *   ADR 0296); which effect is `Fact::$option`, `e{n}` — the n-th effect of the card's artefact;
+ * - `reset_idle_turns` — nothing: the count of the turns passed in a row reset (ADR 0469, `End/IdleTurns`);
  * - `choose_turn_order`, `mulligan`, `end_main_phase`, `concede` — nothing.
  */
 #[Draft]
@@ -53,6 +55,7 @@ enum FactKind: string implements CitesRule
     case EndMainPhase = 'end_main_phase';
     case Concede = 'concede';
     case OrderEffects = 'order_effects';
+    case ResetIdleTurns = 'reset_idle_turns';
 
     public function rule(): string
     {
@@ -72,6 +75,7 @@ enum FactKind: string implements CitesRule
             self::EndMainPhase => '6.5.2.1',
             self::Concede => '1.2.3',
             self::OrderEffects => '8.6.1.1',
+            self::ResetIdleTurns => IdleTurns::RESET_RULE, // a rule of the platform (ADR 0469)
         };
     }
 

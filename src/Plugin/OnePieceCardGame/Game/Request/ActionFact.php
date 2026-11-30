@@ -40,6 +40,7 @@ final class ActionFact
             ActionKind::KeepHand => [FactKind::Mulligan, 'keep'],
             ActionKind::RedrawHand => [FactKind::Mulligan, 'redraw'],
             ActionKind::EndMainPhase => [FactKind::EndMainPhase, null],
+            ActionKind::ResetIdleTurns => [FactKind::ResetIdleTurns, null],
             ActionKind::GiveDon => [FactKind::GiveDon, null],
             ActionKind::PlayCard => [FactKind::PlayCard, null],
             ActionKind::ActivateEffect => [FactKind::ActivateEffect, sprintf('t%d', $action->value)],

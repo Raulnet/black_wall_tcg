@@ -68,6 +68,11 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * ([`EffectSteps#seul`](EffectSteps.php#seul), E5/4.19): its `effect` moves, `executed` (`State/EffectOutcome`: a
  * failed condition is part of an execution), not `partial`. Any other rank of an effect stays `partial` (ADR 0419),
  * its effects served all the same.
+ *
+ * <a id="remettre-a-zero"></a>
+ * **The fact `reset_idle_turns`** (ADR 0469, `Game/End/IdleTurns#remettre-a-zero`) serves NO move: nothing of the game
+ * moves, the `main` request stays asked, and only `lastGestureTurn` changes — what the count served beside the state
+ * (`idleTurns`) says, back to zero. Any other difference between the two states answers null: `partial`.
  */
 final class MainSteps
 {
@@ -85,8 +90,17 @@ final class MainSteps
                 ?? self::playStage($before, $after, $fact->seat) ?? self::playSixth($before, $after, $fact->seat)
                 ?? self::playEvent($before, $after, $fact->seat),
             'discard_character' => self::discardCharacter($before, $after, $fact->seat),
+            'reset_idle_turns' => self::reset($before, $after),
             default => null,
         };
+    }
+
+    /** @return list<StepMove>|null [above](#remettre-a-zero) — `[]` when the count alone was reset, null otherwise */
+    private static function reset(GameState $before, GameState $after): ?array
+    {
+        $reset = json_encode($before->withLastGestureTurn()->toArray());
+
+        return $reset === json_encode($after->toArray()) ? [] : null;
     }
 
     /** @return list<StepMove>|null [above](#jouer-un-personnage) — null unless one card went from hand to Character */

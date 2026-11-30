@@ -40,6 +40,8 @@ use App\Plugin\OnePieceCardGame\Game\Cost\CostTargetSource;
 use App\Plugin\OnePieceCardGame\Game\Effect\Readers;
 use App\Plugin\OnePieceCardGame\Game\End\ConcessionApplier;
 use App\Plugin\OnePieceCardGame\Game\End\CountedGestures;
+use App\Plugin\OnePieceCardGame\Game\End\IdleTurnsReset;
+use App\Plugin\OnePieceCardGame\Game\End\IdleTurnsResetSource;
 use App\Plugin\OnePieceCardGame\Game\End\RuleProcessing;
 use App\Plugin\OnePieceCardGame\Game\Fact\ComposedFactApplier;
 use App\Plugin\OnePieceCardGame\Game\GiveDon\GiveDonApplier;
@@ -149,6 +151,7 @@ final class DraftRules
                 self::playing($playable, $readers->cost, $played, $mains, $costs),
                 new BattleApplier($rights),
                 new ConcessionApplier(),
+                new IdleTurnsReset(),
                 self::effectAnswers($resolving, $stage, $costs, $readers, $zones),
                 new ActivationApplier($activated, $costs),
                 new BlockApplier($choices, $battle),
@@ -158,7 +161,8 @@ final class DraftRules
             )),
             new Advance(new RuleProcessing(), $steps),
             new LegalActionSources([
-                new FirstOrSecondSource(), new MulliganSource(), new EndMainPhaseSource(), new GiveDonSource(),
+                new FirstOrSecondSource(), new MulliganSource(), new EndMainPhaseSource(), new IdleTurnsResetSource(),
+                new GiveDonSource(),
                 new PlayCardSource($playable, $readers->cost, $mains), new PaySource(), new DiscardCharacterSource(),
                 ...self::effectSources($resolving, $readers, $stage, $head),
                 new OrderSource($order),

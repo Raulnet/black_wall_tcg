@@ -75,7 +75,7 @@ final class RuleCitationTest extends TestCase
         foreach (self::VOCABULARIES as $enum) {
             self::assertTrue(enum_exists($enum));
             foreach ($enum::cases() as $case) {
-                if ($case instanceof EndCause && !$case->fromRulebook()) {
+                if (str_starts_with($case->rule(), 'ADR ')) {
                     continue; // a rule of the platform: its decision is checked below
                 }
                 self::assertArrayHasKey($case->rule(), $rules, $enum . '::' . $case->name);
@@ -90,6 +90,26 @@ final class RuleCitationTest extends TestCase
         self::assertSame([EndCause::IdleTurns], $platform);
         self::assertSame('ADR 0462', EndCause::IdleTurns->rule());
         self::assertCount(1, (array) glob(dirname(__DIR__, 5) . '/docs/adr/0462-*.md'));
+    }
+
+    /**
+     * The only cases that cite a decision rather than a rule are the platform's: the draw (ADR 0462) and the reset of
+     * its count (ADR 0469, `End/IdleTurns`) — and each decision exists.
+     */
+    public function test_every_decision_cited_in_place_of_a_rule_exists(): void
+    {
+        $platform = [];
+        foreach (self::VOCABULARIES as $enum) {
+            foreach ($enum::cases() as $case) {
+                if (str_starts_with($case->rule(), 'ADR ')) {
+                    $platform[] = $case->name . ': ' . $case->rule();
+                    $number = substr($case->rule(), 4);
+                    self::assertCount(1, (array) glob(dirname(__DIR__, 5) . '/docs/adr/' . $number . '-*.md'));
+                }
+            }
+        }
+
+        self::assertSame(['IdleTurns: ADR 0462', 'ResetIdleTurns: ADR 0469', 'ResetIdleTurns: ADR 0469'], $platform);
     }
 
     public function test_the_zone_sub_rules_exist_and_are_those_the_zones_are_numbered_by(): void

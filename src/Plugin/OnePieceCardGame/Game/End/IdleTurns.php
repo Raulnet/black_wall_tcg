@@ -16,14 +16,23 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * DRAW »). No number of the Règles complètes founds it and none is lent to it (`EndCause::IdleTurns`).
  *
  * <a id="geste-qui-compte"></a>
- * **A gesture that counts** (ADR 0463, point 1) is a fact of the seat whose turn it is that plays a card
- * (`play_card`), declares an attack (`declare_attack`) or activates an effect (`activate_effect`). Nothing else
- * counts: giving DON!! (alone it does not say one played), the Refresh, the Draw and the DON!! of the start of the
- * turn, blocking and countering in the opponent's turn. **Option A, written here and asked** (the decision does not
- * name them): an effect that opens without the player choosing it, a discard imposed by a sixth Character, an answer
- * to the request of an effect (`respond_to_effect`, `order_effects`), a `[Trigger]` activated in the opponent's turn
- * do not count either — none of them is one of the three gestures.
+ * **A gesture that counts** (ADR 0463, point 1; ADR 0469, points 2 and 3) is a fact of the seat whose turn it is that
+ * plays a card (`play_card`), declares an attack (`declare_attack`), activates an effect (`activate_effect`), answers
+ * the request of an effect — whatever the answer: a « you may » accepted or declined, a target, a choice
+ * (`respond_to_effect`), the order of two effects (`order_effects`) —, or resets the count
+ * ([below](#remettre-a-zero), `reset_idle_turns`). Nothing else counts: giving DON!! (alone it does not say one
+ * played), the Refresh, the Draw and the DON!! of the start of the turn, an effect that opens without the player
+ * choosing it, the discard imposed by a sixth Character (`discard_character`), and in the opponent's turn blocking,
+ * countering, a `[Trigger]` and any answer — the fact of a seat whose turn it is not never counts.
  *
+ * <a id="remettre-a-zero"></a>
+ * **Resetting the count** (ADR 0469, point 3) is an action of its own, `reset_idle_turns`: offered to the seat whose
+ * turn it is, in its Main phase, only once the count has begun — at least one turn passed in a row, none of its
+ * gestures counted yet this turn ([`IdleTurnsResetSource`](IdleTurnsResetSource.php)). Its value is the count it
+ * resets (`reset_idle_turns=5`). Applied, it changes nothing but `GameState::$lastGestureTurn`
+ * ([`IdleTurnsReset`](IdleTurnsReset.php)): it is a gesture that counts, nothing more. A rule of the platform, like
+ * the draw: it cites its decision (`RESET_RULE`).
+
  * <a id="compte-commun"></a>
  * **The count is common** (point 2): a turn is passed when no gesture counted in it; the count is the number of turns
  * passed in a row, of either seat, and the first gesture that counts brings it back to zero. Turns alternate, so six
@@ -48,8 +57,12 @@ final class IdleTurns
     /** Three by each player — what the screen warns about (« 2 / 3 tours passés »). */
     public const int SEAT_LIMIT = 3;
 
+    /** The decision that founds the reset of the count ([above](#remettre-a-zero)) — no rule of the rulebook does. */
+    public const string RESET_RULE = 'ADR 0469';
+
     /** @var list<FactKind> */
-    private const array GESTURES = [FactKind::PlayCard, FactKind::DeclareAttack, FactKind::ActivateEffect];
+    private const array GESTURES = [FactKind::PlayCard, FactKind::DeclareAttack, FactKind::ActivateEffect,
+        FactKind::RespondToEffect, FactKind::OrderEffects, FactKind::ResetIdleTurns];
 
     /** [Above](#geste-qui-compte) — whether `$fact`, applied to `$state`, is a gesture that counts. */
     public static function counts(GameState $state, Fact $fact): bool

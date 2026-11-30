@@ -114,8 +114,11 @@ final class IdleTurnsTest extends TestCase
         self::assertNull($referee->step($lost->state), 'the game is over: nothing else is read');
     }
 
-    /** What counts: the three gestures of the seat whose turn it is; nothing of the other seat, no DON!! given. */
-    public function test_only_the_three_gestures_of_the_active_seat_count(): void
+    /**
+     * What counts: the gestures of the seat whose turn it is — the three of ADR 0463, an answer to an effect and the
+     * reset of ADR 0469; nothing of the other seat, no DON!! given, no discard imposed.
+     */
+    public function test_only_the_gestures_of_the_active_seat_count(): void
     {
         $state = TurnGames::setUp(7, TurnGames::ROBIN, TurnGames::KOALA)->state;
         $active = (int) $state->activeSeat;
@@ -129,7 +132,8 @@ final class IdleTurnsTest extends TestCase
             }
         }
 
-        self::assertSame(['play_card@active', 'activate_effect@active', 'declare_attack@active'], $counted);
+        self::assertSame(['play_card@active', 'activate_effect@active', 'declare_attack@active',
+            'respond_to_effect@active', 'order_effects@active', 'reset_idle_turns@active'], $counted);
     }
 
     /** The count served, the same for both seats: its turns and their limit, each seat's share and its limit. */

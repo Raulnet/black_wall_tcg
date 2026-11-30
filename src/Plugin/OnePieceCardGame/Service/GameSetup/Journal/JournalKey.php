@@ -28,6 +28,7 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
  * | `main.play_stage` | fact `play_card` of a Stage (3.8.5.1, E5/4.17) | `cardname`, `cost` (paid), `subject` |
  * | `main.play_event` | fact `play_card` of an Event (2.7.3, E5/4.25) | `cardname`, `cost` (paid), `subject` |
  * | `main.discard_character` | fact `discard_character` (3.7.6.1, E5/4.18) | `cardname` (the discarded), `subject` |
+ * | `main.reset_idle_turns` | fact `reset_idle_turns` (ADR 0469, E5/4.36.1) | `subject` |
  * | `battle.declare_attack` | fact `declare_attack` (7.1.1.1, E5/4.13) | `cardname` (the attacker), `subject` |
  * | `battle.attack_target` | fact `choose_attack_target` (7.1.1.2, E5/4.13) | `cardname` (the target), `subject` |
  * | `battle.block` | fact `block` with a blocker (7.1.2.2, E5/4.14) | `cardname` (the blocker), `subject` |
@@ -105,6 +106,7 @@ enum JournalKey: string
     case MainPlayStage = 'main.play_stage';
     case MainPlayEvent = 'main.play_event';
     case MainDiscardCharacter = 'main.discard_character';
+    case MainResetIdleTurns = 'main.reset_idle_turns';
     case BattleDeclareAttack = 'battle.declare_attack';
     case BattleAttackTarget = 'battle.attack_target';
     case BattleBlock = 'battle.block';

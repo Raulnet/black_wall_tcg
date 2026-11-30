@@ -43,9 +43,10 @@ final class GameSessionOnePieceJournalTest extends WebTestCase
      * `GameSessionOnePiecePlayStageTest`'s (E5/4.17), `GameSessionOnePieceSixthCharacterTest`'s (E5/4.18) and
      * `GameSessionOnePieceTriggerTest`'s and `TriggerStepsTest`'s (E5/4.26), `GameSessionOnePieceEventTest`'s and
      * `EventStepsTest`'s (E5/4.25), and `battle.clash`, the powers of every battle (E5/4.33,
-     * `GameSessionOnePieceDamageTest`'s).
+     * `GameSessionOnePieceDamageTest`'s), and `main.reset_idle_turns` (E5/4.36.1, `MainStepsTest`'s).
      */
     private const array MAIN = ['main.give_don', 'main.play_character', 'main.play_stage', 'main.discard_character',
+        'main.reset_idle_turns',
         'battle.declare_attack', 'battle.attack_target', 'battle.block', 'battle.no_block', 'battle.counter_character',
         'battle.no_counter', 'battle.damage', 'battle.ko', 'battle.failed', 'battle.trigger', 'battle.banish',
         'main.play_event', 'battle.counter_event', 'battle.clash'];

@@ -18,7 +18,8 @@ use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
  * **The answer writes its choice INTO the resolution** (`Resolve/EffectAnswerApplier`, `Resolve/OrderApplier`): the
  * instruction applies at the next imposed rank, which stays the admission of the fiches 4.20 to 4.22. A rank of an
  * answer is therefore said in full when the state after equals the state before but for `resolution` and `pending` —
- * and `policyPicks`, the counter a CPU's answer moves, which is no fact of the game (ADR 0372), and what an effect
+ * and `policyPicks`, the counter a CPU's answer moves, which is no fact of the game (ADR 0372), `lastGestureTurn`, which
+ * an answer in its seat's own turn marks (ADR 0469, `Game/End/IdleTurns#geste-qui-compte`), and what an effect
  * poses ([`EffectValues`](EffectValues.php), E5/4.21: effects in progress added, cards of the field turned) —,
  * no K.O. waits for its replacement before or after, no damage waits for one (one-piece E5/4.27), no card is revealed
  * and `outside` is unchanged — a cost the answer pays (one-piece E5/4.24) changes the state, and stays `partial`.
@@ -68,7 +69,8 @@ final class AnswerSteps
             return false;
         }
         $after = StateEffects::replaced(EffectValues::unturned($before, $after), $before->effects);
-        $aside = ['resolution' => true, 'pending' => true, 'policyPicks' => true]; // the CPU's own chance, ADR 0372
+        // the CPU's own chance (ADR 0372), and the turn of the last gesture that counts — the answer is one (ADR 0469)
+        $aside = ['resolution' => true, 'pending' => true, 'policyPicks' => true, 'lastGestureTurn' => true];
 
         return array_diff_key($before->toArray(), $aside) === array_diff_key($after->toArray(), $aside);
     }

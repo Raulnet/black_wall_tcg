@@ -31,6 +31,10 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  *   came back or stood up — a Refresh where nothing changes writes nothing —, `turn.draw` with its count or
  *   `turn.no_draw`, `turn.don` with the number of DON!! placed — none when the DON!! deck is empty.
  *
+ * <a id="remettre-a-zero"></a>
+ * - **The fact `reset_idle_turns`** (ADR 0469, E5/4.36.1) writes `main.reset_idle_turns`, `subject` the seat that
+ *   reset the count of the turns passed; a `partial` step keeps the admission.
+ *
  * <a id="donner"></a>
  * - **The fact `give_don`** (E5/4.10) writes `main.give_don` with the count of its `don` move and the number of the
  *   card that received — its name is the reading's (`JournalCardNames`), in the language served. A `partial` step
@@ -335,6 +339,7 @@ final class RankLines
             'respond_to_trigger' => null === $given ? null
                 : ([] === $given ? JournalKey::BattleDamage : JournalKey::BattleTrigger),
             'concede' => $moves->partial ? null : JournalKey::GameConcede,
+            'reset_idle_turns' => $moves->partial ? null : JournalKey::MainResetIdleTurns,
             default => null,
         };
         $params = ['subject' => $names[$fact->seat], ...$given ?? []];

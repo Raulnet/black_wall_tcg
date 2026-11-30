@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Game\Request;
 
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\End\IdleTurns;
 use App\Plugin\OnePieceCardGame\Game\State\CitesRule;
 
 /**
@@ -36,6 +37,7 @@ enum ActionKind: string implements CitesRule
     case GiveDon = 'give_don';
     case DeclareAttack = 'declare_attack';
     case EndMainPhase = 'end_main_phase';
+    case ResetIdleTurns = 'reset_idle_turns';
     case AttackTarget = 'attack_target';
     case Block = 'block';
     case NoBlock = 'no_block';
@@ -73,6 +75,7 @@ enum ActionKind: string implements CitesRule
             self::GiveDon => '6.5.5.1',
             self::DeclareAttack => '7.1.1.1',
             self::EndMainPhase => '6.5.2.1',
+            self::ResetIdleTurns => IdleTurns::RESET_RULE, // a rule of the platform (ADR 0469), `End/IdleTurns`
             self::AttackTarget => '7.1.1.2',
             self::Block => '10.1.4.1',
             self::NoBlock => '7.1.2.1',
@@ -105,7 +108,7 @@ enum ActionKind: string implements CitesRule
             self::KeepHand, self::RedrawHand => RequestKind::Mulligan,
             self::PlayFirst, self::PlaySecond => RequestKind::FirstOrSecond,
             self::PlayCard, self::ActivateEffect, self::GiveDon, self::DeclareAttack,
-            self::EndMainPhase => RequestKind::Main,
+            self::EndMainPhase, self::ResetIdleTurns => RequestKind::Main,
             self::AttackTarget => RequestKind::AttackTarget,
             self::Block, self::NoBlock => RequestKind::Block,
             self::CounterCharacter, self::CounterEvent, self::NoCounter => RequestKind::Counter,
@@ -142,6 +145,7 @@ enum ActionKind: string implements CitesRule
             self::GiveDon => 'Donner des DON!! à cette carte',
             self::DeclareAttack => 'Attaquer avec cette carte',
             self::EndMainPhase => 'Fin de la phase Principale',
+            self::ResetIdleTurns => 'Remettre à zéro les tours passés',
             self::AttackTarget => 'Attaquer cette carte',
             self::Block => 'Bloquer avec cette carte',
             self::NoBlock => 'Ne pas bloquer',
