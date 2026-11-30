@@ -11,10 +11,19 @@
  *
  *   - une PUISSANCE −2000 « ce tour » posée par le CPU : Barbe Noire contre Kaido, graine 3, rang 185 (la politique
  *     des 4.10 à 4.13, `decline`), retombée à la fin du tour, rang 191 ;
- *   - un COÛT −3 « ce tour » sur un Personnage adverse : Barbe Noire contre Kaido, graine 6, rangs 88 et 105 ;
- *   - une INTERDICTION d'attaquer posée par le CPU : Kaido contre Robin, graine 3, rang 102 ;
- *   - les `[Jouée]` du CPU ANNULÉS, une marque sur un joueur : Barbe Noire contre Kaido, graine 2, rang 123 ;
- *   - un `[Une fois par tour]` UTILISÉ par le CPU : Barbe Noire contre Koala, graine 2, rang 107.
+ *   - un COÛT −3 « ce tour » sur un Personnage adverse : Barbe Noire contre Kaido, graine 4 ;
+ *   - une INTERDICTION d'attaquer posée par le CPU : Kaido contre Robin, graine 1 ;
+ *   - les `[Jouée]` du CPU ANNULÉS, une marque sur un joueur : Barbe Noire contre Kaido, graine 2 ;
+ *   - un `[Une fois par tour]` UTILISÉ par le CPU : Kaido contre Koala, graine 2 (Barbe Noire contre Koala n'en sert
+ *     plus sur les graines 1 à 6).
+ *
+ * Seule la puissance (politique `decline`, qui n'active rien) fige encore ses rangs. Les quatre autres ne figent plus de
+ * numéro : une première partie, conduite par les routes, TROUVE le rang par son contenu (le premier pas qui sert ce
+ * mouvement — et, pour le coût, le premier qui sert son `expire`), puis une seconde partie de même graine, rejouée à
+ * l'identique, est conduite jusqu'au rang d'avant et la page joue le rang trouvé. Les rangs figés de la 4.14 (88 et
+ * 105, 102, 123, 107) ont cessé de venir à la E5/4.24 (`66289a26`) : le coût d'une activation, refusé jusque-là
+ * (`payment_not_served`), se paie, et la politique joue une autre partie dès le tour 1 — jusqu'à une demande servie en
+ * arrangements seuls, qu'elle range désormais (`arranged`).
  *
  * Un MOT-CLEF gagné ne se joue dans aucune des parties sondées : il est tenu par les tests unitaires
  * (`session-onepiece-values.test.js`), comme `can`, une carte annulée et une puissance fixée.
@@ -39,10 +48,17 @@ const KOALA = 'koala_hand_cream_11_10_2026';
 const ROBIN = 'robin_dalen_11_12_2026';
 
 const POWER = { decks: [BLACK, KAIDO], seed: 3, rank: 185, fall: 191, policy: 'decline' };
-const COST = { decks: [BLACK, KAIDO], seed: 6, rank: 88, fall: 105, policy: 'accept' };
-const CANNOT = { decks: [KAIDO, ROBIN], seed: 3, rank: 102, policy: 'accept' };
-const NEGATE = { decks: [BLACK, KAIDO], seed: 2, rank: 123, policy: 'accept' };
-const ONCE = { decks: [BLACK, KOALA], seed: 2, rank: 107, policy: 'accept' };
+// `at` : le mouvement que le rang cherché sert ; `ends` : celui qui le fait retomber (son `expire`).
+const COST = { decks: [BLACK, KAIDO], seed: 4, policy: 'accept',
+    at: (move) => move.kind === 'cost' && move.amount === -3 && move.until === 'this_turn'
+        && move.card?.startsWith('s1-'),
+    ends: (move, cost) => move.kind === 'expire' && move.modifies === 'cost' && move.cards?.includes(cost.card) };
+const CANNOT = { decks: [KAIDO, ROBIN], seed: 1, policy: 'accept',
+    at: (move) => move.kind === 'mark' && move.modifies === 'cannot' && move.name === 'attack' && move.seat === 1 };
+const NEGATE = { decks: [BLACK, KAIDO], seed: 2, policy: 'accept',
+    at: (move) => move.kind === 'mark' && move.modifies === 'negate' && move.name === 'on_play' && move.player === 1 };
+const ONCE = { decks: [KAIDO, KOALA], seed: 2, policy: 'accept',
+    at: (move) => move.kind === 'mark' && move.modifies === 'once_per_turn' && move.seat === 1 };
 const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
     'choose_nothing', 'decline_replacement', 'keep_hand', 'play_first'];
 
@@ -112,6 +128,20 @@ function inOrder(projection) {
 }
 
 /**
+ * Une demande servie en arrangements seuls (`legalActions` vide, E6/4.17) : un rangement du reste, ou plusieurs cibles
+ * — les N premiers candidats dans l'ordre servi, la méthode des specs `-look` et `-activate`.
+ */
+function arranged(projection) {
+    const one = (projection.arrangements ?? []).find((it) => ['place_in_order', 'choose_target'].includes(it.kind));
+    if (!one) {
+        return null;
+    }
+    const side = one.kind === 'place_in_order' && one.sides ? '=0' : '';
+
+    return `${one.kind}:${one.candidates.slice(0, one.sizes[0]).join(',')}${side}`;
+}
+
+/**
  * La politique de la sonde ; `used` porte les attaquants, les effets activés ce tour et les gestes refusés. `decline`
  * est celle des 4.10 à 4.13 (aucun effet activé, chaque question refusée), `accept` celle de cette fiche.
  */
@@ -119,7 +149,7 @@ function answerOf(projection, used, policy) {
     const { awaiting: asked, legalActions: acts } = projection;
     if (policy === 'decline' && !['main', 'attack_target', 'pay', 'discard_character'].includes(asked.kind)) {
         return DECLINES.map((kind) => acts.find((one) => one.kind === kind)).find(Boolean)?.id
-            ?? acts[0]?.id ?? inOrder(projection);
+            ?? acts[0]?.id ?? inOrder(projection) ?? arranged(projection);
     }
     if (policy === 'decline' && ['pay', 'discard_character'].includes(asked.kind)) {
         return asked.kind === 'pay' ? 'pay_cost' : acts.find((one) => one.kind === 'discard_character').id;
@@ -153,7 +183,7 @@ function answerOf(projection, used, policy) {
 
     return ACCEPT.map((kind) => acts.find((one) => one.kind === kind && !used.has(one.id))).find(Boolean)?.id
         ?? DECLINES.map((kind) => acts.find((one) => one.kind === kind)).find(Boolean)?.id
-        ?? acts[0]?.id ?? inOrder(projection);
+        ?? acts[0]?.id ?? inOrder(projection) ?? arranged(projection);
 }
 
 /**
@@ -218,6 +248,25 @@ async function shot(page, name) {
 const played = (page) => page.evaluate(() => window.__played);
 const state = async (page, id, sequence) => (await api(page, 'get',
     `/api/sessions/${id}/state${sequence ? `?sequence=${sequence}` : ''}`)).projection;
+
+/**
+ * Les rangs d'un scénario TROUVÉS par leur contenu sur une première partie de sa graine : `rank`, le premier pas qui
+ * sert un mouvement vérifiant `at`, et — si le scénario a un `ends` — `fall`, le premier pas suivant qui sert le
+ * mouvement qui le fait retomber. La politique étant rejouée à l'identique à graine égale, une seconde partie les sert
+ * aux mêmes rangs.
+ */
+async function survey(page, scenario, label) {
+    const id = await create(page, scenario.decks, scenario.seed, `${label} survey`);
+    const serves = (test) => (projection) => (projection.step?.moves ?? []).some(test);
+    const found = await drive(page, id, serves(scenario.at), scenario.policy);
+    if (!scenario.ends) {
+        return { ...scenario, rank: found.sequence };
+    }
+    const hit = found.step.moves.find(scenario.at);
+    const ended = await drive(page, id, serves((move) => scenario.ends(move, hit)), scenario.policy);
+
+    return { ...scenario, rank: found.sequence, fall: ended.sequence };
+}
 
 /** Le rang `scenario.rank` joué par la page ouverte au rang d'avant : sa projection servie, puis le plateau posé. */
 async function playRank(page, scenario, label, errors) {
@@ -317,18 +366,20 @@ test('2.9 et 5.2.12 un coût −3 « ce tour » sur un Personnage adverse : « C
     async ({ page }) => {
         test.setTimeout(1_200_000);
         const errors = [];
-        const { id, board, served } = await playRank(page, COST, 'cost', errors);
-        const cost = moveOf(served, 'cost');
+        const scenario = await survey(page, COST, 'cost');
+        const { id, board, served } = await playRank(page, scenario, 'cost', errors);
+        const cost = served.step.moves.find(scenario.at);
         expect([cost.amount, cost.until]).toEqual([-3, 'this_turn']);
         await expect.poll(async () => (await marks(page, 'calc')).some((entry) => /Cost −3 · this turn$/
             .test(entry[1])), { timeout: 60_000, intervals: [50] }).toBe(true);
         await shot(page, 'op-values-cost');
-        await reach(page, board, id, COST.fall, COST.policy, errors);
-        expect(moveOf(await state(page, id, COST.fall), 'expire')).toMatchObject({ modifies: 'cost' });
-        const again = await direct(page, id, COST.rank, errors);
+        await reach(page, board, id, scenario.fall, scenario.policy, errors);
+        expect(moveOf(await state(page, id, scenario.fall), 'expire')).toMatchObject({ modifies: 'cost',
+            cards: [cost.card] });
+        const again = await direct(page, id, scenario.rank, errors);
         await expect(card(again, cost.card).locator('[data-cost] b')).toHaveText(
             String(served.derived[cost.card].cost));
-        const later = await direct(page, id, COST.fall, errors);
+        const later = await direct(page, id, scenario.fall, errors);
         await expect(card(later, cost.card).locator('[data-cost]')).toHaveCount(0);
         expect(errors).toEqual([]);
     });
@@ -337,8 +388,9 @@ test('5.2.16 une interdiction « ne peut pas attaquer » posée par le CPU : le 
     async ({ page }) => {
         test.setTimeout(1_200_000);
         const errors = [];
-        const { id, served } = await playRank(page, CANNOT, 'cannot', errors);
-        const mark = moveOf(served, 'mark');
+        const scenario = await survey(page, CANNOT, 'cannot');
+        const { id, served } = await playRank(page, scenario, 'cannot', errors);
+        const mark = served.step.moves.find(scenario.at);
         expect([mark.modifies, mark.name]).toEqual(['cannot', 'attack']);
         const target = mark.cards[0].card;
         await expect.poll(async () => (await marks(page, 'mark')).some((entry) => entry[1] === target
@@ -346,9 +398,10 @@ test('5.2.16 une interdiction « ne peut pas attaquer » posée par le CPU : le 
         await shot(page, 'op-values-cannot');
         const lock = (await marks(page, 'mark')).find((entry) => entry[2] === 'cannot:attack');
         expect(lock[3]).toBe('Lock · cannot attack');
-        const again = await direct(page, id, CANNOT.rank, errors);
+        const again = await direct(page, id, scenario.rank, errors);
         await expect(card(again, target).locator('[data-mark="lock"]')).toHaveText('Lock · cannot attack');
-        expect(served.journal.some((line) => line.key === 'effect.cannot' && line.sequence === CANNOT.rank)).toBe(true);
+        expect(served.journal.some((line) => line.key === 'effect.cannot' && line.sequence === scenario.rank))
+            .toBe(true);
         expect(errors).toEqual([]);
     });
 
@@ -356,8 +409,9 @@ test('ADR 0456 point 3 : les `[Jouée]` d’un joueur annulés — la marque sur
     async ({ page }) => {
         test.setTimeout(1_200_000);
         const errors = [];
-        const { id, board, served } = await playRank(page, NEGATE, 'negate', errors);
-        const mark = moveOf(served, 'mark');
+        const scenario = await survey(page, NEGATE, 'negate');
+        const { id, board, served } = await playRank(page, scenario, 'negate', errors);
+        const mark = served.step.moves.find(scenario.at);
         expect([mark.modifies, mark.name, mark.player, mark.until, mark.cards]).toEqual(['negate', 'on_play', 1,
             'until_end_of_opponents_next_turn', []]);
         await expect.poll(async () => (await marks(page, 'player')).some((entry) => entry[1] === 'top'
@@ -367,8 +421,8 @@ test('ADR 0456 point 3 : les `[Jouée]` d’un joueur annulés — la marque sur
             .toContainText('until the end of your opponent');
         // Le tour adverse suivant : le rendu direct d'un de ses rangs porte encore la marque.
         const turn = served.state.turn;
-        const next = await findRank(page, id, NEGATE.rank, (projection) => projection.state.turn === turn + 1
-            && projection.state.activeSeat === 1, NEGATE.policy);
+        const next = await findRank(page, id, scenario.rank, (projection) => projection.state.turn === turn + 1
+            && projection.state.activeSeat === 1, scenario.policy);
         const again = await direct(page, id, next.sequence, errors);
         await expect(again.locator('[data-half="top"] [data-zone="lead"] [data-player-mark="negate"]')).toHaveCount(1);
         await shot(page, 'op-values-negate-player-next-turn');
@@ -379,18 +433,19 @@ test('3.12 un `[Une fois par tour]` utilisé par le CPU : « 1×/turn · used »
     async ({ page }) => {
         test.setTimeout(1_200_000);
         const errors = [];
-        const { id, served } = await playRank(page, ONCE, 'once', errors);
-        const mark = moveOf(served, 'mark');
+        const scenario = await survey(page, ONCE, 'once');
+        const { id, served } = await playRank(page, scenario, 'once', errors);
+        const mark = served.step.moves.find(scenario.at);
         expect(mark.modifies).toBe('once_per_turn');
         const holder = mark.cards[0].card;
         await expect.poll(async () => (await marks(page, 'mark')).some((entry) => entry[1] === holder
             && entry[2].startsWith('once_per_turn:')), { timeout: 60_000, intervals: [50] }).toBe(true);
         await shot(page, 'op-values-once');
         expect((await marks(page, 'mark')).find((entry) => entry[1] === holder)[3]).toBe('1×/turn · used');
-        const again = await direct(page, id, ONCE.rank, errors);
+        const again = await direct(page, id, scenario.rank, errors);
         await expect(card(again, holder).locator('[data-mark="once"]')).toHaveCount(1);
-        const ended = await findRank(page, id, ONCE.rank, (projection) => projection.step?.moves?.some((one) =>
-            one.kind === 'expire' && one.modifies === 'once_per_turn' && one.cards.includes(holder)), ONCE.policy);
+        const ended = await findRank(page, id, scenario.rank, (projection) => projection.step?.moves?.some((one) =>
+            one.kind === 'expire' && one.modifies === 'once_per_turn' && one.cards.includes(holder)), scenario.policy);
         const after = await direct(page, id, ended.sequence, errors);
         await expect(card(after, holder).locator('[data-mark="once"]')).toHaveCount(0);
         expect(errors).toEqual([]);
