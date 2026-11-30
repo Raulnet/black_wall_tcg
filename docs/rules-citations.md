@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 62 401 |
+| Citations retenues | 62 402 |
 | — structurelles | 6 638 |
 | — documentaires | 39 113 |
-| — historiques | 16 650 |
+| — historiques | 16 651 |
 | Règles distinctes citées | 1 982 |
-| Fichiers citants | 1 776 |
+| Fichiers citants | 1 777 |
 | Citations vers un numéro **inexistant** | 2 944 |
-| Candidats que la grammaire ne classe pas | 17 695 |
+| Candidats que la grammaire ne classe pas | 17 709 |
 
 ## Par racine
 
@@ -23,24 +23,24 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 19 094 |
+| docs | 19 095 |
 | src/Plugin/Riftbound | 29 863 |
 | tests/Api | 1 757 |
 | tests/Plugin/Riftbound | 11 619 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 401.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 402.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 38 395 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 14 127 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 11 293 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 7 509 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 6 665 | une date `AAAA-MM-JJ` |
+| carte | 38 414 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 14 136 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| millier | 11 301 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 7 518 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 6 667 | une date `AAAA-MM-JJ` |
 | unite | 336 | une unité collée (`px`, `ms`, `Mo`…) |
-| code-http | 114 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
+| code-http | 113 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 91 | un pourcentage |
 | url | 49 | une adresse |
 | flottant | 2 | un flottant PHP (`200.0`) — aucune règle ne porte un segment `0` |
@@ -1055,7 +1055,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 407.5 | — | 22 | 5 | 17 | 0 | `tests/Api/GameSessionActivateTest.php`, `tests/Api/GameSessionEmpowerTest.php`, `tests/Api/GameSessionEquipTest.php` |
 | 408 | Game Actions | 15 | 0 | 6 | 9 | `docs/tasks/task-47-impact-d-un-diff-de-regles.md`, `src/Plugin/Riftbound/Command/RiftboundLongFormKeywordsCommand.php`, `docs/CARDAST.md` |
 | 409 | Game Actions | 25 | 2 | 19 | 4 | `tests/Plugin/Riftbound/Ast/DictionaryRulebookAnchorTest.php`, `docs/CLAUDE_CODE_HANDOFF.md`,… |
-| 410 | — | 2 | 0 | 0 | 2 | `docs/tasks/task-26-spend-buff.md`, `docs/tasks/task-68-le-rouge-e2e-de-la-legend.md` |
+| 410 | — | 3 | 0 | 0 | 3 | `docs/tasks/one-piece/E5-moteur/4.24-le-cout-d-un-effet-paye-par-un-humain-et-l-activation-gestes-mouvements-ligne.md`,… |
 | 411 | — | 12 | 0 | 0 | 12 | `docs/tasks/task-94-banish-puis-rejouer.md`, `docs/tasks/task-183-unl-rangs-118-a-142-d-elder-dragon-a-heedless-resurrection.md`,… |
 | 411.1 | Discretionary Actions | 170 | 19 | 57 | 94 | `docs/tasks/task-107-qui-channel-et-dans-quel-etat.md`, `docs/tasks/journal-plans-24-a-34.md`,… |
 | 411.1.a | — | 1 | 0 | 1 | 0 | `docs/rules-diff-2026-10-09.md` |
