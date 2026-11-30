@@ -13,6 +13,7 @@
         "fact:reset_idle_turns",
         "fact:respond_to_effect",
         "imposed:phase",
+        "imposed:request",
         "imposed:setup",
         "imposed:turn_start"
     ]
