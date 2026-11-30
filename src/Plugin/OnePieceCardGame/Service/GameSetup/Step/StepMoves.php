@@ -47,6 +47,10 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * **An imposed rank that only poses the next request** ([`RequestSteps`](RequestSteps.php#demande), E5/5.2.1) is
  * served by an empty list, without `partial`: nothing moved, and the request is the state's own key.
  *
+ * <a id="etape"></a>
+ * **The battle's step crossed** ([`BattleStepSteps`](BattleStepSteps.php#etape), E5/5.2.2) — from the Attack or Block
+ * step to the Block or Counter step — is served `battle_step` last, after what the effects at work in it did.
+ *
  * <a id="fin"></a>
  * **The rank where the game ends** ends with `game_over` ([`EndSteps`](EndSteps.php#fin), E5/4.28), `partial` or not:
  * the end is read in the two states whatever came before it.
@@ -80,6 +84,7 @@ final readonly class StepMoves
         $moves = null === $fact
             ? SetupSteps::imposed($before, $after) ?? TurnSteps::imposed($before, $after)
                 ?? DamageSteps::imposed($before, $after, $power) ?? EndSteps::imposed($before, $after, $power)
+                ?? BattleStepSteps::imposed($before, $after, $texts, $power)
                 ?? EffectCards::imposed($before, $after, $texts, $power) ?? RequestSteps::imposed($before, $after)
             : SetupSteps::fact($before, $after, $fact) ?? TurnEndSteps::fact($before, $after, $fact)
                 ?? MainSteps::fact($before, $after, $fact) ?? AttackSteps::fact($before, $after, $fact)

@@ -128,6 +128,9 @@ final class EffectValuesSurvey implements DraftSurvey
                 'Player 1 : effets [Jouée] annulés jusqu\'à la fin du prochain tour de Player 2'],
             'effect.power' => ['X: +N power until the end of the battle',
                 'X : +N de puissance jusqu\'à la fin du combat'],
+            // E5/5.2.2: an `[Attaque adverse]` that sets a base power, resolved at the Block step it crosses
+            'effect.power_set' => ['X: power becomes 7N until the end of the turn',
+                'X : la puissance devient 7N jusqu\'à la fin du tour'],
             'effect.ready' => ['X is set active', 'X est redressé'],
             'effect.rest' => ['X is rested', 'X est épuisé'],
         ], $first('lines'));

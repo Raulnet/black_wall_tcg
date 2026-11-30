@@ -61,6 +61,8 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
  * | | | follow |
  * | `prevent` | `seat`, `card`, `by` | the K.O. aimed at `seat`'s `card` fails, the effect in progress `cannot` named |
  * | | | `by` protecting it (1.3.3, E5/4.27, [`ProtectionSteps`](ProtectionSteps.php)) |
+ * | `battle_step` | `step`, `from` | the battle reaches `step` (`block` 7.1.2, `counter` 7.1.3) from `from` (`attack`, |
+ * | | | `block`) — the last move of its rank (E5/5.2.2, [`BattleStepSteps`](BattleStepSteps.php)) |
  *
  * `from` and `to` of a `don` are `don_deck`, `active`, `rested` or `given`; its `card` names the card that held them
  * or receives them, else null. A DON!! has no identity served: they are interchangeable (3.9.2), the move carries a
@@ -92,4 +94,5 @@ enum StepMoveKind: string
     case Mark = 'mark';
     case Replace = 'replace';
     case Prevent = 'prevent';
+    case BattleStep = 'battle_step';
 }
