@@ -2,8 +2,8 @@
  * LE MENU CONTEXTUEL D'UNE CARTE, ET SON DÉTAIL EN FENÊTRE (one-piece E6/4.37, ADR 0461) — humain (siège 0, liste
  * Ace) contre CPU (liste Luffy).
  *
- * Quatre scénarios, une capture par geste dans `4.37.1-captures/` (celles de la 4.37 restent dans `4.37-captures/`,
- * la forme d'avant) :
+ * Quatre scénarios, une capture par geste dans `4.37.2-captures/` (celles de la 4.37 et de la 4.37.1 restent dans
+ * leurs dossiers, la forme d'avant) :
  *   - le clic droit sur une carte de la main, puis « Details » : la fenêtre au centre montre la carte en grand, son
  *     nom, son numéro, son texte — ceux du catalogue servi ; puis sur un Personnage adverse, pendant que l'effet de
  *     Haruta attend sa cible (la partie de la 4.12.1) : la question garde ses gestes, l'effet reste au panneau ; une
@@ -11,9 +11,10 @@
  *   - dans la fenêtre du mulligan : la fenêtre de détail passe au-dessus d'elle, et la rend telle quelle ;
  *   - au clavier seul : `Maj` + `F10` sur la carte qui a le focus, `Entrée`, puis `Échap` rend le focus à la carte ;
  *     `Échap` sur le menu le ferme et rend aussi le focus ;
- *   - la fenêtre disposée en fiche (E6/4.37.1, ADR 0465), mesurée à trois tailles d'écran : la carte à gauche, 300 px
- *     de haut, le texte à sa droite ; puis la largeur sous laquelle le texte passe sous la carte. Le menu n'a qu'un
- *     trait (ADR 0464, point 2) : chaque scénario qui l'ouvre le vérifie.
+ *   - la fenêtre disposée en fiche (E6/4.37.1, ADR 0465 ; E6/4.37.2, ADR 0470), mesurée à trois tailles d'écran, 4K
+ *     comprise : la carte à gauche, 30 % de la hauteur de l'écran, le texte à sa droite ; puis, de 10 px en 10 px, des
+ *     colonnes de plateau de plus en plus étroites, où le texte reste à droite et se resserre. Le menu n'a qu'un trait,
+ *     le trait fin (ADR 0464 point 2, ADR 0470 point 1) : chaque scénario qui l'ouvre le vérifie.
  *
  * Ce qui précède le geste se joue PAR LES ROUTES, la politique fixe de `session-onepiece-detail.spec.js`.
  */
@@ -25,7 +26,7 @@ import { TAG, deckId } from './_game.js';
 const ACE = 'Démonstration — Portgas D. Ace, rouge';
 const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
-const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.37.1-captures';
+const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.37.2-captures';
 const HUMAN = `${TAG}op-card-menu human`;
 const CPU = `${TAG}op-card-menu cpu`;
 const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
@@ -139,26 +140,41 @@ function watchErrors(page) {
 const menuOf = (board) => board.locator('[data-card-menu]');
 const windowOf = (board) => board.locator('[data-card-window]');
 
-/** Le menu ouvert n'a qu'UN trait (E6/4.37.1, ADR 0464 point 2) : pas de double trait, une entrée sans cadre. */
+/**
+ * Le menu ouvert n'a qu'UN trait (E6/4.37.1, ADR 0464 point 2) : pas de double trait, une entrée sans cadre. Ce trait
+ * est le trait FIN (E6/4.37.2, ADR 0470 point 1) : le jeton `--op-stroke-sm` du thème, qui vaut 1,5 px, et la
+ * bordure du menu a la largeur calculée d'une bordure posée sur ce jeton — Chromium arrondit une bordure au pixel
+ * de l'écran (1 px à une densité de 1, 1,5 px à une densité de 2), d'où la comparaison à la sonde et non à 1,5.
+ */
 async function expectOneStroke(board) {
     const menu = menuOf(board);
     await expect(menu).not.toHaveClass(/op-modal/);
     const look = await menu.evaluate((node) => {
         const entry = node.querySelector('[data-menu-entry]');
         const [own, item] = [getComputedStyle(node), getComputedStyle(entry)];
+        const probe = document.createElement('div');
+        probe.style.border = 'var(--op-stroke-sm) solid';
+        node.parentElement.append(probe);
+        const thin = getComputedStyle(probe).borderTopWidth;
+        probe.remove();
 
         return { outline: own.outlineStyle, border: own.borderTopStyle, entry: item.borderTopColor,
-            height: entry.getBoundingClientRect().height };
+            height: entry.getBoundingClientRect().height, width: own.borderTopWidth, thin,
+            token: getComputedStyle(node).getPropertyValue('--op-stroke-sm').trim() };
     });
     expect(look.outline).toBe('none');
     expect(look.border).toBe('solid');
+    expect(look.token).toBe('1.5px');
+    expect(look.width).toBe(look.thin);
     expect(look.entry).toBe('rgba(0, 0, 0, 0)');
     expect(look.height).toBeGreaterThanOrEqual(40);
+
+    return look;
 }
 
 /**
- * La fenêtre disposée en fiche (E6/4.37.1, ADR 0465) : la carte à gauche, 300 px de haut à ±1 px, le nom et le texte à
- * sa droite. Rend les boîtes lues, pour les mesures.
+ * La fenêtre disposée en fiche (E6/4.37.1, ADR 0465) : la carte à gauche, 30 % de la hauteur de l'écran à ±1 px
+ * (E6/4.37.2, ADR 0470), le nom et le texte à sa droite, jamais dessous. Rend les boîtes lues, pour les mesures.
  */
 async function expectFiche(board) {
     // L'entrée de la fenêtre est animée (`op-anim-swap`, ses blocs décalés un à un) : on mesure l'état posé.
@@ -173,9 +189,10 @@ async function expectFiche(board) {
         const image = veil.querySelector('.op-side__card .op-card img');
 
         return { card: box('.op-side__card .op-card'), name: box('.op-side__name'), text: box('.op-side__text'),
-            image: image ? { natural: image.naturalHeight, width: image.naturalWidth } : null };
+            image: image ? { natural: image.naturalHeight, width: image.naturalWidth } : null,
+            viewport: window.innerHeight };
     });
-    expect(Math.abs(boxes.card.height - 300)).toBeLessThanOrEqual(1);
+    expect(Math.abs(boxes.card.height - boxes.viewport * 0.3)).toBeLessThanOrEqual(1);
     expect(boxes.name.left).toBeGreaterThanOrEqual(boxes.card.right);
     expect(boxes.name.top).toBeLessThan(boxes.card.bottom);
     if (boxes.text) {
@@ -205,9 +222,11 @@ async function details(page, board, card) {
     const menu = menuOf(board);
     await expect(menu).toBeVisible();
     await expect(menu.locator('[data-menu-entry]')).toHaveText(['Details']);
-    await expectOneStroke(board);
+    const look = await expectOneStroke(board);
     await menu.locator('[data-menu-entry="details"]').click();
     await expect(menu).toHaveCount(0);
+
+    return look;
 }
 
 test('le clic droit sur une carte de la main puis sur un Personnage adverse : « Details » ouvre la fenêtre',
@@ -325,8 +344,8 @@ test('au clavier seul : Maj + F10, Entrée, puis Échap rend le focus à la cart
     expect(errors).toEqual([]);
 });
 
-test('la fenêtre en fiche, mesurée : 300 px de carte à trois tailles, le texte dessous sous une largeur',
-    async ({ page }, info) => {
+test('la fenêtre en fiche, mesurée : la carte à 30 % de la hauteur à trois tailles, le texte toujours à droite',
+    async ({ browser, page }, info) => {
         const errors = watchErrors(page);
         const id = await create(page, 3, 'fiche');
         await page.setViewportSize({ width: 1280, height: 720 });
@@ -339,40 +358,58 @@ test('la fenêtre en fiche, mesurée : 300 px de carte à trois tailles, le text
         await expect(look.locator('.op-look__item .op-card')).toHaveCount(5);
         await expect(look.locator('[data-act="keep"]')).toBeFocused();
         const card = look.locator('.op-look__item .op-card').first();
-        await details(page, board, card);
+        const measured = { menu: await details(page, board, card) };
         await expectWindowOf(board, await card.getAttribute('data-card'));
 
-        const measured = {};
-        const table = () => page.locator('.op-table').evaluate((node) => node.getBoundingClientRect().width);
-        const heights = () => page.locator('.op-table').evaluate((node) => ({
-            table: node.getBoundingClientRect().height,
-            modal: node.querySelector('.op-modal--card').getBoundingClientRect().height,
+        const table = () => page.locator('.op-table').evaluate((node) => ({
+            width: node.getBoundingClientRect().width,
+            height: node.getBoundingClientRect().height,
+            modal: node.querySelector('.op-modal--card').getBoundingClientRect().toJSON(),
+            scrolls: node.querySelector('.op-modal--card').scrollHeight
+                > node.querySelector('.op-modal--card').clientHeight,
         }));
-        for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080]]) {
+        const round = (box) => box && { left: box.left, width: box.width, height: box.height };
+        for (const [width, height] of [[1280, 720], [1920, 1080], [3840, 2160]]) {
             await page.setViewportSize({ width, height });
             const boxes = await expectFiche(board);
-            measured[`${width}x${height}`] = { card: boxes.card.height, cardWidth: boxes.card.width,
-                table: await table(), heights: await heights(), image: boxes.image };
+            measured[`${width}x${height}`] = { card: round(boxes.card), text: round(boxes.text),
+                table: await table(), image: boxes.image };
             await shot(page, `op-card-window-${width}x${height}`);
         }
 
-        // La largeur sous laquelle le texte passe sous la carte : la première, en descendant de 10 px en 10 px.
-        let stacked = null;
-        for (let width = 1280; width >= 640 && stacked === null; width -= 10) {
+        // Des colonnes de plus en plus étroites, de 10 px en 10 px : le texte reste à droite de la carte (ADR 0470,
+        // point 3), il se resserre. La capture est celle de l'écran de 950 px, où la 4.37.1 le passait dessous.
+        const narrow = [];
+        for (let width = 1270; width >= 640; width -= 10) {
             await page.setViewportSize({ width, height: 720 });
-            const below = await windowOf(board).evaluate((veil) => {
-                const [card, name] = ['.op-side__card .op-card', '.op-side__name']
-                    .map((selector) => veil.querySelector(selector).getBoundingClientRect());
-
-                return name.top >= card.bottom ? card.height : null;
-            });
-            if (below !== null) {
-                stacked = { viewport: width, table: await table(), card: below };
+            const boxes = await expectFiche(board);
+            narrow.push({ viewport: width, table: (await table()).width, text: boxes.text?.width ?? null });
+            if (width === 950) {
+                measured.narrow = { viewport: width, card: round(boxes.card), text: round(boxes.text),
+                    table: await table() };
                 await shot(page, 'op-card-window-narrow');
             }
         }
-        measured.stacked = stacked;
-        await info.attach('measures', { body: JSON.stringify(measured), contentType: 'application/json' });
+        measured.narrowest = narrow.at(-1);
+
+        // Le trait fin à une densité de 2 : la même partie, rouverte dans un contexte à `deviceScaleFactor: 2`. Mesuré :
+        // Chromium y calcule encore 1 px (il arrondit une bordure au pixel CSS entier par défaut), comme la bordure
+        // d'une carte posée sur le même jeton — `expectOneStroke` compare le menu à elle, et la mesure se consigne.
+        const dense = await browser.newContext({ deviceScaleFactor: 2, baseURL: info.project.use.baseURL,
+            viewport: { width: 1280, height: 720 } });
+        const again = await dense.newPage();
+        await again.goto(`/sessions/${id}`);
+        const twice = again.locator('[data-op-board]');
+        const item = again.locator('.op-look-veil .op-look__item .op-card').first();
+        await expect(item).toBeVisible({ timeout: 60_000 });
+        await item.click({ button: 'right' });
+        await expect(menuOf(twice)).toBeVisible();
+        measured.menuDense = await expectOneStroke(twice);
+        await again.screenshot({ path: `${CAPTURES}/op-menu-dense.png` });
+        await dense.close();
+        await info.attach('measures', { body: JSON.stringify({ ...measured, narrow }),
+            contentType: 'application/json' });
         console.log(`MEASURES ${JSON.stringify(measured)}`);
+        console.log(`NARROW ${JSON.stringify(narrow.filter((one) => one.viewport % 50 === 0))}`);
         expect(errors).toEqual([]);
     });
