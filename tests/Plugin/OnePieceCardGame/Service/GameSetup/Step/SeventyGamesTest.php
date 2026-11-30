@@ -13,15 +13,15 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The seventy games of `make onepiece-draft-measure` (the seven pairs of the protocol, seeds 1 to 10), as a session
- * writes their ranks (`DraftRanks`), read by five fiches at once — task-240, ADR 0468:
+ * writes their ranks (`DraftRanks`), read by six fiches at once — task-240, ADR 0468:
  *
- * - ONE game per test: it is played, each of its ranks read by the five surveys, which assert on the spot what a rank
+ * - ONE game per test: it is played, each of its ranks read by the six surveys, which assert on the spot what a rank
  *   says on its own; the game's record — scalars and arrays, never a state — is added to `var/onepiece/seventy-games
  *   .json` and nothing of the game is kept;
  * - then one comparison per fiche reads the whole file back and makes the comparisons over the seventy games. Replayed
  *   alone, a comparison fails naming the games it misses: the file is emptied before the first game of the class.
  *
- * Each game is played ONCE for the five (`## Mesures` of the task-240: once per class cost four times the games).
+ * Each game is played ONCE for the six (`## Mesures` of the task-240: once per class cost four times the games).
  */
 final class SeventyGamesTest extends TestCase
 {
@@ -34,6 +34,7 @@ final class SeventyGamesTest extends TestCase
         'values' => EffectValuesSurvey::class,
         'steps' => EffectStepsSurvey::class,
         'requests' => EffectRequestSurvey::class,
+        'closure' => ClosureSurvey::class,
     ];
 
     public static function setUpBeforeClass(): void
@@ -97,6 +98,12 @@ final class SeventyGamesTest extends TestCase
     public function test_the_requests_of_the_seventy_games(): void
     {
         EffectRequestSurvey::compare(self::records('requests'));
+    }
+
+    /** E5/5.2 — `ClosureSurvey`: the genres served without `partial` stay so (`make onepiece-step-closure`). */
+    public function test_the_closure_of_the_seventy_games(): void
+    {
+        ClosureSurvey::compare(self::records('closure'));
     }
 
     /** @return array<string, array<string, mixed>> the record of `$survey` for each game, in the order played */

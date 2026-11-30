@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\OnePieceCardGame\Service\GameSetup\Step;
+
+/**
+ * The closing measure of one-piece E5/5.2 summed over the records of the seventy games (`ClosureSurvey::record()`):
+ * the ranks and the `partial` ranks of each genre, the `partial` ranks of each family with the fiche that framed it,
+ * each cause and its cards, the journal lines without a template by key — and every `partial` rank named.
+ */
+final class ClosureMeasure
+{
+    /**
+     * @param array<string, array<string, mixed>> $records
+     *
+     * @return array<string, mixed>
+     */
+    public static function of(array $records): array
+    {
+        $measure = ['ranks' => 0, 'partial' => 0, 'plainPartial' => 0, 'lines' => 0, 'untemplated' => [],
+            'genres' => [], 'families' => [], 'named' => []];
+        foreach ($records as $record) {
+            foreach ($record['genres'] as $genre => [$ranks, $partial]) {
+                $measure['genres'][$genre] ??= ['ranks' => 0, 'partial' => 0];
+                $measure['genres'][$genre]['ranks'] += $ranks;
+                $measure['genres'][$genre]['partial'] += $partial;
+                [$measure['ranks'], $measure['partial']] = [$measure['ranks'] + $ranks, $measure['partial'] + $partial];
+            }
+            [$measure['plainPartial'], $measure['lines']] = [$measure['plainPartial'] + $record['plain'],
+                $measure['lines'] + $record['lines']];
+            foreach ($record['untemplated'] as $key => $count) {
+                $measure['untemplated'][$key] = ($measure['untemplated'][$key] ?? 0) + $count;
+            }
+            foreach ($record['partials'] as [$at, $genre, $family, $cause, $card]) {
+                $measure['families'] = self::named($measure['families'], $family, $cause, $card);
+                $measure['named'][] = ['at' => $at, 'genre' => $genre, 'family' => $family, 'cause' => $cause,
+                    'card' => $card, 'fiche' => PartialCause::FICHES[$family]];
+            }
+        }
+        ksort($measure['genres']);
+        arsort($measure['untemplated']);
+        uasort($measure['families'], static fn (array $one, array $other): int => $other['partial']
+            <=> $one['partial']);
+
+        return $measure;
+    }
+
+    /**
+     * The measure as the fiche publishes it: the genres, the families, their causes and cards, the lines.
+     *
+     * @param array<string, mixed> $measure
+     */
+    public static function markdown(array $measure): string
+    {
+        $out = sprintf("%d ranks, %d `partial` (%d without the artefacts), %d journal lines, %d without a template\n\n"
+            . "| genre | ranks | `partial` |\n|---|---|---|\n", $measure['ranks'], $measure['partial'],
+            $measure['plainPartial'], $measure['lines'], array_sum($measure['untemplated']));
+        foreach ($measure['genres'] as $genre => $one) {
+            $out .= sprintf("| `%s` | %d | %d |\n", $genre, $one['ranks'], $one['partial']);
+        }
+        $out .= "\n| family | fiche | cause | `partial` | cards |\n|---|---|---|---|---|\n";
+        foreach ($measure['families'] as $family => $one) {
+            $causes = $one['causes'];
+            uasort($causes, static fn (array $a, array $b): int => $b['partial'] <=> $a['partial']);
+            foreach ($causes as $cause => $detail) {
+                $cards = array_map(static fn (string $card, int $count): string => $card . ' ' . $count,
+                    array_keys($detail['cards']), $detail['cards']);
+                $out .= sprintf("| %s (%d) | %s | `%s` | %d | %s |\n", $family, $one['partial'], $one['fiche'],
+                    $cause, $detail['partial'], implode(', ', $cards));
+            }
+        }
+        $out .= "\n| key without a template | lines |\n|---|---|\n";
+        foreach ($measure['untemplated'] as $key => $count) {
+            $out .= sprintf("| `%s` | %d |\n", $key, $count);
+        }
+
+        return $out;
+    }
+
+    /** @param array<string, mixed> $data */
+    public static function write(array $data, string $path): void
+    {
+        if (!is_dir(dirname($path))) {
+            mkdir(dirname($path), 0o777, true);
+        }
+        file_put_contents($path, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES
+            | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n");
+    }
+
+    /**
+     * @param array<string, array<string, mixed>> $families
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private static function named(array $families, string $family, string $cause, string $card): array
+    {
+        $families[$family] ??= ['fiche' => PartialCause::FICHES[$family], 'partial' => 0, 'causes' => []];
+        ++$families[$family]['partial'];
+        $families[$family]['causes'][$cause] ??= ['partial' => 0, 'cards' => []];
+        ++$families[$family]['causes'][$cause]['partial'];
+        $cards = $families[$family]['causes'][$cause]['cards'];
+        $cards[$card] = ($cards[$card] ?? 0) + 1;
+        arsort($cards);
+        $families[$family]['causes'][$cause]['cards'] = $cards;
+
+        return $families;
+    }
+}
