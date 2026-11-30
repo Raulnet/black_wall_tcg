@@ -420,3 +420,60 @@ parties. Vérifiée sur le premier rang de chaque fenêtre de CHAQUE partie, l'a
 parties sur 70 (`[Activate: Main] — nothing happens`, `[On Play] — nothing happens` : un effet exécuté qui n'a rien
 fait) ; elle n'a donc pas été renforcée : chaque partie relève les scalaires de son premier rang, et la comparaison
 choisit le premier des soixante-dix comme avant et y fait les mêmes affirmations. Aucun `GameState` dans le JSON.
+
+<a id="t3-240"></a>
+### T3 — les `static` de donnée retirés, sauf un (`main` `58c6c058` + T3 bis + la tranche, 2026-11-30)
+
+**Ce qui est fait : 139 des 140 déclarations** qui restaient après la T3 bis (100 propriétés, les 39 `static` de
+fonction dont les 34 `static $assembler`), dans 88 fichiers — 63 sous `tests/Plugin/OnePieceCardGame`, 25 sous
+`tests/Plugin/Riftbound`, chaque plugin dans ses tests, aucune aide commune. La forme est la même partout : la valeur
+devient une **propriété d'instance**, remplie paresseusement par la méthode qui la gardait (`$this->corpus ??= …`) ou
+posée dans `setUp` ; les méthodes privées qui la lisent deviennent des méthodes d'instance ; un `setUpBeforeClass` qui
+remplissait des `static` devient `setUp` (18), un `tearDownAfterClass` qui ne faisait que les remettre à zéro disparaît,
+les trois qui supprimaient un fichier temporaire deviennent `tearDown`. Les compteurs (`$placed`, `$count`) repartent de
+zéro à chaque test. Aucune affirmation touchée, aucun test ajouté ni retiré par la T3.
+
+**Ce qui reste : `SetupGames::$corpus`, et donc le garde.** Mesuré : sans sa mémoire (`corpus()` rend un
+`TrackedCorpus` neuf, qui relit et décode le corpus à son premier `card()`), `core` passe de 4 min 11 s à **plus de
+12 min** et n'était qu'à sa 222e classe sur 334 quand le passage a été arrêté — `BattleTest` 215 s, `PlayTest` 78 s,
+`EffectsInProgressTest` 41 s : `SetupGames::referee()` est appelé à chaque réponse par les aides `PlayGames`,
+`BattleGames`, `ResolveGames`, `FieldGames`, `TurnGames`, `CostGames`, statiques elles aussi. Faire de `SetupGames` un
+objet que le test crée, comme la fiche le dit, demande que ces six aides en deviennent aussi : **~2 580 appels dans
+121 fichiers** (`ResolveGames::` 1 272, `FieldGames::` 496, `PlayGames::` 444, `BattleGames::` 223, `TurnGames::` 90,
+`CostGames::` 55). Ce n'est pas fait dans cette session. Le garde (`tests/Support/NoStaticDataTest.php`, rangé dans
+`core`, lecture par jetons : refuse une propriété `static` non constante et une variable `static` de fonction, laisse
+`static function`, `static fn`, `static::`, `new static` et le type de retour `static`, avec un test de son détecteur)
+est écrit et a tourné : il rougit sur **`tests/Plugin/OnePieceCardGame/Game/Setup/SetupGames.php:28` et rien
+d'autre**. Il n'est pas commité — commité, il rougirait `core` ; commité avec une exception, il supprimerait un refus.
+Il entre avec la conversion de `SetupGames`.
+
+<a id="t4-240"></a>
+### T4 — la mesure rejouée (`main` `58c6c058` + T3 bis + T3, 2026-11-30)
+
+`make test-memory SUITE=… MEMORY_LIMIT=2G`, le même conteneur que la T1. **Avant** : `core` rejoué sur `58c6c058` dans
+ce conteneur ; `engine`, `cardast`, `deck` sont ceux de la T1 (`20d00574`, [plus haut](#t1-releve-240)), non rejoués
+sur `58c6c058` — aucun test de ces trois suites n'a changé entre les deux.
+
+| Suite | Tests avant → après | Retenu à la fin | Pic vivant | Pic réel | Durée |
+|---|---|---|---|---|---|
+| `core` | 3 464 → 3 539 | 306,1 → **115,1 Mo** | 419,0 → **224,8 Mo** | 505 → **291 Mo** | 215,7 → **251,1 s** |
+| `engine` | 4 932 → 4 932 | 181,4 → 160,2 Mo | 1 106,4 → 1 085,3 Mo | 1,16 → 1,15 Go | 47 min 17 s (majorant) → 42 min 53 s |
+| `cardast` | 509 → 509 | 105,4 → 82,2 Mo | 137,1 → 111,3 Mo | 169 → 161 Mo | 12 → **25,2 s** |
+| `deck` | 853 → 853 | 99,4 → 70,6 Mo | 117,5 → 88,7 Mo | 129 → 121 Mo | 16 → 17,7 s |
+
+- **`core` va au bout sous 512 Mo** : `make test SUITE=core` sans `MEMORY_LIMIT` (`memory_limit => 512M`, le
+  `memory-limit.ini` non touché) : 3 539 tests, « Memory: 297.00 MB », 4 min 2 s, le seul rouge `HomeConsoleTest`
+  (connu), 3 notices. **Marge : 215 Mo.** Le plus haut pic vivant est `RulebookLocaleTest` (224,8 Mo) ; les relevés des
+  soixante-dix parties n'y sont plus.
+- **Ce que coûte la T3 en durée** : `core` 177,9 s après la T3 bis → 251,1 s (+73 s, l'extrapolation de la T1 disait
+  ~75 s pour les assembleurs) — `OnePieceAstGenerateCommandTest` 42,7 s, `GameStateContractTest` 33,5 s (premières
+  lectures du corpus dans le passage), `SchemaOneFiveReadingsTest` 11,8 s, les parseurs refaits à chaque test ;
+  `cardast` double (12 → 25 s) : `InteractionIndexTest` 7,5 s et `MechanicFacetTest` 5,8 s rebâtissent leur index à
+  chaque test. Le gain de la T3 bis (−38 s) n'efface pas ce coût : **`core` est 35 s plus lent qu'avant la task.**
+- **Le pic d'`engine` ne baisse pas** (1 085 Mo vivants, 1,15 Go réels) : c'est `PlaysEverythingTest` seul, un coût par
+  test et non une rétention ; `engine` ne passe toujours que parce que ses trois tests relèvent la limite à 1,5 Go
+  ([T1](#t1-releve-240)), hors du périmètre de la T3.
+- `deck` : 7 tests sautés dans ce passage (`DeckListPaginationTest`, `DeckListPageTest` : « 0 deck(s) en base de test »)
+  — `make db-test` n'importe pas de listes ; sans rapport avec la tranche.
+- `make test-suites-check` : **9 833** = 4 932 + 509 + 853 + 3 539 (le compte que porte `CLAUDE.md`, « 2 091 », date
+  d'avant et n'a pas été touché : `CLAUDE.md` est hors de ce que la task écrit).
