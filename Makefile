@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -630,6 +630,10 @@ db-test: ## Rebuild the test database (schema + fixtures + cards + rules)
 # ces deux variables, et un `DATABASE_URL` passé par `-e` à chaque commande.
 E2E_DB ?= black_wall_tcg_e2e
 E2E_PORT ?= 8001
+# Le serveur à plusieurs processus de `js-e2e-onepiece` (task-241), même base, et son nombre de workers.
+E2E_PARALLEL_PORT ?= 8002
+WORKERS ?= 4
+E2E_ONEPIECE_FILES ?= session-onepiece- session-new-onepiece
 # Les guillemets sont OBLIGATOIRES partout où elle est passée : le `&` de la chaîne de connexion
 # mettrait sinon la commande en arrière-plan du shell de `make`.
 E2E_DATABASE_URL ?= postgresql://black_wall_tcg:black_wall_tcg@database:5432/$(E2E_DB)?serverVersion=16&charset=utf8
@@ -946,6 +950,32 @@ js-e2e: e2e-server ## Playwright without the full-game parcours — the everyday
 # La seule cible qui prouve encore qu'une partie se termine dans un navigateur. `ARGS=` passe-plat.
 js-e2e-full: e2e-server ## Run the whole Playwright suite, @long included (the pre-merge signal)
 	$(JS_RUN) npx playwright test $(ARGS)
+
+## js-e2e-onepiece: The One Piece board parcours, WORKERS at a time (4 by default) — task-241
+# Les fichiers `session-onepiece-*.spec.js` et `session-new-onepiece.spec.js`, pris par MOTIF (un fichier
+# ajouté y entre sans qu'on l'écrive ici), joués à `WORKERS` workers Playwright contre un `php -S` à autant
+# de processus (`PHP_CLI_SERVER_WORKERS`) sur `E2E_PARALLEL_PORT`, devant la MÊME base e2e : un second
+# processus du même serveur, pas une seconde façon de servir le projet. Chaque scénario One Piece monte sa
+# partie neuve et ne relit qu'elle — vérifié fichier par fichier dans la task-241, qui dit aussi ce qui
+# reste en série : Riftbound (ses plateaux pré-montés se reprennent par retour arrière), et
+# `deck-build-onepiece.spec.js` (il suit le jeu mémorisé dans la session de connexion, que tous partagent).
+#
+# Le serveur est REDÉMARRÉ à chaque passage, et non idempotent comme `e2e-server` : son nombre de
+# processus se fixe au démarrage, donc un serveur resté d'un passage à 8 servirait un `WORKERS=4` à 8.
+# `js-e2e` et `js-e2e-full` n'en sont pas touchés : ils restent en série sur `E2E_PORT`.
+# Les traces et captures d'échec vont sous `var/e2e-parallel/`, pas dans `tests/js/test-results/`.
+# Les fichiers se règlent par `E2E_ONEPIECE_FILES` (des motifs que Playwright joint par OU, donc un fichier passé
+# dans `ARGS=` s'AJOUTERAIT au lot au lieu de le restreindre) ; `ARGS=` passe-plat pour le reste :
+# `make js-e2e-onepiece E2E_ONEPIECE_FILES=session-onepiece-values WORKERS=1 ARGS=--headed`.
+js-e2e-onepiece: ## Run the One Piece board parcours in parallel (WORKERS=4 by default; needs `make start` + `make db-e2e`)
+	@$(MAKE) --no-print-directory e2e-server-stop E2E_PORT=$(E2E_PARALLEL_PORT)
+	@docker compose exec -d -e DATABASE_URL="$(E2E_DATABASE_URL)" -e PHP_CLI_SERVER_WORKERS=$(WORKERS) \
+		php php -S 0.0.0.0:$(E2E_PARALLEL_PORT) -t public
+	@docker compose exec -T php bash -c 'for i in $$(seq 1 60); do (exec 3<>/dev/tcp/127.0.0.1/$(E2E_PARALLEL_PORT)) >/dev/null 2>&1 && exit 0; sleep 0.25; done; exit 1' \
+		&& echo "e2e-server : démarré sur $(E2E_PARALLEL_PORT), $(WORKERS) processus, base $(E2E_DB)"
+	HOST_UID=$(JS_UID) HOST_GID=$(JS_GID) docker compose run --rm -e E2E_BASE_URL=http://php:$(E2E_PARALLEL_PORT) node \
+		npx playwright test --workers=$(WORKERS) --output=/app/var/e2e-parallel/test-results \
+		$(E2E_ONEPIECE_FILES) $(ARGS)
 
 ## js: The two cheap JS stages — syntax then unit tests
 js: js-check js-test ## Syntax-check and unit-test the JS, without a browser

@@ -353,6 +353,7 @@ make db-e2e                    # une fois : la base que l'e2e joue (jamais celle
 make js-e2e                    # le geste de BOUCLE : tout SAUF @long (la partie complète) — 2026-08-21
 make js-e2e-full               # la suite ENTIÈRE, @long compris — le signal d'avant-merge, seul à
 make js-e2e ARGS=e2e/deck-graph.spec.js                             # un seul fichier
+make js-e2e-onepiece           # le plateau One Piece à WORKERS=4 workers, Riftbound restant en série (task-241)
 make js                        # js-check + js-test, les deux étages sans navigateur
 
 # Local dev stack (Postgres via Doctrine bundle)

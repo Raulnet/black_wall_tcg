@@ -69,6 +69,12 @@ export default defineConfig({
     // `workers` monte, un état partagé entre deux fichiers devient une course, et il faudra soit
     // épingler chaque état à un fichier, soit dupliquer les sessions par scénario. L'écrire ici est
     // ce qui évite que ce jour-là l'apprenne en rougissant par intermittence.
+    //
+    // **Le plateau One Piece, lui, se joue à plusieurs workers** (`make js-e2e-onepiece`, `--workers`
+    // en ligne de commande, `WORKERS=4` par défaut) contre un `php -S` à autant de processus : chacun
+    // de ses scénarios monte SA partie et ne relit qu'elle, et aucun ne reprend un état pré-monté
+    // (task-241, qui le vérifie fichier par fichier). Ce réglage-ci reste celui de `js-e2e` et de
+    // `js-e2e-full`, donc de Riftbound et de tout le reste ; `fullyParallel` reste faux pour tous.
     workers: 1,
     fullyParallel: false,
     // Aucune reprise automatique. Un parcours qui ne passe qu'à la seconde tentative est un défaut
