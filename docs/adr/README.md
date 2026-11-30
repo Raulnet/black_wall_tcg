@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**424 ADR.**
+**425 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -430,3 +430,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0485](0485-trois-reponses-de-raulnet-sur-la-fenetre-de-consultation-une-seule-fenetre-la-carte-non-dessinee-posee-la-destination-ecrite-one-piece.md) | 2026-11-30 | acceptée | Trois réponses de Raulnet sur la fenêtre de consultation : une seule fenêtre, la carte non dessinée posée, la destination écrite (One Piece) |
 | [0486](0486-cinq-reponses-de-raulnet-sur-les-remplacements-et-la-protection-qui-joue-one-piece.md) | 2026-11-30 | acceptée | Cinq réponses de Raulnet sur les remplacements et la protection qui joue (One Piece) |
 | [0487](0487-trois-reponses-de-raulnet-sur-l-activation-et-le-cout-a-l-ecran-le-menu-de-la-carte-le-menu-de-la-don-pay-one-piece.md) | 2026-11-30 | acceptée | Trois réponses de Raulnet sur l'activation et le coût à l'écran : le menu de la carte, le menu de la DON!!, « Pay ①? » (One Piece) |
+| [0488](0488-trois-reponses-de-raulnet-sur-la-duree-ecrite-au-journal-et-ses-six-libelles-valides-one-piece.md) | 2026-11-30 | acceptée | Trois réponses de Raulnet sur la durée écrite au journal, et ses six libellés validés (One Piece) |
