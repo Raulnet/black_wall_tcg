@@ -94,9 +94,10 @@ const NEGATE_PLAYER = { seat: 0, source: { card: 's0-c31', effect: 't1' }, modif
 
 /* ------------------------------------------------------------------------------------------------- vocabulaire */
 
-test('`cost` et `mark` se jouent depuis la 4.14 ; `choose` reste connu sans être joué (4.16)', () => {
+test('`cost` et `mark` se jouent depuis la 4.14 ; `choose` se joue depuis la 4.16', () => {
     assert.ok(MOVE_KINDS.includes('cost') && MOVE_KINDS.includes('mark'));
-    assert.deepEqual(KNOWN_UNPLAYED, ['choose']);
+    // `choose` (E5/4.23) se joue depuis la 4.16 : la liste est vide.
+    assert.deepEqual(KNOWN_UNPLAYED, []);
     assert.deepEqual(MARKED, ['keyword', 'cannot', 'negate', 'can', 'deferred', 'once_per_turn']);
 });
 

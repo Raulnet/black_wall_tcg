@@ -1,6 +1,6 @@
 /*
  * LE PLATEAU ONE PIECE JOUE LA PARTIE — one-piece E6/4.3, E6/4.5, E6/4.6, E6/4.6.1, E6/4.7, E6/4.8, E6/4.10, E6/4.11,
- * E6/4.12, E6/4.19, E6/4.20, E6/4.29, E6/4.30, E6/4.31.
+ * E6/4.12, E6/4.16, E6/4.19, E6/4.20, E6/4.29, E6/4.30, E6/4.31.
  * Le seul module qui ENVOIE : `POST /advance` tant que la
  * projection le demande, `POST /action` quand la partie attend le joueur, chacun `{seq, …}` au rang qu'il a lu
  * (`.agent/routing.md`) — rien d'autre.
@@ -36,7 +36,11 @@
  *      « Activate » (Entrée) et « Don't activate — keep it » (Échap), les deux identifiants servis ; un ÉVÉNEMENT offert
  *      se joue comme un Personnage (E6/4.19), au clic ou glissé sur le panneau « En jeu », par le même tampon ; une
  *      DON!! s'incline d'avance au double clic et se reprend d'un clic (E6/4.29, `board-engage-gesture.js`) — le même
- *      rang revient, sa projection à jour —, et la carte jouée ensuite se pose sans tampon si elles la couvrent ;
+ *      rang revient, sa projection à jour —, et la carte jouée ensuite se pose sans tampon si elles la couvrent ; les
+ *      demandes d'effet `target` et `choice` (E6/4.16, `board-request-gesture.js`) : les cartes que l'offre nomme
+ *      surlignées, un clic désigne, « Confirm » (Entrée) valide une désignation de plusieurs, « Choose nothing »,
+ *      « Yes » / « No » (Entrée, Échap) dans la Demande, les options en modale ; un rangement ou l'ordre des effets
+ *      (4.17) l'arrête, imprimé par son genre ;
  *   3. sinon, si `projection.advance` est vrai : un pas, `POST /advance`.
  * CONCÉDER (E6/4.22, E5/4.35) : à tout moment d'une partie en cours, le bouton des outils ouvre sa confirmation
  * (`board-end-gesture.js`) ; confirmée, `POST /concede` part, sans corps ni `seq` (`concedeRequest()`, la SEULE
@@ -66,6 +70,8 @@ import { aimArrow, attackGesture, targetGesture } from './board-attack-gesture.j
 import { DISCARD_CHARACTER } from './board-discard.js';
 import { discardGesture } from './board-discard-gesture.js';
 import { TRIGGER } from './board-trigger.js';
+import { CHOICE, TARGET, requestOf } from './board-request.js';
+import { requestGesture } from './board-request-gesture.js';
 import { dragBoard } from './board-drag.js';
 import { playStep } from './board-step.js';
 import { primitives, refusalHtml } from './board-anim.js';
@@ -75,7 +81,8 @@ import { holdDetail } from './board-detail.js';
 import { closeCardMenu } from './board-card-menu.js';
 
 /** Ce que l'écran sait poser au joueur ; toute autre demande l'arrête. */
-const ASKED = [...Object.keys(ANSWERS), 'main', 'pay', 'block', 'counter', ATTACK_TARGET, DISCARD_CHARACTER, TRIGGER];
+const ASKED = [...Object.keys(ANSWERS), 'main', 'pay', 'block', 'counter', ATTACK_TARGET, DISCARD_CHARACTER, TRIGGER,
+    TARGET, CHOICE];
 
 /** Les genres de pas qui ne sont la décision d'aucun siège. */
 const NOBODY = ['imposed', 'origin', 'rollback'];
@@ -168,6 +175,10 @@ async function answer(game, model) {
     if (main && !model.actions.some((action) => action.kind === END_TURN) && !offersGive(model.actions)
         && !offersPlay(model, game.catalogue) && !offersAttack(model)) {
         // La demande `main` sans réponse que l'écran sache poser : il s'arrête (E6/4.5, E6/4.6, E6/4.7, E6/4.10).
+        return false;
+    }
+    if ([TARGET, CHOICE].includes(model.awaiting.kind) && requestOf(model) === null) {
+        // Une demande d'effet que l'écran ne pose pas (un rangement, l'ordre des effets : 4.17) : il s'arrête dessus.
         return false;
     }
     let asked;
@@ -274,6 +285,10 @@ function gestureOf(game, model) {
     }
     if (model.awaiting.kind === DISCARD_CHARACTER) {
         return (done) => discardGesture(game.root, model, done);
+    }
+    if ([TARGET, CHOICE].includes(model.awaiting.kind)) {
+        // Cibler, une option (E6/4.16) : les cartes que l'offre nomme, la modale ; les boutons de la Demande à côté.
+        return (done) => requestGesture(game.root, model, game, done);
     }
 
     return null;

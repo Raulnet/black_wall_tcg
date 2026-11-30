@@ -156,20 +156,21 @@ import { GAME_OVER, endCall } from './board-end.js';
 import { EFFECT, effectCall, waitingCall } from './board-effect.js';
 import { FLIP, KO, REVEAL, flipCall, groupsOf, koCall, landed, millCall, returningOf, revealCall } from
     './board-moved.js';
+import { CHOOSE, chooseCall } from './board-request.js';
 import { COST, MARK, costCall, expiring, expiringCard, lastingOf, markCall } from './board-values.js';
 
 export const MOVE_KINDS = ['move', 'shuffle', 'designate', 'turn_order', 'turn_start', 'phase', 'don', 'ready',
-    'no_draw', 'expire', 'rest', 'attack', 'power', 'clash', GAME_OVER, EFFECT, KO, REVEAL, FLIP, COST, MARK];
+    'no_draw', 'expire', 'rest', 'attack', 'power', 'clash', GAME_OVER, EFFECT, KO, REVEAL, FLIP, COST, MARK, CHOOSE];
 
 /**
  * Les genres que le serveur sert et que l'écran CONNAÎT sans les jouer encore : un mouvement de ces genres ne lève
  * pas et ne donne aucun appel — son rang est posé par le rendu direct, comme les cartes d'un pas `partial`. Chacun
  * quitte cette liste pour `MOVE_KINDS` quand sa fiche d'écran le joue — `rest`, `attack` et `power` l'ont quittée à la
- * 4.8, `clash` à la 4.9, `game_over` (E5/4.28) à la 4.22, `effect` (E5/4.19) à la 4.12 —, `choose` (E5/4.23) à la 4.16,
- * `ko`, `reveal` et `flip` (E5/4.20) à la 4.13, `cost` et `mark` (E5/4.21) à la 4.14. Tout autre genre inconnu lève
- * toujours `unknown_move:…`.
+ * 4.8, `clash` à la 4.9, `game_over` (E5/4.28) à la 4.22, `effect` (E5/4.19) à la 4.12, `choose` (E5/4.23) à la 4.16
+ * —, `ko`, `reveal` et `flip` (E5/4.20) à la 4.13, `cost` et `mark` (E5/4.21) à la 4.14. La liste est vide : tout
+ * genre inconnu lève `unknown_move:…`.
  */
-export const KNOWN_UNPLAYED = ['choose'];
+export const KNOWN_UNPLAYED = [];
 
 
 /**
@@ -236,6 +237,10 @@ function moveCall(move, group, after, viewer, step, lines) {
     }
     if (move.kind === REVEAL) {
         return revealCall(move, group, viewer);
+    }
+    if (move.kind === CHOOSE) {
+        // La réponse à une demande d'effet (E6/4.16) : celle de l'adversaire s'enfonce, celle du joueur l'a été au clic.
+        return chooseCall(move, viewer);
     }
     const call = callOf(move, after, viewer, step);
 

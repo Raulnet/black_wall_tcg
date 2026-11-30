@@ -52,6 +52,8 @@ export function readBoard(data, viewerHint = null) {
         awaiting: projection?.awaiting ?? null,
         advance: projection?.advance ?? null,
         actions: readActions(projection?.legalActions),
+        // Les réponses vérifiées d'une demande (`arrangements`, ADR 0310, E6/4.16) : une désignation de N cartes.
+        arrangements: readArrangements(projection?.arrangements),
         outcome: projection?.outcome ?? state.outcome ?? null,
         payment: readPayment(projection?.payment),
         journal: readJournal(data),
@@ -100,6 +102,23 @@ export function readActions(actions) {
             ...(Array.isArray(action.targets)
                 ? { targets: action.targets.filter((id) => typeof id === 'string') } : {}),
         }));
+}
+
+/**
+ * LES RÉPONSES VÉRIFIÉES (`projection.arrangements`, `Arrangement#ce-qu-elle-decrit`) — one-piece E6/4.16 : le genre de
+ * la réponse, ses candidates, les tailles permises, les côtés d'un deck, les cartes imposées. Recopiées : l'écran
+ * n'en énumère aucune permutation, il compose la réponse que la grammaire de l'arrangement écrit et le serveur la juge.
+ */
+export function readArrangements(arrangements) {
+    const ids = (list) => listOf(list).filter((id) => typeof id === 'string');
+
+    return listOf(arrangements).filter((one) => typeof one?.kind === 'string').map((one) => ({
+        kind: one.kind,
+        candidates: ids(one.candidates),
+        sizes: listOf(one.sizes).filter((size) => Number.isInteger(size) && size > 0),
+        sides: one.sides === true,
+        required: ids(one.required),
+    }));
 }
 
 /**
@@ -323,6 +342,10 @@ function readMove(move) {
         // Les cartes d'un `mark` sont servies `{card, hidden?}` (E5/4.21) : leurs identités, comme celles d'un `ready`.
         cards: Array.isArray(move?.cards) ? move.cards.map((one) => (move?.kind === 'mark' ? one?.card : one))
             .filter((id) => typeof id === 'string') : [],
+        // Les cartes d'un `choose` (E5/4.23, E6/4.16), dans l'ordre choisi : `{card, hidden}`, recopiées.
+        chosen: move?.kind === 'choose' && Array.isArray(move?.cards) ? move.cards
+            .filter((one) => typeof one?.card === 'string').map((one) => ({ card: one.card, hidden: one.hidden === true }))
+            : [],
         revealed: typeof move?.revealed === 'string' ? move.revealed : null,
         attacker: typeof move?.attacker === 'string' ? move.attacker : null,
         target: typeof move?.target === 'string' ? move.target : null,

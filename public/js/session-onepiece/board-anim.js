@@ -314,6 +314,12 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
         end: (call) => playEnd(root, call, { t, viewer, half }),
         // L'effet (E6/4.12, démos B2, B6, B17) : la carte au panneau « En jeu », illuminée selon son issue.
         effect: (call) => effect(call),
+        // La réponse de l'adversaire à une demande d'effet (E6/4.16, `choose`) : ses cartes choisies s'enfoncent.
+        choose: (call) => anim.batch(call.cards.map(byId).filter(Boolean), (card) => {
+            card.classList.add('fx-answer');
+
+            return anim.press(card).then(() => card.classList.remove('fx-answer'));
+        }),
         // « En attente » sur les cartes d'un effet en file (E6/4.12, 6.12, démo B9).
         waiting: (call) => {
             const marks = call.cards.map(byId).filter((card) => card && !card.querySelector('[data-fx-wait]'))

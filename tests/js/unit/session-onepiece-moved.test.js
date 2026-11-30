@@ -86,12 +86,13 @@ function recorder() {
 
 /* --------------------------------------------------------------------------------------------------------- tests */
 
-test('le vocabulaire : `ko`, `reveal` et `flip` (E5/4.20) se jouent ; `choose` reste connu sans être joué (4.16)', () => {
+test('le vocabulaire : `ko`, `reveal` et `flip` (E5/4.20) se jouent ; `choose` se joue depuis la 4.16', () => {
     for (const kind of ['ko', 'reveal', 'flip']) {
         assert.ok(MOVE_KINDS.includes(kind), kind);
     }
     // `cost` et `mark` (E5/4.21) se jouent depuis la 4.14.
-    assert.deepEqual(KNOWN_UNPLAYED, ['choose']);
+    // `choose` (E5/4.23) se joue depuis la 4.16 : la liste est vide.
+    assert.deepEqual(KNOWN_UNPLAYED, []);
 });
 
 test('5.1.1 piocher par un effet : deck → main en lot, de face pour le joueur, de dos chez l’adversaire', () => {
