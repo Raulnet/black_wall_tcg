@@ -83,16 +83,33 @@ export function fillLog(list, html) {
     }
 }
 
+/** Ce qui fait défiler la liste de la main du joueur : la molette, le clavier, le pointeur, le toucher. */
+const GESTURES = ['wheel', 'keydown', 'pointerdown', 'touchstart'];
+
 /**
  * Une liste posée calée en bas avant que les polices d'Ink Panel ne soient chargées (`op-fonts.css`) : les lignes se
  * recoupent à leur arrivée, la hauteur défilable grandit sous une boîte qui ne change pas — l'observateur de taille de
  * l'épreuve ne voit rien, et la page s'ouvre au-dessus de la dernière ligne (mesuré : une page rechargée au tour 2).
  * Le plateau la recale une fois les polices prêtes, si le joueur ne l'a pas fait défiler entre-temps.
+ *
+ * <a id="geste"></a>
+ * **Un défilement du joueur se lit à son GESTE, jamais à `scrollTop`** (one-piece E6/4.32.1) : à l'arrivée de la
+ * police, l'ancrage de défilement du navigateur déplace lui-même `scrollTop` (mesuré : 52 → 69 quand il faudrait 105),
+ * si bien qu'une valeur changée ne dit pas que le joueur a bougé. Le plateau retient donc un geste du joueur sur la
+ * liste entre la pose et `fonts.ready` ; sans geste, il recale en bas, et le défilement qui suit rend à l'épreuve son
+ * état « calée » (`sync`, sur l'événement `scroll`).
  */
 function refit(list) {
-    const at = list.scrollTop;
-    globalThis.document?.fonts?.ready.then(() => {
-        if (list.scrollTop === at && !atBottom(list)) {
+    const fonts = globalThis.document?.fonts;
+    if (!fonts) {
+        return;
+    }
+    let moved = false;
+    const gesture = () => { moved = true; };
+    GESTURES.forEach((kind) => list.addEventListener(kind, gesture, { passive: true }));
+    fonts.ready.then(() => {
+        GESTURES.forEach((kind) => list.removeEventListener(kind, gesture, { passive: true }));
+        if (!moved && !atBottom(list)) {
             scrollTo(list, list.scrollHeight);
         }
     });

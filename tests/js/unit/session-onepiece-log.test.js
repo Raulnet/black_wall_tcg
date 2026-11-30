@@ -197,6 +197,60 @@ test('remonté, le journal ne bouge plus ; le bouton de l’épreuve compte, le 
         assert.equal(list.scrollTop, list.scrollHeight - list.clientHeight);
     });
 
+/*
+ * LA POLICE QUI ARRIVE APRÈS LA POSE (one-piece E6/4.32.1) : la liste est posée calée en bas dans la police de repli,
+ * puis Inter arrive — les lignes se recoupent, la hauteur défilable grandit sous une boîte inchangée, et l'ancrage de
+ * défilement du navigateur déplace `scrollTop` sans le mener en bas (mesuré : 52 → 69 au lieu de 105). Ce qui est
+ * éprouvé : sans geste du joueur, la liste est recalée une fois les polices prêtes et l'épreuve la retient « calée » ;
+ * avec un geste, elle ne bouge pas.
+ */
+async function lateFont(gesture) {
+    let ready;
+    const fonts = { ready: new Promise((resolve) => { ready = resolve; }) };
+    const before = globalThis.document;
+    globalThis.document = { fonts };
+    try {
+        const { section, list } = page();
+        fillLog(list, logHtml({ journal: GAME }, EN));
+        assert.equal(list.scrollTop, list.scrollHeight - list.clientHeight, 'posée calée en bas');
+
+        // Inter arrive : 34 px de plus sous la même boîte, et l'ancrage déplace `scrollTop` de 17 px seulement.
+        const grown = list.scrollHeight + 34;
+        Object.defineProperty(list, 'scrollHeight', { get: () => grown + (list.children.length - GAME.length) * LINE });
+        list.scrollTop += 17;
+        list.fire('scroll');
+        if (gesture) {
+            list.fire(gesture);
+        }
+        ready();
+        await fonts.ready;
+        await Promise.resolve();
+        list.fire('scroll'); // le défilement que le navigateur rapporte après un `scrollTop` posé
+
+        return { section, list, moved: list.scrollHeight - list.clientHeight - list.scrollTop };
+    } finally {
+        globalThis.document = before;
+    }
+}
+
+test('la police arrive après la pose, sans geste : la liste est recalée en bas et l’épreuve la tient pour calée',
+    async () => {
+        const { section, list, moved } = await lateFont(null);
+        assert.equal(moved, 0, 'recalée sur la ligne la plus récente');
+
+        await appendLog(list, [line(13, 3, 'Player 1 draw')], EN);
+        assert.equal(list.scrollTop, list.scrollHeight - list.clientHeight, 'une ligne neuve la garde en bas');
+        assert.equal(section.querySelector('.op-log__jump').hidden, true, 'aucun « ↓ N nouveaux »');
+    });
+
+test('la police arrive après la pose, le joueur a fait défiler : la liste ne bouge pas', async () => {
+    for (const gesture of ['wheel', 'keydown', 'pointerdown', 'touchstart']) {
+        const { list, moved } = await lateFont(gesture);
+        assert.equal(moved, 17, `${gesture} : laissée où l’ancrage l’a mise`);
+        assert.equal(list.scrollTop, list.scrollHeight - list.clientHeight - 17);
+    }
+});
+
 test('fusion des lignes tenues et servies : rien ne tombe du haut, un rang coupé garde ses lignes, un retour arrière',
     () => {
         const held = GAME.slice(0, 5);
