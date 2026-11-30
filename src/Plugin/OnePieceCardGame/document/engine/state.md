@@ -440,7 +440,7 @@ lecture depuis l'état du rang précédent, l'état du rang lu et la ligne `sess
 |---|---|
 | `kind` | le genre du fait (`choose_turn_order`, `mulligan`, `play_card`…), `imposed` pour un pas imposé par les règles, `origin` au rang 0, `rollback` pour un rang recopié |
 | `seat` | le siège du fait, `null` sinon |
-| `moves` | la liste ordonnée, vide pour `origin` et `rollback`, et vide sans `partial` pour un pas imposé qui ne pose que la demande suivante ([plus bas](#rang-vide)) ; un vocabulaire fermé, [`StepMoveKind`](../../Service/GameSetup/Step/StepMoveKind.php) : `move`, `shuffle`, `designate`, `turn_order`, `turn_start`, `phase`, `don`, `ready`, `no_draw`, `expire`, `rest`, `attack`, `power`, `clash`, `game_over`, `effect`, `choose`, `ko`, `reveal`, `flip`, `cost`, `mark`, `replace`, `prevent` |
+| `moves` | la liste ordonnée, vide pour `origin` et `rollback`, et vide sans `partial` pour un pas imposé qui ne pose que la demande suivante ([plus bas](#rang-vide)) ; un vocabulaire fermé, [`StepMoveKind`](../../Service/GameSetup/Step/StepMoveKind.php) : `move`, `shuffle`, `designate`, `turn_order`, `turn_start`, `phase`, `don`, `ready`, `no_draw`, `expire`, `rest`, `attack`, `power`, `clash`, `game_over`, `effect`, `choose`, `ko`, `reveal`, `flip`, `cost`, `mark`, `replace`, `prevent`, `battle_step` |
 | `partial` | présente et `true` quand le pas n'est pas encore dit par le vocabulaire : les mouvements sont alors la différence des deux états, les `effect` du rang à leur place ([plus bas](#effet)) |
 
 L'ordre de chaque pas de la mise en place suit sa règle ([`SetupSteps`](../../Service/GameSetup/Step/SetupSteps.php)),
@@ -476,8 +476,8 @@ DON!! donnée), chaque carte qui change de place — le `don` de `given` à `res
 `move`, révélé quand une carte de la main arrive à la défausse —, `flip`, puis `rest` des cartes du terrain qu'il
 épuise ; l'effet n'est qu'en file, son `effect` est servi au rang imposé qui le résout. Les deux faits d'une attaque gardent leurs deux rangs : le fait
 `declare_attack` sert `rest` de l'attaquant, le fait `choose_attack_target` sert `attack`
-([`AttackSteps`](../../Service/GameSetup/Step/AttackSteps.php)) ; les rangs qui suivent la cible — un effet
-`[En attaquant]`, l'étape de Blocage — restent `partial`. Le fait `block` sert, quand il désigne un bloqueur, `rest`
+([`AttackSteps`](../../Service/GameSetup/Step/AttackSteps.php)) ; le rang qui suit la cible et s'arrête à l'étape de
+Blocage ou de Contre sert `battle_step` ([plus bas](#etape-du-combat)). Le fait `block` sert, quand il désigne un bloqueur, `rest`
 du bloqueur puis `attack` vers lui ; quand il n'en désigne aucun, aucun mouvement
 ([`BlockSteps`](../../Service/GameSetup/Step/BlockSteps.php)) ; les rangs d'un effet « quand vous bloquez » restent
 `partial`, `battle.blocked` servi tel que l'état le porte. Le fait `counter` d'un Personnage de la main sert `move` de
@@ -505,8 +505,8 @@ fini, par `move` d'`outside` à `trash` ([`TriggerSteps`](../../Service/GameSetu
 `partial` : un rang où l'effet d'un `[Déclenchement]` s'applique encore (ses mouvements, dont la carte vers la
 défausse, sont la différence), le rang qui finit sur la demande de remplacement d'un dégât et celui qui reprend
 le dégât après la réponse ([plus bas](#remplacement)), un effet ouvert par le dégât, le K.O. ou la Fin, le rang parti
-de l'étape d'Attaque où un effet s'est ouvert (`[En attaquant]`, `[Attaque adverse]`, « quand … attaque »), et celui
-qui finit sur une demande de blocage ou de contre. **Le rang où la partie finit se termine par `game_over`**, `outcome` recopié, qu'il soit
+de l'étape d'Attaque où un effet s'est ouvert (`[En attaquant]`, `[Attaque adverse]`, « quand … attaque ») et qui
+atteint le Dégât. **Le rang où la partie finit se termine par `game_over`**, `outcome` recopié, qu'il soit
 `partial` ou non ([`EndSteps`](../../Service/GameSetup/Step/EndSteps.php#fin)) : le coup final sert `clash`, les cartes
 de Vie prises s'il y en a, puis `game_over` — le combat reste à son étape de Fin, sans `expire`
 ([`DamageSteps`](../../Service/GameSetup/Step/DamageSteps.php#coup-final)) ; le deck vide sert le début du tour jusqu'à
@@ -533,6 +533,7 @@ de Vie prises s'il y en a, puis `game_over` — le combat reste à son étape de
 | `cost` | `seat`, `card`, `amount` ou `set`, `until` | le coût de `card` change de `amount` (signé, `2.7.6`), ou sa base est fixée à `set` (`4.9.2.2`), jusqu'à `until` ([ci-dessous](#valeurs)) |
 | `replace` | `seat`, `card`, `effect`, `instead` | l'effet `effect` de `card` remplace ce qui allait arriver : `instead` vaut `ko` (le K.O. qui attend), `leave` (un départ du terrain, `knockOut.to`) ou `damage` (le dégât du combat) ; les mouvements de son action suivent ([plus bas](#remplacement)) |
 | `prevent` | `seat`, `card`, `by` | le K.O. visant `card`, au siège `seat`, échoue : l'effet en cours `cannot` nommé `by` le protège (`1.3.3`, [plus bas](#remplacement)) |
+| `battle_step` | `step`, `from` | le combat atteint l'étape `step` (`block` `7.1.2`, `counter` `7.1.3`) depuis l'étape `from` (`attack`, `block`), lues dans les deux états ; le dernier mouvement de son rang ([ci-dessous](#etape-du-combat)) |
 | `mark` | `seat`, `cards`, `modifies`, `name`, `until` | ce qui se pose sur ces cartes, lu tel quel dans `effects[]` : `keyword` (le mot-clef accordé), `cannot` (le verbe interdit), `negate` (la fenêtre annulée), `can`, `deferred` — `player` et `cards: []` pour un effet sur un joueur — ou un `[Une fois par tour]` utilisé (`once_per_turn`, `name` l'effet, lu dans `resolution.activated`) ([ci-dessous](#valeurs)) |
 
 <a id="rang-vide"></a>
@@ -544,6 +545,18 @@ demande : elle est la clef `pending` de l'état, servie à côté. Toute autre d
 lecture, ou reste `partial` ([`RequestSteps`](../../Service/GameSetup/Step/RequestSteps.php#demande),
 [ADR 0475](../../../../../docs/adr/0475-deux-reponses-de-raulnet-sur-la-mesure-de-cloture-one-piece-le-rang-qui-ne-pose-qu-une-demande-est-servi-par-une-liste-vide-le-genre-du-garde-se-lit-dans-les-etats.md),
 fiche E5/5.2.1).
+
+<a id="etape-du-combat"></a>
+
+**L'étape du combat franchie** : un pas imposé parti de l'étape d'Attaque ou de Blocage, qui s'arrête à l'étape de
+Blocage ou de Contre, le même attaquant et la même cible, sert `battle_step {step, from}` en dernier — d'Attaque à
+Contre, l'étape de Blocage traversée sans demande, un seul mouvement. Ce que le rang a fait d'autre est dit par les
+lectures qui le disent ailleurs, entre l'état d'avant porté à l'étape atteinte et l'état d'après : l'effet qui s'ouvre,
+se clôt ou laisse son issue, ses cartes et ses valeurs ([plus bas](#cartes)), ou la demande posée seule
+([plus haut](#rang-vide)). Un rang qui atteint le Dégât ou la Fin n'est pas celui-là (`DamageSteps`, ADR 0430). Le
+changement d'étape n'écrit aucune ligne de journal ([`BattleStepSteps`](../../Service/GameSetup/Step/BattleStepSteps.php#etape),
+[ADR 0477](../../../../../docs/adr/0477-l-etape-du-combat-franchie-est-servie-par-un-genre-de-mouvement-nouveau-battle-step-one-piece.md),
+fiche E5/5.2.2).
 
 <a id="effet"></a>
 
