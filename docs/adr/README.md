@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**415 ADR.**
+**416 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -421,3 +421,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0476](0476-les-familles-de-rangs-partial-que-la-mesure-de-cloture-one-piece-nomme-s-ouvrent-toutes-dans-l-ordre-du-compte.md) | 2026-11-30 | acceptée | Les familles de rangs `partial` que la mesure de clôture One Piece nomme s'ouvrent toutes, dans l'ordre du compte |
 | [0477](0477-l-etape-du-combat-franchie-est-servie-par-un-genre-de-mouvement-nouveau-battle-step-one-piece.md) | 2026-11-30 | acceptée | L'étape du combat franchie est servie par un genre de mouvement nouveau, `battle_step` (One Piece) |
 | [0478](0478-le-static-setupgames-corpus-reste-comme-exception-nommee-et-le-garde-des-static-de-donnee-entre.md) | 2026-11-30 | acceptée | Le `static` `SetupGames::$corpus` reste, comme exception nommée ; le garde des `static` de donnée entre |
+| [0479](0479-defausser-n-cartes-de-sa-main-par-un-effet-se-designe-dans-la-fenetre-de-defausse-one-piece.md) | 2026-11-30 | acceptée | Défausser N cartes de sa main par un effet se désigne dans la fenêtre de défausse (One Piece) |
