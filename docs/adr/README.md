@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**422 ADR.**
+**423 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -428,3 +428,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0483](0483-trois-reponses-de-raulnet-sur-les-tours-passes-a-l-ecran-un-seul-avertissement-je-continue-plein-la-nulle-de-l-e2e-sur-un-plateau-monte-one-piece.md) | 2026-11-30 | acceptée | Trois réponses de Raulnet sur les tours passés à l'écran : un seul avertissement, « Je continue » plein, la nulle de l'e2e sur un plateau monté (One Piece) |
 | [0484](0484-six-reponses-de-raulnet-sur-le-cout-d-un-effet-paye-par-un-humain-one-piece.md) | 2026-11-30 | acceptée | Six réponses de Raulnet sur le coût d'un effet payé par un humain (One Piece) |
 | [0485](0485-trois-reponses-de-raulnet-sur-la-fenetre-de-consultation-une-seule-fenetre-la-carte-non-dessinee-posee-la-destination-ecrite-one-piece.md) | 2026-11-30 | acceptée | Trois réponses de Raulnet sur la fenêtre de consultation : une seule fenêtre, la carte non dessinée posée, la destination écrite (One Piece) |
+| [0486](0486-cinq-reponses-de-raulnet-sur-les-remplacements-et-la-protection-qui-joue-one-piece.md) | 2026-11-30 | acceptée | Cinq réponses de Raulnet sur les remplacements et la protection qui joue (One Piece) |
