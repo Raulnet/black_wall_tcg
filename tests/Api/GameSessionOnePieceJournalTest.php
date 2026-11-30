@@ -43,10 +43,11 @@ final class GameSessionOnePieceJournalTest extends WebTestCase
      * `GameSessionOnePiecePlayStageTest`'s (E5/4.17), `GameSessionOnePieceSixthCharacterTest`'s (E5/4.18) and
      * `GameSessionOnePieceTriggerTest`'s and `TriggerStepsTest`'s (E5/4.26), `GameSessionOnePieceEventTest`'s and
      * `EventStepsTest`'s (E5/4.25), and `battle.clash`, the powers of every battle (E5/4.33,
-     * `GameSessionOnePieceDamageTest`'s), and `main.reset_idle_turns` (E5/4.36.1, `MainStepsTest`'s).
+     * `GameSessionOnePieceDamageTest`'s), `main.reset_idle_turns` (E5/4.36.1, `MainStepsTest`'s) and `main.activate`
+     * (E5/4.24, `GameSessionOnePieceEffectCostTest`'s).
      */
     private const array MAIN = ['main.give_don', 'main.play_character', 'main.play_stage', 'main.discard_character',
-        'main.reset_idle_turns',
+        'main.reset_idle_turns', 'main.activate',
         'battle.declare_attack', 'battle.attack_target', 'battle.block', 'battle.no_block', 'battle.counter_character',
         'battle.no_counter', 'battle.damage', 'battle.ko', 'battle.failed', 'battle.trigger', 'battle.banish',
         'main.play_event', 'battle.counter_event', 'battle.clash'];
@@ -59,10 +60,12 @@ final class GameSessionOnePieceJournalTest extends WebTestCase
      * The keys of an effect (E5/4.19): `GameSessionOnePieceEffectTest`'s and `EffectStepsTest`'s; of an answer to one
      * (E5/4.23): `GameSessionOnePieceEffectRequestTest`'s and `AnswerStepsTest`'s; of the cards an effect moves
      * (E5/4.20): `GameSessionOnePieceEffectCardsTest`'s and `EffectCardsTest`'s; of what an effect poses (E5/4.21) and
-     * of the DON!! it moves (E5/4.22): `EffectValuesTest`'s.
+     * of the DON!! it moves (E5/4.22): `EffectValuesTest`'s; `effect.decline_cost` (E5/4.24):
+     * `GameSessionOnePieceEffectCostTest`'s and `AnswerSurvey`'s.
      */
     private const array EFFECT = ['effect.resolve', 'effect.nothing', 'effect.skipped', 'effect.choose',
-        'effect.choose_count', 'effect.choose_nothing', 'effect.decline', 'effect.option', 'effect.draw',
+        'effect.choose_count', 'effect.choose_nothing', 'effect.decline', 'effect.decline_cost', 'effect.option',
+        'effect.draw',
         'effect.discard', 'effect.mill', 'effect.search', 'effect.to_hand', 'effect.to_deck', 'effect.to_deck_count',
         'effect.play', 'effect.ko', 'effect.trash', 'effect.reveal', 'effect.life_add', 'effect.life_take',
         'effect.rest', 'effect.ready', 'effect.power', 'effect.power_set', 'effect.cost', 'effect.cost_set',
