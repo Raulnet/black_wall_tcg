@@ -20,7 +20,8 @@ use Symfony\Component\Translation\LocaleSwitcher;
  *
  * Since E5/4.32 the rank that starts at the Attack step, neither a block nor a counter offered, is one of them
  * (`DamageSteps#attaque`): seed 7 rank 272 (an attack that fails), seed 3 ranks 110, 156 and 309 (a Life card taken).
- * The final blow ends the game and is `GameSessionOnePieceEndTest`'s.
+ * The final blow ends the game and is `GameSessionOnePieceEndTest`'s. Since E5/5.2.3 a battle whose K.O. opens an
+ * effect ends over two ranks (`walk()`): seed 3, OP17-012 at ranks 167 and 169.
  */
 final class GameSessionOnePieceDamageTest extends WebTestCase
 {
@@ -44,6 +45,7 @@ final class GameSessionOnePieceDamageTest extends WebTestCase
 
         self::assertSame(['damage' => 8, 'ko' => 1, 'failed' => 8], array_slice($seen, 0, 3), 'seed 7');
         self::assertSame([272 => 'failed'], $fromAttack, 'seed 7: the battle from the Attack step');
+        self::assertSame(['held' => 0, 'lifted' => 0], array_slice($seen, 4), 'seed 7: no battle over two ranks');
         $this->writeExample('damage-example.json', ['seen' => $seen, 'first' => $examples]);
     }
 
@@ -54,13 +56,17 @@ final class GameSessionOnePieceDamageTest extends WebTestCase
 
         self::assertSame([110 => 'damage', 156 => 'damage', 309 => 'damage'], $fromAttack, 'seed 3');
         self::assertGreaterThanOrEqual(3, $seen['damage']);
+        self::assertSame(['held' => 1, 'lifted' => 1], array_slice($seen, 4), 'seed 3: OP17-012, ranks 167 and 169');
         $this->writeExample('damage-from-attack-example.json', ['rank' => 110, 'spectator' => $this->step(110, null),
             'seat0' => $this->step(110, 0), 'seat1' => $this->step(110, 1), 'journal' => $this->journalOf(110)]);
     }
 
     /**
      * The CPU game of `$seed` read rank by rank: every rank that starts with `clash` and does not end the game is a
-     * battle ended (`ended()`), every other that lifts a battle stays `partial`.
+     * battle ended (`ended()`). Since E5/5.2.3 (`BattleEffectSteps#fin-du-combat`) a battle may end over two ranks
+     * served without `partial`: the rank whose K.O. opens an effect serves its `clash` behind that `effect` and keeps
+     * the battle at its End step (`held()`), a later rank resolves the effect and lifts the battle without a `clash`
+     * (`lifted()`). Every other rank that lifts a battle stays `partial`.
      *
      * @return array{array<string, int>, array<int, string>, array<string, mixed>} what was seen by kind, the kind of
      *                                                                              each rank from the Attack step, the
@@ -69,15 +75,24 @@ final class GameSessionOnePieceDamageTest extends WebTestCase
     private function walk(int $seed): array
     {
         $last = $this->play($seed);
-        $seen = ['damage' => 0, 'ko' => 0, 'failed' => 0, 'expire' => 0];
+        $seen = ['damage' => 0, 'ko' => 0, 'failed' => 0, 'expire' => 0, 'held' => 0, 'lifted' => 0];
         $fromAttack = [];
         $examples = [];
+        $held = null;
         $before = $this->state(0);
         for ($rank = 1; $rank <= $last; ++$rank) {
             $after = $this->state($rank);
             $step = $this->step($rank, null);
             $over = 'game_over' === (end($step['moves'])['kind'] ?? null);
-            if ('clash' === ($step['moves'][0]['kind'] ?? null) && !$over) {
+            if ($this->held($rank, $step, $before, $after)) {
+                ++$seen['held'];
+                $held = $after->battle?->toArray();
+            } elseif (null !== $held && null !== $before->battle && null === $after->battle
+                && !($step['partial'] ?? false)) {
+                $this->lifted($rank, $step, $held, $before, $after);
+                ++$seen['lifted'];
+                $held = null;
+            } elseif ('clash' === ($step['moves'][0]['kind'] ?? null) && !$over) {
                 $kind = $this->ended($rank, $step, $before, $after);
                 ++$seen[$kind];
                 $seen['expire'] += count(array_filter($step['moves'], static fn (array $move): bool
@@ -99,6 +114,64 @@ final class GameSessionOnePieceDamageTest extends WebTestCase
         }
 
         return [$seen, $fromAttack, $examples];
+    }
+
+    /**
+     * E5/5.2.3, sous-cas 6 — the battle K.O.'s its target and an effect that K.O. opens waits at the End step: the
+     * rank is served whole, its `effect` first (`EffectSteps#ordre`), then the `clash` read on the powers served
+     * before and the K.O., and the battle stays at its End step.
+     *
+     * @param array<string, mixed> $step
+     *
+     * @return bool false for a rank that is not one
+     */
+    private function held(int $rank, array $step, GameState $before, GameState $after): bool
+    {
+        $kinds = array_column($step['moves'], 'kind');
+        $at = array_search('clash', $kinds, true);
+        if (!is_int($at) || in_array('game_over', $kinds, true)
+            || 'end' !== ($after->battle?->toArray()['step'] ?? null)
+            || 'end' === ($before->battle?->toArray()['step'] ?? null)) {
+            return false;
+        }
+        $where = sprintf('rank %d', $rank);
+        self::assertArrayNotHasKey('partial', $step, $where);
+        self::assertSame('imposed', $step['kind'], $where);
+        self::assertSame('effect', $kinds[0], $where . ': the effect the K.O. opens first');
+        $clash = $step['moves'][$at];
+        self::assertSame([$clash['attacker'], $clash['target']], [$after->battle?->attacker, $after->battle?->target]);
+        $served = $this->projectionOf($rank - 1, null)['derived'];
+        self::assertSame([$served[$clash['attacker']]['power'], $served[$clash['target']]['power']], [
+            $clash['attack'], $clash['defense']], $where . ': the powers served before the damage');
+        self::assertTrue($clash['won'], $where . ': only a K.O. holds the battle at its End step');
+        self::assertSame(['kind' => 'ko', 'card' => $clash['target']], $step['moves'][$at + 1], $where);
+        self::assertSame([$clash['target'], 'character', 'trash'], [$step['moves'][$at + 2]['card'],
+            $step['moves'][$at + 2]['from']['zone'], $step['moves'][$at + 2]['to']['zone']], $where);
+        self::assertNotContains('expire', $kinds, $where . ': the End is not over');
+        $number = $before->seat(1 - (int) $before->activeSeat)->cardsById()[$clash['target']]->cardNumber;
+        self::assertContains(['key' => 'battle.ko', 'number' => $number], array_map(static fn (array $line): array
+            => ['key' => $line['key'], 'number' => $line['params']['number'] ?? null], $this->journalOf($rank)));
+
+        return true;
+    }
+
+    /**
+     * E5/5.2.3, sous-cas 7 — the effect held at the End step resolves and the battle is lifted: no second `clash`, no
+     * K.O., the `expire` of the End as everywhere (`assertExpired()`).
+     *
+     * @param array<string, mixed> $step
+     * @param array<string, mixed> $held the battle the rank before kept at its End step
+     */
+    private function lifted(int $rank, array $step, array $held, GameState $before, GameState $after): void
+    {
+        $where = sprintf('rank %d', $rank);
+        self::assertSame('imposed', $step['kind'], $where);
+        self::assertSame($held, $before->battle?->toArray(), $where . ': the battle held at its End step');
+        self::assertNull($after->battle, $where);
+        self::assertNull($after->toArray()['resolution'] ?? null, $where . ': the effect resolved');
+        $kinds = array_column($step['moves'], 'kind');
+        self::assertSame([], array_intersect($kinds, ['clash', 'ko', 'battle_step']), $where . ': the battle served');
+        $this->assertExpired($rank, $step['moves'], $before);
     }
 
     /**
