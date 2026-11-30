@@ -83,11 +83,11 @@ function plan(data) {
 const brief = (beats) => beats.map((beat) => beat.map((call) => [call.op, call.card?.id ?? call.key ?? call.phase
     ?? call.seat, call.index]));
 
-test('le vocabulaire de l’écran : celui des E5/4.6, 4.8, 4.9, 4.13 à 4.16, 4.19 à 4.21, 4.23, 4.27, 4.28 — 24 genres',
+test('le vocabulaire de l’écran : celui des E5/4.6, 4.8, 4.9, 4.13 à 4.16, 4.19 à 4.21, 4.23, 4.27, 4.28, 5.2.2 — 25 genres',
     () => {
     assert.deepEqual(MOVE_KINDS, ['move', 'shuffle', 'designate', 'turn_order', 'turn_start', 'phase', 'don', 'ready',
         'no_draw', 'expire', 'rest', 'attack', 'power', 'clash', 'game_over', 'effect', 'ko', 'reveal', 'flip', 'cost',
-        'mark', 'choose', 'replace', 'prevent']);
+        'mark', 'choose', 'replace', 'prevent', 'battle_step']);
 });
 
 test('rang 1 : les deux mélanges ENSEMBLE, puis la bannière du tirage, vue par le siège qui regarde', () => {

@@ -415,6 +415,9 @@ function readMove(move) {
         // l'effet en cours qui protège — recopiés.
         instead: typeof move?.instead === 'string' ? move.instead : null,
         by: typeof move?.by === 'string' ? move.by : null,
+        // L'étape du combat atteinte (`battle_step`, E5/5.2.2, E6/4.39) ; l'étape quittée, `from`, se lit comme une place
+        // sans siège (`{seat: null, zone: 'attack'}`) et l'écran ne s'en sert pas : la bande joue l'étape atteinte.
+        step: typeof move?.step === 'string' ? move.step : null,
     };
 }
 

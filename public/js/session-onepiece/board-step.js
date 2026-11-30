@@ -30,6 +30,7 @@
  *   | `move` de la main au Trash (E5/4.15)  | `present`       | `present`, `flip` si de dos, `leave`   |
  *   | `power` (E5/4.15)                     | `power`         | `value`, avec l'écart servi            |
  *   | (le combat servi, `battle.step`)      | `band`          | `phase`, `clash` ; `unstrike` à la fin |
+ *   | `battle_step` (E5/5.2.2, E6/4.39)     | `band`          | `phase` à l'étape servie, une fois     |
  *   | `clash` (E5/4.16)                     | `clash`         | `clash`, puis `rebound` si l'attaque rate |
  *   | `move` de la Vie à la main ou au Trash| `life`          | `move` ou `leave`, `flip` si vue, `value`|
  *   | `move` de la Vie hors de toute zone   | `trigger`       | `present`, `flip`, `glow`              |
@@ -94,6 +95,13 @@
  * temps `band` — la bande du combat (l'étape servie, `battle.step`, en suffixe de la phase, et le combat compact), que
  * la primitive ne joue que si l'écran ne la montre pas déjà ; le rang qui finit le combat (`clash`, ou la partie
  * finie) la referme, flèche rétractée.
+ *
+ * L'ÉTAPE DU COMBAT FRANCHIE (E6/4.39, E5/5.2.2, `state.md#etape-du-combat`) : un rang imposé qui passe de l'Attaque
+ * au Blocage ou au Contre, ou du Blocage au Contre, sert `battle_step {step, from}`, le dernier de ses mouvements. Il
+ * ne donne pas d'appel à sa place : c'est la bande de fin de pas qui le joue, à l'étape qu'il SERT (`step`), une
+ * seule fois — jamais une seconde bande lue dans `battle.step` pour le même rang. Les mouvements de l'effet qui
+ * s'ouvre, se clôt ou laisse son issue dans l'étape quittée (`effect`, `power`, la pioche `move {deck → hand}`) se
+ * jouent avant, par leurs genres : le rang n'est plus `partial`.
  *
  * LE DÉGÂT ET LA FIN DU COMBAT (E6/4.9, lignes 4.11 à 4.14 et 4.21) : `clash` est un temps — les deux puissances
  * SERVIES entrent, le signe et le verdict que l'issue servie (`won`) nomme ; ratée, la valeur de l'attaquant rebondit.
@@ -167,9 +175,12 @@ import { CHOOSE, chooseCall } from './board-request.js';
 import { PREVENT, REPLACE, preventCall, replaceCall } from './board-replace.js';
 import { COST, MARK, costCall, expiring, expiringCard, lastingOf, markCall } from './board-values.js';
 
+/** L'étape du combat franchie (E5/5.2.2, ADR 0477) : jouée par la bande de fin de pas (`bandOf()`), à l'étape servie. */
+export const BATTLE_STEP = 'battle_step';
+
 export const MOVE_KINDS = ['move', 'shuffle', 'designate', 'turn_order', 'turn_start', 'phase', 'don', 'ready',
     'no_draw', 'expire', 'rest', 'attack', 'power', 'clash', GAME_OVER, EFFECT, KO, REVEAL, FLIP, COST, MARK, CHOOSE, REPLACE,
-    PREVENT];
+    PREVENT, BATTLE_STEP];
 
 /**
  * Les genres que le serveur sert et que l'écran CONNAÎT sans les jouer encore : un mouvement de ces genres ne lève
@@ -253,6 +264,10 @@ function moveCall(move, group, { after, before }, viewer, step, lines) {
     if (move.kind === REVEAL) {
         return revealCall(move, group, viewer);
     }
+    if (move.kind === BATTLE_STEP) {
+        // L'étape franchie n'a pas d'appel à sa place : la bande de fin de pas la joue (`bandOf()`), une seule fois.
+        return null;
+    }
     if (move.kind === CHOOSE) {
         // La réponse à une demande d'effet (E6/4.16) : celle de l'adversaire s'enfonce, celle du joueur l'a été au clic.
         return chooseCall(move, viewer);
@@ -279,9 +294,16 @@ function waited(planned, step, after, before) {
 /**
  * La bande du combat à la fin du pas (E6/4.8) : l'étape servie tant que le combat l'est (et que la partie ne l'est pas,
  * `battleShown()`) ; `battle: null` dans le rang qui le finit (`clash`) ou qui finit la partie pendant un combat
- * (`battle` resté à `end`) ; sinon rien.
+ * (`battle` resté à `end`) ; sinon rien. Un `battle_step` servi (E6/4.39) donne l'étape de la bande : celle qu'il
+ * nomme, jouée même quand le plateau d'avant montre déjà ce combat — l'étape a changé.
  */
 function bandOf(step, after, before = null) {
+    const crossed = (step?.moves ?? []).findLast((move) => move.kind === BATTLE_STEP);
+    if (crossed && after?.battle && !after.outcome) {
+        const { attacker, target } = after.battle;
+
+        return { op: 'band', battle: { step: crossed.step, attacker, target }, index: 0 };
+    }
     if (after?.battle && !after.outcome) {
         const { step: at, attacker, target } = after.battle;
         const shown = before?.battle && !before.outcome ? before.battle : null;
