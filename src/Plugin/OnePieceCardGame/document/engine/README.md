@@ -443,6 +443,7 @@ joueur ; finir la phase Principale mène, par les pas imposés, à la demande `m
 | `6.3.1` | `DrawPhase` (procédure) | le joueur actif pioche une carte, sauf le premier joueur à son premier tour ; elle ne rencontre jamais un deck vide ([plus bas](#deck-vide)) |
 | `6.4` | `DonPhase` (procédure) | deux DON!! du deck DON!! passent redressées en zone de Coût (`3.9.3`), une au premier tour du premier joueur, ce qui reste quand le deck DON!! s'épuise (`6.4.2`, `6.4.3`) ; les premières dans l'ordre des identités. L'entrée en phase Principale appelle `6.5.1` |
 | `6.5.2` | `MainRequest` (procédure) | toute phase Principale sans demande ni combat pose la demande `main` au joueur actif — à l'entrée de la phase, et après chaque action résolue |
+| `ADR 0469` | `End/IdleTurnsResetSource`, `End/IdleTurnsReset` | « Remettre à zéro les tours passés » (`reset_idle_turns=N`), offerte quand le compte des tours passés a commencé ([La fin de la partie](#remettre-a-zero)) : le fait `reset_idle_turns` ne change que `lastGestureTurn` |
 | `6.5.2.1` | `EndMainPhaseSource`, `TurnApplier` | « Fin de la phase Principale », toujours offerte, à côté des autres actions de phase Principale ([Jouer une carte](#jouer)) : le fait `end_main_phase` fait passer en phase de Fin |
 | `6.6` | `EndPhase` (procédure) | `6.6.1.1` — les effets `[Fin de votre tour]` ([plus bas](#fin-de-votre-tour)) —, puis `6.6.1.2` pour le joueur actif et `6.6.1.3` pour l'autre (places nommées), puis `6.6.1.4` : le tour suivant, l'adversaire actif, phase de Recharge |
 
@@ -794,13 +795,27 @@ partie finie qui demande encore.
 **Six tours passés de suite, trois par joueur, font un match nul** — une règle de la **plateforme**, pas du règlement
 ([ADR 0462](../../../../../docs/adr/0462-une-partie-one-piece-est-nulle-quand-les-deux-joueurs-passent-leur-tour-trois-fois-de-suite.md)) :
 aucun numéro ne la fonde, la cause `idle_turns` cite la décision (`EndCause::PLATFORM_RULE`, `ADR 0462`). Un tour est
-passé quand le joueur au tour actif n'y joue aucune carte, ne déclare aucune attaque et n'active aucun effet ; donner des
-DON!!, le début du tour, bloquer ou contrer ne comptent pas, et le compte est commun : le premier geste qui compte le remet
-à zéro ([ADR 0463](../../../../../docs/adr/0463-trois-reponses-de-raulnet-sur-la-partie-nulle-one-piece-une-don-donnee-ne-compte-pas-un-compte-commun-le-compte-montre.md)).
+passé quand le joueur au tour actif n'y joue aucune carte, ne déclare aucune attaque, n'active aucun effet, ne répond à
+aucune demande d'effet (`respond_to_effect` accepté ou refusé, `order_effects`) et ne remet pas le compte à zéro ; donner
+des DON!!, le début du tour, un effet qui s'ouvre seul, la défausse d'un sixième Personnage, et dans le tour adverse
+bloquer, contrer, un `[Déclenchement]` ou toute réponse ne comptent pas, et le compte est commun : le premier geste qui
+compte le remet à zéro ([ADR 0463](../../../../../docs/adr/0463-trois-reponses-de-raulnet-sur-la-partie-nulle-one-piece-une-don-donnee-ne-compte-pas-un-compte-commun-le-compte-montre.md),
+[ADR 0469](../../../../../docs/adr/0469-quatre-reponses-de-raulnet-sur-la-partie-nulle-one-piece-et-une-action-qui-remet-le-compte-des-tours-passes-a-zero.md)).
 `End/CountedGestures` écrit le tour du dernier geste qui compte (`GameState::$lastGestureTurn`), `End/IdleTurns` dit le
 compte et quand il finit la partie : à la phase de Fin, une fois les effets « Fin de votre tour » résolus, le tour non
 avancé (`Turn/EndPhase`). Une défaite passe avant, le traitement des règles tournant en tête de chaque pas
 ([fiche E5/4.36](../../../../../docs/tasks/one-piece/E5-moteur/4.36-la-partie-nulle-apres-trois-tours-passes-par-chaque-joueur.md)).
+
+<a id="remettre-a-zero"></a>
+
+**Une action remet le compte à zéro**, « Remettre à zéro les tours passés » (`reset_idle_turns=N`, `N` le compte qu'elle
+remet) : offerte au joueur au tour actif, en phase Principale, **seulement quand le compte a commencé** — au moins un tour
+passé de suite, aucun geste qui compte encore fait dans ce tour (`End/IdleTurnsResetSource`). Choisie, elle écrit le fait
+`reset_idle_turns`, qui ne change rien d'autre que `lastGestureTurn` (`End/IdleTurnsReset`) : la demande `main` reste
+posée, et le compte servi revient à zéro. Elle cite sa décision, `ADR 0469` (`IdleTurns::RESET_RULE`), comme la cause
+`idle_turns` cite la sienne. **Un siège CPU la prend d'office quand il est à la limite, jamais autrement**
+([plus bas](#cpu-a-la-limite)) ; deux joueurs présents peuvent donc faire durer une partie, et la règle ne finit plus
+que celles où personne ne se manifeste ([fiche E5/4.36.1](../../../../../docs/tasks/one-piece/E5-moteur/4.36.1-une-action-qui-remet-le-compte-des-tours-passes-a-zero-une-reponse-a-un-effet-compte.md)).
 
 <a id="abandon"></a>
 
@@ -1961,6 +1976,15 @@ une demande `pay`, un CPU répond `pay_cost`, qui complète seul l'engagement �
 par répartition ([Les coûts d'effet](#payer-en-une-reponse)) —, ou renonce. L'offre du moteur, elle, ne
 change pas, et un siège humain fera les gestes un à un ; le fait est le même. Une offre qui n'aurait plus que des
 gestes est un défaut, dit comme tel.
+
+<a id="cpu-a-la-limite"></a>
+
+**Un siège CPU remet le compte des tours passés à zéro à la limite, et seulement là** ([ADR 0469](../../../../../docs/adr/0469-quatre-reponses-de-raulnet-sur-la-partie-nulle-one-piece-et-une-action-qui-remet-le-compte-des-tours-passes-a-zero.md), point 3 ;
+`Policy/CpuAnswers#remettre-a-zero`) : l'offre qu'une politique reçoit ne porte jamais `reset_idle_turns` — un tirage par
+genre la prendrait au hasard dès le premier tour passé et déplacerait chaque partie où un tour passe —, et quand l'offre
+porte `reset_idle_turns=5`, le dernier tour avant la nulle (sa part `2 / 3`, celle de l'autre `3 / 3`), l'appelant la
+prend sans tirage, la chance de la politique inchangée (`Run/DraftGame`, `Service/GameSetup/OnePieceCpuAnswer`). Une
+décision, pas une règle : le moteur l'offre dès le premier tour passé.
 
 <a id="la-trace"></a>
 

@@ -82,7 +82,8 @@ partie à son rejeu se fait sans lui (`StatePolicy::engine()`).
 
 <a id="last-gesture-turn"></a>
 
-Le tour où le joueur au tour actif a pour la dernière fois joué une carte, déclaré une attaque ou activé un effet
+Le tour où le joueur au tour actif a pour la dernière fois joué une carte, déclaré une attaque, activé un effet, répondu
+à une demande d'effet ou remis le compte à zéro (`reset_idle_turns`, [ADR 0469](../../../../../docs/adr/0469-quatre-reponses-de-raulnet-sur-la-partie-nulle-one-piece-et-une-action-qui-remet-le-compte-des-tours-passes-a-zero.md))
 (`Game/End/CountedGestures`), `0` avant le premier ; toute autre règle le recopie. La partie nulle de six tours passés
 de suite, trois par joueur, se lit dessus — **une règle de la plateforme**, aucun numéro du règlement
 ([ADR 0462](../../../../../docs/adr/0462-une-partie-one-piece-est-nulle-quand-les-deux-joueurs-passent-leur-tour-trois-fois-de-suite.md),
@@ -432,7 +433,8 @@ celui du début d'un tour aussi ([`TurnSteps`](../../Service/GameSetup/Step/Turn
 pas enchaîne la fin du tour précédent, puis les `expire` du siège actif et de l'autre, `turn_start`, `phase` Recharge, les DON!! données qui reviennent (`don`, une par
 carte qui les portait), `ready`, les DON!! qui se redressent, `phase` Pioche, la pioche ou `no_draw`, `phase` DON!!, les
 DON!! placées, `phase` Principale — un pas coupé par une demande n'en sert que la part qu'il a faite. Le fait
-`end_main_phase` sert `phase` Fin seul ([`TurnEndSteps`](../../Service/GameSetup/Step/TurnEndSteps.php)) ; les rangs
+`end_main_phase` sert `phase` Fin seul ([`TurnEndSteps`](../../Service/GameSetup/Step/TurnEndSteps.php)), le fait
+`reset_idle_turns` aucun mouvement ([`MainSteps`](../../Service/GameSetup/Step/MainSteps.php#remettre-a-zero)) ; les rangs
 d'une phase de Fin coupée par une demande (un effet `[Fin de votre tour]`) restent `partial`, et le rang qui finit le
 tour sert `expire` puis le début du suivant. Le fait `give_don` sert un `don` seul, d'`active` à `given`, `card` la
 carte qui reçoit et `count` le nombre donné par ce fait, jamais le total qu'elle porte
@@ -643,7 +645,8 @@ une carte n'y est nommée que publique. Rien n'est stocké : la ligne se recompo
 **Un début de tour écrit quatre lignes au plus** — `turn.start`, `turn.refresh` si quelque chose s'est redressé ou si
 une DON!! est revenue, `turn.draw` ou `turn.no_draw`, `turn.don` si une DON!! est placée
 ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#debut-de-tour)). **Une fin de tour en écrit une**,
-`turn.end` au fait `end_main_phase` ; un `expire` n'en écrit aucune. **Un don de DON!! en écrit une**,
+`turn.end` au fait `end_main_phase` ; un `expire` n'en écrit aucune. **Une remise à zéro du compte des tours passés en
+écrit une**, `main.reset_idle_turns`, le siège pour seul trou. **Un don de DON!! en écrit une**,
 `main.give_don` : `params` porte `count`, le numéro de la carte (`number`) et son nom dans la langue servie
 (`cardname`, le nom français en français, l'anglais en anglais, l'autre s'il manque —
 [`JournalCardNames`](../../Service/GameSetup/Journal/JournalCardNames.php#cardname)), recomposé à chaque lecture. **Un Personnage joué en écrit une**, `main.play_character` : `params` porte `cost`, le
