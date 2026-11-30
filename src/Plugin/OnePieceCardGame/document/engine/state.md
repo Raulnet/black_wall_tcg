@@ -487,7 +487,7 @@ la valeur de l'effet en cours que le fait a écrit ; « Ne pas contrer » ne ser
 Événement `[Contre]` sert le paiement, `don` d'`active` à `rested` (absent pour un coût de zéro), puis `move` de `hand`
 à `trash`, révélé — la forme d'un Événement joué ([`CounterSteps`](../../Service/GameSetup/Step/CounterSteps.php#evenement)),
 son `[Contre]` restant `partial` au rang qui l'applique, sauf s'il n'applique rien. Le rang imposé qui suit la dernière demande d'un combat — parti de l'étape de
-Contre, de Dégât ou de Fin au repos, ou de l'étape d'Attaque quand ni blocage ni contre ne sont offerts et qu'aucun
+Contre, de Dégât ou de Fin au repos, ou de l'étape d'Attaque ou de Blocage quand ni blocage ni contre ne sont offerts et qu'aucun
 effet ne s'ouvre dans le rang ([`DamageSteps#attaque`](../../Service/GameSetup/Step/DamageSteps.php#attaque), ADR 0430 :
 les étapes de Blocage et de Contre traversées n'écrivent ni mouvement ni ligne) — enchaîne le dégât et la fin du combat (ADR 0372) et sert `clash`, puis, le combat
 gagné, un `move` par dégât, dans l'ordre, de la carte du dessus de la Vie — de `life` à `hand`, privée, nommée par sa
@@ -504,9 +504,9 @@ imposé qui suit reprend l'étape de Dégât (sans `clash`), en commençant, qua
 fini, par `move` d'`outside` à `trash` ([`TriggerSteps`](../../Service/GameSetup/Step/TriggerSteps.php)). Restent
 `partial` : un rang où l'effet d'un `[Déclenchement]` s'applique encore (ses mouvements, dont la carte vers la
 défausse, sont la différence), le rang qui finit sur la demande de remplacement d'un dégât et celui qui reprend
-le dégât après la réponse ([plus bas](#remplacement)), un effet ouvert par le dégât, le K.O. ou la Fin, le rang parti
-de l'étape d'Attaque où un effet s'est ouvert (`[En attaquant]`, `[Attaque adverse]`, « quand … attaque ») et qui
-atteint le Dégât. **Le rang où la partie finit se termine par `game_over`**, `outcome` recopié, qu'il soit
+le dégât après la réponse ([plus bas](#remplacement)), et le rang où un effet « pendant ce combat » se résout avant le
+Dégât ([plus bas](#fin-du-combat-et-effet)). **Un effet qui s'ouvre, se résout ou se clôt dans le rang du Dégât ou de
+la Fin** y est dit avec le combat ([plus bas](#fin-du-combat-et-effet)). **Le rang où la partie finit se termine par `game_over`**, `outcome` recopié, qu'il soit
 `partial` ou non ([`EndSteps`](../../Service/GameSetup/Step/EndSteps.php#fin)) : le coup final sert `clash`, les cartes
 de Vie prises s'il y en a, puis `game_over` — le combat reste à son étape de Fin, sans `expire`
 ([`DamageSteps`](../../Service/GameSetup/Step/DamageSteps.php#coup-final)) ; le deck vide sert le début du tour jusqu'à
@@ -557,6 +557,22 @@ se clôt ou laisse son issue, ses cartes et ses valeurs ([plus bas](#cartes)), o
 changement d'étape n'écrit aucune ligne de journal ([`BattleStepSteps`](../../Service/GameSetup/Step/BattleStepSteps.php#etape),
 [ADR 0477](../../../../../docs/adr/0477-l-etape-du-combat-franchie-est-servie-par-un-genre-de-mouvement-nouveau-battle-step-one-piece.md),
 fiche E5/5.2.2).
+
+<a id="fin-du-combat-et-effet"></a>
+
+**Le Dégât et la Fin du combat, avec l'effet qui s'y résout** : un pas imposé qui atteint l'étape de Dégât ou va
+au-delà — le combat levé, gardé au Dégât pour un `[Déclenchement]`, ou gardé à la Fin par l'effet que son K.O. ouvre —
+pendant qu'un effet s'ouvre, se résout ou se clôt dans le même rang, sert les mouvements du combat et ceux de l'effet,
+chacun lu sur sa moitié du rang. Les deux moitiés se rejoignent à un état : l'état d'avant avec tout ce que l'effet a
+fait (sa résolution, ses cartes, ses DON!!, ses valeurs posées) et rien de ce que le combat a fait (sa cible mise K.O.,
+ses cartes de Vie, sa demande). `EffectCards` lit la première moitié ([plus bas](#cartes)), `DamageSteps` la seconde
+([plus haut](#step)). **L'ordre est celui du moteur, lu dans la fenêtre de l'effet** : un effet à l'œuvre avant le rang,
+ou ouvert à l'étape d'Attaque (`7.1.1.3`), vient avant le `clash` ; un `[En cas de KO]` (`10.2.17`) ou un « quand …
+est mis K.O. » vient après le K.O. et avant les `expire` de la Fin ; les `effect` sont placés comme partout
+([plus bas](#effet)). Le combat gardé à la Fin sert `clash`, `ko`, ses `don` et son `move`, sans `expire`. **Reste
+`partial`** le rang où un effet de durée « pendant ce combat » se résout (un `[Contre]`, `7.1.3.1.2`) : sa valeur est
+posée, comparée au Dégât et retirée à la Fin dans le même rang, et aucun des deux états ne la montre
+([`BattleEffectSteps`](../../Service/GameSetup/Step/BattleEffectSteps.php#fin-du-combat), fiche E5/5.2.3).
 
 <a id="effet"></a>
 
