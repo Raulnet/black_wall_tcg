@@ -405,11 +405,14 @@ function cutDamages(move, after) {
     return 1 + battle.damages;
 }
 
-/** Un mouvement `don` ; donné à une carte, il porte ce que l'état reçu sert d'elle : sa languette, sa puissance. */
+/**
+ * Un mouvement `don` ; donné à une carte, ou rendu au deck DON!! depuis une carte (`DON!! −X`, E6/4.15), il porte ce
+ * que l'état reçu sert d'elle : sa languette, sa puissance.
+ */
 function donCall(move, after) {
     const call = { op: 'don', seat: move.seat, count: move.count ?? 0, from: move.from.zone, to: move.to.zone,
         card: move.card };
-    if (move.to.zone !== 'given') {
+    if (move.to.zone !== 'given' && !(move.from.zone === 'given' && move.to.zone === 'don_deck')) {
         return call;
     }
 

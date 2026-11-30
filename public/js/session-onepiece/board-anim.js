@@ -26,6 +26,7 @@ import { cardTextHtml, effectShape, waitHtml } from './board-effect.js';
 import { arrival, handCount, handDelta, movedPrims } from './board-moved-anim.js';
 import { valuesPrims } from './board-values-anim.js';
 import { negatedOf } from './board-values.js';
+import { donRoute, donSelector } from './board-don.js';
 
 /** Ce qu'une carte fait dans le panneau « En jeu » avant de partir au Trash (E6/4.19) : s'illuminer, se tenir. */
 export const GLOW = 'glow';
@@ -703,10 +704,18 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
      * interchangeables, la pose remet la zone telle que l'état la sert) ; une DON!! lâchée par un glisser (E6/4.6.1)
      * attend dans le calque d'`op-dnd.js` (`op-dragged`) et part de là, un seul trajet depuis le point de lâcher ;
      * le bilan suit ; la languette se pose ou monte au nombre SERVI (`badge`, `value`) ; la puissance prend la valeur
-     * servie, avec son écart (`value`).
+     * servie, avec son écart (`value`). Données ÉPUISÉES par un effet (E6/4.15, ligne 5.3.4, démo B14) : les
+     * dernières épuisées partent, couchées — « elle compte quand même », la languette s'allume comme la pose le dit ;
+     * à un Personnage adverse (5.3.5), la carte est cherchée sur tout le plateau.
      */
-    function give(call, box, n) {
+    function give(call, box, n, route) {
         const holder = byId(call.card);
+        if (route.pick === 'rested') {
+            const leaving = [...box.querySelectorAll(donSelector('rested'))].slice(-n).reverse();
+
+            return leaving.length === 0 ? null : anim.batch(leaving, (don, i) => anim.leave(don, holder ?? box,
+                { index: i })).then(() => donSync(call.seat, route.shift)).then(() => held(holder, call));
+        }
         const mine = chosen.filter((don) => (box.contains(don) || don.classList.contains('op-dragged'))
             && !don.classList.contains('is-rested'));
         // Les libres d'abord : une DON!! inclinée d'avance (`data-engaged`, E6/4.29) ne se donne pas.
@@ -718,9 +727,14 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
         }
 
         return anim.batch(leaving, (don, i) => anim.leave(don, holder ?? box, { index: i }))
-            .then(() => donSync(call.seat, { 0: n }))
-            .then(() => (holder ? badgeUp(holder, call.total, call.power) : null))
-            .then(() => (holder ? rise(holder, call.power) : null));
+            .then(() => donSync(call.seat, route.shift))
+            .then(() => held(holder, call));
+    }
+
+    /** La carte qui reçoit : sa languette au nombre servi, puis sa puissance à la puissance servie. */
+    function held(holder, call) {
+        return holder ? Promise.resolve(badgeUp(holder, call.total, call.power)).then(() => rise(holder, call.power))
+            : null;
     }
 
     /**
@@ -733,16 +747,23 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
      * `DON!! −X` (ligne 5.3.3, démo B14, E6/4.18) : n DON!! de la zone de Coût — redressées ou épuisées, d'où le
      * mouvement les sert, les engagées au renvoi d'abord (`data-returning`) — quittent la zone pour le deck DON!!, son
      * compte monté d'une chacune ; une DON!! donnée qui part (`given`) efface la languette de sa carte, la pose recompte.
+     * Le bilan « données · deck » de la zone suit (E6/4.15, `shift` de `donRoute()`), pour l'un et l'autre siège.
      */
-    function giveBack(call, box, n) {
+    function giveBack(call, box, n, route) {
         const to = pile(call.seat, 'dond') ?? box;
-        if (call.from === 'given') {
-            const badge = byId(call.card)?.querySelector('.op-card__don');
+        if (route.pick === null) {
+            // La languette descend au nombre servi, ou s'efface quand la carte n'en porte plus ; la puissance suit.
+            const holder = byId(call.card);
+            const badge = holder?.querySelector('.op-card__don');
+            const count = badge?.querySelector('b');
+            const left = Number.isInteger(call.total) && call.total > 0;
+            const gone = !badge ? Promise.resolve()
+                : (left && count ? anim.value(count, `×${call.total}`) : anim.unbadge(badge));
 
-            return badge ? anim.unbadge(badge).then(() => tick(call.seat, 'dond', n)) : tick(call.seat, 'dond', n);
+            return Promise.resolve(gone).then(() => tick(call.seat, 'dond', n))
+                .then(() => donSync(call.seat, route.shift)).then(() => (holder ? rise(holder, call.power) : null));
         }
-        const pick = call.from === 'rested' ? '.op-don__card.is-rested' : '.op-don__card:not(.is-rested)';
-        const all = [...box.querySelectorAll(pick)];
+        const all = [...box.querySelectorAll(donSelector(route.pick))];
         const leaving = [...all.filter((don) => don.hasAttribute('data-returning')),
             ...all.filter((don) => !don.hasAttribute('data-returning'))].slice(0, n);
         if (leaving.length === 0) {
@@ -750,7 +771,7 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
         }
 
         return anim.batch(leaving, (don, i) => anim.leave(don, to, { index: i })
-            .then(() => tick(call.seat, 'dond', 1))).then(() => donSync(call.seat));
+            .then(() => tick(call.seat, 'dond', 1))).then(() => donSync(call.seat, route.shift));
     }
 
     function pay(call, box, n) {
@@ -815,54 +836,63 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
     }
 
     /**
-     * Un mouvement `don` (E5/4.8) : une DON!! donnée revient (la languette de sa carte s'efface, elle entre en zone de
-     * Coût épuisée, ligne 2.2) ; une DON!! du deck DON!! entre redressée (ligne 2.6) ; une DON!! de la zone se
-     * redresse ou s'épuise (ligne 2.3) ; des DON!! redressées sont données à une carte (E6/4.6, lignes 3.9, 3.10).
-     * Une autre route n'est pas encore jouée : la pose la montre.
+     * Un mouvement `don` (E5/4.8, E5/4.10, E5/4.22), joué par sa route (`donRoute()`, `board-don.js`) : une DON!!
+     * donnée revient (la languette de sa carte s'efface, elle entre en zone de Coût épuisée, lignes 2.2, 5.3.9) ; une
+     * DON!! du deck DON!! entre redressée ou couchée d'emblée (lignes 2.6, 5.3.1) ; des DON!! repartent au deck DON!!
+     * (5.3.3) ; des DON!! sont données à une carte, redressées ou épuisées (3.9, 5.3.4, 5.3.5) ; des DON!! s'épuisent
+     * (3.1, 5.3.2, 5.3.7) ou se redressent (2.3, 5.3.6). `seat` est celui dont les DON!! bougent, l'adversaire compris.
+     * Une route que la table ne connaît pas n'est pas jouée : la pose la montre.
      */
     function donCall(call) {
         const box = donZone(call.seat);
+        const route = donRoute(call);
         const n = Math.max(0, call.count);
-        const range = Array.from({ length: n }, (_, i) => i);
-        if (!box || n === 0) {
+        if (!box || route === null) {
             return null;
         }
-        if (call.from === 'given' && call.to === 'rested') {
+        if (route.route === 'home') {
             const holder = byId(call.card);
             const badge = holder?.querySelector('.op-card__don');
             const gone = badge ? anim.unbadge(badge) : Promise.resolve();
 
-            return gone.then(() => anim.batch(range, (_, i) => anim.enter(donCard(true), holder ?? box, box,
-                { index: i }))).then(() => donSync(call.seat, { 0: -n }));
+            return gone.then(() => anim.batch(range(n), (_, i) => anim.enter(donCard(true), holder ?? box, box,
+                { index: i }))).then(() => donSync(call.seat, route.shift));
         }
-        if (call.from === 'don_deck') {
-            const from = pile(call.seat, 'dond') ?? box;
-            const before = box.querySelector('.op-don__card');
-
-            const enter = (_, i) => anim.enter(donCard(call.to === 'rested'), from, box, { before, index: i })
-                .then(() => tick(call.seat, 'dond', -1));
-
-            return anim.batch(range, enter).then(() => donSync(call.seat, { 1: -n }));
+        if (route.route === 'add') {
+            return added(call, box, n, route);
         }
-        if (call.to === 'don_deck') {
-            return giveBack(call, box, n);
+        if (route.route === 'back') {
+            return giveBack(call, box, n, route);
         }
-        if (call.from === 'active' && call.to === 'given') {
-            return give(call, box, n);
+        if (route.route === 'give') {
+            return give(call, box, n, route);
         }
-        if (call.from === 'active' && call.to === 'rested' && !call.card) {
+        if (route.route === 'pay') {
             return pay(call, box, n);
         }
-        if (['active', 'rested'].includes(call.from) && ['active', 'rested'].includes(call.to)) {
-            const pick = call.from === 'rested' ? '.op-don__card.is-rested' : '.op-don__card:not(.is-rested)';
-            const dons = [...box.querySelectorAll(pick)].slice(0, n);
+        const dons = [...box.querySelectorAll(donSelector(route.pick))].slice(0, n);
 
-            return dons.length > 0 ? anim.rest(dons, call.to === 'rested').then(() => donSync(call.seat)) : null;
-        }
+        return dons.length > 0 ? anim.rest(dons, route.rested).then(() => donSync(call.seat)) : null;
+    }
 
-        return null;
+    /**
+     * Des DON!! du deck DON!! (lignes 2.6, 5.3.1, démo B14) : elles entrent en lot depuis sa pile, le compte du deck
+     * descendu d'une chacune — redressées devant la première épuisée (B14 ; en tête quand aucune ne l'est, B1),
+     * épuisées (« couchées d'emblée ») à la fin de la zone.
+     */
+    function added(call, box, n, route) {
+        const from = pile(call.seat, 'dond') ?? box;
+        const before = route.place === 'end' ? null
+            : box.querySelector(donSelector('rested')) ?? box.querySelector('.op-don__card');
+        const enter = (_, i) => anim.enter(donCard(route.rested), from, box, { before, index: i })
+            .then(() => tick(call.seat, 'dond', -1));
+
+        return anim.batch(range(n), enter).then(() => donSync(call.seat, route.shift));
     }
 }
+
+/** `n` places, pour un lot de DON!! dessinées. */
+const range = (n) => Array.from({ length: n }, (_, i) => i);
 
 /** Les zones de l'état nommées comme le plateau les dessine (`data-zone`). */
 const ZONES = { leader: 'lead', character: 'chars', stage: 'stage', deck: 'deck', trash: 'trash', life: 'life',
