@@ -25,13 +25,19 @@ use App\Plugin\OnePieceCardGame\Game\Request\Offer;
  * `Cost/ReturnChoices`), among which the policy chooses as it chooses anything.
  *
  * <a id="remettre-a-zero"></a>
- * **A CPU resets the count of the turns passed when its seat is at the limit, and never otherwise** (ADR 0469, point
- * 3; ADR 0065: a DECISION, apart from the rule `End/IdleTurnsResetSource`). The offer a policy is handed never holds
- * `reset_idle_turns`: a policy that draws a kind at even chances (`random_legal:kind`, `not_for_nothing:kind`) would
- * otherwise take it at random as soon as one turn is passed, and every game where a turn passed would play otherwise.
- * At the limit — the count served with it is `LIMIT − 1`, five: the turn in progress is the last before the draw, the
+ * **A CPU resets the count of the turns passed when its seat is at the limit and the opposing seat is a CPU, and never
+ * otherwise** (ADR 0469, point 3; ADR 0481, points 1 and 2; ADR 0065: a DECISION, apart from the rule
+ * `End/IdleTurnsResetSource`). The offer a policy is handed never holds `reset_idle_turns`: a policy that draws a kind
+ * at even chances (`random_legal:kind`, `not_for_nothing:kind`) would otherwise take it at random as soon as one turn
+ * is passed, and every game where a turn passed would play otherwise. At the limit — the count, read in the state by
+ * the caller (`End/IdleTurns::passed()`), is `LIMIT − 1`, five: the turn in progress is the last before the draw, the
  * seat's own share is `SEAT_LIMIT − 1` and the other seat's already `SEAT_LIMIT` — the caller takes it at once
  * (`atTheLimit()`), with no draw: the policy's chance is unchanged, and the turn then plays as it would have.
+ *
+ * <a id="face-a-un-humain"></a>
+ * **Facing a human seat, a CPU never takes it** (ADR 0481, point 2): a human who wants the draw gets it by passing
+ * their turns. Who holds the opposing seat is not of the game: the caller says it (`$againstCpu`) — the Draft, where
+ * both seats are CPUs (`Run/DraftGame`), and the session, which reads the seats (`Service/GameSetup`, ADR 0065).
  */
 #[Draft]
 final class CpuAnswers
@@ -56,13 +62,17 @@ final class CpuAnswers
     }
 
     /**
-     * [Above](#remettre-a-zero) — the identifier of the reset a CPU takes at once, null when its seat is not at the
-     * limit: the offer holds no reset, or a reset of a count below `IdleTurns::LIMIT − 1`.
+     * [Above](#remettre-a-zero) — the identifier of the reset a CPU takes at once, null when it does not: the offer
+     * holds no reset, the count `$passed` (`IdleTurns::passed()` of the state the offer is of) is below
+     * `IdleTurns::LIMIT − 1`, or the opposing seat is not a CPU ([below](#face-a-un-humain)).
      */
-    public static function atTheLimit(Offer $offer): ?string
+    public static function atTheLimit(Offer $offer, int $passed, bool $againstCpu): ?string
     {
+        if (!$againstCpu || $passed < IdleTurns::LIMIT - 1) {
+            return null;
+        }
         foreach ($offer->actions as $action) {
-            if (ActionKind::ResetIdleTurns === $action->kind && IdleTurns::LIMIT - 1 <= (int) $action->value) {
+            if (ActionKind::ResetIdleTurns === $action->kind) {
                 return $action->id;
             }
         }

@@ -107,7 +107,7 @@ final class MainStepsTest extends TestCase
     {
         $game = TurnGames::turns(TurnGames::setUp(7, TurnGames::ROBIN, TurnGames::KOALA), 4);
         $seat = (int) $game->state->activeSeat;
-        $after = ResolveGames::answer($game, 'reset_idle_turns=4', self::referee())->state;
+        $after = ResolveGames::answer($game, 'reset_idle_turns', self::referee())->state;
         $fact = new StepFact('reset_idle_turns', $seat);
         $moves = StepMoves::of($game->state, $after, $fact);
 

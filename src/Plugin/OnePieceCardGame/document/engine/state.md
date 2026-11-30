@@ -276,6 +276,11 @@ dans le tour qui vient de finir ; `turns: 6` sur la partie qu'il a finie.
 {"turns": 4, "limit": 6, "seats": [2, 2], "seatLimit": 3}
 ```
 
+**C'est là que se lit le compte que remet `reset_idle_turns`** : l'action est servie dans `legalActions` sous un
+identifiant nu, sans valeur (`{"id": "reset_idle_turns", "kind": "reset_idle_turns", …, "value": null}`,
+[ADR 0481](../../../../../docs/adr/0481-trois-reponses-de-raulnet-sur-la-remise-a-zero-du-compte-des-tours-passes-one-piece.md),
+point 3) ; l'écran et l'appelant d'une politique CPU lisent le compte ici.
+
 **À côté de l'état**, la projection sert `derived` — par identité visible du terrain et de la main que le siège voit :
 `power`, `cost`, `keywords` (les `EffectKeyword` qu'elle a), `don` (les DON!! qui lui sont données), une clef absente
 disant « pas de telle valeur » ([`OnePieceDerivedValues`](../../Service/GameSetup/OnePieceDerivedValues.php)) —, et

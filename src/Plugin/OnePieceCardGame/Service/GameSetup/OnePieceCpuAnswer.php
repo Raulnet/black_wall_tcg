@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Service\GameSetup;
 
 use App\Core\Session\Exception\SessionActionRefusedException;
+use App\Plugin\OnePieceCardGame\Game\End\IdleTurns;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Policy\CpuAnswers;
 use App\Plugin\OnePieceCardGame\Game\Policy\PolicyAnswer;
@@ -25,6 +26,11 @@ use App\Plugin\OnePieceCardGame\Game\Request\Offer;
  * **The offer a CPU sees is `CpuAnswers::of()`**, the engine's offer without the gestures of the buffer, as in the
  * Draft; an offer left with nothing a CPU may answer, an answer of its own offer refused, or an exception of the engine
  * is a defect, refused with the engine's own words (`engine_defect`), never retried.
+ *
+ * <a id="face-a-un-humain"></a>
+ * **Who holds the opposing seat is told by the caller** (`$againstCpu`, read from the session's seats by
+ * `OnePieceSessionAdvance`): a CPU resets the count of the turns passed at the limit against a CPU only (ADR 0481,
+ * point 2; `Game/Policy/CpuAnswers#face-a-un-humain`) — the seat's controller never enters `Game/` (ADR 0065).
  */
 final class OnePieceCpuAnswer
 {
@@ -38,6 +44,7 @@ final class OnePieceCpuAnswer
         Offer $offer,
         SeatPolicy $policy,
         PolicyChance $chance,
+        bool $againstCpu,
     ): OnePieceCpuDecision {
         $seat = $offer->request->seat;
         $answers = [];
@@ -46,7 +53,8 @@ final class OnePieceCpuAnswer
                 'The `%s` request offers no answer but gestures of the buffer, which a CPU seat never makes.',
                 $offer->request->kind->value,
             ), $offer->request->kind->rule());
-            $reset = CpuAnswers::atTheLimit($offer); // ADR 0469: taken at once at the limit, never drawn
+            // ADR 0469, 0481: taken at once at the limit and against a CPU only, never drawn
+            $reset = CpuAnswers::atTheLimit($offer, IdleTurns::passed($game->state), $againstCpu);
             $chosen = null === $reset ? $policy->choose($cpu, $chance) : new PolicyAnswer($reset, $chance);
             $chance = $chosen->chance;
             $answers[] = $chosen->actionId;

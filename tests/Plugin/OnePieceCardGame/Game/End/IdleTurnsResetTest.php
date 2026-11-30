@@ -13,13 +13,21 @@ use App\Plugin\OnePieceCardGame\Game\Fact\FactApplier;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Policy\CpuAnswers;
+use App\Plugin\OnePieceCardGame\Game\Policy\PolicyAnswer;
+use App\Plugin\OnePieceCardGame\Game\Policy\PolicyChance;
 use App\Plugin\OnePieceCardGame\Game\Policy\PolicyName;
+use App\Plugin\OnePieceCardGame\Game\Policy\SeatPolicy;
 use App\Plugin\OnePieceCardGame\Game\Request\ActionKind;
 use App\Plugin\OnePieceCardGame\Game\Request\LegalAction;
+use App\Plugin\OnePieceCardGame\Game\Request\Offer;
 use App\Plugin\OnePieceCardGame\Game\Run\DeckLists;
 use App\Plugin\OnePieceCardGame\Game\Run\DraftGame;
 use App\Plugin\OnePieceCardGame\Game\Run\GameLimits;
+use App\Plugin\OnePieceCardGame\Game\State\EndCause;
+use App\Plugin\OnePieceCardGame\Game\State\GameResult;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\StatePolicy;
+use App\Plugin\OnePieceCardGame\Service\GameSetup\OnePieceCpuAnswer;
 use App\Tests\Plugin\OnePieceCardGame\Game\Play\PlayGames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Setup\SetupGames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Turn\TurnGames;
@@ -28,7 +36,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * One-piece E5/4.36.1 — what ADR 0469 adds to the draw of six turns passed (ADR 0462): an answer to the request of an
  * effect counts in its seat's own turn, an action resets the count once it has begun, and a CPU takes it at the limit
- * only. On real games of the Draft (seed 7, Robin against Koala), and on the three games of the protocol that the draw
+ * only — and, since E5/4.36.2 (ADR 0481), only against a CPU, under the bare identifier `reset_idle_turns`.
+ * On real games of the Draft (seed 7, Robin against Koala), and on the three games of the protocol that the draw
  * ended before.
  */
 final class IdleTurnsResetTest extends TestCase
@@ -45,7 +54,7 @@ final class IdleTurnsResetTest extends TestCase
 
         $game = TurnGames::endMainPhase($game);
         self::assertSame([2, 1], [$game->state->turn, IdleTurns::passed($game->state)]);
-        self::assertSame(['reset_idle_turns=1'], self::resets($game));
+        self::assertSame(['reset_idle_turns'], self::resets($game));
         $played = PlayGames::playWhatPays(TurnGames::turns($game, 3), 1)['game'];
         self::assertSame([6, 5, 0], [$played->state->turn, $played->state->lastGestureTurn, IdleTurns::passed($played->state)]);
         self::assertSame([], self::resets($played), 'a card played at turn 5 counted: its count is nil again');
@@ -56,9 +65,9 @@ final class IdleTurnsResetTest extends TestCase
     {
         $game = TurnGames::turns(TurnGames::setUp(7, TurnGames::ROBIN, TurnGames::KOALA), 4);
         self::assertSame([5, 4], [$game->state->turn, IdleTurns::passed($game->state)]);
-        self::assertSame(['reset_idle_turns=4'], self::resets($game));
+        self::assertSame(['reset_idle_turns'], self::resets($game));
 
-        $reset = PlayGames::answer($game, 'reset_idle_turns=4');
+        $reset = PlayGames::answer($game, 'reset_idle_turns');
         self::assertSame(SetupGames::bytes($game->state->withLastGestureTurn()), SetupGames::bytes($reset->state));
         self::assertSame([5, 0], [$reset->state->lastGestureTurn, IdleTurns::passed($reset->state)]);
         $facts = $reset->log->facts;
@@ -112,16 +121,20 @@ final class IdleTurnsResetTest extends TestCase
         $referee = SetupGames::referee();
         $game = TurnGames::setUp(7, TurnGames::ROBIN, TurnGames::KOALA);
         $taken = [];
+        $human = [];
         for ($turn = 1; $turn <= 6; ++$turn) {
             $offer = $referee->offer($game) ?? self::fail('a main request');
             $cpu = CpuAnswers::of($offer) ?? self::fail('a CPU answer');
             $kinds = array_map(static fn (LegalAction $action): ActionKind => $action->kind, $cpu->actions);
             self::assertNotContains(ActionKind::ResetIdleTurns, $kinds);
-            $taken[] = CpuAnswers::atTheLimit($offer);
+            $passed = IdleTurns::passed($game->state);
+            $taken[] = CpuAnswers::atTheLimit($offer, $passed, true);
+            $human[] = CpuAnswers::atTheLimit($offer, $passed, false);
             $game = TurnGames::endMainPhase($game);
         }
 
-        self::assertSame([null, null, null, null, null, 'reset_idle_turns=5'], $taken);
+        self::assertSame([null, null, null, null, null, 'reset_idle_turns'], $taken);
+        self::assertSame([null, null, null, null, null, null], $human, 'facing a human, never (ADR 0481, point 2)');
     }
 
     /**
@@ -143,8 +156,88 @@ final class IdleTurnsResetTest extends TestCase
 
             self::assertSame('no_life', $played->end->cause, sprintf('%s / %s #%d', $first, $second, $seed));
             $answers = array_map(static fn (Fact $fact): ?string => $fact->answers, $resets);
-            self::assertSame(['reset_idle_turns=5'], $answers);
+            self::assertSame(['reset_idle_turns'], $answers);
         }
+    }
+
+    /**
+     * One-piece E5/4.36.2 — the action is served under the bare identifier, with no value (ADR 0481, point 3): the
+     * count is read in the state; the identifier of the count, `reset_idle_turns=4`, is refused as any unknown one.
+     */
+    public function test_the_action_is_served_bare_and_the_counted_identifier_is_refused(): void
+    {
+        $game = TurnGames::turns(TurnGames::setUp(7, TurnGames::ROBIN, TurnGames::KOALA), 4);
+        $offer = SetupGames::referee()->offer($game) ?? self::fail('a main request');
+        $served = array_values(array_filter($offer->actions, static fn (LegalAction $action): bool
+            => ActionKind::ResetIdleTurns === $action->kind));
+        self::assertSame([[
+            'id' => 'reset_idle_turns',
+            'kind' => 'reset_idle_turns',
+            'label' => ActionKind::ResetIdleTurns->label(),
+            'designates' => [],
+            'value' => null,
+        ]], array_map(static fn (LegalAction $action): array => $action->toArray(), $served));
+        $count = ['turns' => 4, 'limit' => 6, 'seats' => [2, 2], 'seatLimit' => 3];
+        self::assertSame($count, IdleTurns::served($game->state), 'the count, read in the state');
+
+        $ruling = SetupGames::referee()->answer($game, $offer->request->seat, 'reset_idle_turns=4');
+        self::assertNull($ruling->verdict->action);
+        self::assertSame('"reset_idle_turns=4" is not a legal action of the `main` request.', $ruling->verdict->reason);
+        self::assertSame($game, $ruling->game, 'nothing recorded');
+    }
+
+    /**
+     * One-piece E5/4.36.2 — a CPU facing a human who passes their turns does not reset the count, and the game ends
+     * drawn at the sixth turn passed (ADR 0481, point 2); the same CPU facing a CPU takes the reset at the limit. The
+     * CPU answers through the session's own path (`OnePieceCpuAnswer`), its policy a test one that only ends its Main
+     * phase; the human seat only ends its Main phase.
+     */
+    public function test_a_cpu_facing_a_human_who_passes_lets_the_game_end_drawn(): void
+    {
+        foreach ([false, true] as $againstCpu) {
+            $game = TurnGames::setUp(7, TurnGames::ROBIN, TurnGames::KOALA);
+            $cpu = 1 - (int) $game->state->activeSeat;
+            $answers = [];
+            while (null === $game->state->outcome && $game->state->turn <= 7) {
+                if ($cpu !== $game->state->activeSeat) {
+                    $game = TurnGames::endMainPhase($game);
+                    continue;
+                }
+                $offer = SetupGames::referee()->offer($game) ?? self::fail('a main request');
+                $chance = StatePolicy::chance($game->state, $cpu);
+                $referee = SetupGames::referee();
+                $decision = OnePieceCpuAnswer::answer($referee, $game, $offer, self::passing(), $chance, $againstCpu);
+                $answers = [...$answers, ...$decision->answers];
+                $game = $decision->game;
+            }
+
+            if ($againstCpu) {
+                self::assertNull($game->state->outcome, 'facing a CPU, the reset saves the game');
+                self::assertContains('reset_idle_turns', $answers);
+                continue;
+            }
+            self::assertSame([6, GameResult::Draw, EndCause::IdleTurns], [
+                $game->state->turn, $game->state->outcome?->result, $game->state->outcome?->cause,
+            ]);
+            self::assertNotContains('reset_idle_turns', $answers);
+            self::assertSame(['end_main_phase', 'end_main_phase', 'end_main_phase'], $answers);
+        }
+    }
+
+    /** A CPU policy of a test: it only ends its Main phase (ADR 0065 — the engine only offers). */
+    private static function passing(): SeatPolicy
+    {
+        return new class () implements SeatPolicy {
+            public function name(): PolicyName
+            {
+                return PolicyName::default();
+            }
+
+            public function choose(Offer $offer, PolicyChance $chance): PolicyAnswer
+            {
+                return new PolicyAnswer('end_main_phase', $chance);
+            }
+        };
     }
 
     /** @return list<string> */

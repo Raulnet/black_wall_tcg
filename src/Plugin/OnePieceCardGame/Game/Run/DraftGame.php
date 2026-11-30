@@ -12,6 +12,7 @@ use App\Plugin\OnePieceCardGame\Game\Cost\UnofferedActivations;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\DraftRules;
 use App\Plugin\OnePieceCardGame\Game\Effect\Readers;
+use App\Plugin\OnePieceCardGame\Game\End\IdleTurns;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Policy\CpuAnswers;
 use App\Plugin\OnePieceCardGame\Game\Policy\PolicyAnswer;
@@ -93,7 +94,8 @@ final readonly class DraftGame
                 ), $offer->request->kind->rule()), $tally);
             }
             $chance = StatePolicy::chance($game->state, $seat);
-            $reset = CpuAnswers::atTheLimit($offer); // ADR 0469: taken at once at the limit, never drawn
+            // ADR 0469, 0481: taken at once at the limit, never drawn — both seats of the Draft are CPUs
+            $reset = CpuAnswers::atTheLimit($offer, IdleTurns::passed($game->state), true);
             $answer = null === $reset ? $policies[$seat]->choose($cpu, $chance) : new PolicyAnswer($reset, $chance);
             $game = new LiveGame(StatePolicy::picked($game->state, $answer->chance), $game->buffer, $game->log);
             try {

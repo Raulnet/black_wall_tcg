@@ -108,7 +108,8 @@ final readonly class OnePieceSessionAdvance
         $game = new LiveGame($state);
         $offer = $referee->offer($game) ?? throw new \LogicException('A pending request has an offer.');
         $chance = StatePolicy::chance($state, $index);
-        $decision = OnePieceCpuAnswer::answer($referee, $game, $offer, $policy->policy(), $chance);
+        $againstCpu = !self::seat($session, 1 - $index)->isHuman(); // ADR 0481, point 2
+        $decision = OnePieceCpuAnswer::answer($referee, $game, $offer, $policy->policy(), $chance, $againstCpu);
         $fact = $decision->fact();
         $after = StatePolicy::picked($decision->game->state, $decision->chance);
         $snapshot = $this->written($session, $state, $after);

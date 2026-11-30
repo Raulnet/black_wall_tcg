@@ -28,8 +28,10 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * <a id="remettre-a-zero"></a>
  * **Resetting the count** (ADR 0469, point 3) is an action of its own, `reset_idle_turns`: offered to the seat whose
  * turn it is, in its Main phase, only once the count has begun — at least one turn passed in a row, none of its
- * gestures counted yet this turn ([`IdleTurnsResetSource`](IdleTurnsResetSource.php)). Its value is the count it
- * resets (`reset_idle_turns=5`). Applied, it changes nothing but `GameState::$lastGestureTurn`
+ * gestures counted yet this turn ([`IdleTurnsResetSource`](IdleTurnsResetSource.php)). Its identifier is bare
+ * (ADR 0481, point 3): the count it resets is read in the state (`passed()`, served as `idleTurns`), never in the
+ * identifier. A CPU takes it at the limit against a CPU only (`Policy/CpuAnswers#remettre-a-zero`, ADR 0481, points
+ * 1 and 2). Applied, it changes nothing but `GameState::$lastGestureTurn`
  * ([`IdleTurnsReset`](IdleTurnsReset.php)): it is a gesture that counts, nothing more. A rule of the platform, like
  * the draw: it cites its decision (`RESET_RULE`).
 

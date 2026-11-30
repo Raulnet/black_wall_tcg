@@ -443,7 +443,7 @@ joueur ; finir la phase Principale mène, par les pas imposés, à la demande `m
 | `6.3.1` | `DrawPhase` (procédure) | le joueur actif pioche une carte, sauf le premier joueur à son premier tour ; elle ne rencontre jamais un deck vide ([plus bas](#deck-vide)) |
 | `6.4` | `DonPhase` (procédure) | deux DON!! du deck DON!! passent redressées en zone de Coût (`3.9.3`), une au premier tour du premier joueur, ce qui reste quand le deck DON!! s'épuise (`6.4.2`, `6.4.3`) ; les premières dans l'ordre des identités. L'entrée en phase Principale appelle `6.5.1` |
 | `6.5.2` | `MainRequest` (procédure) | toute phase Principale sans demande ni combat pose la demande `main` au joueur actif — à l'entrée de la phase, et après chaque action résolue |
-| `ADR 0469` | `End/IdleTurnsResetSource`, `End/IdleTurnsReset` | « Remettre à zéro les tours passés » (`reset_idle_turns=N`), offerte quand le compte des tours passés a commencé ([La fin de la partie](#remettre-a-zero)) : le fait `reset_idle_turns` ne change que `lastGestureTurn` |
+| `ADR 0469` | `End/IdleTurnsResetSource`, `End/IdleTurnsReset` | « Remettre à zéro les tours passés » (`reset_idle_turns`, identifiant nu), offerte quand le compte des tours passés a commencé ([La fin de la partie](#remettre-a-zero)) : le fait `reset_idle_turns` ne change que `lastGestureTurn` |
 | `6.5.2.1` | `EndMainPhaseSource`, `TurnApplier` | « Fin de la phase Principale », toujours offerte, à côté des autres actions de phase Principale ([Jouer une carte](#jouer)) : le fait `end_main_phase` fait passer en phase de Fin |
 | `6.6` | `EndPhase` (procédure) | `6.6.1.1` — les effets `[Fin de votre tour]` ([plus bas](#fin-de-votre-tour)) —, puis `6.6.1.2` pour le joueur actif et `6.6.1.3` pour l'autre (places nommées), puis `6.6.1.4` : le tour suivant, l'adversaire actif, phase de Recharge |
 
@@ -808,14 +808,18 @@ avancé (`Turn/EndPhase`). Une défaite passe avant, le traitement des règles t
 
 <a id="remettre-a-zero"></a>
 
-**Une action remet le compte à zéro**, « Remettre à zéro les tours passés » (`reset_idle_turns=N`, `N` le compte qu'elle
-remet) : offerte au joueur au tour actif, en phase Principale, **seulement quand le compte a commencé** — au moins un tour
-passé de suite, aucun geste qui compte encore fait dans ce tour (`End/IdleTurnsResetSource`). Choisie, elle écrit le fait
-`reset_idle_turns`, qui ne change rien d'autre que `lastGestureTurn` (`End/IdleTurnsReset`) : la demande `main` reste
-posée, et le compte servi revient à zéro. Elle cite sa décision, `ADR 0469` (`IdleTurns::RESET_RULE`), comme la cause
-`idle_turns` cite la sienne. **Un siège CPU la prend d'office quand il est à la limite, jamais autrement**
-([plus bas](#cpu-a-la-limite)) ; deux joueurs présents peuvent donc faire durer une partie, et la règle ne finit plus
-que celles où personne ne se manifeste ([fiche E5/4.36.1](../../../../../docs/tasks/one-piece/E5-moteur/4.36.1-une-action-qui-remet-le-compte-des-tours-passes-a-zero-une-reponse-a-un-effet-compte.md)).
+**Une action remet le compte à zéro**, « Remettre à zéro les tours passés » (`reset_idle_turns`, un identifiant nu
+sans valeur : le compte se lit dans l'état, `idleTurns` —
+[ADR 0481](../../../../../docs/adr/0481-trois-reponses-de-raulnet-sur-la-remise-a-zero-du-compte-des-tours-passes-one-piece.md),
+point 3) : offerte au joueur au tour actif, en phase Principale, **seulement quand le compte a commencé** — au moins
+un tour passé de suite, aucun geste qui compte encore fait dans ce tour (`End/IdleTurnsResetSource`). Choisie, elle
+écrit le fait `reset_idle_turns`, qui ne change rien d'autre que `lastGestureTurn` (`End/IdleTurnsReset`) : la demande
+`main` reste posée, et le compte servi revient à zéro. Elle cite sa décision, `ADR 0469` (`IdleTurns::RESET_RULE`),
+comme la cause `idle_turns` cite la sienne. **Un siège CPU la prend d'office quand il est à la limite face à un CPU,
+jamais autrement** ([plus bas](#cpu-a-la-limite)) : un humain qui veut la nulle l'obtient en passant ses tours, et deux
+joueurs présents peuvent faire durer une partie — la règle ne finit que celles où personne ne se manifeste
+([fiche E5/4.36.1](../../../../../docs/tasks/one-piece/E5-moteur/4.36.1-une-action-qui-remet-le-compte-des-tours-passes-a-zero-une-reponse-a-un-effet-compte.md),
+[fiche E5/4.36.2](../../../../../docs/tasks/one-piece/E5-moteur/4.36.2-le-cpu-n-empeche-la-nulle-que-face-a-un-cpu-l-identifiant-reset-idle-turns-sans-le-compte.md)).
 
 <a id="abandon"></a>
 
@@ -1979,12 +1983,16 @@ gestes est un défaut, dit comme tel.
 
 <a id="cpu-a-la-limite"></a>
 
-**Un siège CPU remet le compte des tours passés à zéro à la limite, et seulement là** ([ADR 0469](../../../../../docs/adr/0469-quatre-reponses-de-raulnet-sur-la-partie-nulle-one-piece-et-une-action-qui-remet-le-compte-des-tours-passes-a-zero.md), point 3 ;
+**Un siège CPU remet le compte des tours passés à zéro à la limite face à un CPU, et seulement là**
+([ADR 0469](../../../../../docs/adr/0469-quatre-reponses-de-raulnet-sur-la-partie-nulle-one-piece-et-une-action-qui-remet-le-compte-des-tours-passes-a-zero.md), point 3 ;
+[ADR 0481](../../../../../docs/adr/0481-trois-reponses-de-raulnet-sur-la-remise-a-zero-du-compte-des-tours-passes-one-piece.md), points 1 et 2 ;
 `Policy/CpuAnswers#remettre-a-zero`) : l'offre qu'une politique reçoit ne porte jamais `reset_idle_turns` — un tirage par
 genre la prendrait au hasard dès le premier tour passé et déplacerait chaque partie où un tour passe —, et quand l'offre
-porte `reset_idle_turns=5`, le dernier tour avant la nulle (sa part `2 / 3`, celle de l'autre `3 / 3`), l'appelant la
-prend sans tirage, la chance de la politique inchangée (`Run/DraftGame`, `Service/GameSetup/OnePieceCpuAnswer`). Une
-décision, pas une règle : le moteur l'offre dès le premier tour passé.
+la porte avec un compte de 5 lu dans l'état (`End/IdleTurns::passed()`), le dernier tour avant la nulle (sa part
+`2 / 3`, celle de l'autre `3 / 3`), l'appelant la prend sans tirage, la chance de la politique inchangée
+(`Run/DraftGame`, `Service/GameSetup/OnePieceCpuAnswer`). **Face à un siège humain, jamais** : qui tient le siège
+adverse ne vit pas dans `Game/`, l'appelant le dit — le Draft n'a que des CPU, la session lit ses sièges
+(`OnePieceSessionAdvance`). Une décision, pas une règle : le moteur l'offre dès le premier tour passé, à tout siège.
 
 <a id="la-trace"></a>
 
