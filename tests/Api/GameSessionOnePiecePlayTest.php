@@ -165,7 +165,7 @@ final class GameSessionOnePiecePlayTest extends WebTestCase
 
     /**
      * Plays on — the first action offered, never a card — until a play the human must pay for opens its payment
-     * (one-piece E5/4.11; refused `payment_not_served` before it): the request it then awaits.
+     * (one-piece E5/4.11): the request it then awaits.
      */
     private function playUntilAPaymentOpens(int $id): ?string
     {

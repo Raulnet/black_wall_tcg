@@ -56,7 +56,8 @@ final class GameSessionOnePiecePaymentTest extends WebTestCase
         $due = $payment['due']['rest'];
         self::assertSame($before['sequence'], $sequence, 'opening writes no rank');
         self::assertSame(['seat' => 0, 'for' => ['kind' => 'play_card', 'card' => $payment['for']['card']],
-            'due' => ['rest' => $due], 'engaged' => []], $payment);
+            'due' => ['rest' => $due, 'return' => 0, 'cards' => 0], 'engaged' => [], 'returning' => [],
+            'chosen' => []], $payment);
         self::assertSame(['pay', 0], [$opened['awaiting']['kind'], $opened['awaiting']['seat']]);
         self::assertSame($before['journal'], $opened['journal']);
         self::assertSame($before['step'], $opened['step']);
@@ -215,13 +216,13 @@ final class GameSessionOnePiecePaymentTest extends WebTestCase
     }
 
     /**
-     * Fiche 6 — an activated effect's cost and an Event whose `[Principale]` owes its own are still refused by name.
-     * The human's `main` re-dealt as a NEW rank (a snapshot written by `OnePieceSessionState`, as `/advance` writes
-     * one): OP09-095 (« [Activation : Principale] … épuiser 1 de vos cartes DON!! et ce Personnage ») on its
-     * field, OP15-078 « [Principale] DON!! −2 : … » in its hand — both offered, both refused `payment_not_served`, and
-     * no line written.
+     * One-piece E5/4.24 — an activated effect's cost and an Event whose `[Principale]` owes its own are served now: the
+     * human's `main` re-dealt as a NEW rank (a snapshot written by `OnePieceSessionState`, as `/advance` writes one):
+     * OP09-095 (« [Activation : Principale] … épuiser 1 de vos cartes DON!! et ce Personnage ») on its field, OP15-078
+     * « [Principale] DON!! −2 : … » in its hand — each opens its buffer, its line written, no rank; declined, the line
+     * is gone. The payments themselves: `GameSessionOnePieceEffectCostTest`.
      */
-    public function test_an_activation_and_an_event_main_cost_stay_payment_not_served(): void
+    public function test_an_activation_and_an_event_main_cost_open_their_buffer(): void
     {
         $id = $this->create();
         [$opened] = $this->openAPayment($id);
@@ -244,13 +245,16 @@ final class GameSessionOnePiecePaymentTest extends WebTestCase
         ));
         self::assertCount(1, $activation, (string) json_encode($actions));
         self::assertContains('play_card:' . $event, $actions);
-        foreach ([$activation[0], 'play_card:' . $event] as $action) {
-            $refused = $this->act($id, $main['sequence'], $action);
-            self::assertResponseStatusCodeSame(422);
-            self::assertSame(['payment_not_served', '2.7.2'], [$refused['error']['code'], $refused['error']['rule']]);
-            self::assertNull($this->row($id), $action);
+        $cases = [[$activation[0], 'decline_cost', 'activate_effect'], ['play_card:' . $event, 'decline_play:' . $event,
+            'play_card']];
+        foreach ($cases as $case) {
+            $sequence = (int) $main['sequence'];
+            $payment = $this->gesture($id, $sequence, $case[0])['payment'];
+            self::assertSame($case[2], $payment['for']['kind']);
+            self::assertSame($sequence, $this->row($id)?->getSequence(), $case[0]);
+            self::assertNull($this->gesture($id, $sequence, $case[1])['payment']);
+            self::assertNull($this->row($id), $case[1]);
         }
-        self::assertNull($this->state($id)['payment']);
     }
 
     /**
@@ -326,7 +330,7 @@ final class GameSessionOnePiecePaymentTest extends WebTestCase
             }
             $answer = $this->act($id, $projection['sequence'], $action);
             if (false === ($answer['success'] ?? false)) {
-                continue; // a payment the routes do not serve (an Event's `[Principale]` cost)
+                continue;
             }
             $body = $answer['data'];
             if (null === $body['payment']) {
@@ -344,7 +348,7 @@ final class GameSessionOnePiecePaymentTest extends WebTestCase
 
     /**
      * The answer that moves on without paying anything: end the main phase, decline a block or a counter, else the
-     * first action offered (a `counter_event` opens a payment the routes do not serve either).
+     * first action offered.
      *
      * @param list<string> $actions
      */

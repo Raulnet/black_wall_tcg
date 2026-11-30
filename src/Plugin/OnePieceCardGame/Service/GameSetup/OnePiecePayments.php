@@ -8,7 +8,6 @@ use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
 use App\Plugin\OnePieceCardGame\Entity\OnePiecePaymentBufferRow;
 use App\Plugin\OnePieceCardGame\Game\Fact\Fact;
-use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
 use App\Plugin\OnePieceCardGame\Game\PaymentBuffer;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Repository\OnePiecePaymentBufferRowRepository;
@@ -19,20 +18,22 @@ use Doctrine\ORM\EntityManagerInterface;
  * The payment buffer of a human seat kept between two requests in its line (ADR 0363, one-piece E5/4.11).
  *
  * <a id="relire"></a>
- * **Re-read from `PaymentBuffer::toArray()`**, which carries what the buffer is for, the amounts due and the DON!!
- * engaged: nothing in `Game/` changes. The one field it does not carry, `about` (the cards the requests of an Event's
- * `[Principale]` cost name), is never needed: only a SERVED buffer is ever written ([below](#servi)).
+ * **Re-read from `PaymentBuffer::toArray()`**, which carries what the buffer is for — its fact, with the cards of the
+ * cost already chosen in its payment —, the amounts due (DON!! to rest, to return, cards still to choose) and the
+ * DON!! engaged, plus `about`, the one field `toArray()` does not carry, written beside it: the card the requests of
+ * the payment name — the card of an activation, of an Event, of the effect whose cost awaits (`Cost/CostGestures`).
+ * Nothing in `Game/` changes.
  *
  * <a id="nulle"></a>
  * **A line that does not carry the game's last rank is void**: ignored and deleted where it is read. A rollback, or
  * any rank written since, loses the buffer without the Core knowing it exists (ADR 0224).
  *
  * <a id="servi"></a>
- * **What is served** (fiche 6): a cost paid by resting DON!! only, nothing to return and no card to choose — the cost
- * of a card played (`play_card`), and the cost of an Event `[Contre]` activated at the Counter step (`counter`, ADR
- * 0427, one-piece E5/4.30: the card's cost, then its effect's own when that too is DON!! to rest). An activation, an
- * Event whose `[Principale]` owes its own cost and a `[Contre]` whose own cost returns DON!! or chooses cards open
- * another buffer, refused by name (`payment_not_served`) by the caller, never written.
+ * **What is served: every buffer the engine opens** (one-piece E5/4.24) — the cost of a card played (`play_card`, an
+ * Event's `[Principale]` cost with it, ADR 0255), of an Event `[Contre]` (`counter`, ADR 0427, one-piece E5/4.30), of an
+ * activation (`activate_effect`, 6.5.4.1) and of a cost awaiting in the resolution, « You may … : » answered
+ * `apply_effect` (`respond_to_effect`, 8.3.1.4) — by resting DON!! (①), returning them (`DON!! −X`, 8.3.1.6) and
+ * choosing the cards the cost takes (8.4.4). No payment is refused for its form any more.
  *
  * <a id="d-avance"></a>
  * **The DON!! engaged ahead of any card** (ADR 0424, one-piece E5/4.29, `OnePieceDonsAhead`) share the line, under
@@ -113,7 +114,8 @@ final readonly class OnePiecePayments
 
             return;
         }
-        $data = [...$buffer->toArray(), ...($ahead->isEmpty() ? [] : ['ahead' => $ahead->toArray()])];
+        $about = $buffer->isEmpty() ? [] : ['about' => $buffer->about];
+        $data = [...$buffer->toArray(), ...$about, ...($ahead->isEmpty() ? [] : ['ahead' => $ahead->toArray()])];
         if (null === $row) {
             $this->entityManager->persist(new OnePiecePaymentBufferRow($session, $sequence, $data));
 
@@ -132,26 +134,7 @@ final readonly class OnePiecePayments
         }
     }
 
-    /**
-     * [Above](#servi) — the payment of a card played or of an Event `[Contre]`, by resting DON!! only. The buffer of a
-     * `counter` is about its Event (`Cost/CostGestures::opened()`), which a line re-read no longer says (#relire).
-     */
-    public static function served(PaymentBuffer $buffer): bool
-    {
-        $for = $buffer->for;
-        if (null === $for || 0 !== $buffer->dueReturn || 0 !== $buffer->cardsDue || [] !== $buffer->returning
-            || [] !== $for->payment->cards) {
-            return false;
-        }
-
-        return match ($for->kind) {
-            FactKind::PlayCard => [] === $buffer->about,
-            FactKind::Counter => [] === $buffer->about || $for->cards === $buffer->about,
-            default => false,
-        };
-    }
-
-    /** @param array<string, mixed> $data `PaymentBuffer::toArray()` of a served buffer, or of none (#d-avance) */
+    /** @param array<string, mixed> $data `PaymentBuffer::toArray()` and `about`, or no buffer (#d-avance) */
     private static function rebuilt(array $data): PaymentBuffer
     {
         $for = $data['for'] ?? null;
@@ -172,6 +155,7 @@ final readonly class OnePiecePayments
             $ids($engaged['rest'] ?? []),
             $ids($engaged['return'] ?? []),
             (int) ($due['cards'] ?? 0),
+            $ids($data['about'] ?? []),
         );
     }
 }

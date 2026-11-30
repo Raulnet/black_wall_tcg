@@ -17,13 +17,6 @@ enum OnePieceRefusal: string
     /** The identifier is not in the offer of the request pending (`Offer::judge()`). */
     case NotOffered = 'not_offered';
 
-    /**
-     * The action would open a payment of a HUMAN seat the routes do not serve: an activated effect's cost, an Event's
-     * `[Principale]` cost, a `[Contre]`'s own cost returning DON!! or choosing cards — only the cost of a card played
-     * or of an Event `[Contre]`, by resting DON!!, is (`OnePiecePayments#servi`).
-     */
-    case PaymentNotServed = 'payment_not_served';
-
     /** The state is not at rest: imposed steps come first, through `/advance`. */
     case GameAdvancing = 'game_advancing';
 

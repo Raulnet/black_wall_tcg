@@ -13,7 +13,6 @@ use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\PaymentBuffer;
 use App\Plugin\OnePieceCardGame\Game\Request\ActionKind;
 use App\Plugin\OnePieceCardGame\Game\Request\Offer;
-use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -27,20 +26,20 @@ use Doctrine\ORM\EntityManagerInterface;
  *
  * <a id="refuse"></a>
  * **Refused, it is a journal line and no snapshot** (`outcome: refused`, the rule's message word for word, a code of
- * `OnePieceRefusal`), then a `SessionActionRefusedException` the route turns into a `422`. Five refusals: the game is
- * over; the state is not at rest; the request waits for the other seat; the identifier is not in the offer; and the
- * action would open a payment the routes do not serve — an activation, an Event whose `[Principale]` owes its own cost,
- * an Event `[Contre]` whose own cost returns DON!! or chooses cards (`payment_not_served`,
- * [the buffer](OnePiecePayments.php#servi)).
+ * `OnePieceRefusal`), then a `SessionActionRefusedException` the route turns into a `422`. Four refusals: the game is
+ * over; the state is not at rest; the request waits for the other seat; the identifier is not in the offer. Every
+ * payment the engine opens is served ([the buffer](OnePiecePayments.php#servi), one-piece E5/4.24).
  *
  * <a id="tampon"></a>
  * **A gesture of the payment buffer is neither a fact nor a rank** (ADR 0224, ADR 0363, one-piece E5/4.11): the buffer
  * is re-read from its line (`OnePiecePayments`), the answer judged against the offer of the game WITH it (its `pay`
- * request), and the line written — `play_card` opens it, `counter_event` too (ADR 0427, one-piece E5/4.30),
- * `engage_don` and `disengage_don` overwrite it, `decline_play` and `decline_cost` delete it —; no snapshot, no journal
- * line, and the LAST rank is returned unchanged, its projection serving the buffer. `pay_cost` makes the payment: one
- * `play_card` or `counter` fact with its payment, its rank, its journal line written as a CPU's ([below](#paye)), and
- * the line deleted — one flush, one transaction.
+ * request), and the line written — `play_card` opens it, `counter_event` too (ADR 0427, one-piece E5/4.30), and so do
+ * `activate_effect` and the « Yes » (`apply_effect`) to a cost awaiting in the resolution (one-piece E5/4.24) —,
+ * `engage_don`, `disengage_don`, `return_don` and a `choose_target` of the cost's cards overwrite it, `decline_play`,
+ * `decline_cost` and a `choose_nothing` of the cost's cards delete it —; no snapshot, no journal line, and the LAST rank
+ * is returned unchanged, its projection serving the buffer. `pay_cost` (or the last card of the cost chosen when no
+ * DON!! is owed) makes the payment: one fact with its payment, its rank, its journal line written as a CPU's
+ * ([below](#paye)), and the line deleted — one flush, one transaction.
  *
  * <a id="d-avance"></a>
  * **The DON!! engaged ahead of any card** (ADR 0424, one-piece E5/4.29, `OnePieceDonsAhead`): during the `main` of
@@ -109,14 +108,6 @@ final readonly class OnePieceSessionAnswer
 
             return $this->accepted($session, $state, $ruling->game, $actionId, $paid ? null : $offer, $left);
         }
-        if (!$ruling->game->buffer->isEmpty() && !OnePiecePayments::served($ruling->game->buffer)) {
-            $refuse(RequestKind::Pay->rule(), sprintf(
-                '"%s" opens a payment the routes do not serve yet: only the cost of a card played or of an Event '
-                . '[Contre], by resting DON!!, is (ADR 0224, one-piece E5/4.11, ADR 0427).',
-                $actionId,
-            ), OnePieceRefusal::PaymentNotServed, $offer);
-        }
-
         return $this->gestured($session, $latest, $state, $ahead, $game, $ruling->game);
     }
 
@@ -184,9 +175,11 @@ final readonly class OnePieceSessionAnswer
      * ahead that rank still carries (`OnePieceDonsAhead::carried()`), or deleted.
      *
      * <a id="paye"></a>
-     * **Paid through the buffer** (`$offer` null), its journal line is the one a CPU writes for the same play: the
-     * play answered as `action_id`, the `main` offer of the same state as alternatives, and `detail.answers` — the
-     * play, then `pay_cost`; the gestures between them are no decision (ADR 0224).
+     * **Paid through the buffer** (`$offer` null), its journal line is the one a CPU writes for the same answer: the
+     * answer that opened the buffer as `action_id` (a play, an activation, an `apply_effect`), the offer of the same
+     * state as alternatives (`main`, `counter`, the `choice` of the cost), and `detail.answers` — that answer, then the
+     * gesture that paid (`pay_cost`, or the last card of the cost chosen); the gestures between them are no decision
+     * (ADR 0224).
      */
     private function accepted(
         GameSession $session,

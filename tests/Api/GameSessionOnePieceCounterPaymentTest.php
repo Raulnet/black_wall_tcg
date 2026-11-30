@@ -45,8 +45,8 @@ final class GameSessionOnePieceCounterPaymentTest extends WebTestCase
 
         $opened = $this->act($sequence, 'counter_event:' . $card);
         self::assertSame($sequence, $opened['sequence']);
-        self::assertSame(['seat' => 0, 'for' => ['kind' => 'counter', 'card' => $card], 'due' => ['rest' => 1],
-            'engaged' => []], $opened['payment']);
+        self::assertSame(['seat' => 0, 'for' => ['kind' => 'counter', 'card' => $card],
+            'due' => ['rest' => 1, 'return' => 0, 'cards' => 0], 'engaged' => [], 'returning' => [], 'chosen' => []], $opened['payment']);
         self::assertSame(['kind' => 'pay', 'seat' => 0, 'about' => [$card], 'amount' => 1], $opened['awaiting']);
         self::assertSame([
             'decline_cost',
@@ -101,8 +101,8 @@ final class GameSessionOnePieceCounterPaymentTest extends WebTestCase
         $opponent = $this->projectionOf($sequence, 1);
         $place = $opponent['payment']['for']['card'];
         self::assertMatchesRegularExpression('/^s0-hand-\d\d$/', $place);
-        self::assertSame(['seat' => 0, 'for' => ['kind' => 'counter', 'card' => $place], 'due' => ['rest' => 1],
-            'engaged' => [$don]], $opponent['payment']);
+        self::assertSame(['seat' => 0, 'for' => ['kind' => 'counter', 'card' => $place],
+            'due' => ['rest' => 1, 'return' => 0, 'cards' => 0], 'engaged' => [$don], 'returning' => [], 'chosen' => []], $opponent['payment']);
         self::assertSame([null, []], [$opponent['awaiting'], $opponent['legalActions']]);
         self::assertNotContains($card, array_column($opponent['state']['seats'][0]['zones']['hand'], 'id'));
         $spectator = $this->projectionOf($sequence, null);
