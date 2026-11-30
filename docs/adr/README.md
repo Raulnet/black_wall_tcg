@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**412 ADR.**
+**413 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -418,3 +418,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0472](0472-quatre-reponses-de-raulnet-sur-les-tours-passes-a-l-ecran-one-piece-la-part-de-chacun-le-bouton-pres-de-la-fin-de-phase-je-continue.md) | 2026-11-30 | acceptée | Quatre réponses de Raulnet sur les tours passés à l'écran One Piece : la part de chacun, le bouton près de la fin de phase, « Je continue » |
 | [0474](0474-deux-reponses-de-raulnet-sur-la-fenetre-de-detail-one-piece-la-croissance-amortie-de-moitie-l-en-tete-grandit-aussi.md) | 2026-11-30 | acceptée | Deux réponses de Raulnet sur la fenêtre de détail One Piece : la croissance amortie de moitié, l'en-tête grandit aussi |
 | [0475](0475-deux-reponses-de-raulnet-sur-la-mesure-de-cloture-one-piece-le-rang-qui-ne-pose-qu-une-demande-est-servi-par-une-liste-vide-le-genre-du-garde-se-lit-dans-les-etats.md) | 2026-11-30 | acceptée | Deux réponses de Raulnet sur la mesure de clôture One Piece : le rang qui ne pose qu'une demande est servi par une liste vide, le genre du garde se lit dans les états |
+| [0476](0476-les-familles-de-rangs-partial-que-la-mesure-de-cloture-one-piece-nomme-s-ouvrent-toutes-dans-l-ordre-du-compte.md) | 2026-11-30 | acceptée | Les familles de rangs `partial` que la mesure de clôture One Piece nomme s'ouvrent toutes, dans l'ordre du compte |
