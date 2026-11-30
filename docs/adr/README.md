@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**410 ADR.**
+**411 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -416,3 +416,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0470](0470-la-fenetre-de-detail-one-piece-la-carte-a-30-pour-cent-de-la-hauteur-le-texte-toujours-a-droite-le-menu-au-trait-fin.md) | 2026-11-30 | acceptée — remplace le point 1 de l'ADR 0465 | La fenêtre de détail One Piece : la carte à 30 % de la hauteur, le texte toujours à droite, le menu au trait fin |
 | [0471](0471-trois-reponses-de-raulnet-sur-la-fenetre-de-detail-one-piece-l-ecran-etroit-laisse-le-jeton-du-trait-garde-le-texte-suit-la-hauteur.md) | 2026-11-30 | acceptée | Trois réponses de Raulnet sur la fenêtre de détail One Piece : l'écran étroit laissé, le jeton du trait gardé, le texte suit la hauteur |
 | [0472](0472-quatre-reponses-de-raulnet-sur-les-tours-passes-a-l-ecran-one-piece-la-part-de-chacun-le-bouton-pres-de-la-fin-de-phase-je-continue.md) | 2026-11-30 | acceptée | Quatre réponses de Raulnet sur les tours passés à l'écran One Piece : la part de chacun, le bouton près de la fin de phase, « Je continue » |
+| [0474](0474-deux-reponses-de-raulnet-sur-la-fenetre-de-detail-one-piece-la-croissance-amortie-de-moitie-l-en-tete-grandit-aussi.md) | 2026-11-30 | acceptée | Deux réponses de Raulnet sur la fenêtre de détail One Piece : la croissance amortie de moitié, l'en-tête grandit aussi |

@@ -62,6 +62,7 @@ Ouverte le 2026-11-23 ([ADR 0364](../../../adr/0364-le-moteur-one-piece-sort-du-
 | [4.37.1](4.37.1-la-fenetre-de-detail-la-carte-a-gauche-le-texte-a-droite-un-menu-sans-contour-le-retour-en-premier.md) | La fenêtre de détail : la carte à gauche, le texte à droite ; un menu sans contour ; le retour en premier | V4 |
 | [4.37.2](4.37.2-la-carte-de-la-fenetre-a-30-pour-cent-de-la-hauteur-le-texte-toujours-a-droite-le-menu-au-trait-fin.md) | La carte de la fenêtre à 30 % de la hauteur, le texte toujours à droite, le menu au trait fin | V4 |
 | [4.37.3](4.37.3-le-texte-de-la-fenetre-de-detail-suit-la-hauteur-de-l-ecran.md) | Le texte de la fenêtre de détail suit la hauteur de l'écran | V4 |
+| [4.37.4](4.37.4-la-fenetre-de-detail-grandit-de-moitie-son-en-tete-aussi.md) | La fenêtre de détail grandit de moitié, son en-tête aussi | V4 |
 | [4.38](4.38-les-tours-passes-a-l-ecran-le-compte-le-bouton-qui-le-remet-a-zero-la-nulle.md) | Les tours passés à l'écran : le compte, le bouton qui le remet à zéro, la nulle | V4 |
 | [5.1](5.1-la-cloture-une-partie-entiere-jouee-a-l-ecran-les-lignes-de-la-liste-rattachees.md) | La clôture : une partie entière jouée à l'écran, les lignes de la liste rattachées | V5 |
 
