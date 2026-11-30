@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**414 ADR.**
+**415 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -420,3 +420,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0475](0475-deux-reponses-de-raulnet-sur-la-mesure-de-cloture-one-piece-le-rang-qui-ne-pose-qu-une-demande-est-servi-par-une-liste-vide-le-genre-du-garde-se-lit-dans-les-etats.md) | 2026-11-30 | acceptée | Deux réponses de Raulnet sur la mesure de clôture One Piece : le rang qui ne pose qu'une demande est servi par une liste vide, le genre du garde se lit dans les états |
 | [0476](0476-les-familles-de-rangs-partial-que-la-mesure-de-cloture-one-piece-nomme-s-ouvrent-toutes-dans-l-ordre-du-compte.md) | 2026-11-30 | acceptée | Les familles de rangs `partial` que la mesure de clôture One Piece nomme s'ouvrent toutes, dans l'ordre du compte |
 | [0477](0477-l-etape-du-combat-franchie-est-servie-par-un-genre-de-mouvement-nouveau-battle-step-one-piece.md) | 2026-11-30 | acceptée | L'étape du combat franchie est servie par un genre de mouvement nouveau, `battle_step` (One Piece) |
+| [0478](0478-le-static-setupgames-corpus-reste-comme-exception-nommee-et-le-garde-des-static-de-donnee-entre.md) | 2026-11-30 | acceptée | Le `static` `SetupGames::$corpus` reste, comme exception nommée ; le garde des `static` de donnée entre |
