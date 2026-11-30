@@ -387,6 +387,10 @@ test('un Personnage attaque un Personnage adverse épuisé ; la comparaison jou�
         // L'issue est celle que le combat a servie : ratée, le rebond (4.9) ; passée, le K.O.
         const attack = served.derived[mine].power;
         const defense = served.derived[rested].power;
+        // L'issue se joue APRÈS la frappe du choc (`clash`, puis `rebound` ou `ko`, ~750 ms) : elle s'attend, elle ne se
+        // lit pas au premier relevé — le rang servi peut être posé avant que l'écran ait fini de le jouer.
+        await expect.poll(async () => (await played(page)).some((entry) => ['rebound', 'ko'].includes(entry[0])),
+            { timeout: 30_000 }).toBe(true);
         const seen = await played(page);
         const clash = seen.find((entry) => entry[0] === 'clash');
         console.log(`graine 7, tour 8 : ${mine} (${attack}) attaque ${rested} (${defense}) : `
