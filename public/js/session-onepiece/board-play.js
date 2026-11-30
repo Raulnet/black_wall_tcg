@@ -1,6 +1,6 @@
 /*
  * LE PLATEAU ONE PIECE JOUE LA PARTIE — one-piece E6/4.3, E6/4.5, E6/4.6, E6/4.6.1, E6/4.7, E6/4.8, E6/4.10, E6/4.11,
- * E6/4.12, E6/4.16, E6/4.17, E6/4.18, E6/4.19, E6/4.20, E6/4.23, E6/4.29, E6/4.30, E6/4.31.
+ * E6/4.12, E6/4.16, E6/4.17, E6/4.18, E6/4.19, E6/4.20, E6/4.23, E6/4.24, E6/4.29, E6/4.30, E6/4.31.
  * Le seul module qui ENVOIE : `POST /advance` tant que la
  * projection le demande, `POST /action` quand la partie attend le joueur, chacun `{seq, …}` au rang qu'il a lu
  * (`.agent/routing.md`) — rien d'autre.
@@ -54,7 +54,9 @@
  * concession — `game_over`, la bannière — et s'arrête ; si la boucle était déjà arrêtée, le pas se joue aussitôt. Un
  * refus se dit par la bulle de la règle sur le bouton, mot pour mot, et rien d'autre ne change.
  * Chaque réponse acceptée porte le rang neuf : son pas est joué (`board-step.js`, `board-anim.js`), ses lignes neuves
- * de journal écrites, puis l'état posé par le rendu de la 4.2. Un refus (`409`, `422`) se rend par la primitive
+ * de journal écrites, puis l'état posé par le rendu de la 4.2 — sous un jeton de pas (`board-skip.js`, E6/4.24) :
+ * « Skip » ou un clic sur le plateau saute à la fin du pas, un geste de l'adversaire se rejoue à `--op-speed: 1.5`.
+ * Un refus (`409`, `422`) se rend par la primitive
  * `refuse`, le message du serveur tel quel, puis l'état est relu par `GET /state`.
  *
  * Il ne joue que pour le joueur qui tient un siège humain, au dernier rang : une page ouverte à `?sequence=N`, ou
@@ -89,6 +91,7 @@ import { concedeTool } from './board-end-gesture.js';
 import { effectSeatOf, theirEffectAskHtml } from './board-effect.js';
 import { holdDetail } from './board-detail.js';
 import { closeCardMenu } from './board-card-menu.js';
+import { stepSkipper } from './board-skip.js';
 
 /** Ce que l'écran sait poser au joueur ; toute autre demande l'arrête. */
 const ASKED = [...Object.keys(ANSWERS), 'main', 'pay', 'block', 'counter', ATTACK_TARGET, DISCARD_CHARACTER, TRIGGER,
@@ -114,7 +117,7 @@ export async function play(root, context) {
     // `conceded` : la réponse acceptée de `/concede`, jouée par `finish()` ; `interrupt` : lâche la question en cours.
     const game = { ...context, root, current: context.data, seen: new Set(readJournal(context.data).map(idOf)),
         picked: [], drag: dragBoard(root), landing: null, paying: false, aimed: null, conceded: null,
-        finished: false, running: true, interrupt: null };
+        finished: false, running: true, interrupt: null, skipper: stepSkipper(root, window.OpAnim) };
     concedeTool(root, () => concede(game));
     try {
         await loop(game);
@@ -464,11 +467,19 @@ async function stepTo(game, next, chosen = [], played = null) {
     await pileClosed(game.root);
     const after = readBoard(next, game.viewer);
     const step = readStep(next);
+    // Un geste de l'adversaire : rejoué à la vitesse de l'épreuve (E6/4.24, ligne 8.6), sa tenue « il décide » comprise.
+    const theirs = Boolean(step && !NOBODY.includes(step.kind) && step.seat !== null && step.seat !== after.viewer);
+    // Un jeton par pas (E6/4.24, § 7 bis) : « Skip » ou un clic sur le plateau saute à la fin de CE pas, pose comprise ;
+    // il est fermé avant que la boucle ne pose la question suivante.
+    await game.skipper.step(theirs, () => replay(game, { next, after, step, theirs, chosen, played }));
+}
+
+async function replay(game, { next, after, step, theirs, chosen, played }) {
     // Le plateau posé avant ce rang (E6/4.20) : une bande déjà montrée ne se rejoue pas, un combat levé la referme.
     const before = readBoard(game.current, game.viewer);
-    if (step && !NOBODY.includes(step.kind) && step.seat !== null && step.seat !== after.viewer) {
+    if (theirs) {
         game.root.querySelector('[data-ask]').innerHTML = askHtml(before, game.t, { live: true, deciding: true, catalogue: game.catalogue });
-        await window.OpAnim.wait(window.OpAnim.t(game.root, DECIDING));
+        await game.skipper.wait(window.OpAnim.t(game.root, DECIDING));
     }
     const acting = effectSeatOf(step);
     if (acting !== null && acting !== after.viewer) {

@@ -43,7 +43,8 @@
 {% block body %}
     {% set board_text_keys = [
         'page.title', 'tools.aria', 'tools.resume', 'tools.keys', 'tools.hands', 'tools.hands_key', 'tools.journal',
-        'tools.games', 'tools.games_title', 'tools.rank_title', 'board.aria', 'board.error', 'seat.mine',
+        'tools.games', 'tools.games_title', 'tools.rank_title', 'board.aria', 'board.error', 'board.skip',
+        'board.skip_title', 'seat.mine',
         'seat.theirs', 'hand.mine', 'hand.theirs', 'hand.mine_count', 'hand.theirs_count', 'hand.theirs_bar',
         'hand.mine_bar', 'hand.key', 'side.aria', 'side.journal', 'side.journal_hint', 'side.journal_loading', 'side.journal_list', 'side.in_play', 'side.in_play_hint', 'phase.refresh',
         'phase.draw', 'phase.don', 'phase.main', 'phase.end', 'phase.aria', 'phase.battle_step', 'step.attack',
@@ -231,6 +232,14 @@
                 <p class="op-bd__state" aria-live="polite" data-state-sentence></p>
                 {# La flèche du combat (E6/4.8), tracée par `OpAnim` depuis `battle` : vide tant qu'aucune attaque n'a de cible. #}
                 <svg class="op-strike" aria-hidden="true"><path class="op-strike__halo"/><path/><polygon/></svg>
+                {# « Skip » (E6/4.24, ligne 8.6, § 7 bis) : montré par `board-skip.js` le temps d'un pas joué ; lui, ou un
+                   clic sur le plateau, saute à la fin du pas. Dans le cadre, au bout droit de la bande du milieu
+                   (`op-app.css`) : le rendu d'un état ne réécrit que les demi-pages, la bande et les mains. `hidden`
+                   en DERNIER : le bouton montré puis caché se sérialise comme la page rechargée (les e2e comparent le
+                   cadre au rendu direct, au même octet). #}
+                <button type="button" class="op-btn op-skip" data-skip
+                        title="{{ 'board.skip_title'|trans({}, 'onepiece_board') }}" hidden>
+                    {{- 'board.skip'|trans({}, 'onepiece_board') }}<span aria-hidden="true"> ▸▸</span></button>
             </div>
             {# La confirmation de « Concéder » (3.14) : une feuille d'outil sur la colonne du plateau, Échap l'annule. #}
             <div class="op-veil op-veil--light" data-concede hidden>

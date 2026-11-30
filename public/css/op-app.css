@@ -231,3 +231,17 @@
    dit rien à qui ne la voit pas. */
 .op-ink .op-score__idle.is-warn { color: var(--op-stamp); }
 .op-ink .op-score__warn { font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+
+/* « Skip » (E6/4.24, ligne 8.6, § 7 bis) : le thème ne porte pas ce bouton — l'épreuve le dessine dans son cadre de
+   page (`.pf-skip`, fixé au-dessus du plateau), hors de la couche. Ici il se pose dans le cadre (`.op-bd`, où `--u` est
+   défini), au bout droit de la bande du milieu, que les phases laissent vide ; au-dessus des trajets (60) et de la
+   bannière (58), avec le trait d'encre que l'épreuve lui donne ; il n'est montré que le temps d'un pas joué. */
+.op-ink .op-skip {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--u) * 16);
+  translate: 0 -50%;
+  z-index: 62;
+  border-color: var(--op-ink);
+  text-transform: uppercase;
+}
