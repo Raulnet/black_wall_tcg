@@ -1,0 +1,230 @@
+/*
+ * LES TOURS PASSÉS À L'ÉCRAN (one-piece E6/4.38, ADR 0472) — humain (siège 0, Ace) contre CPU (siège 1, Luffy), les
+ * deux listes de démonstration, la graine 11 : le CPU, désigné, joue en premier, et passe ses tours 1, 3 et 5 (le
+ * tirage de `random_legal:kind` à cette graine) ; l'humain passe les siens. Le compte monte donc d'un tour à chaque
+ * tour : le joueur lit « 1 / 3 » chez l'adversaire au tour 2, et au tour 6 sa propre part à « 2 / 3 », l'adversaire à
+ * « 3 / 3 » — son dernier tour avant la nulle, l'avertissement, le bouton « Keep playing ».
+ *
+ * POURQUOI UNE NULLE EST POSSIBLE CONTRE UN CPU : le CPU ne prend l'action d'office qu'à la limite, quand le compte
+ * servi avec elle vaut cinq (`CpuAnswers::atTheLimit()`, ADR 0469 point 3) — c'est-à-dire quand le sixième tour passé
+ * serait LE SIEN. Quand le joueur humain joue second dans la série, le sixième tour est le sien : le CPU passe son
+ * troisième tour au compte 4, ne remet rien, et la fin de tour du joueur fait la nulle. La graine 11 a été trouvée en
+ * jouant, par l'API, les graines 1 à 12 de cette paire (deux résultats nuls, la même partie dans les deux ordres
+ * proposés : le CPU choisit) ; elle est la seule de la recherche.
+ *
+ * Trois scénarios : le compte qui monte et « Keep playing » qui le remet à zéro SANS finir la phase ; la nulle et
+ * l'écran de fin ; le CPU qui prend l'action, lu à sa seule ligne de journal (graine 10 : l'humain, désigné, joue
+ * second, la série commence au tour 2, et le troisième tour passé du CPU, le 7, est le dernier avant la nulle).
+ */
+
+import { expect, test } from '@playwright/test';
+
+import { TAG, deckId } from './_game.js';
+
+const ACE = 'Démonstration — Portgas D. Ace, rouge';
+const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
+const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.38-captures';
+const HUMAN = `${TAG}op-idle human`;
+const CPU = `${TAG}op-idle cpu`;
+
+async function create(page, seed, label) {
+    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
+    const created = await page.request.post('/api/sessions', {
+        data: {
+            seats: [{ deck: decks[0], controller: 'human', name: HUMAN },
+                { deck: decks[1], controller: 'cpu', name: CPU }],
+            seed,
+            matchId: `${TAG}op-idle ${label}`,
+        },
+    });
+    expect(created.status(), await created.text()).toBe(201);
+
+    return (await created.json()).data.sessionId;
+}
+
+/** Ouvre la partie ; les erreurs de console notées (une image manquante exceptée), chaque `actionId` envoyé aussi. */
+async function open(page, id, errors, sent) {
+    page.on('console', (message) => {
+        const image = /\.(png|jpe?g|webp|gif)(\?|$)/i.test(message.location()?.url ?? '');
+        if (message.type() === 'error' && !(image && message.text().startsWith('Failed to load resource'))) {
+            errors.push(message.text());
+        }
+    });
+    page.on('pageerror', (error) => errors.push(String(error)));
+    page.on('request', (request) => {
+        if (request.method() === 'POST' && request.url().endsWith('/action')) {
+            sent.push(JSON.parse(request.postData() ?? '{}').actionId);
+        }
+    });
+    await page.goto(`/sessions/${id}`);
+
+    return page.locator('[data-op-board]');
+}
+
+async function shot(page, name) {
+    await page.addStyleTag({ content: '.sf-toolbar, .sf-minitoolbar { display: none !important; }' });
+    await page.screenshot({ path: `${CAPTURES}/${name}.png` });
+}
+
+async function keep(page) {
+    const look = page.locator('.op-look-veil');
+    await expect(look.locator('[data-act="keep"]')).toBeFocused({ timeout: 60_000 });
+    await page.keyboard.press('Enter');
+    await expect(look).toHaveCount(0);
+}
+
+const state = async (page, id) => (await (await page.request.get(`/api/sessions/${id}/state`)).json()).data;
+const logTexts = (board) => board.locator('[data-log] .op-log__what').allTextContents();
+const main = (board) => board.locator('[data-ask] [data-ask-kind="main"]');
+const endTurn = (board) => main(board).locator('[data-answer="end_main_phase"]');
+const keepPlaying = (board) => main(board).locator('[data-keep-playing]');
+const idle = (board, side) => board.locator(`[data-mid] .op-score__row[data-side="${side}"] .op-score__idle`);
+
+/** Le joueur attend sa demande `main` du tour donné. */
+async function mainOfTurn(board, turn) {
+    await expect(endTurn(board)).toBeVisible({ timeout: 120_000 });
+    await expect(board.locator('[data-mid] .op-turn')).toHaveAttribute('data-turn', String(turn));
+}
+
+/** Le joueur passe ses tours 2 et 4 ; au tour 2, la capture du compte à « 1 / 3 ». */
+async function passToSix(page, board, capture) {
+    await keep(page);
+    await mainOfTurn(board, 2);
+    await expect(idle(board, 'opp')).toHaveText('1 / 3');
+    await expect(idle(board, 'me')).toHaveText('0 / 3');
+    await expect(board.locator('[data-mid] .op-score__idle.is-warn')).toHaveCount(0);
+    await expect(keepPlaying(board)).toBeVisible();
+    if (capture) {
+        await page.waitForTimeout(800);
+        await shot(page, 'op-idle-count');
+    }
+    await endTurn(board).click();
+    await mainOfTurn(board, 4);
+    await expect(idle(board, 'opp')).toHaveText('2 / 3');
+    await expect(idle(board, 'me')).toHaveText('1 / 3');
+    await endTurn(board).click();
+    await mainOfTurn(board, 6);
+}
+
+/** Le tour 6 : la part du joueur à « 2 / 3 », l'avertissement en texte, l'adversaire à « 3 / 3 », le bouton. */
+async function expectWarned(board) {
+    await expect(idle(board, 'opp')).toHaveText('3 / 3');
+    await expect(idle(board, 'opp')).not.toHaveClass(/is-warn/);
+    const mine = idle(board, 'me');
+    await expect(mine).toHaveClass(/is-warn/);
+    await expect(mine).toHaveText('2 / 3Last turn before the draw');
+    await expect(mine).toHaveAttribute('title',
+        'Turns passed in a row: 2 of 3. At 3 for each player, the game is a draw.');
+    await expect(keepPlaying(board)).toHaveText('Keep playing');
+    await expect(keepPlaying(board)).toHaveAttribute('title', 'Resets the count of turns passed to zero');
+}
+
+test('le compte monte tour après tour, l’avertissement au dernier tour ; « Keep playing » le remet à zéro et ne finit'
+    + ' jamais la phase', async ({ page }) => {
+    const errors = [];
+    const sent = [];
+    const id = await create(page, 11, 'reset');
+    const board = await open(page, id, errors, sent);
+    // Au début, rien : le compte n'a pas commencé.
+    await expect(board.locator('[data-mid] .op-score')).toBeVisible({ timeout: 60_000 });
+    await expect(board.locator('[data-mid] .op-score__idle')).toHaveCount(0);
+    await passToSix(page, board, true);
+    await expectWarned(board);
+    const served = await state(page, id);
+    expect(served.projection.idleTurns).toEqual({ turns: 5, limit: 6, seats: [2, 3], seatLimit: 3 });
+    const offered = served.projection.legalActions.find((action) => action.kind === 'reset_idle_turns');
+    expect(offered.id).toBe('reset_idle_turns=5');
+    await page.waitForTimeout(800);
+    await shot(page, 'op-idle-warn');
+
+    // Le clic : l'identifiant servi part tel quel, et rien d'autre ; la phase reste la Principale.
+    const before = sent.length;
+    await keepPlaying(board).click();
+    await expect(board.locator('[data-mid] .op-score__idle')).toHaveCount(0);
+    await expect(keepPlaying(board)).toHaveCount(0);
+    await expect(endTurn(board)).toBeVisible();
+    expect(sent.slice(before)).toEqual(['reset_idle_turns=5']);
+    const after = await state(page, id);
+    expect(after.projection.state.phase).toBe('main');
+    expect(after.projection.state.turn).toBe(6);
+    expect(after.projection.awaiting).toMatchObject({ kind: 'main', seat: 0 });
+    expect(after.projection.step.kind).toBe('reset_idle_turns');
+    expect(after.projection.idleTurns).toEqual({ turns: 0, limit: 6, seats: [0, 0], seatLimit: 3 });
+    expect(after.projection.legalActions.some((action) => action.kind === 'end_main_phase')).toBe(true);
+    expect((await logTexts(board)).at(-1)).toBe(`${HUMAN} reset the count of turns passed`);
+    await expect(board.locator('.op-bd > .op-banner--end')).toHaveCount(0);
+
+    // Rechargée : le même rang, le compte toujours absent.
+    await page.reload();
+    await expect(endTurn(board)).toBeVisible({ timeout: 60_000 });
+    await expect(board.locator('[data-mid] .op-score__idle')).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
+test('la partie nulle : le joueur passe son tour 6, l’écran de fin dit la nulle par tours passés, sans numéro de'
+    + ' règle', async ({ page }) => {
+    const errors = [];
+    const sent = [];
+    const id = await create(page, 11, 'draw');
+    const board = await open(page, id, errors, sent);
+    await passToSix(page, board, false);
+    await expectWarned(board);
+    await endTurn(board).click();
+
+    const banner = board.locator('.op-bd > .op-banner--end');
+    await expect(banner).toHaveCount(1, { timeout: 60_000 });
+    await expect(banner).toHaveClass(/is-draw/);
+    await expect(banner).toHaveText('DrawEach player passed three turns in a row');
+    for (const half of ['top', 'bottom']) {
+        await expect(board.locator(`[data-half="${half}"]`)).toHaveClass(/is-out/);
+        await expect(board.locator(`[data-half="${half}"] .op-bp__end`)).toHaveText('DrawThree turns passed');
+    }
+    const over = board.locator('[data-ask] [data-ask-kind="outcome"]');
+    await expect(over.locator('.op-side__why')).toHaveText('Draw: Each player passed three turns in a row.');
+    expect((await logTexts(board)).at(-1)).toBe('The game is a draw: each player passed three turns in a row');
+    const served = await state(page, id);
+    expect(served.projection.outcome).toEqual({ result: 'draw', winner: null, causes: ['idle_turns', 'idle_turns'] });
+    expect(served.projection.idleTurns).toEqual({ turns: 6, limit: 6, seats: [3, 3], seatLimit: 3 });
+    expect(sent.filter((one) => one.startsWith('reset_idle_turns'))).toEqual([]);
+    const shown = await board.locator('.op-bd > .op-banner--end, .op-bp__end, [data-ask]').allTextContents();
+    expect(shown.join(' '), 'aucun numéro de règle, aucune boucle').not.toMatch(/\d+\.\d|ADR|loop/i);
+    await page.waitForTimeout(1500);
+    await shot(page, 'op-idle-draw');
+    expect(errors).toEqual([]);
+});
+
+test('le CPU prend l’action à sa limite : sa ligne de journal, et rien d’autre à l’écran ; au tour 6 du joueur, à'
+    + ' « 2 / 3 » contre « 2 / 3 », l’avertissement ne dit pas « dernier »', async ({ page }) => {
+    const errors = [];
+    const sent = [];
+    const id = await create(page, 10, 'cpu reset');
+    const board = await open(page, id, errors, sent);
+    await page.evaluate(() => {
+        window.__banners = [];
+        new MutationObserver((mutations) => mutations.forEach((m) => m.addedNodes.forEach((node) => {
+            if (node.nodeType === 1 && node.classList.contains('op-banner')) {
+                window.__banners.push(node.textContent);
+            }
+        }))).observe(document, { subtree: true, childList: true });
+    });
+    // À cette graine, le joueur gagne le tirage : il joue second.
+    await board.locator('[data-answer="play_second"]').click({ timeout: 60_000 });
+    await keep(page);
+    for (const turn of [2, 4]) {
+        await mainOfTurn(board, turn);
+        await endTurn(board).click();
+    }
+    await mainOfTurn(board, 6);
+    await expect(idle(board, 'me')).toHaveText('2 / 3Passed, this turn makes 3 / 3');
+    await expect(idle(board, 'opp')).toHaveText('2 / 3');
+    await endTurn(board).click();
+    // Le tour 7 du CPU, à « 2 / 3 » contre « 3 / 3 » : il remet le compte à zéro d'office, puis joue son tour.
+    await expect.poll(async () => (await logTexts(board)).includes(`${CPU} reset the count of turns passed`),
+        { timeout: 120_000 }).toBe(true);
+    expect((await state(page, id)).projection.outcome).toBeNull();
+    const banners = await page.evaluate(() => window.__banners);
+    expect(banners.filter((text) => /reset|keep|continu|passed/i.test(text)), 'aucune bannière de l’action')
+        .toEqual([]);
+    expect(sent.filter((one) => one.startsWith('reset_idle_turns')), 'le joueur n’a rien envoyé').toEqual([]);
+    expect(errors).toEqual([]);
+});

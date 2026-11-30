@@ -120,6 +120,14 @@ describe('l’avertissement : le dernier tour avant la nulle, une couleur ET un 
         assert.match(idleHtml(theirs, 1, EN), /is-warn/, 'l’adversaire prévenu pendant son tour, à l’écran du joueur');
         assert.doesNotMatch(idleHtml(theirs, 0, EN), /is-warn/);
     });
+
+    test('« dernier tour avant la nulle » seulement quand l’autre part est à sa limite ; sinon la part qui l’atteint',
+        () => {
+            const even = readBoard(served({ idleTurns: idle(4, [2, 2]), active: 0 }), 0);
+            assert.match(idleHtml(even, 0, EN), /2 \/ 3<small class="op-score__warn">Passed, this turn makes 3 \/ 3<\/small>/);
+            assert.match(idleHtml(even, 0, FR), /<small class="op-score__warn">Passé, ce tour fait 3 \/ 3<\/small>/);
+            assert.doesNotMatch(idleHtml(even, 0, EN), /draw<\/small>/);
+        });
 });
 
 describe('« Je continue » (ADR 0472, points 2 et 3)', () => {

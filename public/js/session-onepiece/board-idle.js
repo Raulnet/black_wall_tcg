@@ -9,8 +9,10 @@
  *
  *   - le compte, près du nom de chaque joueur dans le score (`op-score__who`) : sa part sur sa limite (« 2 / 3 »),
  *     seulement quand le compte a commencé (`turns` ≥ 1) — rien à zéro (ADR 0472, point 1) ;
- *   - l'avertissement : la part d'un siège à `seatLimit − 1` pendant SON tour est son dernier tour avant la nulle ; la
- *     couleur du tampon le marque, et un texte le dit (`idle.warn`) ;
+ *   - l'avertissement : la part d'un siège à `seatLimit − 1` pendant SON tour — la couleur du tampon le marque, et un
+ *     texte le dit. Deux textes, parce que ce tour n'est le dernier avant la nulle que si l'autre part est déjà à sa
+ *     limite (`idle.warn_last`, le « 2 / 3 » contre « 3 / 3 » de la E5/4.36) ; sinon, passé, il porte la part du siège
+ *     à sa limite et la partie continue (`idle.warn`, « 2 / 3 » contre « 2 / 3 ») — le dire « dernier » serait faux ;
  *   - le bouton « Je continue » (ADR 0472, points 2 et 3), présent seulement quand l'offre porte l'action : il porte
  *     l'identifiant servi tel quel (`data-answer`), et son infobulle dit ce qu'il fait.
  *
@@ -59,7 +61,9 @@ export function idleHtml(model, seat, t) {
     }
     const holes = { n: idle.seats[seat], max: idle.seatLimit };
     const warned = idleWarned(idle, seat, model.activeSeat);
-    const warn = warned ? `<small class="op-score__warn">${t.html('idle.warn')}</small>` : '';
+    const last = idle.seats.every((share, other) => other === seat || share >= idle.seatLimit);
+    const warn = warned ? `<small class="op-score__warn">${t.html(last ? 'idle.warn_last' : 'idle.warn', holes)}</small>`
+        : '';
 
     return `<span class="op-score__idle${warned ? ' is-warn' : ''}" data-idle="${seat}"`
         + ` title="${t.html('idle.title', holes)}">${t.html('idle.count', holes)}${warn}</span>`;
