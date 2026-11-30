@@ -105,8 +105,8 @@
    la fiche d'une carte (`/cards/{id}`). Le thème a une fiche (`.op-fiche`, 300 px de colonne, une carte de 420 px),
    mais pour un ÉCRAN : ses blocs sont les siens (`op-fiche__stats`), pas ceux du panneau que la fenêtre reprend
    (`detailBlocksHtml()`). La feuille d'outil (`op-modal--tool`) n'a que 460 px : la fenêtre prend la largeur de la
-   carte (30vh × 5/7), de l'écart (24 px), des marges de la feuille (40 px) et de 442 px de texte — ce que la 4.37.1
-   lui laissait à côté d'une carte de 300 px —, bornée par la colonne du plateau. */
+   carte (30vh × 5/7), de l'écart (24 px), des marges et du trait de la feuille (46 px) et de 436 px de texte — ce que
+   la 4.37.1 lui laissait à côté d'une carte de 300 px —, bornée par la colonne du plateau. */
 .op-ink .op-modal--card {
   width: min(100%, 30vh * 5 / 7 + 506px);
   max-height: 100%;
