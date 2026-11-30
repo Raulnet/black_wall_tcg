@@ -210,3 +210,24 @@
   font-size: calc(13 * var(--op-window-u));
 }
 
+
+/* Les tours passés, près du nom de chaque joueur dans le score (E6/4.38, ADR 0472 point 1). L'épreuve ne montre aucun
+   compte (remontée de design de la fiche) : le thème n'a pas de pastille pour une part « 2 / 3 » à côté de
+   `op-score__who`. Elle reprend la police de chrome et l'encre secondaire du thème, à la taille de `op-score__who`. Elle
+   est POSÉE, pas déroulée : la gouttière se redessine à chaque rang (`midHtml()`), une animation d'entrée s'y
+   rejouerait à chaque pas. */
+.op-ink .op-score__idle {
+  display: inline-flex;
+  align-items: baseline;
+  gap: calc(var(--u) * 6);
+  font: 600 max(10px, calc(var(--u) * 11))/1 var(--op-font-chrome);
+  font-variant-numeric: tabular-nums;
+  color: var(--op-ink-2);
+  white-space: nowrap;
+}
+
+/* L'avertissement : le dernier tour avant la nulle (E6/4.38). La couleur du tampon, celle que le thème donne à la
+   dernière carte de Vie (`.op-score__row.is-last .op-score__n`), ET un texte (`op-score__warn`) : la couleur seule ne
+   dit rien à qui ne la voit pas. */
+.op-ink .op-score__idle.is-warn { color: var(--op-stamp); }
+.op-ink .op-score__warn { font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }

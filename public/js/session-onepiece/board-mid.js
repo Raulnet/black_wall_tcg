@@ -23,6 +23,7 @@ import { endShape } from './board-end.js';
 import { effectInPlayHtml } from './board-effect.js';
 import { negatedOf } from './board-values.js';
 import { CHOICE, TARGET, requestAskHtml, requestOf } from './board-request.js';
+import { idleHtml, keepPlayingHtml } from './board-idle.js';
 
 const STEPS = ['attack', 'block', 'counter', 'damage', 'end'];
 
@@ -49,6 +50,8 @@ export function scoreHtml(model, catalogue, t) {
 
         return `<div class="op-score__row${last}" data-side="${side}">`
             + `<span class="op-score__who">${t.html(side === 'me' ? 'seat.mine' : 'score.theirs')}</span>`
+            // Les tours passés de ce siège, près de son nom (E6/4.38, ADR 0472) : rien tant que le compte n'a pas commencé.
+            + idleHtml(model, seat.position, t)
             + `<span class="op-score__n">${seat.life.count ?? '—'}${start !== null ? `<small>/${start}</small>` : ''}`
             + '</span></div>';
     };
@@ -272,7 +275,9 @@ function endTurnHtml(t, actions) {
     }
     const key = t.html('ask.key_end_turn');
 
-    return '<div class="op-side__actions"><button type="button" class="op-btn op-btn--ghost"'
+    // « Je continue » à côté (E6/4.38, ADR 0472) : un autre bouton, un autre identifiant servi — jamais la fin du tour.
+    return `<div class="op-side__actions">${keepPlayingHtml(actions, t)}`
+        + `<button type="button" class="op-btn op-btn--ghost"`
         + ` data-answer="${escapeHtml(offered.id)}" data-key="${key.toLowerCase()}">${t.html('ask.end_turn')}`
         + ` <kbd>${key}</kbd></button></div>`;
 }

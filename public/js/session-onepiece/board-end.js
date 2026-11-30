@@ -5,7 +5,7 @@
  * Ce que le serveur sert (E5/4.28) : `outcome {result, winner, causes}` dans l'état, et le mouvement `game_over` — sa
  * copie, le DERNIER du rang qui finit la partie, servi aussi dans un rang `partial`. `result` parmi `victory`,
  * `double_defeat`, `draw` ; `winner` un siège ou `null` ; `causes` une cause par siège, parmi `no_life`, `deck_out`,
- * `concession`, `card_effect`, `loop`, ou `null`. Ce module le RECOPIE en une forme d'écran, du point de vue du siège en
+ * `concession`, `card_effect`, `loop`, `idle_turns` (E5/4.36, la règle de la plateforme de l'ADR 0462), ou `null`. Ce module le RECOPIE en une forme d'écran, du point de vue du siège en
  * bas, celle de l'épreuve (démos B10 à B10d, `op-anim.css` § 17) :
  *
  *   | résultat servi                 | bannière qui reste (`op-banner--end`) | marque de fin (`op-bp__end`)          |
@@ -27,7 +27,7 @@
 export const GAME_OVER = 'game_over';
 
 /** Les causes que l'écran sait dire (`EndCause`, E5/4.28). */
-export const CAUSES = ['no_life', 'deck_out', 'concession', 'card_effect', 'loop'];
+export const CAUSES = ['no_life', 'deck_out', 'concession', 'card_effect', 'loop', 'idle_turns'];
 
 /** Les causes d'une perte qui ont leur phrase à la bannière (la boucle ne fait qu'un nul). */
 const LOST = ['no_life', 'deck_out', 'concession', 'card_effect'];
@@ -137,7 +137,8 @@ function subOf(kind, outcome, viewer, cause, t) {
         return t.html('end.double_why');
     }
     if (kind === 'draw') {
-        return t.html('end.draw_why');
+        // Le nul par trois tours passés de chaque côté (E6/4.38) a sa phrase, sans numéro de règle : il n'en a aucun.
+        return t.html(outcome.causes.includes('idle_turns') ? 'end.draw_idle_why' : 'end.draw_why');
     }
     if (!LOST.includes(cause)) {
         return '';

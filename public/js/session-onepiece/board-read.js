@@ -20,6 +20,8 @@
  *   - une clef absente sort en `null` (« non servi »), jamais en `0` : absence n'est pas vide.
  */
 
+import { readIdleTurns } from './board-idle.js';
+
 export const PHASES = ['refresh', 'draw', 'don', 'main', 'end'];
 
 /**
@@ -55,6 +57,8 @@ export function readBoard(data, viewerHint = null) {
         // Les réponses vérifiées d'une demande (`arrangements`, ADR 0310, E6/4.16) : une désignation de N cartes.
         arrangements: readArrangements(projection?.arrangements),
         outcome: projection?.outcome ?? state.outcome ?? null,
+        // Le compte des tours passés (`projection.idleTurns`, E5/4.36, E6/4.38), le même à tous les lecteurs.
+        idleTurns: readIdleTurns(projection?.idleTurns),
         payment: readPayment(projection?.payment),
         journal: readJournal(data),
         // Le curseur de la page d'avant (E5/4.34), opaque : seul `board-log-pages.js` le lit (E6/4.32).

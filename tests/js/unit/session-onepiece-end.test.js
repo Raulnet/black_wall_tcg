@@ -142,7 +142,7 @@ test('une cause inconnue de l’écran, ou absente : rien de plus que le titre ;
     assert.equal(endShape(null, 0, EN), null, 'pas de fin servie, rien');
     assert.deepEqual(readOutcome({ result: 'victory', winner: 1, causes: ['concession', 'x'] }),
         { result: 'victory', winner: 1, causes: ['concession', null] });
-    assert.deepEqual(CAUSES, ['no_life', 'deck_out', 'concession', 'card_effect', 'loop']);
+    assert.deepEqual(CAUSES, ['no_life', 'deck_out', 'concession', 'card_effect', 'loop', 'idle_turns']);
     assert.notEqual(endShape(victory(0, [null, 'no_life']), 0, EN).key, endShape(victory(1, ['no_life', null]), 0, EN).key);
 });
 
