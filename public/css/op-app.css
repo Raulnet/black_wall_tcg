@@ -107,15 +107,31 @@
    (`detailBlocksHtml()`). La feuille d'outil (`op-modal--tool`) n'a que 460 px : la fenêtre prend la largeur de la
    carte (30vh × 5/7), de l'écart (24 px), des marges et du trait de la feuille (46 px) et de 436 px de texte — ce que
    la 4.37.1 lui laissait à côté d'une carte de 300 px —, bornée par la colonne du plateau. Ces 436 px suivent la
-   hauteur comme le corps du texte (E6/4.37.3, ADR 0471 point 3) : `--op-window-u` est le pixel de la fenêtre, 1 px
-   jusqu'à 720 de haut puis `100vh / 720` — 1,5 px à 1 080, 3 px à 2 160, le rapport de la carte elle-même (30vh) —, si
-   bien que le texte garde à toute hauteur le nombre de caractères par ligne qu'il a à 720. Le plateau ne définit pas
-   ce jeton : la fenêtre seule grandit, le panneau « En jeu » garde ses tailles. */
+   hauteur comme le corps du texte (E6/4.37.3, ADR 0471 point 3) : `--op-window-u` est le pixel de la fenêtre, qui
+   grandit de la MOITIÉ de l'écart de la hauteur à 720 (ADR 0474 point 1) — `1 + (hauteur / 720 − 1) / 2`, soit 1 px
+   jusqu'à 720 de haut, 1,25 px à 1 080, 2 px à 2 160 ; la carte, elle, reste à 30vh —, si bien que le texte garde à
+   toute hauteur le nombre de caractères par ligne qu'il a à 720. Le plateau ne définit pas ce jeton : la fenêtre seule
+   grandit, le panneau « En jeu » et les autres feuilles d'outil gardent leurs tailles. */
 .op-ink .op-modal--card {
-  --op-window-u: max(1px, 100vh / 720);
+  --op-window-u: max(1px, 0.5px + 100vh / 1440);
   width: min(100%, 30vh * 5 / 7 + 70px + 436 * var(--op-window-u));
   max-height: 100%;
   overflow-y: auto;
+}
+
+/* L'en-tête de la feuille de la fenêtre (le titre et la croix) se compte aussi en pixels de la fenêtre (ADR 0474
+   point 2) : les mesures du thème pour une feuille d'outil (`.op-modal--tool`, un titre de 15 px en cartouche, une
+   croix de 44 px), multipliées par `--op-window-u` — identiques à 720 de haut, jamais une cible de clic plus petite.
+   Les autres feuilles d'outil n'ont pas ce jeton et gardent celles du thème. */
+.op-ink .op-modal--card .op-modal__title {
+  padding: calc(2 * var(--op-window-u)) calc(10 * var(--op-window-u));
+  font-size: calc(15 * var(--op-window-u));
+}
+
+.op-ink .op-modal--card .op-modal__close {
+  width: calc(44 * var(--op-window-u));
+  height: calc(44 * var(--op-window-u));
+  font-size: calc(20 * var(--op-window-u));
 }
 
 /* La grille de la fiche : la carte sur toute la hauteur de la colonne de gauche ; à droite le nom, les caractéristiques
@@ -157,8 +173,8 @@
 
 /* Le nom, les caractéristiques et le texte, à droite, chacun à son rang : le thème les empile dans le panneau. Leurs
    corps sont ceux du thème (20, 11, 12 et 13 px, `theme-ink-panel.css`) comptés en pixels de la fenêtre
-   (`--op-window-u`, E6/4.37.3) : identiques à 720 de haut, plus grands au-delà dans le rapport de la carte, l'écart
-   qui les sépare avec eux. Le thème les écrit en `px` dans le raccourci `font` ; seule la taille est reprise ici. */
+   (`--op-window-u`, E6/4.37.3, amorti par l'ADR 0474) : identiques à 720 de haut, plus grands au-delà, l'écart qui
+   les sépare avec eux. Le thème les écrit en `px` dans le raccourci `font` ; seule la taille est reprise ici. */
 .op-ink .op-card-window .op-side__name {
   grid-column: 2;
   grid-row: 1;
