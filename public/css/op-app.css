@@ -106,9 +106,14 @@
    mais pour un ÉCRAN : ses blocs sont les siens (`op-fiche__stats`), pas ceux du panneau que la fenêtre reprend
    (`detailBlocksHtml()`). La feuille d'outil (`op-modal--tool`) n'a que 460 px : la fenêtre prend la largeur de la
    carte (30vh × 5/7), de l'écart (24 px), des marges et du trait de la feuille (46 px) et de 436 px de texte — ce que
-   la 4.37.1 lui laissait à côté d'une carte de 300 px —, bornée par la colonne du plateau. */
+   la 4.37.1 lui laissait à côté d'une carte de 300 px —, bornée par la colonne du plateau. Ces 436 px suivent la
+   hauteur comme le corps du texte (E6/4.37.3, ADR 0471 point 3) : `--op-window-u` est le pixel de la fenêtre, 1 px
+   jusqu'à 720 de haut puis `100vh / 720` — 1,5 px à 1 080, 3 px à 2 160, le rapport de la carte elle-même (30vh) —, si
+   bien que le texte garde à toute hauteur le nombre de caractères par ligne qu'il a à 720. Le plateau ne définit pas
+   ce jeton : la fenêtre seule grandit, le panneau « En jeu » garde ses tailles. */
 .op-ink .op-modal--card {
-  width: min(100%, 30vh * 5 / 7 + 506px);
+  --op-window-u: max(1px, 100vh / 720);
+  width: min(100%, 30vh * 5 / 7 + 70px + 436 * var(--op-window-u));
   max-height: 100%;
   overflow-y: auto;
 }
@@ -150,17 +155,29 @@
   padding: 0;
 }
 
-/* Le nom, les caractéristiques et le texte, à droite, chacun à son rang : le thème les empile dans le panneau. */
+/* Le nom, les caractéristiques et le texte, à droite, chacun à son rang : le thème les empile dans le panneau. Leurs
+   corps sont ceux du thème (20, 11, 12 et 13 px, `theme-ink-panel.css`) comptés en pixels de la fenêtre
+   (`--op-window-u`, E6/4.37.3) : identiques à 720 de haut, plus grands au-delà dans le rapport de la carte, l'écart
+   qui les sépare avec eux. Le thème les écrit en `px` dans le raccourci `font` ; seule la taille est reprise ici. */
 .op-ink .op-card-window .op-side__name {
   grid-column: 2;
   grid-row: 1;
-  margin: 0 0 8px;
+  margin: 0 0 calc(8 * var(--op-window-u));
+}
+
+.op-ink .op-card-window .op-side__name strong {
+  font-size: calc(20 * var(--op-window-u));
+}
+
+.op-ink .op-card-window .op-side__name span {
+  font-size: calc(11 * var(--op-window-u));
 }
 
 .op-ink .op-card-window .op-side__calc {
   grid-column: 2;
   grid-row: 2;
-  margin: 0 0 8px;
+  margin: 0 0 calc(8 * var(--op-window-u));
+  font-size: calc(12 * var(--op-window-u));
 }
 
 /* Le texte défile SEUL quand il dépasse la hauteur de la carte : sans hauteur propre (`height: 0`), il ne fait pas
@@ -174,5 +191,6 @@
   height: 0;
   min-height: 100%;
   overflow-y: auto;
+  font-size: calc(13 * var(--op-window-u));
 }
 
