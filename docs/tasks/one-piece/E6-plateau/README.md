@@ -61,6 +61,7 @@ Ouverte le 2026-11-23 ([ADR 0364](../../../adr/0364-le-moteur-one-piece-sort-du-
 | [4.37](4.37-le-menu-contextuel-d-une-carte-et-son-detail-en-fenetre.md) | Le menu contextuel d'une carte, et son détail en fenêtre | V4 |
 | [4.37.1](4.37.1-la-fenetre-de-detail-la-carte-a-gauche-le-texte-a-droite-un-menu-sans-contour-le-retour-en-premier.md) | La fenêtre de détail : la carte à gauche, le texte à droite ; un menu sans contour ; le retour en premier | V4 |
 | [4.37.2](4.37.2-la-carte-de-la-fenetre-a-30-pour-cent-de-la-hauteur-le-texte-toujours-a-droite-le-menu-au-trait-fin.md) | La carte de la fenêtre à 30 % de la hauteur, le texte toujours à droite, le menu au trait fin | V4 |
+| [4.38](4.38-les-tours-passes-a-l-ecran-le-compte-le-bouton-qui-le-remet-a-zero-la-nulle.md) | Les tours passés à l'écran : le compte, le bouton qui le remet à zéro, la nulle | V4 |
 | [5.1](5.1-la-cloture-une-partie-entiere-jouee-a-l-ecran-les-lignes-de-la-liste-rattachees.md) | La clôture : une partie entière jouée à l'écran, les lignes de la liste rattachées | V5 |
 
 **Chaque fiche d'action porte quatre sections que Raulnet valide avant le lancement** : *Ce que le snapshot porte* (les clefs de l'état écrites par cette action), *Ce que la projection sert* (ce que chaque siège voit, ce qui est caché), *La ligne de journal*, *L'animation* (la ligne de `op-board-actions-animations.md` et la séquence du kit).
