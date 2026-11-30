@@ -336,35 +336,50 @@ plus `revealed` pour l'adversaire. Une défausse demandée pendant qu'un effet s
 
 Le paiement en cours d'un siège humain est servi **à côté** de l'état, aux deux sièges et au spectateur, sous `payment`
 — `null` quand aucun ne l'est
-([fiche E5/4.11](../../../../../docs/tasks/one-piece/E5-moteur/4.11-le-tampon-de-paiement-d-un-humain.md)) :
+([fiche E5/4.11](../../../../../docs/tasks/one-piece/E5-moteur/4.11-le-tampon-de-paiement-d-un-humain.md),
+[fiche E5/4.24](../../../../../docs/tasks/one-piece/E5-moteur/4.24-le-cout-d-un-effet-paye-par-un-humain-et-l-activation-gestes-mouvements-ligne.md)) :
 
 ```json
-{"seat": 0, "for": {"kind": "play_card", "card": "s0-c12"}, "due": {"rest": 3}, "engaged": ["s0-d02", "s0-d04"]}
+{"seat": 0, "for": {"kind": "activate_effect", "card": "s0-c08"}, "due": {"rest": 1, "return": 0, "cards": 0},
+ "engaged": ["s0-d02"], "returning": [], "chosen": ["s0-c08"]}
 ```
 
 | Clef | Ce qu'elle dit | Qui la lit ainsi |
 |---|---|---|
 | `seat` | le siège qui paie | tous |
-| `for.kind` | le fait que le paiement réglera — `play_card`, ou `counter` pour un Événement `[Contre]` activé à l'étape de Contre | tous |
-| `for.card` | la carte payée : son identité pour le siège qui paie, son **nom de place** dans sa main (`s0-hand-03`) pour l'adversaire et le spectateur, jusqu'au rang du fait payé ([ADR 0373](../../../../../docs/adr/0373-la-carte-en-cours-de-paiement-one-piece-reste-cachee-a-l-adversaire-jusqu-au-paiement.md)) | — |
-| `due.rest` | les DON!! à épuiser | tous |
-| `engaged` | les DON!! engagées, dans l'ordre des gestes ; elles restent `active` dans l'état | tous |
+| `for.kind` | le fait que le paiement réglera — `play_card` (une carte jouée, l'Événement dont le `[Principale]` porte son coût compris), `counter` (un Événement `[Contre]` à l'étape de Contre), `activate_effect` (une activation), `respond_to_effect` (le « Oui » à un coût « You may … : » qui attend dans la résolution) | tous |
+| `for.card` | la carte payée — jouée, activée, ou celle dont l'effet attend son coût : son identité pour le siège qui paie ; pour l'adversaire et le spectateur, son **nom de place** dans sa main (`s0-hand-03`) jusqu'au rang du fait payé ([ADR 0373](../../../../../docs/adr/0373-la-carte-en-cours-de-paiement-one-piece-reste-cachee-a-l-adversaire-jusqu-au-paiement.md)), son identité si elle est sur le terrain | — |
+| `due.rest` | les DON!! à épuiser (①) | tous |
+| `due.return` | les DON!! à renvoyer au deck DON!! (`DON!! −X`) | tous |
+| `due.cards` | les cartes du coût encore à choisir — tant qu'il y en a, la demande est `target` ([plus bas](#payment-cartes)) | tous |
+| `engaged` | les DON!! engagées pour être épuisées, dans l'ordre des gestes ; elles restent `active` dans l'état | tous |
+| `returning` | les DON!! engagées pour être renvoyées, dans l'ordre des gestes ; elles restent où l'état les a | tous |
+| `chosen` | les cartes que le coût prend déjà, dans son ordre — « cette carte » comprise ; une carte de la main nommée comme `for.card` | — |
 
-Pendant un paiement, `awaiting` est la demande `pay` (`amount` : le dû, `about` : la carte, nommée comme `for.card`)
-pour le siège qui paie et le spectateur, `null` pour l'adversaire ; `legalActions` porte les gestes du tampon
-(`engage_don:{don}`, `disengage_don:{don}`, `pay_cost`, `decline_play:{carte}` — `decline_cost` pour un `counter`) au
-seul siège qui paie. `step` et `journal` ne bougent pas : un geste n'écrit aucun rang.
+Pendant un paiement, `awaiting` est la demande `pay` (`amount` : les DON!! à épuiser, `about` : la carte, nommée comme
+`for.card`) pour le siège qui paie et le spectateur, `null` pour l'adversaire ; `legalActions` porte les gestes du
+tampon au seul siège qui paie : `engage_don:{don}`, `return_don:{don}`, `disengage_don:{don}`, `pay_cost` —
+`pay_cost:{dons}` une fois par répartition des DON!! encore dues au renvoi —, puis `decline_play:{carte}` pour une
+carte jouée, `decline_cost` pour tout autre coût. `step` et `journal` ne bougent pas : un geste n'écrit aucun rang.
+
+<a id="payment-cartes"></a>
+**Les cartes d'un coût d'abord** (« trash 1 card from your hand ») : la demande servie est `target` (`8.4.4`, `amount`
+le nombre de cartes) avec `choose_target:{cartes}` et `choose_nothing` ; la carte choisie est écrite dans `chosen`,
+puis les DON!! dues sont demandées par `pay` — ou, s'il n'en est dû aucune, le choix paie. `choose_nothing` y est « ne
+pas payer » : le tampon est vidé. Un coût qui ne choisit rien et ne doit aucune DON!! (« trash 3 cards from the top of
+your deck ») n'ouvre aucun tampon : la réponse est le paiement, un rang. **Aucune question sans de quoi payer** : le
+moteur n'offre ni l'activation ni le « Oui » d'un coût qu'il ne peut pas payer en entier (`8.3.1.3`).
 
 **La ligne** (`Service/GameSetup/OnePiecePayments`, entité `OnePiecePaymentBufferRow`) porte la partie, le rang sur
-lequel le tampon a été ouvert et `PaymentBuffer::toArray()` ; `play_card` d'un coût de 1 ou plus l'écrit, les gestes
-l'écrasent, `decline_play`, `decline_cost` et `pay_cost` la suppriment. **Une ligne qui ne porte pas le dernier rang est nulle** :
-ignorée et supprimée à la lecture — un retour arrière, ou tout rang écrit depuis, perd le tampon (ADR 0224). Seuls
-sont servis les coûts payés en épuisant des DON!! : celui d'une carte jouée, et celui d'un Événement `[Contre]` — le
-coût de la carte, puis celui de son effet s'il est lui aussi en DON!! à épuiser
-([ADR 0427](../../../../../docs/adr/0427-le-tampon-de-paiement-one-piece-s-ouvre-aussi-au-contre-par-un-evenement.md),
-[fiche E5/4.30](../../../../../docs/tasks/one-piece/E5-moteur/4.30-le-tampon-de-paiement-au-contre-par-un-evenement.md)).
-Une activation à coût, un Événement dont le `[Principale]` porte son propre coût et un `[Contre]` dont le coût propre
-renvoie des DON!! ou choisit des cartes restent refusés `payment_not_served`.
+lequel le tampon a été ouvert, `PaymentBuffer::toArray()` et `about` (la carte que nomment les demandes du paiement) ;
+`play_card`, `counter_event`, `activate_effect` et le « Oui » (`apply_effect`) l'écrivent, les gestes l'écrasent,
+`decline_play`, `decline_cost`, `choose_nothing` et le paiement la suppriment. **Une ligne qui ne porte pas le dernier
+rang est nulle** : ignorée et supprimée à la lecture — un retour arrière, ou tout rang écrit depuis, perd le tampon
+(ADR 0224). **Tout tampon que le moteur ouvre est servi** : aucun paiement n'est plus refusé pour sa forme.
+
+**Le fait payé** écrit un rang et sa ligne `session_decisions` comme celle d'un CPU : `action_id` la réponse qui a
+ouvert le tampon, `alternatives` l'offre de l'état (`main`, `counter`, la `choice` du coût), `detail.answers` cette
+réponse puis le geste qui a payé (`pay_cost`, ou `choose_target:…` quand aucune DON!! n'est due).
 
 #### Les DON!! engagées d'avance — `payment.for: null`
 
@@ -455,7 +470,11 @@ l'état ne la tient dans aucune autre place pendant sa résolution
 qui suivent, qui restent `partial` ; **le rang où l'effet d'un Événement n'applique rien** — un « si » de tête faux,
 un « jusqu'à 1 » sans rien à choisir : tous les effets en file `executed`, rien d'autre ne change que la demande
 reposée — **est dit en entier par son `effect`** ([plus bas](#effet),
-[`MainSteps`](../../Service/GameSetup/Step/MainSteps.php#evenement-sans-effet)). Les deux faits d'une attaque gardent leurs deux rangs : le fait
+[`MainSteps`](../../Service/GameSetup/Step/MainSteps.php#evenement-sans-effet)). **Le fait `activate_effect`** sert son coût et rien d'autre ([`CostSteps`](../../Service/GameSetup/Step/CostSteps.php#ordre),
+fiche E5/4.24) : `don` d'`active` à `rested` (①) puis vers `don_deck` (`DON!! −X`, `card` la carte qui portait une
+DON!! donnée), chaque carte qui change de place — le `don` de `given` à `rested` d'une carte qui quitte le terrain, son
+`move`, révélé quand une carte de la main arrive à la défausse —, `flip`, puis `rest` des cartes du terrain qu'il
+épuise ; l'effet n'est qu'en file, son `effect` est servi au rang imposé qui le résout. Les deux faits d'une attaque gardent leurs deux rangs : le fait
 `declare_attack` sert `rest` de l'attaquant, le fait `choose_attack_target` sert `attack`
 ([`AttackSteps`](../../Service/GameSetup/Step/AttackSteps.php)) ; les rangs qui suivent la cible — un effet
 `[En attaquant]`, l'étape de Blocage — restent `partial`. Le fait `block` sert, quand il désigne un bloqueur, `rest`
@@ -539,8 +558,11 @@ reste `partial`. Son rang est **dit en entier** quand l'état d'après égale l'
 `pending`, sans K.O. ni dégât qui attende un remplacement, sans carte révélée : il sert `choose` pour les cartes
 désignées (« Choisir cette cible », « Placer dans cet ordre »), rien pour « Ne rien choisir », un refus, une option, un
 nombre annoncé, puis ses `effect` (un coût refusé y garde son `not_activated`). Le fait `order_effects` ne sert aucun
-mouvement : l'effet choisi passe en tête de la file, et son `effect` est servi au rang imposé qui le prend. Un coût
-payé par la réponse (fiche 4.24) et un remplacement (fiche 4.27) restent `partial`.
+mouvement : l'effet choisi passe en tête de la file, et son `effect` est servi au rang imposé qui le prend. **Le « Oui »
+à un coût « You may … : »** (`apply`, `8.3.1.4`) est dit en entier par les mouvements de son coût, ceux d'une
+activation ([`AnswerSteps#cout`](../../Service/GameSetup/Step/AnswerSteps.php#cout)), quand l'effet y est noté
+`executed` et que rien d'autre de la résolution n'attend ; son `effect` vient avant eux. Un remplacement (fiche 4.27)
+reste `partial`.
 
 <a id="cartes"></a>
 
@@ -655,7 +677,8 @@ coût payé, et la carte comme `main.give_don` (`number`, `cardname`) ; **un Lie
 `main.play_event`, aux mêmes `params`, son effet aucune ; **un sixième Personnage en écrit deux**,
 `main.play_character` au rang de son paiement, la carte nommée étant celle que la demande `discard_character` désigne,
 et `main.discard_character` au rang de la défausse, le Personnage défaussé (`number`, `cardname`) ; un `play_card` resté
-`partial` garde l'aveu.
+`partial` garde l'aveu. **Une activation en écrit une**, `main.activate`, la carte activée (`number`, `cardname`) — son
+coût n'en écrit aucune, ses mouvements le disent ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#activer)).
 **Une attaque en écrit deux, une par fait** : `battle.declare_attack` nomme l'attaquant, `battle.attack_target` la
 cible, chacune par `number` et `cardname` ([`RankLines`](../../Service/GameSetup/Journal/RankLines.php#attaquer)).
 **Un blocage en écrit une** : `battle.block` nomme le bloqueur (`number`, `cardname`), `battle.no_block` dit le refus
@@ -683,8 +706,9 @@ se passe »), `effect.skipped` pour un `skipped` ; aucune pour `not_activated` n
 pool, `[Jouée]`, `[On Play]`…). **Une réponse à un effet en écrit une**, quand son rang est dit en entier
 ([`AnswerLines`](../../Service/GameSetup/Journal/AnswerLines.php)) : `effect.choose` (`number`, une carte publique),
 `effect.choose_count` (`count` : plusieurs cartes, ou une qu'un siège ne voit pas), `effect.choose_nothing`,
-`effect.decline` (la carte de l'effet refusé), `effect.option` (`count`, le rang de l'option à partir de 1) ; une
-instruction facultative appliquée, un nombre annoncé et un ordre gardent l'aveu. **Les cartes qu'un effet déplace en écrivent une par siège ou par
+`effect.decline` (la carte de l'effet refusé), `effect.decline_cost` (un coût « You may … : » non payé, `8.3.1.4`, la
+même carte), `effect.option` (`count`, le rang de l'option à partir de 1) ; une instruction facultative appliquée, le
+« Oui » à un coût payé, un nombre annoncé et un ordre gardent l'aveu. **Les cartes qu'un effet déplace en écrivent une par siège ou par
 carte**, à la place de leur premier mouvement ([`EffectCardLines`](../../Service/GameSetup/Journal/EffectCardLines.php)) :
 `effect.draw`, `effect.discard`, `effect.mill`, `effect.search`, `effect.to_deck_count` (`subject`, `count`) ;
 `effect.to_hand`, `effect.to_deck`, `effect.ko`, `effect.trash` (`number`, `cardname`) ; `effect.play`, `effect.reveal`

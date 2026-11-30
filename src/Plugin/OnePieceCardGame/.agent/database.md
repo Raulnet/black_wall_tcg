@@ -29,7 +29,8 @@ reprise (`GameStateVersion::resume()`) lève aussi sur un état d'autres artefac
 **Une table du plugin, une ligne au plus par partie, sans historique**
 ([ADR 0363](../../../../docs/adr/0363-le-tampon-de-paiement-one-piece-d-un-humain-vit-dans-une-ligne-en-base-sans-historique.md)) :
 `session_id` (clef unique vers `game_sessions`, `ON DELETE CASCADE`), `sequence` (le rang sur lequel le tampon a été
-ouvert) et `buffer` (JSON, `PaymentBuffer::toArray()` tel quel). Entité `Entity/OnePiecePaymentBufferRow`, sans
+ouvert) et `buffer` (JSON, `PaymentBuffer::toArray()` tel quel, avec `about` — la carte que nomment les demandes du
+paiement — et `ahead`, les DON!! engagées d'avance). Entité `Entity/OnePiecePaymentBufferRow`, sans
 logique ; dépôt `Repository/OnePiecePaymentBufferRowRepository` ; lue et écrite par `Service/GameSetup/OnePiecePayments`.
 Le Core ne la lit pas et aucun autre jeu non plus (ADR 0064).
 
