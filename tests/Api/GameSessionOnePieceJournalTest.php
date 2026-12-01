@@ -60,13 +60,13 @@ final class GameSessionOnePieceJournalTest extends WebTestCase
      * The keys of an effect (E5/4.19): `GameSessionOnePieceEffectTest`'s and `EffectStepsTest`'s; of an answer to one
      * (E5/4.23): `GameSessionOnePieceEffectRequestTest`'s and `AnswerStepsTest`'s; of the cards an effect moves
      * (E5/4.20): `GameSessionOnePieceEffectCardsTest`'s and `EffectCardsTest`'s; of what an effect poses (E5/4.21) and
-     * of the DON!! it moves (E5/4.22): `EffectValuesTest`'s; `effect.decline_cost` (E5/4.24):
-     * `GameSessionOnePieceEffectCostTest`'s and `AnswerSurvey`'s; `effect.replace` and `effect.prevent` (E5/4.27):
-     * `ReplacementStepsTest`'s and `AnswerSurvey`'s.
+     * of the DON!! it moves (E5/4.22): `EffectValuesTest`'s; `effect.decline_cost` (E5/4.24) and `effect.pay_cost`
+     * (E5/4.24.1): `GameSessionOnePieceEffectCostTest`'s and `AnswerSurvey`'s; `effect.replace` and `effect.prevent`
+     * (E5/4.27): `ReplacementStepsTest`'s and `AnswerSurvey`'s.
      */
     private const array EFFECT = ['effect.resolve', 'effect.nothing', 'effect.skipped', 'effect.choose',
         'effect.choose_count', 'effect.choose_nothing', 'effect.decline', 'effect.decline_cost', 'effect.option',
-        'effect.draw',
+        'effect.pay_cost', 'effect.draw',
         'effect.discard', 'effect.mill', 'effect.search', 'effect.to_hand', 'effect.to_deck', 'effect.to_deck_count',
         'effect.play', 'effect.ko', 'effect.trash', 'effect.reveal', 'effect.life_add', 'effect.life_take',
         'effect.rest', 'effect.ready', 'effect.power', 'effect.power_set', 'effect.cost', 'effect.cost_set',

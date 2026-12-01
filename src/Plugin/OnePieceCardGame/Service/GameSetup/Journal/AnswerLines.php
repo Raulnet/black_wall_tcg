@@ -8,6 +8,7 @@ use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\OnePieceHiddenCards;
+use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\AnswerSteps;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepFact;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
 
@@ -21,6 +22,9 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  * - an effect declined (`decline`): `effect.decline`, the card of the effect, when it is public; a « You may … : »
  *   cost declined — the effect noted not activated by 8.3.1.4 in the state after (one-piece E5/4.24) —
  *   `effect.decline_cost`, the same card;
+ * - a « You may … : » cost answered « Yes » and paid in the rank
+ *   ([`AnswerSteps::costPaid()`](../Step/AnswerSteps.php#cout), ADR 0484 point 3, one-piece E5/4.24.1):
+ *   `effect.pay_cost`, the card of the effect, when it is public;
  * - an option (`o{n}`): `effect.option`, `count` its rank from 1;
  * - the answer to a replacement: `effect.replace` or `effect.decline` ([`ReplacementLines`](ReplacementLines.php)).
  *
@@ -75,6 +79,12 @@ final class AnswerLines
             $key = self::costDeclined($before, $after) ? JournalKey::EffectDeclineCost : JournalKey::EffectDecline;
 
             return null === $number ? null : [$key, ['number' => $number]];
+        }
+        if ('apply' === $fact->option && null !== $after && AnswerSteps::costPaid($before, $after, $fact)) {
+            $card = $before->resolution->current?->effect->card;
+            $number = null === $card ? null : self::public($before, $card);
+
+            return null === $number ? null : [JournalKey::EffectPayCost, ['number' => $number]];
         }
         if (1 === preg_match('/^o(\d+)$/', (string) $fact->option, $match)) {
             return [JournalKey::EffectOption, ['count' => (int) $match[1] + 1]];

@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Service\GameSetup;
 
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
+use App\Plugin\OnePieceCardGame\Game\Cost\CostPart;
+use App\Plugin\OnePieceCardGame\Game\Cost\CostPlan;
+use App\Plugin\OnePieceCardGame\Game\Cost\CostStage;
 use App\Plugin\OnePieceCardGame\Game\Request\ActionKind;
 use App\Plugin\OnePieceCardGame\Game\Request\Arrangement;
 use App\Plugin\OnePieceCardGame\Game\Request\LegalAction;
 use App\Plugin\OnePieceCardGame\Game\Request\Offer;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
+use App\Plugin\OnePieceCardGame\Game\Resolve\ResolvingEffects;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\QueuedEffect;
 
@@ -31,7 +35,15 @@ use App\Plugin\OnePieceCardGame\Game\State\QueuedEffect;
  * - `zones: [{key, min, max, ranked}]` — the boxes of each arrangement, the shape of the `OpLook` window: `chosen`
  *   for an ordered choice or an arrangement without sides, `top` and `bottom` for one with sides; empty without one;
  * - `entries: [{card, effect, text}]`, for `order` only — one per answer, in the order of the offer: the effects to
- *   order, two effects of one card two entries.
+ *   order, two effects of one card two entries;
+ * - <a id="cout"></a>`cost`, for `choice` only — the cost that precedes the optional effect asked (a « You may … : »,
+ *   8.3.1.4, `Cost/CostStage::awaiting()`, ADR 0487 point 3, one-piece E5/4.24.1), null when none does (an optional
+ *   instruction, an option, a replacement, a window declared by « can be activated when … »):
+ *   `{due: {rest, return, cards}, parts: [{kind, count}]}` — `due` the numbers the payment will ask, as
+ *   `payment.due` will say them once « Yes » opens it (the ① to rest, the `DON!! −X` to return, the cards to
+ *   choose), `parts` each action of the cost in its order, `kind` the engine's closed vocabulary (`Cost/CostPart`:
+ *   `rest_don`, `return_don`, `trash_hand`, `rest_this`…), `count` its N. Enough for a screen to write « Pay ①? »
+ *   without reading the card's text.
  *
  * Any other request is served as it was.
  */
@@ -65,9 +77,37 @@ final readonly class OnePieceEffectRequest
             'zones' => self::zones($offer),
         ];
 
-        return RequestKind::Order === $offer->request->kind
-            ? [...$served, 'entries' => $this->entries($state, $offer, $hidden)]
-            : $served;
+        return match ($offer->request->kind) {
+            RequestKind::Order => [...$served, 'entries' => $this->entries($state, $offer, $hidden)],
+            RequestKind::Choice => [...$served, 'cost' => $this->cost($state)],
+            default => $served,
+        };
+    }
+
+    /**
+     * [Above](#cout) — the cost awaiting before the effect resolving, null when none does.
+     *
+     * @return array{due: array{rest: int, return: int, cards: int}, parts: list<array{kind: string, count: int}>}|null
+     */
+    private function cost(GameState $state): ?array
+    {
+        $parts = CostStage::awaitingIn($state, new ResolvingEffects($this->texts))['parts'] ?? [];
+        if ([] === $parts) {
+            return null;
+        }
+        [$rest, $return] = CostPlan::dues($parts);
+        $cards = array_sum(array_map(
+            static fn (CostPart $part): int => $part->chooses() ? $part->chosenCount() : 0,
+            $parts,
+        ));
+
+        return [
+            'due' => ['rest' => $rest, 'return' => $return, 'cards' => $cards],
+            'parts' => array_map(static fn (CostPart $part): array => [
+                'kind' => $part->kind,
+                'count' => $part->count,
+            ], $parts),
+        ];
     }
 
     /** @return array<string, mixed>|null */

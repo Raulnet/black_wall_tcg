@@ -313,6 +313,7 @@ une vue, rien dans un snapshot :
 | `declinable` | l'offre porte une réponse qui refuse (`ActionKind::declines()`) |
 | `zones` | `[{key, min, max, ranked}]`, les cases de chaque rangement (`arrangements`) : `chosen`, ou `top` et `bottom` pour un rangement avec côtés ; vide sans rangement |
 | `entries` | pour `order` seul : `[{card, effect, text}]`, un par réponse, dans l'ordre de l'offre |
+| `cost` | pour `choice` seul : le coût qui précède l'effet facultatif demandé (un « You may … : », `8.3.1.4`), `null` quand aucun ne le précède — `{due: {rest, return, cards}, parts: [{kind, count}]}`, `due` les nombres que le paiement demandera (les ① à épuiser, le `DON!! −X` à renvoyer, les cartes à choisir, comme `payment.due` les dira), `parts` chaque action du coût dans son ordre, `kind` le vocabulaire fermé du moteur (`Cost/CostPart` : `rest_don`, `return_don`, `trash_hand`, `rest_this`…) ([`#cout`](../../Service/GameSetup/OnePieceEffectRequest.php#cout)) |
 
 ```json
 {"kind": "target", "seat": 0, "about": ["s0-c13"], "amount": 1,
@@ -320,6 +321,19 @@ une vue, rien dans un snapshot :
    "text": "[On Play] K.O. up to 2 of your opponent's Characters with 2000 base power or less."},
  "upTo": true, "declinable": true, "zones": []}
 ```
+
+La question d'un coût « You may … : » (OP17-086, servie au siège interrogé, `GameSessionOnePieceEffectCostTest`) :
+
+```json
+{"kind": "choice", "seat": 0, "about": ["s0-c08"], "amount": null,
+ "source": {"card": "s0-c08", "effect": "t0",
+   "text": "[On Play] You may trash 1 {Elbaph} type card from your hand: Draw 2 cards."},
+ "upTo": false, "declinable": true, "zones": [],
+ "cost": {"due": {"rest": 0, "return": 0, "cards": 1}, "parts": [{"kind": "trash_hand", "count": 1}]}}
+```
+
+Celle d'OP17-058 (« You may DON!! −1: … ») porte `"cost": {"due": {"rest": 0, "return": 1, "cards": 0}, "parts":
+[{"kind": "return_don", "count": 1}]}`.
 
 ### La demande publique — le sixième Personnage
 
@@ -366,19 +380,26 @@ Pendant un paiement, `awaiting` est la demande `pay` (`amount` : les DON!! à é
 tampon au seul siège qui paie : `engage_don:{don}`, `return_don:{don}`, `disengage_don:{don}`, `pay_cost` —
 `pay_cost:{dons}` une fois par répartition des DON!! encore dues au renvoi —, puis `decline_play:{carte}` pour une
 carte jouée, `decline_cost` pour tout autre coût. `step` et `journal` ne bougent pas : un geste n'écrit aucun rang.
+<a id="ne-pas-payer"></a>**`decline_cost` d'un « You may … : »** (le tampon ouvert par `apply_effect`) **est le
+« Non »** ([`CostGestures#ne-pas-payer`](../../Game/Cost/CostGestures.php#ne-pas-payer)) : le tampon est vidé et le
+fait `respond_to_effect` `decline` enregistré d'un geste — un rang, son `effect` `not_activated`, la ligne
+`effect.decline_cost` ; la question n'est pas reposée. Pour une activation, un Événement ou un `[Contre]`, il vide le
+tampon sans rang.
 
 <a id="payment-cartes"></a>
 **Les cartes d'un coût d'abord** (« trash 1 card from your hand ») : la demande servie est `target` (`8.4.4`, `amount`
-le nombre de cartes) avec `choose_target:{cartes}` et `choose_nothing` ; la carte choisie est écrite dans `chosen`,
-puis les DON!! dues sont demandées par `pay` — ou, s'il n'en est dû aucune, le choix paie. `choose_nothing` y est « ne
-pas payer » : le tampon est vidé. Un coût qui ne choisit rien et ne doit aucune DON!! (« trash 3 cards from the top of
+le nombre de cartes) avec `choose_target:{cartes}`, `choose_nothing` et `decline_cost` ; la carte choisie est écrite
+dans `chosen`, puis les DON!! dues sont demandées par `pay` — ou, s'il n'en est dû aucune, le choix paie.
+`choose_nothing` y vide le tampon (la question d'un « You may … : » est reposée) ; `decline_cost` y est le refus
+[ci-dessus](#ne-pas-payer). Un coût qui ne choisit rien et ne doit aucune DON!! (« trash 3 cards from the top of
 your deck ») n'ouvre aucun tampon : la réponse est le paiement, un rang. **Aucune question sans de quoi payer** : le
 moteur n'offre ni l'activation ni le « Oui » d'un coût qu'il ne peut pas payer en entier (`8.3.1.3`).
 
 **La ligne** (`Service/GameSetup/OnePiecePayments`, entité `OnePiecePaymentBufferRow`) porte la partie, le rang sur
 lequel le tampon a été ouvert, `PaymentBuffer::toArray()` et `about` (la carte que nomment les demandes du paiement) ;
 `play_card`, `counter_event`, `activate_effect` et le « Oui » (`apply_effect`) l'écrivent, les gestes l'écrasent,
-`decline_play`, `decline_cost`, `choose_nothing` et le paiement la suppriment. **Une ligne qui ne porte pas le dernier
+`decline_play`, `decline_cost`, `choose_nothing` et le paiement la suppriment — `decline_cost` d'un « You may … : »
+en écrivant le rang de son « Non ». **Une ligne qui ne porte pas le dernier
 rang est nulle** : ignorée et supprimée à la lecture — un retour arrière, ou tout rang écrit depuis, perd le tampon
 (ADR 0224). **Tout tampon que le moteur ouvre est servi** : aucun paiement n'est plus refusé pour sa forme.
 
@@ -615,7 +636,8 @@ nombre annoncé, puis ses `effect` (un coût refusé y garde son `not_activated`
 mouvement : l'effet choisi passe en tête de la file, et son `effect` est servi au rang imposé qui le prend. **Le « Oui »
 à un coût « You may … : »** (`apply`, `8.3.1.4`) est dit en entier par les mouvements de son coût, ceux d'une
 activation ([`AnswerSteps#cout`](../../Service/GameSetup/Step/AnswerSteps.php#cout)), quand l'effet y est noté
-`executed` et que rien d'autre de la résolution n'attend ; son `effect` vient avant eux. La réponse à un remplacement
+`executed` et que rien d'autre de la résolution n'attend : les mouvements du coût d'abord, puis son `effect` (la marque
+`[Once Per Turn]` de sa carte à côté). La réponse à un remplacement
 est dite [plus bas](#remplacement).
 
 <a id="remplacement"></a>
@@ -786,9 +808,9 @@ pool, `[Jouée]`, `[On Play]`…). **Une réponse à un effet en écrit une**, q
 ([`AnswerLines`](../../Service/GameSetup/Journal/AnswerLines.php)) : `effect.choose` (`number`, une carte publique),
 `effect.choose_count` (`count` : plusieurs cartes, ou une qu'un siège ne voit pas), `effect.choose_nothing`,
 `effect.decline` (la carte de l'effet refusé), `effect.decline_cost` (un coût « You may … : » non payé, `8.3.1.4`, la
-même carte), `effect.option` (`count`, le rang de l'option à partir de 1), et pour la réponse à un remplacement `effect.replace`
-(la carte qui remplace) ou `effect.decline` (la carte du premier remplacement refusé) ; une instruction facultative appliquée, le
-« Oui » à un coût payé, un nombre annoncé et un ordre gardent l'aveu. **Les cartes qu'un effet déplace en écrivent une par siège ou par
+même carte), `effect.pay_cost` (le même coût payé, la même carte), `effect.option` (`count`, le rang de l'option à
+partir de 1), et pour la réponse à un remplacement `effect.replace` (la carte qui remplace) ou `effect.decline` (la carte
+du premier remplacement refusé) ; une instruction facultative appliquée, un nombre annoncé et un ordre gardent l'aveu. **Les cartes qu'un effet déplace en écrivent une par siège ou par
 carte**, à la place de leur premier mouvement ([`EffectCardLines`](../../Service/GameSetup/Journal/EffectCardLines.php)) :
 `effect.draw`, `effect.discard`, `effect.mill`, `effect.search`, `effect.to_deck_count` (`subject`, `count`) ;
 `effect.to_hand`, `effect.to_deck`, `effect.ko`, `effect.trash` (`number`, `cardname`) ; `effect.play`, `effect.reveal`

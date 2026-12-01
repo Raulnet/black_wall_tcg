@@ -75,9 +75,30 @@ final class GameSessionOnePieceEffectCostTest extends WebTestCase
         self::assertArrayNotHasKey('partial', $step);
         self::assertSame([['kind' => 'move', 'card' => $ids[2], 'from' => ['seat' => 0, 'zone' => 'hand'],
             'to' => ['seat' => 0, 'zone' => 'trash'], 'faceDown' => false]], self::others($step));
+        // one-piece E5/4.24.1, ADR 0484 point 5: the cost first, then its `effect`
+        self::assertSame(['move', 'effect'], array_column($step['moves'], 'kind'));
         $theirs = self::others($this->step($sequence + 1, 1));
         self::assertSame($ids[2], $theirs[0]['card'], 'a card trashed from the hand is revealed to the other seat');
+        // ADR 0484 point 3: the line of the « Yes » paid
+        $number = $this->state($sequence)->seat(0)->cardsById()[$ids[0]]->cardNumber;
+        $this->assertLine($sequence + 1, 'effect.pay_cost', $number, [
+            'Player 1 pay the cost of ',
+            'Player 1 paie le coût de ',
+        ]);
         $this->example('op17-086-paid', $sequence + 1);
+    }
+
+    /**
+     * The question of OP17-086 names the cost that precedes its effect (ADR 0487, point 3, one-piece E5/4.24.1):
+     * `awaiting.cost` — one card of the hand to trash, no DON!!.
+     */
+    public function test_the_question_names_the_cost_that_precedes_the_effect(): void
+    {
+        [$main, $ids] = $this->arranged(['OP17-086', 'OP17-081', 'EB05-047']);
+        $asked = $this->asked($main, $ids[0]);
+        self::assertSame(['due' => ['rest' => 0, 'return' => 0, 'cards' => 1], 'parts' => [['kind' => 'trash_hand',
+            'count' => 1]]], $asked['awaiting']['cost']);
+        $this->example('op17-086-asked', (int) $asked['sequence']);
     }
 
     /** OP17-081 and EB05-047 « You may trash 1 card from your hand: … » — the same buffer, any card of the hand. */
@@ -118,11 +139,35 @@ final class GameSessionOnePieceEffectCostTest extends WebTestCase
     }
 
     /**
-     * « Ne rien choisir » while the buffer of OP17-086 asks its card empties it (`decline_cost` is the gesture of the
-     * `pay` request, not of the `target` one): the same rank, no journal line, the question again; « No » then writes
-     * the rank of the cost declined, its line `effect.decline_cost`.
+     * « Ne pas payer ce coût » while the buffer of OP17-086 asks its card (ADR 0484 points 4 and 6, one-piece
+     * E5/4.24.1): offered beside `choose_nothing`, it IS the « No » — one rank, the line `effect.decline_cost`, the
+     * buffer's line deleted, the journal row a CPU's (`decline_effect`, then the gesture).
      */
-    public function test_declining_the_cost_asks_again_and_no_writes_the_line_of_the_cost_not_paid(): void
+    public function test_decline_cost_while_the_card_of_the_cost_is_chosen_is_the_no_in_one_gesture(): void
+    {
+        [$main, $ids] = $this->arranged(['OP17-086', 'OP17-081', 'EB05-047']);
+        $asked = $this->asked($main, $ids[0]);
+        $sequence = (int) $asked['sequence'];
+        $opened = $this->act($sequence, 'apply_effect');
+        self::assertContains('decline_cost', array_column($opened['legalActions'], 'id'));
+        self::assertContains('choose_nothing', array_column($opened['legalActions'], 'id'));
+
+        $declined = $this->act($sequence, 'decline_cost');
+        $this->assertPaid($sequence, $declined, 'respond_to_effect', 'decline_effect', 'decline_cost');
+        self::assertSame(['effect'], array_column($this->step($sequence + 1, null)['moves'], 'kind'));
+        $number = $this->state($sequence)->seat(0)->cardsById()[$ids[0]]->cardNumber;
+        $this->assertLine($sequence + 1, 'effect.decline_cost', $number, [
+            'Player 1 do not pay the cost of ',
+            'Player 1 ne paie pas le coût de ',
+        ]);
+    }
+
+    /**
+     * « Ne rien choisir » while the buffer of OP17-086 asks its card empties it, as it did (one-piece E5/4.24): the
+     * same rank, no journal line, the question again; « No » then writes the rank of the cost declined, its line
+     * `effect.decline_cost`.
+     */
+    public function test_choosing_nothing_asks_again_and_no_writes_the_line_of_the_cost_not_paid(): void
     {
         [$main, $ids] = $this->arranged(['OP17-086', 'OP17-081', 'EB05-047']);
         $asked = $this->asked($main, $ids[0]);

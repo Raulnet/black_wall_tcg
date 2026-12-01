@@ -26,7 +26,9 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  *
  * <a id="reponses"></a>
  * **The answer to an effect that asks** ([`AnswerSteps`](AnswerSteps.php), E5/4.23) is said in full when it changed
- * nothing but the resolution: `choose` for the cards it designates, then its effects.
+ * nothing but the resolution: `choose` for the cards it designates, then its effects. **A « You may … : » cost paid**
+ * ([`AnswerSteps::costPaid()`](AnswerSteps.php#cout)) serves the moves of its cost, THEN its `effect` (ADR 0484,
+ * point 5, one-piece E5/4.24.1) — the `mark` of its `[Once Per Turn]` beside it.
  *
  * <a id="remplacements"></a>
  * **The answer to a replacement** ([`ReplacementSteps`](ReplacementSteps.php), E5/4.27) is said in full by `replace`
@@ -101,7 +103,10 @@ final readonly class StepMoves
                 ?? AnswerSteps::fact($before, $after, $fact);
         $over = EndSteps::over($before, $after);
         if (null !== $moves && self::covers($before, $after, $moves)) {
-            $said = OncePerTurnMarks::placed($before, $after, EffectSteps::placed($moves, $effects));
+            $placed = AnswerSteps::costPaid($before, $after, $fact)
+                ? [...$moves, ...$effects]
+                : EffectSteps::placed($moves, $effects);
+            $said = OncePerTurnMarks::placed($before, $after, $placed);
 
             return new self([...$said, ...$over], false);
         }

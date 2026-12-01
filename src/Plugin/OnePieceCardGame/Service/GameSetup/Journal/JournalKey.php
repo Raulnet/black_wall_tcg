@@ -62,6 +62,8 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
  * | `effect.decline` | the same, an effect declined (8.1.2, E5/4.23) | `cardname` (the effect's), `subject` |
  * | `effect.decline_cost` | the same, a « You may … : » cost not paid (8.3.1.4, E5/4.24) | `cardname` (the
  *   effect's), `subject` |
+ * | `effect.pay_cost` | the same, a « You may … : » cost paid (8.3.1, ADR 0484 point 3, E5/4.24.1) | `cardname` (the
+ *   effect's), `subject` |
  * | `effect.option` | the same, one of several options (8.4.4, E5/4.23) | `count` (from 1), `subject` |
  * | `effect.replace` | the same, a replacement applied (8.1.3.4, E5/4.27, `ReplacementLines`) | `cardname` (the
  *   replacement's) |
@@ -145,6 +147,7 @@ enum JournalKey: string
     case EffectChooseNothing = 'effect.choose_nothing';
     case EffectDecline = 'effect.decline';
     case EffectDeclineCost = 'effect.decline_cost';
+    case EffectPayCost = 'effect.pay_cost';
     case EffectOption = 'effect.option';
     case EffectReplace = 'effect.replace';
     case EffectPrevent = 'effect.prevent';
@@ -201,7 +204,7 @@ enum JournalKey: string
             self::EffectResolve, self::EffectNothing, self::EffectSkipped => ['cardname', 'window'],
             self::BattleDeclareAttack, self::BattleAttackTarget, self::BattleBlock,
             self::MainDiscardCharacter, self::BattleTrigger, self::EffectChoose,
-            self::EffectDecline, self::EffectDeclineCost, self::EffectPlay, self::EffectReveal,
+            self::EffectDecline, self::EffectDeclineCost, self::EffectPayCost, self::EffectPlay, self::EffectReveal,
             self::MainActivate => ['cardname', 'subject'],
             self::EffectChooseCount, self::EffectOption, self::EffectDraw, self::EffectDiscard, self::EffectMill,
             self::EffectSearch, self::EffectToDeckCount, self::EffectDonAdd, self::EffectDonReturn,

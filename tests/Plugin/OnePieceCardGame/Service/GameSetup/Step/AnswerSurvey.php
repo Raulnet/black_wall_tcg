@@ -47,6 +47,7 @@ final class AnswerSurvey implements DraftSurvey
         'effect.decline' => ['Player 1 decline the effect of X', 'Player 1 refuse l\'effet de X'],
         'effect.decline_cost' => ['Player 1 do not pay the cost of X', 'Player 1 ne paie pas le coût de X'],
         'effect.option' => ['Player 1 choose option %d', 'Player 1 choisit l\'option %d'],
+        'effect.pay_cost' => ['Player 1 pay the cost of X', 'Player 1 paie le coût de X'],
         'effect.replace' => ['X: instead', 'X : à la place'],
     ];
 
@@ -92,7 +93,7 @@ final class AnswerSurvey implements DraftSurvey
         $keys = array_unique(array_merge(...array_column($records, 'keys')));
         sort($keys);
         Assert::assertSame(['effect.choose', 'effect.choose_count', 'effect.choose_nothing', 'effect.decline',
-            'effect.decline_cost', 'effect.option', 'effect.replace', 'respond_to_effect'], $keys);
+            'effect.decline_cost', 'effect.option', 'effect.pay_cost', 'effect.replace'], $keys);
         Assert::assertGreaterThan(0, $sum('replaced'), 'No answer to a replacement said in full.');
         Assert::assertGreaterThan(0, $sum('paid'), 'No « You may … : » cost paid said in full.');
         Assert::assertGreaterThan(0, $sum('secret'), 'No card chosen from a secret zone.');
@@ -128,6 +129,10 @@ final class AnswerSurvey implements DraftSurvey
                 static fn (array $move): bool => !in_array($move['kind'], ['effect', 'mark'], true),
             ));
             Assert::assertSame($cost, $served, self::at($rank, $fact));
+            // E5/4.24.1, ADR 0484 point 5 — the cost's moves first, then its `effect` (its `[Once Per Turn]` mark
+            // after)
+            $kinds = array_values(array_diff(array_column($moves->served(new StepNames(null)), 'kind'), ['mark']));
+            Assert::assertSame([...array_column($cost, 'kind'), 'effect'], $kinds, self::at($rank, $fact));
 
             return;
         }
@@ -235,8 +240,14 @@ final class AnswerSurvey implements DraftSurvey
         ++$this->secret;
         $mine = $moves->served(new StepNames($fact->seat));
         $theirs = $moves->served(new StepNames($other));
-        Assert::assertSame($fact->cards, array_column($mine[0]['cards'], 'card'), $rank->at);
-        Assert::assertSame([], array_filter(array_column($mine[0]['cards'], 'hidden')), $rank->at);
+        Assert::assertCount(count($fact->cards), $mine[0]['cards'], $rank->at);
+        $own = OnePieceHiddenCards::for($rank->before, $fact->seat);
+        foreach ($fact->cards as $at => $card) {
+            // a card the seat chooses without seeing it — its own face-down Life card — is its place to it too
+            $placed = isset($mine[0]['cards'][$at]['hidden']);
+            Assert::assertSame($placed ? $own->name($card) : $card, $mine[0]['cards'][$at]['card'], $rank->at);
+            Assert::assertTrue(!$placed || $own->hides($card), $rank->at);
+        }
         Assert::assertSame(
             array_map(static fn (string $card): array => $hidden->hides($card)
             ? ['card' => $hidden->name($card), 'hidden' => true] : ['card' => $card], $fact->cards),

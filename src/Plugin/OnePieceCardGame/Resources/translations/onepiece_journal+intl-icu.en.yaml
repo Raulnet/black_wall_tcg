@@ -53,6 +53,7 @@ effect.choose_count: "{subject} choose {count, plural, one {# card} other {# car
 effect.choose_nothing: "{subject} choose nothing"
 effect.decline: "{subject} decline the effect of {cardname}"
 effect.decline_cost: "{subject} do not pay the cost of {cardname}"
+effect.pay_cost: "{subject} pay the cost of {cardname}"
 effect.option: "{subject} choose option {count}"
 effect.replace: "{cardname}: instead"
 effect.prevent: "{cardname} is protected"
