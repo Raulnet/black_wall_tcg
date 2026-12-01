@@ -111,12 +111,25 @@
    grandit de la MOITIÉ de l'écart de la hauteur à 720 (ADR 0474 point 1) — `1 + (hauteur / 720 − 1) / 2`, soit 1 px
    jusqu'à 720 de haut, 1,25 px à 1 080, 2 px à 2 160 ; la carte, elle, reste à 30vh —, si bien que le texte garde à
    toute hauteur le nombre de caractères par ligne qu'il a à 720. Le plateau ne définit pas ce jeton : la fenêtre seule
-   grandit, le panneau « En jeu » et les autres feuilles d'outil gardent leurs tailles. */
+   grandit, le panneau « En jeu » et les autres feuilles d'outil gardent leurs tailles.
+   Le cadre et les écarts de la feuille se comptent dans la même unité (E6/4.37.5, ADR 0482) : le trait de case du thème
+   (`--op-stroke`, 3 px), la marge d'une feuille d'outil (18 px · 20 px), l'écart sous l'en-tête (12 px) et, dans la
+   largeur, la part qui n'est ni la carte ni le texte (70 px : deux traits, deux marges et l'écart carte-texte) — les
+   valeurs du thème à 720, la feuille de 720 agrandie du rapport du texte au-delà. Chromium arrondit le trait au pixel. */
 .op-ink .op-modal--card {
   --op-window-u: max(1px, 0.5px + 100vh / 1440);
-  width: min(100%, 30vh * 5 / 7 + 70px + 436 * var(--op-window-u));
+  width: min(100%, 30vh * 5 / 7 + 506 * var(--op-window-u));
   max-height: 100%;
   overflow-y: auto;
+  border-width: calc(3 * var(--op-window-u));
+  padding: calc(18 * var(--op-window-u)) calc(20 * var(--op-window-u));
+  gap: calc(12 * var(--op-window-u));
+}
+
+/* L'écart entre le titre et la croix (14 px, et 10 px si l'en-tête passait à la ligne : `.op-modal__head` du thème)
+   suit la même unité (E6/4.37.5, ADR 0482). */
+.op-ink .op-modal--card .op-modal__head {
+  gap: calc(10 * var(--op-window-u)) calc(14 * var(--op-window-u));
 }
 
 /* L'en-tête de la feuille de la fenêtre (le titre et la croix) se compte aussi en pixels de la fenêtre (ADR 0474
@@ -144,7 +157,7 @@
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr);
-  column-gap: 24px;
+  column-gap: calc(24 * var(--op-window-u));
   align-items: start;
 }
 
