@@ -14,7 +14,8 @@
  *     cinq cartes regardées.
  *
  * L'ordre des effets (`order`) n'est posé par aucune partie de ces listes (E5/4.23) : il n'est tenu que par le test
- * unitaire. Défausser N cartes de sa main (Sanji) se pose au panneau (E6/4.16, sa question 1).
+ * unitaire. Défausser N cartes de sa main (Sanji) se pose dans la fenêtre de défausse (ADR 0479, E6/4.16.1) : son
+ * parcours est celui de `session-onepiece-request.spec.js`.
  */
 
 import { expect, test } from '@playwright/test';
@@ -223,15 +224,23 @@ test('`OP16-034` : regarder 3 cartes du deck, en garder une, puis ranger les deu
     await expect.poll(async () => ranging(await state(page, id)), { timeout: 90_000 }).toBe(true);
     const ranged = await state(page, id);
     const rest = ranged.arrangements[0].candidates;
-    expect(ranged.awaiting.zones).toEqual([{ key: 'chosen', min: 2, max: 2, ranked: true }]);
+    // La case sert sa destination et le sens de son ordre depuis la E5/4.23.1 : la forme entière d'aujourd'hui.
+    expect(ranged.awaiting.zones).toEqual([{ key: 'chosen', min: 2, max: 2, ranked: true, destination: 'deck_bottom',
+        order: 'last_at_bottom' }]);
     await expect(veil.locator('.op-modal__title')).toHaveText('Place the cards in order', { timeout: 90_000 });
     await expect(veil.locator('[data-act="ok"]')).toBeEnabled({ timeout: 30_000 });
+    // La fenêtre écrit où vont les cartes et le sens de leurs rangs (ADR 0485 point 3, E6/4.16.1).
+    const chosen = veil.locator('.op-look__zone[data-zone="chosen"]');
+    await expect(chosen.locator('.op-look__tag')).toHaveText('Bottom of the deck');
+    await expect(chosen.locator('.op-look__rule')).toHaveText('the last goes to the very bottom');
     expect(await idsIn(veil, 'chosen')).toEqual(rest);
     await item(veil, rest[0]).focus();
     await page.keyboard.press('Alt+ArrowRight');
     await expect.poll(() => idsIn(veil, 'chosen')).toEqual([rest[1], rest[0]]);
     await expect(items(veil, 'chosen').locator('.op-look__pos')).toHaveText(['1', '2']);
-    await shot(page, 'op-look-range');
+    await page.addStyleTag({ content: '.sf-toolbar, .sf-minitoolbar { display: none !important; }' });
+    await page.screenshot({ path: `${SHOTS}/op-range-destination.png` });
+    await page.screenshot({ path: '../../docs/tasks/one-piece/E6-plateau/4.16.1-captures/op-range-destination.png' });
     const second = await rankOf(board);
     await page.keyboard.press('Enter');
     await expect.poll(() => rankOf(board), { timeout: 60_000 }).toBeGreaterThan(second);

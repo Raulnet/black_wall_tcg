@@ -9,7 +9,7 @@
  *
  *   - la liste Koala, graine 1 : Sanji (`OP17-082`), « [On Play] Draw 2 cards and trash 2 cards from your hand » — la
  *     partie de Raulnet arrêtée : la demande `target` (2) servie SANS action, une désignation de 2 cartes de la main
- *     en `arrangements` ;
+ *     en `arrangements`, `verb: trash` — posée dans la fenêtre de défausse depuis la E6/4.16.1 (ADR 0479) ;
  *   - la liste Koala, graine 2 : `OP17-086`, « You may trash 1 {Elbaph} type card from your hand: Draw 2 cards » —
  *     la demande `choice`, oui ou non ;
  *   - la liste Ace, graine 4 : Haruta (`OP17-009`) — « K.O. up to 1 of your opponent's Characters … », un Personnage
@@ -28,6 +28,7 @@ const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const KOALA = 'koala_hand_cream_11_10_2026';
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.16-captures';
+const CAPTURES_161 = '../../docs/tasks/one-piece/E6-plateau/4.16.1-captures';
 const HUMAN = `${TAG}op-request human`;
 const CPU = `${TAG}op-request cpu`;
 const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
@@ -159,6 +160,13 @@ async function shot(page, name) {
     await page.screenshot({ path: `${CAPTURES}/${name}.png` });
 }
 
+/** Les captures de la E6/4.16.1 : la fenêtre de défausse, le texte au bouton d'une option. */
+async function shot161(page, name) {
+    await page.addStyleTag({ content: '.sf-toolbar, .sf-minitoolbar { display: none !important; }' });
+    await page.screenshot({ path: `${SHOTS}/${name}.png` });
+    await page.screenshot({ path: `${CAPTURES_161}/${name}.png` });
+}
+
 const ask = (board, kind) => board.locator(`[data-ask] [data-ask-kind="${kind}"]`);
 const state = async (page, id) => (await api(page, 'get', `/api/sessions/${id}/state`)).projection;
 const offered = (board) => board.locator('.op-card.fx-select').evaluateAll((nodes) => nodes.map((n) => n.dataset.id)
@@ -179,7 +187,7 @@ const candidatesOf = (served) => [...new Set([
     ...served.legalActions.filter((one) => one.kind === 'choose_target').flatMap((one) => one.designates),
     ...served.arrangements.flatMap((one) => one.candidates)])].sort();
 
-test('Sanji (`OP17-082`) : deux cartes de SA main désignées, « Confirm », la réponse composée envoyée et jugée', async ({
+test('Sanji (`OP17-082`) : la fenêtre de défausse — deux cartes de SA main rangées dans la Défausse, « Confirm »', async ({
     page,
 }) => {
     const errors = [];
@@ -188,42 +196,56 @@ test('Sanji (`OP17-082`) : deux cartes de SA main désignées, « Confirm », la
     const before = await drive(page, id, askedBy('target', 'OP17-082'));
     expect(before.legalActions).toEqual([]);
     expect(before.arrangements.map((one) => [one.kind, one.sizes])).toEqual([['choose_target', [2]]]);
+    // La demande dit qu'elle défausse (E5/4.23.1) : le verbe, et la case avec sa destination et son ordre.
+    expect(before.awaiting.verb).toBe('trash');
+    expect(before.awaiting.zones).toEqual([{ key: 'chosen', min: 2, max: 2, ranked: true, destination: 'trash',
+        order: 'last_on_top' }]);
     const board = await open(page, id, errors, sent);
     const served = await posed(page, board, id, 'target');
     const target = ask(board, 'target');
-    await expect(target.locator('.op-side__q')).toHaveText('Choose 2 card(s)');
+    // La Demande dit de défausser dans la fenêtre (B16) ; plus rien n'est désigné dans la main.
+    await expect(target.locator('.op-side__q')).toHaveText('Trash 2 card(s)');
     await expect(target.locator('[data-request-by]')).toContainText(await nameOf(board, 'OP17-082'));
-    await expect(target.locator('[data-request-count]')).toHaveText('Chosen: 0 / 2');
-    await expect(target.locator('[data-request-confirm]')).toBeDisabled();
-    await expect(target.locator('[data-answer="choose_nothing"]')).toHaveCount(0);
-    // Les candidates : les cartes de la main que l'offre nomme, aucune autre — et la main reste montrée (B15).
-    expect(await offered(board)).toEqual(candidatesOf(served));
+    await expect(board.locator('[data-hand="bottom"] .op-card.fx-select')).toHaveCount(0);
+    const veil = board.locator('.op-look-veil');
+    await expect(veil.locator('.op-modal__title')).toHaveText('Trash 2 card(s)');
+    await expect(veil.locator('.op-modal__lead')).toHaveText('Choose 2 card(s) from your hand.');
+    const zone = (key) => veil.locator(`.op-look__zone[data-zone="${key}"]`);
+    await expect(zone('hand').locator('.op-look__tag')).toHaveText('Your hand');
+    await expect(zone('trash').locator('.op-look__tag')).toHaveText('Trash');
+    await expect(zone('trash').locator('.op-look__rule')).toHaveText('No. 1 placed first · the last ends up on top');
+    // Toute la main est dans la fenêtre, venue de la main ; seules les candidates servies peuvent partir.
     const hand = served.state.seats[0].zones.hand.map((one) => one.id);
-    expect(candidatesOf(served).every((one) => hand.includes(one))).toBe(true);
-    await expect(board).not.toHaveAttribute('data-hands', 'lowered');
+    const inWindow = (key) => zone(key).locator('.op-look__item .op-card').evaluateAll((nodes) => nodes
+        .map((node) => node.dataset.id));
+    await expect.poll(async () => (await inWindow('hand')).sort(), { timeout: 30_000 }).toEqual([...hand].sort());
+    const candidates = candidatesOf(served);
+    const item = (card) => veil.locator('.op-look__item').filter({ has: page.locator(`.op-card[data-id="${card}"]`) });
+    for (const card of hand) {
+        const button = item(card).locator('[data-to="trash"]');
+        await (candidates.includes(card) ? expect(button).toBeEnabled() : expect(button).toBeDisabled());
+    }
+    await expect(veil.locator('[data-count="trash"]')).toHaveText('0 / 2');
+    await expect(veil.locator('[data-act="ok"]')).toBeDisabled();
     const [first, second] = served.arrangements[0].candidates;
-    await board.locator(`[data-hand="bottom"] .op-card[data-id="${first}"]`).click();
-    await expect(target.locator('[data-request-count]')).toHaveText('Chosen: 1 / 2');
-    await expect(target.locator('[data-request-confirm]')).toBeDisabled();
-    await board.locator(`[data-hand="bottom"] .op-card[data-id="${second}"]`).click();
-    await expect(target.locator('[data-request-count]')).toHaveText('Chosen: 2 / 2');
-    await expect(board.locator(`[data-hand="bottom"] .op-card[data-id="${second}"]`)).toHaveClass(/fx-answer/);
-    await expect(target.locator('[data-request-confirm]')).toHaveAttribute('data-answer',
-        `choose_target:${first},${second}`);
-    await shot(page, 'op-request-sanji-selected');
+    await item(first).locator('[data-to="trash"]').click();
+    await item(second).locator('[data-to="trash"]').click();
+    await expect(veil.locator('[data-count="trash"]')).toHaveText('2 / 2');
+    expect(await inWindow('trash')).toEqual([first, second]);
+    await expect(veil.locator('[data-act="ok"]')).toBeEnabled();
+    await shot161(page, 'op-discard-window');
     const rank = await rankOf(board);
-    await page.keyboard.press('Enter');
+    await veil.locator('[data-act="ok"]').click();
     await expect.poll(() => rankOf(board), { timeout: 60_000 }).toBeGreaterThan(rank);
     expect(sent).toEqual([`choose_target:${first},${second}`]);
-    // Le serveur l'a jugée : la réponse est au journal, les deux cartes quittent la main pour le Trash.
+    await expect(veil).toHaveCount(0, { timeout: 30_000 });
+    // Le serveur l'a jugée : les deux cartes quittent la main pour le Trash.
     await expect.poll(async () => {
-        const now = await state(page, id);
-        const trash = now.state.seats[0].zones.trash.map((one) => one.id);
+        const trash = (await state(page, id)).state.seats[0].zones.trash.map((one) => one.id);
 
         return trash.includes(first) && trash.includes(second);
     }, { timeout: 90_000 }).toBe(true);
-    await expect(board.locator('.op-card.fx-select')).toHaveCount(0);
-    await shot(page, 'op-request-sanji-trashed');
+    await shot161(page, 'op-discard-trashed');
     expect(errors).toEqual([]);
 });
 
@@ -300,7 +322,10 @@ test('`OP16-118` « … or … » : les options côte à côte en modale, la tou
     const errors = [];
     const sent = [];
     const id = await create(page, [ACE, LUFFY], 2, 'option');
-    await drive(page, id, askedBy('choice', 'OP16-118'));
+    const before = await drive(page, id, askedBy('choice', 'OP16-118'));
+    // Le texte de chaque option, servi par la projection (E5/4.23.1) : le bouton le porte (ADR 0480, E6/4.16.1).
+    expect(before.awaiting.options).toEqual([{ id: 'choose_option=0', text: 'reveal up to 1 [Monkey.D.Luffy]' },
+        { id: 'choose_option=1', text: 'up to 1 card with a type including "Whitebeard Pirates"' }]);
     const board = await open(page, id, errors, sent);
     await posed(page, board, id, 'choice');
     await expect(ask(board, 'choice').locator('.op-side__q')).toHaveText('Choose an option');
@@ -308,7 +333,9 @@ test('`OP16-118` « … or … » : les options côte à côte en modale, la tou
     await expect(veil.locator('.op-choice__opt')).toHaveCount(2);
     await expect(veil.locator('[data-request-text]')).toContainText('Look at 5 cards');
     await expect(veil.locator('.op-choice__opt').nth(0)).toHaveAttribute('data-answer', 'choose_option=0');
-    await shot(page, 'op-request-option');
+    await expect(veil.locator('.op-choice__opt b')).toHaveText(['reveal up to 1 [Monkey.D.Luffy]',
+        'up to 1 card with a type including "Whitebeard Pirates"']);
+    await shot161(page, 'op-option-text');
     const rank = await rankOf(board);
     await page.keyboard.press('2');
     await expect.poll(() => rankOf(board), { timeout: 60_000 }).toBeGreaterThan(rank);
