@@ -97,7 +97,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * End step, no `expire`. The rank serves what came before: `clash` (none for a Damage step resumed), the Life cards the
  * battle took, in order, under `[Double attaque]` ([`LifeSteps`](LifeSteps.php)); then `game_over`
  * ([`EndSteps`](EndSteps.php)). Read in the two states: the defender's `leaderDamagedWithoutLife` false before and
- * true after, its cause in `outcome` `no_life`, no request on either side, nothing opened, the effects unchanged.
+ * true after, its cause in `outcome` `no_life`, no request on either side, nothing opened, the effects unchanged. An
+ * effect that opens or closes in the same rank is read before it, from the state where it is done
+ * ([`BattleEffectSteps#coup-final`](BattleEffectSteps.php#coup-final), one-piece E5/5.2.7).
  */
 final class DamageSteps
 {

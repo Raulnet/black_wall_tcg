@@ -15,7 +15,9 @@
         "fact:reset_idle_turns",
         "fact:respond_to_effect",
         "fact:respond_to_trigger",
+        "imposed:battle_step",
         "imposed:damage",
+        "imposed:game_over",
         "imposed:phase",
         "imposed:request",
         "imposed:setup"

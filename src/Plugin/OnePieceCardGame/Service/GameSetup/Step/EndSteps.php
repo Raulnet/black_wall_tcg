@@ -23,7 +23,9 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * <a id="avant"></a>
  * **What comes before it**, each read elsewhere:
  * - **the final blow** (7.1.4.1.1.1): the battle compared, its Life cards taken, the damage with no Life left — then
- *   the End is never played, the battle kept at its End step ([`DamageSteps`](DamageSteps.php#coup-final));
+ *   the End is never played, the battle kept at its End step ([`DamageSteps`](DamageSteps.php#coup-final)); with an
+ *   effect that opens or closes in the same rank, its moves first
+ *   ([`BattleEffectSteps#coup-final`](BattleEffectSteps.php#coup-final), one-piece E5/5.2.7);
  * - **the empty deck** (9.2.1.2): the start of the turn whose draw empties it, to the DON!! phase it reaches
  *   ([`TurnSteps`](TurnSteps.php#ordre)) — the rule processing ends the game before that phase places anything;
  * - **nothing** ([`ruled()`](#rien)): a concession (the fact `concede`, 1.2.3, a victory of the other seat by

@@ -43,12 +43,25 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * two halves meet at keeps that card in no zone: the effect is done, the card not placed yet. Its moves: the effect's,
  * then the card from `outside` to the trash, then what is left of the battle (the `expire` of the End).
  *
+ * <a id="coup-final"></a>
+ * **The final blow with an effect** (7.1.4.1.1.1, 9.2.1.1, one-piece E5/5.2.7): the battle compared on a Leader with
+ * no Life left while an effect opens, resolves or closes in the rank — the game over, the battle kept at its End step.
+ * The second half is the final blow ([`DamageSteps#coup-final`](DamageSteps.php#coup-final)) read from the state the
+ * two halves meet at, and `game_over` ends the rank as everywhere ([`EndSteps#fin`](EndSteps.php#fin)): the effect's
+ * moves, then `clash`, then `game_over`.
+ *
+ * <a id="ko-qui-ouvre"></a>
+ * **An effect at work before the rank and one the K.O. opens** (one-piece E5/5.2.7): when the one the K.O. opens has
+ * done nothing yet — current after, at its first instruction, nothing designated, its request posed —, every move of
+ * the first half is the earlier effect's, done before the Damage step: its moves, then the battle's.
+ *
  * <a id="invisible"></a>
  * **What stays `partial`**: an effect at work in the rank that lasts « this battle » (a `[Contre]` « gains +1000
  * power during this battle », 7.1.3.1.2) — the value is posed, compared by the Damage step and ended by the End in the
  * same rank, so neither state shows it and the `clash` would read a wrong power; an effect that designated a card the
- * battle moves; an effect the K.O. opens that poses a value; more than one card held in no zone, or one still held
- * after the rank; a replacement, the end of the game — each its fiche's.
+ * battle moves (its value leaves with it, in neither state either); an effect the K.O. opens that poses a value, or
+ * that did something while an earlier one was at work; more than one card held in no zone, or one still held after
+ * the rank; a replacement — each its fiche's.
  */
 final class BattleEffectSteps
 {
@@ -66,7 +79,7 @@ final class BattleEffectSteps
     ): ?array {
         [$was, $is] = [$before->battle, $after->battle];
         if (null === $texts || null === $was || null === $was->target || null !== $before->pending
-            || null !== $after->outcome || (null !== $is && ($is->step === $was->step
+            || null !== $before->outcome || (null !== $is && ($is->step === $was->step
                 || !in_array($is->step, self::REACHED, true) || $is->target !== $was->target))
             || null === self::held($before, $after)
             || json_encode($before->resolution->toArray()) === json_encode($after->resolution->toArray())) {
@@ -84,10 +97,24 @@ final class BattleEffectSteps
         }
         $worked = self::worked($before, $after, $fought);
         $effect = EffectCards::imposed($before, $worked, $texts, $power);
-        $battle = null === $effect ? null
-            : DamageSteps::imposed($worked, $after, $power) ?? DamageSteps::held($worked, $after, $power);
+        $battle = null === $effect ? null : self::battle($worked, $after, $power);
 
         return null === $effect || null === $battle ? null : self::ordered($before, $after, $fought, $effect, $battle);
+    }
+
+    /**
+     * The second half: the battle lifted or kept at its Damage step, kept at its End step by the effect its K.O.
+     * opened, or — the game over — the final blow ([above](#coup-final)).
+     *
+     * @return list<StepMove>|null
+     */
+    private static function battle(GameState $worked, GameState $after, ?CurrentPower $power): ?array
+    {
+        if (null !== $after->outcome) {
+            return DamageSteps::finalBlow($worked, $after, $power);
+        }
+
+        return DamageSteps::imposed($worked, $after, $power) ?? DamageSteps::held($worked, $after, $power);
     }
 
     /**
@@ -230,7 +257,8 @@ final class BattleEffectSteps
 
     /**
      * [Above](#ordre) — the effect's moves before the battle's, or, after a K.O. that opened the effect, between the
-     * battle's and its `expire`; null when an effect of either kind meets one the K.O. opened, or that one poses a value.
+     * battle's and its `expire`; null when an effect at work before meets one the K.O. opened that did something
+     * ([above](#ko-qui-ouvre)), or that one poses a value.
      *
      * @param list<string>   $fought
      * @param list<StepMove> $effect
@@ -249,14 +277,14 @@ final class BattleEffectSteps
         if (!$knocked || !self::opened($before, $after)) {
             return [...$effect, ...$battle];
         }
+        if (!$before->resolution->isIdle()) { // [above](#ko-qui-ouvre)
+            return self::waiting($before, $after) ? [...$effect, ...$battle] : null;
+        }
         $values = [StepMoveKind::Power, StepMoveKind::Cost];
         foreach ($effect as $move) {
             if (in_array($move->kind, $values, true)) {
                 return null;
             }
-        }
-        if (!$before->resolution->isIdle()) {
-            return null;
         }
         $end = count($battle);
         while (0 < $end && StepMoveKind::Expire === $battle[$end - 1]->kind) {
@@ -264,6 +292,20 @@ final class BattleEffectSteps
         }
 
         return [...array_slice($battle, 0, $end), ...$effect, ...array_slice($battle, $end)];
+    }
+
+    /**
+     * [Above](#ko-qui-ouvre) — the effect current after is not the one current before, has done nothing yet, and asks:
+     * at its first instruction, nothing designated or decided, the queue empty, its request posed.
+     */
+    private static function waiting(GameState $before, GameState $after): bool
+    {
+        $current = $after->resolution->current;
+        $was = $before->resolution->current?->effect->toArray();
+
+        return null !== $current && null !== $after->pending && [] === $after->resolution->queue
+            && 0 === $current->next && [] === $current->designated && [] === $current->decisions
+            && json_encode($current->effect->toArray()) !== json_encode($was);
     }
 
     /** Whether an effect new to the rank has a window the battle's K.O. opens. */

@@ -338,10 +338,11 @@ final class EffectValuesSurvey implements DraftSurvey
     private static function marks(string $at, array $served): void
     {
         foreach ($served as $index => $move) {
-            if ('mark' !== $move['kind']) {
+            // E5/5.2.7: a rank may serve another effect's `mark` beside it (a `cannot`, EB05-010's rank of the K.O.)
+            if ('mark' !== $move['kind'] || 'once_per_turn' !== $move['modifies']) {
                 continue;
             }
-            Assert::assertSame(['once_per_turn', 'this_turn'], [$move['modifies'], $move['until']], $at);
+            Assert::assertSame('this_turn', $move['until'], $at);
             $effect = $served[$index - 1] ?? null;
             if ('effect' === ($effect['kind'] ?? null) && $effect['card'] === $move['cards'][0]['card']) {
                 Assert::assertSame($effect['effect'], $move['name'], $at);
