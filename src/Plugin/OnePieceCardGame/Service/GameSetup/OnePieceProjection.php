@@ -11,6 +11,7 @@ use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\PaymentBuffer;
 use App\Plugin\OnePieceCardGame\Game\Request\Arrangement;
 use App\Plugin\OnePieceCardGame\Game\Request\Offer;
+use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\GameStateVersion;
 use App\Plugin\OnePieceCardGame\Game\State\OtherArtefacts;
@@ -54,7 +55,9 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\OnePieceStep;
  * to the seat asked alone (one-piece E5/4.13.1, [`OnePieceLegalActions`](OnePieceLegalActions.php#cibles)); an action
  * whose head « si » is false carries `idle: true` ([`OnePieceLegalActions`](OnePieceLegalActions.php#idle)). The
  * request of an effect (`target`, `choice`, `order`) carries in `awaiting` its `source`, `upTo`, `declinable`, `zones`
- * — and `entries` for `order` ([`OnePieceEffectRequest`](OnePieceEffectRequest.php#les-clefs), one-piece E5/4.23).
+ * — and `entries` for `order` ([`OnePieceEffectRequest`](OnePieceEffectRequest.php#les-clefs), one-piece E5/4.23);
+ * a `target` also carries `next`, the arrangement each enumerated answer leads to
+ * ([`OnePieceNextRequest`](OnePieceNextRequest.php#la-suivante), one-piece E5/4.23.2).
  */
 final readonly class OnePieceProjection
 {
@@ -131,9 +134,18 @@ final readonly class OnePieceProjection
     {
         $awaiting = $offer?->request->toArray();
         $payer = $buffer->for?->seat;
-        if (null === $awaiting || null === $payer) {
-            return null === $awaiting ? null
-                : (new OnePieceEffectRequest($this->engine->texts()))->served($awaiting, $offer, $state, $forSeat);
+        if (null === $offer || null === $awaiting) {
+            return null;
+        }
+        if (null === $payer) {
+            $request = new OnePieceEffectRequest($this->engine->texts());
+            $served = $request->served($awaiting, $offer, $state, $forSeat);
+
+            return RequestKind::Target !== $offer->request->kind ? $served : [
+                ...$served,
+                'next' => (new OnePieceNextRequest($this->engine->referee(), $request))
+                    ->of($served, $offer, $state, $forSeat),
+            ];
         }
         $awaiting['about'] = OnePiecePaymentView::names($offer->request->about, $state, $payer, $forSeat);
 

@@ -337,6 +337,7 @@ une vue, rien dans un snapshot :
 | `verb` | pour `target` seul : le verbe de l'instruction qui demande, tel que l'artefact l'écrit (`trash`, `play`, `reveal`…), `null` sans verbe (un prédicat) ou pour un remplacement ; `trash` sur des cartes de sa main est une défausse ([`#verbe`](../../Service/GameSetup/OnePieceAskingInstruction.php#verbe)) |
 | `options` | pour `choice` seul : `[{id, text}]`, une entrée par réponse `choose_option` dans l'ordre de l'offre, `text` le texte anglais de la branche tel que l'artefact le découpe, `null` pour une branche sans texte à elle (plusieurs instructions) ; `null` sans option ([`#options`](../../Service/GameSetup/OnePieceAskingInstruction.php#options)) |
 | `entries` | pour `order` seul : `[{card, effect, text}]`, un par réponse, dans l'ordre de l'offre |
+| `next` | pour `target` seul : la demande à venir d'un « regarder, garder, ranger le reste » — une entrée par réponse énumérée de l'offre, dans l'ordre de `legalActions`, `{answer, awaiting, arrangements}`, le rangement du même effet que le serveur posera si cette réponse est envoyée, servi comme il le sera (son propre `next` nul) ; `awaiting: null, arrangements: []` pour une réponse qui mène ailleurs ; `null` quand aucune n'y mène, pour une demande servie en `arrangements`, et à un lecteur à qui la carte de l'effet est cachée ([`OnePieceNextRequest`](../../Service/GameSetup/OnePieceNextRequest.php#la-suivante)) |
 | `cost` | pour `choice` seul : le coût qui précède l'effet facultatif demandé (un « You may … : », `8.3.1.4`), `null` quand aucun ne le précède — `{due: {rest, return, cards}, parts: [{kind, count}]}`, `due` les nombres que le paiement demandera (les ① à épuiser, le `DON!! −X` à renvoyer, les cartes à choisir, comme `payment.due` les dira), `parts` chaque action du coût dans son ordre, `kind` le vocabulaire fermé du moteur (`Cost/CostPart` : `rest_don`, `return_don`, `trash_hand`, `rest_this`…) ([`#cout`](../../Service/GameSetup/OnePieceEffectRequest.php#cout)) |
 
 ```json
@@ -373,6 +374,23 @@ Pirates" … ») : `"options": [{"id": "choose_option=0", "text": "reveal up to 
 "choose_option=1", "text": "up to 1 card with a type including \"Whitebeard Pirates\""}]` ; le rangement qui suit
 (« place the rest at the bottom of your deck in any order ») : `"verb": "place"`, la case `chosen` à `"destination":
 "deck_bottom", "order": "last_at_bottom"`.
+
+**Regarder, garder, ranger le reste** se joue en deux demandes au même siège, dans l'ordre que la règle impose (1.3.7 :
+garder, puis ranger ; le reste ne se connaît qu'une fois la première appliquée) ; la première sert la seconde par
+`next`, pour qu'un écran pose la fenêtre entière et envoie deux réponses de suite. OP16-034 « Look at 3 cards …; reveal
+up to 1 {Impel Down} type card and add it to your hand. Then, place the rest at the bottom of your deck in any order »
+(`GameSessionOnePieceLookKeepTest`, au siège interrogé et au spectateur, rien à l'autre siège) :
+
+```json
+{"kind": "target", "seat": 0, "about": ["s0-c08"], "amount": 1, "verb": "reveal", "upTo": true, "declinable": true,
+ "zones": [], "next": [
+  {"answer": "choose_nothing",
+   "awaiting": {"kind": "target", "amount": 3, "verb": "place", "next": null, "zones": [{"key": "chosen", "min": 3,
+     "max": 3, "ranked": true, "destination": "deck_bottom", "order": "last_at_bottom"}], "…": "…"},
+   "arrangements": [{"kind": "place_in_order", "candidates": ["s0-c13", "s0-c33", "s0-c14"], "sizes": [3], "…": "…"}]},
+  {"answer": "choose_target:s0-c13", "…": "amount 2, candidates s0-c33, s0-c14"},
+  {"answer": "choose_target:s0-c33", "…": "amount 2, candidates s0-c13, s0-c14"}]}
+```
 
 Celle d'OP17-058 (« You may DON!! −1: … ») porte `"cost": {"due": {"rest": 0, "return": 1, "cards": 0}, "parts":
 [{"kind": "return_don", "count": 1}]}`.

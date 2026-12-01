@@ -8,6 +8,7 @@ use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\Card\TrackedCorpus;
 use App\Plugin\OnePieceCardGame\Game\Effect\Readers;
 use App\Tests\Plugin\OnePieceCardGame\Service\GameSetup\EffectRequestSurvey;
+use App\Tests\Plugin\OnePieceCardGame\Service\GameSetup\NextRequestSurvey;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -35,6 +36,7 @@ final class SeventyGamesTest extends TestCase
         'steps' => EffectStepsSurvey::class,
         'requests' => EffectRequestSurvey::class,
         'closure' => ClosureSurvey::class,
+        'next' => NextRequestSurvey::class,
     ];
 
     public static function setUpBeforeClass(): void
@@ -98,6 +100,12 @@ final class SeventyGamesTest extends TestCase
     public function test_the_requests_of_the_seventy_games(): void
     {
         EffectRequestSurvey::compare(self::records('requests'));
+    }
+
+    /** E5/4.23.2 — `NextRequestSurvey`: the arrangement each answer leads to, exact and never unannounced. */
+    public function test_the_requests_to_come_of_the_seventy_games(): void
+    {
+        NextRequestSurvey::compare(self::records('next'));
     }
 
     /** E5/5.2 — `ClosureSurvey`: the genres served without `partial` stay so (`make onepiece-step-closure`). */
