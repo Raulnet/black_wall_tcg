@@ -2,7 +2,8 @@
  * Les tours passés à l'écran (one-piece E6/4.38, ADR 0472) : le compte près du nom de chaque joueur, l'avertissement du
  * dernier tour avant la nulle, le bouton « Je continue » à côté de « Fin du tour », et la nulle `idle_turns` à l'écran
  * de fin. Les formes servies sont celles de la E5/4.36 (`projection.idleTurns`, l'issue `draw` de cause `idle_turns`)
- * et de la E5/4.36.1 (l'action `reset_idle_turns=N` dans l'offre `main`, le rang `reset_idle_turns` sans mouvement).
+ * et des E5/4.36.1 et 4.36.2 (l'action `reset_idle_turns` dans l'offre `main`, son identifiant nu et sans `value` —
+ * ADR 0481, point 3 —, le rang `reset_idle_turns` sans mouvement). L'avertissement unique est celui de l'ADR 0483.
  * Le DOM n'est pas ici : l'e2e `session-onepiece-idle.spec.js` le tient.
  */
 
@@ -37,8 +38,8 @@ const FR = boardText(messages('fr'));
 
 const idle = (turns, seats) => ({ turns, limit: 6, seats, seatLimit: 3 });
 const END = { id: 'end_main_phase', kind: 'end_main_phase', label: 'End Main Phase', designates: [], value: null };
-const RESET = (n) => ({ id: `reset_idle_turns=${n}`, kind: 'reset_idle_turns',
-    label: 'Remettre à zéro les tours passés', designates: [], value: n });
+const RESET = { id: 'reset_idle_turns', kind: 'reset_idle_turns', label: 'Remettre à zéro les tours passés',
+    designates: [], value: null };
 const MAIN = (seat) => ({ kind: 'main', seat, about: [], amount: null });
 
 /** Un état servi au siège 0 (ou au lecteur sans siège), le tour du siège `active`, le compte servi. */
@@ -116,18 +117,21 @@ describe('l’avertissement : le dernier tour avant la nulle, une couleur ET un 
     test('pas hors de son tour, ni à une autre part', () => {
         assert.equal(idleWarned(idle(5, [2, 3]), 0, 1), false, 'le tour de l’autre');
         assert.equal(idleWarned(idle(2, [1, 1]), 0, 0), false, 'à 1 / 3');
-        const theirs = readBoard(served({ idleTurns: idle(4, [2, 2]), active: 1 }), 0);
+        const theirs = readBoard(served({ idleTurns: idle(5, [3, 2]), active: 1 }), 0);
         assert.match(idleHtml(theirs, 1, EN), /is-warn/, 'l’adversaire prévenu pendant son tour, à l’écran du joueur');
         assert.doesNotMatch(idleHtml(theirs, 0, EN), /is-warn/);
     });
 
-    test('« dernier tour avant la nulle » seulement quand l’autre part est à sa limite ; sinon la part qui l’atteint',
-        () => {
-            const even = readBoard(served({ idleTurns: idle(4, [2, 2]), active: 0 }), 0);
-            assert.match(idleHtml(even, 0, EN), /2 \/ 3<small class="op-score__warn">Passed, this turn makes 3 \/ 3<\/small>/);
-            assert.match(idleHtml(even, 0, FR), /<small class="op-score__warn">Passé, ce tour fait 3 \/ 3<\/small>/);
-            assert.doesNotMatch(idleHtml(even, 0, EN), /draw<\/small>/);
-        });
+    test('un seul avertissement (ADR 0483, point 1) : à « 2 / 3 » contre « 2 / 3 », la part seule, sans marque ni'
+        + ' texte', () => {
+        const even = readBoard(served({ idleTurns: idle(4, [2, 2]), active: 0 }), 0);
+        assert.equal(idleWarned(even.idleTurns, 0, 0), false, 'passer ce tour ne fait pas la nulle');
+        for (const t of [EN, FR]) {
+            assert.equal(idleHtml(even, 0, t).replace(/ title="[^"]*"/, ''),
+                '<span class="op-score__idle" data-idle="0">2 / 3</span>');
+        }
+        assert.doesNotMatch(scoreHtml(even, {}, EN), /is-warn|op-score__warn/);
+    });
 });
 
 describe('« Je continue » (ADR 0472, points 2 et 3)', () => {
@@ -141,7 +145,7 @@ describe('« Je continue » (ADR 0472, points 2 et 3)', () => {
 
     test('présent sinon, à côté de « Fin du tour », l’identifiant servi recopié et son infobulle', () => {
         const model = readBoard(served({ idleTurns: idle(4, [2, 2]), awaiting: MAIN(0),
-            legalActions: [RESET(4), END] }), 0);
+            legalActions: [RESET, END] }), 0);
         assert.equal(RESET_IDLE, 'reset_idle_turns');
         for (const [t, label, title] of [[EN, 'Keep playing', 'Resets the count of turns passed to zero'],
             [FR, 'Je continue', 'Remet à zéro le compte des tours passés']]) {
@@ -149,7 +153,7 @@ describe('« Je continue » (ADR 0472, points 2 et 3)', () => {
             const actions = html.match(/<div class="op-side__actions">(.*)<\/div>/)[1];
             const buttons = actions.match(/<button[^>]*>.*?<\/button>/g);
             assert.equal(buttons.length, 2, 'les deux boutons, dans la même rangée');
-            assert.equal(buttons[0], `<button type="button" class="op-btn" data-answer="reset_idle_turns=4"`
+            assert.equal(buttons[0], `<button type="button" class="op-btn" data-answer="reset_idle_turns"`
                 + ` data-keep-playing title="${title}">${label}</button>`);
             assert.match(buttons[1], /data-answer="end_main_phase" data-key="f"/);
         }
@@ -158,12 +162,20 @@ describe('« Je continue » (ADR 0472, points 2 et 3)', () => {
     test('un clic sur « Je continue » ne finit jamais la phase : son identifiant n’est pas celui de la fin, et il ne'
         + ' porte aucune touche — `F` reste à « Fin du tour » seul', () => {
         const model = readBoard(served({ idleTurns: idle(4, [2, 2]), awaiting: MAIN(0),
-            legalActions: [RESET(4), END] }), 0);
+            legalActions: [RESET, END] }), 0);
         const html = askHtml(model, EN, { live: true });
         const keep = html.match(/<button[^>]*data-keep-playing[^>]*>/)[0];
-        assert.match(keep, /data-answer="reset_idle_turns=4"/);
+        assert.match(keep, /data-answer="reset_idle_turns"/);
         assert.doesNotMatch(keep, /end_main_phase|data-key/);
         assert.equal((html.match(/data-key="f"/g) ?? []).length, 1);
+    });
+
+    test('l’action trouvée par son GENRE, son identifiant servi recopié tel quel, sans compte composé', () => {
+        assert.equal(keepPlayingHtml([END, { ...RESET, id: 'served-as-is' }], EN).match(/data-answer="([^"]*)"/)[1],
+            'served-as-is', 'le genre trouve l’action, l’identifiant n’est jamais composé');
+        assert.equal(keepPlayingHtml([END, { ...RESET, kind: 'other' }], EN), '', 'l’identifiant seul ne suffit pas');
+        assert.match(keepPlayingHtml([RESET], EN), /data-answer="reset_idle_turns" /);
+        assert.doesNotMatch(keepPlayingHtml([RESET], EN), /reset_idle_turns=/);
     });
 
     test('pas au tour de l’adversaire : sa demande n’est pas servie, l’offre non plus', () => {
