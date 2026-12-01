@@ -9,6 +9,7 @@ use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalKey;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalText;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\EffectWindow;
+use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\ReplacementSteps;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -16,7 +17,8 @@ use PHPUnit\Framework\TestCase;
  *
  * The two files hold the same keys — the closed list `JournalKey`, in its order, then the label of each window of
  * `EffectWindow` (E5/4.19), of each `EffectKeyword` and of each verb of `JournalText::VERBS` (E5/4.21), of each
- * `EffectDuration` (E5/4.21.1) — and every template the holes its key declares, no more and no fewer, a label none
+ * `EffectDuration` (E5/4.21.1), of each fact a replacement takes the place of (`ReplacementSteps::INSTEAD`,
+ * E5/4.27.1) — and every template the holes its key declares, no more and no fewer, a label none
  * but the `{subject}` of a duration that names a seat.
  * That the translator renders them, in both languages, on a real game, is
  * `GameSessionOnePieceJournalTest`'s.
@@ -53,6 +55,7 @@ final class OnePieceJournalTranslationsTest extends TestCase
                 static fn (EffectDuration $until): string => 'until.' . $until->value,
                 EffectDuration::cases(),
             ),
+            ...array_map(static fn (string $fact): string => 'instead.' . $fact, ReplacementSteps::INSTEAD),
         ];
         $named = ['until.until_start_of_your_next_turn', 'until.until_end_of_opponents_next_turn',
             'until.until_end_of_opponents_next_end_phase', 'until.next_refresh_phase'];

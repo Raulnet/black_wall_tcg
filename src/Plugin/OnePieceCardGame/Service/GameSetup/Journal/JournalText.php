@@ -7,6 +7,7 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
 use App\Plugin\OnePieceCardGame\Game\Effect\EffectKeyword;
 use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\EffectWindow;
+use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\ReplacementSteps;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -80,7 +81,8 @@ final readonly class JournalText
      *
      * <a id="libelles"></a>
      * `{keyword}` and `{verb}` the same way (E5/4.21): `keyword.{id}` for an `EffectKeyword`, `verb.{id}` for a verb
-     * of `VERBS` — the verbs an interdiction of the engine names —, the identifier itself otherwise.
+     * of `VERBS` — the verbs an interdiction of the engine names —, the identifier itself otherwise; `{instead}` by
+     * `instead.{id}`, the fact a replacement takes the place of (`ReplacementSteps::INSTEAD`, E5/4.27.1).
      *
      * @param array<string, int|string> $params
      *
@@ -97,6 +99,9 @@ final readonly class JournalText
         }
         if (in_array($params['verb'] ?? null, self::VERBS, true)) {
             $params['verb'] = $this->translator->trans('verb.' . $params['verb'], [], self::DOMAIN);
+        }
+        if (in_array($params['instead'] ?? null, ReplacementSteps::INSTEAD, true)) {
+            $params['instead'] = $this->translator->trans('instead.' . $params['instead'], [], self::DOMAIN);
         }
 
         return $params;

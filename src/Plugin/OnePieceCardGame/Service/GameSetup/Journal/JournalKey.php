@@ -41,7 +41,8 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
  * | `battle.damage` | the Damage step, a Life card to the hand (7.1.4.1.1.2, E5/4.16), the damage to a Leader without
  *   Life before `game.victory` (ADR 0452), or an activated `[Déclenchement]` before its own line (E5/4.33, ADR 0431) |
  *   `subject` (the seat hit) |
- * | `battle.ko` | the Damage step, the Character attacked K.O.'d (7.1.4.1.2, E5/4.16) | `cardname` |
+ * | `battle.ko` | the Damage step, the Character attacked K.O.'d (7.1.4.1.2, E5/4.16) — or its replacement declined
+ *   at the answer (8.1.3.4.1, E5/4.27.1) | `cardname` |
  * | `battle.failed` | the Damage step, the attack lower than the defense (7.1.4.2, E5/4.16) — its powers said again
  *   after `battle.clash` (ADR 0452) | `attack`, `defense` |
  * | `battle.trigger` | fact `respond_to_trigger`, activated (10.1.5.1, E5/4.26) | `cardname`, `subject` |
@@ -66,7 +67,7 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Journal;
  *   effect's), `subject` |
  * | `effect.option` | the same, one of several options (8.4.4, E5/4.23) | `count` (from 1), `subject` |
  * | `effect.replace` | the same, a replacement applied (8.1.3.4, E5/4.27, `ReplacementLines`) | `cardname` (the
- *   replacement's) |
+ *   replacement's), `instead` (the fact replaced, its label `instead.{id}`, E5/4.27.1) |
  * | `effect.prevent` | a K.O. a protection makes fail (1.3.3, E5/4.27, `ReplacementLines`) | `cardname` (the
  *   protected) |
  * | `effect.draw`, `effect.discard`, `effect.mill`, `effect.search`, `effect.to_deck_count` | the cards of one seat an
@@ -192,8 +193,8 @@ enum JournalKey: string
             self::BattleCounterEvent => ['cardname', 'cost', 'subject'],
             self::BattleCounterCharacter => ['amount', 'cardname', 'subject'],
             self::BattleKo, self::BattleBanish, self::EffectToHand, self::EffectToDeck, self::EffectKo,
-            self::EffectTrash, self::EffectRest, self::EffectReady, self::EffectReplace,
-            self::EffectPrevent => ['cardname'],
+            self::EffectTrash, self::EffectRest, self::EffectReady, self::EffectPrevent => ['cardname'],
+            self::EffectReplace => ['cardname', 'instead'],
             self::EffectPower, self::EffectPowerSet, self::EffectCost,
             self::EffectCostSet => ['amount', 'cardname', 'until'],
             self::EffectKeyword => ['cardname', 'keyword', 'until'],

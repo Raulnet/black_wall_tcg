@@ -119,8 +119,9 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoves;
  * - **The DON!! an effect moves** (E5/4.22): each `don` move of a route [`EffectDons`](../Step/EffectDons.php) serves
  *   writes its line where it stands ([`EffectDonLines`](EffectDonLines.php)), in an imposed rank said in full.
  *
- * - **A replacement, a protection that plays** (E5/4.27): the answer to a replacement writes `effect.replace` or
- *   `effect.decline`, a `prevent` move `effect.prevent` where it stands ([`ReplacementLines`](ReplacementLines.php)).
+ * - **A replacement, a protection that plays** (E5/4.27, 4.27.1): the answer to a replacement writes `effect.replace`
+ *   (the fact replaced named) or `effect.decline`, then `battle.ko` or `effect.ko` when the K.O. declined happens in
+ *   the rank; a `prevent` move `effect.prevent` where it stands ([`ReplacementLines`](ReplacementLines.php)).
  *
  * - **An answer to an effect that asks** (E5/4.23): its fact writes `effect.choose`, `effect.choose_count`,
  *   `effect.choose_nothing`, `effect.decline` or `effect.option` when its rank is said in full
@@ -146,7 +147,8 @@ final class RankLines
         array $names,
         ?GameState $after = null,
     ): array {
-        $lines = null === $fact ? [] : self::damaged(self::fact($sequence, [$before, $after], $moves, $fact, $names));
+        $lines = null === $fact ? [] : [...self::damaged(self::fact($sequence, [$before, $after], $moves, $fact, $names)),
+            ...ReplacementLines::knockedOut($sequence, $before, $moves, $fact)]; // E5/4.27.1: the K.O. after a refusal
         $imposed = null === $fact && !$moves->partial;
         $states = [$before, ...null === $after ? [] : [$after]];
         if ($imposed && null !== $before->battle) {

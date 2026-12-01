@@ -38,7 +38,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   the rank ends there, the `trigger` request posed (10.1.5.1) — its answer is a fact ([`TriggerSteps`](TriggerSteps.php));
  * - the battle won on a **Character** (7.1.4.1.2, 10.2.1.2): `ko {card}` (E5/4.20), `don {seat, count, from: given, to:
  *   rested, card}` when it held DON!! (6.5.5.4), then `move` from the Character area to the trash — or, an effect in
- *   progress forbidding that K.O. (1.3.3), `prevent {seat, card, by}` and the Character stays
+ *   progress forbidding that K.O. (1.3.3), `prevent {seat, card, by, source}` and the Character stays
  *   ([`ProtectionSteps`](ProtectionSteps.php), E5/4.27);
  * - the battle lost (7.1.4.2): nothing more — « L'attaque échoue » is the line's;
  * - **the End** (7.1.5.3, 7.1.5.4): `expire {seat, cards, modifies}`, the effects « this battle » of the active seat

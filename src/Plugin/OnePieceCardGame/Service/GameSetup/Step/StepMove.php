@@ -37,6 +37,11 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * does: as the reader sees them in the two states, else by place and `hidden: true` — a cost changed in a hand. It is
  * no card move (`$card` null). A `mark` of an `[Once Per Turn]` used keeps the state where its card is read
  * (`$seenIn`): a reader that does not see the card is not served it, the masking of `resolution.activated`.
+ *
+ * <a id="protection"></a>
+ * **A protection that plays** (`prevented()`, one-piece E5/4.27.1) keeps the two states of its rank: its `source`, the
+ * card the protecting effect comes from, is served to a reader that sees it in one of them, and its key is ABSENT for
+ * a reader that sees it in neither — silent, never named by place. It is no card move (`$card` null).
  */
 final readonly class StepMove
 {
@@ -186,6 +191,16 @@ final readonly class StepMove
         return new self(StepMoveKind::Reveal, $fields, null, $from, $to, false, null, false, $ids);
     }
 
+    /**
+     * [Above](#protection) — a `prevent` whose `source` is served only to a reader that sees it in `$from` or `$to`.
+     *
+     * @param array<string, mixed> $fields `seat`, `card`, `by`, `source`
+     */
+    public static function prevented(array $fields, GameState $from, GameState $to): self
+    {
+        return new self(StepMoveKind::Prevent, $fields, null, $from, $to);
+    }
+
     /** @param array<string, mixed> $fields */
     public static function plain(StepMoveKind $kind, array $fields): self
     {
@@ -225,6 +240,13 @@ final readonly class StepMove
     /** @return array<string, mixed> the move as `$names` serves it */
     public function toArray(StepNames $names): array
     {
+        if (StepMoveKind::Prevent === $this->kind && null !== $this->from && null !== $this->to) {
+            $source = (string) $this->fields['source'];
+            $silent = $names->hides($source, $this->from) && $names->hides($source, $this->to);
+
+            return ['kind' => $this->kind->value, ...$silent ? array_diff_key($this->fields, ['source' => 0])
+                : $this->fields];
+        }
         if (StepMoveKind::Reveal === $this->kind && null !== $this->from && null !== $this->to) {
             [$from, $to] = [$this->from, $this->to];
             $cards = array_map(static fn (array $card): array => [

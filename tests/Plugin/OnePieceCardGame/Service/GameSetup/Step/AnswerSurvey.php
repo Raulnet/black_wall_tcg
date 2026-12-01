@@ -6,6 +6,7 @@ namespace App\Tests\Plugin\OnePieceCardGame\Service\GameSetup\Step;
 
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalEntry;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\JournalText;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Journal\RankLines;
@@ -48,7 +49,14 @@ final class AnswerSurvey implements DraftSurvey
         'effect.decline_cost' => ['Player 1 do not pay the cost of X', 'Player 1 ne paie pas le coût de X'],
         'effect.option' => ['Player 1 choose option %d', 'Player 1 choisit l\'option %d'],
         'effect.pay_cost' => ['Player 1 pay the cost of X', 'Player 1 paie le coût de X'],
-        'effect.replace' => ['X: instead', 'X : à la place'],
+        'effect.replace' => ['X: instead of %s', 'X : à la place %s'],
+    ];
+
+    /** The fact a replacement takes the place of, as `effect.replace` names it (E5/4.27.1) — English then French. */
+    private const array INSTEAD = [
+        'ko' => ['the K.O.', 'du K.O.'],
+        'leave' => ['leaving the field', 'de quitter le terrain'],
+        'damage' => ['the damage', 'des dégâts'],
     ];
 
     private int $ranks = 0;
@@ -62,6 +70,8 @@ final class AnswerSurvey implements DraftSurvey
     private int $paid = 0;
 
     private int $replaced = 0;
+
+    private int $knocked = 0;
 
     /** @var array<string, true> */
     private array $keys = [];
@@ -83,7 +93,7 @@ final class AnswerSurvey implements DraftSurvey
     {
         return ['ranks' => $this->ranks, 'partial' => $this->partial, 'said' => $this->said,
             'secret' => $this->secret, 'paid' => $this->paid,
-            'replaced' => $this->replaced, 'keys' => array_keys($this->keys)];
+            'replaced' => $this->replaced, 'knocked' => $this->knocked, 'keys' => array_keys($this->keys)];
     }
 
     public static function compare(array $records): void
@@ -95,12 +105,13 @@ final class AnswerSurvey implements DraftSurvey
         Assert::assertSame(['effect.choose', 'effect.choose_count', 'effect.choose_nothing', 'effect.decline',
             'effect.decline_cost', 'effect.option', 'effect.pay_cost', 'effect.replace'], $keys);
         Assert::assertGreaterThan(0, $sum('replaced'), 'No answer to a replacement said in full.');
+        Assert::assertGreaterThan(0, $sum('knocked'), 'No K.O. said after its replacement declined.');
         Assert::assertGreaterThan(0, $sum('paid'), 'No « You may … : » cost paid said in full.');
         Assert::assertGreaterThan(0, $sum('secret'), 'No card chosen from a secret zone.');
         if ('1' === getenv('ONEPIECE_ANSWER_MEASURE')) {
             $path = dirname(__DIR__, 6) . '/var/onepiece/answer-measure.json';
             file_put_contents($path, json_encode(['ranks' => $sum('ranks'), 'partial' => $sum('partial'),
-                'replaced' => $sum('replaced')]) . "\n");
+                'replaced' => $sum('replaced'), 'knocked' => $sum('knocked')]) . "\n");
         }
         Assert::assertGreaterThan(0, $sum('ranks'));
     }
@@ -205,7 +216,9 @@ final class AnswerSurvey implements DraftSurvey
     private function line(DraftRank $rank, StepFact $fact): void
     {
         $moves = $rank->plain();
-        $line = RankLines::of(1, $rank->before, $moves, $fact, self::NAMES, $rank->after)[0];
+        $lines = RankLines::of(1, $rank->before, $moves, $fact, self::NAMES, $rank->after);
+        $line = $lines[0];
+        $this->knockedOut($rank, $fact, $lines);
         if ($moves->partial) {
             Assert::assertSame([$fact->kind, null], [$line->key, $line->params['cardname'] ?? null], $rank->at);
 
@@ -220,11 +233,37 @@ final class AnswerSurvey implements DraftSurvey
         $count = $line->params['count'] ?? null;
         $texts = 'effect.choose_count' === $line->key && 1 === $count
             ? ['Player 1 choose 1 card', 'Player 1 choisit 1 carte'] : self::TEXTS[$line->key];
+        $holes = 'effect.replace' === $line->key ? self::INSTEAD[(string) $line->params['instead']] : [$count, $count];
         Assert::assertSame(
-            array_map(static fn (string $text): string => sprintf($text, $count), $texts),
+            array_map(static fn (string $text, mixed $hole): string => sprintf($text, $hole), $texts, $holes),
             self::texts(self::first($line)),
             $rank->at,
         );
+    }
+
+    /**
+     * E5/4.27.1, ADR 0486 point 4 — a replacement declined whose K.O. then happens in the rank writes two lines: the
+     * refusal, then `battle.ko` (in battle) or `effect.ko` (by an effect), the Character K.O.'d its owner's.
+     *
+     * @param list<JournalEntry> $lines
+     */
+    private function knockedOut(DraftRank $rank, StepFact $fact, array $lines): void
+    {
+        $ko = $rank->before->resolution->knockOut;
+        $happened = null !== $ko && null === $ko->to && 'decline' === $fact->option
+            && !in_array($ko->card, $rank->after->seat($ko->seat)->zone(ZoneKind::Character)->ids(), true);
+        if (!$happened) {
+            Assert::assertNotContains('battle.ko', array_column($lines, 'key'), $rank->at);
+
+            return;
+        }
+        ++$this->knocked;
+        Assert::assertSame(
+            ['effect.decline', null === $ko->byEffectOf ? 'battle.ko' : 'effect.ko'],
+            array_column($lines, 'key'),
+            $rank->at,
+        );
+        Assert::assertSame([$fact->seat, $ko->seat], array_column($lines, 'seat'), $rank->at);
     }
 
     /** A card chosen from a secret zone is its place to the seat that does not see it. */

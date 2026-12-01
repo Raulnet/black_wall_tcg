@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
 
 use App\Plugin\OnePieceCardGame\Game\Resolve\KoProhibitions;
+use App\Plugin\OnePieceCardGame\Game\State\ActiveEffect;
 use App\Plugin\OnePieceCardGame\Game\State\ActiveEffects;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\ModifiedValue;
@@ -24,8 +25,11 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   still in its area after the rank — the cause the effect of the seat that resolves it.
  *
  * <a id="forme"></a>
- * `prevent {seat, card, by}`: `seat` the Character's, `card` its identity (on the field, public), `by` the name of the
- * effect in progress that forbids it — the first in `effects[]` that alone forbids that K.O.
+ * `prevent {seat, card, by, source}`: `seat` the Character's, `card` its identity (on the field, public), `by` the name
+ * of the effect in progress that forbids it — the first in `effects[]` that alone forbids that K.O. —, `source` the
+ * card that effect comes from (`effects[].source.card`, one-piece E5/4.27.1, ADR 0486 point 3): another card, or the
+ * protected Character itself. A reader that sees `source` in neither state is not served it — the key is absent
+ * ([`StepMove::prevented()`](StepMove.php#protection)).
  *
  * <a id="ce-qui-manque"></a>
  * **What the state does not say**: a K.O. an effect aims at without keeping its designation (« K.O. all … », the
@@ -35,8 +39,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  */
 final class ProtectionSteps
 {
-    /** The name of the effect in progress that forbids the K.O. of `$card` by that cause, or null. */
-    public static function by(GameState $state, string $card, ?int $byEffectOf): ?string
+    /** The effect in progress that forbids the K.O. of `$card` by that cause — the first alone to —, or null. */
+    public static function by(GameState $state, string $card, ?int $byEffectOf): ?ActiveEffect
     {
         foreach ($state->effects->effects as $effect) {
             if (ModifiedValue::Cannot !== $effect->modification->modifies || !in_array($card, $effect->cards, true)) {
@@ -44,7 +48,7 @@ final class ProtectionSteps
             }
             $alone = StateEffects::replaced($state, new ActiveEffects([$effect]));
             if (KoProhibitions::forbids($alone, $card, $byEffectOf)) {
-                return (string) $effect->modification->keyword;
+                return $effect;
             }
         }
 
@@ -56,7 +60,8 @@ final class ProtectionSteps
     {
         $by = self::by($before, $card, null);
 
-        return null !== $by && self::stays($before, $after, $seat, $card) ? self::prevent($seat, $card, $by) : null;
+        return null !== $by && self::stays($before, $after, $seat, $card)
+            ? self::prevent($seat, $card, $by, $before, $after) : null;
     }
 
     /**
@@ -76,7 +81,7 @@ final class ProtectionSteps
             $owner = str_starts_with($card, 's1-') ? 1 : 0;
             $by = self::by($before, $card, $seat);
             if (null !== $by && self::stays($before, $after, $owner, $card)) {
-                $moves[] = self::prevent($owner, $card, $by);
+                $moves[] = self::prevent($owner, $card, $by, $before, $after);
             }
         }
 
@@ -89,8 +94,9 @@ final class ProtectionSteps
             && in_array($card, $after->seat($seat)->zone(ZoneKind::Character)->ids(), true);
     }
 
-    private static function prevent(int $seat, string $card, string $by): StepMove
+    private static function prevent(int $seat, string $card, ActiveEffect $by, GameState $before, GameState $after): StepMove
     {
-        return StepMove::plain(StepMoveKind::Prevent, ['seat' => $seat, 'card' => $card, 'by' => $by]);
+        return StepMove::prevented(['seat' => $seat, 'card' => $card, 'by' => (string) $by->modification->keyword,
+            'source' => $by->modification->sourceCard], $before, $after);
     }
 }

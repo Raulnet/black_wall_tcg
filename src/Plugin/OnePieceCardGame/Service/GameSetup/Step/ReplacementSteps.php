@@ -46,6 +46,20 @@ final class ReplacementSteps
     public const string LEAVE = 'leave';
     public const string DAMAGE = 'damage';
 
+    /** The facts a replacement takes the place of — `instead`, each with its label `instead.{id}` in the journal. */
+    public const array INSTEAD = [self::KO, self::LEAVE, self::DAMAGE];
+
+    /** The fact `$before` waits to replace — [above](#remplace) —, null when nothing waits for a replacement. */
+    public static function instead(GameState $before): ?string
+    {
+        $ko = $before->resolution->knockOut;
+        if (null === $ko) {
+            return Battle::ASKED === $before->battle?->replacement ? self::DAMAGE : null;
+        }
+
+        return null === $ko->to ? self::KO : self::LEAVE;
+    }
+
     /** @return list<StepMove>|null [above](#remplace), null for another fact or a rank not said in full */
     public static function fact(GameState $before, GameState $after, StepFact $fact, ?CompiledTexts $texts): ?array
     {
@@ -104,7 +118,7 @@ final class ReplacementSteps
 
             return self::happened($before, $after, $ko);
         }
-        $instead = null === $ko->to ? self::KO : self::LEAVE;
+        $instead = (string) self::instead($before);
         if (null !== $waiting) { // the action asks more: its player designates at the next ranks
             return $waiting->card === $ko->card && $waiting->applying?->card === ($fact->cards[0] ?? null)
                 && self::still($before, $after, $before->battle) ? [self::replace($fact, $instead)] : null;
