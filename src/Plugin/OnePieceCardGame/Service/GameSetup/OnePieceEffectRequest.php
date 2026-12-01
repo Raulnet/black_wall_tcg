@@ -44,6 +44,17 @@ use App\Plugin\OnePieceCardGame\Game\State\QueuedEffect;
  *   choose), `parts` each action of the cost in its order, `kind` the engine's closed vocabulary (`Cost/CostPart`:
  *   `rest_don`, `return_don`, `trash_hand`, `rest_this`…), `count` its N. Enough for a screen to write « Pay ①? »
  *   without reading the card's text.
+ * - <a id="verbe"></a>`verb`, for `target` only — the verb of the instruction that asks, as its artefact writes it
+ *   (`trash` on cards of the seat's hand: it discards, ADR 0479, one-piece E5/4.23.1), null without one;
+ * - <a id="options"></a>`options`, for `choice` only — `[{id, text}]`, one per `choose_option` of the offer in its
+ *   order, `text` the English text of that branch as the artefact cuts it (ADR 0480), null for a branch the artefact
+ *   gives no text of its own; null when the request offers no option;
+ * - <a id="destination"></a>`zones[].destination` and `zones[].order` — where the cards of the box go and how its order
+ *   reads (ADR 0485, point 3): `deck_top`, `deck_bottom`, `life_top`, `life_bottom`, `life`, `trash` and
+ *   `first_on_top`, `last_at_bottom`, `last_on_top`, both null when the instruction names no destination.
+ *
+ * The three say nothing (null) to a reader the card of the effect is hidden from (`source.hidden`), and are read by
+ * [`OnePieceAskingInstruction`](OnePieceAskingInstruction.php) in the artefact, never cut from a text here.
  *
  * Any other request is served as it was.
  */
@@ -51,8 +62,11 @@ final readonly class OnePieceEffectRequest
 {
     private const array ASKING = [RequestKind::Target, RequestKind::Choice, RequestKind::Order];
 
+    private OnePieceAskingInstruction $asking;
+
     public function __construct(private CompiledTexts $texts)
     {
+        $this->asking = new OnePieceAskingInstruction($texts);
     }
 
     /**
@@ -66,21 +80,27 @@ final readonly class OnePieceEffectRequest
             return $awaiting;
         }
         $hidden = null === $forSeat ? null : OnePieceHiddenCards::for($state, $forSeat);
+        $source = $this->source($state, $offer, $hidden);
+        $blind = true === ($source['hidden'] ?? false); // #verbe, #options, #destination: nothing to that reader
         $served = [
             ...$awaiting,
-            'source' => $this->source($state, $offer, $hidden),
+            'source' => $source,
             'upTo' => self::upTo($offer),
             'declinable' => [] !== array_filter(
                 $offer->actions,
                 static fn (LegalAction $action): bool => $action->kind->declines(),
             ),
-            'zones' => self::zones($offer),
+            'zones' => $this->zones($state, $offer, $blind),
         ];
 
         return match ($offer->request->kind) {
             RequestKind::Order => [...$served, 'entries' => $this->entries($state, $offer, $hidden)],
-            RequestKind::Choice => [...$served, 'cost' => $this->cost($state)],
-            default => $served,
+            RequestKind::Choice => [...$served, 'cost' => $this->cost($state), 'options' => $this->options(
+                $state,
+                $offer,
+                $blind,
+            )],
+            default => [...$served, 'verb' => $blind ? null : $this->asking->verb($state)], // a `target`
         };
     }
 
@@ -186,12 +206,33 @@ final readonly class OnePieceEffectRequest
         return [] !== $sizes && min($sizes) < $amount;
     }
 
-    /** @return list<array{key: string, min: int, max: int, ranked: bool}> */
-    private static function zones(Offer $offer): array
+    /**
+     * [Above](#options) — the texts null to a reader the effect's card is hidden from.
+     *
+     * @return list<array{id: string, text: string|null}>|null
+     */
+    private function options(GameState $state, Offer $offer, bool $blind): ?array
+    {
+        $options = $this->asking->options($state, $offer);
+
+        return null === $options || !$blind ? $options
+            : array_map(static fn (array $option): array => [...$option, 'text' => null], $options);
+    }
+
+    /**
+     * The boxes of each arrangement, each with its [destination](#destination).
+     *
+     * @return list<array{key: string, min: int, max: int, ranked: bool, destination: string|null,
+     *     order: string|null}>
+     */
+    private function zones(GameState $state, Offer $offer, bool $blind): array
     {
         $zones = [];
         foreach ($offer->arrangements as $arrangement) {
-            $zones = [...$zones, ...self::boxes($arrangement)];
+            foreach (self::boxes($arrangement) as $box) {
+                $zones[] = [...$box, ...($blind ? ['destination' => null, 'order' => null]
+                    : $this->asking->destination($state, $arrangement, $box['key']))];
+            }
         }
 
         return $zones;

@@ -311,7 +311,9 @@ une vue, rien dans un snapshot :
 | `source` | `{card, effect, text}` : l'effet en cours qui demande, `text` son texte anglais tel que l'artefact le découpe ; `null` pour la demande d'un remplacement et pour `order` ; une carte que le lecteur ne voit pas, par sa place, `hidden: true`, `effect` et `text` nuls |
 | `upTo` | l'offre permet moins que `amount` (« Ne rien choisir », une taille plus petite) : le nombre est un plafond |
 | `declinable` | l'offre porte une réponse qui refuse (`ActionKind::declines()`) |
-| `zones` | `[{key, min, max, ranked}]`, les cases de chaque rangement (`arrangements`) : `chosen`, ou `top` et `bottom` pour un rangement avec côtés ; vide sans rangement |
+| `zones` | `[{key, min, max, ranked, destination, order}]`, les cases de chaque rangement (`arrangements`) : `chosen`, ou `top` et `bottom` pour un rangement avec côtés ; vide sans rangement. `destination` dit où vont les cartes de la case (`deck_top`, `deck_bottom`, `life_top`, `life_bottom`, `life`, `trash`), `order` comment se lit son ordre (`first_on_top` : la première désignée est la carte du dessus ; `last_at_bottom` : la dernière est celle du dessous ; `last_on_top` : la dernière finit dessus), tous deux lus sur l'instruction de l'artefact et `null` quand elle n'en nomme pas ([`#destination`](../../Service/GameSetup/OnePieceAskingInstruction.php#destination)) |
+| `verb` | pour `target` seul : le verbe de l'instruction qui demande, tel que l'artefact l'écrit (`trash`, `play`, `reveal`…), `null` sans verbe (un prédicat) ou pour un remplacement ; `trash` sur des cartes de sa main est une défausse ([`#verbe`](../../Service/GameSetup/OnePieceAskingInstruction.php#verbe)) |
+| `options` | pour `choice` seul : `[{id, text}]`, une entrée par réponse `choose_option` dans l'ordre de l'offre, `text` le texte anglais de la branche tel que l'artefact le découpe, `null` pour une branche sans texte à elle (plusieurs instructions) ; `null` sans option ([`#options`](../../Service/GameSetup/OnePieceAskingInstruction.php#options)) |
 | `entries` | pour `order` seul : `[{card, effect, text}]`, un par réponse, dans l'ordre de l'offre |
 | `cost` | pour `choice` seul : le coût qui précède l'effet facultatif demandé (un « You may … : », `8.3.1.4`), `null` quand aucun ne le précède — `{due: {rest, return, cards}, parts: [{kind, count}]}`, `due` les nombres que le paiement demandera (les ① à épuiser, le `DON!! −X` à renvoyer, les cartes à choisir, comme `payment.due` les dira), `parts` chaque action du coût dans son ordre, `kind` le vocabulaire fermé du moteur (`Cost/CostPart` : `rest_don`, `return_don`, `trash_hand`, `rest_this`…) ([`#cout`](../../Service/GameSetup/OnePieceEffectRequest.php#cout)) |
 
@@ -319,7 +321,7 @@ une vue, rien dans un snapshot :
 {"kind": "target", "seat": 0, "about": ["s0-c13"], "amount": 1,
  "source": {"card": "s0-c13", "effect": "t0",
    "text": "[On Play] K.O. up to 2 of your opponent's Characters with 2000 base power or less."},
- "upTo": true, "declinable": true, "zones": []}
+ "upTo": true, "declinable": true, "zones": [], "verb": "ko"}
 ```
 
 La question d'un coût « You may … : » (OP17-086, servie au siège interrogé, `GameSessionOnePieceEffectCostTest`) :
@@ -329,8 +331,26 @@ La question d'un coût « You may … : » (OP17-086, servie au siège interrog�
  "source": {"card": "s0-c08", "effect": "t0",
    "text": "[On Play] You may trash 1 {Elbaph} type card from your hand: Draw 2 cards."},
  "upTo": false, "declinable": true, "zones": [],
- "cost": {"due": {"rest": 0, "return": 0, "cards": 1}, "parts": [{"kind": "trash_hand", "count": 1}]}}
+ "cost": {"due": {"rest": 0, "return": 0, "cards": 1}, "parts": [{"kind": "trash_hand", "count": 1}]},
+ "options": null}
 ```
+
+`verb`, `options` et la destination des cases ne disent rien (`null`) à un lecteur à qui la carte de l'effet est
+cachée (`source.hidden`). Une défausse (OP17-082 « [On Play] Draw 2 cards and trash 2 cards from your hand », servie au
+siège interrogé et au spectateur, rien à l'autre siège, `GameSessionOnePieceEffectDiscardTest`) :
+
+```json
+{"kind": "target", "seat": 0, "about": ["s0-c08"], "amount": 2,
+ "source": {"card": "s0-c08", "effect": "t1", "text": "[On Play] Draw 2 cards and trash 2 cards from your hand."},
+ "upTo": false, "declinable": false, "verb": "trash",
+ "zones": [{"key": "chosen", "min": 2, "max": 2, "ranked": true, "destination": "trash", "order": "last_on_top"}]}
+```
+
+Les options d'OP16-118 (« … reveal up to 1 [Monkey.D.Luffy] or up to 1 card with a type including "Whitebeard
+Pirates" … ») : `"options": [{"id": "choose_option=0", "text": "reveal up to 1 [Monkey.D.Luffy]"}, {"id":
+"choose_option=1", "text": "up to 1 card with a type including \"Whitebeard Pirates\""}]` ; le rangement qui suit
+(« place the rest at the bottom of your deck in any order ») : `"verb": "place"`, la case `chosen` à `"destination":
+"deck_bottom", "order": "last_at_bottom"`.
 
 Celle d'OP17-058 (« You may DON!! −1: … ») porte `"cost": {"due": {"rest": 0, "return": 1, "cards": 0}, "parts":
 [{"kind": "return_don", "count": 1}]}`.

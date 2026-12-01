@@ -76,10 +76,12 @@ final class GameSessionOnePieceEffectRequestTest extends WebTestCase
         $arrangement = $projection['arrangements'][0];
         $sizes = array_map('intval', (array) $arrangement['sizes']);
         [$least, $size] = [(int) min([...$sizes, PHP_INT_MAX]), (int) max([...$sizes, 0])];
-        self::assertSame(
-            [['key' => 'chosen', 'min' => $least, 'max' => $size, 'ranked' => true]],
-            $awaiting['zones'],
-        );
+        // one-piece E5/4.23.1, ADR 0485 point 3: « place the rest at the bottom of your deck in any order », the last
+        // designated the bottom card — the same to the spectator, nothing to the CPU's seat
+        $zones = [['key' => 'chosen', 'min' => $least, 'max' => $size, 'ranked' => true,
+            'destination' => 'deck_bottom', 'order' => 'last_at_bottom']];
+        self::assertSame($zones, $awaiting['zones']);
+        $this->assertReaders((int) $projection['sequence'], 'zones', $zones);
         $candidates = array_slice((array) $arrangement['candidates'], 0, $size);
         $cards = array_values(array_map(strval(...), array_reverse($candidates)));
         $answer = $arrangement['kind'] . ':' . implode(',', $cards) . ($arrangement['sides'] ? '=0' : '');
@@ -99,6 +101,12 @@ final class GameSessionOnePieceEffectRequestTest extends WebTestCase
     {
         $projection = $this->until(1, static fn (array $one): bool => self::offers($one, 'choose_option'));
         $awaiting = $this->assertEffectRequest($projection, 'choice', upTo: false, declinable: false);
+        // one-piece E5/4.23.1, ADR 0480: each option with the text of its branch, as the artefact cuts it (OP16-118)
+        $options = [['id' => 'choose_option=0', 'text' => 'reveal up to 1 [Monkey.D.Luffy]'],
+            ['id' => 'choose_option=1', 'text' => 'up to 1 card with a type including "Whitebeard Pirates"']];
+        self::assertSame($options, $awaiting['options']);
+        self::assertSame(array_column($options, 'id'), array_column($projection['legalActions'], 'id'));
+        $this->assertReaders((int) $projection['sequence'], 'options', $options);
         $after = $this->act((int) $projection['sequence'], 'choose_option=1');
         $this->assertAnswered((int) $after['sequence'], []);
         $this->assertOneLine((int) $after['sequence'], 'effect.option', ['subject' => 'Player 1', 'count' => 2], [
@@ -169,6 +177,17 @@ final class GameSessionOnePieceEffectRequestTest extends WebTestCase
         self::assertSame([null, [], []], [$other['awaiting'], $other['legalActions'], $other['arrangements']]);
 
         return $awaiting;
+    }
+
+    /**
+     * One-piece E5/4.23.1 — `awaiting.$key` at `$rank` is `$expected` to the human asked and to the spectator, and the
+     * CPU's seat, which is not asked, is served no request at all.
+     */
+    private function assertReaders(int $rank, string $key, mixed $expected): void
+    {
+        self::assertSame($expected, $this->projectionOf($rank, 0)['awaiting'][$key]);
+        self::assertNull($this->projectionOf($rank, 1)['awaiting']);
+        self::assertSame($expected, $this->projectionOf($rank, null)['awaiting'][$key]);
     }
 
     /**
