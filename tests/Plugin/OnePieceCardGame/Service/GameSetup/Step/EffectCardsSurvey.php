@@ -83,8 +83,10 @@ final class EffectCardsSurvey implements DraftSurvey
         $routes = array_unique(array_merge(...array_column($records, 'routes')));
         sort($routes);
         // E5/5.2.3: `deck>life@bottom` — EB05-010's Life card added to a Life left empty (ZoneOrder#bloc)
+        // E5/5.2.6: `outside>character@` — a [Déclenchement] « Play this card »; `outside>trash@` — its card once done
         Assert::assertSame(['character>trash@', 'deck>deck@bottom', 'deck>hand@', 'deck>life@bottom', 'deck>life@top',
-            'deck>trash@', 'hand>character@', 'hand>trash@', 'life>hand@', 'trash>character@'], $routes);
+            'deck>trash@', 'hand>character@', 'hand>trash@', 'life>hand@', 'outside>character@', 'outside>trash@',
+            'trash>character@'], $routes);
         Assert::assertGreaterThan(0, $sum('koDon'), 'No Character K.O.\'d by an effect with DON!!.');
         $checked = array_flip(array_merge(...array_column($records, 'checked')));
         Assert::assertArrayHasKey('deck>hand hidden', $checked);

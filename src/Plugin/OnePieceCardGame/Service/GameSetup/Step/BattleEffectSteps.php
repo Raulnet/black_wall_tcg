@@ -7,8 +7,10 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
 use App\Plugin\OnePieceCardGame\Game\Battle\CurrentPower;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\State\BattleStep;
+use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\NoZone;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
 /**
@@ -34,12 +36,19 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * battle's K.O. opens comes after that K.O. — the battle's moves, then the effect's, then the `expire` of the End. The
  * `effect` moves themselves are placed by `StepMoves` as everywhere ([`EffectSteps`](EffectSteps.php#ordre)).
  *
+ * <a id="declenchement"></a>
+ * **The effect of an activated `[Déclenchement]`** (10.1.5.3, one-piece E5/5.2.6): the battle resumed at its Damage
+ * step, its card held in no zone (`resolution.outside`, E5/4.26) while its effect, current or queued, is done in the
+ * rank — then the card placed on its owner's trash (`TriggerSteps::aftermath()`) and the battle goes on. The state the
+ * two halves meet at keeps that card in no zone: the effect is done, the card not placed yet. Its moves: the effect's,
+ * then the card from `outside` to the trash, then what is left of the battle (the `expire` of the End).
+ *
  * <a id="invisible"></a>
  * **What stays `partial`**: an effect at work in the rank that lasts « this battle » (a `[Contre]` « gains +1000
  * power during this battle », 7.1.3.1.2) — the value is posed, compared by the Damage step and ended by the End in the
  * same rank, so neither state shows it and the `clash` would read a wrong power; an effect that designated a card the
- * battle moves; an effect the K.O. opens that poses a value; a `[Déclenchement]` held in no zone (`resolution.outside`,
- * E5/4.26), a replacement, the end of the game — each its fiche's.
+ * battle moves; an effect the K.O. opens that poses a value; more than one card held in no zone, or one still held
+ * after the rank; a replacement, the end of the game — each its fiche's.
  */
 final class BattleEffectSteps
 {
@@ -59,7 +68,7 @@ final class BattleEffectSteps
         if (null === $texts || null === $was || null === $was->target || null !== $before->pending
             || null !== $after->outcome || (null !== $is && ($is->step === $was->step
                 || !in_array($is->step, self::REACHED, true) || $is->target !== $was->target))
-            || [] !== $before->resolution->outside || [] !== $after->resolution->outside
+            || null === self::held($before, $after)
             || json_encode($before->resolution->toArray()) === json_encode($after->resolution->toArray())) {
             return null;
         }
@@ -79,6 +88,19 @@ final class BattleEffectSteps
             : DamageSteps::imposed($worked, $after, $power) ?? DamageSteps::held($worked, $after, $power);
 
         return null === $effect || null === $battle ? null : self::ordered($before, $after, $fought, $effect, $battle);
+    }
+
+    /**
+     * [Above](#declenchement) — the card held in no zone before and placed in the rank (none, or the one of a
+     * `[Déclenchement]` done); null when more are held, or one still is after.
+     *
+     * @return list<CardInstance>|null
+     */
+    private static function held(GameState $before, GameState $after): ?array
+    {
+        $held = $before->resolution->outside;
+
+        return 1 < count($held) || [] !== $after->resolution->outside ? null : $held;
     }
 
     /**
@@ -122,12 +144,18 @@ final class BattleEffectSteps
         $state['resolution'] = $later['resolution'];
         $state['draws'] = $later['draws'];
         $state['effects'] = self::effects($before, $after, $fought);
+        $held = (array) self::held($before, $after);
+        $placed = [...$fought, ...array_map(static fn (CardInstance $card): string => $card->id, $held)];
         foreach ([0, 1] as $seat) {
-            $state['seats'][$seat]['zones'] = self::zones($before, $after, $seat, $fought);
+            $state['seats'][$seat]['zones'] = self::zones($before, $after, $seat, $fought, $placed);
             $state['seats'][$seat]['don'] = self::dons($before, $after, $seat, $fought);
         }
+        $worked = GameState::fromArray($state);
+        foreach ($held as $card) { // [above](#declenchement): done, not placed yet
+            $worked = NoZone::holding($worked, $card);
+        }
 
-        return GameState::fromArray($state);
+        return $worked;
     }
 
     /**
@@ -154,20 +182,21 @@ final class BattleEffectSteps
     }
 
     /**
-     * The zones of `$seat` in `worked()`: those after, but for the cards the battle moved — each where the state
-     * before has it, at its place there.
+     * The zones of `$seat` in `worked()`: those after, but for the cards the battle placed — each card it moved where
+     * the state before has it, at its place there; the card of a `[Déclenchement]` in none ([above](#declenchement)).
      *
      * @param list<string> $fought
+     * @param list<string> $placed the cards the battle moved, and the one it takes out of no zone
      *
      * @return array<string, list<array<string, int|string|bool>>>
      */
-    private static function zones(GameState $before, GameState $after, int $seat, array $fought): array
+    private static function zones(GameState $before, GameState $after, int $seat, array $fought, array $placed): array
     {
         $zones = [];
         foreach (ZoneKind::cardZones() as $kind) {
             $cards = array_values(array_filter(
                 $after->seat($seat)->zone($kind)->cards,
-                static fn ($card): bool => !in_array($card->id, $fought, true),
+                static fn ($card): bool => !in_array($card->id, $placed, true),
             ));
             $data = array_map(static fn ($card): array => $card->toArray(), $cards);
             foreach ($before->seat($seat)->zone($kind)->cards as $index => $card) {

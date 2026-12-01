@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\OnePieceCardGame\Service\GameSetup\Step;
 
+use App\Plugin\OnePieceCardGame\Game\State\Battle;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepPlaces;
 
@@ -12,8 +13,10 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepPlaces;
  * what the rank changed that no step of the vocabulary says — the cause a task would serve — and the card that does it.
  *
  * <a id="cause"></a>
- * **A cause is the genre and what came with it**, the first of, in this order: a replacement waiting or settled
- * (`replacement`), a `[Trigger]` card outside any zone or its request (`trigger`), an effect that opens and waits for
+ * **A cause is the genre and what came with it**, the first of, in this order: a replacement waiting (`replacement`),
+ * a `[Trigger]` card outside any zone or its request (`trigger`) — in a battle whose replacement of the damage is
+ * settled too (one-piece E5/5.2.6: what happens in the rank before what was answered earlier) —, a replacement
+ * settled (`replacement`), an effect that opens and waits for
  * its request (`effect_opens`), one that closes (`effect_closes`), a value an effect posed (`value`), an outcome written
  * or the queue changed (`outcome`), nothing of an effect (`alone`); then `+cards` when a card changed place, and for
  * the genre `imposed:request` the fact whose rank came before (`after give_don`).
@@ -72,10 +75,13 @@ final class PartialCause
         $current = static fn (GameState $state): ?string => null === $state->resolution->current ? null
             : $state->resolution->current->effect->card . '/' . $state->resolution->current->effect->effect;
 
+        $replacement = [$before->battle?->replacement, $after->battle?->replacement];
+
         return match (true) {
-            null !== $before->battle?->replacement || null !== $after->battle?->replacement
-                || null !== $was->knockOut || null !== $is->knockOut => 'replacement',
+            in_array(Battle::ASKED, $replacement, true) || null !== $was->knockOut || null !== $is->knockOut
+                => 'replacement',
             [] !== $was->outside || [] !== $is->outside || 'trigger' === $after->pending?->kind->value => 'trigger',
+            in_array(Battle::SETTLED, $replacement, true) => 'replacement',
             null !== $current($after) && $current($after) !== $current($before) => 'effect_opens',
             null !== $current($before) && $current($after) !== $current($before) => 'effect_closes',
             $before->effects->toArray() !== $after->effects->toArray() => 'value',

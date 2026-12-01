@@ -12,8 +12,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
 /**
  * The `[Déclenchement]` of a Life card a damage took (10.1.5, one-piece E5/4.26) — its two answers and the way of its
- * card, read in the two states and the fact, never in the engine. Its EFFECT is not said here (ADR 0419): the ranks
- * where it resolves stay `partial` until the fiches E5/4.19 to E5/4.22.
+ * card, read in the two states and the fact, never in the engine. Its EFFECT is not said here (ADR 0419): the rank
+ * where it applies is read by [`BattleEffectSteps#declenchement`](BattleEffectSteps.php#declenchement) and
+ * [`EffectCardRest#joue`](EffectCardRest.php#joue) (one-piece E5/5.2.6).
  *
  * <a id="refuse"></a>
  * - **Declined** (`add_to_hand`, option `decline`, 10.1.5.2): `move {card, from: life, to: hand, faceDown: false}` —
@@ -32,8 +33,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - **After its effect** (10.1.5.3, `Resolve/TriggerAftermath`): the imposed rank that starts with the card in no zone
  *   and nothing of it left to resolve — no effect queued nor resolving — places it on its owner's trash,
  *   `move {card, from: outside, to: trash, faceDown: false}`, then the battle goes on (`DamageSteps`). A `[Déclenchement]`
- *   whose cost was refused (8.3.1.4) is not activated and reaches this rank all the same. A rank where its effect still
- *   resolves is `partial`: its moves are the difference, the move to the trash among them.
+ *   whose cost was refused (8.3.1.4) is not activated and reaches this rank all the same. A rank where its effect is
+ *   done first serves the effect's moves, then this one
+ *   ([`BattleEffectSteps#declenchement`](BattleEffectSteps.php#declenchement)).
  *
  * <a id="secret"></a>
  * **The kind of the step** a declined `[Déclenchement]` writes is served, to any reader but the seat asked (the other

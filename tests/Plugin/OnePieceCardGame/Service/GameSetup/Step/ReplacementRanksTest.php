@@ -85,7 +85,10 @@ final class ReplacementRanksTest extends TestCase
     ): void {
         $rank = self::rank($first, $second, $seed, $index);
         self::assertSame($genre, StepGenre::of($rank->before, $rank->after, $rank->fact), $rank->at);
-        self::assertSame('replacement', PartialCause::of($rank)[0], $rank->at . ': a rank of the family');
+        // E5/5.2.6: a [Déclenchement] asked or done in a battle whose replacement is settled is the `trigger` family's
+        $family = in_array([$seed, $index], [[1, 92], [7, 485]], true) && self::TEACH === $first ? 'trigger'
+            : 'replacement';
+        self::assertSame($family, PartialCause::of($rank)[0], $rank->at . ': a rank of the family');
         $moves = $rank->read();
         self::assertFalse($moves->partial, $rank->at);
         self::assertFalse($rank->plain()->partial, $rank->at . ': no artefact is read');

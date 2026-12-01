@@ -6,6 +6,7 @@ namespace App\Plugin\OnePieceCardGame\Service\GameSetup\Step;
 
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\NoZone;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
 /**
@@ -13,7 +14,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * [`EffectCards`](EffectCards.php#en-entier)) — the state after equal to the state before, but for:
  *
  * - `resolution` and `pending` (what the effect is at, what it asks: E5/4.19, E5/4.23), with no K.O. waiting for its
- *   replacement before or after (E5/4.27) and the cards held in no zone unchanged (E5/4.26);
+ *   replacement before or after (E5/4.27) and the cards held in no zone unchanged (E5/4.26) — but the one card of a
+ *   `[Déclenchement]` « Play this card » that its own effect, new to the rank, plays on its owner's field
+ *   ([`#joue`](#joue), E5/5.2.6);
  * - the game's draw counter (`draws`), which a shuffle moves (3.2.4, [`ZoneOrder`](ZoneOrder.php#melange));
  * - the places of the cards — a card that stays where it was is the same card, but a Life card turned face up or down
  *   (3.10.2.1) —, which the moves say and `StepMoves::covers()` checks;
@@ -24,6 +27,11 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - the orientation of a card of the field that stays, which `rest` and `ready` say and `StepTally` checks (E5/4.21).
  *
  * Everything else — the battle, the turn, the phase, the result, a seat's own marks — must be the same.
+ *
+ * <a id="joue"></a>
+ * **The card of a `[Déclenchement]` played by its own effect** (10.1.5.3, 3.7.5): held in no zone before, alone, and
+ * after in the Character or Stage area of its owner, an outcome of its `trigger` window new to the rank — the card
+ * belongs to no zone while its effect is activated, and that effect is what places it.
  */
 final class EffectCardRest
 {
@@ -31,7 +39,8 @@ final class EffectCardRest
     public static function alone(GameState $before, GameState $after, array $departing): bool
     {
         [$was, $is] = [$before->resolution, $after->resolution];
-        if (null !== $was->knockOut || null !== $is->knockOut || $was->outside != $is->outside) {
+        if (null !== $was->knockOut || null !== $is->knockOut
+            || ($was->outside != $is->outside && !self::played($before, $after))) {
             return false;
         }
         $aside = ['resolution' => true, 'pending' => true, 'seats' => true, 'effects' => true, 'draws' => true];
@@ -52,6 +61,29 @@ final class EffectCardRest
         }
 
         return true;
+    }
+
+    /** [Above](#joue) — whether the one card held in no zone before is played on the field by its own effect. */
+    public static function played(GameState $before, GameState $after): bool
+    {
+        [$was, $is] = [$before->resolution, $after->resolution];
+        if (1 !== count($was->outside) || [] !== $is->outside) {
+            return false;
+        }
+        $card = $was->outside[0]->id;
+        $place = StepPlaces::of($after)[$card] ?? null;
+        $field = [ZoneKind::Character->value, ZoneKind::Stage->value];
+        if (null === $place || NoZone::seatOf($was->outside[0]) !== $place['seat']
+            || !in_array($place['zone'], $field, true)) {
+            return false;
+        }
+        foreach (array_slice($is->outcomes, count($was->outcomes)) as $outcome) {
+            if ($outcome->card === $card && EffectWindow::Trigger->value === $outcome->window) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Each card of `$seat` that stayed in its zone the same — a Life card but for its face, a field card its side. */

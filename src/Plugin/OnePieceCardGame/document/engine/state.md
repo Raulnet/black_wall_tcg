@@ -575,9 +575,10 @@ de l'autre ; `battle` est levé ([`DamageSteps`](../../Service/GameSetup/Step/Da
 `hand` — servi à l'autre siège et sans siège sous le genre `imposed`, sans siège, comme le rang d'un dégât simple —,
 activé `move` de `life` à `outside` (la carte révélée hors de toute zone, `revealed` pour l'autre siège) ; le rang
 imposé qui suit reprend l'étape de Dégât (sans `clash`), en commençant, quand l'effet d'un `[Déclenchement]` activé est
-fini, par `move` d'`outside` à `trash` ([`TriggerSteps`](../../Service/GameSetup/Step/TriggerSteps.php)). Restent
-`partial` : un rang où l'effet d'un `[Déclenchement]` s'applique encore (ses mouvements, dont la carte vers la
-défausse, sont la différence) et le rang où un effet « pendant ce combat » se résout avant le
+fini, par `move` d'`outside` à `trash` ([`TriggerSteps`](../../Service/GameSetup/Step/TriggerSteps.php)). **Le rang
+où l'effet d'un `[Déclenchement]` activé s'applique** sert les mouvements de l'effet, puis `move` d'`outside` à `trash`,
+puis ce qui reste du combat ([plus bas](#fin-du-combat-et-effet)) ; « Play this card » sert `move` d'`outside` à
+`character` ([plus bas](#cartes)). Reste `partial` le rang où un effet « pendant ce combat » se résout avant le
 Dégât ([plus bas](#fin-du-combat-et-effet)). **Un effet qui s'ouvre, se résout ou se clôt dans le rang du Dégât ou de
 la Fin** y est dit avec le combat ([plus bas](#fin-du-combat-et-effet)). **Le rang où la partie finit se termine par `game_over`**, `outcome` recopié, qu'il soit
 `partial` ou non ([`EndSteps`](../../Service/GameSetup/Step/EndSteps.php#fin)) : le coup final sert `clash`, les cartes
@@ -639,7 +640,11 @@ pendant qu'un effet s'ouvre, se résout ou se clôt dans le même rang, sert les
 chacun lu sur sa moitié du rang. Les deux moitiés se rejoignent à un état : l'état d'avant avec tout ce que l'effet a
 fait (sa résolution, ses cartes, ses DON!!, ses valeurs posées) et rien de ce que le combat a fait (sa cible mise K.O.,
 ses cartes de Vie, sa demande). `EffectCards` lit la première moitié ([plus bas](#cartes)), `DamageSteps` la seconde
-([plus haut](#step)). **L'ordre est celui du moteur, lu dans la fenêtre de l'effet** : un effet à l'œuvre avant le rang,
+([plus haut](#step)). **L'effet d'un `[Déclenchement]` activé** (`10.1.5.3`) se lit de même : la carte reste dans
+aucune zone à l'état du milieu, l'effet fini ; elle part d'`outside` vers la défausse de son propriétaire dans la
+seconde moitié, avant les `expire` de la Fin
+([`BattleEffectSteps#declenchement`](../../Service/GameSetup/Step/BattleEffectSteps.php#declenchement), fiche E5/5.2.6).
+**L'ordre est celui du moteur, lu dans la fenêtre de l'effet** : un effet à l'œuvre avant le rang,
 ou ouvert à l'étape d'Attaque (`7.1.1.3`), vient avant le `clash` ; un `[En cas de KO]` (`10.2.17`) ou un « quand …
 est mis K.O. » vient après le K.O. et avant les `expire` de la Fin ; les `effect` sont placés comme partout
 ([plus bas](#effet)). Le combat gardé à la Fin sert `clash`, `ko`, ses `don` et son `move`, sans `expire`. **Reste
@@ -718,11 +723,13 @@ un rang imposé où un effet travaille est **dit en entier** quand tout ce qui c
 dit par ses mouvements — les places des cartes, les DON!! d'une carte qui quitte le terrain, l'orientation d'une carte
 qui y arrive, la face d'une carte de Vie, l'ordre d'un deck, les effets en cours que le seul départ d'une carte retire,
 et ce que l'effet pose ([plus bas](#valeurs)) ; un effet qui tombe, une DON!! hors des routes servies ([plus bas](#don)), le combat qui change, un K.O. en
-attente ou une carte hors zone le laissent `partial`. Un rang dont seule la résolution change — un effet pris qui attend sa cible, une
+attente ou une carte hors zone le laissent `partial` — sauf la carte d'un `[Déclenchement]` « Play this card » que
+son propre effet, neuf au rang, pose sur le terrain de son propriétaire : `move` d'`outside` à `character`, `play`,
+publique avant comme après ([`EffectCardRest#joue`](../../Service/GameSetup/Step/EffectCardRest.php#joue)). Un rang dont seule la résolution change — un effet pris qui attend sa cible, une
 instruction qui ne déplace rien — est dit par ses `effect`. **La raison de chaque carte** se lit dans les deux zones de
 son propriétaire qu'elle relie et, pour un départ du terrain vers la défausse, dans l'artefact de l'effet
 ([`EffectVerbs`](../../Service/GameSetup/Step/EffectVerbs.php#verbe)) : piochée, cherchée (désignée par l'effet),
-défaussée de la main, du deck ou de la Vie, renvoyée en main, posée dans le deck, jouée, mise K.O. ou défaussée du
+défaussée de la main, du deck ou de la Vie, renvoyée en main, posée dans le deck, jouée (de la main ou d'aucune zone), mise K.O. ou défaussée du
 terrain, ajoutée à la Vie, prise de la Vie ; une carte dont la raison ne se lit pas laisse le rang `partial`.
 **L'ordre** : les `effect` à leur place, `reveal`, puis chaque carte dans l'ordre de l'état d'après — `ko`, `don` de
 `given` à `rested`, `move` —, les cartes d'un deck reposées au-dessus ou au-dessous (`move` de `deck` à `deck`), `flip`,

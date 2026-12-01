@@ -27,7 +27,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * `draw`, or `search` when an instruction designated it; from the hand to the trash `discard`; from the deck to the
  * trash `mill`; from the Life to the trash `trash`; from the trash or the field to the hand `to_hand`; to the deck
  * `to_deck`; to the Character or Stage area `play` (3.7.5); from the field to the trash `ko` (10.2.1) or `trash`, by the
- * verb ([`EffectVerbs`](EffectVerbs.php#verbe)); to the Life `life_add`; from the Life to the hand `life_take`.
+ * verb ([`EffectVerbs`](EffectVerbs.php#verbe)); to the Life `life_add`; from the Life to the hand `life_take`; from no
+ * zone to the Character or Stage area `play` — the card of a `[Déclenchement]` « Play this card », public in no zone
+ * as on the field ([`EffectCardRest#joue`](EffectCardRest.php#joue), one-piece E5/5.2.6).
  *
  * <a id="recherche-revelee"></a>
  * **A card a search reveals** (« reveal up to 1 … and add it to your hand », one-piece E5/4.20.1, ADR 0454): the card
@@ -167,6 +169,9 @@ final class EffectCards
         }
         [$where, $whence] = [ZoneKind::tryFrom($from['zone']), ZoneKind::tryFrom($to['zone'])];
         $reason = null === $where || null === $whence ? null : EffectCardReason::of($where, $whence, $id, $verbs);
+        if (StepPlaces::OUTSIDE === $from['zone'] && EffectCardRest::played($before, $after)) { // [above](#raisons)
+            $reason = in_array($whence, [ZoneKind::Character, ZoneKind::Stage], true) ? EffectCardReason::PLAY : null;
+        }
         $fields = null === $whence ? null : self::fields($before, $after, $owner, $whence, $id, $shuffled);
         if (null === $reason || null === $fields) {
             return null;

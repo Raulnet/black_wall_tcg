@@ -49,11 +49,12 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * trash (10.1.5.3, `TriggerSteps::aftermath()`).
  *
  * <a id="partiel"></a>
- * **What stays `partial`**, each until its fiche: a `[Déclenchement]` whose effect still resolves (ADR 0419, E5/4.19 to
- * E5/4.22), an effect the damage, the K.O. or the End opened (« when … deals damage », `[En cas de KO]`, « at the
- * end of this battle »): the two states must read as THIS step — the battle lifted with the `main` request posed to the active
- * seat, or kept at its Damage step with the `trigger` request posed to the other; no effect opened (`resolution`
- * unchanged); the effects in progress those before minus the K.O.'d card's and the « this battle » ones, exactly.
+ * **What this reader does not say alone**: a `[Déclenchement]` whose effect is done in the rank
+ * ([`BattleEffectSteps#declenchement`](BattleEffectSteps.php#declenchement) reads it, E5/5.2.6), an effect the
+ * damage, the K.O. or the End opened (« when … deals damage », `[En cas de KO]`, « at the end of this battle »): the
+ * two states must read as THIS step — the battle lifted with the `main` request posed to the active seat, or kept
+ * at its Damage step with the `trigger` request posed to the other; no effect opened (`resolution` unchanged); the
+ * effects in progress those before minus the K.O.'d card's and the « this battle » ones, exactly.
  *
  * <a id="attaque"></a>
  * **A rank that starts at the Attack step** (E5/4.32, ADR 0430) — the target chosen, the Block and Counter steps

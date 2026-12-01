@@ -59,7 +59,9 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * **The Damage step or the End of a battle with an effect at work**
  * ([`BattleEffectSteps`](BattleEffectSteps.php#fin-du-combat), E5/5.2.3) — an effect that opens, resolves or closes
  * in the rank where the battle is compared or ends — is served by the battle's moves and the effect's, each read on
- * its half of the rank, in the order the engine applies them.
+ * its half of the rank, in the order the engine applies them. **The effect of an activated `[Déclenchement]`** is
+ * that rank too, its card held in no zone until the effect is done, then placed on the trash
+ * ([`BattleEffectSteps#declenchement`](BattleEffectSteps.php#declenchement), E5/5.2.6).
  *
  * <a id="fin"></a>
  * **The rank where the game ends** ends with `game_over` ([`EndSteps`](EndSteps.php#fin), E5/4.28), `partial` or not:
