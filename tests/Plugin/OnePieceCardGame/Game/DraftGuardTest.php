@@ -73,6 +73,7 @@ final class DraftGuardTest extends TestCase
         self::DOOR_DIRECTORY . 'Step/EffectSteps.php' => 'OnePieceSessionPlay.php',
         self::DOOR_DIRECTORY . 'Journal/EffectLines.php' => 'OnePieceSessionPlay.php',
         self::DOOR_DIRECTORY . 'OnePieceEffectRequest.php' => 'OnePieceSessionPlay.php',
+        self::DOOR_DIRECTORY . 'OnePieceAskingInstruction.php' => 'OnePieceSessionPlay.php', // one-piece E5/4.23.1
         self::DOOR_DIRECTORY . 'Step/AnswerSteps.php' => 'OnePieceSessionPlay.php',
         self::DOOR_DIRECTORY . 'Journal/AnswerLines.php' => 'OnePieceSessionPlay.php',
         self::DOOR_DIRECTORY . 'Step/EffectCards.php' => 'OnePieceSessionPlay.php',
