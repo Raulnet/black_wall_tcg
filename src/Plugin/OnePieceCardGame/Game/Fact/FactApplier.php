@@ -12,7 +12,8 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  *
  * <a id="contrat"></a>
  * - **Pure**: the result depends on the state and the fact only — no clock, no counter, no randomness but the
- *   state's seed (E5-6), no field of the applier that changes. That is what makes a replay byte-identical: a game is
+ *   game's `Draws` at the rank the state carries (E5-6; a seed, or a declaration — ADR 0495), no field of the applier
+ *   that changes. That is what makes a replay byte-identical: a game is
  *   its seed plus its facts (`FactLog::replay()`).
  * - **It applies, it does not choose** (ADR 0065): every choice is in the fact; when the rule leaves a choice the fact
  *   does not carry (WHICH active DON!! rests, 3.9.2), the applier takes a canonical one — the first in identity order.

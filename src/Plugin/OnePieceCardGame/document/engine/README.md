@@ -56,7 +56,7 @@ l'attribut ([La porte](#la-porte)).
 | `Game/Request/` | ce que le moteur demande et ce qu'un siège peut répondre : les genres de demande, les actions légales, le contrat de leurs sources ([Les demandes](#demandes)), et l'action choisie devenue un fait (`ActionFact`) |
 | `Game/Referee.php`, `Game/Ruling.php`, `Game/DraftRules.php` | la boucle par laquelle une partie avance, et la liste des règles qu'elle compose ([La boucle](#boucle)) |
 | `Game/Procedure/` | les pas que le règlement impose sans choix, et « avancer » ([La boucle](#avancer)) |
-| `Game/Chance.php` | la seule source de hasard, à la graine ([Le hasard](#hasard)) |
+| `Game/Chance.php`, `Game/Draws.php`, `Game/SeededDraws.php`, `Game/Declared/` | la seule source de hasard, à la graine, et les tirages déclarés d'une partie sans graine ([Le hasard](#hasard)) |
 | `Game/Card/` | les deux ports vers ce qu'une carte est : ce qu'elle imprime (le corpus) et ce que le compilateur a lu de son texte (les artefacts), par numéro, sans base ([Le corpus](#corpus)) |
 | `Game/Move/` | les déplacements que plusieurs règles partagent (piocher, déplacer une carte d'une zone à une autre, les DON!! qui suivent la carte, donner des DON!! à une carte) |
 | `Game/GiveDon/` | donner des DON!!, `6.5.5` ([Donner des DON!!](#donner-des-don)) |
@@ -391,6 +391,17 @@ tirages que la partie dont il vient. La repioche et l'instruction « … then sh
 aucun fait n'enregistre un mélange, le rejeu le refait au même rang du compteur.
 Une politique de siège qui tire au hasard décide : elle ne tire pas d'ici, sans quoi elle déplacerait les tirages de la
 partie.
+
+<a id="tirages-declares"></a>
+
+**Une partie sans graine (`seed: null`) ne tire rien : ses tirages sont déclarés** (one-piece E5/5.4,
+[ADR 0495](../../../../../docs/adr/0495-la-graine-nulle-one-piece-est-null-contrat-d-etat-1-2-et-rng-seed-nullable-dans-le-core.md)).
+Les trois porteurs du hasard (`Setup/ShuffleAndDesignate`, `Setup/SetupApplier`, `Resolve/Shuffles`) tirent sur un
+`Draws` que `DraftRules::referee()` compose : `SeededDraws` (`Chance`) pour toute partie à graine,
+`Declared/DeclaredDraws` pour une partie déclarée — un ordre de numéros par mélange, un entier par tirage, au rang
+`draws` ; un rang hors de la déclaration lève `Declared/Undeclared`, une valeur qui ne va pas `DeclarationRefused`. Les
+réponses d'un siège CPU d'une telle partie viennent de `Policy/DeclaredAnswers`, au rang `policyPicks[siège]`, jugées
+par l'offre comme celles d'un humain. Seule `Service/GameSetup/OnePieceDeclaredGames` les construit, en `test` seul.
 
 ## Le corpus
 

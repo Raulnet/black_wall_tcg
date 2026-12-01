@@ -17,7 +17,8 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * is what makes a replay of the facts alone rebuild them.
  *
  * - **Pure**: the result depends on the state only (and on fixed data such as the corpus); its only chance is the
- *   state's seed through `Chance`.
+ *   game's `Draws`, at the rank the state carries — the state's seed through `Chance`, or the declaration of a game
+ *   without a seed (`Declared/DeclaredDraws`, ADR 0495).
  * - **It says when it applies** by returning null when the state is not the one its rule starts from. Two procedures
  *   never apply to the same state: the state, not an order of the list, says which step comes.
  * - **It moves the state forward**, so that it no longer applies to what it returns — or `Advance` would loop.

@@ -1,4 +1,4 @@
-# Le contrat d'état 1.1 — ce qu'un snapshot One Piece porte
+# Le contrat d'état 1.2 — ce qu'un snapshot One Piece porte
 
 <a id="contrat"></a>
 
@@ -14,10 +14,12 @@ Ce fichier dit chaque clef telle que le code l'écrit, et la règle qu'elle cite
 
 <a id="version"></a>
 
-- **`1.1`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
-  jamais dedans ; le `$comment` du schéma nomme la même. **Un payload `1.0` se relit encore** : il n'a pas
-  `lastGestureTurn`, que la relecture écrit au tour d'avant le sien (`turn − 1`, `0` avant le premier) — un compte de
-  tours passés à zéro, le tour en cours pouvant encore l'être ([plus bas](#last-gesture-turn)).
+- **`1.2`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
+  jamais dedans ; le `$comment` du schéma nomme la même. **Un payload `1.1` se relit tel quel**, sa graine entière :
+  la 1.2 ne fait que permettre `seed: null` ([plus bas](#seed-null)), et un payload `1.1` ou `1.0` qui le porterait
+  lève. **Un payload `1.0` se relit encore** : il n'a pas `lastGestureTurn`, que la relecture écrit au tour d'avant le
+  sien (`turn − 1`, `0` avant le premier) — un compte de tours passés à zéro, le tour en cours pouvant encore l'être
+  ([plus bas](#last-gesture-turn)).
 - **La relecture lève** (`GameStateVersion::read()`) sur une version inconnue, et sur un payload qu'elle ne réécrirait
   pas à l'identique : une clef manquante, un type faux, une valeur hors d'un vocabulaire fermé (ce que
   `GameState::fromArray()` refusait déjà), **et** une clef que l'état ne lit pas ou une clef écrite là où l'état
@@ -33,7 +35,7 @@ Ce fichier dit chaque clef telle que le code l'écrit, et la règle qu'elle cite
 
 | Clef | Ce qu'elle porte | Règle |
 |---|---|---|
-| `seed` | la graine de la partie, la seule source de hasard (`Chance`) | — |
+| `seed` | la graine de la partie, la seule source de hasard (`Chance`) ; `null` pour une partie dont les tirages sont déclarés ([plus bas](#seed-null)) | — |
 | `artefacts` | la version des artefacts `CardAst` qui jouent la partie ([plus bas](#artefacts)) | — |
 | `draws` | le nombre de tirages déjà faits sur la graine : un rejeu retombe sur les mêmes | — |
 | `policyPicks` | le compteur de hasard de la politique de chaque siège, `[siège 0, siège 1]` : les tirages qu'elle a déjà faits ([plus bas](#policy-picks)) | — |
@@ -64,12 +66,25 @@ renumérote sans monter le schéma ne change pas la version, une limite accepté
 Elle entre dans la 1.0 sans en changer le numéro, aucun snapshot d'une partie jouée n'ayant été écrit avant elle
 ([ADR 0366](../../../../../docs/adr/0366-le-contrat-d-etat-one-piece-1-0-garde-outcomes-revealed-et-number-et-nomme-la-version-des-artefacts.md)).
 
+## Une partie sans graine — `seed: null`
+
+<a id="seed-null"></a>
+
+**`seed: null` est une partie dont les tirages ne sont pas tirés mais déclarés** (one-piece E5/5.4,
+[ADR 0495](../../../../../docs/adr/0495-la-graine-nulle-one-piece-est-null-contrat-d-etat-1-2-et-rng-seed-nullable-dans-le-core.md)) :
+la déclaration n'est pas dans l'état, elle est tenue à côté par la fabrique (`Service/GameSetup/OnePieceDeclaredGames`,
+environnement `test` seul), indexée par les rangs que l'état porte déjà — `draws` pour un tirage, `policyPicks[siège]`
+pour une réponse d'un siège CPU —, si bien qu'un retour arrière la reprend au bon rang. Un tirage ou une réponse CPU
+qu'elle ne porte pas lève : `Chance` et `PolicyChance` ne tirent rien sans graine. `game_sessions.rng_seed` est
+`null` avec elle. Comment en déclarer une : [la fiche E5/5.4](../../../../../docs/tasks/one-piece/E5-moteur/5.4-une-partie-sous-une-graine-nulle-les-tirages-et-les-reponses-declares.md#declarer-une-partie).
+
 ## Le compteur de hasard du CPU — `policyPicks`
 
 <a id="policy-picks"></a>
 
 Deux entiers, siège 0 puis siège 1 : le nombre de tirages que la politique du siège a déjà faits sur la graine de la
-partie (`Policy/PolicyChance`, sa propre chance, jamais celle du jeu). `[0, 0]` à l'origine ; **écrit par chaque
+partie (`Policy/PolicyChance`, sa propre chance, jamais celle du jeu) — pour une partie sans graine, le rang de la
+prochaine réponse déclarée du siège ([plus haut](#seed-null)). `[0, 0]` à l'origine ; **écrit par chaque
 réponse d'un siège CPU** (`State/StatePolicy::picked()` — `Run/DraftGame` et `Service/GameSetup/OnePieceSessionAdvance`),
 recopié tel quel par toute règle ; un siège humain le laisse à 0. Il est dans l'état pour qu'un snapshot seul reprenne
 un siège CPU sur les mêmes tirages, retour arrière compris
