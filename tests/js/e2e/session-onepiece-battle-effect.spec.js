@@ -48,15 +48,15 @@ const donDeck = (projection) => (projection.step?.moves ?? []).filter((one) => o
 
 /** Les sous-cas relevés : la paire, la graine, la politique, et le contenu du rang cherché (`at(prev, rank)`). */
 const CASES = {
-    rest: { decks: [BLACK, KAIDO], seed: 2, policy: 'accept',
+    rest: { decks: [KAIDO, ROBIN], seed: 6, policy: 'accept',
         at: (prev, cur) => imposed(cur) && kinds(cur)[0] === 'clash' && stepOf(prev) === 'block' && !stepOf(cur) },
-    attackMine: { decks: [KAIDO, ROBIN], seed: 1, policy: 'accept',
+    attackMine: { decks: [KAIDO, ROBIN], seed: 8, policy: 'accept',
         at: (prev, cur) => imposed(cur) && stepOf(prev) === 'attack' && !stepOf(cur) && before(cur, 'effect')
             && cur.step.moves[0].seat === 0 },
     attackTheirs: { decks: [ROBIN, KAIDO], seed: 1, policy: 'accept',
         at: (prev, cur) => imposed(cur) && stepOf(prev) === 'attack' && !stepOf(cur) && before(cur, 'effect')
             && cur.step.moves[0].seat === 1 },
-    blockPower: { decks: [KAIDO, ROBIN], seed: 1, policy: 'accept',
+    blockPower: { decks: [KAIDO, ROBIN], seed: 8, policy: 'accept',
         at: (prev, cur) => imposed(cur) && stepOf(prev) === 'block' && !stepOf(cur) && before(cur, 'power') },
     onKo: { decks: [BLACK, ROBIN], seed: 2, policy: 'accept',
         at: (prev, cur) => imposed(cur) && !stepOf(cur) && kinds(cur)[0] === 'effect'
@@ -64,7 +64,7 @@ const CASES = {
     heldEnd: { decks: [ROBIN, BLACK], seed: 2, policy: 'accept',
         at: (prev, cur) => imposed(cur) && stepOf(cur) === 'end' && kinds(cur).includes('clash')
             && kinds(cur).includes('ko') && !kinds(cur).includes('game_over') },
-    damageResumed: { decks: [KAIDO, ROBIN], seed: 1, policy: 'accept',
+    damageResumed: { decks: [KAIDO, ROBIN], seed: 25, policy: 'accept',
         at: (prev, cur) => imposed(cur) && stepOf(prev) === 'damage' && !stepOf(cur) && !kinds(cur).includes('clash')
             && kinds(cur).filter((kind) => kind === 'move').length >= 2 },
     counterDiscard: { decks: [KAIDO, ROBIN], seed: 3, policy: 'accept',
