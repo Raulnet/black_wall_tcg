@@ -14,7 +14,8 @@ import { askHtml } from '../../../public/js/session-onepiece/board-mid.js';
 import { activateChoiceHtml, activateClick, activateHtml, activateOffers, offersActivate } from
     '../../../public/js/session-onepiece/board-activate.js';
 import { donGesture, payAskHtml, payOffers } from '../../../public/js/session-onepiece/board-pay.js';
-import { requestAskHtml, requestOf } from '../../../public/js/session-onepiece/board-request.js';
+import { COST_PARTS, costLabel, requestAskHtml, requestOf, targetShape } from
+    '../../../public/js/session-onepiece/board-request.js';
 import { costZoneHtml } from '../../../public/js/session-onepiece/board-view.js';
 import { boardText } from '../../../public/js/session-onepiece/board-text.js';
 
@@ -167,7 +168,7 @@ test('due.rest et due.return ensemble — les deux lignes ; une DON!! offerte au
     assert.equal(donGesture(payOffers(model.actions), 's0-d01'), 'engage_don:s0-d01');
 });
 
-test('due.cards — le « Oui » d’OP17-086 : la demande `target` dite comme un paiement, « Don’t pay »', () => {
+test('due.cards — le « Oui » d’OP17-086 : la demande `target` dite comme un paiement, « Back » seul servi', () => {
     const payment = { seat: 0, for: { kind: 'respond_to_effect', card: 's0-c08' },
         due: { rest: 0, return: 0, cards: 1 }, engaged: [], returning: [], chosen: [] };
     const model = readBoard(served({ awaiting: { kind: 'target', seat: 0, about: ['s0-c08'], amount: 1 }, payment,
@@ -180,7 +181,8 @@ test('due.cards — le « Oui » d’OP17-086 : la demande `target` dite comme u
     const html = requestAskHtml(model, EN, CATALOGUE);
     assert.match(html, /Pay the cost: choose 1 card\(s\)/);
     assert.match(html, /To pay for <b>Laffitte<\/b>\./);
-    assert.match(html, /data-answer="choose_nothing" data-key="escape">Don&#39;t pay <kbd>Esc<\/kbd>/);
+    // Sans `decline_cost` servi, le refus ordinaire garde Échap et dit ce qu'il fait : revenir (E6/4.18.2).
+    assert.match(html, /data-answer="choose_nothing" data-key="escape">Back <kbd>Esc<\/kbd>/);
     assert.match(requestAskHtml(model, FR, CATALOGUE), /Payez le coût : choisissez 1 carte\(s\)/);
     const effect = readBoard(served({ awaiting: { kind: 'target', seat: 0, about: ['s0-c08'], amount: 1 },
         legalActions: [action('choose_nothing'), action('choose_target', 's0-c17')] }), 0);
@@ -224,5 +226,111 @@ test('l’activation jouée, vue des deux sièges : le coût (DON!! épuisée ou
         assert.ok(ops.includes('rest'), 'chaque siège voit la carte s’épuiser');
         assert.deepEqual(calls.filter((call) => call.op === 'don').map((call) => [call.from, call.to]),
             [['active', 'rested'], ['rested', 'don_deck']]);
+    }
+});
+
+/* ------------------------------------------------------- le coût facultatif à l'écran (E6/4.18.2, E5/4.24.1) */
+
+/** La carte du coût d'OP17-086 : l'offre `target` d'un coût porte `decline_cost` à côté de `choose_nothing`. */
+const CARD_COST = { seat: 0, for: { kind: 'respond_to_effect', card: 's0-c08' },
+    due: { rest: 0, return: 0, cards: 1 }, engaged: [], returning: [], chosen: [] };
+
+test('targetShape — avec `decline_cost` : la désignation posée, les deux refus dans l’ordre servi ; sans, comme avant', () => {
+    const offer = [action('choose_nothing'), action('decline_cost'), action('choose_target', 's0-c17'),
+        action('choose_target', 's0-c35')];
+    const model = readBoard(served({ awaiting: { kind: 'target', seat: 0, about: ['s0-c08'], amount: 1 },
+        payment: CARD_COST, legalActions: offer }), 0);
+    const shape = targetShape(model);
+    assert.notEqual(shape, null, 'la désignation d’un coût se pose de nouveau');
+    assert.deepEqual(shape.candidates, ['s0-c17', 's0-c35']);
+    assert.deepEqual(shape.refusals, [{ id: 'choose_nothing', kind: 'choose_nothing' },
+        { id: 'decline_cost', kind: 'decline_cost' }]);
+    assert.equal(requestOf(model).cost, true);
+    const html = requestAskHtml(model, EN, CATALOGUE);
+    // « Back » revient à la question (sans touche), « Don't pay » abandonne le coût (Échap) — dans l'ordre servi.
+    assert.match(html, /data-answer="choose_nothing">Back<\/button><button type="button" class="op-btn op-btn--ghost" data-answer="decline_cost" data-key="escape">Don&#39;t pay <kbd>Esc<\/kbd>/);
+    assert.match(requestAskHtml(model, FR, CATALOGUE), />Retour<\/button>.*>Ne pas payer <kbd>Échap<\/kbd>/s);
+    const reversed = readBoard(served({ awaiting: { kind: 'target', seat: 0, about: ['s0-c08'], amount: 1 },
+        payment: CARD_COST, legalActions: [offer[1], offer[0], ...offer.slice(2)] }), 0);
+    assert.ok(requestAskHtml(reversed, EN, CATALOGUE).indexOf('decline_cost')
+        < requestAskHtml(reversed, EN, CATALOGUE).indexOf('choose_nothing'), 'l’ordre servi, pas un ordre de l’écran');
+    const plain = readBoard(served({ awaiting: { kind: 'target', seat: 0, about: ['s0-c08'], amount: 1 },
+        legalActions: [action('choose_nothing'), action('choose_target', 's0-c17')] }), 0);
+    assert.deepEqual(targetShape(plain).refusals, [{ id: 'choose_nothing', kind: 'choose_nothing' }]);
+    assert.match(requestAskHtml(plain, EN, CATALOGUE), /data-answer="choose_nothing" data-key="escape">Choose nothing/);
+    const other = readBoard(served({ awaiting: { kind: 'target', seat: 0, about: ['s0-c08'], amount: 1 },
+        legalActions: [action('choose_target', 's0-c17'), action('apply_effect')] }), 0);
+    assert.equal(targetShape(other), null, 'une réponse d’un autre genre : la demande reste imprimée');
+});
+
+/** La demande `choice` d'un « You may … : » qui nomme son coût (`awaiting.cost`), les deux réponses servies. */
+const mayCost = (parts, due = { rest: 0, return: 0, cards: 0 }) => readBoard(served({ awaiting: { kind: 'choice',
+    seat: 0, about: ['s0-c08'], amount: null, upTo: false, declinable: true, zones: [],
+    source: { card: 's0-c08', effect: 't0', text: '[On Play] (the served text)' }, cost: { due, parts } },
+legalActions: [action('apply_effect'), action('decline_effect')] }), 0);
+
+test('« Pay ①? » — un coût en DON!! se dit par son symbole : « Pay ① », « Don’t pay », chacun l’identifiant servi', () => {
+    const model = mayCost([{ kind: 'rest_don', count: 1 }], { rest: 1, return: 0, cards: 0 });
+    assert.deepEqual(requestOf(model).cost.parts, [{ kind: 'rest_don', count: 1 }]);
+    const html = askHtml(model, EN, { live: true, catalogue: CATALOGUE });
+    assert.match(html, /<p class="op-side__q" data-request-cost-q>Pay ①\?<\/p>/);
+    assert.match(html, /data-answer="apply_effect" data-key="enter">Pay ① <kbd>Enter<\/kbd>/);
+    assert.match(html, /data-answer="decline_effect" data-key="escape">Don&#39;t pay <kbd>Esc<\/kbd>/);
+    assert.doesNotMatch(html, /Apply this effect\?/);
+    assert.match(html, /data-request-text>\[On Play\] \(the served text\)</);
+    const fr = requestAskHtml(model, FR, CATALOGUE);
+    assert.match(fr, />Payer ① \?</);
+    assert.match(fr, />Payer ① <kbd>Entrée<\/kbd>.*>Ne pas payer <kbd>Échap<\/kbd>/s);
+    assert.match(requestAskHtml(mayCost([{ kind: 'rest_don', count: 2 }]), EN, CATALOGUE), />Pay ②\?</);
+    assert.match(requestAskHtml(mayCost([{ kind: 'return_don', count: 6 }]), EN, CATALOGUE), />Pay DON!! −6\?</);
+    assert.match(requestAskHtml(mayCost([{ kind: 'rest_don', count: 1 }, { kind: 'return_don', count: 1 }]), EN,
+        CATALOGUE), />Pay ①, DON!! −1\?</);
+});
+
+test('« Pay the cost? » — chaque genre de part relevé a son libellé, dans les deux langues, son `count` dedans', () => {
+    const said = {
+        trash_hand: ['trash 1 card(s) from your hand', 'défausser 1 carte(s) de votre main'],
+        return_field: ['return 1 of your Characters', 'renvoyer 1 de vos Personnages'],
+        rest_this: ['rest this card', 'épuiser cette carte'],
+        reveal_hand: ['reveal 1 card(s) from your hand', 'révéler 1 carte(s) de votre main'],
+        trash_deck: ['trash 3 card(s) from the top of your deck', 'défausser 3 carte(s) du dessus de votre deck'],
+    };
+    assert.deepEqual([...Object.keys(said), 'rest_don', 'return_don'].sort(), [...COST_PARTS].sort());
+    for (const [kind, [en, fr]] of Object.entries(said)) {
+        const model = mayCost([{ kind, count: kind === 'trash_deck' ? 3 : 1 }]);
+        const html = requestAskHtml(model, EN, CATALOGUE);
+        assert.match(html, /data-request-cost-q>Pay the cost\?</, kind);
+        assert.ok(html.includes(`data-request-cost>Cost: ${en}.<`), kind);
+        assert.match(html, /data-answer="apply_effect" data-key="enter">Pay the cost <kbd>/, kind);
+        assert.ok(requestAskHtml(model, FR, CATALOGUE).includes(`Coût : ${fr}.`), kind);
+    }
+    assert.equal(costLabel({ due: { rest: 1, return: 0, cards: 1 }, parts: [{ kind: 'rest_don', count: 1 },
+        { kind: 'trash_hand', count: 1 }] }, EN), '①, trash 1 card(s) from your hand');
+    assert.equal(costLabel(null, EN), null, 'sans coût servi, « Apply this effect? » comme avant');
+});
+
+test('un genre de part inconnu lève, comme un genre de mouvement inconnu', () => {
+    assert.throws(() => costLabel({ due: { rest: 0, return: 0, cards: 1 }, parts: [{ kind: 'life_to_hand', count: 1 }] },
+        EN), /unknown_cost_part:life_to_hand/);
+    assert.throws(() => requestAskHtml(mayCost([{ kind: 'turn_life', count: 1 }]), EN, CATALOGUE),
+        /unknown_cost_part:turn_life/);
+});
+
+test('le rang d’un « Oui » payé, tel qu’il est servi (OP17-086, la liste Koala, graine 2, rang 10) : le coût part, puis la carte s’illumine', () => {
+    // Le rang réel relevé par `session-onepiece-activate.spec.js` (fiche 4.18.2, mesures) : le mouvement du coût, puis
+    // l'`effect` de la carte (ADR 0484 point 5) ; le plateau le joue dans l'ordre servi, sans rien réordonner.
+    const step = { sequence: 10, kind: 'respond_to_effect', seat: 0, moves: [
+        { kind: 'move', card: 's0-c17', from: { seat: 0, zone: 'hand' }, to: { seat: 0, zone: 'trash' }, faceDown: false },
+        { kind: 'effect', seat: 0, card: 's0-c08', effect: 't0', window: 'on_play', outcome: 'executed' }] };
+    for (const viewer of [0, 1]) {
+        const data = served();
+        data.projection.forSeat = viewer;
+        data.projection.step = step;
+        data.projection.state.seats[0].zones.trash = [card('s0-c17', 'OP17-086')];
+        data.projection.state.seats[0].zones.hand = [card('s0-c35', 'OP17-090')];
+        const ops = planStep(readStep(data), readBoard(data, viewer), viewer).flat().map((call) => call.op);
+        const effect = ops.indexOf('effect');
+        assert.ok(effect > 0, `${viewer} : ${ops.join(',')}`);
+        assert.ok(ops.slice(0, effect).some((op) => op !== 'effect'), `${viewer} : le coût avant l’illumination`);
     }
 });

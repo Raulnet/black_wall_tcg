@@ -18,6 +18,9 @@
  *   - OUI OU NON (6.3) : « Yes » (Entrée) et « No » (Échap), chacun l'identifiant servi ; un REMPLACEMENT (6.8), un
  *     bouton par remplacement offert et le refus ;
  *   - UNE OPTION OU UN NOMBRE (6.5) : les options côte à côte, en modale (`op-choice`), touches `1`, `2`, …
+ *   - UN COÛT FACULTATIF (6.4, B14, E6/4.18.2) : le « oui ou non » dont `awaiting.cost` n'est pas nul se dit « Pay ①? »,
+ *     « Pay ① » et « Don't pay », le coût écrit part par part par le pool (`costLabel()`) ; pendant les cartes d'un
+ *     coût, « Don't pay » (`decline_cost`) et « Back » (`choose_nothing`), dans l'ordre servi.
  *
  * Toute autre forme — un rangement (`place_in_order`, 4.17), l'ordre des effets (`order`, 4.17), une candidate que le
  * plateau ne dessine pas (une carte du deck, 4.17), une réponse d'un genre que l'écran ne connaît pas — n'est PAS
@@ -26,7 +29,7 @@
 
 import { escapeHtml } from './board-view.js';
 import { windowLabel } from './board-effect.js';
-import { paidName } from './board-pay.js';
+import { DECLINE_COST, paidName } from './board-pay.js';
 
 export const TARGET = 'target';
 export const CHOICE = 'choice';
@@ -41,6 +44,42 @@ const NO = 'decline_effect';
 const REPLACE = 'apply_replacement';
 const NO_REPLACE = 'decline_replacement';
 const OPTIONS = ['choose_option', 'choose_value'];
+
+/** Les refus d'une désignation : ne rien choisir, et ne pas payer pendant les cartes d'un coût (E5/4.24.1). */
+const REFUSALS = [CHOOSE_NOTHING, DECLINE_COST];
+
+/**
+ * Les genres de part d'un coût que l'écran sait dire (`awaiting.cost.parts[].kind`, `Cost/CostPart`) : ceux que les
+ * soixante-dix parties du protocole servent (E5/4.24.1). Un autre genre lève, comme un genre de mouvement inconnu.
+ */
+export const COST_PARTS = ['rest_don', 'return_don', 'trash_hand', 'return_field', 'rest_this', 'reveal_hand',
+    'trash_deck'];
+
+/** Les parts payées en DON!! (le tampon) : un coût qui n'a qu'elles se dit par son symbole, « Pay ①? » (B14). */
+const DON_PARTS = ['rest_don', 'return_don'];
+
+/** Le chiffre cerclé d'un ① à épuiser (1 à 20), le nombre entre parenthèses au-delà. */
+function circled(n) {
+    return n >= 1 && n <= 20 ? String.fromCodePoint(0x2460 + n - 1) : `(${n})`;
+}
+
+/**
+ * Le coût servi d'une demande `choice` (`awaiting.cost`, E5/4.24.1) écrit part par part — un libellé du pool par genre,
+ * son `count` dedans —, jamais lu du texte de la carte. `null` sans coût ; un genre inconnu lève `unknown_cost_part:…`.
+ */
+export function costLabel(cost, t) {
+    if (!cost || !Array.isArray(cost.parts) || cost.parts.length === 0) {
+        return null;
+    }
+
+    return cost.parts.map((part) => {
+        if (!COST_PARTS.includes(part.kind)) {
+            throw new Error(`unknown_cost_part:${part.kind}`);
+        }
+
+        return t.html(`ask.cost_part_${part.kind}`, { n: part.kind === 'rest_don' ? circled(part.count) : part.count });
+    }).join(', ');
+}
 
 /** Les touches de la Demande (`KeyboardEvent.key`, comparé sans casse), celles de l'épreuve (B13, B15, B17). */
 export const KEY_CONFIRM = 'enter';
@@ -64,7 +103,7 @@ export function requestOf(model) {
         return targetOf(model);
     }
 
-    return asked.kind === CHOICE ? choiceOf(model.actions ?? [], model.arrangements ?? []) : null;
+    return asked.kind === CHOICE ? choiceOf(model.actions ?? [], model.arrangements ?? [], asked.cost ?? null) : null;
 }
 
 function targetOf(model) {
@@ -84,7 +123,7 @@ export function targetShape(model) {
     const actions = model.actions ?? [];
     const arrangements = model.arrangements ?? [];
     if (arrangements.some((one) => one.kind !== CHOOSE_TARGET || one.sides)
-        || actions.some((one) => one.kind !== CHOOSE_TARGET && one.kind !== CHOOSE_NOTHING)) {
+        || actions.some((one) => one.kind !== CHOOSE_TARGET && !REFUSALS.includes(one.kind))) {
         return null;
     }
     const picks = new Map();
@@ -112,18 +151,21 @@ export function targetShape(model) {
     return {
         kind: TARGET, picks, combos, arranged, candidates, required, sizes,
         nothing: actions.find((one) => one.kind === CHOOSE_NOTHING)?.id ?? null,
+        // Les refus servis, dans l'ordre servi : `choose_nothing`, et `decline_cost` pendant les cartes d'un coût
+        // (E5/4.24.1) — l'un revient à la question, l'autre abandonne le coût.
+        refusals: actions.filter((one) => REFUSALS.includes(one.kind)).map((one) => ({ id: one.id, kind: one.kind })),
         // Une seule carte à désigner, rien d'imposé : la sélection est la pression ; sinon, sélectionner puis valider.
         multi: sizes.some((size) => size > 1) || required.length > 0,
         amount: Number.isInteger(model.awaiting.amount) ? model.awaiting.amount : Math.max(...sizes),
         upTo: model.awaiting.upTo === true,
         inHand: candidates.some((id) => hand.has(id)),
         // Les cartes d'un COÛT à choisir (E5/4.24, `payment.due.cards`, E6/4.18) : la même demande, dite comme un
-        // paiement — « Don't pay » pour `choose_nothing`, qui y vide le tampon.
+        // paiement — « Don't pay » pour `decline_cost`, « Back » pour `choose_nothing`, qui y vide le tampon (E6/4.18.2).
         cost: (model.payment?.kind ?? null) !== null && (model.payment?.dueCards ?? 0) > 0,
     };
 }
 
-function choiceOf(actions, arrangements) {
+function choiceOf(actions, arrangements, cost) {
     const kinds = new Set(actions.map((one) => one.kind));
     if (arrangements.length > 0 || actions.length === 0) {
         return null;
@@ -131,7 +173,8 @@ function choiceOf(actions, arrangements) {
     const only = (allowed) => [...kinds].every((kind) => allowed.includes(kind));
     const of = (kind) => actions.find((one) => one.kind === kind)?.id ?? null;
     if (only([YES, NO])) {
-        return { kind: 'yesno', yes: of(YES), no: of(NO) };
+        // Le coût qui précède l'effet facultatif (`awaiting.cost`, E5/4.24.1) : la question le nomme (E6/4.18.2).
+        return { kind: 'yesno', yes: of(YES), no: of(NO), cost };
     }
     if (only([REPLACE, NO_REPLACE])) {
         return { kind: 'replace', no: of(NO_REPLACE), applies: actions.filter((one) => one.kind === REPLACE)
@@ -249,6 +292,9 @@ export function requestAskHtml(model, t, catalogue, selection = null) {
         // Le texte servi de l'effet (`awaiting.source.text`) : son coût facultatif s'y lit, avant le paiement (6.4, B14).
         const text = model.awaiting.source?.text ?? null;
         const said = text ? `<p class="op-side__why" data-request-text>${escapeHtml(text)}</p>` : '';
+        if (costLabel(request.cost, t) !== null) {
+            return costAskHtml(request, t, by, said);
+        }
 
         return `<p class="op-side__q">${t.html('ask.effect_may')}</p>${by}${said}`
             + `<p class="op-side__why">${t.html('ask.effect_may_why')}</p><div class="op-side__actions">`
@@ -265,6 +311,47 @@ export function requestAskHtml(model, t, catalogue, selection = null) {
         + `<p class="op-side__why">${t.html('ask.effect_option_why')}</p>`;
 }
 
+/**
+ * « Pay ①? » (6.4, scène B14, ADR 0487 point 3) : la question nomme le coût servi (`awaiting.cost`) — par son symbole
+ * quand il ne se paie qu'en DON!! (« Pay ①? », « Pay ① »), sinon « Pay the cost? » et la ligne « Cost: … » —, puis
+ * « Don't pay ». Chaque bouton porte l'identifiant servi (`apply_effect`, `decline_effect`) : l'écran ne paie rien.
+ */
+function costAskHtml(request, t, by, said) {
+    const cost = costLabel(request.cost, t);
+    const don = request.cost.parts.every((part) => DON_PARTS.includes(part.kind));
+    const question = don ? t.html('ask.cost_may', { cost }) : t.html('ask.cost_may_action');
+    const named = don ? '' : `<p class="op-side__why" data-request-cost>${t.html('ask.cost_is', { cost })}</p>`;
+    const pay = don ? t.html('ask.cost_pay', { cost }) : t.html('ask.cost_pay_action');
+
+    return `<p class="op-side__q" data-request-cost-q>${question}</p>${by}${named}${said}`
+        + `<p class="op-side__why">${t.html('ask.cost_may_why')}</p><div class="op-side__actions">`
+        + (request.yes ? button(request.yes, KEY_CONFIRM, pay, 'ask.key_confirm', t, false) : '')
+        + (request.no ? button(request.no, KEY_REFUSE, t.html('ask.pay_decline'), 'ask.key_cancel', t, true) : '')
+        + '</div>';
+}
+
+/**
+ * Les refus d'une désignation, dans l'ordre servi. Pendant les cartes d'un coût, « Don't pay » (`decline_cost`, Échap)
+ * abandonne le coût et « Back » (`choose_nothing`, sans touche) revient à la question ; sans `decline_cost`, le refus
+ * ordinaire garde Échap. Ailleurs, « Choose nothing » (Échap).
+ */
+function refusalsHtml(request, t) {
+    const decline = request.refusals.some((one) => one.kind === DECLINE_COST);
+
+    return request.refusals.map((one) => {
+        if (one.kind === DECLINE_COST) {
+            return button(one.id, KEY_REFUSE, t.html('ask.pay_decline'), 'ask.key_cancel', t, true);
+        }
+        if (request.cost && decline) {
+            return `<button type="button" class="op-btn op-btn--ghost" data-answer="${escapeHtml(one.id)}">`
+                + `${t.html('ask.cost_back')}</button>`;
+        }
+
+        return button(one.id, KEY_REFUSE, t.html(request.cost ? 'ask.cost_back' : 'ask.effect_nothing'),
+            'ask.key_cancel', t, true);
+    }).join('');
+}
+
 function targetAskHtml(request, t, selection, by) {
     const n = request.amount;
     const asked = request.cost ? 'ask.cost_target' : 'ask.effect_target';
@@ -275,9 +362,7 @@ function targetAskHtml(request, t, selection, by) {
     const answer = request.multi ? answerOf(request, selection) : null;
     const confirm = request.multi ? button(answer, KEY_CONFIRM, t.html('ask.effect_confirm'), 'ask.key_confirm', t,
         false, ` data-request-confirm${answer === null ? ' disabled' : ''}`) : '';
-    const nothing = request.nothing ? button(request.nothing, KEY_REFUSE,
-        t.html(request.cost ? 'ask.pay_decline' : 'ask.effect_nothing'),
-        'ask.key_cancel', t, true) : '';
+    const nothing = refusalsHtml(request, t);
     const actions = confirm || nothing ? `<div class="op-side__actions">${confirm}${nothing}</div>` : '';
 
     return `<p class="op-side__q">${question}</p>${by}<p class="op-side__why">${hint}</p>${count}${actions}`;

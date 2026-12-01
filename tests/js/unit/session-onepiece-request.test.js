@@ -211,7 +211,7 @@ test('`OP17-086` « You may … » : « Yes » (Entrée) et « No » (Échap), c
                 text: '[On Play] You may trash 1 {Elbaph} type card from your hand: Draw 2 cards.' }, zones: [] },
         actions: [act('apply_effect'), act('decline_effect')] });
     const model = readBoard(may, 0);
-    assert.deepEqual(requestOf(model), { kind: 'yesno', yes: 'apply_effect', no: 'decline_effect' });
+    assert.deepEqual(requestOf(model), { kind: 'yesno', yes: 'apply_effect', no: 'decline_effect', cost: null });
     const html = askHtml(model, EN, { live: true, catalogue: CATALOGUE });
     assert.match(html, /data-ask-kind="choice"/);
     assert.match(html, /Apply this effect\?/);
