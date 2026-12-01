@@ -245,3 +245,12 @@
   border-color: var(--op-ink);
   text-transform: uppercase;
 }
+
+/* La pastille d'un texte annulé est barrée (E6/4.12.3, ADR 0489 point 2). Le texte d'une carte aux effets annulés
+   (E6/4.14) se barre par `data-negated` ; ses pastilles (`.op-kw`, E6/4.12.2) sont des boîtes `inline-flex` que le
+   thème déclare `text-decoration: none`, et le trait du texte ne traverse pas une boîte de ce genre. La pastille
+   reprend donc le trait de son texte (`inherit` : même ligne, même style, dans sa couleur à elle), que le flex propage
+   à son mot, à ses crochets dessinés et à sa valeur (`.op-kw__x`). Le thème n'a pas d'état « annulé » de la pastille. */
+.op-ink [data-card-text][data-negated] .op-kw {
+  text-decoration: inherit;
+}

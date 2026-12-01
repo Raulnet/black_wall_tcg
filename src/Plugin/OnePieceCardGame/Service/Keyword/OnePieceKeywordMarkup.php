@@ -23,7 +23,7 @@ use App\Plugin\OnePieceCardGame\Query\OnePieceKeywordDictionary;
  * dictionary's `effect_keyword` family) is `.op-kw--effect`, `[Trigger]` alone `.op-kw--trigger` (10.1.5, 2.11: the
  * design gives it its own pattern), a window or condition keyword (10.2) the plain `.op-kw`; the value of a
  * parameterised keyword (`[DON!! x1]`, 10.2.9) sits in `.op-kw__x`. The printed word is kept as printed — only the
- * brackets go.
+ * brackets go, and the « x » of a DON!! threshold, written « × » with its value (E6/4.12.3, {@see self::threshold()}).
  *
  * Pure: no database, the same text always gives the same markup. The text is the card's ENGLISH one, the reference
  * language of the cards (ADR 0206), so it is read with the English forms.
@@ -35,6 +35,8 @@ final readonly class OnePieceKeywordMarkup
     private const LANGUAGE = 'en';
     private const EFFECT_FAMILY = 'effect_keyword';
     private const TRIGGER = 'trigger';
+    /** U+00D7, the multiplication sign of the design's `[DON!! ×X]`. */
+    private const TIMES = "\u{00D7}";
 
     public function __construct(
         private OnePieceKeywordExtractor $extractor,
@@ -62,11 +64,29 @@ final readonly class OnePieceKeywordMarkup
         $at = $keyword->value === null ? false : strrpos($word, (string) $keyword->value);
         if ($at !== false) {
             $value = (string) $keyword->value;
-            $label = self::escape(substr($word, 0, $at)) . '<span class="op-kw__x">' . self::escape($value) . '</span>'
+            [$before, $shown] = self::threshold(substr($word, 0, $at), $value);
+            $label = self::escape($before) . '<span class="op-kw__x">' . self::escape($shown) . '</span>'
                 . self::escape(substr($word, $at + \strlen($value)));
         }
 
         return '<span class="' . $this->classOf($keyword->id) . '">' . $label . '</span>';
+    }
+
+    /**
+     * The threshold of `[DON!! xN]` is written « ×N » (one-piece E6/4.12.3, ADR 0489 point 3): the « x » the card
+     * prints right before the value is taken into `.op-kw__x` as a multiplication sign, as the design draws it
+     * (`op-anim-kit.html`, « la valeur de [DON!! ×X] »). Only that letter, inside a pastille the extractor recognised,
+     * is rewritten — an « x » anywhere else in a card's text stays as printed.
+     *
+     * @return array{0: string, 1: string} what stays before the value, and what `.op-kw__x` shows
+     */
+    private static function threshold(string $before, string $value): array
+    {
+        if (str_ends_with($before, 'x')) {
+            return [substr($before, 0, -1), self::TIMES . $value];
+        }
+
+        return [$before, $value];
     }
 
     private function classOf(string $id): string

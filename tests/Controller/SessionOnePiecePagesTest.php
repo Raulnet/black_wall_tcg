@@ -328,8 +328,9 @@ final class SessionOnePiecePagesTest extends WebTestCase
      * One-piece E6/4.12.2 (ADR 0458, point 2): the text the catalogue serves is ALREADY MARKED UP — escaped, each
      * bracketed keyword of the dictionary a pastille (`.op-kw`), every other `[…]` in letters. Every number of the
      * two lists of the e2e: its markup, read back (pastilles turned into their brackets, entities decoded), is the
-     * printed English text; no `<` of the text survives unescaped; every pastille names a bracketed form the
-     * dictionary declares; and the lists do carry pastilles of the three kinds the design draws.
+     * printed English text (a DON!! threshold « ×N » read back as its printed « xN », E6/4.12.3); no `<` of the text
+     * survives unescaped; every pastille names a bracketed form the dictionary declares; and the lists do carry
+     * pastilles of the three kinds the design draws.
      */
     public function test_the_catalogue_serves_the_text_marked_up_with_the_keywords_of_the_dictionary(): void
     {
@@ -347,14 +348,15 @@ final class SessionOnePiecePagesTest extends WebTestCase
             $outside = (string) preg_replace('~<span class="op-kw[^"]*">.*?</span>(</span>)?~', '', $html);
             self::assertStringNotContainsString('<', $outside, "$number: nothing but a pastille is markup");
             preg_match_all(
-                '~<span class="(op-kw[^"]*)">((?:[^<]|<span class="op-kw__x">[0-9]+</span>)*)</span>~',
+                '~<span class="(op-kw[^"]*)">((?:[^<]|<span class="op-kw__x">×[0-9]+</span>)*)</span>~',
                 $html,
                 $pastilles,
                 \PREG_SET_ORDER,
             );
             foreach ($pastilles as [, $class, $word]) {
                 $classes[$class] = true;
-                $form = '[' . html_entity_decode(strip_tags($word), \ENT_QUOTES | \ENT_HTML5) . ']';
+                $printed = self::printedThreshold(html_entity_decode(strip_tags($word), \ENT_QUOTES | \ENT_HTML5));
+                $form = '[' . $printed . ']';
                 self::assertContains((string) preg_replace('/[0-9]+/', 'X', $form), $declared, "$number: $form");
             }
         }
@@ -369,12 +371,21 @@ final class SessionOnePiecePagesTest extends WebTestCase
     private static function read(string $html): string
     {
         $bracketed = (string) preg_replace_callback(
-            '~<span class="op-kw[^"]*">((?:[^<]|<span class="op-kw__x">[0-9]+</span>)*)</span>~',
-            static fn (array $m): string => '[' . strip_tags($m[1]) . ']',
+            '~<span class="op-kw[^"]*">((?:[^<]|<span class="op-kw__x">×[0-9]+</span>)*)</span>~',
+            static fn (array $m): string => '[' . self::printedThreshold(strip_tags($m[1])) . ']',
             $html,
         );
 
         return html_entity_decode($bracketed, \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
+    }
+
+    /**
+     * The one rewrite the markup makes of a printed word (E6/4.12.3, ADR 0489 point 3): the threshold of `[DON!! xN]`
+     * served « ×N » reads back as the « xN » the card prints.
+     */
+    private static function printedThreshold(string $word): string
+    {
+        return (string) preg_replace('/×([0-9]+)$/u', 'x$1', $word);
     }
 
     /**

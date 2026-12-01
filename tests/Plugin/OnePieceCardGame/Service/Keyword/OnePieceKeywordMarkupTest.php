@@ -52,7 +52,7 @@ final class OnePieceKeywordMarkupTest extends TestCase
             $this->markup->markup('[Trigger] Play this card.'),
         );
         self::assertSame(
-            '<span class="op-kw">DON!! x<span class="op-kw__x">2</span></span> '
+            '<span class="op-kw">DON!! <span class="op-kw__x">×2</span></span> '
             . '<span class="op-kw">When Attacking</span> Draw 1 card.',
             $this->markup->markup('[DON!! x2] [When Attacking] Draw 1 card.'),
         );
@@ -71,6 +71,45 @@ final class OnePieceKeywordMarkupTest extends TestCase
             $this->markup->markup('Add up to 1 [Whitebeard Pirates] card, K.O. it, then Trash 1.'),
         );
         self::assertSame('[Rush ]', $this->markup->markup('[Rush ]'), 'a span is matched whole');
+    }
+
+    /**
+     * One-piece E6/4.12.3 (ADR 0489 point 3): the threshold of `[DON!! xN]` is written « DON!! ×N », « ×N » whole in
+     * `.op-kw__x` as the design draws it. Jinbe (OP16-027) and Kouzuki Oden (EB01-001, its second line) are real
+     * English texts; the English corpus prints this keyword only as `[DON!! xN]`, N from 1 to 3.
+     */
+    public function test_the_don_threshold_is_written_as_a_multiplication(): void
+    {
+        self::assertSame(
+            '<span class="op-kw">DON!! <span class="op-kw__x">×1</span></span> This Character gains +2000 power.',
+            $this->markup->markup('[DON!! x1] This Character gains +2000 power.'),
+        );
+        self::assertSame(
+            '<span class="op-kw">DON!! <span class="op-kw__x">×1</span></span> '
+            . '<span class="op-kw">When Attacking</span> If you have a {Land of Wano} type Character with a cost '
+            . 'of 5 or more, this Leader gains +1000 power until the start of your next turn.',
+            $this->markup->markup('[DON!! x1] [When Attacking] If you have a {Land of Wano} type Character with a cost '
+                . 'of 5 or more, this Leader gains +1000 power until the start of your next turn.'),
+        );
+        // Only the English form is read (ADR 0206): `[DON!!xX]` is a French variant (PRB-02) no English card prints,
+        // so glued it is no pastille and keeps its « x ».
+        self::assertSame('[DON!!x3]', $this->markup->markup('[DON!!x3]'));
+    }
+
+    public function test_a_text_without_threshold_keeps_every_x_it_prints(): void
+    {
+        // No threshold: nothing to rewrite, the markup is the 4.12.2 one.
+        self::assertSame(
+            '<span class="op-kw">On Play</span> Draw 1 card.',
+            $this->markup->markup('[On Play] Draw 1 card.'),
+        );
+        // An « x » that is no threshold stays a letter — in a word, alone, before a digit, in an unknown bracket, and
+        // in the text next to a threshold that IS rewritten. Built for the test: no English text prints a lone « x ».
+        self::assertSame(
+            '<span class="op-kw">DON!! <span class="op-kw__x">×1</span></span> Look at x cards: Exile 2x, x2, '
+            . '[DON!! x 1], [x1] and DON!! −1.',
+            $this->markup->markup('[DON!! x1] Look at x cards: Exile 2x, x2, [DON!! x 1], [x1] and DON!! −1.'),
+        );
     }
 
     public function test_markup_characters_come_out_escaped_inside_and_outside_a_pastille(): void

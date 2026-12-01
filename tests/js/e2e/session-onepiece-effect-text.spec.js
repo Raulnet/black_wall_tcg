@@ -14,6 +14,12 @@
  * pastilles (`.op-kw`, les crochets dessinés par le thème) — et le panneau le pose tel quel : le texte LU à l'écran est
  * celui de la carte sans ses crochets, et les deux pastilles sont là, à l'animation comme au rendu direct. Les captures
  * de cette spec vont dans `4.12.2-captures/`.
+ *
+ * DEPUIS LA E6/4.12.3 (ADR 0489 point 2), la pastille d'un texte annulé est barrée du même trait que le texte : le
+ * second scénario recharge la page sur la même demande `target`, la réponse de `/state` portant un effet `negate` sur
+ * Haruta, et mesure le trait (`text-decoration-line`) sur chaque pastille. Aucune partie des deux listes de l'e2e
+ * n'annule les effets de la carte qui agit : l'effet `negate` est AJOUTÉ à la réponse servie (`page.route`), le rendu,
+ * la feuille et le thème étant ceux de la page réelle. Sa capture va dans `4.12.3-captures/`.
  */
 
 import { expect, test } from '@playwright/test';
@@ -24,6 +30,7 @@ const ACE = 'Démonstration — Portgas D. Ace, rouge';
 const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.12.2-captures';
+const NEGATED_CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.12.3-captures';
 const HUMAN = `${TAG}op-effect-text human`;
 const CPU = `${TAG}op-effect-text cpu`;
 const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
@@ -137,10 +144,19 @@ async function drive(page, id, until) {
     throw new Error('the gesture never came');
 }
 
-async function shot(page, name) {
+async function shot(page, name, captures = CAPTURES) {
     await page.addStyleTag({ content: '.sf-toolbar, .sf-minitoolbar { display: none !important; }' });
     await page.screenshot({ path: `${SHOTS}/${name}.png` });
-    await page.screenshot({ path: `${CAPTURES}/${name}.png` });
+    await page.screenshot({ path: `${captures}/${name}.png` });
+}
+
+/** Un effet en cours `negate` sur la carte de l'effet en cours, ajouté à l'état servi (`effects[]`, E6/4.14). */
+function negateCurrent(state) {
+    const card = state?.resolution?.current?.effect?.card;
+    if (typeof card === 'string') {
+        state.effects = [...(state.effects ?? []), { seat: 1, modifies: 'negate', verb: 'all', cards: [card],
+            until: 'this_turn' }];
+    }
 }
 
 const payingFor = (number) => (projection) => projection.awaiting?.kind === 'pay' && projection.awaiting.seat === 0
@@ -187,5 +203,41 @@ test('le `[Jouée]` de Haruta au panneau « En jeu » avec son texte imprimé, �
     await shot(page, 'op-effect-keywords-reloaded');
     // La page française sert le même texte anglais : `SessionOnePiecePagesTest` le tient (l'application n'offre aucun
     // moyen de demander le français à un navigateur).
+    expect(errors).toEqual([]);
+});
+
+test('le texte annulé de Haruta au panneau « En jeu » : ses pastilles barrées du même trait (E6/4.12.3)', async ({
+    page,
+}) => {
+    const errors = [];
+    page.on('console', (message) => {
+        const image = /\.(png|jpe?g|webp|gif)(\?|$)/i.test(message.location()?.url ?? '');
+        if (message.type() === 'error' && !(image && message.text().startsWith('Failed to load resource'))) {
+            errors.push(message.text());
+        }
+    });
+    page.on('pageerror', (error) => errors.push(String(error)));
+    const id = await create(page, ON_PLAY.seed, 'negated');
+    await drive(page, id, (projection) => projection.awaiting?.kind === 'target' && projection.awaiting.seat === 0
+        && projection.state.seats[0].zones.character.some((one) => one.card === ON_PLAY.card));
+    await page.route(`**/api/sessions/${id}/state*`, async (route) => {
+        const response = await route.fetch();
+        const body = await response.json();
+        negateCurrent(body.data?.projection?.state);
+        negateCurrent(body.data?.state);
+        await route.fulfill({ response, json: body });
+    });
+    await page.goto(`/sessions/${id}`);
+    const board = page.locator('[data-op-board]');
+    await expect(board.locator('[data-ask] [data-ask-kind="target"]')).toBeVisible({ timeout: 60_000 });
+    const text = inPlayText(board);
+    await expect(text).toHaveText(HARUTA_READ);
+    await expect(text).toHaveAttribute('data-negated', '');
+    await expect(text.locator('.op-kw')).toHaveText(KEYWORDS);
+    // Le trait mesuré : celui du texte, puis celui de chaque pastille, qui le reprend (`op-app.css`).
+    const lines = await text.evaluate((node) => [getComputedStyle(node).textDecorationLine,
+        ...[...node.querySelectorAll('.op-kw')].map((kw) => getComputedStyle(kw).textDecorationLine)]);
+    expect(lines).toEqual(['line-through', 'line-through', 'line-through']);
+    await shot(page, 'op-effect-keywords-negated', NEGATED_CAPTURES);
     expect(errors).toEqual([]);
 });
