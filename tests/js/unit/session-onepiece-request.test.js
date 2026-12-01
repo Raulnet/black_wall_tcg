@@ -254,6 +254,60 @@ test('`OP16-118` « … or … » : les options côte à côte en modale, chacun
     assert.equal(optionsHtml(readBoard(HARUTA, 0), EN, CATALOGUE), '', 'aucune modale hors d’une option');
 });
 
+test('`OP16-118` : le bouton d’une option porte son texte servi, apparié par identifiant, échappé (ADR 0480)', () => {
+    const option = served({ mine: [card('s0-c29', 'OP16-118')],
+        current: { seat: 0, card: 's0-c29', number: 'OP16-118', effect: 't1', window: 'on_play' },
+        awaiting: { kind: 'choice', seat: 0, about: ['s0-c29'], amount: null, upTo: false, declinable: false,
+            source: { card: 's0-c29', effect: 't1', text: '[On Play]/[On K.O.] Look at 5 cards … or …' }, zones: [],
+            cost: null, options: [
+                // L'ordre servi n'est pas celui des boutons : l'appariement se fait par identifiant, jamais par rang.
+                { id: 'choose_option=1', text: 'up to 1 card with a type including "Whitebeard Pirates"' },
+                { id: 'choose_option=0', text: 'reveal up to 1 [Monkey.D.Luffy]' }] },
+        actions: [act('choose_option=0'), act('choose_option=1')] });
+    const modal = optionsHtml(readBoard(option, 0), EN, CATALOGUE);
+    assert.match(modal, /data-answer="choose_option=0" data-key="1"><b>reveal up to 1 \[Monkey.D.Luffy\]<\/b>/);
+    assert.match(modal,
+        /data-answer="choose_option=1" data-key="2"><b>up to 1 card with a type including &quot;Whitebeard Pirates&quot;<\/b>/);
+    assert.doesNotMatch(modal, /Option \d/);
+    assert.match(optionsHtml(readBoard(option, 0), FR, CATALOGUE), /<b>reveal up to 1 \[Monkey.D.Luffy\]<\/b>/,
+        'le texte servi est l’anglais de l’artefact (ADR 0206), dans les deux langues de l’écran');
+});
+
+test('une option sans texte servi (`text: null`, une branche de plusieurs instructions) garde « Option N »', () => {
+    const asked = (options) => served({ mine: [card('s0-c29', 'OP16-118')],
+        awaiting: { kind: 'choice', seat: 0, about: ['s0-c29'], amount: null, upTo: false, declinable: false,
+            source: { card: 's0-c29', effect: 't1', text: '…' }, zones: [], cost: null, options },
+        actions: [act('choose_option=0'), act('choose_option=1')] });
+    const modal = optionsHtml(readBoard(asked([{ id: 'choose_option=0', text: 'Draw 1 card' },
+        { id: 'choose_option=1', text: null }]), 0), EN, CATALOGUE);
+    assert.match(modal, /data-key="1"><b>Draw 1 card<\/b>/);
+    assert.match(modal, /data-key="2"><b>Option 2<\/b>/);
+    assert.match(optionsHtml(readBoard(asked(null), 0), EN, CATALOGUE), /data-key="1"><b>Option 1<\/b>/,
+        '`options: null` : la forme d’avant');
+});
+
+/* --------------------------------------------------- défausser de sa main : la fenêtre, pas la main (E6/4.16.1) */
+
+const withVerb = (rank, verb) => ({ ...rank, projection: { ...rank.projection,
+    awaiting: { ...rank.projection.awaiting, verb } } });
+
+test('Sanji `verb: trash` : la désignation quitte la main (la fenêtre de défausse) ; un autre verbe, ou nul, y reste', () => {
+    assert.equal(requestOf(readBoard(withVerb(SANJI, 'trash'), 0)), null, 'la fenêtre de défausse la pose (ADR 0479)');
+    assert.equal(requestOf(readBoard(withVerb(SANJI, 'play'), 0)).kind, 'target', '« jouer de sa main » : la main');
+    assert.equal(requestOf(readBoard(withVerb(SANJI, null), 0)).kind, 'target', 'un verbe tu : la forme d’avant');
+    assert.equal(requestOf(readBoard(SANJI, 0)).kind, 'target', 'sans la clef : la forme d’avant');
+});
+
+test('`verb: trash` sur une carte du terrain : la forme du plateau, pas la fenêtre de défausse', () => {
+    const board = served({ theirs: [card('s1-c13', 'OP09-090')], mine: [card('s0-c15', 'OP17-082')],
+        awaiting: { kind: 'target', seat: 0, about: ['s0-c15'], amount: 1, upTo: true, declinable: true, zones: [],
+            source: { card: 's0-c15', effect: 't1', text: 'Trash up to 1 Character.' }, verb: 'trash' },
+        actions: [act('choose_nothing'), act('choose_target:s1-c13')] });
+    const request = requestOf(readBoard(board, 0));
+    assert.equal(request.kind, 'target');
+    assert.equal(request.discard, false);
+});
+
 /* --------------------------------------------------------------------------------- le mouvement `choose` */
 
 test('`choose` : celui de l’adversaire s’enfonce sur ses cartes visibles ; celui du joueur, déjà enfoncé, rien', () => {

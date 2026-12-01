@@ -17,9 +17,20 @@
  *     `sizes` ; quand une sélection peut laisser des candidates, une case « Not placed » les tient ; une carte imposée
  *     (`required`) n'y va pas. La réponse : `place_in_order:{id},{id}` dans l'ordre des rangs, et avec côtés `={k}`,
  *     les k du dessus d'abord (`Arrangement#la-reponse`) ;
+ *   - DÉFAUSSER DE SA MAIN (ADR 0479, B16, E6/4.16.1) : une demande `target` dont le verbe servi est `trash`
+ *     (`awaiting.verb`, E5/4.23.1) et dont les candidates sont toutes dans la main du joueur. Deux cases, celles de
+ *     l'épreuve : « Your hand » (toute la main, venue de la main ; une carte que l'offre ne nomme pas y reste) et la
+ *     Défausse, dont le libellé et la règle sont ceux de la destination et de l'ordre servis. Les tailles et la
+ *     réponse sont celles de REGARDER ET GARDER : l'action énumérée, « Choose nothing » pour zéro, sinon la grammaire
+ *     de l'arrangement, dans l'ordre des rangs ;
  *   - L'ORDRE DE SES EFFETS (6.7, 6.12, B9) : une demande `order`, ses `entries` — la carte et le texte de l'effet,
  *     servi en anglais (E5/4.23, option A) — dans une case de rangs. La réponse est l'action `resolve_first` de
  *     l'entrée au rang 1 : `entries` suit l'ordre de l'offre, une entrée par action.
+ *
+ * Une case d'`awaiting.zones` qui sert sa destination et le sens de son ordre (`destination`, `order`, E5/4.23.1, ADR
+ * 0485 point 3) les écrit, un libellé du pool par valeur, à la place de « Chosen » et « No. 1 placed first » ; une
+ * valeur hors des deux vocabulaires lève, comme un genre de mouvement inconnu ; sans elles (`null`), la case garde ses
+ * libellés d'avant.
  *
  * Elle ne décide rien : les cartes sont celles que le serveur sert, une carte ne va dans une case que si l'offre la
  * nomme, « Valider » reste éteint tant qu'une taille servie n'est pas tenue, et l'identifiant envoyé est celui de
@@ -33,19 +44,55 @@ export const ORDER = 'order';
 export const PLACE = 'place_in_order';
 const RESOLVE_FIRST = 'resolve_first';
 
-/** Les trois genres de fenêtre. */
+/** Les quatre genres de fenêtre. */
 export const PICK = 'pick';
 export const RANGE = 'range';
 export const EFFECTS = 'effects';
+export const DISCARD = 'discard';
 
 /** Les clefs des cases que l'écran ajoute à celles qu'`awaiting.zones` sert. */
 export const LOOKED = 'looked';
 export const REST = 'rest';
 
+/** Les deux cases de la fenêtre de défausse, celles de l'épreuve (B16) : la main gardée, la Défausse. */
+export const KEPT = 'hand';
+export const TRASHED = 'trash';
+
+/** Les cases qui ne comptent pas dans la réponse : les cartes laissées, gardées ou non rangées. */
+const LEFT = [LOOKED, REST, KEPT];
+
+/**
+ * Les deux vocabulaires fermés d'une case servie (`awaiting.zones[].destination`, `.order`, E5/4.23.1) : chaque valeur
+ * a son libellé au pool (`look.destination_{valeur}`, `look.order_{valeur}`).
+ */
+export const DESTINATIONS = ['deck_top', 'deck_bottom', 'life_top', 'life_bottom', 'life', 'trash'];
+export const ORDERS = ['first_on_top', 'last_at_bottom', 'last_on_top'];
+
+/**
+ * La destination et l'ordre servis d'une case, recopiés seulement quand ils le sont (`{}` sinon : la case d'un lecteur
+ * à qui ils sont tus garde sa forme d'avant) ; une valeur hors vocabulaire lève `unknown_destination:…`,
+ * `unknown_order:…`.
+ */
+function placeOf(zone) {
+    const place = {};
+    for (const [key, known] of [['destination', DESTINATIONS], ['order', ORDERS]]) {
+        const value = zone?.[key] ?? null;
+        if (value === null) {
+            continue;
+        }
+        if (!known.includes(value)) {
+            throw new Error(`unknown_${key}:${value}`);
+        }
+        place[key] = value;
+    }
+
+    return place;
+}
+
 /**
  * La fenêtre que la demande servie au joueur appelle, ou `null` (le panneau, ou une forme que l'écran ne sait pas
- * poser) : `{kind, cards: [{id, number, from, offered}], zones: [{key, min, max, ranked}], start, sizes, required,
- * sides, request, entries}`.
+ * poser) : `{kind, cards: [{id, number, from, offered}], zones: [{key, min, max, ranked, destination?, order?}], start,
+ * sizes, required, sides, request, entries}`.
  */
 export function lookOf(model) {
     const asked = model?.awaiting;
@@ -86,6 +133,9 @@ function servedCards(model) {
 function pickOf(model) {
     const request = targetShape(model);
     const served = servedCards(model);
+    if (request?.discard) {
+        return discardOf(model, request, served);
+    }
     if (request === null || request.candidates.some((id) => served.get(id)?.from !== 'deck')) {
         return null;
     }
@@ -101,6 +151,26 @@ function pickOf(model) {
     };
 }
 
+/**
+ * Défausser de sa main (ADR 0479, B16) : toute la main du joueur, venue de la main, la Défausse en seconde case. Sa
+ * destination et son ordre sont ceux de la case servie quand `awaiting.zones` en sert une seule ; la Défausse sinon, le
+ * verbe servi le disant (`trash`), sans ordre écrit.
+ */
+function discardOf(model, request, served) {
+    const hand = [...served.values()].filter((card) => card.from === 'hand');
+    const sizes = [...(request.nothing ? [0] : []), ...request.sizes];
+    const asked = model.awaiting.zones ?? [];
+    const zone = asked.length === 1 ? asked[0] : null;
+
+    return {
+        kind: DISCARD, request, sizes, required: request.required, sides: false, start: KEPT,
+        cards: hand.map((card) => ({ ...card, offered: request.candidates.includes(card.id) })),
+        zones: [{ key: KEPT, min: 0, max: null, ranked: false },
+            { key: TRASHED, min: Math.min(...sizes), max: Math.max(...sizes), ranked: zone?.ranked ?? true,
+                destination: TRASHED, ...placeOf(zone) }],
+    };
+}
+
 function rangeOf(model, arranged) {
     const served = servedCards(model);
     const cards = arranged.candidates.map((id) => served.get(id) ?? null);
@@ -108,7 +178,8 @@ function rangeOf(model, arranged) {
         return null;
     }
     const zones = (model.awaiting.zones ?? []).filter((zone) => typeof zone?.key === 'string')
-        .map((zone) => ({ key: zone.key, min: zone.min ?? 0, max: zone.max ?? null, ranked: zone.ranked !== false }));
+        .map((zone) => ({ key: zone.key, min: zone.min ?? 0, max: zone.max ?? null, ranked: zone.ranked !== false,
+            ...placeOf(zone) }));
     if (zones.length === 0) {
         return null;
     }
@@ -153,7 +224,7 @@ export function lookProblem(look, counts) {
     if (look.kind === EFFECTS) {
         return null;
     }
-    const placed = look.zones.filter((zone) => zone.key !== LOOKED && zone.key !== REST)
+    const placed = look.zones.filter((zone) => !LEFT.includes(zone.key))
         .reduce((sum, zone) => sum + (counts[zone.key] ?? 0), 0);
 
     return look.sizes.includes(placed) ? null : { key: 'look.sizes', holes: { sizes: look.sizes.join(' / ') } };
@@ -168,11 +239,11 @@ export function lookRefusal(look, id, key) {
     if (!card) {
         return null;
     }
-    if (!card.offered && key !== LOOKED) {
+    if (!card.offered && key !== LOOKED && key !== KEPT) {
         return 'look.not_offered';
     }
 
-    return look.required.includes(id) && (key === LOOKED || key === REST) ? 'look.required' : null;
+    return look.required.includes(id) && LEFT.includes(key) ? 'look.required' : null;
 }
 
 /**
@@ -189,8 +260,8 @@ export function lookAnswer(look, placed) {
     if (lookProblem(look, counts) !== null) {
         return null;
     }
-    if (look.kind === PICK) {
-        const chosen = placed.chosen ?? [];
+    if (look.kind === PICK || look.kind === DISCARD) {
+        const chosen = (look.kind === PICK ? placed.chosen : placed[TRASHED]) ?? [];
 
         return chosen.length === 0 ? look.request.nothing : answerOf(look.request, chosen);
     }
@@ -212,11 +283,14 @@ export function lookOptions(look, model, t, sourceName) {
     const text = model.awaiting?.source?.text ?? null;
     const zones = look.zones.map((zone) => zoneOptions(zone, look, t));
     const title = { [PICK]: 'look.pick_title', [RANGE]: 'look.range_title', [EFFECTS]: 'look.effects_title' };
+    // La défausse se dit par son compte servi, « jusqu'à » compris (B16) : « Trash 2 card(s) ».
+    const upTo = look.kind === DISCARD && model.awaiting.upTo === true ? '_up_to' : '';
+    const n = look.kind === DISCARD ? discardCount(look, model) : null;
     const options = {
-        title: t.html(title[look.kind]),
+        title: look.kind === DISCARD ? t.html(`look.discard_title${upTo}`, { n }) : t.html(title[look.kind]),
         // `OpLook` écrit ces textes en balisage : le nom et le texte servis s'échappent.
         source: look.kind === EFFECTS ? t.html('look.effects_source') : escapeHtml(sourceName),
-        lead: look.kind === EFFECTS ? t.html('look.effects_lead') : text && escapeHtml(text),
+        lead: leadOf(look, t, text, upTo, n),
         zones, start: look.start,
         layout: zones.length === 3 ? 'side' : 'rows',
         actions: [{ key: 'ok', label: t.html('look.confirm'), kbd: t.html('look.key_confirm') }],
@@ -226,6 +300,20 @@ export function lookOptions(look, model, t, sourceName) {
     }
 
     return options;
+}
+
+/** Le nombre de cartes à défausser : celui que la demande sert (`amount`), sinon la plus grande taille servie. */
+function discardCount(look, model) {
+    return Number.isInteger(model.awaiting.amount) ? model.awaiting.amount : Math.max(...look.sizes);
+}
+
+/** Le texte d'ouverture : celui des effets, la consigne de la défausse (B16), sinon le texte servi de l'effet. */
+function leadOf(look, t, text, upTo, n) {
+    if (look.kind === EFFECTS) {
+        return t.html('look.effects_lead');
+    }
+
+    return look.kind === DISCARD ? t.html(`look.discard_lead${upTo}`, { n }) : text && escapeHtml(text);
 }
 
 /**
@@ -241,6 +329,13 @@ export function lookAskHtml(model, t, sourceName) {
     const card = `<b>${escapeHtml(sourceName)}</b>`;
     const by = !effects && model.awaiting.source
         ? `<p class="op-side__why" data-request-by>${t.html('ask.effect_by', { card })}</p>` : '';
+    if (look.kind === DISCARD) {
+        // « Défaussez N cartes » (B16) : le compte servi, « jusqu'à » compris.
+        const upTo = model.awaiting.upTo === true ? '_up_to' : '';
+
+        return `<p class="op-side__q">${t.html(`ask.trash_hand${upTo}`, { n: discardCount(look, model) })}</p>${by}`
+            + `<p class="op-side__why">${t.html('ask.trash_hand_why')}</p>`;
+    }
 
     return `<p class="op-side__q">${t.html(effects ? 'ask.look_effects' : 'ask.look')}</p>${by}`
         + `<p class="op-side__why">${t.html(effects ? 'ask.look_effects_why' : 'ask.look_why')}</p>`;
@@ -253,13 +348,18 @@ const ZONES = {
     top: ['look.top_zone', 'look.top_rule', 'look.top'],
     bottom: ['look.bottom_zone', 'look.bottom_rule', 'look.bottom'],
     [ORDER]: ['look.effects_zone', 'look.effects_rule', null],
+    [KEPT]: ['look.hand_zone', 'look.hand_rule', 'look.keep'],
+    [TRASHED]: ['look.destination_trash', null, 'look.discard'],
 };
 
 function zoneOptions(zone, look, t) {
     const [tag, rule, button] = ZONES[zone.key] ?? ['look.chosen_zone', 'look.chosen_rule', 'look.choose'];
-    // La case d'une désignation dit son plafond servi, celle d'un rangement l'ordre de ses rangs.
+    // La case d'une désignation dit son plafond servi, celle d'un rangement l'ordre de ses rangs ; une case qui sert sa
+    // destination et son ordre les écrit (E6/4.16.1).
     const ruled = zone.key === 'chosen' && look.kind === PICK ? 'look.pick_rule' : rule;
-    const options = { key: zone.key, tag: t.html(tag), rule: t.html(ruled, { n: zone.max ?? '' }),
+    const tagged = zone.destination ? `look.destination_${zone.destination}` : tag;
+    const said = zone.order ? `look.order_${zone.order}` : ruled;
+    const options = { key: zone.key, tag: t.html(tagged), rule: said ? t.html(said, { n: zone.max ?? '' }) : '',
         ranked: zone.ranked, min: zone.min ?? 0 };
     if (button) {
         options.button = t.html(button);

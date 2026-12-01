@@ -23,8 +23,9 @@
  *     coût, « Don't pay » (`decline_cost`) et « Back » (`choose_nothing`), dans l'ordre servi.
  *
  * Toute autre forme — un rangement (`place_in_order`, 4.17), l'ordre des effets (`order`, 4.17), une candidate que le
- * plateau ne dessine pas (une carte du deck, 4.17), une réponse d'un genre que l'écran ne connaît pas — n'est PAS
- * posée : `requestOf()` rend `null`, et l'écran s'arrête dessus, imprimée par son genre, comme avant.
+ * plateau ne dessine pas (une carte du deck, 4.17), une défausse de sa main (`verb: trash`, la fenêtre de défausse,
+ * E6/4.16.1), une réponse d'un genre que l'écran ne connaît pas — n'est PAS posée ici : `requestOf()` rend `null`, et
+ * la fenêtre (`board-look.js`) la pose ou l'écran s'arrête dessus, imprimée par son genre, comme avant.
  */
 
 import { escapeHtml } from './board-view.js';
@@ -44,6 +45,13 @@ const NO = 'decline_effect';
 const REPLACE = 'apply_replacement';
 const NO_REPLACE = 'decline_replacement';
 const OPTIONS = ['choose_option', 'choose_value'];
+
+/**
+ * Le verbe servi d'une désignation qui défausse (`awaiting.verb`, E5/4.23.1) : sur des candidates toutes dans la main
+ * du joueur, la demande se joue dans la fenêtre de défausse (ADR 0479, E6/4.16.1). Un autre verbe, ou `null` (un
+ * lecteur à qui le verbe est tu), garde la forme de la main.
+ */
+export const TRASH = 'trash';
 
 /** Les refus d'une désignation : ne rien choisir, et ne pas payer pendant les cartes d'un coût (E5/4.24.1). */
 const REFUSALS = [CHOOSE_NOTHING, DECLINE_COST];
@@ -110,8 +118,9 @@ function targetOf(model) {
     const request = targetShape(model);
     const shown = visibleIds(model);
 
-    // Une candidate que le plateau ne dessine pas (une carte regardée du deck) : la fenêtre (4.17, `board-look.js`).
-    return request === null || request.candidates.some((id) => !shown.has(id)) ? null : request;
+    // Une candidate que le plateau ne dessine pas (une carte regardée du deck) : la fenêtre (4.17, `board-look.js`) ;
+    // une défausse de sa main, la fenêtre de défausse (E6/4.16.1).
+    return request === null || request.discard || request.candidates.some((id) => !shown.has(id)) ? null : request;
 }
 
 /**
@@ -147,6 +156,7 @@ export function targetShape(model) {
     const required = arranged?.required ?? [];
     const me = (model.seats ?? []).find((seat) => seat.position === model.viewer);
     const hand = new Set((me?.hand.cards ?? []).map((card) => card.id).filter(Boolean));
+    const cost = (model.payment?.kind ?? null) !== null && (model.payment?.dueCards ?? 0) > 0;
 
     return {
         kind: TARGET, picks, combos, arranged, candidates, required, sizes,
@@ -161,7 +171,9 @@ export function targetShape(model) {
         inHand: candidates.some((id) => hand.has(id)),
         // Les cartes d'un COÛT à choisir (E5/4.24, `payment.due.cards`, E6/4.18) : la même demande, dite comme un
         // paiement — « Don't pay » pour `decline_cost`, « Back » pour `choose_nothing`, qui y vide le tampon (E6/4.18.2).
-        cost: (model.payment?.kind ?? null) !== null && (model.payment?.dueCards ?? 0) > 0,
+        cost,
+        // Défausser des cartes de SA main (ADR 0479) : le verbe servi, les candidates toutes dans la main, hors coût.
+        discard: model.awaiting.verb === TRASH && !cost && candidates.every((id) => hand.has(id)),
     };
 }
 
@@ -395,9 +407,22 @@ function nameOf(model, id, catalogue) {
 }
 
 /**
+ * Le texte servi de chaque option (`awaiting.options[] {id, text}`, E5/4.23.1), par identifiant de réponse : le morceau
+ * anglais que l'artefact découpe (ADR 0206), ni recoupé ni complété ici. Une option sans texte n'a pas d'entrée.
+ */
+function optionTexts(model) {
+    const served = Array.isArray(model.awaiting?.options) ? model.awaiting.options : [];
+
+    const said = (one) => typeof one?.id === 'string' && typeof one.text === 'string' && one.text !== '';
+
+    return new Map(served.filter(said).map((one) => [one.id, one.text]));
+}
+
+/**
  * La modale des options (6.5, `op-veil` · `op-modal--narrow` · `op-choice`) : le texte de l'effet servi
  * (`awaiting.source.text`, anglais, E5/4.23), puis une option par réponse, côte à côte, chacune l'identifiant servi et
- * sa touche (`1`, `2`, …). Le texte d'une option n'est pas servi : elle se dit par son rang, ou par le nombre servi.
+ * sa touche (`1`, `2`, …). Le bouton porte le texte servi de son option, apparié par identifiant (ADR 0480) ; sans
+ * texte, il se dit par son rang (« Option N »), ou par le nombre servi.
  */
 export function optionsHtml(model, t, catalogue) {
     const request = requestOf(model);
@@ -405,9 +430,11 @@ export function optionsHtml(model, t, catalogue) {
         return '';
     }
     const text = model.awaiting?.source?.text ?? null;
+    const texts = optionTexts(model);
     const options = request.options.map((one, i) => {
+        const said = texts.has(one.id) ? escapeHtml(texts.get(one.id)) : null;
         const label = one.kind === 'choose_value' ? t.html('ask.effect_value', { n: one.value })
-            : t.html('ask.effect_option_n', { n: i + 1 });
+            : said ?? t.html('ask.effect_option_n', { n: i + 1 });
 
         return `<button type="button" class="op-choice__opt" data-answer="${escapeHtml(one.id)}" data-key="${i + 1}">`
             + `<b>${label}</b><kbd>${i + 1}</kbd></button>`;
