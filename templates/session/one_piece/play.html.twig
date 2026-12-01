@@ -123,7 +123,11 @@
         'look.order_last_at_bottom', 'look.order_last_on_top',
         'ask.unseen_why', 'look.unseen_title', 'look.unseen_zone', 'look.unseen_rule', 'look.unseen_don',
         'pile.trash_mine', 'pile.trash_theirs', 'pile.count', 'pile.lead', 'pile.rule', 'pile.close', 'pile.key_close',
-        'arrange.swap', 'arrange.move'
+        'arrange.swap', 'arrange.move',
+        'rewind.title', 'rewind.close', 'rewind.lead', 'rewind.legend', 'rewind.none', 'rewind.cancel',
+        'rewind.key_cancel', 'rewind.confirm', 'rewind.confirm_setup', 'rewind.confirm_none', 'rewind.rank',
+        'rewind.setup', 'rewind.setup_note', 'rewind.turn_start', 'rewind.turn_start_by', 'rewind.you',
+        'rewind.opponent', 'rewind.current'
     ] %}
     {% set board_text_holes = {
         active: '{active}', amount: '{amount}', attack: '{attack}', attacker: '{attacker}', card: '{card}',
@@ -132,7 +136,7 @@
         n: '{n}', name: '{name}', phase: '{phase}', rested: '{rested}', sequence: '{sequence}',
         sizes: '{sizes}', step: '{step}',
         target: '{target}', theirs: '{theirs}', title: '{title}', turn: '{turn}', until: '{until}', verb: '{verb}',
-        what: '{what}', window: '{window}'
+        what: '{what}', who: '{who}', window: '{window}'
     } %}
     {% set texts = {} %}
     {% for key in board_text_keys %}
@@ -167,6 +171,7 @@
          data-advance-url="{{ path('api_session_advance', { id: session.id }) }}"
          data-action-url="{{ path('api_session_action', { id: session.id }) }}"
          data-concede-url="{{ path('api_session_concede', { id: session.id }) }}"
+         data-rollback-url="{{ path('api_session_rollback', { id: session.id }) }}"
          data-viewer="{{ viewer ?? '' }}"
          data-cards="{{ cards|json_encode }}"
          data-texts="{{ texts|json_encode }}">
@@ -182,7 +187,8 @@
                     <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M8 7l-5 5 5 5"/>
                     <path d="M3 12h12"/></svg>
             </a>
-            <button type="button" class="op-tools__btn" disabled
+            {# Reprendre la partie (E6/4.27) : montré par `board-rewind-gesture.js` à l'écran qui joue, touche `R`. #}
+            <button type="button" class="op-tools__btn" data-tool="rewind" aria-expanded="false" hidden disabled
                     aria-label="{{ 'tools.resume'|trans({}, 'onepiece_board') }}"
                     title="{{ 'tools.resume'|trans({}, 'onepiece_board') }}">
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -269,6 +275,32 @@
                             <kbd>{{ 'concede.key_cancel'|trans({}, 'onepiece_board') }}</kbd></button>
                         <button type="button" class="op-btn" data-concede-confirm>
                             {{- 'concede.confirm'|trans({}, 'onepiece_board') -}}
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {# Reprendre la partie (E6/4.27) : la feuille d'outil de l'épreuve, les points de reprise que le serveur sert
+               (`GET /rollback`), posés par `board-rewind-gesture.js` ; Échap, la croix ou le voile la ferment. #}
+            <div class="op-veil op-veil--light" data-rewind hidden>
+                <div class="op-modal op-modal--tool" role="dialog" aria-modal="true" aria-labelledby="op-rewind-title">
+                    <div class="op-modal__head">
+                        <h2 class="op-modal__title" id="op-rewind-title">
+                            {{- 'rewind.title'|trans({}, 'onepiece_board') -}}
+                        </h2>
+                        <button type="button" class="op-modal__close" data-rewind-cancel
+                                aria-label="{{ 'rewind.close'|trans({}, 'onepiece_board') }}">×</button>
+                    </div>
+                    <p class="op-modal__lead">{{ 'rewind.lead'|trans({}, 'onepiece_board') }}</p>
+                    <fieldset class="op-rewind" data-rewind-points>
+                        <legend class="visually-hidden">{{ 'rewind.legend'|trans({}, 'onepiece_board') }}</legend>
+                    </fieldset>
+                    <p class="op-modal__lead" data-rewind-empty hidden>{{ 'rewind.none'|trans({}, 'onepiece_board') }}</p>
+                    <div class="op-modal__foot">
+                        <button type="button" class="op-btn op-btn--ghost" data-rewind-cancel>
+                            {{- 'rewind.cancel'|trans({}, 'onepiece_board') }}
+                            <kbd>{{ 'rewind.key_cancel'|trans({}, 'onepiece_board') }}</kbd></button>
+                        <button type="button" class="op-btn" data-rewind-confirm disabled>
+                            {{- 'rewind.confirm_none'|trans({}, 'onepiece_board') -}}
                         </button>
                     </div>
                 </div>

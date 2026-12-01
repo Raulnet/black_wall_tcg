@@ -90,6 +90,7 @@ import { dragBoard } from './board-drag.js';
 import { playStep } from './board-step.js';
 import { primitives, refusalHtml } from './board-anim.js';
 import { concedeTool } from './board-end-gesture.js';
+import { rewindTool } from './board-rewind-gesture.js';
 import { effectSeatOf, theirEffectAskHtml } from './board-effect.js';
 import { holdDetail } from './board-detail.js';
 import { closeCardMenu } from './board-card-menu.js';
@@ -118,14 +119,22 @@ export async function play(root, context) {
     // `landing` : le Personnage en cours de paiement et l'emplacement où il a été lâché (E6/4.7), gardés jusqu'au rang
     // payé ; `paying` : le tampon est déjà ouvert à l'écran (ses DON!! ne s'offrent en mouvement qu'à l'ouverture).
     // `conceded` : la réponse acceptée de `/concede`, jouée par `finish()` ; `interrupt` : lâche la question en cours.
+    // `rewound` : l'état repris par un retour arrière accepté (E6/4.27), posé par la boucle à son prochain tour.
     const game = { ...context, root, current: context.data, seen: new Set(readJournal(context.data).map(idOf)),
         picked: [], drag: dragBoard(root), landing: null, paying: false, aimed: null, conceded: null,
-        finished: false, running: true, interrupt: null, skipper: stepSkipper(root, window.OpAnim) };
+        finished: false, running: false, interrupt: null, rewound: null, skipper: stepSkipper(root, window.OpAnim) };
     concedeTool(root, () => concede(game));
+    rewindTool(root, { t: context.t, viewer: context.viewer }, (data) => rewind(game, data));
     // Ranger sa main et ses Personnages (E6/4.25) : branché une fois, vivant seulement quand l'écran attend le joueur.
     if (context.layout) {
         game.drag.arrange(arrangeBoard(root, context.layout, context.t));
     }
+    await run(game);
+}
+
+/** La boucle jouée jusqu'à son arrêt, puis la fin concédée s'il y en a une ; relancée par un retour arrière. */
+async function run(game) {
+    game.running = true;
     try {
         await loop(game);
     } finally {
@@ -141,6 +150,9 @@ export async function play(root, context) {
 async function loop(game) {
     const { root } = game;
     for (let guard = 0; guard < 10000; guard += 1) {
+        if (game.rewound) {
+            rewoundTo(game, game.rewound);
+        }
         if (game.conceded) {
             return;
         }
@@ -169,7 +181,7 @@ function idOf(line) {
 /** Un pas du moteur. Rend `false` quand il n'y a plus rien à avancer, ou que le serveur refuse. */
 async function advance(game, model) {
     const response = await send(game.root.dataset.advanceUrl, { seq: model.sequence });
-    if (game.conceded) {
+    if (game.conceded || game.rewound) {
         // La partie a été concédée pendant la requête : sa fin se joue, pas ce pas-ci.
         return true;
     }
@@ -235,7 +247,7 @@ async function answer(game, model) {
         return false;
     }
     const asked = await resting(game, () => ask(game, model, look));
-    if (asked.interrupted || game.conceded) {
+    if (asked.interrupted || game.conceded || game.rewound) {
         // La question lâchée par la concession (E6/4.22) : rien n'est envoyé.
         return true;
     }
@@ -243,7 +255,7 @@ async function answer(game, model) {
         send(game.root.dataset.actionUrl, { seq: model.sequence, actionId: asked.actionId }),
         asked.settled,
     ]);
-    if (game.conceded) {
+    if (game.conceded || game.rewound) {
         return true;
     }
     if (!response.ok) {
@@ -584,6 +596,35 @@ async function concede(game) {
  */
 export function concedeRequest(url) {
     return send(url, null);
+}
+
+/**
+ * Un retour arrière accepté (E6/4.27, `POST /rollback`) : l'état repris remplace tout ce que la boucle attendait. Elle
+ * tourne : la question en cours est lâchée, la boucle le pose à son prochain tour ; elle est arrêtée (une partie
+ * finie, une question que l'écran ne pose pas) : il est posé, et la boucle repart.
+ */
+async function rewind(game, data) {
+    const next = withProjection(game.current, data.projection);
+    if (game.running) {
+        game.rewound = next;
+        game.interrupt?.();
+
+        return;
+    }
+    rewoundTo(game, next);
+    await run(game);
+}
+
+/**
+ * L'état repris, posé par le rendu direct, sans pas joué : la concession, la visée, la carte en cours de paiement et
+ * les DON!! choisies sont oubliées ; ses lignes de journal sont déjà lues.
+ */
+function rewoundTo(game, next) {
+    Object.assign(game, { rewound: null, conceded: null, finished: false, aimed: null, landing: null, paying: false });
+    game.picked.splice(0);
+    readJournal(next).forEach((line) => game.seen.add(line.id));
+    pose(game, next);
+    unheld(game.root);
 }
 
 /** La fin concédée jouée, une seule fois : le pas de la concession sur le plateau posé, puis sa pose. */

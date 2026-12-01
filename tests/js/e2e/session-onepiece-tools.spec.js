@@ -44,7 +44,7 @@ test('« games » est un bouton de la barre qui reste un lien vers la liste des 
     // Le premier enfant de la barre, avant « reprendre », et sa flèche pointe vers la GAUCHE (E6/4.37.1, ADR 0465) :
     // la pointe est le point le plus à gauche du dessin, la porte à droite.
     await expect(tools.locator('> *').first()).toHaveAttribute('href', /\/sessions\?game=\d+$/);
-    await expect(tools.locator('> *').nth(1)).toHaveAttribute('title', 'Resume at the start of a turn (to come)');
+    await expect(tools.locator('> *').nth(1)).toHaveAttribute('title', 'Resume the game at the start of a turn');
     const arrow = await games.locator('svg path').evaluateAll((paths) => paths.map((one) => {
         const box = one.getBBox();
 
