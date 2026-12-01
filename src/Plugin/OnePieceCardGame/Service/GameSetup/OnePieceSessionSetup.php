@@ -87,7 +87,7 @@ final readonly class OnePieceSessionSetup implements GameSessionSetupInterface
         return PolicyName::RandomLegalKind->value;
     }
 
-    public function start(Game $game, array $seats, int $seed, string $matchId): StartedSession
+    public function start(Game $game, array $seats, ?int $seed, string $matchId): StartedSession
     {
         [$deck0, $deck1] = $this->requireSeats($seats);
         $origin = $this->origin($seed, $deck0, $deck1);
@@ -125,7 +125,7 @@ final readonly class OnePieceSessionSetup implements GameSessionSetupInterface
     }
 
     /** 5.2.1.1 — the two decks presented, checked against 5.1.2 by the engine itself (`DeckCheck`). */
-    private function origin(int $seed, Deck $deck0, Deck $deck1): GameState
+    private function origin(?int $seed, Deck $deck0, Deck $deck1): GameState
     {
         try {
             return DraftRules::origin(new TrackedCorpus(), $seed, $this->lists->of($deck0), $this->lists->of($deck1));

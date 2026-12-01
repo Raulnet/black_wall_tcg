@@ -65,8 +65,18 @@ final class SeatPolicyTest extends TestCase
         self::assertSame(PolicyName::RandomLegalKind, PolicyName::fromOption('random_legal:kind'));
         self::assertSame(PolicyName::NotForNothing, PolicyName::fromOption('not_for_nothing:kind'));
         self::assertSame(PolicyName::NotForNothing, PolicyName::default(), 'ADR 0309: the Draft plays it by default');
-        foreach (PolicyName::cases() as $name) {
+        foreach (PolicyName::drawing() as $name) {
             self::assertSame($name, $name->policy()->name());
+        }
+        self::assertSame([PolicyName::Declared], array_values(array_filter(
+            PolicyName::cases(),
+            static fn (PolicyName $name): bool => !in_array($name, PolicyName::drawing(), true),
+        )), 'one-piece E5/5.4: `declared` alone is built from its declaration, not by name');
+        try {
+            PolicyName::fromOption('declared');
+            self::fail('No option names the declared policy (ADR 0495).');
+        } catch (\InvalidArgumentException) {
+            $this->addToAssertionCount(1);
         }
         $this->expectException(\InvalidArgumentException::class);
         PolicyName::fromOption('best_score');

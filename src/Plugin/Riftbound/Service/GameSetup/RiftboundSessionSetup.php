@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Core\Contract\GameSessionSetupInterface;
 use App\Core\Game\Entity\Game;
+use App\Core\Session\Exception\SessionSetupRefusedException;
 use App\Core\Session\SeatBehaviour;
 use App\Core\Session\StartedSession;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhasePolicyCatalog;
@@ -263,8 +264,10 @@ final readonly class RiftboundSessionSetup implements GameSessionSetupInterface
         return $behaviours;
     }
 
-    public function start(Game $game, array $seats, int $seed, string $matchId): StartedSession
+    public function start(Game $game, array $seats, ?int $seed, string $matchId): StartedSession
     {
+        // ADR 0495 : la signature du Core admet `null` pour un autre jeu ; une session Riftbound a une graine
+        $seed ?? throw new SessionSetupRefusedException('A Riftbound session starts on an integer seed.', 'ADR 0495');
         $started = $this->startGame->start($game, $seats, $seed, $matchId);
         $result = $started->result;
 

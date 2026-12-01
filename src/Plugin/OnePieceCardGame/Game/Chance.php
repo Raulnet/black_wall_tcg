@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game;
 
+use App\Plugin\OnePieceCardGame\Game\Declared\Undeclared;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 
 /**
@@ -26,6 +27,11 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  *
  * A seat policy that draws at random (`random_legal`, fiche 4.1) is a DECISION, not a rule: it does not draw from
  * here, or it would shift the game's own draws.
+ *
+ * <a id="sans-graine"></a>
+ * **A game without a seed (`seed: null`, ADR 0495) draws nothing here**: its draws are declared, rank by rank
+ * (`Declared/DeclaredDraws`), and this class THROWS `Undeclared` when asked to draw for it — a declared game holds no
+ * implicit draw.
  */
 #[Draft]
 final class Chance
@@ -56,8 +62,12 @@ final class Chance
         return [$state->withDraws($state->draws + 1), self::randomizer($state)->getInt($min, $max)];
     }
 
+    /** @throws Undeclared on a game without a seed ([its draws are declared](Declared/DeclaredDraws.php)) */
     private static function randomizer(GameState $state): \Random\Randomizer
     {
+        if (null === $state->seed) {
+            throw Undeclared::seedless(sprintf('draw %d of the game', $state->draws));
+        }
         $seed = hash('sha256', sprintf('%d:%d', $state->seed, $state->draws), true);
 
         return new \Random\Randomizer(new \Random\Engine\Xoshiro256StarStar($seed));

@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game\Setup;
 
-use App\Plugin\OnePieceCardGame\Game\Chance;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Draws;
 use App\Plugin\OnePieceCardGame\Game\Fact\Fact;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactApplier;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
 use App\Plugin\OnePieceCardGame\Game\Move\Draw;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
+use App\Plugin\OnePieceCardGame\Game\SeededDraws;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\CardZone;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
@@ -35,6 +36,11 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 #[Draft]
 final readonly class SetupApplier implements FactApplier
 {
+    /** @param Draws $draws where the redraw draws (5.2.1.6.1): the seed, or a declaration (ADR 0495) */
+    public function __construct(private Draws $draws = new SeededDraws())
+    {
+    }
+
     public function kinds(): array
     {
         return [FactKind::ChooseTurnOrder, FactKind::Mulligan];
@@ -77,7 +83,7 @@ final readonly class SetupApplier implements FactApplier
         if ('redraw' === $fact->option) {
             $seat = $state->seat($fact->seat);
             $returned = [...$seat->zone(ZoneKind::Deck)->cards, ...$seat->zone(ZoneKind::Hand)->cards];
-            [$state, $deck] = Chance::shuffle($state, $returned);
+            [$state, $deck] = $this->draws->shuffle($state, $returned);
             $state = $state->withSeat(Draw::cards(self::refilled($seat, $deck), OpeningHands::SIZE));
         }
 

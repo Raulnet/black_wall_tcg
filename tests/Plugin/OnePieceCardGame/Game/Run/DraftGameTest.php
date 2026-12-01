@@ -39,7 +39,7 @@ final class DraftGameTest extends TestCase
     /** @return iterable<string, array{PolicyName}> */
     public static function policies(): iterable
     {
-        foreach (PolicyName::cases() as $name) {
+        foreach (PolicyName::drawing() as $name) {
             yield $name->value => [$name];
         }
     }

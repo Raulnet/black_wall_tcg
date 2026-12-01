@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Game\Resolve;
 
 use App\Plugin\OnePieceCardGame\Game\Card\Node;
-use App\Plugin\OnePieceCardGame\Game\Chance;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Draws;
 use App\Plugin\OnePieceCardGame\Game\State\CardZone;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
@@ -15,7 +15,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * <a id="melanger"></a>
  * **« … then shuffle your deck »** — the instruction `shuffle` of an effect (3.2.4: « le joueur changera aléatoirement
  * l'ordre des cartes de ce deck »), on the player's own deck: no choice, no request, nothing designated. It draws on
- * the generator of the GAME (`Chance::shuffle()`, ADR 0342) — the one the setup and the redraw draw on, at its place
+ * the draws of the GAME (`Draws`: `Chance::shuffle()`, ADR 0342, or a declared order, ADR 0495) — those the setup and
+ * the redraw draw on, at its place
  * in the suite of facts: the counter the state carries (`GameState::$draws`) moves by one, so a replay that applies the
  * same facts makes the same shuffle and lands on the same bytes. A deck of zero or one card is shuffled too (the
  * counter moves): the rule asks the shuffle, not a result.
@@ -50,10 +51,10 @@ final class Shuffles
             : sprintf('`shuffle` de `%s` (`%s`)', $zone?->string('zone') ?? '?', $zone?->string('owner') ?? '?');
     }
 
-    /** 3.2.4 — the seat's deck in a new order, drawn on the game's generator. */
-    public static function apply(GameState $state, int $seat): GameState
+    /** 3.2.4 — the seat's deck in a new order, drawn on the game's draws. */
+    public static function apply(GameState $state, int $seat, Draws $draws): GameState
     {
-        [$state, $cards] = Chance::shuffle($state, $state->seat($seat)->zone(ZoneKind::Deck)->cards);
+        [$state, $cards] = $draws->shuffle($state, $state->seat($seat)->zone(ZoneKind::Deck)->cards);
 
         return $state->withSeat($state->seat($seat)->withZone(new CardZone(ZoneKind::Deck, $cards)));
     }

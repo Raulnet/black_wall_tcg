@@ -14,7 +14,9 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * holds them, the turn, the active seat, who plays first, the phase (6.1.1), the battle step with attacker and target
  * (7.1), the end (1.2), the effects in progress (`ActiveEffects`), the ONE pending request (`PendingRequest`,
  * fiche 1.3), the effects between their window and their end (`EffectResolution`, 8.6, fiche 3.2), the seed and the
- * number of draws already made from it (E5-6, `Chance`). No power, no current cost: they are recomputed on each read.
+ * number of draws already made from it (E5-6, `Chance`) — the seed `null` for a game whose draws are declared
+ * (one-piece E5/5.4, ADR 0495, `Declared/DeclaredDraws`), its ranks still counted by `draws`. No power, no current
+ * cost: they are recomputed on each read.
  *
  * <a id="artefacts"></a>
  * **`artefacts` names the CardAst artefacts that play the game** (ADR 0366): the digest `ArtefactFiles::version()`
@@ -57,7 +59,7 @@ final readonly class GameState
      * @param int                               $lastGestureTurn [the last turn a gesture counted](#tours-passes)
      */
     public function __construct(
-        public int $seed,
+        public ?int $seed,
         public string $artefacts,
         array $seats,
         public int $turn = 0,
@@ -328,7 +330,7 @@ final readonly class GameState
         $pending = ArrayReader::nullableArray($data, 'pending');
 
         return new self(
-            ArrayReader::int($data, 'seed'),
+            ArrayReader::nullableInt($data, 'seed'),
             ArrayReader::string($data, 'artefacts'),
             [SeatState::fromArray($seats[0]), SeatState::fromArray($seats[1])],
             ArrayReader::int($data, 'turn'),

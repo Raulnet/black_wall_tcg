@@ -121,9 +121,16 @@ use App\Plugin\OnePieceCardGame\Game\Turn\TurnEffects;
 #[Draft]
 final class DraftRules
 {
-    public static function referee(PrintedCards $cards, CompiledTexts $texts = new ArtefactFiles()): Referee
-    {
-        $readers = Readers::of($cards, $texts);
+    /**
+     * @param Draws $draws where the game draws: its seed (`SeededDraws`, every game but one), or the declaration of a
+     *                     game without a seed (`Declared/DeclaredDraws`, one-piece E5/5.4, ADR 0495)
+     */
+    public static function referee(
+        PrintedCards $cards,
+        CompiledTexts $texts = new ArtefactFiles(),
+        Draws $draws = new SeededDraws(),
+    ): Referee {
+        $readers = Readers::of($cards, $texts, $draws);
         $playable = new PlayableCards($cards, $texts);
         [$rested, $activations] = [new RestedEvents($texts, $cards), new EventActivations($texts)];
         [$battle, $rights] = self::battle($texts, $readers, $rested, $activations);
@@ -141,11 +148,11 @@ final class DraftRules
         $stage = new CostStage($resolving, $events, $mains);
         $played = new PlayEffects($texts, new PlayedEvents($texts, $cards, $readers->filters), $activations);
         $resolve = self::executor($resolving, $check, $interference, $stage, $plan, $readers, $returned, $zones);
-        $steps = self::procedures($cards, $texts, $readers, $resolve, $battle, $choices, $zones);
+        $steps = self::procedures($cards, $texts, $readers, $resolve, $battle, $choices, $zones, $draws);
 
         return new Referee(
             new CountedGestures(new ComposedFactApplier(
-                new SetupApplier(),
+                new SetupApplier($draws),
                 new TurnApplier(),
                 new GiveDonApplier(),
                 self::playing($playable, $readers->cost, $played, $mains, $costs),
@@ -232,11 +239,12 @@ final class DraftRules
         BattleEffects $battle,
         DefenderChoices $choices,
         ZoneEvents $zones,
+        Draws $draws,
     ): array {
         $effects = new TurnEffects($texts);
 
         return [
-            new ShuffleAndDesignate(), new OpeningHands(), new LifeAndFirstTurn($cards),
+            new ShuffleAndDesignate($draws), new OpeningHands(), new LifeAndFirstTurn($cards),
             $resolve,
             new TriggerAftermath(),
             new RefreshPhase($effects), new DrawPhase(), new DonPhase($effects), new MainRequest(),
@@ -351,12 +359,12 @@ final class DraftRules
 
     /**
      * 5.2.1.1 — the origin of a game: the two lists presented, each checked against 5.1.2 (`DeckRefused` otherwise),
-     * their identities assigned, the seed, and the version of the CardAst artefacts of their cards (ADR 0366). No step
-     * of the setup is applied: `Referee::start()` does that.
+     * their identities assigned, the seed — `null` for a game whose draws are declared (ADR 0495) —, and the version of
+     * the CardAst artefacts of their cards (ADR 0366). No step of the setup is applied: `Referee::start()` does that.
      */
     public static function origin(
         PrintedCards $cards,
-        int $seed,
+        ?int $seed,
         string $list0,
         string $list1,
         ArtefactFiles $artefacts = new ArtefactFiles(),

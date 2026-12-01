@@ -96,7 +96,9 @@ final class GameStateContractTest extends TestCase
         $card = $payload['seats'][0]['zones']['leader'][0];
         $battle = ['step' => 'attack', 'attacker' => $card['id'], 'target' => null];
         $refused = [
-            'a later version' => ['1.2', $payload],
+            'a later version' => ['1.3', $payload],
+            'a 1.1 payload without a seed' => ['1.1', ['seed' => null] + $payload],
+            'a 1.0 payload without a seed' => ['1.0', ['seed' => null] + self::previous($payload)],
             'no version' => ['', $payload],
             'a key the state does not read' => ['1.1', ['clock' => 12] + $payload],
             'a flag written false' => ['1.1', ['battle' => $battle + ['blocked' => false]] + $payload],
@@ -145,6 +147,23 @@ final class GameStateContractTest extends TestCase
         self::assertSame(0, GameStateVersion::read('1.0', self::previous(self::stored(
             SetupGames::started(3, TurnGames::ROBIN, TurnGames::KOALA)->state,
         )))->lastGestureTurn, 'before the first turn, 0');
+    }
+
+    /**
+     * One-piece E5/5.4, ADR 0495 — the 1.2 lets `seed` be null, a game whose draws are declared; a 1.1 payload carries
+     * an integer and reads as written.
+     */
+    public function test_a_game_without_a_seed_is_a_1_2_payload_and_a_1_1_one_reads_as_written(): void
+    {
+        $payload = self::stored(SetupGames::started(3, TurnGames::ROBIN, TurnGames::KOALA)->state);
+        $seedless = ['seed' => null] + $payload;
+
+        self::assertSame('1.2', GameStateVersion::CURRENT);
+        self::assertNull(GameStateVersion::read(GameStateVersion::CURRENT, $seedless)->seed);
+        self::assertSame(json_encode($seedless), SetupGames::bytes(GameStateVersion::read('1.2', $seedless)));
+        self::assertSame([], JsonSchemaSubset::validate($seedless, self::schema()));
+        self::assertSame(3, GameStateVersion::read('1.1', $payload)->seed);
+        self::assertSame(json_encode($payload), SetupGames::bytes(GameStateVersion::read('1.1', $payload)));
     }
 
     public function test_the_counter_of_the_policies_is_two_counts_written_at_the_origin(): void

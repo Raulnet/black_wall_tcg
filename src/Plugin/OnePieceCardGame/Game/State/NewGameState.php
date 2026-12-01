@@ -37,7 +37,7 @@ final class NewGameState
      * @param list<string> $deck1     the 50 card numbers of seat 1, in list order
      */
     public static function from(
-        int $seed,
+        ?int $seed,
         string $artefacts,
         string $leader0,
         array $deck0,

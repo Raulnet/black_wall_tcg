@@ -61,9 +61,13 @@ class GameSession
      * Constrained to a 32-bit **signed** value by the column type. That is not a limitation
      * of the generator but of what a plain `INTEGER` holds, and a seed that silently wrapped
      * on write would produce a match nobody could reproduce.
+     *
+     * **`null` is a match whose draws are not drawn but declared** (ADR 0495): its plugin holds them
+     * beside it, and it has no seed to replay from. Which plugin may start one, and where, is the
+     * plugin's own; a plugin that never declares its draws never writes `null` here.
      */
-    #[ORM\Column]
-    private int $rngSeed = 0;
+    #[ORM\Column(nullable: true)]
+    private ?int $rngSeed = 0;
 
     #[ORM\Column(length: 16, enumType: SessionStatus::class)]
     private SessionStatus $status = SessionStatus::Setup;
@@ -143,12 +147,12 @@ class GameSession
         return $this;
     }
 
-    public function getRngSeed(): int
+    public function getRngSeed(): ?int
     {
         return $this->rngSeed;
     }
 
-    public function setRngSeed(int $rngSeed): static
+    public function setRngSeed(?int $rngSeed): static
     {
         $this->rngSeed = $rngSeed;
 

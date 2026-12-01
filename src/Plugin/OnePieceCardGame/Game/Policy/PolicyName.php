@@ -19,6 +19,11 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * `not_for_nothing:kind` (ADR 0309) is `random_legal:kind` that never activates, nor pays for, an effect that would
  * apply nothing — its head « si » false ({@see NotForNothing}). It is the DEFAULT of the Draft (`default()`): the
  * policy `onepiece:game:draft`, `onepiece:game:skipped` and `onepiece:draft:measure` play when none is named.
+ *
+ * <a id="declared"></a>
+ * `declared` (one-piece E5/5.4, ADR 0495) draws nothing: it answers what a game without a seed declares
+ * ({@see DeclaredAnswers}). It is built from its declaration, never by its name — `policy()` refuses it, no option
+ * names it ({@see drawing()}), and no seat behaviour offers it: only the `decided_by` of the journal says it.
  */
 #[Draft]
 enum PolicyName: string
@@ -26,6 +31,7 @@ enum PolicyName: string
     case RandomLegalAction = 'random_legal:action';
     case RandomLegalKind = 'random_legal:kind';
     case NotForNothing = 'not_for_nothing:kind';
+    case Declared = 'declared';
 
     public const string RANDOM_LEGAL = 'random_legal';
 
@@ -35,6 +41,16 @@ enum PolicyName: string
         return self::NotForNothing;
     }
 
+    /**
+     * The policies that draw their answers, built by name — every case but `declared` ([above](#declared)).
+     *
+     * @return list<self>
+     */
+    public static function drawing(): array
+    {
+        return [self::RandomLegalAction, self::RandomLegalKind, self::NotForNothing];
+    }
+
     /** A name as an option gives it: a full name, or the bare `random_legal`; anything else is refused. */
     public static function fromOption(string $name): self
     {
@@ -42,9 +58,13 @@ enum PolicyName: string
             return self::RandomLegalKind;
         }
 
-        $names = array_map(static fn (self $case): string => $case->value, self::cases());
+        $names = array_map(static fn (self $case): string => $case->value, self::drawing());
+        $drawing = self::tryFrom($name);
+        if (null !== $drawing && self::Declared !== $drawing) {
+            return $drawing;
+        }
 
-        return self::tryFrom($name) ?? throw new \InvalidArgumentException(sprintf(
+        throw new \InvalidArgumentException(sprintf(
             'Unknown seat policy "%s": expected %s.',
             $name,
             implode(', ', [self::RANDOM_LEGAL, ...$names]),
@@ -57,6 +77,7 @@ enum PolicyName: string
             self::RandomLegalAction => new RandomLegalAction(),
             self::RandomLegalKind => new RandomLegalKind(),
             self::NotForNothing => new NotForNothing(),
+            self::Declared => throw new \LogicException('A declared policy is built from its declaration.'),
         };
     }
 }

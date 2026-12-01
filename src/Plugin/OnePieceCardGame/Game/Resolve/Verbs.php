@@ -6,8 +6,10 @@ namespace App\Plugin\OnePieceCardGame\Game\Resolve;
 
 use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Draws;
 use App\Plugin\OnePieceCardGame\Game\Move\Draw;
 use App\Plugin\OnePieceCardGame\Game\Move\MoveCard;
+use App\Plugin\OnePieceCardGame\Game\SeededDraws;
 use App\Plugin\OnePieceCardGame\Game\State\CardZone;
 use App\Plugin\OnePieceCardGame\Game\State\DonCard;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
@@ -70,6 +72,7 @@ final readonly class Verbs
         private GiveDonByEffect $giveDon,
         private PlayByEffect $play,
         private DonReturns $returns,
+        private Draws $draws = new SeededDraws(),
     ) {
     }
 
@@ -342,7 +345,7 @@ final readonly class Verbs
             return $this->activation->apply($state, $current, $instruction);
         }
         if (Shuffles::handles($instruction)) { // Shuffles#melanger: 3.2.4, on the game's generator
-            return Shuffles::apply($state, $current->effect->seat);
+            return Shuffles::apply($state, $current->effect->seat, $this->draws);
         }
         if (ThisCardToHand::handles($instruction)) {
             return ThisCardToHand::apply($state, $current, $ids);

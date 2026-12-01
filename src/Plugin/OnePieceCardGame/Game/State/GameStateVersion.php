@@ -26,7 +26,7 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * <a id="artefacts"></a>
  * **`resume()` is `read()` that also asks whether the artefacts served are those that played** (ADR 0366). A state
  * names the version of the CardAst artefacts of its cards (`GameState::$artefacts`); its effects are named by the
- * identifiers those artefacts give them. `read()` re-reads any 1.0 or 1.1 payload whatever its artefacts — a snapshot is
+ * identifiers those artefacts give them. `read()` re-reads any 1.0, 1.1 or 1.2 payload whatever its artefacts — a snapshot is
  * always readable —, `resume()` THROWS `OtherArtefacts` when the artefacts on disk are not those the state names: the
  * game re-reads, it does not resume, and it says so instead of mis-reading an effect.
  */
@@ -39,11 +39,14 @@ final class GameStateVersion
      * reads as a rule number (`RuleCitationTest`).
      */
     public const int MAJOR = 1;
-    public const int MINOR = 1;
+    public const int MINOR = 2;
     public const string CURRENT = self::MAJOR . '.' . self::MINOR;
 
-    /** The version before the current one, still read ([below](#un-etat-1-0)). */
+    /** The version before the current one, still read ([below](#un-etat-1-1)). */
     public const string PREVIOUS = self::MAJOR . '.' . (self::MINOR - 1);
+
+    /** The first version, still read ([below](#un-etat-1-0)). */
+    public const string FIRST = self::MAJOR . '.' . 0;
 
     /**
      * <a id="un-etat-1-0"></a>
@@ -52,20 +55,29 @@ final class GameStateVersion
      * turns before it are not known passed, the turn in progress may still be. Everything else reads as before: the
      * payload compared without that one key.
      *
+     * <a id="un-etat-1-1"></a>
+     * **A 1.1 payload — and a 1.0 one — reads as a 1.2 one whose seed is an integer** (one-piece E5/5.4, ADR 0495):
+     * the 1.2 lets `seed` be `null`, a game whose draws are declared ({@see Chance}); a payload of an earlier version
+     * carrying `seed: null` is not one, and THROWS.
+     *
      * @param array<mixed> $payload the stored state, decoded
      */
     public static function read(string $version, array $payload): GameState
     {
-        if (self::CURRENT !== $version && self::PREVIOUS !== $version) {
+        if (!in_array($version, [self::FIRST, self::PREVIOUS, self::CURRENT], true)) {
             throw new \UnexpectedValueException(sprintf(
-                'State contract version "%s" is unknown: this engine reads %s and %s.',
+                'State contract version "%s" is unknown: this engine reads %s, %s and %s.',
                 $version,
+                self::FIRST,
                 self::PREVIOUS,
                 self::CURRENT,
             ));
         }
+        if (self::CURRENT !== $version && !is_int($payload['seed'] ?? null)) {
+            throw new \UnexpectedValueException(sprintf('A %s payload carries an integer seed.', $version));
+        }
         $read = $payload;
-        if (self::PREVIOUS === $version) {
+        if (self::FIRST === $version) {
             if (array_key_exists('lastGestureTurn', $payload)) {
                 throw new \UnexpectedValueException('A 1.0 payload carries no lastGestureTurn.');
             }

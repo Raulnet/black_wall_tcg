@@ -62,6 +62,22 @@ final class CpuAnswers
     }
 
     /**
+     * <a id="declaree"></a>
+     * The offer as a CPU seat whose answers are DECLARED sees it (one-piece E5/5.4, ADR 0495, point 5): without the
+     * gestures of the buffer, as `of()`, but with the reset of the turns passed — a declared answer like any other,
+     * never taken at once by the caller; null when nothing is left.
+     */
+    public static function declared(Offer $offer): ?Offer
+    {
+        $answers = array_values(array_filter(
+            $offer->actions,
+            static fn (LegalAction $action): bool => !in_array($action->kind, self::GESTURES, true),
+        ));
+
+        return [] === $answers && [] === $offer->arrangements ? null : $offer->withActions($answers);
+    }
+
+    /**
      * [Above](#remettre-a-zero) — the identifier of the reset a CPU takes at once, null when it does not: the offer
      * holds no reset, the count `$passed` (`IdleTurns::passed()` of the state the offer is of) is below
      * `IdleTurns::LIMIT − 1`, or the opposing seat is not a CPU ([below](#face-a-un-humain)).

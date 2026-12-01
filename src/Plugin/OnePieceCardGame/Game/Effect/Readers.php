@@ -9,6 +9,7 @@ use App\Plugin\OnePieceCardGame\Game\Battle\DamageReplacements;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Draws;
 use App\Plugin\OnePieceCardGame\Game\Play\CurrentCost;
 use App\Plugin\OnePieceCardGame\Game\Play\Placement;
 use App\Plugin\OnePieceCardGame\Game\Play\PlayedEvents;
@@ -29,6 +30,7 @@ use App\Plugin\OnePieceCardGame\Game\Resolve\ReplacementActions;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Search;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Verbs;
 use App\Plugin\OnePieceCardGame\Game\Resolve\WindowEvents;
+use App\Plugin\OnePieceCardGame\Game\SeededDraws;
 
 /**
  * 8.1.3.3, 1.3.6 — the readers of what a card IS now (its cost, its power, its keywords), the conditions that read
@@ -58,7 +60,8 @@ final readonly class Readers
     ) {
     }
 
-    public static function of(PrintedCards $cards, CompiledTexts $texts): self
+    /** @param Draws $draws where a shuffle of an effect draws (`Resolve/Shuffles`): the seed, or a declaration */
+    public static function of(PrintedCards $cards, CompiledTexts $texts, Draws $draws = new SeededDraws()): self
     {
         $counts = new FieldCounts($texts, $cards);
         $printed = new CardFilters($cards, $texts, new CurrentCost($cards), new CurrentPower($cards));
@@ -96,6 +99,7 @@ final readonly class Readers
                 new GiveDonByEffect($field),
                 new PlayByEffect($filters, $cards, new Placement($played), $played),
                 new DonReturns($conditions),
+                $draws,
             ),
             $filters,
             $knockOut,

@@ -60,12 +60,14 @@ interface GameSessionSetupInterface
      * Monte la manche et ouvre la session.
      *
      * @param array<int, SeatRequest> $seats les sièges par position
-     * @param int                     $seed  la graine, déjà résolue par `SeedFactory` — le
+     * @param int|null                $seed  la graine, déjà résolue par `SeedFactory` — le
      *                                       tirage est une décision du Core, qui possède la
-     *                                       colonne où elle tient
+     *                                       colonne où elle tient ; `null` pour une partie dont
+     *                                       les tirages sont déclarés, qu'un plugin ne reçoit
+     *                                       jamais du Core et peut refuser (ADR 0495)
      *
      * @throws \App\Core\Session\Exception\SessionSetupRefusedException quand une règle du jeu
      *                                                                 refuse ces sièges
      */
-    public function start(Game $game, array $seats, int $seed, string $matchId): StartedSession;
+    public function start(Game $game, array $seats, ?int $seed, string $matchId): StartedSession;
 }
