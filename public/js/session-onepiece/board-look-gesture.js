@@ -19,7 +19,7 @@
  */
 
 import { cardHtml, escapeHtml } from './board-view.js';
-import { sourceName } from './board-request.js';
+import { KEY_REFUSE, sourceName } from './board-request.js';
 import { DON, EFFECTS, NOTHING, lookAnswer, lookOptions, lookProblem, lookRefusal } from './board-look.js';
 
 const HAND = '[data-hand="bottom"]';
@@ -76,7 +76,7 @@ function refusalKey(veil) {
         return;
     }
     veil.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !button.disabled) {
+        if (event.key.toLowerCase() === KEY_REFUSE && !button.disabled) {
             event.preventDefault();
             button.click();
         }
@@ -121,7 +121,7 @@ export async function lookGesture(game, model, look) {
     const opened = window.OpLook.open(host, options);
     // `OpLook` a rangé les cartes et posé sa fenêtre en ouvrant : les cartes de dos retrouvent leur dos.
     (options.cards ?? []).filter((card) => card.dataset?.unseen).forEach((card) => card.classList.add('is-facedown'));
-    refusalKey([...host.querySelectorAll(':scope > .op-look-veil')].pop());
+    refusalKey([...host.querySelectorAll('.op-look-veil')].pop());
     const result = await opened;
     const placed = {};
     for (const [key, items] of Object.entries(result.zones)) {
