@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 62 412 |
+| Citations retenues | 62 414 |
 | — structurelles | 6 638 |
 | — documentaires | 39 114 |
-| — historiques | 16 660 |
+| — historiques | 16 662 |
 | Règles distinctes citées | 1 982 |
-| Fichiers citants | 1 780 |
+| Fichiers citants | 1 781 |
 | Citations vers un numéro **inexistant** | 2 944 |
-| Candidats que la grammaire ne classe pas | 17 919 |
+| Candidats que la grammaire ne classe pas | 17 937 |
 
 ## Par racine
 
@@ -23,22 +23,22 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 19 105 |
+| docs | 19 107 |
 | src/Plugin/Riftbound | 29 863 |
 | tests/Api | 1 757 |
 | tests/Plugin/Riftbound | 11 619 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 412.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 414.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 38 680 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 14 250 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 11 519 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 7 621 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 6 783 | une date `AAAA-MM-JJ` |
+| carte | 38 708 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 14 253 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| millier | 11 544 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 7 629 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 6 788 | une date `AAAA-MM-JJ` |
 | unite | 340 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 113 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 91 | un pourcentage |
@@ -194,7 +194,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 113 | — | 34 | 0 | 3 | 31 | `docs/tasks/task-139-une-passive-de-lieu-qui-vise-sa-garnison.md`, `docs/tasks/task-123-un-token-sans-carte-de-corpus.md`,… |
 | 113.1 | — | 1 | 0 | 1 | 0 | `docs/rules-diff-2026-10-09.md` |
 | 114 | — | 23 | 1 | 10 | 12 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundGameSetup.php`, `docs/tasks/journal-plans-24-a-34.md`,… |
-| 115 | — | 44 | 2 | 29 | 13 | `docs/tasks/journal-plans-24-a-34.md`, `src/Plugin/Riftbound/Game/Boardgame.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundGameSetup.php` |
+| 115 | — | 45 | 2 | 29 | 14 | `docs/tasks/journal-plans-24-a-34.md`, `src/Plugin/Riftbound/Game/Boardgame.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundGameSetup.php` |
 | 115.1.a | — | 2 | 0 | 2 | 0 | `docs/getdesign.md` |
 | 115.1.c | — | 27 | 3 | 16 | 8 | `docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md`, `docs/tasks/task-195-ven-rangs-34-a-55-de-resonating-strike-a-applied-researchers.md`,… |
 | 115.2 | — | 7 | 0 | 5 | 2 | `docs/tasks/task-155-pack-of-wonders-treasure-trove-whirlwind-kayn-obelisk-rhasa-tideturner-zenith-blade-et-twisted-fate.md`,… |
@@ -499,7 +499,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 195 | — | 43 | 5 | 15 | 23 | `src/Plugin/Riftbound/Game/Effect/ExecutableEffect.php`, `docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md`,… |
 | 196 | — | 17 | 2 | 2 | 13 | `docs/tasks/task-195-ven-rangs-34-a-55-de-resonating-strike-a-applied-researchers.md`,… |
 | 197 | Locations | 21 | 1 | 7 | 13 | `docs/tasks/task-196-ven-rangs-59-a-80-de-shock-blast-a-noxian-demolitionist.md`,… |
-| 198 | Locations | 18 | 0 | 2 | 16 | `docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md`, `docs/tasks/task-199-ven-rangs-114-a-132-de-kharox-a-fallen-feline.md`,… |
+| 198 | Locations | 19 | 0 | 2 | 17 | `docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md`, `docs/tasks/task-199-ven-rangs-114-a-132-de-kharox-a-fallen-feline.md`,… |
 | 198.1 | Locations | 39 | 5 | 27 | 7 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 198.2 | — | 19 | 6 | 13 | 0 | `tests/Plugin/Riftbound/Service/GameSetup/ZoneAsPerimeterTest.php`, `src/Plugin/Riftbound/Game/Play/TargetRequirement.php`,… |
 | 199 | — | 25 | 0 | 1 | 24 | `docs/tasks/task-198-ven-rangs-99-a-113-de-tornado-warrior-a-kennen.md`, `docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md`,… |
@@ -5025,12 +5025,12 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 |---|---|---|
 | 155 | 326 | `docs/tasks/journal-plans-24-a-34.md` — ## Plan 25 — CADRÉ le 2026-09-24 (commit du cadrage sur main) : la… |
 | 429 | 253 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
-| 150 | 239 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
+| 150 | 242 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
 | 108 | 235 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
 | 422 | 218 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 200 | 209 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
-| 100 | 205 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
-| 117 | 204 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
+| 100 | 206 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
+| 117 | 205 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
 | 101 | 199 | `docs/books/mathematics-of-winning-positions/document/MathematicsOfWinningPositions_en_EN.md` — <!-- p. 101… |
 | 119 | 195 | `docs/adr/0030-schema-1-28-istoken-et-tokenscreated.md` — **Décideur** : tranché par les règles 180.1, 186.1… |
 | 107 | 190 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
@@ -5047,7 +5047,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 110 | 132 | `.agent/mesures.md` — <a id="empowered-ability-remesure"></a>**`#empowered-ability-remesure`** (2026-08-27) →… |
 | 114 | 128 | `docs/adr/0125-cardast-2-174-la-population-dun-lieu-et-le-do-this.md` — **Décideur** : la task-199 (plan 30,… |
 | 111 | 119 | `docs/books/mathematics-of-winning-positions/document/MathematicsOfWinningPositions_en_EN.md` — <!-- p. 111… |
-| 106 | 117 | `docs/CLAUDE_CODE_HANDOFF.md` — une dans l'ordre. **9 sur 10 faites.** 131 → **117 diagnostics**, 106 → **94… |
+| 195 | 118 | `docs/adr/0007-la-472-n-est-pas-la-seule-fin-de-partie.md` — **Décideur** : tranché par la règle — 431.3.c.1… |
 
 ## Le `CLAUDE.md` racine ne doit citer aucun numéro
 

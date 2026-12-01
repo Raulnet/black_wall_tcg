@@ -21,8 +21,8 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 21/21 | [README](one-piece/E2-construction-de-deck/README.md) |
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 16/16 | [README](one-piece/E3-analyse-de-deck/README.md) |
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 66/66 | [README](one-piece/E4-compilateur/README.md) |
-| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 95/102 | [README](one-piece/E5-moteur/README.md) |
-| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 49/59 | [README](one-piece/E6-plateau/README.md) |
+| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 96/102 | [README](one-piece/E5-moteur/README.md) |
+| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 50/59 | [README](one-piece/E6-plateau/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -292,7 +292,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.35](one-piece/E5-moteur/4.35-la-concession-la-route-du-core-et-son-contrat.md) — La concession : la route du Core et son contrat · V4
 - [x] [4.36](one-piece/E5-moteur/4.36-la-partie-nulle-apres-trois-tours-passes-par-chaque-joueur.md) — La partie nulle après trois tours passés par chaque joueur · V4
 - [x] [4.36.1](one-piece/E5-moteur/4.36.1-une-action-qui-remet-le-compte-des-tours-passes-a-zero-une-reponse-a-un-effet-compte.md) — Une action qui remet le compte des tours passés à zéro ; une réponse à un effet compte · V4
-- [ ] [4.36.2](one-piece/E5-moteur/4.36.2-le-cpu-n-empeche-la-nulle-que-face-a-un-cpu-l-identifiant-reset-idle-turns-sans-le-compte.md) — Le CPU n'empêche la nulle que face à un CPU ; l'identifiant `reset_idle_turns` sans le compte · V4
+- [x] [4.36.2](one-piece/E5-moteur/4.36.2-le-cpu-n-empeche-la-nulle-que-face-a-un-cpu-l-identifiant-reset-idle-turns-sans-le-compte.md) — Le CPU n'empêche la nulle que face à un CPU ; l'identifiant `reset_idle_turns` sans le compte · V4
 - [x] [5.1](one-piece/E5-moteur/5.1-la-mesure-du-draft.md) — La mesure du Draft · V5
 - [x] [5.2](one-piece/E5-moteur/5.2-la-mesure-de-cloture-aucun-rang-partial-aucune-ligne-sans-gabarit.md) — La mesure de clôture : aucun rang `partial`, aucune ligne sans gabarit · V5
 - [x] [5.2.1](one-piece/E5-moteur/5.2.1-le-rang-impose-qui-ne-pose-que-la-demande-est-servi-par-une-liste-vide.md) — Le rang imposé qui ne pose que la demande est servi par une liste vide · V5
@@ -358,7 +358,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.37.4](one-piece/E6-plateau/4.37.4-la-fenetre-de-detail-grandit-de-moitie-son-en-tete-aussi.md) — La fenêtre de détail grandit de moitié, son en-tête aussi · V4
 - [ ] [4.37.5](one-piece/E6-plateau/4.37.5-les-espacements-de-la-fenetre-de-detail-suivent-l-unite-de-la-fenetre.md) — Les espacements de la fenêtre de détail suivent l'unité de la fenêtre · V4
 - [x] [4.38](one-piece/E6-plateau/4.38-les-tours-passes-a-l-ecran-le-compte-le-bouton-qui-le-remet-a-zero-la-nulle.md) — Les tours passés à l'écran : le compte, le bouton qui le remet à zéro, la nulle · V4
-- [ ] [4.38.1](one-piece/E6-plateau/4.38.1-les-tours-passes-un-seul-avertissement-l-identifiant-nu-la-nulle-de-l-e2e-sur-un-plateau-monte.md) — Les tours passés : un seul avertissement, l'identifiant nu, la nulle de l'e2e sur un plateau monté · V4
+- [x] [4.38.1](one-piece/E6-plateau/4.38.1-les-tours-passes-un-seul-avertissement-l-identifiant-nu-la-nulle-de-l-e2e-sur-un-plateau-monte.md) — Les tours passés : un seul avertissement, l'identifiant nu, la nulle de l'e2e sur un plateau monté · V4
 - [x] [4.39](one-piece/E6-plateau/4.39-l-etape-du-combat-franchie-a-l-ecran-le-mouvement-battle-step.md) — L'étape du combat franchie, à l'écran : le mouvement `battle_step` · V4
 - [ ] [4.40](one-piece/E6-plateau/4.40-le-combat-et-son-effet-dans-un-meme-rang-a-l-ecran-la-bande-de-fin-l-effet-en-tete-d-un-rang-de-ko.md) — Le combat et son effet dans un même rang, à l'écran : la bande de Fin, l'effet en tête d'un rang de K.O. · V4
 - [ ] [5.1](one-piece/E6-plateau/5.1-la-cloture-une-partie-entiere-jouee-a-l-ecran-les-lignes-de-la-liste-rattachees.md) — La clôture : une partie entière jouée à l'écran, les lignes de la liste rattachées · V5
