@@ -15,6 +15,12 @@
  *   - la liste Kaido, graine 1 : `OP17-058`, « [When Attacking] [Once Per Turn] DON!! −1: … » — le tampon
  *     `due.return`.
  *
+ * ACTIVER PAR LE MENU DE LA CARTE (E6/4.18.1, ADR 0487 point 1) : une entrée par activation offerte au menu
+ * contextuel de la carte ; le bouton « Activate X » de la Demande reste (fiche 4.18.1, écart 1). Le Leader `OP09-081`,
+ * qui n'attaque pas au tour 1, ouvre ce menu au clic simple, puis au toucher (un tap) ; `OP09-095` par le clic droit,
+ * puis au clavier seul (`Maj` + `F10` sur la carte qui a le focus, `Entrée`). Leurs captures vont sous
+ * `4.18.1-captures`.
+ *
  * LE COÛT FACULTATIF À L'ÉCRAN (E6/4.18.2, E5/4.24.1) : la question d'un « You may … : » nomme son coût servi
  * (`awaiting.cost`) — « Pay DON!! −1? », « Pay the cost? » et « Cost: … » —, et la désignation des cartes d'un coût
  * offre « Don't pay » (`decline_cost`, Échap : le coût abandonné, et pour un « You may … : » le « Non » d'un geste)
@@ -32,6 +38,7 @@ const KAIDO = 'purple_kaido_shimomon_11_12_2026';
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.18-captures';
 const CAPTURES_COST = '../../docs/tasks/one-piece/E6-plateau/4.18.2-captures';
+const CAPTURES_MENU = '../../docs/tasks/one-piece/E6-plateau/4.18.1-captures';
 const HUMAN = `${TAG}op-activate human`;
 const CPU = `${TAG}op-activate cpu`;
 const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
@@ -178,11 +185,27 @@ const choices = (served) => served.legalActions.filter((one) => one.kind === 'ch
 /** Les refus servis d'une désignation (E5/4.24.1). */
 const refusals = (served) => served.legalActions.filter((one) => ['choose_nothing', 'decline_cost'].includes(one.kind))
     .map((one) => one.id);
+/** Le menu contextuel ouvert, et l'entrée de cette activation dedans (E6/4.18.1). */
+const menu = (board) => board.locator('[data-card-menu]');
+const entry = (board, id) => menu(board).locator(`[data-menu-answer="${id}"]`);
+/** Le bouton « Activate X » de la Demande `main`, gardé à côté du menu (fiche 4.18.1, écart 1). */
+const button = (board, id) => board.locator(`[data-ask] [data-ask-kind="main"] [data-activate][data-answer="${id}"]`);
+
+/** Un tap au toucher (`touchstart` puis `touchend`, l'événement tactile de Chromium, pas une souris). */
+async function tap(page, locator) {
+    const box = await locator.boundingBox();
+    const cdp = await page.context().newCDPSession(page);
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.detach();
+}
+
 /** Un rang lu tel qu'il est servi. */
 const rankAt = async (page, id, sequence) => (await api(page, 'get', `/api/sessions/${id}/state?sequence=${sequence}`))
     .projection;
 
-test('le Leader `OP09-081` : la carte activable au clic, le coût d’une carte de la main, « Don’t pay », « Back », puis payé', async ({
+test('le Leader `OP09-081` : son clic ouvre le menu, « Activate », le coût d’une carte de la main, « Don’t pay », « Back », puis payé', async ({
     page,
 }) => {
     const errors = [];
@@ -193,14 +216,30 @@ test('le Leader `OP09-081` : la carte activable au clic, le coût d’une carte 
     const leader = offer.designates[0];
     const board = await open(page, id, errors, sent);
     const main = ask(board, 'main');
-    await expect(main.locator(`[data-activate][data-answer="${offer.id}"]`)).toContainText(
-        `Activate ${await nameOf(board, 'OP09-081')}`, { timeout: 90_000 });
+    const card = board.locator(`[data-half="bottom"] .op-card[data-id="${leader}"]`);
+    await expect(button(board, offer.id)).toContainText(`Activate ${await nameOf(board, 'OP09-081')}`,
+        { timeout: 90_000 });
     await expect(board).toHaveAttribute('data-sequence', String(before.sequence));
     // Aucune attaque n'est offerte au premier tour : le Leader activable est marqué, et lui seul de son terrain.
     expect(before.legalActions.some((one) => one.kind === 'declare_attack')).toBe(false);
-    await expect(board.locator(`[data-half="bottom"] .op-card[data-id="${leader}"]`)).toHaveClass(/fx-select/);
+    await expect(card).toHaveClass(/fx-select/);
     await shot(page, 'op-activate-offered');
-    await board.locator(`[data-half="bottom"] .op-card[data-id="${leader}"]`).click();
+    // Le clic simple d'une carte activable qui n'attaque pas ouvre son menu, sous elle : « Activate », puis « Details ».
+    await card.click();
+    await expect(entry(board, offer.id)).toHaveText('Activate');
+    expect(await menu(board).locator('[data-menu-entry]').evaluateAll((all) => all
+        .map((one) => one.dataset.menuAnswer ?? one.dataset.menuEntry))).toEqual([
+        ...before.legalActions.filter((one) => one.kind === 'activate_effect' && one.designates[0] === leader)
+            .map((one) => one.id), 'details']);
+    await shot(page, 'op-activate-menu-click', CAPTURES_MENU);
+    // `Échap` le ferme sans rien envoyer ; un tap au toucher l'ouvre de même (le `click` du tap).
+    await page.keyboard.press('Escape');
+    await expect(menu(board)).toHaveCount(0);
+    await tap(page, card);
+    await expect(entry(board, offer.id)).toBeVisible({ timeout: 10_000 });
+    await shot(page, 'op-activate-menu-touch', CAPTURES_MENU);
+    expect(sent).toEqual([]);
+    await entry(board, offer.id).click();
     // Le coût : une carte de la main à défausser, la demande `target` du paiement, dite comme un paiement.
     const target = ask(board, 'target');
     await expect(target.locator('.op-side__q')).toHaveText('Pay the cost: choose 1 card(s)', { timeout: 60_000 });
@@ -218,18 +257,22 @@ test('le Leader `OP09-081` : la carte activable au clic, le coût d’une carte 
     await shot(page, 'op-cost-card-refusals', CAPTURES_COST);
     // « Don't pay » (Échap) : le coût abandonné, la Demande `main` reposée, aucun rang.
     await page.keyboard.press('Escape');
-    await expect(main.locator(`[data-activate][data-answer="${offer.id}"]`)).toBeVisible({ timeout: 60_000 });
+    await expect(main.locator('[data-answer="end_main_phase"]')).toBeVisible({ timeout: 60_000 });
+    await expect(card).toHaveClass(/fx-select/);
     expect((await state(page, id)).payment).toBeNull();
     expect(await rankOf(board)).toBe(before.sequence);
     // « Back » : pour une activation, le même retour à la Demande `main`, aucun rang.
-    await board.locator(`[data-half="bottom"] .op-card[data-id="${leader}"]`).click();
+    await card.click();
+    await entry(board, offer.id).click();
     await expect(target.locator('[data-answer="choose_nothing"]')).toHaveText('Back', { timeout: 60_000 });
     await target.locator('[data-answer="choose_nothing"]').click();
-    await expect(main.locator(`[data-activate][data-answer="${offer.id}"]`)).toBeVisible({ timeout: 60_000 });
+    await expect(main.locator('[data-answer="end_main_phase"]')).toBeVisible({ timeout: 60_000 });
+    await expect(card).toHaveClass(/fx-select/);
     expect((await state(page, id)).payment).toBeNull();
     expect(await rankOf(board)).toBe(before.sequence);
     // Activée de nouveau, la carte choisie paie : un rang, la carte de la main au Trash.
-    await board.locator(`[data-half="bottom"] .op-card[data-id="${leader}"]`).click();
+    await card.click();
+    await entry(board, offer.id).click();
     await expect(target.locator('.op-side__q')).toHaveText('Pay the cost: choose 1 card(s)', { timeout: 60_000 });
     const [paid] = choices(await state(page, id));
     await board.locator(`[data-hand="bottom"] .op-card[data-id="${paid}"]`).click();
@@ -241,7 +284,7 @@ test('le Leader `OP09-081` : la carte activable au clic, le coût d’une carte 
     expect(errors).toEqual([]);
 });
 
-test('`OP09-095` (①) : « Activate » dans la Demande, « Don’t pay », puis une DON!! engagée, la page rechargée, payée', async ({
+test('`OP09-095` (①) : « Activate » au clic droit, « Don’t pay », puis au clavier, une DON!! engagée, la page rechargée, payée', async ({
     page,
 }) => {
     const errors = [];
@@ -252,9 +295,13 @@ test('`OP09-095` (①) : « Activate » dans la Demande, « Don’t pay », puis
     const character = offer.designates[0];
     const board = await open(page, id, errors, sent);
     const main = ask(board, 'main');
-    const button = main.locator(`[data-activate][data-answer="${offer.id}"]`);
-    await expect(button).toBeVisible({ timeout: 90_000 });
-    await button.click();
+    const card = board.locator(`[data-half="bottom"] .op-card[data-id="${character}"]`);
+    await expect(button(board, offer.id)).toBeVisible({ timeout: 90_000 });
+    // Le clic droit sur la carte : son menu, « Activate » (ou « Activate · effect n » si elle en offre plusieurs).
+    await card.click({ button: 'right' });
+    await expect(entry(board, offer.id)).toContainText('Activate');
+    await shot(page, 'op-activate-menu-right', CAPTURES_MENU);
+    await entry(board, offer.id).click();
     const pay = ask(board, 'pay');
     await expect(pay.locator('.op-side__q')).toHaveText('Pay 1 DON!!', { timeout: 60_000 });
     await expect(pay).toContainText(`To activate ${await nameOf(board, 'OP09-095')}.`);
@@ -267,9 +314,24 @@ test('`OP09-095` (①) : « Activate » dans la Demande, « Don’t pay », puis
     await shot(page, 'op-activate-pay');
     // « Don't pay » : le tampon vidé, la Demande `main` reposée, aucun rang.
     await page.keyboard.press('Escape');
-    await expect(button).toBeVisible({ timeout: 60_000 });
+    await expect(main.locator('[data-answer="end_main_phase"]')).toBeVisible({ timeout: 60_000 });
     expect((await state(page, id)).payment).toBeNull();
-    await button.click();
+    // Au clavier seul : la carte a le focus (attaquant offert ou carte activable), `Maj` + `F10` ouvre son menu, la
+    // première entrée prend le focus, `Entrée` la choisit.
+    await card.focus();
+    await page.keyboard.press('Shift+F10');
+    await expect(menu(board).locator('[data-menu-entry]').first()).toBeFocused();
+    const first = before.legalActions.find((one) => one.kind === 'activate_effect' && one.designates[0] === character);
+    await expect(entry(board, first.id)).toBeFocused();
+    await shot(page, 'op-activate-menu-key', CAPTURES_MENU);
+    for (const one of before.legalActions.filter((act) => act.kind === 'activate_effect'
+        && act.designates[0] === character)) {
+        if (one.id === offer.id) {
+            break;
+        }
+        await page.keyboard.press('ArrowDown');
+    }
+    await page.keyboard.press('Enter');
     await expect(pay.locator('.op-side__q')).toHaveText('Pay 1 DON!!', { timeout: 60_000 });
     const don = engage[0];
     // La DON!! cliquée par son bord haut : la main du joueur couvre le bas de la zone de Coût (session-onepiece-play).
@@ -289,8 +351,8 @@ test('`OP09-095` (①) : « Activate » dans la Demande, « Don’t pay », puis
     const after = await state(page, id);
     expect(after.payment).toBeNull();
     expect(after.state.seats[0].don.filter((one) => one.state === 'rested').length).toBeGreaterThan(rested);
-    const card = after.state.seats[0].zones.character.find((one) => one.id === character);
-    expect(card?.state).toBe('rested');
+    const played = after.state.seats[0].zones.character.find((one) => one.id === character);
+    expect(played?.state).toBe('rested');
     await expect(board.locator('.op-log')).toContainText(await nameOf(board, 'OP09-095'));
     await shot(page, 'op-activate-paid');
     expect(errors).toEqual([]);

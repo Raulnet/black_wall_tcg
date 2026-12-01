@@ -148,15 +148,25 @@ test('« End turn » au clic au tour 1, le tour du CPU se déroule, puis la touc
     // La demande `main` : la question, la phase, un seul bouton de réponse — aucune carte n'est une réponse. Les
     // autres boutons sont les activations que le serveur offre (E6/4.18), ni plus ni moins : au tour 1, celle du
     // Leader Ace (OP16-001, `[Activate: Main] [Once Per Turn]`, sans coût, « Up to 1 » — 6.5.4.1, 10.2.2.1, 8.4.4.1).
+    // Les mêmes, ni plus ni moins, au menu contextuel de leur carte (E6/4.18.1), dans l'ordre servi.
     const ask = board.locator('[data-ask] [data-ask-kind="main"]');
     await expect(ask.locator('.op-side__q')).toHaveText('Your turn');
     await expect(ask.locator('.op-side__why')).toHaveText('Main Phase.');
     await expect(ask.locator('button:not([data-activate])')).toHaveCount(1);
     const activations = (await api(page, 'get', `/api/sessions/${id}/state`)).projection.legalActions
-        .filter((one) => one.kind === 'activate_effect').map((one) => one.id);
+        .filter((one) => one.kind === 'activate_effect');
+    expect(activations.length).toBeGreaterThan(0);
     await expect(ask.locator('button[data-activate]')).toHaveCount(activations.length);
     expect(await ask.locator('button[data-activate]').evaluateAll((all) => all.map((one) => one.dataset.answer)))
-        .toEqual(activations);
+        .toEqual(activations.map((one) => one.id));
+    const menu = board.locator('[data-card-menu]');
+    for (const card of [...new Set(activations.map((one) => one.designates[0]))]) {
+        await board.locator(`[data-half="bottom"] .op-card[data-id="${card}"]`).click({ button: 'right' });
+        expect(await menu.locator('[data-menu-answer]').evaluateAll((all) => all.map((one) => one.dataset.menuAnswer)))
+            .toEqual(activations.filter((one) => one.designates[0] === card).map((one) => one.id));
+        await page.keyboard.press('Escape');
+        await expect(menu).toHaveCount(0);
+    }
     await expect(endTurn(board)).toHaveText('End turn F');
     await shot(page, 'op-end-main');
 
