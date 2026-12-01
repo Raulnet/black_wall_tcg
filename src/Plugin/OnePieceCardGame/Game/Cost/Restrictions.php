@@ -44,7 +44,7 @@ final class Restrictions
             $keyword = (string) $restriction->string('keyword');
             $rule = match ($keyword) {
                 'your_turn', 'opponents_turn' => self::turn($state, $seat, $keyword),
-                'don_x' => count($state->seat($seat)->donsGivenTo($cardId)) >= (int) $restriction->int('value')
+                'don_x' => self::donReached($state, $seat, $cardId, (int) $restriction->int('value'))
                     ? null
                     : '8.3.2.3',
                 'once_per_turn' => OncePerTurn::used($state, $cardId, (string) $effect->id()) ? '10.2.13.3' : null,
@@ -56,6 +56,15 @@ final class Restrictions
         }
 
         return null;
+    }
+
+    /**
+     * 8.3.2.3, 10.2.9.1 — the condition `[DON!! xX]` alone: `$x` DON!! or more given to the card (`6.5.5.1`). The one
+     * reading of it, which `failed()` asks and the projection serves per effect (`OnePieceDerivedValues#seuil`).
+     */
+    public static function donReached(GameState $state, int $seat, string $cardId, int $x): bool
+    {
+        return count($state->seat($seat)->donsGivenTo($cardId)) >= $x;
     }
 
     /**

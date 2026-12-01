@@ -282,8 +282,9 @@ identifiant nu, sans valeur (`{"id": "reset_idle_turns", "kind": "reset_idle_tur
 point 3) ; l'écran et l'appelant d'une politique CPU lisent le compte ici.
 
 **À côté de l'état**, la projection sert `derived` — par identité visible du terrain et de la main que le siège voit :
-`power`, `cost`, `keywords` (les `EffectKeyword` qu'elle a), `don` (les DON!! qui lui sont données), une clef absente
-disant « pas de telle valeur » ([`OnePieceDerivedValues`](../../Service/GameSetup/OnePieceDerivedValues.php)) —, et
+`power`, `cost`, `keywords` (les `EffectKeyword` qu'elle a), `don` (les DON!! qui lui sont données), `donX` (le seuil
+`[DON!! xX]` de chacun de ses effets qui en porte un, pour un Leader ou un Personnage du terrain, [ci-dessous](#seuil-don)),
+une clef absente disant « pas de telle valeur » ([`OnePieceDerivedValues`](../../Service/GameSetup/OnePieceDerivedValues.php)) —, et
 `awaiting`, `legalActions`, `arrangements` au seul siège interrogé. **Chaque action `declare_attack` de
 `legalActions` porte `targets`** : les cartes que cet attaquant peut viser, celles que la demande `attack_target`
 offrira une fois l'attaque déclarée — une vue, l'identifiant de l'action et le fait inchangés, rien dans un snapshot
@@ -293,6 +294,27 @@ offrira une fois l'attaque déclarée — une vue, l'identifiant de l'action et 
 ```json
 {"id": "declare_attack:s0-c00", "kind": "declare_attack", "label": "Attaquer avec cette carte",
  "designates": ["s0-c00"], "value": null, "targets": ["s1-c00"]}
+```
+
+<a id="seuil-don"></a>
+
+**Le seuil `[DON!! xX]` d'une carte du terrain** (`8.3.2.3`, `10.2.9.1`) est servi par `derived.donX`, une entrée par
+effet de son texte compilé dont les conditions portent `don_x`, dans l'ordre de l'artefact : `effect` son identifiant,
+`x` la valeur imprimée, `reached` si `x` DON!! ou plus sont données à la carte, par la lecture du moteur
+(`Cost/Restrictions::donReached()`, celle que `failed()` demande). `reached` ne lit que cette condition, ni les autres
+conditions de l'effet (`[Votre tour]`, `[Une fois par tour]`), ni sa négation (`8.2.1.1`). Clef absente d'une carte sans
+tel effet, et de toute carte en main ; le terrain étant public, le même aux deux sièges et au spectateur
+([`OnePieceDerivedValues#seuil`](../../Service/GameSetup/OnePieceDerivedValues.php),
+[ADR 0490](../../../../../docs/adr/0490-trois-reponses-de-raulnet-sur-les-don-par-effet-a-l-ecran-le-seuil-atteint-s-illumine-la-languette-descend-la-don-redressee-devant-les-epuisees-one-piece.md)) —
+une vue, rien dans un snapshot.
+
+OP16-027 (« [DON!! x1] This Character gains +2000 power. ») au premier rang des soixante-dix parties où son seuil
+s'atteint, cinq DON!! données dans le tour de son joueur (`demonstration-ace-rouge / demonstration-luffy-vert-bleu`,
+graine 3) :
+
+```json
+"s1-c16": {"power": 9000, "cost": 2, "keywords": [], "don": 5,
+  "donX": [{"effect": "t0", "x": 1, "reached": true}]}
 ```
 
 **Une action dont le « si » de tête est faux porte `idle: true`**, écrit seulement vrai : offerte et légale, choisie
@@ -747,7 +769,8 @@ carte**, `seat` le propriétaire des DON!! — l'adversaire pour un effet sur le
 `seats[].don` de la première de chaque groupe, après les mouvements de cartes et avant ce que l'effet pose. Une DON!!
 se suit par son identité d'un état à l'autre ; toute autre route (une DON!! qui change de porteur, donnée active…) laisse
 le rang `partial`, comme le coût `DON!! −X` d'un effet (fiche 4.24). Le seuil `[DON!! xX]` n'est pas un mouvement :
-`derived.don` sert le nombre de DON!! données à une carte, pas le `X` de ses effets.
+`derived.don` sert le nombre de DON!! données à une carte, `derived.donX` le `X` de ses effets et s'il est atteint
+([plus haut](#seuil-don)).
 
 Une DON!! n'a pas d'identité servie : le mouvement porte un compte. **Un ordre écrit n'est jamais servi contre l'état** :
 s'il ne finit pas là où l'état met chaque carte, chaque DON!!, chaque orientation et la cible du combat

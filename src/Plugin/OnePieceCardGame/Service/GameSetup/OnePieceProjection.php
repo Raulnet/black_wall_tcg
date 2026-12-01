@@ -96,7 +96,8 @@ final readonly class OnePieceProjection
             'sequence' => $snapshot->getSequence(),
             'resumable' => $resumable,
             'state' => null === $forSeat ? StatePolicy::engine($state) : OnePieceSeatMask::of($state, $forSeat),
-            'derived' => $resumable ? (new OnePieceDerivedValues($this->engine->readers()))->of($state, $forSeat) : [],
+            'derived' => $resumable ? (new OnePieceDerivedValues($this->engine->readers(), $this->engine->texts()))
+                ->of($state, $forSeat) : [],
             'awaiting' => $masked && !$asked && !OnePieceHiddenCards::publicRequest($state)
                 ? null
                 : $this->awaiting($offer, $buffer, $state, $forSeat),
