@@ -564,7 +564,7 @@ de Vie prises s'il y en a, puis `game_over` — le combat reste à son étape de
 | `flip` | `card`, `faceUp` | la carte de Vie est retournée face visible ou face cachée, sur place (`3.10.2.1`) |
 | `cost` | `seat`, `card`, `amount` ou `set`, `until` | le coût de `card` change de `amount` (signé, `2.7.6`), ou sa base est fixée à `set` (`4.9.2.2`), jusqu'à `until` ([ci-dessous](#valeurs)) |
 | `replace` | `seat`, `card`, `effect`, `instead` | l'effet `effect` de `card` remplace ce qui allait arriver : `instead` vaut `ko` (le K.O. qui attend), `leave` (un départ du terrain, `knockOut.to`) ou `damage` (le dégât du combat) ; les mouvements de son action suivent ([plus bas](#remplacement)) |
-| `prevent` | `seat`, `card`, `by` | le K.O. visant `card`, au siège `seat`, échoue : l'effet en cours `cannot` nommé `by` le protège (`1.3.3`, [plus bas](#remplacement)) |
+| `prevent` | `seat`, `card`, `by`, `source` | le K.O. visant `card`, au siège `seat`, échoue : l'effet en cours `cannot` nommé `by` le protège, venu de la carte `source` (`effects[].source.card`, la carte protégée elle-même quand elle se protège) ; `source` est absente pour un lecteur qui ne voit cette carte dans aucun des deux états (`1.3.3`, [plus bas](#remplacement)) |
 | `battle_step` | `step`, `from` | le combat atteint l'étape `step` (`block` `7.1.2`, `counter` `7.1.3`) depuis l'étape `from` (`attack`, `block`), lues dans les deux états ; le dernier mouvement de son rang ([ci-dessous](#etape-du-combat)) |
 | `mark` | `seat`, `cards`, `modifies`, `name`, `until` | ce qui se pose sur ces cartes, lu tel quel dans `effects[]` : `keyword` (le mot-clef accordé), `cannot` (le verbe interdit), `negate` (la fenêtre annulée), `can`, `deferred` — `player` et `cards: []` pour un effet sur un joueur — ou un `[Une fois par tour]` utilisé (`once_per_turn`, `name` l'effet, lu dans `resolution.activated`) ([ci-dessous](#valeurs)) |
 
@@ -653,12 +653,13 @@ Character instead » sert `ko` avant les mouvements de sa carte, lu dans l'artef
 (« place 3 cards from your trash … in any order ») sert `replace` seul à ce rang ; chaque carte désignée ensuite est
 un `choose`, et le rang de la dernière désignation sert son `choose` puis les mouvements de l'action. **Refusé**
 (`decline`) : aucun mouvement propre, son `effect` garde `not_activated` ; quand le K.O. a lieu alors, `ko`, le `don`
-de ses DON!! et son `move` vers la défausse ; quand l'autre siège est demandé à son tour (`8.1.3.4.2`), rien d'autre.
+de ses DON!! et son `move` vers la défausse, et le journal écrit après le refus la ligne de ce K.O. ([plus
+bas](#journal)) ; quand l'autre siège est demandé à son tour (`8.1.3.4.2`), rien d'autre.
 Ses `effect` viennent d'abord, comme dans tout rang. Restent `partial` : le rang qui finit sur la demande de
 remplacement (le K.O. ou le dégât qui attend ne déplace rien), celui qui reprend le dégât après la réponse, et un rang
 où la même instruction met K.O. un autre Personnage après celui-ci (`knockOut.then`). **La protection qui joue** — un
 K.O. qu'un effet en cours `cannot` (`ko`, `ko_in_battle`, `ko_by_opponents`, `ko_by_your`, `ko_by_effect`) interdit —
-sert `prevent {seat, card, by}` là où l'état nomme la carte visée : la cible d'un combat gagné, après `clash` et à la
+sert `prevent {seat, card, by, source}` là où l'état nomme la carte visée : la cible d'un combat gagné, après `clash` et à la
 place de `ko` ; la carte qu'une instruction `ko` a désignée (`resolution.current.designated`). Une interdiction
 imprimée (fenêtre `permanent`) n'est pas servie : son issue nomme la carte qui protège, jamais la carte protégée.
 
@@ -809,8 +810,10 @@ pool, `[Jouée]`, `[On Play]`…). **Une réponse à un effet en écrit une**, q
 `effect.choose_count` (`count` : plusieurs cartes, ou une qu'un siège ne voit pas), `effect.choose_nothing`,
 `effect.decline` (la carte de l'effet refusé), `effect.decline_cost` (un coût « You may … : » non payé, `8.3.1.4`, la
 même carte), `effect.pay_cost` (le même coût payé, la même carte), `effect.option` (`count`, le rang de l'option à
-partir de 1), et pour la réponse à un remplacement `effect.replace` (la carte qui remplace) ou `effect.decline` (la carte
-du premier remplacement refusé) ; une instruction facultative appliquée, un nombre annoncé et un ordre gardent l'aveu. **Les cartes qu'un effet déplace en écrivent une par siège ou par
+partir de 1), et pour la réponse à un remplacement `effect.replace` (`number` la carte qui remplace, `instead` le fait
+remplacé, que le texte remplace par son libellé `instead.{id}` du pool : « X : à la place du K.O. ») ou `effect.decline`
+(la carte du premier remplacement refusé), suivie, quand le K.O. refusé a lieu dans le rang, de `battle.ko` (en combat)
+ou `effect.ko` (par un effet), au siège du Personnage mis K.O. ; une instruction facultative appliquée, un nombre annoncé et un ordre gardent l'aveu. **Les cartes qu'un effet déplace en écrivent une par siège ou par
 carte**, à la place de leur premier mouvement ([`EffectCardLines`](../../Service/GameSetup/Journal/EffectCardLines.php)) :
 `effect.draw`, `effect.discard`, `effect.mill`, `effect.search`, `effect.to_deck_count` (`subject`, `count`) ;
 `effect.to_hand`, `effect.to_deck`, `effect.ko`, `effect.trash` (`number`, `cardname`) ; `effect.play`, `effect.reveal`
