@@ -9,7 +9,9 @@ use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectAnswerApplier;
 use App\Plugin\OnePieceCardGame\Game\Resolve\KoReplacements;
 use App\Plugin\OnePieceCardGame\Game\State\Battle;
+use App\Plugin\OnePieceCardGame\Game\State\BattleStep;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
+use App\Plugin\OnePieceCardGame\Game\State\EffectResolution;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\PendingKnockOut;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
@@ -34,7 +36,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * <a id="refuse"></a>
  * **Declined** (`decline`): no move of its own — its `effect` keeps `not_activated` —; when the other seat is asked in
  * turn (8.1.3.4.2), nothing else; when the K.O. then happens, `ko {card}`, the `don` of its DON!! and its `move` to the
- * trash; a departure, its `move`; a damage declined is dealt at the next imposed rank, which stays `partial`.
+ * trash; a departure, its `move`; a damage declined is dealt at the next imposed rank
+ * ([`DamageSteps#repris`](DamageSteps.php#repris)).
  *
  * Its `effect` moves (`EffectSteps`) come first, as in every rank. A rank where the same instruction K.O.s another
  * Character after this one (`knockOut.then`), where another K.O. waits after it, or whose difference the moves do not
@@ -58,6 +61,51 @@ final class ReplacementSteps
         }
 
         return null === $ko->to ? self::KO : self::LEAVE;
+    }
+
+    /**
+     * <a id="demande"></a>
+     * **The rank that poses the request of a replacement in a battle** (8.1.3.4.1, one-piece E5/5.2.5): the battle
+     * `$battle` at rest compared in it, then — `damage` — kept at its Damage step with its damages to deal and
+     * `replacement: asked`, the `choice` request posed to the defender about nothing (the battle is its subject), the
+     * effect resolution unchanged; or — `ko` — kept at its End step, the K.O. of its target waiting
+     * (`resolution.knockOut` that target alone, by no effect, nothing else of the resolution changed), the `choice`
+     * request about that target. The damage and the K.O. that wait move nothing: the rank says the comparison alone
+     * ([`DamageSteps`](DamageSteps.php#demande)). Null when the two states are not one of them.
+     */
+    public static function asked(GameState $before, GameState $after, Battle $battle, int $defender): ?string
+    {
+        $kept = $after->battle;
+        $pending = $after->pending;
+        if (null === $kept || $kept->attacker !== $battle->attacker || $kept->target !== $battle->target
+            || null !== $kept->checked || RequestKind::Choice !== $pending?->kind
+            || json_encode($before->effects->toArray()) !== json_encode($after->effects->toArray())) {
+            return null;
+        }
+        $leader = in_array($battle->target, $before->seat($defender)->zone(ZoneKind::Leader)->ids(), true);
+        if ($leader) {
+            return BattleStep::Damage === $kept->step && Battle::ASKED === $kept->replacement
+                && in_array($kept->damages, [1, 2], true) && $defender === $pending->seat && [] === $pending->about
+                && json_encode($before->resolution->toArray()) === json_encode($after->resolution->toArray())
+                ? self::DAMAGE : null;
+        }
+        $ko = $after->resolution->knockOut;
+        $waiting = new PendingKnockOut($defender, (string) $battle->target, null);
+        $resolution = $after->resolution;
+        $without = new EffectResolution(
+            $resolution->queue,
+            $resolution->current,
+            $resolution->outcomes,
+            $resolution->outside,
+            $resolution->activated,
+            null,
+            $resolution->revealed,
+        );
+
+        return BattleStep::End === $kept->step && null === $kept->replacement && null === $kept->damages
+            && $ko?->toArray() === $waiting->toArray() && [$waiting->card] === $pending->about
+            && json_encode($before->resolution->toArray()) === json_encode($without->toArray())
+            ? self::KO : null;
     }
 
     /** @return list<StepMove>|null [above](#remplace), null for another fact or a rank not said in full */

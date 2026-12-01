@@ -577,8 +577,7 @@ activé `move` de `life` à `outside` (la carte révélée hors de toute zone, `
 imposé qui suit reprend l'étape de Dégât (sans `clash`), en commençant, quand l'effet d'un `[Déclenchement]` activé est
 fini, par `move` d'`outside` à `trash` ([`TriggerSteps`](../../Service/GameSetup/Step/TriggerSteps.php)). Restent
 `partial` : un rang où l'effet d'un `[Déclenchement]` s'applique encore (ses mouvements, dont la carte vers la
-défausse, sont la différence), le rang qui finit sur la demande de remplacement d'un dégât et celui qui reprend
-le dégât après la réponse ([plus bas](#remplacement)), et le rang où un effet « pendant ce combat » se résout avant le
+défausse, sont la différence) et le rang où un effet « pendant ce combat » se résout avant le
 Dégât ([plus bas](#fin-du-combat-et-effet)). **Un effet qui s'ouvre, se résout ou se clôt dans le rang du Dégât ou de
 la Fin** y est dit avec le combat ([plus bas](#fin-du-combat-et-effet)). **Le rang où la partie finit se termine par `game_over`**, `outcome` recopié, qu'il soit
 `partial` ou non ([`EndSteps`](../../Service/GameSetup/Step/EndSteps.php#fin)) : le coup final sert `clash`, les cartes
@@ -697,9 +696,15 @@ un `choose`, et le rang de la dernière désignation sert son `choose` puis les 
 (`decline`) : aucun mouvement propre, son `effect` garde `not_activated` ; quand le K.O. a lieu alors, `ko`, le `don`
 de ses DON!! et son `move` vers la défausse, et le journal écrit après le refus la ligne de ce K.O. ([plus
 bas](#journal)) ; quand l'autre siège est demandé à son tour (`8.1.3.4.2`), rien d'autre.
-Ses `effect` viennent d'abord, comme dans tout rang. Restent `partial` : le rang qui finit sur la demande de
-remplacement (le K.O. ou le dégât qui attend ne déplace rien), celui qui reprend le dégât après la réponse, et un rang
-où la même instruction met K.O. un autre Personnage après celui-ci (`knockOut.then`). **La protection qui joue** — un
+Ses `effect` viennent d'abord, comme dans tout rang. **Le rang qui pose la demande d'un remplacement dans un combat**
+— le dégât au Leader (`battle.replacement: asked`, le combat gardé à son étape de Dégât) ou le K.O. du Personnage
+(`resolution.knockOut`, le combat à son étape de Fin) — sert `clash` seul : ce qui attend ne déplace rien, la demande
+est la clef de l'état ([`DamageSteps#demande`](../../Service/GameSetup/Step/DamageSteps.php#demande)). **Le combat
+repris après la réponse** (`settled`, écrit jusqu'à la fin du combat) se lit comme tout combat repris : les cartes de
+Vie que le dégât refusé prend, le `[Déclenchement]` demandé, la carte d'un `[Déclenchement]` fini vers la défausse, puis
+les `expire` de la Fin ([`DamageSteps#repris`](../../Service/GameSetup/Step/DamageSteps.php#repris)) ; le refus du
+`[Déclenchement]` qui suit sert son `move` ([`TriggerSteps#refuse`](../../Service/GameSetup/Step/TriggerSteps.php#refuse)).
+Reste `partial` un rang où la même instruction met K.O. un autre Personnage après celui-ci (`knockOut.then`). **La protection qui joue** — un
 K.O. qu'un effet en cours `cannot` (`ko`, `ko_in_battle`, `ko_by_opponents`, `ko_by_your`, `ko_by_effect`) interdit —
 sert `prevent {seat, card, by, source}` là où l'état nomme la carte visée : la cible d'un combat gagné, après `clash` et à la
 place de `ko` ; la carte qu'une instruction `ko` a désignée (`resolution.current.designated`). Une interdiction

@@ -19,7 +19,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - **Declined** (`add_to_hand`, option `decline`, 10.1.5.2): `move {card, from: life, to: hand, faceDown: false}` —
  *   « sans la révéler »: the card is named by its place in the hand to the other seat (`StepNames`), exactly as the
  *   Life card of a simple damage (`LifeSteps`). **The secret** ([below](#secret)): nothing else says a question was
- *   asked.
+ *   asked. The outcomes of the rank before (a replacement of the damage declined, E5/5.2.5) are emptied by the fact
+ *   (`Procedure/AdvancingRules`): the resolution is otherwise the same.
  *
  * <a id="active"></a>
  * - **Activated** (`reveal_trigger`, option `activate`, 10.1.5.1, 10.1.5.3): the card revealed and held in no zone —
@@ -58,7 +59,8 @@ final class TriggerSteps
         $life = ['seat' => $fact->seat, 'zone' => ZoneKind::Life->value];
         if (TriggerApplier::DECLINE === $fact->option) {
             $hand = ['seat' => $fact->seat, 'zone' => ZoneKind::Hand->value];
-            $same = json_encode($before->resolution->toArray()) === json_encode($after->resolution->toArray());
+            $was = $before->resolution->withoutOutcomes(); // [above](#refuse): the outcomes a fact empties
+            $same = json_encode($was->toArray()) === json_encode($after->resolution->toArray());
 
             return $same ? [StepMove::card($card, $life, $hand, false, $before, $after)] : null;
         }

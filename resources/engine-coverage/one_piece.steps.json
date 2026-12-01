@@ -14,6 +14,7 @@
         "fact:play_card",
         "fact:reset_idle_turns",
         "fact:respond_to_effect",
+        "fact:respond_to_trigger",
         "imposed:phase",
         "imposed:request",
         "imposed:setup"

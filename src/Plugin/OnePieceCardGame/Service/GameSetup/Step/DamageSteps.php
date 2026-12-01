@@ -50,10 +50,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *
  * <a id="partiel"></a>
  * **What stays `partial`**, each until its fiche: a `[Déclenchement]` whose effect still resolves (ADR 0419, E5/4.19 to
- * E5/4.22), the rank that asks a replacement of the damage and the one that resumes it after the answer (its answer is
- * [`ReplacementSteps`](ReplacementSteps.php)'s, E5/4.27), an
- * effect the damage, the K.O. or the End opened (« when … deals damage », `[En cas de KO]`, « at the end of this
- * battle »): the two states must read as THIS step — the battle lifted with the `main` request posed to the active
+ * E5/4.22), an effect the damage, the K.O. or the End opened (« when … deals damage », `[En cas de KO]`, « at the
+ * end of this battle »): the two states must read as THIS step — the battle lifted with the `main` request posed to the active
  * seat, or kept at its Damage step with the `trigger` request posed to the other; no effect opened (`resolution`
  * unchanged); the effects in progress those before minus the K.O.'d card's and the « this battle » ones, exactly.
  *
@@ -72,6 +70,18 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * **From the Block step too** (E5/5.2.3): a battle at rest at its Block step, not blocked — the effect it waited for
  * resolved there at an earlier rank — crosses the Block step's end, the Counter step and comes to the Damage step the
  * same way, under the same conditions.
+ *
+ * <a id="demande"></a>
+ * **The rank that poses the request of a replacement** (8.1.3.4.1, E5/5.2.5): the battle at rest at its Counter or
+ * Damage step — or crossed from its Attack or Block step — compared, won, then the damage to the Leader or the K.O.
+ * of the Character waiting for the defender's answer ([`ReplacementSteps::asked()`](ReplacementSteps.php#demande)):
+ * `clash`, and nothing more — the damage and the K.O. that wait move nothing, the request is the state's own key.
+ *
+ * <a id="repris"></a>
+ * **The battle resumed after the answer** (E5/5.2.5): `battle.replacement: settled` stays written until the battle
+ * ends; a battle at rest with its damages to deal reads as any battle resumed — the Life cards the damages declined
+ * take (none when the replacement was applied, `damages` 0), the `[Déclenchement]` a Life card asks, the card of a
+ * `[Déclenchement]` done placed on the trash, then the End — the kept battle keeping its `settled`.
  *
  * <a id="tenu"></a>
  * **The battle kept at its End step** (`held()`, E5/5.2.3): the battle compared, a Character K.O.'d, and the effect
@@ -101,9 +111,11 @@ final class DamageSteps
         $before = self::crossed($before, $after);
         $battle = $before->battle;
         $active = $before->activeSeat;
-        if (null === $battle || null === $battle->target || null === $active
-            || !self::atRest($before, $after, $battle, $active)) {
+        if (null === $battle || null === $battle->target || null === $active) {
             return null;
+        }
+        if (!self::atRest($before, $after, $battle, $active)) {
+            return self::asking($before, $after, $battle, $active, $power);
         }
         $released = TriggerSteps::aftermath($before, $after);
         if (null === $released) {
@@ -244,12 +256,46 @@ final class DamageSteps
         $steps = [BattleStep::Counter, BattleStep::Damage, BattleStep::End];
 
         return in_array($battle->step, $steps, true) && null === $before->pending && null === $before->outcome
-            && null === $battle->replacement && null === $battle->checked
+            && self::settled($battle) && null === $battle->checked
             && Phase::Main === $before->phase && Phase::Main === $after->phase && $after->turn === $before->turn
             && $after->activeSeat === $active && null === $after->outcome
             && (self::lifted($after, $active) || self::asked($after, $battle, 1 - $active))
             && (json_encode($before->resolution->toArray()) === json_encode($after->resolution->toArray())
                 || [] !== $before->resolution->outside);
+    }
+
+    /**
+     * [Above](#repris) — no replacement of the damage written, or one settled on a battle that resumes its damages: the
+     * battle goes on as one that never asked.
+     */
+    private static function settled(Battle $battle): bool
+    {
+        return null === $battle->replacement || (Battle::SETTLED === $battle->replacement && null !== $battle->damages);
+    }
+
+    /**
+     * [Above](#demande) — the battle compared, then the request of a replacement posed: `clash` alone, the damage or
+     * the K.O. that waits moving nothing; null when the two states are not it.
+     *
+     * @return list<StepMove>|null
+     */
+    private static function asking(
+        GameState $before,
+        GameState $after,
+        Battle $battle,
+        int $active,
+        ?CurrentPower $power,
+    ): ?array {
+        if (!in_array($battle->step, [BattleStep::Counter, BattleStep::Damage], true) || null === $power
+            || null !== $before->pending || null !== $before->outcome || null !== $after->outcome
+            || null !== $battle->replacement || null !== $battle->damages || null !== $battle->checked
+            || Phase::Main !== $after->phase || $after->turn !== $before->turn
+            || null === ReplacementSteps::asked($before, $after, $battle, 1 - $active)) {
+            return null;
+        }
+        $clash = self::clash($before, $battle, $active, $power);
+
+        return true === $clash?->fields['won'] ? [$clash] : null;
     }
 
     private static function lifted(GameState $after, int $active): bool
@@ -266,7 +312,7 @@ final class DamageSteps
 
         return null !== $kept && BattleStep::Damage === $kept->step && null !== $kept->damages
             && $kept->attacker === $battle->attacker && $kept->target === $battle->target
-            && null === $kept->replacement && null === $kept->checked
+            && $kept->replacement === $battle->replacement && null === $kept->checked
             && RequestKind::Trigger === $after->pending?->kind && $defender === $after->pending->seat
             && null !== $top && [$top] === $after->pending->about;
     }

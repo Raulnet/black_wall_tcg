@@ -33,6 +33,8 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * <a id="remplacements"></a>
  * **The answer to a replacement** ([`ReplacementSteps`](ReplacementSteps.php), E5/4.27) is said in full by `replace`
  * and the moves of its action, or, declined, by the K.O. that then happens; the action's `ko` read in `$texts`.
+ * The imposed rank that poses its request in a battle says the comparison alone, and the battle resumed after it
+ * reads as any other ([`DamageSteps#demande`](DamageSteps.php#demande), E5/5.2.5).
  *
  * <a id="cartes"></a>
  * **The cards an effect moves** ([`EffectCards`](EffectCards.php), E5/4.20) are said in an imposed rank when nothing
