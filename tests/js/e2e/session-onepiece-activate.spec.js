@@ -14,6 +14,11 @@
  *     « Yes » d'un coût facultatif, refusé par les routes jusqu'à la E5/4.24, le cas qui a motivé la fiche ;
  *   - la liste Kaido, graine 1 : `OP17-058`, « [When Attacking] [Once Per Turn] DON!! −1: … » — le tampon
  *     `due.return`.
+ *
+ * LE COÛT FACULTATIF À L'ÉCRAN (E6/4.18.2, E5/4.24.1) : la question d'un « You may … : » nomme son coût servi
+ * (`awaiting.cost`) — « Pay DON!! −1? », « Pay the cost? » et « Cost: … » —, et la désignation des cartes d'un coût
+ * offre « Don't pay » (`decline_cost`, Échap : le coût abandonné, et pour un « You may … : » le « Non » d'un geste)
+ * et « Back » (`choose_nothing` : la question reposée), dans l'ordre servi. Leurs captures vont sous `4.18.2-captures`.
  */
 
 import { expect, test } from '@playwright/test';
@@ -26,6 +31,7 @@ const TEACH = 'black_teach_sabotee_yp_11_08_2026';
 const KAIDO = 'purple_kaido_shimomon_11_12_2026';
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.18-captures';
+const CAPTURES_COST = '../../docs/tasks/one-piece/E6-plateau/4.18.2-captures';
 const HUMAN = `${TAG}op-activate human`;
 const CPU = `${TAG}op-activate cpu`;
 const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
@@ -153,10 +159,10 @@ async function open(page, id, errors, sent) {
     return page.locator('[data-op-board]');
 }
 
-async function shot(page, name) {
+async function shot(page, name, captures = CAPTURES) {
     await page.addStyleTag({ content: '.sf-toolbar, .sf-minitoolbar { display: none !important; }' });
     await page.screenshot({ path: `${SHOTS}/${name}.png` });
-    await page.screenshot({ path: `${CAPTURES}/${name}.png` });
+    await page.screenshot({ path: `${captures}/${name}.png` });
 }
 
 const ask = (board, kind) => board.locator(`[data-ask] [data-ask-kind="${kind}"]`);
@@ -169,8 +175,14 @@ const activation = (served, number) => served.legalActions.find((one) => one.kin
     && numberOf(served, one.designates[0]) === number);
 const choices = (served) => served.legalActions.filter((one) => one.kind === 'choose_target')
     .map((one) => one.designates[0]).sort();
+/** Les refus servis d'une désignation (E5/4.24.1). */
+const refusals = (served) => served.legalActions.filter((one) => ['choose_nothing', 'decline_cost'].includes(one.kind))
+    .map((one) => one.id);
+/** Un rang lu tel qu'il est servi. */
+const rankAt = async (page, id, sequence) => (await api(page, 'get', `/api/sessions/${id}/state?sequence=${sequence}`))
+    .projection;
 
-test('le Leader `OP09-081` : la carte activable au clic, le coût d’une carte de la main, « Don’t pay », puis payé', async ({
+test('le Leader `OP09-081` : la carte activable au clic, le coût d’une carte de la main, « Don’t pay », « Back », puis payé', async ({
     page,
 }) => {
     const errors = [];
@@ -197,10 +209,22 @@ test('le Leader `OP09-081` : la carte activable au clic, le coût d’une carte 
     expect(paying.payment.for.kind).toBe('activate_effect');
     expect(paying.payment.due.cards).toBe(1);
     await expect(target.locator('[data-request-by]')).toHaveText(`To pay for ${await nameOf(board, 'OP09-081')}.`);
-    await expect(target.locator('[data-answer="choose_nothing"]')).toContainText('Don\'t pay');
+    // Les deux refus servis, chacun nommé par ce qu'il fait : « Don't pay » (Échap) et « Back ».
+    expect(refusals(paying).sort()).toEqual(['choose_nothing', 'decline_cost']);
+    await expect(target.locator('[data-answer="decline_cost"]')).toContainText('Don\'t pay');
+    await expect(target.locator('[data-answer="choose_nothing"]')).toHaveText('Back');
     expect(await offered(board)).toEqual(choices(paying));
     await shot(page, 'op-activate-cost-card');
+    await shot(page, 'op-cost-card-refusals', CAPTURES_COST);
+    // « Don't pay » (Échap) : le coût abandonné, la Demande `main` reposée, aucun rang.
     await page.keyboard.press('Escape');
+    await expect(main.locator(`[data-activate][data-answer="${offer.id}"]`)).toBeVisible({ timeout: 60_000 });
+    expect((await state(page, id)).payment).toBeNull();
+    expect(await rankOf(board)).toBe(before.sequence);
+    // « Back » : pour une activation, le même retour à la Demande `main`, aucun rang.
+    await board.locator(`[data-half="bottom"] .op-card[data-id="${leader}"]`).click();
+    await expect(target.locator('[data-answer="choose_nothing"]')).toHaveText('Back', { timeout: 60_000 });
+    await target.locator('[data-answer="choose_nothing"]').click();
     await expect(main.locator(`[data-activate][data-answer="${offer.id}"]`)).toBeVisible({ timeout: 60_000 });
     expect((await state(page, id)).payment).toBeNull();
     expect(await rankOf(board)).toBe(before.sequence);
@@ -210,7 +234,7 @@ test('le Leader `OP09-081` : la carte activable au clic, le coût d’une carte 
     const [paid] = choices(await state(page, id));
     await board.locator(`[data-hand="bottom"] .op-card[data-id="${paid}"]`).click();
     await expect.poll(() => rankOf(board), { timeout: 60_000 }).toBeGreaterThan(before.sequence);
-    expect(sent).toEqual([offer.id, 'choose_nothing', offer.id, `choose_target:${paid}`]);
+    expect(sent).toEqual([offer.id, 'decline_cost', offer.id, 'choose_nothing', offer.id, `choose_target:${paid}`]);
     const after = await state(page, id);
     expect(after.state.seats[0].zones.trash.map((one) => one.id)).toContain(paid);
     expect(after.payment).toBeNull();
@@ -272,23 +296,32 @@ test('`OP09-095` (①) : « Activate » dans la Demande, « Don’t pay », puis
     expect(errors).toEqual([]);
 });
 
-test('`OP17-086` : le « Yes » d’un coût facultatif, son texte servi, puis la carte {Elbaph} choisie paie', async ({
+test('`OP17-086` : « Pay the cost? » nomme le coût servi, le « Yes », la carte {Elbaph} choisie paie : le coût, puis l’effet', async ({
     page,
 }) => {
     const errors = [];
     const sent = [];
     const id = await create(page, [KOALA, ACE], 2, 'koala-086');
     const before = await drive(page, id, askedBy('choice', 'OP17-086'));
+    expect(before.awaiting.cost).toEqual({ due: { rest: 0, return: 0, cards: 1 },
+        parts: [{ kind: 'trash_hand', count: 1 }] });
     const board = await open(page, id, errors, sent);
     const choice = ask(board, 'choice');
     await expect(choice.locator('[data-request-text]')).toContainText('You may trash 1 {Elbaph} type card',
         { timeout: 90_000 });
+    // La question nomme le coût servi, jamais lu du texte de la carte (ADR 0487 point 3, B14).
+    await expect(choice.locator('.op-side__q')).toHaveText('Pay the cost?');
+    await expect(choice.locator('[data-request-cost]')).toHaveText('Cost: trash 1 card(s) from your hand.');
+    await expect(choice.locator('[data-answer="apply_effect"]')).toContainText('Pay the cost');
+    await expect(choice.locator('[data-answer="decline_effect"]')).toContainText('Don\'t pay');
     await shot(page, 'op-activate-may');
+    await shot(page, 'op-cost-may-named', CAPTURES_COST);
     await page.keyboard.press('Enter');
     const target = ask(board, 'target');
     await expect(target.locator('.op-side__q')).toHaveText('Pay the cost: choose 1 card(s)', { timeout: 60_000 });
     const paying = await state(page, id);
     expect(paying.payment.for.kind).toBe('respond_to_effect');
+    expect(refusals(paying).sort()).toEqual(['choose_nothing', 'decline_cost']);
     expect(await offered(board)).toEqual(choices(paying));
     await shot(page, 'op-activate-may-cost');
     const [paid] = choices(paying);
@@ -297,6 +330,45 @@ test('`OP17-086` : le « Yes » d’un coût facultatif, son texte servi, puis l
     expect(sent).toEqual(['apply_effect', `choose_target:${paid}`]);
     const after = await state(page, id);
     expect(after.state.seats[0].zones.trash.map((one) => one.id)).toContain(paid);
+    // Le rang du « Oui » payé, tel qu'il est servi : le mouvement du coût, PUIS l'`effect` de la carte (ADR 0484 point 5).
+    const yes = await rankAt(page, id, before.sequence + 1);
+    const kinds = yes.step.moves.map((one) => one.kind);
+    const effectAt = yes.step.moves.findIndex((one) => one.kind === 'effect' && one.card === before.awaiting.source.card);
+    expect(effectAt).toBeGreaterThan(0);
+    expect(kinds.slice(0, effectAt)).toContain('move');
+    expect(errors).toEqual([]);
+});
+
+test('`OP17-086` : pendant la carte du coût, « Back » repose la question, « Don’t pay » vaut « Non » d’un geste', async ({
+    page,
+}) => {
+    const errors = [];
+    const sent = [];
+    const id = await create(page, [KOALA, ACE], 2, 'koala-086-refusals');
+    const before = await drive(page, id, askedBy('choice', 'OP17-086'));
+    const board = await open(page, id, errors, sent);
+    const choice = ask(board, 'choice');
+    const target = ask(board, 'target');
+    await expect(choice.locator('.op-side__q')).toHaveText('Pay the cost?', { timeout: 90_000 });
+    await page.keyboard.press('Enter');
+    await expect(target.locator('[data-answer="choose_nothing"]')).toHaveText('Back', { timeout: 60_000 });
+    // « Back » : le tampon vidé, la même question reposée, aucun rang.
+    await target.locator('[data-answer="choose_nothing"]').click();
+    await expect(choice.locator('.op-side__q')).toHaveText('Pay the cost?', { timeout: 60_000 });
+    expect((await state(page, id)).payment).toBeNull();
+    expect(await rankOf(board)).toBe(before.sequence);
+    await page.keyboard.press('Enter');
+    await expect(target.locator('[data-answer="decline_cost"]')).toContainText('Don\'t pay', { timeout: 60_000 });
+    // « Don't pay » (Échap) : le « Non » d'un geste — un rang, l'effet non activé, la question ne revient pas.
+    await page.keyboard.press('Escape');
+    await expect.poll(() => rankOf(board), { timeout: 60_000 }).toBeGreaterThan(before.sequence);
+    expect(sent).toEqual(['apply_effect', 'choose_nothing', 'apply_effect', 'decline_cost']);
+    const no = await rankAt(page, id, before.sequence + 1);
+    expect(no.step.moves.find((one) => one.kind === 'effect' && one.card === before.awaiting.source.card)?.outcome)
+        .toBe('not_activated');
+    expect(askedBy('choice', 'OP17-086')(no)).toBe(false);
+    await expect(choice).toHaveCount(0);
+    await shot(page, 'op-cost-declined', CAPTURES_COST);
     expect(errors).toEqual([]);
 });
 
@@ -310,6 +382,11 @@ test('`OP17-058` (`DON!! −1`) : le « Yes », « Return 1 DON!! », la DON!! d
     const board = await open(page, id, errors, sent);
     const choice = ask(board, 'choice');
     await expect(choice.locator('[data-request-text]')).toContainText('DON!! −1', { timeout: 90_000 });
+    // « Pay DON!! −1? » : un coût payé en DON!! se dit par son symbole (B14).
+    expect(before.awaiting.cost.parts).toEqual([{ kind: 'return_don', count: 1 }]);
+    await expect(choice.locator('.op-side__q')).toHaveText('Pay DON!! −1?');
+    await expect(choice.locator('[data-answer="apply_effect"]')).toContainText('Pay DON!! −1');
+    await shot(page, 'op-cost-may-don', CAPTURES_COST);
     await page.keyboard.press('Enter');
     const pay = ask(board, 'pay');
     await expect(pay.locator('.op-side__q')).toHaveText('Return 1 DON!!', { timeout: 60_000 });

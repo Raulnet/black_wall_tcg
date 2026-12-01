@@ -227,7 +227,7 @@ test('Sanji (`OP17-082`) : deux cartes de SA main désignées, « Confirm », la
     expect(errors).toEqual([]);
 });
 
-test('`OP17-086` « You may … » : « No » (Échap) refuse, l’identifiant servi ; « Yes » est offert', async ({ page }) => {
+test('`OP17-086` « You may … » : « Don’t pay » (Échap) refuse, l’identifiant servi ; « Pay the cost » est offert', async ({ page }) => {
     const errors = [];
     const sent = [];
     const id = await create(page, [KOALA, ACE], 2, 'may');
@@ -235,9 +235,11 @@ test('`OP17-086` « You may … » : « No » (Échap) refuse, l’identifiant s
     const board = await open(page, id, errors, sent);
     await posed(page, board, id, 'choice');
     const choice = ask(board, 'choice');
-    await expect(choice.locator('.op-side__q')).toHaveText('Apply this effect?');
-    await expect(choice.locator('[data-answer="apply_effect"]')).toHaveText('Yes Enter');
-    await expect(choice.locator('[data-answer="decline_effect"]')).toHaveText('No Esc');
+    // Le « oui ou non » d'un effet dont un coût précède l'effet le nomme (`awaiting.cost`, E6/4.18.2) ; un « You may »
+    // sans coût garde « Apply this effect? », « Yes » et « No » (tests unitaires `session-onepiece-request.test.js`).
+    await expect(choice.locator('.op-side__q')).toHaveText('Pay the cost?');
+    await expect(choice.locator('[data-answer="apply_effect"]')).toHaveText('Pay the cost Enter');
+    await expect(choice.locator('[data-answer="decline_effect"]')).toHaveText('Don\'t pay Esc');
     await expect(board.locator('.op-card.fx-select')).toHaveCount(0);
     await shot(page, 'op-request-may');
     const rank = await rankOf(board);

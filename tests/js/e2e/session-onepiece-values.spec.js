@@ -9,16 +9,19 @@
  * rangs viennent d'une sonde non suivie qui a joué cette politique sur les graines 1 à 6, huit paires de listes (fiche
  * 4.14, mesures) ; la page ouverte au rang d'avant joue elle-même le rang nommé :
  *
- *   - une PUISSANCE −2000 « ce tour » posée par le CPU : Barbe Noire contre Kaido, graine 3, rang 185 (la politique
- *     des 4.10 à 4.13, `decline`), retombée à la fin du tour, rang 191 ;
+ *   - une PUISSANCE −2000 « ce tour » posée par le CPU sur une carte qui imprime sa puissance : Barbe Noire contre
+ *     Kaido, graine 2 (la politique des 4.10 à 4.13, `decline`), retombée à la fin du tour — la graine 3 ne la sert
+ *     plus que sur Doc Q (`OP09-090`, puissance « - », fiche E6/4.18.2) ;
  *   - un COÛT −3 « ce tour » sur un Personnage adverse : Barbe Noire contre Kaido, graine 4 ;
- *   - une INTERDICTION d'attaquer posée par le CPU : Kaido contre Robin, graine 1 ;
+ *   - une INTERDICTION d'attaquer posée par le CPU : Barbe Noire contre Robin, graine 3 (Kaido contre Robin, graine 1,
+ *     se termine avant elle depuis la E5/4.24.1, et les graines 2 à 9 aussi — fiche E6/4.18.2) ;
  *   - les `[Jouée]` du CPU ANNULÉS, une marque sur un joueur : Barbe Noire contre Kaido, graine 2 ;
  *   - un `[Une fois par tour]` UTILISÉ par le CPU : Kaido contre Koala, graine 2 (Barbe Noire contre Koala n'en sert
  *     plus sur les graines 1 à 6).
  *
- * Seule la puissance (politique `decline`, qui n'active rien) fige encore ses rangs. Les quatre autres ne figent plus de
- * numéro : une première partie, conduite par les routes, TROUVE le rang par son contenu (le premier pas qui sert ce
+ * Aucun scénario ne fige plus de numéro : la puissance, figée aux rangs 185 et 191 jusqu'à la E5/4.24.1 (le CPU qui
+ * refuse de payer pendant les cartes d'un coût joue une autre partie, fiche E6/4.18.2), est trouvée comme les quatre
+ * autres — une première partie, conduite par les routes, TROUVE le rang par son contenu (le premier pas qui sert ce
  * mouvement — et, pour le coût, le premier qui sert son `expire`), puis une seconde partie de même graine, rejouée à
  * l'identique, est conduite jusqu'au rang d'avant et la page joue le rang trouvé. Les rangs figés de la 4.14 (88 et
  * 105, 102, 123, 107) ont cessé de venir à la E5/4.24 (`66289a26`) : le coût d'une activation, refusé jusque-là
@@ -47,13 +50,22 @@ const KAIDO = 'purple_kaido_shimomon_11_12_2026';
 const KOALA = 'koala_hand_cream_11_10_2026';
 const ROBIN = 'robin_dalen_11_12_2026';
 
-const POWER = { decks: [BLACK, KAIDO], seed: 3, rank: 185, fall: 191, policy: 'decline' };
+// Les cartes des listes dont le corpus n'imprime pas de puissance (« - », `power: null`) : la puce n'a rien à quoi se
+// comparer, la question de la puissance non imprimée est ouverte (E5/3.1 `#la-puissance-non-imprimee`).
+const UNPRINTED_POWER = ['OP09-089', 'OP09-090', 'OP09-106', 'EB05-056', 'EB05-057', 'OP16-034', 'OP16-049'];
+const numberIn = (projection, id) => projection.state.seats.flatMap((seat) => Object.values(seat.zones)
+    .filter(Array.isArray).flat()).find((one) => one?.id === id)?.card ?? null;
+const POWER = { decks: [BLACK, KAIDO], seed: 2, policy: 'decline',
+    // `projection` : le rang qui sert le mouvement — la carte baissée a une puissance imprimée (fiche E6/4.18.2).
+    at: (move, projection) => move.kind === 'power' && move.amount === -2000 && move.until === 'this_turn'
+        && move.seat === 1 && !UNPRINTED_POWER.includes(numberIn(projection, move.card)),
+    ends: (move, power) => move.kind === 'expire' && move.modifies === 'power' && move.cards?.includes(power.card) };
 // `at` : le mouvement que le rang cherché sert ; `ends` : celui qui le fait retomber (son `expire`).
 const COST = { decks: [BLACK, KAIDO], seed: 4, policy: 'accept',
     at: (move) => move.kind === 'cost' && move.amount === -3 && move.until === 'this_turn'
         && move.card?.startsWith('s1-'),
     ends: (move, cost) => move.kind === 'expire' && move.modifies === 'cost' && move.cards?.includes(cost.card) };
-const CANNOT = { decks: [KAIDO, ROBIN], seed: 1, policy: 'accept',
+const CANNOT = { decks: [BLACK, ROBIN], seed: 3, policy: 'accept',
     at: (move) => move.kind === 'mark' && move.modifies === 'cannot' && move.name === 'attack' && move.seat === 1 };
 const NEGATE = { decks: [BLACK, KAIDO], seed: 2, policy: 'accept',
     at: (move) => move.kind === 'mark' && move.modifies === 'negate' && move.name === 'on_play' && move.player === 1 };
@@ -258,11 +270,12 @@ const state = async (page, id, sequence) => (await api(page, 'get',
 async function survey(page, scenario, label) {
     const id = await create(page, scenario.decks, scenario.seed, `${label} survey`);
     const serves = (test) => (projection) => (projection.step?.moves ?? []).some(test);
-    const found = await drive(page, id, serves(scenario.at), scenario.policy);
+    const found = await drive(page, id, (projection) => (projection.step?.moves ?? [])
+        .some((move) => scenario.at(move, projection)), scenario.policy);
     if (!scenario.ends) {
         return { ...scenario, rank: found.sequence };
     }
-    const hit = found.step.moves.find(scenario.at);
+    const hit = found.step.moves.find((move) => scenario.at(move, found));
     const ended = await drive(page, id, serves((move) => scenario.ends(move, hit)), scenario.policy);
 
     return { ...scenario, rank: found.sequence, fall: ended.sequence };
@@ -338,26 +351,27 @@ test('5.2.10 une puissance −2000 « ce tour » : la puce baisse, l’écart s�
     async ({ page }) => {
         test.setTimeout(1_200_000);
         const errors = [];
-        const { id, board, served } = await playRank(page, POWER, 'power', errors);
-        const power = moveOf(served, 'power');
+        const scenario = await survey(page, POWER, 'power');
+        const { id, board, served } = await playRank(page, scenario, 'power', errors);
+        const power = served.step.moves.find((move) => scenario.at(move, served));
         expect([power.amount, power.until]).toEqual([-2000, 'this_turn']);
         await expect.poll(async () => (await marks(page, 'delta')).some((entry) => entry[1] === power.card
             && entry[2] === '−2000'), { timeout: 60_000, intervals: [50] }).toBe(true);
         expect((await marks(page, 'calc')).some((entry) => /−2000 · this turn$/.test(entry[1]))).toBe(true);
         await shot(page, 'op-values-power');
         // La fin du tour : la page joue l'`expire`, la puissance remonte de l'écart.
-        await reach(page, board, id, POWER.fall, POWER.policy, errors);
-        const end = await state(page, id, POWER.fall);
+        await reach(page, board, id, scenario.fall, scenario.policy, errors);
+        const end = await state(page, id, scenario.fall);
         expect(moveOf(end, 'expire')).toMatchObject({ modifies: 'power', cards: [power.card] });
         await expect.poll(async () => (await marks(page, 'delta')).some((entry) => entry[1] === power.card
             && entry[2] === '+2000'), { timeout: 60_000, intervals: [50] }).toBe(true);
         await shot(page, 'op-values-power-fall');
         // Le rendu direct du rang de la puissance posée : la même puce, « en baisse », sans animation.
-        const again = await direct(page, id, POWER.rank, errors);
+        const again = await direct(page, id, scenario.rank, errors);
         await expect(card(again, power.card).locator('.op-card__pow'))
             .toHaveText(String(served.derived[power.card].power));
         await expect(card(again, power.card).locator('.op-card__pow')).toHaveClass(/is-down/);
-        const later = await direct(page, id, POWER.fall, errors);
+        const later = await direct(page, id, scenario.fall, errors);
         await expect(card(later, power.card).locator('.op-card__pow')).not.toHaveClass(/is-down/);
         expect(errors).toEqual([]);
     });
