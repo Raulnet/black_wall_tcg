@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Service\GameSetup;
+
+use App\Core\Game\Entity\Game;
+use App\Core\Session\Entity\GameSession;
+use App\Core\Session\SeatRequest;
+use App\Core\Session\StartedSession;
+use App\Plugin\OnePieceCardGame\Game\Declared\Declaration;
+use App\Plugin\OnePieceCardGame\Game\Declared\DeclaredDraws;
+use App\Plugin\OnePieceCardGame\Game\Policy\DeclaredAnswers;
+
+/**
+ * THE factory of a declared One Piece game (one-piece E5/5.4, ADR 0493, ADR 0495): a session WITHOUT a seed
+ * (`rng_seed` null, `seed: null` in its state, contract 1.2) whose draws and CPU answers are those of a `Declaration`.
+ *
+ * <a id="test-seul"></a>
+ * **The `test` environment only** (ADR 0495, point 3): it receives `%kernel.environment%` and `start()` THROWS
+ * `OnePieceDeclaredOutsideTests` anywhere else — the service exists in every container, it starts nothing there. It
+ * is the only file of `src/` that builds `DeclaredDraws` or `DeclaredAnswers` (`OnePieceDeclaredGamesTest`). The tool
+ * that records the fixtures of the e2e (task 242) reaches it by running under `APP_ENV=test`.
+ *
+ * <a id="a-cote"></a>
+ * **The declaration is held HERE, beside the session, for the life of the process** — by session id, never in the
+ * state (a key more would be a version more): `OnePieceEngine` asks it for the referee and the CPU policy of a
+ * session. A process that did not start the session holds nothing for it: the session has no seed, and its first draw
+ * or CPU answer THROWS `Undeclared` (point 2: declared for ever, no fallback on chance).
+ */
+final class OnePieceDeclaredGames
+{
+    /** @var array<int, OnePieceDeclaredGame> by session id */
+    private array $games = [];
+
+    public function __construct(
+        private readonly OnePieceSessionSetup $setup,
+        private readonly string $environment,
+    ) {
+    }
+
+    /**
+     * `OnePieceSessionSetup::start()` with no seed, then the declaration held for the session.
+     *
+     * @param array<int, SeatRequest> $seats
+     *
+     * @throws OnePieceDeclaredOutsideTests outside the `test` environment
+     */
+    public function start(Game $game, array $seats, Declaration $declaration, string $matchId): StartedSession
+    {
+        if ('test' !== $this->environment) {
+            throw new OnePieceDeclaredOutsideTests($this->environment);
+        }
+        $started = $this->setup->start($game, $seats, null, $matchId);
+        $id = $started->session->getId() ?? throw new \LogicException('A started session has an id.');
+        $this->games[$id] = new OnePieceDeclaredGame(new DeclaredDraws($declaration->draws), [
+            new DeclaredAnswers(0, $declaration->answers[0]),
+            new DeclaredAnswers(1, $declaration->answers[1]),
+        ]);
+
+        return $started;
+    }
+
+    /** What the session plays instead of chance, or null: it was not started declared by this process. */
+    public function of(GameSession $session): ?OnePieceDeclaredGame
+    {
+        $id = $session->getId();
+
+        return null === $id ? null : $this->games[$id] ?? null;
+    }
+}

@@ -9,6 +9,8 @@ use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Entity\SeatController;
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Core\Session\Service\DecisionJournal;
+use App\Plugin\OnePieceCardGame\Game\Declared\DeclarationRefused;
+use App\Plugin\OnePieceCardGame\Game\Declared\Undeclared;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\PaymentBuffer;
 use App\Plugin\OnePieceCardGame\Game\Request\ActionKind;
@@ -63,7 +65,7 @@ final readonly class OnePieceSessionAnswer
     public function apply(GameSession $session, string $actionId, int $bySeat): GameSnapshot
     {
         [$latest, $state] = $this->states->latest($session);
-        $referee = $this->engine->referee();
+        $referee = $this->engine->referee($session);
         $refuse = fn (string $rule, string $reason, OnePieceRefusal $code, ?Offer $offer = null): never => $this->refuse(
             $session,
             $latest,
@@ -93,7 +95,13 @@ final readonly class OnePieceSessionAnswer
 
             return $this->kept($session, $latest, $buffer, $next);
         }
-        $ruling = $referee->answer($game, $bySeat, $actionId);
+        try {
+            $ruling = $referee->answer($game, $bySeat, $actionId);
+        } catch (Undeclared|DeclarationRefused $exception) { // a session without a seed (ADR 0495)
+            $declaration = OnePieceCpuAnswer::declaration($exception);
+            $code = OnePieceRefusal::from($declaration->refusalCode);
+            $refuse($declaration->rule, $declaration->getMessage(), $code, $offer);
+        }
         $action = $ruling->verdict->action
             ?? $refuse((string) $ruling->verdict->rule, (string) $ruling->verdict->reason, $code, $offer);
         if (!$ahead->allows($state, $action)) {
@@ -131,7 +139,7 @@ final readonly class OnePieceSessionAnswer
             return $this->kept($session, $latest, $after->buffer, $after->buffer->isEmpty() ? $back : $ahead);
         }
         $seat = (int) $after->buffer->for?->seat;
-        $referee = $this->engine->referee();
+        $referee = $this->engine->referee($session);
         $used = [];
         foreach ($ahead->seat === $seat ? $ahead->dons : [] as $don) {
             $engaged = $referee->answer($after, $seat, ActionKind::EngageDon->value . ':' . $don);
@@ -192,7 +200,7 @@ final readonly class OnePieceSessionAnswer
         $fact = $game->log->facts[0] ?? throw new \LogicException('An accepted answer records one fact.');
         $extra = [];
         if (null === $offer) {
-            $offer = $this->engine->referee()->offer(new LiveGame($before));
+            $offer = $this->engine->referee($session)->offer(new LiveGame($before));
             $extra = ['answers' => [(string) $fact->answers, $actionId]];
             $actionId = (string) $fact->answers;
         }

@@ -11,8 +11,11 @@ use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Entity\SeatController;
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Core\Session\Service\DecisionJournal;
+use App\Plugin\OnePieceCardGame\Game\Declared\DeclarationRefused;
+use App\Plugin\OnePieceCardGame\Game\Declared\Undeclared;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Policy\PolicyName;
+use App\Plugin\OnePieceCardGame\Game\Policy\SeatPolicy;
 use App\Plugin\OnePieceCardGame\Game\Procedure\ImposedStep;
 use App\Plugin\OnePieceCardGame\Game\Referee;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
@@ -35,6 +38,12 @@ use App\Plugin\OnePieceCardGame\Game\State\StatePolicy;
  * and written into the state its fact gives (`policyPicks`, `State/StatePolicy`, ADR 0372): the same seed plays the
  * same game as `onepiece:game:draft`, and a state taken back by `/rollback` resumes the CPU on the same draws.
  * A request for a HUMAN seat: nothing, `null` — `project()` says who is awaited.
+ *
+ * <a id="declaree"></a>
+ * **A session this process started declared** (`OnePieceDeclaredGames`, one-piece E5/5.4, ADR 0495) advances on the
+ * referee that draws on its declaration, and its CPU seats answer by their declared policy (`decided_by: declared`),
+ * whatever their behaviour column says; a draw or an answer the declaration does not hold is refused
+ * (`undeclared`, `declaration_refused`) and writes nothing.
  */
 final readonly class OnePieceSessionAdvance
 {
@@ -52,8 +61,21 @@ final readonly class OnePieceSessionAdvance
     /** @throws SessionActionRefusedException */
     public function advance(GameSession $session): ?AdvancedStep
     {
+        try {
+            return $this->advanced($session);
+        } catch (Undeclared|DeclarationRefused $exception) { // a session without a seed (ADR 0495)
+            throw OnePieceCpuAnswer::declaration($exception);
+        }
+    }
+
+    /**
+     * @throws SessionActionRefusedException
+     * @throws Undeclared|DeclarationRefused  a draw of a session without a seed, which its declaration does not hold
+     */
+    private function advanced(GameSession $session): ?AdvancedStep
+    {
         $state = $this->states->latest($session)[1];
-        $referee = $this->engine->referee();
+        $referee = $this->engine->referee($session);
         $step = $referee->step($state);
         if (null !== $step) {
             return $this->imposed($session, $referee, $state, $step);
@@ -100,16 +122,12 @@ final readonly class OnePieceSessionAdvance
     private function cpu(GameSession $session, Referee $referee, GameState $state, GameSessionSeat $seat): AdvancedStep
     {
         $index = $seat->getPosition();
-        $policy = PolicyName::tryFrom((string) $seat->getBehaviour()) ?? throw new SessionActionRefusedException(
-            sprintf('The CPU at seat %d plays "%s", which One Piece does not offer.', $index, $seat->getBehaviour()),
-            'ADR 0365',
-            OnePieceRefusal::UnknownBehaviour->value,
-        );
+        $policy = $this->policy($session, $seat);
         $game = new LiveGame($state);
         $offer = $referee->offer($game) ?? throw new \LogicException('A pending request has an offer.');
         $chance = StatePolicy::chance($state, $index);
         $againstCpu = !self::seat($session, 1 - $index)->isHuman(); // ADR 0481, point 2
-        $decision = OnePieceCpuAnswer::answer($referee, $game, $offer, $policy->policy(), $chance, $againstCpu);
+        $decision = OnePieceCpuAnswer::answer($referee, $game, $offer, $policy, $chance, $againstCpu);
         $fact = $decision->fact();
         $after = StatePolicy::picked($decision->game->state, $decision->chance);
         $snapshot = $this->written($session, $state, $after);
@@ -118,7 +136,7 @@ final readonly class OnePieceSessionAdvance
             $fact,
             $decision->answers[0],
             SeatController::Cpu,
-            $policy->value,
+            $policy->name()->value,
             $offer,
             ['answers' => $decision->answers],
         );
@@ -131,10 +149,38 @@ final readonly class OnePieceSessionAdvance
             kind: $fact->kind->value,
             rule: $fact->kind->rule(),
             seatIndex: $index,
-            decidedBy: $policy->value,
+            decidedBy: $policy->name()->value,
             detail: $row->detail,
             endsTurn: $after->turn !== $state->turn,
         );
+    }
+
+    /**
+     * The policy of a CPU seat: the declared one of a session this process started declared ([below](#declaree)),
+     * else the one its behaviour names.
+     *
+     * @throws SessionActionRefusedException
+     */
+    private function policy(GameSession $session, GameSessionSeat $seat): SeatPolicy
+    {
+        $declared = $this->engine->declared($session);
+        if (null !== $declared) {
+            return $declared->answers($seat->getPosition());
+        }
+        $name = PolicyName::tryFrom((string) $seat->getBehaviour());
+        if (null === $name || PolicyName::Declared === $name) {
+            throw new SessionActionRefusedException(
+                sprintf(
+                    'The CPU at seat %d plays "%s", which One Piece does not offer.',
+                    $seat->getPosition(),
+                    $seat->getBehaviour(),
+                ),
+                'ADR 0365',
+                OnePieceRefusal::UnknownBehaviour->value,
+            );
+        }
+
+        return $name->policy();
     }
 
     /**

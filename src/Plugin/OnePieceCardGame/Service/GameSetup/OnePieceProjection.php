@@ -9,6 +9,7 @@ use App\Core\Session\Entity\GameSnapshot;
 use App\Plugin\OnePieceCardGame\Game\End\IdleTurns;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\PaymentBuffer;
+use App\Plugin\OnePieceCardGame\Game\Referee;
 use App\Plugin\OnePieceCardGame\Game\Request\Arrangement;
 use App\Plugin\OnePieceCardGame\Game\Request\Offer;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
@@ -80,7 +81,7 @@ final readonly class OnePieceProjection
             $state = GameStateVersion::read($snapshot->getSchemaVersion(), $snapshot->getState());
             $resumable = false;
         }
-        $referee = $this->engine->referee();
+        $referee = $this->engine->referee($session);
         $atRest = !$resumable || null === $referee->step($state);
         [$buffer, $ahead] = $resumable
             ? $this->payments->forSnapshot($session, $snapshot)
@@ -103,7 +104,7 @@ final readonly class OnePieceProjection
                 ->of($state, $forSeat) : [],
             'awaiting' => $masked && !$asked && !OnePieceHiddenCards::publicRequest($state)
                 ? null
-                : $this->awaiting($offer, $buffer, $state, $forSeat),
+                : $this->awaiting($referee, $offer, $buffer, $state, $forSeat),
             'legalActions' => $asked ? OnePieceLegalActions::of(
                 $offer,
                 $state,
@@ -130,8 +131,13 @@ final readonly class OnePieceProjection
      *
      * @return array<string, mixed>|null
      */
-    private function awaiting(?Offer $offer, PaymentBuffer $buffer, GameState $state, ?int $forSeat): ?array
-    {
+    private function awaiting(
+        Referee $referee,
+        ?Offer $offer,
+        PaymentBuffer $buffer,
+        GameState $state,
+        ?int $forSeat,
+    ): ?array {
         $awaiting = $offer?->request->toArray();
         $payer = $buffer->for?->seat;
         if (null === $offer || null === $awaiting) {
@@ -143,7 +149,7 @@ final readonly class OnePieceProjection
 
             return RequestKind::Target !== $offer->request->kind ? $served : [
                 ...$served,
-                'next' => (new OnePieceNextRequest($this->engine->referee(), $request))
+                'next' => (new OnePieceNextRequest($referee, $request))
                     ->of($served, $offer, $state, $forSeat),
             ];
         }

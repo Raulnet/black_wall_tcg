@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Service\GameSetup;
 
+use App\Core\Session\Entity\GameSession;
 use App\Plugin\OnePieceCardGame\Game\Battle\AttackBans;
 use App\Plugin\OnePieceCardGame\Game\Battle\AttackRights;
 use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
@@ -25,14 +26,40 @@ final class OnePieceEngine
 {
     private ?Referee $referee = null;
 
+    /** @var array<int, Referee> the referee of each declared session, by its object id */
+    private array $declaredReferees = [];
+
     private ?Readers $readers = null;
 
     private ?AttackRights $rights = null;
     private ?ArtefactFiles $texts = null;
 
-    public function referee(): Referee
+    public function __construct(private readonly ?OnePieceDeclaredGames $declared = null)
     {
+    }
+
+    /**
+     * The referee of `$session`: the one of every game with a seed, or — for a session this process started declared
+     * (`OnePieceDeclaredGames`, one-piece E5/5.4, ADR 0495) — the one that draws on its declaration.
+     */
+    public function referee(?GameSession $session = null): Referee
+    {
+        $declared = $this->declared($session);
+        if (null !== $declared) {
+            return $this->declaredReferees[spl_object_id($declared)] ??= DraftRules::referee(
+                new TrackedCorpus(),
+                new ArtefactFiles(),
+                $declared->draws,
+            )->stepwise();
+        }
+
         return $this->referee ??= DraftRules::referee(new TrackedCorpus())->stepwise();
+    }
+
+    /** What a session started declared by this process plays instead of chance, or null. */
+    public function declared(?GameSession $session): ?OnePieceDeclaredGame
+    {
+        return null === $session ? null : $this->declared?->of($session);
     }
 
     /** The readers of what a card is now (`Effect/Readers`) — the values the projection serves (E5/4.5). */

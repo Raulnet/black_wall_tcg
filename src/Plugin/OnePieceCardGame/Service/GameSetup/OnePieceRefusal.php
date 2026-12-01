@@ -32,6 +32,15 @@ enum OnePieceRefusal: string
     /** A CPU seat whose behaviour the plugin does not offer. */
     case UnknownBehaviour = 'unknown_behaviour';
 
+    /**
+     * A game without a seed met a draw or a CPU answer its declaration does not hold (ADR 0495, point 2): declared for
+     * ever, it stops — `Game/Declared/Undeclared`.
+     */
+    case Undeclared = 'undeclared';
+
+    /** A declared draw or CPU answer the game refuses where it is read — `Game/Declared/DeclarationRefused`. */
+    case DeclarationRefused = 'declaration_refused';
+
     /** The state names other CardAst artefacts than those served: it re-reads, it does not resume (ADR 0366). */
     case OtherArtefacts = 'other_artefacts';
 }

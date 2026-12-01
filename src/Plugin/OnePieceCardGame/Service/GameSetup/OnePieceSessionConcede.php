@@ -64,7 +64,7 @@ final readonly class OnePieceSessionConcede implements GameSessionConcedeInterfa
                 $bySeat,
             ), OnePieceRefusal::GameNotStarted);
         }
-        $over = $this->engine->referee()->concede(new LiveGame($state), $bySeat);
+        $over = $this->engine->referee($session)->concede(new LiveGame($state), $bySeat);
         $fact = $over->log->facts[0] ?? throw new \LogicException('A concession records one fact.');
         $snapshot = $this->states->write($session, $over->state);
         $this->payments->drop($session);

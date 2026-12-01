@@ -93,7 +93,7 @@ final class DeclaredDrawsTest extends TestCase
                 $draw();
                 self::fail($label . ' was drawn.');
             } catch (Undeclared|DeclarationRefused $exception) {
-                self::assertInstanceOf($class, $exception, $label);
+                self::assertSame($class, $exception::class, $label);
             }
         }
     }

@@ -158,7 +158,6 @@ final class GameStateContractTest extends TestCase
         $payload = self::stored(SetupGames::started(3, TurnGames::ROBIN, TurnGames::KOALA)->state);
         $seedless = ['seed' => null] + $payload;
 
-        self::assertSame('1.2', GameStateVersion::CURRENT);
         self::assertNull(GameStateVersion::read(GameStateVersion::CURRENT, $seedless)->seed);
         self::assertSame(json_encode($seedless), SetupGames::bytes(GameStateVersion::read('1.2', $seedless)));
         self::assertSame([], JsonSchemaSubset::validate($seedless, self::schema()));

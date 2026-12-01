@@ -152,6 +152,12 @@ services:
         arguments:
             $environment: '%kernel.environment%'
 
+    # One Piece E5/5.4 (ADR 0495) : sa propre fabrique de parties déclarées, `test` seul — rien de commun avec celle
+    # de Riftbound au-dessus (ADR 0064)
+    App\Plugin\OnePieceCardGame\Service\GameSetup\OnePieceDeclaredGames:
+        arguments:
+            $environment: '%kernel.environment%'
+
     # Comment un siège CPU répond à la 444. Un alias explicite bien qu'il n'y ait qu'une
     # implémentation : le jour où une seconde politique de paiement existe, c'est ici qu'on choisit,
     # et le défaut ne doit pas basculer par effet de bord d'un autowiring qui cesse de deviner.
