@@ -959,6 +959,8 @@ js-e2e-full: e2e-server ## Run the whole Playwright suite, @long included (the p
 # partie neuve et ne relit qu'elle — vérifié fichier par fichier dans la task-241, qui dit aussi ce qui
 # reste en série : Riftbound (ses plateaux pré-montés se reprennent par retour arrière), et
 # `deck-build-onepiece.spec.js` (il suit le jeu mémorisé dans la session de connexion, que tous partagent).
+# Un plateau pré-monté One Piece (`scenarios/onepiece-*.json`) n'est repris que par UN test d'un seul fichier,
+# ce que `tests/js/unit/e2e-onepiece-staged.test.js` garde (one-piece E6/4.38.1).
 #
 # Le serveur est REDÉMARRÉ à chaque passage, et non idempotent comme `e2e-server` : son nombre de
 # processus se fixe au démarrage, donc un serveur resté d'un passage à 8 servirait un `WORKERS=4` à 8.
