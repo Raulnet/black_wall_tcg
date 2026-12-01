@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**431 ADR.**
+**433 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -437,3 +437,5 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0492](0492-un-scenario-e2e-part-d-un-snapshot-enregistre-en-fixture-cree-par-une-partie-reelle-il-ne-rejoue-pas-la-partie.md) | 2026-12-02 | acceptée | Un scénario e2e part d'un snapshot enregistré en fixture, créé par une partie réelle ; il ne rejoue pas la partie |
 | [0493](0493-une-partie-one-piece-se-cree-sous-une-graine-nulle-avec-des-pioches-declarees-pour-les-fixtures-des-tests.md) | 2026-12-02 | acceptée | Une partie One Piece se crée sous une graine nulle, avec des pioches déclarées, pour les fixtures des tests |
 | [0494](0494-les-scenarios-e2e-reviennent-par-retour-arriere-a-un-point-d-une-partie-de-fixture-partagee-un-minimum-de-snapshots.md) | 2026-12-02 | acceptée | Les scénarios e2e reviennent par retour arrière à un point d'une partie de fixture partagée : un minimum de snapshots |
+| [0495](0495-la-graine-nulle-one-piece-est-null-contrat-d-etat-1-2-et-rng-seed-nullable-dans-le-core.md) | 2026-12-01 | acceptée | La graine nulle One Piece est `null` : contrat d'état 1.2 et `rng_seed` nullable dans le Core ; les cinq réponses de la fiche E5/5.4 |
+| [0496](0496-un-effet-refuse-s-illumine-au-panneau-one-piece-les-rangs-partial-des-parties-humain-contre-cpu-vont-a-une-task-moteur.md) | 2026-12-01 | acceptée | Un effet refusé s'illumine au panneau One Piece ; les rangs `partial` des parties humain contre CPU vont à une task moteur |
