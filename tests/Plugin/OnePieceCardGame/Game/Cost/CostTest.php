@@ -78,7 +78,7 @@ final class CostTest extends TestCase
         self::assertSame($asked->log->count(), $choosing->log->count(), 'no fact before the cost is paid');
         $choices = ['choose_target:' . $typed[1], 'choose_target:' . $typed[2]];
         sort($choices);
-        self::assertSame(['choose_nothing', ...$choices], ResolveGames::ids($choosing));
+        self::assertSame(['choose_nothing', ...$choices, 'decline_cost'], ResolveGames::ids($choosing));
         $done = ResolveGames::answer($choosing, 'choose_target:' . $typed[2]);
 
         self::assertSame(['play_card', 'respond_to_effect'], $this->kinds($done));

@@ -21,7 +21,9 @@ use App\Plugin\OnePieceCardGame\Game\State\CitesRule;
  * never renamed into a neutral word. The `pay` answers of a card played are settled by fiche 2.3: `engage_don`,
  * `disengage_don`, `pay_cost` (which also completes what is still owed) and `decline_play`; those of an effect's cost
  * by fiche 3.4: `return_don` (`DON!! −X`, 8.3.1.6), `pay_cost` once per distribution of the DON!! still owed to return,
- * and `decline_cost` (8.3.1.4, the payment abandoned).
+ * and `decline_cost` (8.3.1.4, the payment abandoned) — also offered beside `choose_nothing` while the buffer has the
+ * cards of a cost to choose (one-piece E5/4.24.1, ADR 0484 point 6): the one answer of two requests
+ * ([`answers()`](#deux-demandes)).
  *
  * The label is in French, the reference locale of the rulebook (ADR 0180).
  */
@@ -121,6 +123,17 @@ enum ActionKind: string implements CitesRule
             self::ChooseOption, self::ChooseValue, self::ApplyEffect, self::DeclineEffect, self::ApplyReplacement,
             self::DeclineReplacement => RequestKind::Choice,
         };
+    }
+
+    /**
+     * <a id="deux-demandes"></a>
+     * Whether this answer belongs to a `$kind` request: its `request()`, and for `decline_cost` the `target` request
+     * of a cost's cards too (ADR 0484, point 6) — not paying is offered while the cards are chosen as while the DON!!
+     * are engaged.
+     */
+    public function answers(RequestKind $kind): bool
+    {
+        return $kind === $this->request() || (self::DeclineCost === $this && RequestKind::Target === $kind);
     }
 
     /** True when this answer declines what the request offers — its label then names what is declined. */

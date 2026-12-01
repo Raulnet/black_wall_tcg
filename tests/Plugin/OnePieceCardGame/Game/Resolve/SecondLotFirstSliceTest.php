@@ -89,7 +89,7 @@ final class SecondLotFirstSliceTest extends TestCase
         $choosing = ResolveGames::answer($asked, 'apply_effect');
         $choices = ['choose_target:' . $life[0], 'choose_target:' . $bottom];
         sort($choices);
-        self::assertSame(['choose_nothing', ...$choices], ResolveGames::ids($choosing));
+        self::assertSame(['choose_nothing', ...$choices, 'decline_cost'], ResolveGames::ids($choosing));
         $done = PlayGames::effectAnswers(ResolveGames::answer($choosing, 'choose_target:' . $bottom));
 
         $side = $done->state->seat(0);

@@ -138,7 +138,8 @@ final class FifthLotLifeTest extends TestCase
     private static function untilTarget(LiveGame $game): LiveGame
     {
         while (RequestKind::Target !== PlayGames::kind($game) || !$game->buffer->isEmpty()) {
-            $ids = ResolveGames::ids($game);
+            // the last answer but « Ne pas payer ce coût », offered beside the cards of a cost (one-piece E5/4.24.1)
+            $ids = array_values(array_diff(ResolveGames::ids($game), ['decline_cost']));
             $game = ResolveGames::answer($game, $ids[count($ids) - 1]);
         }
 

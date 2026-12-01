@@ -16,7 +16,9 @@ use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
  * cards the cost's choosing action takes — to trash or to reveal from the hand, to return from the field —, one
  * « Choisir cette cible » per choice of N cards
  * (`CostPlan::pick()`) — one verified answer when the order of the selection is part of it (ADR 0302, ADR 0310) —,
- * and « Ne rien choisir » — choosing none is not paying (8.3.1.3): the buffer empties.
+ * « Ne rien choisir » — choosing none is not paying (8.3.1.3): the buffer empties —, and « Ne pas payer ce coût »
+ * (`decline_cost`, ADR 0484 point 6, one-piece E5/4.24.1): the refusal `Cost/CostGestures` gives every buffer of a
+ * cost, a « Non » for a « You may … : ».
  * It reads the buffer; the `target` of an effect resolving is `Resolve/TargetSource`'s, and neither offers while the
  * other's request is served.
  */
@@ -44,6 +46,10 @@ final readonly class CostTargetSource implements LegalActionSource
         $parts = $subject['parts'];
         $pick = $this->plan->pick($subject['state'], $for->seat, $parts, $subject['card']);
 
-        return [new LegalAction(ActionKind::ChooseNothing), ...(null === $pick ? [] : $pick->legal())];
+        return [
+            new LegalAction(ActionKind::ChooseNothing),
+            new LegalAction(ActionKind::DeclineCost),
+            ...(null === $pick ? [] : $pick->legal()),
+        ];
     }
 }

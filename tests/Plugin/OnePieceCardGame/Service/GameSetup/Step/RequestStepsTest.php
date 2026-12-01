@@ -16,16 +16,13 @@ use PHPUnit\Framework\TestCase;
  * One-piece E5/5.2.1 (ADR 0475 point 1) — the imposed rank that only poses the next request (`RequestSteps`) is served
  * by an empty list, without `partial`, on the ranks of real games of the protocol as a session writes them
  * (`DraftRanks`): the first such rank after each of the six facts the closing measure of the E5/5.2 named — `give_don`,
- * `counter`, `play_card`, `block`, `respond_to_effect`, `discard_character` — found in four games of the first pair
- * (seeds 1 to 4, where the measure of the 5.2 placed one of each). An imposed rank where anything else changed is not
- * served this way: a real one (the battle's step crossed) and an arranged one (a counter of the state moved).
+ * `counter`, `play_card`, `block`, `respond_to_effect`, `discard_character` — found in the seventy games, in their
+ * order (the first four games of the first pair held one of each until one-piece E5/4.24.1). An imposed rank where
+ * anything else changed is not served this way: a real one (the battle's step crossed) and an arranged one (a counter
+ * of the state moved).
  */
 final class RequestStepsTest extends TestCase
 {
-    private const string FIRST = 'black_teach_sabotee_yp_11_08_2026';
-
-    private const string SECOND = 'koala_hand_cream_11_10_2026';
-
     private const array AFTER = ['give_don', 'counter', 'play_card', 'block', 'respond_to_effect',
         'discard_character'];
 
@@ -33,6 +30,9 @@ final class RequestStepsTest extends TestCase
     {
         $found = [];
         foreach ($this->ranks() as [$rank, $previous]) {
+            if (count($found) === count(self::AFTER)) {
+                break;
+            }
             if ('imposed:request' !== StepGenre::of($rank->before, $rank->after, $rank->fact)
                 || isset($found[$previous]) || !in_array($previous, self::AFTER, true)) {
                 continue;
@@ -76,15 +76,15 @@ final class RequestStepsTest extends TestCase
         self::assertNull(RequestSteps::imposed($request->before, $request->before), 'nothing changed at all');
     }
 
-    /** @return \Generator<int, array{DraftRank, string|null}> each rank of the four games, and the fact before it */
+    /** @return \Generator<int, array{DraftRank, string|null}> each rank of the seventy games, and the fact before it */
     private function ranks(): \Generator
     {
         $texts = new ArtefactFiles();
         $power = Readers::of(new TrackedCorpus(), $texts)->power;
-        for ($seed = 1; $seed <= 4; ++$seed) {
+        foreach (DraftRanks::games() as $name => [$first, $second, $seed]) {
             $previous = null;
-            foreach (DraftRanks::game(self::FIRST, self::SECOND, $seed) as $index => [$before, $after, $fact]) {
-                $at = sprintf('%s / %s #%d, rank %d', self::FIRST, self::SECOND, $seed, $index + 1);
+            foreach (DraftRanks::game($first, $second, $seed) as $index => [$before, $after, $fact]) {
+                $at = sprintf('%s, rank %d', $name, $index + 1);
                 yield [new DraftRank($at, $before, $after, $fact, $power, $texts), $previous];
                 $previous = $fact->kind ?? $previous;
             }

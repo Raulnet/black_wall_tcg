@@ -12,8 +12,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * One-piece E5/4.18 — the sixth Character (3.7.6.1) in `projection.step` and `projection.journal`, through the Core's
- * routes. On a CPU game (seed `SEED`, the first of the demonstration pair that plays one) each sixth writes two ranks:
- * the `play_card` serves its payment alone and the line `main.play_character`, the card kept in the hand; the
+ * routes. On a CPU game (seed `CPU_SEED`, the first of the demonstration pair that plays one) each sixth writes two
+ * ranks: the `play_card` serves its payment alone and the line `main.play_character`, the card kept in the hand; the
  * `discard_character` serves the DON!! the discarded card held (given → rested), its `move` to the trash — no K.O. —,
  * then the card placed — by its identity for every reader, the card being public from its payment (E5/4.31, ADR 0429:
  * the three readers read it and the request from the first rank) —, and the line `main.discard_character` in English
@@ -27,8 +27,14 @@ final class GameSessionOnePieceSixthCharacterTest extends WebTestCase
     }
     use OnePieceBattleRanks;
 
-    /** The first seed of the demonstration pair whose CPU game plays a sixth Character (the fiche's survey). */
+    /** The seed of the human's game, where it fills its Character area (the fiche's survey). */
     private const int SEED = 5;
+
+    /**
+     * The first seed of the demonstration pair whose CPU game plays a sixth Character: seed 5 (three, ranks 297 and 298
+     * the first) until one-piece E5/4.24.1 moved the CPU's draws, seed 3 since (two, ranks 339 and 340 the first).
+     */
+    private const int CPU_SEED = 3;
 
     protected function tearDown(): void
     {
@@ -38,7 +44,7 @@ final class GameSessionOnePieceSixthCharacterTest extends WebTestCase
 
     public function test_every_sixth_character_of_a_cpu_game_serves_its_two_ranks_and_their_lines(): void
     {
-        $last = $this->play(self::SEED);
+        $last = $this->play(self::CPU_SEED);
         $seen = ['sixths' => 0, 'withDon' => 0];
         $before = $this->state(0);
         for ($rank = 1; $rank <= $last; ++$rank) {
@@ -52,8 +58,8 @@ final class GameSessionOnePieceSixthCharacterTest extends WebTestCase
             $this->entityManager()->clear();
         }
 
-        self::assertSame(['sixths' => 3, 'withDon' => 0], $seen, 'seed 5: three sixth Characters');
-        self::assertSame('discard_character', $this->step(298, null)['kind'], 'the fiche E5/4.31: ranks 297 and 298');
+        self::assertSame(['sixths' => 2, 'withDon' => 0], $seen, 'seed 3: two sixth Characters');
+        self::assertSame('discard_character', $this->step(340, null)['kind'], 'ranks 339 and 340, as in E5/4.31');
     }
 
     /** A human fills its Character area and answers `discard_character` by the routes: the same two ranks. */

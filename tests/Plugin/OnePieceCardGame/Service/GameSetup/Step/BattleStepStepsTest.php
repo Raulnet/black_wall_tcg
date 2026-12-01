@@ -18,9 +18,9 @@ use PHPUnit\Framework\TestCase;
  * One-piece E5/5.2.2 (ADR 0477) — the battle's step crossed (`BattleStepSteps`) is served `battle_step {step, from}`,
  * last, without `partial`, on the ranks of real games of the protocol as a session writes them (`DraftRanks`): the
  * first rank of each case the closing measure of the E5/5.2 named — the step alone (Attack → Block, Attack → Counter,
- * Block → Counter), an effect that opens, one that closes, an outcome, a card an effect moves — found in three games
- * of the first pair (seeds 1 to 3). A rank that reaches the End of the battle is not this one: `BattleEffectSteps`
- * serves it (E5/5.2.3).
+ * Block → Counter), an effect that opens, one that closes, an outcome, a card an effect moves — found in the seventy
+ * games, in their order (since one-piece E5/4.24.1 the first pair no longer plays them all). A rank that reaches the
+ * End of the battle is not this one: `BattleEffectSteps` serves it (E5/5.2.3).
  */
 final class BattleStepStepsTest extends TestCase
 {
@@ -38,7 +38,10 @@ final class BattleStepStepsTest extends TestCase
     public function test_each_case_of_the_step_crossed_is_served_battle_step_last(): void
     {
         $found = [];
-        foreach ($this->ranks(self::SECOND, [1, 2, 3]) as $rank) {
+        foreach ($this->all() as $rank) {
+            if (count($found) === count(self::CASES)) {
+                break;
+            }
             $case = self::case($rank);
             if (null === $case || isset($found[$case]) || !in_array($case, self::CASES, true)) {
                 continue;
@@ -120,6 +123,22 @@ final class BattleStepStepsTest extends TestCase
 
         return substr($cause, strlen('imposed:battle_step · ')) . ' ' . $rank->before->battle?->step->value . '>'
             . $rank->after->battle?->step->value;
+    }
+
+    /**
+     * Each rank of the seventy games, in the order `DraftRanks::games()` names them — the first of each case is taken.
+     *
+     * @return \Generator<int, DraftRank>
+     */
+    private function all(): \Generator
+    {
+        $texts = new ArtefactFiles();
+        $power = Readers::of(new TrackedCorpus(), $texts)->power;
+        foreach (DraftRanks::games() as $name => [$first, $second, $seed]) {
+            foreach (DraftRanks::game($first, $second, $seed) as $index => [$before, $after, $fact]) {
+                yield new DraftRank(sprintf('%s, rank %d', $name, $index + 1), $before, $after, $fact, $power, $texts);
+            }
+        }
     }
 
     /**

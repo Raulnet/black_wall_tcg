@@ -51,11 +51,22 @@ final readonly class CostStage
      */
     public function awaiting(GameState $state): ?array
     {
+        return self::awaitingIn($state, $this->effects);
+    }
+
+    /**
+     * `awaiting()` read with `$effects` — what a reader outside the engine's wiring (the projection, one-piece
+     * E5/4.24.1) shares with it, so that the cost a request names is the one the engine asks.
+     *
+     * @return array{card: string, effect: CompiledEffect, parts: list<CostPart>, key: string, declined: string}|null
+     */
+    public static function awaitingIn(GameState $state, ResolvingEffects $effects): ?array
+    {
         $current = $state->resolution->current;
         if (null === $current || $current->blocked || 0 !== $current->next) {
             return null;
         }
-        $effect = $this->effects->effect($current->effect);
+        $effect = $effects->effect($current->effect);
         $cost = $effect->node->node('cost');
         $declared = WindowEvents::WHEN === $current->effect->window && WindowEvents::declared($effect->node);
         $key = $declared ? (string) $effect->id() : (string) $cost?->id();

@@ -48,7 +48,7 @@ final class FilteredCostTest extends TestCase
         self::assertSame(RequestKind::Target, ResolveGames::offerKind($choosing));
         $choices = ['choose_target:' . $hand[1], 'choose_target:' . $hand[2]];
         sort($choices);
-        self::assertSame(['choose_nothing', ...$choices], ResolveGames::ids($choosing));
+        self::assertSame(['choose_nothing', ...$choices, 'decline_cost'], ResolveGames::ids($choosing));
         $done = ResolveGames::answer($choosing, 'choose_target:' . $hand[2]);
 
         self::assertSame([$hand[2]], $this->last($done)->payment->cards);
@@ -100,7 +100,7 @@ final class FilteredCostTest extends TestCase
         $choosing = ResolveGames::answer(ResolveGames::play($game, $izo), 'apply_effect');
         $choices = ['choose_target:' . $hand[1], 'choose_target:' . $hand[2]];
         sort($choices);
-        self::assertSame(['choose_nothing', ...$choices], ResolveGames::ids($choosing));
+        self::assertSame(['choose_nothing', ...$choices, 'decline_cost'], ResolveGames::ids($choosing));
         $trash = $choosing->state->seat(0)->zone(ZoneKind::Trash)->ids();
 
         $done = ResolveGames::answer($choosing, 'choose_target:' . $hand[1]);
@@ -187,7 +187,7 @@ final class FilteredCostTest extends TestCase
         $choosing = ResolveGames::answer(ResolveGames::play($game, $crocodile, $referee), 'apply_effect', $referee);
         $choices = ['choose_target:' . $bunkov, 'choose_target:' . $crocodile];
         sort($choices);
-        self::assertSame(['choose_nothing', ...$choices], ResolveGames::ids($choosing, $referee));
+        self::assertSame(['choose_nothing', ...$choices, 'decline_cost'], ResolveGames::ids($choosing, $referee));
         self::assertNotContains('choose_target:' . $arlong, ResolveGames::ids($choosing, $referee), 'cost 1');
 
         $done = ResolveGames::answer($choosing, 'choose_target:' . $bunkov, $referee);

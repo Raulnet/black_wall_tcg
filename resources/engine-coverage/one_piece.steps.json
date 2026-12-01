@@ -16,7 +16,6 @@
         "fact:respond_to_effect",
         "imposed:phase",
         "imposed:request",
-        "imposed:setup",
-        "imposed:turn_start"
+        "imposed:setup"
     ]
 }

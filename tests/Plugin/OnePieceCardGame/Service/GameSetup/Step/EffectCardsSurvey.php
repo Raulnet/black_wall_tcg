@@ -172,8 +172,13 @@ final class EffectCardsSurvey implements DraftSurvey
     private function koDon(DraftRank $rank): void
     {
         $served = $rank->read()->served(new StepNames(null));
-        $kinds = array_values(array_filter(array_column($served, 'kind'), static fn (string $kind): bool => 'effect'
-            !== $kind));
+        // the `effect` and the `[Once Per Turn]` mark of its card beside it (one-piece E5/4.24.1: the one rank of the
+        // seventy games that plays it since the CPU's draws moved is an effect of a card that marks)
+        $kinds = array_values(array_filter(array_column($served, 'kind'), static fn (string $kind): bool => !in_array(
+            $kind,
+            ['effect', 'mark'],
+            true,
+        )));
         if (['ko', 'don', 'move'] !== $kinds) {
             return;
         }

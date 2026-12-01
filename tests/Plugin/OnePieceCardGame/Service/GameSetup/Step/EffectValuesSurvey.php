@@ -25,7 +25,7 @@ use Symfony\Component\Translation\Translator;
  * - the DON!! an effect moves (one-piece E5/4.22): the effect's seat's, the same to every reader, its line.
  *
  * Over the seventy games: the eight lines and the thirteen forms, the eight durations that fall, more than five hundred
- * `[Once Per Turn]` marks, some in a `partial` rank, the four routes of a DON!! and their three lines, the 19 864
+ * `[Once Per Turn]` marks, some in a `partial` rank, the four routes of a DON!! and their three lines, the 20 244
  * ranks, the four durations their lines write (E5/4.21.1), and the measure `ONEPIECE_VALUES_MEASURE`.
  */
 final class EffectValuesSurvey implements DraftSurvey
@@ -124,8 +124,9 @@ final class EffectValuesSurvey implements DraftSurvey
             'effect.cannot' => ['X cannot attack until the end of the turn',
                 'X ne peut pas attaquer jusqu\'à la fin du tour'],
             'effect.cost' => ['X: -N cost until the end of the turn', 'X : -N de coût jusqu\'à la fin du tour'],
-            'effect.keyword' => ['X gains [Rush] until the end of the turn',
-                'X gagne [Initiative] jusqu\'à la fin du tour'],
+            // the first keyword the seventy games pose — [Rush] until one-piece E5/4.24.1 moved the CPU's draws
+            'effect.keyword' => ['X gains [Unblockable] until the end of the turn',
+                'X gagne [Imblocable] jusqu\'à la fin du tour'],
             'effect.negate' => ['X: effects negated until the end of the turn',
                 'X : effets annulés jusqu\'à la fin du tour'],
             'effect.negate_player' => ['Player 1: [On Play] effects negated until the end of Player 2\'s next turn',
@@ -142,9 +143,12 @@ final class EffectValuesSurvey implements DraftSurvey
             '-' => ['X is rested', 'X est épuisé'],
             'this_battle' => ['X: +N power until the end of the battle',
                 'X : +N de puissance jusqu\'à la fin du combat'],
-            'this_turn' => ['X: -N power until the end of the turn', 'X : -N de puissance jusqu\'à la fin du tour'],
-            'until_end_of_opponents_next_end_phase' => ['X cannot attack until the end of Player 2\'s next End Phase',
-                'X ne peut pas attaquer jusqu\'à la fin de la prochaine phase de Fin de Player 2'],
+            // the first line of each duration the seventy games write, since one-piece E5/4.24.1 moved the CPU's draws
+            'this_turn' => ['X gains [Unblockable] until the end of the turn',
+                'X gagne [Imblocable] jusqu\'à la fin du tour'],
+            'until_end_of_opponents_next_end_phase' => [
+                'X cannot be rested until the end of Player 1\'s next End Phase',
+                'X ne peut pas être épuisé jusqu\'à la fin de la prochaine phase de Fin de Player 1'],
             'until_end_of_opponents_next_turn' => [
                 'Player 1: [On Play] effects negated until the end of Player 2\'s next turn',
                 'Player 1 : effets [Jouée] annulés jusqu\'à la fin du prochain tour de Player 2'],
@@ -157,10 +161,12 @@ final class EffectValuesSurvey implements DraftSurvey
         }
         $names = array_keys($forms);
         sort($names);
+        // one-piece E5/4.24.1: « cannot attack until … next End Phase » no longer posed, [Unblockable] now is
         Assert::assertSame([
-            'cost', 'mark:cannot:attack/this_turn', 'mark:cannot:attack/until_end_of_opponents_next_end_phase',
+            'cost', 'mark:cannot:attack/this_turn',
             'mark:cannot:rest/until_end_of_opponents_next_end_phase', 'mark:deferred:at_end_of_turn/this_turn',
-            'mark:keyword:double_attack/this_turn', 'mark:keyword:rush/this_turn', 'mark:negate:all/this_turn',
+            'mark:keyword:double_attack/this_turn', 'mark:keyword:rush/this_turn', 'mark:keyword:unblockable/this_turn',
+            'mark:negate:all/this_turn',
             'mark:negate:on_play/until_end_of_opponents_next_turn', 'power/this_battle', 'power/this_turn', 'ready',
             'rest',
         ], $names);
@@ -184,7 +190,7 @@ final class EffectValuesSurvey implements DraftSurvey
                 'untils' => self::untils($records), 'untilLines' => $first('untilLines')];
             file_put_contents($path, json_encode($measure) . "\n");
         }
-        Assert::assertSame(19864, $sum('ranks'));
+        Assert::assertSame(20244, $sum('ranks'));
     }
 
     /**

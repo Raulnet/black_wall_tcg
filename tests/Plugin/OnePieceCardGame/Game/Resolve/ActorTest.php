@@ -119,7 +119,7 @@ final class ActorTest extends TestCase
         while ($seat !== $game->state->pending?->seat) {
             $ids = array_values(array_filter(
                 ResolveGames::ids($game),
-                static fn (string $id): bool => !in_array($id, ['choose_nothing', 'decline_effect'], true),
+                static fn (string $id): bool => !in_array($id, ['choose_nothing', 'decline_cost', 'decline_effect'], true),
             ));
             $game = ResolveGames::answer($game, $ids[0]);
         }

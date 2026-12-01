@@ -8,6 +8,9 @@ use App\Plugin\OnePieceCardGame\Game\Battle\CurrentPower;
 use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\Card\TrackedCorpus;
 use App\Plugin\OnePieceCardGame\Game\Effect\Readers;
+use App\Plugin\OnePieceCardGame\Game\LiveGame;
+use App\Plugin\OnePieceCardGame\Game\Request\ActionKind;
+use App\Plugin\OnePieceCardGame\Game\Request\LegalAction;
 use App\Plugin\OnePieceCardGame\Game\State\ActiveEffect;
 use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
@@ -30,12 +33,17 @@ use PHPUnit\Framework\TestCase;
  */
 final class ReplacementStepsTest extends TestCase
 {
-    /** 8.1.3.4 — a K.O. replaced at once: `replace` (`instead: ko`), then the moves of its action. */
+    /**
+     * 8.1.3.4 — a K.O. replaced at once: `replace` (`instead: ko`), then the moves of its action. The first K.O. of the
+     * protocol whose replacement is asked, answered « apply » by the engine when the CPU declined it — since
+     * one-piece E5/4.24.1 no game of the protocol applies one (the CPU's draws moved, `decline_cost`).
+     */
     public function test_a_ko_replaced(): void
     {
-        [$before, $after, $fact] = self::first(static fn (GameState $before, GameState $after, ?StepFact $fact): bool
+        [$asked, , $answer] = self::first(static fn (GameState $before, GameState $after, ?StepFact $fact): bool
             => null !== $before->resolution->knockOut && null === $before->resolution->knockOut->applying
-            && null === $after->resolution->knockOut && null !== $fact && str_starts_with((string) $fact->option, 't'));
+            && null === $after->resolution->knockOut && null !== $fact && 'respond_to_effect' === $fact->kind);
+        [$before, $after, $fact] = self::applied($asked, $answer->seat);
         $moves = self::moves($before, $after, $fact);
         self::assertFalse($moves->partial);
         $served = self::without($moves->served(new StepNames(null)), ['effect', 'mark']);
@@ -179,6 +187,25 @@ final class ReplacementStepsTest extends TestCase
             }
         }
         self::fail('No such rank in the protocol.');
+    }
+
+    /**
+     * The rank of `$before` answered by its first replacement applied (`apply_replacement`), by the stepwise referee.
+     *
+     * @return array{GameState, GameState, StepFact}
+     */
+    private static function applied(GameState $before, int $seat): array
+    {
+        $referee = SetupGames::referee()->stepwise();
+        $game = new LiveGame($before);
+        $apply = array_values(array_filter(
+            $referee->offer($game)->actions ?? [],
+            static fn (LegalAction $action): bool => ActionKind::ApplyReplacement === $action->kind,
+        ))[0] ?? self::fail('The replacement asked offers no application.');
+        $answered = $referee->answer($game, $seat, $apply->id)->game;
+        $fact = $answered->log->facts[0] ?? self::fail('The application recorded no fact.');
+
+        return [$before, $answered->state, new StepFact($fact->kind->value, $fact->seat, $fact->option, $fact->cards)];
     }
 
     private static function moves(GameState $before, GameState $after, StepFact $fact): StepMoves

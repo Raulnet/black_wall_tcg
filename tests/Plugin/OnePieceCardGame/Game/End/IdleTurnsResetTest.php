@@ -44,6 +44,7 @@ final class IdleTurnsResetTest extends TestCase
 {
     private const string TEACH = 'black_teach_sabotee_yp_11_08_2026';
     private const string KAIDO = 'purple_kaido_shimomon_11_12_2026';
+    private const string ROBIN = 'robin_dalen_11_12_2026';
 
     /** Not offered while the count is nil: at the first turn, and once a gesture counted in the turn. */
     public function test_the_reset_is_not_offered_at_a_nil_count(): void
@@ -138,15 +139,16 @@ final class IdleTurnsResetTest extends TestCase
     }
 
     /**
-     * The three games of the protocol the draw ended at turn 6 or 18 (E5/4.36, « Mesures ») are played to a victory:
-     * one reset each, at the limit, and no draw.
+     * Three games of the protocol that reach the limit are played to a victory: one reset each, at the limit, and no
+     * draw. They were the three the draw ended at turn 6 or 18 (E5/4.36, « Mesures ») until one-piece E5/4.24.1 moved
+     * the CPU's draws (`decline_cost`): those no longer reach the limit, these three do.
      */
     public function test_two_cpus_of_the_protocol_no_longer_end_by_idle_turns(): void
     {
         $cards = SetupGames::corpus();
         $lists = new DeckLists();
         $policy = PolicyName::default();
-        $games = [[self::TEACH, TurnGames::KOALA, 1], [self::TEACH, TurnGames::KOALA, 10], [self::TEACH, self::KAIDO, 1]];
+        $games = [[self::TEACH, TurnGames::KOALA, 5], [self::TEACH, self::KAIDO, 6], [self::TEACH, self::ROBIN, 5]];
         foreach ($games as [$first, $second, $seed]) {
             $origin = DraftRules::origin($cards, $seed, $lists->text($first), $lists->text($second));
             $played = DraftGame::create($cards, new ArtefactFiles())

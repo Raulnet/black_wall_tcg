@@ -7,6 +7,7 @@ namespace App\Plugin\OnePieceCardGame\Game\Cost;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Fact\Fact;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactApplier;
+use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
 use App\Plugin\OnePieceCardGame\Game\Fact\Payment;
 use App\Plugin\OnePieceCardGame\Game\Fact\PaymentMode;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
@@ -28,8 +29,11 @@ use App\Plugin\OnePieceCardGame\Game\Request\LegalAction;
  *   paid in full: the one fact is written by `pay_cost` (or by the last card chosen when no DON!! is owed).
  * - **`choose_target`** while the buffer chooses cards — the cards written into its fact (`PaymentBuffer::choosing()`);
  *   **`choose_nothing`** there is not paying: the buffer is emptied, no fact, the request of the state is back.
- * - **`return_don`** engages a DON!! to return (8.3.1.6); **`decline_cost`** « Ne pas payer ce coût » empties the
- *   buffer, no fact: the activation did not happen, or the cost's `choice` is asked again.
+ * - **`return_don`** engages a DON!! to return (8.3.1.6); **`decline_cost`** « Ne pas payer ce coût », offered while
+ *   the DON!! are engaged and while the cost's cards are chosen (ADR 0484, point 6), empties the buffer:
+ *   <a id="ne-pas-payer"></a>for an activation, an Event or a `[Contre]`, no fact — it did not happen; for a « You may
+ *   … : » (`respond_to_effect`) it IS the « Non » (ADR 0484, point 4, one-piece E5/4.24.1): the fact of
+ *   `decline_effect` is recorded at once, the effect not activated (8.3.1.4), and the question is not asked again.
  *
  * Any other answer: null.
  */
@@ -52,8 +56,8 @@ final readonly class CostGestures
             ActionKind::ApplyEffect === $action->kind && null !== $this->stage->awaiting($game->state)
                 => $this->opened($game, ActionFact::of($seat, $action), $rules),
             ActionKind::ChooseTarget === $action->kind && $open => $this->chosen($game, $action->designates, $rules),
-            ActionKind::ChooseNothing === $action->kind && $open, ActionKind::DeclineCost === $action->kind
-                => $game->abandonPayment(),
+            ActionKind::ChooseNothing === $action->kind && $open => $game->abandonPayment(),
+            ActionKind::DeclineCost === $action->kind => self::declined($game, $rules),
             ActionKind::ReturnDon === $action->kind => $game->engage(
                 $action->designates[0] ?? throw new \LogicException('return_don designates its DON!!.'),
                 PaymentMode::Return,
@@ -80,6 +84,18 @@ final readonly class CostGestures
         $cardsDue = null === $chosen ? (int) ($pick?->sizes[0] ?? 0) : 0;
 
         return $game->openPayment($fact, $rest, $return, $cardsDue, [$card]);
+    }
+
+    /** [Above](#ne-pas-payer) — the buffer emptied; for a « You may … : », its « Non » recorded at once. */
+    private static function declined(LiveGame $game, FactApplier $rules): LiveGame
+    {
+        $for = $game->buffer->for;
+        $abandoned = $game->abandonPayment();
+        if (null === $for || FactKind::RespondToEffect !== $for->kind) {
+            return $abandoned;
+        }
+
+        return $abandoned->record(ActionFact::of($for->seat, new LegalAction(ActionKind::DeclineEffect)), $rules);
     }
 
     /** @param list<string> $ids */

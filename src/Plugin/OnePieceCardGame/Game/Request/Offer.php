@@ -48,7 +48,7 @@ final readonly class Offer
         $this->arrangements = self::arranged($request, $arrangements, $actions);
         $byId = [];
         foreach ($actions as $action) {
-            if ($action->kind->request() !== $request->kind) {
+            if (!$action->kind->answers($request->kind)) {
                 throw new \LogicException(sprintf(
                     'The action "%s" answers a `%s` request, not `%s`.',
                     $action->id,
@@ -146,7 +146,7 @@ final readonly class Offer
         $enumerated = array_map(static fn (LegalAction $action): ActionKind => $action->kind, $actions);
         foreach ($arrangements as $arrangement) {
             $kind = $arrangement->kind;
-            if ($kind->request() !== $request->kind || isset($byKind[$kind->value])
+            if (!$kind->answers($request->kind) || isset($byKind[$kind->value])
                 || in_array($kind, $enumerated, true)) {
                 throw new \LogicException(sprintf(
                     'The verified answer "%s" does not belong to this `%s` offer, or is offered twice.',

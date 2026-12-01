@@ -33,6 +33,8 @@ final class EventCostStepsTest extends TestCase
 
     private const string ROBIN = 'robin_dalen_11_12_2026';
 
+    private const string KOALA = 'koala_hand_cream_11_10_2026';
+
     /**
      * @return array<string, array{string, string, int, int, list<string>, string, array<string, int|string>}> game,
      *                                                                                                        rank, the
@@ -45,32 +47,32 @@ final class EventCostStepsTest extends TestCase
         $main = 'main.play_event';
 
         return [
-            '1. [Contre], a card of the hand trashed' => [self::TEACH, self::ROBIN, 3, 216, ['move', 'move:hand>trash'],
+            '1. [Contre], a card of the hand trashed' => [self::TEACH, self::ROBIN, 3, 97, ['move', 'move:hand>trash'],
                 $counter, ['subject' => 'Player 2', 'cost' => 0, 'number' => 'OP06-115']],
-            '2. [Contre] DON!! −1, an active DON!!, seat 2' => [self::TEACH, self::KAIDO, 2, 180,
+            '2. [Contre] DON!! −1, an active DON!!, seat 2' => [self::TEACH, self::KAIDO, 3, 126,
                 ['don:active>rested', 'move', 'don:active>don_deck'], $counter,
                 ['subject' => 'Player 2', 'cost' => 2, 'number' => 'OP07-076']],
-            '2. [Contre] DON!! −1, an active DON!!, seat 1' => [self::KAIDO, self::ROBIN, 2, 109,
+            '2. [Contre] DON!! −1, an active DON!!, seat 1' => [self::KAIDO, self::ROBIN, 2, 160,
                 ['don:active>rested', 'move', 'don:active>don_deck'], $counter,
                 ['subject' => 'Player 1', 'cost' => 2, 'number' => 'OP07-076']],
-            '2. [Contre] DON!! −1, a given DON!!' => [self::TEACH, self::KAIDO, 9, 168,
+            '2. [Contre] DON!! −1, a given DON!!' => [self::KOALA, self::KAIDO, 9, 235,
                 ['don:active>rested', 'move', 'don:given>don_deck'], $counter,
                 ['subject' => 'Player 2', 'cost' => 2, 'number' => 'OP07-076']],
-            '2. [Contre] DON!! −1, a rested DON!!' => [self::TEACH, self::KAIDO, 2, 270,
+            '2. [Contre] DON!! −1, a rested DON!!' => [self::KOALA, self::KAIDO, 2, 169,
                 ['don:active>rested', 'move', 'don:rested>don_deck'], $counter,
                 ['subject' => 'Player 2', 'cost' => 2, 'number' => 'OP07-076']],
-            '3. [Principale] DON!! −2, two given DON!!' => [self::TEACH, self::KAIDO, 2, 37,
-                ['move', 'don:given>don_deck', 'don:given>don_deck'], $main,
+            '3. [Principale] DON!! −2, two given DON!!, one card' => [self::TEACH, self::KAIDO, 6, 67,
+                ['move', 'don:given>don_deck'], $main,
                 ['subject' => 'Player 2', 'cost' => 0, 'number' => 'OP15-078']],
             '3. [Principale] DON!! −2, two active DON!!' => [self::TEACH, self::KAIDO, 5, 14,
                 ['move', 'don:active>don_deck'], $main, ['subject' => 'Player 2', 'cost' => 0, 'number' => 'OP15-078']],
-            '3. [Principale] DON!! −2, two rested DON!!' => [self::TEACH, self::KAIDO, 5, 144,
+            '3. [Principale] DON!! −2, two rested DON!!' => [self::TEACH, self::KAIDO, 9, 108,
                 ['move', 'don:rested>don_deck'], $main, ['subject' => 'Player 2', 'cost' => 0, 'number' => 'OP15-078']],
-            '3. [Principale] DON!! −2, given and rested' => [self::TEACH, self::KAIDO, 10, 166,
+            '3. [Principale] DON!! −2, given and rested' => [self::TEACH, self::KAIDO, 10, 149,
                 ['move', 'don:given>don_deck', 'don:rested>don_deck'], $main,
                 ['subject' => 'Player 2', 'cost' => 0, 'number' => 'OP15-078']],
-            '3. [Principale] DON!! −2, given and active, seat 1' => [self::KAIDO, self::ROBIN, 10, 252,
-                ['move', 'don:given>don_deck', 'don:active>don_deck'], $main,
+            '3. [Principale] DON!! −2, rested and active, seat 1' => [self::KAIDO, self::ROBIN, 2, 50,
+                ['move', 'don:rested>don_deck', 'don:active>don_deck'], $main,
                 ['subject' => 'Player 1', 'cost' => 0, 'number' => 'OP15-078']],
         ];
     }
@@ -115,8 +117,8 @@ final class EventCostStepsTest extends TestCase
     /** A rank read twice gives the same bytes to every reader. */
     public function test_a_reading_is_pure(): void
     {
-        $rank = self::rank(self::TEACH, self::ROBIN, 3, 216);
-        $again = self::rank(self::TEACH, self::ROBIN, 3, 216);
+        $rank = self::rank(self::TEACH, self::ROBIN, 3, 97);
+        $again = self::rank(self::TEACH, self::ROBIN, 3, 97);
         foreach ([null, 0, 1] as $viewer) {
             self::assertSame(
                 json_encode($rank->read()->served(new StepNames($viewer))),

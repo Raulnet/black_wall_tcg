@@ -43,23 +43,23 @@ final class BattleEffectStepsTest extends TestCase
     public static function cases(): array
     {
         return [
-            '1. Block step at rest, the attack fails' => [self::TEACH, self::KAIDO, 1, 300, ['clash'], false],
-            '1. Block step at rest, a Life card dealt' => [self::TEACH, self::KAIDO, 2, 136, ['clash', 'move'], false],
-            '2. « when … attacks » draws, then the damage' => [self::TEACH, self::KOALA, 3, 198,
+            '1. Block step at rest, the attack fails' => [self::TEACH, self::KAIDO, 1, 36, ['clash'], false],
+            '1. Block step at rest, a Life card dealt' => [self::TEACH, self::KAIDO, 2, 32, ['clash', 'move'], false],
+            '2. « when … attacks » draws, then the damage' => [self::TEACH, self::KOALA, 2, 116,
                 ['effect', 'move:draw', 'clash', 'move'], true],
-            '3. [Attaque adverse] resolved, then the damage' => [self::TEACH, self::KAIDO, 8, 99,
+            '3. [Attaque adverse] resolved, then the damage' => [self::TEACH, self::KAIDO, 1, 370,
                 ['power', 'clash', 'move'], true],
-            '5. the K.O., then its [En cas de KO] draws' => [self::TEACH, self::KOALA, 4, 374,
+            '5. the K.O., then its [En cas de KO] draws' => [self::TEACH, self::KOALA, 6, 32,
                 ['effect', 'clash', 'ko', 'move', 'move:draw'], true],
-            '6. the K.O. opens « when … is K.O.\'d », kept at End' => [self::TEACH, self::ROBIN, 6, 106,
+            '6. the K.O. opens « when … is K.O.\'d », kept at End' => [self::TEACH, self::ROBIN, 2, 149,
                 ['effect', 'mark:once_per_turn', 'clash', 'ko', 'move'], true],
-            '6. the K.O. opens its [En cas de KO], kept at End' => [self::TEACH, self::ROBIN, 3, 131,
+            '6. the K.O. opens its [En cas de KO], kept at End' => [self::TEACH, self::KAIDO, 8, 386,
                 ['effect', 'clash', 'ko', 'move'], true],
             '7. the effect at the End resolves, then expire' => [self::TEACH, self::ROBIN, 8, 90,
                 ['move:life_add', 'expire'], true],
             '8. the Damage step resumed, an [On Play] draws' => [self::KOALA, self::ROBIN, 2, 28,
                 ['move:draw', 'move:draw'], true],
-            '9. crossed to the Damage step, a [Déclenchement] asked' => [self::TEACH, self::KOALA, 4, 432,
+            '9. crossed to the Damage step, a [Déclenchement] asked' => [self::TEACH, self::KOALA, 1, 140,
                 ['effect', 'clash'], true],
         ];
     }
@@ -97,24 +97,24 @@ final class BattleEffectStepsTest extends TestCase
     public static function lines(): array
     {
         return [
-            '2. « when … attacks » draws, then a Life card' => [self::TEACH, self::KOALA, 3, 198,
+            '2. « when … attacks » draws, then a Life card' => [self::TEACH, self::KOALA, 2, 116,
                 ['effect.resolve', 'effect.draw', 'battle.clash', 'battle.damage'], [5000, 5000], false],
-            '2. [Attaque adverse] not activated, the attack fails' => [self::TEACH, self::KAIDO, 3, 150,
-                ['battle.clash', 'battle.failed'], [4000, 5000], true],
-            '3. [Attaque adverse] resolved, then a Life card' => [self::TEACH, self::KAIDO, 8, 99,
+            '2. [Attaque adverse] not activated, the attack fails' => [self::KAIDO, self::ROBIN, 9, 278,
+                ['battle.clash', 'battle.failed'], [4000, 7000], true],
+            '3. [Attaque adverse] resolved, then a Life card' => [self::TEACH, self::KAIDO, 1, 370,
                 ['effect.power', 'battle.clash', 'battle.damage'], [5000, 5000], false],
-            '3. [Attaque adverse] resolved, the attack fails' => [self::KOALA, self::KAIDO, 10, 423,
-                ['effect.power', 'battle.clash', 'battle.failed'], [0, 5000], true],
-            '5. the K.O., then its [En cas de KO] draws' => [self::TEACH, self::KOALA, 4, 374,
-                ['effect.resolve', 'battle.clash', 'battle.ko', 'effect.draw'], [2000, 0], false],
-            '6. the K.O. opens « when … is K.O.\'d », kept at End' => [self::TEACH, self::ROBIN, 6, 106,
-                ['effect.resolve', 'battle.clash', 'battle.ko'], [5000, 4000], false],
-            '6. the K.O. opens its [En cas de KO], kept at End' => [self::TEACH, self::ROBIN, 3, 131,
-                ['effect.resolve', 'battle.clash', 'battle.ko'], [5000, 5000], false],
-            '9. crossed to the Damage step, a [Déclenchement] asked' => [self::TEACH, self::KOALA, 4, 432,
+            '3. [Attaque adverse] resolved, the attack fails' => [self::KAIDO, self::ROBIN, 9, 150,
+                ['effect.power', 'battle.clash', 'battle.failed'], [-2000, 5000], true],
+            '5. the K.O., then its [En cas de KO] draws' => [self::TEACH, self::KOALA, 6, 32,
+                ['effect.resolve', 'battle.clash', 'battle.ko', 'effect.draw'], [5000, 0], false],
+            '6. the K.O. opens « when … is K.O.\'d », kept at End' => [self::TEACH, self::ROBIN, 2, 149,
+                ['effect.resolve', 'battle.clash', 'battle.ko'], [5000, 0], false],
+            '6. the K.O. opens its [En cas de KO], kept at End' => [self::TEACH, self::ROBIN, 10, 195,
+                ['effect.resolve', 'battle.clash', 'battle.ko'], [6000, 6000], false],
+            '9. crossed to the Damage step, a [Déclenchement] asked' => [self::TEACH, self::KOALA, 1, 140,
                 ['effect.resolve', 'battle.clash'], [5000, 5000], false],
-            'the clash first, unchanged: the attack fails' => [self::TEACH, self::KAIDO, 1, 300,
-                ['battle.clash', 'battle.failed'], [5000, 9000], true],
+            'the clash first, unchanged: the attack fails' => [self::TEACH, self::KAIDO, 1, 36,
+                ['battle.clash', 'battle.failed'], [0, 5000], true],
         ];
     }
 
@@ -153,7 +153,7 @@ final class BattleEffectStepsTest extends TestCase
 
     public function test_a_counter_whose_value_lasts_this_battle_stays_partial(): void
     {
-        $rank = self::rank(self::TEACH, self::KAIDO, 2, 82);
+        $rank = self::rank(self::TEACH, self::KAIDO, 8, 121);
         $served = BattleEffectSteps::imposed($rank->before, $rank->after, $rank->texts, $rank->power);
         self::assertNull($served, $rank->at);
         self::assertTrue($rank->read()->partial, $rank->at);
