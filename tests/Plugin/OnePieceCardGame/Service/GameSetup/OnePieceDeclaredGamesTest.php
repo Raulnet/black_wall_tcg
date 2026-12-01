@@ -26,7 +26,7 @@ final class OnePieceDeclaredGamesTest extends TestCase
 
     private const string BUILDS = '/new\s+\\\\?(?:\w+\\\\)*Declared(?:Draws|Answers)\s*\(/';
 
-    /** A file outside the plugin builds One Piece's declared inputs only by naming their namespace (not Riftbound's). */
+    /** Outside the plugin, a file builds its declared inputs only by naming their namespace (not Riftbound's). */
     private const string NAMESPACES = '/OnePieceCardGame\\\\Game\\\\(?:Declared|Policy)/';
 
     public function test_outside_the_test_environment_the_factory_starts_nothing(): void
