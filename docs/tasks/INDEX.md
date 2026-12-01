@@ -21,8 +21,8 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 21/21 | [README](one-piece/E2-construction-de-deck/README.md) |
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 16/16 | [README](one-piece/E3-analyse-de-deck/README.md) |
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 66/66 | [README](one-piece/E4-compilateur/README.md) |
-| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 96/102 | [README](one-piece/E5-moteur/README.md) |
-| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 52/60 | [README](one-piece/E6-plateau/README.md) |
+| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 97/102 | [README](one-piece/E5-moteur/README.md) |
+| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 54/60 | [README](one-piece/E6-plateau/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -277,7 +277,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [ ] [4.23.1](one-piece/E5-moteur/4.23.1-ce-que-la-demande-d-effet-sert-en-plus-elle-defausse-le-texte-de-chaque-option-la-destination-d-un-rangement.md) — Ce que la demande d'effet sert en plus : elle défausse, le texte de chaque option, la destination d'un rangement · V4
 - [ ] [4.23.2](one-piece/E5-moteur/4.23.2-regarder-garder-et-ranger-en-une-seule-demande.md) — Regarder, garder et ranger en une seule demande · V4
 - [x] [4.24](one-piece/E5-moteur/4.24-le-cout-d-un-effet-paye-par-un-humain-et-l-activation-gestes-mouvements-ligne.md) — Le coût d'un effet payé par un humain, et l'activation : gestes, mouvements, ligne · V4
-- [ ] [4.24.1](one-piece/E5-moteur/4.24.1-le-cout-facultatif-sa-ligne-payee-ne-pas-payer-en-un-geste-le-cout-avant-l-effet-la-demande-qui-le-nomme.md) — Le coût facultatif : sa ligne payée, « ne pas payer » en un geste, le coût avant l'effet, la demande qui le nomme · V4
+- [x] [4.24.1](one-piece/E5-moteur/4.24.1-le-cout-facultatif-sa-ligne-payee-ne-pas-payer-en-un-geste-le-cout-avant-l-effet-la-demande-qui-le-nomme.md) — Le coût facultatif : sa ligne payée, « ne pas payer » en un geste, le coût avant l'effet, la demande qui le nomme · V4
 - [x] [4.25](one-piece/E5-moteur/4.25-jouer-un-evenement-contrer-par-un-evenement-leurs-mouvements-et-leurs-lignes.md) — Jouer un Événement, contrer par un Événement : leurs mouvements et leurs lignes · V4
 - [x] [4.26](one-piece/E5-moteur/4.26-le-declenchement-double-attaque-et-exil-leurs-mouvements-et-leurs-lignes.md) — Le [Déclenchement], [Double attaque] et [Exil] : leurs mouvements et leurs lignes · V4
 - [x] [4.27](one-piece/E5-moteur/4.27-les-remplacements-et-la-protection-qui-joue-leurs-mouvements-et-leurs-lignes.md) — Les remplacements et la protection qui joue : leurs mouvements et leurs lignes · V4
@@ -330,7 +330,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [ ] [4.17.2](one-piece/E6-plateau/4.17.2-une-candidate-que-l-ecran-ne-dessine-pas-est-posee-de-dos-et-designee.md) — Une candidate que l'écran ne dessine pas est posée de dos et désignée · V4
 - [x] [4.18](one-piece/E6-plateau/4.18-activer-un-effet-et-payer-son-cout-a-l-ecran.md) — Activer un effet et payer son coût, à l'écran · V4
 - [ ] [4.18.1](one-piece/E6-plateau/4.18.1-activer-par-le-menu-de-la-carte-epuiser-ou-renvoyer-par-le-menu-de-la-don.md) — Activer par le menu de la carte ; épuiser ou renvoyer par le menu de la DON!! · V4
-- [ ] [4.18.2](one-piece/E6-plateau/4.18.2-le-cout-facultatif-a-l-ecran-pay-don-t-pay-et-le-refus-pendant-les-cartes-d-un-cout.md) — Le coût facultatif à l'écran : « Pay ①? », « Don't pay », et le refus pendant les cartes d'un coût · V4
+- [x] [4.18.2](one-piece/E6-plateau/4.18.2-le-cout-facultatif-a-l-ecran-pay-don-t-pay-et-le-refus-pendant-les-cartes-d-un-cout.md) — Le coût facultatif à l'écran : « Pay ①? », « Don't pay », et le refus pendant les cartes d'un coût · V4
 - [x] [4.19](one-piece/E6-plateau/4.19-jouer-un-evenement-et-contrer-par-un-evenement-a-l-ecran.md) — Jouer un Événement et contrer par un Événement, à l'écran · V4
 - [x] [4.20](one-piece/E6-plateau/4.20-le-declenchement-double-attaque-et-exil-a-l-ecran.md) — Le [Déclenchement], [Double attaque] et [Exil], à l'écran · V4
 - [x] [4.21](one-piece/E6-plateau/4.21-les-remplacements-et-la-protection-qui-joue-a-l-ecran.md) — Les remplacements et la protection qui joue, à l'écran · V4
@@ -357,7 +357,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.37.2](one-piece/E6-plateau/4.37.2-la-carte-de-la-fenetre-a-30-pour-cent-de-la-hauteur-le-texte-toujours-a-droite-le-menu-au-trait-fin.md) — La carte de la fenêtre à 30 % de la hauteur, le texte toujours à droite, le menu au trait fin · V4
 - [x] [4.37.3](one-piece/E6-plateau/4.37.3-le-texte-de-la-fenetre-de-detail-suit-la-hauteur-de-l-ecran.md) — Le texte de la fenêtre de détail suit la hauteur de l'écran · V4
 - [x] [4.37.4](one-piece/E6-plateau/4.37.4-la-fenetre-de-detail-grandit-de-moitie-son-en-tete-aussi.md) — La fenêtre de détail grandit de moitié, son en-tête aussi · V4
-- [ ] [4.37.5](one-piece/E6-plateau/4.37.5-les-espacements-de-la-fenetre-de-detail-suivent-l-unite-de-la-fenetre.md) — Les espacements de la fenêtre de détail suivent l'unité de la fenêtre · V4
+- [x] [4.37.5](one-piece/E6-plateau/4.37.5-les-espacements-de-la-fenetre-de-detail-suivent-l-unite-de-la-fenetre.md) — Les espacements de la fenêtre de détail suivent l'unité de la fenêtre · V4
 - [x] [4.38](one-piece/E6-plateau/4.38-les-tours-passes-a-l-ecran-le-compte-le-bouton-qui-le-remet-a-zero-la-nulle.md) — Les tours passés à l'écran : le compte, le bouton qui le remet à zéro, la nulle · V4
 - [x] [4.38.1](one-piece/E6-plateau/4.38.1-les-tours-passes-un-seul-avertissement-l-identifiant-nu-la-nulle-de-l-e2e-sur-un-plateau-monte.md) — Les tours passés : un seul avertissement, l'identifiant nu, la nulle de l'e2e sur un plateau monté · V4
 - [x] [4.39](one-piece/E6-plateau/4.39-l-etape-du-combat-franchie-a-l-ecran-le-mouvement-battle-step.md) — L'étape du combat franchie, à l'écran : le mouvement `battle_step` · V4
