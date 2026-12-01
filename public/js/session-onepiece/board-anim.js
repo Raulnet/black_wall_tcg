@@ -123,6 +123,12 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
      * de sa place servie (`at`, une carte révélée), sinon la première libre.
      */
     const cardEl = (where, id, at = null) => {
+        if (where.zone === 'outside') {
+            // La carte d'un `[Déclenchement]` hors de toute zone : celle que le panneau « En jeu » montre (E6/4.41).
+            const shown = root.querySelector('[data-in-play] .op-card');
+
+            return shown && !taken.has(shown) ? (taken.add(shown), shown) : null;
+        }
         if (played?.card && id && played.id === id && !taken.has(played.card)) {
             taken.add(played.card);
 
@@ -269,6 +275,7 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
                     return call.to.zone === 'life' ? lifeTick(call.to.seat) : null;
                 })
                 .then(() => (call.card.reveal ? reveal(element, call.card.reveal) : null))
+                .then(() => (call.from.zone === 'outside' ? fillInPlay() : null))
                 .then(() => arrival(kit, call, element))
                 .then(() => (call.played ? anim.badge(element, playedFlagHtml(t)) : null)));
         },
@@ -612,7 +619,10 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
         if (!sec || !number) {
             return null;
         }
-        const element = byId(call.card.id);
+        // La carte que le panneau montre déjà (un `[Déclenchement]` hors de toute zone, E6/4.41) n'est pas sur le
+        // terrain : le panneau qui s'écrit la remplace, l'illumination se joue sur la carte qu'il dessine.
+        const drawn = byId(call.card.id);
+        const element = drawn?.closest('[data-in-play]') ? null : drawn;
         const printed = catalogue[number] ?? null;
         const shape = effectShape(call, t);
         const shown = element ? inPlayCopy(element)

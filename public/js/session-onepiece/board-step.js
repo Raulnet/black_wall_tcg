@@ -35,6 +35,7 @@
  *   | `move` de la Vie à la main ou au Trash| `life`          | `move` ou `leave`, `flip` si vue, `value`|
  *   | `move` de la Vie hors de toute zone   | `trigger`       | `present`, `flip`, `glow`              |
  *   | `move` d'hors de toute zone au Trash  | `release`       | `leave` du panneau « En jeu »          |
+ *   | `move` d'hors de toute zone au terrain| `move`          | `move` du panneau « En jeu » (démo B7) |
  *   | (la carte payée d'un sixième, servie) | `shown`         | `present`, `flip` si de dos            |
  *   | `game_over` (E5/4.28)                 | `end`           | `play` du tampon, `refuse`, `banner`, `badge` |
  *   | `effect` (E5/4.19)                    | `effect`        | `panel`, `glow` ; `badge` « en attente »  |
@@ -115,6 +116,13 @@
  * après elle par un simple départ, retournée en route chez l'adversaire. Les DON!! renvoyées au deck DON!! (`DON!! −X`)
  * sont des `don` vers `don_deck`, joués par leur route.
  *
+ * LES RANGS AUTOUR D'UN REMPLACEMENT ET D'UN `[DÉCLENCHEMENT]` (E6/4.41, E5/5.2.5, E5/5.2.6) : le rang qui pose la
+ * demande d'un remplacement ne sert que `clash` — son verdict dit « touché » sans compter de Vie, la bande reste à
+ * l'étape servie et la flèche tracée jusqu'au rang qui lève le combat ; au rang qui sert le K.O. après un refus, la
+ * bande déjà à la Fin ne se réécrit pas mais la flèche s'y rétracte. L'effet d'un `[Déclenchement]` activé joue ses
+ * mouvements, puis sa carte quitte le panneau « En jeu » : pour le Trash (`release`), ou pour son emplacement quand
+ * l'effet la joue (« Play this card », `move`, démo B7).
+ *
  * LE DÉGÂT ET LA FIN DU COMBAT (E6/4.9, lignes 4.11 à 4.14 et 4.21) : `clash` est un temps — les deux puissances
  * SERVIES entrent, le signe et le verdict que l'issue servie (`won`) nomme ; ratée, la valeur de l'attaquant rebondit.
  * Chaque carte de Vie prise (`life → hand`, `life → trash` sous `[Exil]`) est un temps à elle, dans l'ordre servi —
@@ -131,7 +139,8 @@
  * verdict dit quand même le dégât : le combat gagné contre un Leader, resté à l'étape de Dégât sans remplacement, a
  * pris `n` cartes de Vie — celles servies, celle qui attend sa réponse, et `battle.damages` qui restent. Activé (B),
  * la carte va de la Vie au panneau « En jeu » et s'y retourne (`trigger`), puis le score ; une fois son effet fini, elle
- * part du panneau au Trash (`release`) — dans un rang `partial` (l'effet appliqué), posée sans voyage. Refusé, c'est un
+ * part du panneau au Trash (`release`), après les mouvements de l'effet (E5/5.2.6) ; jouée par son effet (« Play this
+ * card »), elle va du panneau à son emplacement (`move`, démo B7). Refusé, c'est un
  * `life` (la 4.9). LE SECRET : chez l'adversaire, les trois rangs d'un refus jouent la suite exacte d'un dégât simple —
  * `clash`, `life`, `score`, la flèche, les `expire` — parce que le lecteur reçoit le plateau d'avant (`before`) : une
  * bande déjà montrée n'est pas rejouée, et un combat levé sans `clash` (le rang C) rétracte sa flèche avant les `expire`,
@@ -207,8 +216,9 @@ export const KNOWN_UNPLAYED = [];
 
 /**
  * La place hors de toute zone (`outside`, 10.1.5.3, E5/4.26) : la carte de Vie d'un `[Déclenchement]` activé, montrée
- * dans le panneau « En jeu » (E6/4.20). Elle y entre depuis la Vie (`trigger`) et en sort pour le Trash (`release`) ;
- * toute autre route — la carte jouée par son effet — n'est servie que dans un rang `partial`, posée sans voyage.
+ * dans le panneau « En jeu » (E6/4.20). Elle y entre depuis la Vie (`trigger`) et en sort pour le Trash (`release`),
+ * ou pour le terrain quand son effet la joue (« Play this card », E5/5.2.6, E6/4.41) : du panneau à son emplacement par
+ * un trajet (`move`, démo B7), « Played this turn » à l'arrivée. Toute autre route ne donne aucun appel.
  */
 export const OUTSIDE = 'outside';
 
@@ -320,17 +330,18 @@ function bandOf(step, after, before = null) {
         const { step: at, attacker, target } = after.battle;
         const shown = before?.battle && !before.outcome ? before.battle : null;
         const same = (battle) => battle.attacker === attacker && battle.target === target;
+        // Le combat gardé (à la Fin, E6/4.40) dont la cible est mise K.O. dans ce rang : la flèche n'a plus de cible,
+        // elle se rétracte après le K.O. (démo B6) au lieu d'être coupée par la pose.
+        const retract = (step?.moves ?? []).some((move) => move.kind === KO && move.card === target);
         if (shown && shown.step === at && same(shown)) {
-            // La même bande est déjà à l'écran (E6/4.20) : la primitive n'aurait rien à jouer.
-            return null;
+            // La même bande est déjà à l'écran (E6/4.20) : rien à écrire — sauf la flèche d'une cible mise K.O. dans
+            // ce rang, le combat restant à la Fin (le K.O. que le refus d'un remplacement laisse partir, E6/4.41).
+            return retract ? { op: 'band', battle: { step: at, attacker, target }, retract, index: 0 } : null;
         }
         if (shown && at === 'damage' && same(shown) && (step?.moves ?? []).some((move) => move.kind === 'clash')) {
             // Le rang coupé par un `[Déclenchement]` : la comparaison a écrit l'étape de Dégât, la bande est posée.
             return null;
         }
-        // Le combat gardé (à la Fin, E6/4.40) dont la cible est mise K.O. dans ce rang : la flèche n'a plus de cible,
-        // elle se rétracte après le K.O. (démo B6) au lieu d'être coupée par la pose.
-        const retract = (step?.moves ?? []).some((move) => move.kind === KO && move.card === target);
 
         return { op: 'band', battle: { step: at, attacker, target }, ...(retract ? { retract } : {}), index: 0 };
     }
@@ -513,6 +524,11 @@ function routeCall(move, after, viewer, step) {
     if (move.from.zone === OUTSIDE && move.to.zone === 'trash') {
         return { op: 'release', card: { id: move.card, number: numberOf(after, move.card) }, from: move.from,
             to: move.to };
+    }
+    if (move.from.zone === OUTSIDE && PLAYED_INTO.includes(move.to.zone)) {
+        // « Play this card » (E6/4.41) : la carte, publique, quitte le panneau pour son emplacement.
+        return played({ op: 'move', card: { id: move.card, hidden: false }, flip: false, from: move.from,
+            to: move.to }, move, after);
     }
     if (move.from.zone === OUTSIDE || move.to.zone === OUTSIDE) {
         return null;

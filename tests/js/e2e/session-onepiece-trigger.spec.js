@@ -7,7 +7,8 @@
  * 28 (fiche 4.20, mesures) :
  *
  *   - graine 2 : au tour 10, le CPU attaque le Leader du joueur ; sa demande `counter` est au rang 62 ; « Don't
- *     counter » (à l'écran), puis le rang 64 coupe le dégât sur la demande `trigger` (`OP17-019`) ;
+ *     counter » (à l'écran), puis le rang 64 coupe le dégât sur la demande `trigger` (`OP17-019`) ; activée, son effet
+ *     s'applique au rang suivant, dit en entier depuis la E5/5.2.6, la carte partant du panneau au Trash (E6/4.41) ;
  *   - graine 4 : au tour 5, le joueur attaque le Leader du CPU (à l'écran) ; la carte de Vie du CPU (`OP16-039`) a un
  *     `[Déclenchement]`, que le CPU active (rang 37), puis la carte part au Trash (rang 38, servi en entier) ;
  *   - graine 17 : au tour 7, la même attaque ; le CPU REFUSE son `[Déclenchement]` (rang 46 la demande, 47 le refus) —
@@ -48,6 +49,9 @@ function observe() {
                 const added = (cls) => target.classList.contains(cls) && !was.includes(cls);
                 if (target.matches?.('.op-strike') && added('op-anim-retract')) {
                     note('retract');
+                } else if (target.matches?.('[data-in-play] .op-card') && added('op-anim-leave')) {
+                    // La carte du `[Déclenchement]` qui quitte le panneau « En jeu » pour le Trash (E6/4.41).
+                    note('release', target.dataset.card ?? null);
                 }
                 continue;
             }
@@ -228,7 +232,7 @@ test('le joueur garde sa carte de Vie : la Demande, la carte au panneau, puis la
     expect(errors).toEqual([]);
 });
 
-test('le joueur active sa carte de Vie : au panneau, révélée, puis au Trash — l’effet posé sans voyage', async ({
+test('le joueur active sa carte de Vie : au panneau, révélée, son effet, puis du panneau au Trash', async ({
     page,
 }) => {
     const errors = [];
@@ -251,11 +255,17 @@ test('le joueur active sa carte de Vie : au panneau, révélée, puis au Trash �
     // La ligne du serveur nomme la carte par son nom anglais (le journal), l'écran par son catalogue.
     await expect.poll(async () => (await logTexts(board)).some((line) => line
         .startsWith(`${HUMAN} activate the [Trigger] of `)), { timeout: 30_000 }).toBe(true);
-    // C : l'effet s'applique (`partial`), la carte remise au Trash par la pose.
+    // C : l'effet s'applique, dit en entier depuis la E5/5.2.6 — ses mouvements, puis la carte qui part du panneau
+    // « En jeu » au Trash par son trajet (`release`), joué par l'écran.
     await expect.poll(async () => (await state(page, id)).state.seats[0].zones.trash.map((one) => one.id),
         { timeout: 60_000 }).toContain(card);
     const applied = await stateAt(page, id, at + 2);
-    expect(applied.step.partial).toBe(true);
+    expect(applied.step.partial ?? false).toBe(false);
+    expect(applied.step.moves).toContainEqual(expect.objectContaining({ kind: 'move', card,
+        from: expect.objectContaining({ zone: 'outside' }), to: expect.objectContaining({ zone: 'trash' }) }));
+    // (un `play()` du kit retire puis repose sa classe : un départ peut se noter deux fois.)
+    await expect.poll(async () => (await played(page)).filter((entry) => entry[0] === 'release'), { timeout: 60_000 })
+        .toContainEqual(['release', MINE.card]);
     await expect.poll(async () => (await board.locator('[data-half="bottom"] [data-zone="trash"] .op-zone__n')
         .textContent()).trim(), { timeout: 60_000 }).toBe(String(trash + 1));
     await expect(panel(board)).toHaveCount(0);

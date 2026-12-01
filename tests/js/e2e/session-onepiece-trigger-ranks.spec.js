@@ -428,6 +428,10 @@ for (const [name, label] of [['mill', 'D1b'], ['discard', 'D1c'], ['toDeck', 'D1
         await report(page, name, scenario);
         const seen = await during(page, scenario.rank);
         expect(seen).toContainEqual(['leave', expect.anything(), 'panel']);
+        if (name === 'queued') {
+            // L'effet d'une carte hors de toute zone s'illumine au panneau (E6/4.41, point 2 du relevé).
+            expect(seen.map((one) => one[0])).toContain('glow');
+        }
         expect(errors).toEqual([]);
     });
 }
@@ -439,6 +443,11 @@ for (const [name, label] of [['playThis', 'sans « quand »'], ['playThisWhen', 
         await page.waitForTimeout(2500);
         await shot(page, `op-trigger-ranks-${name}-2-posed`);
         await report(page, name, scenario);
+        // La carte du `[Déclenchement]` va du panneau « En jeu » à son emplacement (démo B7, point 3 du relevé), et
+        // son effet exécuté s'illumine sur le terrain.
+        const seen = await during(page, scenario.rank);
+        expect(seen).toContainEqual(['move', 'EB05-056', expect.any(String)]);
+        expect(seen).toContainEqual(['glow', 'EB05-056']);
         expect(errors).toEqual([]);
     });
 }
