@@ -22,7 +22,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 16/16 | [README](one-piece/E3-analyse-de-deck/README.md) |
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 66/66 | [README](one-piece/E4-compilateur/README.md) |
 | E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 96/102 | [README](one-piece/E5-moteur/README.md) |
-| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 50/60 | [README](one-piece/E6-plateau/README.md) |
+| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 51/60 | [README](one-piece/E6-plateau/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -361,7 +361,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.38](one-piece/E6-plateau/4.38-les-tours-passes-a-l-ecran-le-compte-le-bouton-qui-le-remet-a-zero-la-nulle.md) — Les tours passés à l'écran : le compte, le bouton qui le remet à zéro, la nulle · V4
 - [x] [4.38.1](one-piece/E6-plateau/4.38.1-les-tours-passes-un-seul-avertissement-l-identifiant-nu-la-nulle-de-l-e2e-sur-un-plateau-monte.md) — Les tours passés : un seul avertissement, l'identifiant nu, la nulle de l'e2e sur un plateau monté · V4
 - [x] [4.39](one-piece/E6-plateau/4.39-l-etape-du-combat-franchie-a-l-ecran-le-mouvement-battle-step.md) — L'étape du combat franchie, à l'écran : le mouvement `battle_step` · V4
-- [ ] [4.40](one-piece/E6-plateau/4.40-le-combat-et-son-effet-dans-un-meme-rang-a-l-ecran-la-bande-de-fin-l-effet-en-tete-d-un-rang-de-ko.md) — Le combat et son effet dans un même rang, à l'écran : la bande de Fin, l'effet en tête d'un rang de K.O. · V4
+- [x] [4.40](one-piece/E6-plateau/4.40-le-combat-et-son-effet-dans-un-meme-rang-a-l-ecran-la-bande-de-fin-l-effet-en-tete-d-un-rang-de-ko.md) — Le combat et son effet dans un même rang, à l'écran : la bande de Fin, l'effet en tête d'un rang de K.O. · V4
 - [ ] [5.1](one-piece/E6-plateau/5.1-la-cloture-une-partie-entiere-jouee-a-l-ecran-les-lignes-de-la-liste-rattachees.md) — La clôture : une partie entière jouée à l'écran, les lignes de la liste rattachées · V5
 
 ## phase-3
