@@ -29,7 +29,9 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepMoveKind;
  * `until`, the engine's identifier the text replaces by its label (`until.{id}` of the pool,
  * [`JournalText`](JournalText.php#duree)), and `until_subject`, the seat that label names — the effect's for « your
  * next turn », the other for « your opponent's next … », the owner of the card for the next Refresh Phase, none for
- * this turn or this battle. A move without a duration writes neither, and its line is the value alone.
+ * this turn or this battle. A move without a duration writes neither, and its line is the value alone. A duration
+ * « … your opponent's next … » posed during the turn of the seat it names ends this turn: the line writes when it ends,
+ * by `until_label` in the place of `until_subject` (one-piece E5/4.21.2, ADR 0488 point 2, [below](#finit-ce-tour)).
  *
  * <a id="secret"></a>
  * **A card is named only when both seats see it in one of the two states** — a cost changed in a hand writes no line.
@@ -95,7 +97,7 @@ final class EffectValueLines
             [$number, $owner] = self::number((string) $card, $states) ?? [null, null];
             if (null !== $number) {
                 $params = ['number' => $number, ...null === $value ? [] : ['amount' => $value],
-                    ...self::until($move, $owner, $names)];
+                    ...self::until($move, $owner, $names, self::active($states))];
                 $lines[] = JournalEntry::of($sequence, $turn, $seat, $key, $params);
             }
         }
@@ -121,7 +123,8 @@ final class EffectValueLines
         };
         if (isset($fields['player'])) {
             $player = (int) $fields['player'];
-            $negated = ['subject' => $names[$player], 'window' => $name, ...self::until($move, $player, $names)];
+            $until = self::until($move, $player, $names, self::active($states));
+            $negated = ['subject' => $names[$player], 'window' => $name, ...$until];
 
             return ModifiedValue::Negate->value === $fields['modifies']
                 ? [JournalEntry::of($sequence, $turn, $player, JournalKey::EffectNegatePlayer, $negated)] : [];
@@ -133,7 +136,8 @@ final class EffectValueLines
         foreach ($move->chosen as $card) {
             [$number, $owner] = self::number($card, $states) ?? [null, null];
             if (null !== $number) {
-                $params = ['number' => $number, ...$key[1], ...self::until($move, $owner, $names)];
+                $until = self::until($move, $owner, $names, self::active($states));
+                $params = ['number' => $number, ...$key[1], ...$until];
                 $lines[] = JournalEntry::of($sequence, $turn, $seat, $key[0], $params);
             }
         }
@@ -158,7 +162,7 @@ final class EffectValueLines
      *
      * @return array<string, string>
      */
-    private static function until(StepMove $move, ?int $owner, array $names): array
+    private static function until(StepMove $move, ?int $owner, array $names, ?int $active): array
     {
         $until = EffectDuration::tryFrom((string) ($move->fields['until'] ?? ''));
         if (null === $until) {
@@ -171,8 +175,41 @@ final class EffectValueLines
             EffectDuration::UntilEndOfOpponentsNextTurn, EffectDuration::UntilEndOfOpponentsNextEndPhase => 1 - $seat,
             EffectDuration::NextRefreshPhase => $owner,
         };
+        $now = self::endsNow($until, $named, $active);
+        if (null !== $now) {
+            return ['until' => $until->value, 'until_label' => $now];
+        }
 
         return ['until' => $until->value, ...null === $named ? [] : ['until_subject' => $names[$named]]];
+    }
+
+    /**
+     * <a id="finit-ce-tour"></a>
+     * [Above](#duree) — the label of a duration « … your opponent's next … » posed during the turn of the seat it
+     * names: it ends at 6.6.1.3 of THIS turn (ADR 0300, reading A), and the line writes when it ends (ADR 0488 point
+     * 2) — `this_turn` for « next turn », `this_end_phase` for « next End Phase » —; null for any other.
+     */
+    private static function endsNow(EffectDuration $until, ?int $named, ?int $active): ?string
+    {
+        if (null === $active || $named !== $active) {
+            return null;
+        }
+
+        return match ($until) {
+            EffectDuration::UntilEndOfOpponentsNextTurn => EffectDuration::ThisTurn->value,
+            EffectDuration::UntilEndOfOpponentsNextEndPhase => JournalText::THIS_END_PHASE,
+            default => null,
+        };
+    }
+
+    /**
+     * The active seat of the rank — the state before it, where the effect was posed.
+     *
+     * @param list<GameState> $states
+     */
+    private static function active(array $states): ?int
+    {
+        return ([] === $states ? null : $states[0])?->activeSeat;
     }
 
     /**

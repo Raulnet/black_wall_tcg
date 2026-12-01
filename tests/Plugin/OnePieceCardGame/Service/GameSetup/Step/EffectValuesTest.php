@@ -155,9 +155,53 @@ final class EffectValuesTest extends TestCase
         ), [$theirs], EffectDuration::NextRefreshPhase));
         $owner = self::NAMES[1 - $seat];
         self::assertSame([
-            sprintf('X cannot become active until %s\'s next Refresh Phase', $owner),
-            sprintf('X ne peut pas être redressé jusqu\'à la prochaine phase de Recharge de %s', $owner),
+            sprintf('X cannot become active during %s\'s next Refresh Phase', $owner),
+            sprintf('X ne peut pas être redressé lors de la prochaine phase de Recharge de %s', $owner),
         ], self::line($before, $refresh, 'effect.cannot'));
+    }
+
+    /**
+     * E5/4.21.2 (ADR 0488 point 2, ADR 0300 reading A) — « … your opponent's next turn » and « … next End Phase »
+     * posed during the turn of the seat they name end at the end of THIS turn, and the line says so; posed during the
+     * turn of the effect's seat, they end at the end of the next one, the label the printed duration's — on a real
+     * rank arranged, its active seat's Leader.
+     */
+    public function test_a_duration_of_the_opponents_next_turn_writes_when_it_ends(): void
+    {
+        [$before, $after, $card, $active] = self::base();
+        $posed = static fn (int $seat, EffectDuration $until): GameState => self::posing(
+            $before,
+            $after,
+            new ActiveEffect($seat, new Modification(ModifiedValue::Power, $card, 't9', 1000), [$card], $until),
+        );
+        self::assertSame(
+            ['X: +1000 power until the end of the turn', 'X : +1000 de puissance jusqu\'à la fin du tour'],
+            self::line($before, $posed(1 - $active, EffectDuration::UntilEndOfOpponentsNextTurn), 'effect.power'),
+        );
+        self::assertSame([
+            'X: +1000 power until the end of the End Phase',
+            'X : +1000 de puissance jusqu\'à la fin de la phase de Fin',
+        ], self::line($before, $posed(1 - $active, EffectDuration::UntilEndOfOpponentsNextEndPhase), 'effect.power'));
+        $named = self::NAMES[1 - $active];
+        self::assertSame([
+            sprintf('X: +1000 power until the end of %s\'s next turn', $named),
+            sprintf('X : +1000 de puissance jusqu\'à la fin du prochain tour de %s', $named),
+        ], self::line($before, $posed($active, EffectDuration::UntilEndOfOpponentsNextTurn), 'effect.power'));
+        self::assertSame([
+            sprintf('X: +1000 power until the end of %s\'s next End Phase', $named),
+            sprintf('X : +1000 de puissance jusqu\'à la fin de la prochaine phase de Fin de %s', $named),
+        ], self::line($before, $posed($active, EffectDuration::UntilEndOfOpponentsNextEndPhase), 'effect.power'));
+        $moves = StepMoves::of(
+            $before,
+            $posed(1 - $active, EffectDuration::UntilEndOfOpponentsNextTurn),
+            null,
+            self::power(),
+            new ArtefactFiles(),
+        );
+        $served = array_values(array_filter($moves->served(new StepNames(null)), static fn (array $move): bool
+            => 'power' === $move['kind'] && $card === $move['card']));
+        self::assertNotSame([], $served);
+        self::assertSame('until_end_of_opponents_next_turn', $served[count($served) - 1]['until'], 'the move keeps it');
     }
 
     /** 6.2.1 and 6.2.4: the durations that fall at the Refresh, on a real start of a turn arranged. */

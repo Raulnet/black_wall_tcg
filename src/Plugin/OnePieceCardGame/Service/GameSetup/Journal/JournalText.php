@@ -28,6 +28,12 @@ final readonly class JournalText
     /** [Below](#duree) — the holes a line may leave without a value, filled by nothing. */
     public const array OPTIONAL = ['until'];
 
+    /**
+     * [Below](#duree) — the one label of the pool that is not a duration of the engine: « … your opponent's next End
+     * Phase » posed during that opponent's turn, which ends at the end of THIS End Phase (E5/4.21.2).
+     */
+    public const string THIS_END_PHASE = 'this_end_phase';
+
     public function __construct(private TranslatorInterface $translator)
     {
     }
@@ -112,7 +118,8 @@ final readonly class JournalText
      * The `{until}` hole (E5/4.21.1, ADR 0456 point 1): a space then the label of the duration (`until.{id}` in the
      * same pool, its `{subject}` filled by `until_subject`), the identifier itself for a duration `EffectDuration`
      * does not know — and NOTHING for a line without `until`, a value posed with no duration, whose sentence is then
-     * the value alone ([`EffectValueLines`](EffectValueLines.php#duree)).
+     * the value alone ([`EffectValueLines`](EffectValueLines.php#duree)). A line with `until_label` writes that label
+     * instead, when the effect ends (E5/4.21.2, ADR 0488 point 2: `this_turn`, or `THIS_END_PHASE`).
      *
      * @param array<string, int|string> $params
      */
@@ -121,10 +128,10 @@ final readonly class JournalText
         if (!isset($params['until'])) {
             return '';
         }
-        $until = EffectDuration::tryFrom((string) $params['until']);
+        $label = (string) ($params['until_label'] ?? $params['until']);
+        $known = self::THIS_END_PHASE === $label || null !== EffectDuration::tryFrom($label);
         $subject = ['subject' => $params['until_subject'] ?? ''];
 
-        return ' ' . (null === $until ? (string) $params['until']
-            : $this->translator->trans('until.' . $until->value, $subject, self::DOMAIN));
+        return ' ' . ($known ? $this->translator->trans('until.' . $label, $subject, self::DOMAIN) : $label);
     }
 }

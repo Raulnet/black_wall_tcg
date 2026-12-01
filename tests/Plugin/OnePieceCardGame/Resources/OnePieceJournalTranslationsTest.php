@@ -55,6 +55,7 @@ final class OnePieceJournalTranslationsTest extends TestCase
                 static fn (EffectDuration $until): string => 'until.' . $until->value,
                 EffectDuration::cases(),
             ),
+            'until.' . JournalText::THIS_END_PHASE, // E5/4.21.2: a « next End Phase » that ends this turn
             ...array_map(static fn (string $fact): string => 'instead.' . $fact, ReplacementSteps::INSTEAD),
         ];
         $named = ['until.until_start_of_your_next_turn', 'until.until_end_of_opponents_next_turn',

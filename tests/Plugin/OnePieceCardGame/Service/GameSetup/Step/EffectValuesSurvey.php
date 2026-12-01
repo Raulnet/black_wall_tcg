@@ -289,7 +289,9 @@ final class EffectValuesSurvey implements DraftSurvey
                 continue;
             }
             $this->lines[$line->key] ??= self::texts(self::first($line));
-            $until = (string) ($line->params['until'] ?? '-');
+            // E5/4.21.2: a duration written as it ends this turn is counted apart, `until>label`
+            $until = (string) ($line->params['until'] ?? '-')
+                . (isset($line->params['until_label']) ? '>' . $line->params['until_label'] : '');
             $this->untils[$line->key . '/' . $until] = ($this->untils[$line->key . '/' . $until] ?? 0) + 1;
             $this->untilLines[$until] ??= self::texts(self::first($line));
         }

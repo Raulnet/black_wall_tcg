@@ -852,7 +852,12 @@ de leur mouvement, dans tout rang dit en entier ([`EffectValueLines`](../../Serv
 que le texte remplace par une espace et son libellé (`until.{id}` du pool, « … jusqu'à la fin du tour »), et
 `until_subject`, le siège que ce libellé nomme (celui de l'effet pour « votre prochain tour », l'autre pour « le prochain
 … adverse », le propriétaire de la carte pour sa prochaine phase de Recharge) — sans durée, ni l'un ni l'autre, et la
-phrase est la valeur seule ([`EffectValueLines`](../../Service/GameSetup/Journal/EffectValueLines.php#duree),
+phrase est la valeur seule ; une durée « … prochain tour adverse » ou « … prochaine phase de Fin adverse » posée pendant
+le tour du siège qu'elle nomme finit à la fin de ce tour, et la ligne écrit quand elle finit : `until_label`
+(`this_turn`, « jusqu'à la fin du tour », ou `this_end_phase`, « jusqu'à la fin de la phase de Fin ») à la place
+d'`until_subject`, `until` gardant la durée du mouvement
+([`EffectValueLines`](../../Service/GameSetup/Journal/EffectValueLines.php#finit-ce-tour),
+[ADR 0488](../../../../../docs/adr/0488-trois-reponses-de-raulnet-sur-la-duree-ecrite-au-journal-et-ses-six-libelles-valides-one-piece.md)) ([`EffectValueLines`](../../Service/GameSetup/Journal/EffectValueLines.php#duree),
 [ADR 0456](../../../../../docs/adr/0456-six-reponses-de-raulnet-sur-les-etats-et-les-valeurs-poses-par-un-effet-one-piece-la-ligne-ecrit-la-duree.md)) ;
 une carte cachée à un siège n'y est pas nommée ; `deferred`, `can`, une interdiction
 sur un joueur, `once_per_turn` et `expire` n'en écrivent pas. **Une protection qui joue en écrit une**,

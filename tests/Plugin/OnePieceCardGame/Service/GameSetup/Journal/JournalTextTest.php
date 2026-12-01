@@ -58,6 +58,8 @@ final class JournalTextTest extends TestCase
         $next = ['until' => 'until_end_of_opponents_next_turn', 'until_subject' => 'Player 2'];
         self::assertSame('Zoro : +1000 de puissance jusqu\'à la fin du prochain tour de Player 2', self::text('fr')
             ->text($line($next)));
+        $now = ['until' => 'until_end_of_opponents_next_end_phase', 'until_label' => 'this_end_phase'];
+        self::assertSame('Zoro: +1000 power until the end of the End Phase', self::text('en')->text($line($now)));
         self::assertSame('Zoro: +1000 power', self::text('en')->text($line([])));
         self::assertSame('Zoro : +1000 de puissance', self::text('fr')->text($line([])));
         self::assertSame('Zoro: +1000 power while_attacking', self::text('en')->text($line(
