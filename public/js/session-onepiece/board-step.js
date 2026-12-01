@@ -103,6 +103,18 @@
  * s'ouvre, se clôt ou laisse son issue dans l'étape quittée (`effect`, `power`, la pioche `move {deck → hand}`) se
  * jouent avant, par leurs genres : le rang n'est plus `partial`.
  *
+ * LE COMBAT ET SON EFFET DANS UN MÊME RANG (E6/4.40, E5/5.2.3, `state.md#fin-du-combat-et-effet`) : l'écran joue
+ * l'ordre servi — l'effet de la fenêtre d'attaque avant le `clash`, l'`effect` d'un `[En cas de KO]` en tête du rang,
+ * ses cartes après le K.O. Un combat GARDÉ à l'étape de Fin (l'effet que son K.O. ouvre attend sa cible) finit son
+ * rang par la bande à l'étape servie, `end` ; la flèche, dont la cible vient d'être mise K.O. dans ce rang, s'y
+ * rétracte d'abord (`retract`, démo B6) ; le rang qui lève le combat ne rejoue aucun choc.
+ *
+ * L'ÉVÉNEMENT ET LE COÛT DE SON EFFET (E6/4.40, E5/5.2.4) : un fait `play_card` ou `counter` d'Événement sert le
+ * paiement, l'Événement, puis le coût de son effet. La carte du fait est le PREMIER `move {hand → trash}` servi
+ * (`factCard()`) : elle seule passe par « En jeu » ; une seconde carte de la main au Trash (le coût d'OP06-115) part
+ * après elle par un simple départ, retournée en route chez l'adversaire. Les DON!! renvoyées au deck DON!! (`DON!! −X`)
+ * sont des `don` vers `don_deck`, joués par leur route.
+ *
  * LE DÉGÂT ET LA FIN DU COMBAT (E6/4.9, lignes 4.11 à 4.14 et 4.21) : `clash` est un temps — les deux puissances
  * SERVIES entrent, le signe et le verdict que l'issue servie (`won`) nomme ; ratée, la valeur de l'attaquant rebondit.
  * Chaque carte de Vie prise (`life → hand`, `life → trash` sous `[Exil]`) est un temps à elle, dans l'ordre servi —
@@ -316,8 +328,11 @@ function bandOf(step, after, before = null) {
             // Le rang coupé par un `[Déclenchement]` : la comparaison a écrit l'étape de Dégât, la bande est posée.
             return null;
         }
+        // Le combat gardé (à la Fin, E6/4.40) dont la cible est mise K.O. dans ce rang : la flèche n'a plus de cible,
+        // elle se rétracte après le K.O. (démo B6) au lieu d'être coupée par la pose.
+        const retract = (step?.moves ?? []).some((move) => move.kind === KO && move.card === target);
 
-        return { op: 'band', battle: { step: at, attacker, target }, index: 0 };
+        return { op: 'band', battle: { step: at, attacker, target }, ...(retract ? { retract } : {}), index: 0 };
     }
     if (after?.battle || (step?.moves ?? []).some((move) => move.kind === 'clash')
         || (before?.battle && !before.outcome)) {
@@ -502,7 +517,8 @@ function routeCall(move, after, viewer, step) {
     if (move.from.zone === OUTSIDE || move.to.zone === OUTSIDE) {
         return null;
     }
-    if (move.from.zone === 'hand' && move.to.zone === 'trash' && step?.kind !== 'imposed') {
+    if (move.from.zone === 'hand' && move.to.zone === 'trash' && step?.kind !== 'imposed'
+        && move === factCard(step)) {
         return presentCall(move, after, step?.kind ?? null);
     }
     if (move.from.zone === 'life' && ['hand', 'trash'].includes(move.to.zone)) {
@@ -550,6 +566,17 @@ function played(call, move, after) {
     }
 
     return { ...call, played: arrivedOf(after, move.card) === after.turn && Number.isInteger(after.turn) };
+}
+
+/**
+ * La carte d'un fait joué de la main au Trash (E6/4.40) : le PREMIER `move {hand → trash}` servi — l'Événement, ou le
+ * Personnage d'un Contre —, comme le journal la lit (`RankLines::fromHand()`, E5/5.2.4). Une seconde carte de la main
+ * au Trash dans le même fait est le coût de l'effet de l'Événement (le `[Contre]` d'OP06-115) : elle part au Trash par
+ * un simple départ, retournée en route chez l'adversaire (5.1.2, 5.1.3), sans passer par « En jeu ».
+ */
+function factCard(step) {
+    return (step?.moves ?? []).find((one) => one.kind === 'move' && one.from?.zone === 'hand'
+        && one.to?.zone === 'trash') ?? null;
 }
 
 /**

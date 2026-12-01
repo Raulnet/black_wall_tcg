@@ -122,7 +122,8 @@ export function effectInPlayHtml(model, card, catalogue, drawCard, negated = fal
         return null;
     }
     const printed = catalogue[number] ?? null;
-    const shown = drawCard({ ...(card ?? { id: current.card, number }), rested: false });
+    // Une carte hors du terrain (l'Événement au Trash, E6/4.40) n'a aucune valeur servie : ni puissance ni DON!!.
+    const shown = drawCard({ ...(card ?? { id: current.card, number, power: null, don: 0 }), rested: false });
     const text = cardTextHtml(printed, negated);
 
     return `<div class="op-side__card" data-in-play-effect>${shown}</div>`

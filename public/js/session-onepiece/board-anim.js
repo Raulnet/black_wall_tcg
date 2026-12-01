@@ -308,7 +308,7 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
         },
         attack: (call) => strike(call.attacker, call.target),
         present: (call) => present(call),
-        band: (call) => band(call.battle),
+        band: (call) => band(call.battle, call.retract === true),
         clash: (call) => clash(call),
         life: (call) => life(call),
         trigger: (call) => trigger(call),
@@ -419,13 +419,18 @@ export function primitives(root, { t, catalogue, viewer, pose, chosen = [], play
     /**
      * La bande du combat (E6/4.8, démos B5, B6, B7b) : l'étape servie s'écrit au bout de la phase allumée
      * (« › Battle › Block », `phase`) et le combat compact s'ouvre (`clash`) — chacun seulement si l'écran ne le montre
-     * pas déjà ; combat fini (`null`), la flèche se rétracte (`unstrike`), la pose retire le reste.
+     * pas déjà ; combat fini (`null`), la flèche se rétracte (`unstrike`), la pose retire le reste. Un combat gardé dont
+     * la cible vient d'être mise K.O. (`retract`, E6/4.40) rétracte sa flèche, puis écrit son étape.
      */
-    function band(battle) {
+    function band(battle, retract = false) {
         const mid = root.querySelector('[data-mid]');
         const svg = root.querySelector('.op-bd .op-strike');
+        const drawn = svg && svg.style.display !== 'none' && svg.dataset.target;
         if (battle === null) {
-            return svg && svg.style.display !== 'none' && svg.dataset.target ? anim.unstrike(svg) : null;
+            return drawn ? anim.unstrike(svg) : null;
+        }
+        if (retract && drawn) {
+            return anim.unstrike(svg).then(() => band(battle));
         }
         const steps = [showStep(battle.step)];
         if (mid && model && !mid.querySelector('.op-clash')) {
