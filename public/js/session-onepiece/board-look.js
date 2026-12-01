@@ -23,6 +23,14 @@
  *     Défausse, dont le libellé et la règle sont ceux de la destination et de l'ordre servis. Les tailles et la
  *     réponse sont celles de REGARDER ET GARDER : l'action énumérée, « Choose nothing » pour zéro, sinon la grammaire
  *     de l'arrangement, dans l'ordre des rangs ;
+ *   - DÉSIGNER HORS DU PLATEAU (ADR 0485 point 2, E6/4.17.2) : une demande `target` dont une candidate n'est dessinée
+ *     nulle part — l'identité offerte n'est dans aucune zone servie au lecteur (le dessus du deck, `EB05-010`,
+ *     `EB05-055`), c'est une DON!! du deck DON!! (`don[].state: deck`, `OP17-073`), ou une carte d'une Défausse, que le
+ *     plateau dessine en pile (`EB05-047`, `OP17-081`). Les candidates sont posées dans la fenêtre, dans l'ordre servi :
+ *     une carte de dos, une DON!! de dos, une carte servie de face quand elle l'est ; deux cases, « Offered » et
+ *     « Chosen ». L'écran ne sait pas quelle carte c'est et ne le devine pas : il envoie l'identifiant offert tel quel
+ *     (l'action énumérée, la grammaire de l'arrangement), et le refus servi (`choose_nothing`) a son bouton au pied de
+ *     la fenêtre (« Choose nothing », Échap) ;
  *   - L'ORDRE DE SES EFFETS (6.7, 6.12, B9) : une demande `order`, ses `entries` — la carte et le texte de l'effet,
  *     servi en anglais (E5/4.23, option A) — dans une case de rangs. La réponse est l'action `resolve_first` de
  *     l'entrée au rang 1 : `entries` suit l'ordre de l'offre, une entrée par action.
@@ -49,17 +57,29 @@ export const PICK = 'pick';
 export const RANGE = 'range';
 export const EFFECTS = 'effects';
 export const DISCARD = 'discard';
+export const UNSEEN = 'unseen';
+
+/** Ce qu'une candidate non dessinée montre dans la fenêtre : une carte de dos, une DON!! de dos (E6/4.17.2). */
+export const BACK = 'back';
+export const DON = 'don';
+
+/** Le bouton du refus servi au pied de la fenêtre (`OpLook`, `actions`) : il envoie `choose_nothing` tel quel. */
+export const NOTHING = 'nothing';
+
+/** Les zones servies que le plateau dessine en pile, sans une carte à désigner : le deck DON!!, une Défausse. */
+const OFF_BOARD = [DON, 'trash'];
 
 /** Les clefs des cases que l'écran ajoute à celles qu'`awaiting.zones` sert. */
 export const LOOKED = 'looked';
 export const REST = 'rest';
+export const UNSHOWN = 'unseen';
 
 /** Les deux cases de la fenêtre de défausse, celles de l'épreuve (B16) : la main gardée, la Défausse. */
 export const KEPT = 'hand';
 export const TRASHED = 'trash';
 
 /** Les cases qui ne comptent pas dans la réponse : les cartes laissées, gardées ou non rangées. */
-const LEFT = [LOOKED, REST, KEPT];
+const LEFT = [LOOKED, REST, KEPT, UNSHOWN];
 
 /**
  * Les deux vocabulaires fermés d'une case servie (`awaiting.zones[].destination`, `.order`, E5/4.23.1) : chaque valeur
@@ -125,9 +145,33 @@ function servedCards(model) {
             list.filter((card) => card?.id && card.number && !cards.has(card.id))
                 .forEach((card) => cards.set(card.id, { id: card.id, number: card.number, from }));
         }
+        // Les DON!! du deck DON!! : servies par leur identité, sans numéro — la zone les dessine en pile.
+        (seat.donDeck ?? []).filter((id) => !cards.has(id))
+            .forEach((id) => cards.set(id, { id, number: null, from: DON }));
     }
 
     return cards;
+}
+
+/**
+ * Désigner hors du plateau (E6/4.17.2) : chaque candidate dans l'ordre servi, de face quand elle est servie de face, sinon
+ * de dos — une DON!! quand elle est une DON!! servie du deck DON!!, une carte sinon (`face`) ; « Not shown », puis
+ * « Chosen ». Les tailles et la réponse sont celles de REGARDER ET GARDER.
+ */
+function unseenOf(model, request, served) {
+    const sizes = [...(request.nothing ? [0] : []), ...request.sizes];
+    const cards = request.candidates.map((id) => {
+        const card = served.get(id) ?? null;
+        const face = card?.number ? null : card?.from === DON ? DON : BACK;
+
+        return { id, number: card?.number ?? null, from: card?.from ?? null, face, offered: true };
+    });
+
+    return {
+        kind: UNSEEN, request, sizes, required: request.required, sides: false, start: UNSHOWN, cards,
+        zones: [{ key: UNSHOWN, min: 0, max: null, ranked: false },
+            { key: 'chosen', min: Math.min(...sizes), max: Math.max(...sizes), ranked: request.arranged !== null }],
+    };
 }
 
 function pickOf(model) {
@@ -136,7 +180,13 @@ function pickOf(model) {
     if (request?.discard) {
         return discardOf(model, request, served);
     }
-    if (request === null || request.candidates.some((id) => served.get(id)?.from !== 'deck')) {
+    if (request === null) {
+        return null;
+    }
+    if (request.candidates.some((id) => !served.has(id) || OFF_BOARD.includes(served.get(id).from))) {
+        return unseenOf(model, request, served);
+    }
+    if (request.candidates.some((id) => served.get(id)?.from !== 'deck')) {
         return null;
     }
     // Les cartes regardées : celles du deck du lecteur qu'il voit de face, les candidates comprises.
@@ -239,7 +289,7 @@ export function lookRefusal(look, id, key) {
     if (!card) {
         return null;
     }
-    if (!card.offered && key !== LOOKED && key !== KEPT) {
+    if (!card.offered && !LEFT.includes(key)) {
         return 'look.not_offered';
     }
 
@@ -248,9 +298,13 @@ export function lookRefusal(look, id, key) {
 
 /**
  * L'identifiant qui répond par la répartition rendue (`{case: [identités dans l'ordre des rangs]}`), `null` tant
- * qu'elle n'en est pas une : celui de l'offre, ou celui que la grammaire de l'arrangement écrit.
+ * qu'elle n'en est pas une : celui de l'offre, ou celui que la grammaire de l'arrangement écrit ; le bouton du refus
+ * (`action` = `nothing`) envoie le refus servi.
  */
-export function lookAnswer(look, placed) {
+export function lookAnswer(look, placed, action = 'ok') {
+    if (action === NOTHING) {
+        return look.request?.nothing ?? null;
+    }
     if (look.kind === EFFECTS) {
         const first = (placed[ORDER] ?? [])[0];
 
@@ -260,8 +314,8 @@ export function lookAnswer(look, placed) {
     if (lookProblem(look, counts) !== null) {
         return null;
     }
-    if (look.kind === PICK || look.kind === DISCARD) {
-        const chosen = (look.kind === PICK ? placed.chosen : placed[TRASHED]) ?? [];
+    if ([PICK, DISCARD, UNSEEN].includes(look.kind)) {
+        const chosen = (look.kind === DISCARD ? placed[TRASHED] : placed.chosen) ?? [];
 
         return chosen.length === 0 ? look.request.nothing : answerOf(look.request, chosen);
     }
@@ -282,7 +336,8 @@ export function lookAnswer(look, placed) {
 export function lookOptions(look, model, t, sourceName) {
     const text = model.awaiting?.source?.text ?? null;
     const zones = look.zones.map((zone) => zoneOptions(zone, look, t));
-    const title = { [PICK]: 'look.pick_title', [RANGE]: 'look.range_title', [EFFECTS]: 'look.effects_title' };
+    const title = { [PICK]: 'look.pick_title', [RANGE]: 'look.range_title', [EFFECTS]: 'look.effects_title',
+        [UNSEEN]: 'look.unseen_title' };
     // La défausse se dit par son compte servi, « jusqu'à » compris (B16) : « Trash 2 card(s) ».
     const upTo = look.kind === DISCARD && model.awaiting.upTo === true ? '_up_to' : '';
     const n = look.kind === DISCARD ? discardCount(look, model) : null;
@@ -295,6 +350,11 @@ export function lookOptions(look, model, t, sourceName) {
         layout: zones.length === 3 ? 'side' : 'rows',
         actions: [{ key: 'ok', label: t.html('look.confirm'), kbd: t.html('look.key_confirm') }],
     };
+    if (look.kind === UNSEEN && look.request.nothing) {
+        // Le refus servi garde son bouton (E6/4.17.2) : « Choose nothing », Échap, l'identifiant servi tel quel.
+        options.actions.push({ key: NOTHING, label: t.html('ask.effect_nothing'), kbd: t.html('ask.key_cancel'),
+            ghost: true });
+    }
     if (!options.lead) {
         delete options.lead;
     }
@@ -337,12 +397,15 @@ export function lookAskHtml(model, t, sourceName) {
             + `<p class="op-side__why">${t.html('ask.trash_hand_why')}</p>`;
     }
 
+    const why = effects ? 'ask.look_effects_why' : look.kind === UNSEEN ? 'ask.unseen_why' : 'ask.look_why';
+
     return `<p class="op-side__q">${t.html(effects ? 'ask.look_effects' : 'ask.look')}</p>${by}`
-        + `<p class="op-side__why">${t.html(effects ? 'ask.look_effects_why' : 'ask.look_why')}</p>`;
+        + `<p class="op-side__why">${t.html(why)}</p>`;
 }
 
 const ZONES = {
     [LOOKED]: ['look.looked_zone', 'look.looked_rule', 'look.leave'],
+    [UNSHOWN]: ['look.unseen_zone', 'look.unseen_rule', 'look.leave'],
     [REST]: ['look.rest_zone', 'look.rest_rule', 'look.leave'],
     chosen: ['look.chosen_zone', 'look.chosen_rule', 'look.choose'],
     top: ['look.top_zone', 'look.top_rule', 'look.top'],
@@ -356,7 +419,7 @@ function zoneOptions(zone, look, t) {
     const [tag, rule, button] = ZONES[zone.key] ?? ['look.chosen_zone', 'look.chosen_rule', 'look.choose'];
     // La case d'une désignation dit son plafond servi, celle d'un rangement l'ordre de ses rangs ; une case qui sert sa
     // destination et son ordre les écrit (E6/4.16.1).
-    const ruled = zone.key === 'chosen' && look.kind === PICK ? 'look.pick_rule' : rule;
+    const ruled = zone.key === 'chosen' && [PICK, UNSEEN].includes(look.kind) ? 'look.pick_rule' : rule;
     const tagged = zone.destination ? `look.destination_${zone.destination}` : tag;
     const said = zone.order ? `look.order_${zone.order}` : ruled;
     const options = { key: zone.key, tag: t.html(tagged), rule: said ? t.html(said, { n: zone.max ?? '' }) : '',

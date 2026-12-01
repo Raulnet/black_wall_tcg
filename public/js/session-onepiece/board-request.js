@@ -23,7 +23,8 @@
  *     coût, « Don't pay » (`decline_cost`) et « Back » (`choose_nothing`), dans l'ordre servi.
  *
  * Toute autre forme — un rangement (`place_in_order`, 4.17), l'ordre des effets (`order`, 4.17), une candidate que le
- * plateau ne dessine pas (une carte du deck, 4.17), une défausse de sa main (`verb: trash`, la fenêtre de défausse,
+ * plateau ne dessine pas (une carte regardée du deck, 4.17 ; le dessus du deck, une DON!! du deck DON!!, une carte
+ * de la Défausse, E6/4.17.2), une défausse de sa main (`verb: trash`, la fenêtre de défausse,
  * E6/4.16.1), une réponse d'un genre que l'écran ne connaît pas — n'est PAS posée ici : `requestOf()` rend `null`, et
  * la fenêtre (`board-look.js`) la pose ou l'écran s'arrête dessus, imprimée par son genre, comme avant.
  */

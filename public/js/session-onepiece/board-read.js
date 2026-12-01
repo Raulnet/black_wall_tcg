@@ -221,6 +221,10 @@ function readSeat(seat, position, servedSeats, derived = {}) {
         life: { count: countOf(zones.life), cards: listOf(zones.life).map(card) },
         don: donCounts(seat?.don),
         dons: donIds(seat?.don),
+        // Les identités des DON!! du deck DON!!, telles que servies (`state: deck`) : une désignation peut en nommer une
+        // (E6/4.17.2), que la zone ne dessine pas une à une.
+        donDeck: (Array.isArray(seat?.don) ? seat.don : [])
+            .filter((one) => one?.state === 'deck' && typeof one.id === 'string').map((one) => one.id),
     };
 }
 
