@@ -19,7 +19,8 @@ use Symfony\Component\Translation\LocaleSwitcher;
  * Declined, the three read, for the other seat and without a seat, as ONE simple damage of the same game: no step kind
  * says a question was asked, the moves end to end are a simple damage's to the identity of the card, one line
  * `battle.damage`, the same counts. Activated, the card is revealed into no zone and `battle.trigger` written; the rank
- * where its effect applies stays `partial` (ADR 0419), the move of the card to the trash read in its difference.
+ * where its effect applies is said in full (E5/5.2.6): the effect's moves, then the card from no zone to the trash,
+ * named by its identity to every reader.
  */
 final class GameSessionOnePieceTriggerTest extends WebTestCase
 {
@@ -65,7 +66,7 @@ final class GameSessionOnePieceTriggerTest extends WebTestCase
         $this->writeExample('trigger-declined-example.json', $examples);
     }
 
-    public function test_an_activated_trigger_reveals_its_card_and_its_effect_stays_partial(): void
+    public function test_an_activated_trigger_reveals_its_card_and_its_effect_is_said(): void
     {
         $last = $this->play(self::ACTIVATED);
         [, $asked] = $this->damages($last);
@@ -84,7 +85,7 @@ final class GameSessionOnePieceTriggerTest extends WebTestCase
                 $move['to']['zone'], $move['faceDown']]);
             self::assertSame(1 - $defender === $viewer, isset($move['revealed']), 'revealed to the other seat only');
             $after = $this->step($rank + 2, $viewer);
-            self::assertTrue($after['partial'] ?? false, 'its effect applies: partial (ADR 0419)');
+            self::assertArrayNotHasKey('partial', $after, 'its effect applies, said in full (E5/5.2.6)');
             self::assertContains([$card, 'outside', 'trash'], array_map(static fn (array $one): array => [
                 $one['card'] ?? null, $one['from']['zone'] ?? null, $one['to']['zone'] ?? null], $after['moves']));
             $examples[null === $viewer ? 'spectator' : 'seat' . $viewer] = [$this->step($rank, $viewer), $step, $after];
