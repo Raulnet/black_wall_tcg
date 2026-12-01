@@ -42,8 +42,10 @@
  *      « Yes » / « No » (Entrée, Échap) dans la Demande, les options en modale ; regarder les cartes du deck et en
  *      garder, ranger (`place_in_order`) et l'ordre de ses effets (`order`) dans la fenêtre de consultation `OpLook`
  *      (E6/4.17, `board-look-gesture.js`), « Valider » (Entrée) envoyant la répartition une fois ; ACTIVER UN EFFET
- *      (E6/4.18, `board-activate-gesture.js`) : pendant `main`, un bouton « Activate X » par activation offerte dans la
- *      Demande, et la carte activable qui n'attaque pas marquée, un clic l'activant ; le tampon de la 4.7 s'ouvre sur
+ *      (E6/4.18, E6/4.18.1, `board-activate-gesture.js`) : pendant `main`, une entrée « Activate » par activation offerte
+ *      au menu contextuel de sa carte, et la carte activable qui n'attaque pas marquée, son clic ouvrant ce menu ; un
+ *      bouton « Activate X » par activation dans la Demande, gardé tant que le toucher n'ouvre pas le menu d'un
+ *      attaquant ; le tampon de la 4.7 s'ouvre sur
  *      ce que le coût doit (`due.rest`, `due.return`), « Don't pay » envoyant `decline_cost`, et les cartes d'un coût
  *      se désignent comme une demande `target` (4.16) ;
  *   3. sinon, si `projection.advance` est vrai : un pas, `POST /advance`.
@@ -297,7 +299,7 @@ function gestureOf(game, model) {
                 attackGesture(game.root, model, game.catalogue, game.t, done, game.drag),
                 // Incliner une DON!! d'avance, ou la reprendre (E6/4.29) : après le don, dont il rend la marque.
                 engageGesture(game.root, model, done, game.drag),
-                // Activer un effet (E6/4.18) : la carte activable qui n'attaque pas, au clic ; les boutons de la Demande.
+                // Activer un effet (E6/4.18.1) : une entrée du menu de la carte ; son clic l'ouvre si elle n'attaque pas.
                 activateGesture(game.root, model, game, done),
             ];
 
@@ -308,7 +310,7 @@ function gestureOf(game, model) {
         const opening = !game.paying;
         game.paying = true;
 
-        return (done) => payGesture(game.root, model, done, opening);
+        return (done) => payGesture(game.root, model, done, opening, game.t);
     }
     if (model.awaiting.kind === 'block') {
         return (done) => blockGesture(game.root, model, done);

@@ -21,17 +21,25 @@
  * fenêtre ne répond à aucune question, et un pas du serveur la ferme (`closeCardMenu()`, appelée par le rendu direct
  * et par le pas animé). Ni le menu ni la fenêtre n'envoient rien.
  *
- * LE MENU EST FAIT POUR GRANDIR : ses entrées sont une liste (`menuEntries()`), où une fiche suivante posera les
- * interactions offertes sur la carte ; celle-ci n'en pose aucune.
+ * LES GESTES OFFERTS SUR LA CARTE (E6/4.18.1, ADR 0487) : le geste de la question ouverte confie au menu, par
+ * `offerMenu()`, ce que le serveur offre sur une carte ou une DON!! — « Activate » pendant `main`, « Engage » et
+ * « Return » d'une DON!! à double usage pendant `pay` ; ces entrées précèdent « Details », dans l'ordre servi, et la
+ * choisir rend au geste l'identifiant servi, qu'il envoie. Une DON!! n'a d'entrée que celles-là. Le menu ne décide
+ * rien : il liste ce que le geste lui confie, et le geste ce que `legalActions` sert. `openCardMenu()` l'ouvre sous
+ * une carte, au clic simple d'une carte activable dont le clic n'a aucun autre geste.
  *
  * La moitié PURE (`menuEntries`, `menuHtml`, `menuKey`) est éprouvée par `tests/js/unit/session-onepiece-card-menu
  * .test.js` ; les gestes par `tests/js/e2e/session-onepiece-card-menu.spec.js`.
  */
 
 import { detailBlocksHtml, detailHeld, faceUp } from './board-detail.js';
+import { escapeHtml } from './board-view.js';
 
 const MENU = 'data-card-menu';
 const ITEM = '[data-menu-entry]';
+
+/** Ce sur quoi un geste peut offrir une entrée : une carte qui a une identité, une DON!!. */
+const OFFERABLE = '.op-card[data-id], .op-don__card[data-don]';
 
 /** Les touches, en minuscules comme dans les autres modules du plateau. */
 const KEY = { menu: 'contextmenu', f10: 'f10', escape: 'escape', down: 'arrowdown', up: 'arrowup', home: 'home',
@@ -41,17 +49,18 @@ const KEY = { menu: 'contextmenu', f10: 'f10', escape: 'escape', down: 'arrowdow
 const states = new WeakMap();
 
 /**
- * Les entrées du menu d'une carte : « Details » pour un numéro que le catalogue porte, aucune sinon — une carte de
- * dos n'a pas de numéro servi.
+ * Les entrées du menu d'une carte : les gestes offerts sur elle (`offered`, dans l'ordre que le geste les donne), puis
+ * « Details » pour un numéro que le catalogue porte — une carte de dos, une DON!!, n'a pas de numéro servi.
  *
  * @param {?string} number le numéro servi de la carte (`data-card`)
  * @param {object} catalogue le catalogue imprimé de la page
- * @returns {Array<{key: string}>}
+ * @param {Array<{key: string, answer: string, label: string}>} offered les gestes offerts, `label` en balisage
+ * @returns {Array<{key: string, answer?: string, label?: string}>}
  */
-export function menuEntries(number, catalogue) {
+export function menuEntries(number, catalogue, offered = []) {
     const known = typeof number === 'string' && number !== '' && Boolean(catalogue?.[number]);
 
-    return known ? [{ key: 'details' }] : [];
+    return [...offered, ...(known ? [{ key: 'details' }] : [])];
 }
 
 /**
@@ -60,7 +69,9 @@ export function menuEntries(number, catalogue) {
  */
 export function menuHtml(entries, t) {
     const items = entries.map((entry) => `<button type="button" class="op-btn op-btn--ghost" role="menuitem"`
-        + ` tabindex="-1" data-menu-entry="${entry.key}">${t.html(`menu.${entry.key}`)}</button>`).join('');
+        + ` tabindex="-1" data-menu-entry="${entry.key}"`
+        + `${entry.answer === undefined ? '' : ` data-menu-answer="${escapeHtml(entry.answer)}"`}>`
+        + `${entry.answer === undefined ? t.html(`menu.${entry.key}`) : entry.label}</button>`).join('');
 
     return `<div class="op-menu" role="menu" tabindex="-1" aria-label="${t.html('menu.aria')}" ${MENU}>`
         + `${items}</div>`;
@@ -104,27 +115,28 @@ export function isMenuKey(event) {
  * @param {{t: object, catalogue: object}} context
  */
 export function cardMenu(root, { t, catalogue }) {
-    const state = { root, t, catalogue, menu: null, card: null, shown: null, onKey: null };
+    const state = { root, t, catalogue, menu: null, card: null, shown: null, onKey: null, offer: null };
     states.set(root, state);
     root.addEventListener('contextmenu', (event) => {
-        const card = faceUp(event.target);
-        if (!card || menuEntries(card.dataset.card, catalogue).length === 0) {
+        const at = entriesAt(state, event.target);
+        if (at === null) {
             return;
         }
         event.preventDefault();
-        openMenu(state, card, event.clientX, event.clientY, false);
+        openMenu(state, at, event.clientX, event.clientY, false);
     });
     document.addEventListener('keydown', (event) => {
-        const card = faceUp(event.target);
-        if (state.menu || state.shown || !card || !root.contains(card) || !isMenuKey(event)) {
+        if (state.menu || state.shown || !(event.target instanceof Element) || !root.contains(event.target)
+            || !isMenuKey(event)) {
             return;
         }
-        if (menuEntries(card.dataset.card, catalogue).length === 0) {
+        const at = entriesAt(state, event.target);
+        if (at === null) {
             return;
         }
         event.preventDefault();
-        const box = card.getBoundingClientRect();
-        openMenu(state, card, box.left, box.bottom, true);
+        const box = at.node.getBoundingClientRect();
+        openMenu(state, at, box.left, box.bottom, true);
     });
     // Un clic ailleurs ferme le menu ; il garde son effet (un clic sur une carte reste un clic sur une carte).
     document.addEventListener('pointerdown', (event) => {
@@ -139,6 +151,59 @@ export function cardMenu(root, { t, catalogue }) {
     });
 }
 
+/**
+ * Confie au menu les gestes offerts de la question ouverte ; rend leur retrait. `entries(node)` : les entrées offertes
+ * sur cette carte ou cette DON!! (`[{key, answer, label}]`, vide si aucune) ; `choose(answer, node)` : l'entrée
+ * choisie, que le geste envoie.
+ *
+ * @param {HTMLElement} root le plateau
+ * @param {function(HTMLElement): Array<{key: string, answer: string, label: string}>} entries
+ * @param {function(string, HTMLElement): void} choose
+ */
+export function offerMenu(root, entries, choose) {
+    const state = states.get(root);
+    if (!state) {
+        return () => {};
+    }
+    const offer = { entries, choose };
+    state.offer = offer;
+
+    return () => {
+        if (state.offer === offer) {
+            state.offer = null;
+            closeMenu(state, false);
+        }
+    };
+}
+
+/** Ouvre le menu sous une carte (le clic simple d'une carte activable sans autre geste) ; `false` s'il n'en a pas. */
+export function openCardMenu(root, node) {
+    const state = states.get(root);
+    const at = state ? entriesAt(state, node) : null;
+    if (at === null) {
+        return false;
+    }
+    const box = at.node.getBoundingClientRect();
+    openMenu(state, at, box.left, box.bottom, false);
+
+    return state.menu !== null;
+}
+
+/** La carte ou la DON!! sous `target` et ses entrées : les gestes offerts, puis « Details » ; `null` sans entrée. */
+function entriesAt(state, target) {
+    const element = target instanceof Element ? target : null;
+    const card = faceUp(element);
+    const host = element?.closest(OFFERABLE) ?? null;
+    const offered = host && state.offer ? state.offer.entries(host) : [];
+    const node = card ?? (offered.length > 0 ? host : null);
+    if (node === null) {
+        return null;
+    }
+    const entries = menuEntries(card?.dataset.card ?? null, state.catalogue, node === host ? offered : []);
+
+    return entries.length > 0 ? { node, entries } : null;
+}
+
 /** Ferme le menu et la fenêtre d'une carte — un pas du serveur arrive : la partie gagne l'écran. */
 export function closeCardMenu(root) {
     const state = states.get(root);
@@ -148,22 +213,27 @@ export function closeCardMenu(root) {
     }
 }
 
-function openMenu(state, card, x, y, byKey) {
+function openMenu(state, { node: card, entries }, x, y, byKey) {
     closeMenu(state, false);
     const { root } = state;
     if (state.shown || detailHeld(root) || root.classList.contains('is-dragging-card')
         || root.classList.contains('is-aiming')) {
         return;
     }
-    root.insertAdjacentHTML('beforeend', menuHtml(menuEntries(card.dataset.card, state.catalogue), state.t));
+    root.insertAdjacentHTML('beforeend', menuHtml(entries, state.t));
     const menu = root.lastElementChild;
     state.menu = menu;
     state.card = card;
     place(menu, x, y);
     menu.addEventListener('click', (event) => {
         const item = event.target.closest(ITEM);
-        if (item?.dataset.menuEntry === 'details') {
-            const chosen = state.card;
+        const chosen = state.card;
+        const offer = state.offer;
+        if (item?.dataset.menuAnswer !== undefined) {
+            event.preventDefault();
+            closeMenu(state, false);
+            offer?.choose(item.dataset.menuAnswer, chosen);
+        } else if (item?.dataset.menuEntry === 'details') {
             closeMenu(state, false);
             openWindow(state, chosen);
         }

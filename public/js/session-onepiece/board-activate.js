@@ -1,18 +1,24 @@
 /*
- * ACTIVER UN EFFET À L'ÉCRAN, sa moitié PURE — one-piece E6/4.18. Éprouvée par
+ * ACTIVER UN EFFET À L'ÉCRAN, sa moitié PURE — one-piece E6/4.18, E6/4.18.1. Éprouvée par
  * `tests/js/unit/session-onepiece-activate.test.js`, sans DOM ; `board-activate-gesture.js` la pose sur le plateau.
  *
  * Pendant la demande `main` du joueur, le serveur offre `activate_effect:{carte}=n` pour chaque effet
  * `[Activation : Principale]` activable (E5/4.24, `ActivateEffectSource`) : la carte désignée, `n` le rang de l'effet
- * dans son texte. L'écran recopie :
- *   - LA DEMANDE `main` porte un bouton par activation offerte, « Activate X » (« Activate X · effect n » quand la
- *     carte en offre plusieurs), l'identifiant servi dessus — le chemin qui ne gêne aucun autre geste ;
- *   - LA CARTE activable qui n'est pas un attaquant offert est marquée (`fx-select`) : un clic l'active (une seule
- *     activation offerte), ou ouvre dans la Demande le choix de ses effets (plusieurs), puis le clic du bouton l'envoie.
- *     Le clic d'un attaquant offert reste celui de l'attaque (E6/4.10) : son activation passe par la Demande (question 1).
- * Il ne décide rien : une carte n'est activable que parce que l'offre la nomme, l'identifiant envoyé est celui servi.
+ * dans son texte — la seule chose servie qui distingue deux effets d'une même carte (fiche 4.18.1, relevé). L'écran
+ * recopie :
+ *   - LE MENU CONTEXTUEL DE LA CARTE (ADR 0487 point 1) : une entrée par activation offerte sur elle, dans l'ordre
+ *     servi, « Activate », ou « Activate · effect n » quand la carte en offre plusieurs ; l'entrée d'une activation
+ *     offerte sans effet (`idle`, 6.13) porte le repère ;
+ *   - LA CARTE activable qui n'est pas un attaquant offert est marquée (`fx-select`), et son clic simple ouvre ce menu
+ *     (fiche 4.18.1, question 2). Le clic d'un attaquant offert reste celui de l'attaque (E6/4.10) : son activation
+ *     passe par le clic droit, ou la touche du menu contextuel sur la carte qui a le focus ;
+ *   - LA DEMANDE `main` porte encore un bouton par activation offerte, « Activate X » (« Activate X · effect n » quand
+ *     la carte en offre plusieurs) : au toucher, rien n'ouvre le menu d'un attaquant (fiche 4.18.1, écart 1), et ce
+ *     bouton reste son seul chemin.
+ * Il ne décide rien : une carte n'a d'entrée que parce que l'offre la nomme, l'identifiant envoyé est celui servi.
  */
 
+import { voidHtml } from './board-effect.js';
 import { escapeHtml } from './board-view.js';
 
 export const ACTIVATE = 'activate_effect';
@@ -21,15 +27,16 @@ export const ACTIVATE = 'activate_effect';
 export const OFFERED = 'fx-select';
 
 /**
- * Les activations offertes, par carte : son identité → `[{id, effect}]`, dans l'ordre servi.
+ * Les activations offertes, par carte : son identité → `[{id, effect, idle}]`, dans l'ordre servi.
  *
- * @returns {Map<string, Array<{id: string, effect: ?number}>>}
+ * @returns {Map<string, Array<{id: string, effect: ?number, idle: boolean}>>}
  */
 export function activateOffers(actions) {
     const offers = new Map();
     for (const action of (actions ?? []).filter((one) => one.kind === ACTIVATE && one.designates?.length === 1)) {
         const card = action.designates[0];
-        offers.set(card, [...(offers.get(card) ?? []), { id: action.id, effect: action.value ?? null }]);
+        offers.set(card, [...(offers.get(card) ?? []),
+            { id: action.id, effect: action.value ?? null, idle: action.idle === true }]);
     }
 
     return offers;
@@ -40,6 +47,23 @@ export function offersActivate(model) {
     return activateOffers(model?.actions).size > 0;
 }
 
+/**
+ * Les entrées « Activate » du menu d'une carte (`menuEntries()`, `board-card-menu.js`) : une par activation offerte
+ * sur elle, dans l'ordre servi, l'identifiant servi dessus ; aucune si l'offre ne la nomme pas.
+ *
+ * @returns {Array<{key: string, answer: string, label: string}>}
+ */
+export function activateEntries(model, card, t) {
+    const effects = activateOffers(model?.actions).get(card) ?? [];
+
+    return effects.map((one) => ({
+        key: 'activate',
+        answer: one.id,
+        label: (effects.length > 1 ? t.html('menu.activate_effect', { n: one.effect ?? '—' }) : t.html('menu.activate'))
+            + (one.idle ? voidHtml(t, true) : ''),
+    }));
+}
+
 /** Le nom imprimé d'une carte du joueur (main ou terrain), son numéro à défaut, son identité sinon. */
 export function cardName(model, id, catalogue) {
     const me = (model?.seats ?? []).find((seat) => seat.position === model.viewer);
@@ -47,12 +71,6 @@ export function cardName(model, id, catalogue) {
     const card = cards.find((one) => one?.id === id) ?? null;
 
     return card?.number ? catalogue?.[card.number]?.name ?? card.number : id;
-}
-
-function buttonHtml(id, label) {
-    // Le libellé dans un seul `span` : le bouton du thème écarte ses enfants (le libellé, sa touche).
-    return `<button type="button" class="op-btn op-btn--ghost" data-answer="${escapeHtml(id)}" data-activate>`
-        + `<span>${label}</span></button>`;
 }
 
 /**
@@ -69,37 +87,10 @@ export function activateHtml(model, t, catalogue) {
         const label = effects.length > 1 ? t.html('ask.activate_effect', { card: name, n: one.effect ?? '—' })
             : t.html('ask.activate', { card: name });
 
-        return buttonHtml(one.id, label);
+        // Le libellé dans un seul `span` : le bouton du thème écarte ses enfants (le libellé, sa touche).
+        return `<button type="button" class="op-btn op-btn--ghost" data-answer="${escapeHtml(one.id)}" data-activate>`
+            + `<span>${label}</span></button>`;
     }));
 
     return `<div class="op-side__actions" data-activations>${buttons.join('')}</div>`;
-}
-
-/**
- * La Demande du choix des effets d'une carte qui en offre plusieurs (ADR 0420, le panneau) : la question, un bouton par
- * effet offert (l'identifiant servi), et « Cancel » (`Échap`), qui rend la Demande `main` sans rien envoyer.
- */
-export function activateChoiceHtml(model, card, t, catalogue) {
-    const effects = activateOffers(model?.actions).get(card) ?? [];
-    const name = `<b>${escapeHtml(cardName(model, card, catalogue))}</b>`;
-    const buttons = effects.map((one) => buttonHtml(one.id, t.html('ask.activate_which_n', { n: one.effect ?? '—' })));
-
-    return `<p class="op-side__q">${t.html('ask.activate_which', { card: name })}</p>`
-        + `<p class="op-side__why">${t.html('ask.activate_which_why')}</p>`
-        + `<div class="op-side__actions">${buttons.join('')}`
-        + `<button type="button" class="op-btn op-btn--ghost" data-activate-cancel>${t.html('ask.pay_cancel')}`
-        + ` <kbd>${t.html('ask.key_cancel')}</kbd></button></div>`;
-}
-
-/**
- * Ce qu'un clic sur une carte activable fait : `{send}` l'identifiant de sa seule activation, `{choose}` la carte dont
- * les effets se choisissent dans la Demande, `null` si l'offre ne la nomme pas.
- */
-export function activateClick(model, card) {
-    const effects = activateOffers(model?.actions).get(card) ?? [];
-    if (effects.length === 0) {
-        return null;
-    }
-
-    return effects.length === 1 ? { send: effects[0].id } : { choose: card };
 }

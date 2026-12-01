@@ -11,9 +11,10 @@ import { readFileSync } from 'node:fs';
 import { readBoard, readStep } from '../../../public/js/session-onepiece/board-read.js';
 import { planStep } from '../../../public/js/session-onepiece/board-step.js';
 import { askHtml } from '../../../public/js/session-onepiece/board-mid.js';
-import { activateChoiceHtml, activateClick, activateHtml, activateOffers, offersActivate } from
+import { activateEntries, activateHtml, activateOffers, offersActivate } from
     '../../../public/js/session-onepiece/board-activate.js';
-import { donGesture, payAskHtml, payOffers } from '../../../public/js/session-onepiece/board-pay.js';
+import { menuEntries, menuHtml } from '../../../public/js/session-onepiece/board-card-menu.js';
+import { donGesture, donMenuEntries, payAskHtml, payOffers } from '../../../public/js/session-onepiece/board-pay.js';
 import { COST_PARTS, costLabel, requestAskHtml, requestOf, targetShape } from
     '../../../public/js/session-onepiece/board-request.js';
 import { costZoneHtml } from '../../../public/js/session-onepiece/board-view.js';
@@ -80,7 +81,8 @@ function served({ awaiting = { kind: 'main', seat: 0 }, legalActions = [], payme
     };
 }
 
-test('les activations offertes : par carte, dans l’ordre servi ; un bouton chacune dans la Demande `main`', () => {
+test('les activations offertes : par carte, dans l’ordre servi ; un bouton chacune dans la Demande `main`, gardé', () => {
+    // Le bouton reste à côté du menu de la carte (fiche 4.18.1, écart 1) : au toucher, rien n’ouvre celui d’un attaquant.
     const model = readBoard(served({ legalActions: [action('activate_effect', 's0-c08', 1),
         action('activate_effect', 's0-c09', 1), action('activate_effect', 's0-c09', 2), action('end_main_phase')] }), 0);
     assert.equal(offersActivate(model), true);
@@ -95,19 +97,34 @@ test('les activations offertes : par carte, dans l’ordre servi ; un bouton cha
     assert.equal(offersActivate(readBoard(served(), 0)), false);
 });
 
-test('le clic sur une carte activable : sa seule activation part ; plusieurs ouvrent le choix dans la Demande', () => {
+test('le menu d’une carte : zéro, une, deux entrées « Activate » dans l’ordre servi, puis « Details »', () => {
     const model = readBoard(served({ legalActions: [action('activate_effect', 's0-c08', 1),
-        action('activate_effect', 's0-c09', 1), action('activate_effect', 's0-c09', 2)] }), 0);
-    assert.deepEqual(activateClick(model, 's0-c08'), { send: 'activate_effect:s0-c08=1' });
-    assert.deepEqual(activateClick(model, 's0-c09'), { choose: 's0-c09' });
-    assert.equal(activateClick(model, 's0-c00'), null, 'une carte que l’offre ne nomme pas');
-    const choice = activateChoiceHtml(model, 's0-c09', EN, CATALOGUE);
-    assert.match(choice, /Which effect of <b>Nami<\/b>\?/);
-    assert.match(choice, /data-answer="activate_effect:s0-c09=1" data-activate><span>Effect 1</);
-    assert.match(choice, /data-answer="activate_effect:s0-c09=2" data-activate><span>Effect 2</);
-    assert.match(choice, /data-activate-cancel>Cancel <kbd>Esc<\/kbd>/);
-    assert.doesNotMatch(choice, /data-answer="[^"]*cancel/, 'Cancel n’envoie rien');
-    assert.match(activateChoiceHtml(model, 's0-c09', FR, CATALOGUE), /Quel effet de <b>Nami<\/b> \?/);
+        action('activate_effect', 's0-c09', 1), action('activate_effect', 's0-c09', 2), action('end_main_phase')] }), 0);
+    // Zéro : une carte que l’offre ne nomme pas n’a que « Details ».
+    assert.deepEqual(activateEntries(model, 's0-c00', EN), []);
+    assert.deepEqual(menuEntries('OP16-001', CATALOGUE, activateEntries(model, 's0-c00', EN)), [{ key: 'details' }]);
+    // Une : « Activate », l’identifiant servi dessus.
+    const one = activateEntries(model, 's0-c08', EN);
+    assert.deepEqual(one, [{ key: 'activate', answer: 'activate_effect:s0-c08=1', label: 'Activate' }]);
+    const html = menuHtml(menuEntries('OP09-095', CATALOGUE, one), EN);
+    assert.match(html,
+        /tabindex="-1" data-menu-entry="activate" data-menu-answer="activate_effect:s0-c08=1">Activate<\/button>/);
+    assert.ok(html.indexOf('data-menu-entry="activate"') < html.indexOf('data-menu-entry="details"'), 'avant Details');
+    // Deux : distinguées par le rang servi de l’effet (`value`), seul ce que le serveur sert qui les distingue.
+    const two = activateEntries(model, 's0-c09', EN);
+    assert.deepEqual(two.map((entry) => [entry.answer, entry.label]),
+        [['activate_effect:s0-c09=1', 'Activate · effect 1'], ['activate_effect:s0-c09=2', 'Activate · effect 2']]);
+    assert.deepEqual(activateEntries(model, 's0-c09', FR).map((entry) => entry.label),
+        ['Activer · effet 1', 'Activer · effet 2']);
+    assert.deepEqual(menuEntries('OP17-063', CATALOGUE, two).map((entry) => entry.answer ?? entry.key),
+        ['activate_effect:s0-c09=1', 'activate_effect:s0-c09=2', 'details']);
+});
+
+test('l’entrée d’une activation offerte sans effet (`idle`, 6.13) porte le repère « no effect »', () => {
+    const model = readBoard(served({ legalActions: [{ ...action('activate_effect', 's0-c00', 0), idle: true }] }), 0);
+    const [entry] = activateEntries(model, 's0-c00', EN);
+    assert.equal(entry.answer, 'activate_effect:s0-c00=0');
+    assert.match(entry.label, /^Activate<span class="op-void" data-fx-void>no effect<\/span>$/);
 });
 
 /** OP09-095 ouvert : ① et « ce Personnage » (E5/4.24). */
@@ -166,6 +183,27 @@ test('due.rest et due.return ensemble — les deux lignes ; une DON!! offerte au
     const html = payAskHtml(model, EN, CATALOGUE);
     assert.match(html, /<p class="op-side__q">Pay 1 DON!!<\/p><p class="op-side__why" data-pay-return>Return 1 DON!!/);
     assert.equal(donGesture(payOffers(model.actions), 's0-d01'), 'engage_don:s0-d01');
+});
+
+test('la DON!! à double usage (offre montée, ADR 0487 point 2) : le clic l’épuise, son menu propose les deux gestes', () => {
+    // Aucune partie relevée ne sert ce cas (fiche 4.18) : l’offre est montée ici, et tenue par ce seul test.
+    const payment = { seat: 0, for: { kind: 'activate_effect', card: 's0-c09' }, due: { rest: 1, return: 1, cards: 0 },
+        engaged: [], returning: [], chosen: [] };
+    const model = readBoard(served({ awaiting: { kind: 'pay', seat: 0, about: ['s0-c09'], amount: 1 }, payment,
+        legalActions: [action('engage_don', 's0-d01'), action('return_don', 's0-d01'), action('engage_don', 's0-d02'),
+            action('return_don', 's0-d06'), action('decline_cost')] }), 0);
+    const offers = payOffers(model.actions);
+    assert.equal(donGesture(offers, 's0-d01'), 'engage_don:s0-d01', 'le clic simple l’épuise');
+    const both = donMenuEntries(offers, 's0-d01', EN);
+    assert.deepEqual(both.map((entry) => [entry.key, entry.answer, entry.label]), [
+        ['don_engage', 'engage_don:s0-d01', 'Engage'], ['don_return', 'return_don:s0-d01', 'Return to the DON!! deck']]);
+    assert.deepEqual(donMenuEntries(offers, 's0-d01', FR).map((entry) => entry.label),
+        ['Engager', 'Renvoyer au deck DON!!']);
+    // Un seul geste offert : le clic suffit, le menu n’a rien à proposer (une DON!! n’a pas de « Details »).
+    assert.deepEqual(donMenuEntries(offers, 's0-d02', EN), []);
+    assert.deepEqual(donMenuEntries(offers, 's0-d06', EN), []);
+    assert.deepEqual(menuEntries(undefined, CATALOGUE, both).map((entry) => entry.key), ['don_engage', 'don_return']);
+    assert.match(menuHtml(both, EN), /data-menu-entry="don_return" data-menu-answer="return_don:s0-d01">Return to the DON!! deck</);
 });
 
 test('due.cards — le « Oui » d’OP17-086 : la demande `target` dite comme un paiement, « Back » seul servi', () => {

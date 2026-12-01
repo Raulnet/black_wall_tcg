@@ -251,7 +251,8 @@ const QUESTIONS = {
     mulligan: (t) => `<p class="op-side__q">${t.html('ask.mulligan')}</p>`
         + `<p class="op-side__why">${t.html('ask.mulligan_why')}</p>`,
     // Les DON!! inclinées d'avance, comptées (E6/4.29, `board-engage.js`) : rien sans elles.
-    // Les activations offertes, un bouton chacune (E6/4.18, `board-activate.js`), avant « End turn ».
+    // Les activations offertes, un bouton chacune (E6/4.18, `board-activate.js`), avant « End turn » ; gardés à côté
+    // du menu de la carte tant que le toucher n'atteint pas celui d'un attaquant (E6/4.18.1, écart 1).
     main: (t, actions, model, catalogue) => `<p class="op-side__q">${t.html('ask.main')}</p>`
         + `<p class="op-side__why">${t.html('ask.main_why')}</p>${aheadHtml(model, t)}`
         + `${activateHtml(model, t, catalogue)}${endTurnHtml(t, actions)}`,

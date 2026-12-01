@@ -67,10 +67,28 @@ export function payOffers(actions) {
 /**
  * L'identifiant qu'un clic sur cette DON!! envoie : l'engager, la renvoyer, la reprendre, ou rien. Une DON!! que le
  * serveur offre à la fois d'épuiser et de renvoyer (un ① et un `DON!! −X` dans le même coût) s'engage d'abord à
- * l'épuisement (fiche 4.18, question 2).
+ * l'épuisement (ADR 0487 point 2) ; son menu contextuel propose les deux gestes (`donMenuEntries()`).
  */
 export function donGesture(offers, donId) {
     return offers.engage.get(donId) ?? offers.back.get(donId) ?? offers.disengage.get(donId) ?? null;
+}
+
+/**
+ * Les entrées du menu contextuel d'une DON!! à double usage (ADR 0487 point 2, E6/4.18.1) : quand le serveur l'offre
+ * à la fois à l'épuisement (`engage_don`) et au renvoi (`return_don`), « Engage » puis « Return to the DON!! deck »,
+ * chacune l'identifiant servi ; aucune sinon — un seul geste offert reste celui du clic.
+ *
+ * @returns {Array<{key: string, answer: string, label: string}>}
+ */
+export function donMenuEntries(offers, donId, t) {
+    const engage = offers.engage.get(donId);
+    const back = offers.back.get(donId);
+    if (engage === undefined || back === undefined) {
+        return [];
+    }
+
+    return [{ key: 'don_engage', answer: engage, label: t.html('menu.don_engage') },
+        { key: 'don_return', answer: back, label: t.html('menu.don_return') }];
 }
 
 /**
