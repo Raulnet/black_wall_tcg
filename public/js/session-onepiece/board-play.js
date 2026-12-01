@@ -55,6 +55,9 @@
  * (la question en cours est retirée, une réponse d'avance reçue après coup n'est pas jouée), puis joue le pas de la
  * concession — `game_over`, la bannière — et s'arrête ; si la boucle était déjà arrêtée, le pas se joue aussitôt. Un
  * refus se dit par la bulle de la règle sur le bouton, mot pour mot, et rien d'autre ne change.
+ * REPRENDRE (E6/4.27) : l'outil « Reprendre » (touche `R`, `board-rewind-gesture.js`) envoie `POST /rollback` ; accepté,
+ * l'état repris remplace ce que la boucle attendait — elle lâche la question en cours, comme pour la concession, et le
+ * pose par le rendu direct, sans pas joué ; arrêtée (une partie finie), elle repart de lui.
  * Chaque réponse acceptée porte le rang neuf : son pas est joué (`board-step.js`, `board-anim.js`), ses lignes neuves
  * de journal écrites, puis l'état posé par le rendu de la 4.2 — sous un jeton de pas (`board-skip.js`, E6/4.24) :
  * « Skip » ou un clic sur le plateau saute à la fin du pas, un geste de l'adversaire se rejoue à `--op-speed: 1.5`.

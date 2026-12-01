@@ -183,7 +183,7 @@ final class SessionOnePiecePagesTest extends WebTestCase
         self::assertSame(sprintf('Game #%d — One Piece Card Game', $id), $crawler->filter('title')->text());
         self::assertSame('Game tools', $crawler->filter('nav.op-tools')->attr('aria-label'));
         self::assertSame(
-            ['Games played', 'Resume at the start of a turn (to come)', 'Board keys (to come)',
+            ['Games played', 'Resume the game at the start of a turn', 'Board keys (to come)',
                 'Show or hide the hands', 'Full journal (to come)', 'Concede the game'],
             $crawler->filter('.op-tools__btn')->each(static fn ($button): string => (string) $button->attr('title')),
         );
@@ -237,7 +237,7 @@ final class SessionOnePiecePagesTest extends WebTestCase
         // The way back to the games list is the first of the bar (E6/4.37.1, ADR 0465), « resume » the second.
         self::assertSame('Parties jouées', $crawler->filter('.op-tools__btn')->first()->attr('title'));
         self::assertSame(
-            "Reprendre la partie au début d'un tour (à venir)",
+            "Reprendre la partie au début d'un tour",
             $crawler->filter('.op-tools__btn')->eq(1)->attr('title'),
         );
         self::assertSame(['R', '?', 'Esp'], $crawler->filter('.op-tools__key')->each(

@@ -100,15 +100,19 @@ async function untilMain(board, turn) {
  * attend le joueur (un bouton visible pendant le pas qui y mène ne suffit pas).
  */
 async function settled(page, board, id, turn, floor = -1) {
+    let reached = null;
     await expect.poll(async () => {
-        const { sequence, projection } = await served(page, id);
+        const { sequence, turn: shown, projection } = await served(page, id);
+        // Le tour servi compte : sans lui, la demande `main` du tour d'avant passerait le garde avant que le geste qui
+        // la quitte ait écrit son rang (la course relevée à la seconde passe de `js-e2e-onepiece`).
+        reached = sequence;
 
-        return sequence > floor && await rank(board) === sequence && projection.awaiting?.kind === 'main'
-            && projection.awaiting?.seat === 0;
+        return sequence > floor && shown === turn && await rank(board) === sequence
+            && projection.awaiting?.kind === 'main' && projection.awaiting?.seat === 0 && projection.advance === false;
     }, { timeout: 90_000 }).toBe(true);
     await untilMain(board, turn);
 
-    return rank(board);
+    return reached;
 }
 
 /** Le point de reprise servi d'un tour, trouvé par son contenu. */
@@ -133,9 +137,13 @@ test('au tour 3, reprendre au début du tour 2 : la feuille, Échap n’envoie r
         await expect(button).toBeVisible();
         await expect(button).toHaveAttribute('title', 'Resume the game at the start of a turn');
         await board.locator('[data-answer="play_first"]').click();
-        // La fenêtre du mulligan est ouverte : `R` y est « Redraw », la feuille ne s'ouvre pas par-dessus.
+        // La fenêtre du mulligan ouverte, l'outil n'ouvre rien par-dessus (`R` y est « Redraw », non pressée ici).
         await expect(page.locator('.op-look-veil [data-act="keep"]')).toBeFocused({ timeout: 30_000 });
-        await keep(page);
+        await button.click();
+        await page.waitForTimeout(300);
+        await expect(veil).toBeHidden();
+        await page.locator('.op-look-veil [data-act="keep"]').click();
+        await expect(page.locator('.op-look-veil')).toHaveCount(0);
         await untilMain(board, 1);
         await endTurn(board).click();
         const before = await settled(page, board, id, 3);
