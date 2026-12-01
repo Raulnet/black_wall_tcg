@@ -2,8 +2,8 @@
  * LE MENU CONTEXTUEL D'UNE CARTE, ET SON DÉTAIL EN FENÊTRE (one-piece E6/4.37, ADR 0461) — humain (siège 0, liste
  * Ace) contre CPU (liste Luffy).
  *
- * Quatre scénarios, une capture par geste dans `4.37.4-captures/` (celles de la 4.37, de la 4.37.1, de la 4.37.2 et
- * de la 4.37.3 restent dans leurs dossiers, la forme d'avant) :
+ * Quatre scénarios, une capture par geste dans `4.37.5-captures/` (celles de la 4.37 à la 4.37.4 restent dans leurs
+ * dossiers, la forme d'avant) :
  *   - le clic droit sur une carte de la main, puis « Details » : la fenêtre au centre montre la carte en grand, son
  *     nom, son numéro, son texte — ceux du catalogue servi ; puis sur un Personnage adverse, pendant que l'effet de
  *     Haruta attend sa cible (la partie de la 4.12.1) : la question garde ses gestes, l'effet reste au panneau ; une
@@ -11,12 +11,13 @@
  *   - dans la fenêtre du mulligan : la fenêtre de détail passe au-dessus d'elle, et la rend telle quelle ;
  *   - au clavier seul : `Maj` + `F10` sur la carte qui a le focus, `Entrée`, puis `Échap` rend le focus à la carte ;
  *     `Échap` sur le menu le ferme et rend aussi le focus ;
- *   - la fenêtre disposée en fiche (E6/4.37.1, ADR 0465 ; E6/4.37.2, ADR 0470), mesurée à trois tailles d'écran, 4K
+ *   - la fenêtre disposée en fiche (E6/4.37.1, ADR 0465 ; E6/4.37.2, ADR 0470), mesurée à quatre tailles d'écran, 4K
  *     comprise : la carte à gauche, 30 % de la hauteur de l'écran, le texte à sa droite ; puis, de 10 px en 10 px, des
  *     colonnes de plateau de plus en plus étroites, où le texte reste à droite et se resserre ; le corps du texte suit
  *     la hauteur (E6/4.37.3, ADR 0471 point 3), amorti de moitié (E6/4.37.4, ADR 0474 point 1) : celui du thème à
  *     720, × (1 + (hauteur / 720 − 1) / 2) au-delà, l'en-tête de la feuille compris (ADR 0474 point 2), et autant de
- *     caractères par ligne aux trois tailles. Le menu n'a qu'un trait,
+ *     caractères par ligne aux quatre tailles ; ses espacements (le cadre, les écarts, la part fixe de sa largeur)
+ *     suivent la même unité (E6/4.37.5, ADR 0482) et elle tient dans l'écran. Le menu n'a qu'un trait,
  *     le trait fin (ADR 0464 point 2, ADR 0470 point 1) : chaque scénario qui l'ouvre le vérifie.
  *
  * Ce qui précède le geste se joue PAR LES ROUTES, la politique fixe de `session-onepiece-detail.spec.js`.
@@ -29,7 +30,7 @@ import { TAG, deckId } from './_game.js';
 const ACE = 'Démonstration — Portgas D. Ace, rouge';
 const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
-const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.37.4-captures';
+const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.37.5-captures';
 const HUMAN = `${TAG}op-card-menu human`;
 const CPU = `${TAG}op-card-menu cpu`;
 const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
@@ -190,6 +191,41 @@ const CLOSE = 44;
  * 1,25 à 1 080, 2 à 2 160.
  */
 const windowUnit = (height) => 1 + Math.max(0, height / 720 - 1) / 2;
+
+/**
+ * Les espacements de la feuille à 720 de haut, lus sur ses BOÎTES (E6/4.37.5, ADR 0482) : du bord de la feuille au
+ * contenu à gauche (3 px de trait + 20 px de marge) et en haut (3 + 18), l'écart sous l'en-tête (12), entre la carte et
+ * le texte (24), la part de la largeur qui n'est ni la carte ni le texte (70 = 2 × 23 + 24) ; et, calculés, le trait
+ * (3) et l'écart entre le titre et la croix (14, un minimum : la croix est poussée à droite). Au-delà de 720, chacun vaut
+ * `SPACING × windowUnit(hauteur)` à ±1 px, la part fixe de la largeur à ±2 px : Chromium arrondit le trait au pixel
+ * inférieur (3,75 → 3 à 1 080, 4,5 → 4 à 1 440), et la largeur en porte deux.
+ */
+const SPACING = { left: 23, top: 21, under: 12, between: 24, fixed: 70, stroke: 3, headGap: 14 };
+
+/** Les boîtes de la feuille ouverte et ses espacements, mesurés sur l'état posé. */
+const frameOf = (board) => windowOf(board).evaluate((veil) => {
+    const rect = (selector) => veil.querySelector(selector)?.getBoundingClientRect().toJSON() ?? null;
+    const modal = veil.querySelector('.op-modal--card');
+    const style = getComputedStyle(modal);
+    const head = rect('.op-modal__head');
+    const body = rect('.op-card-window');
+    const card = rect('.op-side__card');
+    const name = rect('.op-side__name');
+    const text = rect('.op-side__text');
+    const sheet = modal.getBoundingClientRect().toJSON();
+    const table = modal.closest('.op-table').getBoundingClientRect().toJSON();
+
+    return {
+        boxes: { sheet, head, title: rect('.op-modal__title'), close: rect('.op-modal__close'), body, card, name, text },
+        spacing: { left: head.left - sheet.left, top: head.top - sheet.top, under: body.top - head.bottom,
+            between: name.left - card.right, fixed: sheet.width - card.width - text.width,
+            stroke: parseFloat(style.borderTopWidth),
+            headGap: parseFloat(getComputedStyle(veil.querySelector('.op-modal__head')).columnGap) },
+        fits: sheet.left >= table.left - 0.5 && sheet.right <= table.right + 0.5 && sheet.top >= table.top - 0.5
+            && sheet.bottom <= table.bottom + 0.5 && sheet.bottom <= window.innerHeight
+            && sheet.right <= window.innerWidth,
+    };
+});
 
 /**
  * La fenêtre disposée en fiche (E6/4.37.1, ADR 0465) : la carte à gauche, 30 % de la hauteur de l'écran à ±1 px
@@ -467,10 +503,12 @@ test('la fenêtre en fiche, mesurée : la carte et le texte suivent la hauteur �
                 > node.querySelector('.op-modal--card').clientHeight,
         }));
         const round = (box) => box && { left: box.left, width: box.width, height: box.height };
-        for (const [width, height] of [[1280, 720], [1920, 1080], [3840, 2160]]) {
+        const frames = {};
+        for (const [width, height] of [[1280, 720], [1920, 1080], [2560, 1440], [3840, 2160]]) {
             await page.setViewportSize({ width, height });
             const boxes = await expectFiche(board);
             const sheet = await table();
+            frames[height] = await frameOf(board);
             // La fenêtre ne défile à aucune des trois tailles (E6/4.37.3, livrable 3 ; E6/4.37.4) : seul le texte
             // défile, et `column` dit s'il le fait et à partir de combien de lignes.
             expect(sheet.scrolls).toBe(false);
@@ -514,9 +552,22 @@ test('la fenêtre en fiche, mesurée : la carte et le texte suivent la hauteur �
         measured.menuDense = await expectOneStroke(twice);
         await again.screenshot({ path: `${CAPTURES}/op-menu-dense.png` });
         await dense.close();
-        await info.attach('measures', { body: JSON.stringify({ ...measured, narrow }),
+        await info.attach('measures', { body: JSON.stringify({ ...measured, narrow, frames }),
             contentType: 'application/json' });
         console.log(`MEASURES ${JSON.stringify(measured)}`);
         console.log(`NARROW ${JSON.stringify(narrow.filter((one) => one.viewport % 50 === 0))}`);
+        console.log(`FRAMES ${JSON.stringify(frames)}`);
+
+        // Les espacements suivent l'unité de la fenêtre (E6/4.37.5, ADR 0482) : à 720, ceux du thème au pixel près ;
+        // au-delà, le même rapport à l'unité à chaque taille ; et la feuille tient dans l'écran à chacune.
+        for (const [height, frame] of Object.entries(frames)) {
+            const unit = windowUnit(Number(height));
+            for (const [gap, base] of Object.entries(SPACING)) {
+                const tolerance = Number(height) === 720 ? 0.01 : (gap === 'fixed' ? 2 : 1);
+                expect(Math.abs(frame.spacing[gap] - base * unit), `${gap} à ${height}`)
+                    .toBeLessThanOrEqual(tolerance);
+            }
+            expect(frame.fits, `la feuille tient dans l'écran à ${height}`).toBe(true);
+        }
         expect(errors).toEqual([]);
     });
