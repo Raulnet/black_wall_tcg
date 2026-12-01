@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**430 ADR.**
+**431 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -436,3 +436,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0491](0491-trois-reponses-de-raulnet-sur-les-remplacements-a-l-ecran-le-demi-trajet-anime-par-le-plateau-le-verdict-protege-le-degat-remplace-one-piece.md) | 2026-11-30 | acceptée | Trois réponses de Raulnet sur les remplacements à l'écran : le demi-trajet animé par le plateau, le verdict « Protégé », le dégât remplacé (One Piece) |
 | [0492](0492-un-scenario-e2e-part-d-un-snapshot-enregistre-en-fixture-cree-par-une-partie-reelle-il-ne-rejoue-pas-la-partie.md) | 2026-12-02 | acceptée | Un scénario e2e part d'un snapshot enregistré en fixture, créé par une partie réelle ; il ne rejoue pas la partie |
 | [0493](0493-une-partie-one-piece-se-cree-sous-une-graine-nulle-avec-des-pioches-declarees-pour-les-fixtures-des-tests.md) | 2026-12-02 | acceptée | Une partie One Piece se crée sous une graine nulle, avec des pioches déclarées, pour les fixtures des tests |
+| [0494](0494-les-scenarios-e2e-reviennent-par-retour-arriere-a-un-point-d-une-partie-de-fixture-partagee-un-minimum-de-snapshots.md) | 2026-12-02 | acceptée | Les scénarios e2e reviennent par retour arrière à un point d'une partie de fixture partagée : un minimum de snapshots |
