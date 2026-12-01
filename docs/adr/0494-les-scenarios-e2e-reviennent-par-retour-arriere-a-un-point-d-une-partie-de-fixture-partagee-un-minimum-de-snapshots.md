@@ -19,7 +19,7 @@ Raulnet, le 2026-12-02 : « la deuxième semble mieux, çà donneria sun minimum
 
 - Une fixture est une **partie** enregistrée avec ses points nommés, pas un snapshot par scénario. Plusieurs scénarios partagent la même partie et reviennent chacun au point qui les concerne par retour arrière. Le nombre de fixtures est le minimum qui couvre les cas à jouer.
 - La task 242 est recadrée sur cette forme : elle ne donne plus « une partie à lui » à chaque scénario.
-- La suite One Piece se joue à quatre workers (task 241, décision de Raulnet du 2026-11-29). Lecture de Fable pour tenir les deux décisions ensemble, à confirmer : les parties de fixture sont chargées **une fois par worker** ; à l'intérieur d'un worker les scénarios se suivent, chacun revenant à son point avant d'agir, et deux workers ne touchent jamais la même partie. Le dépôt ne porte qu'un jeu de fixtures ; c'est la base de test qui en reçoit une copie par worker.
+- La suite One Piece se joue à quatre workers (task 241, décision de Raulnet du 2026-11-29). Lecture de Fable pour tenir les deux décisions ensemble, confirmée par Raulnet le même jour (« Ok pour la copie par worker ») : les parties de fixture sont chargées **une fois par worker** ; à l'intérieur d'un worker les scénarios se suivent, chacun revenant à son point avant d'agir, et deux workers ne touchent jamais la même partie. Le dépôt ne porte qu'un jeu de fixtures ; c'est la base de test qui en reçoit une copie par worker.
 - Le garde « un plateau pré-monté ne sert qu'à un scénario » (E6/4.38.1) n'a plus d'objet sous cette forme et est remplacé par celui de la task 242.
 
 ## Corps
