@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\CyberpunkTCG;
 
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
+use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCardRow;
 use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCorpusBuilder;
 use PHPUnit\Framework\TestCase;
 
@@ -56,6 +57,33 @@ final class CyberpunkTrackedCorpusTest extends TestCase
         }
 
         self::assertSame(154, $defaults);
+    }
+
+    /**
+     * `originId` = the Set's code, `-`, the collection number (ADR 0510), as the importer composes it: unique on the
+     * 867 printings, and UNAMBIGUOUS — a Set code may carry a `-` (`welcometonightcityretail-fr`), a number never
+     * does, so the string splits back on its last `-` into the printing's own Set and number. The number alone is
+     * not unique: 349 for 867 printings (cyberpunk E1/1.2's survey).
+     */
+    public function test_the_origin_id_is_unique_and_splits_back_into_its_set_and_number(): void
+    {
+        $origins = [];
+        $numbers = [];
+        foreach ($this->corpus()['cards'] as $card) {
+            foreach ($card['printings'] as $printing) {
+                $row = CyberpunkCardRow::from($card, $printing);
+                $number = (string) $row->characteristics['collectorNumber'];
+                self::assertStringNotContainsString(CyberpunkCardRow::ORIGIN_SEPARATOR, $number);
+                $cut = (int) strrpos($row->originId, CyberpunkCardRow::ORIGIN_SEPARATOR);
+                self::assertSame($printing['set']['code'], substr($row->originId, 0, $cut));
+                self::assertSame($number, substr($row->originId, $cut + 1));
+                $origins[$row->originId] = true;
+                $numbers[$number] = true;
+            }
+        }
+
+        self::assertCount(867, $origins);
+        self::assertCount(349, $numbers);
     }
 
     public function test_the_corpus_holds_no_signed_url_and_is_written_as_the_builder_writes_it(): void

@@ -58,13 +58,13 @@ final class CyberpunkCardExtension extends AbstractExtension
             $b->isDefaultPrinting(),
             array_search($a->getLanguage(), array_keys(self::LANGUAGES), true),
             (string) $a->getCardSet()?->getName(),
-            (string) $a->getOriginId(),
+            (string) $a->getCollectorNumber(),
             (string) $a->getPrintingId(),
         ] <=> [
             $a->isDefaultPrinting(),
             array_search($b->getLanguage(), array_keys(self::LANGUAGES), true),
             (string) $b->getCardSet()?->getName(),
-            (string) $b->getOriginId(),
+            (string) $b->getCollectorNumber(),
             (string) $b->getPrintingId(),
         ]);
 

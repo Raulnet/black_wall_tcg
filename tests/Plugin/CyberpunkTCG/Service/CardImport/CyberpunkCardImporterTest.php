@@ -17,7 +17,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * The corpus → `card_set`, `card`, `card_cyberpunk` (cyberpunk E1/1.1): one row per printing, every language kept
- * (ADR 0502), keyed by the printing's id, its `originId` its collection number and its default printing marked
+ * (ADR 0502), keyed by the printing's id, its `originId` its Set and collection number and its default printing marked
  * (ADR 0509, 1.2), idempotent, the hand-curated flags untouched, a missing image never a failure. Runs in a transaction
  * rolled back, on a game of its own.
  */
@@ -79,15 +79,19 @@ final class CyberpunkCardImporterTest extends KernelTestCase
         self::assertStringStartsWith('{Call} Trash 3.', (string) $french->characteristics()['referenceRulesText']);
         self::assertSame('/images/game/cyberpunk_tcg/cards/' . self::V_FR . '.webp', $french->getImgUrl());
         self::assertSame(5, $french->getConvertedCost());
-        self::assertSame('005a', $french->getOriginId(), 'the collection number, not the printing id');
+        self::assertSame('welcometonightcityretail-fr-005a', $french->getOriginId(), 'Set and number (ADR 0510)');
+        self::assertSame('005a', $french->getCollectorNumber());
         self::assertSame(self::V_FR, $french->getPrintingId());
         self::assertFalse($french->isDefaultPrinting());
         $english = $this->card(self::V_STREETKID);
         self::assertSame('V: Streetkid', $english->getName());
         self::assertNull($english->getImgUrl(), 'an image not on disk leaves the row without one');
-        self::assertSame('005a', $english->getOriginId());
+        self::assertSame('welcometonightcityretail-005a', $english->getOriginId());
         self::assertTrue($english->isDefaultPrinting());
-        self::assertSame('005b', $this->card('c2d0e2a7-470f-4498-b6d5-5df1e3ecc3ef')->getOriginId());
+        self::assertSame(
+            'welcometonightcityretail-005b',
+            $this->card('c2d0e2a7-470f-4498-b6d5-5df1e3ecc3ef')->getOriginId(),
+        );
         self::assertSame(['en' => 3, 'fr' => 1], array_map('count', $report->imagesMissing));
         self::assertSame(['fr' => 1], $report->imagesLocal);
     }
@@ -143,7 +147,7 @@ final class CyberpunkCardImporterTest extends KernelTestCase
 
         self::assertCount(3, $report->absent);
         self::assertContains(self::V_FR, $report->absent);
-        self::assertSame('005a', $this->card(self::V_FR)->getOriginId());
+        self::assertSame('welcometonightcityretail-fr-005a', $this->card(self::V_FR)->getOriginId());
     }
 
     public function test_a_dry_run_writes_nothing(): void

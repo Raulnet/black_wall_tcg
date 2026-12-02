@@ -15,9 +15,10 @@ use Doctrine\ORM\Mapping as ORM;
  * is a row of its own, in its own Set. What counts "per card" counts by `$sourceCardId`, the id the source gives the
  * card all its printings share.
  *
- * **`Card::$originId` is the printing's COLLECTION NUMBER** (`012`, `β012`, ADR 0509), unique only within a Set:
- * 349 numbers for 867 printings, 75 of them carried by several cards (cyberpunk E1/1.2's survey). The printing's id
- * in the source is `$printingId`, unique, the import's key and its image's file name. **One printing per card is its
+ * **`Card::$originId` is the printing's Set and collection number** (`welcometonightcityretail-fr-012`, ADR 0509,
+ * ADR 0510), unique in the game; **`$collectorNumber` is the number alone** (`012`, `β012`), indexed to filter by it,
+ * unique only within a Set: 349 numbers for 867 printings, 75 of them carried by several cards (cyberpunk E1/1.2's
+ * survey). The printing's id in the source is `$printingId`, the import's key and its image's file name. **One printing per card is its
  * default one** (`$defaultPrinting`, the source's `printing_id`); the others are its variants.
  *
  * The columns are what the harvest carries, as the source names them; no rule of this game is implemented, so none
@@ -34,6 +35,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'card_cyberpunk')]
 #[ORM\Index(name: 'idx_card_cyberpunk_printing_id', columns: ['printing_id'])]
 #[ORM\Index(name: 'idx_card_cyberpunk_source_card_id', columns: ['source_card_id'])]
+#[ORM\Index(name: 'idx_card_cyberpunk_collector_number', columns: ['collector_number'])]
 class CardCyberpunk extends Card
 {
     /**
@@ -55,6 +57,7 @@ class CardCyberpunk extends Card
     #[ORM\Column(length: 128)]
     private ?string $externalId = null;
 
+    /** The collection number alone (`005a`, `β005a`), unique only within a Set — what a filter by number reads. */
     #[ORM\Column(length: 32)]
     private ?string $collectorNumber = null;
 
@@ -168,6 +171,11 @@ class CardCyberpunk extends Card
     public function getPrintingId(): ?string
     {
         return $this->printingId;
+    }
+
+    public function getCollectorNumber(): ?string
+    {
+        return $this->collectorNumber;
     }
 
     public function isDefaultPrinting(): bool

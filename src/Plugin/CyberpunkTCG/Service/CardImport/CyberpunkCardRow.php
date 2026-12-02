@@ -11,12 +11,18 @@ namespace App\Plugin\CyberpunkTCG\Service\CardImport;
  * `display_name` otherwise; its text is the one printed on it, falling back to the card's English text when the
  * printing prints none. A value of the wrong type refuses the printing — it is never coerced.
  *
- * **`$originId` is the printing's COLLECTION NUMBER** (ADR 0509): the card's `print_number` on its default printing,
- * the printing's `collector_number` on a variant — equal on the default printing of the 154 cards, which the corpus
- * builder checks. It is unique only within a Set (1.2's survey): the row's key stays `$printing`, the printing's id.
+ * **`$originId` is the printing's Set and COLLECTION NUMBER** (ADR 0509, ADR 0510): the source's code of THIS
+ * printing's Set, `-`, then the card's `print_number` on its default printing or the printing's `collector_number` on
+ * a variant — equal on the default printing of the 154 cards, which the corpus builder checks. A number alone is
+ * unique only within a Set (1.2's survey); the pair is unique in the game, and since no collection number carries a
+ * `-`, the string splits back on its LAST `-` (a Set code may carry one: `…retail-fr`). The number alone stays in
+ * `collectorNumber`; the row's key stays `$printing`, the printing's id.
  */
 final readonly class CyberpunkCardRow
 {
+    /** Between the Set's code and the collection number in `$originId` (ADR 0510). */
+    public const ORIGIN_SEPARATOR = '-';
+
     /** @param array<string, mixed> $characteristics */
     private function __construct(
         public string $printing,
@@ -41,7 +47,8 @@ final readonly class CyberpunkCardRow
 
         return new self(
             self::string($printing, 'id'),
-            $default ? self::string($card, 'print_number') : self::string($printing, 'collector_number'),
+            self::string($set, 'code') . self::ORIGIN_SEPARATOR
+                . ($default ? self::string($card, 'print_number') : self::string($printing, 'collector_number')),
             self::nullableString($printing, 'localized_name') ?? self::string($card, 'display_name'),
             self::string($set, 'code'),
             self::string($set, 'name'),

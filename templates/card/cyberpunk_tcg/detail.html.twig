@@ -4,7 +4,8 @@
     those of `card/riftbound/detail.html.twig` and `card/one_piece/detail.html.twig` — `.rb-frame`, `.rb-hud-title`,
     `.rb-stat`, `.rb-rules`, `.rb-keyword`, `.rb-card-tile` — and no JavaScript.
 
-    One row is one PRINTING (ADR 0502): its collection number (`card.originId`, ADR 0509), Set, language, rarity and
+    One row is one PRINTING (ADR 0502): its collection number (`collectorNumber`, the number alone — `card.originId`
+    is the Set's code and the number, ADR 0510), Set, language, rarity and
     artist are the printing's; colour, type, classifications, cost, power, RAM, « eddiable », keywords and the
     reference text are the card's, the same on all its printings. An absent value (`null`, an empty list) shows « — »
     in the list and is left out of the stats, never « 0 »: 21 Legends print no cost.
@@ -22,7 +23,7 @@
 <div class="rb-frame mb-4">
     <div class="rb-frame__body">
         <p class="rb-hud-title">
-            <span class="rb-num" id="card-collector-number">{{ card.originId }}</span>
+            <span class="rb-num" id="card-collector-number">{{ c.collectorNumber }}</span>
             <span class="rb-keyword">{{ c.rarity ?? dash }}</span>
             <span class="rb-keyword" id="card-language">{{ cyberpunk_language(c.language) }}</span>
             {% if c.defaultPrinting %}
@@ -98,7 +99,7 @@
             </dd>
 
             <dt class="col-4 rb-label">Numéro</dt>
-            <dd class="col-8 mb-0 rb-num">{{ card.originId ?? dash }}</dd>
+            <dd class="col-8 mb-0 rb-num">{{ c.collectorNumber ?? dash }}</dd>
 
             <dt class="col-4 rb-label">Langue</dt>
             <dd class="col-8 mb-0">{{ cyberpunk_language(c.language) }}</dd>
@@ -145,14 +146,14 @@
                 {% for variant in variants %}
                     <div class="col-4 col-sm-3 col-lg-2">
                         <a class="rb-card-tile" href="{{ path('app_card_show', { id: variant.id }) }}"
-                           title="{{ variant.name }} — {{ variant.cardSet.name }} {{ variant.originId }}">
+                           title="{{ variant.name }} — {{ variant.cardSet.name }} {{ variant.collectorNumber }}">
                             {% if variant.imgUrl %}
                                 <img src="{{ variant.imgUrl }}" alt="{{ variant.name }}"
                                      class="d-block w-100" loading="lazy">
                             {% endif %}
                         </a>
                         <p class="small mb-0 mt-1">
-                            <span class="rb-num">{{ variant.originId }}</span>
+                            <span class="rb-num">{{ variant.collectorNumber }}</span>
                             · {{ cyberpunk_language(variant.characteristics.language) }}
                             {% if variant.defaultPrinting %}· par défaut{% endif %}
                         </p>
