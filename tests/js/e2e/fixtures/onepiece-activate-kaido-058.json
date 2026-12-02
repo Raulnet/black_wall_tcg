@@ -1,0 +1,944 @@
+{
+    "game": "one_piece",
+    "decks": [
+        "purple_kaido_shimomon_11_12_2026",
+        "Démonstration — Portgas D. Ace, rouge"
+    ],
+    "seats": [
+        {
+            "controller": "human",
+            "user": "player",
+            "name": "e2e:op-activate human"
+        },
+        {
+            "controller": "cpu",
+            "behaviour": "random_legal:kind",
+            "name": "e2e:op-activate cpu"
+        }
+    ],
+    "declaration": {
+        "draws": [
+            [
+                "EB04-030",
+                "OP17-065",
+                "OP17-074",
+                "EB04-030",
+                "OP17-073",
+                "OP08-074",
+                "OP17-065",
+                "EB04-031",
+                "OP17-073",
+                "OP15-078",
+                "OP01-094",
+                "OP17-063",
+                "EB05-033",
+                "EB04-030",
+                "OP17-074",
+                "OP17-061",
+                "OP17-073",
+                "OP17-063",
+                "EB05-033",
+                "OP08-074",
+                "EB04-031",
+                "OP15-078",
+                "OP01-094",
+                "OP08-074",
+                "OP08-074",
+                "OP17-061",
+                "OP07-076",
+                "OP15-078",
+                "OP07-076",
+                "EB05-033",
+                "OP07-076",
+                "EB04-032",
+                "OP15-078",
+                "OP17-065",
+                "OP17-065",
+                "ST04-017",
+                "OP17-061",
+                "EB05-033",
+                "ST04-017",
+                "OP17-061",
+                "EB04-030",
+                "EB04-031",
+                "ST04-017",
+                "EB04-032",
+                "EB04-032",
+                "OP07-076",
+                "OP17-073",
+                "EB04-031",
+                "EB04-032",
+                "OP17-074"
+            ],
+            [
+                "OP17-019",
+                "OP17-012",
+                "OP16-010",
+                "OP16-009",
+                "OP17-009",
+                "OP17-009",
+                "OP17-017",
+                "OP18-014",
+                "OP16-118",
+                "OP16-003",
+                "OP17-016",
+                "OP16-021",
+                "OP16-010",
+                "OP17-012",
+                "OP17-015",
+                "OP16-021",
+                "OP16-009",
+                "OP17-012",
+                "OP17-016",
+                "OP16-003",
+                "OP16-004",
+                "OP17-016",
+                "OP16-002",
+                "OP16-002",
+                "OP17-017",
+                "OP16-118",
+                "OP17-013",
+                "OP17-017",
+                "OP16-118",
+                "OP17-015",
+                "OP17-015",
+                "OP16-010",
+                "OP17-013",
+                "OP16-118",
+                "OP16-004",
+                "OP16-002",
+                "OP16-009",
+                "OP18-014",
+                "OP17-012",
+                "OP17-009",
+                "OP16-009",
+                "OP16-002",
+                "OP17-019",
+                "OP16-010",
+                "OP18-014",
+                "OP17-016",
+                "OP17-017",
+                "OP18-014",
+                "OP17-013",
+                "OP17-009"
+            ],
+            1,
+            [
+                "OP16-010",
+                "OP16-009",
+                "OP17-012",
+                "OP17-015",
+                "OP17-016",
+                "OP16-009",
+                "OP16-118",
+                "OP16-010",
+                "OP17-012",
+                "OP18-014",
+                "OP16-021",
+                "OP17-016",
+                "OP16-002",
+                "OP17-009",
+                "OP17-019",
+                "OP17-012",
+                "OP18-014",
+                "OP16-002",
+                "OP16-118",
+                "OP16-118",
+                "OP17-015",
+                "OP18-014",
+                "OP17-013",
+                "OP17-013",
+                "OP16-009",
+                "OP16-021",
+                "OP17-017",
+                "OP17-012",
+                "OP16-003",
+                "OP16-009",
+                "OP16-004",
+                "OP17-015",
+                "OP16-003",
+                "OP17-019",
+                "OP18-014",
+                "OP16-010",
+                "OP16-004",
+                "OP16-002",
+                "OP17-016",
+                "OP17-013",
+                "OP17-009",
+                "OP17-017",
+                "OP17-017",
+                "OP17-017",
+                "OP17-016",
+                "OP17-009",
+                "OP16-002",
+                "OP16-118",
+                "OP17-009",
+                "OP16-010"
+            ]
+        ],
+        "answers": [
+            [],
+            [
+                "play_second",
+                "redraw_hand",
+                "activate_effect:s1-c00=0",
+                "give_don:s1-c00=2",
+                "end_main_phase",
+                "no_counter"
+            ]
+        ]
+    },
+    "acts": [
+        [
+            0,
+            "keep_hand"
+        ],
+        [
+            0,
+            "end_main_phase"
+        ],
+        [
+            0,
+            "play_card:s0-c13"
+        ],
+        [
+            0,
+            "pay_cost"
+        ],
+        [
+            0,
+            "decline_effect"
+        ],
+        [
+            0,
+            "declare_attack:s0-c00"
+        ],
+        [
+            0,
+            "attack_target:s1-c00"
+        ]
+    ],
+    "points": [
+        {
+            "name": "kaido-058",
+            "rank": 22,
+            "seat": 0,
+            "expect": {
+                "state.turn": 3,
+                "state.activeSeat": 0,
+                "awaiting.kind": "choice",
+                "awaiting.seat": 0
+            }
+        }
+    ],
+    "harvestedFrom": {
+        "session": 255,
+        "seed": 1,
+        "ranks": 26
+    },
+    "record": {
+        "provenance": {
+            "revision": "8ab9e3e4",
+            "date": "2026-12-02",
+            "schemaVersions": [
+                "1.2"
+            ],
+            "lastRank": 22,
+            "end": "the last gesture played, nothing pending for a CPU"
+        },
+        "sizes": {
+            "points": 26660,
+            "allRanks": 675183
+        },
+        "points": [
+            {
+                "name": "kaido-058",
+                "rank": 22,
+                "schemaVersion": "1.2",
+                "turnNumber": 3,
+                "phase": "main",
+                "state": {
+                    "seed": null,
+                    "artefacts": "1.10",
+                    "draws": 4,
+                    "policyPicks": [
+                        0,
+                        5
+                    ],
+                    "turn": 3,
+                    "lastGestureTurn": 3,
+                    "firstPlayer": 0,
+                    "activeSeat": 0,
+                    "phase": "main",
+                    "battle": {
+                        "step": "block",
+                        "attacker": "s0-c00",
+                        "target": "s1-c00"
+                    },
+                    "outcome": null,
+                    "pending": {
+                        "kind": "choice",
+                        "seat": 0,
+                        "about": [
+                            "s0-c00"
+                        ],
+                        "amount": null
+                    },
+                    "effects": [],
+                    "resolution": {
+                        "queue": [],
+                        "current": {
+                            "effect": {
+                                "seat": 0,
+                                "card": "s0-c00",
+                                "number": "OP17-058",
+                                "effect": "t0",
+                                "window": "when_attacking"
+                            },
+                            "next": 0,
+                            "designated": [],
+                            "decisions": [],
+                            "blocked": false
+                        },
+                        "outcomes": []
+                    },
+                    "seats": [
+                        {
+                            "seat": 0,
+                            "zones": {
+                                "deck": [
+                                    {
+                                        "id": "s0-c38",
+                                        "card": "OP17-063",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c05",
+                                        "card": "EB05-033",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c26",
+                                        "card": "EB04-030",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c18",
+                                        "card": "OP17-074",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c28",
+                                        "card": "OP17-061",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c15",
+                                        "card": "OP17-073",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c39",
+                                        "card": "OP17-063",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c06",
+                                        "card": "EB05-033",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c10",
+                                        "card": "OP08-074",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c21",
+                                        "card": "EB04-031",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c41",
+                                        "card": "OP15-078",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c37",
+                                        "card": "OP01-094",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c11",
+                                        "card": "OP08-074",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c12",
+                                        "card": "OP08-074",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c29",
+                                        "card": "OP17-061",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c44",
+                                        "card": "OP07-076",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c42",
+                                        "card": "OP15-078",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c45",
+                                        "card": "OP07-076",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c07",
+                                        "card": "EB05-033",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c46",
+                                        "card": "OP07-076",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c01",
+                                        "card": "EB04-032",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c43",
+                                        "card": "OP15-078",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c34",
+                                        "card": "OP17-065",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c35",
+                                        "card": "OP17-065",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c48",
+                                        "card": "ST04-017",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c30",
+                                        "card": "OP17-061",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c08",
+                                        "card": "EB05-033",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c49",
+                                        "card": "ST04-017",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c31",
+                                        "card": "OP17-061",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c27",
+                                        "card": "EB04-030",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c22",
+                                        "card": "EB04-031",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c50",
+                                        "card": "ST04-017",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c02",
+                                        "card": "EB04-032",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c03",
+                                        "card": "EB04-032",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c47",
+                                        "card": "OP07-076",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c16",
+                                        "card": "OP17-073",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c23",
+                                        "card": "EB04-031",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c04",
+                                        "card": "EB04-032",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c19",
+                                        "card": "OP17-074",
+                                        "arrived": 0
+                                    }
+                                ],
+                                "hand": [
+                                    {
+                                        "id": "s0-c24",
+                                        "card": "EB04-030",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c32",
+                                        "card": "OP17-065",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c17",
+                                        "card": "OP17-074",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c25",
+                                        "card": "EB04-030",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c36",
+                                        "card": "OP01-094",
+                                        "arrived": 0
+                                    }
+                                ],
+                                "trash": [],
+                                "leader": [
+                                    {
+                                        "id": "s0-c00",
+                                        "card": "OP17-058",
+                                        "arrived": 0,
+                                        "state": "rested"
+                                    }
+                                ],
+                                "character": [
+                                    {
+                                        "id": "s0-c13",
+                                        "card": "OP17-073",
+                                        "arrived": 3,
+                                        "state": "active"
+                                    }
+                                ],
+                                "stage": [],
+                                "life": [
+                                    {
+                                        "id": "s0-c40",
+                                        "card": "OP15-078",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c14",
+                                        "card": "OP17-073",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c20",
+                                        "card": "EB04-031",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c33",
+                                        "card": "OP17-065",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s0-c09",
+                                        "card": "OP08-074",
+                                        "arrived": 0
+                                    }
+                                ]
+                            },
+                            "don": [
+                                {
+                                    "id": "s0-d01",
+                                    "state": "rested"
+                                },
+                                {
+                                    "id": "s0-d02",
+                                    "state": "rested"
+                                },
+                                {
+                                    "id": "s0-d03",
+                                    "state": "rested"
+                                },
+                                {
+                                    "id": "s0-d04",
+                                    "state": "deck"
+                                },
+                                {
+                                    "id": "s0-d05",
+                                    "state": "deck"
+                                },
+                                {
+                                    "id": "s0-d06",
+                                    "state": "deck"
+                                },
+                                {
+                                    "id": "s0-d07",
+                                    "state": "deck"
+                                },
+                                {
+                                    "id": "s0-d08",
+                                    "state": "deck"
+                                },
+                                {
+                                    "id": "s0-d09",
+                                    "state": "deck"
+                                },
+                                {
+                                    "id": "s0-d10",
+                                    "state": "deck"
+                                }
+                            ]
+                        },
+                        {
+                            "seat": 1,
+                            "zones": {
+                                "deck": [
+                                    {
+                                        "id": "s1-c14",
+                                        "card": "OP17-016",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c01",
+                                        "card": "OP16-002",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c26",
+                                        "card": "OP17-009",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c48",
+                                        "card": "OP17-019",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c12",
+                                        "card": "OP17-012",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c18",
+                                        "card": "OP18-014",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c02",
+                                        "card": "OP16-002",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c30",
+                                        "card": "OP16-118",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c31",
+                                        "card": "OP16-118",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c34",
+                                        "card": "OP17-015",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c19",
+                                        "card": "OP18-014",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c36",
+                                        "card": "OP17-013",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c37",
+                                        "card": "OP17-013",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c24",
+                                        "card": "OP16-009",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c50",
+                                        "card": "OP16-021",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c43",
+                                        "card": "OP17-017",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c09",
+                                        "card": "OP17-012",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c41",
+                                        "card": "OP16-003",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c21",
+                                        "card": "OP16-009",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c39",
+                                        "card": "OP16-004",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c35",
+                                        "card": "OP17-015",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c42",
+                                        "card": "OP16-003",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c47",
+                                        "card": "OP17-019",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c20",
+                                        "card": "OP18-014",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c08",
+                                        "card": "OP16-010",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c40",
+                                        "card": "OP16-004",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c03",
+                                        "card": "OP16-002",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c15",
+                                        "card": "OP17-016",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c38",
+                                        "card": "OP17-013",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c27",
+                                        "card": "OP17-009",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c44",
+                                        "card": "OP17-017",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c45",
+                                        "card": "OP17-017",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c46",
+                                        "card": "OP17-017",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c16",
+                                        "card": "OP17-016",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c28",
+                                        "card": "OP17-009",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c04",
+                                        "card": "OP16-002",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c32",
+                                        "card": "OP16-118",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c25",
+                                        "card": "OP17-009",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c05",
+                                        "card": "OP16-010",
+                                        "arrived": 0
+                                    }
+                                ],
+                                "hand": [
+                                    {
+                                        "id": "s1-c06",
+                                        "card": "OP16-010",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c22",
+                                        "card": "OP16-009",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c10",
+                                        "card": "OP17-012",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c33",
+                                        "card": "OP17-015",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c13",
+                                        "card": "OP17-016",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c49",
+                                        "card": "OP16-021",
+                                        "arrived": 0
+                                    }
+                                ],
+                                "trash": [],
+                                "leader": [
+                                    {
+                                        "id": "s1-c00",
+                                        "card": "OP16-001",
+                                        "arrived": 0,
+                                        "state": "active"
+                                    }
+                                ],
+                                "character": [],
+                                "stage": [],
+                                "life": [
+                                    {
+                                        "id": "s1-c17",
+                                        "card": "OP18-014",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c11",
+                                        "card": "OP17-012",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c07",
+                                        "card": "OP16-010",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c29",
+                                        "card": "OP16-118",
+                                        "arrived": 0
+                                    },
+                                    {
+                                        "id": "s1-c23",
+                                        "card": "OP16-009",
+                                        "arrived": 0
+                                    }
+                                ]
+                            },
+                            "don": [
+                                {
+                                    "id": "s1-d01",
+                                    "state": "given",
+                                    "holder": "s1-c00"
+                                },
+                                {
+                                    "id": "s1-d02",
+                                    "state": "given",
+                                    "holder": "s1-c00"
+                                },
+                                {
+                                    "id": "s1-d03",
+                                    "state": "deck"
+                                },
+                                {
+                                    "id": "s1-d04",
+                                    "state": "deck"
+                                },
+                                {
+                                    "id": "s1-d05",
+                                    "state": "deck"
+                                },
+                                {
+                                    "id": "s1-d06",
+                                    "state": "deck"
+                                },
+                                {
+                                    "id": "s1-d07",
+                                    "state": "deck"
+                                },
+                                {
+                                    "id": "s1-d08",
+                                    "state": "deck"
+                                },
+                                {
+                                    "id": "s1-d09",
+                                    "state": "deck"
+                                },
+                                {
+                                    "id": "s1-d10",
+                                    "state": "deck"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "fingerprint": "64e2e3e01ffc46caf592723e572245fba493a26fa8f6311d6effd787a59aa634"
+}

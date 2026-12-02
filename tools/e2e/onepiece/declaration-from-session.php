@@ -21,16 +21,21 @@
  * affirmés, par `app:e2e:fixture:record` sous `APP_ENV=test`. Une partie qui porte un retour arrière est refusée — sa
  * suite n'est pas une seule ligne de jeu.
  *
- * Usage, dans le conteneur php : php tools/e2e/onepiece/declaration-from-session.php "$DATABASE_URL" <sessionId>
- * Écrit sur la sortie standard la définition d'une fixture (`E2eFixtureFile#fichier`), ses `points` vides.
+ * Usage, dans le conteneur php :
+ *   php tools/e2e/onepiece/declaration-from-session.php "$DATABASE_URL" <sessionId> [<lastRank>]
+ * Écrit sur la sortie standard la définition d'une fixture (`E2eFixtureFile#fichier`), ses `points` vides. Avec
+ * `lastRank` (le dernier point de la fixture), les gestes du siège humain s'arrêtent à ce rang : ceux d'après sont
+ * ceux que le scénario joue lui-même depuis son point, et certains ne se rejouent pas par les routes seules (un geste
+ * du tampon de paiement n'écrit ni rang ni décision). Les réponses du CPU, elles, sont toutes gardées.
  */
 
 declare(strict_types=1);
 
-if (3 !== $argc) {
-    fwrite(STDERR, "usage: declaration-from-session.php <database-url> <session-id>\n");
+if (!\in_array($argc, [3, 4], true)) {
+    fwrite(STDERR, "usage: declaration-from-session.php <database-url> <session-id> [<last-rank>]\n");
     exit(2);
 }
+$until = 4 === $argc ? (int) $argv[3] : null;
 
 $url = parse_url($argv[1]);
 $pdo = new PDO(
@@ -117,6 +122,9 @@ foreach ($decisions as $decision) {
     $seat = (int) $decision['seat_index'];
     $detail = json_decode((string) $decision['detail'], true, flags: JSON_THROW_ON_ERROR);
     if ('human' === $decision['controller']) { // the answers that led to its fact, each one a gesture of the routes
+        if (null !== $until && (int) $decision['sequence'] > $until) {
+            continue;
+        }
         foreach ($detail['answers'] ?? [$decision['action_id']] as $one) {
             $acts[] = [$seat, renamed($sigma, $one)];
         }

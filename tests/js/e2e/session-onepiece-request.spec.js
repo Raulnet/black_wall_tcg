@@ -17,22 +17,22 @@
  *   - la liste Ace, graine 1 : `OP18-014` — « Up to 1 of your {Alabasta} type Characters gains [Rush] », ne rien
  *     choisir ;
  *   - la liste Ace, graine 2 : `OP16-118` — « … or … », choisir une option.
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
-const KOALA = 'koala_hand_cream_11_10_2026';
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.16-captures';
 const CAPTURES_161 = '../../docs/tasks/one-piece/E6-plateau/4.16.1-captures';
-const HUMAN = `${TAG}op-request human`;
 const CPU = `${TAG}op-request cpu`;
-const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
-    'choose_nothing', 'decline_replacement', 'keep_hand', 'play_first', 'discard_character', 'choose_option'];
 
 test.setTimeout(600_000);
 
@@ -43,61 +43,6 @@ const api = async (page, method, url, data) => {
 
     return body.data;
 };
-
-async function create(page, decks, seed, label) {
-    const ids = [await deckId(page, decks[0]), await deckId(page, decks[1])];
-    const created = await api(page, 'post', '/api/sessions', {
-        seats: [{ deck: ids[0], controller: 'human', name: HUMAN }, { deck: ids[1], controller: 'cpu', name: CPU }],
-        seed,
-        matchId: `${TAG}op-request ${label}`,
-    });
-
-    return created.sessionId;
-}
-
-/** La politique de la sonde. */
-function answerOf(projection, attacked) {
-    const { awaiting: asked, legalActions: acts, arrangements: arranged } = projection;
-    if (asked.kind === 'main') {
-        const play = acts.find((one) => one.kind === 'play_card');
-        const attack = acts.find((one) => one.kind === 'declare_attack' && !attacked.has(one.designates[0]));
-        if (play) {
-            return play.id;
-        }
-        if (attack) {
-            attacked.add(attack.designates[0]);
-
-            return attack.id;
-        }
-
-        return acts.find((one) => one.kind === 'end_main_phase').id;
-    }
-    if (asked.kind === 'attack_target') {
-        const leader = projection.state.seats[1].zones.leader[0].id;
-
-        return (acts.find((one) => one.designates?.[0] === leader) ?? acts[0]).id;
-    }
-    if (asked.kind === 'pay') {
-        return 'pay_cost';
-    }
-    if (asked.kind === 'target') {
-        const pick = acts.find((one) => one.kind === 'choose_target');
-        const many = arranged.find((one) => one.kind === 'choose_target');
-        if (pick) {
-            return pick.id;
-        }
-        if (many) {
-            return `choose_target:${many.candidates.slice(0, many.sizes[0]).join(',')}`;
-        }
-    }
-    const declined = DECLINES.map((kind) => acts.find((one) => one.kind === kind)).find(Boolean);
-    if (declined || acts[0]) {
-        return (declined ?? acts[0]).id;
-    }
-    const ranged = arranged.find((one) => one.kind === 'place_in_order');
-
-    return `place_in_order:${ranged.candidates.slice(0, ranged.sizes[0]).join(',')}${ranged.sides ? '=0' : ''}`;
-}
 
 /** Le numéro de la carte d'une demande d'effet, lu dans l'état servi au joueur. */
 function sourceNumber(projection) {
@@ -111,28 +56,12 @@ function sourceNumber(projection) {
 const askedBy = (kind, number) => (projection) => projection.awaiting?.seat === 0
     && projection.awaiting.kind === kind && sourceNumber(projection) === number;
 
-async function drive(page, id, until) {
-    let attacked = new Set();
-    let turn = null;
-    for (let guard = 0; guard < 3000; guard += 1) {
-        const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
-        expect(projection.outcome).toBeNull();
-        if (until(projection)) {
-            return projection;
-        }
-        if (projection.state.turn !== turn) {
-            attacked = new Set();
-            turn = projection.state.turn;
-        }
-        if (projection.awaiting?.seat !== 0) {
-            expect(projection.advance).toBe(true);
-            await api(page, 'post', `/api/sessions/${id}/advance`, { seq: projection.sequence });
-            continue;
-        }
-        await api(page, 'post', `/api/sessions/${id}/action`, { seq: projection.sequence,
-            actionId: answerOf(projection, attacked) });
-    }
-    throw new Error('the request never came');
+/** Le point de la partie de fixture, servi : la position que la conduite par les routes cherchait (`until`). */
+async function reached(page, id, until) {
+    const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
+    expect(until(projection), `le point de la session ${id} n’est plus la position cherchée`).toBe(true);
+
+    return projection;
 }
 
 /** La page ouverte, ses erreurs de console et ses envois `/action` relevés — les images refusées exceptées (4.5). */
@@ -192,8 +121,8 @@ test('Sanji (`OP17-082`) : la fenêtre de défausse — deux cartes de SA main r
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, [KOALA, ACE], 1, 'sanji');
-    const before = await drive(page, id, askedBy('target', 'OP17-082'));
+    const { id } = await backTo(page, 'onepiece-request-sanji', 'sanji');
+    const before = await reached(page, id, askedBy('target', 'OP17-082'));
     expect(before.legalActions).toEqual([]);
     expect(before.arrangements.map((one) => [one.kind, one.sizes])).toEqual([['choose_target', [2]]]);
     // La demande dit qu'elle défausse (E5/4.23.1) : le verbe, et la case avec sa destination et son ordre.
@@ -252,8 +181,8 @@ test('Sanji (`OP17-082`) : la fenêtre de défausse — deux cartes de SA main r
 test('`OP17-086` « You may … » : « Don’t pay » (Échap) refuse, l’identifiant servi ; « Pay the cost » est offert', async ({ page }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, [KOALA, ACE], 2, 'may');
-    await drive(page, id, askedBy('choice', 'OP17-086'));
+    const { id } = await backTo(page, 'onepiece-request-may', 'may');
+    await reached(page, id, askedBy('choice', 'OP17-086'));
     const board = await open(page, id, errors, sent);
     await posed(page, board, id, 'choice');
     const choice = ask(board, 'choice');
@@ -276,8 +205,8 @@ test('Haruta (`OP17-009`) : le seul Personnage adverse offert s’allume, les ma
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, [ACE, LUFFY], 4, 'haruta');
-    await drive(page, id, askedBy('target', 'OP17-009'));
+    const { id } = await backTo(page, 'onepiece-request-haruta', 'haruta');
+    await reached(page, id, askedBy('target', 'OP17-009'));
     const board = await open(page, id, errors, sent);
     const served = await posed(page, board, id, 'target');
     const target = ask(board, 'target');
@@ -302,8 +231,8 @@ test('Haruta (`OP17-009`) : le seul Personnage adverse offert s’allume, les ma
 test('`OP18-014` « Up to 1 … » : « Choose nothing » (Échap) envoie `choose_nothing`', async ({ page }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, [ACE, LUFFY], 1, 'nothing');
-    await drive(page, id, askedBy('target', 'OP18-014'));
+    const { id } = await backTo(page, 'onepiece-request-nothing', 'nothing');
+    await reached(page, id, askedBy('target', 'OP18-014'));
     const board = await open(page, id, errors, sent);
     const served = await posed(page, board, id, 'target');
     expect(await offered(board)).toEqual(candidatesOf(served));
@@ -321,8 +250,8 @@ test('`OP16-118` « … or … » : les options côte à côte en modale, la tou
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, [ACE, LUFFY], 2, 'option');
-    const before = await drive(page, id, askedBy('choice', 'OP16-118'));
+    const { id } = await backTo(page, 'onepiece-request-option', 'option');
+    const before = await reached(page, id, askedBy('choice', 'OP16-118'));
     // Le texte de chaque option, servi par la projection (E5/4.23.1) : le bouton le porte (ADR 0480, E6/4.16.1).
     expect(before.awaiting.options).toEqual([{ id: 'choose_option=0', text: 'reveal up to 1 [Monkey.D.Luffy]' },
         { id: 'choose_option=1', text: 'up to 1 card with a type including "Whitebeard Pirates"' }]);
@@ -353,8 +282,8 @@ test('`OP17-119` « K.O. … with a total cost of 4 or less » : une cible exact
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, [KOALA, ACE], 8, 'total');
-    await drive(page, id, askedBy('target', 'OP17-119'));
+    const { id } = await backTo(page, 'onepiece-request-total', 'total');
+    await reached(page, id, askedBy('target', 'OP17-119'));
     const board = await open(page, id, errors, sent);
     const served = await posed(page, board, id, 'target');
     const target = ask(board, 'target');
@@ -388,8 +317,8 @@ test('un remplacement (6.8) : « Replace with … » et « Don’t replace » (�
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, [KOALA, ACE], 1, 'replace');
-    await drive(page, id, (projection) => projection.awaiting?.seat === 0 && projection.awaiting.kind === 'choice'
+    const { id } = await backTo(page, 'onepiece-request-replace', 'replace');
+    await reached(page, id, (projection) => projection.awaiting?.seat === 0 && projection.awaiting.kind === 'choice'
         && projection.legalActions.some((one) => one.kind === 'apply_replacement'));
     const board = await open(page, id, errors, sent);
     const served = await state(page, id);

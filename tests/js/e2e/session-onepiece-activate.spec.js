@@ -25,24 +25,23 @@
  * (`awaiting.cost`) — « Pay DON!! −1? », « Pay the cost? » et « Cost: … » —, et la désignation des cartes d'un coût
  * offre « Don't pay » (`decline_cost`, Échap : le coût abandonné, et pour un « You may … : » le « Non » d'un geste)
  * et « Back » (`choose_nothing` : la question reposée), dans l'ordre servi. Leurs captures vont sous `4.18.2-captures`.
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const KOALA = 'koala_hand_cream_11_10_2026';
-const TEACH = 'black_teach_sabotee_yp_11_08_2026';
-const KAIDO = 'purple_kaido_shimomon_11_12_2026';
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.18-captures';
 const CAPTURES_COST = '../../docs/tasks/one-piece/E6-plateau/4.18.2-captures';
 const CAPTURES_MENU = '../../docs/tasks/one-piece/E6-plateau/4.18.1-captures';
-const HUMAN = `${TAG}op-activate human`;
 const CPU = `${TAG}op-activate cpu`;
-const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
-    'choose_nothing', 'decline_replacement', 'keep_hand', 'play_first', 'discard_character', 'choose_option'];
 
 test.setTimeout(600_000);
 
@@ -53,62 +52,6 @@ const api = async (page, method, url, data) => {
 
     return body.data;
 };
-
-async function create(page, decks, seed, label) {
-    const ids = [await deckId(page, decks[0]), await deckId(page, decks[1])];
-    const created = await api(page, 'post', '/api/sessions', {
-        seats: [{ deck: ids[0], controller: 'human', name: HUMAN }, { deck: ids[1], controller: 'cpu', name: CPU }],
-        seed,
-        matchId: `${TAG}op-activate ${label}`,
-    });
-
-    return created.sessionId;
-}
-
-/** La politique de la 4.16 : aucune activation n'est prise. */
-function answerOf(projection, attacked) {
-    const { awaiting: asked, legalActions: acts, arrangements: arranged } = projection;
-    if (asked.kind === 'main') {
-        const play = acts.find((one) => one.kind === 'play_card');
-        const attack = acts.find((one) => one.kind === 'declare_attack' && !attacked.has(one.designates[0]));
-        if (play) {
-            return play.id;
-        }
-        if (attack) {
-            attacked.add(attack.designates[0]);
-
-            return attack.id;
-        }
-
-        return acts.find((one) => one.kind === 'end_main_phase').id;
-    }
-    if (asked.kind === 'attack_target') {
-        const leader = projection.state.seats[1].zones.leader[0].id;
-
-        return (acts.find((one) => one.designates?.[0] === leader) ?? acts[0]).id;
-    }
-    if (asked.kind === 'pay') {
-        return (acts.find((one) => one.id === 'pay_cost') ?? acts.find((one) => one.kind === 'pay_cost')
-            ?? acts.find((one) => one.kind.startsWith('decline'))).id;
-    }
-    if (asked.kind === 'target') {
-        const pick = acts.find((one) => one.kind === 'choose_target');
-        const many = arranged.find((one) => one.kind === 'choose_target');
-        if (pick) {
-            return pick.id;
-        }
-        if (many) {
-            return `choose_target:${many.candidates.slice(0, many.sizes[0]).join(',')}`;
-        }
-    }
-    const declined = DECLINES.map((kind) => acts.find((one) => one.kind === kind)).find(Boolean);
-    if (declined || acts[0]) {
-        return (declined ?? acts[0]).id;
-    }
-    const ranged = arranged.find((one) => one.kind === 'place_in_order');
-
-    return `place_in_order:${ranged.candidates.slice(0, ranged.sizes[0]).join(',')}${ranged.sides ? '=0' : ''}`;
-}
 
 const zonesOf = (projection) => projection.state.seats.flatMap((seat) => Object.values(seat.zones)
     .filter(Array.isArray).flat());
@@ -123,28 +66,12 @@ const activable = (number) => (projection) => projection.awaiting?.seat === 0 &&
 const askedBy = (kind, number) => (projection) => projection.awaiting?.seat === 0
     && projection.awaiting.kind === kind && numberOf(projection, projection.awaiting.source?.card) === number;
 
-async function drive(page, id, until) {
-    let attacked = new Set();
-    let turn = null;
-    for (let guard = 0; guard < 3000; guard += 1) {
-        const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
-        expect(projection.outcome).toBeNull();
-        if (until(projection)) {
-            return projection;
-        }
-        if (projection.state.turn !== turn) {
-            attacked = new Set();
-            turn = projection.state.turn;
-        }
-        if (projection.awaiting?.seat !== 0) {
-            expect(projection.advance).toBe(true);
-            await api(page, 'post', `/api/sessions/${id}/advance`, { seq: projection.sequence });
-            continue;
-        }
-        await api(page, 'post', `/api/sessions/${id}/action`, { seq: projection.sequence,
-            actionId: answerOf(projection, attacked) });
-    }
-    throw new Error('the request never came');
+/** Le point de la partie de fixture, servi : la position que la conduite par les routes cherchait (`until`). */
+async function reached(page, id, until) {
+    const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
+    expect(until(projection), `le point de la session ${id} n’est plus la position cherchée`).toBe(true);
+
+    return projection;
 }
 
 /** La page ouverte, ses erreurs de console et ses envois `/action` relevés — les images refusées exceptées (4.5). */
@@ -210,8 +137,8 @@ test('le Leader `OP09-081` : son clic ouvre le menu, « Activate », le coût d�
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, [TEACH, ACE], 1, 'teach-leader');
-    const before = await drive(page, id, activable('OP09-081'));
+    const { id } = await backTo(page, 'onepiece-activate-teach-leader', 'teach-leader');
+    const before = await reached(page, id, activable('OP09-081'));
     const offer = activation(before, 'OP09-081');
     const leader = offer.designates[0];
     const board = await open(page, id, errors, sent);
@@ -289,8 +216,8 @@ test('`OP09-095` (①) : « Activate » au clic droit, « Don’t pay », puis a
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, [TEACH, ACE], 1, 'teach-095');
-    const before = await drive(page, id, activable('OP09-095'));
+    const { id } = await backTo(page, 'onepiece-activate-teach-095', 'teach-095');
+    const before = await reached(page, id, activable('OP09-095'));
     const offer = activation(before, 'OP09-095');
     const character = offer.designates[0];
     const board = await open(page, id, errors, sent);
@@ -363,8 +290,8 @@ test('`OP17-086` : « Pay the cost? » nomme le coût servi, le « Yes », la ca
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, [KOALA, ACE], 2, 'koala-086');
-    const before = await drive(page, id, askedBy('choice', 'OP17-086'));
+    const { id } = await backTo(page, 'onepiece-activate-koala-086', 'koala-086');
+    const before = await reached(page, id, askedBy('choice', 'OP17-086'));
     expect(before.awaiting.cost).toEqual({ due: { rest: 0, return: 0, cards: 1 },
         parts: [{ kind: 'trash_hand', count: 1 }] });
     const board = await open(page, id, errors, sent);
@@ -406,8 +333,8 @@ test('`OP17-086` : pendant la carte du coût, « Back » repose la question, « 
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, [KOALA, ACE], 2, 'koala-086-refusals');
-    const before = await drive(page, id, askedBy('choice', 'OP17-086'));
+    const { id } = await backTo(page, 'onepiece-activate-koala-086-refusals', 'koala-086-refusals');
+    const before = await reached(page, id, askedBy('choice', 'OP17-086'));
     const board = await open(page, id, errors, sent);
     const choice = ask(board, 'choice');
     const target = ask(board, 'target');
@@ -439,8 +366,8 @@ test('`OP17-058` (`DON!! −1`) : le « Yes », « Return 1 DON!! », la DON!! d
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, [KAIDO, ACE], 1, 'kaido-058');
-    const before = await drive(page, id, askedBy('choice', 'OP17-058'));
+    const { id } = await backTo(page, 'onepiece-activate-kaido-058', 'kaido-058');
+    const before = await reached(page, id, askedBy('choice', 'OP17-058'));
     const board = await open(page, id, errors, sent);
     const choice = ask(board, 'choice');
     await expect(choice.locator('[data-request-text]')).toContainText('DON!! −1', { timeout: 90_000 });

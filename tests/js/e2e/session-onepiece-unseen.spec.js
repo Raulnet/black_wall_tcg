@@ -15,20 +15,19 @@
  *   - Kaido contre Robin, graine 1 : `OP17-073`, « add up to 1 DON!! card as active from your DON!! deck » — désignée ;
  *   - Koala contre Robin, graine 2 : `OP17-081`, « Add up to 1 Character card … from your trash to your hand » — deux
  *     cartes de sa Défausse, posées de face, l'une désignée.
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
 
-const BLACK = 'black_teach_sabotee_yp_11_08_2026';
-const KAIDO = 'purple_kaido_shimomon_11_12_2026';
-const KOALA = 'koala_hand_cream_11_10_2026';
-const ROBIN = 'robin_dalen_11_12_2026';
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.17.2-captures';
-const ACCEPT = ['pay_cost', 'choose_target', 'apply_effect', 'choose_option', 'choose_value', 'reveal_trigger',
-    'resolve_first', 'no_block', 'no_counter', 'keep_hand', 'play_first', 'decline_replacement', 'discard_character'];
 const DRAWN = ['leader', 'stage', 'character'];
 
 test.setTimeout(900_000);
@@ -85,87 +84,12 @@ function sourceNumber(projection) {
 const unseenBy = (number) => (projection) => projection.awaiting?.seat === 0 && projection.awaiting.kind === 'target'
     && sourceNumber(projection) === number && candidates(projection).some((id) => !drawn(whereIs(projection, id)));
 
-/** Les réponses de la politique, dans l'ordre, celles déjà jouées ou refusées ce tour retirées. */
-function answers(projection, attacked, used) {
-    const { awaiting: asked, legalActions: acts = [], arrangements: arranged = [] } = projection;
-    const list = [];
-    if (asked.kind === 'main') {
-        list.push(...acts.filter((one) => one.kind === 'play_card').map((one) => one.id));
-        list.push(...acts.filter((one) => one.kind === 'declare_attack' && !attacked.has(one.designates[0]))
-            .map((one) => one.id));
-        list.push(acts.find((one) => one.kind === 'end_main_phase')?.id);
-    } else if (asked.kind === 'attack_target') {
-        const leader = projection.state.seats[1].zones.leader[0].id;
-        list.push((acts.find((one) => one.designates?.[0] === leader) ?? acts[0])?.id);
-    } else {
-        ACCEPT.forEach((kind) => list.push(...acts.filter((one) => one.kind === kind).map((one) => one.id)));
-        list.push(...acts.map((one) => one.id));
-        for (const one of arranged) {
-            const ids = one.candidates.slice(0, one.sizes[0]).join(',');
-            if (one.kind === 'choose_target') {
-                list.push(`choose_target:${ids}`);
-            } else if (one.kind === 'place_in_order') {
-                list.push(`place_in_order:${ids}${one.sides ? '=0' : ''}`);
-            }
-        }
-    }
+/** Le point de la partie de fixture, servi : la position que la conduite par les routes cherchait (`until`). */
+async function reached(page, id, until) {
+    const { projection } = await ok(page, 'get', `/api/sessions/${id}/state`);
+    expect(until(projection), `le point de la session ${id} n’est plus la position cherchée`).toBe(true);
 
-    return list.filter((id) => id && !used.has(id));
-}
-
-async function create(page, decks, seed, label) {
-    const ids = [await deckId(page, decks[0]), await deckId(page, decks[1])];
-    const created = await ok(page, 'post', '/api/sessions', {
-        seats: [{ deck: ids[0], controller: 'human', name: `${TAG}op-unseen human` },
-            { deck: ids[1], controller: 'cpu', name: `${TAG}op-unseen cpu` }],
-        seed,
-        matchId: `${TAG}op-unseen ${label}`,
-    });
-
-    return created.sessionId;
-}
-
-async function drive(page, id, until) {
-    let attacked = new Set();
-    let used = new Set();
-    let turn = null;
-    let refused = null;
-    for (let guard = 0; guard < 4000; guard += 1) {
-        const { projection } = await ok(page, 'get', `/api/sessions/${id}/state`);
-        expect(projection.outcome).toBeNull();
-        if (until(projection)) {
-            return projection;
-        }
-        if (projection.state.turn !== turn) {
-            attacked = new Set();
-            used = new Set();
-            turn = projection.state.turn;
-        }
-        if (projection.awaiting?.seat !== 0) {
-            expect(projection.advance).toBe(true);
-            await ok(page, 'post', `/api/sessions/${id}/advance`, { seq: projection.sequence });
-            continue;
-        }
-        const [answer] = answers(projection, attacked, used);
-        expect(answer, JSON.stringify(projection.awaiting)).toBeTruthy();
-        const body = await api(page, 'post', `/api/sessions/${id}/action`, { seq: projection.sequence,
-            actionId: answer });
-        if (!body.success) {
-            // Une réponse refusée ne se renvoie pas ; deux refus de suite au même rang échouent bruyamment (5.3).
-            expect(refused, `${answer} refused twice at ${projection.sequence}`).not.toBe(projection.sequence);
-            refused = projection.sequence;
-            used.add(answer);
-            continue;
-        }
-        refused = null;
-        const played = (projection.legalActions ?? []).find((one) => one.id === answer);
-        if (played?.kind === 'declare_attack') {
-            attacked.add(played.designates[0]);
-        } else if (projection.awaiting.kind === 'main') {
-            used.add(answer);
-        }
-    }
-    throw new Error('the request never came');
+    return projection;
 }
 
 async function open(page, id, errors, sent) {
@@ -238,8 +162,8 @@ async function posed(page, board, before, face) {
 test('`EB05-010` : la carte du dessus du deck, posée de dos, désignée — l’identifiant servi envoyé', async ({ page }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, [ROBIN, BLACK], 2, 'top');
-    const before = await drive(page, id, unseenBy('EB05-010'));
+    const { id } = await backTo(page, 'onepiece-unseen-top', 'top');
+    const before = await reached(page, id, unseenBy('EB05-010'));
     expect(before.awaiting.verb).toBe('add');
     expect(before.arrangements).toEqual([]);
     const board = await open(page, id, errors, sent);
@@ -262,8 +186,8 @@ test('`EB05-010` : la carte du dessus du deck, posée de dos, désignée — l�
 test('`EB05-055` : la même demande refusée à Échap — « Choose nothing » envoyé', async ({ page }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, [ROBIN, BLACK], 1, 'refuse');
-    const before = await drive(page, id, unseenBy('EB05-055'));
+    const { id } = await backTo(page, 'onepiece-unseen-refuse', 'refuse');
+    const before = await reached(page, id, unseenBy('EB05-055'));
     const board = await open(page, id, errors, sent);
     const { veil } = await posed(page, board, before, 'back');
     const rank = await rankOf(board);
@@ -279,8 +203,8 @@ test('`EB05-055` : la même demande refusée à Échap — « Choose nothing » 
 test('`OP17-073` : une DON!! du deck DON!!, posée de dos, désignée — l’identifiant servi envoyé', async ({ page }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, [KAIDO, ROBIN], 1, 'don');
-    const before = await drive(page, id, unseenBy('OP17-073'));
+    const { id } = await backTo(page, 'onepiece-unseen-don', 'don');
+    const before = await reached(page, id, unseenBy('OP17-073'));
     const board = await open(page, id, errors, sent);
     const { veil, candidate } = await posed(page, board, before, 'don');
     expect(whereIs(before, candidate)).toEqual({ seat: 0, zone: 'don:deck', number: null });
@@ -303,8 +227,8 @@ test('`OP17-081` : deux cartes de sa Défausse posées de face, la seconde dési
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, [KOALA, ROBIN], 2, 'trash');
-    const before = await drive(page, id, unseenBy('OP17-081'));
+    const { id } = await backTo(page, 'onepiece-unseen-trash', 'trash');
+    const before = await reached(page, id, unseenBy('OP17-081'));
     expect(before.awaiting.verb).toBe('add');
     const board = await open(page, id, errors, sent);
     const { veil, offered } = await posed(page, board, before, null);

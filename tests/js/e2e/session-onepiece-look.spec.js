@@ -16,21 +16,21 @@
  * L'ordre des effets (`order`) n'est posé par aucune partie de ces listes (E5/4.23) : il n'est tenu que par le test
  * unitaire. Défausser N cartes de sa main (Sanji) se pose dans la fenêtre de défausse (ADR 0479, E6/4.16.1) : son
  * parcours est celui de `session-onepiece-request.spec.js`.
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
-const KOALA = 'koala_hand_cream_11_10_2026';
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.17-captures';
-const HUMAN = `${TAG}op-look human`;
 const CPU = `${TAG}op-look cpu`;
-const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
-    'choose_nothing', 'decline_replacement', 'keep_hand', 'play_first', 'discard_character', 'choose_option'];
 
 test.setTimeout(1_200_000);
 
@@ -42,61 +42,6 @@ const api = async (page, method, url, data) => {
     return body.data;
 };
 
-async function create(page, decks, seed, label) {
-    const ids = [await deckId(page, decks[0]), await deckId(page, decks[1])];
-    const created = await api(page, 'post', '/api/sessions', {
-        seats: [{ deck: ids[0], controller: 'human', name: HUMAN }, { deck: ids[1], controller: 'cpu', name: CPU }],
-        seed,
-        matchId: `${TAG}op-look ${label}`,
-    });
-
-    return created.sessionId;
-}
-
-/** La politique de la sonde (celle de la 4.16). */
-function answerOf(projection, attacked) {
-    const { awaiting: asked, legalActions: acts, arrangements: arranged } = projection;
-    if (asked.kind === 'main') {
-        const play = acts.find((one) => one.kind === 'play_card');
-        const attack = acts.find((one) => one.kind === 'declare_attack' && !attacked.has(one.designates[0]));
-        if (play) {
-            return play.id;
-        }
-        if (attack) {
-            attacked.add(attack.designates[0]);
-
-            return attack.id;
-        }
-
-        return acts.find((one) => one.kind === 'end_main_phase').id;
-    }
-    if (asked.kind === 'attack_target') {
-        const leader = projection.state.seats[1].zones.leader[0].id;
-
-        return (acts.find((one) => one.designates?.[0] === leader) ?? acts[0]).id;
-    }
-    if (asked.kind === 'pay') {
-        return 'pay_cost';
-    }
-    if (asked.kind === 'target') {
-        const pick = acts.find((one) => one.kind === 'choose_target');
-        const many = arranged.find((one) => one.kind === 'choose_target');
-        if (pick) {
-            return pick.id;
-        }
-        if (many) {
-            return `choose_target:${many.candidates.slice(0, many.sizes[0]).join(',')}`;
-        }
-    }
-    const declined = DECLINES.map((kind) => acts.find((one) => one.kind === kind)).find(Boolean);
-    if (declined || acts[0]) {
-        return (declined ?? acts[0]).id;
-    }
-    const ranged = arranged.find((one) => one.kind === 'place_in_order');
-
-    return `place_in_order:${ranged.candidates.slice(0, ranged.sizes[0]).join(',')}${ranged.sides ? '=0' : ''}`;
-}
-
 /** Le numéro de la carte d'une demande d'effet, lu dans l'état servi au joueur. */
 function sourceNumber(projection) {
     const id = projection.awaiting?.source?.card ?? null;
@@ -105,28 +50,12 @@ function sourceNumber(projection) {
     return zones.find((one) => one?.id === id)?.card ?? null;
 }
 
-async function drive(page, id, until) {
-    let attacked = new Set();
-    let turn = null;
-    for (let guard = 0; guard < 3000; guard += 1) {
-        const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
-        expect(projection.outcome).toBeNull();
-        if (until(projection)) {
-            return projection;
-        }
-        if (projection.state.turn !== turn) {
-            attacked = new Set();
-            turn = projection.state.turn;
-        }
-        if (projection.awaiting?.seat !== 0) {
-            expect(projection.advance).toBe(true);
-            await api(page, 'post', `/api/sessions/${id}/advance`, { seq: projection.sequence });
-            continue;
-        }
-        await api(page, 'post', `/api/sessions/${id}/action`, { seq: projection.sequence,
-            actionId: answerOf(projection, attacked) });
-    }
-    throw new Error('the request never came');
+/** Le point de la partie de fixture, servi : la position que la conduite par les routes cherchait (`until`). */
+async function reached(page, id, until) {
+    const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
+    expect(until(projection), `le point de la session ${id} n’est plus la position cherchée`).toBe(true);
+
+    return projection;
 }
 
 async function open(page, id, errors, sent) {
@@ -188,8 +117,8 @@ test('`OP16-034` : regarder 3 cartes du deck, en garder une, puis ranger les deu
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, [LUFFY, LUFFY], 2, 'pick');
-    const before = await drive(page, id, askedBy('OP16-034', picking));
+    const { id } = await backTo(page, 'onepiece-look-pick', 'pick');
+    const before = await reached(page, id, askedBy('OP16-034', picking));
     const offered = before.legalActions.filter((one) => one.kind === 'choose_target').map((one) => one.designates[0]);
     expect(before.legalActions.some((one) => one.kind === 'choose_nothing')).toBe(true);
     const deck = before.state.seats[0].zones.deck.filter((one) => one.card).map((one) => one.id);
@@ -256,8 +185,8 @@ test('`OP16-034` : regarder 3 cartes du deck, en garder une, puis ranger les deu
 test('`OP16-118` : ranger les cinq cartes regardées au glisser, « Valider » envoie l’ordre rendu', async ({ page }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, [ACE, KOALA], 2, 'range');
-    const before = await drive(page, id, askedBy('OP16-118', ranging));
+    const { id } = await backTo(page, 'onepiece-look-range', 'range');
+    const before = await reached(page, id, askedBy('OP16-118', ranging));
     const [arranged] = before.arrangements;
     expect([arranged.sizes, arranged.sides, arranged.candidates.length]).toEqual([[5], false, 5]);
     const board = await open(page, id, errors, sent);
