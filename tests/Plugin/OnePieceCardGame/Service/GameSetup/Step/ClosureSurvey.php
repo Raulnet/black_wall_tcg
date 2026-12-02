@@ -76,8 +76,10 @@ final class ClosureSurvey implements DraftSurvey
             ClosureMeasure::write($measure, $path . '.json');
             file_put_contents($path . '.md', ClosureMeasure::markdown($measure));
         }
-        if ('1' === getenv('ONEPIECE_CLOSURE_WRITE')) {
-            ClosureMeasure::write(['game' => 'one_piece', 'served' => ClosureMeasure::served($measure)], self::SERVED);
+        if ('1' === getenv('ONEPIECE_CLOSURE_WRITE')) { // the list of the games against the CPU kept (E5/5.5)
+            $file = json_decode((string) file_get_contents(self::SERVED), true, 512, JSON_THROW_ON_ERROR);
+            ClosureMeasure::write(['game' => 'one_piece', 'served' => ClosureMeasure::served($measure),
+                'human' => $file['human'] ?? []], self::SERVED);
         }
         $tracked = json_decode((string) file_get_contents(self::SERVED), true, 512, JSON_THROW_ON_ERROR)['served'];
         Assert::assertSame([], ClosureMeasure::guard($measure, $tracked), basename(self::SERVED) . ', against the '

@@ -21,5 +21,23 @@
         "imposed:phase",
         "imposed:request",
         "imposed:setup"
+    ],
+    "human": [
+        "fact:activate_effect",
+        "fact:block",
+        "fact:choose_attack_target",
+        "fact:choose_turn_order",
+        "fact:counter",
+        "fact:declare_attack",
+        "fact:end_main_phase",
+        "fact:give_don",
+        "fact:mulligan",
+        "fact:play_card",
+        "fact:respond_to_effect",
+        "fact:respond_to_trigger",
+        "imposed:damage",
+        "imposed:phase",
+        "imposed:request",
+        "imposed:setup"
     ]
 }

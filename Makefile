@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-cards-fetch cyberpunk-cards-import rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-cards-fetch cyberpunk-cards-import rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece e2e-server e2e-server-stop onepiece-human-closure
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -439,6 +439,15 @@ onepiece-engine-coverage: ## The tracked One Piece engine ledger, card by card (
 onepiece-step-closure: ## Guard the One Piece step genres served without `partial` (WRITE=1 rewrites the tracked list)
 	docker compose exec -T -e APP_ENV=test -e ONEPIECE_CLOSURE_MEASURE=1 $(if $(WRITE),-e ONEPIECE_CLOSURE_WRITE=1) php \
 		php ./vendor/bin/phpunit tests/Plugin/OnePieceCardGame/Service/GameSetup/Step/SeventyGamesTest.php
+
+## onepiece-human-closure: La sonde des parties humain contre CPU, lue par la mesure de clôture (one-piece E5/5.5)
+# Joue les 168 parties de `OnePieceHumanGames` (56 paires et graines, trois politiques du siège humain) par les services
+# des routes, et lit chaque rang comme `onepiece-step-closure` : rouge si sa liste `human` de
+# `resources/engine-coverage/one_piece.steps.json` ne tient plus (WRITE=1 la réécrit). Écrit `var/onepiece/human-closure-measure.json`
+# (chaque rang `partial` nommé) et `.md`. `make test` n'en joue que la première partie de chaque politique.
+onepiece-human-closure: ## Probe the One Piece games a human plays against the CPU, read by the closing measure
+	docker compose exec -T -e APP_ENV=test -e ONEPIECE_HUMAN_GAMES=1 -e ONEPIECE_CLOSURE_MEASURE=1 \
+		$(if $(WRITE),-e ONEPIECE_CLOSURE_WRITE=1) php php ./vendor/bin/phpunit tests/Api/GameSessionOnePieceHumanGamesTest.php
 
 ## keywords-long-forms: Les cartes qui écrivent la définition d'un mot-clef sans le porter
 # Le JUMEAU du précédent, et le cas symétrique : un set arrive avec un mot-clef qui REBAPTISE
