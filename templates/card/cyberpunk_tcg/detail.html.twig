@@ -108,11 +108,15 @@
             <dd class="col-8 mb-0">{{ c.color ?? dash }}</dd>
 
             <dt class="col-4 rb-label">Type</dt>
-            <dd class="col-8 mb-0">{{ c.cardType ?? dash }}</dd>
+            {# Read from the Core relation (cyberpunk E1/1.3, ADR 0511); the tags in the order the card prints them. #}
+            {% set types = card.classifications|filter(k => k.category == 'cardType')|map(k => k.name) %}
+            {% set linked = card.classifications|filter(k => k.category == 'tag')|map(k => k.name) %}
+            {% set tags = c.printedClassifications|filter(name => name in linked) %}
+            <dd class="col-8 mb-0">{{ types is empty ? dash : types|join(' / ') }}</dd>
 
             <dt class="col-4 rb-label">Classifications</dt>
             <dd class="col-8 mb-0">
-                {{ c.printedClassifications is empty ? dash : c.printedClassifications|join(' / ') }}
+                {{ tags is empty ? dash : tags|join(' / ') }}
             </dd>
 
             <dt class="col-4 rb-label">Coût</dt>

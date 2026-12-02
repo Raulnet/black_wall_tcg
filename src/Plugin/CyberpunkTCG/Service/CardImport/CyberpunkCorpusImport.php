@@ -52,6 +52,11 @@ final readonly class CyberpunkCorpusImport
             \count($report->unchanged),
             \count($report->absent),
         ));
+        $io->text(\sprintf(
+            'Classifications : %d créée(s) dans le vocabulaire du jeu%s.',
+            \count($report->classificationsCreated),
+            $report->dryRun ? ' (à blanc, aucune n\'est créée)' : '',
+        ));
         foreach ($report->updated as $printing => $fields) {
             $io->text(\sprintf('  mise à jour : %s (%s)', $printing, implode(', ', $fields)));
         }

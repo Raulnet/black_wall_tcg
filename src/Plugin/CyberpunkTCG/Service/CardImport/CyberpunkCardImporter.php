@@ -17,9 +17,11 @@ use Doctrine\ORM\EntityManagerInterface;
  * collection number (ADR 0509, ADR 0510), unique in the game: it is written, never looked up. **Idempotent**: a second run compares every field and writes nothing. A row of this game the
  * corpus no longer carries is REPORTED, never deleted — a deck could point at it.
  *
- * **It writes a closed list of fields**: the name, the Set, the image path and the characteristics. The ban flag,
- * the foil flag and the per-format legality tables are curated by hand and are never touched; the source's
- * `legalities` stay in the corpus, unread here. The image is the mirrored file when it is on disk, `null` otherwise:
+ * **It writes a closed list of fields**: the name, the Set, the image path, the characteristics and — by
+ * `CyberpunkCardClassifications`, in this game's own vocabulary (cyberpunk E1/1.3, ADR 0511, ADR 0512) — the links to
+ * its type and its classifications; a link that changes reports the printing as updated with `classifications`.
+ * The ban flag, the foil flag and the per-format legality tables are curated by hand and are never touched; the
+ * source's `legalities` stay in the corpus, unread here. The image is the mirrored file when it is on disk, `null` otherwise:
  * an import never downloads, and a missing image never fails it.
  */
 final readonly class CyberpunkCardImporter
@@ -30,6 +32,7 @@ final readonly class CyberpunkCardImporter
         private EntityManagerInterface $entityManager,
         private CyberpunkCardImporterSets $sets,
         private CyberpunkCardImages $images,
+        private CyberpunkCardClassifications $classifications,
     ) {
     }
 
@@ -49,6 +52,7 @@ final readonly class CyberpunkCardImporter
             'unchanged' => $synced['unchanged'],
         ];
         $existing = $this->existing($game);
+        $this->classifications->prime($game);
         $pending = 0;
         foreach ($rows as $row) {
             if ($this->write($game, $row, $existing[$row->printing] ?? null, $synced['sets'][$row->setCode], $report)
@@ -59,6 +63,7 @@ final readonly class CyberpunkCardImporter
         if (!$dryRun) {
             $this->entityManager->flush();
         }
+        $report->classificationsCreated = $this->classifications->created;
         $report->absent = array_values(array_diff(array_map('strval', array_keys($existing)), array_keys($rows)));
 
         return $report;
@@ -79,6 +84,7 @@ final readonly class CyberpunkCardImporter
                 $card = (new CardCyberpunk())->setGame($game)->setOriginId($row->originId);
                 $card->setName($row->name)->setCardSet($set)->setImgUrl($imgUrl);
                 $this->entityManager->persist($card->setCharacteristics($row->characteristics));
+                $this->classifications->sync($card, $row, true);
             }
 
             return true;
@@ -93,6 +99,7 @@ final readonly class CyberpunkCardImporter
             'name' => $card->getName() !== $row->name,
             'cardSet' => $card->getCardSet() !== $set,
             'imgUrl' => $card->getImgUrl() !== $imgUrl,
+            'classifications' => $this->classifications->sync($card, $row, !$report->dryRun),
         ])));
         if ($changed === []) {
             $report->unchanged[] = $row->printing;

@@ -21,6 +21,9 @@ final class CyberpunkCardImportReport
     /** @var array{created: list<string>, updated: list<string>, unchanged: list<string>} */
     public array $sets = ['created' => [], 'updated' => [], 'unchanged' => []];
 
+    /** @var list<string> `category|originId` of the classifications this run created in this game's vocabulary */
+    public array $classificationsCreated = [];
+
     /** @var list<string> rows of this game the corpus no longer carries — reported, never deleted */
     public array $absent = [];
 

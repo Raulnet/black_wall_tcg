@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\CyberpunkTCG\Service\CardImport;
 
 use App\Core\Game\Entity\CardSet;
+use App\Core\Game\Entity\Classification;
 use App\Core\Game\Entity\Game;
 use App\Plugin\CyberpunkTCG\Entity\CardCyberpunk;
+use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCardClassifications;
 use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCardImages;
 use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCardImporter;
 use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCardImporterSets;
@@ -18,8 +20,9 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 /**
  * The corpus → `card_set`, `card`, `card_cyberpunk` (cyberpunk E1/1.1): one row per printing, every language kept
  * (ADR 0502), keyed by the printing's id, its `originId` its Set and collection number and its default printing marked
- * (ADR 0509, 1.2), idempotent, the hand-curated flags untouched, a missing image never a failure. Runs in a transaction
- * rolled back, on a game of its own.
+ * (ADR 0509, 1.2), its type and classifications linked in this game's own vocabulary (1.3, ADR 0511, ADR 0512),
+ * idempotent, the hand-curated flags untouched, a missing image never a failure. Runs in a transaction rolled back, on
+ * a game of its own.
  */
 final class CyberpunkCardImporterTest extends KernelTestCase
 {
@@ -48,7 +51,8 @@ final class CyberpunkCardImporterTest extends KernelTestCase
         $images = new CyberpunkCardImages($this->directory);
         $images->write(self::V_FR . '.webp', 'webp');
         $sets = new CyberpunkCardImporterSets($entityManager);
-        $this->importer = new CyberpunkCardImporter($entityManager, $sets, $images);
+        $classifications = new CyberpunkCardClassifications($entityManager);
+        $this->importer = new CyberpunkCardImporter($entityManager, $sets, $images, $classifications);
         $this->game = (new Game())->setName('Cyberpunk TCG (test)')->setSlug('cyberpunk_importer_test');
         $this->entityManager->persist($this->game);
         $this->entityManager->flush();
@@ -150,6 +154,64 @@ final class CyberpunkCardImporterTest extends KernelTestCase
         self::assertSame('welcometonightcityretail-fr-005a', $this->card(self::V_FR)->getOriginId());
     }
 
+    public function test_type_and_classifications_are_linked_in_this_games_vocabulary_to_every_printing(): void
+    {
+        // Another game printing a `Legend` type of the same origin id: its row is never reused nor touched.
+        $other = (new Game())->setName('Other (test)')->setSlug('cyberpunk_importer_other');
+        $foreign = (new Classification())->setGame($other)->setCategory(Classification::CATEGORY_CARD_TYPE)
+            ->setOriginId('legend')->setName('Legend');
+        $this->entityManager->persist($other);
+        $this->entityManager->persist($foreign);
+        $this->entityManager->flush();
+
+        $report = $this->importer->import($this->game, $this->corpus(), false);
+
+        self::assertSame(
+            ['cardType|legend', 'tag|maelstrom', 'tag|ganger', 'tag|merc'],
+            $report->classificationsCreated,
+        );
+        $vocabulary = $this->entityManager->getRepository(Classification::class)->findBy(['game' => $this->game]);
+        self::assertCount(4, $vocabulary);
+        self::assertSame(['cardType|legend', 'tag|merc'], $this->links(self::V_FR));
+        self::assertSame(['cardType|legend', 'tag|merc'], $this->links(self::V_STREETKID));
+        foreach ($this->card(self::V_FR)->getClassifications() as $classification) {
+            self::assertSame($this->game, $classification->getGame());
+            self::assertNotSame($foreign, $classification);
+        }
+        self::assertCount(0, $foreign->getCards());
+        self::assertSame(12, (int) $this->entityManager->getConnection()->fetchOne(
+            'SELECT count(*) FROM card_classification cc JOIN card c ON c.id = cc.card_id WHERE c.game_id = ?',
+            [$this->game->getId()],
+        ));
+        self::assertSame([], $this->importer->import($this->game, $this->corpus(), false)->classificationsCreated);
+    }
+
+    public function test_a_classification_the_corpus_drops_is_unlinked_and_the_row_kept(): void
+    {
+        $this->importer->import($this->game, $this->corpus(), false);
+        $corpus = $this->corpus();
+        /** @var list<array<string, mixed>> $cards */
+        $cards = $corpus['cards'];
+        foreach ($cards as $index => $card) {
+            if ($card['classifications'] === ['Maelstrom', 'Ganger']) {
+                $cards[$index]['classifications'] = ['Maelstrom'];
+            }
+        }
+        $corpus['cards'] = $cards;
+
+        $report = $this->importer->import($this->game, $corpus, false);
+
+        self::assertCount(2, $report->updated);
+        foreach ($report->updated as $printing => $fields) {
+            // The plugin's JSON column and the Core relation move together.
+            self::assertSame(['printedClassifications', 'classifications'], $fields);
+            self::assertSame(['cardType|legend', 'tag|maelstrom'], $this->links($printing));
+        }
+        self::assertNotNull($this->entityManager->getRepository(Classification::class)
+            ->findOneBy(['game' => $this->game, 'originId' => 'ganger']));
+        self::assertSame([], $this->importer->import($this->game, $corpus, false)->updated);
+    }
+
     public function test_a_dry_run_writes_nothing(): void
     {
         $report = $this->importer->import($this->game, $this->corpus(), true);
@@ -167,6 +229,18 @@ final class CyberpunkCardImporterTest extends KernelTestCase
         $page = CyberpunkCardListCache::decode((string) file_get_contents(self::PAGE), self::PAGE);
 
         return CyberpunkCorpusBuilder::build([$page]);
+    }
+
+    /** @return list<string> the printing's links, `category|originId`, sorted */
+    private function links(string $printing): array
+    {
+        $links = [];
+        foreach ($this->card($printing)->getClassifications() as $classification) {
+            $links[] = $classification->getCategory() . '|' . $classification->getOriginId();
+        }
+        sort($links);
+
+        return $links;
     }
 
     private function card(string $printing): CardCyberpunk
