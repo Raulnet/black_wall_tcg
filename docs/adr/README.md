@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**436 ADR.**
+**437 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -442,3 +442,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0497](0497-un-ordre-declare-peut-ne-fixer-que-le-dessus-du-deck-behaviour-garde-un-comportement-offert-la-task-242-releve-d-abord-les-reponses-cpu-apres-le-point.md) | 2026-12-02 | acceptée | Un ordre déclaré peut ne fixer que le dessus du deck ; `behaviour` garde un comportement offert ; la task 242 relève d'abord les réponses CPU attendues après le point |
 | [0498](0498-une-partie-de-fixture-one-piece-porte-sa-declaration-le-serveur-de-l-e2e-la-relit.md) | 2026-12-02 | acceptée — amende la réponse 3 de l'[ADR 0495](0495-la-graine-nulle-one-piece-est-null-contrat-d-etat-1-2-et-rng-seed-nullable-dans-le-core.md) | Une partie de fixture One Piece porte sa déclaration, et le serveur de l'e2e la relit |
 | [0499](0499-l-e2e-one-piece-ne-joue-qu-une-partie-en-entier-tout-le-reste-part-d-un-snapshot.md) | 2026-12-02 | acceptée | L'e2e ne joue qu'une partie en entier ; tout le reste part d'un snapshot |
+| [0500](0500-la-partie-e2e-jouee-en-entier-part-d-une-graine-dediee-du-mulligan-a-la-victoire-son-nombre-de-tours-borne.md) | 2026-12-02 | acceptée — précise l'[ADR 0499](0499-l-e2e-one-piece-ne-joue-qu-une-partie-en-entier-tout-le-reste-part-d-un-snapshot.md) | La partie e2e jouée en entier part d'une graine dédiée, du mulligan à la victoire, son nombre de tours borné |
