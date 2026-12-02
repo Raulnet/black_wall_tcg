@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\Core\Deck\Entity\Deck;
+use App\Core\Game\Entity\Classification;
 use App\Core\Game\Entity\Game;
 use App\Repository\DeckRepository;
 use App\Repository\GameRepository;
@@ -92,6 +93,40 @@ final class DeckBuilderDelegationTest extends WebTestCase
         self::assertSame('riftbound', $deck->getGame()?->getSlug());
         $screen = $this->page(sprintf('/decks/%d/build', $deck->getId()));
         self::assertCount(1, $screen->filter('#deckbuilder[data-game-slug="riftbound"]'));
+    }
+
+    /**
+     * The Riftbound builder's type buttons are Riftbound's card types and no other game's (cyberpunk E1/1.3, ADR 0512):
+     * a `cardType` of another game — written here so the test does not depend on the Cyberpunk import — is not one.
+     */
+    public function test_the_riftbound_builder_offers_the_card_types_of_riftbound_only(): void
+    {
+        $riftbound = $this->gameBySlug('riftbound');
+        if ($riftbound === null) {
+            self::markTestSkipped('Corpus absent — lancer `make db-test`.');
+        }
+        $onePiece = $this->entityManager()->find(Game::class, $this->game->getId());
+        self::assertInstanceOf(Game::class, $onePiece);
+        $foreign = (new Classification())->setGame($onePiece)
+            ->setCategory(Classification::CATEGORY_CARD_TYPE)->setOriginId('program')->setName('Program (E1 1.3)');
+        $this->entityManager()->persist($foreign);
+        $this->entityManager()->flush();
+        $this->page(sprintf('/decks?game=%d', $riftbound->getId()));
+
+        $deck = $this->createDraft('Mon deck RB types');
+        $screen = $this->page(sprintf('/decks/%d/build', $deck->getId()));
+
+        $offered = array_map('intval', $screen->filter('[data-filter="type"]')->extract(['data-value']));
+        $expected = array_map('intval', $this->entityManager()->getConnection()->fetchFirstColumn(
+            'SELECT id FROM classification WHERE game_id = ? AND category = ? ORDER BY name',
+            [$riftbound->getId(), Classification::CATEGORY_CARD_TYPE],
+        ));
+        self::assertSame($expected, $offered);
+        self::assertNotContains((int) $foreign->getId(), $offered);
+        self::assertSame(
+            ['Battlefield', 'Gear', 'Legend', 'Rune', 'Spell', 'Unit'],
+            array_map('trim', $screen->filter('[data-filter="type"]')->extract(['_text'])),
+        );
     }
 
     /** The default path keeps its rule for an imported deck: the screen renders, marked read-only. */

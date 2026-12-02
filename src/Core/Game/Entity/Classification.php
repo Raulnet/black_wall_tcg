@@ -11,18 +11,18 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Shared vocabulary of card classifications: the card types, super types and tags a card
- * is printed with. Like `Domain` it carries no `game_id` — the same row is meant to be
- * reusable across games — and the relation is held by the CTI root `Card`, so the Core
- * never has to reference a plugin class.
+ * The vocabulary of card classifications of ONE game: the card types, super types and tags its cards are printed
+ * with. It carries a `game_id` like every entity attached to a game (ADR 0512): Riftbound's `Unit` and Cyberpunk's
+ * `Unit` are two rows, and a list of types is always the list of a game. The relation is held by the CTI root `Card`,
+ * so the Core never has to reference a plugin class.
  *
- * A given `originId` is only unique inside its `category`: the same word can be printed
- * as a type in one game and as a tag in another.
+ * A given `originId` is unique inside its game and its `category`: the same word can be printed as a type in one
+ * game and as a tag in another.
  */
 #[ORM\Entity(repositoryClass: ClassificationRepository::class)]
 #[ORM\UniqueConstraint(
-    name: 'uniq_classification_category_origin_id',
-    columns: ['category', 'origin_id'],
+    name: 'uniq_classification_game_category_origin_id',
+    columns: ['game_id', 'category', 'origin_id'],
 )]
 class Classification
 {
@@ -35,6 +35,11 @@ class Classification
     #[ORM\GeneratedValue]
     #[ORM\Column]
     private ?int $id = null;
+
+    /** The game whose vocabulary this row belongs to (ADR 0512). */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private ?Game $game = null;
 
     /** Closed-vocabulary id, e.g. `spell`. */
     #[ORM\Column(length: 64)]
@@ -62,6 +67,18 @@ class Classification
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function getGame(): ?Game
+    {
+        return $this->game;
+    }
+
+    public function setGame(Game $game): static
+    {
+        $this->game = $game;
+
+        return $this;
     }
 
     public function getOriginId(): ?string

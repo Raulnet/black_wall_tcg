@@ -51,7 +51,12 @@ final class CardListGameOptionsTest extends WebTestCase
         $domains = $crawler->filter('input[name="domain[]"]')->count();
         self::assertSame($this->scalar('SELECT count(*) FROM domain'), $domains);
         $types = \count($this->options($crawler, 'type'));
-        self::assertSame($this->scalar('SELECT count(*) FROM classification'), $types);
+        // Riftbound's own vocabulary (cyberpunk E1/1.3, ADR 0512): Cyberpunk's types and tags are in the base too.
+        self::assertSame($this->scalar('SELECT count(*) FROM classification WHERE game_id = ?', $riftbound), $types);
+        self::assertSame(
+            $this->ids('SELECT id FROM classification WHERE game_id = ?', $riftbound),
+            $this->options($crawler, 'type'),
+        );
         self::assertCount(0, $crawler->filter('#card-filters-discarded'));
     }
 
@@ -90,6 +95,17 @@ final class CardListGameOptionsTest extends WebTestCase
             $crawler->filter('select[name="deck"] optgroup')->extract(['label']),
         );
         self::assertSame($this->ids('SELECT id FROM card_set'), $this->options($crawler, 'set'));
+        // The types and tags of every game, one group per game and category (cyberpunk E1/1.3): two games' `Unit`
+        // never share an optgroup.
+        $groups = $this->connection->fetchFirstColumn(
+            "SELECT DISTINCT g.name || ' · ' || k.category FROM classification k JOIN game g ON g.id = k.game_id",
+        );
+        sort($groups);
+        $labels = $crawler->filter('select[name="type"] optgroup')->extract(['label']);
+        sort($labels);
+        self::assertSame($groups, $labels);
+        self::assertContains('Riftbound · cardType', $labels);
+        self::assertSame($this->ids('SELECT id FROM classification'), $this->options($crawler, 'type'));
         self::assertCount(0, $crawler->filter('#card-filters-discarded'));
     }
 

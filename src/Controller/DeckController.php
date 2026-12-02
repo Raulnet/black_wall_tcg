@@ -281,13 +281,14 @@ final class DeckController extends AbstractController
 
         // Un seul plugin sert un catalogue aujourd'hui, et l'écran le dit plutôt que de
         // rendre une coque qui resterait vide sans expliquer pourquoi (`.agent/plugin.md`).
-        if ($game?->getSlug() !== self::BUILDABLE_GAME) {
+        if ($game === null || $game->getSlug() !== self::BUILDABLE_GAME) {
             throw $this->createNotFoundException(
                 sprintf('No deck builder for "%s" yet.', $game?->getSlug() ?? 'unknown game'),
             );
         }
 
-        $classifications = $classificationRepository->findAllGroupedByCategory();
+        // Le vocabulaire du jeu du deck, et de lui seul (ADR 0512) : un type d'un autre jeu n'est pas un bouton ici.
+        $classifications = $classificationRepository->findByGameGroupedByCategory($game);
 
         return $this->render('deck/build.html.twig', [
             'deck' => $deck,

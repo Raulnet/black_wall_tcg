@@ -69,6 +69,9 @@ final class RiftboundCardImporter
 
     private int $classificationsCreated = 0;
 
+    /** The game being imported: the owner of every classification created (ADR 0512). */
+    private Game $game;
+
     private int $imagesDownloaded = 0;
 
     private int $imagesReused = 0;
@@ -104,7 +107,7 @@ final class RiftboundCardImporter
     ): RiftboundImportReport {
         $this->downloadImages = $downloadImages;
         $this->imageWidth = $imageWidth;
-        $this->primeVocabularies();
+        $this->primeVocabularies($game);
         $existing = $this->indexExistingCards($game);
 
         $created = 0;
@@ -323,6 +326,7 @@ final class RiftboundCardImporter
         $classification = $this->classifications[$key] ?? null;
         if ($classification === null) {
             $classification = new Classification();
+            $classification->setGame($this->game);
             $classification->setCategory($category);
             $classification->setOriginId($originId);
             $this->entityManager->persist($classification);
@@ -370,9 +374,11 @@ final class RiftboundCardImporter
     /**
      * Loads the whole vocabulary up front: the import touches every card, so a single
      * query per vocabulary beats one lookup per value, and it makes re-runs idempotent.
+     * The classifications are THIS game's only (ADR 0512): another game's `Unit` is never reused.
      */
-    private function primeVocabularies(): void
+    private function primeVocabularies(Game $game): void
     {
+        $this->game = $game;
         $this->domains = [];
         $this->domainsCreated = 0;
         foreach ($this->entityManager->getRepository(Domain::class)->findAll() as $domain) {
@@ -385,7 +391,10 @@ final class RiftboundCardImporter
 
         $this->classifications = [];
         $this->classificationsCreated = 0;
-        foreach ($this->entityManager->getRepository(Classification::class)->findAll() as $classification) {
+        $vocabulary = $game->getId() === null
+            ? []
+            : $this->entityManager->getRepository(Classification::class)->findBy(['game' => $game]);
+        foreach ($vocabulary as $classification) {
             $key = $classification->getCategory() . '|' . $classification->getOriginId();
             $this->classifications[$key] = $classification;
         }
