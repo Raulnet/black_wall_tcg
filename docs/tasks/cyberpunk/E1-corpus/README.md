@@ -19,11 +19,12 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | Task | Titre | Vague |
 |---|---|---|
 | [1.1](1.1-le-corpus-cyberpunk-ses-sets-et-ses-images.md) | Le corpus Cyberpunk, ses Sets et ses images | V1 |
+| [1.2](1.2-l-impression-par-defaut-ses-variantes-et-la-fiche-detail.md) | L'impression par défaut, ses variantes, et la fiche détail | V1 |
 
 ## Vagues
 
 - **V0** questions ouvertes et décisions — rien de cadré
-- **V1** contrats — 1.1 (une task en tranches : la demande de Raulnet est une task, pas un découpage)
+- **V1** contrats — 1.1, 1.2 (une task en tranches : la demande de Raulnet est une task, pas un découpage)
 - **V2** logique — rien de cadré
 - **V3** métier — rien de cadré
 - **V4** exposants — rien de cadré

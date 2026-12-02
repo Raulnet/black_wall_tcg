@@ -6,11 +6,12 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 
 | Étape | Objectif | Tasks | README |
 |---|---|---|---|
-| E1 | chaque carte de Cyberpunk TCG est une ligne `cards` et sa ligne de plugin (CTI), rattachée à son Set, avec son image, importée de façon idempotente par `make db`. | 1/1 | [README](cyberpunk/E1-corpus/README.md) |
+| E1 | chaque carte de Cyberpunk TCG est une ligne `cards` et sa ligne de plugin (CTI), rattachée à son Set, avec son image, importée de façon idempotente par `make db`. | 1/2 | [README](cyberpunk/E1-corpus/README.md) |
 
 ### Cyberpunk — E1 : Corpus
 
 - [x] [1.1](cyberpunk/E1-corpus/1.1-le-corpus-cyberpunk-ses-sets-et-ses-images.md) — Le corpus Cyberpunk, ses Sets et ses images · V1
+- [ ] [1.2](cyberpunk/E1-corpus/1.2-l-impression-par-defaut-ses-variantes-et-la-fiche-detail.md) — L'impression par défaut, ses variantes, et la fiche détail · V1
 
 ## ecrans
 
