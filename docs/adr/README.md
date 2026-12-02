@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**434 ADR.**
+**435 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -440,3 +440,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0495](0495-la-graine-nulle-one-piece-est-null-contrat-d-etat-1-2-et-rng-seed-nullable-dans-le-core.md) | 2026-12-01 | acceptée | La graine nulle One Piece est `null` : contrat d'état 1.2 et `rng_seed` nullable dans le Core ; les cinq réponses de la fiche E5/5.4 |
 | [0496](0496-un-effet-refuse-s-illumine-au-panneau-one-piece-les-rangs-partial-des-parties-humain-contre-cpu-vont-a-une-task-moteur.md) | 2026-12-01 | acceptée | Un effet refusé s'illumine au panneau One Piece ; les rangs `partial` des parties humain contre CPU vont à une task moteur |
 | [0497](0497-un-ordre-declare-peut-ne-fixer-que-le-dessus-du-deck-behaviour-garde-un-comportement-offert-la-task-242-releve-d-abord-les-reponses-cpu-apres-le-point.md) | 2026-12-02 | acceptée | Un ordre déclaré peut ne fixer que le dessus du deck ; `behaviour` garde un comportement offert ; la task 242 relève d'abord les réponses CPU attendues après le point |
+| [0498](0498-une-partie-de-fixture-one-piece-porte-sa-declaration-le-serveur-de-l-e2e-la-relit.md) | 2026-12-02 | acceptée — amende la réponse 3 de l'[ADR 0495](0495-la-graine-nulle-one-piece-est-null-contrat-d-etat-1-2-et-rng-seed-nullable-dans-le-core.md) | Une partie de fixture One Piece porte sa déclaration, et le serveur de l'e2e la relit |
