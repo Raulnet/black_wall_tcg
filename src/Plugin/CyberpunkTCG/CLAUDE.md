@@ -22,14 +22,17 @@ interfaces de plugin (`.agent/plugin.md`), ni moteur, ni compilateur.
   jeu (catégories `cardType` et `tag`), liés à chaque impression ; la colonne `printed_classifications` reste le
   corpus tel qu'imprimé (ADR 0511, ADR 0512) — [la
   fiche](../../../docs/tasks/cyberpunk/E1-corpus/1.3-classification-recoit-un-game-id-les-classifications-cyberpunk-en-base.md).
-- **La fiche détail** est `templates/card/cyberpunk_tcg/detail.html.twig` ; les variantes d'une impression se lisent
-  par `Twig/CyberpunkCardExtension` (`cyberpunk_variants()`).
+- **La fiche détail** est `templates/card/cyberpunk_tcg/detail.html.twig`, dans l'ordre de son guide de design ; les
+  impressions d'une carte se lisent par `Twig/CyberpunkCardExtension` (`cyberpunk_printings()`), et son texte par
+  `cyberpunk_rules_markup()` — [la fiche](../../../docs/tasks/cyberpunk/E1-corpus/1.4-la-fiche-detail-cyberpunk-suit-son-guide-de-design.md).
 - **Le corpus vient d'une API tierce** (netdeck.gg), dont les réponses sont gardées telles quelles dans un cache
   ignoré (`var/cyberpunk/cardlist-cache/*.json`) : `cyberpunk:cards:fetch` le relit sans requête et réécrit le
   corpus à l'octet ; `--refresh` (là ou sur `cyberpunk:cards:import`) interroge la source, écrase le cache et
   télécharge les images manquantes, signées cinq minutes, dans `public/images/game/cyberpunk_tcg/cards/` (ignoré par
   git) (ADR 0506) — [la fiche](../../../docs/tasks/cyberpunk/E1-corpus/1.1-le-corpus-cyberpunk-ses-sets-et-ses-images.md).
-- `Cards/symbol-manifest.json` (les icônes du texte) n'est lu par rien.
+- **`Cards/symbol-manifest.json` dessine les mots-clefs du texte** : `Service/CyberpunkKeywordMarkup` y cherche chaque
+  terme entre accolades et pose son SVG tel quel, un terme inconnu restant une étiquette `.rb-keyword` ; il est la
+  seule frontière d'échappement du texte de la fiche.
 
 Trois conséquences du règlement à connaître avant de chercher quoi que ce soit :
 

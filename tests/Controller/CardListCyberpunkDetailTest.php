@@ -9,20 +9,29 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Twig\Environment;
 
 /**
- * The sheet of a Cyberpunk TCG printing (cyberpunk E1/1.2): `card/cyberpunk_tcg/detail.html.twig` shows the
- * printing's collection number, Set and language, the card's characteristics, and the card's OTHER printings, each
- * linking to its own sheet.
+ * The sheet of a Cyberpunk TCG printing (cyberpunk E1/1.2, laid out by its design guide in E1/1.4):
+ * `card/cyberpunk_tcg/detail.html.twig` shows what the card is, its classifications in printed order, its stats, its
+ * text with the keywords drawn as glyphs, the facts of the printing, and every printing of the card, the one shown
+ * marked.
  *
- * Read on the corpus `make db-test` imports (`Cards/cards.json`): `V: Streetkid` has fifteen printings, its default
- * one `005a` in English (Retail), and a French Retail printing with the same number.
+ * Read on the corpus `make db-test` imports (`Cards/cards.json`): `Goro Takemura` has eight printings, the one the guide
+ * names its French 012 (Embracing Power — Retail Starter Deck — FR); `V: Streetkid` (Red) fifteen; `Alt Cunningham`'s
+ * Legend prints no cost; `David Martinez` has one printing.
  */
 final class CardListCyberpunkDetailTest extends WebTestCase
 {
-    private const DEFAULT_PRINTING = '3fc63c58-5954-4744-a5af-047bfc5cb159';
+    private const GORO_FR_012 = '6f154367-d0cb-4650-9d31-d87193f32bfc';
 
-    private const FRENCH_PRINTING = '1c3de235-c8a3-4d05-8f8a-7e9c12b799b2';
+    private const V_DEFAULT = '3fc63c58-5954-4744-a5af-047bfc5cb159';
+
+    private const V_FRENCH = '1c3de235-c8a3-4d05-8f8a-7e9c12b799b2';
+
+    private const ALT_LEGEND = 'cb23a651-dd1d-48f8-aca3-8d33fef79fdd';
+
+    private const DAVID_MARTINEZ = '327e8f40-89c0-4311-ab47-bb3f021c417e';
 
     private KernelBrowser $client;
 
@@ -31,55 +40,114 @@ final class CardListCyberpunkDetailTest extends WebTestCase
         $this->client = static::createClient();
     }
 
-    public function test_the_default_printing_shows_its_characteristics_and_its_variants(): void
+    public function test_the_text_draws_its_keywords_as_glyphs_and_never_shows_a_brace(): void
     {
-        $crawler = $this->sheet(self::DEFAULT_PRINTING);
+        $crawler = $this->sheet(self::GORO_FR_012);
 
-        self::assertSame('005a', trim($crawler->filter('#card-collector-number')->text()));
-        self::assertSame('Anglais', trim($crawler->filter('#card-language')->text()));
-        self::assertCount(1, $crawler->filter('#card-default-printing'));
-        $list = $this->list($crawler);
-        self::assertSame('Red', $list['Couleur']);
-        self::assertSame('Legend', $list['Type']);
-        self::assertSame('Merc', $list['Classifications']);
-        self::assertSame('5', $list['Coût']);
-        self::assertSame('6', $list['Puissance']);
-        self::assertSame('2', $list['RAM']);
-        self::assertSame('Oui', $list['Eddiable']);
-        self::assertSame('Rare', $list['Rareté']);
-        self::assertSame('Olgierd Ciszak', $list['Artiste']);
-        self::assertSame('Welcome to Night City — Retail', $list['Set']);
-        self::assertSame(['Call', 'Go Solo'], $crawler->filter('#card-keywords .rb-keyword')->each(
-            static fn (Crawler $node): string => trim($node->text()),
-        ));
-        self::assertStringStartsWith('{Call} Trash 3.', trim($crawler->filter('#card-rules-text')->text()));
-        self::assertCount(0, $crawler->filter('#card-reference-text'), 'the printed text IS the reference one');
-        self::assertCount(14, $crawler->filter('#card-variants .rb-card-tile'));
-        self::assertStringNotContainsString(
-            'par défaut',
-            $crawler->filter('#card-variants')->text(),
-            'the default printing is the sheet, not one of its variants',
-        );
+        $text = $crawler->filter('#card-rules-text');
+        self::assertCount(1, $text->filter('.cp-kw[aria-label="Go Solo"]'));
+        self::assertCount(1, $text->filter('.cp-kw[aria-label="Blocker"]'));
+        self::assertCount(2, $text->filter('.cp-kw'));
+        self::assertStringNotContainsString('{', $text->html());
+        self::assertStringNotContainsString('{', $crawler->filter('#card-reference-text')->html());
+        self::assertCount(2, $crawler->filter('#card-reference-text .cp-kw'));
+        self::assertCount(1, $crawler->filter('details.cp-ref:not([open]) #card-reference-text'), 'folded');
     }
 
-    public function test_a_variant_shows_its_own_printing_and_leads_back_to_the_default_one(): void
+    public function test_the_keywords_section_and_the_card_panel_are_gone(): void
     {
-        $crawler = $this->sheet(self::FRENCH_PRINTING);
+        $crawler = $this->sheet(self::GORO_FR_012);
 
-        self::assertSame('005a', trim($crawler->filter('#card-collector-number')->text()));
+        self::assertCount(0, $crawler->filter('#card-keywords'));
+        self::assertCount(0, $crawler->filter('#card-variants'));
+        self::assertNotContains('Carte', $crawler->filter('.rb-hud-title')->each(
+            static fn (Crawler $node): string => trim($node->text()),
+        ));
+    }
+
+    public function test_the_identity_reads_the_type_and_the_printed_classifications(): void
+    {
+        $crawler = $this->sheet(self::GORO_FR_012);
+
+        self::assertSame('Legend', trim($crawler->filter('#card-type')->text()));
+        self::assertSame('Epic', trim($crawler->filter('#card-rarity')->text()));
         self::assertSame('Français', trim($crawler->filter('#card-language')->text()));
-        self::assertCount(0, $crawler->filter('#card-default-printing'));
-        self::assertSame('V — Gosse Des Rues', trim($crawler->filter('h1')->text()));
-        self::assertStringStartsWith('{Call} Jetez 3.', trim($crawler->filter('#card-rules-text')->text()));
-        self::assertStringStartsWith('{Call} Trash 3.', trim($crawler->filter('#card-reference-text')->text()));
-        self::assertSame('Welcome to Night City — Retail — FR', $this->list($crawler)['Set']);
-        $variants = $crawler->filter('#card-variants .col-4');
-        self::assertCount(14, $variants);
-        self::assertStringContainsString('par défaut', $variants->first()->text(), 'the default printing first');
-        self::assertSame(
-            '/cards/' . $this->card(self::DEFAULT_PRINTING)->getId(),
-            $variants->first()->filter('a')->attr('href'),
-        );
+        self::assertSame(['Arasaka', 'Corpo'], $crawler->filter('#card-classifications .rb-type--chip')->each(
+            static fn (Crawler $node): string => trim($node->text()),
+        ));
+        self::assertSame('Texte de la carte · Français', trim($crawler->filter('.rb-hud-title')->first()->text()));
+        self::assertCount(0, $this->sheet(self::V_DEFAULT)->filter('#card-language'), 'English is not written');
+    }
+
+    public function test_every_printing_is_listed_and_the_one_shown_is_marked(): void
+    {
+        $crawler = $this->sheet(self::GORO_FR_012);
+
+        self::assertSame('Impressions 8', trim((string) preg_replace('/\s+/', ' ', $crawler->filter(
+            '.rb-hud-title',
+        )->last()->text())));
+        $printings = $crawler->filter('#card-printings li');
+        self::assertCount(8, $printings);
+        $current = $crawler->filter('#card-printings a[aria-current="page"]');
+        self::assertCount(1, $current);
+        self::assertSame('/cards/' . $this->card(self::GORO_FR_012)->getId(), $current->attr('href'));
+        self::assertStringContainsString('par défaut', $printings->first()->text(), 'the default printing first');
+        self::assertStringContainsString('#012', $current->text());
+    }
+
+    public function test_a_legend_without_a_cost_has_no_cost_chip(): void
+    {
+        $crawler = $this->sheet(self::ALT_LEGEND);
+
+        self::assertSame('Legend', trim($crawler->filter('#card-type')->text()));
+        self::assertCount(0, $crawler->filter('#card-cost'));
+        self::assertStringNotContainsString('Coût', $crawler->filter('#card-stats')->text());
+        self::assertDoesNotMatchRegularExpression('/\b0\b/', $crawler->filter('#card-stats')->text());
+    }
+
+    public function test_the_colour_chip_and_the_ram_carry_the_colour_of_the_card(): void
+    {
+        $goro = $this->sheet(self::GORO_FR_012);
+        self::assertStringContainsString('cp-color--green', (string) $goro->filter('#card-ram')->attr('class'));
+        self::assertStringContainsString('cp-color--green', (string) $goro->filter('#card-color')->attr('class'));
+        self::assertSame('Green', trim($goro->filter('#card-color')->text()), 'the name stays written');
+
+        $v = $this->sheet(self::V_FRENCH);
+        self::assertStringContainsString('cp-color--red', (string) $v->filter('#card-ram')->attr('class'));
+        self::assertStringContainsString('cp-color--red', (string) $v->filter('#card-color')->attr('class'));
+    }
+
+    public function test_a_card_without_colour_has_neither_the_chip_nor_a_colour_class(): void
+    {
+        $card = $this->card(self::GORO_FR_012);
+        $card->setCharacteristics(['color' => null]);
+        $twig = static::getContainer()->get(Environment::class);
+        \assert($twig instanceof Environment);
+        $crawler = new Crawler($twig->render('card/cyberpunk_tcg/detail.html.twig', ['card' => $card]));
+
+        self::assertCount(0, $crawler->filter('#card-color'));
+        self::assertCount(1, $crawler->filter('#card-ram'));
+        self::assertStringNotContainsString('cp-color--', (string) $crawler->filter('#card-ram')->attr('class'));
+    }
+
+    public function test_a_card_with_one_printing_lists_it_alone(): void
+    {
+        $crawler = $this->sheet(self::DAVID_MARTINEZ);
+
+        self::assertCount(1, $crawler->filter('#card-printings li'));
+        self::assertCount(1, $crawler->filter('#card-printings a[aria-current="page"]'));
+        self::assertCount(0, $crawler->filter('#card-classifications'), 'no classification, no line');
+    }
+
+    public function test_the_printing_facts_hold_on_one_line(): void
+    {
+        $facts = $this->sheet(self::V_FRENCH)->filter('#card-printing-facts');
+
+        self::assertSame(['Set', 'Numéro', 'Illustration'], $facts->filter('dt')->each(
+            static fn (Crawler $node): string => trim($node->text()),
+        ));
+        self::assertSame('Welcome to Night City — Retail — FR', trim($facts->filter('dd a')->text()));
+        self::assertSame('005a', trim($facts->filter('#card-collector-number')->text()));
     }
 
     private function sheet(string $printing): Crawler
@@ -98,17 +166,5 @@ final class CardListCyberpunkDetailTest extends WebTestCase
         self::assertInstanceOf(CardCyberpunk::class, $card, 'the corpus is imported by `make db-test`');
 
         return $card;
-    }
-
-    /** @return array<string, string> the card panel's list, label => value, whitespace collapsed */
-    private function list(Crawler $crawler): array
-    {
-        $panel = $crawler->filter('.rb-frame')->eq(1);
-        $labels = $panel->filter('dt')->each(static fn (Crawler $node): string => trim($node->text()));
-        $values = $panel->filter('dd')->each(
-            static fn (Crawler $node): string => trim((string) preg_replace('/\s+/', ' ', $node->text())),
-        );
-
-        return array_combine($labels, $values);
     }
 }

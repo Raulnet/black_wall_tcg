@@ -880,3 +880,78 @@ body:has(#board) {
     z-index: 40;
     margin: 0;
 }
+
+/* ==== PROPOSITION — à ajouter à public/css/app.css (aucune couleur littérale, tokens --rb-* seulement) ==== */
+
+/* Pastille de mot-clé Cyberpunk (cyberpunk E1/1.3). Le thème n'a que `.rb-keyword`, une étiquette de
+   vocabulaire monochrome ; la carte imprimée, elle, dessine chaque mot-clef comme un glyphe coloré
+   (Cards/symbol-manifest.json) et le site officiel le reprend dans le texte. Le glyphe est le SVG du
+   manifeste (fill: currentColor) : seule sa couleur et sa hauteur sont posées ici. La hauteur suit le
+   `scale` du manifeste (1.5 → 1.5em, 1 → 1em) par la classe `--sm`, jamais par un style="" inline. */
+.cp-kw {
+  display: inline-block;
+  height: 1.5em;
+  vertical-align: -0.4em;
+  line-height: 0;
+  color: var(--rb-text-muted);
+}
+.cp-kw > svg { display: block; height: 100%; width: auto; fill: currentColor; }
+.cp-kw--sm { height: 1em; vertical-align: -0.125em; }
+/* Les quatre couleurs du manifeste, ramenées aux tokens les plus proches du thème. */
+.cp-kw--primary { color: var(--rb-primary); }      /* #fcee17 Play, Go Solo, Adrenaline, Call */
+.cp-kw--accent  { color: var(--rb-accent); }       /* #ed3193 Blocker, Quick */
+.cp-kw--success { color: var(--rb-success); }      /* #33a94c Attack */
+.cp-kw--danger  { color: var(--rb-danger-text); }  /* #ed1c2a Defeated */
+
+/* Couleur de la carte (Blue, Red, Green, Yellow — les quatre du corpus). Elle est une RESSOURCE du jeu :
+   la RAM se paie dans cette couleur, la carte imprimée la porte et le site officiel la pose en pastille
+   devant la RAM. Le thème n'a pas de couleur Cyberpunk ; ses quatre couleurs de domaine sont la famille la
+   plus proche, et c'est le même usage (une couleur = une ressource d'un vocabulaire fermé). La classe
+   ne porte que la variable ; ce qui la lit (pastille, chip Couleur, chip RAM) décide quoi colorer.
+   Couleur inconnue ou nulle → aucune classe → repli --rb-text-muted, jamais une couleur inventée. */
+.cp-color--green  { --cp-color: var(--rb-domain-calm); }   /* officiel #10b981 */
+.cp-color--red    { --cp-color: var(--rb-domain-fury); }   /* officiel #ef4444 */
+.cp-color--blue   { --cp-color: var(--rb-domain-mind); }   /* officiel #3b82f6 */
+.cp-color--yellow { --cp-color: var(--rb-domain-order); }  /* officiel #fcee0a */
+.cp-dot {
+  display: inline-block;
+  flex: none;
+  width: .625rem; height: .625rem;
+  border-radius: 50%;
+  background: var(--cp-color, var(--rb-text-muted));
+}
+/* Le chip Couleur et le chip RAM prennent la couleur en trait ET en texte : la pastille seule
+   ne suffit pas (§17, la couleur ne porte jamais seule — le nom « Green » reste écrit). */
+.rb-type--chip.cp-colored { color: var(--cp-color, var(--rb-text-muted)); box-shadow: inset 0 0 0 1px var(--cp-color, var(--rb-line)); }
+.rb-type--chip.cp-colored .rb-num { color: var(--cp-color, var(--rb-text)); }
+
+/* Le texte de la carte : la pastille fait 1.5em, l'interligne du thème (1.6) la ferait chevaucher. */
+.cp-rules { line-height: 1.9; }
+
+/* Le texte de référence se replie (<details>, sans JS) : le thème n'a pas de repli natif. Seul le
+   marqueur est ajouté au titre HUD, qui garde sa forme. */
+.cp-ref > summary { cursor: pointer; list-style: none; margin-bottom: 0; }
+.cp-ref > summary::-webkit-details-marker { display: none; }
+.cp-ref > summary .cp-ref__caret { transition: transform var(--rb-dur-fast) var(--rb-ease); }
+.cp-ref[open] > summary { margin-bottom: var(--rb-sp-3); }
+.cp-ref[open] > summary .cp-ref__caret { transform: rotate(90deg); }
+
+/* Une ligne d'impression : le thème n'a pas de liste d'éléments-liens chamfrés hors `.rb-card-tile`
+   (une vignette 5/7, trop haute pour huit lignes). L'impression affichée est marquée en --rb-primary,
+   comme l'état actif ailleurs ; le survol prend --rb-info (ce qui mène ailleurs, §17). */
+.cp-printing {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--rb-sp-3);
+  padding: var(--rb-sp-2) var(--rb-sp-3);
+  background: var(--rb-surface-2);
+  box-shadow: inset 0 0 0 1px var(--rb-line);
+  color: var(--rb-text);
+  text-decoration: none;
+  font-size: var(--rb-fs-sm);
+}
+.cp-printing:hover { box-shadow: inset 0 0 0 1px var(--rb-info); color: var(--rb-info); }
+.cp-printing:focus-visible { outline: 2px solid var(--rb-primary); outline-offset: 2px; }
+.cp-printing[aria-current="page"] { box-shadow: inset 0 0 0 1px var(--rb-primary); color: var(--rb-primary); }
+.cp-printing__meta { color: var(--rb-text-muted); white-space: nowrap; }

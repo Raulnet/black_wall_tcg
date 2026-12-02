@@ -1,170 +1,140 @@
 {#
-    Cyberpunk TCG card panel (cyberpunk E1/1.2) — what `card/show.html.twig` and `card/_preview.html.twig` include by
-    the game's slug instead of `card/_default/detail.html.twig`. Neon Rift, the platform's design: the components are
-    those of `card/riftbound/detail.html.twig` and `card/one_piece/detail.html.twig` — `.rb-frame`, `.rb-hud-title`,
-    `.rb-stat`, `.rb-rules`, `.rb-keyword`, `.rb-card-tile` — and no JavaScript.
+    Cyberpunk TCG card panel (cyberpunk E1/1.2, laid out by its design guide in E1/1.4) — what `card/show.html.twig`
+    and `card/_preview.html.twig` include by the game's slug instead of `card/_default/detail.html.twig`. Neon Rift,
+    the platform's design: the theme's components (`.rb-frame`, `.rb-hud-title`, `.rb-type--chip`, `.rb-label`,
+    `.rb-num`, `.rb-rules`) and the plugin's few classes of `public/css/app.css` (`cp-*`) — no inline style, no
+    JavaScript (the reference text folds in a `<details>`).
 
-    One row is one PRINTING (ADR 0502): its collection number (`collectorNumber`, the number alone — `card.originId`
-    is the Set's code and the number, ADR 0510), Set, language, rarity and
-    artist are the printing's; colour, type, classifications, cost, power, RAM, « eddiable », keywords and the
-    reference text are the card's, the same on all its printings. An absent value (`null`, an empty list) shows « — »
-    in the list and is left out of the stats, never « 0 »: 21 Legends print no cost.
+    The order is the reading of a card: what it IS (type, colour, rarity, language when it is not English), its
+    classifications in the order it prints them, its stats, its text, then the facts of the printing and the list of
+    all its printings, the one shown marked. One row is one PRINTING (ADR 0502): its collection number
+    (`collectorNumber`, ADR 0510), Set, language, rarity and artist are the printing's; the rest is the card's. An
+    absent value (`null`, an empty list) is left out, never « — » nor « 0 »: 21 Legends print no cost.
 
-    The texts come from the source and are ESCAPED (`nl2br` after Twig's escaping, never `|raw`); their `{Blocker}`,
-    `€` and `☆` are shown as printed. The reference (English) text is shown only when it differs from the printed one.
+    The colour of the card is a resource of the game (RAM is paid in it): its chip and the RAM chip carry it
+    (`cp-color--{colour}`), its name always written; a card without colour has neither the chip nor the class.
 
-    The variants are the other printings of the same card (`cyberpunk_variants()`, read by the plugin's Twig
-    extension — the Core's controller hands one card), each leading to its own sheet.
+    The texts are ESCAPED by `cyberpunk_rules_markup()` and not by Twig: it is their one escaping boundary, which also
+    draws each braced keyword as the glyph of `Cards/symbol-manifest.json` and turns line breaks into `<br>`. The
+    reference (English) text is shown only when it differs from the printed one.
+
+    The printings are read by the plugin's Twig extension (`cyberpunk_printings()`) — the Core's controller hands one
+    card — each leading to its own sheet.
 #}
-{% set dash = '—' %}
 {% set c = card.characteristics %}
-{% set variants = cyberpunk_variants(card) %}
+{% set printings = cyberpunk_printings(card) %}
+{% set colour = c.color ? ' cp-color--' ~ c.color|lower : '' %}
 
 <div class="rb-frame mb-4">
     <div class="rb-frame__body">
-        <p class="rb-hud-title">
-            <span class="rb-num" id="card-collector-number">{{ c.collectorNumber }}</span>
-            <span class="rb-keyword">{{ c.rarity ?? dash }}</span>
-            <span class="rb-keyword" id="card-language">{{ cyberpunk_language(c.language) }}</span>
-            {% if c.defaultPrinting %}
-                <span class="rb-keyword" id="card-default-printing">Impression par défaut</span>
+        <div class="d-flex flex-wrap gap-2" id="card-identity">
+            {% if c.cardType %}
+                <span class="rb-type rb-type--chip" id="card-type">{{ c.cardType }}</span>
             {% endif %}
-        </p>
-
-        <div class="row row-cols-2 row-cols-sm-4 g-3 mb-4">
-            {% if c.cost is not null %}
-                <div class="col">
-                    <div class="rb-stat">
-                        <span class="rb-stat__label">Coût</span>
-                        <span class="rb-stat__value">{{ c.cost }}</span>
-                    </div>
-                </div>
+            {% if c.color %}
+                <span class="rb-type rb-type--chip cp-colored{{ colour }}" id="card-color">
+                    <span class="cp-dot" aria-hidden="true"></span>{{ c.color }}
+                </span>
             {% endif %}
-            {% if c.power is not null %}
-                <div class="col">
-                    <div class="rb-stat">
-                        <span class="rb-stat__label">Puissance</span>
-                        <span class="rb-stat__value">{{ c.power }}</span>
-                    </div>
-                </div>
+            {% if c.rarity %}
+                <span class="rb-type rb-type--chip" id="card-rarity">{{ c.rarity }}</span>
             {% endif %}
-            {% if c.ram is not null %}
-                <div class="col">
-                    <div class="rb-stat">
-                        <span class="rb-stat__label">RAM</span>
-                        <span class="rb-stat__value">{{ c.ram }}</span>
-                    </div>
-                </div>
+            {% if c.language != 'en' %}
+                <span class="rb-type rb-type--chip" id="card-language">{{ cyberpunk_language(c.language) }}</span>
             {% endif %}
         </div>
 
-        <p class="rb-hud-title">Texte</p>
+        {% if c.printedClassifications is not empty %}
+            <div class="d-flex flex-wrap gap-2 mt-2" id="card-classifications">
+                {% for classification in c.printedClassifications %}
+                    <span class="rb-type rb-type--chip">{{ classification }}</span>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="d-flex flex-wrap gap-2 mt-3 mb-4" id="card-stats">
+            {% if c.cost is not null %}
+                <span class="rb-type rb-type--chip" id="card-cost">
+                    <span>Coût</span><span class="rb-num text-body">{{ c.cost }}</span>
+                </span>
+            {% endif %}
+            {% if c.power is not null %}
+                <span class="rb-type rb-type--chip" id="card-power">
+                    <span>Puissance</span><span class="rb-num text-body">{{ c.power }}</span>
+                </span>
+            {% endif %}
+            {% if c.ram is not null %}
+                <span class="rb-type rb-type--chip cp-colored{{ colour }}" id="card-ram"
+                      title="{{ c.ram }} RAM{{ c.color ? ' ' ~ c.color }}">
+                    <span class="cp-dot" aria-hidden="true"></span><span>RAM</span>
+                    <span class="rb-num">{{ c.ram }}</span>
+                </span>
+            {% endif %}
+            {% if c.eddiable %}
+                <span class="rb-type rb-type--chip" id="card-eddiable">€$ Eddiable</span>
+            {% endif %}
+        </div>
+
+        <p class="rb-hud-title">Texte de la carte · {{ cyberpunk_language(c.language) }}</p>
         {% if c.rulesText %}
-            <div class="rb-rules" id="card-rules-text">{{ c.rulesText|nl2br }}</div>
+            <div class="rb-rules cp-rules" id="card-rules-text">{{ cyberpunk_rules_markup(c.rulesText) }}</div>
         {% else %}
             <p class="text-body-secondary mb-0">Cette carte n'a pas de texte.</p>
         {% endif %}
 
         {% if c.referenceRulesText and c.referenceRulesText != c.rulesText %}
-            <p class="rb-hud-title mt-4">Texte de référence (anglais)</p>
-            <div class="rb-rules" id="card-reference-text">{{ c.referenceRulesText|nl2br }}</div>
-        {% endif %}
-
-        {% if c.keywords is not empty %}
-            <p class="rb-hud-title mt-4">Mots-clefs</p>
-            <ul class="list-unstyled d-flex flex-wrap gap-2 mb-0" id="card-keywords">
-                {% for keyword in c.keywords %}
-                    <li><span class="rb-keyword">{{ keyword }}</span></li>
-                {% endfor %}
-            </ul>
+            <details class="cp-ref mt-4">
+                <summary class="rb-hud-title"><span class="cp-ref__caret">▸</span> Texte officiel (anglais)</summary>
+                <div class="rb-rules cp-rules" id="card-reference-text">
+                    {{- cyberpunk_rules_markup(c.referenceRulesText) -}}
+                </div>
+            </details>
         {% endif %}
     </div>
 </div>
 
-<div class="rb-frame mb-4">
-    <div class="rb-frame__body">
-        <p class="rb-hud-title">Carte</p>
-
-        <dl class="row g-3 mb-0">
-            <dt class="col-4 rb-label">Jeu</dt>
-            <dd class="col-8 mb-0">
-                <a href="{{ path('app_game_show', { id: card.game.id }) }}">{{ card.game.name }}</a>
-            </dd>
-
-            <dt class="col-4 rb-label">Set</dt>
-            <dd class="col-8 mb-0">
-                <a href="{{ path('app_card_index', { game: card.game.id, set: card.cardSet.id }) }}">
-                    {{ card.cardSet.name }}
-                </a>
-            </dd>
-
-            <dt class="col-4 rb-label">Numéro</dt>
-            <dd class="col-8 mb-0 rb-num">{{ c.collectorNumber ?? dash }}</dd>
-
-            <dt class="col-4 rb-label">Langue</dt>
-            <dd class="col-8 mb-0">{{ cyberpunk_language(c.language) }}</dd>
-
-            <dt class="col-4 rb-label">Couleur</dt>
-            <dd class="col-8 mb-0">{{ c.color ?? dash }}</dd>
-
-            <dt class="col-4 rb-label">Type</dt>
-            {# Read from the Core relation (cyberpunk E1/1.3, ADR 0511); the tags in the order the card prints them. #}
-            {% set types = card.classifications|filter(k => k.category == 'cardType')|map(k => k.name) %}
-            {% set linked = card.classifications|filter(k => k.category == 'tag')|map(k => k.name) %}
-            {% set tags = c.printedClassifications|filter(name => name in linked) %}
-            <dd class="col-8 mb-0">{{ types is empty ? dash : types|join(' / ') }}</dd>
-
-            <dt class="col-4 rb-label">Classifications</dt>
-            <dd class="col-8 mb-0">
-                {{ tags is empty ? dash : tags|join(' / ') }}
-            </dd>
-
-            <dt class="col-4 rb-label">Coût</dt>
-            <dd class="col-8 mb-0 rb-num">{{ c.cost ?? dash }}</dd>
-
-            <dt class="col-4 rb-label">Puissance</dt>
-            <dd class="col-8 mb-0 rb-num">{{ c.power ?? dash }}</dd>
-
-            <dt class="col-4 rb-label">RAM</dt>
-            <dd class="col-8 mb-0 rb-num">{{ c.ram ?? dash }}</dd>
-
-            <dt class="col-4 rb-label">Eddiable</dt>
-            <dd class="col-8 mb-0">{{ c.eddiable ? 'Oui' : 'Non' }}</dd>
-
-            <dt class="col-4 rb-label">Rareté</dt>
-            <dd class="col-8 mb-0">{{ c.rarity ?? dash }}</dd>
-
-            <dt class="col-4 rb-label">Artiste</dt>
-            <dd class="col-8 mb-0">{{ c.artist ?? dash }}</dd>
-        </dl>
+<dl class="d-flex flex-wrap column-gap-4 row-gap-1 mb-4" id="card-printing-facts">
+    <div class="d-flex gap-2 align-items-baseline">
+        <dt class="rb-label">Set</dt>
+        <dd class="mb-0">
+            <a href="{{ path('app_card_index', { game: card.game.id, set: card.cardSet.id }) }}">
+                {{- card.cardSet.name -}}
+            </a>
+        </dd>
     </div>
-</div>
+    {% if c.collectorNumber %}
+        <div class="d-flex gap-2 align-items-baseline">
+            <dt class="rb-label">Numéro</dt>
+            <dd class="mb-0 rb-num" id="card-collector-number">{{ c.collectorNumber }}</dd>
+        </div>
+    {% endif %}
+    {% if c.artist %}
+        <div class="d-flex gap-2 align-items-baseline">
+            <dt class="rb-label">Illustration</dt>
+            <dd class="mb-0">{{ c.artist }}</dd>
+        </div>
+    {% endif %}
+</dl>
 
 <div class="rb-frame">
     <div class="rb-frame__body">
-        <p class="rb-hud-title">Variantes <span class="rb-num">{{ variants|length }}</span></p>
-        {% if variants is empty %}
-            <p class="text-body-secondary mb-0">Cette carte n'a pas d'autre impression.</p>
-        {% else %}
-            <div class="row g-2" id="card-variants">
-                {% for variant in variants %}
-                    <div class="col-4 col-sm-3 col-lg-2">
-                        <a class="rb-card-tile" href="{{ path('app_card_show', { id: variant.id }) }}"
-                           title="{{ variant.name }} — {{ variant.cardSet.name }} {{ variant.collectorNumber }}">
-                            {% if variant.imgUrl %}
-                                <img src="{{ variant.imgUrl }}" alt="{{ variant.name }}"
-                                     class="d-block w-100" loading="lazy">
-                            {% endif %}
-                        </a>
-                        <p class="small mb-0 mt-1">
-                            <span class="rb-num">{{ variant.collectorNumber }}</span>
-                            · {{ cyberpunk_language(variant.characteristics.language) }}
-                            {% if variant.defaultPrinting %}· par défaut{% endif %}
-                        </p>
-                        <p class="small text-body-secondary mb-0">{{ variant.cardSet.name }}</p>
-                    </div>
-                {% endfor %}
-            </div>
-        {% endif %}
+        <p class="rb-hud-title">Impressions <span class="rb-num">{{ printings|length }}</span></p>
+        <ol class="list-unstyled d-grid gap-1 mb-0" id="card-printings">
+            {% for printing in printings %}
+                {% set p = printing.characteristics %}
+                <li>
+                    <a class="cp-printing" href="{{ path('app_card_show', { id: printing.id }) }}"
+                       {%- if printing.id == card.id %} aria-current="page"{% endif %}>
+                        {{ printing.cardSet.name }}
+                        <span class="cp-printing__meta">
+                            <span class="rb-num">#{{ p.collectorNumber }}</span>
+                            {%- if p.artist %} · {{ p.artist }}{% endif %}
+                            · {{ cyberpunk_language(p.language) }}
+                            {%- if p.defaultPrinting %} · par défaut{% endif %}
+                        </span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ol>
     </div>
 </div>
