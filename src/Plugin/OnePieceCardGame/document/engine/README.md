@@ -401,7 +401,10 @@ Les trois porteurs du hasard (`Setup/ShuffleAndDesignate`, `Setup/SetupApplier`,
 `Declared/DeclaredDraws` pour une partie déclarée — un ordre de numéros par mélange, un entier par tirage, au rang
 `draws` ; un rang hors de la déclaration lève `Declared/Undeclared`, une valeur qui ne va pas `DeclarationRefused`. Les
 réponses d'un siège CPU d'une telle partie viennent de `Policy/DeclaredAnswers`, au rang `policyPicks[siège]`, jugées
-par l'offre comme celles d'un humain. Seule `Service/GameSetup/OnePieceDeclaredGames` les construit, en `test` seul.
+par l'offre comme celles d'un humain. Seule `Service/GameSetup/OnePieceDeclaredGames` les construit ; elle ne crée une
+partie déclarée qu'en `test`, écrit sa déclaration dans [`one_piece_declaration`](../../.agent/database.md#declaration)
+et la relit pour tout processus qui joue la session, dans tout environnement (one-piece E5/5.6,
+[ADR 0498](../../../../../docs/adr/0498-une-partie-de-fixture-one-piece-porte-sa-declaration-le-serveur-de-l-e2e-la-relit.md)).
 
 ## Le corpus
 

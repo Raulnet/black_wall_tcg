@@ -72,8 +72,11 @@ Elle entre dans la 1.0 sans en changer le numéro, aucun snapshot d'une partie j
 
 **`seed: null` est une partie dont les tirages ne sont pas tirés mais déclarés** (one-piece E5/5.4,
 [ADR 0495](../../../../../docs/adr/0495-la-graine-nulle-one-piece-est-null-contrat-d-etat-1-2-et-rng-seed-nullable-dans-le-core.md)) :
-la déclaration n'est pas dans l'état, elle est tenue à côté par la fabrique (`Service/GameSetup/OnePieceDeclaredGames`,
-environnement `test` seul), indexée par les rangs que l'état porte déjà — `draws` pour un tirage, `policyPicks[siège]`
+la déclaration n'est pas dans l'état, elle est persistée à côté de la session par la fabrique
+(`Service/GameSetup/OnePieceDeclaredGames`, qui ne crée qu'en environnement `test`) dans la table du plugin
+[`one_piece_declaration`](../../.agent/database.md#declaration), relue par tout processus qui joue la session
+([ADR 0498](../../../../../docs/adr/0498-une-partie-de-fixture-one-piece-porte-sa-declaration-le-serveur-de-l-e2e-la-relit.md)),
+et indexée par les rangs que l'état porte déjà — `draws` pour un tirage, `policyPicks[siège]`
 pour une réponse d'un siège CPU —, si bien qu'un retour arrière la reprend au bon rang. Un tirage ou une réponse CPU
 qu'elle ne porte pas lève : `Chance` et `PolicyChance` ne tirent rien sans graine. `game_sessions.rng_seed` est
 `null` avec elle. Comment en déclarer une : [la fiche E5/5.4](../../../../../docs/tasks/one-piece/E5-moteur/5.4-une-partie-sous-une-graine-nulle-les-tirages-et-les-reponses-declares.md#declarer-une-partie).

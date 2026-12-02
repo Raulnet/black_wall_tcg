@@ -38,3 +38,19 @@ Le Core ne la lit pas et aucun autre jeu non plus (ADR 0064).
 **Ni un snapshot, ni un fait** (ADR 0224) : la ligne est écrasée à chaque geste, supprimée au paiement ou à
 l'abandon, et **une ligne qui ne porte pas le dernier rang est nulle** — ignorée et supprimée à la lecture. Ce qu'elle
 sert est décrit dans [`document/engine/state.md`](../document/engine/state.md#payment).
+
+## La déclaration d'une partie sans graine — `one_piece_declaration`
+
+<a id="declaration"></a>
+
+**Une table du plugin, une ligne au plus par partie, écrite une fois**
+([ADR 0498](../../../../docs/adr/0498-une-partie-de-fixture-one-piece-porte-sa-declaration-le-serveur-de-l-e2e-la-relit.md)) :
+`session_id` (clef unique vers `game_sessions`, `ON DELETE CASCADE`) et `declaration` (JSON, `Declaration::toArray()`
+tel quel — [la forme](../Game/Declared/Declaration.php#la-forme)). Entité `Entity/OnePieceDeclarationRow`, sans logique ;
+dépôt `Repository/OnePieceDeclarationRowRepository` ; écrite par `Service/GameSetup/OnePieceDeclaredGames::start()`
+avec la session, dans la même transaction et en environnement `test` seul, relue par `of()` dans tout environnement
+pour une session sans graine. Le Core ne la lit pas et aucun autre jeu non plus (ADR 0064).
+
+**Elle ne porte aucun rang** : l'état porte `draws` et `policyPicks`, si bien qu'un retour arrière reprend la
+déclaration au bon rang sans toucher la ligne. Une ligne est une suite par partie : une branche après un point est une
+autre partie. **Aucun import ne l'écrit** : `make db`, `make db-test` et `make db-e2e` la recréent vide avec le schéma.
