@@ -162,7 +162,7 @@ Chaque entité enfant expose `getConvertedCost(): int` pour normaliser.
 | `cards_magic`          | `card.id`       | Attributs Magic                          |
 | `cards_riftbound`      | `card.id`       | Attributs Riftbound                      |
 | `card_one_piece`       | `card.id`       | Attributs One Piece Card Game            |
-| `card_cyberpunk`       | `card.id`       | Attributs Cyberpunk TCG, une ligne par impression — son identifiant (`printing_id`), l'impression par défaut de sa carte (`default_printing`), `card.origin_id` étant son numéro de collection ([ADR 0509](../docs/adr/0509-une-carte-cyberpunk-a-une-impression-par-defaut-et-des-variantes-son-origin-id-est-le-numero-de-collection.md)) |
+| `card_cyberpunk`       | `card.id`       | Attributs Cyberpunk TCG, une ligne par impression — son identifiant (`printing_id`), l'impression par défaut de sa carte (`default_printing`), son numéro de collection seul (`collector_number`, indexé), `card.origin_id` étant `{Set}-{numéro}` ([ADR 0510](../docs/adr/0510-l-origin-id-d-une-impression-cyberpunk-porte-son-set-et-son-numero-de-collection-le-numero-reste-sur-cardcyberpunk.md)) |
 | `game_rules`           | `game_id`       | Règlement : une ligne par numéro          |
 | `game_rule_texts`      | `game_rules.id` | Le texte d'une règle dans une langue      |
 | `card_legality`        | `game_id`       | Une carte interdite ou restreinte dans un format nommé |

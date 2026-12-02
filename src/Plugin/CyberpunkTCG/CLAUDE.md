@@ -12,9 +12,11 @@ interfaces de plugin (`.agent/plugin.md`), ni moteur, ni compilateur.
   `Cards/cards.json` par `cyberpunk:game:create` — ses Sets (`card_set.origin_id` = le code de la source), et **une
   ligne `card` par impression** (`Entity/CardCyberpunk`, table `card_cyberpunk`), chaque langue gardée (ADR 0502) ;
   les mots-clefs d'une carte sont tous les termes entre accolades de son texte anglais (ADR 0503, ADR 0504).
-- **`Card::$originId` est le numéro de collection de l'impression** (`005a`, `β005a`), unique seulement dans un Set ;
-  l'identifiant d'impression de la source est `CardCyberpunk::$printingId`, clef de l'import et nom de l'image, et
-  `$defaultPrinting` marque l'impression par défaut de la carte, les autres étant ses variantes (ADR 0509) — [la
+- **`Card::$originId` est le code du Set et le numéro de collection de l'impression**
+  (`welcometonightcityretail-fr-005a`), unique dans le jeu ; le numéro seul (`005a`, `β005a`, unique seulement dans un
+  Set) est `CardCyberpunk::$collectorNumber`, indexé ; l'identifiant d'impression de la source est
+  `CardCyberpunk::$printingId`, clef de l'import et nom de l'image, et `$defaultPrinting` marque l'impression par
+  défaut de la carte, les autres étant ses variantes (ADR 0509, ADR 0510) — [la
   fiche](../../../docs/tasks/cyberpunk/E1-corpus/1.2-l-impression-par-defaut-ses-variantes-et-la-fiche-detail.md).
 - **La fiche détail** est `templates/card/cyberpunk_tcg/detail.html.twig` ; les variantes d'une impression se lisent
   par `Twig/CyberpunkCardExtension` (`cyberpunk_variants()`).

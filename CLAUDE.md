@@ -180,7 +180,7 @@ php bin/console cyberpunk:rules:import --dry-run                  # UNWIRED: 0 r
 # Cyberpunk TCG — its card corpus, from a third-party API whose answers are cached (gitignored `var/cyberpunk/`): the
 # cache answers by default, `--refresh` asks the source, overwrites the cache and mirrors the images (signed five
 # minutes) into the gitignored `public/images/game/cyberpunk_tcg/cards/`. One row per printing, every language kept,
-# its collection number in `originId` and the card's default printing marked (ADR 0509);
+# its Set and collection number in `originId` and the card's default printing marked (ADR 0509, ADR 0510);
 # `make db` creates the game and imports from the tracked corpus, without any request
 php bin/console cyberpunk:cards:fetch                             # the cache → Cards/cards.json, no request
 php bin/console cyberpunk:cards:fetch --refresh                   # network: pages and images, a pause between two
@@ -354,7 +354,7 @@ make game-measure
 make test
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (10 039 = 4970+509+853+3707)
+make test-suites-check         # chaque test dans exactement une suite (10 040 = 4970+509+853+3708)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — voir docs/tasks/task-17-conteneur-js-playwright.md
