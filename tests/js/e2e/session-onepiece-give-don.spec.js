@@ -9,14 +9,18 @@
  * Le tour 3 est celui du CPU : son attaque peut poser au joueur une question (`block`, `counter`…) que l'écran ne sait
  * pas encore poser. Le scénario y répond alors PAR LES ROUTES — le refus offert —, puis recharge la page, qui reprend
  * la partie seule : la méthode du scénario `@long` de la 4.5 (fiche 4.6, écarts au cadrage).
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
 const HUMAN = `${TAG}op-give human`;
 const CPU = `${TAG}op-give cpu`;
@@ -63,21 +67,6 @@ function observe() {
             });
         }
     }).observe(document, { subtree: true, childList: true, characterData: true });
-}
-
-async function create(page, seed, label) {
-    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
-    const created = await page.request.post('/api/sessions', {
-        data: {
-            seats: [{ deck: decks[0], controller: 'human', name: HUMAN },
-                { deck: decks[1], controller: 'cpu', name: CPU }],
-            seed,
-            matchId: `${TAG}op-give ${label}`,
-        },
-    });
-    expect(created.status(), await created.text()).toBe(201);
-
-    return (await created.json()).data.sessionId;
 }
 
 /** La page ouverte, ses erreurs de console relevées (`errors`) — les images de carte refusées exceptées (4.5). */
@@ -226,7 +215,7 @@ async function untilOwnTurn(page, board, id, turn) {
 
 test('deux DON!! sélectionnées, données au Leader d’un clic ; au tour suivant elles reviennent', async ({ page }) => {
     const errors = [];
-    const id = await create(page, 7, 'two');
+    const { id } = await backTo(page, 'onepiece-give-don-two', 'two');
     const board = await open(page, id, errors);
     await keep(page);
     await untilMain(board, 2);
@@ -300,7 +289,7 @@ function only(entries, kinds) {
 
 test('une DON!! puis une autre, en deux gestes : la languette dit « ×2 », le journal deux lignes', async ({ page }) => {
     const errors = [];
-    const id = await create(page, 7, 'twice');
+    const { id } = await backTo(page, 'onepiece-give-don-twice', 'twice');
     const board = await open(page, id, errors);
     await keep(page);
     await untilMain(board, 2);
@@ -342,7 +331,7 @@ test('une DON!! puis une autre, en deux gestes : la languette dit « ×2 », le 
 
 test('mains masquées (Espace) : la DON!! se prend par son centre, la pastille dit la main', async ({ page }) => {
     const errors = [];
-    const id = await create(page, 7, 'hidden');
+    const { id } = await backTo(page, 'onepiece-give-don-hidden', 'hidden');
     const board = await open(page, id, errors);
     await keep(page);
     await untilMain(board, 2);

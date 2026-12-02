@@ -7,18 +7,20 @@
  * sur le plateau (`--op-speed` en ligne), chaque passage de la classe du saut (`op-anim-skipping`) et chaque fois que
  * « Skip » se montre ou se cache. À la fin, la demande suivante est posée entière — sa Demande, ses boutons, aucune
  * vitesse ni saut restés posés — et la page rechargée pose le même plateau au même octet : le rendu direct du rang.
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
-const HUMAN = `${TAG}op-skip human`;
 const CPU = `${TAG}op-skip cpu`;
-const SEED = 7;
 
 /** L'observateur : vitesses, sauts et bouton, dans l'ordre (`window.__skip`). */
 function observe() {
@@ -41,21 +43,6 @@ function observe() {
         }
     }).observe(document, { subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'],
         attributeOldValue: true });
-}
-
-async function create(page, label) {
-    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
-    const created = await page.request.post('/api/sessions', {
-        data: {
-            seats: [{ deck: decks[0], controller: 'human', name: HUMAN },
-                { deck: decks[1], controller: 'cpu', name: CPU }],
-            seed: SEED,
-            matchId: `${TAG}op-skip ${label}`,
-        },
-    });
-    expect(created.status(), await created.text()).toBe(201);
-
-    return (await created.json()).data.sessionId;
 }
 
 async function open(page, id) {
@@ -180,7 +167,7 @@ async function expectPosedLikeDirect(page, board) {
 test('sans saut : le tour 1 du CPU rejoué à 1,5, « Skip » montré à chaque pas, la vitesse de la page rendue', async ({
     page,
 }) => {
-    const id = await create(page, 'whole');
+    const { id } = await backTo(page, 'onepiece-skip-whole', 'whole');
     const board = await open(page, id);
     await keep(page);
     const done = await skipUntilMain(page, board, id, 2, null);
@@ -198,7 +185,7 @@ test('sans saut : le tour 1 du CPU rejoué à 1,5, « Skip » montré à chaque 
 test('sauter le tour du CPU au clic sur le plateau : rejoué à 1,5, chaque pas sauté, la demande `main` posée entière', async ({
     page,
 }) => {
-    const id = await create(page, 'board');
+    const { id } = await backTo(page, 'onepiece-skip-board', 'board');
     const board = await open(page, id);
     await keep(page);
     const done = await skipUntilMain(page, board, id, 2, 'board', 'op-skip-1-button');
@@ -225,7 +212,7 @@ test('sauter le tour du CPU au clic sur le plateau : rejoué à 1,5, chaque pas 
 test('sauter au bouton « Skip » : le tour 3 du CPU sauté, la demande suivante posée entière, la page rechargée égale', async ({
     page,
 }) => {
-    const id = await create(page, 'button');
+    const { id } = await backTo(page, 'onepiece-skip-button', 'button');
     const board = await open(page, id);
     await keep(page);
     await expect.poll(() => mainAsked(board, 2), { timeout: 120_000 }).toBe(true);

@@ -10,14 +10,18 @@
  *
  * Le tour 3 est celui du CPU : son attaque peut poser au joueur une question que l'écran ne sait pas encore poser. Le
  * scénario y répond alors PAR LES ROUTES — le refus offert —, puis recharge la page (la méthode de la 4.7).
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.29-captures';
 const HUMAN = `${TAG}op-engage human`;
@@ -26,21 +30,6 @@ const NAMUR = 'OP16-010';
 const ACE_THREE = 'OP18-014';
 /** Le point où un clic tombe sur une DON!! de la zone de Coût (la 4.7). */
 const ON_DON = { position: { x: 30, y: 8 } };
-
-async function create(page, label) {
-    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
-    const created = await page.request.post('/api/sessions', {
-        data: {
-            seats: [{ deck: decks[0], controller: 'human', name: HUMAN },
-                { deck: decks[1], controller: 'cpu', name: CPU }],
-            seed: 7,
-            matchId: `${TAG}op-engage ${label}`,
-        },
-    });
-    expect(created.status(), await created.text()).toBe(201);
-
-    return (await created.json()).data.sessionId;
-}
 
 /** La page ouverte, ses erreurs de console et ses envois `/action` relevés — les images refusées exceptées (4.5). */
 async function open(page, id, errors, sent = []) {
@@ -141,7 +130,7 @@ const numbered = (hand, number) => hand.filter((card) => card.card === number).m
 test('assez : une DON!! inclinée au double clic, Namur cliqué — posé sans tampon, la DON!! couchée', async ({ page }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, 'enough');
+    const { id } = await backTo(page, 'onepiece-engage-enough', 'enough');
     const board = await open(page, id, errors, sent);
     await keep(page);
     await untilMain(board, 2);
@@ -182,7 +171,7 @@ test('trop : deux DON!! inclinées, Namur joué — la DON!! en trop reste incli
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, 'excess');
+    const { id } = await backTo(page, 'onepiece-engage-excess', 'excess');
     const board = await open(page, id, errors, sent);
     await keep(page);
     await untilMain(board, 2);
@@ -224,7 +213,7 @@ test('redresser sans jouer : inclinée puis reprise d’un clic ; donner l’aut
     async ({ page }) => {
         const errors = [];
         const sent = [];
-        const id = await create(page, 'release');
+        const { id } = await backTo(page, 'onepiece-engage-release', 'release');
         const board = await open(page, id, errors, sent);
         await keep(page);
         await untilMain(board, 2);
@@ -259,7 +248,7 @@ test('redresser sans jouer : inclinée puis reprise d’un clic ; donner l’aut
 
 test('recharger avec deux DON!! inclinées : la page les retrouve marquées, et la Demande les compte', async ({ page }) => {
     const errors = [];
-    const id = await create(page, 'reload');
+    const { id } = await backTo(page, 'onepiece-engage-reload', 'reload');
     const board = await open(page, id, errors);
     await keep(page);
     await untilMain(board, 2);
@@ -320,7 +309,7 @@ test('pas assez : une DON!! inclinée, un Ace de coût 3 — le tampon s’ouvre
     async ({ page }) => {
         const errors = [];
         const sent = [];
-        const id = await create(page, 'short');
+        const { id } = await backTo(page, 'onepiece-engage-short', 'short');
         const board = await open(page, id, errors, sent);
         await keep(page);
         await untilMain(board, 2);
@@ -372,7 +361,7 @@ test('trop, la marque sans saut : la quatrième puis la troisième DON!! inclin�
     async ({ page }) => {
         const errors = [];
         const sent = [];
-        const id = await create(page, 'identity');
+        const { id } = await backTo(page, 'onepiece-engage-identity', 'identity');
         await page.addInitScript(observeRest);
         const board = await open(page, id, errors, sent);
         await keep(page);

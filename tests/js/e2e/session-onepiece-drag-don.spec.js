@@ -9,32 +9,21 @@
  *
  * Une DON!! se prend par sa TÊTE, comme à la 4.6 : à 1 600 × 900, l'éventail de la main couvre le reste de la zone de
  * Coût. `op-anim.css` laisse passer le pointeur ENTRE les cartes de la main, pas sous elles (fiche 4.6.1, question 1).
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
 const HUMAN = `${TAG}op-drag human`;
 const CPU = `${TAG}op-drag cpu`;
-
-async function create(page, seed, label) {
-    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
-    const created = await page.request.post('/api/sessions', {
-        data: {
-            seats: [{ deck: decks[0], controller: 'human', name: HUMAN },
-                { deck: decks[1], controller: 'cpu', name: CPU }],
-            seed,
-            matchId: `${TAG}op-drag ${label}`,
-        },
-    });
-    expect(created.status(), await created.text()).toBe(201);
-
-    return (await created.json()).data.sessionId;
-}
 
 /**
  * La page ouverte, ses erreurs de console relevées (`errors`) — les images de carte refusées exceptées (4.5) — et les
@@ -136,7 +125,7 @@ async function hold(page, from, to) {
 test('une DON!! glissée sur le Leader à la souris : la languette « ×1 », la ligne au journal', async ({ page }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, 7, 'one');
+    const { id } = await backTo(page, 'onepiece-drag-don-one', 'one');
     const board = await open(page, id, errors, sent);
     await untilMain(page, board);
     sent.splice(0);
@@ -168,7 +157,7 @@ test('une DON!! glissée sur le Leader à la souris : la languette « ×1 », la
 test('deux DON!! sélectionnées, l’une glissée sur le Leader : « ×2 »', async ({ page }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, 7, 'two');
+    const { id } = await backTo(page, 'onepiece-drag-don-two', 'two');
     const board = await open(page, id, errors, sent);
     await untilMain(page, board);
     sent.splice(0);
@@ -194,7 +183,7 @@ test('deux DON!! sélectionnées, l’une glissée sur le Leader : « ×2 »', a
 test('une DON!! lâchée hors destination revient ; aucune requête /action n’est partie', async ({ page }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, 7, 'away');
+    const { id } = await backTo(page, 'onepiece-drag-don-away', 'away');
     const board = await open(page, id, errors, sent);
     await untilMain(page, board);
     sent.splice(0);
@@ -222,7 +211,7 @@ test('une DON!! lâchée hors destination revient ; aucune requête /action n’
 test('au clavier : Entrée prend la DON!!, → parcourt, Entrée la donne', async ({ page }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, 7, 'keys');
+    const { id } = await backTo(page, 'onepiece-drag-don-keys', 'keys');
     const board = await open(page, id, errors, sent);
     await untilMain(page, board);
     sent.splice(0);
@@ -265,7 +254,7 @@ async function holdCentre(page, from, to) {
 test('mains masquées (Espace) : la DON!! se prend par son centre et se glisse sur le Leader', async ({ page }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, 7, 'hidden');
+    const { id } = await backTo(page, 'onepiece-drag-don-hidden', 'hidden');
     const board = await open(page, id, errors, sent);
     await untilMain(page, board);
     sent.splice(0);

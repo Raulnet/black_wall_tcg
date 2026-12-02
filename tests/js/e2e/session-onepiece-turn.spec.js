@@ -12,14 +12,18 @@
  * Leader, finit son tour, et la page joue le début de son tour 4 où cette DON!! revient. Au tour 3 du CPU, une question
  * que l'écran ne pose pas encore (`block`, `counter`…) reçoit son refus par les routes, puis la page est rechargée
  * (la méthode du `@long` de la 4.5) ; aucun rang n'est repris.
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
+import { backTo } from './_fixture.js';
 import { TAG, deckId } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
 const HUMAN = `${TAG}op-turn human`;
 const CPU = `${TAG}op-turn cpu`;
@@ -74,21 +78,6 @@ function observe() {
         }
     }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true,
         attributeFilter: ['class'], attributeOldValue: true });
-}
-
-async function create(page, seed, label) {
-    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
-    const created = await page.request.post('/api/sessions', {
-        data: {
-            seats: [{ deck: decks[0], controller: 'human', name: HUMAN },
-                { deck: decks[1], controller: 'cpu', name: CPU }],
-            seed,
-            matchId: `${TAG}op-turn ${label}`,
-        },
-    });
-    expect(created.status(), await created.text()).toBe(201);
-
-    return (await created.json()).data.sessionId;
 }
 
 async function open(page, id) {
@@ -166,7 +155,7 @@ const donCards = (board, half) => board.locator(`[data-half="${half}"] [data-zon
 test('la Vie une carte à la fois, les deux sièges ensemble, le score, « Game start », puis le tour 1 sans pioche', async ({
     page,
 }) => {
-    const board = await open(page, await create(page, 3, 'life'));
+    const board = await open(page, (await backTo(page, 'onepiece-turn-life', 'life')).id);
     await firstAndKeep(page, board);
     await untilMain(board, 1);
     await shot(page, 'op-turn-1-main');
@@ -206,7 +195,7 @@ test('la Vie une carte à la fois, les deux sièges ensemble, le score, « Game 
 test('le CPU commence : sa Pioche sautée, puis au tour 2 du joueur « Your turn », une pioche de face, deux DON!!', async ({
     page,
 }) => {
-    const board = await open(page, await create(page, 7, 'second'));
+    const board = await open(page, (await backTo(page, 'onepiece-turn-second', 'second')).id);
     await firstAndKeep(page, board, { first: false });
     await untilMain(board, 2);
     await shot(page, 'op-turn-2-main');
@@ -266,7 +255,7 @@ async function untilOwnTurn(page, board, id, turn) {
 }
 
 test('une DON!! donnée à l’écran revient épuisée au tour suivant, puis tout se redresse en lot', async ({ page }) => {
-    const id = await create(page, 7, 'refresh');
+    const { id } = await backTo(page, 'onepiece-turn-refresh', 'refresh');
     const board = await open(page, id);
     await firstAndKeep(page, board, { first: false });
     await untilMain(board, 2);

@@ -5,32 +5,20 @@
  * Le défilement est celui de l'épreuve (`OpAnim.log`, `OpAnim.logReady`, `op-anim.js` chargé tel quel) : calé en bas,
  * remonté il ne bouge plus et le bouton « ↓ N nouveaux » compte les lignes arrivées — dans la langue rendue (ADR 0387).
  * Le plateau garde les lignes qu'il a lues : une pose n'en retire aucune du haut, et ne remet pas le défilement à zéro.
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
-const HUMAN = `${TAG}op-journal human`;
 const CPU = `${TAG}op-journal cpu`;
-
-async function create(page, seed, label) {
-    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
-    const created = await page.request.post('/api/sessions', {
-        data: {
-            seats: [{ deck: decks[0], controller: 'human', name: HUMAN },
-                { deck: decks[1], controller: 'cpu', name: CPU }],
-            seed,
-            matchId: `${TAG}op-journal ${label}`,
-        },
-    });
-    expect(created.status(), await created.text()).toBe(201);
-
-    return (await created.json()).data.sessionId;
-}
 
 /** La page ouverte, ses erreurs de console relevées — les images de carte refusées exceptées (4.5). */
 async function open(page, id, errors) {
@@ -101,7 +89,7 @@ const reading = (board) => log(board).evaluate((list) => {
 test('plusieurs tours : le journal garde tout et défile ; remonté, il ne bouge plus et le bouton compte',
     async ({ page }) => {
         const errors = [];
-        const id = await create(page, 7, 'scroll');
+        const { id } = await backTo(page, 'onepiece-journal-scroll', 'scroll');
         const board = await open(page, id, errors);
         await untilMain(page, board);
 
@@ -150,7 +138,7 @@ test('plusieurs tours : le journal garde tout et défile ; remonté, il ne bouge
 
 test('une page rechargée s’ouvre calée en bas, ses traits de tour posés', async ({ page }) => {
     const errors = [];
-    const id = await create(page, 7, 'reload');
+    const { id } = await backTo(page, 'onepiece-journal-reload', 'reload');
     const board = await open(page, id, errors);
     await untilMain(page, board);
     await log(board).focus();
@@ -208,7 +196,7 @@ async function climb(page, board) {
 test('rechargée après plusieurs tours : six lignes, puis toute la partie en remontant, ni doublon ni trou',
     async ({ page }) => {
         const errors = [];
-        const id = await create(page, 7, 'pages');
+        const { id } = await backTo(page, 'onepiece-journal-pages', 'pages');
         const board = await open(page, id, errors);
         await untilMain(page, board);
         await endTurn(board).click();
@@ -259,7 +247,7 @@ test('rechargée après plusieurs tours : six lignes, puis toute la partie en re
 test('remonté après un rechargement, un rang neuf arrive : la liste ne bouge pas, « ↓ N new » compte toujours',
     async ({ page }) => {
         const errors = [];
-        const id = await create(page, 7, 'pages-new');
+        const { id } = await backTo(page, 'onepiece-journal-pages-new', 'pages-new');
         const board = await open(page, id, errors);
         await untilMain(page, board);
         await page.reload();

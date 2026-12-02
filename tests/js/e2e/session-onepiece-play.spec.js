@@ -10,14 +10,18 @@
  *
  * Le tour 3 est celui du CPU : son attaque peut poser au joueur une question que l'écran ne sait pas encore poser. Le
  * scénario y répond alors PAR LES ROUTES — le refus offert —, puis recharge la page (fiche 4.6, écarts au cadrage).
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.7-captures';
 const HUMAN = `${TAG}op-play human`;
@@ -54,21 +58,6 @@ function observe() {
         }
     }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'],
         attributeOldValue: true });
-}
-
-async function create(page, label) {
-    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
-    const created = await page.request.post('/api/sessions', {
-        data: {
-            seats: [{ deck: decks[0], controller: 'human', name: HUMAN },
-                { deck: decks[1], controller: 'cpu', name: CPU }],
-            seed: 7,
-            matchId: `${TAG}op-play ${label}`,
-        },
-    });
-    expect(created.status(), await created.text()).toBe(201);
-
-    return (await created.json()).data.sessionId;
 }
 
 /** La page ouverte, ses erreurs de console et ses envois `/action` relevés — les images refusées exceptées (4.5). */
@@ -175,7 +164,7 @@ test('cliquer un Personnage, engager une DON!!, la reprendre, la ré-engager, co
     async ({ page }) => {
         const errors = [];
         const sent = [];
-        const id = await create(page, 'click');
+        const { id } = await backTo(page, 'onepiece-play-click', 'click');
         const board = await open(page, id, errors, sent);
         await keep(page);
         await untilMain(board, 2);
@@ -244,7 +233,7 @@ test('cliquer un Personnage, engager une DON!!, la reprendre, la ré-engager, co
 test('ouvrir un paiement, recharger : le tampon est là ; annuler — la carte en main, les DON!! redressées, rien au journal',
     async ({ page }) => {
         const errors = [];
-        const id = await create(page, 'reload');
+        const { id } = await backTo(page, 'onepiece-play-reload', 'reload');
         const board = await open(page, id, errors);
         await keep(page);
         await untilMain(board, 2);
@@ -281,7 +270,7 @@ test('glisser un Personnage sur un emplacement libre : le tampon s’ouvre, Entr
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, 'drag');
+    const { id } = await backTo(page, 'onepiece-play-drag', 'drag');
     const board = await open(page, id, errors, sent);
     await keep(page);
     await untilMain(board, 2);
@@ -321,7 +310,7 @@ const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'de
 
 test('le CPU joue un Personnage : il part de sa main de dos et se pose de face, sa marque, sa ligne', async ({ page }) => {
     const errors = [];
-    const id = await create(page, 'cpu');
+    const { id } = await backTo(page, 'onepiece-play-cpu', 'cpu');
     const board = await open(page, id, errors);
     await keep(page);
     await untilMain(board, 2);

@@ -13,17 +13,20 @@
  * Ce que l'écran joue se LIT pendant qu'il le joue (la méthode des 4.4 à 4.7) : un observateur posé avant le chargement
  * note chaque tracé de la flèche et chaque rétractation, chaque carte posée dans le panneau « En jeu », chaque écart de
  * puissance affiché.
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.8-captures';
-const HUMAN = `${TAG}op-attacked human`;
 const CPU = `${TAG}op-attacked cpu`;
 const BLENHEIM = 'OP17-012';
 
@@ -60,21 +63,6 @@ function observe() {
         }
     }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'],
         attributeOldValue: true });
-}
-
-async function create(page, seed, label) {
-    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
-    const created = await page.request.post('/api/sessions', {
-        data: {
-            seats: [{ deck: decks[0], controller: 'human', name: HUMAN },
-                { deck: decks[1], controller: 'cpu', name: CPU }],
-            seed,
-            matchId: `${TAG}op-attacked ${label}`,
-        },
-    });
-    expect(created.status(), await created.text()).toBe(201);
-
-    return (await created.json()).data.sessionId;
 }
 
 /** La page ouverte, ses erreurs de console et ses envois `/action` relevés — les images refusées exceptées (4.5). */
@@ -175,7 +163,7 @@ test('le CPU attaque le Leader : « Counter? », un Contre d’un double clic, p
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, 5, 'counter');
+    const { id } = await backTo(page, 'onepiece-attacked-counter', 'counter');
     const board = await open(page, id, errors, sent);
     await setUp(page, board);
     await untilMain(page, board, id, 2);
@@ -254,7 +242,7 @@ test('le CPU attaque, le joueur bloque avec son `[Bloqueur]` : la flèche vise l
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, 3, 'block');
+    const { id } = await backTo(page, 'onepiece-attacked-block', 'block');
     const board = await open(page, id, errors, sent);
     await setUp(page, board);
     await untilMain(page, board, id, 1);
@@ -333,7 +321,7 @@ test('le CPU attaque, le joueur bloque avec son `[Bloqueur]` : la flèche vise l
 
 test('rechargée pendant la demande `counter`, la page repose la flèche, la bande et la Demande', async ({ page }) => {
     const errors = [];
-    const id = await create(page, 5, 'reload');
+    const { id } = await backTo(page, 'onepiece-attacked-reload', 'reload');
     const board = await open(page, id, errors);
     await setUp(page, board);
     await untilMain(page, board, id, 2);

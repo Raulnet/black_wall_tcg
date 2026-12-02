@@ -6,14 +6,18 @@
  *
  * Le second scénario concède pendant le tour du CPU, quand la page avance la partie d'elle-même (`/advance`) : la
  * concession part à tout moment (E5/4.35), la boucle lâche ce qu'elle attendait et joue la fin.
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
 const HUMAN = `${TAG}op-concede human`;
 const CPU = `${TAG}op-concede cpu`;
@@ -30,21 +34,6 @@ function observe() {
             });
         }
     }).observe(document, { subtree: true, childList: true });
-}
-
-async function create(page, label) {
-    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
-    const created = await page.request.post('/api/sessions', {
-        data: {
-            seats: [{ deck: decks[0], controller: 'human', name: HUMAN },
-                { deck: decks[1], controller: 'cpu', name: CPU }],
-            seed: 3,
-            matchId: `${TAG}op-concede ${label}`,
-        },
-    });
-    expect(created.status(), await created.text()).toBe(201);
-
-    return (await created.json()).data.sessionId;
 }
 
 async function open(page, id, errors) {
@@ -103,7 +92,7 @@ async function expectConceded(page, board, id) {
 test('concéder au tour 1 : pas de bouton à la mise en place, la confirmation, Échap et « Cancel » n’envoient rien,'
     + ' puis la défaite et sa cause ; rechargée, la même fin sans la rejouer', async ({ page }) => {
     const errors = [];
-    const id = await create(page, 'turn 1');
+    const { id } = await backTo(page, 'onepiece-concede-turn-1', 'turn-1');
     const board = await open(page, id, errors);
     const button = board.locator('[data-tool="concede"]');
     const veil = board.locator('[data-concede]');
@@ -158,7 +147,7 @@ test('concéder au tour 1 : pas de bouton à la mise en place, la confirmation, 
 test('concéder pendant le tour du CPU : la page qui avance la partie lâche le pas en cours et joue la fin',
     async ({ page }) => {
         const errors = [];
-        const id = await create(page, 'cpu turn');
+        const { id } = await backTo(page, 'onepiece-concede-cpu-turn', 'cpu-turn');
         const board = await open(page, id, errors);
         await firstAndKeep(page, board);
         await expect(endTurn(board)).toBeVisible({ timeout: 90_000 });

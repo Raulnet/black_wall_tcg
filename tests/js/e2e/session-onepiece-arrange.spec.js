@@ -9,24 +9,24 @@
  * LES ROUTES (la méthode de la 4.11) — jouer le premier Personnage offert, payer, finir sa phase, refuser chaque
  * question — jusqu'à la demande `main` où le joueur a deux Personnages ; puis la page s'ouvre et il range À L'ÉCRAN.
  * Masquer les mains et cliquer une DON!! dessous est le scénario de la 4.6.2 (`session-onepiece-give-don.spec.js`).
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.25-captures';
-const HUMAN = `${TAG}op-arrange human`;
 const CPU = `${TAG}op-arrange cpu`;
 const EVENTS = ['OP17-017', 'OP17-019'];
-const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
-    'choose_nothing', 'decline_replacement', 'keep_hand', 'play_first'];
 
 /** La graine où le joueur, par la politique des routes, tient deux Personnages à une demande `main` (fiche, mesures). */
-const CHARS_SEED = 7;
 
 test.setTimeout(600_000);
 
@@ -38,17 +38,6 @@ const api = async (page, method, url, data) => {
     return body.data;
 };
 
-async function create(page, label, seed) {
-    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
-    const created = await api(page, 'post', '/api/sessions', {
-        seats: [{ deck: decks[0], controller: 'human', name: HUMAN }, { deck: decks[1], controller: 'cpu', name: CPU }],
-        seed,
-        matchId: `${TAG}op-arrange ${label}`,
-    });
-
-    return created.sessionId;
-}
-
 /** Le premier Personnage offert à la demande `main`, ni Lieu ni Événement. */
 function character(projection) {
     const zones = projection.state.seats[0].zones;
@@ -58,34 +47,12 @@ function character(projection) {
         .find(({ card }) => card && !EVENTS.includes(card.card) && card.card !== 'OP16-021') ?? null;
 }
 
-/** La partie jouée par les routes jusqu'à la demande `main` du joueur où `until(projection)` est vrai. */
-async function drive(page, id, until) {
-    for (let guard = 0; guard < 3000; guard += 1) {
-        const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
-        expect(projection.outcome).toBeNull();
-        const asked = projection.awaiting;
-        if (asked?.seat !== 0) {
-            expect(projection.advance).toBe(true);
-            await api(page, 'post', `/api/sessions/${id}/advance`, { seq: projection.sequence });
-            continue;
-        }
-        const acts = projection.legalActions;
-        let actionId;
-        if (asked.kind === 'main') {
-            if (until(projection)) {
-                return projection;
-            }
-            actionId = character(projection)?.action.id ?? acts.find((one) => one.kind === 'end_main_phase').id;
-        } else if (asked.kind === 'pay') {
-            actionId = 'pay_cost';
-        } else if (asked.kind === 'discard_character') {
-            actionId = acts.find((one) => one.kind === 'discard_character').id;
-        } else {
-            actionId = DECLINES.map((kind) => acts.find((one) => one.kind === kind)).find(Boolean)?.id ?? acts[0]?.id;
-        }
-        await api(page, 'post', `/api/sessions/${id}/action`, { seq: projection.sequence, actionId });
-    }
-    throw new Error('the gesture never came');
+/** Le point de la partie de fixture, servi : la position que la conduite par les routes cherchait (`until`). */
+async function reached(page, id, until = () => true) {
+    const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
+    expect(until(projection), `le point de la session ${id} n’est plus la position cherchée`).toBe(true);
+
+    return projection;
 }
 
 /** La page ouverte, ses erreurs de console et TOUS ses `POST` relevés — les images refusées exceptées (4.5). */
@@ -157,7 +124,7 @@ test('ranger deux cartes de la main — au glisser, puis Alt + ← — et rechar
     async ({ page }) => {
         const errors = [];
         const posts = [];
-        const id = await create(page, 'hand', 7);
+        const { id } = await backTo(page, 'onepiece-arrange-hand', 'hand');
         const board = await open(page, id, errors, posts);
         await untilMain(page, board);
         posts.splice(0);
@@ -199,8 +166,8 @@ test('ranger ses Personnages — se poser sur un emplacement libre, échanger �
     async ({ page }) => {
         const errors = [];
         const posts = [];
-        const id = await create(page, 'chars', CHARS_SEED);
-        await drive(page, id, (projection) => projection.state.seats[0].zones.character.length >= 2);
+        const { id } = await backTo(page, 'onepiece-arrange-chars', 'chars');
+        await reached(page, id, (projection) => projection.state.seats[0].zones.character.length >= 2);
         const board = await open(page, id, errors, posts);
         await expect(endTurn(board)).toBeVisible({ timeout: 60_000 });
         const start = await slotIds(board);
@@ -244,7 +211,7 @@ test('le mouvement réduit : le trajet du rangement tombe à 1 ms, la carte tenu
     const errors = [];
     const posts = [];
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    const id = await create(page, 'reduced', 7);
+    const { id } = await backTo(page, 'onepiece-arrange-reduced', 'reduced');
     const board = await open(page, id, errors, posts);
     await untilMain(page, board);
     posts.splice(0);
