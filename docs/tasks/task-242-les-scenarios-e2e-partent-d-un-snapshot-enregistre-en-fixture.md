@@ -21,9 +21,14 @@
 6. **Le pilote** : `session-onepiece-values.spec.js` et `session-onepiece-battle-effect.spec.js` passent aux fixtures. Chaque scénario garde toutes ses affirmations ; la partie de relevé (`survey()`) et la conduite jusqu'au rang d'avant disparaissent. Les deux plateaux de la nulle passent aux fixtures aussi, et le staging rejoué de One Piece sort de `make db-e2e`.
 7. **La mesure, et l'arrêt** : la durée des deux fichiers avant et après (seuls, puis dans `make js-e2e-onepiece`), la durée de `make db-e2e` avant et après, la taille des fixtures dans le dépôt, et **la carte des parties de fixture** pour les 37 autres fichiers : le plus petit jeu de parties déclarées qui couvre tous les scénarios, avec pour chaque partie ses points nommés et les scénarios qui y reviennent. **L'agent s'arrête là et rend la mesure** : la tranche 2 se décide dessus.
 
-### Tranche 2 — tous les scénarios (cadrée après la mesure)
+### Tranche 2 — tous les scénarios
 
-Les 37 autres fichiers passent aux fixtures. Un scénario qui commence au tour 1 ou à la mise en place part lui aussi d'une fixture (l'état d'ouverture), pour que la règle n'ait pas d'exception ; ceux dont l'objet est justement de monter une partie (`session-new-onepiece`, la mise en place) sont nommés et gardés tels quels, avec leur raison.
+**Cadrée le 2026-12-02** sur la mesure de la tranche 1 ([`#mesures`](#mesures)) et les ADR [0499](../adr/0499-l-e2e-one-piece-ne-joue-qu-une-partie-en-entier-tout-le-reste-part-d-un-snapshot.md), [0500](../adr/0500-la-partie-e2e-jouee-en-entier-part-d-une-graine-dediee-du-mulligan-a-la-victoire-son-nombre-de-tours-borne.md), [0501](../adr/0501-la-partie-e2e-entiere-deux-sieges-cpu-deux-decks-definis-une-graine-moins-de-quinze-tours-par-joueur.md) et [0508](../adr/0508-task-242-un-point-une-session-la-porte-par-le-nom-de-la-base-la-regeneration-a-la-main-la-tranche-2-d-un-coup.md) : en une task.
+
+8. **Les 37 autres fichiers passent aux fixtures**, sur [la carte](#carte), `session-onepiece-trigger-ranks` d'abord (il borne la durée de la suite). Aucune affirmation retirée ; un scénario qui commence à la mise en place ou au tour 1 part d'une fixture d'ouverture.
+9. **Une seule partie jouée en entier** : un scénario oppose deux sièges CPU sur deux decks définis et une graine entière dédiée, du mulligan à la victoire ; il n'affirme pas le déroulement, il affirme que la partie se termine en moins de quinze tours par joueur, et il rougit sans boucler quand elle ne finit pas. Aucun autre scénario ne rejoue sa partie.
+10. **Ce qui n'a plus de siège humain dans la partie entière reste couvert** par des scénarios partis d'une fixture d'ouverture : la création d'une session par le formulaire, le choix premier ou second, le mulligan à la main, l'écran de fin. Un scénario dont l'objet ne peut pas partir d'une fixture est nommé, avec sa raison, et laissé à Raulnet.
+11. **La mesure** : la durée de `make js-e2e-onepiece` à quatre workers avant et après, la somme des tests, la durée de `make db-e2e` et de `make e2e-fixtures`, la taille des fixtures, le nombre de parties.
 
 ## Critères d'acceptation
 

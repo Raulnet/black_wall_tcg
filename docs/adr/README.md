@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**444 ADR.**
+**445 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -450,3 +450,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0505](0505-une-suite-declaree-par-partie-de-fixture-la-copie-d-une-fixture-passe-par-une-porte-reservee-a-l-e2e.md) | 2026-12-02 | acceptée | Une suite déclarée par partie de fixture ; la copie d'une fixture passe par une porte réservée à l'e2e |
 | [0506](0506-la-reponse-de-l-api-cyberpunk-est-gardee-en-cache-gitignore-une-option-refresh-l-ecrase.md) | 2026-12-02 | acceptée | La réponse de l'API Cyberpunk est gardée en cache gitignoré ; une option `refresh` l'écrase |
 | [0507](0507-quatre-reponses-sur-le-corpus-cyberpunk-spend-nom-francais-absent-rarete-sets-beta.md) | 2026-12-02 | acceptée | Quatre réponses sur le corpus Cyberpunk : `{Spend}`, le nom français absent, la rareté, les Sets Beta |
+| [0508](0508-task-242-un-point-une-session-la-porte-par-le-nom-de-la-base-la-regeneration-a-la-main-la-tranche-2-d-un-coup.md) | 2026-12-02 | acceptée — amende l'[ADR 0494](0494-les-scenarios-e2e-reviennent-par-retour-arriere-a-un-point-d-une-partie-de-fixture-partagee-un-minimum-de-snapshots.md) | Task 242 : un point est une session, la porte se réserve par le nom de la base, les fixtures se régénèrent à la main, la tranche 2 se fait d'un coup |
