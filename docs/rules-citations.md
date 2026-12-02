@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 982 |
 | Fichiers citants | 1 786 |
 | Citations vers un numéro **inexistant** | 2 955 |
-| Candidats que la grammaire ne classe pas | 18 522 |
+| Candidats que la grammaire ne classe pas | 18 528 |
 
 ## Par racine
 
@@ -34,10 +34,10 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 39 297 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 39 305 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 14 782 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 11 844 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 7 906 | un nombre hors de toute plage du règlement, sans preuve |
+| millier | 11 853 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 7 917 | un nombre hors de toute plage du règlement, sans preuve |
 | date | 6 949 | une date `AAAA-MM-JJ` |
 | unite | 348 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 113 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |

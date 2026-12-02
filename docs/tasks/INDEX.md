@@ -6,14 +6,14 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 
 | Étape | Objectif | Tasks | README |
 |---|---|---|---|
-| E1 | chaque carte de Cyberpunk TCG est une ligne `cards` et sa ligne de plugin (CTI), rattachée à son Set, avec son image, importée de façon idempotente par `make db`. | 3/4 | [README](cyberpunk/E1-corpus/README.md) |
+| E1 | chaque carte de Cyberpunk TCG est une ligne `cards` et sa ligne de plugin (CTI), rattachée à son Set, avec son image, importée de façon idempotente par `make db`. | 4/4 | [README](cyberpunk/E1-corpus/README.md) |
 
 ### Cyberpunk — E1 : Corpus
 
 - [x] [1.1](cyberpunk/E1-corpus/1.1-le-corpus-cyberpunk-ses-sets-et-ses-images.md) — Le corpus Cyberpunk, ses Sets et ses images · V1
 - [x] [1.2](cyberpunk/E1-corpus/1.2-l-impression-par-defaut-ses-variantes-et-la-fiche-detail.md) — L'impression par défaut, ses variantes, et la fiche détail · V1
 - [x] [1.3](cyberpunk/E1-corpus/1.3-classification-recoit-un-game-id-les-classifications-cyberpunk-en-base.md) — `classification` reçoit un `game_id`, les classifications Cyberpunk en base · V1
-- [ ] [1.4](cyberpunk/E1-corpus/1.4-la-fiche-detail-cyberpunk-suit-son-guide-de-design.md) — La fiche détail Cyberpunk suit son guide de design · V1
+- [x] [1.4](cyberpunk/E1-corpus/1.4-la-fiche-detail-cyberpunk-suit-son-guide-de-design.md) — La fiche détail Cyberpunk suit son guide de design · V1
 
 ## ecrans
 
