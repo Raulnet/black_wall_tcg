@@ -24,9 +24,6 @@ use PHPUnit\Framework\TestCase;
  */
 final class OnePieceDerivedValuesTest extends TestCase
 {
-    /** @var array{GameState, int, string}|null the rank, found once for the class */
-    private static ?array $rank = null;
-
     /** Threshold 1: under it, at it, above it, and under it again when the DON!! leave (6.5.5.1). */
     public function test_a_threshold_of_one_is_reached_and_lost_with_the_don_given(): void
     {
@@ -89,17 +86,12 @@ final class OnePieceDerivedValuesTest extends TestCase
     }
 
     /**
-     * The first real rank where `$number` stands in a Character area, said after its fact.
+     * The first real rank where `$number` stands in a Character area, said after its fact — played again by each test,
+     * the games being lazy: nothing of it outlives the test (ADR 0467).
      *
      * @return array{GameState, int, string}
      */
     private static function rank(string $number): array
-    {
-        return self::$rank ??= self::found($number);
-    }
-
-    /** @return array{GameState, int, string} `rank()`, played until it comes */
-    private static function found(string $number): array
     {
         foreach (DraftRanks::all() as [, , , $after]) {
             foreach ($after->seats as $seat) {
