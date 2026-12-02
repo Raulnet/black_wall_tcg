@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-cards-fetch cyberpunk-cards-import rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -50,6 +50,7 @@ db: ## Drop, recreate the database, run all Doctrine migrations and load fixture
 	$(MAKE) onepiece-index-build
 	$(MAKE) deck-analyse GAME=one_piece
 	$(MAKE) rules-import GAME=onepiece
+	$(MAKE) cyberpunk-game-create
 	$(MAKE) rules-import-all
 	$(MAKE) decks-import GAME=$(GAME)
 	$(MAKE) deck-analyse GAME=$(GAME)
@@ -111,6 +112,23 @@ onepiece-cards-import: ## Import the One Piece cards, texts, characteristics and
 # exit code is non-zero. `db-test` and `db-e2e` do not import them.
 onepiece-decks-import: ## Import the One Piece deck lists as imported decks (ARGS="--dry-run --file=…")
 	docker compose exec php php bin/console onepiece:decks:import $(ARGS)
+
+## cyberpunk-game-create: Create (or find) Cyberpunk TCG and import its tracked corpus (cyberpunk E1/1.1)
+# Wired into `db`, `db-test` and `db-e2e`. No request: the images are those `cyberpunk-cards-fetch` mirrored into the
+# gitignored `public/images/game/cyberpunk_tcg/cards/`; a missing one leaves its card without an image, never a failure.
+cyberpunk-game-create: ## Create the Cyberpunk TCG game and import its cards, no request (ARGS="--dry-run")
+	docker compose exec php php bin/console cyberpunk:game:create $(ARGS)
+
+## cyberpunk-cards-fetch: Harvest the Cyberpunk TCG card list and its images, write the tracked corpus (cyberpunk E1/1.1)
+# A third-party service: run it ONCE, not routinely — one request at a time, a pause between two. The images are
+# signed for five minutes, so they are downloaded page by page during the harvest. ARGS="--from-cache=var/cyberpunk/
+# cardlist-cache" replays the cache without any request and writes the same corpus, byte for byte.
+cyberpunk-cards-fetch: ## Harvest the Cyberpunk cards and images into the tracked corpus (ARGS="--from-cache=… --dry-run")
+	docker compose exec php php bin/console cyberpunk:cards:fetch $(ARGS)
+
+## cyberpunk-cards-import: Import the tracked Cyberpunk TCG corpus into the game `cyberpunk-game-create` made
+cyberpunk-cards-import: ## Import the Cyberpunk Sets and one card row per printing (ARGS="--dry-run")
+	docker compose exec php php bin/console cyberpunk:cards:import $(ARGS)
 
 ## rules-import: Import a game's rulebook as GameRule/GameRuleText rows (usage: make rules-import GAME=riftbound)
 # Requires `game-create` first: the rules hang off a game. Runs before `decks-import` only
@@ -614,6 +632,8 @@ db-test: ## Rebuild the test database (schema + fixtures + cards + rules)
 # Les personnalités d'IA : un `behaviour` `best_score:{profil}` n'est offert que si la base porte
 # ses poids, donc sans cette ligne les tests du profil qui NOTE se sauteraient au lieu de garder.
 	docker compose exec -e APP_ENV=test php php bin/console $(GAME):ai:profiles:import
+# Le corpus Cyberpunk (cyberpunk E1/1.1) : sans requête, ses tests d'import le relisent en base.
+	docker compose exec -e APP_ENV=test php php bin/console cyberpunk:game:create
 
 # ---- La base de l'e2e -------------------------------------------------------------------------
 #
@@ -680,6 +700,8 @@ db-e2e: ## Rebuild the e2e database (schema + fixtures + cards + rules + DECK LI
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console onepiece:game:create
 # Ses listes de decks, pour le parcours de création d'une partie One Piece (`session-new-onepiece.spec.js`, E6/4.1).
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console onepiece:decks:import
+# Le corpus Cyberpunk (cyberpunk E1/1.1), sans requête : `/cards` le montre par le chemin commun.
+	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console cyberpunk:game:create
 # Une HUITIÈME étape, et la seule qui joue une partie : les plateaux pré-montés de la task-22.
 # Elle est ici et pas dans `js-e2e` pour la raison qui met les listes de decks ici — les parcours
 # la CONSOMMENT, ils ne la produisent pas. Chaque état est un snapshot que le moteur a écrit en

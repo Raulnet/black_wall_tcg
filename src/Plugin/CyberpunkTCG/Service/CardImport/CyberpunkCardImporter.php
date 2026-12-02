@@ -1,0 +1,159 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\CyberpunkTCG\Service\CardImport;
+
+use App\Core\Game\Entity\CardSet;
+use App\Core\Game\Entity\Game;
+use App\Plugin\CyberpunkTCG\Entity\CardCyberpunk;
+use Doctrine\ORM\EntityManagerInterface;
+
+/**
+ * The tracked corpus → the `card_set`, `card` and `card_cyberpunk` rows of Cyberpunk TCG (cyberpunk E1/1.1).
+ *
+ * **One row per printing, every printing kept** (ADR 0502), keyed by the printing's id in `Card::$originId`, attached
+ * to the printing's Set. **Idempotent**: a second run compares every field and writes nothing. A row of this game the
+ * corpus no longer carries is REPORTED, never deleted — a deck could point at it.
+ *
+ * **It writes a closed list of fields**: the name, the Set, the image path and the characteristics. The ban flag,
+ * the foil flag and the per-format legality tables are curated by hand and are never touched; the source's
+ * `legalities` stay in the corpus, unread here. The image is the mirrored file when it is on disk, `null` otherwise:
+ * an import never downloads, and a missing image never fails it.
+ */
+final readonly class CyberpunkCardImporter
+{
+    private const BATCH = 200;
+
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private CyberpunkCardImporterSets $sets,
+        private CyberpunkCardImages $images,
+    ) {
+    }
+
+    /** @param array<string, mixed> $corpus */
+    public function import(Game $game, array $corpus, bool $dryRun): CyberpunkCardImportReport
+    {
+        $report = new CyberpunkCardImportReport($dryRun);
+        $rows = self::rows($corpus);
+        $wanted = [];
+        foreach ($rows as $row) {
+            $wanted[$row->setCode] ??= $row->setName;
+        }
+        $synced = $this->sets->sync($game, $wanted, !$dryRun);
+        $report->sets = [
+            'created' => $synced['created'],
+            'updated' => $synced['updated'],
+            'unchanged' => $synced['unchanged'],
+        ];
+        $existing = $this->existing($game);
+        $pending = 0;
+        foreach ($rows as $row) {
+            if ($this->write($game, $row, $existing[$row->printing] ?? null, $synced['sets'][$row->setCode], $report)
+                && !$dryRun && ++$pending % self::BATCH === 0) {
+                $this->entityManager->flush();
+            }
+        }
+        if (!$dryRun) {
+            $this->entityManager->flush();
+        }
+        $report->absent = array_values(array_diff(array_map('strval', array_keys($existing)), array_keys($rows)));
+
+        return $report;
+    }
+
+    /** Creates or updates one row; true when something is to be written. */
+    private function write(
+        Game $game,
+        CyberpunkCardRow $row,
+        ?CardCyberpunk $card,
+        CardSet $set,
+        CyberpunkCardImportReport $report,
+    ): bool {
+        $imgUrl = $this->image($row, $report);
+        if ($card === null) {
+            $report->created[] = $row->printing;
+            if (!$report->dryRun) {
+                $card = (new CardCyberpunk())->setGame($game)->setOriginId($row->printing);
+                $card->setName($row->name)->setCardSet($set)->setImgUrl($imgUrl);
+                $this->entityManager->persist($card->setCharacteristics($row->characteristics));
+            }
+
+            return true;
+        }
+        $changed = array_keys(array_filter(
+            $row->characteristics,
+            static fn (mixed $value, string $field): bool => $card->characteristics()[$field] !== $value,
+            \ARRAY_FILTER_USE_BOTH,
+        ));
+        $changed = array_merge($changed, array_keys(array_filter([
+            'name' => $card->getName() !== $row->name,
+            'cardSet' => $card->getCardSet() !== $set,
+            'imgUrl' => $card->getImgUrl() !== $imgUrl,
+        ])));
+        if ($changed === []) {
+            $report->unchanged[] = $row->printing;
+
+            return false;
+        }
+        $report->updated[$row->printing] = $changed;
+        if (!$report->dryRun) {
+            $card->setName($row->name)->setCardSet($set)->setImgUrl($imgUrl);
+            $card->setCharacteristics($row->characteristics);
+        }
+
+        return true;
+    }
+
+    private function image(CyberpunkCardRow $row, CyberpunkCardImportReport $report): ?string
+    {
+        $language = (string) $row->characteristics['language'];
+        if ($this->images->has($row->image)) {
+            $report->imagesLocal[$language] = ($report->imagesLocal[$language] ?? 0) + 1;
+
+            return CyberpunkCardImages::webPath($row->image);
+        }
+        $report->imagesMissing[$language][] = $row->printing;
+
+        return null;
+    }
+
+    /**
+     * @param array<string, mixed> $corpus
+     * @return array<string, CyberpunkCardRow> printing => row
+     */
+    private static function rows(array $corpus): array
+    {
+        $rows = [];
+        foreach (\is_array($corpus['cards'] ?? null) ? $corpus['cards'] : [] as $card) {
+            $card = \is_array($card) ? $card : [];
+            foreach (\is_array($card['printings'] ?? null) ? $card['printings'] : [] as $printing) {
+                $row = CyberpunkCardRow::from($card, \is_array($printing) ? $printing : []);
+                if (isset($rows[$row->printing])) {
+                    throw new \InvalidArgumentException(\sprintf('Impression en double : %s.', $row->printing));
+                }
+                $rows[$row->printing] = $row;
+            }
+        }
+        if ($rows === []) {
+            throw new \InvalidArgumentException('Le corpus ne porte aucune impression.');
+        }
+
+        return $rows;
+    }
+
+    /** @return array<string, CardCyberpunk> printing => row, for this game only */
+    private function existing(Game $game): array
+    {
+        if ($game->getId() === null) {
+            return [];
+        }
+        $indexed = [];
+        foreach ($this->entityManager->getRepository(CardCyberpunk::class)->findBy(['game' => $game]) as $card) {
+            $indexed[(string) $card->getOriginId()] = $card;
+        }
+
+        return $indexed;
+    }
+}
