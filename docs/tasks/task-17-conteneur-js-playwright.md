@@ -332,6 +332,12 @@ par worker (`E2E_FIXTURE_COPIES`, `WORKERS` par défaut) ; un scénario One Piec
 copie de son worker par retour arrière. Le mécanisme est dans
 [la task-242](task-242-les-scenarios-e2e-partent-d-un-snapshot-enregistre-en-fixture.md#tranche-1-livree).
 
+Depuis sa [tranche 2](task-242-les-scenarios-e2e-partent-d-un-snapshot-enregistre-en-fixture.md#tranche-2-livree),
+tous les scénarios One Piece en partent, sauf `session-new-onepiece` (la création par le formulaire) et
+`session-onepiece-board`, la seule partie jouée en entier (CPU contre CPU, graine 4242, jusqu'à la victoire). One
+Piece n'a plus de scénario `@long` : celui de `session-onepiece-end-turn` part du tour 13 d'une partie de fixture, et
+`make js-e2e` le joue ; le seul `@long` qui reste est celui de Riftbound.
+
 ## Écarté nommément
 
 - **Les modules non importables dans Node, un par un.** `session-play.js` (1 962 lignes) fait

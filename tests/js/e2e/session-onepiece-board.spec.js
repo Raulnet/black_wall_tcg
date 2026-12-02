@@ -9,6 +9,12 @@
  * comparées à l'épreuve `op-anim-kit.html`.
  *
  * Aucune classe `.op-*` hors d'un `.op-ink` dans la page RENDUE (ADR 0184), état dessiné compris.
+ *
+ * C'EST LA SEULE PARTIE DE L'E2E ONE PIECE JOUÉE EN ENTIER (task 242, ADR 0499, 0500, 0501) : deux sièges CPU, deux
+ * listes définies, la graine 4242 qui lui est dédiée, de la mise en place (le mulligan de chaque CPU) à la victoire. Elle
+ * n'affirme pas son déroulement : elle affirme que la partie se termine en moins de quinze tours par joueur, et la
+ * borne est une sécurité — une partie qui ne finit pas s'arrête au tour qui la dépasse et rougit, sans boucler. Tout
+ * autre scénario One Piece part d'un point d'une partie de fixture (`_fixture.js`).
  */
 
 import { expect, test } from '@playwright/test';
@@ -18,6 +24,8 @@ import { TAG, deckId } from './_game.js';
 const ACE = 'Démonstration — Portgas D. Ace, rouge';
 const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
+// Moins de quinze tours par joueur : quatorze chacun, numérotés à la suite (ADR 0501).
+const LAST_TURN = 28;
 
 async function state(page, id, sequence = null) {
     const query = sequence === null ? '' : `?sequence=${sequence}`;
@@ -54,9 +62,10 @@ async function expectInsideInk(page) {
     expect(outside).toBe(0);
 }
 
-test('le plateau One Piece d’une partie CPU contre CPU, relu à l’origine, après la mise en place et en jeu', async ({
+test('la partie entière, CPU contre CPU : le plateau relu à l’origine, après la mise en place, en jeu, puis la victoire en moins de quinze tours par joueur', async ({
     page,
 }) => {
+    test.setTimeout(900_000);
     const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
     const created = await page.request.post('/api/sessions', {
         data: {
@@ -109,6 +118,20 @@ test('le plateau One Piece d’une partie CPU contre CPU, relu à l’origine, a
     await expect(board.locator('[data-mid] .op-turn')).toContainText(`Turn ${later.projection.state.turn}`);
     await expectInsideInk(page);
     await shot(page, 'op-board-midgame');
+
+    // La partie jouée jusqu'à sa fin : la victoire, avant que la borne ne l'arrête.
+    const started = Date.now();
+    const end = await advanceUntil(page, id, (s) => s.outcome !== null || s.turn > LAST_TURN, 6000);
+    const { turn, outcome } = end.projection.state;
+    console.log(`partie entière #${id} : tour ${turn}, issue ${JSON.stringify(outcome)}, rang ${end.sequence}, `
+        + `${Math.round((Date.now() - started) / 1000)} s après le milieu de partie`);
+    expect(outcome, `la partie #${id} n’est pas finie au tour ${turn}`).not.toBeNull();
+    expect(outcome.result).toBe('victory');
+    expect(turn, 'moins de quinze tours par joueur').toBeLessThanOrEqual(LAST_TURN);
+    await page.goto(`/sessions/${id}`);
+    await expect(board).toHaveAttribute('data-sequence', String(end.sequence));
+    await expectInsideInk(page);
+    await shot(page, 'op-board-end');
 
     // Et l'origine se relit toujours à l'identique.
     await page.goto(`/sessions/${id}?sequence=0`);

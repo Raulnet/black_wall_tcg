@@ -5,7 +5,9 @@
  * Ce que l'écran joue se LIT pendant qu'il le joue, comme à la 4.4 : un observateur posé avant le chargement de la
  * page note chaque bannière, chaque phase allumée, chaque bouton enfoncé, dans l'ordre.
  *
- * Le scénario `@long` joue chaque tour jusqu'à la fin de la partie : à chaque tour où une attaque lui est offerte, le
+ * Le second scénario joue chaque tour jusqu'à la fin de la partie, depuis le point `long` de sa partie de fixture —
+ * la demande `main` du tour 13 du joueur, quatre tours avant la victoire (task 242 ; ADR 0499 : la seule partie
+ * jouée en entier est celle de `session-onepiece-board`) : à chaque tour où une attaque lui est offerte, le
  * joueur en joue une à l'écran (E6/4.10 — le premier attaquant offert, sa première cible servie, au clic, « Attack »),
  * puis passe son tour. Quand le CPU attaque, l'écran pose les demandes
  * `block` et `counter` (E6/4.8) : le scénario clique « Don't block » et « Don't counter » ; la demande `trigger`
@@ -13,14 +15,18 @@
  * choisir, oui ou non, une option) se répondent À L'ÉCRAN — le refus offert par `Échap`, sinon les cartes surlignées,
  * sinon la première option. Une question que l'écran ne sait pas encore poser (un rangement, 4.17) l'arrête,
  * imprimée telle quelle : le scénario y répond alors PAR LES ROUTES — le refus offert —, puis recharge la page, qui reprend la partie seule (écart au cadrage, fiche 4.5).
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
 const HUMAN = `${TAG}op-end human`;
 const CPU = `${TAG}op-end cpu`;
@@ -49,7 +55,7 @@ function observe() {
                 if (node.nodeType === 1 && node.classList.contains('op-banner')) {
                     note('banner', node.textContent);
                 }
-                // La comparaison jouée (E6/4.9) : le `@long` compte celles que l'écran a montrées.
+                // La comparaison jouée (E6/4.9) : le scénario de fin de partie compte celles que l'écran a montrées.
                 if (node.nodeType === 1 && node.matches('.op-clash[data-clash-result]:not([data-held])')) {
                     note('clash', node.classList.contains('is-losing'));
                 }
@@ -57,21 +63,6 @@ function observe() {
         }
     }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'],
         attributeOldValue: true });
-}
-
-async function create(page, seed, label) {
-    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
-    const created = await page.request.post('/api/sessions', {
-        data: {
-            seats: [{ deck: decks[0], controller: 'human', name: HUMAN },
-                { deck: decks[1], controller: 'cpu', name: CPU }],
-            seed,
-            matchId: `${TAG}op-end ${label}`,
-        },
-    });
-    expect(created.status(), await created.text()).toBe(201);
-
-    return (await created.json()).data.sessionId;
 }
 
 /** La page ouverte, ses erreurs de console relevées (`errors`). */
@@ -139,7 +130,7 @@ async function firstAndKeep(page, board) {
 
 test('« End turn » au clic au tour 1, le tour du CPU se déroule, puis la touche F au tour 3', async ({ page }) => {
     const errors = [];
-    const id = await create(page, 3, 'end turn');
+    const { id } = await backTo(page, 'onepiece-end-turn-end-turn', 'end-turn');
     const board = await open(page, id, errors);
     await firstAndKeep(page, board);
     await untilMain(board, 1);
@@ -276,15 +267,14 @@ const api = async (page, method, url, data) => {
     return body.data;
 };
 
-test('@long le joueur passe chaque tour jusqu’à la fin de la partie : l’écran s’arrête sur « Game over »', async ({
+test('depuis son tour 13, le joueur passe chaque tour jusqu’à la fin de la partie : l’écran s’arrête sur « Game over »', async ({
     page,
 }) => {
     test.setTimeout(3_600_000);
     const started = Date.now();
     const errors = [];
-    const id = await create(page, 3, 'long');
+    const { id, from } = await backTo(page, 'onepiece-end-turn-long', 'long');
     const board = await open(page, id, errors);
-    await firstAndKeep(page, board);
     const over = board.locator('[data-ask] [data-ask-kind="outcome"]');
     // Une question au joueur que l'écran imprime sans la poser (« Your decision: counter ») : la page s'est arrêtée.
     const stopped = board.locator('[data-ask] .op-side__ask:not(.is-theirs):not([data-ask-kind="main"])'
@@ -393,7 +383,7 @@ test('@long le joueur passe chaque tour jusqu’à la fin de la partie : l’éc
     compared += (await played(page)).filter((entry) => entry[0] === 'clash').length;
     // Les rangs qui ont servi une comparaison (E6/4.9), relus par les routes : l'écran a dû les jouer tous.
     const served = { clash: 0, failed: 0, life: 0, ko: 0 };
-    for (let sequence = 1; sequence <= projection.sequence; sequence += 1) {
+    for (let sequence = from + 1; sequence <= projection.sequence; sequence += 1) {
         const moves = (await api(page, 'get', `/api/sessions/${id}/state?sequence=${sequence}`)).projection.step?.moves
             ?? [];
         const clash = moves.find((move) => move.kind === 'clash');

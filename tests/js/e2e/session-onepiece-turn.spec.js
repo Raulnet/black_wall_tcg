@@ -22,7 +22,7 @@
 import { expect, test } from '@playwright/test';
 
 import { backTo } from './_fixture.js';
-import { TAG, deckId } from './_game.js';
+import { TAG } from './_game.js';
 
 const SHOTS = 'test-results';
 const HUMAN = `${TAG}op-turn human`;

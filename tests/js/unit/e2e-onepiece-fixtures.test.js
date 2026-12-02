@@ -6,7 +6,8 @@
  *
  *   - aucun plateau pré-monté One Piece ne reste : le staging rejoué de One Piece est sorti de `make db-e2e` ;
  *   - chaque partie de fixture a des points nommés et un enregistrement, et un fichier e2e au moins la nomme ;
- *   - aucun fichier One Piece ne lit plus le manifeste des plateaux pré-montés (`stagedEntry`).
+ *   - aucun fichier One Piece ne lit plus le manifeste des plateaux pré-montés (`stagedEntry`) ;
+ *   - seuls la création par le formulaire et la partie entière (`-board`) montent une partie (task 242, tranche 2).
  */
 
 import test from 'node:test';
@@ -39,6 +40,15 @@ test('chaque partie de fixture est enregistrée, a des points, et un scénario l
             `${slug} : enregistrement absent ou périmé`);
         assert.ok(sources.includes(`'${slug}'`), `${slug} : aucun scénario ne la nomme`);
     }
+});
+
+test('une seule partie est jouée en entier : aucun autre scénario ne monte la sienne (ADR 0499)', () => {
+    const mounting = specs().filter(({ source }) => /['`]\/api\/sessions['`]/.test(source)).map(({ file }) => file);
+    // `session-new-onepiece` crée sa session par le formulaire (elle s'arrête à l'ouverture) ; `-board` est la partie
+    // entière, CPU contre CPU ; `-rewind` compte les points de reprise de sa session, que chaque retour au point d'une
+    // copie déjà rejouée allonge : laissé tel quel (task 242, tranche 2, `#laisses-tels-quels`).
+    assert.deepEqual(mounting.sort(), ['session-new-onepiece.spec.js', 'session-onepiece-board.spec.js',
+        'session-onepiece-rewind.spec.js']);
 });
 
 test('la copie d’une partie de fixture est celle du worker', () => {

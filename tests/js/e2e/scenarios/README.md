@@ -43,4 +43,6 @@ Le relevé et la réparation de `case-nommee` (Zed Champion Deck → Yi Proving 
 
 Ce dossier ne porte que Riftbound. Les scénarios One Piece partent de **parties de fixture** enregistrées dans le
 dépôt (`../fixtures/`, `_fixture.js`), jouées une fois sous `APP_ENV=test` et recopiées par `make db-e2e` sans rien
-rejouer — [task 242](../../../../docs/tasks/task-242-les-scenarios-e2e-partent-d-un-snapshot-enregistre-en-fixture.md#tranche-1-livree).
+rejouer ; seuls `session-new-onepiece` (la création par le formulaire) et la partie entière de
+`session-onepiece-board` montent leur partie —
+[task 242](../../../../docs/tasks/task-242-les-scenarios-e2e-partent-d-un-snapshot-enregistre-en-fixture.md#tranche-2-livree).

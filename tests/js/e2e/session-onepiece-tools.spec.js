@@ -5,28 +5,22 @@
  *
  * La capture de la barre va dans `4.35-captures/` ; celle du retour en premier, flèche à gauche, dans
  * `4.37.1-captures/` (E6/4.37.1).
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.35-captures';
 
 test('« games » est un bouton de la barre qui reste un lien vers la liste des parties du jeu', async ({ page }) => {
-    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
-    const created = await page.request.post('/api/sessions', {
-        data: {
-            seats: [{ deck: decks[0], controller: 'human', name: `${TAG}op-tools human` },
-                { deck: decks[1], controller: 'cpu', name: `${TAG}op-tools cpu` }],
-            seed: 3,
-            matchId: `${TAG}op-tools`,
-        },
-    });
-    expect(created.status(), await created.text()).toBe(201);
-    await page.goto(`/sessions/${(await created.json()).data.sessionId}`);
+    const { id } = await backTo(page, 'onepiece-tools-games', 'games');
+    await page.goto(`/sessions/${id}`);
     const board = page.locator('[data-op-board]');
     await expect(board.locator('[data-answer="play_first"]')).toBeVisible();
 

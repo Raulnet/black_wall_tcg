@@ -25,28 +25,11 @@
 import { expect, test } from '@playwright/test';
 
 import { backTo } from './_fixture.js';
-import { TAG, deckId } from './_game.js';
+import { TAG } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.38-captures';
 const CAPTURES_1 = '../../docs/tasks/one-piece/E6-plateau/4.38.1-captures';
 const HUMAN = `${TAG}op-idle human`;
-
-async function create(page, seed, label) {
-    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
-    const created = await page.request.post('/api/sessions', {
-        data: {
-            seats: [{ deck: decks[0], controller: 'human', name: HUMAN },
-                { deck: decks[1], controller: 'cpu', name: `${TAG}op-idle cpu` }],
-            seed,
-            matchId: `${TAG}op-idle ${label}`,
-        },
-    });
-    expect(created.status(), await created.text()).toBe(201);
-
-    return (await created.json()).data.sessionId;
-}
 
 /** Les erreurs de console notées (une image manquante exceptée), chaque `actionId` envoyé aussi. */
 function listen(page, errors, sent) {
@@ -163,7 +146,7 @@ test('le compte monte tour après tour, l’avertissement au dernier tour ; « K
     + ' jamais la phase', async ({ page }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, 11, 'reset');
+    const { id } = await backTo(page, 'onepiece-idle-reset', 'reset');
     const board = await open(page, id, errors, sent);
     // Au début, rien : le compte n'a pas commencé.
     await expect(board.locator('[data-mid] .op-score')).toBeVisible({ timeout: 60_000 });

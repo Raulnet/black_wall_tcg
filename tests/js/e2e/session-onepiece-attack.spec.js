@@ -11,14 +11,18 @@
  * Ce que l'écran joue se LIT pendant qu'il le joue (la méthode des 4.4 à 4.9) : un observateur posé avant le chargement
  * note chaque tracé de la flèche, chaque rétractation, la comparaison et le rebond d'une attaque ratée ; un relevé des
  * envois `/action` dit ce qui est parti, et quand.
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.10-captures';
 const HUMAN = `${TAG}op-attack human`;
@@ -59,21 +63,6 @@ function observe() {
         }
     }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'],
         attributeOldValue: true });
-}
-
-async function create(page, seed, label) {
-    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
-    const created = await page.request.post('/api/sessions', {
-        data: {
-            seats: [{ deck: decks[0], controller: 'human', name: HUMAN },
-                { deck: decks[1], controller: 'cpu', name: CPU }],
-            seed,
-            matchId: `${TAG}op-attack ${label}`,
-        },
-    });
-    expect(created.status(), await created.text()).toBe(201);
-
-    return (await created.json()).data.sessionId;
 }
 
 /** La page ouverte, ses erreurs de console et ses envois `/action` relevés — les images refusées exceptées (4.5). */
@@ -121,19 +110,6 @@ const state = async (page, id) => (await api(page, 'get', `/api/sessions/${id}/s
 const shown = (board) => arrow(board).evaluate((svg) => svg.style.display !== 'none'
     && (svg.querySelector('path')?.getAttribute('d') ?? '') !== '');
 
-/** La mise en place : « premier » si l'écran le demande, puis garder la main. */
-async function setUp(page, board) {
-    const first = board.locator('[data-answer="play_first"]');
-    const look = page.locator('.op-look-veil [data-act="keep"]');
-    await expect(first.or(look).first()).toBeVisible({ timeout: 30_000 });
-    if (await first.isVisible()) {
-        await first.click();
-    }
-    await expect(look).toBeFocused({ timeout: 30_000 });
-    await page.keyboard.press('Enter');
-    await expect(page.locator('.op-look-veil')).toHaveCount(0);
-}
-
 /** La demande `main` du joueur au tour dit, POSÉE au rang que le serveur sert. */
 async function untilMain(page, board, id, turn) {
     await expect.poll(async () => (await endTurn(board).isVisible())
@@ -142,13 +118,17 @@ async function untilMain(page, board, id, turn) {
     { timeout: 120_000 }).toBe(true);
 }
 
-/** Graine 3, jusqu'à la demande `main` du tour 3 du joueur, à l'écran. */
+/** Les parties de fixture des quatre gestes du tour 3 : une par geste, la suite du CPU différant après l'attaque. */
+const TURN_THREE = { click: 'onepiece-attack-click', drag: 'onepiece-attack-drag', keyboard: 'onepiece-attack-keyboard',
+    cancel: 'onepiece-attack-cancel' };
+
+/**
+ * Graine 3 relevée, la demande `main` du tour 3 du joueur : le point de la partie de fixture du geste `label`, la page
+ * ouverte dessus (la mise en place, le tour 1 et le tour 2 du CPU ne se rejouent plus à l'écran).
+ */
 async function turnThree(page, label, errors, sent) {
-    const id = await create(page, 3, label);
+    const { id } = await backTo(page, TURN_THREE[label], label);
     const board = await open(page, id, errors, sent);
-    await setUp(page, board);
-    await untilMain(page, board, id, 1);
-    await endTurn(board).click();
     await untilMain(page, board, id, 3);
 
     return { id, board };
@@ -333,38 +313,14 @@ test('annuler : la flèche se rétracte, rien n’est parti ; une carte jouée c
         expect(errors).toEqual([]);
     });
 
-/** Graine 7, par les routes : le premier Personnage offert joué au tour 2, puis chaque tour passé, jusqu'au tour dit. */
-async function driveSeven(page, id, turn) {
-    const declines = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
-        'choose_nothing', 'decline_replacement', 'keep_hand', 'play_first'];
-    for (let guard = 0; guard < 400; guard += 1) {
-        const projection = await state(page, id);
-        if (projection.awaiting?.seat === 0 && projection.awaiting.kind === 'main' && projection.state.turn === turn) {
-            return projection;
-        }
-        if (projection.awaiting?.seat !== 0) {
-            expect(projection.advance).toBe(true);
-            await api(page, 'post', `/api/sessions/${id}/advance`, { seq: projection.sequence });
-            continue;
-        }
-        const { kind } = projection.awaiting;
-        const find = (k) => projection.legalActions.find((one) => one.kind === k);
-        const playing = projection.state.turn <= 2 && projection.state.seats[0].zones.character.length < 1;
-        const action = (kind === 'main' ? (playing ? find('play_card') : null) ?? find('end_main_phase') : null)
-            ?? (kind === 'pay' ? find('pay_cost') ?? find('engage_don') : null)
-            ?? declines.map(find).find(Boolean) ?? projection.legalActions[0];
-        await api(page, 'post', `/api/sessions/${id}/action`, { seq: projection.sequence, actionId: action.id });
-    }
-    throw new Error('turn not reached');
-}
-
 test('un Personnage attaque un Personnage adverse épuisé ; la comparaison jouée après les réponses du serveur',
     async ({ page }) => {
         test.setTimeout(300_000);
         const errors = [];
         const sent = [];
-        const id = await create(page, 7, 'character');
-        const served = await driveSeven(page, id, 8);
+        const { id } = await backTo(page, 'onepiece-attack-character', 'character');
+        const served = await state(page, id);
+        expect([served.awaiting?.seat, served.awaiting?.kind, served.state.turn]).toEqual([0, 'main', 8]);
         const offers = served.legalActions.filter((one) => one.kind === 'declare_attack');
         const mine = served.state.seats[0].zones.character[0].id;
         const rested = served.state.seats[1].zones.character.find((one) => one.state === 'rested').id;

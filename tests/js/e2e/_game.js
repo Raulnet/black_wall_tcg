@@ -252,7 +252,8 @@ export async function resumeStaged(page, name) {
  *
  * **Exportée** : le manifeste ne nomme aucun jeu, mais `stagedState()` et `resumeStaged()` attendent l'écran de
  * Riftbound (`settle()`, `[data-turn-actions]`). One Piece n'a plus de plateau pré-monté : ses scénarios partent de
- * parties de fixture (`_fixture.js`, task 242).
+ * parties de fixture (`_fixture.js`, task 242), sauf la création par le formulaire et la seule partie jouée en entier
+ * (`session-onepiece-board`).
  *
  * @param {string} name
  * @returns {{sessionId: number, sequence: number, seatIndex: number}}

@@ -8,17 +8,20 @@
  *
  * Les deux captures vont dans `4.36-captures/` : la mise en place (le mulligan ouvert) et la partie en cours (le
  * tour 3 du joueur, après le premier tour du CPU).
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.36-captures';
 const RESIZED_CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.36.1-captures';
-const HUMAN = `${TAG}op-backs human`;
 const CPU = `${TAG}op-backs cpu`;
 const IMAGES = '/images/game/one_piece/';
 const BACK = `${IMAGES}back-deck.png`;
@@ -47,21 +50,6 @@ function observe() {
     }).observe(document, { subtree: true, childList: true });
 }
 
-async function create(page) {
-    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
-    const created = await page.request.post('/api/sessions', {
-        data: {
-            seats: [{ deck: decks[0], controller: 'human', name: HUMAN },
-                { deck: decks[1], controller: 'cpu', name: CPU }],
-            seed: 3,
-            matchId: `${TAG}op-backs`,
-        },
-    });
-    expect(created.status(), await created.text()).toBe(201);
-
-    return (await created.json()).data.sessionId;
-}
-
 async function shot(page, name) {
     await page.addStyleTag({ content: '.sf-toolbar, .sf-minitoolbar { display: none !important; }' });
     await page.screenshot({ path: `${CAPTURES}/${name}.png` });
@@ -87,7 +75,7 @@ test('chaque carte de dos montre le dos du jeu, chaque DON!! piochée sa face ; 
         const response = await page.request.get(`${IMAGES}${file}`);
         expect(response.status(), file).toBe(200);
     }
-    const id = await create(page);
+    const { id } = await backTo(page, 'onepiece-backs-backs', 'backs');
     await page.addInitScript(observe);
     await page.goto(`/sessions/${id}`);
     const board = page.locator('[data-op-board]');

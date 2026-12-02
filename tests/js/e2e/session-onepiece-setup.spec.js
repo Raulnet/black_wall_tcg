@@ -12,35 +12,38 @@
  *
  * Les deux captures (`test-results/op-setup-*.png`) sont celles que la fiche dépose pour être comparées à l'épreuve
  * `op-anim-kit.html`, séquence B12.
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
 const LOOK_CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.36.1-captures';
 const HUMAN = `${TAG}op-setup human`;
 const CPU = `${TAG}op-setup cpu`;
 
-/** Une partie humain contre CPU montée par la route de création, puis sa page ouverte. */
-async function open(page, seed, label) {
-    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
-    const created = await page.request.post('/api/sessions', {
-        data: {
-            seats: [{ deck: decks[0], controller: 'human', name: HUMAN },
-                { deck: decks[1], controller: 'cpu', name: CPU }],
-            seed,
-            matchId: `${TAG}op-setup ${label}`,
-        },
-    });
-    expect(created.status(), await created.text()).toBe(201);
-    const id = (await created.json()).data.sessionId;
+/** La partie de fixture de chaque scénario : son ouverture, relevée sur la partie à graine que le scénario jouait. */
+const OPENINGS = { keep: 'onepiece-setup-keep', 'look 1280': 'onepiece-setup-look-1280',
+    'look 1440': 'onepiece-setup-look-1440', 'look 1920': 'onepiece-setup-look-1920', redraw: 'onepiece-setup-redraw',
+    keyboard: 'onepiece-setup-keyboard', stale: 'onepiece-setup-stale', 'cpu-first': 'onepiece-setup-cpu-first',
+    replay: 'onepiece-setup-replay' };
+
+/**
+ * L'ouverture de la partie de fixture du scénario `label` (la mise en place à jouer), sa page ouverte ; `from` est le rang
+ * d'où la partie reprend, 0 sur une copie neuve, un rang plus loin sur une copie déjà rejouée (`_fixture.js`).
+ */
+async function open(page, label) {
+    const { id, from } = await backTo(page, OPENINGS[label], label.replace(' ', '-'));
     await page.goto(`/sessions/${id}`);
 
-    return { id, board: page.locator('[data-op-board]') };
+    return { id, from, board: page.locator('[data-op-board]') };
 }
 
 async function shot(page, name) {
@@ -129,7 +132,7 @@ async function expectPosedLikeDirect(page, board) {
 test('premier ou second, puis garder : les mélanges, la main de départ, le journal, l’état posé égal au rendu direct', async ({
     page,
 }) => {
-    const { board } = await open(page, 3, 'keep');
+    const { board } = await open(page, 'keep');
     const look = await untilMulligan(page, board, { capture: true });
     await shot(page, 'op-setup-mulligan');
     const kept = await look.locator('.op-look__item .op-card').evaluateAll((cards) => cards.map((c) => c.dataset.id));
@@ -163,7 +166,7 @@ for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080]]) {
         page,
     }) => {
         await page.setViewportSize({ width, height });
-        const { board } = await open(page, 3, `look ${width}`);
+        const { board } = await open(page, `look ${width}`);
         const look = await untilMulligan(page, board);
         const m = await page.evaluate(() => {
             const box = (node) => node.getBoundingClientRect();
@@ -192,12 +195,12 @@ for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080]]) {
 }
 
 test('repiocher : cinq cartes nouvelles, le deck à 45, puis la Vie', async ({ page }) => {
-    const { board } = await open(page, 3, 'redraw');
+    const { board, from } = await open(page, 'redraw');
     const look = await untilMulligan(page, board);
     const before = await look.locator('.op-look__item .op-card').evaluateAll((cards) => cards.map((c) => c.dataset.id));
 
     await look.locator('[data-act="redraw"]').click();
-    await expect(board).toHaveAttribute('data-sequence', '4');
+    await expect(board).toHaveAttribute('data-sequence', String(from + 4));
     const deck = board.locator('[data-half="bottom"] [data-zone="deck"] .op-zone__n');
     await expect(deck).toHaveText('45');
     const after = await handIds(board);
@@ -210,7 +213,7 @@ test('repiocher : cinq cartes nouvelles, le deck à 45, puis la Vie', async ({ p
 });
 
 test('au clavier seul : la touche 1 pour jouer en premier, Entrée pour garder', async ({ page }) => {
-    const { board } = await open(page, 3, 'keyboard');
+    const { board } = await open(page, 'keyboard');
     const look = await untilMulligan(page, board, { keyboard: true });
     await expect(look.locator('[data-act="keep"]')).toBeFocused();
     await page.keyboard.press('Enter');
@@ -222,7 +225,7 @@ test('au clavier seul : la touche 1 pour jouer en premier, Entrée pour garder',
 test('un refus rendu : une réponse envoyée à un rang périmé (409), le message du serveur, l’état relu', async ({
     page,
 }) => {
-    const { board } = await open(page, 3, 'stale');
+    const { board, from } = await open(page, 'stale');
     const ask = board.locator('[data-ask] .op-side__ask[data-ask-kind="first_or_second"]');
     await expect(ask).toBeVisible();
     let rewritten = false;
@@ -232,7 +235,7 @@ test('un refus rendu : une réponse envoyée à un rang périmé (409), le messa
         await route.continue({ postData: JSON.stringify({ ...payload, seq: payload.seq - 1 }) });
     });
     await ask.locator('[data-answer="play_first"]').click();
-    await expect(board.locator('.op-bulle[role="alert"]')).toHaveText('This game is at sequence 1, not 0.');
+    await expect(board.locator('.op-bulle[role="alert"]')).toHaveText(`This game is at sequence ${from + 1}, not ${from}.`);
     expect(rewritten).toBe(true);
     await page.unroute('**/action');
     await expect(board.locator('.op-bulle')).toHaveCount(0);
@@ -244,7 +247,7 @@ test('un refus rendu : une réponse envoyée à un rang périmé (409), le messa
 });
 
 test('le tirage désigne le CPU : l’adversaire décide, puis le mulligan du joueur', async ({ page }) => {
-    const { board } = await open(page, 7, 'cpu-first');
+    const { board } = await open(page, 'cpu-first');
     await expect(board.locator('.op-banner')).toContainText('Your opponent wins the draw');
     await expect(board.locator('[data-ask] [data-ask-kind="opponent"]')).toBeVisible();
     await expect(board.locator('.op-banner')).toContainText('You play second');
@@ -256,7 +259,7 @@ test('le tirage désigne le CPU : l’adversaire décide, puis le mulligan du jo
 });
 
 test('relire un ancien rang ne joue rien et n’envoie rien', async ({ page }) => {
-    const { id, board } = await open(page, 3, 'replay');
+    const { id, from, board } = await open(page, 'replay');
     await expect(board.locator('[data-ask] .op-side__ask[data-ask-kind="first_or_second"]')).toBeVisible();
     const sent = [];
     page.on('request', (request) => {
@@ -264,8 +267,8 @@ test('relire un ancien rang ne joue rien et n’envoie rien', async ({ page }) =
             sent.push(request.url());
         }
     });
-    await page.goto(`/sessions/${id}?sequence=0`);
-    await expect(board).toHaveAttribute('data-sequence', '0');
+    await page.goto(`/sessions/${id}?sequence=${from}`);
+    await expect(board).toHaveAttribute('data-sequence', String(from));
     await expect(board.locator('[data-ask] .op-side__why')).toContainText('Read-only');
     await page.waitForTimeout(1500);
     await expect(board.locator('.op-banner, .op-anim-shuffle')).toHaveCount(0);
