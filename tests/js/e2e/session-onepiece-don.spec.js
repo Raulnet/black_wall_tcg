@@ -19,28 +19,26 @@
  * zone de Coût (`op-anim-move`), chaque DON!! qui la quitte (`op-anim-leave`), chaque DON!! qui se couche ou se
  * redresse, chaque languette posée sur une carte, avec la moitié du plateau et l'état de la DON!!. Puis le plateau
  * posé est comparé au rendu direct du même rang (`?sequence=`) : le bilan de la zone de Coût et le compte du deck DON!!.
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
 
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.15-captures';
-const ACCEPT = ['pay_cost', 'choose_target', 'apply_effect', 'choose_option', 'choose_value', 'reveal_trigger',
-    'resolve_first', 'no_block', 'no_counter', 'keep_hand', 'play_first', 'decline_replacement', 'discard_character'];
-const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
-    'choose_nothing', 'decline_replacement', 'keep_hand', 'play_first'];
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const KAIDO = 'purple_kaido_shimomon_11_12_2026';
-const ROBIN = 'robin_dalen_11_12_2026';
 
-const ADD_ACTIVE = { decks: [KAIDO, ACE], seed: 1, rank: 21, policy: 'accept' };
-const ADD_RESTED = { decks: [KAIDO, ACE], seed: 1, rank: 107, policy: 'accept' };
-const GIVE_RESTED = { decks: [ROBIN, ACE], seed: 3, rank: 27, policy: 'accept' };
-const BACK = { decks: [ACE, KAIDO], seed: 2, rank: 25, policy: 'accept',
+const ADD_ACTIVE = { fixture: 'onepiece-don-add-active' };
+const ADD_RESTED = { fixture: 'onepiece-don-add-rested' };
+const GIVE_RESTED = { fixture: 'onepiece-don-give-rested' };
+const BACK = { fixture: 'onepiece-don-back',
     // Le `DON!! −1` du CPU depuis sa zone de Coût : un seul `don`, de ses DON!! actives au deck DON!!.
-    zone: (projection) => projection.sequence > BACK.rank && !(projection.step?.partial ?? false)
+    zone: (projection) => !(projection.step?.partial ?? false)
         && dons(projection).length === 1 && dons(projection).every((one) => one.from === 'active'
             && one.to === 'don_deck' && one.seat === 1) };
 
@@ -108,97 +106,6 @@ const api = async (page, method, url, data) => {
     return body.data;
 };
 
-async function create(page, decks, seed, label) {
-    const ids = [await deckId(page, decks[0]), await deckId(page, decks[1])];
-    const created = await api(page, 'post', '/api/sessions', {
-        seats: [{ deck: ids[0], controller: 'human', name: `${TAG}op-don human` },
-            { deck: ids[1], controller: 'cpu', name: `${TAG}op-don cpu` }],
-        seed,
-        matchId: `${TAG}op-don ${label}`,
-    });
-
-    return created.sessionId;
-}
-
-function inOrder(projection) {
-    const lists = Object.values(projection.state.resolution?.current?.designated ?? {});
-    const rest = lists.find((list) => list.length === projection.awaiting.amount);
-
-    return rest ? `place_in_order:${rest.join(',')}` : null;
-}
-
-/** La politique `accept` de la 4.14 ; `used` porte les attaquants, les effets activés ce tour et les gestes refusés. */
-function answerOf(projection, used) {
-    const { awaiting: asked, legalActions: acts } = projection;
-    if (asked.kind === 'main') {
-        const play = acts.find((one) => one.kind === 'play_card');
-        const act = acts.find((one) => one.kind === 'activate_effect' && !used.has(one.id));
-        const attack = acts.find((one) => one.kind === 'declare_attack' && !used.has(one.designates[0]));
-        const pick = play ?? act ?? null;
-        if (pick) {
-            if (pick === act) {
-                used.add(act.id);
-            }
-
-            return pick.id;
-        }
-        if (attack) {
-            used.add(attack.designates[0]);
-
-            return attack.id;
-        }
-
-        return acts.find((one) => one.kind === 'end_main_phase').id;
-    }
-    if (asked.kind === 'attack_target') {
-        const leader = projection.state.seats[1].zones.leader[0].id;
-
-        return (acts.find((one) => one.designates?.[0] === leader) ?? acts[0]).id;
-    }
-
-    return ACCEPT.map((kind) => acts.find((one) => one.kind === kind && !used.has(one.id))).find(Boolean)?.id
-        ?? DECLINES.map((kind) => acts.find((one) => one.kind === kind)).find(Boolean)?.id
-        ?? acts[0]?.id ?? inOrder(projection);
-}
-
-/**
- * La partie jouée par les routes jusqu'au rang `until` (ou au premier rang dont la projection vérifie `until`) ; il
- * n'attend pas le joueur au rang `until`.
- */
-async function drive(page, id, until) {
-    let used = new Set();
-    let turn = null;
-    for (let guard = 0; guard < 3000; guard += 1) {
-        const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
-        expect(projection.outcome).toBeNull();
-        if (typeof until === 'function' && until(projection)) {
-            return projection;
-        }
-        if (projection.sequence === until) {
-            expect(projection.awaiting?.seat, 'le rang d’avant n’attend pas le joueur : la page joue le suivant')
-                .not.toBe(0);
-
-            return projection;
-        }
-        if (projection.state.turn !== turn) {
-            used = new Set();
-            turn = projection.state.turn;
-        }
-        if (projection.awaiting?.seat !== 0) {
-            await api(page, 'post', `/api/sessions/${id}/advance`, { seq: projection.sequence });
-            continue;
-        }
-        const actionId = answerOf(projection, used);
-        const response = await page.request.post(`/api/sessions/${id}/action`,
-            { data: { seq: projection.sequence, actionId } });
-        if (!(await response.json()).success) {
-            // Un geste refusé : retiré, la politique repasse.
-            used.add(actionId);
-        }
-    }
-    throw new Error('the rank never came');
-}
-
 /** La page ouverte, ses erreurs de console relevées — les images refusées exceptées (4.5). */
 async function open(page, id, errors, sequence = null) {
     page.on('console', (message) => {
@@ -228,15 +135,15 @@ const played = async (page, rank, kinds) => (await page.evaluate(() => window.__
 const dons = (served) => (served.step?.moves ?? []).filter((one) => one.kind === 'don');
 const halfOf = (seat) => (seat === 0 ? 'bottom' : 'top');
 
-/** Le rang `scenario.rank` joué par la page ouverte au rang d'avant : sa projection servie, puis le plateau posé. */
+/** Le rang d'après le point de la partie de fixture, joué par la page : sa projection servie, puis le plateau posé. */
 async function playRank(page, scenario, label, errors) {
-    const id = await create(page, scenario.decks, scenario.seed, label);
-    await drive(page, id, scenario.rank - 1);
+    const { id, from } = await backTo(page, scenario.fixture, label);
+    const rank = from + 1;
     const board = await open(page, id, errors);
     await expect.poll(async () => Number(await board.getAttribute('data-sequence')), { timeout: 120_000 })
-        .toBeGreaterThanOrEqual(scenario.rank);
+        .toBeGreaterThanOrEqual(rank);
 
-    return { id, board, served: await state(page, id, scenario.rank) };
+    return { id, board, rank, served: await state(page, id, rank) };
 }
 
 /** Le bilan de la zone de Coût d'une moitié et le compte du deck DON!!, tels que le plateau les montre. */
@@ -280,9 +187,9 @@ test('5.3.1 une DON!! ajoutée redressée par un effet : du deck DON!! vers la z
     page,
 }) => {
     const errors = [];
-    const { id, board, served } = await playRank(page, ADD_ACTIVE, 'add-active', errors);
+    const { id, board, rank, served } = await playRank(page, ADD_ACTIVE, 'add-active', errors);
     const move = onlyDon(served, 'don_deck', 'active', 0);
-    await expect.poll(async () => played(page, ADD_ACTIVE.rank, ['enter']), { timeout: 60_000, intervals: [50] })
+    await expect.poll(async () => played(page, rank, ['enter']), { timeout: 60_000, intervals: [50] })
         .toEqual([['enter', 'bottom', false]]);
     expect(move.count).toBe(1);
     await expect(board.locator('.op-log')).toContainText(`add ${move.count} DON!!`);
@@ -294,12 +201,12 @@ test('5.3.1 une DON!! ajoutée redressée par un effet : du deck DON!! vers la z
 test('5.3.1 une DON!! ajoutée épuisée par un effet : couchée d’emblée, à la fin de la zone', async ({ page }) => {
     test.setTimeout(900_000);
     const errors = [];
-    const { id, board, served } = await playRank(page, ADD_RESTED, 'add-rested', errors);
+    const { id, board, rank, served } = await playRank(page, ADD_RESTED, 'add-rested', errors);
     onlyDon(served, 'don_deck', 'rested', 0);
-    await expect.poll(async () => played(page, ADD_RESTED.rank, ['enter']), { timeout: 60_000, intervals: [50] })
+    await expect.poll(async () => played(page, rank, ['enter']), { timeout: 60_000, intervals: [50] })
         .toEqual([['enter', 'bottom', true]]);
     // Aucune DON!! ne se couche en route : elle entre couchée.
-    expect(await played(page, ADD_RESTED.rank, ['turn'])).toEqual([]);
+    expect(await played(page, rank, ['turn'])).toEqual([]);
     await expect(board.locator('.op-log')).toContainText('add 1 DON!!');
     await shot(page, 'op-don-add-rested');
     const again = await settled(page, id, served, 'bottom', errors);
@@ -310,9 +217,9 @@ test('5.3.1 une DON!! ajoutée épuisée par un effet : couchée d’emblée, à
 test('5.3.4 une DON!! épuisée donnée à son Leader : elle quitte les épuisées, la languette, la puissance servie',
     async ({ page }) => {
         const errors = [];
-        const { id, board, served } = await playRank(page, GIVE_RESTED, 'give-rested', errors);
+        const { id, board, rank, served } = await playRank(page, GIVE_RESTED, 'give-rested', errors);
         const move = onlyDon(served, 'rested', 'given', 0);
-        await expect.poll(async () => played(page, GIVE_RESTED.rank, ['leave', 'badge']),
+        await expect.poll(async () => played(page, rank, ['leave', 'badge']),
             { timeout: 60_000, intervals: [50] }).toEqual([['leave', 'bottom', true],
             ['badge', move.card, `DON!! ×${served.derived[move.card].don}`]]);
         await expect(board.locator('.op-log')).toContainText('rested DON!! to');
@@ -328,29 +235,30 @@ test('5.3.3 le `DON!! −1` du CPU : depuis sa carte (la languette s’efface), 
     async ({ page }) => {
         test.setTimeout(1_200_000);
         const errors = [];
-        const { id, served } = await playRank(page, BACK, 'back', errors);
+        const { id, rank, served } = await playRank(page, BACK, 'back', errors);
         const fromCard = onlyDon(served, 'given', 'don_deck', 1);
         const left = served.derived[fromCard.card]?.don ?? 0;
         // Plus aucune DON!! sur la carte : sa languette s'efface ; sinon elle descend au nombre servi.
-        await expect.poll(async () => played(page, BACK.rank, ['unbadge', 'leave']),
+        await expect.poll(async () => played(page, rank, ['unbadge', 'leave']),
             { timeout: 60_000, intervals: [50] }).toEqual(left > 0 ? [] : [['unbadge', fromCard.card]]);
         await expect.poll(async () => Number(await page.locator('[data-op-board]').getAttribute('data-sequence')),
-            { timeout: 60_000 }).toBeGreaterThanOrEqual(BACK.rank);
+            { timeout: 60_000 }).toBeGreaterThanOrEqual(rank);
         await shot(page, 'op-don-back-card');
         await settled(page, id, served, 'top', errors);
-        // Le même `DON!! −1` plus tard, depuis la zone de Coût : son rang trouvé sur une première partie de même graine,
-        // puis la page rouverte au rang d'avant le joue.
+        // Le même `DON!! −1` plus tard, depuis la zone de Coût : le second point de la même partie de fixture, une
+        // session à lui (ADR 0508) ; la page rouverte au rang d'avant le joue.
         await page.goto('about:blank');
-        const zone = (await drive(page, await create(page, BACK.decks, BACK.seed, 'back survey'), BACK.zone)).sequence;
-        await drive(page, id, zone - 1);
-        const board = await open(page, id, errors);
+        const { id: again, from } = await backTo(page, BACK.fixture, 'back-zone');
+        const zone = from + 1;
+        const board = await open(page, again, errors);
         await expect.poll(async () => Number(await board.getAttribute('data-sequence')), { timeout: 120_000 })
             .toBeGreaterThanOrEqual(zone);
-        const later = await state(page, id, zone);
+        const later = await state(page, again, zone);
+        expect(BACK.zone(later), 'le rang d’après le point est le `DON!! −1` depuis la zone de Coût').toBe(true);
         onlyDon(later, 'active', 'don_deck', 1);
         await expect.poll(async () => played(page, zone, ['leave', 'unbadge']),
             { timeout: 60_000, intervals: [50] }).toEqual([['leave', halfOf(1), false]]);
         await shot(page, 'op-don-back-zone');
-        await settled(page, id, later, 'top', errors);
+        await settled(page, again, later, 'top', errors);
         expect(errors).toEqual([]);
     });

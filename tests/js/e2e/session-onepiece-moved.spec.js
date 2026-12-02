@@ -21,28 +21,26 @@
  *
  * Un observateur posé avant le chargement note ce que l'écran joue : le tampon « KO! », la marque de position du
  * deck, chaque carte neuve dessinée dans une main ou une zone pendant le pas (de face ou de dos), le panneau.
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
 
-const BLACK = 'black_teach_sabotee_yp_11_08_2026';
-const KAIDO = 'purple_kaido_shimomon_11_12_2026';
-const KOALA = 'koala_hand_cream_11_10_2026';
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.13-captures';
-const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
-    'choose_nothing', 'decline_replacement', 'keep_hand', 'play_first'];
 
-const DRAW = { decks: [BLACK, KAIDO], seed: 6, rank: 9 };
-const MILL = { decks: [BLACK, KOALA], seed: 3, rank: 21 };
-const SEARCH = { decks: [BLACK, KOALA], seed: 5, rank: 21 };
-const KO = { decks: [BLACK, KOALA], seed: 2, rank: 71 };
-const BOTTOM = { decks: [LUFFY, ACE], seed: 2, rank: 13 };
-const FROM_TRASH = { decks: [BLACK, KOALA], seed: 6, rank: 110 };
+const DRAW = { fixture: 'onepiece-moved-draw' };
+const MILL = { fixture: 'onepiece-moved-mill' };
+const SEARCH = { fixture: 'onepiece-moved-search' };
+const KO = { fixture: 'onepiece-moved-ko' };
+const BOTTOM = { fixture: 'onepiece-moved-bottom' };
+const FROM_TRASH = { fixture: 'onepiece-moved-from-trash' };
 
 test.setTimeout(600_000);
 
@@ -88,85 +86,6 @@ const api = async (page, method, url, data) => {
     return body.data;
 };
 
-async function create(page, decks, seed, label) {
-    const ids = [await deckId(page, decks[0]), await deckId(page, decks[1])];
-    const created = await api(page, 'post', '/api/sessions', {
-        seats: [{ deck: ids[0], controller: 'human', name: `${TAG}op-moved human` },
-            { deck: ids[1], controller: 'cpu', name: `${TAG}op-moved cpu` }],
-        seed,
-        matchId: `${TAG}op-moved ${label}`,
-    });
-
-    return created.sessionId;
-}
-
-function inOrder(projection) {
-    const lists = Object.values(projection.state.resolution?.current?.designated ?? {});
-    const rest = lists.find((list) => list.length === projection.awaiting.amount);
-
-    return rest ? `place_in_order:${rest.join(',')}` : null;
-}
-
-/** La politique de la sonde : la première carte offerte, une attaque par attaquant et par tour, payer, refuser. */
-function answerOf(projection, attacked) {
-    const { awaiting: asked, legalActions: acts } = projection;
-    if (asked.kind === 'main') {
-        const play = acts.find((one) => one.kind === 'play_card');
-        const attack = acts.find((one) => one.kind === 'declare_attack' && !attacked.has(one.designates[0]));
-        if (play) {
-            return play.id;
-        }
-        if (attack) {
-            attacked.add(attack.designates[0]);
-
-            return attack.id;
-        }
-
-        return acts.find((one) => one.kind === 'end_main_phase').id;
-    }
-    if (asked.kind === 'attack_target') {
-        const leader = projection.state.seats[1].zones.leader[0].id;
-
-        return (acts.find((one) => one.designates?.[0] === leader) ?? acts[0]).id;
-    }
-    if (asked.kind === 'pay') {
-        return 'pay_cost';
-    }
-    if (asked.kind === 'discard_character') {
-        return acts.find((one) => one.kind === 'discard_character').id;
-    }
-
-    return DECLINES.map((kind) => acts.find((one) => one.kind === kind)).find(Boolean)?.id
-        ?? acts[0]?.id ?? inOrder(projection);
-}
-
-/** La partie jouée par les routes, avec la politique fixe, jusqu'au rang `until` ; il n'attend pas le joueur. */
-async function drive(page, id, until) {
-    let attacked = new Set();
-    let turn = null;
-    for (let guard = 0; guard < 3000; guard += 1) {
-        const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
-        expect(projection.outcome).toBeNull();
-        if (projection.sequence === until) {
-            expect(projection.awaiting?.seat, 'le rang d’avant n’attend pas le joueur : la page joue le suivant')
-                .not.toBe(0);
-
-            return projection;
-        }
-        if (projection.state.turn !== turn) {
-            attacked = new Set();
-            turn = projection.state.turn;
-        }
-        if (projection.awaiting?.seat !== 0) {
-            await api(page, 'post', `/api/sessions/${id}/advance`, { seq: projection.sequence });
-            continue;
-        }
-        await api(page, 'post', `/api/sessions/${id}/action`, { seq: projection.sequence,
-            actionId: answerOf(projection, attacked) });
-    }
-    throw new Error('the rank never came');
-}
-
 /** La page ouverte, ses erreurs de console relevées — les images refusées exceptées (4.5). */
 async function open(page, id, errors) {
     page.on('console', (message) => {
@@ -192,17 +111,17 @@ const state = async (page, id, sequence) => (await api(page, 'get',
     `/api/sessions/${id}/state${sequence ? `?sequence=${sequence}` : ''}`)).projection;
 const logTexts = (board) => board.locator('[data-log] .op-log__what').allTextContents();
 
-/** Le rang `scenario.rank` joué par la page ouverte au rang d'avant : sa projection servie, puis le plateau posé. */
+/** Le rang d'après le point de la partie de fixture, joué par la page : sa projection servie, puis le plateau posé. */
 async function playRank(page, scenario, label, errors) {
-    const id = await create(page, scenario.decks, scenario.seed, label);
-    await drive(page, id, scenario.rank - 1);
+    const { id, from } = await backTo(page, scenario.fixture, label);
+    const rank = from + 1;
     const board = await open(page, id, errors);
     await expect.poll(async () => Number(await board.getAttribute('data-sequence')), { timeout: 120_000 })
-        .toBeGreaterThanOrEqual(scenario.rank);
-    const served = await state(page, id, scenario.rank);
+        .toBeGreaterThanOrEqual(rank);
+    const served = await state(page, id, rank);
     expect(served.step.partial ?? false, 'un rang servi en entier').toBe(false);
 
-    return { id, board, served };
+    return { id, board, rank, served };
 }
 
 /** Le plateau posé : un rang que la page a fini de jouer, arrêtée sur la demande servie au joueur. */
@@ -216,7 +135,7 @@ async function settled(page, board, id) {
 
 test('5.1.1 piocher par un effet : la carte née sur le deck entre de face dans la main du joueur', async ({ page }) => {
     const errors = [];
-    const { id, board, served } = await playRank(page, DRAW, 'draw', errors);
+    const { id, board, rank, served } = await playRank(page, DRAW, 'draw', errors);
     const moves = served.step.moves.filter((one) => one.kind === 'move');
     expect(moves.map((one) => `${one.from.zone}>${one.to.zone}`)).toEqual(['deck>hand']);
     const number = served.state.seats[0].zones.hand.find((one) => one.id === moves[0].card).card;
@@ -226,7 +145,7 @@ test('5.1.1 piocher par un effet : la carte née sur le deck entre de face dans 
     await settled(page, board, id);
     const posed = await state(page, id);
     await expect(board.locator('[data-handbar="bottom"]')).toContainText(String(posed.state.seats[0].zones.hand.length));
-    expect(served.journal.some((line) => line.key === 'effect.draw' && line.sequence === DRAW.rank)).toBe(true);
+    expect(served.journal.some((line) => line.key === 'effect.draw' && line.sequence === rank)).toBe(true);
     expect(errors).toEqual([]);
 });
 
@@ -271,7 +190,7 @@ test('5.1.8 une recherche du CPU : la carte révélée entre dans la main advers
 
 test('5.2.1 un K.O. par un effet : le tampon « KO! » sur le Personnage du joueur, puis le Trash', async ({ page }) => {
     const errors = [];
-    const { id, board, served } = await playRank(page, KO, 'ko', errors);
+    const { id, board, rank, served } = await playRank(page, KO, 'ko', errors);
     const ko = served.step.moves.find((one) => one.kind === 'ko');
     expect(ko).toBeTruthy();
     await expect.poll(async () => (await played(page)).some((entry) => entry[0] === 'ko' && entry[1] === ko.card),
@@ -281,7 +200,7 @@ test('5.2.1 un K.O. par un effet : le tampon « KO! » sur le Personnage du joue
     await settled(page, board, id);
     await expect(board.locator(`[data-half="bottom"] [data-zone="chars"] .op-card[data-id="${ko.card}"]`))
         .toHaveCount(0);
-    expect(served.journal.some((line) => line.key === 'effect.ko' && line.sequence === KO.rank)).toBe(true);
+    expect(served.journal.some((line) => line.key === 'effect.ko' && line.sequence === rank)).toBe(true);
     expect(errors).toEqual([]);
 });
 

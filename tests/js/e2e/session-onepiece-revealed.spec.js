@@ -14,20 +14,21 @@
  *
  * Un observateur posé avant le chargement note ce que l'écran joue : le panneau « Revealed », chaque carte qui arrive
  * dans une main ou une zone pendant le pas (de face ou de dos), et chaque carte d'une main qui se retourne.
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
 
-const BLACK = 'black_teach_sabotee_yp_11_08_2026';
-const KOALA = 'koala_hand_cream_11_10_2026';
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.13.1-captures';
-const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
-    'choose_nothing', 'decline_replacement', 'keep_hand', 'play_first'];
 
-const CPU_SEARCH = { decks: [BLACK, KOALA], seed: 5, rank: 54 };
+const CPU_SEARCH = { fixture: 'onepiece-revealed-cpu-search' };
 
 test.setTimeout(600_000);
 
@@ -75,85 +76,6 @@ const api = async (page, method, url, data) => {
     return body.data;
 };
 
-async function create(page, decks, seed, label) {
-    const ids = [await deckId(page, decks[0]), await deckId(page, decks[1])];
-    const created = await api(page, 'post', '/api/sessions', {
-        seats: [{ deck: ids[0], controller: 'human', name: `${TAG}op-revealed human` },
-            { deck: ids[1], controller: 'cpu', name: `${TAG}op-revealed cpu` }],
-        seed,
-        matchId: `${TAG}op-revealed ${label}`,
-    });
-
-    return created.sessionId;
-}
-
-function inOrder(projection) {
-    const lists = Object.values(projection.state.resolution?.current?.designated ?? {});
-    const rest = lists.find((list) => list.length === projection.awaiting.amount);
-
-    return rest ? `place_in_order:${rest.join(',')}` : null;
-}
-
-/** La politique de la sonde : la première carte offerte, une attaque par attaquant et par tour, payer, refuser. */
-function answerOf(projection, attacked) {
-    const { awaiting: asked, legalActions: acts } = projection;
-    if (asked.kind === 'main') {
-        const play = acts.find((one) => one.kind === 'play_card');
-        const attack = acts.find((one) => one.kind === 'declare_attack' && !attacked.has(one.designates[0]));
-        if (play) {
-            return play.id;
-        }
-        if (attack) {
-            attacked.add(attack.designates[0]);
-
-            return attack.id;
-        }
-
-        return acts.find((one) => one.kind === 'end_main_phase').id;
-    }
-    if (asked.kind === 'attack_target') {
-        const leader = projection.state.seats[1].zones.leader[0].id;
-
-        return (acts.find((one) => one.designates?.[0] === leader) ?? acts[0]).id;
-    }
-    if (asked.kind === 'pay') {
-        return 'pay_cost';
-    }
-    if (asked.kind === 'discard_character') {
-        return acts.find((one) => one.kind === 'discard_character').id;
-    }
-
-    return DECLINES.map((kind) => acts.find((one) => one.kind === kind)).find(Boolean)?.id
-        ?? acts[0]?.id ?? inOrder(projection);
-}
-
-/** La partie jouée par les routes, avec la politique fixe, jusqu'au rang `until` ; il n'attend pas le joueur. */
-async function drive(page, id, until) {
-    let attacked = new Set();
-    let turn = null;
-    for (let guard = 0; guard < 3000; guard += 1) {
-        const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
-        expect(projection.outcome).toBeNull();
-        if (projection.sequence === until) {
-            expect(projection.awaiting?.seat, 'le rang d’avant n’attend pas le joueur : la page joue le suivant')
-                .not.toBe(0);
-
-            return projection;
-        }
-        if (projection.state.turn !== turn) {
-            attacked = new Set();
-            turn = projection.state.turn;
-        }
-        if (projection.awaiting?.seat !== 0) {
-            await api(page, 'post', `/api/sessions/${id}/advance`, { seq: projection.sequence });
-            continue;
-        }
-        await api(page, 'post', `/api/sessions/${id}/action`, { seq: projection.sequence,
-            actionId: answerOf(projection, attacked) });
-    }
-    throw new Error('the rank never came');
-}
-
 async function open(page, id, errors) {
     page.on('console', (message) => {
         const image = /\.(png|jpe?g|webp|gif)(\?|$)/i.test(message.location()?.url ?? '');
@@ -178,15 +100,15 @@ const state = async (page, id, sequence) => (await api(page, 'get',
     `/api/sessions/${id}/state${sequence ? `?sequence=${sequence}` : ''}`)).projection;
 
 async function playRank(page, scenario, label, errors) {
-    const id = await create(page, scenario.decks, scenario.seed, label);
-    await drive(page, id, scenario.rank - 1);
+    const { id, from } = await backTo(page, scenario.fixture, label);
+    const rank = from + 1;
     const board = await open(page, id, errors);
     await expect.poll(async () => Number(await board.getAttribute('data-sequence')), { timeout: 120_000 })
-        .toBeGreaterThanOrEqual(scenario.rank);
-    const served = await state(page, id, scenario.rank);
+        .toBeGreaterThanOrEqual(rank);
+    const served = await state(page, id, rank);
     expect(served.step.partial ?? false, 'un rang servi en entier').toBe(false);
 
-    return { id, board, served };
+    return { id, board, rank, served };
 }
 
 async function settled(page, board, id) {
