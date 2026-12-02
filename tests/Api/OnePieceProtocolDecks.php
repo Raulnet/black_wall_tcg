@@ -24,13 +24,14 @@ use Doctrine\ORM\EntityManagerInterface;
 /**
  * The fixture of the probe of one-piece E5/5.5 (`OnePieceHumanGames`): the game, the cards of the four real lists of
  * `Resources/Decks/` taken from the tracked corpus, and their decks — written inside a transaction rolled back after
- * each test, the technique of `OnePieceSessions`. The CardAst artefacts must be on disk (`make onepiece-ast-generate`).
+ * each test, the technique of `OnePieceSessions`; each class's `tearDown` calls `release()`. The CardAst artefacts
+ * must be on disk (`make onepiece-ast-generate`).
  *
  * @phpstan-require-extends \Symfony\Bundle\FrameworkBundle\Test\WebTestCase
  */
 trait OnePieceProtocolDecks
 {
-    private Connection $connection;
+    private ?Connection $connection = null;
 
     private ?Game $game = null;
 
@@ -46,14 +47,17 @@ trait OnePieceProtocolDecks
         $this->decks = $this->importDecks($this->game);
     }
 
-    protected function tearDown(): void
+    /**
+     * What each class's `tearDown` calls first (ADR 0459, 0466): the entities a game wrote let go, the transaction rolled
+     * back, the fixture released.
+     */
+    private function release(): void
     {
-        if ($this->connection->isTransactionActive()) {
+        $this->entityManager()->clear();
+        if (true === $this->connection?->isTransactionActive()) {
             $this->connection->rollBack();
         }
-        [$this->game, $this->decks] = [null, []];
-
-        parent::tearDown();
+        [$this->connection, $this->game, $this->decks] = [null, null, []];
     }
 
     private function game(): Game

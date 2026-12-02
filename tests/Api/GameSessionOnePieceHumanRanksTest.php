@@ -14,6 +14,7 @@ use App\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepNames;
 use App\Tests\Plugin\OnePieceCardGame\Service\GameSetup\Step\DraftRank;
 use App\Tests\Plugin\OnePieceCardGame\Service\GameSetup\Step\StepGenre;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
@@ -35,11 +36,23 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * card they name is public, a seat's deck hidden to the other seat whatever its cards are —, read twice the same, its
  * lines by their templates. The ranks this task leaves (a `[Counter]` « during this battle », the question 1 of
  * E5/5.2.3) stay `partial`.
+ *
+ * <a id="processus"></a>
+ * **Each test in a process of its own** (`RunTestsInSeparateProcesses`): `tests/Api` already peaks at 481 MB of its
+ * 512 without these games, and the memory they leave behind made `GameSessionOnePieceJournalPagesTest` exhaust it.
  */
+#[RunTestsInSeparateProcesses]
 final class GameSessionOnePieceHumanRanksTest extends WebTestCase
 {
     use OnePieceProtocolDecks;
     use OnePieceHumanSessions;
+
+    protected function tearDown(): void
+    {
+        $this->release();
+
+        parent::tearDown();
+    }
 
     /**
      * @return array<string, array{string, string, int, array<int, list<string>|null>}> the game, and for each rank the

@@ -8,6 +8,7 @@ use App\Tests\Plugin\OnePieceCardGame\Service\GameSetup\Step\ClosureMeasure;
 use App\Tests\Plugin\OnePieceCardGame\Service\GameSetup\Step\ClosureSurvey;
 use App\Tests\Plugin\OnePieceCardGame\Service\GameSetup\Step\DraftRecords;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
@@ -29,7 +30,12 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * <a id="un-rang"></a>
  * `ONEPIECE_HUMAN_RANK="<game>, rank <n>"` (a name the measure gives) writes that rank to `var/onepiece/human-rank
  * .json`: its fact, what each reader is served, and the two states where they differ — what the fiche relates of it.
+ *
+ * <a id="processus"></a>
+ * **Each test in a process of its own** (`RunTestsInSeparateProcesses`): `tests/Api` already peaks at 481 MB of its
+ * 512 without these games, and the memory they leave behind made `GameSessionOnePieceJournalPagesTest` exhaust it.
  */
+#[RunTestsInSeparateProcesses]
 final class GameSessionOnePieceHumanGamesTest extends WebTestCase
 {
     use OnePieceProtocolDecks;
@@ -37,9 +43,11 @@ final class GameSessionOnePieceHumanGamesTest extends WebTestCase
 
     private const string RECORDS = 'human-games';
 
-    public static function setUpBeforeClass(): void
+    protected function tearDown(): void
     {
-        (new DraftRecords(self::RECORDS))->clear();
+        $this->release();
+
+        parent::tearDown();
     }
 
     /** @return array<string, array{string, string, int, string}> */
@@ -56,6 +64,9 @@ final class GameSessionOnePieceHumanGamesTest extends WebTestCase
         string $policy,
     ): void {
         $game = sprintf('%s / %s #%d %s', $first, $second, $seed, $policy);
+        if (array_key_first(OnePieceHumanGames::played()) === $game) { // each test is its own process
+            (new DraftRecords(self::RECORDS))->clear();
+        }
         $survey = new ClosureSurvey();
         $read = 0;
         foreach ($this->ranks($this->played($first, $second, $seed, $policy), $game) as $rank) {
