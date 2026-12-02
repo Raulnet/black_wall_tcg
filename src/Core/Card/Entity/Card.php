@@ -8,6 +8,7 @@ use App\Core\Game\Entity\CardSet;
 use App\Core\Game\Entity\Classification;
 use App\Core\Game\Entity\Domain;
 use App\Core\Game\Entity\Game;
+use App\Plugin\CyberpunkTCG\Entity\CardCyberpunk;
 use App\Plugin\OnePieceCardGame\Entity\CardOnePiece;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Repository\CardRepository;
@@ -25,6 +26,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\DiscriminatorMap([
     'riftbound' => CardRiftbound::class,
     'one_piece' => CardOnePiece::class,
+    'cyberpunk_tcg' => CardCyberpunk::class,
 ])]
 abstract class Card
 {
