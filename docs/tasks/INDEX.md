@@ -2,6 +2,16 @@
 
 Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `make tasks-check` le vérifie dans `make docs-check`. La forme est dans [`.claude/DECOUPAGE.md`](../../.claude/DECOUPAGE.md) : d'une task, seul son en-tête d'une ligne est lu.
 
+## cyberpunk
+
+| Étape | Objectif | Tasks | README |
+|---|---|---|---|
+| E1 | chaque carte de Cyberpunk TCG est une ligne `cards` et sa ligne de plugin (CTI), rattachée à son Set, avec son image, importée de façon idempotente par `make db`. | 0/1 | [README](cyberpunk/E1-corpus/README.md) |
+
+### Cyberpunk — E1 : Corpus
+
+- [ ] [1.1](cyberpunk/E1-corpus/1.1-le-corpus-cyberpunk-ses-sets-et-ses-images.md) — Le corpus Cyberpunk, ses Sets et ses images · V1
+
 ## ecrans
 
 | Étape | Objectif | Tasks | README |
