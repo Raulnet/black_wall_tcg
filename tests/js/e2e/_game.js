@@ -250,9 +250,9 @@ export async function resumeStaged(page, name) {
  * qu'à la reconstruction (⚖️ n°2 de la task-22 — la reprise passe par le snapshot, jamais par un
  * rejeu), donc un manifeste absent ou muet sur ce nom ne se répare pas depuis un parcours.
  *
- * **Exportée** depuis la one-piece E6/4.38.1 : le manifeste ne nomme aucun jeu, mais `stagedState()` et
- * `resumeStaged()` attendent l'écran de Riftbound (`settle()`, `[data-turn-actions]`). Un écran d'un autre jeu lit
- * l'entrée ici et reprend l'état par ses propres gestes (`session-onepiece-idle.spec.js`, ADR 0064).
+ * **Exportée** : le manifeste ne nomme aucun jeu, mais `stagedState()` et `resumeStaged()` attendent l'écran de
+ * Riftbound (`settle()`, `[data-turn-actions]`). One Piece n'a plus de plateau pré-monté : ses scénarios partent de
+ * parties de fixture (`_fixture.js`, task 242).
  *
  * @param {string} name
  * @returns {{sessionId: number, sequence: number, seatIndex: number}}

@@ -72,8 +72,8 @@ export default defineConfig({
     //
     // **Le plateau One Piece, lui, se joue à plusieurs workers** (`make js-e2e-onepiece`, `--workers`
     // en ligne de commande, `WORKERS=4` par défaut) contre un `php -S` à autant de processus : chacun
-    // de ses scénarios monte SA partie et ne relit qu'elle, et aucun ne reprend un état pré-monté
-    // (task-241, qui le vérifie fichier par fichier). Ce réglage-ci reste celui de `js-e2e` et de
+    // de ses scénarios monte SA partie, ou revient au point d'une partie de fixture dont son worker a
+    // sa propre copie (`_fixture.js`, task 242), et ne relit qu'elle. Ce réglage-ci reste celui de `js-e2e` et de
     // `js-e2e-full`, donc de Riftbound et de tout le reste ; `fullyParallel` reste faux pour tous.
     workers: 1,
     fullyParallel: false,

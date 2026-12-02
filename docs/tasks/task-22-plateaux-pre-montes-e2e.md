@@ -147,6 +147,11 @@ parcours qui monte le sien.
 
 ### La contrainte de concurrence — vraie aujourd'hui par construction, à surveiller
 
+**One Piece n'a plus de plateau pré-monté depuis la task-242** : ses deux scénarios sont devenus des parties de
+fixture enregistrées dans le dépôt, que `make db-e2e` recopie une fois par worker sans les rejouer
+([task-242](task-242-les-scenarios-e2e-partent-d-un-snapshot-enregistre-en-fixture.md#tranche-1-livree)) ; ce
+dossier et `app:e2e:stage` ne portent plus que Riftbound, inchangé.
+
 `playwright.config.js` impose `workers: 1, fullyParallel: false` : la suite est sérielle, donc
 plusieurs fichiers peuvent reprendre des états de la **même** session sans se marcher dessus —
 chaque test rollback vers son point avant d'agir. **Cette sûreté est une propriété de la

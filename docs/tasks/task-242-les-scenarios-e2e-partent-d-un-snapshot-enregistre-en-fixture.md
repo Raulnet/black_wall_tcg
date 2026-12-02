@@ -2,6 +2,9 @@
 
 **Cadrée le 2026-12-02**, sur la décision de Raulnet du même jour ([ADR 0492](../adr/0492-un-scenario-e2e-part-d-un-snapshot-enregistre-en-fixture-cree-par-une-partie-reelle-il-ne-rejoue-pas-la-partie.md)) : « le test ne devrais pas à avoir besoin de rejouer toute la partie pour tester une action au tour 10 […] Le snapshot doit être créer via une Partie et sauvegarder en Fixture pour être charger au debut des test. » **Task d'OUTILLAGE de test**, affectée à `opus-moteur` en worktree, en deux tranches : le mécanisme et un pilote d'abord, **puis l'agent s'arrête et rend la mesure**. **Elle dépend de la [E5/5.4](one-piece/E5-moteur/5.4-une-partie-sous-une-graine-nulle-les-tirages-et-les-reponses-declares.md)** ([ADR 0493](../adr/0493-une-partie-one-piece-se-cree-sous-une-graine-nulle-avec-des-pioches-declarees-pour-les-fixtures-des-tests.md)) : la partie qui produit une fixture se crée sous une graine nulle, ses pioches et ses réponses déclarées — elle est écrite pour atteindre la position voulue, pas cherchée parmi des graines.
 
+**Statut : en cours** — la [tranche 1](#tranche-1-livree) est livrée le 2026-12-02 ; la tranche 2 se décide sur sa
+[mesure](#mesures).
+
 ## Le fait qui la fonde
 
 142 scénarios One Piece dans 39 fichiers, 35 à 45 minutes à quatre workers ([task 241](task-241-l-e2e-one-piece-a-quatre-workers.md)). Chaque scénario joue sa partie depuis le début pour atteindre sa position ; les plus lents la jouent deux fois (`survey()` puis la partie jouée) : `session-onepiece-values` 9,5 min, `-request` 8,0, `-end-turn` 7,9, `-don` 5,2, `-sixth` 5,1, `-battle-effect` 9 scénarios. Un changement du moteur ou du CPU déplace ces parties (57 sur 70 à la E5/4.24.1) et casse des scénarios qui ne testaient pas ce changement. Les deux plateaux pré-montés de la nulle (`tests/js/e2e/scenarios/onepiece-idle-*.json`, `app:e2e:stage`) sont rejoués par le moteur à chaque `make db-e2e` : ils ne rejouent pas la partie dans le test, mais ils bougent encore avec le moteur.
@@ -380,3 +383,315 @@ servir un test et que l'agent s'arrête en nommant ce qui manque — c'est ce qu
 - Les 15 « à vérifier », chacun tranchable par une lecture de son rang (`?sequence=`) sur une partie jouée.
 - Que les deux plateaux de la nulle (`idle`) et les parties à graine se rejouent en partie déclarée aux mêmes points.
 - La taille d'une partie de fixture dans le dépôt (tous ses rangs, ou ses points seuls) : livrable 3, non commencé.
+
+## Tranche 1 — livrée
+
+<a id="tranche-1-livree"></a>
+
+Livrée le 2026-12-02 sur `3561e39c`, branche `task-242-t1`, par `opus-moteur` en worktree. Le Core porte l'outil et le
+chargement sans nommer de jeu ; One Piece porte sa porte de copie ; les scénarios portent leurs parties.
+
+| Livrable | Ce qui le tient |
+|---|---|
+| 1 — le relevé | [plus haut](#releve), commité avant le code |
+| 2 — l'outil qui crée une fixture | `app:e2e:fixture:record` (`src/Command/RecordE2eFixturesCommand.php`, `src/Core/Session/Fixture/E2eFixtureRecorder.php#enregistrer`), `make e2e-fixtures [SLUG=…]` |
+| 3 — le chargement et le retour au point | `app:e2e:fixture:load` (`E2eFixtureLoader#charger`) dans `make db-e2e`, la porte `OnePieceE2eFixtures::copy()` (`#porte-de-copie`), `tests/js/e2e/_fixture.js` (`backTo`, `rewind`) |
+| 4 — le garde de relecture | `tests/Plugin/OnePieceCardGame/Service/GameSetup/OnePieceE2eFixturesTest.php#garde-de-relecture`, `tests/Core/Session/Fixture/E2eFixtureFileTest.php` |
+| 5 — la régénération | `make e2e-fixtures` : rejoue chaque déclaration, s'arrête sur le premier point qui ne tient plus et laisse le fichier intact |
+| 6 — le pilote | `session-onepiece-values` (5 scénarios), `session-onepiece-battle-effect` (10), les scénarios 2 et 3 de `session-onepiece-idle` ; le staging One Piece est sorti de `make db-e2e` |
+| 7 — la mesure et l'arrêt | [Mesures](#mesures), [la carte](#carte) |
+
+### Une partie de fixture
+
+<a id="partie-de-fixture"></a>
+
+**Un fichier par partie, `tests/js/e2e/fixtures/{slug}.json`** (`E2eFixtureFile#fichier`), en deux moitiés :
+
+- **la définition** : le jeu (`game`), les listes (`decks`, par nom), les sièges (`seats`, l'humain par son compte
+  `player`), la `declaration` (opaque au Core : tirages et réponses du siège CPU, E5/5.4), les gestes du siège humain
+  (`acts`, une suite de `[siège, identifiant]` rejouée par `GameSessionPlayService::apply()`), les **points nommés**
+  (`points` : `name`, `rank`, `seat`, `expect` affirmé sur la projection du rang, `then` sur celle du rang suivant — le
+  rang que la page jouera) et `harvestedFrom` ;
+- **l'enregistrement**, écrit par l'outil seul : `record.provenance` (révision du dépôt, date, versions du contrat
+  d'état, dernier rang joué, pourquoi la partie s'est arrêtée), `record.points` (l'état de chaque point, sa version,
+  son tour, sa phase), `record.sizes` (les deux formes, mesurées), et `fingerprint`, l'empreinte SHA-256 de tout le
+  reste.
+
+**La partie se joue jusqu'au bout de sa déclaration** : `advance()` tant qu'un pas revient, le geste humain suivant
+sinon ; après le dernier geste, le premier pas que la déclaration ne couvre plus (`undeclared`) termine
+l'enregistrement et est noté dans `provenance.end`. Un refus avant le dernier geste est un défaut de la définition. Les
+points sont affirmés sur la partie rejouée : un point qui ne tient plus arrête la commande, rien n'est réécrit.
+
+**D'où viennent les seize déclarations** : chacune est **relevée** sur la partie à graine que l'ancien scénario jouait
+par les routes, par `tools/e2e/onepiece/declaration-from-session.php` (PDO, aucune écriture) — l'ordre de chaque deck
+après son mélange, le siège interrogé, chaque repioche, les réponses du CPU (`session_decisions.detail.answers`) et les
+gestes du joueur. Un ordre déclaré nomme des numéros et le moteur prend la première copie restante : deux copies d'une
+carte peuvent changer d'identité, et le script rejoue ce choix pour renommer les identités des réponses. Rejouées
+déclarées, les seize parties atteignent le même dernier rang que leur partie à graine (à un rang près, le pas imposé
+que la page n'avait pas encore demandé) et tous leurs points tiennent. `harvestedFrom` nomme la session et la graine.
+
+### Charger, et revenir au point
+
+<a id="charger-et-revenir"></a>
+
+`make db-e2e` lance `app:e2e:fixture:load --copies=$(E2E_FIXTURE_COPIES)` (= `WORKERS`, 4) après `app:e2e:stage` :
+**chaque point nommé de chaque fixture est recopié une fois par worker**, par la porte du plugin, comme le rang 0 d'une
+session neuve, sa déclaration avec lui ; `var/e2e-fixtures.json` dit `{slug: {points: {nom: {sessions, sequence, rank}}}}`.
+Un scénario prend la session de **son** worker (`test.info().parallelIndex`), y revient par
+`POST /api/sessions/{id}/rollback` **avant** d'ouvrir la page (`409 ALREADY_AT_TARGET` = déjà au point, toléré là
+seul), puis la page joue : les réponses du CPU et les tirages sont ceux de la déclaration, que `draws` et
+`policyPicks` de l'état reprennent au point (E5/5.6). Rien n'est rejoué au chargement : 17 points × 4 copies = 68
+sessions écrites en quelques secondes.
+
+**Un point, une session** (`E2eFixtureCopy#un-point-une-session`) — c'est l'[écart 1](#ecarts) : le journal One Piece
+remonte les rangs et suit `rolled_back_from` vers le rang recopié (`OnePieceJournal::walk()`), qui doit exister dans la
+session. Rangés à la suite dans une seule session, les points devraient soit porter tous les rangs qui les précèdent,
+soit prétendre recopier un rang qu'ils ne recopient pas ; posé en rang 0, un point ouvre sa session (pas `origin`, journal
+vide au point) et son rang dans la partie enregistrée reste dans le fichier et le manifeste. Deux scénarios d'un même
+point partagent sa session et y reviennent chacun ; deux points d'une même partie (`onepiece-battle-kaido-robin` :
+`blockPower` au rang 151, `attackMine` au rang 160) partagent la déclaration.
+
+**La porte de copie, réservée à l'e2e** (ADR 0505) : `OnePieceE2eFixtures::copy()` refuse toute base dont le nom ne
+finit pas par `_e2e` — l'e2e tourne en `dev` comme le développement (le stockage de session `mock_file` de `when@test`
+ferait perdre sa connexion au navigateur), et **la seule chose qui le distingue aujourd'hui est sa base**,
+`black_wall_tcg_e2e`. Le garde PHP le tient dans l'environnement `test` (base `…_test`). C'est une lecture, l'autre
+étant un environnement à part : [question 1](#questions).
+
+**La création reste sous `APP_ENV=test`** (ADR 0495, 0498) : `make e2e-fixtures` reconstruit une base à elle,
+`black_wall_tcg_fixture` (`…_fixture_test` par le suffixe de `when@test`) — celle des tests PHP n'a ni le corpus One
+Piece ni ses listes, et ses tests créent le jeu eux-mêmes — puis rejoue les définitions.
+
+### Le garde de relecture, et ce que coûte une montée du contrat d'état
+
+<a id="garde"></a>
+
+Sans jouer une partie, `OnePieceE2eFixturesTest` tient : l'empreinte de chaque fixture (retouchée à la main, elle
+rougit en nommant `make e2e-fixtures SLUG=…`, et `app:e2e:fixture:load` la refuse avant toute écriture) ; chaque point
+relu par `GameStateVersion::read()` sous le contrat courant, chacun de ses numéros au corpus suivi, et projeté pour les
+deux sièges par `GameSessionPlayService::project()` ; la porte refusée hors de la base de l'e2e.
+
+**Une montée du contrat d'état coûte une régénération**, pas une migration : `make e2e-fixtures` rejoue les seize
+déclarations sous le moteur courant en 47,4 s (base comprise) et réaffirme chaque point. Migrer un état enregistré
+reviendrait à écrire un état que le moteur n'a pas produit. **Le garde proposé est l'empreinte** (une lecture, moins
+d'une seconde) ; la relecture par rejeu est `make e2e-fixtures` elle-même, 47 s, et elle seule dit qu'un changement du
+moteur ou du CPU a déplacé une position — la question de la lancer en garde (avant merge, ou à chaque task moteur) est
+la [question 3](#questions).
+
+### Le pilote
+
+<a id="pilote"></a>
+
+- **`session-onepiece-values`** : `survey()` et la seconde partie conduite jusqu'au rang d'avant disparaissent ; chaque
+  scénario revient au `point` de sa fixture et la page joue le rang affirmé, le premier après le point qui sert `at`.
+  `reach()` attend la retombée (`ends`) jouée par la page ; si la page s'arrête sur une demande au joueur, la politique
+  conduit par les routes jusqu'à elle, puis **revient au rang d'avant** (`rewind`) et la page rouverte la joue — un
+  retour arrière dans la partie au lieu d'une seconde partie.
+- **`session-onepiece-battle-effect`** : chaque sous-cas revient à son point (le nom du sous-cas) ; `mainTwoCards`, qui
+  comparait le rang joué par la page à celui de la partie de relevé, joue d'abord le rang par les routes depuis le point,
+  puis revient au point et le fait jouer à l'écran : la comparaison est gardée.
+- **`session-onepiece-idle`**, scénarios 2 et 3 : les deux plateaux pré-montés sont devenus deux parties de fixture,
+  relevées sur leurs sessions de staging ; `scenarios/onepiece-*.json` est retiré, `app:e2e:stage` ne monte plus que
+  Riftbound, inchangé.
+- **Aucune affirmation retirée** ; `retries: 0`. Le garde de la E6/4.38.1 (`e2e-onepiece-staged.test.js`) est remplacé
+  par `tests/js/unit/e2e-onepiece-fixtures.test.js` : aucun plateau One Piece ne reste, chaque fixture a ses points, son
+  enregistrement et un scénario qui la nomme, la copie suit le worker.
+
+### Ce qui est vérifié sur le pilote, et non plus déduit
+
+<a id="verifie"></a>
+
+- **Un `422` traversé par la page rougit un scénario par la console** (déduit au [relevé](#releve-boucle), constaté) :
+  la déclaration d'une copie de `onepiece-values-power` amputée de ses réponses CPU, la page ouverte au point envoie
+  `/advance` (200, puis 422 `undeclared`) et la console reçoit « Failed to load resource: the server responded with a
+  status of 422 (Unprocessable Content) », que le filtre des pilotes ne retire pas.
+- **Les sept « à vérifier » des pilotes**, tranchés par le siège actif au point (`state.activeSeat`, lu sur la partie
+  à graine, constaté) :
+
+  | scénario | au point | catégorie |
+  |---|---|---|
+  | `values` coût −3 | tour 9, au joueur ; la retombée est l'`expire` de sa fin de tour, la page continue au tour du CPU | CPU-en-passant |
+  | `values` `[Jouée]` annulés | tour 1, au joueur ; `findRank` conduit au tour 2 du CPU, la marque est lue sur un de ses rangs | CPU-en-passant |
+  | `battle-effect` rest | tour 4, au CPU (il attaque) | CPU-en-passant |
+  | `battle-effect` blockPower | tour 9, au CPU | CPU-en-passant |
+  | `battle-effect` onKo | tour 8, au CPU : le K.O. vient de son attaque | CPU-en-passant |
+  | `battle-effect` heldEnd | tour 6, au CPU ; la demande de l'effet au joueur, puis le combat levé | CPU-en-passant |
+  | `battle-effect` damageResumed | tour 3, au joueur | rien |
+
+  Aucun n'a rencontré de réponse hors déclaration : les dix-huit scénarios passent sans un `422`.
+
+## Mesures
+
+<a id="mesures"></a>
+
+Rejouées dans le worktree, pile Docker `t242` (`compose.worktree.yaml` non suivi, par `COMPOSE_FILE`, aucun port
+publié) ; worktree neuf : `make vendor-install`, `make ast-generate`, `riftbound:index:build`,
+`make onepiece-ast-generate`, `make db-test`, `riftbound:effects:coverage`, `make js-install`, `make db-e2e`. Machine
+de 16 cœurs, une autre session au travail sur la machine. « Avant » est le code de `3561e39c`, « après » celui de cette
+tranche.
+
+**Les deux fichiers seuls** (`make js-e2e ARGS=e2e/session-onepiece-….spec.js`, en série, un worker, port 8001) :
+
+| fichier | avant | après | écart |
+|---|---|---|---|
+| `session-onepiece-values` (5 scénarios) | 449,2 s (7,5 min) | 94,6 s (1,6 min) | −354,6 s, ÷ 4,7 |
+| `session-onepiece-battle-effect` (10) | 946,0 s (15,7 min) | 75,0 s (1,2 min) | −871,0 s, ÷ 12,6 |
+| `session-onepiece-idle` (3, dont 2 passés aux fixtures) | 80,5 s | 78,3 s | −2,2 s (le scénario 1, 56 s, joue toujours depuis l'ouverture) |
+
+Les trois fichiers ensemble, passages 2 à 5 : 217,3 · 218,4 · 217,9 · 218,6 s, 19 verts chacun.
+
+**Dans `make js-e2e-onepiece`** (quatre workers, port 8002) — somme des durées des tests de chaque fichier, et mur du
+passage :
+
+| | avant (1 passage) | après, passage 1 | après, passage 2 |
+|---|---|---|---|
+| `session-onepiece-values` | 429,9 s (7,2 min) | 87,3 s (1,5 min) | 83,3 s (1,4 min) |
+| `session-onepiece-battle-effect` | 1 740,2 s (29,0 min) | 74,4 s (1,2 min) | 74,7 s (1,2 min) |
+| `session-onepiece-idle` | 78,8 s | 79,4 s | 79,5 s |
+| tous les tests, sommés | 163,2 min | 134,8 min | 136,8 min |
+| verts / scénarios | 159 / 159 | 159 / 159 | 159 / 159 |
+| mur | **45,1 min** (2 708 s) | **34,5 min** (2 070 s) | **34,9 min** (2 099 s) |
+| charge (début → fin) | 0,87 → 1,20 | 1,81 → 3,91 | 3,91 → 3,32 (la suite PHP `engine` tournait) |
+
+« Avant » se joue sur le worktree, les trois fichiers de `3561e39c` remis en place et leurs deux plateaux pré-montés
+remontés par `make e2e-stage`, puis rendus. **Le mur ne descend que de 10,6 min pour 28,4 min de tests en moins** : il
+est désormais borné par `session-onepiece-trigger-ranks`, 41 à 44 min de tests à lui seul (contre 7 à 8 pour
+`end-turn`, le suivant), et `battle-effect`, qui jouait ses dix tests en parallèle sur les quatre workers, n'y prend plus
+que 1,2 min.
+
+**`make db-e2e`** : 177,8 s avant (worktree neuf, premier passage, cache froid), 154,2 et 156,1 s après (cache chaud) —
+l'écart n'est pas à machine égale ; ce qui a changé dans la cible est connu : le staging One Piece retiré (2 parties,
+17 et 23 pas) et `app:e2e:fixture:load` ajouté (68 sessions recopiées, rien de joué).
+
+**`make e2e-fixtures`** (les seize parties, base comprise) : 47,4 s.
+
+**La taille des fixtures dans le dépôt** (`record.sizes`, mesurée par l'outil sur chaque partie rejouée) :
+
+| forme | 16 parties, 17 points |
+|---|---|
+| les points nommés seuls (la forme livrée), les fichiers entiers | **699 946 octets** (36 à 77 Ko par fichier, dont ~26 Ko par point) |
+| tous les rangs jusqu'au dernier joué, et leurs lignes de journal | **50 709 165 octets** (0,47 à 6,08 Mo par partie) |
+
+**Les gardes** :
+
+| garde | résultat |
+|---|---|
+| le pilote seul, cinq fois de suite | **vert 5/5** : passage 1 fichier par fichier (6 + 11 + 4), passages 2 à 5 les trois fichiers ensemble, 19 verts chacun |
+| le pilote dans `make js-e2e-onepiece`, deux fois | **vert 2/2** : 159/159 chaque passage, dont les 18 du pilote |
+| l'ordre mélangé | **vert** : les dix-huit scénarios un par un, dix-sept invocations dans l'ordre `battle-effect:420, values:440, idle:223, battle-effect:361, values:342, battle-effect:456, idle:205, values:395, battle-effect:383, battle-effect:334, values:416, battle-effect:430, idle:162, battle-effect:350, values:372, battle-effect:445, battle-effect:370` — `blockPower` (361) avant `attackMine` (350), sur la même partie ; chacun revient à son point sur des sessions laissées par les passages d'avant |
+| une fixture changée à la main | **rouge** : un `turn` de `onepiece-values-power` passé de 3 à 4, `OnePieceE2eFixturesTest` rend deux erreurs « Fixture « onepiece-values-power » : son empreinte ne correspond plus à son contenu (retouchée à la main ?) — régénérer par `make e2e-fixtures SLUG=onepiece-values-power` » ; le fichier rendu, vert |
+| `make test ARGS="…OnePieceE2eFixturesTest.php tests/Core/Session/Fixture"` | vert, 8 tests, 79 assertions |
+| `make test SUITE=engine` | vert, 4 959 tests, 101 070 assertions (45 min 21 s) |
+| `make test SUITE=core` | 3 684 tests, **1 échec, étranger et connu** : `NoStaticDataTest` → `OnePieceDerivedValuesTest.php:28` ; 3 PHPUnit Notices, déjà là au premier passage, hors des fichiers de la tranche. Un premier passage avait rendu deux échecs de plus, de cette tranche (`DraftGuardTest`, `OnePieceDeclaredGamesTest`), corrigés en T3 |
+| `make js` | vert, 763 tests (le nouveau garde compris) |
+| `make stan` | vert, aucune erreur ; `phpstan-baseline.neon` inchangé |
+| `make cs-check` | vert, 0 fichier sur 3 133 |
+| `make test-suites-check` | vert : engine 4 959, cardast 509, deck 853, core 3 684, somme 10 005 |
+| `make docs-check` | vert : contexte ok, 4 364 ancres, 0 cassée, `INDEX.md` à jour |
+
+## La carte des parties de fixture
+
+<a id="carte"></a>
+
+**La règle qui la cadre** (ADR 0499, 0500, 0501, 0505) : l'e2e ne joue qu'**une** partie en entier — deux sièges CPU,
+deux listes définies, une graine entière dédiée, du mulligan à la victoire, moins de quinze tours par joueur, la borne
+étant une sécurité ; tout autre scénario part d'un point d'une partie de fixture ; **une partie porte une suite** : deux
+scénarios qui reviennent au même point et y attendent ensuite des réponses du CPU différentes demandent deux parties.
+Deux scénarios qui n'attendent **rien** du CPU après leur point partagent la partie, quels que soient leurs gestes.
+
+**Ce qu'elle est** : une proposition **déduite du [relevé](#releve-compte)** et de la mesure du pilote, aucun des 37
+fichiers n'ayant été rejoué ; chaque partie se relèvera, comme celles du pilote, sur la partie à graine que son fichier
+joue aujourd'hui, et chaque point s'affirmera à l'enregistrement.
+
+| fichier | scén. | parties de fixture proposées, et leurs points | scénarios qui y reviennent |
+|---|---|---|---|
+| `drag-don`, `engage`, `arrange`, `give-don`, `play`, `journal`, `turn`, `skip` (Ace contre Luffy, graine 7) | 5 + 6 + 3 + 3 + 4 + 4 + 3 + 3 | **`ace-luffy-7-main-t2`**, point `main` du tour 2 au joueur ; **`…-fin-t2`** (le joueur finit son tour, le tour 3 du CPU), **`…-don-1`** et **`…-don-2`** (une ou deux DON!! données puis la fin du tour), **`…-tour1-cpu`** (le retour au tour 1 du CPU pendant un paiement) | les 22 « rien » du groupe au premier point ; `journal` « ↓ N new », `skip` « saut au bouton », `play` T4 au deuxième ; `turn` 3 et `give-don` T1 aux troisième et quatrième ; `rewind` paiement au cinquième — **5 parties** |
+| `setup`, `card-menu`, `tools`, `concede`, `end-turn`, `attack`, `rewind`, `backs`, `attacked` (Ace contre Luffy, graine 3) | 9 + 4 + 1 + 2 + 2 + 5 + 3 + 1 + 3 | **`ace-luffy-3-ouverture`**, points `first_or_second` au joueur et `mulligan` au joueur ; une partie par réponse du CPU affirmée ensuite : **`…-garder`** et **`…-repiocher`** (la repioche du CPU), **`…-cpu-premier`** (le tirage désigne le CPU, son tour 1), **`…-attaque-t3`** (point `main` du tour 3 : l'attaque Leader contre Leader, son Blocage et son Contre), **`…-fin-t1`** (`end-turn` 1 : le tour du CPU) | `card-menu` ×2, `tools`, les trois mulligans mesurés de `setup` et `concede` 1 aux points d'ouverture ; `attack` clic, glisser et clavier (un même geste, une même suite) au point du tour 3 ; `backs`, `attacked` T2, `rewind` 1 et 3 à leurs branches — **6 parties** ; `attack` Personnage contre Personnage (graine 7, tour 8) : **1 partie** de plus |
+| `trigger-ranks` | 14 | une partie par paire de listes et par branche : les 5 « rien » sur 2 parties, chacun des 5 CPU (affirmation ou en passant) et des 4 « à vérifier » sur la sienne | ≤ 11 parties |
+| `request` | 7 | les 5 « rien » sur une partie (point par scénario), OP18-014 « Choose nothing » et le remplacement d'OP17-095 sur une chacun | 3 |
+| `activate`, `event`, `counter`, `stage`, `unseen`, `moved`, `effect`, `detail`, `effect-text`, `sixth`, `look`, `pile`, `replace`, `don`, `trigger`, `damage`, `idle` (le scénario 1), `revealed` | 5 + 4 + 3 + 4 + 4 + 6 + 4 + 4 + 2 + 2 + 2 + 2 + 2 + 4 + 4 + 3 + 1 + 1 | une partie par fichier pour ses « rien », plus une par scénario qui attend ensuite une réponse du CPU différente (`trigger` T1/T2 et T3/T4, `counter` T1, `replace` appliquer/refuser, `damage` T1/T2/T3, `pile` 1/2, `moved` ×3, `effect` `[En attaquant]`, `event` T3, `sixth`, `unseen` EB05-010, `don` T4, `revealed`, `idle` 1) | ≈ 40 parties |
+| `board` | 1 | **la partie entière** de l'ADR 0501, ou sa voisine (voir plus bas) | — |
+| `session-new-onepiece` | 1 | aucune : la session se crée **par le formulaire** | — |
+
+**Le compte** : ≈ 66 parties de fixture pour les 37 fichiers (5 + 7 + ≤ 11 + 3 + ≈ 40) ; à 4 copies par point, ~300
+sessions recopiées par `make db-e2e`, quelques secondes ; à ~40 Ko par partie, ~2,5 Mo dans le dépôt. La forme « tous
+les rangs » en coûterait ~200 Mo.
+
+**La partie entière** : aucun scénario d'aujourd'hui ne la joue telle que l'ADR 0501 la fixe. Le plus proche est
+**`session-onepiece-end-turn` `@long`** — une partie jouée jusqu'au bout (graine 3, Ace contre Luffy), mais un humain
+contre un CPU, sans borne de tours ; **`session-onepiece-board`** est le seul CPU contre CPU, mais il s'arrête après
+cinq tours. La partie entière de la tranche 2 est `board` prolongé jusqu'à la victoire, sa graine choisie dans la borne.
+
+**Ce qui sortirait de l'e2e si la partie entière n'a plus de siège humain, et ce qui le couvrirait** :
+
+| ce qui ne se jouerait plus à l'écran | aujourd'hui dans | la fixture qui le couvrirait |
+|---|---|---|
+| la création d'une session par le formulaire | `session-new-onepiece` | aucune : un scénario qui crée la session et s'arrête à l'ouverture, sans la jouer — il ne joue pas une partie en entier, la règle de l'ADR 0499 n'en est pas touchée |
+| le choix « premier ou second » par le joueur | `setup` (« au clavier », le choix du joueur) | `ace-luffy-3-ouverture`, point `first_or_second` au joueur |
+| le mulligan joué à la main (garder, repiocher) | `setup`, `card-menu`, `concede` 1, `backs` | `ace-luffy-3-ouverture`, point `mulligan` au joueur ; ses branches `…-garder` et `…-repiocher` pour la repioche du CPU qui suit |
+| l'écran de fin d'une victoire ou d'une défaite du joueur | `end-turn` `@long`, `concede` | une partie de fixture dont le point est le rang d'avant le dernier coup (le Dégât qui vide la Vie), et `concede` depuis un point quelconque |
+
+## Écarts au cadrage
+
+<a id="ecarts"></a>
+
+1. **Un point, une session**, et non une partie chargée une fois où chaque scénario revient à son point : le journal
+   One Piece exige que le rang qu'un état recopie existe dans la session (`#charger-et-revenir`). Le dépôt porte une
+   partie par fichier, ses points nommés ; la base en porte une session par point et par worker. Deux points d'une même
+   partie partagent la déclaration (`onepiece-battle-kaido-robin`).
+2. **Un contrat optionnel du Core** de plus, `E2eFixtureGameInterface` (`supports`, `start`, `copy`), pour que l'outil
+   et le chargement ne nomment aucun jeu : la classe du plugin qui l'implémente porte la **porte de copie** (la seule
+   écriture neuve) et un `start()` qui délègue à la fabrique de la E5/5.4. **Une méthode de plus à cette fabrique**,
+   `OnePieceDeclaredGames::startStored()` (trois lignes : la forme stockée relue par `Declaration::fromArray()`, puis
+   `start()`) : la porte ne peut nommer aucune classe `#[Draft]` sans être une porte de siège (`DraftGuardTest`), et
+   `OnePieceDeclaredGamesTest` compte désormais `OnePieceE2eFixtures` parmi les fichiers qui nomment la fabrique.
+   Aucune ligne sous `Game/`, aucun changement de ce que le moteur joue.
+3. **Les déclarations sont relevées, pas écrites à la main** : sur les parties à graine que les fichiers jouaient,
+   par un script d'auteur (`tools/e2e/onepiece/`). La partie de fixture est déclarée et ne cherche aucune graine ; la
+   graine d'où sa déclaration vient est sa provenance (`harvestedFrom`).
+4. **Les fixtures se créent sur leur propre base de test** (`black_wall_tcg_fixture_test`), pas sur celle des tests PHP.
+5. **Le point d'un scénario de `values` est le rang d'avant le rang affirmé**, et `reach()` revient au rang d'avant la
+   retombée par un retour arrière quand la page s'arrête ; `mainTwoCards` joue son rang deux fois dans la même partie
+   (routes, puis écran) au lieu de deux parties.
+6. **Les titres des scénarios 2 et 3 de `idle`** disent « depuis la partie de fixture » au lieu de « depuis le plateau
+   pré-monté » ; leurs affirmations sont inchangées.
+
+## Questions
+
+<a id="questions"></a>
+
+1. **Comment « réservée à l'e2e » se tient.** Rien ne distingue l'e2e du développement que sa base : le serveur tourne en
+   `dev` (Makefile `db-e2e`).
+   - **A (livrée)** : la porte refuse toute base dont le nom ne finit pas par `_e2e` ; aucun environnement inventé,
+     mais un nom de base est surchargeable (`E2E_DB ?=`) et la porte existe dans le conteneur de `dev`.
+   - **B** : un environnement `e2e` à part (`APP_ENV=e2e`, son stockage de session, `make db-e2e` et le serveur de
+     l'e2e sous lui) ; la porte n'est enregistrée que `when@e2e`, et « elle n'existe dans aucun autre environnement » se
+     lit au conteneur.
+2. **La forme d'une partie de fixture.**
+   - **A (livrée)** : les points nommés seuls, chacun ouvrant sa session — 0,7 Mo pour le pilote ; le journal et les
+     `?sequence=` ne remontent pas avant le point.
+   - **B** : tous les rangs jusqu'au dernier point, et leurs lignes de journal — 50,7 Mo pour le pilote ; nécessaire aux
+     scénarios qui lisent le journal depuis le rang 0 (`journal` « scroll » et « pages ») ou un rang antérieur à leur
+     point, que la tranche 2 relèvera un par un.
+3. **Quand la relecture par rejeu tourne.**
+   - **A (livrée)** : à la main, `make e2e-fixtures` ; le garde de chaque `make test` est l'empreinte, qui ne voit pas
+     qu'un changement du moteur déplace une position.
+   - **B** : `make e2e-fixtures` (47 s) au merge de chaque task du moteur One Piece, ou dans `make test`, comme garde
+     qu'un changement de moteur ou de CPU n'a pas déplacé un point.
+
+## Ce qui n'a pas été vérifié
+
+<a id="non-verifie"></a>
+
+- `make js-e2e-full` n'a pas été rejoué : le pilote est dans `make js-e2e` (joué ici, fichier par fichier), Riftbound
+  n'est pas touché (`app:e2e:stage` et ses scénarios inchangés).
+- La forme « tous les rangs » n'est que mesurée : ni chargée, ni jouée.
+- La carte des 37 fichiers est déduite du relevé ; aucune de ses parties n'est relevée ni rejouée.
+- `make db-e2e` avant et après n'est pas à machine égale (cache froid contre chaud).
+
+## Journal des .agent
+
+<a id="journal-des-agent"></a>
+
+- `src/Plugin/OnePieceCardGame/.agent/database.md#declaration` : une phrase — dans la base de l'e2e, la porte de copie
+  recopie la ligne de déclaration avec chaque point.
+- Aucun fichier `@`-importé n'est touché ; aucun ADR écrit.

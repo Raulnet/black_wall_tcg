@@ -53,4 +53,6 @@ pour une session sans graine. Le Core ne la lit pas et aucun autre jeu non plus 
 
 **Elle ne porte aucun rang** : l'état porte `draws` et `policyPicks`, si bien qu'un retour arrière reprend la
 déclaration au bon rang sans toucher la ligne. Une ligne est une suite par partie : une branche après un point est une
-autre partie. **Aucun import ne l'écrit** : `make db`, `make db-test` et `make db-e2e` la recréent vide avec le schéma.
+autre partie. **Aucun import ne l'écrit** : `make db`, `make db-test` et `make db-e2e` la recréent vide avec le schéma ;
+dans la base de l'e2e, la porte de copie des parties de fixture la recopie avec chaque point
+([`OnePieceE2eFixtures`](../Service/GameSetup/OnePieceE2eFixtures.php#porte-de-copie), ADR 0505).

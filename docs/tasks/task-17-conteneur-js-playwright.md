@@ -325,6 +325,13 @@ port 8002), devant la même base e2e. Riftbound reste en série pour la raison q
 donne : ses plateaux pré-montés se reprennent par retour arrière. Ce qui a été vérifié, mesuré et laissé en série
 est dans [la task-241](task-241-l-e2e-one-piece-a-quatre-workers.md#livree).
 
+### Note du 2026-12-02 — les parties de fixture One Piece (task-242)
+
+`make db-e2e` recopie aussi les parties de fixture enregistrées dans le dépôt (`tests/js/e2e/fixtures/`), une copie
+par worker (`E2E_FIXTURE_COPIES`, `WORKERS` par défaut) ; un scénario One Piece qui en part revient au point de la
+copie de son worker par retour arrière. Le mécanisme est dans
+[la task-242](task-242-les-scenarios-e2e-partent-d-un-snapshot-enregistre-en-fixture.md#tranche-1-livree).
+
 ## Écarté nommément
 
 - **Les modules non importables dans Node, un par un.** `session-play.js` (1 962 lignes) fait
