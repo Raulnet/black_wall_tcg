@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 982 |
 | Fichiers citants | 1 786 |
 | Citations vers un numéro **inexistant** | 2 955 |
-| Candidats que la grammaire ne classe pas | 18 512 |
+| Candidats que la grammaire ne classe pas | 18 522 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 39 290 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 14 778 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 11 826 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 7 895 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 6 947 | une date `AAAA-MM-JJ` |
+| carte | 39 297 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 14 782 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| millier | 11 844 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 7 906 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 6 949 | une date `AAAA-MM-JJ` |
 | unite | 348 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 113 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 91 | un pourcentage |
@@ -5035,7 +5035,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | Nombre | Occurrences | Un exemple |
 |---|---|---|
 | 155 | 327 | `docs/tasks/journal-plans-24-a-34.md` — ## Plan 25 — CADRÉ le 2026-09-24 (commit du cadrage sur main) : la… |
-| 429 | 255 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
+| 429 | 257 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
 | 150 | 246 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
 | 108 | 235 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
 | 422 | 231 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
