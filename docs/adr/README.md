@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**438 ADR.**
+**439 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -444,3 +444,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0499](0499-l-e2e-one-piece-ne-joue-qu-une-partie-en-entier-tout-le-reste-part-d-un-snapshot.md) | 2026-12-02 | acceptée | L'e2e ne joue qu'une partie en entier ; tout le reste part d'un snapshot |
 | [0500](0500-la-partie-e2e-jouee-en-entier-part-d-une-graine-dediee-du-mulligan-a-la-victoire-son-nombre-de-tours-borne.md) | 2026-12-02 | acceptée — précise l'[ADR 0499](0499-l-e2e-one-piece-ne-joue-qu-une-partie-en-entier-tout-le-reste-part-d-un-snapshot.md) | La partie e2e jouée en entier part d'une graine dédiée, du mulligan à la victoire, son nombre de tours borné |
 | [0501](0501-la-partie-e2e-entiere-deux-sieges-cpu-deux-decks-definis-une-graine-moins-de-quinze-tours-par-joueur.md) | 2026-12-02 | acceptée — précise l'[ADR 0500](0500-la-partie-e2e-jouee-en-entier-part-d-une-graine-dediee-du-mulligan-a-la-victoire-son-nombre-de-tours-borne.md) | La partie e2e entière : deux sièges CPU, deux decks définis, une graine, moins de quinze tours par joueur |
+| [0502](0502-le-corpus-cyberpunk-recupere-toutes-les-versions-d-une-carte-vf-et-vo.md) | 2026-12-02 | acceptée | Le corpus Cyberpunk récupère toutes les versions d'une carte, VF et VO |
