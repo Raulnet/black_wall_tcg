@@ -9,19 +9,21 @@
  * Un clic sur un Trash ouvre la fenêtre de consultation en lecture seule : ses cartes sont exactement celles du Trash
  * servi, dans l'ordre servi ; « Close » et Échap la referment ; rien n'est envoyé. Puis, pendant le tour adverse, la
  * fenêtre ouverte fait attendre le pas suivant, et la partie reprend à sa fermeture.
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG } from './_game.js';
 
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.23-captures';
-const HUMAN = `${TAG}op-pile human`;
 const CPU = `${TAG}op-pile cpu`;
-const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
-    'choose_nothing', 'decline_replacement', 'keep_hand', 'play_first', 'discard_character', 'choose_option'];
 
 test.setTimeout(600_000);
 
@@ -33,83 +35,12 @@ const api = async (page, method, url, data) => {
     return body.data;
 };
 
-async function create(page, seed) {
-    const ids = [await deckId(page, LUFFY), await deckId(page, LUFFY)];
-    const created = await api(page, 'post', '/api/sessions', {
-        seats: [{ deck: ids[0], controller: 'human', name: HUMAN }, { deck: ids[1], controller: 'cpu', name: CPU }],
-        seed,
-        matchId: `${TAG}op-pile ${seed}`,
-    });
+/** Le point de la partie de fixture, servi : la position que la conduite par les routes cherchait (`until`). */
+async function reached(page, id, until = () => true) {
+    const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
+    expect(until(projection), `le point de la session ${id} n’est plus la position cherchée`).toBe(true);
 
-    return created.sessionId;
-}
-
-/** La politique de la sonde (celle de la 4.17). */
-function answerOf(projection, attacked) {
-    const { awaiting: asked, legalActions: acts, arrangements: arranged } = projection;
-    if (asked.kind === 'main') {
-        const play = acts.find((one) => one.kind === 'play_card');
-        const attack = acts.find((one) => one.kind === 'declare_attack' && !attacked.has(one.designates[0]));
-        if (play) {
-            return play.id;
-        }
-        if (attack) {
-            attacked.add(attack.designates[0]);
-
-            return attack.id;
-        }
-
-        return acts.find((one) => one.kind === 'end_main_phase').id;
-    }
-    if (asked.kind === 'attack_target') {
-        const leader = projection.state.seats[1].zones.leader[0].id;
-
-        return (acts.find((one) => one.designates?.[0] === leader) ?? acts[0]).id;
-    }
-    if (asked.kind === 'pay') {
-        return 'pay_cost';
-    }
-    if (asked.kind === 'target') {
-        const pick = acts.find((one) => one.kind === 'choose_target');
-        const many = arranged.find((one) => one.kind === 'choose_target');
-        if (pick) {
-            return pick.id;
-        }
-        if (many) {
-            return `choose_target:${many.candidates.slice(0, many.sizes[0]).join(',')}`;
-        }
-    }
-    const declined = DECLINES.map((kind) => acts.find((one) => one.kind === kind)).find(Boolean);
-    if (declined || acts[0]) {
-        return (declined ?? acts[0]).id;
-    }
-    const ranged = arranged.find((one) => one.kind === 'place_in_order');
-
-    return `place_in_order:${ranged.candidates.slice(0, ranged.sizes[0]).join(',')}${ranged.sides ? '=0' : ''}`;
-}
-
-async function drive(page, id, until) {
-    let attacked = new Set();
-    let turn = null;
-    for (let guard = 0; guard < 3000; guard += 1) {
-        const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
-        expect(projection.outcome).toBeNull();
-        if (until(projection)) {
-            return projection;
-        }
-        if (projection.state.turn !== turn) {
-            attacked = new Set();
-            turn = projection.state.turn;
-        }
-        if (projection.awaiting?.seat !== 0) {
-            expect(projection.advance).toBe(true);
-            await api(page, 'post', `/api/sessions/${id}/advance`, { seq: projection.sequence });
-            continue;
-        }
-        await api(page, 'post', `/api/sessions/${id}/action`, { seq: projection.sequence,
-            actionId: answerOf(projection, attacked) });
-    }
-    throw new Error('the rank never came');
+    return projection;
 }
 
 async function open(page, id, errors, sent) {
@@ -150,8 +81,8 @@ test('consulter son Trash et celui de l’adversaire : les cartes servies, dans 
     async ({ page }) => {
         const errors = [];
         const sent = [];
-        const id = await create(page, 2);
-        const before = await drive(page, id, mainWithTrashes);
+        const { id } = await backTo(page, 'onepiece-pile-consult', 'consult');
+        const before = await reached(page, id, mainWithTrashes);
         const board = await open(page, id, errors, sent);
         await expect(board).toHaveAttribute('data-sequence', String(before.sequence), { timeout: 60_000 });
         await expect(board.locator('[data-ask] [data-ask-kind="main"]')).toBeVisible({ timeout: 60_000 });
@@ -194,8 +125,8 @@ test('pendant le tour adverse : la fenêtre ouverte fait attendre le pas suivant
     async ({ page }) => {
         const errors = [];
         const sent = [];
-        const id = await create(page, 2);
-        const before = await drive(page, id, mainWithTrashes);
+        const { id } = await backTo(page, 'onepiece-pile-their-turn', 'their-turn');
+        const before = await reached(page, id, mainWithTrashes);
         const board = await open(page, id, errors, sent);
         const end = board.locator('[data-ask] [data-ask-kind="main"] [data-answer="end_main_phase"]');
         await expect(end).toBeVisible({ timeout: 60_000 });

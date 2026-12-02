@@ -14,21 +14,22 @@
  *     dans `.op-kw__x`, comme l'épreuve — le joueur prend la liste Luffy, la seule des deux qui imprime ce seuil.
  *
  * Ce qui précède le geste de l'effet se joue PAR LES ROUTES, la politique fixe de `session-onepiece-effect-text.spec.js`.
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.33-captures';
 const THRESHOLD_CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.12.3-captures';
-const HUMAN = `${TAG}op-detail human`;
 const CPU = `${TAG}op-detail cpu`;
-const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
-    'choose_nothing', 'decline_replacement', 'keep_hand', 'play_first'];
 const ON_PLAY = { seed: 4, card: 'OP17-009' };
 // Les deux numéros des listes de l'e2e qui impriment un seuil `[DON!! x1]` (E6/4.12.3), tous deux de la liste Luffy.
 const THRESHOLD = ['OP16-027', 'OP16-034'];
@@ -54,79 +55,12 @@ const api = async (page, method, url, data) => {
     return body.data;
 };
 
-async function create(page, seed, label, lists = [ACE, LUFFY]) {
-    const decks = [await deckId(page, lists[0]), await deckId(page, lists[1])];
-    const created = await api(page, 'post', '/api/sessions', {
-        seats: [{ deck: decks[0], controller: 'human', name: HUMAN }, { deck: decks[1], controller: 'cpu', name: CPU }],
-        seed,
-        matchId: `${TAG}op-detail ${label}`,
-    });
+/** Le point de la partie de fixture, servi : la position que la conduite par les routes cherchait (`until`). */
+async function reached(page, id, until = () => true) {
+    const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
+    expect(until(projection), `le point de la session ${id} n’est plus la position cherchée`).toBe(true);
 
-    return created.sessionId;
-}
-
-function inOrder(projection) {
-    const lists = Object.values(projection.state.resolution?.current?.designated ?? {});
-    const rest = lists.find((list) => list.length === projection.awaiting.amount);
-
-    return rest ? `place_in_order:${rest.join(',')}` : null;
-}
-
-/** La politique de la sonde de la 4.12, recopiée : mêmes gestes, même partie à graine égale. */
-function answerOf(projection, attacked) {
-    const { awaiting: asked, legalActions: acts } = projection;
-    if (asked.kind === 'main') {
-        const play = acts.find((one) => one.kind === 'play_card');
-        const attack = acts.find((one) => one.kind === 'declare_attack' && !attacked.has(one.designates[0]));
-        if (play) {
-            return play.id;
-        }
-        if (attack) {
-            attacked.add(attack.designates[0]);
-
-            return attack.id;
-        }
-
-        return acts.find((one) => one.kind === 'end_main_phase').id;
-    }
-    if (asked.kind === 'attack_target') {
-        const leader = projection.state.seats[1].zones.leader[0].id;
-
-        return (acts.find((one) => one.designates?.[0] === leader) ?? acts[0]).id;
-    }
-    if (asked.kind === 'pay') {
-        return 'pay_cost';
-    }
-    if (asked.kind === 'discard_character') {
-        return acts.find((one) => one.kind === 'discard_character').id;
-    }
-
-    return DECLINES.map((kind) => acts.find((one) => one.kind === kind)).find(Boolean)?.id
-        ?? acts[0]?.id ?? inOrder(projection);
-}
-
-async function drive(page, id, until) {
-    let attacked = new Set();
-    let turn = null;
-    for (let guard = 0; guard < 3000; guard += 1) {
-        const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
-        expect(projection.outcome).toBeNull();
-        if (until(projection)) {
-            return projection;
-        }
-        if (projection.state.turn !== turn) {
-            attacked = new Set();
-            turn = projection.state.turn;
-        }
-        if (projection.awaiting?.seat !== 0) {
-            expect(projection.advance).toBe(true);
-            await api(page, 'post', `/api/sessions/${id}/advance`, { seq: projection.sequence });
-            continue;
-        }
-        await api(page, 'post', `/api/sessions/${id}/action`, { seq: projection.sequence,
-            actionId: answerOf(projection, attacked) });
-    }
-    throw new Error('the gesture never came');
+    return projection;
 }
 
 async function shot(page, name, captures = CAPTURES) {
@@ -169,7 +103,7 @@ async function expectDetailOf(board, number) {
 
 /** Une partie jusqu'à la fenêtre du mulligan, graine 3 : le joueur gagne le tirage et joue premier. */
 async function untilMulligan(page, label) {
-    const id = await create(page, 3, label);
+    const { id } = await backTo(page, `onepiece-detail-${label}`, label);
     await page.goto(`/sessions/${id}`);
     const board = page.locator('[data-op-board]');
     const ask = board.locator('[data-ask] .op-side__ask[data-ask-kind="first_or_second"]');
@@ -201,8 +135,8 @@ test('le mulligan : survoler une carte de la fenêtre montre son détail au pann
 test('`I` au clavier sur la carte qui a le focus ouvre son détail, `I` le referme', async ({ page }) => {
     const errors = watchErrors(page);
     // La première phase Principale du joueur où une carte de sa main est jouable (la partie de la 4.12, graine 4).
-    const id = await create(page, ON_PLAY.seed, 'key');
-    await drive(page, id, (projection) => projection.awaiting?.kind === 'main' && projection.awaiting.seat === 0
+    const { id } = await backTo(page, 'onepiece-detail-key', 'key');
+    await reached(page, id, (projection) => projection.awaiting?.kind === 'main' && projection.awaiting.seat === 0
         && projection.legalActions.some((one) => one.kind === 'play_card'));
     await page.goto(`/sessions/${id}`);
     const board = page.locator('[data-op-board]');
@@ -229,8 +163,8 @@ test('`I` au clavier sur la carte qui a le focus ouvre son détail, `I` le refer
 test('un effet en cours au panneau : le survol d’une carte de la main puis d’un Personnage adverse, et l’effet rendu',
     async ({ page }) => {
         const errors = watchErrors(page);
-        const id = await create(page, ON_PLAY.seed, 'effect');
-        await drive(page, id, (projection) => projection.awaiting?.kind === 'target'
+        const { id } = await backTo(page, 'onepiece-detail-effect', 'effect');
+        await reached(page, id, (projection) => projection.awaiting?.kind === 'target'
             && projection.awaiting.seat === 0
             && projection.state.seats[0].zones.character.some((one) => one.card === ON_PLAY.card));
         await page.goto(`/sessions/${id}`);
@@ -272,11 +206,11 @@ test('un effet en cours au panneau : le survol d’une carte de la main puis d�
 test('le seuil de DON!! d’une carte de la main s’écrit « DON!! ×1 » au détail (E6/4.12.3)', async ({ page }) => {
     const errors = watchErrors(page);
     // Le joueur prend la liste Luffy : la première phase Principale où sa main porte un numéro à seuil.
-    const id = await create(page, ON_PLAY.seed, 'threshold', [LUFFY, ACE]);
-    const reached = await drive(page, id, (projection) => projection.awaiting?.kind === 'main'
+    const { id } = await backTo(page, 'onepiece-detail-threshold', 'threshold');
+    const point = await reached(page, id, (projection) => projection.awaiting?.kind === 'main'
         && projection.awaiting.seat === 0
         && projection.state.seats[0].zones.hand.some((one) => THRESHOLD.includes(one.card)));
-    const number = reached.state.seats[0].zones.hand.find((one) => THRESHOLD.includes(one.card)).card;
+    const number = point.state.seats[0].zones.hand.find((one) => THRESHOLD.includes(one.card)).card;
     await page.goto(`/sessions/${id}`);
     const board = page.locator('[data-op-board]');
     await expect(board.locator('[data-ask] [data-ask-kind="main"]')).toBeVisible({ timeout: 60_000 });

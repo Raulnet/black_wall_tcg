@@ -9,28 +9,28 @@
  * `session-onepiece-stage.spec.js` — le Lieu offert, sinon le premier Personnage offert hors Événement, payer, finir sa
  * phase, refuser chaque question —, rejouée à l'identique à graine égale. Un observateur posé avant le chargement note
  * une carte posée dans un emplacement, une carte entrée dans le panneau, et tout tampon de K.O. (`.op-ko`).
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.31-captures';
 const HUMAN = `${TAG}op-sixth human`;
 const CPU = `${TAG}op-sixth cpu`;
 const STAGE = 'OP16-021';
-const EVENTS = ['OP17-017', 'OP17-019'];
-const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
-    'choose_nothing', 'decline_replacement', 'keep_hand', 'play_first'];
 
 /**
  * Les graines relevées par cette politique (sonde non suivie, fiche 4.31, mesures) : la 11 pose le sixième Personnage
  * du joueur au tour 6 (fiche 4.11) ; `CPU_SEED` est la première où le CPU joue un sixième Personnage.
  */
-const SIXTH_SEED = 11;
 const CPU_SEED = 9;
 
 test.setTimeout(600_000);
@@ -67,16 +67,16 @@ const api = async (page, method, url, data) => {
     return body.data;
 };
 
-async function create(page, label, seed) {
-    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
-    const created = await api(page, 'post', '/api/sessions', {
-        seats: [{ deck: decks[0], controller: 'human', name: HUMAN }, { deck: decks[1], controller: 'cpu', name: CPU }],
-        seed,
-        matchId: `${TAG}op-sixth ${label}`,
-    });
+/** Le point de la partie de fixture, servi : la position que la conduite par les routes cherchait (`until`). */
+async function reached(page, id, until) {
+    const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
+    const chosen = projection.awaiting?.seat === 0 && projection.awaiting.kind === 'main' ? choice(projection) : null;
+    expect(until(projection, chosen), `le point de la session ${id} n’est plus la position cherchée`).toBe(true);
 
-    return created.sessionId;
+    return { projection, chosen };
 }
+
+const EVENTS = ['OP17-017', 'OP17-019'];
 
 /** Ce que la politique joue à la demande `main` : le Lieu offert, sinon le premier Personnage offert. */
 function choice(projection) {
@@ -86,50 +86,6 @@ function choice(projection) {
         .filter(({ card }) => card && !EVENTS.includes(card.card));
 
     return plays.find(({ card }) => card.card === STAGE) ?? plays[0] ?? null;
-}
-
-/** L'ordre servi à une demande `target` qui n'offre aucune réponse listée (« dans l'ordre de votre choix »). */
-function inOrder(projection) {
-    const lists = Object.values(projection.state.resolution?.current?.designated ?? {});
-    const rest = lists.find((list) => list.length === projection.awaiting.amount);
-
-    return rest ? `place_in_order:${rest.join(',')}` : null;
-}
-
-/**
- * La partie jouée par les routes, avec la politique fixe, jusqu'au premier rang où `until(projection, chosen)` est
- * vrai — `chosen` : ce que la politique jouerait à la demande `main` du joueur, `null` hors d'elle ; rend ce rang.
- */
-async function drive(page, id, until) {
-    for (let guard = 0; guard < 3000; guard += 1) {
-        const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
-        expect(projection.outcome).toBeNull();
-        const asked = projection.awaiting;
-        const mine = asked?.seat === 0;
-        const chosen = mine && asked.kind === 'main' ? choice(projection) : null;
-        if (until(projection, chosen)) {
-            return { projection, chosen };
-        }
-        if (!mine) {
-            expect(projection.advance).toBe(true);
-            await api(page, 'post', `/api/sessions/${id}/advance`, { seq: projection.sequence });
-            continue;
-        }
-        const acts = projection.legalActions;
-        let actionId;
-        if (asked.kind === 'main') {
-            actionId = chosen?.action.id ?? acts.find((one) => one.kind === 'end_main_phase').id;
-        } else if (asked.kind === 'pay') {
-            actionId = 'pay_cost';
-        } else if (asked.kind === 'discard_character') {
-            actionId = acts.find((one) => one.kind === 'discard_character').id;
-        } else {
-            actionId = DECLINES.map((kind) => acts.find((one) => one.kind === kind)).find(Boolean)?.id
-                ?? acts[0]?.id ?? inOrder(projection);
-        }
-        await api(page, 'post', `/api/sessions/${id}/action`, { seq: projection.sequence, actionId });
-    }
-    throw new Error('the awaited rank never came');
 }
 
 /** La page ouverte, ses erreurs de console et ses envois `/action` relevés — les images refusées exceptées (4.5). */
@@ -199,8 +155,8 @@ test('le sixième Personnage du joueur : payé, il attend au panneau ; rechargé
     + 'la défausse, puis du panneau à l’emplacement libéré', async ({ page }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, 'mine', SIXTH_SEED);
-    const { projection, chosen } = await drive(page, id, (served, next) => next !== null && next.card.card !== STAGE
+    const { id } = await backTo(page, 'onepiece-sixth-mine', 'mine');
+    const { projection, chosen } = await reached(page, id, (served, next) => next !== null && next.card.card !== STAGE
         && served.state.seats[0].zones.character.length === 5);
     const five = projection.state.seats[0].zones.character.map((card) => card.id);
     const handSize = projection.state.seats[0].zones.hand.length;
@@ -244,9 +200,9 @@ test('le sixième Personnage du CPU : le joueur voit la carte au panneau, de fac
     + 'puis la défausse adverse et la pose', async ({ page }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, 'cpu', CPU_SEED);
+    const { id } = await backTo(page, 'onepiece-sixth-cpu', 'cpu');
     const asked = (served) => served.awaiting?.seat === 1 && served.awaiting.kind === 'discard_character';
-    const { projection } = await drive(page, id, asked);
+    const { projection } = await reached(page, id, asked);
     const paid = projection.awaiting.about[0];
     const rank = projection.sequence;
     const handSize = projection.state.seats[1].zones.hand.length;
@@ -266,10 +222,9 @@ test('le sixième Personnage du CPU : le joueur voit la carte au panneau, de fac
     await expect(handCount(board, 'top')).toHaveCount(handSize - 1);
     await shot(page, 'op-sixth-opponent-panel');
 
-    // Joué : une seconde partie, même graine, menée au rang d'avant ; la page avance, la carte entre au panneau, puis
-    // la défausse adverse la pose sur le terrain du CPU.
-    const replay = await create(page, 'cpu live', CPU_SEED);
-    await drive(page, replay, (served) => served.sequence === rank - 1);
+    // Joué : le point d'avant la demande, une autre partie de fixture de la même partie relevée ; la page avance, la
+    // carte entre au panneau, puis la défausse adverse la pose sur le terrain du CPU.
+    const { id: replay, from: replayFrom } = await backTo(page, 'onepiece-sixth-cpu-live', 'cpu-live');
     await page.goto(`/sessions/${replay}`);
     await expect(theirChar(board, paid)).toHaveCount(1, { timeout: 60_000 });
     await expect(board.locator('[data-in-play] [data-in-play-discard]')).toHaveCount(0);
@@ -283,7 +238,7 @@ test('le sixième Personnage du CPU : le joueur voit la carte au panneau, de fac
     expect(landed).toBeGreaterThan(entered);
     expect(seen.filter(([what]) => what === 'ko')).toEqual([]);
     const done = await api(page, 'get', `/api/sessions/${replay}/state`);
-    expect(done.projection.sequence).toBeGreaterThan(rank);
+    expect(done.projection.sequence).toBeGreaterThan(replayFrom + 1);
     expect(sent).toEqual([]);
     expect(errors).toEqual([]);
 });
