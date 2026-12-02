@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**441 ADR.**
+**442 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -447,3 +447,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0502](0502-le-corpus-cyberpunk-recupere-toutes-les-versions-d-une-carte-vf-et-vo.md) | 2026-12-02 | acceptée | Le corpus Cyberpunk récupère toutes les versions d'une carte, VF et VO |
 | [0503](0503-les-mots-clefs-d-une-carte-cyberpunk-se-lisent-dans-son-texte-anglais-le-champ-keywords-de-la-source-est-vide.md) | 2026-12-02 | acceptée | Les mots-clefs d'une carte Cyberpunk se lisent dans son texte anglais : le champ `keywords` de la source est vide |
 | [0504](0504-tout-terme-entre-accolades-d-une-carte-cyberpunk-est-un-mot-clef.md) | 2026-12-02 | acceptée — précise l'[ADR 0503](0503-les-mots-clefs-d-une-carte-cyberpunk-se-lisent-dans-son-texte-anglais-le-champ-keywords-de-la-source-est-vide.md) | Tout terme entre accolades d'une carte Cyberpunk est un mot-clef |
+| [0505](0505-une-suite-declaree-par-partie-de-fixture-la-copie-d-une-fixture-passe-par-une-porte-reservee-a-l-e2e.md) | 2026-12-02 | acceptée | Une suite déclarée par partie de fixture ; la copie d'une fixture passe par une porte réservée à l'e2e |
