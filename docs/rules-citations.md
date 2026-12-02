@@ -14,8 +14,8 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | — historiques | 16 667 |
 | Règles distinctes citées | 1 982 |
 | Fichiers citants | 1 784 |
-| Citations vers un numéro **inexistant** | 2 945 |
-| Candidats que la grammaire ne classe pas | 18 340 |
+| Citations vers un numéro **inexistant** | 2 955 |
+| Candidats que la grammaire ne classe pas | 18 348 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 39 086 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 39 109 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 14 765 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 11 744 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 7 777 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 6 893 | une date `AAAA-MM-JJ` |
+| millier | 11 756 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 7 781 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 6 895 | une date `AAAA-MM-JJ` |
 | unite | 344 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 113 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 91 | un pourcentage |
@@ -2745,6 +2745,16 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 100.1 | historique | `docs/tasks/one-piece/E0-reglement/5.1-rules-et-l-api-servent-la-locale-de-reference-du-jeu.md` | 70 | \| 6 pages Riftbound et Magic (`/rules?game=1`, `&section=103`,… |
 | 100.1 | historique | `docs/tasks/one-piece/E0-reglement/5.1-rules-et-l-api-servent-la-locale-de-reference-du-jeu.md` | 121 | mis à `NULL` retombe sur `en_EN` ; pour Riftbound (`103.2.b`) et Magic… |
 | 100.1 | historique | `docs/tasks/one-piece/E0-reglement/5.2-le-guide-de-recherche-du-plugin.md` | 121 | La seule entrée est `docs/tasks/one-piece/VALIDATION.md`… |
+| 242 | historique | `docs/tasks/one-piece/E5-moteur/5.6-la-declaration-d-une-partie-persistee-et-relue.md` | 72 | \| La copie par worker (ADR 0494) \| l'outil de la 242 copie la session, ses… |
+| 242 | historique | `docs/tasks/one-piece/E5-moteur/5.6-la-declaration-d-une-partie-persistee-et-relue.md` | 73 | \| `make db-e2e` \| la table renaît vide avec le schéma ; ce que le chargement… |
+| 242 | historique | `docs/tasks/one-piece/E5-moteur/5.6-la-declaration-d-une-partie-persistee-et-relue.md` | 98 | Aucun numéro de version dans la ligne : la forme n'a qu'une version, et un… |
+| 242 | historique | `docs/tasks/one-piece/E5-moteur/5.6-la-declaration-d-une-partie-persistee-et-relue.md` | 107 | rejoue la même suite, donc la même partie. Coût pour la 242 : une partie de… |
+| 242 | historique | `docs/tasks/one-piece/E5-moteur/5.6-la-declaration-d-une-partie-persistee-et-relue.md` | 112 | une porte pour la changer, réservée à l'e2e, que le retour arrière ne restaure… |
+| 242 | historique | `docs/tasks/one-piece/E5-moteur/5.6-la-declaration-d-une-partie-persistee-et-relue.md` | 162 | `session_decisions` (relevé de la 242) — **et sa ligne… |
+| 242 | historique | `docs/tasks/one-piece/E5-moteur/5.6-la-declaration-d-une-partie-persistee-et-relue.md` | 164 | 174 octets pour la nulle de six tours passés) : l'outil de la 242 peut… |
+| 242 | historique | `docs/tasks/one-piece/E5-moteur/5.6-la-declaration-d-une-partie-persistee-et-relue.md` | 175 | fixtures de la 242 y remet est à elle — et qui a le droit de l'écrire hors de… |
+| 242 | historique | `docs/tasks/one-piece/E5-moteur/5.6-la-declaration-d-une-partie-persistee-et-relue.md` | 243 | - **Aucun numéro de version dans la forme sérialisée** : elle n'en a qu'une ;… |
+| 242 | historique | `docs/tasks/one-piece/E5-moteur/5.6-la-declaration-d-une-partie-persistee-et-relue.md` | 256 | **création** (ADR 0498 : réservée à `test`) — le chargement des fixtures de la… |
 | 100.1 | historique | `docs/tasks/one-piece/VALIDATION.md` | 105 | - Quand j'ouvre `/rules/100.1?game=3` |
 | 235 | historique | `docs/tasks/phase-3/E0-prealables/README.md` | 30 | La 235 donne la forme et ne cadre aucune task de l'étape ; la 236 est la… |
 | 236 | historique | `docs/tasks/phase-3/E0-prealables/README.md` | 30 | La 235 donne la forme et ne cadre aucune task de l'étape ; la 236 est la… |
@@ -5027,14 +5037,14 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 155 | 327 | `docs/tasks/journal-plans-24-a-34.md` — ## Plan 25 — CADRÉ le 2026-09-24 (commit du cadrage sur main) : la… |
 | 429 | 253 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
 | 150 | 243 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
-| 108 | 235 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
-| 422 | 225 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
-| 117 | 216 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
+| 108 | 236 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
+| 422 | 227 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
+| 117 | 217 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
 | 200 | 211 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
 | 100 | 208 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
 | 101 | 201 | `docs/books/mathematics-of-winning-positions/document/MathematicsOfWinningPositions_en_EN.md` — <!-- p. 101… |
 | 119 | 196 | `docs/adr/0030-schema-1-28-istoken-et-tokenscreated.md` — **Décideur** : tranché par les règles 180.1, 186.1… |
-| 107 | 193 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
+| 107 | 192 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
 | 103 | 174 | `.agent/mesures.md` — <a id="cible-declenchee-remesure"></a>**`#cible-declenchee-remesure`** (2026-08-27) →… |
 | 102 | 174 | `docs/CARDAST.md` — « here » **postnominal** (102 artefacts), et que le moteur lit depuis la task-40 tranche… |
 | 206 | 170 | `docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md` — `.agent/moteur.md` (lignes 206–211), au commit… |

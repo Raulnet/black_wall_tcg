@@ -31,7 +31,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 21/21 | [README](one-piece/E2-construction-de-deck/README.md) |
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 16/16 | [README](one-piece/E3-analyse-de-deck/README.md) |
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 66/66 | [README](one-piece/E4-compilateur/README.md) |
-| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 107/109 | [README](one-piece/E5-moteur/README.md) |
+| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 108/109 | [README](one-piece/E5-moteur/README.md) |
 | E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 59/62 | [README](one-piece/E6-plateau/README.md) |
 
 ### One Piece — E0 : Règlement
@@ -316,7 +316,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [5.3](one-piece/E5-moteur/5.3-instruction-les-parties-humain-contre-cpu-qui-ne-finissent-pas.md) — Instruction : les parties humain contre CPU qui ne finissent pas · V5
 - [x] [5.4](one-piece/E5-moteur/5.4-une-partie-sous-une-graine-nulle-les-tirages-et-les-reponses-declares.md) — Une partie sous une graine nulle : les tirages et les réponses déclarés · V5
 - [ ] [5.5](one-piece/E5-moteur/5.5-les-rangs-partial-des-parties-humain-contre-cpu.md) — Les rangs `partial` des parties humain contre CPU · V5
-- [ ] [5.6](one-piece/E5-moteur/5.6-la-declaration-d-une-partie-persistee-et-relue.md) — La déclaration d'une partie, persistée et relue · V5
+- [x] [5.6](one-piece/E5-moteur/5.6-la-declaration-d-une-partie-persistee-et-relue.md) — La déclaration d'une partie, persistée et relue · V5
 
 ### One Piece — E6 : Plateau
 
