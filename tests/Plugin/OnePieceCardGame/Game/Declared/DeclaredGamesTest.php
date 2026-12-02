@@ -97,6 +97,32 @@ final class DeclaredGamesTest extends TestCase
     }
 
     /**
+     * One-piece E5/5.6, livrable 4 — the replay of a declared game: its log replayed by a referee drawing on the
+     * declaration READ BACK from its serialised form (`Declaration::fromArray()`, what `one_piece_declaration` stores)
+     * gives the state the game stopped on, byte for byte, the counter of the policies aside (a replay asks no policy).
+     */
+    public function test_a_declared_game_replays_on_its_declaration_read_back(): void
+    {
+        $declaration = Declaration::setup([], ['EB05-050'], 0)
+            ->answering(0, ['play_first', 'keep_hand', 'end_main_phase', 'end_main_phase', 'no_counter',
+                'declare_attack:s0-c00', 'attack_target:s1-c04'])
+            ->answering(1, ['keep_hand', 'play_card:s1-c04', 'pay_cost', 'choose_nothing',
+                'place_in_order:s1-c11,s1-c12,s1-c13,s1-c14', 'end_main_phase',
+                'declare_attack:s1-c04', 'attack_target:s0-c00', 'end_main_phase', 'no_counter']);
+        [$game] = self::play(self::BLACK, self::ROBIN, $declaration);
+
+        $read = Declaration::fromArray(json_decode(json_encode($declaration->toArray(), JSON_THROW_ON_ERROR), true));
+        $referee = DraftRules::referee(SetupGames::corpus(), new ArtefactFiles(), new DeclaredDraws($read->draws));
+
+        self::assertEquals($declaration, $read);
+        self::assertGreaterThan(10, count($game->log->facts));
+        self::assertSame(
+            json_encode(StatePolicy::engine($game->state), JSON_THROW_ON_ERROR),
+            json_encode(StatePolicy::engine($referee->replay($game->log)), JSON_THROW_ON_ERROR),
+        );
+    }
+
+    /**
      * A policy draw moved by hand — one more pick before each answer, on a seeded chance — leaves a declared game
      * where it was, byte for byte; the same move shifts a seeded game (the control: the move shows where chance plays).
      */
