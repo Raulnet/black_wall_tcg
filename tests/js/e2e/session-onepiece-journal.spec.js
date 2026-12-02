@@ -9,16 +9,36 @@
  * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
  * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
  * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
- * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées. SAUF « rechargée après plusieurs
+ * tours » (`pages`), qui monte toujours sa partie : il relit TOUT le journal de sa session en remontant, et sur une
+ * copie déjà rejouée il ne le trouvait pas entier (task 242, tranche 2, `#laisses-tels-quels`).
  */
 
 import { expect, test } from '@playwright/test';
 
 import { backTo } from './_fixture.js';
-import { TAG } from './_game.js';
+import { TAG, deckId } from './_game.js';
 
+const ACE = 'Démonstration — Portgas D. Ace, rouge';
+const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
+const HUMAN = `${TAG}op-journal human`;
 const CPU = `${TAG}op-journal cpu`;
+
+async function create(page, seed, label) {
+    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
+    const created = await page.request.post('/api/sessions', {
+        data: {
+            seats: [{ deck: decks[0], controller: 'human', name: HUMAN },
+                { deck: decks[1], controller: 'cpu', name: CPU }],
+            seed,
+            matchId: `${TAG}op-journal ${label}`,
+        },
+    });
+    expect(created.status(), await created.text()).toBe(201);
+
+    return (await created.json()).data.sessionId;
+}
 
 /** La page ouverte, ses erreurs de console relevées — les images de carte refusées exceptées (4.5). */
 async function open(page, id, errors) {
@@ -196,7 +216,7 @@ async function climb(page, board) {
 test('rechargée après plusieurs tours : six lignes, puis toute la partie en remontant, ni doublon ni trou',
     async ({ page }) => {
         const errors = [];
-        const { id } = await backTo(page, 'onepiece-journal-pages', 'pages');
+        const id = await create(page, 7, 'pages');
         const board = await open(page, id, errors);
         await untilMain(page, board);
         await endTurn(board).click();

@@ -46,9 +46,10 @@ test('une seule partie est jouée en entier : aucun autre scénario ne monte la 
     const mounting = specs().filter(({ source }) => /['`]\/api\/sessions['`]/.test(source)).map(({ file }) => file);
     // `session-new-onepiece` crée sa session par le formulaire (elle s'arrête à l'ouverture) ; `-board` est la partie
     // entière, CPU contre CPU ; `-rewind` compte les points de reprise de sa session, que chaque retour au point d'une
-    // copie déjà rejouée allonge : laissé tel quel (task 242, tranche 2, `#laisses-tels-quels`).
+    // copie déjà rejouée allonge, et `-journal` « pages » relit tout le journal de sa session : laissés tels quels
+    // (task 242, tranche 2, `#laisses-tels-quels`).
     assert.deepEqual(mounting.sort(), ['session-new-onepiece.spec.js', 'session-onepiece-board.spec.js',
-        'session-onepiece-rewind.spec.js']);
+        'session-onepiece-journal.spec.js', 'session-onepiece-rewind.spec.js']);
 });
 
 test('la copie d’une partie de fixture est celle du worker', () => {
