@@ -2,8 +2,9 @@
 
 **Cadrée le 2026-12-02**, sur la décision de Raulnet du même jour ([ADR 0492](../adr/0492-un-scenario-e2e-part-d-un-snapshot-enregistre-en-fixture-cree-par-une-partie-reelle-il-ne-rejoue-pas-la-partie.md)) : « le test ne devrais pas à avoir besoin de rejouer toute la partie pour tester une action au tour 10 […] Le snapshot doit être créer via une Partie et sauvegarder en Fixture pour être charger au debut des test. » **Task d'OUTILLAGE de test**, affectée à `opus-moteur` en worktree, en deux tranches : le mécanisme et un pilote d'abord, **puis l'agent s'arrête et rend la mesure**. **Elle dépend de la [E5/5.4](one-piece/E5-moteur/5.4-une-partie-sous-une-graine-nulle-les-tirages-et-les-reponses-declares.md)** ([ADR 0493](../adr/0493-une-partie-one-piece-se-cree-sous-une-graine-nulle-avec-des-pioches-declarees-pour-les-fixtures-des-tests.md)) : la partie qui produit une fixture se crée sous une graine nulle, ses pioches et ses réponses déclarées — elle est écrite pour atteindre la position voulue, pas cherchée parmi des graines.
 
-**Statut : en cours** — la [tranche 1](#tranche-1-livree) est livrée le 2026-12-02 ; la tranche 2 se décide sur sa
-[mesure](#mesures).
+**Statut : livrée** — la [tranche 1](#tranche-1-livree) et la [tranche 2](#tranche-2-livree) le 2026-12-02 ; un
+fichier et un scénario sont laissés tels quels ([`#laisses-tels-quels`](#laisses-tels-quels)), six questions restent
+([`#questions`](#questions)).
 
 ## Le fait qui la fonde
 
@@ -524,6 +525,103 @@ la [question 3](#questions).
 
   Aucun n'a rencontré de réponse hors déclaration : les dix-huit scénarios passent sans un `422`.
 
+## Tranche 2 — livrée
+
+<a id="tranche-2-livree"></a>
+
+Livrée le 2026-12-02 sur `d8e30257`, branche `task-242-t2`, par `opus-moteur` en worktree (commits T5 à T13). Aucune
+ligne sous `src/` : le Core et le moteur sont ceux de la tranche 1.
+
+| Livrable | Ce qui le tient |
+|---|---|
+| 8 — les 37 fichiers aux fixtures | 36 fichiers convertis, 136 parties de fixture de plus (152 en tout, 154 points) ; `trigger-ranks` d’abord (T5), puis par lots (T6 à T13) ; `session-onepiece-rewind` et un scénario de `-journal` [laissés tels quels](#laisses-tels-quels) |
+| 9 — une seule partie jouée en entier | [`session-onepiece-board`](#partie-entiere) ; `end-turn` ne joue plus de `@long` |
+| 10 — ce qui n'a plus de siège humain | les fixtures d'ouverture de `setup` (premier ou second, mulligan à la main, au clavier, le tirage au CPU), de `card-menu` et `detail` (le mulligan), l'écran de fin d'`end-turn` (depuis le tour 13), `concede` ; `session-new-onepiece` (le formulaire) garde sa création, il ne joue aucune partie |
+| 11 — la mesure | [`#mesures-tranche-2`](#mesures-tranche-2) |
+
+### Comment chaque fixture a été relevée
+
+<a id="releve-tranche-2"></a>
+
+Comme en tranche 1, et sans exception : chaque fichier a d'abord été joué **tel qu'il était** (une passe, quatre
+workers, 129 tests verts), une ligne temporaire notant, avant chaque page ouverte sur une session, la session et son
+rang courant — le point. Chaque session à graine ainsi jouée a ensuite été **prolongée** par `POST /advance` jusqu'à
+la demande suivante au joueur (la page, qui avance seule, ne trouve donc jamais une réponse CPU non déclarée), puis
+relevée par `tools/e2e/onepiece/declaration-from-session.php`, ses points écrits avec le tour, le siège actif et la
+demande que la projection du rang sert (`expect`), et le pas du rang suivant quand le point n'attend pas le joueur
+(`then`), puis enregistrée par `app:e2e:fixture:record`. Aucun point ni aucune déclaration n'est écrit à la main. La
+ligne temporaire et le script de prolongement ne sont pas commités.
+
+**Le relevé coupe les gestes humains au dernier point** (T6, argument facultatif du script) : ceux d'après sont ceux
+que le scénario joue lui-même, et un geste du tampon de paiement (E6/4.7) n'écrit ni rang ni décision, si bien qu'une
+suite de gestes rejouée par les routes au-delà du point y bute (`activate` `koala-086-refusals`, `kaido-058`). Les
+réponses du CPU sont toutes gardées.
+
+**Une partie de fixture par scénario** (ADR 0505) : chaque scénario a la sienne, relevée sur sa propre partie à graine,
+le point nommé du libellé qu'il donnait à sa partie ; deux points d'une même partie quand un scénario en ouvrait
+deux (`don` `back` et `back-zone`, `sixth` `cpu` et `cpu-live` étant deux parties). La [carte](#carte) en déduisait
+~66 en partageant les ouvertures : voir la [question 5](#questions).
+
+### Ce que la conversion a changé dans les scénarios
+
+<a id="conversion"></a>
+
+- **La conduite par les routes disparaît** (`create`, `drive`, `survey`, leurs politiques) : le prédicat que la conduite
+  cherchait est **affirmé sur le point servi** (`reached`), un rang fixé de la partie à graine (`CPU_COUNTER_RANK`,
+  `WHEN_ATTACKING.opened`, `IDLE.rank`, `MINE.counter`, les `rank` de `don`, `moved`, `revealed`) devient le rang
+  d'après le point, `from + 1`. Aucune affirmation n'est retirée ; trois sont ajoutées, qui disent que le point est la
+  position cherchée (`trigger-ranks`, le rang affirmé suit le point ; `don` `back-zone`, le rang est le `DON!! −1` de la
+  zone de Coût ; `attack` `character`, la demande `main` du tour 8).
+- **Un paiement ne peut pas être un point** (`effect` `on-play` et `nothing`, `effect-text` `on-play`) : le jeu d'une
+  carte ouvre le tampon de paiement sans écrire de rang. Le point est la demande `main` d'avant, et le scénario envoie
+  par la route le seul geste qui ouvre le paiement (`toPayment`), comme la conduite le faisait.
+- **Un rang se lit depuis le point repris** : une copie est rejouée par chaque scénario de son worker, et chaque
+  retour au point ajoute un rang ; un numéro absolu (`setup` `'4'`, le refus « sequence 1, not 0 », `?sequence=0` ;
+  `end-turn` compte les comparaisons servies depuis le rang 1) se lit depuis `from`. Constaté : ces quatre lectures
+  rougissaient au second passage et seulement là.
+- **Cinquante-quatre scénarios partent d'une fixture d'ouverture** (rang 0, la mise en place à jouer) : ceux qui ouvraient leur
+  page à la création de la partie (`engage`, `damage`, `attacked`, `drag-don`, `journal`, `play`, `give-don`, `turn`,
+  `skip`, `concede`, `arrange` ×2, `setup`, `tools`, `backs`, `idle` 1, `card-menu` ×2, `detail` 1, `end-turn` 1). Ils
+  ne rejouent plus une partie à graine (leurs tirages et les réponses du CPU sont déclarés) mais leur page joue la
+  même suite qu'avant, d'où un temps inchangé : la [question 4](#questions). `attack` (quatre gestes au tour 3) part de
+  la demande `main` du tour 3 et ne rejoue plus la mise en place ni les tours 1 et 2.
+
+### La partie jouée en entier
+
+<a id="partie-entiere"></a>
+
+**`session-onepiece-board`** (ADR 0499, 0500, 0501) : deux sièges CPU, les deux listes de démonstration (Ace contre
+Luffy), la graine 4242 — celle que ce fichier jouait déjà —, de la mise en place (le mulligan de chaque CPU) à la
+victoire, par `POST /advance`. Il garde ses trois lectures (l'origine, la fin de la mise en place, le milieu de partie)
+et affirme ensuite que la partie se termine par une victoire **en moins de quinze tours par joueur** (tour 28 au plus,
+les tours étant numérotés à la suite) ; la conduite s'arrête au premier état qui dépasse la borne et rougit, et elle
+est elle-même bornée à 6 000 pas. **Constaté** : victoire du siège 0 au **tour 10** (cinq tours chacun), Vie adverse
+épuisée, rang 170, le test entier en 1,8 à 2,1 min (108,0 à 126,0 s) dont ~97 s après le milieu de partie.
+
+**Pourquoi `board` et non `end-turn @long`** : `board` était déjà le seul CPU contre CPU ; le prolonger jusqu'à la
+victoire donne la partie de l'ADR 0501 sans un fichier de plus. **`end-turn @long`** (un humain contre le CPU, la
+graine 3 jouée à l'écran jusqu'au bout, 7 à 8 min) rejouait une partie entière : son scénario part désormais du
+point `long`, la demande `main` du **tour 13** du joueur, quatre tours avant la victoire de sa partie relevée (tour 17),
+et garde toutes ses affirmations (une attaque par tour où elle est offerte, chaque comparaison servie jouée à l'écran,
+les demandes posées à l'écran, la bannière et l'écran de fin) ; il perd son étiquette `@long` et `make js-e2e` le
+joue. Constaté au relevé de la partie rejouée : 2 « End turn », 1 refus cliqué, 4 comparaisons pour 4 servies.
+
+### Laissé tel quel
+
+<a id="laisses-tels-quels"></a>
+
+- **`session-onepiece-rewind`** (3 scénarios) : il **compte les points de reprise de sa session** (`.op-rewind__opt`,
+  « 3 » au tour 3, « 2 » pendant un paiement) — un rang antérieur à son point. Converti puis rejoué au second passage
+  sur une copie déjà rejouée, il en trouvait un de plus chaque fois (4 au lieu de 3, 3 au lieu de 2) : chaque retour au
+  point en ajoute un. Il monte toujours sa partie à graine ; le garde JS l'admet nommément. C'est le cas que l'ADR 0508
+  laisse à Raulnet (« un scénario ne lit pas le journal des rangs antérieurs à son point ») : [question 6](#questions).
+- **`session-onepiece-journal` « rechargée après plusieurs tours »** (`pages`, 1 scénario sur 4) : il relit **tout le
+  journal de sa session en remontant** jusqu'à `data-log-whole`. Converti, il passait sur une copie neuve et rougissait
+  au second passage de `make js-e2e-onepiece`, sur une copie déjà rejouée (deux fois sur deux, `data-log-whole` absent
+  après 20 s ; vert une fois rejoué seul). Il monte toujours sa partie à graine ; les trois autres scénarios du fichier
+  partent de leur fixture. Même question 6.
+- **`session-new-onepiece`** : il crée sa session par le formulaire et s'arrête à l'ouverture ; il ne joue aucune partie.
+
 ## Mesures
 
 <a id="mesures"></a>
@@ -593,6 +691,109 @@ l'écart n'est pas à machine égale ; ce qui a changé dans la cible est connu 
 | `make test-suites-check` | vert : engine 4 959, cardast 509, deck 853, core 3 684, somme 10 005 |
 | `make docs-check` | vert : contexte ok, 4 364 ancres, 0 cassée, `INDEX.md` à jour |
 
+### Tranche 2
+
+<a id="mesures-tranche-2"></a>
+
+Rejouées dans le worktree, pile Docker `t242b` (`compose.worktree.yaml` non suivi, par `COMPOSE_FILE`, aucun port
+publié), préparée comme en tranche 1. Machine de 16 cœurs, une autre session au travail : charge 2,5 à 10,6 pendant
+les passages (`uptime` noté à chaque passage), donc les murs ne sont pas à machine égale. « Avant » est le code de
+`d8e30257`, joué une fois (les 38 autres fichiers ensemble, puis `trigger-ranks` seul), « après » celui de `4307ede2`.
+
+**`make js-e2e-onepiece`, quatre workers, la suite entière** :
+
+| | avant (tranche 1, `#mesures`) | après, passage 3 | après, passage 4 |
+|---|---|---|---|
+| mur | 34,5 / 34,9 min | **15,1 min** (907,8 s) | **14,9 min** (892,9 s) |
+| tous les tests, sommés | 134,8 / 136,8 min | **57,1 min** (3 426,8 s) | **56,1 min** (3 365,2 s) |
+| verts / scénarios | 159 / 159 | 158 / 158 | 158 / 158 |
+| charge (début → fin) | — | 5,8 → 7,5 | 7,5 → ~10 |
+
+Le compte des scénarios est 158 hors `auth.setup.js` (159 avec, comme la tranche 1 le comptait). Deux passages
+précédents, avant que `journal` « pages » ne soit laissé tel quel (T13) : 14,5 min et 15,6 min de mur, 54,3 et 58,6 min
+sommées, 158/158 puis 157/158 (`journal` « pages », au second passage).
+
+**`trigger-ranks` seul**, quatre workers (T5) : avant 11,5 min de mur et 2 467,7 s sommées ; après 36,0 et 37,2 s de
+mur, 107,2 et 110,0 s sommées.
+
+**Fichier par fichier** — somme des durées de ses tests, quatre workers, en secondes ; « avant » : les 38 fichiers joués
+ensemble et `trigger-ranks` seul, le code de `d8e30257` :
+
+| fichier | avant | après, passage 3 | après, passage 4 |
+|---|---|---|---|
+| `trigger-ranks` | 2 467,7 | 111,2 | 106,1 |
+| `end-turn` | 439,6 | 139,2 | 131,7 |
+| `don` | 285,0 | 35,9 | 32,7 |
+| `attack` | 280,6 | 50,4 | 52,7 |
+| `request` | 280,5 | 31,1 | 31,2 |
+| `engage` | 271,2 | 280,8 | 270,7 |
+| `damage` | 252,0 | 264,0 | 246,0 |
+| `attacked` | 240,0 | 228,0 | 228,0 |
+| `moved` | 211,4 | 62,7 | 59,4 |
+| `drag-don` | 198,5 | 199,3 | 192,9 |
+| `journal` | 190,1 | 192,1 | 188,4 |
+| `play` | 189,4 | 185,4 | 186,2 |
+| `counter` | 183,2 | 27,6 | 27,6 |
+| `sixth` | 176,3 | 22,9 | 23,7 |
+| `setup` | 174,8 | 171,5 | 169,4 |
+| `trigger` | 152,6 | 61,7 | 59,8 |
+| `rewind` (laissé tel quel) | 144,2 | 146,2 | 146,0 |
+| `unseen` | 143,9 | 19,6 | 18,3 |
+| `give-don` | 134,7 | 141,2 | 137,1 |
+| `turn` | 118,0 | 117,0 | 117,0 |
+| `card-menu` | 116,9 | 38,4 | 37,1 |
+| `effect` | 112,6 | 28,4 | 28,1 |
+| `event` | 105,7 | 31,5 | 30,6 |
+| `pile` | 102,1 | 21,8 | 22,2 |
+| `skip` | 100,7 | 97,7 | 96,2 |
+| `activate` | 91,7 | 42,4 | 46,9 |
+| `replace` | 91,1 | 9,6 | 9,1 |
+| `concede` | 90,3 | 77,0 | 77,9 |
+| `idle` | 79,6 | 81,1 | 80,7 |
+| `detail` | 75,3 | 25,3 | 22,3 |
+| `look` | 73,5 | 12,9 | 12,1 |
+| `stage` | 70,5 | 32,9 | 34,1 |
+| `effect-text` | 67,9 | 12,1 | 10,6 |
+| `arrange` | 67,1 | 61,1 | 63,2 |
+| `revealed` | 54,5 | 27,6 | 26,1 |
+| `backs` | 48,8 | 45,4 | 46,2 |
+| `board` (la partie entière) | 37,6 | 126,0 | 114,0 |
+| `tools` | 6,1 | 5,0 | 5,6 |
+| `session-new-onepiece` | 3,9 | 4,7 | 7,3 |
+| **ces 39 fichiers** | **7 929,6** | **3 268,7** | **3 195,2** |
+
+Le mur reste borné par les fichiers partis de l'ouverture : `engage` (~4,6 min à lui seul), `damage`, `attacked`,
+`drag-don`, `journal`, `play` jouent leurs tours à l'écran comme avant ([question 4](#questions)).
+
+**`make db-e2e`** : 179,7 s (premier passage de la tranche 2, 156 parties de fixture), 226,0 s (152 parties, charge
+5,8 à 9,7) ; 2 167 lignes au manifeste `var/e2e-fixtures.json`. Ce que la cible fait de plus que la tranche 1 :
+`app:e2e:fixture:load` recopie 154 points × 4 copies = 616 sessions, rien de joué.
+
+**`make e2e-fixtures`** (base comprise) : 171,1 s pour 48 parties, 321,7 s pour 82, 341,0 s pour 95, 385,5 s pour 156 ;
+chaque rejeu sans autre écart que `revision`, `date` et `fingerprint` (comparé fichier par fichier, ces trois clefs
+retirées).
+
+**Les fixtures dans le dépôt** : 152 parties, 154 points, **5 934 239 octets** (5,9 Mo, de 35 à 77 Ko par fichier) ;
+la forme « tous les rangs » en ferait 211 312 381 (211 Mo, `record.sizes.allRanks` sommé).
+
+**Les gardes de la tranche 2** :
+
+| garde | résultat |
+|---|---|
+| chaque lot seul, deux fois | vert deux fois par lot (T5 à T13) ; au second passage, `setup` ×2, `end-turn` « fin de partie », `rewind` ×2 et `journal` « pages » ont rougi sur des copies déjà rejouées, puis ont été corrigés (lecture relative) ou laissés tels quels — chaque lot rejoué ensuite deux fois, vert |
+| `make js-e2e-onepiece`, deux fois | **vert 2/2** : 158/158 chaque passage (passages 3 et 4 ci-dessus) |
+| `make e2e-fixtures` rejoué après chaque lot | sans autre écart que `revision`, `date`, `fingerprint`, à chaque fois ; le dernier : 152 parties, 401,0 s |
+| une fixture changée à la main | **rouge** : un `turnNumber` d'`onepiece-request-sanji` passé à 99, `OnePieceE2eFixturesTest` rend deux erreurs « Fixture « onepiece-request-sanji » : son empreinte ne correspond plus à son contenu (retouchée à la main ?) — régénérer par `make e2e-fixtures SLUG=onepiece-request-sanji` » ; le fichier rendu, vert |
+| `make test ARGS=tests/Plugin/OnePieceCardGame/Service/GameSetup` | vert, 315 tests, 65 757 assertions |
+| `make test ARGS=tests/Core/Session/Fixture` | vert, 4 tests, 7 assertions |
+| `make test SUITE=core` | vert, 3 700 tests, 179 676 assertions, 3 PHPUnit Notices (déjà là en tranche 1) ; 6 min 15 s. L'échec étranger de la tranche 1 (`NoStaticDataTest`) n'y est plus |
+| `make js` | vert, 764 tests (le garde « une seule partie jouée en entier » compris) |
+| `make stan` | vert, aucune erreur ; `phpstan-baseline.neon` inchangé |
+| `make cs-check` | vert, 0 fichier sur 3 163 (un premier passage avait relevé la signature du garde de relecture, corrigée) |
+| `make test-suites-check` | vert : core 3 700, somme 10 032 — inchangé, `CLAUDE.md` n'a rien à suivre |
+| `make docs-check` | vert : 4 374 ancres, 0 cassée, `INDEX.md` à jour |
+| `make test` entier, `make js-e2e-full` | **non joués** |
+
 ## La carte des parties de fixture
 
 <a id="carte"></a>
@@ -635,6 +836,23 @@ cinq tours. La partie entière de la tranche 2 est `board` prolongé jusqu'à la
 | le mulligan joué à la main (garder, repiocher) | `setup`, `card-menu`, `concede` 1, `backs` | `ace-luffy-3-ouverture`, point `mulligan` au joueur ; ses branches `…-garder` et `…-repiocher` pour la repioche du CPU qui suit |
 | l'écran de fin d'une victoire ou d'une défaite du joueur | `end-turn` `@long`, `concede` | une partie de fixture dont le point est le rang d'avant le dernier coup (le Dégât qui vide la Vie), et `concede` depuis un point quelconque |
 
+### La carte relevée
+
+<a id="carte-relevee"></a>
+
+La tranche 2 a suivi la règle de la carte (une partie par suite déclarée) sans en suivre le regroupement : **une partie
+par scénario**, relevée sur la partie à graine du scénario lui-même — 136 parties pour 36 fichiers, 152 en tout avec
+celles de la tranche 1, 154 points. Ce que la carte déduisait et que le relevé a corrigé :
+
+| la carte disait | le relevé a constaté |
+|---|---|
+| la graine 7 et la graine 3 partagent un point `main` du tour 2 (ou l'ouverture) entre huit et neuf fichiers | chaque fichier nomme ses sièges (`${TAG}op-{fichier} …`) et plusieurs affirment une ligne de journal qui les contient : un point partagé entre fichiers changerait ces noms ; à l'intérieur d'un fichier, deux scénarios d'une même ouverture jouent des gestes différents, donc deux suites (ADR 0505) |
+| la plupart des scénarios « rien » partent d'un point avancé | 54 scénarios ouvraient leur page à la création de la partie et jouent toute leur suite à l'écran : leur point est l'ouverture (rang 0) |
+| `board` ou sa voisine devient la partie entière | `board`, prolongé jusqu'à la victoire (graine 4242 : tour 10) |
+| `end-turn @long` est la partie la plus proche | il ne joue plus une partie entière : il part du tour 13 de sa partie relevée |
+| `rewind` « paiement » revient au tour 1 du CPU depuis une branche de la graine 7 | `rewind` compte les points de reprise de sa session : laissé tel quel |
+| un point peut être la demande `pay` | le jeu d'une carte ouvre le tampon de paiement sans écrire de rang : le point est la demande `main` d'avant |
+
 ## Écarts au cadrage
 
 <a id="ecarts"></a>
@@ -659,6 +877,20 @@ cinq tours. La partie entière de la tranche 2 est `board` prolongé jusqu'à la
    (routes, puis écran) au lieu de deux parties.
 6. **Les titres des scénarios 2 et 3 de `idle`** disent « depuis la partie de fixture » au lieu de « depuis le plateau
    pré-monté » ; leurs affirmations sont inchangées.
+7. **Tranche 2 — une partie par scénario** (152 parties, 5,9 Mo) et non ~66 parties partagées (~2,5 Mo) : la carte
+   regroupait des scénarios de fichiers différents, dont les sièges portent des noms différents, et des scénarios
+   d'un même point aux gestes différents (ADR 0505). [Question 5](#questions).
+8. **Tranche 2 — 54 scénarios partent de l'ouverture** et leur temps ne baisse pas : ils jouaient toute leur suite à
+   l'écran depuis la création de la partie, ce qu'ils font toujours, sur une partie déclarée. [Question 4](#questions).
+9. **Tranche 2 — le relevé coupe les gestes humains au dernier point** (`declaration-from-session.php`, troisième
+   argument facultatif) : un geste du tampon de paiement ne se rejoue pas par les routes. Les fixtures de la tranche 1
+   et de `trigger-ranks` sont relevées sans cette coupe.
+10. **Tranche 2 — trois affirmations ajoutées et quatre lectures de rang rendues relatives** au point repris
+    ([`#conversion`](#conversion)) ; `end-turn` perd son étiquette `@long` et son titre dit « depuis son tour 13 ».
+11. **Tranche 2 — le garde de relecture écrit la ligne de déclaration** de chaque point, comme la porte de copie : un
+    point d'ouverture projette les mélanges qu'il va tirer et levait `Undeclared` sans elle (T10, un test seul, aucune
+    ligne sous `src/`). Un garde JS de plus : seuls `session-new-onepiece`, `-board`, `-rewind` et `-journal` montent
+    une partie.
 
 ## Questions
 
@@ -671,17 +903,36 @@ cinq tours. La partie entière de la tranche 2 est `board` prolongé jusqu'à la
    - **B** : un environnement `e2e` à part (`APP_ENV=e2e`, son stockage de session, `make db-e2e` et le serveur de
      l'e2e sous lui) ; la porte n'est enregistrée que `when@e2e`, et « elle n'existe dans aucun autre environnement » se
      lit au conteneur.
+   *Tranchée (ADR 0508, A).*
 2. **La forme d'une partie de fixture.**
    - **A (livrée)** : les points nommés seuls, chacun ouvrant sa session — 0,7 Mo pour le pilote ; le journal et les
      `?sequence=` ne remontent pas avant le point.
    - **B** : tous les rangs jusqu'au dernier point, et leurs lignes de journal — 50,7 Mo pour le pilote ; nécessaire aux
      scénarios qui lisent le journal depuis le rang 0 (`journal` « scroll » et « pages ») ou un rang antérieur à leur
      point, que la tranche 2 relèvera un par un.
+   *Tranchée (ADR 0508, A). La tranche 2 en a relevé deux : la [question 6](#questions).*
 3. **Quand la relecture par rejeu tourne.**
    - **A (livrée)** : à la main, `make e2e-fixtures` ; le garde de chaque `make test` est l'empreinte, qui ne voit pas
      qu'un changement du moteur déplace une position.
    - **B** : `make e2e-fixtures` (47 s) au merge de chaque task du moteur One Piece, ou dans `make test`, comme garde
      qu'un changement de moteur ou de CPU n'a pas déplacé un point.
+   *Tranchée (ADR 0508, A). Mesure de la tranche 2 : `make e2e-fixtures` rejoue désormais 152 parties en 385 s.*
+4. **Les 54 scénarios partis de l'ouverture.** Leur partie est déclarée, mais leur page joue toujours la mise en place,
+   le mulligan et les premiers tours à l'écran : 1 799 à 1 807 s sommées pour onze de leurs fichiers, contre 1 866 avant.
+   - **A (livrée)** : l'ouverture ; chaque scénario garde ses gestes de mise en place (`keep`, `setUp`, `untilMain`),
+     qui ne sont pas son objet mais restent joués.
+   - **B** : un point avancé par scénario (la demande `main` où son premier geste propre commence, comme `attack` au
+     tour 3), les aides de mise en place retirées de ces scénarios ; la mise en place reste couverte par `setup`. Une
+     lecture fichier par fichier, et le gain le plus gros qui reste (`engage`, `damage`, `attacked`, `drag-don`,
+     `journal`, `play` : 1 300 s sommées).
+5. **Une partie par scénario, ou des parties partagées.**
+   - **A (livrée)** : une par scénario, relevée sur sa partie — 152 parties, 5,9 Mo, `make e2e-fixtures` en 385 s.
+   - **B** : fusionner les parties dont la suite de l'une prolonge celle de l'autre (mêmes listes, mêmes sièges, mêmes
+     tirages, gestes et réponses en préfixe) en une partie à plusieurs points — la carte en déduisait ~66.
+6. **Les deux lecteurs de l'historique de leur session** (`rewind` ×3, `journal` « pages »).
+   - **A (livrée)** : ils montent toujours leur partie à graine, nommés par le garde JS.
+   - **B** : une copie neuve par scénario et par passage (une porte qui recopie au premier scénario d'un worker, ou
+     `make db-e2e` avant chaque passe), pour que le retour au point n'ajoute rien qu'ils lisent.
 
 ## Ce qui n'a pas été vérifié
 
@@ -692,6 +943,12 @@ cinq tours. La partie entière de la tranche 2 est `board` prolongé jusqu'à la
 - La forme « tous les rangs » n'est que mesurée : ni chargée, ni jouée.
 - La carte des 37 fichiers est déduite du relevé ; aucune de ses parties n'est relevée ni rejouée.
 - `make db-e2e` avant et après n'est pas à machine égale (cache froid contre chaud).
+- **Tranche 2** : l'ordre mélangé n'a pas été rejoué scénario par scénario comme pour le pilote ; ce qui le remplace
+  est que chaque lot a passé deux fois, le second passage sur des copies déjà rejouées (c'est là que `rewind`,
+  `journal` « pages », `setup` et `end-turn` ont rougi, puis ont été corrigés ou laissés). La partie entière n'a été
+  jouée que sous la graine 4242, qu'elle avait déjà : aucune autre graine n'a été essayée. Pourquoi `journal` « pages »
+  ne trouve pas son journal entier sur une copie rejouée n'est pas instruit (constaté, pas expliqué).
+  `make js-e2e-full` n'a pas été joué.
 
 ## Journal des .agent
 

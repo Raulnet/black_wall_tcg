@@ -136,8 +136,7 @@ final class OnePieceE2eFixturesTest extends KernelTestCase
         Game $game,
         array $point,
         array $declaration,
-    ): GameSession
-    {
+    ): GameSession {
         $session = (new GameSession())->setGame($game)->setMode(OnePieceSessionSetup::MODE)->setRngSeed(null);
         foreach ([SeatController::Human, SeatController::Cpu] as $position => $controller) {
             $session->addSeat((new GameSessionSeat())->setPosition($position)->setController($controller)
