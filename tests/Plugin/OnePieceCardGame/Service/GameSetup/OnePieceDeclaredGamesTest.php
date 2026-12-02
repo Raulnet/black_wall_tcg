@@ -23,7 +23,11 @@ final class OnePieceDeclaredGamesTest extends TestCase
     private const string FACTORY = 'Service/GameSetup/OnePieceDeclaredGames.php';
 
     /** The files of `src/` allowed to name the factory: itself, and the engine that reads what it holds. */
-    private const array READERS = [self::FACTORY, 'Service/GameSetup/OnePieceEngine.php'];
+    private const array READERS = [
+        self::FACTORY,
+        'Service/GameSetup/OnePieceE2eFixtures.php', // task 242: the e2e fixtures' recorder starts by it
+        'Service/GameSetup/OnePieceEngine.php',
+    ];
 
     private const string BUILDS = '/new\s+\\\\?(?:\w+\\\\)*Declared(?:Draws|Answers)\s*\(/';
 

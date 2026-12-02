@@ -70,6 +70,18 @@ final class OnePieceDeclaredGames
         });
     }
 
+    /**
+     * The same start, the declaration in the form a row stores (`Declaration::toArray()`) — the one an e2e fixture file
+     * carries (`OnePieceE2eFixtures`, task 242); read by `Declaration::fromArray()`, which refuses a malformed one.
+     *
+     * @param list<SeatRequest>    $seats
+     * @param array<string, mixed> $declaration
+     */
+    public function startStored(Game $game, array $seats, array $declaration, string $matchId): StartedSession
+    {
+        return $this->start($game, $seats, Declaration::fromArray($declaration), $matchId);
+    }
+
     /** What the session plays instead of chance, or null: it has a seed, or no declaration was persisted for it. */
     public function of(GameSession $session): ?OnePieceDeclaredGame
     {

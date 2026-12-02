@@ -13,18 +13,17 @@ use App\Core\Session\Entity\SessionStatus;
 use App\Core\Session\Fixture\E2eFixtureCopy;
 use App\Core\Session\StartedSession;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceDeclarationRow;
-use App\Plugin\OnePieceCardGame\Game\Declared\Declaration;
 use App\Plugin\OnePieceCardGame\OnePieceGame;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Les parties de fixture One Piece des scénarios e2e (task 242, ADR 0492, 0494, 0505) — `E2eFixtureGameInterface`.
  *
- * `start()` n'écrit rien de neuf : c'est la fabrique de la E5/5.4 (`OnePieceDeclaredGames::start()`, réservée à
+ * `start()` n'écrit rien de neuf : c'est la fabrique de la E5/5.4 (`OnePieceDeclaredGames::startStored()`, réservée à
  * `test`, ADR 0495), la déclaration relue par `Declaration::fromArray()` et persistée comme la E5/5.6 la persiste.
  *
  * <a id="porte-de-copie"></a>
- * `copy()` est LA PORTE DE COPIE de l'ADR 0505, et la seule ligne que la task 242 ajoute au plugin : elle écrit une
+ * `copy()` est LA PORTE DE COPIE de l'ADR 0505, la seule écriture que la task 242 ajoute au plugin : elle écrit un
  * point nommé d'une partie de fixture enregistrée comme une partie neuve — la session (graine `null`, le mode du
  * plugin, le statut que l'état du point dit), ses sièges, le point en rang 0 (`E2eFixtureCopy#un-point-une-session`)
  * et la ligne de sa déclaration (`one_piece_declaration`), que `draws` et `policyPicks` de l'état reprennent au point.
@@ -55,7 +54,7 @@ final readonly class OnePieceE2eFixtures implements E2eFixtureGameInterface
 
     public function start(Game $game, array $seats, array $declaration, string $matchId): StartedSession
     {
-        return $this->declaredGames->start($game, $seats, Declaration::fromArray($declaration), $matchId);
+        return $this->declaredGames->startStored($game, $seats, $declaration, $matchId);
     }
 
     public function copy(Game $game, array $seats, E2eFixtureCopy $copy): GameSession
@@ -68,7 +67,7 @@ final readonly class OnePieceE2eFixtures implements E2eFixtureGameInterface
                 $database,
             ));
         }
-        $declaration = Declaration::fromArray($copy->declaration)->toArray();
+        $declaration = $copy->declaration;
 
         return $this->entityManager->wrapInTransaction(function () use ($game, $seats, $copy, $declaration) {
             $point = $copy->point;
