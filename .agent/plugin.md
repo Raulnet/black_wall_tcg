@@ -76,8 +76,8 @@ quoi répondre**. Ils suivent tous la même forme, celle de `DeckChainsInterface
 | `GameSessionConcedeInterface` | la concession d'une partie en cours par un siège, à tout moment ([ADR 0425](../docs/adr/0425-la-concession-passe-par-une-route-du-core-utilisable-a-tout-moment.md)) | `GameSessionConcedeService` |
 | `DeckBuilderInterface` | le gabarit de l'écran de construction d'un deck et son contexte, Riftbound restant le chemin par défaut ([ADR 0197](../docs/adr/0197-le-constructeur-de-deck-d-un-jeu-est-un-contrat-optionnel.md)) | `DeckBuilderService` |
 
-**Ne pas les implémenter est une réponse, jamais un manque** : Magic et Cyberpunk n'ont ni corpus
-ni compilateur, donc ils n'ont ni chaînes ni backlog — et l'appelant demande `supports()` avant
+**Ne pas les implémenter est une réponse, jamais un manque** : Magic n'a ni corpus ni compilateur, Cyberpunk n'a
+qu'un corpus, donc ils n'ont ni chaînes ni backlog — et l'appelant demande `supports()` avant
 de rendre quoi que ce soit. Un rapport vide confondrait les deux.
 
 **Le Core transporte, il ne lit pas.** Le vocabulaire de ces payloads appartient au plugin
@@ -90,13 +90,15 @@ côté Core devrait énumérer celui de tous les jeux.
 |------------------|-------------------------------------------|-----------------------|
 | riftbound        | Plugin\Riftbound\RiftboundPlugin          | En cours              |
 | magic            | Plugin\Magic\MagicPlugin                  | Règlement seul        |
-| cyberpunk_tcg    | Plugin\CyberpunkTCG\CyberpunkPlugin       | Règlement seul        |
+| cyberpunk_tcg    | Plugin\CyberpunkTCG\CyberpunkPlugin       | Règlement (non importé) et corpus de cartes |
 | one_piece        | Plugin\OnePieceCardGame\OnePiecePlugin    | Règlement, corpus, analyse de deck et compilateur du texte intégrés |
 | flesh_and_blood  | Plugin\FleshAndBlood\FaBPlugin            | Prévu                 |
 
-**« Règlement seul » est un statut réel, pas une étape ratée.** Magic et Cyberpunk n'ont ni
+**« Règlement seul » est un statut réel, pas une étape ratée.** Magic n'a ni
 entité carte, ni corpus, ni aucune des quatre interfaces — seulement un `document/` et une
 commande `{jeu}:rules:import` de trente lignes. Cela suffit à leur donner une ligne dans
 `game` et un règlement navigable, et c'est le premier morceau utile qu'un nouveau jeu peut
 livrer : le reste du plugin se construit ensuite contre des règles qu'on peut enfin citer
-par numéro. Parmi les `plugin_class` ci-dessus, seul celui de Riftbound existe.
+par numéro. Parmi les `plugin_class` ci-dessus, seul celui de Riftbound existe. Cyberpunk a son corpus de cartes
+(`CardCyberpunk`, une ligne par impression) et aucune des quatre interfaces
+([cyberpunk E1/1.1](../docs/tasks/cyberpunk/E1-corpus/1.1-le-corpus-cyberpunk-ses-sets-et-ses-images.md)).

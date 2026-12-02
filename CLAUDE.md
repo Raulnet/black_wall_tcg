@@ -41,10 +41,11 @@ Read the relevant one before touching anything under `src/Core/Deck/`, `src/Core
 
 Riftbound is the only plugin with a game engine. One Piece Card Game has its rulebook and its card corpus, both loaded by `make db`, a deck analysis, an offline compiler of its English card text
 ([its entry point](src/Plugin/OnePieceCardGame/document/ast/README.md)), and neither engine nor AI
-([its roadmap](docs/tasks/one-piece/ROADMAP.md)). Two others exist as **rulebooks only** —
-`src/Plugin/Magic/` and `src/Plugin/CyberpunkTCG/` hold a `document/` folder and a thirty-line
+([its roadmap](docs/tasks/one-piece/ROADMAP.md)). Cyberpunk TCG has its rulebook (not in the database) and its card
+corpus, loaded by `make db` ([its task](docs/tasks/cyberpunk/E1-corpus/1.1-le-corpus-cyberpunk-ses-sets-et-ses-images.md)).
+Magic exists as a **rulebook only** — `src/Plugin/Magic/` holds a `document/` folder and a thirty-line
 import command, nothing else: no card entity, no corpus, none of the four plugin interfaces.
-That is enough to give them a `game` row and a navigable rulebook, and it is deliberately the
+That is enough to give it a `game` row and a navigable rulebook, and it is deliberately the
 first thing a new game ships (`.agent/plugin.md`). The "Core"
 (`src/Core`) is intentionally minimal/generic — game logic must never leak into it. It holds
 contracts (`DeckAnalyseInterface`, `JsonSchemaValidatorInterface`, `RulebookParserInterface`)
@@ -176,6 +177,16 @@ php bin/console riftbound:rules:import --dry-run
 php bin/console riftbound:rules:import --locale=fr_FR --dry-run   # translation only, not wired in
 php bin/console magic:rules:import                                # 3 153 rules, its own parser
 php bin/console cyberpunk:rules:import --dry-run                  # UNWIRED: 0 rules on the official document, see its docblock
+# Cyberpunk TCG — its card corpus, from a third-party API whose answers are cached (gitignored `var/cyberpunk/`): the
+# cache answers by default, `--refresh` asks the source, overwrites the cache and mirrors the images (signed five
+# minutes) into the gitignored `public/images/game/cyberpunk_tcg/cards/`. One row per printing, every language kept;
+# `make db` creates the game and imports from the tracked corpus, without any request
+php bin/console cyberpunk:cards:fetch                             # the cache → Cards/cards.json, no request
+php bin/console cyberpunk:cards:fetch --refresh                   # network: pages and images, a pause between two
+php bin/console cyberpunk:game:create                             # what `make db` runs; --dry-run
+php bin/console cyberpunk:cards:import --refresh                  # the harvest redone, then the import
+make cyberpunk-cards-fetch ARGS="--refresh"
+make cyberpunk-cards-import
 php bin/console onepiece:rules:import                             # French reference locale, its own parser
 make rules-import GAME=riftbound
 make rules-import-all                                             # magic only; `make db` imports onepiece's after its cards
@@ -342,7 +353,7 @@ make game-measure
 make test
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (9 967 = 4947+509+853+3658)
+make test-suites-check         # chaque test dans exactement une suite (10 000 = 4951+509+853+3687)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — voir docs/tasks/task-17-conteneur-js-playwright.md

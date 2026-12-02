@@ -3,16 +3,26 @@
 Ce fichier est chargé **uniquement quand on travaille dans ce répertoire**. C'est tout le
 mécanisme : travailler sur Riftbound charge la guidance de Riftbound, jamais celle-ci.
 
-## Ce que ce plugin EST — « Règlement seul »
+## Ce que ce plugin EST — un règlement et un corpus de cartes
 
-Un `document/` et une commande d'import de trente lignes, et **rien d'autre** : aucune entité
-carte, aucun corpus, aucune des quatre interfaces de plugin (`.agent/plugin.md`). C'est un statut
-réel et pas une étape ratée — c'est le premier morceau utile qu'un jeu livre, parce que le reste
-se construit ensuite contre des règles qu'on peut enfin **citer par numéro**.
+Un `document/`, une commande d'import du règlement débranchée, et le **corpus de cartes** : aucune des quatre
+interfaces de plugin (`.agent/plugin.md`), ni moteur, ni compilateur.
 
-Trois conséquences à connaître avant de chercher quoi que ce soit :
+- **Les cartes sont en base** : `make db` crée le jeu `cyberpunk_tcg` et importe, sans requête, le corpus suivi
+  `Cards/cards.json` par `cyberpunk:game:create` — ses Sets (`card_set.origin_id` = le code de la source), et **une
+  ligne `card` par impression** (`Entity/CardCyberpunk`, table `card_cyberpunk`, `Card::$originId` = l'id de
+  l'impression), chaque langue gardée (ADR 0502) ; les mots-clefs d'une carte sont tous les termes entre accolades
+  de son texte anglais (ADR 0503, ADR 0504).
+- **Le corpus vient d'une API tierce** (netdeck.gg), dont les réponses sont gardées telles quelles dans un cache
+  ignoré (`var/cyberpunk/cardlist-cache/*.json`) : `cyberpunk:cards:fetch` le relit sans requête et réécrit le
+  corpus à l'octet ; `--refresh` (là ou sur `cyberpunk:cards:import`) interroge la source, écrase le cache et
+  télécharge les images manquantes, signées cinq minutes, dans `public/images/game/cyberpunk_tcg/cards/` (ignoré par
+  git) (ADR 0506) — [la fiche](../../../docs/tasks/cyberpunk/E1-corpus/1.1-le-corpus-cyberpunk-ses-sets-et-ses-images.md).
+- `Cards/symbol-manifest.json` (les icônes du texte) n'est lu par rien.
 
-- **rien n'est en base.** `cyberpunk:rules:import` est **débranché** de `make db` (décision
+Trois conséquences du règlement à connaître avant de chercher quoi que ce soit :
+
+- **le règlement n'est pas en base.** `cyberpunk:rules:import` est **débranché** de `make db` (décision
   Raulnet, 2026-09-04) et son docblock dit pourquoi : sa numérotation n'est pas celle que le
   parseur numéroté lit, et un passage effacerait les règles d'une base qui en aurait. Mesuré :
   `--dry-run` crée **0 règle**. `/rules` et `GET /api/rules/{jeu}/{numéro}` ne servent donc pas ce

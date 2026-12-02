@@ -92,8 +92,8 @@ par deck importé ([ADR 0162](../docs/adr/0162-make-db-analyse-les-decks-qu-il-i
 **`deck_analyse.payloads` porte les KPI d'un jeu autre que Riftbound**, opaques au Core, ses colonnes nommées
 restant celles de Riftbound ([ADR 0205](../docs/adr/0205-deckanalyseresult-porte-un-champ-opaque-payloads-pour-un-second-jeu.md)).
 
-**Cyberpunk TCG n'est pas importé** : sa numérotation officielle n'est pas celle que le parseur lit, et le plugin
-est « Règlement seul » ([ADR 0086](../docs/adr/0086-cyberpunk-tcg-n-est-plus-importe.md)).
+**Le règlement de Cyberpunk TCG n'est pas importé** : sa numérotation officielle n'est pas celle que le parseur lit
+([ADR 0086](../docs/adr/0086-cyberpunk-tcg-n-est-plus-importe.md)) ; ses cartes le sont.
 
 ## Un siège dit qui décide, et le Core ne sait pas comment
 
@@ -162,6 +162,7 @@ Chaque entité enfant expose `getConvertedCost(): int` pour normaliser.
 | `cards_magic`          | `card.id`       | Attributs Magic                          |
 | `cards_riftbound`      | `card.id`       | Attributs Riftbound                      |
 | `card_one_piece`       | `card.id`       | Attributs One Piece Card Game            |
+| `card_cyberpunk`       | `card.id`       | Attributs Cyberpunk TCG, une ligne par impression ([1.1](../docs/tasks/cyberpunk/E1-corpus/1.1-le-corpus-cyberpunk-ses-sets-et-ses-images.md)) |
 | `game_rules`           | `game_id`       | Règlement : une ligne par numéro          |
 | `game_rule_texts`      | `game_rules.id` | Le texte d'une règle dans une langue      |
 | `card_legality`        | `game_id`       | Une carte interdite ou restreinte dans un format nommé |
