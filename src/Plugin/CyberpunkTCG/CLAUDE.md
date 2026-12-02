@@ -18,6 +18,10 @@ interfaces de plugin (`.agent/plugin.md`), ni moteur, ni compilateur.
   `CardCyberpunk::$printingId`, clef de l'import et nom de l'image, et `$defaultPrinting` marque l'impression par
   défaut de la carte, les autres étant ses variantes (ADR 0509, ADR 0510) — [la
   fiche](../../../docs/tasks/cyberpunk/E1-corpus/1.2-l-impression-par-defaut-ses-variantes-et-la-fiche-detail.md).
+- **Le type et les classifications d'une impression sont aussi en base**, dans le vocabulaire `classification` de ce
+  jeu (catégories `cardType` et `tag`), liés à chaque impression ; la colonne `printed_classifications` reste le
+  corpus tel qu'imprimé (ADR 0511, ADR 0512) — [la
+  fiche](../../../docs/tasks/cyberpunk/E1-corpus/1.3-classification-recoit-un-game-id-les-classifications-cyberpunk-en-base.md).
 - **La fiche détail** est `templates/card/cyberpunk_tcg/detail.html.twig` ; les variantes d'une impression se lisent
   par `Twig/CyberpunkCardExtension` (`cyberpunk_variants()`).
 - **Le corpus vient d'une API tierce** (netdeck.gg), dont les réponses sont gardées telles quelles dans un cache

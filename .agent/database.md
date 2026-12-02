@@ -167,6 +167,7 @@ Chaque entité enfant expose `getConvertedCost(): int` pour normaliser.
 | `game_rule_texts`      | `game_rules.id` | Le texte d'une règle dans une langue      |
 | `card_legality`        | `game_id`       | Une carte interdite ou restreinte dans un format nommé |
 | `card_legality_pair`   | `game_id`       | Deux cartes qui ne partagent pas un deck dans un format nommé |
+| `classification`       | `game_id`       | Les types, super-types et étiquettes d'un jeu, liés aux cartes par `card_classification` |
 | `card_effects`         | `card_id`       | Effets déclarés (complète les scripts Lua)|
 | `card_combos`          | `game_id`       | Combos définies                          |
 | `decks`                | `game_id`       | Decks joueurs et IA                      |
@@ -182,6 +183,10 @@ Chaque entité enfant expose `getConvertedCost(): int` pour normaliser.
 | `heuristic_snapshots`  | `optimizer_run` | La courbe d'un run — le meilleur vecteur par génération |
 
 ## Règle importante
+
+**`classification` est le vocabulaire d'UN jeu**, unique sur `(game_id, category, origin_id)` : le `Unit` de Riftbound
+et celui de Cyberpunk sont deux lignes, et une liste de types se lit toujours pour un jeu
+([ADR 0512](../docs/adr/0512-classification-recoit-un-game-id-chaque-jeu-a-son-vocabulaire.md)).
 
 Toute entité rattachée à un jeu porte un `game_id`.
 Les requêtes cross-game sont interdites — toujours filtrer par `game_id` en premier.
