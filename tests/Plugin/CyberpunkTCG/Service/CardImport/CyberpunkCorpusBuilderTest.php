@@ -11,7 +11,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The harvested pages → the tracked corpus (cyberpunk E1/1.1): every printing kept (ADR 0502), no signed URL, the
- * keywords read between braces of the English text (ADR 0503, 0504), and the same bytes for the same pages.
+ * keywords read between braces of the English text (ADR 0503, 0504), and the same bytes for the same pages; the
+ * card's default printing kept by its id and marked on that printing (ADR 0509, 1.2).
  */
 final class CyberpunkCorpusBuilderTest extends TestCase
 {
@@ -56,6 +57,42 @@ final class CyberpunkCorpusBuilderTest extends TestCase
         self::assertSame([], CyberpunkKeywordReader::read(null));
     }
 
+    public function test_the_default_printing_is_kept_and_marked_once(): void
+    {
+        $card = CyberpunkCorpusBuilder::build([$this->page()])['cards'][1];
+
+        self::assertSame('3fc63c58-5954-4744-a5af-047bfc5cb159', $card['printing_id']);
+        self::assertSame('005a', $card['print_number']);
+        self::assertSame([true, false, false], array_column($card['printings'], 'is_default'));
+        self::assertSame(['005a', '005b', '005a'], array_column($card['printings'], 'collector_number'));
+    }
+
+    public function test_a_default_printing_that_is_none_of_the_printings_is_refused(): void
+    {
+        $page = $this->page();
+        /** @var array<int, array<string, mixed>> $items */
+        $items = $page['items'];
+        $items[1]['printing_id'] = 'not-a-printing';
+        $page['items'] = $items;
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('pas une impression par défaut');
+        CyberpunkCorpusBuilder::build([$page]);
+    }
+
+    public function test_a_print_number_other_than_the_default_printing_s_is_refused(): void
+    {
+        $page = $this->page();
+        /** @var array<int, array<string, mixed>> $items */
+        $items = $page['items'];
+        $items[1]['print_number'] = '005b';
+        $page['items'] = $items;
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage("imprime le numéro '005b', son impression par défaut le 005a");
+        CyberpunkCorpusBuilder::build([$page]);
+    }
+
     public function test_the_same_pages_give_the_same_bytes(): void
     {
         self::assertSame(
@@ -81,7 +118,7 @@ final class CyberpunkCorpusBuilderTest extends TestCase
         $items = $page['items'];
         /** @var list<array<string, mixed>> $printings */
         $printings = $items[0]['printings'];
-        $printings[] = $printings[0];
+        $printings[] = $printings[1];
         $items[0]['printings'] = $printings;
         $page['items'] = $items;
 

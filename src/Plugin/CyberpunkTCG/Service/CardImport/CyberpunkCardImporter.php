@@ -12,8 +12,9 @@ use Doctrine\ORM\EntityManagerInterface;
 /**
  * The tracked corpus → the `card_set`, `card` and `card_cyberpunk` rows of Cyberpunk TCG (cyberpunk E1/1.1).
  *
- * **One row per printing, every printing kept** (ADR 0502), keyed by the printing's id in `Card::$originId`, attached
- * to the printing's Set. **Idempotent**: a second run compares every field and writes nothing. A row of this game the
+ * **One row per printing, every printing kept** (ADR 0502), keyed by the printing's id (`CardCyberpunk::$printingId`,
+ * which also names its image), attached to the printing's Set. `Card::$originId` is the printing's collection number
+ * (ADR 0509), unique only within a Set: it is written, never looked up. **Idempotent**: a second run compares every field and writes nothing. A row of this game the
  * corpus no longer carries is REPORTED, never deleted — a deck could point at it.
  *
  * **It writes a closed list of fields**: the name, the Set, the image path and the characteristics. The ban flag,
@@ -75,7 +76,7 @@ final readonly class CyberpunkCardImporter
         if ($card === null) {
             $report->created[] = $row->printing;
             if (!$report->dryRun) {
-                $card = (new CardCyberpunk())->setGame($game)->setOriginId($row->printing);
+                $card = (new CardCyberpunk())->setGame($game)->setOriginId($row->originId);
                 $card->setName($row->name)->setCardSet($set)->setImgUrl($imgUrl);
                 $this->entityManager->persist($card->setCharacteristics($row->characteristics));
             }
@@ -88,6 +89,7 @@ final readonly class CyberpunkCardImporter
             \ARRAY_FILTER_USE_BOTH,
         ));
         $changed = array_merge($changed, array_keys(array_filter([
+            'originId' => $card->getOriginId() !== $row->originId,
             'name' => $card->getName() !== $row->name,
             'cardSet' => $card->getCardSet() !== $set,
             'imgUrl' => $card->getImgUrl() !== $imgUrl,
@@ -99,7 +101,7 @@ final readonly class CyberpunkCardImporter
         }
         $report->updated[$row->printing] = $changed;
         if (!$report->dryRun) {
-            $card->setName($row->name)->setCardSet($set)->setImgUrl($imgUrl);
+            $card->setOriginId($row->originId)->setName($row->name)->setCardSet($set)->setImgUrl($imgUrl);
             $card->setCharacteristics($row->characteristics);
         }
 
@@ -151,7 +153,7 @@ final readonly class CyberpunkCardImporter
         }
         $indexed = [];
         foreach ($this->entityManager->getRepository(CardCyberpunk::class)->findBy(['game' => $game]) as $card) {
-            $indexed[(string) $card->getOriginId()] = $card;
+            $indexed[(string) $card->getPrintingId()] = $card;
         }
 
         return $indexed;

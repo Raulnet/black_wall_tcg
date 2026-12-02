@@ -17,7 +17,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * The corpus → `card_set`, `card`, `card_cyberpunk` (cyberpunk E1/1.1): one row per printing, every language kept
- * (ADR 0502), idempotent, the hand-curated flags untouched, a missing image never a failure. Runs in a transaction
+ * (ADR 0502), keyed by the printing's id, its `originId` its collection number and its default printing marked
+ * (ADR 0509, 1.2), idempotent, the hand-curated flags untouched, a missing image never a failure. Runs in a transaction
  * rolled back, on a game of its own.
  */
 final class CyberpunkCardImporterTest extends KernelTestCase
@@ -25,6 +26,8 @@ final class CyberpunkCardImporterTest extends KernelTestCase
     private const PAGE = __DIR__ . '/../../Fixtures/page.sample.json';
 
     private const V_FR = '1c3de235-c8a3-4d05-8f8a-7e9c12b799b2';
+
+    private const V_STREETKID = '3fc63c58-5954-4744-a5af-047bfc5cb159';
 
     private EntityManagerInterface $entityManager;
 
@@ -76,9 +79,15 @@ final class CyberpunkCardImporterTest extends KernelTestCase
         self::assertStringStartsWith('{Call} Trash 3.', (string) $french->characteristics()['referenceRulesText']);
         self::assertSame('/images/game/cyberpunk_tcg/cards/' . self::V_FR . '.webp', $french->getImgUrl());
         self::assertSame(5, $french->getConvertedCost());
-        $english = $this->card('3fc63c58-5954-4744-a5af-047bfc5cb159');
+        self::assertSame('005a', $french->getOriginId(), 'the collection number, not the printing id');
+        self::assertSame(self::V_FR, $french->getPrintingId());
+        self::assertFalse($french->isDefaultPrinting());
+        $english = $this->card(self::V_STREETKID);
         self::assertSame('V: Streetkid', $english->getName());
         self::assertNull($english->getImgUrl(), 'an image not on disk leaves the row without one');
+        self::assertSame('005a', $english->getOriginId());
+        self::assertTrue($english->isDefaultPrinting());
+        self::assertSame('005b', $this->card('c2d0e2a7-470f-4498-b6d5-5df1e3ecc3ef')->getOriginId());
         self::assertSame(['en' => 3, 'fr' => 1], array_map('count', $report->imagesMissing));
         self::assertSame(['fr' => 1], $report->imagesLocal);
     }
@@ -103,6 +112,24 @@ final class CyberpunkCardImporterTest extends KernelTestCase
         self::assertCount(2, $sets);
     }
 
+    public function test_rows_of_1_1_keyed_by_their_printing_id_are_updated_and_not_duplicated(): void
+    {
+        $this->importer->import($this->game, $this->corpus(), false);
+        // What 1.1 left: the printing id in `originId`, no default printing marked (the migration copies the id).
+        foreach ($this->entityManager->getRepository(CardCyberpunk::class)->findBy(['game' => $this->game]) as $card) {
+            $card->setOriginId((string) $card->getPrintingId())->setCharacteristics(['defaultPrinting' => false]);
+        }
+        $this->entityManager->flush();
+
+        $report = $this->importer->import($this->game, $this->corpus(), false);
+
+        self::assertSame([], $report->created);
+        self::assertCount(5, $report->updated);
+        self::assertSame(['defaultPrinting', 'originId'], $report->updated[self::V_STREETKID]);
+        self::assertSame(['originId'], $report->updated[self::V_FR]);
+        self::assertSame([], $this->importer->import($this->game, $this->corpus(), false)->updated);
+    }
+
     public function test_a_printing_the_corpus_drops_is_reported_and_kept(): void
     {
         $this->importer->import($this->game, $this->corpus(), false);
@@ -116,7 +143,7 @@ final class CyberpunkCardImporterTest extends KernelTestCase
 
         self::assertCount(3, $report->absent);
         self::assertContains(self::V_FR, $report->absent);
-        self::assertSame(self::V_FR, $this->card(self::V_FR)->getOriginId());
+        self::assertSame('005a', $this->card(self::V_FR)->getOriginId());
     }
 
     public function test_a_dry_run_writes_nothing(): void
@@ -126,7 +153,7 @@ final class CyberpunkCardImporterTest extends KernelTestCase
         self::assertCount(5, $report->created);
         self::assertNull(
             $this->entityManager->getRepository(CardCyberpunk::class)
-                ->findOneBy(['game' => $this->game->getId(), 'originId' => self::V_FR]),
+                ->findOneBy(['game' => $this->game->getId(), 'printingId' => self::V_FR]),
         );
     }
 
@@ -141,7 +168,7 @@ final class CyberpunkCardImporterTest extends KernelTestCase
     private function card(string $printing): CardCyberpunk
     {
         $card = $this->entityManager->getRepository(CardCyberpunk::class)
-            ->findOneBy(['game' => $this->game->getId(), 'originId' => $printing]);
+            ->findOneBy(['game' => $this->game->getId(), 'printingId' => $printing]);
         self::assertInstanceOf(CardCyberpunk::class, $card);
 
         return $card;

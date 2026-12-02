@@ -10,12 +10,17 @@ namespace App\Plugin\CyberpunkTCG\Service\CardImport;
  * The NAME of the row is the printing's `localized_name` when it has one (a French printing), the card's
  * `display_name` otherwise; its text is the one printed on it, falling back to the card's English text when the
  * printing prints none. A value of the wrong type refuses the printing — it is never coerced.
+ *
+ * **`$originId` is the printing's COLLECTION NUMBER** (ADR 0509): the card's `print_number` on its default printing,
+ * the printing's `collector_number` on a variant — equal on the default printing of the 154 cards, which the corpus
+ * builder checks. It is unique only within a Set (1.2's survey): the row's key stays `$printing`, the printing's id.
  */
 final readonly class CyberpunkCardRow
 {
     /** @param array<string, mixed> $characteristics */
     private function __construct(
         public string $printing,
+        public string $originId,
         public string $name,
         public string $setCode,
         public string $setName,
@@ -32,14 +37,18 @@ final readonly class CyberpunkCardRow
     {
         $set = \is_array($printing['set'] ?? null) ? $printing['set'] : [];
         $english = self::nullableString($card, 'official_rules_text_en');
+        $default = ($printing['is_default'] ?? null) === true;
 
         return new self(
             self::string($printing, 'id'),
+            $default ? self::string($card, 'print_number') : self::string($printing, 'collector_number'),
             self::nullableString($printing, 'localized_name') ?? self::string($card, 'display_name'),
             self::string($set, 'code'),
             self::string($set, 'name'),
             self::string($printing, 'image'),
             [
+                'printingId' => self::string($printing, 'id'),
+                'defaultPrinting' => $default,
                 'sourceCardId' => self::string($card, 'id'),
                 'externalId' => self::string($card, 'external_id'),
                 'collectorNumber' => self::string($printing, 'collector_number'),

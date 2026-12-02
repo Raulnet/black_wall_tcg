@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Service\CardImport;
 
 /**
- * What an import did, printing by printing (ids are the printings' — `Card::$originId`).
+ * What an import did, printing by printing (ids are the printings' — `CardCyberpunk::$printingId`).
  */
 final class CyberpunkCardImportReport
 {

@@ -11,9 +11,14 @@ use Doctrine\ORM\Mapping as ORM;
 /**
  * Cyberpunk TCG side of the CTI `card` table (`card_cyberpunk`, discriminator `cyberpunk_tcg`) — cyberpunk E1/1.1.
  *
- * **One row per PRINTING** (ADR 0502): `Card::$originId` is the printing's id in the source, and every version of a
- * card — normal, alternative, retail, beta, each language — is a row of its own, in its own Set. What counts "per
- * card" counts by `$sourceCardId`, the id the source gives the card all its printings share.
+ * **One row per PRINTING** (ADR 0502): every version of a card — normal, alternative, retail, beta, each language —
+ * is a row of its own, in its own Set. What counts "per card" counts by `$sourceCardId`, the id the source gives the
+ * card all its printings share.
+ *
+ * **`Card::$originId` is the printing's COLLECTION NUMBER** (`012`, `β012`, ADR 0509), unique only within a Set:
+ * 349 numbers for 867 printings, 75 of them carried by several cards (cyberpunk E1/1.2's survey). The printing's id
+ * in the source is `$printingId`, unique, the import's key and its image's file name. **One printing per card is its
+ * default one** (`$defaultPrinting`, the source's `printing_id`); the others are its variants.
  *
  * The columns are what the harvest carries, as the source names them; no rule of this game is implemented, so none
  * is cited. A null is "the source prints none" (a Legend has no cost in 21 cases), never "unknown".
@@ -27,8 +32,21 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'card_cyberpunk')]
+#[ORM\Index(name: 'idx_card_cyberpunk_printing_id', columns: ['printing_id'])]
+#[ORM\Index(name: 'idx_card_cyberpunk_source_card_id', columns: ['source_card_id'])]
 class CardCyberpunk extends Card
 {
+    /**
+     * The printing's id in the source (a UUID): the import's key, and the file name of its image. Unique WITHIN A GAME,
+     * which the importer holds; not a unique index, since `game_id` lives on `card` and not on this table.
+     */
+    #[ORM\Column(length: 64)]
+    private ?string $printingId = null;
+
+    /** True on the one printing the source serves as the card's default (`printing_id`); false on a variant. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $defaultPrinting = false;
+
     /** The id the source gives the CARD (a UUID), shared by all its printings. */
     #[ORM\Column(length: 64)]
     private ?string $sourceCardId = null;
@@ -108,6 +126,8 @@ class CardCyberpunk extends Card
     public function characteristics(): array
     {
         return [
+            'printingId' => $this->printingId,
+            'defaultPrinting' => $this->defaultPrinting,
             'sourceCardId' => $this->sourceCardId,
             'externalId' => $this->externalId,
             'collectorNumber' => $this->collectorNumber,
@@ -143,6 +163,16 @@ class CardCyberpunk extends Card
         }
 
         return $this;
+    }
+
+    public function getPrintingId(): ?string
+    {
+        return $this->printingId;
+    }
+
+    public function isDefaultPrinting(): bool
+    {
+        return $this->defaultPrinting;
     }
 
     public function getSourceCardId(): ?string

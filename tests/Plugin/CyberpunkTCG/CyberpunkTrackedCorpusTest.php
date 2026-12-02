@@ -35,6 +35,29 @@ final class CyberpunkTrackedCorpusTest extends TestCase
         self::assertCount(24, $sets);
     }
 
+    /**
+     * One default printing per card (cyberpunk E1/1.2, ADR 0509): the first of its printings, English, its number the
+     * card's `print_number` — the survey found no exception on the 154 cards.
+     */
+    public function test_every_card_has_one_default_printing_first_and_english(): void
+    {
+        /** @var list<array{print_number: string, printing_id: string, printings: list<array{id: string,
+         *     collector_number: string, language: string, is_default: bool}>}> $cards */
+        $cards = $this->corpus()['cards'];
+        $defaults = 0;
+        foreach ($cards as $card) {
+            $flags = array_column($card['printings'], 'is_default');
+            self::assertSame(1, array_sum($flags));
+            self::assertTrue($card['printings'][0]['is_default']);
+            self::assertSame($card['printing_id'], $card['printings'][0]['id']);
+            self::assertSame($card['print_number'], $card['printings'][0]['collector_number']);
+            self::assertSame('en', $card['printings'][0]['language']);
+            $defaults += array_sum($flags);
+        }
+
+        self::assertSame(154, $defaults);
+    }
+
     public function test_the_corpus_holds_no_signed_url_and_is_written_as_the_builder_writes_it(): void
     {
         $raw = (string) file_get_contents($this->path());
