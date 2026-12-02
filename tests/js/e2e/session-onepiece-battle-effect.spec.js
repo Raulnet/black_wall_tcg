@@ -8,13 +8,15 @@
  * puis levé ; le Dégât repris après un `[Déclenchement]`), et les trois coûts d'Événement de la E5/5.2.4 (la carte
  * défaussée d'OP06-115, la DON!! d'OP07-076, deux DON!! données d'OP15-078).
  *
- * Ce qui précède le rang se joue PAR LES ROUTES, la politique `accept` de `-values` (jouer la première carte offerte,
- * activer chaque effet offert une fois par tour, attaquer le Leader adverse, accepter chaque effet, ne pas bloquer ni
- * contrer), ou sa variante `give` (donner chaque DON!! active, une carte après l'autre, avant de jouer OP15-078).
- * Aucun rang n'est figé : une première partie TROUVE le rang par son contenu (le premier pas dont le rang servi et
- * celui d'avant vérifient `at`), puis une seconde partie de même graine, rejouée à l'identique, est conduite jusqu'au
- * rang d'avant et la page ouverte joue le rang trouvé. Chaque attente de la page porte un rang PLANCHER (`>=` le rang
- * cherché), jamais « rang affiché = rang servi ».
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0494, `_fixture.js`) : il revient par retour
+ * arrière au point nommé de son sous-cas — le rang d'avant celui qu'il affirme — de la copie de son worker, et la page
+ * ouverte joue le rang affirmé, le premier après le point dont le rang servi et celui d'avant vérifient `at`. Chaque
+ * partie est déclarée (graine nulle) ; sa déclaration a été relevée sur la partie à graine que ce fichier jouait
+ * jusque-là par les routes, avec la politique `accept` de `-values` (jouer la première carte offerte, activer chaque
+ * effet offert une fois par tour, attaquer le Leader adverse, accepter chaque effet, ne pas bloquer ni contrer), ou sa
+ * variante `give` (donner chaque DON!! active, une carte après l'autre, avant de jouer OP15-078). Après le point, la
+ * même politique répond par les routes quand le scénario le demande. Chaque attente de la page porte un rang PLANCHER
+ * (`>=` le rang cherché), jamais « rang affiché = rang servi ».
  *
  * Un observateur posé avant le chargement note ce que l'écran joue, dans l'ordre : l'illumination d'un effet (`glow`),
  * la comparaison posée (`clash`), le tampon K.O. (`ko`), la flèche rétractée (`retract`), l'étape écrite au bout de la
@@ -24,7 +26,7 @@
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
 
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.40-captures';
@@ -32,9 +34,6 @@ const ACCEPT = ['pay_cost', 'choose_target', 'apply_effect', 'choose_option', 'c
     'resolve_first', 'no_block', 'no_counter', 'keep_hand', 'play_first', 'decline_replacement', 'discard_character'];
 const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
     'choose_nothing', 'decline_replacement', 'keep_hand', 'play_first'];
-const BLACK = 'black_teach_sabotee_yp_11_08_2026';
-const KAIDO = 'purple_kaido_shimomon_11_12_2026';
-const ROBIN = 'robin_dalen_11_12_2026';
 const MAMARAGAN = 'OP15-078';
 
 const kinds = (projection) => (projection.step?.moves ?? []).map((one) => one.kind);
@@ -46,32 +45,35 @@ const fromHand = (projection) => (projection.step?.moves ?? []).filter((one) => 
 const donDeck = (projection) => (projection.step?.moves ?? []).filter((one) => one.kind === 'don'
     && one.to === 'don_deck');
 
-/** Les sous-cas relevés : la paire, la graine, la politique, et le contenu du rang cherché (`at(prev, rank)`). */
+/**
+ * Les sous-cas relevés : leur partie de fixture (son point porte le nom du sous-cas ; `attackMine` et `blockPower`
+ * partagent la leur, deux points d'une même suite), la politique, et le contenu du rang cherché (`at(prev, rank)`).
+ */
 const CASES = {
-    rest: { decks: [KAIDO, ROBIN], seed: 6, policy: 'accept',
+    rest: { fixture: 'onepiece-battle-rest', policy: 'accept',
         at: (prev, cur) => imposed(cur) && kinds(cur)[0] === 'clash' && stepOf(prev) === 'block' && !stepOf(cur) },
-    attackMine: { decks: [KAIDO, ROBIN], seed: 8, policy: 'accept',
+    attackMine: { fixture: 'onepiece-battle-kaido-robin', policy: 'accept',
         at: (prev, cur) => imposed(cur) && stepOf(prev) === 'attack' && !stepOf(cur) && before(cur, 'effect')
             && cur.step.moves[0].seat === 0 },
-    attackTheirs: { decks: [ROBIN, KAIDO], seed: 1, policy: 'accept',
+    attackTheirs: { fixture: 'onepiece-battle-attack-theirs', policy: 'accept',
         at: (prev, cur) => imposed(cur) && stepOf(prev) === 'attack' && !stepOf(cur) && before(cur, 'effect')
             && cur.step.moves[0].seat === 1 },
-    blockPower: { decks: [KAIDO, ROBIN], seed: 8, policy: 'accept',
+    blockPower: { fixture: 'onepiece-battle-kaido-robin', policy: 'accept',
         at: (prev, cur) => imposed(cur) && stepOf(prev) === 'block' && !stepOf(cur) && before(cur, 'power') },
-    onKo: { decks: [BLACK, ROBIN], seed: 2, policy: 'accept',
+    onKo: { fixture: 'onepiece-battle-on-ko', policy: 'accept',
         at: (prev, cur) => imposed(cur) && !stepOf(cur) && kinds(cur)[0] === 'effect'
             && cur.step.moves[0].window === 'on_ko' && kinds(cur).includes('clash') && kinds(cur).includes('ko') },
-    heldEnd: { decks: [ROBIN, BLACK], seed: 2, policy: 'accept',
+    heldEnd: { fixture: 'onepiece-battle-held-end', policy: 'accept',
         at: (prev, cur) => imposed(cur) && stepOf(cur) === 'end' && kinds(cur).includes('clash')
             && kinds(cur).includes('ko') && !kinds(cur).includes('game_over') },
-    damageResumed: { decks: [KAIDO, ROBIN], seed: 25, policy: 'accept',
+    damageResumed: { fixture: 'onepiece-battle-damage-resumed', policy: 'accept',
         at: (prev, cur) => imposed(cur) && stepOf(prev) === 'damage' && !stepOf(cur) && !kinds(cur).includes('clash')
             && kinds(cur).filter((kind) => kind === 'move').length >= 2 },
-    counterDiscard: { decks: [KAIDO, ROBIN], seed: 3, policy: 'accept',
+    counterDiscard: { fixture: 'onepiece-battle-counter-discard', policy: 'accept',
         at: (prev, cur) => cur.step?.kind === 'counter' && fromHand(cur).length >= 2 },
-    counterDon: { decks: [ROBIN, KAIDO], seed: 2, policy: 'accept',
+    counterDon: { fixture: 'onepiece-battle-counter-don', policy: 'accept',
         at: (prev, cur) => cur.step?.kind === 'counter' && donDeck(cur).length > 0 },
-    mainTwoCards: { decks: [KAIDO, BLACK], seed: 1, policy: 'give',
+    mainTwoCards: { fixture: 'onepiece-battle-main-two-cards', policy: 'give',
         at: (prev, cur) => cur.step?.kind === 'play_card'
             && new Set(donDeck(cur).map((one) => one.card).filter(Boolean)).size >= 2 },
 };
@@ -142,18 +144,6 @@ const api = async (page, method, url, data) => {
 
     return body.data;
 };
-
-async function create(page, scenario, label) {
-    const ids = [await deckId(page, scenario.decks[0]), await deckId(page, scenario.decks[1])];
-    const created = await api(page, 'post', '/api/sessions', {
-        seats: [{ deck: ids[0], controller: 'human', name: `${TAG}op-battle-effect human` },
-            { deck: ids[1], controller: 'cpu', name: `${TAG}op-battle-effect cpu` }],
-        seed: scenario.seed,
-        matchId: `${TAG}op-battle-effect ${label}`,
-    });
-
-    return created.sessionId;
-}
 
 function inOrder(projection) {
     const lists = Object.values(projection.state.resolution?.current?.designated ?? {});
@@ -258,11 +248,32 @@ async function drive(page, id, until, policy) {
     throw new Error('the rank never came');
 }
 
-/** Le rang du sous-cas, trouvé par son contenu sur une première partie de sa graine. */
-async function survey(page, name) {
-    const scenario = CASES[name];
-    const id = await create(page, scenario, `${name} survey`);
-    const found = await drive(page, id, scenario.at, scenario.policy);
+/** Le premier rang écrit après `from` dont la projection et celle du rang d'avant vérifient `at`, ou `null`. */
+async function firstAfter(page, id, from, at, seen) {
+    const read = async (sequence) => {
+        if (!seen.has(sequence)) {
+            seen.set(sequence, await api(page, 'get', `/api/sessions/${id}/state?sequence=${sequence}`)
+                .then((data) => data.projection));
+        }
+
+        return seen.get(sequence);
+    };
+    const now = (await api(page, 'get', `/api/sessions/${id}/state`)).projection.sequence;
+    for (let sequence = from + 1; sequence <= now; sequence += 1) {
+        if (at(await read(sequence - 1), await read(sequence))) {
+            return read(sequence);
+        }
+    }
+
+    return null;
+}
+
+/** Le rang du sous-cas, le premier après `from` qui vérifie `at`, attendu tant que la page le joue. */
+async function served(page, id, from, scenario) {
+    const seen = new Map();
+    let found = null;
+    await expect.poll(async () => (found = await firstAfter(page, id, from, scenario.at, seen)) !== null,
+        { timeout: 120_000 }).toBe(true);
 
     return { ...scenario, rank: found.sequence, served: found };
 }
@@ -298,17 +309,16 @@ async function shotWhen(page, kind, name) {
 }
 
 /**
- * Le rang du sous-cas joué par la page : la seconde partie conduite au rang d'avant, la page ouverte ; `shots` sont
- * les notes qui déclenchent une capture pendant le rang. La pose attendue au rang PLANCHER (`>= rank`).
+ * Le rang du sous-cas joué par la page : la partie de fixture reprise à son point (`backTo`), la page ouverte ;
+ * `shots` sont les notes qui déclenchent une capture pendant le rang. La pose attendue au rang PLANCHER (`>= rank`).
  */
 async function playRank(page, name, shots, errors) {
-    const scenario = await survey(page, name);
-    const id = await create(page, scenario, name);
-    await drive(page, id, scenario.rank - 1, scenario.policy);
+    const { id, from } = await backTo(page, CASES[name].fixture, name);
     const board = await open(page, id, errors);
     for (const [kind, label] of shots) {
         await shotWhen(page, kind, `op-battle-effect-${name}-${label}`);
     }
+    const scenario = await served(page, id, from, CASES[name]);
     await expect.poll(async () => sequenceOf(board), { timeout: 120_000 }).toBeGreaterThanOrEqual(scenario.rank);
 
     return { scenario, id, board };
@@ -446,9 +456,14 @@ test('E5/5.2.4 sous-cas 2 : le `[Contre]` d’OP07-076 — le paiement, l’Év�
 test('E5/5.2.4 sous-cas 3 : OP15-078, deux DON!! données à renvoyer — la demande au joueur, puis le rang rendu',
     async ({ page }) => {
         const errors = [];
-        const scenario = await survey(page, 'mainTwoCards');
-        const id = await create(page, scenario, 'mainTwoCards');
-        const ready = await drive(page, id, scenario.rank - 1, scenario.policy);
+        // Le rang du sous-cas, d'abord joué par les routes depuis le point ; puis la partie reprise au point, la page
+        // ouverte, le joueur le joue lui-même.
+        const start = await backTo(page, CASES.mainTwoCards.fixture, 'mainTwoCards');
+        const found = await drive(page, start.id, CASES.mainTwoCards.at, CASES.mainTwoCards.policy);
+        const scenario = { ...CASES.mainTwoCards, served: found };
+        const { id, from } = await backTo(page, scenario.fixture, 'mainTwoCards');
+        scenario.rank = from + 1;
+        const ready = (await api(page, 'get', `/api/sessions/${id}/state`)).projection;
         const event = ready.legalActions.find((one) => one.kind === 'play_card'
             && numberOf(ready, one.designates?.[0]) === MAMARAGAN).designates[0];
         const board = await open(page, id, errors);

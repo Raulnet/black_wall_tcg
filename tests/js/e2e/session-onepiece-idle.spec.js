@@ -11,22 +11,21 @@
  *   1. le compte qui monte et « Keep playing » qui le remet à zéro SANS finir la phase — une partie montée à la graine
  *      11 et jouée depuis l'ouverture (le CPU, désigné, joue premier et passe ses tours 1, 3 et 5 : le tirage de sa
  *      politique à cette graine), pour lire le compte à « 1 / 3 » au tour 2 ;
- *   2. la nulle et l'écran de fin, depuis le plateau pré-monté `onepiece-idle-nulle` (ADR 0483, point 3) : la même
- *      partie, jouée par le moteur à `make db-e2e` jusqu'au tour 6 du joueur et affirmée à son point de contrôle
- *      (« 2 / 3 » contre « 3 / 3 ») ;
- *   3. le CPU laisse venir la nulle, depuis le plateau pré-monté `onepiece-idle-cpu-laisse-venir` (graine 19 : le
- *      joueur, désigné, joue second ; au tour 6, « 2 / 3 » contre « 2 / 3 », la part seule et sans marque — un seul
- *      avertissement, ADR 0483 point 1) : le joueur passe, le CPU passe son tour 7, le dernier avant la nulle, sans
- *      remettre le compte à zéro, et la partie finit nulle.
+ *   2. la nulle et l'écran de fin, depuis la partie de fixture `onepiece-idle-nulle` (ADR 0483, point 3 ; task 242) :
+ *      la même partie, déclarée, enregistrée au tour 6 du joueur et affirmée à son point (« 2 / 3 » contre « 3 / 3 ») ;
+ *   3. le CPU laisse venir la nulle, depuis la partie de fixture `onepiece-idle-cpu-laisse-venir` (relevée sur la
+ *      graine 19 : le joueur, désigné, joue second ; au tour 6, « 2 / 3 » contre « 2 / 3 », la part seule et sans
+ *      marque — un seul avertissement, ADR 0483 point 1) : le joueur passe, le CPU passe son tour 7, le dernier avant
+ *      la nulle, sans remettre le compte à zéro, et la partie finit nulle.
  *
- * UN PLATEAU PRÉ-MONTÉ PAR SCÉNARIO : un plateau se reprend par retour arrière (`resume()`), c'est donc un état
- * partagé. Chacun des deux n'est nommé que par UN scénario de ce fichier (`tests/js/unit/e2e-onepiece-staged.test.js`
- * le garde), si bien que `make js-e2e-onepiece` à quatre workers ne fait jamais reprendre la même partie par deux tests.
+ * Une partie de fixture est recopiée une fois par worker (`_fixture.js`) : deux workers ne la partagent jamais, et
+ * chaque scénario y revient à son point par retour arrière avant d'ouvrir la page.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId, stagedEntry } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG, deckId } from './_game.js';
 
 const ACE = 'Démonstration — Portgas D. Ace, rouge';
 const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
@@ -76,21 +75,13 @@ async function open(page, id, errors, sent) {
 const state = async (page, id) => (await (await page.request.get(`/api/sessions/${id}/state`)).json()).data;
 
 /**
- * Reprend un plateau pré-monté (`tests/js/e2e/scenarios/{nom}.json`, joué à `make db-e2e`) et l'ouvre : le retour
- * arrière vers l'état nommé se fait AVANT d'ouvrir la page, si bien qu'aucun écran ne demande de pas pendant la
- * reprise. Le `409 ALREADY_AT_TARGET` dit « déjà en place » (le premier passage après `make db-e2e`), comme dans
- * `resumeStaged()` de `_game.js`, qui attend l'écran de Riftbound ; tout autre refus est un échec.
+ * Reprend la partie de fixture `name` à son point du même nom (`backTo`, AVANT d'ouvrir la page : aucun écran ne demande
+ * de pas pendant la reprise) et l'ouvre.
  */
 async function resume(page, name, errors, sent) {
-    const staged = stagedEntry(name);
-    const { sequence } = await state(page, staged.sessionId);
-    const response = await page.request.post(`/api/sessions/${staged.sessionId}/rollback`,
-        { data: { seq: sequence, target: staged.sequence } });
-    const body = await response.json();
-    const alreadyThere = response.status() === 409 && body?.error?.code === 'ALREADY_AT_TARGET';
-    expect(response.status() === 200 || alreadyThere, `reprise de « ${name} » : ${JSON.stringify(body)}`).toBe(true);
+    const { id } = await backTo(page, name, name);
 
-    return { board: await open(page, staged.sessionId, errors, sent), id: staged.sessionId };
+    return { board: await open(page, id, errors, sent), id };
 }
 
 async function shot(page, path, name) {
@@ -211,7 +202,7 @@ test('le compte monte tour après tour, l’avertissement au dernier tour ; « K
     expect(errors).toEqual([]);
 });
 
-test('la partie nulle, depuis le plateau pré-monté : le joueur passe son tour 6, l’écran de fin dit la nulle par tours'
+test('la partie nulle, depuis la partie de fixture : le joueur passe son tour 6, l’écran de fin dit la nulle par tours'
     + ' passés, sans numéro de règle', async ({ page }) => {
     const errors = [];
     const sent = [];
@@ -229,7 +220,7 @@ test('la partie nulle, depuis le plateau pré-monté : le joueur passe son tour 
     expect(errors).toEqual([]);
 });
 
-test('le CPU laisse venir la nulle face au joueur, depuis le plateau pré-monté : à « 2 / 3 » contre « 2 / 3 », la part'
+test('le CPU laisse venir la nulle face au joueur, depuis la partie de fixture : à « 2 / 3 » contre « 2 / 3 », la part'
     + ' seule ; à son tour 7, aucune remise à zéro, et la partie finit nulle', async ({ page }) => {
     const errors = [];
     const sent = [];

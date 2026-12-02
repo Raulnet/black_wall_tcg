@@ -734,6 +734,10 @@ db-e2e: ## Rebuild the e2e database (schema + fixtures + cards + rules + DECK LI
 # épuisé les 512 Mo de PHP au quinzième — la mémoire croît avec le nombre de parties montées dans le
 # même processus. La borne est celle du processus, jamais un scénario raccourci.
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php -d memory_limit=1G bin/console app:e2e:stage --no-debug
+# Les parties de fixture (task-242, ADR 0492, 0494, 0505) : chaque partie ENREGISTRÉE dans le dépôt est recopiée par la
+# porte de son jeu, une copie par worker (`E2E_FIXTURE_COPIES`, `WORKERS` par défaut), et rien n'est joué ;
+# `var/e2e-fixtures.json` dit quelle copie revient à quel worker.
+	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console app:e2e:fixture:load --copies=$(E2E_FIXTURE_COPIES)
 
 ## e2e-stage: Play the pre-staged boards again, without rebuilding the database
 # Pour AJOUTER un scénario sans repayer les 7,6 s de `db-e2e` : la commande saute ceux qui sont
@@ -744,6 +748,22 @@ db-e2e: ## Rebuild the e2e database (schema + fixtures + cards + rules + DECK LI
 # `ARGS=--scenario=main-phase-runes` pour n'en viser qu'un.
 e2e-stage: ## Stage the e2e scenarios into the e2e database (skips those already played)
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php -d memory_limit=1G bin/console app:e2e:stage --no-debug $(ARGS)
+
+## e2e-fixtures: Play the declared e2e fixture games again and rewrite their record (task-242)
+# Une partie de fixture (`tests/js/e2e/fixtures/{slug}.json`) se CRÉE sous `APP_ENV=test` (ADR 0495, 0498), sur une
+# base à elle — `black_wall_tcg_fixture` (le suffixe `_test` de `when@test` en fait `black_wall_tcg_fixture_test`) :
+# celle des tests PHP n'a ni le corpus One Piece ni ses listes, et ses tests créent le jeu eux-mêmes. La base est
+# reconstruite à chaque passage. `SLUG=` n'en rejoue qu'une ; un point qui ne tient plus arrête la commande.
+E2E_FIXTURE_DATABASE_URL ?= postgresql://black_wall_tcg:black_wall_tcg@database:5432/black_wall_tcg_fixture?serverVersion=16&charset=utf8
+E2E_FIXTURE_COPIES ?= $(WORKERS)
+e2e-fixtures: ## Record the e2e fixture games (SLUG=one-slug), on their own test database
+	docker compose exec -T -e APP_ENV=test -e DATABASE_URL="$(E2E_FIXTURE_DATABASE_URL)" php php bin/console doctrine:database:drop --no-interaction --force --if-exists
+	docker compose exec -T -e APP_ENV=test -e DATABASE_URL="$(E2E_FIXTURE_DATABASE_URL)" php php bin/console doctrine:database:create --no-interaction
+	docker compose exec -T -e APP_ENV=test -e DATABASE_URL="$(E2E_FIXTURE_DATABASE_URL)" php php bin/console doctrine:migrations:migrate --no-interaction -q
+	docker compose exec -T -e APP_ENV=test -e DATABASE_URL="$(E2E_FIXTURE_DATABASE_URL)" php php bin/console hautelook:fixtures:load --no-interaction -q
+	docker compose exec -T -e APP_ENV=test -e DATABASE_URL="$(E2E_FIXTURE_DATABASE_URL)" php php bin/console onepiece:game:create
+	docker compose exec -T -e APP_ENV=test -e DATABASE_URL="$(E2E_FIXTURE_DATABASE_URL)" php php bin/console onepiece:decks:import
+	docker compose exec -T -e APP_ENV=test -e DATABASE_URL="$(E2E_FIXTURE_DATABASE_URL)" php php -d memory_limit=1G bin/console app:e2e:fixture:record --no-debug --revision=$(shell git rev-parse --short HEAD) $(if $(SLUG),--fixture=$(SLUG))
 
 ## test: Run the PHPUnit suite
 # `APP_ENV=test` est passé explicitement et ce n'est pas redondant : le conteneur php
@@ -990,8 +1010,8 @@ js-e2e-full: e2e-server ## Run the whole Playwright suite, @long included (the p
 # partie neuve et ne relit qu'elle — vérifié fichier par fichier dans la task-241, qui dit aussi ce qui
 # reste en série : Riftbound (ses plateaux pré-montés se reprennent par retour arrière), et
 # `deck-build-onepiece.spec.js` (il suit le jeu mémorisé dans la session de connexion, que tous partagent).
-# Un plateau pré-monté One Piece (`scenarios/onepiece-*.json`) n'est repris que par UN test d'un seul fichier,
-# ce que `tests/js/unit/e2e-onepiece-staged.test.js` garde (one-piece E6/4.38.1).
+# Un scénario qui part d'une partie de fixture (task-242) prend la copie de SON worker (`_fixture.js`) : `db-e2e`
+# en écrit `E2E_FIXTURE_COPIES` (= `WORKERS`) ; un `WORKERS` plus grand demande un `db-e2e` refait au même nombre.
 #
 # Le serveur est REDÉMARRÉ à chaque passage, et non idempotent comme `e2e-server` : son nombre de
 # processus se fixe au démarrage, donc un serveur resté d'un passage à 8 servirait un `WORKERS=4` à 8.

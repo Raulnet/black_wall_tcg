@@ -1,0 +1,47 @@
+/*
+ * Les scénarios One Piece partent de parties de fixture (task 242, ADR 0492, 0494, 0505) — garde de lecture, rien
+ * n'est joué. Il remplace celui de la E6/4.38.1 (« un plateau pré-monté, un seul test ») : une partie de fixture est
+ * recopiée une fois par worker (`_fixture.js`, `test.info().parallelIndex`), donc deux workers ne la partagent jamais,
+ * et plusieurs scénarios d'un même worker y reviennent chacun à son point.
+ *
+ *   - aucun plateau pré-monté One Piece ne reste : le staging rejoué de One Piece est sorti de `make db-e2e` ;
+ *   - chaque partie de fixture a des points nommés et un enregistrement, et un fichier e2e au moins la nomme ;
+ *   - aucun fichier One Piece ne lit plus le manifeste des plateaux pré-montés (`stagedEntry`).
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+
+const E2E = new URL('../e2e/', import.meta.url);
+const FIXTURES = new URL('fixtures/', E2E);
+const SCENARIOS = new URL('scenarios/', E2E);
+
+const specs = () => readdirSync(E2E).filter((file) => /^session-(onepiece-|new-onepiece).*\.spec\.js$/.test(file))
+    .map((file) => ({ file, source: readFileSync(new URL(file, E2E), 'utf8') }));
+
+test('aucun plateau pré-monté One Piece ne reste', () => {
+    assert.deepEqual(readdirSync(SCENARIOS).filter((file) => /^onepiece-/.test(file)), []);
+    for (const { file, source } of specs()) {
+        assert.ok(!source.includes('stagedEntry'), `${file} lit encore un plateau pré-monté`);
+    }
+});
+
+test('chaque partie de fixture est enregistrée, a des points, et un scénario la nomme', () => {
+    const fixtures = readdirSync(FIXTURES).filter((file) => file.endsWith('.json'));
+    assert.ok(fixtures.length >= 1);
+    const sources = specs().map(({ source }) => source).join('\n');
+    for (const file of fixtures) {
+        const fixture = JSON.parse(readFileSync(new URL(file, FIXTURES), 'utf8'));
+        const slug = file.replace(/\.json$/, '');
+        assert.ok(fixture.points.length >= 1, `${slug} : aucun point`);
+        assert.equal(fixture.record?.points?.length, fixture.points.length,
+            `${slug} : enregistrement absent ou périmé`);
+        assert.ok(sources.includes(`'${slug}'`), `${slug} : aucun scénario ne la nomme`);
+    }
+});
+
+test('la copie d’une partie de fixture est celle du worker', () => {
+    const helper = readFileSync(new URL('_fixture.js', E2E), 'utf8');
+    assert.match(helper, /test\.info\(\)\.parallelIndex/);
+});
