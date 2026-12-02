@@ -78,9 +78,17 @@ final class CardListGameOptionsTest extends WebTestCase
 
         $crawler = $this->crawl('/cards?game=0');
 
-        $labels = ['One Piece Card Game', 'Riftbound'];
-        self::assertSame($labels, $crawler->filter('select[name="set"] optgroup')->extract(['label']));
-        self::assertSame($labels, $crawler->filter('select[name="deck"] optgroup')->extract(['label']));
+        // Every game with a Set has its group, Cyberpunk TCG included since its corpus (cyberpunk E1/1.1); only the
+        // two games with a deck have one in the deck list.
+        $withSets = $this->connection->fetchFirstColumn(
+            'SELECT DISTINCT g.name FROM game g JOIN card_set s ON s.game_id = g.id ORDER BY g.name',
+        );
+        self::assertContains('Cyberpunk TCG', $withSets);
+        self::assertSame($withSets, $crawler->filter('select[name="set"] optgroup')->extract(['label']));
+        self::assertSame(
+            ['One Piece Card Game', 'Riftbound'],
+            $crawler->filter('select[name="deck"] optgroup')->extract(['label']),
+        );
         self::assertSame($this->ids('SELECT id FROM card_set'), $this->options($crawler, 'set'));
         self::assertCount(0, $crawler->filter('#card-filters-discarded'));
     }

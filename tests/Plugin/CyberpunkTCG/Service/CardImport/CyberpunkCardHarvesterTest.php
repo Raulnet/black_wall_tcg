@@ -83,20 +83,51 @@ final class CyberpunkCardHarvesterTest extends TestCase
         }
     }
 
-    public function test_a_replay_asks_nothing(): void
+    public function test_a_cache_with_pages_answers_and_no_request_is_made(): void
     {
         $cache = new CyberpunkCardListCache($this->directory . '/cache');
         $cache->write(0, (string) file_get_contents(self::PAGE));
-        $client = new MockHttpClient(static fn () => throw new \LogicException('no request in a replay'));
+        $client = new MockHttpClient(static fn () => throw new \LogicException('no request when the cache answers'));
         $harvester = new CyberpunkCardHarvester(
             new CyberpunkCardListClient($client),
             new CyberpunkCardImages($this->directory),
         );
 
-        $harvest = $harvester->replay($cache);
+        $harvest = $harvester->harvest($cache, false, 0);
 
         self::assertTrue($harvest->fromCache);
         self::assertCount(1, $harvest->pages);
         self::assertSame(0, $client->getRequestsCount());
+        self::assertCount(5, $harvest->imagesFailed, 'every image not on disk is named');
+        self::assertSame([CyberpunkCardHarvester::REFRESH_HINT], array_values(array_unique($harvest->imagesFailed)));
+    }
+
+    public function test_an_empty_cache_or_a_refresh_asks_the_source_and_overwrites_the_cache(): void
+    {
+        $cache = new CyberpunkCardListCache($this->directory . '/cache');
+        $cache->write(0, '{"items": [], "total": 0}');
+        $cache->write(20, '{"items": [], "total": 0}');
+        $client = new MockHttpClient(static function (string $method, string $url): MockResponse {
+            return str_starts_with($url, CyberpunkCardListClient::LIST_URL)
+                ? new MockResponse((string) file_get_contents(self::PAGE), [
+                    'response_headers' => ['content-type' => 'application/json'],
+                ])
+                : new MockResponse('RIFF-webp', ['response_headers' => ['content-type' => 'image/webp']]);
+        });
+        $harvester = new CyberpunkCardHarvester(
+            new CyberpunkCardListClient($client),
+            new CyberpunkCardImages($this->directory),
+        );
+
+        $harvest = $harvester->harvest($cache, true, 0);
+
+        self::assertFalse($harvest->fromCache);
+        self::assertSame(6, $client->getRequestsCount(), 'one page, five images');
+        self::assertFileEquals(self::PAGE, $this->directory . '/cache/page-0000.json');
+        self::assertFileDoesNotExist($this->directory . '/cache/page-0020.json', 'a stale page is removed');
+
+        $empty = new CyberpunkCardListCache($this->directory . '/empty');
+        self::assertFalse($harvester->harvest($empty, false, 0)->fromCache);
+        self::assertSame(7, $client->getRequestsCount(), 'an empty cache asks the source; the images are on disk');
     }
 }

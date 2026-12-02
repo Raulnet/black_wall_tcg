@@ -22,12 +22,33 @@ final readonly class CyberpunkCardListCache
         return $this->directory;
     }
 
-    public function write(int $offset, string $body): void
+    /** Writes one page, verbatim, and returns its path. */
+    public function write(int $offset, string $body): string
     {
         if (!is_dir($this->directory) && !mkdir($this->directory, 0o775, true) && !is_dir($this->directory)) {
             throw new \RuntimeException(\sprintf('Impossible de créer « %s ».', $this->directory));
         }
-        file_put_contents(\sprintf('%s/page-%04d.json', $this->directory, $offset), $body);
+        $path = \sprintf('%s/page-%04d.json', $this->directory, $offset);
+        file_put_contents($path, $body);
+
+        return $path;
+    }
+
+    public function hasPages(): bool
+    {
+        return (glob($this->directory . '/page-*.json') ?: []) !== [];
+    }
+
+    /**
+     * After a refresh: removes the pages it did not write, so a list that shrank leaves no stale page behind.
+     *
+     * @param list<string> $written
+     */
+    public function keepOnly(array $written): void
+    {
+        foreach (array_diff(glob($this->directory . '/page-*.json') ?: [], $written) as $stale) {
+            unlink($stale);
+        }
     }
 
     /**

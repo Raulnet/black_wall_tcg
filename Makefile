@@ -114,20 +114,20 @@ onepiece-decks-import: ## Import the One Piece deck lists as imported decks (ARG
 	docker compose exec php php bin/console onepiece:decks:import $(ARGS)
 
 ## cyberpunk-game-create: Create (or find) Cyberpunk TCG and import its tracked corpus (cyberpunk E1/1.1)
-# Wired into `db`, `db-test` and `db-e2e`. No request: the images are those `cyberpunk-cards-fetch` mirrored into the
-# gitignored `public/images/game/cyberpunk_tcg/cards/`; a missing one leaves its card without an image, never a failure.
+# Wired into `db`, `db-test` and `db-e2e`, never with `--refresh`: no request. The images are those a harvest mirrored
+# into the gitignored `public/images/game/cyberpunk_tcg/cards/`; a missing one leaves its card without one, and says so.
 cyberpunk-game-create: ## Create the Cyberpunk TCG game and import its cards, no request (ARGS="--dry-run")
 	docker compose exec php php bin/console cyberpunk:game:create $(ARGS)
 
-## cyberpunk-cards-fetch: Harvest the Cyberpunk TCG card list and its images, write the tracked corpus (cyberpunk E1/1.1)
-# A third-party service: run it ONCE, not routinely — one request at a time, a pause between two. The images are
-# signed for five minutes, so they are downloaded page by page during the harvest. ARGS="--from-cache=var/cyberpunk/
-# cardlist-cache" replays the cache without any request and writes the same corpus, byte for byte.
-cyberpunk-cards-fetch: ## Harvest the Cyberpunk cards and images into the tracked corpus (ARGS="--from-cache=… --dry-run")
+## cyberpunk-cards-fetch: The Cyberpunk TCG card list → the tracked corpus, through the API cache (cyberpunk E1/1.1)
+# Cache first (ADR 0506): the gitignored `var/cyberpunk/cardlist-cache/*.json` answers, no request, same corpus byte
+# for byte. ARGS="--refresh" asks the third-party source and overwrites the cache, one request at a time, a pause
+# between two, and downloads the missing images then — they are signed for five minutes.
+cyberpunk-cards-fetch: ## The Cyberpunk corpus from the API cache; ARGS="--refresh" asks the source (images too)
 	docker compose exec php php bin/console cyberpunk:cards:fetch $(ARGS)
 
 ## cyberpunk-cards-import: Import the tracked Cyberpunk TCG corpus into the game `cyberpunk-game-create` made
-cyberpunk-cards-import: ## Import the Cyberpunk Sets and one card row per printing (ARGS="--dry-run")
+cyberpunk-cards-import: ## Import the Cyberpunk Sets and one card row per printing (ARGS="--dry-run" or "--refresh")
 	docker compose exec php php bin/console cyberpunk:cards:import $(ARGS)
 
 ## rules-import: Import a game's rulebook as GameRule/GameRuleText rows (usage: make rules-import GAME=riftbound)

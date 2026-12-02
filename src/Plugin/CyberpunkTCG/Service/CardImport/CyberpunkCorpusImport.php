@@ -59,10 +59,13 @@ final readonly class CyberpunkCorpusImport
         sort($languages);
         foreach ($languages as $language) {
             $io->text(\sprintf(
-                'Images %s : %d locale(s), %d manquante(s) — `make cyberpunk-cards-fetch` les télécharge.',
+                'Images %s : %d locale(s), %d manquante(s)%s',
                 $language,
                 $report->imagesLocal[$language] ?? 0,
                 \count($report->imagesMissing[$language] ?? []),
+                ($report->imagesMissing[$language] ?? []) === []
+                    ? '.'
+                    : ' — les URL du cache ont expiré : `cyberpunk:cards:import --refresh` refait la récolte.',
             ));
         }
     }
