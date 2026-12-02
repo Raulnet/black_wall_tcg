@@ -1,0 +1,183 @@
+{
+    "items": [
+        {
+            "id": "9e681d3e-cbfd-4c7b-a69a-72a83dc8b847",
+            "external_id": "cb-royce-psycho-on-the-edge",
+            "name": "Royce",
+            "subname": "Psycho on the Edge",
+            "display_name": "Royce: Psycho on the Edge",
+            "slug": "royce-psycho-on-the-edge",
+            "canonical_name": "Royce — Psycho on the Edge",
+            "canonical_base_name": "Royce",
+            "rules_text": "{Go Solo} (Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.)\nDuring your turn, this Legend has +2 power for each of its equipped Gear.",
+            "official_rules_text_en": "{Go Solo} (Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.)\nDuring your turn, this Legend has +2 power for each of its equipped Gear.",
+            "printed_rules_text": "{Go Solo} (Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.)\nDuring your turn, this Legend has +2 power for each of its equipped Gear.",
+            "official_rules_text": "{Go Solo} (Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.)\nDuring your turn, this Legend has +2 power for each of its equipped Gear.",
+            "language": "en",
+            "flavor_text": null,
+            "printing_id": "3e2e228b-dbfb-484b-b82d-6972ff184aab",
+            "set": {
+                "code": "welcometonightcityretail",
+                "name": "Welcome to Night City — Retail"
+            },
+            "rarity": "Rare",
+            "image_url": "https://images.example.test/9e681d3e-cbfd-4c7b-a69a-72a83dc8b847/render.webp?Expires=1&Signature=x",
+            "source_image_url": "https://images.example.test/9e681d3e-cbfd-4c7b-a69a-72a83dc8b847/render.webp",
+            "color": "Red",
+            "card_type": "Legend",
+            "is_eddiable": true,
+            "classifications": [
+                "Maelstrom",
+                "Ganger"
+            ],
+            "keywords": [],
+            "cost": 6,
+            "power": 6,
+            "ram": 2,
+            "artist": "Michal Ivan",
+            "print_number": "004",
+            "printings": [
+                {
+                    "id": "3e2e228b-dbfb-484b-b82d-6972ff184aab",
+                    "collector_number": "004",
+                    "image_url": "https://images.example.test/3e2e228b-dbfb-484b-b82d-6972ff184aab/render.webp?Expires=1&Signature=x",
+                    "source_image_url": "https://images.example.test/3e2e228b-dbfb-484b-b82d-6972ff184aab/render.webp",
+                    "set": {
+                        "code": "welcometonightcityretail",
+                        "name": "Welcome to Night City — Retail"
+                    },
+                    "rarity": "Rare",
+                    "finish": null,
+                    "artist": "Michal Ivan",
+                    "language": "en",
+                    "localized_name": null,
+                    "printed_rules_text": "{Go Solo} (Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.)\nDuring your turn, this Legend has +2 power for each of its equipped Gear.",
+                    "official_rules_text": "{Go Solo} (Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.)\nDuring your turn, this Legend has +2 power for each of its equipped Gear."
+                },
+                {
+                    "id": "050e927a-f815-4aea-ac32-6d727d2b895a",
+                    "collector_number": "004",
+                    "image_url": "https://images.example.test/050e927a-f815-4aea-ac32-6d727d2b895a/render.webp?Expires=1&Signature=x",
+                    "source_image_url": "https://images.example.test/050e927a-f815-4aea-ac32-6d727d2b895a/render.webp",
+                    "set": {
+                        "code": "welcometonightcityretail-fr",
+                        "name": "Welcome to Night City — Retail — FR"
+                    },
+                    "rarity": "Rare",
+                    "finish": null,
+                    "artist": "Michal Ivan",
+                    "language": "fr",
+                    "localized_name": "Royce — Psychoverdose",
+                    "printed_rules_text": "{Go Solo} (Payez le coût de cette Légende pour la jouer comme une Unité préparée. Elle peut attaquer ce tour-ci. Si elle quitte le terrain, retirez-la de la partie.)\nPendant votre tour, cette Légende a +2 Power pour chacun de ses Gears équipés.",
+                    "official_rules_text": null
+                }
+            ],
+            "selected_printing_id": "3e2e228b-dbfb-484b-b82d-6972ff184aab",
+            "rulings": [],
+            "legalities": {
+                "sealed": "legal",
+                "standard": "legal"
+            },
+            "legality": "legal"
+        },
+        {
+            "id": "81a8dec7-9541-4020-93e1-7d798a57dcbc",
+            "external_id": "cb-v-streetkid",
+            "name": "V",
+            "subname": "Streetkid",
+            "display_name": "V: Streetkid",
+            "slug": "v-streetkid",
+            "canonical_name": "V — Streetkid",
+            "canonical_base_name": "V",
+            "rules_text": "{Call} Trash 3. Then, add 1 BRAINDANCE Program from your trash to your hand.\n{Go Solo} (Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.)",
+            "official_rules_text_en": "{Call} Trash 3. Then, add 1 BRAINDANCE Program from your trash to your hand.\n{Go Solo} (Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.)",
+            "printed_rules_text": "{Call} Trash 3. Then, add 1 BRAINDANCE Program from your trash to your hand.\n{Go Solo} (Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.)",
+            "official_rules_text": "{Call} Trash 3. Then, add 1 BRAINDANCE Program from your trash to your hand.\n{Go Solo} (Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.)",
+            "language": "en",
+            "flavor_text": null,
+            "printing_id": "3fc63c58-5954-4744-a5af-047bfc5cb159",
+            "set": {
+                "code": "welcometonightcityretail",
+                "name": "Welcome to Night City — Retail"
+            },
+            "rarity": "Rare",
+            "image_url": "https://images.example.test/81a8dec7-9541-4020-93e1-7d798a57dcbc/render.webp?Expires=1&Signature=x",
+            "source_image_url": "https://images.example.test/81a8dec7-9541-4020-93e1-7d798a57dcbc/render.webp",
+            "color": "Red",
+            "card_type": "Legend",
+            "is_eddiable": true,
+            "classifications": [
+                "Merc"
+            ],
+            "keywords": [],
+            "cost": 5,
+            "power": 6,
+            "ram": 2,
+            "artist": "Olgierd Ciszak",
+            "print_number": "005a",
+            "printings": [
+                {
+                    "id": "3fc63c58-5954-4744-a5af-047bfc5cb159",
+                    "collector_number": "005a",
+                    "image_url": "https://images.example.test/3fc63c58-5954-4744-a5af-047bfc5cb159/render.webp?Expires=1&Signature=x",
+                    "source_image_url": "https://images.example.test/3fc63c58-5954-4744-a5af-047bfc5cb159/render.webp",
+                    "set": {
+                        "code": "welcometonightcityretail",
+                        "name": "Welcome to Night City — Retail"
+                    },
+                    "rarity": "Rare",
+                    "finish": null,
+                    "artist": "Olgierd Ciszak",
+                    "language": "en",
+                    "localized_name": null,
+                    "printed_rules_text": "{Call} Trash 3. Then, add 1 BRAINDANCE Program from your trash to your hand.\n{Go Solo} (Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.)",
+                    "official_rules_text": "{Call} Trash 3. Then, add 1 BRAINDANCE Program from your trash to your hand.\n{Go Solo} (Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.)"
+                },
+                {
+                    "id": "c2d0e2a7-470f-4498-b6d5-5df1e3ecc3ef",
+                    "collector_number": "005b",
+                    "image_url": "https://images.example.test/c2d0e2a7-470f-4498-b6d5-5df1e3ecc3ef/render.webp?Expires=1&Signature=x",
+                    "source_image_url": "https://images.example.test/c2d0e2a7-470f-4498-b6d5-5df1e3ecc3ef/render.webp",
+                    "set": {
+                        "code": "welcometonightcityretail",
+                        "name": "Welcome to Night City — Retail"
+                    },
+                    "rarity": "Rare",
+                    "finish": null,
+                    "artist": "Olgierd Ciszak",
+                    "language": "en",
+                    "localized_name": null,
+                    "printed_rules_text": "{Call} Trash 3. Then, add 1 BRAINDANCE Program from your trash to your hand.\n{Go Solo} (Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.)",
+                    "official_rules_text": "{Call} Trash 3. Then, add 1 BRAINDANCE Program from your trash to your hand.\n{Go Solo} (Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.)"
+                },
+                {
+                    "id": "1c3de235-c8a3-4d05-8f8a-7e9c12b799b2",
+                    "collector_number": "005a",
+                    "image_url": "https://images.example.test/1c3de235-c8a3-4d05-8f8a-7e9c12b799b2/render.webp?Expires=1&Signature=x",
+                    "source_image_url": "https://images.example.test/1c3de235-c8a3-4d05-8f8a-7e9c12b799b2/render.webp",
+                    "set": {
+                        "code": "welcometonightcityretail-fr",
+                        "name": "Welcome to Night City — Retail — FR"
+                    },
+                    "rarity": "Rare",
+                    "finish": null,
+                    "artist": "Olgierd Ciszak",
+                    "language": "fr",
+                    "localized_name": "V — Gosse Des Rues",
+                    "printed_rules_text": "{Call} Jetez 3. Puis, ajoutez un Programme BRAINDANCE de votre défausse à votre main.\n{Go Solo} (Payez le coût de cette Légende pour la jouer comme une Unité préparée. Elle peut attaquer ce tour-ci. Si elle quitte le terrain, retirez-la de la partie.)",
+                    "official_rules_text": null
+                }
+            ],
+            "selected_printing_id": "3fc63c58-5954-4744-a5af-047bfc5cb159",
+            "rulings": [],
+            "legalities": {
+                "sealed": "legal",
+                "standard": "legal"
+            },
+            "legality": "legal"
+        }
+    ],
+    "total": 2,
+    "limit": 20,
+    "offset": 0
+}

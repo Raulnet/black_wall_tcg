@@ -125,6 +125,7 @@
             <directory>tests/Plugin/Magic</directory>
             <directory>tests/Plugin/Riftbound/Service/RuleImport</directory>
             <directory>tests/Plugin/OnePieceCardGame</directory>
+            <directory>tests/Plugin/CyberpunkTCG</directory>
             <directory prefix="CardCatalog">tests/Api</directory>
             <directory prefix="Rulebook">tests/Api</directory>
             <directory prefix="CardList">tests/Controller</directory>
