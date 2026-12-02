@@ -13,6 +13,7 @@ use App\Core\Session\Fixture\E2eFixtureCopy;
 use App\Core\Session\Fixture\E2eFixtureFile;
 use App\Core\Session\Fixture\E2eFixtureRefused;
 use App\Core\Session\Service\GameSessionPlayService;
+use App\Plugin\OnePieceCardGame\Entity\OnePieceDeclarationRow;
 use App\Plugin\OnePieceCardGame\Game\Card\TrackedCorpus;
 use App\Plugin\OnePieceCardGame\Game\State\GameStateVersion;
 use App\Plugin\OnePieceCardGame\OnePieceGame;
@@ -78,7 +79,7 @@ final class OnePieceE2eFixturesTest extends KernelTestCase
             $entityManager->persist($game);
             foreach (self::fixtures() as $file) {
                 foreach ($file->record()['points'] as $point) {
-                    $session = self::session($entityManager, $game, $point);
+                    $session = self::session($entityManager, $game, $point, (array) $file->data['declaration']);
                     $snapshot = $session->getSnapshots()->first();
                     \assert($snapshot instanceof GameSnapshot);
                     $where = sprintf('%s, point %s', $file->slug, $point['name']);
@@ -124,11 +125,18 @@ final class OnePieceE2eFixturesTest extends KernelTestCase
     }
 
     /**
-     * The point as the copy door writes it, as rank 0 of a session of its own (`E2eFixtureCopy#un-point-une-session`).
+     * The point as the copy door writes it, as rank 0 of a session of its own (`E2eFixtureCopy#un-point-une-session`),
+     * its declaration with it: an opening point projects the setup draws it is about to take.
      *
      * @param array<string, mixed> $point
+     * @param array<string, mixed> $declaration
      */
-    private static function session(EntityManagerInterface $entityManager, Game $game, array $point): GameSession
+    private static function session(
+        EntityManagerInterface $entityManager,
+        Game $game,
+        array $point,
+        array $declaration,
+    ): GameSession
     {
         $session = (new GameSession())->setGame($game)->setMode(OnePieceSessionSetup::MODE)->setRngSeed(null);
         foreach ([SeatController::Human, SeatController::Cpu] as $position => $controller) {
@@ -144,6 +152,7 @@ final class OnePieceE2eFixturesTest extends KernelTestCase
             ->setPhase($point['phase'] ?? OnePieceSessionSetup::BEFORE_THE_FIRST_TURN);
         $session->addSnapshot($snapshot);
         $entityManager->persist($snapshot);
+        $entityManager->persist(new OnePieceDeclarationRow($session, $declaration));
         $entityManager->flush();
 
         return $session;

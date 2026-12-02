@@ -103,7 +103,7 @@ async function expectDetailOf(board, number) {
 
 /** Une partie jusqu'à la fenêtre du mulligan, graine 3 : le joueur gagne le tirage et joue premier. */
 async function untilMulligan(page, label) {
-    const { id } = await backTo(page, `onepiece-detail-${label}`, label);
+    const { id } = await backTo(page, 'onepiece-detail-mulligan', label);
     await page.goto(`/sessions/${id}`);
     const board = page.locator('[data-op-board]');
     const ask = board.locator('[data-ask] .op-side__ask[data-ask-kind="first_or_second"]');
