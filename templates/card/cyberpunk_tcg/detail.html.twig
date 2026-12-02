@@ -52,7 +52,8 @@
             </div>
         {% endif %}
 
-        <div class="d-flex flex-wrap gap-2 mt-3 mb-4" id="card-stats">
+        {% if c.cost is not null or c.power is not null or c.ram is not null or c.eddiable %}
+        <div class="d-flex flex-wrap gap-2 mt-3" id="card-stats">
             {% if c.cost is not null %}
                 <span class="rb-type rb-type--chip" id="card-cost">
                     <span>Coût</span><span class="rb-num text-body">{{ c.cost }}</span>
@@ -74,8 +75,9 @@
                 <span class="rb-type rb-type--chip" id="card-eddiable">€$ Eddiable</span>
             {% endif %}
         </div>
+        {% endif %}
 
-        <p class="rb-hud-title">Texte de la carte · {{ cyberpunk_language(c.language) }}</p>
+        <p class="rb-hud-title mt-4">Texte de la carte · {{ cyberpunk_language(c.language) }}</p>
         {% if c.rulesText %}
             <div class="rb-rules cp-rules" id="card-rules-text">{{ cyberpunk_rules_markup(c.rulesText) }}</div>
         {% else %}
