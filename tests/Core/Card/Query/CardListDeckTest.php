@@ -89,7 +89,7 @@ final class CardListDeckTest extends KernelTestCase
             1,
             count(array_filter(
                 $page->items,
-                fn (Card $card): bool => $card->getOriginId() === $twice->getOriginId(),
+                fn (Card $card): bool => $card->getId() === $twice->getId(),
             )),
             'La carte des deux sections sort UNE fois.',
         );
@@ -117,9 +117,11 @@ final class CardListDeckTest extends KernelTestCase
 
         self::assertSame(5, $page->total);
 
-        $returned = array_map(static fn (Card $card): string => (string) $card->getOriginId(), $page->items);
+        // By id and not by `originId`: a corpus number is not unique (a Cyberpunk collection number is unique only in
+        // its Set — cyberpunk E1/1.2), and the first cards by `originId` are now three printings of `001`.
+        $returned = array_map(static fn (Card $card): ?int => $card->getId(), $page->items);
         foreach ($listed as $card) {
-            self::assertContains((string) $card->getOriginId(), $returned);
+            self::assertContains($card->getId(), $returned);
         }
     }
 
