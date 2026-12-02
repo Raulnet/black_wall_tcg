@@ -40,9 +40,9 @@ use App\Plugin\OnePieceCardGame\Game\State\StatePolicy;
  * A request for a HUMAN seat: nothing, `null` — `project()` says who is awaited.
  *
  * <a id="declaree"></a>
- * **A session this process started declared** (`OnePieceDeclaredGames`, one-piece E5/5.4, ADR 0495) advances on the
- * referee that draws on its declaration, and its CPU seats answer by their declared policy (`decided_by: declared`),
- * whatever their behaviour column says; a draw or an answer the declaration does not hold is refused
+ * **A declared session** (`OnePieceDeclaredGames`, one-piece E5/5.4, ADR 0495 — its declaration persisted and read
+ * back by any process, E5/5.6, ADR 0498) advances on the referee that draws on its declaration, and its CPU seats
+ * answer by their declared policy (`decided_by: declared`), whatever their behaviour column says; a draw or an answer the declaration does not hold is refused
  * (`undeclared`, `declaration_refused`) and writes nothing.
  */
 final readonly class OnePieceSessionAdvance
@@ -156,7 +156,7 @@ final readonly class OnePieceSessionAdvance
     }
 
     /**
-     * The policy of a CPU seat: the declared one of a session this process started declared ([below](#declaree)),
+     * The policy of a CPU seat: the declared one of a declared session ([above](#declaree)),
      * else the one its behaviour names.
      *
      * @throws SessionActionRefusedException

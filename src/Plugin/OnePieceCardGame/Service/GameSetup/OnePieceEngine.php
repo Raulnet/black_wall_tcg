@@ -39,7 +39,7 @@ final class OnePieceEngine
     }
 
     /**
-     * The referee of `$session`: the one of every game with a seed, or — for a session this process started declared
+     * The referee of `$session`: the one of every game with a seed, or — for a session whose declaration is persisted
      * (`OnePieceDeclaredGames`, one-piece E5/5.4, ADR 0495) — the one that draws on its declaration.
      */
     public function referee(?GameSession $session = null): Referee
@@ -56,7 +56,7 @@ final class OnePieceEngine
         return $this->referee ??= DraftRules::referee(new TrackedCorpus())->stepwise();
     }
 
-    /** What a session started declared by this process plays instead of chance, or null. */
+    /** What a declared session plays instead of chance, read from its persisted declaration (E5/5.6), or null. */
     public function declared(?GameSession $session): ?OnePieceDeclaredGame
     {
         return null === $session ? null : $this->declared?->of($session);

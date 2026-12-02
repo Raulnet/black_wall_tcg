@@ -6,6 +6,7 @@ namespace App\Tests\Plugin\OnePieceCardGame\Service\GameSetup;
 
 use App\Core\Game\Entity\Game;
 use App\Plugin\OnePieceCardGame\Game\Declared\Declaration;
+use App\Plugin\OnePieceCardGame\Repository\OnePieceDeclarationRowRepository;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\OnePieceDeclaredGames;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\OnePieceDeclaredOutsideTests;
 use App\Plugin\OnePieceCardGame\Service\GameSetup\OnePieceSessionSetup;
@@ -34,7 +35,13 @@ final class OnePieceDeclaredGamesTest extends TestCase
         foreach (['dev', 'prod'] as $environment) {
             $entityManager = $this->createMock(EntityManagerInterface::class);
             $entityManager->expects(self::never())->method('persist');
-            $factory = new OnePieceDeclaredGames(new OnePieceSessionSetup($entityManager), $environment);
+            $entityManager->expects(self::never())->method('wrapInTransaction');
+            $factory = new OnePieceDeclaredGames(
+                new OnePieceSessionSetup($entityManager),
+                $entityManager,
+                $this->createStub(OnePieceDeclarationRowRepository::class),
+                $environment,
+            );
             try {
                 $factory->start(new Game(), [], Declaration::setup([], [], 0), 'm');
                 self::fail(sprintf('A declared game started in `%s`.', $environment));
