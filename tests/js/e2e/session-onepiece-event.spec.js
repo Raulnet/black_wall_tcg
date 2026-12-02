@@ -10,32 +10,29 @@
  *
  * Un observateur posé avant le chargement note ce que l'écran joue : une carte qui entre dans le panneau « En jeu »,
  * le mot-clef de son illumination (`.op-anim-kw`), et l'étiquette que le panneau porte à ce moment.
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.19-captures';
 const HUMAN = `${TAG}op-event human`;
 const CPU = `${TAG}op-event cpu`;
 const MAIN_EVENT = 'OP17-019';
-const EVENTS = ['OP17-017', 'OP17-019'];
-const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
-    'choose_nothing', 'decline_replacement', 'keep_hand', 'play_first'];
 
 /**
  * Les graines relevées par la même politique jouée par les routes (sonde non suivie, fiche 4.19, mesures) : la 8 offre
  * `OP17-019` au tour 2 ; la 1 voit le CPU contrer par `OP16-058` au rang 34 (tour 5, le Leader du joueur attaquant le
  * sien) ; la 6 offre au joueur `counter_event` (`OP17-017`) au tour 8, pendant une attaque du CPU.
  */
-const EVENT_SEED = 8;
-const CPU_COUNTER_SEED = 1;
-const CPU_COUNTER_RANK = 34;
-const MY_COUNTER_SEED = 6;
 
 test.setTimeout(600_000);
 
@@ -69,87 +66,12 @@ const api = async (page, method, url, data) => {
     return body.data;
 };
 
-async function create(page, label, seed) {
-    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
-    const created = await api(page, 'post', '/api/sessions', {
-        seats: [{ deck: decks[0], controller: 'human', name: HUMAN }, { deck: decks[1], controller: 'cpu', name: CPU }],
-        seed,
-        matchId: `${TAG}op-event ${label}`,
-    });
+/** Le point de la partie de fixture, servi : la position que la conduite par les routes cherchait (`until`). */
+async function reached(page, id, until = () => true) {
+    const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
+    expect(until(projection), `le point de la session ${id} n’est plus la position cherchée`).toBe(true);
 
-    return created.sessionId;
-}
-
-function inOrder(projection) {
-    const lists = Object.values(projection.state.resolution?.current?.designated ?? {});
-    const rest = lists.find((list) => list.length === projection.awaiting.amount);
-
-    return rest ? `place_in_order:${rest.join(',')}` : null;
-}
-
-/** Ce que la politique répond à la demande `main` : un Personnage hors Événement, sinon une attaque, sinon la fin. */
-function mainAnswer(projection, attacked) {
-    const acts = projection.legalActions;
-    const hand = projection.state.seats[0].zones.hand;
-    const num = (id) => hand.find((card) => card.id === id)?.card;
-    const play = acts.find((one) => one.kind === 'play_card' && !EVENTS.includes(num(one.designates[0])));
-    const attack = acts.find((one) => one.kind === 'declare_attack' && !attacked.has(one.designates[0]));
-    if (play) {
-        return play.id;
-    }
-    if (attack) {
-        attacked.add(attack.designates[0]);
-
-        return attack.id;
-    }
-
-    return acts.find((one) => one.kind === 'end_main_phase').id;
-}
-
-function answerOf(projection, attacked) {
-    const { awaiting: asked, legalActions: acts } = projection;
-    if (asked.kind === 'main') {
-        return mainAnswer(projection, attacked);
-    }
-    if (asked.kind === 'attack_target') {
-        const leader = projection.state.seats[1].zones.leader[0].id;
-
-        return (acts.find((one) => one.designates?.[0] === leader) ?? acts[0]).id;
-    }
-    if (asked.kind === 'pay') {
-        return 'pay_cost';
-    }
-    if (asked.kind === 'discard_character') {
-        return acts.find((one) => one.kind === 'discard_character').id;
-    }
-
-    return DECLINES.map((kind) => acts.find((one) => one.kind === kind)).find(Boolean)?.id
-        ?? acts[0]?.id ?? inOrder(projection);
-}
-
-/** La partie jouée par les routes, avec la politique fixe, jusqu'au rang où `until(projection)` est vrai. */
-async function drive(page, id, until) {
-    let attacked = new Set();
-    let turn = null;
-    for (let guard = 0; guard < 3000; guard += 1) {
-        const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
-        expect(projection.outcome).toBeNull();
-        if (until(projection)) {
-            return projection;
-        }
-        if (projection.state.turn !== turn) {
-            attacked = new Set();
-            turn = projection.state.turn;
-        }
-        if (projection.awaiting?.seat !== 0) {
-            expect(projection.advance).toBe(true);
-            await api(page, 'post', `/api/sessions/${id}/advance`, { seq: projection.sequence });
-            continue;
-        }
-        await api(page, 'post', `/api/sessions/${id}/action`, { seq: projection.sequence,
-            actionId: answerOf(projection, attacked) });
-    }
-    throw new Error('the gesture never came');
+    return projection;
 }
 
 /** La page ouverte, ses erreurs de console et ses envois `/action` relevés — les images refusées exceptées (4.5). */
@@ -226,8 +148,8 @@ async function eventPlayed(page, board, id, event, trashed) {
 test('jouer un Événement au clic : le tampon, « En jeu », l’illumination, le Trash, sa ligne', async ({ page }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, 'click', EVENT_SEED);
-    const projection = await drive(page, id, eventOffered);
+    const { id } = await backTo(page, 'onepiece-event-click', 'click');
+    const projection = await reached(page, id, eventOffered);
     const event = eventId(projection);
     const trashed = projection.state.seats[0].zones.trash.length;
     const board = await open(page, id, errors, sent);
@@ -255,8 +177,8 @@ test('jouer un Événement au glisser : le panneau « En jeu » seul s’ouvre, 
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, 'drag', EVENT_SEED);
-    const projection = await drive(page, id, eventOffered);
+    const { id } = await backTo(page, 'onepiece-event-drag', 'drag');
+    const projection = await reached(page, id, eventOffered);
     const event = eventId(projection);
     const trashed = projection.state.seats[0].zones.trash.length;
     const board = await open(page, id, errors, sent);
@@ -289,8 +211,8 @@ test('le CPU contre par un Événement : sa carte passe par « En jeu », retour
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, 'cpu-counter', CPU_COUNTER_SEED);
-    const before = await drive(page, id, (projection) => projection.sequence === CPU_COUNTER_RANK - 1);
+    const { id, from } = await backTo(page, 'onepiece-event-cpu-counter', 'cpu-counter');
+    const before = await reached(page, id);
     expect(before.awaiting?.seat ?? null).not.toBe(0);
     const trashed = before.state.seats[1].zones.trash.length;
     const board = await open(page, id, errors, sent);
@@ -300,7 +222,7 @@ test('le CPU contre par un Événement : sa carte passe par « En jeu », retour
     await shot(page, 'op-event-cpu-counter');
     await expect.poll(async () => (await logTexts(board)).some((line) => line.startsWith(`${CPU} counter with `)),
         { timeout: 60_000 }).toBe(true);
-    const counter = (await api(page, 'get', `/api/sessions/${id}/state?sequence=${CPU_COUNTER_RANK}`)).projection;
+    const counter = (await api(page, 'get', `/api/sessions/${id}/state?sequence=${from + 1}`)).projection;
     const moved = counter.step.moves.find((move) => move.kind === 'move');
     expect(counter.step.kind).toBe('counter');
     expect(counter.step.moves.some((move) => move.kind === 'power')).toBe(false);
@@ -323,8 +245,8 @@ test('le joueur attaqué : un Événement `[Contre]` offert s’allume, son tamp
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, 'my-counter', MY_COUNTER_SEED);
-    const projection = await drive(page, id, (served) => served.awaiting?.kind === 'counter'
+    const { id } = await backTo(page, 'onepiece-event-my-counter', 'my-counter');
+    const projection = await reached(page, id, (served) => served.awaiting?.kind === 'counter'
         && served.awaiting.seat === 0 && served.legalActions.some((one) => one.kind === 'counter_event'));
     const offered = projection.legalActions.filter((one) => one.kind === 'counter_event')
         .map((one) => one.designates[0]);

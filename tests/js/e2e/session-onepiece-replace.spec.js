@@ -12,20 +12,21 @@
  * (`Element.animate`, relevé par un script d'init) — sans erreur ni `unknown_move` ; refusé, aucun `replace`. Aucune
  * partie du protocole ne fait jouer de protection (`prevent`, fiche E5/4.27) : elle est tenue par
  * `tests/js/unit/session-onepiece-replace.test.js`.
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const KOALA = 'koala_hand_cream_11_10_2026';
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.21-captures';
-const HUMAN = `${TAG}op-replace human`;
 const CPU = `${TAG}op-replace cpu`;
-const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
-    'choose_nothing', 'decline_replacement', 'keep_hand', 'play_first', 'discard_character', 'choose_option'];
 
 test.setTimeout(600_000);
 
@@ -37,86 +38,15 @@ const api = async (page, method, url, data) => {
     return body.data;
 };
 
-async function create(page, seed, label) {
-    const ids = [await deckId(page, KOALA), await deckId(page, ACE)];
-    const created = await api(page, 'post', '/api/sessions', {
-        seats: [{ deck: ids[0], controller: 'human', name: HUMAN }, { deck: ids[1], controller: 'cpu', name: CPU }],
-        seed,
-        matchId: `${TAG}op-replace ${label}`,
-    });
-
-    return created.sessionId;
-}
-
-/** La politique de la sonde (E6/4.16). */
-function answerOf(projection, attacked) {
-    const { awaiting: asked, legalActions: acts, arrangements: arranged } = projection;
-    if (asked.kind === 'main') {
-        const play = acts.find((one) => one.kind === 'play_card');
-        const attack = acts.find((one) => one.kind === 'declare_attack' && !attacked.has(one.designates[0]));
-        if (play) {
-            return play.id;
-        }
-        if (attack) {
-            attacked.add(attack.designates[0]);
-
-            return attack.id;
-        }
-
-        return acts.find((one) => one.kind === 'end_main_phase').id;
-    }
-    if (asked.kind === 'attack_target') {
-        const leader = projection.state.seats[1].zones.leader[0].id;
-
-        return (acts.find((one) => one.designates?.[0] === leader) ?? acts[0]).id;
-    }
-    if (asked.kind === 'pay') {
-        return 'pay_cost';
-    }
-    if (asked.kind === 'target') {
-        const pick = acts.find((one) => one.kind === 'choose_target');
-        const many = arranged.find((one) => one.kind === 'choose_target');
-        if (pick) {
-            return pick.id;
-        }
-        if (many) {
-            return `choose_target:${many.candidates.slice(0, many.sizes[0]).join(',')}`;
-        }
-    }
-    const declined = DECLINES.map((kind) => acts.find((one) => one.kind === kind)).find(Boolean);
-    if (declined || acts[0]) {
-        return (declined ?? acts[0]).id;
-    }
-    const ranged = arranged.find((one) => one.kind === 'place_in_order');
-
-    return `place_in_order:${ranged.candidates.slice(0, ranged.sizes[0]).join(',')}${ranged.sides ? '=0' : ''}`;
-}
-
 const replacing = (projection) => projection.awaiting?.seat === 0 && projection.awaiting.kind === 'choice'
     && projection.legalActions.some((one) => one.kind === 'apply_replacement');
 
-async function drive(page, id) {
-    let attacked = new Set();
-    let turn = null;
-    for (let guard = 0; guard < 3000; guard += 1) {
-        const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
-        expect(projection.outcome).toBeNull();
-        if (replacing(projection)) {
-            return projection;
-        }
-        if (projection.state.turn !== turn) {
-            attacked = new Set();
-            turn = projection.state.turn;
-        }
-        if (projection.awaiting?.seat !== 0) {
-            expect(projection.advance).toBe(true);
-            await api(page, 'post', `/api/sessions/${id}/advance`, { seq: projection.sequence });
-            continue;
-        }
-        await api(page, 'post', `/api/sessions/${id}/action`, { seq: projection.sequence,
-            actionId: answerOf(projection, attacked) });
-    }
-    throw new Error('the replacement was never asked');
+/** Le point de la partie de fixture, servi : la position que la conduite par les routes cherchait (`until`). */
+async function reached(page, id, until = () => true) {
+    const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
+    expect(until(projection), `le point de la session ${id} n’est plus la position cherchée`).toBe(true);
+
+    return projection;
 }
 
 /** La page ouverte, ses erreurs de console, ses envois `/action`, et chaque demi-trajet joué (`Element.animate`). */
@@ -165,8 +95,8 @@ test('5.2.18 appliquer un remplacement (Koala contre Ace, graine 1) : `replace` 
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, 1, 'apply');
-    const asked = await drive(page, id);
+    const { id } = await backTo(page, 'onepiece-replace-apply', 'apply');
+    const asked = await reached(page, id, replacing);
     const board = await open(page, id, errors, sent);
     const choice = ask(board, 'choice');
     await expect(choice.locator('.op-side__q')).toHaveText('Apply a replacement?', { timeout: 90_000 });
@@ -187,8 +117,8 @@ test('5.2.18 appliquer un remplacement (Koala contre Ace, graine 1) : `replace` 
 test('6.8 refuser un remplacement (la même partie) : aucun `replace` servi ni joué', async ({ page }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, 1, 'decline');
-    const asked = await drive(page, id);
+    const { id } = await backTo(page, 'onepiece-replace-decline', 'decline');
+    const asked = await reached(page, id, replacing);
     const board = await open(page, id, errors, sent);
     await expect(ask(board, 'choice').locator('.op-side__q')).toHaveText('Apply a replacement?', { timeout: 90_000 });
     await page.keyboard.press('Escape');

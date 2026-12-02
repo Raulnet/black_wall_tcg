@@ -16,20 +16,22 @@
  *
  * Un observateur posé avant le chargement note ce que l'écran joue : la comparaison (ses totaux, son verdict), la carte
  * montrée au panneau « En jeu » (`data-in-play-trigger`), et la flèche tracée ou rétractée.
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.20-captures';
 const HUMAN = `${TAG}op-trigger human`;
 const CPU = `${TAG}op-trigger cpu`;
-const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
-    'choose_nothing', 'decline_replacement', 'keep_hand', 'play_first'];
 
 const MINE = { seed: 2, counter: 62, card: 'OP17-019' };
 const THEIRS = { seed: 4, turn: 5, card: 'OP16-039' };
@@ -84,54 +86,12 @@ const api = async (page, method, url, data) => {
     return body.data;
 };
 
-async function create(page, seed, label) {
-    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
-    const created = await api(page, 'post', '/api/sessions', {
-        seats: [{ deck: decks[0], controller: 'human', name: HUMAN }, { deck: decks[1], controller: 'cpu', name: CPU }],
-        seed,
-        matchId: `${TAG}op-trigger ${label}`,
-    });
+/** Le point de la partie de fixture, servi : la position que la conduite par les routes cherchait (`until`). */
+async function reached(page, id, until = () => true) {
+    const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
+    expect(until(projection), `le point de la session ${id} n’est plus la position cherchée`).toBe(true);
 
-    return created.sessionId;
-}
-
-/** La partie jouée par les routes avec la politique fixe, jusqu'à la demande du joueur où `until()` est vrai. */
-async function drive(page, id, until) {
-    const attacked = new Set();
-    let aimed = null;
-    for (let guard = 0; guard < 3000; guard += 1) {
-        const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
-        expect(projection.outcome).toBeNull();
-        const asked = projection.awaiting;
-        if (asked?.seat !== 0) {
-            await api(page, 'post', `/api/sessions/${id}/advance`, { seq: projection.sequence });
-            continue;
-        }
-        if (until(projection)) {
-            return projection;
-        }
-        const acts = projection.legalActions;
-        let actionId;
-        if (asked.kind === 'main') {
-            const offer = acts.find((one) => one.kind === 'declare_attack' && one.targets?.length > 0);
-            if (offer && !attacked.has(projection.state.turn)) {
-                attacked.add(projection.state.turn);
-                aimed = offer.targets.find((one) => one === 's1-c00') ?? offer.targets[0];
-                actionId = offer.id;
-            } else {
-                actionId = acts.find((one) => one.kind === 'end_main_phase').id;
-            }
-        } else if (asked.kind === 'attack_target' && aimed) {
-            actionId = acts.find((one) => one.designates?.includes(aimed))?.id ?? acts[0].id;
-            aimed = null;
-        } else if (asked.kind === 'pay') {
-            actionId = 'pay_cost';
-        } else {
-            actionId = DECLINES.map((kind) => acts.find((one) => one.kind === kind)).find(Boolean)?.id ?? acts[0]?.id;
-        }
-        await api(page, 'post', `/api/sessions/${id}/action`, { seq: projection.sequence, actionId });
-    }
-    throw new Error('the rank never came');
+    return projection;
 }
 
 async function open(page, id, errors, sent) {
@@ -197,8 +157,8 @@ test('le joueur garde sa carte de Vie : la Demande, la carte au panneau, puis la
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, MINE.seed, 'declined');
-    await drive(page, id, (projection) => projection.sequence === MINE.counter);
+    const { id } = await backTo(page, 'onepiece-trigger-declined', 'declined');
+    await reached(page, id);
     const board = await open(page, id, errors, sent);
     const { card, served } = await untilTrigger(page, board, id, sent);
     const life = served.state.seats[0].zones.life.length;
@@ -237,8 +197,8 @@ test('le joueur active sa carte de Vie : au panneau, révélée, son effet, puis
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, MINE.seed, 'activated');
-    await drive(page, id, (projection) => projection.sequence === MINE.counter);
+    const { id } = await backTo(page, 'onepiece-trigger-activated', 'activated');
+    await reached(page, id);
     const board = await open(page, id, errors, sent);
     const { card, served } = await untilTrigger(page, board, id, sent);
     const trash = served.state.seats[0].zones.trash.length;
@@ -318,8 +278,8 @@ test('le joueur attaque, le CPU active : la carte de Vie adverse au panneau, ré
     page,
 }) => {
     const errors = [];
-    const id = await create(page, THEIRS.seed, 'theirs');
-    const main = await drive(page, id, mainAt(THEIRS.turn));
+    const { id } = await backTo(page, 'onepiece-trigger-theirs', 'theirs');
+    const main = await reached(page, id, mainAt(THEIRS.turn));
     const board = await open(page, id, errors, []);
     const trash = main.state.seats[1].zones.trash.length;
     const seen = await attackOnScreen(page, id, board, main);
@@ -339,8 +299,8 @@ test('LE SECRET : le CPU refuse son [Déclenchement] — l’écran du joueur jo
     page,
 }) => {
     const errors = [];
-    const id = await create(page, SECRET.seed, 'secret');
-    const main = await drive(page, id, mainAt(SECRET.turn));
+    const { id } = await backTo(page, 'onepiece-trigger-secret', 'secret');
+    const main = await reached(page, id, mainAt(SECRET.turn));
     const board = await open(page, id, errors, []);
     const theirs = main.state.seats[1].zones;
     const seen = await attackOnScreen(page, id, board, main);

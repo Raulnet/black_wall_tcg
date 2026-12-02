@@ -20,21 +20,22 @@
  * Haruta, et mesure le trait (`text-decoration-line`) sur chaque pastille. Aucune partie des deux listes de l'e2e
  * n'annule les effets de la carte qui agit : l'effet `negate` est AJOUTÉ à la réponse servie (`page.route`), le rendu,
  * la feuille et le thème étant ceux de la page réelle. Sa capture va dans `4.12.3-captures/`.
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.12.2-captures';
 const NEGATED_CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.12.3-captures';
-const HUMAN = `${TAG}op-effect-text human`;
 const CPU = `${TAG}op-effect-text cpu`;
-const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
-    'choose_nothing', 'decline_replacement', 'keep_hand', 'play_first'];
 const ON_PLAY = { seed: 4, card: 'OP17-009' };
 // Le texte servi (`data-cards`), balisé par le serveur ; et ce qu'en lit l'écran, les crochets étant dessinés.
 const HARUTA = '<span class="op-kw">Opponent&apos;s Turn</span> This Character gains +3000 power.\n'
@@ -69,79 +70,12 @@ const api = async (page, method, url, data) => {
     return body.data;
 };
 
-async function create(page, seed, label) {
-    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
-    const created = await api(page, 'post', '/api/sessions', {
-        seats: [{ deck: decks[0], controller: 'human', name: HUMAN }, { deck: decks[1], controller: 'cpu', name: CPU }],
-        seed,
-        matchId: `${TAG}op-effect-text ${label}`,
-    });
+/** Le point de la partie de fixture, servi : la position que la conduite par les routes cherchait (`until`). */
+async function reached(page, id, until = () => true) {
+    const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
+    expect(until(projection), `le point de la session ${id} n’est plus la position cherchée`).toBe(true);
 
-    return created.sessionId;
-}
-
-function inOrder(projection) {
-    const lists = Object.values(projection.state.resolution?.current?.designated ?? {});
-    const rest = lists.find((list) => list.length === projection.awaiting.amount);
-
-    return rest ? `place_in_order:${rest.join(',')}` : null;
-}
-
-/** La politique de la sonde de la 4.12, recopiée : mêmes gestes, même partie à graine égale. */
-function answerOf(projection, attacked) {
-    const { awaiting: asked, legalActions: acts } = projection;
-    if (asked.kind === 'main') {
-        const play = acts.find((one) => one.kind === 'play_card');
-        const attack = acts.find((one) => one.kind === 'declare_attack' && !attacked.has(one.designates[0]));
-        if (play) {
-            return play.id;
-        }
-        if (attack) {
-            attacked.add(attack.designates[0]);
-
-            return attack.id;
-        }
-
-        return acts.find((one) => one.kind === 'end_main_phase').id;
-    }
-    if (asked.kind === 'attack_target') {
-        const leader = projection.state.seats[1].zones.leader[0].id;
-
-        return (acts.find((one) => one.designates?.[0] === leader) ?? acts[0]).id;
-    }
-    if (asked.kind === 'pay') {
-        return 'pay_cost';
-    }
-    if (asked.kind === 'discard_character') {
-        return acts.find((one) => one.kind === 'discard_character').id;
-    }
-
-    return DECLINES.map((kind) => acts.find((one) => one.kind === kind)).find(Boolean)?.id
-        ?? acts[0]?.id ?? inOrder(projection);
-}
-
-async function drive(page, id, until) {
-    let attacked = new Set();
-    let turn = null;
-    for (let guard = 0; guard < 3000; guard += 1) {
-        const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
-        expect(projection.outcome).toBeNull();
-        if (until(projection)) {
-            return projection;
-        }
-        if (projection.state.turn !== turn) {
-            attacked = new Set();
-            turn = projection.state.turn;
-        }
-        if (projection.awaiting?.seat !== 0) {
-            expect(projection.advance).toBe(true);
-            await api(page, 'post', `/api/sessions/${id}/advance`, { seq: projection.sequence });
-            continue;
-        }
-        await api(page, 'post', `/api/sessions/${id}/action`, { seq: projection.sequence,
-            actionId: answerOf(projection, attacked) });
-    }
-    throw new Error('the gesture never came');
+    return projection;
 }
 
 async function shot(page, name, captures = CAPTURES) {
@@ -163,6 +97,23 @@ const payingFor = (number) => (projection) => projection.awaiting?.kind === 'pay
     && projection.state.seats[0].zones.hand.find((one) => one.id === projection.payment?.for?.card)?.card === number;
 const inPlayText = (board) => board.locator('[data-in-play] .op-side__text [data-card-text]');
 
+/**
+ * Le point est la demande `main` d'avant le paiement : le jeu de la carte `number` ouvre le tampon de paiement sans
+ * écrire de rang (E6/4.7), donc aucun point ne peut être la demande `pay` elle-même. Le geste est envoyé par la route,
+ * comme la conduite le faisait, puis la demande `pay` est affirmée.
+ */
+async function toPayment(page, id, number) {
+    const main = await reached(page, id, (projection) => projection.awaiting?.kind === 'main'
+        && projection.awaiting.seat === 0);
+    const hand = main.state.seats[0].zones.hand;
+    const play = main.legalActions.find((one) => one.kind === 'play_card'
+        && hand.find((card) => card.id === one.designates[0])?.card === number);
+    expect(play, `${number} n’est pas offert au point`).toBeTruthy();
+    await api(page, 'post', `/api/sessions/${id}/action`, { seq: main.sequence, actionId: play.id });
+
+    return reached(page, id, payingFor(number));
+}
+
 test('le `[Jouée]` de Haruta au panneau « En jeu » avec son texte imprimé, à l’animation puis rechargé', async ({
     page,
 }) => {
@@ -174,8 +125,8 @@ test('le `[Jouée]` de Haruta au panneau « En jeu » avec son texte imprimé, �
         }
     });
     page.on('pageerror', (error) => errors.push(String(error)));
-    const id = await create(page, ON_PLAY.seed, 'on-play');
-    await drive(page, id, payingFor(ON_PLAY.card));
+    const { id } = await backTo(page, 'onepiece-effect-text-on-play', 'on-play');
+    await toPayment(page, id, ON_PLAY.card);
     await page.addInitScript(observe);
     await page.goto(`/sessions/${id}`);
     const board = page.locator('[data-op-board]');
@@ -217,8 +168,8 @@ test('le texte annulé de Haruta au panneau « En jeu » : ses pastilles barrée
         }
     });
     page.on('pageerror', (error) => errors.push(String(error)));
-    const id = await create(page, ON_PLAY.seed, 'negated');
-    await drive(page, id, (projection) => projection.awaiting?.kind === 'target' && projection.awaiting.seat === 0
+    const { id } = await backTo(page, 'onepiece-effect-text-negated', 'negated');
+    await reached(page, id, (projection) => projection.awaiting?.kind === 'target' && projection.awaiting.seat === 0
         && projection.state.seats[0].zones.character.some((one) => one.card === ON_PLAY.card));
     await page.route(`**/api/sessions/${id}/state*`, async (route) => {
         const response = await route.fetch();

@@ -17,25 +17,25 @@
  * Un observateur posé avant le chargement note ce que l'écran joue : la carte montrée au panneau « En jeu » et son
  * étiquette, le mot-clef de son illumination (`.op-anim-kw`), la ligne de calcul du panneau, la marque « en attente »
  * posée sur une carte, et la Demande « Waiting for your opponent ».
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.12-captures';
-const HUMAN = `${TAG}op-effect human`;
 const CPU = `${TAG}op-effect cpu`;
-const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
-    'choose_nothing', 'decline_replacement', 'keep_hand', 'play_first'];
 
 const ON_PLAY = { seed: 4, card: 'OP17-009' };
-const WHEN_ATTACKING = { seed: 4, card: 'OP16-025', opened: 82 };
+const WHEN_ATTACKING = { card: 'OP16-025' };
 const NOTHING = { seed: 1, card: 'OP17-016' };
-const IDLE = { seed: 1, rank: 7 };
 
 test.setTimeout(600_000);
 
@@ -78,80 +78,12 @@ const api = async (page, method, url, data) => {
     return body.data;
 };
 
-async function create(page, seed, label) {
-    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
-    const created = await api(page, 'post', '/api/sessions', {
-        seats: [{ deck: decks[0], controller: 'human', name: HUMAN }, { deck: decks[1], controller: 'cpu', name: CPU }],
-        seed,
-        matchId: `${TAG}op-effect ${label}`,
-    });
+/** Le point de la partie de fixture, servi : la position que la conduite par les routes cherchait (`until`). */
+async function reached(page, id, until = () => true) {
+    const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
+    expect(until(projection), `le point de la session ${id} n’est plus la position cherchée`).toBe(true);
 
-    return created.sessionId;
-}
-
-function inOrder(projection) {
-    const lists = Object.values(projection.state.resolution?.current?.designated ?? {});
-    const rest = lists.find((list) => list.length === projection.awaiting.amount);
-
-    return rest ? `place_in_order:${rest.join(',')}` : null;
-}
-
-/** La politique de la sonde : la première carte offerte, une attaque par attaquant et par tour, payer, refuser. */
-function answerOf(projection, attacked) {
-    const { awaiting: asked, legalActions: acts } = projection;
-    if (asked.kind === 'main') {
-        const play = acts.find((one) => one.kind === 'play_card');
-        const attack = acts.find((one) => one.kind === 'declare_attack' && !attacked.has(one.designates[0]));
-        if (play) {
-            return play.id;
-        }
-        if (attack) {
-            attacked.add(attack.designates[0]);
-
-            return attack.id;
-        }
-
-        return acts.find((one) => one.kind === 'end_main_phase').id;
-    }
-    if (asked.kind === 'attack_target') {
-        const leader = projection.state.seats[1].zones.leader[0].id;
-
-        return (acts.find((one) => one.designates?.[0] === leader) ?? acts[0]).id;
-    }
-    if (asked.kind === 'pay') {
-        return 'pay_cost';
-    }
-    if (asked.kind === 'discard_character') {
-        return acts.find((one) => one.kind === 'discard_character').id;
-    }
-
-    return DECLINES.map((kind) => acts.find((one) => one.kind === kind)).find(Boolean)?.id
-        ?? acts[0]?.id ?? inOrder(projection);
-}
-
-/** La partie jouée par les routes, avec la politique fixe, jusqu'au rang où `until(projection)` est vrai. */
-async function drive(page, id, until) {
-    let attacked = new Set();
-    let turn = null;
-    for (let guard = 0; guard < 3000; guard += 1) {
-        const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
-        expect(projection.outcome).toBeNull();
-        if (until(projection)) {
-            return projection;
-        }
-        if (projection.state.turn !== turn) {
-            attacked = new Set();
-            turn = projection.state.turn;
-        }
-        if (projection.awaiting?.seat !== 0) {
-            expect(projection.advance).toBe(true);
-            await api(page, 'post', `/api/sessions/${id}/advance`, { seq: projection.sequence });
-            continue;
-        }
-        await api(page, 'post', `/api/sessions/${id}/action`, { seq: projection.sequence,
-            actionId: answerOf(projection, attacked) });
-    }
-    throw new Error('the gesture never came');
+    return projection;
 }
 
 /** La page ouverte, ses erreurs de console et ses envois `/action` relevés — les images refusées exceptées (4.5). */
@@ -190,6 +122,23 @@ const nameOf = async (board, number) => JSON.parse(await board.getAttribute('dat
 const payingFor = (number) => (projection) => projection.awaiting?.kind === 'pay' && projection.awaiting.seat === 0
     && projection.state.seats[0].zones.hand.find((one) => one.id === projection.payment?.for?.card)?.card === number;
 
+/**
+ * Le point est la demande `main` d'avant le paiement : le jeu de la carte `number` ouvre le tampon de paiement sans
+ * écrire de rang (E6/4.7), donc aucun point ne peut être la demande `pay` elle-même. Le geste est envoyé par la route,
+ * comme la conduite le faisait, puis la demande `pay` est affirmée.
+ */
+async function toPayment(page, id, number) {
+    const main = await reached(page, id, (projection) => projection.awaiting?.kind === 'main'
+        && projection.awaiting.seat === 0);
+    const hand = main.state.seats[0].zones.hand;
+    const play = main.legalActions.find((one) => one.kind === 'play_card'
+        && hand.find((card) => card.id === one.designates[0])?.card === number);
+    expect(play, `${number} n’est pas offert au point`).toBeTruthy();
+    await api(page, 'post', `/api/sessions/${id}/action`, { seq: main.sequence, actionId: play.id });
+
+    return reached(page, id, payingFor(number));
+}
+
 /** L'écran arrêté au rang servi, sur la demande que le serveur pose au joueur. */
 async function settled(page, board, id) {
     await expect.poll(async () => {
@@ -207,8 +156,8 @@ test('le `[Jouée]` du joueur : payé, la carte arrive, s’illumine « On Play 
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, ON_PLAY.seed, 'on-play');
-    const paying = await drive(page, id, payingFor(ON_PLAY.card));
+    const { id } = await backTo(page, 'onepiece-effect-on-play', 'on-play');
+    const paying = await toPayment(page, id, ON_PLAY.card);
     const haruta = paying.payment.for.card;
     const board = await open(page, id, errors, sent);
     await expect(ask(board, 'pay')).toBeVisible({ timeout: 60_000 });
@@ -238,9 +187,9 @@ test('l’`[En attaquant]` du CPU : sa carte s’illumine en haut, la Demande at
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, WHEN_ATTACKING.seed, 'when-attacking');
+    const { id } = await backTo(page, 'onepiece-effect-when-attacking', 'when-attacking');
     // Le CPU va déclarer l'attaque de Bunkov : la page s'ouvre avant, au début de son tour.
-    const before = await drive(page, id, (projection) => projection.sequence === WHEN_ATTACKING.opened);
+    const before = await reached(page, id);
     const bunkov = before.state.seats[1].zones.character.find((one) => one.card === WHEN_ATTACKING.card).id;
     const board = await open(page, id, errors, sent);
 
@@ -267,8 +216,8 @@ test('l’effet sans effet (6.13) : « en attente » au paiement, puis l’illum
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, NOTHING.seed, 'nothing');
-    const paying = await drive(page, id, payingFor(NOTHING.card));
+    const { id } = await backTo(page, 'onepiece-effect-nothing', 'nothing');
+    const paying = await toPayment(page, id, NOTHING.card);
     const rakuyo = paying.payment.for.card;
     const board = await open(page, id, errors, sent);
     await expect(ask(board, 'pay')).toBeVisible({ timeout: 60_000 });
@@ -299,13 +248,8 @@ test('l’effet sans effet (6.13) : « en attente » au paiement, puis l’illum
 test('6.13 : l’action offerte sans effet — « activatable · no effect » sur la carte que `idle` désigne', async ({ page }) => {
     const errors = [];
     const sent = [];
-    const decks = [await deckId(page, LUFFY), await deckId(page, ACE)];
-    const { sessionId: id } = await api(page, 'post', '/api/sessions', {
-        seats: [{ deck: decks[0], controller: 'human', name: HUMAN }, { deck: decks[1], controller: 'cpu', name: CPU }],
-        seed: IDLE.seed,
-        matchId: `${TAG}op-effect idle`,
-    });
-    const projection = await drive(page, id, (served) => served.sequence === IDLE.rank);
+    const { id } = await backTo(page, 'onepiece-effect-idle', 'idle');
+    const projection = await reached(page, id);
     const idle = projection.legalActions.filter((one) => one.idle === true);
     expect(idle.map((one) => one.kind)).toEqual(['activate_effect']);
     const board = await open(page, id, errors, sent);

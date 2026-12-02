@@ -9,23 +9,22 @@
  * `counter`) et au tour 8 (`counter`, `counter_event:{OP17-017}` offert, trois DON!! redressées).
  *
  * Aucune ligne de journal n'est tenue mot pour mot : leur libellé appartient au moteur, qui le reprend en parallèle.
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.30-captures';
-const HUMAN = `${TAG}op-counter human`;
 const CPU = `${TAG}op-counter cpu`;
-const SEED = 6;
 const COUNTER_EVENT = 'OP17-017';
-const EVENTS = ['OP17-017', 'OP17-019'];
-const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
-    'choose_nothing', 'decline_replacement', 'keep_hand', 'play_first'];
 const ON_DON = { position: { x: 30, y: 8 } };
 
 test.setTimeout(600_000);
@@ -55,86 +54,12 @@ const api = async (page, method, url, data) => {
     return body.data;
 };
 
-async function create(page, label) {
-    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
-    const created = await api(page, 'post', '/api/sessions', {
-        seats: [{ deck: decks[0], controller: 'human', name: HUMAN }, { deck: decks[1], controller: 'cpu', name: CPU }],
-        seed: SEED,
-        matchId: `${TAG}op-counter ${label}`,
-    });
+/** Le point de la partie de fixture, servi : la position que la conduite par les routes cherchait (`until`). */
+async function reached(page, id, until = () => true) {
+    const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
+    expect(until(projection), `le point de la session ${id} n’est plus la position cherchée`).toBe(true);
 
-    return created.sessionId;
-}
-
-function inOrder(projection) {
-    const lists = Object.values(projection.state.resolution?.current?.designated ?? {});
-    const rest = lists.find((list) => list.length === projection.awaiting.amount);
-
-    return rest ? `place_in_order:${rest.join(',')}` : null;
-}
-
-function mainAnswer(projection, attacked) {
-    const acts = projection.legalActions;
-    const hand = projection.state.seats[0].zones.hand;
-    const num = (id) => hand.find((card) => card.id === id)?.card;
-    const play = acts.find((one) => one.kind === 'play_card' && !EVENTS.includes(num(one.designates[0])));
-    const attack = acts.find((one) => one.kind === 'declare_attack' && !attacked.has(one.designates[0]));
-    if (play) {
-        return play.id;
-    }
-    if (attack) {
-        attacked.add(attack.designates[0]);
-
-        return attack.id;
-    }
-
-    return acts.find((one) => one.kind === 'end_main_phase').id;
-}
-
-function answerOf(projection, attacked) {
-    const { awaiting: asked, legalActions: acts } = projection;
-    if (asked.kind === 'main') {
-        return mainAnswer(projection, attacked);
-    }
-    if (asked.kind === 'attack_target') {
-        const leader = projection.state.seats[1].zones.leader[0].id;
-
-        return (acts.find((one) => one.designates?.[0] === leader) ?? acts[0]).id;
-    }
-    if (asked.kind === 'pay') {
-        return 'pay_cost';
-    }
-    if (asked.kind === 'discard_character') {
-        return acts.find((one) => one.kind === 'discard_character').id;
-    }
-
-    return DECLINES.map((kind) => acts.find((one) => one.kind === kind)).find(Boolean)?.id
-        ?? acts[0]?.id ?? inOrder(projection);
-}
-
-/** La partie jouée par les routes, avec la politique fixe, jusqu'au rang où `until(projection)` est vrai. */
-async function drive(page, id, until) {
-    let attacked = new Set();
-    let turn = null;
-    for (let guard = 0; guard < 3000; guard += 1) {
-        const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
-        expect(projection.outcome).toBeNull();
-        if (until(projection)) {
-            return projection;
-        }
-        if (projection.state.turn !== turn) {
-            attacked = new Set();
-            turn = projection.state.turn;
-        }
-        if (projection.awaiting?.seat !== 0) {
-            expect(projection.advance).toBe(true);
-            await api(page, 'post', `/api/sessions/${id}/advance`, { seq: projection.sequence });
-            continue;
-        }
-        await api(page, 'post', `/api/sessions/${id}/action`, { seq: projection.sequence,
-            actionId: answerOf(projection, attacked) });
-    }
-    throw new Error('the gesture never came');
+    return projection;
 }
 
 /** La page ouverte, ses erreurs de console et ses envois `/action` relevés — les images refusées exceptées (4.5). */
@@ -190,8 +115,8 @@ test('« Don’t block » sur Échap ; puis un clic simple n’envoie rien, le d
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, 'double');
-    await drive(page, id, (served) => served.awaiting?.kind === 'block' && served.awaiting.seat === 0);
+    const { id } = await backTo(page, 'onepiece-counter-double', 'double');
+    await reached(page, id, (served) => served.awaiting?.kind === 'block' && served.awaiting.seat === 0);
     const board = await open(page, id, errors, sent);
 
     // La demande `block` : « Don't block Esc », et `Entrée` ne refuse rien.
@@ -241,8 +166,8 @@ test('contrer par un Événement : le tampon s’ouvre, « Cancel » annule (`de
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, 'event');
-    const projection = await drive(page, id, eventOffered);
+    const { id } = await backTo(page, 'onepiece-counter-event', 'event');
+    const projection = await reached(page, id, eventOffered);
     const offer = projection.legalActions.find((one) => one.kind === 'counter_event');
     const [card] = offer.designates;
     const hand = projection.state.seats[0].zones.hand;
@@ -298,8 +223,8 @@ test('contrer par un Événement avec une DON!! inclinée d’avance pendant la 
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, 'ahead');
-    const projection = await drive(page, id, eventOffered);
+    const { id } = await backTo(page, 'onepiece-counter-ahead', 'ahead');
+    const projection = await reached(page, id, eventOffered);
     const offer = projection.legalActions.find((one) => one.kind === 'counter_event');
     const [card] = offer.designates;
     const engage = projection.legalActions.find((one) => one.kind === 'engage_don');

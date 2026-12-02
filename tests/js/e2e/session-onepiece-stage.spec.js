@@ -10,30 +10,29 @@
  *
  * Un observateur posé avant le chargement note ce que l'écran joue : une carte qui se pose dans un emplacement, une
  * marque « Played this turn », et tout tampon de K.O. (`.op-ko`) — la défausse du sixième n'en pose aucun.
+ *
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0508, `_fixture.js`) : il revient par retour
+ * arrière au point de sa partie — la position où la conduite décrite plus haut ouvrait la page —, relevée sur la
+ * partie à graine que ce fichier jouait (la provenance de chaque fixture nomme sa session et sa graine) ; la conduite
+ * ne se rejoue plus, la page ouverte joue la suite, ses réponses du CPU déclarées.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
+import { TAG } from './_game.js';
 
-const ACE = 'Démonstration — Portgas D. Ace, rouge';
-const LUFFY = 'Démonstration — Monkey D. Luffy, vert et bleu';
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.11-captures';
 const HUMAN = `${TAG}op-stage human`;
 const CPU = `${TAG}op-stage cpu`;
 const STAGE = 'OP16-021';
-const EVENTS = ['OP17-017', 'OP17-019'];
-const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
-    'choose_nothing', 'decline_replacement', 'keep_hand', 'play_first'];
 
 /**
  * Les graines relevées par la même politique jouée par les routes (sonde non suivie, fiche 4.11, mesures) : la 7 joue
  * le premier Lieu au tour 2 (rang 9) ; la 5 joue le second Moby Dick au tour 2 (rang 19), sur le premier ; la 11
  * pose son sixième Personnage au tour 6 (rang 27), sans question après la défausse.
  */
-const REPLACE_SEED = 5;
-const SIXTH_SEED = 11;
 
 test.setTimeout(600_000);
 
@@ -69,16 +68,7 @@ const api = async (page, method, url, data) => {
     return body.data;
 };
 
-async function create(page, label, seed) {
-    const decks = [await deckId(page, ACE), await deckId(page, LUFFY)];
-    const created = await api(page, 'post', '/api/sessions', {
-        seats: [{ deck: decks[0], controller: 'human', name: HUMAN }, { deck: decks[1], controller: 'cpu', name: CPU }],
-        seed,
-        matchId: `${TAG}op-stage ${label}`,
-    });
-
-    return created.sessionId;
-}
+const EVENTS = ['OP17-017', 'OP17-019'];
 
 /** Ce que la politique joue à la demande `main` : le Lieu offert, sinon le premier Personnage offert. */
 function choice(projection) {
@@ -90,47 +80,17 @@ function choice(projection) {
     return plays.find(({ card }) => card.card === STAGE) ?? plays[0] ?? null;
 }
 
-/** L'ordre servi à une demande `target` qui n'offre aucune réponse listée (« dans l'ordre de votre choix »). */
-function inOrder(projection) {
-    const lists = Object.values(projection.state.resolution?.current?.designated ?? {});
-    const rest = lists.find((list) => list.length === projection.awaiting.amount);
-
-    return rest ? `place_in_order:${rest.join(',')}` : null;
-}
-
 /**
- * La partie jouée par les routes, avec la politique fixe, jusqu'à la demande `main` du joueur où `until(projection,
- * chosen)` est vrai ; rend cette projection.
+ * Le point de la partie de fixture, servi : la demande `main` du joueur où la conduite par les routes s'arrêtait,
+ * `until(projection, chosen)` vrai pour le geste que la politique y jouerait.
  */
-async function drive(page, id, until) {
-    for (let guard = 0; guard < 3000; guard += 1) {
-        const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
-        expect(projection.outcome).toBeNull();
-        const asked = projection.awaiting;
-        if (asked?.seat !== 0) {
-            expect(projection.advance).toBe(true);
-            await api(page, 'post', `/api/sessions/${id}/advance`, { seq: projection.sequence });
-            continue;
-        }
-        const acts = projection.legalActions;
-        let actionId;
-        if (asked.kind === 'main') {
-            const chosen = choice(projection);
-            if (until(projection, chosen)) {
-                return { projection, chosen };
-            }
-            actionId = chosen?.action.id ?? acts.find((one) => one.kind === 'end_main_phase').id;
-        } else if (asked.kind === 'pay') {
-            actionId = 'pay_cost';
-        } else if (asked.kind === 'discard_character') {
-            actionId = acts.find((one) => one.kind === 'discard_character').id;
-        } else {
-            actionId = DECLINES.map((kind) => acts.find((one) => one.kind === kind)).find(Boolean)?.id
-                ?? acts[0]?.id ?? inOrder(projection);
-        }
-        await api(page, 'post', `/api/sessions/${id}/action`, { seq: projection.sequence, actionId });
-    }
-    throw new Error('the gesture never came');
+async function reached(page, id, until) {
+    const { projection } = await api(page, 'get', `/api/sessions/${id}/state`);
+    const chosen = projection.awaiting?.seat === 0 && projection.awaiting.kind === 'main' ? choice(projection) : null;
+    expect(chosen !== null && until(projection, chosen), `le point de la session ${id} n’est plus la position cherchée`)
+        .toBe(true);
+
+    return { projection, chosen };
 }
 
 /** La page ouverte, ses erreurs de console et ses envois `/action` relevés — les images refusées exceptées (4.5). */
@@ -203,8 +163,8 @@ const firstStage = (projection, chosen) => chosen?.card.card === STAGE && projec
 test('jouer un Lieu au clic : le tampon, la carte de la main à la zone de Lieu, sa marque, sa ligne', async ({ page }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, 'click', 7);
-    const { chosen } = await drive(page, id, firstStage);
+    const { id } = await backTo(page, 'onepiece-stage-click', 'click');
+    const { chosen } = await reached(page, id, firstStage);
     const board = await open(page, id, errors, sent);
     const moby = chosen.card.id;
 
@@ -225,8 +185,8 @@ test('jouer un Lieu au glisser : l’emplacement de Lieu et le panneau s’ouvre
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, 'drag', 7);
-    const { chosen } = await drive(page, id, firstStage);
+    const { id } = await backTo(page, 'onepiece-stage-drag', 'drag');
+    const { chosen } = await reached(page, id, firstStage);
     const board = await open(page, id, errors, sent);
     const moby = chosen.card.id;
 
@@ -254,8 +214,8 @@ test('jouer un Lieu au glisser : l’emplacement de Lieu et le panneau s’ouvre
 test('remplacer un Lieu : l’ancien part au Trash par un simple trajet, puis le nouveau se pose', async ({ page }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, 'replace', REPLACE_SEED);
-    const { projection, chosen } = await drive(page, id, (served, next) => next?.card.card === STAGE
+    const { id } = await backTo(page, 'onepiece-stage-replace', 'replace');
+    const { projection, chosen } = await reached(page, id, (served, next) => next?.card.card === STAGE
         && served.state.seats[0].zones.stage.length === 1);
     const old = projection.state.seats[0].zones.stage[0].id;
     const trashed = projection.state.seats[0].zones.trash.length;
@@ -281,8 +241,8 @@ test('jouer un sixième Personnage : payé, il attend au panneau ; la Demande di
 }) => {
     const errors = [];
     const sent = [];
-    const id = await create(page, 'sixth', SIXTH_SEED);
-    const { projection, chosen } = await drive(page, id, (served, next) => next !== null && next.card.card !== STAGE
+    const { id } = await backTo(page, 'onepiece-stage-sixth', 'sixth');
+    const { projection, chosen } = await reached(page, id, (served, next) => next !== null && next.card.card !== STAGE
         && served.state.seats[0].zones.character.length === 5);
     const five = projection.state.seats[0].zones.character.map((card) => card.id);
     const board = await open(page, id, errors, sent);
