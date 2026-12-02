@@ -9,11 +9,13 @@
  * une DON!! (D1a), s'exécute en file (D2) ; « Play this card » (D3), avec et sans le « quand » d'OP12-081 ; le rang
  * final où un effet se clôt avant le coup final ; le K.O. d'EB05-010 parti de l'étape de Contre.
  *
- * Ce qui précède le rang se joue PAR LES ROUTES, la politique `accept` de `-battle-effect` corrigée par l'instruction
- * E5/5.3 : quand `legalActions` est vide, la réponse se compose de ce que `arrangements` sert, jamais de l'état brut ;
- * une réponse refusée ne se renvoie jamais ; deux refus de suite au même rang font échouer la conduite. Aucun rang
- * n'est figé : une première partie TROUVE le rang par son contenu, une seconde de même graine est conduite au rang
- * d'avant, la page ouverte joue le rang trouvé ; chaque attente porte un rang PLANCHER (`>=`).
+ * CHAQUE SCÉNARIO PART D'UNE PARTIE DE FIXTURE (task 242, ADR 0492, 0494, 0508, `_fixture.js`) : il revient par
+ * retour arrière au point nommé de son sous-cas — le rang d'avant celui qu'il affirme — de la copie de son worker, et
+ * la page ouverte joue le rang affirmé, le rang qui suit le point, dont le contenu vérifie `at`. Chaque partie est
+ * déclarée (graine nulle) ; sa déclaration a été relevée sur la partie à graine que ce fichier jouait jusque-là par
+ * les routes (la politique `accept` de `-battle-effect`, corrigée par l'instruction E5/5.3 ; sa variante `keep` ne
+ * révèle aucun `[Déclenchement]`) — la provenance de chaque fixture nomme sa session et sa graine. Chaque attente de
+ * la page porte un rang PLANCHER (`>=`).
  *
  * Un observateur posé avant le chargement note ce que l'écran joue, chaque note portant en dernier le rang POSÉ :
  * l'illumination (`glow`), la comparaison et son verdict (`clash`), le K.O. (`ko`), la flèche rétractée (`retract`),
@@ -23,19 +25,10 @@
 
 import { expect, test } from '@playwright/test';
 
-import { TAG, deckId } from './_game.js';
+import { backTo } from './_fixture.js';
 
 const SHOTS = 'test-results';
 const CAPTURES = '../../docs/tasks/one-piece/E6-plateau/4.41-captures';
-const ACCEPT = ['pay_cost', 'choose_target', 'apply_effect', 'choose_option', 'choose_value', 'reveal_trigger',
-    'resolve_first', 'no_block', 'no_counter', 'keep_hand', 'play_first', 'decline_replacement', 'discard_character'];
-const DECLINES = ['no_block', 'no_counter', 'decline_effect', 'add_to_hand', 'decline_cost', 'decline_play',
-    'choose_nothing', 'decline_replacement', 'keep_hand', 'play_first'];
-const BLACK = 'black_teach_sabotee_yp_11_08_2026';
-const KAIDO = 'purple_kaido_shimomon_11_12_2026';
-const ROBIN = 'robin_dalen_11_12_2026';
-const KOALA = 'koala_hand_cream_11_10_2026';
-
 const moves = (projection) => projection.step?.moves ?? [];
 const kinds = (projection) => moves(projection).map((one) => one.kind);
 const imposed = (projection) => projection.step?.kind === 'imposed' && projection.step.partial !== true;
@@ -44,37 +37,37 @@ const routed = (projection, from, to) => moves(projection).some((one) => one.kin
 const outside = (projection) => projection.state.resolution?.outside ?? [];
 const released = (prev, cur) => imposed(cur) && outside(prev).length > 0 && routed(cur, 'outside', 'trash');
 
-/** Les sous-cas relevés : la paire, la graine, et le contenu du rang cherché (`at(prev, cur)`). */
+/** Les sous-cas relevés : leur partie de fixture (son point porte le nom du sous-cas), le contenu du rang cherché. */
 const CASES = {
-    replaceAsked: { decks: [BLACK, ROBIN], seed: 2,
+    replaceAsked: { fixture: 'onepiece-trigger-ranks-replace-asked',
         at: (prev, cur) => imposed(cur) && kinds(cur).join() === 'clash' && cur.state.battle?.replacement === 'asked' },
-    triggerAfterReplace: { decks: [ROBIN, BLACK], seed: 1,
+    triggerAfterReplace: { fixture: 'onepiece-trigger-ranks-trigger-after-replace',
         at: (prev, cur) => imposed(cur) && kinds(cur).length === 0 && prev.state.battle?.replacement === 'settled'
             && cur.awaiting?.kind === 'trigger' && cur.awaiting.seat === 0 },
-    releasedAfterReplace: { decks: [ROBIN, BLACK], seed: 1,
+    releasedAfterReplace: { fixture: 'onepiece-trigger-ranks-released-after-replace',
         at: (prev, cur) => released(prev, cur) && prev.state.battle?.replacement === 'settled' },
-    declinedChain: { decks: [ROBIN, KAIDO], seed: 8, policy: 'keep',
+    declinedChain: { fixture: 'onepiece-trigger-ranks-declined-chain',
         at: (prev, cur) => imposed(cur) && kinds(cur).join() === 'clash' && cur.state.battle?.replacement === 'asked'
             && cur.awaiting?.seat === 0 },
-    mill: { decks: [BLACK, KAIDO], seed: 7,
+    mill: { fixture: 'onepiece-trigger-ranks-mill',
         at: (prev, cur) => released(prev, cur) && routed(cur, 'deck', 'trash') },
-    discard: { decks: [BLACK, ROBIN], seed: 2,
+    discard: { fixture: 'onepiece-trigger-ranks-discard',
         at: (prev, cur) => released(prev, cur) && routed(cur, 'hand', 'trash') },
-    toDeck: { decks: [KAIDO, ROBIN], seed: 2,
+    toDeck: { fixture: 'onepiece-trigger-ranks-to-deck',
         at: (prev, cur) => released(prev, cur) && routed(cur, 'deck', 'deck') },
-    addDon: { decks: [ROBIN, KAIDO], seed: 4,
+    addDon: { fixture: 'onepiece-trigger-ranks-add-don',
         at: (prev, cur) => released(prev, cur) && kinds(cur).includes('don') },
-    queued: { decks: [BLACK, ROBIN], seed: 1,
+    queued: { fixture: 'onepiece-trigger-ranks-queued',
         at: (prev, cur) => released(prev, cur) && kinds(cur).filter((kind) => kind === 'effect').length >= 2 },
-    playThis: { decks: [KAIDO, ROBIN], seed: 1,
+    playThis: { fixture: 'onepiece-trigger-ranks-play-this',
         at: (prev, cur) => imposed(cur) && routed(cur, 'outside', 'character') && kinds(cur)[0] === 'move' },
-    playThisWhen: { decks: [KOALA, ROBIN], seed: 1,
+    playThisWhen: { fixture: 'onepiece-trigger-ranks-play-this-when',
         at: (prev, cur) => imposed(cur) && routed(cur, 'outside', 'character') && kinds(cur)[0] === 'effect' },
-    finalEffect: { decks: [KOALA, ROBIN], seed: 3,
+    finalEffect: { fixture: 'onepiece-trigger-ranks-final-effect',
         at: (prev, cur) => imposed(cur) && kinds(cur).includes('game_over') && kinds(cur)[0] === 'effect' },
-    finalClosed: { decks: [BLACK, KAIDO], seed: 5,
+    finalClosed: { fixture: 'onepiece-trigger-ranks-final-closed',
         at: (prev, cur) => imposed(cur) && kinds(cur).includes('game_over') && kinds(cur)[0] === 'effect' },
-    koFromCounter: { decks: [ROBIN, BLACK], seed: 3,
+    koFromCounter: { fixture: 'onepiece-trigger-ranks-ko-from-counter',
         at: (prev, cur) => imposed(cur) && prev.state.battle?.step === 'counter' && cur.state.battle?.step === 'end'
             && kinds(cur).includes('ko') && kinds(cur)[0] === 'effect' },
 };
@@ -149,129 +142,32 @@ const api = async (page, method, url, data) => {
     return body.data;
 };
 
-async function create(page, scenario, label) {
-    const ids = [await deckId(page, scenario.decks[0]), await deckId(page, scenario.decks[1])];
-    const created = await api(page, 'post', '/api/sessions', {
-        seats: [{ deck: ids[0], controller: 'human', name: `${TAG}op-trigger-ranks human` },
-            { deck: ids[1], controller: 'cpu', name: `${TAG}op-trigger-ranks cpu` }],
-        seed: scenario.seed,
-        matchId: `${TAG}op-trigger-ranks ${label}`,
-    });
-
-    return created.sessionId;
-}
-
-/** Ce que `arrangements` sert, composé ; jamais une réponse déjà refusée (instruction E5/5.3). */
-function arranged(projection, refused) {
-    for (const one of projection.arrangements ?? []) {
-        if (!['place_in_order', 'choose_target'].includes(one.kind)) {
-            continue;
+/** Le premier rang écrit après `from` dont la projection et celle du rang d'avant vérifient `at`, ou `null`. */
+async function firstAfter(page, id, from, at, seen) {
+    const read = async (sequence) => {
+        if (!seen.has(sequence)) {
+            seen.set(sequence, await api(page, 'get', `/api/sessions/${id}/state?sequence=${sequence}`)
+                .then((data) => data.projection));
         }
-        const side = one.kind === 'place_in_order' && one.sides ? '=0' : '';
-        const id = `${one.kind}:${one.candidates.slice(0, one.sizes[0]).join(',')}${side}`;
-        if (!refused.has(id)) {
-            return id;
+
+        return seen.get(sequence);
+    };
+    const now = (await api(page, 'get', `/api/sessions/${id}/state`)).projection.sequence;
+    for (let sequence = from + 1; sequence <= now; sequence += 1) {
+        if (at(await read(sequence - 1), await read(sequence))) {
+            return { ...(await read(sequence)), previous: await read(sequence - 1) };
         }
     }
 
     return null;
 }
 
-/**
- * La politique `accept` ; `used` porte les attaquants et les effets activés du tour, `refused` les refus. Sa variante
- * `keep` ne révèle aucun `[Déclenchement]` (la carte de Vie gardée en main).
- */
-function answerOf(projection, used, refused, policy = 'accept') {
-    const { awaiting: asked, legalActions: acts } = projection;
-    const ok = (one) => !refused.has(one.id);
-    if (asked.kind === 'main') {
-        const play = acts.find((one) => one.kind === 'play_card' && !used.has(one.id) && ok(one));
-        const act = acts.find((one) => one.kind === 'activate_effect' && !used.has(one.id) && ok(one));
-        const attack = acts.find((one) => one.kind === 'declare_attack' && !used.has(one.designates[0]) && ok(one));
-        const next = play ?? act ?? attack;
-        if (act && next === act) {
-            used.add(act.id);
-        }
-        if (attack && next === attack) {
-            used.add(attack.designates[0]);
-        }
-
-        return (next ?? acts.find((one) => one.kind === 'end_main_phase')).id;
-    }
-    if (asked.kind === 'attack_target') {
-        const leader = projection.state.seats[1].zones.leader[0].id;
-
-        return (acts.find((one) => one.designates?.[0] === leader && ok(one)) ?? acts.find(ok))?.id;
-    }
-
-    const first = policy === 'keep' ? ACCEPT.filter((kind) => kind !== 'reveal_trigger') : ACCEPT;
-
-    return first.map((kind) => acts.find((one) => one.kind === kind && !used.has(one.id) && ok(one))).find(Boolean)
-        ?.id ?? DECLINES.map((kind) => acts.find((one) => one.kind === kind && ok(one))).find(Boolean)?.id
-        ?? acts.find(ok)?.id ?? (acts.length === 0 ? arranged(projection, refused) : null);
-}
-
-/**
- * La partie jouée par les routes jusqu'au rang `until` (un numéro), ou jusqu'au premier rang dont la projection et
- * celle du rang d'avant vérifient `until(prev, cur)`. Chaque rang écrit est lu (`?sequence=`), même quand un appel en
- * écrit plusieurs.
- */
-async function drive(page, id, until, policy = 'accept') {
-    let used = new Set();
-    let turn = null;
-    const refused = new Set();
-    let refusedAt = null;
-    let prev = (await api(page, 'get', `/api/sessions/${id}/state`)).projection;
-    for (let guard = 0; guard < 6000; guard += 1) {
-        if (prev.sequence === until) {
-            return prev;
-        }
-        expect(prev.outcome).toBeNull();
-        if (prev.state.turn !== turn) {
-            used = new Set();
-            turn = prev.state.turn;
-        }
-        if (prev.awaiting?.seat !== 0) {
-            await api(page, 'post', `/api/sessions/${id}/advance`, { seq: prev.sequence });
-        } else {
-            const actionId = answerOf(prev, used, refused, policy);
-            expect(actionId, `aucune réponse au rang ${prev.sequence}`).toBeTruthy();
-            const response = await page.request.post(`/api/sessions/${id}/action`,
-                { data: { seq: prev.sequence, actionId } });
-            const body = await response.json();
-            if (!body.success) {
-                refused.add(actionId);
-                expect(refusedAt, `deux refus au rang ${prev.sequence} : ${actionId}`).not.toBe(prev.sequence);
-                refusedAt = prev.sequence;
-                continue;
-            }
-        }
-        const cur = (await api(page, 'get', `/api/sessions/${id}/state`)).projection;
-        if (cur.sequence === prev.sequence) {
-            // Un geste qui ne pose pas de rang (le tampon de paiement, E6/4.7) change la demande au même rang.
-            prev = cur;
-            continue;
-        }
-        for (let k = prev.sequence + 1; k <= cur.sequence; k += 1) {
-            const next = k === cur.sequence ? cur
-                : (await api(page, 'get', `/api/sessions/${id}/state?sequence=${k}`)).projection;
-            if (typeof until === 'function' && until(prev, next)) {
-                return { ...next, previous: prev };
-            }
-            if (next.sequence === until) {
-                return next;
-            }
-            prev = next;
-        }
-    }
-    throw new Error('the rank never came');
-}
-
-/** Le rang du sous-cas, trouvé par son contenu sur une première partie de sa graine. */
-async function survey(page, name) {
-    const scenario = CASES[name];
-    const id = await create(page, scenario, `${name} survey`);
-    const found = await drive(page, id, scenario.at, scenario.policy);
+/** Le rang du sous-cas, le premier après `from` qui vérifie `at`, attendu tant que la page le joue. */
+async function served(page, id, from, scenario) {
+    const seen = new Map();
+    let found = null;
+    await expect.poll(async () => (found = await firstAfter(page, id, from, scenario.at, seen)) !== null,
+        { timeout: 120_000 }).toBe(true);
 
     return { ...scenario, rank: found.sequence, served: found };
 }
@@ -310,15 +206,18 @@ async function shotWhen(page, rank, kind, name) {
     await shot(page, `op-trigger-ranks-${name}`);
 }
 
-/** Le rang joué par la page : la seconde partie conduite au rang d'avant, la page ouverte, les captures prises. */
+/**
+ * Le rang joué par la page : la partie de fixture reprise au point du sous-cas (`backTo`), la page ouverte ; le rang
+ * affirmé est celui qui suit le point, les captures prises pendant qu'il se joue, puis son contenu vérifié (`at`).
+ */
 async function playRank(page, name, shots, errors) {
-    const scenario = await survey(page, name);
-    const id = await create(page, scenario, name);
-    await drive(page, id, scenario.rank - 1, scenario.policy);
+    const { id, from } = await backTo(page, CASES[name].fixture, name);
     const board = await open(page, id, errors);
     for (const [kind, label] of shots) {
-        await shotWhen(page, scenario.rank, kind, `${name}-${label}`);
+        await shotWhen(page, from + 1, kind, `${name}-${label}`);
     }
+    const scenario = await served(page, id, from, CASES[name]);
+    expect(scenario.rank, `le rang de ${name} suit son point`).toBe(from + 1);
     await expect.poll(async () => sequenceOf(board), { timeout: 120_000 }).toBeGreaterThanOrEqual(scenario.rank);
 
     return { scenario, id, board };
@@ -330,7 +229,7 @@ async function report(page, name, scenario, rank = scenario.rank) {
         battle: scenario.served.state.battle, outside: scenario.served.state.resolution?.outside ?? null,
         before: { battle: scenario.served.previous?.state.battle ?? null,
             outside: scenario.served.previous?.state.resolution?.outside ?? null } }));
-    console.log(`RELEVE ${name}`, JSON.stringify({ decks: scenario.decks, seed: scenario.seed, rank,
+    console.log(`RELEVE ${name}`, JSON.stringify({ fixture: scenario.fixture, rank,
         served: scenario.served.step.moves.map((one) => `${one.kind}${one.from?.zone ? `:${one.from.zone}>${one.to.zone}`
             : ''}`), played: await during(page, rank) }));
 }
