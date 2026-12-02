@@ -49,8 +49,10 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * order, `don {seat, count, from: given, to: rested, card}` when the Character discarded held DON!! (6.5.5.4), its
  * `move {card, from: character, to: trash, faceDown: false}` — a rule processing, no K.O. (3.7.6.1.1): no kind of
  * K.O. —, then the card the request was about placed: `move {card, from: hand, to: character}`, `revealed` as any
- * Character played. A discard asked while an effect resolves (`Resolve/PlayByEffect`, the card placed by the
- * executor) answers null: the effects stay `partial` (ADR 0419).
+ * Character played. **A discard asked while an effect resolves** (`Resolve/PlayByEffect`, one-piece E5/5.5: « play up
+ * to 1 Character card … from your trash » with five Characters) serves the same `don` and `move` and nothing more: the
+ * card the request is about stays where it was — the effect places it at the next rank, which says it — and the
+ * resolution is the same in the two states.
  *
  * <a id="jouer-un-evenement"></a>
  * **The fact `play_card` of an Event** (6.5.3.1, 2.7.3, 10.2.3.1, one-piece E5/4.25) serves, in that order, the payment
@@ -204,9 +206,10 @@ final class MainSteps
             $before->seat($seat)->zone(ZoneKind::Character)->ids(),
             $after->seat($seat)->zone(ZoneKind::Character)->ids(),
         ));
+        $byEffect = null !== $before->resolution->current;
         if (RequestKind::DiscardCharacter !== $pending?->kind || $seat !== $pending->seat || null === $played
-            || null !== $before->resolution->current || 1 !== count($gone)
-            || $played !== self::placed($before, $after, $seat, ZoneKind::Character)) {
+            || 1 !== count($gone) || ($byEffect ? !self::waits($before, $after, $played)
+                : $played !== self::placed($before, $after, $seat, ZoneKind::Character))) {
             return null;
         }
         $moves = [];
@@ -224,7 +227,19 @@ final class MainSteps
         $whence = ['seat' => $seat, 'zone' => ZoneKind::Trash->value];
         $moves[] = StepMove::card($gone[0], $where, $whence, false, $before, $after);
 
-        return [...$moves, self::fromHand($played, $seat, ZoneKind::Character, $before, $after)];
+        return $byEffect ? $moves : [...$moves, self::fromHand($played, $seat, ZoneKind::Character, $before, $after)];
+    }
+
+    /**
+     * [Above](#sixieme) — a discard asked while an effect resolves: the card the request is about where it was, the
+     * resolution unchanged; the effect places the card at the next rank.
+     */
+    private static function waits(GameState $before, GameState $after, string $played): bool
+    {
+        $place = StepPlaces::of($before)[$played] ?? null;
+
+        return null !== $place && $place === (StepPlaces::of($after)[$played] ?? null)
+            && json_encode($before->resolution->toArray()) === json_encode($after->resolution->toArray());
     }
 
     /** The ONE card of `$seat` that was in its hand before and is in `$zone` after, else null. */

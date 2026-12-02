@@ -22,8 +22,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * The comparison reads the records back against its own list in the tracked file of the guard (`ClosureSurvey::SERVED`,
  * key `human`): the genres no rank of which was `partial` in these games when it was written. Every game played, it is
  * the guard of `ClosureMeasure::guard()` whole; the first game of each policy only (`make test`), a genre listed and
- * `partial` again. `ONEPIECE_CLOSURE_WRITE=1` with every game rewrites the list (`make onepiece-human-closure WRITE=1`),
- * `ONEPIECE_CLOSURE_MEASURE=1` writes the measure — each `partial` rank named — to `var/onepiece/human-closure-measure
+ * `partial` again. `ONEPIECE_CLOSURE_WRITE=1` with every game rewrites the list
+ * (`make onepiece-human-closure WRITE=1`), `ONEPIECE_CLOSURE_MEASURE=1` writes the measure — each `partial` rank named — to `var/onepiece/human-closure-measure
  * .json` and its tables to `.md`.
  *
  * <a id="un-rang"></a>

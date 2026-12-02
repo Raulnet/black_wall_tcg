@@ -567,7 +567,8 @@ demande `discard_character` ; le fait `discard_character` sert `don` de `given` 
 portait des DON!!, son `move` de `character` à `trash` — ce n'est pas un K.O. —, puis la pose de la carte demandée,
 `move` de `hand` à `character`, sans `revealed` : la carte est publique depuis son paiement
 ([`#demande-publique`](#demande-publique)) ([`MainSteps`](../../Service/GameSetup/Step/MainSteps.php#sixieme)) ; une défausse
-demandée pendant un effet reste `partial`. Le fait `play_card` d'un Événement sert le même paiement, puis `move` de
+demandée pendant un effet (« play … from your trash » avec cinq Personnages) sert le même `don` et le même `move`, rien
+de plus : la carte demandée reste où elle était, l'effet la pose au rang suivant. Le fait `play_card` d'un Événement sert le même paiement, puis `move` de
 `hand` à `trash` — la carte « placée en haut de la défausse pour l'activer », révélée au siège qui ne la voyait pas ;
 l'état ne la tient dans aucune autre place pendant sa résolution
 ([`MainSteps`](../../Service/GameSetup/Step/MainSteps.php#jouer-un-evenement)). **Le coût de l'effet joué, réglé avec
@@ -614,11 +615,12 @@ imposé qui suit reprend l'étape de Dégât (sans `clash`), en commençant, qua
 fini, par `move` d'`outside` à `trash` ([`TriggerSteps`](../../Service/GameSetup/Step/TriggerSteps.php)). **Le rang
 où l'effet d'un `[Déclenchement]` activé s'applique** sert les mouvements de l'effet, puis `move` d'`outside` à `trash`,
 puis ce qui reste du combat ([plus bas](#fin-du-combat-et-effet)) ; « Play this card » sert `move` d'`outside` à
-`character` ([plus bas](#cartes)). Reste `partial` le rang où un effet « pendant ce combat » se résout avant le
+`character` parmi les mouvements de l'effet, dans un rang de combat comme ailleurs ([plus bas](#cartes)). Reste `partial` le rang où un effet « pendant ce combat » se résout avant le
 Dégât ([plus bas](#fin-du-combat-et-effet)). **Un effet qui s'ouvre, se résout ou se clôt dans le rang du Dégât ou de
 la Fin** y est dit avec le combat ([plus bas](#fin-du-combat-et-effet)). **Le rang où la partie finit se termine par `game_over`**, `outcome` recopié, qu'il soit
 `partial` ou non ([`EndSteps`](../../Service/GameSetup/Step/EndSteps.php#fin)) : le coup final sert `clash`, les cartes
-de Vie prises s'il y en a, puis `game_over` — le combat reste à son étape de Fin, sans `expire`
+de Vie prises s'il y en a, puis `game_over` — repris après un remplacement réglé, le dégât restant sans `clash` ni
+carte de Vie, `game_over` seul —, le combat reste à son étape de Fin, sans `expire`
 ([`DamageSteps`](../../Service/GameSetup/Step/DamageSteps.php#coup-final)), après les mouvements d'un effet qui s'ouvre
 ou se clôt dans le rang ([plus bas](#fin-du-combat-et-effet)) ; le deck vide sert le début du tour jusqu'à
 `phase` DON!!, la pioche comprise, puis `game_over` ; le fait `concede` et le traitement des règles seul servent
@@ -680,7 +682,11 @@ ses cartes de Vie, sa demande). `EffectCards` lit la première moitié ([plus ba
 ([plus haut](#step)). **L'effet d'un `[Déclenchement]` activé** (`10.1.5.3`) se lit de même : la carte reste dans
 aucune zone à l'état du milieu, l'effet fini ; elle part d'`outside` vers la défausse de son propriétaire dans la
 seconde moitié, avant les `expire` de la Fin
-([`BattleEffectSteps#declenchement`](../../Service/GameSetup/Step/BattleEffectSteps.php#declenchement), fiche E5/5.2.6).
+([`BattleEffectSteps#declenchement`](../../Service/GameSetup/Step/BattleEffectSteps.php#declenchement), fiche E5/5.2.6)
+— sauf la carte que son propre effet joue sur le terrain (« Play this card »), posée par la première moitié
+([`#joue`](../../Service/GameSetup/Step/BattleEffectSteps.php#joue)). **Un combat au repos à l'étape d'Attaque ou de
+Blocage dont le rang n'ouvre que des `[En cas de KO]`** franchit les étapes jusqu'au Dégât comme un rang qui n'ouvre
+rien ([`#franchi`](../../Service/GameSetup/Step/BattleEffectSteps.php#franchi)) : rien ne s'est ouvert avant le Dégât.
 **L'ordre est celui du moteur, lu dans la fenêtre de l'effet** : un effet à l'œuvre avant le rang,
 ou ouvert à l'étape d'Attaque (`7.1.1.3`), vient avant le `clash` ; un `[En cas de KO]` (`10.2.17`) ou un « quand …
 est mis K.O. » vient après le K.O. et avant les `expire` de la Fin ; les `effect` sont placés comme partout
@@ -779,7 +785,9 @@ terrain, ajoutée à la Vie, prise de la Vie ; une carte dont la raison ne se li
 (`top`, `bottom`) pour une arrivée dans un deck ou une Vie et pour une carte reposée — absente dans un deck mélangé
 ensuite —, `rested: true` pour une carte posée épuisée ; `revealed` (la clef de la 4.12) pour le siège qui ne voyait pas
 la carte là où elle était et la voit là où elle arrive (la défausse, le terrain). Un mélange se lit au compteur du hasard
-de l'état (`draws`) et à l'ordre relatif du deck ; une carte reposée doit être désignée par l'effet.
+de l'état (`draws`) et à l'ordre relatif du deck ; une carte reposée doit être désignée par l'effet, et l'ordre se lit
+par la plus petite lecture dont les cartes reposées le sont toutes — dans un deck court, le reste posé au-dessous
+plutôt que les autres posées au-dessus ([`ZoneOrder`](../../Service/GameSetup/Step/ZoneOrder.php#set-back)).
 
 <a id="recherche-revelee"></a>
 

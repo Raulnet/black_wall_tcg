@@ -38,10 +38,19 @@ trait OnePieceHumanSessions
         $game = $this->game();
         $session = $sessions->start($game, [
             SeatRequest::human(0, $this->deck(OnePieceHumanGames::LISTS[$first]), null, $this->player()),
-            SeatRequest::cpu(1, $sessions->defaultSeatBehaviour($game), $this->deck(OnePieceHumanGames::LISTS[$second])),
+            SeatRequest::cpu(
+                1,
+                $sessions->defaultSeatBehaviour($game),
+                $this->deck(OnePieceHumanGames::LISTS[$second]),
+            ),
         ], $seed, sprintf('op-e5-5.5 %s %s %d', $first, $second, $seed))->session;
-        $this->drive($session, new OnePieceHumanSeat($policy), sprintf('%s / %s #%d %s', $first, $second, $seed,
-            $policy));
+        $this->drive($session, new OnePieceHumanSeat($policy), sprintf(
+            '%s / %s #%d %s',
+            $first,
+            $second,
+            $seed,
+            $policy,
+        ));
 
         return $session;
     }
@@ -57,18 +66,30 @@ trait OnePieceHumanSessions
                 return;
             }
             if ($projection['advance']) {
-                $play->advance($session) ?? self::fail(sprintf('%s, rank %d: nothing to advance', $game,
-                    $projection['sequence']));
+                $play->advance($session) ?? self::fail(sprintf(
+                    '%s, rank %d: nothing to advance',
+                    $game,
+                    $projection['sequence'],
+                ));
                 continue;
             }
-            $answer = $seat->answer($projection) ?? self::fail(sprintf('%s, rank %d: no answer to %s', $game,
-                $projection['sequence'], json_encode($projection['awaiting'])));
+            $answer = $seat->answer($projection) ?? self::fail(sprintf(
+                '%s, rank %d: no answer to %s',
+                $game,
+                $projection['sequence'],
+                json_encode($projection['awaiting']),
+            ));
             try {
                 $play->apply($session, $answer, 0);
             } catch (SessionActionRefusedException $refusal) {
                 $seat->refused($answer);
-                self::assertNotSame($refusedAt, $projection['sequence'], sprintf('%s: two refusals at rank %d, %s: %s',
-                    $game, $projection['sequence'], $answer, $refusal->getMessage()));
+                self::assertNotSame($refusedAt, $projection['sequence'], sprintf(
+                    '%s: two refusals at rank %d, %s: %s',
+                    $game,
+                    $projection['sequence'],
+                    $answer,
+                    $refusal->getMessage(),
+                ));
                 $refusedAt = $projection['sequence'];
             }
         }

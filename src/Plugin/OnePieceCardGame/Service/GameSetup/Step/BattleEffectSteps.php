@@ -55,6 +55,18 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * done nothing yet — current after, at its first instruction, nothing designated, its request posed —, every move of
  * the first half is the earlier effect's, done before the Damage step: its moves, then the battle's.
  *
+ * <a id="joue"></a>
+ * **The card of a `[Déclenchement]` « Play this card »** (10.1.5.3, one-piece E5/5.5) that its own effect places on
+ * its owner's field in the rank is the effect's ([`EffectCardRest#joue`](EffectCardRest.php#joue)): `move` from
+ * `outside` to the Character area, among the effect's moves — the state the two halves meet at holds it there, and
+ * the battle places nothing on the trash.
+ *
+ * <a id="franchi"></a>
+ * **From the Attack or Block step** (one-piece E5/5.5): a battle at rest there, not blocked, whose rank opens only
+ * `[En cas de KO]` (10.2.17, a window only the K.O. opens; a « when … » may open before the damage) crosses to the
+ * Damage step as one that opens nothing ([`DamageSteps#attaque`](DamageSteps.php#attaque), `crossedTo()`): nothing
+ * opened before the damage, so nothing changed a power or a place between the attack and the comparison.
+ *
  * <a id="invisible"></a>
  * **What stays `partial`**: an effect at work in the rank that lasts « this battle » (a `[Contre]` « gains +1000
  * power during this battle », 7.1.3.1.2) — the value is posed, compared by the Damage step and ended by the End in the
@@ -77,6 +89,9 @@ final class BattleEffectSteps
         ?CompiledTexts $texts,
         ?CurrentPower $power = null,
     ): ?array {
+        if (self::afterKoOnly($before, $after)) { // [above](#franchi)
+            $before = DamageSteps::crossedTo($before);
+        }
         [$was, $is] = [$before->battle, $after->battle];
         if (null === $texts || null === $was || null === $was->target || null !== $before->pending
             || null !== $before->outcome || (null !== $is && ($is->step === $was->step
@@ -171,7 +186,7 @@ final class BattleEffectSteps
         $state['resolution'] = $later['resolution'];
         $state['draws'] = $later['draws'];
         $state['effects'] = self::effects($before, $after, $fought);
-        $held = (array) self::held($before, $after);
+        $held = EffectCardRest::played($before, $after) ? [] : (array) self::held($before, $after); // [above](#joue)
         $placed = [...$fought, ...array_map(static fn (CardInstance $card): string => $card->id, $held)];
         foreach ([0, 1] as $seat) {
             $state['seats'][$seat]['zones'] = self::zones($before, $after, $seat, $fought, $placed);
@@ -306,6 +321,23 @@ final class BattleEffectSteps
         return null !== $current && null !== $after->pending && [] === $after->resolution->queue
             && 0 === $current->next && [] === $current->designated && [] === $current->decisions
             && json_encode($current->effect->toArray()) !== json_encode($was);
+    }
+
+    /**
+     * [Above](#franchi) — whether the rank opened effects, each an `[En cas de KO]` (10.2.17) — a window only a K.O.
+     * opens; a « when … » may open before the damage —, and nothing else: nothing that could have changed a power or a
+     * place before the Damage step.
+     */
+    private static function afterKoOnly(GameState $before, GameState $after): bool
+    {
+        $moves = EffectSteps::of($before, $after, null);
+        foreach ($moves as $move) {
+            if (EffectWindow::OnKo->value !== $move->fields['window']) {
+                return false;
+            }
+        }
+
+        return [] !== $moves;
     }
 
     /** Whether an effect new to the rank has a window the battle's K.O. opens. */

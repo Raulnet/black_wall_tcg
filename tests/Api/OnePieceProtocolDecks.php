@@ -116,7 +116,8 @@ trait OnePieceProtocolDecks
         $users = static::getContainer()->get(UserRepository::class);
         \assert($users instanceof UserRepository);
 
-        return $users->findOneBy(['username' => 'player']) ?? self::markTestSkipped('Fixtures absentes — `make db-test`.');
+        return $users->findOneBy(['username' => 'player'])
+            ?? self::markTestSkipped('Fixtures absentes — `make db-test`.');
     }
 
     private function entityManager(): EntityManagerInterface

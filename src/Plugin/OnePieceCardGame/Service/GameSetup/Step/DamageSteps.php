@@ -99,7 +99,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * ([`EndSteps`](EndSteps.php)). Read in the two states: the defender's `leaderDamagedWithoutLife` false before and
  * true after, its cause in `outcome` `no_life`, no request on either side, nothing opened, the effects unchanged. An
  * effect that opens or closes in the same rank is read before it, from the state where it is done
- * ([`BattleEffectSteps#coup-final`](BattleEffectSteps.php#coup-final), one-piece E5/5.2.7).
+ * ([`BattleEffectSteps#coup-final`](BattleEffectSteps.php#coup-final), one-piece E5/5.2.7). **After a replacement
+ * settled** ([above](#repris), one-piece E5/5.5) the damage still to deal is the final blow too: no `clash`, nothing
+ * taken from an empty Life, then `game_over`.
  */
 final class DamageSteps
 {
@@ -218,12 +220,26 @@ final class DamageSteps
      */
     private static function crossed(GameState $before, GameState $after): GameState
     {
+        if (json_encode($before->resolution->toArray()) !== json_encode($after->resolution->toArray())) {
+            return $before;
+        }
+
+        return self::crossedTo($before);
+    }
+
+    /**
+     * [Above](#attaque) — `$before` at rest at its Attack or Block step, its target chosen, idle: the state the Damage
+     * step started from, its battle at the Damage step; any other `$before` as it is. What the rank opened is the
+     * caller's to read — nothing at all (`crossed()`), or only what the battle's K.O. opens
+     * ([`BattleEffectSteps#franchi`](BattleEffectSteps.php#franchi), one-piece E5/5.5).
+     */
+    public static function crossedTo(GameState $before): GameState
+    {
         $battle = $before->battle;
         if (null === $battle || !in_array($battle->step, self::CROSSED, true) || null === $battle->target
             || $battle->blocked || $battle->ending || null !== $battle->checked || null !== $battle->damages
             || null !== $before->pending || null !== $before->outcome
-            || !$before->resolution->isIdle() || [] !== $before->resolution->outside
-            || json_encode($before->resolution->toArray()) !== json_encode($after->resolution->toArray())) {
+            || !$before->resolution->isIdle() || [] !== $before->resolution->outside) {
             return $before;
         }
 
@@ -232,7 +248,8 @@ final class DamageSteps
 
     /**
      * [Above](#coup-final) — a battle at rest at its Counter or Damage step, then kept at its End step with the game
-     * over by the defender's Leader hit without Life: nothing asked, nothing opened, the effects unchanged.
+     * over by the defender's Leader hit without Life: nothing asked, nothing opened, the effects unchanged. A battle
+     * resumed after a replacement settled with its damages still to deal ([above](#repris)) is one (one-piece E5/5.5).
      */
     private static function lifeless(GameState $before, GameState $after, Battle $battle, int $defender): bool
     {
@@ -240,7 +257,7 @@ final class DamageSteps
 
         return in_array($battle->step, [BattleStep::Counter, BattleStep::Damage], true)
             && null === $before->pending && null === $after->pending && null === $before->outcome
-            && null === $battle->replacement && null === $battle->checked
+            && self::settled($battle) && null === $battle->checked
             && null !== $kept && BattleStep::End === $kept->step
             && $kept->attacker === $battle->attacker && $kept->target === $battle->target
             && Phase::Main === $after->phase && $after->turn === $before->turn

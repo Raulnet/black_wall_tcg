@@ -222,7 +222,9 @@ final class EffectCards
     /**
      * The cards of a deck not shuffled set back on top or at the bottom of it (5.1.7 of the design) — each one an
      * instruction of the rank designated (« look at 5 cards … place the rest at the bottom »): any order of a deck
-     * reads as some block set back, so only the cards an effect looked at may be one; null otherwise.
+     * reads as some block set back, so only the cards an effect looked at may be one; null otherwise. The reading of
+     * the order is the smallest whose cards set back are all designated ([`ZoneOrder`](ZoneOrder.php#set-back),
+     * one-piece E5/5.5): a short deck reads its rest set at the bottom, not the others set on top.
      *
      * @param list<int> $shuffled
      *
@@ -232,7 +234,7 @@ final class EffectCards
     {
         $moves = [];
         foreach (array_diff([0, 1], $shuffled) as $seat) {
-            $placed = ZoneOrder::placed($before, $after, $seat, ZoneKind::Deck);
+            $placed = ZoneOrder::placed($before, $after, $seat, ZoneKind::Deck, $verbs->designates(...));
             if (null === $placed) {
                 return null;
             }
