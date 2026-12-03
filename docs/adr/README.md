@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**450 ADR.**
+**452 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -456,3 +456,5 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0511](0511-les-classifications-d-une-carte-cyberpunk-sont-importees-en-base.md) | 2026-12-02 | acceptée | Les classifications d'une carte Cyberpunk sont importées en base |
 | [0512](0512-classification-recoit-un-game-id-chaque-jeu-a-son-vocabulaire.md) | 2026-12-02 | acceptée | `classification` reçoit un `game_id` : chaque jeu a son vocabulaire |
 | [0513](0513-le-reglement-cyberpunk-recoit-son-parseur-et-revient-en-base.md) | 2026-12-03 | acceptée | Le règlement Cyberpunk reçoit son parseur et revient en base |
+| [0514](0514-la-langue-choisie-tient-sur-tout-le-site-retenue-en-session.md) | 2026-12-03 | acceptée | La langue choisie tient sur tout le site, retenue en session |
+| [0515](0515-le-selecteur-de-langue-est-dans-la-barre-d-outils-du-plateau.md) | 2026-12-03 | acceptée | Le sélecteur de langue est dans la barre d'outils du plateau |
