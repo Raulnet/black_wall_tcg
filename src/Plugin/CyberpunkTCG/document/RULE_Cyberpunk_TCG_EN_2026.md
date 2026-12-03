@@ -1,19 +1,21 @@
 # COMPREHENSIVE RULES
 
-## SEP 1, 2026
+## NOV 17, 2026
 
 ## 01 GAME OVERVIEW
+
+##### OFFICIAL RULES DOCUMENT
 
 1.1 This is an exhaustive document detailing the comprehensive Official Rules for Cyberpunk Trading Card Game (TCG).
 1.2 This is a reference material, not a teaching one! To learn how to play the game, check out the Gameplay Guide >.
 1.3 Cyberpunk TCG cards are published in multiple languages. English cards, rules, and clarifications are the official versions, and supersede any conflicting texts in other languages.
+
+##### DEFINING THE GAME
+
 1.4 A game of Cyberpunk TCG has two (2) players. Each player is the other’s opponent, or “Rival.”
 1.4.1 The Official Rules are in second-person for easy reading. Rules addressed to “you” apply to all players in a Cyberpunk TCG game.
 1.5 The game ends when one player wins the game. When you win, your Rival loses.
 1.6 The game ends when one player loses the game. When you lose, your Rival wins.
-
-##### WIN CONDITIONS
-
 1.7 Every game piece has an owner. Every game piece in play also has a controller.
 1.7.1 You “own” the pieces you bring to the game (your deck, side deck, Gig dice, etc.). You’re the “owner” of these pieces.
 1.7.2 You “control” the pieces currently in your friendly Gig area, field, Legends area, and Eddies area. You’re the “controller” of these pieces, even if you’re not the owner.
@@ -22,28 +24,26 @@
 1.7.3 Game pieces can change controllers, but can never change owners.
 1.7.3.1 When you take control of a Rival’s game piece, follow the rules in Respect Your Rival.
 1.7.3.2 At the end of the game, return all game pieces to their respective owners.
-
 1.8 The game constantly checks its own state. It automatically progresses and/or ends the game accordingly. (Win/lose conditions, turn change, etc.)
 1.9 Rules can interrupt to change the game state at any time, even in the middle of effects. They apply automatically as they are relevant, before any effects, actions, or other processes.
+
+##### WIN CONDITIONS
+
 1.10 If you have seven (7) or more Gig dice in the friendly Gig area at the start of your turn, you win the game.
 1.10.1 The game checks this win condition before the first step of your Start Phase (the Ready Step).
 1.11 In overtime, if you have seven (7) or more Gig dice in the friendly Gig area at any point, you immediately win the game.
 1.11.1 Overtime begins after two consecutive turns in which both players begin with an empty fixer area. (Usually, after both players have completed 7 turns each.)
 1.11.2 If you already have seven (7) or more Gig dice in the friendly Gig area when overtime begins, you win immediately.
 1.12 If there’s a card effect that specifies an alternate win condition, you win immediately when you meet that condition.
+1.13 Winning the game occurs instantly, even in the middle of a game action or effect resolution.
+1.13.1 If both players win simultaneously, the game is considered a tie.
 
 ##### LOSE CONDITIONS
 
-##### RESOLVE AS MUCH AS POSSIBLE
-
-1.13 Winning the game occurs instantly, even in the middle of a game action or effect resolution.
-1.13.1 If both players win simultaneously, the game is considered a tie.
 1.14 When you must draw a card from an empty deck (i.e. there are 0 cards in your deck area), you lose immediately.
-1.14.1 If you attempt to draw more cards than remain in your deck, the first card you cannot draw counts as drawing from an empty deck. See Draw.
+1.14.1 If you attempt to draw more cards than remain in your deck, the first card you cannot draw counts as drawing from an empty deck. See 11.8 Draw.
 
-A card effect says “Draw 2,” but you only have 1 card left in your deck area. You draw the first card, and attempt to draw the second card. The deck is now empty, so you lose immediately.
-
-EXAMPLE:
+EXAMPLE: A card effect says “Draw 2,” but you only have 1 card left in your deck area. You draw the first card, and attempt to draw the second card. The deck is now empty, so you lose immediately.
 
 1.15 If there’s a card effect that specifies an alternate lose condition, you lose if you meet that condition.
 1.16 At any point, you may concede. When you concede, you lose immediately.
@@ -53,51 +53,43 @@ EXAMPLE:
 
 ## 02 GOLDEN RULES
 
-2.1 When an effect tells you to do something, you must resolve it. See EFFECTS.
+##### RESOLVE AS MUCH AS POSSIBLE
+
+2.1 When an effect tells you to do something, you must resolve it. See 10 EFFECTS.
 2.1.1 If an effect includes “you may,” you may choose not to resolve that part of the effect.
 2.2 When you activate an effect, you must resolve it.
 2.3 Resolve card effects in the order they appear on the card.
-
+2.4 If you can’t resolve the entirety of an effect, resolve as much of it as you possibly can.
 
 ##### CARDS CAN BREAK RULES
 
-##### “CAN’T” SUPERSEDES “CAN”
-
-##### PLAYERS ACTIVATE WITH DISCRETION
-
-##### NEGATIVE NUMBERS
-
-2.4 If you can’t resolve the entirety of an effect, resolve as much of it as you possibly can.
 2.5 If a card’s text contradicts the Official Rules, the card text supersedes the Official Rules.
 
-According to the rules, you can’t attack a ready Unit, but a friendly Unit’s card text reads “This Unit can attack ready Units.” The card text overrides that rule, so the friendly Unit can declare an attack on a rival ready Unit.
+EXAMPLE: According to the rules, you can’t attack a ready Unit, but a friendly Unit’s card text reads “This Unit can attack ready Units.” The card text overrides that rule, so the friendly Unit can declare an attack on a rival ready Unit.
 
-EXAMPLE:
+##### “CAN’T” SUPERSEDES “CAN”
 
 2.6 If an effect on a card allows or requires you to do something but another effect prevents it, the preventing effect always takes precedence.
 
-A Rival plays a Unit with , which allows it to attack the turn it’s played. But a
-friendly Unit’s card text reads “Rival Units can't attack the turn they're played.” The preventing of the
-attack takes precedence, so the rival Unit can’t attack this turn.
+EXAMPLE: A Rival plays a Unit with {ADRENALINE}, which allows it to attack the turn it’s played. But a friendly Unit’s card text reads “Rival Units can't attack the turn they're played.” The preventing of the attack takes precedence, so the rival Unit can’t attack this turn.
 
-EXAMPLE:
+##### PLAYERS ACTIVATE WITH DISCRETION
 
 2.7 If an effect has a cost, you may choose not to pay it and thus not activate the effect.
 2.8 When cards or effects specify “up to,” you can choose none or 0 (unless there’s a specified minimum).
 2.9 If a game mechanic makes both players do an effect at the same time. The turn player will resolve first, followed by their Rival.
 
-##### RESPECT YOUR RIVAL
-
-##### ORIENTATION
+##### NEGATIVE NUMBERS
 
 2.10 A game value can be a negative number.
 2.10.1 When a game value is a negative number, it is treated as 0 for all references and comparisons of values.
 
-A Unit has 2 power. An effect reduces its power by 3. The Unit has -1 power, but is treated as having 0 power when attacking, fighting, or when a card effect references its power. If it then gains +2 power, that Unit has 1 power. The order of these effects being applied does not alter this outcome.
-
-EXAMPLE:
+EXAMPLE: A Unit has power 2. An effect gives it -3 power. The Unit has power -1, but is treated as having power 0 when attacking, fighting, or when a card effect references its power. If it then gains +2 power, that Unit has power 1. The order of these effects being applied does not alter this outcome.
 
 2.10.2 A value of null ( - ) is not treated as a number. It does not count as 0, and it is not even or odd.
+
+##### RESPECT YOUR RIVAL
+
 2.11 Speak to your Rival with civility; no name-calling, yelling, discriminatory acts, intentional misgendering, or other insulting speech.
 2.12 Respect your Rival’s personal space and possessions.
 2.12.1 When you take control or wish to review a game piece your Rival owns, ask permission before taking the game piece or ask the Rival to move their game piece to the proper area.
@@ -108,10 +100,11 @@ EXAMPLE:
 
 ## 03 CARD INFORMATION
 
+##### ORIENTATION
+
 3.1 The “face” of a card is the side that displays art and card information.
 3.2 The “back” of a card is the side opposite of the face.
 3.2.1 Legend cards have a different cardback design than non-Legend cards.
-
 3.3 “Face-up” refers to a card displaying its face.
 3.4 “Face-down” refers to a card displaying its back.
 3.4.1 While a card is face-down, ignore all card information, except whether or not the card is a Legend. (As indicated by the cardback design.)
@@ -120,15 +113,22 @@ EXAMPLE:
 3.7 To spend a ready card, turn it 90° until it is fully horizontal.
 3.8 To ready a spent card, turn it 90° until it is fully vertical and upright.
 
+##### CARD DATA
+
 ##### 3.9 NAME
 
 3.9.1 The location of a card’s name varies based on card type, but it’s generally presented in a bold text treatment, at a higher font point than other card information.
 3.9.1.1 On a Legend card, the name is located in the top center.
 3.9.1.2 On a Unit card, the name is located just above the textbox, aligned to the left.
 3.9.1.3 On a Gear or Program card, the name is located just above the textbox, aligned in the center.
-3.9.2 A card’s subtitle is not part of its name.
+3.9.2 When a card refers to its own name, assume it’s referring to itself (not another card of the same name).
+3.9.3 If a card's name contains 2 names connected by an ampersand (&), that card has 3 names: both contained names, plus the combined name.
 
-##### SUBTITLE
+EXAMPLE: The card "Pilar & Rebecca: Runs in the Family" is named "Rebecca" and "Pilar" and "Pilar & Rebecca."
+
+3.9.4 A card’s subtitle is not part of its name.
+
+##### 3.10 SUBTITLE
 
 3.10.1 A card’s subtitle is located directly underneath its name.
 3.10.2 The subtitle distinguishes between different cards with the same name. If two cards have the same name but different subtitles, they are considered different cards.
@@ -137,7 +137,7 @@ EXAMPLE: "V: Streetkid" and "V: Corporate Exile" have the same name, but differe
 
 ##### 3.11 COST VALUE
 
-3.11.1 A card’s “cost value” (also referred to as just “cost”) denotes the number of (€$) you must pay to play it. See Pay and X €$.
+3.11.1 A card’s “cost value” (also referred to as just “cost”) denotes the number of (€$) you must pay to play it. See 11.11 Pay and 11.20 X €$.
 3.11.1.1 No matter what area you play a card from (hand, trash, etc.) you must pay the card’s cost unless an effect explicitly tells you to play it “for free,” or provides an alternate payment.
 3.11.1.2 Effects that reduce, increase, or change the (€$) you pay to play a card do not alter cost value.
 3.11.2 A Legend may have a “null” cost, represented by ( – ).
@@ -147,7 +147,7 @@ EXAMPLE: "V: Streetkid" and "V: Corporate Exile" have the same name, but differe
 
 ##### 3.12 SELL TAG
 
-3.12.1 If a card in your hand has a “Sell Tag,” you may sell it as an action during your main phase. See Sell.
+3.12.1 If a card in your hand has a “Sell Tag,” you may sell it as an action during your main phase. See 11.12 Sell.
 3.12.2 Legends with a sell tag can be spent to pay 1 €$ while face-up in the Legends area.
 
 ##### 3.13 TAGS
@@ -173,7 +173,7 @@ EXAMPLE: "V: Streetkid" and "V: Corporate Exile" have the same name, but differe
 
 ##### 3.17 POWER
 
-3.17.1 A card’s “power” determines its success in stealing and fighting. See ATTACK, FIGHT, AND STEAL.
+3.17.1 A card’s “power” determines its success in stealing and fighting. See 9 ATTACK, FIGHT, AND STEAL.
 3.17.2 A Unit or Legend’s power is equal to the power printed on the card plus the power of its equipped Gear and any current effect modifiers.
 3.17.3 A Gear’s power modifies the Unit or Legend it is equipped to.
 3.17.3.1 Units and Legends inherit power from Gears equipped to them.
@@ -187,14 +187,14 @@ EXAMPLE: "V: Streetkid" and "V: Corporate Exile" have the same name, but differe
 3.18.1.1 A card may have multiple textboxes.
 3.18.1.2 “Card text” may include effect text, reminder text, and flavor text, differentiated by formatting and treatment.
 3.18.1.2.1 “Effect text” is any text on a card that dictates a game effect.
-3.18.1.2.1.1 Effect text may use symbols or keywords as shorthand for longer effects, conditions, or concepts. See TERMS.
+3.18.1.2.1.1 Effect text may use symbols or keywords as shorthand for longer effects, conditions, or concepts. See 11 TERMS.
 3.18.1.2.2 “Reminder text” reminds you of relevant rules, keyword definitions, or other implied effects.
 3.18.1.2.2.1 Reminder text is not effect text, and does not influence gameplay.
 3.18.1.2.2.2 Reminder text is always italicized and parenthetical.
 3.18.1.2.3 “Flavor text” is non-gameplay text that adds lore to a card.
 3.18.1.2.3.1 Flavor text is always italicized.
 3.18.2 Card text addresses the player who played the card. When an effect says “you,” it’s referring to the player controlling the card.
-3.18.3 While a Gear is equipped to a Unit or Legend, that Unit or Legend inherits any text in the Gear’s bottom textbox. See CARD TYPES > Gears.
+3.18.3 While a Gear is equipped to a Unit or Legend, that Unit or Legend inherits any text in the Gear’s bottom textbox. See 4 CARD TYPES > Gears.
 
 ##### 3.19 ILLUSTRATOR CREDIT
 
@@ -219,34 +219,38 @@ EXAMPLE: A deck with “Goro Takemura: Hands Unclean” (2 Green RAM), “Saburo
 
 ##### 3.21 TYPE
 
-3.21.1 A card’s type designates it as a Legend, Unit, Gear, or Program. See CARD TYPES.
+3.21.1 A card’s type designates it as a Legend, Unit, Gear, or Program. See 4 CARD TYPES.
 
 ## 04 CARD TYPES
 
 ##### GENERAL
+
 4.1 The card types in Cyberpunk TCG are Legends, Units, Gears, and Programs.
 4.2 A card can be multiple types simultaneously.
 4.2.1 Legends on the field are both Units and Legends.
 
 ##### LEGENDS
-4.3 All 3 of your Legends begin face-down in your Legends area in a random order. See GAME SETUP > Pre-Game Setup.
-4.3.1 Once per turn, you may Call a Legend to flip a Legend face-up. See TERMS > Game Actions > Call a Legend.
+
+4.3 All 3 of your Legends begin face-down in your Legends area in a random order. See 7 GAME SETUP > Pre-Game Setup.
+4.3.1 Once per turn, you may Call a Legend to flip a Legend face-up. See 11.14 Call a Legend.
 4.4 A Legend is only valid in the Legends area or field area. All other areas (trash, hand, deck, etc.) are invalid areas.
 4.4.1 If a Legend moves to an invalid area, remove it from the game.
-4.4.2 If a Legend moves to an invalid area, any effects that trigger from the card entering the area enter pending. Remove the Legend from the game before you resolve them. See GAME AREAS > Removed from Game.
+4.4.2 If a Legend moves to an invalid area, any effects that trigger from the card entering the area become pending. Remove the Legend from the game before you resolve them. See 5.13 Removed from Game.
 4.5 You may play a Legend from the Legends area to the field as a Unit by paying its cost.
 4.5.1 A Legend played in this way enters in the same orientation as it was when it left the Legends area.
-4.5.2 A Legend played in this way enters with Lag. See Lag.
-4.5.3 Legends with cost Null ( - ) do not have a cost, and cannot be played to the field. See Cost Value.
+4.5.2 A Legend played in this way enters with Lag. See 11.3 Lag.
+4.5.3 Legends with cost Null ( - ) do not have a cost, and cannot be played to the field. See 3.11 Cost Value.
 
 ##### UNITS
+
 4.6 To play a Unit, reveal the card to your Rival, pay its cost, and place it ready in the field area.
-4.7 Units enter the field with Lag. See Lag.
-4.8 You may spend a Unit to declare an attack on a valid attack target. See ATTACK, FIGHT, AND STEAL.
+4.7 Units enter the field with Lag. See 11.3 Lag.
+4.8 You may spend a Unit to declare an attack on a valid attack target. See 9 ATTACK, FIGHT, AND STEAL.
 
 ##### GEARS
+
 4.9 Gear cards can be equipped to your Units and Legends to grant them additional power and/or effects.
-4.10 To play a Gear, reveal the card to your Rival, pay its cost, and equip it to a friendly Unit or friendly face-up Legend. See Equip.
+4.10 To play a Gear, reveal the card to your Rival, pay its cost, and equip it to a friendly Unit or friendly face-up Legend. See 11.9 Equip.
 4.10.1 By default, a Gear can be equipped to a friendly Unit or friendly face-up Legend.
 4.10.2 You can only equip Gear to a card in the field or Legends area.
 4.10.3 There’s no upper limit on the number of Gears equipped to a single Unit.
@@ -259,17 +263,16 @@ EXAMPLE: A Gear’s top text box contains the reminder text “(Equip to a frien
 4.11.3 The bottom textbox contains effects inherited by the Unit or Legend the Gear is equipped to. Read the bottom textbox as if it's printed on that Unit or Legend.
 4.11.3.1 Effects described in a Gear card’s bottom textbox apply only to the Unit or Legend the Gear is equipped to, not the Gear itself.
 4.11.3.2 A Unit or Legend does not inherit Tags or other characteristics from a Gear equipped to it.
-
-
 4.12 When a Legend or Unit moves to a different area (field, trash, hand, etc.), all of its equipped Gear moves with it.
-4.12.1 When a Gear moves with a Unit or Legend to an area outside of the field or Legends area, the Gear isn’t equipped to the Unit or Legend in that area.
+4.12.1 When a Gear moves with a Unit or Legend to an area other than the field or Legends area, the Gear isn’t equipped to the Unit or Legend in that area.
 
 EXAMPLE: An equipped Unit has the effect “At the end of your turn, return this Unit to its owner's hand.” When you move the Unit to your hand, you also move its equipped Gear to your hand. Once the cards are in your hand, the Gear is no longer equipped to the Unit. So, if you play the Unit from your hand next turn, the Gear does not move with it.
 
-4.12.2 If an equipped Legend moves to an area outside of the Field or Legends area, the Gear follows the Legend to the new area. The Gear is no longer equipped in the new area, so it stays there when you remove the Legend from play.
-4.12.3 When you bottom-deck an equipped Unit, place the cards at the bottom of your deck in a random order. Randomize them amongst any other cards bottom-decked at the same time. See Bottom-deck.
+4.12.2 If an equipped Legend moves to an area other than the Field or Legends area, the Gear follows the Legend to the new area. The Gear is no longer equipped in the new area, so it stays there when you remove the Legend from play.
+4.12.3 When you bottom-deck an equipped Unit, place the cards at the bottom of your deck in a random order. Randomize them amongst any other cards bottom-decked at the same time. See 11.15 Bottom-deck.
 
 ##### PROGRAMS
+
 4.13 Programs provide immediate one-time effects.
 4.14 To play a Program, reveal the card to your Rival, pay its cost, resolve its effect(s), and immediately move it to your trash.
 4.14.1 When you reveal a played Program, place it on the table to allow your Rival to read and understand its effects before you resolve it.
@@ -290,13 +293,13 @@ EXAMPLE: An equipped Unit has the effect “At the end of your turn, return this
 5.3.2 If a game area is hidden, these rules apply.
 5.3.2.1 Cards in a hidden area aren’t publicly known. You can’t look at them unless directed by an effect.
 5.3.2.2 If a card enters a hidden area, ignore any information on the card and remove any existing modifiers attached to it.
-5.3.2.3 If an effect requires you to reveal and move a card from a hidden area, you must reveal the card before moving it to another area
-5.3.2.4 When you search for a card in a hidden area, you do not have to reveal any information about your findings if you fail to find a valid target. See Search.
+5.3.2.3 If an effect requires you to reveal and move a card from a hidden area, you must reveal the card before moving it to another area.
+5.3.2.4 When you search for a card in a hidden area, you do not have to reveal any information about your findings if you fail to find a valid target. See 11.17 Search.
 5.3.2.4.1 If an effect requires a player to choose from a hidden area using information that is not public, that player may choose to fail to find a target.
 5.3.2.5 If an effect requires you to choose from a hidden area without requiring a qualifying card information, you must choose a legal target. You are not required to reveal it.
 5.3.2.6 If an effect instructs you to look at or search cards in a hidden area and does not say what to do with cards not chosen, return those cards to their original area in their original order and state.
 
-#### 5.4 HAND
+##### 5.4 HAND
 
 5.4.1 Your hand is where drawn cards are held.
 5.4.2 Your hand is a hidden area, but you can freely view its contents and change the order of cards in it.
@@ -304,7 +307,7 @@ EXAMPLE: An equipped Unit has the effect “At the end of your turn, return this
 5.4.4 You may always know the number of cards in your Rival’s hand.
 5.4.5 There is no limit to the number of cards allowed in your hand.
 
-#### 5.5 DECK AREA
+##### 5.5 DECK AREA
 
 5.5.1 The deck area may be referred to as just “deck” or “your deck” (and variations thereof).
 5.5.2 Your deck is a hidden area.
@@ -313,19 +316,19 @@ EXAMPLE: An equipped Unit has the effect “At the end of your turn, return this
 5.5.5 The total number of cards in your deck is public information and can be counted at any time.
 5.5.6 Place your constructed deck here at the start of the game.
 5.5.7 When you’re instructed to shuffle a deck, you must properly randomize the order of cards in that deck.
-5.5.8 Moving a card from the top of your deck to your hand is “Drawing” a card. See Draw.
+5.5.8 Moving a card from the top of your deck to your hand is “Drawing” a card. See 11.8 Draw.
 
-#### 5.6 FIELD AREA
+##### 5.6 FIELD AREA
 
 5.6.1 The field area may be referred to as just “field” or “your field” (and variations thereof).
 5.6.2 Play a card by paying its cost and placing it ready on the field.
 5.6.2.1 All cards played are to the field area unless specified otherwise.
 5.6.2.2 A card in the field is “in play.”
 5.6.3 The field is a public area. You can look at the face-up cards any player has on their field at any time. You may always know the number of cards any player has in play.
-5.6.4 Units and Legends enter the field with a condition called “Lag.” See Lag.
+5.6.4 Units and Legends enter the field with a condition called “Lag.” See 11.3 Lag.
 5.6.5 There is no limit on the amount of Units you can have in the Field area.
 
-#### 5.7 LEGENDS AREA
+##### 5.7 LEGENDS AREA
 
 5.7.1 Each player places their three Legends face-down and randomized in this area at the start of the game.
 5.7.2 You can spend any number of Legends in this area as 1 €$ each, whether face-up or face-down.
@@ -335,25 +338,25 @@ EXAMPLE: An equipped Unit has the effect “At the end of your turn, return this
 5.7.4 The Legends area is a public area. Players can count the number of cards any player has in this area and read them at any time.
 5.7.4.1 The face-down Legends in this area are hidden. You cannot look at them unless specified otherwise.
 5.7.4.2 If you learn the location of one or more face-down Legend(s), visually distinguish any “known” Legends to your Rival without revealing them. This can be with a token marker, or by physically separating known Legends from unknown Legends.
-5.7.4.3 If an effect asks you to look at a face-down legend, you cannot look at it again once that effect has resolved, unless otherwise specified.
-5.7.5 You may pay a Legend’s cost to play it from the Legends area to the field as a Unit. See CARD TYPES > Legends.
-5.7.6 A Legend in the Legend area may use its at any point it is face-up in the Legend’s area.
+5.7.4.3 If an effect asks you to look at a face-down Legend, you cannot look at it again once that effect has resolved, unless otherwise specified.
+5.7.5 You may pay a Legend’s cost to play it from the Legends area to the field as a Unit. See 4 CARD TYPES > Legends.
+5.7.6 While a Legend is face-up in the Legends area, you may activate its {Spend Icon} effect during your main phase.
 5.7.7 There is no limit of cards that can be in the Legends area.
 
-#### 5.8 EDDIES AREA
+##### 5.8 EDDIES AREA
+
 5.8.1 Your Eddies area contains your Eddies. The Eddies here are “friendly Eddies.”
 5.8.1.1 All cards in your Eddies area are considered Eddies.
 5.8.1.2 Each face-down card in the Eddies area is one (1) Eddie.
 5.8.1.3 Spend one (1) Eddie to pay 1 €$ toward a cost.
-5.8.2 Sell a card to add it to your Eddies area. See Sell.
-5.8.2.1 When you sell a card, it enters the Eddies area face-down and ready.
-5.8.2.2 There is no limit on the number of Eddies you may have in your Eddies area.
-5.8.2.3 During your Main Phase, you may sell a card with a Sell Tag from your hand as an action. See Sell a Card.
+5.8.2 Sell a card to add it to your Eddies area. See 11.12 Sell.
+5.8.2.1 There is no limit on the number of Eddies you may have in your Eddies area.
+5.8.2.2 Once per turn during your Main phase, you may reveal and sell a card with a Sell Tag from your hand. See 8.11 Sell for Turn.
+5.8.2.3 There is no limit to the number of cards you may Sell through card effects in a turn. (Only the Main phase Sell action is limited to once per turn.)
 5.8.3 The Eddies area is a public area. Both players can count the number of cards in your Eddies area.
 5.8.3.1 You cannot look at face-down cards in the Eddies area.
-5.8.4 During your turn you may Sell as many cards you want through card effects, but may only take the main phase Sell action once per turn.
 
-#### 5.9 TRASH AREA
+##### 5.9 TRASH AREA
 
 5.9.1 The trash area is also referred to as just “the trash” or “your trash” (and variations thereof).
 5.9.2 The trash is a public area.
@@ -362,7 +365,7 @@ EXAMPLE: An equipped Unit has the effect “At the end of your turn, return this
 5.9.4.1 If multiple cards enter this area at the same time, their owner adds them in any order.
 5.9.4.2 Players may freely change the order of cards in their own trash. The cards in the trash should always remain in the face-up position unless specified otherwise.
 
-#### 5.10 FIXER AREA
+##### 5.10 FIXER AREA
 
 5.10.1 The fixer area is where you place your dice during Pre-Game Setup. Dice remain in the fixer area until you roll them in during you Main Phase.
 5.10.2 The fixer area is a public area. Both players can freely view the Gig dice in this area.
@@ -370,24 +373,24 @@ EXAMPLE: An equipped Unit has the effect “At the end of your turn, return this
 5.10.4 Card effects that interact with Gigs do not apply to Gig dice in the fixer area unless the fixer area is explicitly mentioned.
 5.10.5 While your fixer area has no dice in it, it is considered “empty.”
 
-#### 5.11 FRIENDLY GIG AREA
+##### 5.11 FRIENDLY GIG AREA
 
 5.11.1 The friendly Gig area is also referred to as just “your Gig area” (and variations thereof).
 5.11.2 Your friendly Gig area is a public area. Both players may freely view the Gig die in this area.
-5.11.3 The Gigs in the friendly Gig area are under your control, and are friendly Gigs. Their values count towards your Street Cred. See GIGS.
+5.11.3 The Gigs in the friendly Gig area are under your control, and are friendly Gigs. Their values count towards your total Street Cred. See 6 GIGS.
 5.11.4 If there are no Gigs in your Gig area you have Null street cred.
 5.11.4.1 When your street cred is Null it does not count towards even or odd values.
 5.11.4.2 When compared to 0, Null is the smaller number.
 
-#### 5.12 RIVAL GIG AREA
+##### 5.12 RIVAL GIG AREA
 
 5.12.1 The rival Gig area is also referred to as “your Rival’s Gig area” (and variations thereof).
 5.12.2 This area is a public area and either player can freely view the Gig die in this area.
-5.12.3 The Gigs in this area are under your Rival’s control, and are considered rival Gigs. Their values count towards your Rival’s total Street Cred. See GIGS.
+5.12.3 The Gigs in this area are under your Rival’s control, and are considered rival Gigs. Their values count towards your Rival’s total Street Cred. See 6 GIGS.
 5.12.4 The rival Gig area containing at least 1 Gig is a valid attack target.
 5.12.4.1 If during an attack the rival Gig area no longer contains any Gigs, still proceed with all remaining phases of the attack.
 
-#### 5.13 REMOVED FROM GAME
+##### 5.13 REMOVED FROM GAME
 
 5.13.1 Cards removed from the game are public, and either player can freely view this area and order.
 5.13.2 Cards removed from the game do not have a designated game area, because they are no longer part of the game.
@@ -395,12 +398,12 @@ EXAMPLE: An equipped Unit has the effect “At the end of your turn, return this
 5.13.2.2 A card removed from the game cannot re-enter the game area unless an effect specifically returns the card to the game.
 
 ## 06 GIGS
+
 6.1 1 polyhedral die represents 1 Gig. Gigs are also referred to as “Gig dice” (and variations thereof).
 6.1.1 Gig dice are represented by d4, d6, d8, d10, d12, d20. These designations refer both to the number of sides on a die and the highest value a die can reach.
 6.1.2 You control the Gigs in your Gig area. They are considered “friendly Gigs”.
 6.1.3 You don’t control the Gig dice in your fixer area. They are not considered friendly Gigs.
 6.1.4 You can’t target Gig dice in the fixer area to fulfill or resolve effects.
-
 6.2 Whenever you roll a die, you may use any method you want as long as it is timely and meets these requirements:
 6.2.1 Your roll method properly randomizes the die faces.
 6.2.2 The result is immediately visible when the die stops rolling.
@@ -408,7 +411,6 @@ EXAMPLE: An equipped Unit has the effect “At the end of your turn, return this
 6.2.4 The die lands on a definitive result, not cocked between faces.
 6.2.5 If your roll breaks any of the above rules, ignore the result and roll it again properly.
 6.2.6 When you move a die to the area of play after rolling, you must preserve the value.
-
 6.3 A Gig’s value is the number on its current top face.
 6.3.1 A min Gig is any Gig die at its lowest possible value.
 6.3.2 A max Gig is any Gig die at its highest possible value.
@@ -419,64 +421,49 @@ EXAMPLE: A d4 has four sides with possible values of 1, 2, 3, and 4. If its curr
 
 EXAMPLE: If the faces of your d10 are labelled 0-9, the 0 represents “10” and is considered the highest value, while the 1 is considered the lowest value.
 
-6.4 Adjust a Gig by changing its value.
+6.4 Adjust a Gig by incrementing or decrementing its value.
 6.4.1 “Increase” a Gig by adjusting to a higher number.
 6.4.2 “Decrease” a Gig by adjusting to a lower number.
-6.4.3 “Set” a Gig by adjusting it to a specific value.
-6.4.4 You cannot adjust a Gig to a value that isn’t on its face. (i.e. set a d6 to 8). If an effect tells you to do so, the effect fails.
-6.4.5 A Gig’s value cannot be adjusted to the value it already has. If an effect tells you to do so, the effect fails.
+6.4.3 A Gig’s value cannot be adjusted to the value it already has. If an effect tells you to do so, the effect fails.
 
 EXAMPLE: If a Gig is at a min value, it cannot be changed to its min value by an effect. You may choose it for an effect that could adjust it to a min, but nothing would happen.
 
-6.5 A value-pair is 2 dice with the same value in the same Gig area.
-6.5.1 A Gig can only count towards a single value-pair at a time.
+6.5 “Set” a Gig by changing its face a specific value.
+6.5.1 You cannot set a Gig to a value that isn’t on its face (i.e. set a d6 to 8).
+6.6 A value-pair is 2 dice with the same value in the same Gig area.
+6.6.1 A Gig can only count towards a single value-pair at a time.
 
-EXAMPLE: A Unit’s card text reads “Draw 1 for each friendly value-pair of Gigs.” And your Gig area contains three Gig dice with the same value: a d4, d6, and d8. The d4 and d6 may be counted as a value- pair, and then there are no more Gigs to pair with the d8. So, there is exactly one friendly value-pair of Gigs. Draw 1 card.
+EXAMPLE: A Unit’s card text reads “Draw 1 for each friendly value-pair of Gigs.” And your Gig area contains three Gig dice with the same value: a d4, d6, and d8. The d4 and d6 may be counted as a value-pair, and then there are no more Gigs to pair with the d8. So, there is exactly one friendly value-pair of Gigs. Draw 1 card.
 
-6.6 To swap a Gig is to choose a friendly Gig die and a rival Gig die, then move the friendly Gig die to the rival Gig area and the rival Gig die to the friendly Gig area at the same time.
-6.6.1 The values on both Gigs remain the same throughout the swap, and cannot be adjusted during it.
-6.6.2 A swap is not considered stealing, and doesn’t trigger any effects related to stealing.
-
-##### REQUIRED GAME PIECES
-
-6.7 To steal a Gig is to take control of a rival Gig, such that it becomes a friendly Gig.
-6.7.1 Whenever a Gig is stolen, there is an “actor” that steals it.
-6.7.1.1 When a Unit/Legend attacks to steal a Gig, they are the actor, the one doing the stealing
-6.7.1.2 If card text specifies a different actor, the specified actor is the one that steals.
-6.7.2 When you or a friendly actor steals one or more Gig(s), follow these steps in order.
-6.7.2.1 Choose the rival Gig(s) to steal.
-6.7.2.2 Move the Gig(s) to your Gig area.
-6.7.2.2.1 When an actor steals multiple Gigs simultaneously, choose the Gigs first, then move them all at the same time.
-6.7.2.3 You take control of the Gig(s). They become friendly Gigs.
-6.7.3 If a card effect triggers when a Gig is stolen, resolve the effect after the Gig changes control.
-6.7.4 If a card effect triggers when a Gig would be stolen, resolve the effect after the Gig is selected, but before the Gig changes control.
-
-EXAMPLE: A Unit’s card text reads “When a rival Unit would steal a Gig, you may discard 1 with cost equal to that Gig's value. If you do, the Gig isn't stolen.” A rival Unit attacks your Gig area to steal 2 Gigs. Your Rival chooses to steal Gigs with values 3 and 10. You discard a card with cost 3, so the rival Unit only steals the value 10 Gig.
-
-6.7.5 A Gig’s value can’t change during stealing. If an effect adjusts the Gig’s value, you must resolve it either before choosing the Gig(s), or after the Gig(s) change control.
+6.7 To swap a Gig is to choose a friendly Gig die and a rival Gig die, then move the friendly Gig die to the rival Gig area and the rival Gig die to the friendly Gig area at the same time.
+6.7.1 The values on both Gigs remain the same throughout the swap, and cannot be adjusted during it.
+6.7.2 A swap is not considered stealing, and doesn’t trigger any effects related to stealing.
+6.8 To steal a Gig is to take control of a rival Gig, such that it becomes a friendly Gig. See 11.5 Steal.
 
 ## 07 GAME SETUP
 
+##### REQUIRED GAME PIECES
+
 7.1 To play a game of Cyberpunk TCG, you must bring these items to the table: a 6-set of polyhedral dice, a legal deck of Cyberpunk TCG cards, and any other game pieces required by current regulations for the game format.
-
-##### PRE-GAME SETUP
-
 7.2 Your 6-set of polyhedral dice must contain one of each: a four-sided (d4), six-sided (d6), eight-sided (d8), ten-sided (d10), twelve-sided (d12), and twenty-sided (d20) die.
 7.2.1 Your dice must be balanced: all of a die’s faces must have an equal chance of occurring on a properly randomized roll.
 7.2.2 Numbers on all die faces must be legible to both players.
 7.2.3 When a die is in play, its current value must be immediately obvious to both players without significant discernment.
 7.2.4 Your dice must follow current regulations for the game format.
 7.3 A legal deck of Cyberpunk TCG cards contains 3 Legend cards and a “main deck” of 40-50 non-Legend cards.
-7.3.1 You cannot use multiple Legends with the same name. See Name.
+7.3.1 You cannot use multiple Legends with the same name. See 3.9 Name.
 
 EXAMPLE: The Legends “V: Corporate Exile” and “V: Streetkid” are both named “V,” so you can’t use both of them in the same deck.
 
 7.3.2 Your main deck must contain no fewer than 40 and no more than 50 cards.
 7.3.3 Your main deck cannot include more than three (3) copies of a card with an identical name and subtitle combination (even if they have different card numbers).
-7.3.4 Your main deck may only include cards within its RAM Limits. See RAM & Color.
+7.3.4 Your main deck may only include cards within its RAM Limits. See 3.20 RAM & Color.
 7.3.5 If a card’s effect includes a restriction or exception to these deck requirements, your deck must adhere to that effect.
 7.3.6 All cards must be legal according to the current regulations for the game format.
 7.3.7 Card sleeves must follow current regulations for the game format.
+
+##### PRE-GAME SETUP
+
 7.4 Both players must complete instructions {7.5-7.9} in listed order before they begin the game.
 
 ##### 7.5 DETERMINE WHICH PLAYER GOES FIRST.
@@ -490,13 +477,13 @@ TIP: We recommend both players roll a d20, and choose the player that rolled the
 ##### 7.6 SHUFFLE YOUR MAIN DECK.
 
 7.6.1 You may shuffle by any method you want, as long as it’s timely and properly randomized.
-7.6.2 When both players finish shuffling, present your deck to your Rival. Your Rival may “cut the deck” for you, if they choose.
+7.6.2 When both players finish shuffling, present your deck to your Rival. Your Rival may cut or shuffle the deck for you, if they choose.
 7.6.3 Place your main deck in the deck area of your playmat.
 
 ##### 7.7 RANDOMIZE AND PLACE YOUR LEGENDS.
 
 7.7.1 Shuffle and randomize your 3 Legend cards with the same randomization method you used for your main deck.
-7.7.2 When both players finish shuffling, present your Legends face-down to your Rival. Your Rival may “cut the deck” of Legends for you, if they choose.
+7.7.2 When both players finish shuffling, present your Legends face-down to your Rival. Your Rival may cut or shuffle of Legends for you, if they choose.
 7.7.3 Place all 3 Legend cards face-down in your Legends area.
 7.7.4 The player going first spends their 2 left-most Legends. These two Legends don’t ready on the starting turn.
 
@@ -514,6 +501,7 @@ TIP: We recommend both players roll a d20, and choose the player that rolled the
 7.9.3.3 Draw 6 cards from the top of your deck and add them to your hand. This is your new opening hand.
 
 ## 08 TURN ORDER
+
 ##### STRUCTURE
 
 8.1 Your turn consists of two phases. It progresses in order: Start Phase, Main Phase.
@@ -524,18 +512,18 @@ TIP: We recommend both players roll a d20, and choose the player that rolled the
 8.4 Within each phase, you take actions.
 8.4.1 Within the Start phase, all actions are mandatory.
 8.4.2 Within the Main phase, all actions are optional.
+8.5 Within each action, you complete steps. You must complete steps in order.
 
 ##### START PHASE
 
-8.5 Within each action, you complete steps. You must complete steps in order.
 8.6 When your turn starts, your Start Phase begins immediately. You must take these actions in this order.
-8.6.1 Check if you control 7 Gig Dice. See GAME OVERVIEW > Win Conditions.
+8.6.1 Check if you control 7 Gig Dice. See 1 GAME OVERVIEW > Win Conditions.
 8.6.2 Resolve any start of turn effects.
 8.6.2.1 Remove effects that end “at the start of your next turn,” and variations thereof.
 8.6.2.2 Resolve effects that occur “at the start of your turn,” “at the start of each turn,” and variations thereof.
 8.6.3 Ready all spent cards in your Legends area, Field, and Eddies area.
 8.6.4 Draw 1. (Add one card from the top of your deck to your hand.)
-8.6.4.1 If there are no cards in this area when you attempt to draw, you lose immediately. See GAME OVERVIEW >Lose Conditions.
+8.6.4.1 If there are no cards in this area when you attempt to draw, you lose immediately. See 1 GAME OVERVIEW > Lose Conditions.
 8.6.5 “Roll in” a Gig from your fixer area.
 8.6.5.1 Choose a Gig from your fixer area.
 8.6.5.1.1 You may only choose the d20 if there are no other Gigs in your fixer area.
@@ -550,34 +538,36 @@ TIP: We recommend both players roll a d20, and choose the player that rolled the
 8.10 During your Main phase, you may take valid Main phase actions in any order.
 8.10.1 Unless stated otherwise, you may take any action any number of times.
 
+##### 8.11 SELL FOR TURN
 
-##### 8.11 SELL A CARD
+As an action during your Main phase, you may “Sell for Turn”; reveal a card from your hand with a Sell Tag in the top-left corner, then sell it. See 11.12 Sell.
 
-As an action during your Main phase, you may “Sell a Card.”; sell 1 card from your hand with a Sell Tag in the top- left corner. See Sell.
-
-8.11.1 You may only take the “Sell a Card” game action once per turn.
-8.11.2 When you sell a card, it becomes an Eddie. See Eddies Area.
+8.11.1 You may only take the “Sell for Turn” action once per turn.
+8.11.2 When you sell a card, it becomes an Eddie. See 5.8 Eddies Area.
 
 ##### 8.12 CALL A LEGEND
 
-As an action during your Main phase, you may spend 1 €$ to Call a Legend. See Call a Legend.
+As an action during your Main phase, you may spend 1 €$ to Call a Legend. See 11.14 Call a Legend.
+
 8.12.1 You may only take the “Call a Legend” game action once per turn.
 8.12.2 You may also “Call a Legend” during the React Step during your Rival’s turn.
 
 ##### 8.13 PLAY A CARD
-As an action during your Main phase, you may play a card from your hand. See Play.
+
+As an action during your Main phase, you may play a card from your hand. See 11.7 Play.
 
 ##### 8.14 ACTIVATE AN EFFECT
 
-As an action during your Main phase, you may activate any activated effects on friendly Units or Legends. They may be used during the open state of the main phase. For the full rules on activating effects, see EFFECTS > Activated Effects.
-8.14.1 You cannot activate effects on Lagging Units. See Lag.
+As an action during your Main phase, you may activate any activated effects on friendly Units or Legends. They may be used during the open state of the Main phase. For the full rules on activating effects, see 10 EFFECTS > Activated Effects.
+
+8.14.1 You cannot activate {Spend Icon} effects on Lagging Units. See 11.3 Lag.
 
 ##### 8.15 ATTACK
 
-As an action during your Main phase, you may attack with a Unit. For the full rules on attacking, see ATTACK, FIGHT, AND STEAL.
-
+As an action during your Main phase, you may attack with a Unit. For the full rules on attacking, see 9 ATTACK, FIGHT, AND STEAL.
 
 ##### END OF TURN
+
 8.16 When your turn ends, you must resolve any end of turn effects in this order.
 8.16.1 Resolve effects that occur “at the end of your turn,” “at the end of each turn,” and variations thereof.
 8.16.2 Remove effects that last “this turn” and variations thereof.
@@ -587,12 +577,13 @@ As an action during your Main phase, you may attack with a Unit. For the full ru
 ## 09 ATTACK, FIGHT, AND STEAL
 
 9.1 “Attack” is a game action in which you spend a friendly ready Unit to attack a valid target, which results in the friendly Unit fighting or stealing.
-9.2 You may attack as a Main Phase action. See TURN ORDER > Main Phase.
+9.2 You may attack as a Main Phase action. See 8 TURN ORDER > Main Phase.
 
 ##### DECLARE THE ATTACK
+
 9.3 To attack, you must declare the attack by completing these steps in order.
 9.3.1 Choose a friendly ready Unit in the field area that can attack.
-9.3.1.1 Lagging Units can’t attack. See Lag.
+9.3.1.1 Lagging Units can’t attack. See 11.3 Lag.
 9.3.2 Choose a valid attack target for that Unit.
 9.3.2.1 A spent rival Unit is a valid attack target.
 9.3.2.2 A rival Gig area containing one or more Gigs is a valid attack target. (An empty Gig area is not a valid attack target.)
@@ -607,98 +598,79 @@ As an action during your Main phase, you may attack with a Unit. For the full ru
 9.4.3 The Unit you spend to attack is the “attacker” or “attacking Unit.” It attacks the selected target.
 9.4.4 If your attack target is a Unit, it’s called the “defending Unit,” “defender,” or “opposing Unit.”
 9.4.5 If your attack target is the rival Gig area, it’s called the “defending Gig area.”
-9.5 When you declare the attack to your Rival, apply effects that last “while attacking” and variations thereof. All effects triggered by attacking or spending the attacker become pending. See EFFECTS > Pending Resolution}.
-9.6 After all pending effects are resolved, if the attacker or the defending Unit is no longer in the field area, the attack ends. See ATTACK, FIGHT, AND STEAL > Ending an Attack. Otherwise, the attack continues; proceed to the React Step.
+9.5 When you declare the attack to your Rival, apply effects that last “while attacking” and variations thereof. All effects triggered by attacking or spending the attacker become pending. See 10 EFFECTS > Pending Resolution}.
+9.6 After all pending effects are resolved, if the attacker or the defending Unit is no longer in the field area, the attack ends. See 9 ATTACK, FIGHT, AND STEAL > Ending an Attack. Otherwise, the attack continues; proceed to the React Step.
 
 ##### REACT STEP
+
 9.7 During the “React Step” of an attack, the defending player has an opportunity to react. They may take as many reactions as they want, in any order they choose.
 9.7.1 You may only take reactions during the React Step of an attack, and only if you are the defending player.
-9.8 You may Call a Legend as a reaction. See Call a Legend.
-9.9 You may activate the effect on a ready Unit as a reaction.
-9.9.1 When a Unit uses , it becomes the defending Unit, fully replacing the previous attack target.
-9.10 You may activate any effects with the keyword as a reaction. See TERMS > Effect Keywords > QUICK.
-9.10.1 If an effect on a Program in your hand has the keyword, you may play that Program as a reaction.
-9.11 If a reaction triggers one or more effects, those effects become pending. Both players must resolve all pending effects before the defending player may take another reaction. See EFFECTS > Triggered Effects.
+9.8 You may Call a Legend as a reaction. See 11.14 Call a Legend.
+9.9 You may activate the {BLOCKER} effect on a ready Unit as a reaction.
+9.9.1 When a Unit uses {BLOCKER}, it becomes the defending Unit, fully replacing the previous attack target.
+9.10 You may activate any effects with the {QUICK} keyword as a reaction. See 11.30 {QUICK}.
+9.10.1 If an effect on a Program in your hand has the {QUICK} keyword, you may play that Program as a reaction.
+9.11 If a reaction triggers one or more effects, those effects become pending. Both players must resolve all pending effects before the defending player may take another reaction. See 10 EFFECTS > Pending Resolution.
 9.12 At any point during the React Step, while not taking a reaction and while there are no effects pending resolution, the defending player may choose to end the React Step.
-9.13 If at any point the attacker or the defending Unit is no longer in the field area, the attack ends. See ATTACK, FIGHT, AND STEAL > Ending an Attack.
+9.13 If at any point the attacker or the defending Unit is no longer in the field area, the attack ends. See 9 ATTACK, FIGHT, AND STEAL > Ending an Attack.
+9.14 When the React Step ends, the attack continues. If the attack target is a Unit, proceed to the Fight Step. If the attack target is a Gig area, proceed to the Steal Step.
 
 ##### FIGHT STEP
 
-9.14 When the React Step ends, the attack continues. If the attack target is a Unit, proceed to the Fight Step. If the attack target is a Gig area, proceed to the Steal Step.
 9.15 The Fight Step only happens if the attack target is a Unit. If the attack target is a Gig Area, the Steal Step happens instead.
-9.16 During the “Fight Step” of an attack, the attacking Unit and the defending Unit fight.
-9.16.1 At the start of the Fight Step, apply effects that last “while fighting” and variations thereof.
-9.17 A “fight” is a game process in which two opposing Units compare power to determine at least one loser and potentially one winner.
-9.17.1 A Unit wins a fight when it has a higher power than the opposing Unit.
-9.17.1.1 When a Unit wins a fight, the opposing Unit always loses, regardless of power.
-9.17.2 A Unit loses a fight when it has equal or lower power than the opposing Unit.
-9.17.3 If both Units in a fight have the same power, neither Unit wins and both Units lose the fight.
-9.17.4 If a card effect says that a Unit wins or loses a fight, it supersedes any win or loss status determined by power comparison.
-9.18 When you determine the loser(s), any effects triggered by the fight (i.e. “when this Unit fights,” “when this Unit loses a fight,” etc.) become pending. Both players must resolve all pending effects before they may defeat the loser(s).
-9.19 After resolving all effects triggered by the fight, resolve the fight’s result.
-9.19.1 When a Unit loses a fight, the opposing Unit defeats it as a result.
-9.19.1.1 When a Unit is defeated, its owner moves it to their trash.
-9.19.2 A Unit with 0 power cannot defeat a Unit as the result of a fight.
-9.19.3 If an effect prevents a Unit from being defeated in a fight, it is still a loser that has lost the fight, it only ignores the resulting defeat.
+9.16 During the “Fight Step” of an attack, the attacking Unit and the defending Unit fight. See 11.4 Fight.
+9.17 After the fight, resolve all pending effects. Then, the Fight Step and the attack end. See 9 ATTACK, FIGHT, AND STEAL > Ending an Attack.
 
 ##### STEAL STEP
 
-9.20 After resolving all effects triggered by the fight’s result, the Fight Step and the attack ends. See ATTACK, FIGHT, AND STEAL > Ending an Attack.
-9.21 The Steal Step only happens if the attack target is a Gig area. If the attack target is a Unit, the Fight Step happens instead.
-9.22 If the attacked Gig area has no Gigs in it when the Steal Step begins, no Gigs can be or are stolen.
+9.18 The Steal Step only happens if the attack target is a Gig area. If the attack target is a Unit, the Fight Step happens instead.
+9.19 If the attacked Gig area has no Gigs in it when the Steal Step begins, no Gigs can be or are stolen.
+9.20 During the “Steal Step” of an attack, the attacker attempts to steal one or more Gig dice from the defending Gig area.
+9.20.1 The number of Gigs an attacker steals is based on its power.
+9.20.1.1 If the attacking Unit has power 0, it steals 0 Gigs.
+9.20.1.2 If the attacking Unit has power 1+, it steals X Gigs (rounded down) according to this formula, where P = the attacking Unit’s power. X = (P / 10) + 1)
+
+EXAMPLE: A Unit with power 1 to 9 steals 1 Gig. A Unit with power 10 to 19 steals 2 Gigs. Continue this pattern for higher power values.
+
+9.20.1.3 If the attacker steals more Gigs than are in the attacked Gig area, choose as many Gigs as possible to steal.
+9.20.2 After stealing Gigs, resolve all pending effects. Then, the Steal Step and the attack end. See Ending an Attack.
 
 ##### ENDING AN ATTACK
 
-9.23 During the “Steal Step” of an attack, the attacker attempts to steal one or more Gig dice from the defending Gig area.
-9.23.1 At the start of the Steal Step, before choosing which Gigs are stolen, apply effects that last “while stealing” and variations thereof. Apply any other effects that modify, prevent, or restrict the attacker’s power or ability to steal.
-9.23.2 The number of Gigs an attacker steals is based on its power.
-9.23.2.1 If the attacking Unit has 0 power, it steals 0 Gigs.
-9.23.2.2 If the attacking Unit has 1 or more power, it steals X Gigs (rounded down) according to this formula, where P = the attacking Unit’s power.
-
-X = (P / 10) + 1)
-
-EXAMPLE: A Unit with 1 to 9 power steals 1 Gig. A Unit with 10 to 19 power steals 2 Gigs. Continue this pattern for higher power values.
-
-9.23.3 The attacking player chooses which Gigs the attacker will steal from the attacked Gig area.
-9.23.3.1 An attacking player may choose to steal any Gig in the defending Gig area, regardless of its value.
-9.23.3.2 If the attacker will steal multiple Gigs, the attacking player chooses the Gigs one at a time.
-9.23.3.3 If the attacker steals more Gigs than are in the attacked Gig area, choose as many Gigs as possible to steal.
-9.23.4 After all Gigs are chosen, apply any effects that prevent or restrict one or more of those Gigs from being stolen.
-9.23.5 After all Gigs are chosen and prevention effects are applied, the attacker steals the Gig(s).
-9.23.5.1 To steal the Gig(s), move all chosen Gigs from the defending Gig area to the attacking Gig area at the same time.
-9.23.5.2 Multiple Gigs are stolen at the same time, each stolen Gig is considered a separate stolen Gig.
-9.23.6 Effects that trigger when a Gig is stolen become pending after a stolen Gig is moved.
-9.24 Resolve all pending effects. See EFFECTS > Pending Resolution.
-9.25 After all pending effects from the Steal Step are resolved, the attack ends. See Ending an Attack.
-9.26 An attack ends if any of the following are true:
-9.26.1 The attacking Unit is no longer in the field area.
-9.26.2 The attack target is no longer in the area it was attacked in.
-9.26.3 The attack target is no longer a legal attack target for the attacking Unit.
-9.26.4 An effect has ended the attack.
-9.27 An attack can end before reaching the React Step, Fight Step or Steal Step.
-9.27.1 If an attack ends before reaching the React Step, Fight Step or Steal Step, no fight happens and no Gigs are stolen.
-9.27.2 If an attack ends while an effect or pending effect is resolving, finish resolving that effect or pending effect.
-9.28 When an attack ends, resolve any pending effects that are already pending for the current timing window.
-9.29 After an attack ends and all effects and pending effects for the current timing window have resolved, remove effects that last “while attacking,” “while stealing,” “while fighting” and variations thereof. The turn player’s Main Phase continues.
+9.21 An attack ends if any of the following are true:
+9.21.1 The attacking Unit is no longer in the field area.
+9.21.2 The attack target is no longer in the area it was attacked in.
+9.21.3 The attack target is no longer a valid attack target for the attacking Unit.
+9.21.4 An effect has ended the attack.
+9.22 An attack can end before reaching the React Step, Fight Step or Steal Step.
+9.22.1 If an attack ends before reaching the React Step, Fight Step or Steal Step, no fight happens and no Gigs are stolen.
+9.22.2 If an attack ends while an effect or pending effect is resolving, finish resolving that effect or pending effect.
+9.23 When an attack ends, resolve any pending effects that are already pending for the current timing window.
+9.24 After an attack ends and all effects and pending effects for the current timing window have resolved, remove effects that last “while attacking,” “while stealing,” “while fighting” and variations thereof. The turn player’s Main Phase continues.
 
 ## 10 EFFECTS
 
 10.1 An effect is card text that affects the game. Card text is the source of effects.
-10.1.1 Within card text, a line break indicates the end of the effect text.
-10.1.2 Each separate paragraph on a card is considered a single effect.
-10.1.3 When an effect refers to “this card,” “this Unit,” “this Legend,” “this Gear,” or another similar phrase, it refers to the source of that effect unless another rule or effect says otherwise.
-10.1.4 If you control the source of an effect, it is considered “your” effect. You are the one who resolves it.
+10.1.1 If a card’s effect text is unclear based on the official rules, refer to the FAQ on its official card database page.
+10.1.2 Within card text, a line break indicates the end of the effect text.
+10.1.3 Each separate paragraph on a card is considered a single effect.
+10.1.4 When an effect refers to “this card,” “this Unit,” “this Legend,” “this Gear,” or another similar phrase, it refers to the source of that effect unless another rule or effect says otherwise.
+10.1.5 If an effect refers to multiple potential targets, you can assume any restrictions and stipulations apply to all of them unless the effect delineates them separately.
+
+EXAMPLE: The reminder text on a Gear reads “Equip to a friendly Unit or face-up Legend.” The restriction “friendly” applies to both the Unit and the face-up Legend.
+
+10.1.6 If you control the source of an effect, it is considered “your” effect. You are the one who resolves it.
 10.2 To “resolve” an effect, follow the instructions of that effect in the order they appear.
-10.2.1 Always resolve as much of an effect as possible. See GOLDEN RULES > Resolve as Much as Possible.
+10.2.1 Always resolve as much of an effect as possible. See 2 GOLDEN RULES > Resolve as Much as Possible.
 10.2.2 If an effect instructs both players to act at the same time, the turn player performs their actions first, followed by their Rival.
 10.2.3 Once an effect starts resolving, you cannot play cards, activate effects, or resolve other pending effects until the current effect finishes resolving.
-10.2.4 Effects cannot interrupt the activation or resolution of other effects. If an effect triggers in the middle of an activation or resolution, it becomes “pending resolution.” See EFFECTS > Pending Resolution.
+10.2.4 Effects cannot interrupt the activation or resolution of other effects. If an effect triggers in the middle of an activation or resolution, it becomes “pending resolution.” See Pending Resolution.
 10.2.5 After an effect resolves, perform any required rule processing before resolving a new one or taking any actions.
-10.3 An effect may include conditions. A “condition” is a requirement that must be true for an effect to apply, become pending, and resolve. (Conditions are often “if” or “when” clauses.)
+10.3 An effect may include conditions. A “condition” is a requirement that must be true for an effect to apply. (Conditions are often “if” or “when” clauses.)
 10.3.1 If a condition is false, do not apply its corresponding effect.
-10.3.2 A condition is not a cost unless it is specifically within a cost. See Cost.
+10.3.2 A condition is not a cost unless it is specifically within a cost. See 11.1 Cost.
 10.3.3 A condition within an effect’s resolution is checked when that part of the effect resolves.
-10.4 There are four types of effects: triggered effects, activated effects, permanent effects, and replacement effects.
+10.4 There are four types of effects: triggered effects, activated effects, persistent effects, and replacement effects.
 10.4.1 A “triggered effect” becomes pending when its trigger condition is met.
 10.4.2 You may use an “activated effect” at your discretion during your Main Phase.
 10.4.3 A “persistent effect” continuously applies while its conditions (if any) are met.
@@ -718,6 +690,7 @@ EXAMPLE: A Unit with 1 to 9 power steals 1 Gig. A Unit with 10 to 19 power steal
 10.10.1 If resolving a pending effect requires information about a game piece that is no longer valid, use the information from when the piece was last valid.
 
 ##### PENDING RESOLUTION
+
 10.11 A “pending” effect is an effect that is waiting to resolve.
 10.11.1 You cannot take any game actions until all pending effects are resolved.
 10.11.2 Once an effect becomes pending, it remains pending until it resolves or a rule or effect removes it from pending.
@@ -725,7 +698,7 @@ EXAMPLE: A Unit with 1 to 9 power steals 1 Gig. A Unit with 10 to 19 power steal
 10.12 If you have multiple pending effects, you may resolve them in any order.
 10.13 If both players control pending effects at the same time, the turn player resolves all their pending effects before their Rival resolves all of theirs.
 10.14 If a new effect triggers while resolving one, the new effect enters pending too. Finish resolving the current pending effect before resolving any new pending effects.
-10.14.1 If both players have a new effect enter pending while resolving an effect, the player currently resolving pending effects finishes resolving all of their pending effects (including the new ones) before their Rival resolves their new ones.
+10.14.1 If both players have a new effect become pending while resolving an effect, the player currently resolving pending effects finishes resolving all of their pending effects (including the new ones) before their Rival resolves their new ones.
 10.15 Once an effect is pending, later changes to the game state do not stop that effect from resolving (unless the effect includes a condition that must be true during resolution).
 10.15.1 If a pending effect includes a condition that must be true during resolution, that condition must still be true when the effect resolves.
 
@@ -733,26 +706,33 @@ EXAMPLE: A Unit with 1 to 9 power steals 1 Gig. A Unit with 10 to 19 power steal
 
 10.16 A triggered effect has a trigger condition.
 10.16.1 A triggered effect becomes pending when (and only if) its trigger condition is met.
+10.16.1.1 If a trigger effect has conditions beyond the trigger, those conditions do not need to be true when it triggers, only when you resolve it.
+
+EXAMPLE: A friendly Unit with power 3 has an effect reads "{ATTACK} If this Unit has power 5+, draw 1." It has a Gear with the effect "When this Unit or Legend is spent, give it +2 power this turn." You declare an attack with the first friendly Unit; it only has power 3 when the {ATTACK} trigger enters pending, then gains the +2 power, making it power 5 at resolution. So, you draw a card.
+
 10.16.2 If multiple triggered effects trigger at the same time, they all become pending.
 10.16.3 If the same trigger condition is met multiple times, the triggered effect becomes pending once for each time that condition is met.
 
 EXAMPLE: A friendly Unit’s effect text reads "When this Unit steals a Gig, increase it by up to 5.” In this example, the trigger is “When this Unit steals a Gig.” If the Unit steals 2 Gigs at the same time, then the effect “increase it by up to 5” becomes pending twice.
 
-10.17 Triggered effects may use timing labels such as , , , or , or timing text such as “when,” “at the start of,” “at the end of,” and variations thereof. See TERMS > Trigger Keywords.
+10.17 Triggered effects may use timing labels such as {ATTACK}, {CALL}, {PLAY}, or {DEFEATED}, or timing text such as “when,” “at the start of,” “at the end of,” and variations thereof. See 11 TERMS > Trigger Keywords.
+10.17.1 When there are multiple trigger keywords before an effect, the effect activates when either trigger is met.
+
+EXAMPLE: A Unit's effect reads "{PLAY} {ATTACK} Adjust a Gig by up to 1." The effect triggers when you play the Unit, and also triggers each time the Unit attacks.
 
 ##### ACTIVATED EFFECTS
 
-10.18 You may activate “activated effects” as an action during your Main Phase. See Activate an Effect.
+10.18 You may activate “activated effects” as an action during your Main Phase. See 8.14 Activate an Effect.
 10.18.1 You cannot activate an activated effect while resolving another action or effect, nor while any effects are pending resolution.
-10.19 When an activated effect has a colon, the bolded text preceding the colon is the activation cost, and the text following the colon is the effect that resolves after you pay the activation cost. See Cost.
+10.19 When an activated effect has a colon, the bolded text preceding the colon is the activation cost, and the text following the colon is the effect that resolves after you pay the activation cost. See 11.1 Cost.
 
-EXAMPLE: A friendly Unit’s effect text reads " Swap a friendly Gig with a rival Gig.” This is an activated effect. During your Main Phase, you may spend the Unit as an activation cost; if you do, you gain the effect “Swap a friendly Gig with a rival Gig.”
+EXAMPLE: A friendly Unit’s effect text reads "{Spend Icon} Swap a friendly Gig with a rival Gig.” This is an activated effect. During your Main Phase, you may spend the Unit as an activation cost; if you do, you gain the effect “Swap a friendly Gig with a rival Gig.”
 
 10.19.1 Choices and costs before the colon are made or paid while activating the effect. Choices after the colon are made while resolving the effect.
 10.19.2 You must pay all activation costs for an effect. If you can’t pay all required costs, you cannot activate the effect.
 10.19.3 If an effect has multiple activation costs, pay them in the order that they appear.
 10.20 Activate an activated effect by completing these steps in order.
-10.20.1 Choose a valid friendly effect to activate. See EFFECTS > Valid & Invalid Effects.
+10.20.1 Choose a valid friendly effect to activate. See 10 EFFECTS > Valid and Invalid Effects.
 10.20.2 If the activated effect is on a card in a hidden area (like your hand), reveal it.
 10.20.3 If the effect requires a choice or valid target, choose them.
 10.20.4 Pay all activation costs in the order they appear. When you do, any effects triggered by the activation become pending.
@@ -762,6 +742,7 @@ EXAMPLE: A friendly Unit’s effect text reads " Swap a friendly Gig with a riva
 10.21 Once an activated effect is activated, it resolves even if its source leaves the area it was in.
 
 ##### PERSISTENT EFFECTS
+
 10.22 A persistent effect continuously applies while it is active.
 10.22.1 A persistent effect is not activated.
 10.22.2 A persistent effect never becomes pending.
@@ -803,203 +784,259 @@ EXAMPLE: A friendly Unit inherits the effect text from a Gear that reads "If thi
 
 ##### 11.1 COST
 
-11.1.1 A “cost” details what you must pay to play a card, activate an effect, or perform a game action. See Pay.
-11.1.1.1 To play a card, you must pay its cost value in the top left corner of the card. See Cost Value.
-11.1.1.2 An activation cost is a cost that must be paid to activate an effect. See EFFECTS > Activated Effects.
+11.1.1 A “cost” details what you must pay to play a card, activate an effect, or perform a game action. See 11.11 Pay.
+11.1.1.1 To play a card, you must pay its cost value in the top left corner of the card. See 3.11 Cost Value.
+11.1.1.2 An activation cost is a cost that must be paid to activate an effect. See 10 EFFECTS > Activated Effects.
 11.1.2 A cost must be paid in full; if you cannot pay all required costs, you cannot play the card, activate the effect, nor perform the game action associated with it
 11.1.2.1 If a cost is replaced by another cost, pay the replacement cost instead of the original cost. The replacement cost must be paid in full.
 
 ##### 11.2 STREET CRED
 
 11.2.1 Your “Street Cred” is the sum of all Gig dice values in the friendly Gig area.
-11.2.2 The symbol is shorthand for Street Cred.
+11.2.2 The {Star} symbol is shorthand for Street Cred.
 11.2.3 When you have no Gigs in your Gig area you have Null ( - ) Street Cred. Null does not count as having 0.
-
-##### GAME ACTIONS
 
 ##### 11.3 LAG
 
 11.3.1 Lag is a condition applied to Units when they enter the field. Units with Lag are also called “lagging.”
 11.3.1.1 Lagging Units can’t attack.
-11.3.1.2 Lagging Units can’t activate effects.
+11.3.1.2 Lagging Units can’t activate {Spend Icon} effects.
 11.3.2 At the end of each turn, all Units lose the “Lag” condition.
 
-##### 11.4 PLAY
+##### 11.4 FIGHT
 
-11.4.1 To play a card, reveal it, pay its cost, and then follow the rules for playing that specific card type detailed in CARD TYPES.
-11.4.1.1 If you can’t pay for or follow the rules for playing the card, you cannot play it. It’s considered “invalid” to play.
-11.4.1.2 If you play or attempt to play an invalid card, undo the play attempt and return the game to the previous legal game state as much as possible.
-11.4.2 You can only play cards from your hand unless an effect instructs otherwise.
-11.4.3 Effects that allow a player to play a card follows the normal rules for playing that card unless the effect instructs otherwise.
+11.4.1 A “fight” is a game process in which two opposing Units compare power to determine at least one loser and potentially one winner.
+11.4.1.1 A Unit wins a fight when it has a higher power than the opposing Unit.
+11.4.1.1.1 When a Unit wins a fight, the opposing Unit always loses, regardless of power.
+11.4.1.2 A Unit loses a fight when it has equal or lower power than the opposing Unit.
+11.4.1.3 If both Units in a fight have the same power, neither Unit wins and both Units lose the fight.
+11.4.1.4 If a card effect says that a Unit wins or loses a fight, it supersedes any win or loss status determined by power comparison.
+11.4.2 A fight proceeds in this order.
+11.4.2.1 Before calculating the fight, apply effects that last “while fighting” and variations thereof.
+11.4.2.2 After applying relevant effects, compare the Units’ power. Declare the loser(s) and any winners.
+11.4.2.2.1 When you determine the losers and winners, any effects triggered by the fight (i.e. “when this Unit fights,” “when this Unit loses a fight,” etc.) become pending. Resolve them after the fight ends.
+11.4.2.3 Losers are defeated by the opposing Unit. See 11.6 Defeat. Defeated triggers become pending.
+11.4.2.3.1 Even if the opposing Unit is no longer on the field or removed from the game, it still defeats the loser.
+11.4.2.3.2 Units with power 0 cannot defeat a Unit in a fight.
+11.4.2.3.3 Cards that refer to being “defeated in a fight” apply only to defeats from the opposing Unit as a result of losing.
+11.4.2.3.4 If a Unit loses a fight but an effect prevents it from being defeated in a fight, that Unit still loses the fight, it only ignores the resulting defeat.
+11.4.2.4 The fight ends. Remove effects that apply “while fighting” and variations thereof.
+11.4.3 After the fight ends, resolve all pending effects.
 
-##### 11.5 DRAW
+##### 11.5 STEAL
 
-11.5.1 “Draw” is a game action in which you move the top card of your deck to your hand.
-11.5.2 When an effect says “Draw X” (where X is a number), take the draw action X number of times. Literally, it means “move the top card of your deck to your hand, X individual times.”
-11.5.2.1 When you “Draw X,” draw each card individually. Do not take multiple cards from the top of your deck at once.
-11.5.2.2 When you “Draw up to X,” choose the number of cards you will draw, then draw exactly that number of cards.
-11.5.2.3 If you attempt to draw more cards than remain in your deck, it counts as drawing from an empty deck. See GAME OVERVIEW > Lose Conditions.
+11.5.1 “Steal” is a game process in which you take control of one or more rival Gigs, such that they become friendly Gigs.
+11.5.1.1 Whenever a Gig is stolen, there is an “actor” that steals it.
+11.5.1.1.1 When a Unit or Legend attacks to steal a Gig, they are the actor, the one doing the stealing
+11.5.1.1.2 If an effect specifies a different actor, the specified actor is the one that steals.
+11.5.1.2 A Gig’s value can’t change during stealing. If an effect adjusts the Gig’s value, you must resolve it either before choosing the Gig(s), or after they change control.
+11.5.1.3 Before selecting Gigs to steal, apply effects that last “while stealing” and variations thereof. Apply any other effects that modify, prevent, or restrict the attacker’s power or ability to steal.
+11.5.1.4 Before moving any Gigs, select all the Gigs the actor steals from the rival Gig area.
+11.5.1.4.1 You may choose to steal any Gig in the defending Gig area, regardless of its value.
+11.5.1.4.2 If the actor is stealing multiple Gigs, choose the Gigs one at a time.
+11.5.1.5 If a card effect prevents or restricts one or more selected Gigs from being stolen or triggers when a Gig “would be stolen,” resolve the effect after the Gig is selected, but before the Gig changes control.
 
-##### 11.6 EQUIP
+EXAMPLE: A Unit’s card text reads “When a rival Unit would steal a Gig, you may discard 1 with cost equal to that Gig's value. If you do, the Gig isn't stolen.” A rival Unit attacks your Gig area to steal 2 Gigs. Your Rival chooses to steal Gigs with values 3 and 10. You discard a card with cost 3, so the rival Unit only steals the value 10 Gig.
 
-11.6.1 “Equip” is a game action in which you attach a Gear to a Unit or Legend by placing the card beneath it. When you do, the Gear becomes “equipped to” that card. See CARD TYPES > Gear.
-11.6.1.1 When a Gear is equipped make sure only the bottom text box is showing under the equipped card.
-11.6.1.2 Gear stays equipped unless it (or the Unit/Legend it’s equipped to) is defeated or moves outside of the Legends area or field.
-11.6.2 A Unit or Legend with one or more Gears attached is “equipped.”
-11.6.3 A Unit or Legend with no Gear attached is “unequipped.”
-11.6.4 Units and Legends inherit all effects in the bottom textbox of their equipped Gears.
-11.6.5 Units and Legends gain the power of their equipped Gears.
-11.6.6 "Move" is a game action in which you unequip a Gear from the Unit or Legend it’s equipped to and equip it to another valid Unit or Legend.
+11.5.1.6 After all Gigs are chosen and prevention effects are applied, the actor moves the Gig(s). You take control of the Gigs; they become friendly Gigs.
+11.5.1.6.1 Move all chosen Gigs from the rival Gig area to the friendly Gig area at the same time.
+11.5.1.6.2 If multiple Gigs are stolen at the same time, each Gig is considered a separate stolen Gig.
+11.5.1.7 Effects that trigger when a Gig is stolen become pending after a stolen Gig is moved.
 
-##### 11.7 TRASH
+##### 11.6 DEFEAT
 
-11.7.1 When used as a location, “trash” refers to the “Trash area” of the game board. See Trash Area.
-11.7.2 When used as an instruction, “trash” refers to the game action in which you reveal the top card of your deck and move it to your Trash area.
-11.7.2.1 When an effect says “trash X” (where X is a number), take the Trash action X number of times. Literally, means “reveal the top card of your deck and move it to your Trash area X times.”
-11.7.2.1.1 When you “trash X,” trash each card individually. Do not place multiple cards into your trash at once.
-11.7.2.1.2 When you “trash up to X,” choose the number of cards you will trash, then trash exactly that number of cards.
+11.6.1 “Defeat” is a game process in which you move a Unit, Legend, or Gear from the field or Legends area to your trash.
+11.6.2 A defeated Unit is considered to be in the trash while resolving {DEFEATED} effects and any effects that trigger on a defeat. See 11.23 {DEFEATED}.
+11.6.3 When a Unit or Legend is defeated, all of its equipped Gear moves with it to the trash.
+11.6.3.1 When a Unit or Legend is defeated, its Gear is no longer equipped in the trash. Its Gear remains in the trash if an effect moves the Unit or Legend to a different area.
 
-##### 11.8 PAY
+##### GAME ACTIONS
 
-11.8.1 “Pay” is a game action in which you spend a number of Eddies and/or Legends in the Legends area equal to a cost.
-11.8.2 Effects that reduce the amount you pay to play a card or activate an effect do not change the card’s cost value, nor the activation cost value.
-11.8.3 Effects that reduce the amount you pay to play a card or activate an effect cannot reduce the amount below 1.
-11.8.4 When you play a card “for Free,” play the card without paying its cost.
-11.8.4.1 When playing a card for free, you must still meet any additional conditions outside of the cost.
+##### 11.7 PLAY
 
-##### 11.9 SELL
+11.7.1 To play a card, reveal it, pay its cost, and then follow the rules for playing that specific card type detailed in 4 CARD TYPES.
+11.7.1.1 If you can’t pay for or follow the rules for playing the card, you cannot play it. It’s considered “invalid” to play.
+11.7.1.2 If you play or attempt to play an invalid card, undo the play attempt and return the game to the previous legal game state as much as possible.
+11.7.2 You can only play cards from your hand unless an effect instructs otherwise.
+11.7.3 Effects that allow a player to play a card follows the normal rules for playing that card unless the effect instructs otherwise.
 
-11.9.1 “Sell” is a game action in which you turn a card into an Eddie by revealing it to your Rival and placing it face- down in the Eddies area.
-11.9.1.1 When you sell a card, it enters the Eddies area face-down and ready. See Eddies Area.
-11.9.1.2 If you would sell multiple cards at the same time, you must sell each card individually.
-11.9.2 During your Main Phase, you may sell a card with a Sell Tag from your hand as an action. See Sell a Card.
-11.9.2.1 Whenever an effect puts a card from another area into the Eddie area, the card isn’t required to have an Eddie symbol. It is placed in the Eddie area face-down.
-11.9.2.2 An effect that says to “Sell” does count as a player’s “Sell A Card” Main phase action.
+##### 11.8 DRAW
 
-##### 11.10 FLIP
+11.8.1 “Draw” is a game action in which you move the top card of your deck to your hand.
+11.8.2 When an effect says “Draw X” (where X is a number), take the draw action X number of times. Literally, it means “move the top card of your deck to your hand, X individual times.”
+11.8.2.1 When you “Draw X,” draw each card individually. Do not take multiple cards from the top of your deck at once.
+11.8.2.2 When you “Draw up to X,” choose the number of cards you will draw, then draw exactly that number of cards.
+11.8.2.3 If you attempt to draw more cards than remain in your deck, it counts as drawing from an empty deck. See 1 GAME OVERVIEW > Lose Conditions.
 
-11.10.1 “Flip” is a game action in which you take a card in a face-down and turn it to the face-up position, or vice versa.
+##### 11.9 EQUIP
 
-##### 11.11 CALL A LEGEND
+11.9.1 “Equip” is a game action in which you attach a Gear to a Unit or Legend by placing the card beneath it. When you do, the Gear becomes “equipped to” that card. See 4 CARD TYPES > Gears.
+11.9.1.1 When a Gear is equipped, make sure only the bottom text box is showing under the equipped card.
+11.9.1.2 Gear stays equipped unless it (or the Unit/Legend it’s equipped to) is defeated or moves outside of the Legends area or field.
+11.9.1.3 While a Gear is equipped to a Unit or Legend, it is located in the same game area as the Unit or Legend it's equipped to.
+11.9.2 A Unit or Legend with one or more Gears attached is “equipped.”
+11.9.3 A Unit or Legend with no Gear attached is “unequipped.”
+11.9.4 Units and Legends inherit all effects in the bottom textbox of their equipped Gears.
+11.9.5 Units and Legends gain the power of their equipped Gears.
+11.9.6 "Move" is a game action in which you unequip a Gear from the Unit or Legend it’s equipped to and equip it to another valid Unit or Legend.
 
-11.11.1 “Call a Legend” is a game action in which you pay 1 €$ to flip a face-down Legend face-up.
-11.11.1.1 You may choose any one (1) friendly face-down Legend in your Legends area.
-11.11.1.2 A Legend flipped face-up through the Call a Legend action is a “called” Legend.
-11.11.1.3 The called Legend maintains its orientation (spent or ready) when flipped face-up.
-11.11.1.4 When you flip a Legend face up this way it activates any keyword effects on that Legend. See.
-11.11.2 You may only Call a Legend once per turn.
-11.11.2.1 You may Call a Legend as an action during your main phase.
-11.11.2.2 You may Call a Legend as a reaction when a rival Unit attacks.
+##### 11.10 TRASH
 
-##### 11.12 BOTTOM-DECK
+11.10.1 When used as a location, “trash” refers to the “Trash area” of the game board. See 5.9 Trash Area.
+11.10.2 When used as an instruction, “trash” refers to the game action in which you reveal the top card of your deck and move it to your Trash area.
+11.10.2.1 When an effect says “trash X” (where X is a number), take the Trash action X number of times. Literally, means “reveal the top card of your deck and move it to your Trash area X times.”
+11.10.2.1.1 When you “trash X,” trash each card individually. Do not place multiple cards into your trash at once.
+11.10.2.1.2 When you “trash up to X,” choose the number of cards you will trash, then trash exactly that number of cards.
 
-11.12.1 “Bottom-deck” is a game action in which you place a card (or cards) on the bottom of your deck in a random order.
-11.12.1.1 Place bottom-decked cards in the face-down position, in the same orientation as the rest of the deck cards. Bottom-decked cards should be indistinguishable from the rest of the deck.
-11.12.1.2 You cannot bottom-deck a card you don’t own. If you would bottom-deck a card you don’t own, its owner bottom-decks it instead.
-11.12.1.3 When you are made to bottom-deck multiple cards at the same time, you must randomize all of them together before placing them at the bottom of your deck. This includes any Units or Legends with Gears attached. See CARD TYPES > Gears.
-11.12.2 If an effect tells you to bottom-deck a group of cards “in any order,” forgo randomizing the cards and instead choose the order you place them at the bottom of your deck.
+##### 11.11 PAY
 
-##### 11.13 SEARCH
+11.11.1 “Pay” is a game action in which you spend a number of Eddies and/or Legends in the Legends area equal to a cost.
+11.11.2 Effects that increase or reduce the amount you pay to play a card or activate an effect do not change the card’s cost value, nor the activation cost value.
+11.11.3 Effects that reduce the amount you pay to play a card cannot reduce the amount below 1 €$.
+11.11.4 When you play a card “for free,” play the card without paying its cost.
+11.11.4.1 When you play a card for free, you must still meet any additional conditions outside of the cost.
+11.11.4.2 When you play a card for free, ignore effects that increase or reduce the amount you pay to play it.
 
-11.13.1 “Search” is a game action in which you look at a designated amount of cards.
-11.13.1.1 When an effect says “Search X” (where X is a number), look at X number of cards from the top of your deck.
-11.13.2 Once you fulfill any “Search” requirements, if the card does not tell you where to place the cards afterward, return the cards to their original location in the same order.
+##### 11.12 SELL
+
+11.12.1 “Sell” is a game action in which you turn a card into an Eddie by placing it face-down in the Eddies area.
+11.12.1.1 When you sell a card, it enters the Eddies area face-down and ready. See 5.8 Eddies Area.
+11.12.1.2 If you would sell multiple cards at the same time, you must sell each card individually.
+11.12.2 During your Main Phase, you may sell a card with a Sell Tag from your hand as an action. See 8.11 Sell for Turn.
+11.12.2.1 Whenever an effect puts a card from another area into the Eddie area, the card isn’t required to have an Eddie symbol. It is placed in the Eddie area face-down.
+11.12.2.2 An effect that says to “Sell” does not count as a player’s “Sell A Card” Main phase action.
+
+##### 11.13 FLIP
+
+11.13.1 “Flip” is a game action in which you take a card in a face-down and turn it to the face-up position, or vice versa.
+
+##### 11.14 CALL A LEGEND
+
+11.14.1 “Call a Legend” is a game action in which you pay 1 €$ to flip a face-down Legend face-up.
+11.14.1.1 You may choose any one (1) friendly face-down Legend in your Legends area.
+11.14.1.2 A Legend flipped face-up through the Call a Legend action is a “called” Legend.
+11.14.1.3 The called Legend maintains its orientation (spent or ready) when flipped face-up.
+11.14.1.4 When you flip a Legend face up this way it activates any {CALL} keyword effects on that Legend. See 11.22 {CALL}.
+11.14.2 You may only Call a Legend once per turn.
+11.14.2.1 You may Call a Legend as an action during your main phase.
+11.14.2.2 You may Call a Legend as a reaction when a rival Unit attacks.
+
+##### 11.15 BOTTOM-DECK
+
+11.15.1 “Bottom-deck” is a game action in which you place a card (or cards) on the bottom of your deck in a random order.
+11.15.1.1 Place bottom-decked cards in the face-down position, in the same orientation as the rest of the deck cards. Bottom-decked cards should be indistinguishable from the rest of the deck.
+11.15.1.2 You cannot bottom-deck a card you don’t own. If you would bottom-deck a card you don’t own, its owner bottom-decks it instead.
+11.15.1.3 When you are made to bottom-deck multiple cards at the same time, you must randomize all of them together before placing them at the bottom of your deck. This includes any Units or Legends with Gears attached. See 4 CARD TYPES > Gears.
+11.15.2 If an effect tells you to bottom-deck a group of cards “in any order,” forgo randomizing the cards and instead choose the order you place them at the bottom of your deck.
+11.15.3 If an effect tells you to bottom-deck a Program after you play it, bottom-deck it instead of moving it to the trash after resolving the effect.
+
+##### 11.16 TOP-DECK
+
+11.16.1 “Top-deck” is a game action in which you place a card (or cards) on the top of your deck in a random order.
+11.16.1.1 Place top-decked cards in the face-down position, in the same orientation as the rest of the deck cards. Top-decked cards should be indistinguishable from the rest of the deck.
+11.16.1.2 You cannot top-deck a card you don’t own. If you would top-deck a card you don’t own, its owner top-decks it instead.
+11.16.1.3 When you are made to top-deck multiple cards at the same time, you must randomize all of them together before placing them at the top of your deck. This includes any Units or Legends with Gears attached. See 4 CARD TYPES > Gears.
+11.16.2 If an effect tells you to top-deck a group of cards “in any order,” forgo randomizing the cards and instead choose the order you place them on the top of your deck.
+11.16.3 If an effect tells you to top-deck a Program after you play it, top-deck it instead of moving it to the trash after resolving the effect.
+
+##### 11.17 SEARCH
+
+11.17.1 “Search” is a game action in which you look at a designated amount of cards.
+11.17.1.1 When an effect says “Search X” (where X is a number), look at X number of cards from the top of your deck.
+11.17.2 Once you fulfill any “Search” requirements, if the card does not tell you where to place the cards afterward, return the cards to their original location in the same order.
 
 EXAMPLE: A Legend’s effect text reads “When a friendly equipped Unit is defeated, search the top 2 cards of your deck and trash 1.” You look at the top 2 cards of your deck, move one to the trash, and place the other one back on the top of your deck.
 
-11.13.3 While searching cards in an area, the cards still count towards the total number of cards in that area. The card does not leave the area until (and unless) you move it to a new game area.
+11.17.3 While searching cards in an area, the cards still count towards the total number of cards in that area. The card does not leave the area until (and unless) you move it to a new game area.
 
 EXAMPLE: An effect requires you to search the top 3 cards of your deck. Your deck currently contains only 2 cards. You search as many cards as you can (2), but you do not immediately lose; because you did not draw them, they’re still in your deck.
 
-11.13.4 When an effect allows you to search one of your hidden areas for a specific card or criteria, if you fail to find anything, you don’t have to show the hidden information to the Rival player. See Hidden Areas.
-11.13.4.1 When you search a hidden area for a specific target(s) and you’re not obligated to reveal the searched cards, you may purposely fail to find any or all target(s).
+11.17.4 When an effect allows you to search one of your hidden areas for a specific card or criteria, if you fail to find anything, you don’t have to show the hidden information to the Rival player. See 5 GAME AREAS.
+11.17.4.1 When you search a hidden area for a specific target(s) and you’re not obligated to reveal the searched cards, you may purposely fail to find any or all target(s).
 
 EXAMPLE: An effect says “Search the top 3 cards of your deck. Reveal a Gear and add it to your hand. Bottom-deck the rest.” When you search the top 3 cards of your deck, you find 2 Gear cards. But, because your deck is a hidden area, you may choose not to reveal any of them, and bottom-deck all 3 cards.
 
-##### 11.14 REVEAL
+##### 11.18 REVEAL
 
-11.14.1 "Reveal" is a game action in which you show designated cards to your Rival.
-11.14.2 Revealing a card is not removing it from the designated area unless specified after effect resolution. (Such as adding a revealed card to hand.)
-11.14.3 While revealing a card, make sure it is shown in a face up position, such that either player may read the card.
-11.14.4 Once a revealed card has been placed back face-down, it is hidden and can no longer be looked at unless otherwise specified.
+11.18.1 "Reveal" is a game action in which you show designated cards to your Rival.
+11.18.2 Revealing a card is not removing it from the designated area unless specified after effect resolution. (Such as adding a revealed card to hand.)
+11.18.3 While revealing a card, make sure it is shown in a face up position, such that either player may read the card.
+11.18.4 Once a revealed card has been placed back face-down, it is hidden and can no longer be looked at unless otherwise specified.
 
 ##### ACTIVATION SHORTHAND
 
-##### 11.15 (SPEND ICON)
+##### 11.19 (SPEND ICON)
 
-11.15.1 The symbol is shorthand for an activation cost. It means: “Spend this Unit or Legend to activate the following effect.”
+11.19.1 The {Spend Icon} symbol is shorthand for an activation cost. It means: “Spend this Unit or Legend to activate the following effect.”
 
-EXAMPLE: A friendly Unit has the effect “ Draw 1.” The symbol is an activation trigger. You must specifically spend this Unit as a cost. If you do, you draw a card.
+EXAMPLE: A friendly Unit has the effect “{Spend Icon} Draw 1.” The {Spend Icon} symbol is an activation cost. You must specifically spend this Unit to pay for this effect. If you do, you draw a card.
 
-11.15.2 To activate a effect, you must spend the card with the express purpose of paying its activation cost. When you spend a Unit or Legend with this symbol for any other reason, it does not trigger the effect.
-11.15.3 After paying the cost to use a effect, immediately resolve the effect.
-11.15.3.1 If a effect also has a condition, the condition must be met at the time of activation and resolution.
-11.15.3.2 If additional effects conditions are met in the process of using a [Spend Icon:] effect, resolve the effect, then resolve any other pending effects.
+11.19.2 To activate a {Spend Icon} effect, you must spend the card with the express purpose of paying its activation cost. When you spend a Unit or Legend with this symbol for any other reason, it does not activate the {Spend Icon} effect.
+11.19.3 After paying the cost to use a {Spend Icon} effect, immediately resolve the effect.
+11.19.3.1 If additional effects conditions are met in the process of using a {Spend Icon} effect, resolve the {Spend Icon} effect first, then resolve any other pending effects.
 
-##### 11.16 X €$
+##### 11.20 X €$
 
-11.16.1 “X €$” (where X is a number) denotes Eddies and/or Legends spent to pay a cost.
-11.16.1.1 When bolded and preceding a colon, before the effect text, it represents an activation cost (or part of an activation cost) for the effect. It means: “Pay X to activate the following effect.”
+11.20.1 “X €$” (where X is a number) denotes Eddies and/or Legends spent to pay a cost.
+11.20.1.1 When bolded and preceding a colon, before the effect text, it represents an activation cost (or part of an activation cost) for the effect. It means: “Pay X to activate the following effect.”
 
-EXAMPLE: A friendly Legend has the text “1 €$, Give a friendly Unit +1 power this turn for each of its equipped Gear.“ So, to activate this effect, you must spend this Legend and 1 other Eddie or Legend.
+EXAMPLE: A friendly Legend has the text “1 €$, {Spend Icon} Give a friendly Unit +1 power this turn for each of its equipped Gear.“ So, to activate this effect, you must spend this Legend and 1 other Eddie or Legend.
 
-##### TRIGGER KEYWORDS 
-11.17 Trigger keywords are a shorthand for specific conditions. When those conditions are met, the effect associated
-with it automatically enters pending.
+##### TRIGGER KEYWORDS
 
+11.21 Trigger keywords are a shorthand for specific conditions. When those conditions are met, the effect associated with it automatically becomes pending.
 
-EXAMPLE: A friendly Unit has the effect “ Draw 1.” is a timing trigger. Whenever this Unit attacks, you draw a card.
+EXAMPLE: A friendly Unit has the effect “{ATTACK} Draw 1.” {ATTACK} is a timing trigger. Whenever this Unit attacks, you draw a card.
 
-##### 11.18 CALL
+##### 11.22 CALL
 
-11.18.1 The CALL trigger is shorthand for “When you flip this Legend face-up through the ‘Call a Legend’ action, [...]”
-11.18.2 The effect attached to the CALL trigger enters pending when you reveal the Called Legend.
+11.22.1 The {CALL} trigger is shorthand for “When you flip this Legend face-up through the ‘Call a Legend’ action, [...]”
+11.22.2 The effect attached to the {CALL} trigger becomes pending when you reveal the Called Legend.
 
-##### DEFEATED 11.19
+##### 11.23 DEFEATED
 
-11.19.1 The DEFEATED trigger is shorthand for ”When this Unit is defeated, [...]”
-11.19.2 The effect attached to the DEFEATED trigger enters pending when the Unit has been declared defeated and is moved to trash.
+11.23.1 The {DEFEATED} trigger is shorthand for ”When this Unit, Legend, or Gear is defeated, [...]”
+11.23.2 The effect attached to the {DEFEATED} trigger becomes pending when the Unit has been declared defeated moves to trash. See 11.6 Defeat.
+11.23.3 While resolving a Unit, Legend’s {DEFEATED} effects, use the information from when the piece was last on the field or in the Legend’s area, including its equipped state and power adjustments.
 
+EXAMPLE: A friendly Unit’s Gear has the effect “{DEFEATED} Play another Unit with cost 9 or less from your trash for free. Then, bottom-deck this Unit.” As soon as the Unit is defeated, it moves to the trash and all its Gear is removed. However, you use the information from when the Unit was on the field while resolving the effect, when it inherited the Gear’s effect. So, you play another Unit from your trash, then bottom-deck the friendly Unit. Because the Unit’s Gear is no longer equipped in the trash, the Gear remains in the trash when you bottom-deck the Unit.
 
+##### 11.24 PLAY
 
-##### 11.20 PLAY
+11.24.1 The {PLAY} trigger is shorthand for “When you play this card, [...]”
+11.24.2 The effect attached to the {PLAY} trigger becomes pending when you meet all the requirements when playing that card type. See 4 CARD TYPES.
 
+##### 11.25 ATTACK
 
-11.20.1 The PLAY trigger is shorthand for “When you play this card, [...]”
-
-
-11.20.2 The effect attached to the PLAY trigger enters pending when you meet all the requirements when playing that card type. See CARD TYPES.
-
-##### 11.21 ATTACK
-
-11.21.1 The ATTACK trigger is shorthand for “When this Unit attacks, [...]”
-11.21.2 The effect attached to the ATTACK trigger enters pending when you spend the Unit for the purpose of declaring an attack.
-11.21.2.1 Any effects triggered by spending this Unit enter pending at the same time as any ATTACK effect(s). See EFFECTS.
-11.21.2.2 Resolve all pending ATTACK effects before your Rival’s react step. See ATTACK, FIGHT, AND STEAL > React Step.
+11.25.1 The {ATTACK} trigger is shorthand for “When this Unit attacks, [...]”
+11.25.2 The effect attached to the {ATTACK} trigger becomes pending when you spend the Unit for the purpose of declaring an attack.
+11.25.2.1 Any effects triggered by spending this Unit become pending at the same time as any {ATTACK} effect(s). See 10 EFFECTS.
+11.25.2.2 Resolve all pending {ATTACK} effects before your Rival’s react step. See 9 ATTACK, FIGHT, AND STEAL > React Step.
 
 ##### EFFECT KEYWORDS
 
-11.22 Effect keywords are a shorthand for specific effects.
+11.26 Effect keywords are a shorthand for specific effects.
 
-##### 11.23 ADRENALINE
+##### 11.27 ADRENALINE
 
-11.23.1 The ADRENALINE keyword is shorthand for “This Unit can attack the turn it's played.”
-11.23.2 Units with ADRENALINE may attack even if they’re lagging. All other criteria for valid attack targets still apply. See ATTACK, FIGHT, AND STEAL > Declare the Attack.
+11.27.1 The {ADRENALINE} keyword is shorthand for “This Unit can attack the turn it's played.”
+11.27.2 Units with {ADRENALINE} may attack even if they’re lagging. All other criteria for valid attack targets still apply. See 9 ATTACK, FIGHT, AND STEAL > Declare the Attack.
 
-##### 11.24 BLOCKER
+##### 11.28 BLOCKER
 
-11.24.1 The BLOCKER keyword is shorthand for “When a rival Unit attacks, you may spend this Unit to redirect the attack to it instead.“
-11.24.2 Activate BLOCKER as a reaction during the React Step of your Rival’s attack action.
-11.24.3 When a Unit uses BLOCKER, it becomes the target of the attacking Unit’s current attack.
+11.28.1 The {BLOCKER} keyword is shorthand for “When a rival Unit attacks, you may spend this Unit to redirect the attack to it instead.“
+11.28.2 Activate {BLOCKER} as a reaction during the React Step of your Rival’s attack action.
+11.28.3 When a Unit uses {BLOCKER}, it becomes the target of the attacking Unit’s current attack.
+11.28.3.1 A Unit can't redirect an attack to itself if it's already the target of that attack.
 
-##### 11.25 GO SOLO
+##### 11.29 GO SOLO
 
-11.25.1 The GO SOLO keyword is shorthand for “Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.”
+11.29.1 The {GO SOLO} keyword is shorthand for “Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.”
 
-##### 11.26 QUICK
+##### 11.30 QUICK
 
-11.26.1 The QUICK keyword is shorthand for “You may also activate this effect (or play this Program) as a reaction to a rival Unit’s attack.”
-11.26.1.1 A card with the QUICK keyword alongside no other effect text means the card can be played during the React Step by paying its cost.
-11.26.1.2 A card with the QUICK keyword alongside other effect text means “While this card is face-up on the field, you can use this effect during the React Step by paying its cost.”
-11.26.2 You may activate a QUICK effect as an action during your Main Phase or as a reaction during the React Step of your Rival’s attack action.
-11.26.3 You must still pay any associated costs no matter when you play the effect.
+11.30.1 The {QUICK} keyword is shorthand for “You may also activate this effect (or play this Program) as a reaction to a rival Unit’s attack.”
+11.30.1.1 A card with the {QUICK} keyword alongside no other effect text means the card can be played during the React Step by paying its cost.
+11.30.1.2 A card with the {QUICK} keyword alongside other effect text means “While this card is face-up on the field, you can use this effect during the React Step by paying its cost.”
+11.30.2 You may activate a {QUICK} effect as an action during your Main Phase or as a reaction during the React Step of your Rival’s attack action.
+11.30.3 You must still pay any associated costs no matter when you play the effect.

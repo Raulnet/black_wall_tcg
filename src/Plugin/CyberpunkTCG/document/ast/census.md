@@ -481,62 +481,62 @@ Lu dans `document/RULE_Cyberpunk_TCG_EN_2026.md` par trois formes imprimées (`t
 
 | terme | occ. | impératif | règles | emplois |
 |---|---|---|---|---|
-| `Adrenaline` | 4 | — | 11.23 (titre) « ADRENALINE » | 2 |
-| `Attack` | 13 | — | 8.15 (titre) « ATTACK »<br>11.21 (titre) « ATTACK » | 55 |
-| `Blocker` | 16 | — | 11.24 (titre) « BLOCKER » | 3 |
-| `Call` | 8 | — | 11.18 (titre) « CALL » | 12 |
-| `Defeated` | 7 | — | 11.19 (titre) « DEFEATED » | 5 |
-| `Go Solo` | 11 | — | 11.25 (titre) « GO SOLO » | 2 |
-| `Play` | 27 | — | 11.4 (titre) « PLAY »<br>11.20 (titre) « PLAY » | 40 |
-| `Quick` | 12 | — | 11.26 (titre) « QUICK » | 5 |
-| `Spend` | 18 | — | 11.15 (titre) « (SPEND ICON) » | 15 |
+| `Adrenaline` | 4 | — | 11.27 (titre) « ADRENALINE » | 2 |
+| `Attack` | 13 | — | 8.15 (titre) « ATTACK »<br>11.25 (titre) « ATTACK » | 57 |
+| `Blocker` | 16 | — | 11.28 (titre) « BLOCKER » | 5 |
+| `Call` | 8 | — | 11.22 (titre) « CALL » | 14 |
+| `Defeated` | 7 | — | 11.23 (titre) « DEFEATED » | 11 |
+| `Go Solo` | 11 | — | 11.29 (titre) « GO SOLO » | 2 |
+| `Play` | 27 | — | 11.7 (titre) « PLAY »<br>11.24 (titre) « PLAY » | 45 |
+| `Quick` | 12 | — | 11.30 (titre) « QUICK » | 6 |
+| `Spend` | 18 | — | 11.19 (titre) « (SPEND ICON) » | 19 |
 
 ### Verbes
 
 | terme | occ. | impératif | règles | emplois |
 |---|---|---|---|---|
 | `add` | 16 | 12 | aucune | 6 |
-| `adjust` | 5 | 4 | 6.4 (ouverture) « Adjust a Gig by changing its value. » | 2 |
-| `attack` | 17 | 0 | 8.15 (titre) « ATTACK »<br>11.21 (titre) « ATTACK »<br>9.1 (guillemets) « “Attack” is a game action in which you spend a friendly ready Unit to attack a valid target, which results in… »<br>9.3 (ouverture) « To attack, you must declare the attack by completing these steps in order. » | 55 |
-| `be` | 35 | 0 | aucune | 36 |
-| `become` | 1 | 0 | aucune | 10 |
-| `bottom-deck` | 14 | 14 | 11.12 (titre) « BOTTOM-DECK »<br>11.12.1 (guillemets) « “Bottom-deck” is a game action in which you place a card (or cards) on the bottom of your deck in a random or… » | 5 |
-| `call` | 5 | 0 | 8.12 (titre) « CALL A LEGEND »<br>11.11 (titre) « CALL A LEGEND »<br>11.18 (titre) « CALL » | 12 |
+| `adjust` | 5 | 4 | 6.4 (ouverture) « Adjust a Gig by incrementing or decrementing its value. » | 1 |
+| `attack` | 17 | 0 | 8.15 (titre) « ATTACK »<br>11.25 (titre) « ATTACK »<br>9.1 (guillemets) « “Attack” is a game action in which you spend a friendly ready Unit to attack a valid target, which results in… »<br>9.3 (ouverture) « To attack, you must declare the attack by completing these steps in order. » | 57 |
+| `be` | 35 | 0 | aucune | 38 |
+| `become` | 1 | 0 | aucune | 14 |
+| `bottom-deck` | 14 | 14 | 11.15 (titre) « BOTTOM-DECK »<br>11.15.1 (guillemets) « “Bottom-deck” is a game action in which you place a card (or cards) on the bottom of your deck in a random or… » | 6 |
+| `call` | 5 | 0 | 8.12 (titre) « CALL A LEGEND »<br>11.14 (titre) « CALL A LEGEND »<br>11.22 (titre) « CALL » | 14 |
 | `control` | 16 | 0 | 1.7.2 (guillemets) « You “control” the pieces currently in your friendly Gig area, field, Legends area, and Eddies area. You’re th… » | 17 |
-| `cost` | 1 | 0 | 3.11 (titre) « COST VALUE »<br>11.1 (titre) « COST »<br>3.11.1 (guillemets) « A card’s “cost value” (also referred to as just “cost”) denotes the number of (€$) you must pay to play it. S… »<br>11.1.1 (guillemets) « A “cost” details what you must pay to play a card, activate an effect, or perform a game action. See Pay. » | 40 |
+| `cost` | 1 | 0 | 3.11 (titre) « COST VALUE »<br>11.1 (titre) « COST »<br>3.11.1 (guillemets) « A card’s “cost value” (also referred to as just “cost”) denotes the number of (€$) you must pay to play it. S… »<br>11.1.1 (guillemets) « A “cost” details what you must pay to play a card, activate an effect, or perform a game action. See 11.11 Pa… » | 40 |
 | `decrease` | 4 | 3 | 6.4.2 (guillemets) « “Decrease” a Gig by adjusting to a lower number. » | 1 |
-| `defeat` | 30 | 18 | aucune | 3 |
+| `defeat` | 30 | 18 | 11.6 (titre) « DEFEAT »<br>11.6.1 (guillemets) « “Defeat” is a game process in which you move a Unit, Legend, or Gear from the field or Legends area to your t… » | 6 |
 | `differ` | 1 | 0 | aucune | 0 |
 | `discard` | 18 | 5 | aucune | 0 |
-| `draw` | 43 | 42 | 7.9 (titre) « DRAW 6 CARDS. »<br>11.5 (titre) « DRAW »<br>11.5.1 (guillemets) « “Draw” is a game action in which you move the top card of your deck to your hand. »<br>11.5.2 (guillemets) « When an effect says “Draw X” (where X is a number), take the draw action X number of times. Literally, it mea… »<br>11.5.2.1 (guillemets) « When you “Draw X,” draw each card individually. Do not take multiple cards from the top of your deck at once. »<br>7.9.1 (ouverture) « Draw 6 cards from the top of your deck and add them to your hand. This is your “opening hand.” »<br>7.9.3.3 (ouverture) « Draw 6 cards from the top of your deck and add them to your hand. This is your new opening hand. »<br>8.6.4 (ouverture) « Draw 1. (Add one card from the top of your deck to your hand.) » | 12 |
+| `draw` | 43 | 42 | 7.9 (titre) « DRAW 6 CARDS. »<br>11.8 (titre) « DRAW »<br>11.8.1 (guillemets) « “Draw” is a game action in which you move the top card of your deck to your hand. »<br>11.8.2 (guillemets) « When an effect says “Draw X” (where X is a number), take the draw action X number of times. Literally, it mea… »<br>11.8.2.1 (guillemets) « When you “Draw X,” draw each card individually. Do not take multiple cards from the top of your deck at once. »<br>7.9.1 (ouverture) « Draw 6 cards from the top of your deck and add them to your hand. This is your “opening hand.” »<br>7.9.3.3 (ouverture) « Draw 6 cards from the top of your deck and add them to your hand. This is your new opening hand. »<br>8.6.4 (ouverture) « Draw 1. (Add one card from the top of your deck to your hand.) » | 12 |
 | `equal` | 4 | 0 | aucune | 7 |
-| `equip` | 1 | 1 | 11.6 (titre) « EQUIP »<br>11.6.1 (guillemets) « “Equip” is a game action in which you attach a Gear to a Unit or Legend by placing the card beneath it. When … » | 4 |
-| `fight` | 2 | 0 | 9.17 (guillemets) « A “fight” is a game process in which two opposing Units compare power to determine at least one loser and pot… » | 25 |
+| `equip` | 1 | 1 | 11.9 (titre) « EQUIP »<br>11.9.1 (guillemets) « “Equip” is a game action in which you attach a Gear to a Unit or Legend by placing the card beneath it. When … » | 4 |
+| `fight` | 2 | 0 | 11.4 (titre) « FIGHT »<br>11.4.1 (guillemets) « A “fight” is a game process in which two opposing Units compare power to determine at least one loser and pot… » | 27 |
 | `gain` | 2 | 0 | aucune | 1 |
 | `give` | 16 | 16 | aucune | 0 |
 | `have` | 18 | 0 | aucune | 30 |
-| `ignore` | 1 | 0 | aucune | 5 |
-| `increase` | 5 | 5 | 6.4.1 (guillemets) « “Increase” a Gig by adjusting to a higher number. » | 3 |
+| `ignore` | 1 | 0 | aucune | 6 |
+| `increase` | 5 | 5 | 6.4.1 (guillemets) « “Increase” a Gig by adjusting to a higher number. » | 5 |
 | `look at` | 3 | 2 | aucune | 11 |
 | `lose a fight` | 2 | 0 | aucune | 10 |
 | `lose power` | 1 | 0 | aucune | 10 |
-| `move` | 1 | 1 | 11.6.6 (guillemets) « "Move" is a game action in which you unequip a Gear from the Unit or Legend it’s equipped to and equip it to … »<br>6.7.2.2 (ouverture) « Move the Gig(s) to your Gig area. » | 14 |
-| `name` | 1 | 0 | 3.9 (titre) « NAME » | 11 |
-| `pay` | 3 | 0 | 11.8 (titre) « PAY »<br>11.8.1 (guillemets) « “Pay” is a game action in which you spend a number of Eddies and/or Legends in the Legends area equal to a co… »<br>10.20.4 (ouverture) « Pay all activation costs in the order they appear. When you do, any effects triggered by the activation becom… » | 31 |
-| `play` | 27 | 13 | 8.13 (titre) « PLAY A CARD »<br>11.4 (titre) « PLAY »<br>11.20 (titre) « PLAY »<br>4.6 (ouverture) « To play a Unit, reveal the card to your Rival, pay its cost, and place it ready in the field area. »<br>4.10 (ouverture) « To play a Gear, reveal the card to your Rival, pay its cost, and equip it to a friendly Unit or friendly face… »<br>4.14 (ouverture) « To play a Program, reveal the card to your Rival, pay its cost, resolve its effect(s), and immediately move i… »<br>5.6.2 (ouverture) « Play a card by paying its cost and placing it ready on the field. »<br>7.1 (ouverture) « To play a game of Cyberpunk TCG, you must bring these items to the table: a 6-set of polyhedral dice, a legal… »<br>11.1.1.1 (ouverture) « To play a card, you must pay its cost value in the top left corner of the card. See Cost Value. »<br>11.4.1 (ouverture) « To play a card, reveal it, pay its cost, and then follow the rules for playing that specific card type detail… » | 40 |
-| `ready` | 16 | 14 | 3.5 (guillemets) « “Ready” refers to cards oriented in the vertical position, upright relative to you. »<br>3.8 (ouverture) « To ready a spent card, turn it 90° until it is fully vertical and upright. »<br>8.6.3 (ouverture) « Ready all spent cards in your Legends area, Field, and Eddies area. » | 15 |
+| `move` | 1 | 1 | 11.9.6 (guillemets) « "Move" is a game action in which you unequip a Gear from the Unit or Legend it’s equipped to and equip it to … »<br>11.5.1.6.1 (ouverture) « Move all chosen Gigs from the rival Gig area to the friendly Gig area at the same time. » | 13 |
+| `name` | 1 | 0 | 3.9 (titre) « NAME » | 13 |
+| `pay` | 3 | 0 | 11.11 (titre) « PAY »<br>11.11.1 (guillemets) « “Pay” is a game action in which you spend a number of Eddies and/or Legends in the Legends area equal to a co… »<br>10.20.4 (ouverture) « Pay all activation costs in the order they appear. When you do, any effects triggered by the activation becom… » | 32 |
+| `play` | 27 | 13 | 8.13 (titre) « PLAY A CARD »<br>11.7 (titre) « PLAY »<br>11.24 (titre) « PLAY »<br>4.6 (ouverture) « To play a Unit, reveal the card to your Rival, pay its cost, and place it ready in the field area. »<br>4.10 (ouverture) « To play a Gear, reveal the card to your Rival, pay its cost, and equip it to a friendly Unit or friendly face… »<br>4.14 (ouverture) « To play a Program, reveal the card to your Rival, pay its cost, resolve its effect(s), and immediately move i… »<br>5.6.2 (ouverture) « Play a card by paying its cost and placing it ready on the field. »<br>7.1 (ouverture) « To play a game of Cyberpunk TCG, you must bring these items to the table: a 6-set of polyhedral dice, a legal… »<br>11.1.1.1 (ouverture) « To play a card, you must pay its cost value in the top left corner of the card. See 3.11 Cost Value. »<br>11.7.1 (ouverture) « To play a card, reveal it, pay its cost, and then follow the rules for playing that specific card type detail… » | 45 |
+| `ready` | 16 | 14 | 3.5 (guillemets) « “Ready” refers to cards oriented in the vertical position, upright relative to you. »<br>3.8 (ouverture) « To ready a spent card, turn it 90° until it is fully vertical and upright. »<br>8.6.3 (ouverture) « Ready all spent cards in your Legends area, Field, and Eddies area. » | 14 |
 | `reroll` | 1 | 1 | aucune | 0 |
 | `return` | 1 | 1 | 7.9.3.2 (ouverture) « Return your full opening hand to your deck, then shuffle the deck via the same method you used in {7.6}. » | 5 |
-| `reveal` | 7 | 7 | 11.14 (titre) « REVEAL »<br>11.14.1 (guillemets) « "Reveal" is a game action in which you show designated cards to your Rival. » | 14 |
+| `reveal` | 7 | 7 | 11.18 (titre) « REVEAL »<br>11.18.1 (guillemets) « "Reveal" is a game action in which you show designated cards to your Rival. » | 15 |
 | `roll` | 2 | 0 | 8.6.5.2 (ouverture) « Roll the chosen Gig. The top face when it stops rolling is its value. » | 7 |
-| `search` | 6 | 6 | 11.13 (titre) « SEARCH »<br>11.13.1 (guillemets) « “Search” is a game action in which you look at a designated amount of cards. »<br>11.13.1.1 (guillemets) « When an effect says “Search X” (where X is a number), look at X number of cards from the top of your deck. »<br>11.13.2 (guillemets) « Once you fulfill any “Search” requirements, if the card does not tell you where to place the cards afterward,… » | 7 |
-| `sell` | 1 | 1 | 3.12 (titre) « SELL TAG »<br>8.11 (titre) « SELL A CARD »<br>11.9 (titre) « SELL »<br>11.9.1 (guillemets) « “Sell” is a game action in which you turn a card into an Eddie by revealing it to your Rival and placing it f… »<br>11.9.2.2 (guillemets) « An effect that says to “Sell” does count as a player’s “Sell A Card” Main phase action. »<br>5.8.2 (ouverture) « Sell a card to add it to your Eddies area. See Sell. » | 14 |
-| `set` | 2 | 1 | 3.14 (titre) « SET INFORMATION »<br>6.4.3 (guillemets) « “Set” a Gig by adjusting it to a specific value. » | 5 |
+| `search` | 6 | 6 | 11.17 (titre) « SEARCH »<br>11.17.1 (guillemets) « “Search” is a game action in which you look at a designated amount of cards. »<br>11.17.1.1 (guillemets) « When an effect says “Search X” (where X is a number), look at X number of cards from the top of your deck. »<br>11.17.2 (guillemets) « Once you fulfill any “Search” requirements, if the card does not tell you where to place the cards afterward,… » | 7 |
+| `sell` | 1 | 1 | 3.12 (titre) « SELL TAG »<br>8.11 (titre) « SELL FOR TURN »<br>11.12 (titre) « SELL »<br>11.12.1 (guillemets) « “Sell” is a game action in which you turn a card into an Eddie by placing it face-down in the Eddies area. »<br>11.12.2.2 (guillemets) « An effect that says to “Sell” does not count as a player’s “Sell A Card” Main phase action. »<br>5.8.2 (ouverture) « Sell a card to add it to your Eddies area. See 11.12 Sell. » | 13 |
+| `set` | 2 | 1 | 3.14 (titre) « SET INFORMATION »<br>6.5 (guillemets) « “Set” a Gig by changing its face a specific value. » | 5 |
 | `share` | 1 | 0 | aucune | 0 |
-| `spend` | 13 | 6 | 11.15 (titre) « (SPEND ICON) »<br>3.7 (ouverture) « To spend a ready card, turn it 90° until it is fully horizontal. »<br>5.8.1.3 (ouverture) « Spend one (1) Eddie to pay 1 €$ toward a cost. »<br>9.3.3 (ouverture) « Spend the friendly Unit. » | 15 |
-| `steal` | 17 | 1 | 6.7 (ouverture) « To steal a Gig is to take control of a rival Gig, such that it becomes a friendly Gig. »<br>9.23.5.1 (ouverture) « To steal the Gig(s), move all chosen Gigs from the defending Gig area to the attacking Gig area at the same t… » | 24 |
-| `swap` | 3 | 1 | 6.6 (ouverture) « To swap a Gig is to choose a friendly Gig die and a rival Gig die, then move the friendly Gig die to the riva… » | 3 |
-| `trash` | 10 | 8 | 5.9 (titre) « TRASH AREA »<br>11.7 (titre) « TRASH »<br>11.7.1 (guillemets) « When used as a location, “trash” refers to the “Trash area” of the game board. See Trash Area. »<br>11.7.2 (guillemets) « When used as an instruction, “trash” refers to the game action in which you reveal the top card of your deck … »<br>11.7.2.1 (guillemets) « When an effect says “trash X” (where X is a number), take the Trash action X number of times. Literally, mean… »<br>11.7.2.1.1 (guillemets) « When you “trash X,” trash each card individually. Do not place multiple cards into your trash at once. » | 15 |
+| `spend` | 13 | 6 | 11.19 (titre) « (SPEND ICON) »<br>3.7 (ouverture) « To spend a ready card, turn it 90° until it is fully horizontal. »<br>5.8.1.3 (ouverture) « Spend one (1) Eddie to pay 1 €$ toward a cost. »<br>9.3.3 (ouverture) « Spend the friendly Unit. » | 19 |
+| `steal` | 17 | 1 | 11.5 (titre) « STEAL »<br>11.5.1 (guillemets) « “Steal” is a game process in which you take control of one or more rival Gigs, such that they become friendly… »<br>6.8 (ouverture) « To steal a Gig is to take control of a rival Gig, such that it becomes a friendly Gig. See 11.5 Steal. » | 21 |
+| `swap` | 3 | 1 | 6.7 (ouverture) « To swap a Gig is to choose a friendly Gig die and a rival Gig die, then move the friendly Gig die to the riva… » | 3 |
+| `trash` | 10 | 8 | 5.9 (titre) « TRASH AREA »<br>11.10 (titre) « TRASH »<br>11.10.1 (guillemets) « When used as a location, “trash” refers to the “Trash area” of the game board. See 5.9 Trash Area. »<br>11.10.2 (guillemets) « When used as an instruction, “trash” refers to the game action in which you reveal the top card of your deck … »<br>11.10.2.1 (guillemets) « When an effect says “trash X” (where X is a number), take the Trash action X number of times. Literally, mean… »<br>11.10.2.1.1 (guillemets) « When you “trash X,” trash each card individually. Do not place multiple cards into your trash at once. » | 20 |
 | `use` | 5 | 0 | aucune | 11 |
 | `win a fight` | 4 | 0 | aucune | 10 |
 

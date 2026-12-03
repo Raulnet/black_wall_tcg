@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """L'index du règlement Cyberpunk TCG, éprouvé sur le DOCUMENT RÉEL et sur des cas montés à la main.
 
-Les comptes ci-dessous sont une **mesure** du document (2026-09-13) et non un seuil : ils bougeront
+Les comptes ci-dessous sont une **mesure** du document (révision « NOV 17, 2026 », remesurée le
+2026-12-03 par cyberpunk E0/1.1) et non un seuil : ils bougeront
 à la révision suivante, et c'est exactement ce qu'un test doit faire remarquer — un index dérivé
 qui change sans qu'on l'ait demandé est un document qui a bougé.
 
@@ -49,51 +50,50 @@ class DocumentTest(unittest.TestCase):
         self.assertEqual(['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11'],
                          [node.number for node in self.kinds('chapter')])
 
-    def test_ninety_five_subtitles_fifty_six_numbered_and_thirty_nine_bare(self):
-        """56 numérotés et 39 nus, et le 56e est `DEFEATED 11.19`.
+    def test_a_hundred_and_two_subtitles_sixty_one_numbered_and_forty_one_bare(self):
+        """61 numérotés et 41 nus (la révision « SEP 1 » en portait 56 et 39).
 
-        Le cadrage avait mesuré « 55 numérotés, 40 nus » AVANT d'écrire la grammaire du numéro
-        écrit après le titre ; c'est la grammaire qui décide du compte, et elle range
-        `DEFEATED 11.19` avec les numérotés — en publiant l'anomalie à côté.
+        Les huit sous-titres du glossaire qui ne sont qu'une icône (`11.22 CALL` … `11.30 QUICK`)
+        tiennent leur titre du texte alternatif du PDF, lu par la conversion.
         """
         subtitles = self.kinds('subtitle')
-        self.assertEqual(95, len(subtitles))
-        self.assertEqual(56, sum(1 for node in subtitles if node.number))
-        self.assertEqual(39, sum(1 for node in subtitles if not node.number))
+        self.assertEqual(102, len(subtitles))
+        self.assertEqual(61, sum(1 for node in subtitles if node.number))
+        self.assertEqual(41, sum(1 for node in subtitles if not node.number))
 
-    def test_six_hundred_and_three_rules_without_a_duplicate(self):
+    def test_six_hundred_and_nineteen_rules_without_a_duplicate(self):
         rules = self.kinds('rule')
-        self.assertEqual(603, len(rules))
+        self.assertEqual(619, len(rules))
         numbers = [node.number for node in rules]
         self.assertEqual(len(numbers), len(set(numbers)), 'un numéro EST une identité')
 
     def test_the_revision_is_read_and_is_not_a_chapter(self):
-        """`## SEP 1, 2026` est au même rang que les chapitres, et le document n'a aucun
-        `Last Updated:`."""
+        """`## NOV 17, 2026` est au même rang que les chapitres, et le document n'a aucun
+        `Last Updated:` — la conversion y pose la date que le PDF imprime sous `LAST UPDATED`."""
         text = index_rulebook.read(RULEBOOK)
-        self.assertEqual('SEP 1, 2026', index_rulebook.revision(text))
-        self.assertNotIn('SEP 1, 2026', [node.title for node in self.kinds('chapter')])
+        self.assertEqual('NOV 17, 2026', index_rulebook.revision(text))
+        self.assertNotIn('NOV 17, 2026', [node.title for node in self.kinds('chapter')])
 
-    def test_the_glossary_is_five_groups_and_twenty_four_terms(self):
+    def test_the_glossary_is_five_groups_and_twenty_eight_terms(self):
         self.assertEqual(
             ['GENERAL TERMS', 'GAME ACTIONS', 'ACTIVATION SHORTHAND', 'TRIGGER KEYWORDS',
              'EFFECT KEYWORDS'],
             list(self.tables['terms']),
             "l'ordre du document, jamais l'alphabet")
-        self.assertEqual(24, sum(len(rows) for rows in self.tables['terms'].values()))
+        self.assertEqual(28, sum(len(rows) for rows in self.tables['terms'].values()))
 
-    def test_11_17_and_11_22_are_rules_and_no_subtitle_carries_them(self):
-        """Le quatrième défaut du cadrage, VÉRIFIÉ dans les règles et non supposé.
+    def test_11_21_and_11_26_are_rules_and_no_subtitle_carries_them(self):
+        """VÉRIFIÉ dans les règles et non supposé (`11.17` et `11.22` à la révision « SEP 1 »).
 
-        `TRIGGER KEYWORDS` et `EFFECT KEYWORDS` sont des groupes nus, donc `11.17` et `11.22`
+        `TRIGGER KEYWORDS` et `EFFECT KEYWORDS` sont des groupes nus, donc `11.21` et `11.26`
         n'apparaissent dans aucun sous-titre — mais ils existent bel et bien comme règles, posées
         juste sous leur groupe. Rien ne manque au document : c'est sa façon d'introduire un groupe.
         """
         numbers = {node.number for node in self.kinds('rule')}
-        self.assertIn('11.17', numbers)
-        self.assertIn('11.22', numbers)
-        self.assertNotIn('11.17', {node.number for node in self.kinds('subtitle')})
-        self.assertNotIn('11.22', {node.number for node in self.kinds('subtitle')})
+        self.assertIn('11.21', numbers)
+        self.assertIn('11.26', numbers)
+        self.assertNotIn('11.21', {node.number for node in self.kinds('subtitle')})
+        self.assertNotIn('11.26', {node.number for node in self.kinds('subtitle')})
 
     def test_the_terms_chapter_is_found_by_its_title_and_never_by_its_number(self):
         """La stance de l'ancre `--actions-section` de l'autre règlement : un numéro de chapitre
@@ -120,22 +120,22 @@ class DescriptionTest(unittest.TestCase):
     """Une description est une CITATION tronquée, et un titre sans règle le DIT."""
 
     def test_a_bare_subtitle_without_any_rule_says_so(self):
-        """Cinq sous-titres du document n'ont aucune règle avant le suivant, plus trois groupes.
+        """`CARD DATA` est suivi directement de `3.9 NAME` : il n'a aucune règle à lui.
 
-        Emprunter la description du voisin fabriquerait un fait : les 1.13-1.17 vivent sous
-        `RESOLVE AS MUCH AS POSSIBLE` et non sous `LOSE CONDITIONS`, qui les précède.
+        Emprunter la description du voisin fabriquerait un fait. La révision « SEP 1 » en portait
+        cinq, nés de sa conversion (`LOSE CONDITIONS` posé AVANT les règles de son voisin) ; la
+        conversion du PDF range chaque sous-titre à sa place.
         """
         built = tables()
         without = [row['title'] for row in built['bare']
                    if row['description'] == index_rulebook.NO_RULE]
-        self.assertIn('LOSE CONDITIONS', without)
-        self.assertEqual(5, len(without))
+        self.assertEqual(['CARD DATA'], without)
 
     def test_a_chapter_that_opens_on_a_subtitle_has_no_description_of_its_own(self):
         built = tables()
         empty = [row['number'] for row in built['chapters']
                  if row['description'] == index_rulebook.NO_RULE]
-        self.assertEqual(['04', '05', '08', '11'], empty)
+        self.assertEqual(['01', '02', '03', '04', '05', '07', '08', '11'], empty)
 
     def test_truncation_cuts_on_a_word_boundary_and_says_the_rest_exists(self):
         self.assertEqual('un deux…', index_rulebook.truncate('un deux trois', 9))
@@ -169,9 +169,11 @@ class SubtitleGrammarTest(unittest.TestCase):
 class AnomalyTest(unittest.TestCase):
     """Ce que la conversion a abîmé est PUBLIÉ, jamais corrigé."""
 
-    def test_the_document_carries_fourteen_anomalies(self):
+    def test_the_document_carries_five_anomalies(self):
+        """Les cinq phrases SANS numéro sous `8.11` … `8.15` : imprimées ainsi par le PDF."""
         built = tables()
-        self.assertEqual(14, len(built['anomalies']))
+        self.assertEqual(['prose hors EXAMPLE/TIP'] * 5,
+                         [row['reason'] for row in built['anomalies']])
 
     def test_a_rule_whose_head_segment_leaves_its_chapter_is_an_anomaly(self):
         parsed = index_rulebook.parse('## 03 CARD INFORMATION\n\n4.1 A Legend is a card.\n')
@@ -193,48 +195,71 @@ class AnomalyTest(unittest.TestCase):
 
 
 class ReferenceTest(unittest.TestCase):
-    """Les renvois PAR NOM — la table que l'index de l'autre règlement n'a pas."""
+    """Les renvois, NUMÉROTÉS ou par nom — la table que l'index de l'autre règlement n'a pas."""
 
     @classmethod
     def setUpClass(cls):
         cls.resolved, cls.unresolved = index_rulebook.references(nodes())
 
-    def test_sixty_three_references_fifty_seven_resolved(self):
-        self.assertEqual(63, len(self.resolved) + len(self.unresolved))
-        self.assertEqual(57, len(self.resolved))
-        self.assertEqual(6, len(self.unresolved))
+    def test_seventy_references_all_resolved(self):
+        """70 renvois, tous résolus (la révision « SEP 1 » : 63, dont 6 non résolus)."""
+        self.assertEqual(70, len(self.resolved))
+        self.assertEqual([], self.unresolved)
 
-    def test_a_missing_space_around_the_chevron_still_resolves(self):
-        """`GAME OVERVIEW >Lose Conditions` : une espace perdue à la conversion n'est pas une
-        information, donc le chemin se lit. Ce qui reste strict est le NOM."""
-        row = next(r for r in self.resolved if r['target'] == 'GAME OVERVIEW >Lose Conditions')
-        self.assertEqual('LOSE CONDITIONS', row['title'])
+    def test_a_numbered_reference_resolves_by_its_number(self):
+        draw = next(row for row in self.resolved if row['from'] == '1.14.1')
+        self.assertEqual(('11.8 Draw', '11.8', 'DRAW'),
+                         (draw['target'], draw['number'], draw['title']))
+
+    def test_two_numbered_references_joined_by_and_are_two_references(self):
+        targets = [row['target'] for row in self.resolved if row['from'] == '3.11.1']
+        self.assertEqual(['11.11 Pay', '11.20 X €$'], targets)
+
+    def test_a_chapter_is_cited_without_its_leading_zero_and_a_path_resolves_within_it(self):
+        row = next(r for r in self.resolved
+                   if r['target'] == '9 ATTACK, FIGHT, AND STEAL > Ending an Attack')
+        self.assertEqual('ENDING AN ATTACK', row['title'])
+
+    def test_a_bare_name_still_resolves_to_the_subtitle_that_carries_it(self):
+        row = next(r for r in self.resolved if r['target'] == 'Ending an Attack')
+        self.assertEqual('ENDING AN ATTACK', row['title'])
+
+
+class ReferenceGrammarTest(unittest.TestCase):
+    """Ce qui ne tombe pas juste est LISTÉ avec son motif, jamais deviné — monté à la main."""
+
+    DOCUMENT = ('## 08 TURN ORDER\n\n##### 8.12 CALL A LEGEND\n\n8.12.1 Once per turn.\n\n'
+                '## 11 TERMS\n\n##### GAME ACTIONS\n\n##### 11.14 CALL A LEGEND\n\n'
+                '11.14.1 See 11.14 Call a Legend. See 11.14 Draw. See 11.99 Draw. '
+                'See Call a Legend. See TERMS > Game Actions. See TERMS >Game Actions. '
+                'See TERMS > Gear.\n')
+
+    def setUp(self):
+        self.resolved, self.unresolved = index_rulebook.references(
+            index_rulebook.parse(self.DOCUMENT))
+
+    def reason(self, target):
+        return next(row['reason'] for row in self.unresolved if row['target'] == target)
+
+    def test_a_number_and_a_name_that_disagree_are_left_unresolved(self):
+        self.assertEqual('le numéro 11.14 porte « CALL A LEGEND »', self.reason('11.14 Draw'))
+
+    def test_an_unknown_number_is_left_unresolved(self):
+        self.assertEqual('aucun chapitre ni sous-titre de ce numéro', self.reason('11.99 Draw'))
 
     def test_a_name_that_two_chapters_carry_is_left_unresolved(self):
         """`Call a Legend` est un sous-titre du chapitre 08 ET du chapitre 11 : en choisir un
-        serait deviner, donc le renvoi est publié non résolu."""
-        self.assertIn('Call a Legend', [row['target'] for row in self.unresolved])
+        serait deviner. Son numéro, lui, le désigne sans ambiguïté."""
+        self.assertEqual('nom porté par plusieurs titres', self.reason('Call a Legend'))
+        self.assertIn('11.14 Call a Legend', [row['target'] for row in self.resolved])
 
-    def test_a_bare_name_resolves_to_the_subtitle_that_carries_it(self):
-        sell = next(row for row in self.resolved if row['target'] == 'Sell')
-        self.assertEqual('11.9', sell['number'])
-        self.assertEqual('SELL', sell['title'])
-
-    def test_a_path_resolves_within_its_chapter(self):
-        row = next(r for r in self.resolved
-                   if r['target'] == 'ATTACK, FIGHT, AND STEAL > Ending an Attack')
-        self.assertEqual('ENDING AN ATTACK', row['title'])
-
-    def test_a_reference_that_misses_is_listed_and_never_guessed(self):
-        """Aucune souplesse : `Valid & Invalid Effects` ne trouve pas `VALID AND INVALID EFFECTS`,
-        et `CARD TYPES > Gear` ne trouve pas `GEARS`.
-
-        Les résoudre approximativement cacherait deux défauts du document au lieu de les nommer.
-        """
-        targets = [row['target'] for row in self.unresolved]
-        self.assertIn('EFFECTS > Valid & Invalid Effects', targets)
-        self.assertIn('CARD TYPES > Gear', targets)
-        self.assertIn('Pay and X €$', targets)
+    def test_a_missing_space_around_the_chevron_still_resolves(self):
+        """Une espace perdue n'est pas une information ; ce qui reste strict est le NOM."""
+        self.assertEqual(['TERMS > Game Actions', 'TERMS >Game Actions'],
+                         [row['target'] for row in self.resolved
+                          if row['target'].startswith('TERMS')])
+        self.assertEqual('aucun sous-titre de ce nom dans ce chapitre',
+                         self.reason('TERMS > Gear'))
 
 
 class OutputTest(unittest.TestCase):

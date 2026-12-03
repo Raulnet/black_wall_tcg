@@ -44,7 +44,7 @@ class DocumentTest(unittest.TestCase):
         landed = [line for content in self.files.values()
                   for line in content.split('\n')
                   if split_rulebook.RULE.match(line.strip())]
-        self.assertEqual(603, len(numbered))
+        self.assertEqual(619, len(numbered))
         self.assertEqual(sorted(numbered), sorted(line.strip() for line in landed))
 
     def test_the_body_is_verbatim(self):
@@ -56,7 +56,7 @@ class DocumentTest(unittest.TestCase):
 
     def test_the_header_is_four_lines_and_carries_the_revision(self):
         lines = self.files['01-game-overview.md'].split('\n')
-        self.assertIn('révision `SEP 1, 2026`', lines[0])
+        self.assertIn('révision `NOV 17, 2026`', lines[0])
         self.assertIn('Chapitre `01`', lines[1])
         self.assertIn(COMMAND, lines[2])
         self.assertEqual('', lines[3])

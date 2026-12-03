@@ -4,8 +4,8 @@
 # porte que le CONTRAT : il résout `tools/rules/$(GAME)/rules.mk` et ne nomme aucun jeu.
 #
 # **Elle ne ressemble PAS à celle de Riftbound, et c'est la raison du découpage**
-# ([ADR 0064](../../../docs/adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md)) — DEUX
-# dérivés et TROIS gardes, là où l'autre en a trois et cinq :
+# ([ADR 0064](../../../docs/adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md)) — TROIS
+# dérivés (le markdown converti du PDF, l'index, les chapitres) et QUATRE gardes :
 #
 #   - **pas de recensement** (`cite-rulebook`) : rien dans `src/` ne cite un numéro Cyberpunk. Le
 #     plugin est « Règlement seul » (`.agent/plugin.md`), aucune règle n'est implémentée, donc un
@@ -13,44 +13,62 @@
 #   - **pas de normalisation** (`normalize-rulebook`) : « une règle = une ligne » n'est pas la forme
 #     de ce document — ses blocs `EXAMPLE:` tiennent sur trois lignes, entre deux règles. Le garde
 #     de forme y est la table des **anomalies** que l'index publie, et non un refus ;
-#   - **pas de `diff`, pas d'`impact`, pas de `convert`** : aucune seconde révision n'existe, donc
-#     rien à comparer, et rien ne cite un numéro donc rien à croiser. Le jour où un PDF suivant
-#     arrivera, ils s'écriront **ici** et n'importeront rien de l'autre plugin.
+#   - **pas d'`impact`** : rien ne cite un numéro, donc rien à croiser avec un diff ;
+#   - **une conversion** (`convert-rulebook.py`, depuis la révision « NOV 17, 2026 ») : le PDF suivi
+#     est la source, le markdown en DÉRIVE. Elle lit le PDF par `pdftotext` et `pdfinfo` (poppler,
+#     sur l'hôte) ; sans eux, elle est sautée et le dit, les deux autres dérivés restant vérifiés.
 #
 # Les chemins y sont relatifs à la RACINE du dépôt : `make -f` ne change pas de répertoire.
 .PHONY: rules-index rules-check
 
+CYBERPUNK_RULEBOOK_PDF ?= src/Plugin/CyberpunkTCG/document/RULECyberpunkTCG_EN_2026-11-17.pdf
 CYBERPUNK_RULEBOOK ?= src/Plugin/CyberpunkTCG/document/RULE_Cyberpunk_TCG_EN_2026.md
 CYBERPUNK_RULES_INDEX ?= src/Plugin/CyberpunkTCG/document/RULES_INDEX.md
 CYBERPUNK_RULES_INDEX_TITLE ?= Index du règlement Cyberpunk TCG
 CYBERPUNK_RULES_SECTIONS ?= src/Plugin/CyberpunkTCG/document/sections
+CYBERPUNK_POPPLER := $(and $(shell command -v pdftotext 2>/dev/null),$(shell command -v pdfinfo 2>/dev/null))
 
-## rules-index: Regenerate the index and the per-chapter split
+## rules-index: Convert the PDF, then regenerate the index and the per-chapter split
 #
-# Les deux dérivés sont sous la même cible parce qu'ils dérivent du MÊME document et se périment
-# ensemble : un règlement installé sans régénérer l'un des deux laisse un fichier suivi décrire une
-# révision qui n'existe plus.
+# Les trois dérivés sont sous la même cible parce qu'ils dérivent du MÊME document et se périment
+# ensemble : un règlement installé sans régénérer l'un d'eux laisse un fichier suivi décrire une
+# révision qui n'existe plus. La conversion passe la première : l'index lit ce qu'elle écrit.
 rules-index:
+ifeq ($(CYBERPUNK_POPPLER),)
+	@echo "cyberpunk : pdftotext/pdfinfo absents — la conversion du PDF n'est pas rejouée."
+else
+	@python3 tools/rules/cyberpunk/convert-rulebook.py $(CYBERPUNK_RULEBOOK_PDF) \
+		--output $(CYBERPUNK_RULEBOOK) --write
+endif
 	@python3 tools/rules/cyberpunk/index-rulebook.py $(CYBERPUNK_RULEBOOK) \
 		--output $(CYBERPUNK_RULES_INDEX) --title "$(CYBERPUNK_RULES_INDEX_TITLE)" --write
 	@python3 tools/rules/cyberpunk/split-rulebook.py $(CYBERPUNK_RULEBOOK) \
 		--output $(CYBERPUNK_RULES_SECTIONS) --write
 
-## rules-check: The three guards — index, chapters, and the tools' tests
+## rules-check: The four guards — conversion, index, chapters, and the tools' tests
 #
+#   convert-rulebook --check -> le markdown est-il ENCORE la conversion du PDF suivi ? Une retouche
+#                              à la main du document le fait rougir : elle se fait dans le
+#                              convertisseur, nommée, ou pas du tout.
 #   index-rulebook --check  -> l'index correspond-il ENCORE au document ? Un index par numéro de
 #                              règle ne se périme pas en silence, mais il se périme.
 #   split-rulebook --check  -> le découpage aussi, et il pose UNE question de plus : un fichier EN
 #                              TROP, qu'un chapitre retiré du document laisserait derrière lui.
 #   unittest                -> la grammaire lit-elle toujours les mêmes comptes ? Ce sont des
-#                              MESURES du document (11 chapitres, 603 règles, 63 renvois) et pas
+#                              MESURES du document (11 chapitres, 619 règles, 70 renvois) et pas
 #                              des seuils : elles bougeront à la révision suivante, et c'est
 #                              exactement ce qu'un test doit faire remarquer.
 #
-# **`--strict` n'est PAS branché et ne le sera pas** : le document PORTE quatorze anomalies de
-# conversion, publiées dans l'index. Les refuser rendrait cette garde rouge en permanence, pour un
+# **`--strict` n'est PAS branché et ne le sera pas** : le document PORTE des anomalies (cinq
+# phrases sans numéro sous les sous-titres de la phase principale), publiées dans l'index. Les refuser rendrait cette garde rouge en permanence, pour un
 # défaut que le générateur n'a pas le droit de corriger — il lit `document/`, il n'y écrit jamais.
 rules-check:
+ifeq ($(CYBERPUNK_POPPLER),)
+	@echo "cyberpunk : pdftotext/pdfinfo absents — la conversion n'est pas vérifiée (--check sauté)."
+else
+	@python3 tools/rules/cyberpunk/convert-rulebook.py $(CYBERPUNK_RULEBOOK_PDF) \
+		--output $(CYBERPUNK_RULEBOOK) --check
+endif
 	@python3 tools/rules/cyberpunk/index-rulebook.py $(CYBERPUNK_RULEBOOK) \
 		--output $(CYBERPUNK_RULES_INDEX) --title "$(CYBERPUNK_RULES_INDEX_TITLE)" --check
 	@python3 tools/rules/cyberpunk/split-rulebook.py $(CYBERPUNK_RULEBOOK) \

@@ -59,12 +59,19 @@ DOCUMENT_TITLE = re.compile(r'^#\s+([^#].*?)\s*$')
 # index complice.
 PROSE = re.compile(r'^(EXAMPLE|TIP):')
 
-# « *See Sell* », « *See ATTACK, FIGHT, AND STEAL > Ending an Attack* » — les renvois de ce
-# règlement sont PAR NOM et jamais par numéro, ce qui est sa différence la plus coûteuse avec un
-# règlement qui renvoie par numéro : un `grep` sur un numéro ne les trouve pas, et une
-# renumérotation ne les casse pas non plus. La borne est le point — un titre peut porter des
-# virgules (`ATTACK, FIGHT, AND STEAL`) et un `&`, jamais un point.
-SEE = re.compile(r'\bSee\s+([^.]+?)\s*(?=\.|$)')
+# « *See 11.8 Draw* », « *See 9 ATTACK, FIGHT, AND STEAL > Ending an Attack* » — un renvoi de
+# ce règlement porte le NUMÉRO de sa cible SUIVI DE SON NOM (révision « NOV 17, 2026 ») ; quelques
+# renvois restent par nom seul (« *See Ending an Attack* »), la forme de la révision précédente.
+# La borne est le point qui n'est pas DANS un numéro — un titre peut porter des virgules
+# (`ATTACK, FIGHT, AND STEAL`) et un `&`, jamais un point.
+SEE = re.compile(r'\bSee\s+((?:\d+(?:\.\d+)+|[^.])+?)\s*(?=\.(?!\d)|$)')
+
+# `11.11 Pay and 11.20 X €$` — deux renvois numérotés dans un seul « See ». Coupé sur un `and`
+# SUIVI D'UN NUMÉRO, et seulement là : chaque moitié porte son numéro, rien n'est deviné.
+SEE_AND = re.compile(r'\s+and\s+(?=\d)')
+
+# Le numéro en tête d'un renvoi : `11.8 Draw`, `10 EFFECTS`.
+NUMBERED_TARGET = re.compile(r'^(\d+(?:\.\d+)*)\s+(.+)$')
 
 # Le séparateur d'un chemin de renvoi : `EFFECTS > Activated Effects`, et jusqu'à trois segments
 # (`TERMS > Game Actions > Call a Legend`), le premier étant un chapitre et les suivants des
@@ -246,33 +253,67 @@ def describe(nodes: list[Node], index: int, width: int, by_number: dict[str, Nod
 
 
 def resolve(target: str, chapters: dict[str, Node],
-            subtitles: dict[tuple[str, str], Node]) -> Node | None:
-    """Le titre que désigne un renvoi, ou `None` — lu SANS aucune souplesse.
+            subtitles: dict[tuple[str, str], Node],
+            numbers: dict[str, Node] | None = None) -> tuple[Node | None, str]:
+    """Le titre que désigne un renvoi et `''`, ou `None` et le motif — lu SANS aucune souplesse.
 
     Ni pluriel, ni synonyme, ni `&` pour `and` : un renvoi qui ne tombe pas juste est un défaut
     du document, et le résoudre approximativement le cacherait. Les non résolus sont publiés.
+
+    Un renvoi NUMÉROTÉ (`11.8 Draw`) se résout par son numéro, et son nom doit être le titre que
+    ce numéro porte : un numéro et un nom en désaccord ne se résolvent pas, puisque choisir l'un
+    des deux serait deviner.
     """
+    numbered = NUMBERED_TARGET.match(target)
+    if numbered is not None and numbers is not None:
+        return resolve_numbered(numbered.group(1), numbered.group(2), subtitles, numbers)
+
     segments = [normalise(part) for part in PATH.split(target)]
 
     if len(segments) == 1:
         key = segments[0]
         if key in chapters:
-            return chapters[key]
+            return chapters[key], ''
         matches = [node for (chapter, title), node in subtitles.items() if title == key]
+        if len(matches) > 1:
+            return None, 'nom porté par plusieurs titres'
 
-        return matches[0] if len(matches) == 1 else None
+        return (matches[0], '') if matches else (None, 'aucun titre de ce nom')
 
     chapter = chapters.get(segments[0])
     if chapter is None:
-        return None
+        return None, 'aucun chapitre de ce nom'
 
-    found = None
-    for segment in segments[1:]:
+    return within(chapter, segments[1:], subtitles)
+
+
+def within(chapter: Node, segments: list[str],
+           subtitles: dict[tuple[str, str], Node]) -> tuple[Node | None, str]:
+    """Le dernier segment d'un chemin `CHAPITRE > Sous-titre`, cherché dans CE chapitre."""
+    found = chapter
+    for segment in segments:
         found = subtitles.get((chapter.number, segment))
         if found is None:
-            return None
+            return None, 'aucun sous-titre de ce nom dans ce chapitre'
 
-    return found
+    return found, ''
+
+
+def resolve_numbered(number: str, path: str, subtitles: dict[tuple[str, str], Node],
+                     numbers: dict[str, Node]) -> tuple[Node | None, str]:
+    """`11.8 Draw`, `10 EFFECTS > Pending Resolution` : le numéro désigne, le nom confirme."""
+    segments = [normalise(part) for part in PATH.split(path)]
+    node = numbers.get(number)
+    if node is None:
+        return None, 'aucun chapitre ni sous-titre de ce numéro'
+    if normalise(node.title) != segments[0]:
+        return None, f'le numéro {number} porte « {node.title} »'
+    if len(segments) == 1:
+        return node, ''
+    if node.kind != 'chapter':
+        return None, 'un chemin sous un sous-titre'
+
+    return within(node, segments[1:], subtitles)
 
 
 def normalise(title: str) -> str:
@@ -292,6 +333,9 @@ def references(nodes: list[Node]) -> tuple[list[dict], list[dict]]:
     for node in nodes:
         if node.kind == 'subtitle' and node.chapter is not None:
             subtitles.setdefault((node.chapter.number, normalise(node.title)), node)
+    # Un chapitre se cite sans son zéro (`See 10 EFFECTS`, `See 1 GAME OVERVIEW`).
+    numbers = {node.number.lstrip('0'): node for node in nodes if node.kind == 'chapter'}
+    numbers.update({node.number: node for node in nodes if node.kind == 'subtitle' and node.number})
 
     resolved: list[dict] = []
     unresolved: list[dict] = []
@@ -299,18 +343,25 @@ def references(nodes: list[Node]) -> tuple[list[dict], list[dict]]:
         if node.kind != 'rule':
             continue
         for match in SEE.finditer(node.body):
-            target = re.sub(r'\s+', ' ', match.group(1)).strip()
-            found = resolve(target, chapters, subtitles)
-            row = {'from': node.number, 'target': target, 'line': node.line}
-            if found is None:
-                unresolved.append(row)
-            else:
-                row['number'] = found.number
-                row['title'] = found.title
-                row['kind'] = found.kind
-                resolved.append(row)
+            for part in SEE_AND.split(re.sub(r'\s+', ' ', match.group(1)).strip()):
+                row, found = reference(node, part, chapters, subtitles, numbers)
+                (unresolved if found is None else resolved).append(row)
 
     return resolved, unresolved
+
+
+def reference(node: Node, target: str, chapters: dict[str, Node],
+              subtitles: dict[tuple[str, str], Node], numbers: dict[str, Node]) -> tuple:
+    found, reason = resolve(target, chapters, subtitles, numbers)
+    row = {'from': node.number, 'target': target, 'line': node.line}
+    if found is None:
+        row['reason'] = reason
+    else:
+        row['number'] = found.number
+        row['title'] = found.title
+        row['kind'] = found.kind
+
+    return row, found
 
 
 def build(nodes: list[Node], width: int, terms_chapter: str) -> dict:
@@ -440,9 +491,11 @@ def render(tables: dict, source: str, updated: str | None, title: str, command: 
 
     out.append('## Renvois')
     out.append('')
-    out.append('Ce règlement renvoie **par NOM** et jamais par numéro (« *See Sell* », '
-               '« *See EFFECTS > Activated Effects* »). L\'index les résout vers le chapitre ou '
-               'le sous-titre qui porte ce titre ; ce qui ne tombe pas juste est un défaut du '
+    out.append('Ce règlement renvoie par **NUMÉRO SUIVI DU NOM** de la cible (« *See 11.8 Draw* », '
+               '« *See 10 EFFECTS > Activated Effects* »), et parfois par nom seul (« *See Ending an '
+               'Attack* »). L\'index résout un renvoi numéroté par son numéro et exige que le nom soit '
+               'le titre que ce numéro porte ; un renvoi par nom se résout vers le chapitre ou le '
+               'sous-titre qui porte ce titre. Ce qui ne tombe pas juste est un défaut du '
                f'**document** et se lit plus bas. Mesuré : **{len(resolved)} résolus**, '
                f'**{len(unresolved)} non résolus**.')
     out.append('')
@@ -459,8 +512,8 @@ def render(tables: dict, source: str, updated: str | None, title: str, command: 
                'nommer.')
     out.append('')
     out.extend(table(
-        ['Depuis', 'Renvoi', 'Ligne'],
-        [[row['from'], row['target'], str(row['line'])] for row in unresolved],
+        ['Depuis', 'Renvoi', 'Motif', 'Ligne'],
+        [[row['from'], row['target'], row.get('reason', ''), str(row['line'])] for row in unresolved],
     ))
     out.append('')
 
