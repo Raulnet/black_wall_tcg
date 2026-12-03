@@ -9,6 +9,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E0 | le règlement officiel de Cyberpunk TCG est chargé en base par `cyberpunk:rules:import` (câblé dans `make db`), une ligne par numéro, et se consulte par `/rules` et par l'API comme celui de Riftbound et de One Piece. | 0/3 | [README](cyberpunk/E0-reglement/README.md) |
 | E1 | chaque carte de Cyberpunk TCG est une ligne `cards` et sa ligne de plugin (CTI), rattachée à son Set, avec son image, importée de façon idempotente par `make db`. | 4/4 | [README](cyberpunk/E1-corpus/README.md) |
 | E2 | le texte de règle anglais de chaque carte de Cyberpunk TCG est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné, écrit pour ce jeu. | 0/2 | [README](cyberpunk/E2-compilateur/README.md) |
+| E3 | le designer dispose de la liste complète des gestes du plateau de Cyberpunk TCG à animer, avant qu'un plateau ne soit monté. | 0/1 | [README](cyberpunk/E3-plateau/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -27,6 +28,10 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 
 - [ ] [0.1](cyberpunk/E2-compilateur/0.1-le-recensement-des-formes-du-texte-anglais.md) — Le recensement des formes du texte anglais · V0
 - [ ] [1.1](cyberpunk/E2-compilateur/1.1-le-dictionnaire-ferme-des-mots-clefs.md) — Le dictionnaire fermé des mots-clefs · V1
+
+### Cyberpunk — E3 : Plateau
+
+- [ ] [0.1](cyberpunk/E3-plateau/0.1-la-liste-des-actions-du-plateau-a-animer.md) — La liste des actions du plateau à animer · V0
 
 ## ecrans
 
