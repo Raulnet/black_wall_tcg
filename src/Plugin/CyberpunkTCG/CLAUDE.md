@@ -56,9 +56,14 @@ Trois conséquences du règlement à connaître avant de chercher quoi que ce so
 
 ## Chercher une règle
 
-`document/RULE_Cyberpunk_TCG_EN_2026.md` fait **1 005 lignes** (les Comprehensive Rules
-officielles, révision « SEP 1, 2026 ») et **n'est pas auto-chargé** — seuls les douze
-`.agent/*.md` le sont. Le lire en entier coûte **~18 500 tokens** et n'a aucune raison d'être.
+`document/RULE_Cyberpunk_TCG_EN_2026.md` fait **1 042 lignes** (les Comprehensive Rules
+officielles, révision « NOV 17, 2026 ») et **n'est pas auto-chargé** — seuls les douze
+`.agent/*.md` le sont. Le lire en entier coûte **~20 000 tokens** et n'a aucune raison d'être.
+
+**Il est DÉRIVÉ du PDF suivi** (`document/RULECyberpunkTCG_EN_2026-11-17.pdf`) par
+`tools/rules/cyberpunk/convert-rulebook.py` : il ne s'édite jamais à la main, `make rules-check`
+rougit dès qu'il cesse d'être la conversion du PDF ([la
+fiche](../../../docs/tasks/cyberpunk/E0-reglement/1.1-le-reglement-revision-nov-17-2026-remplace-celui-du-sep-1.md)).
 
 **Trois accès, dans cet ordre.**
 
@@ -72,8 +77,8 @@ grep -nE "^1\.10 " document/RULE_Cyberpunk_TCG_EN_2026.md
 (`1.4.1 The Official Rules are…`) et le piège le plus coûteux pour qui vient d'un autre
 règlement : `^1\.10\.` ne rend **rien**, sans la moindre erreur.
 
-**L'ancrage `^` compte tout autant** : sans lui, le motif remonte aussi les renvois — ce document
-renvoie par NOM (« *See Sell* ») mais cite des numéros dans son texte.
+**L'ancrage `^` compte tout autant** : sans lui, le motif remonte aussi les renvois, qui citent le
+numéro de leur cible (« *See 11.8 Draw* »).
 
 Retirer l'espace finale (`grep -nE "^1\.10"`) rend la règle **et toutes ses sous-règles**
 (`1.10.1`), ce qui est souvent ce qu'on veut.
@@ -81,19 +86,18 @@ Retirer l'espace finale (`grep -nE "^1\.10"`) rend la règle **et toutes ses sou
 ### 2. L'index — `document/RULES_INDEX.md`
 
 **Généré, jamais édité à la main** : `make rules-index GAME=cyberpunk` le régénère,
-`make rules-check` rougit quand il cesse de correspondre au document. Six tables, telles qu'elles
-sont **aujourd'hui** (2026-09-13) :
+`make rules-check` rougit quand il cesse de correspondre au document. Six tables :
 
 | Table | Entrées | Ce qu'elle donne |
 |---|---|---|
 | Chapitres | **11** | `01 GAME OVERVIEW` … `11 TERMS` |
-| Sous-titres numérotés | **32** | numéro, titre, chapitre |
-| Sous-titres sans numéro | **34** | titre, chapitre — 39 au document, dont 5 sont les groupes du glossaire |
-| Termes | **24** en **5 groupes** | le glossaire du chapitre 11 |
-| Renvois | **57 résolus / 6 non** | chaque « *See X* » et sa cible |
-| Anomalies | **14** | ce que la grammaire a vu sans pouvoir le ranger |
+| Sous-titres numérotés | **33** | numéro, titre, chapitre |
+| Sous-titres sans numéro | **36** | titre, chapitre — 41 au document, dont 5 sont les groupes du glossaire |
+| Termes | **28** en **5 groupes** | le glossaire du chapitre 11 |
+| Renvois | **70 résolus / 0 non** | chaque « *See X* » et sa cible |
+| Anomalies | **5** | ce que la grammaire a vu sans pouvoir le ranger |
 
-Il coûte ~4 700 tokens : le `grep` ci-dessus reste le premier accès, l'index sert à trouver le
+Il coûte ~5 000 tokens : le `grep` ci-dessus reste le premier accès, l'index sert à trouver le
 **numéro** quand on ne connaît que le mot.
 
 ### 3. `Read` d'un CHAPITRE — `document/sections/`
@@ -105,7 +109,7 @@ ls   document/sections/                     # la table des matières, gratuite
 ```
 
 Onze fichiers, un par chapitre, **verbatim** — le découpage choisit un intervalle de lignes et
-n'en réécrit aucune, donc `grep -nE "^11\.5 "` y est aussi juste que sur le document. Il ne
+n'en réécrit aucune, donc `grep -nE "^11\.8 "` y est aussi juste que sur le document. Il ne
 remplace pas les deux premiers : il sert quand on connaît le **chapitre** sans le numéro, ou
 qu'on veut lire une famille entière.
 
@@ -113,10 +117,10 @@ qu'on veut lire une famille entière.
 
 | | lignes | ~tokens |
 |---|---|---|
-| le document entier | 1 006 | **~18 500** |
-| un chapitre, en médiane | 65 | **~1 300** |
-| le plus gros (`11-terms.md`) | 211 | ~3 600 |
-| le plus petit (`02-golden-rules.md`) | 59 | ~860 |
+| le document entier | 1 042 | **~20 000** |
+| un chapitre, en médiane | 60 | **~1 300** |
+| le plus gros (`11-terms.md`) | 266 | ~5 400 |
+| le plus petit (`02-golden-rules.md`) | 50 | ~880 |
 
 Un `Read` accidentel du document est donc **borné par la structure** plutôt que par une consigne.
 Ne jamais éditer un fichier de section : `make rules-index GAME=cyberpunk` les réécrit, et
@@ -130,41 +134,27 @@ recherche se trompe ici.
 | Convention | Exemple | Ce qu'un `grep` rate |
 |---|---|---|
 | **chapitre** — deux chiffres, une espace | `## 01 GAME OVERVIEW` | `grep "^## 1 "` ne rend rien : le numéro est **rembourré** (`01`), et le premier segment des règles ne l'est pas (`1.10`) |
-| **sous-titre numéroté** (56) | `##### 3.9 NAME` | il n'existe **aucune règle `3.9`** — le sous-titre porte le numéro, les règles commencent à `3.9.1`. Mesuré : **zéro** des 56 sous-titres numérotés a une règle de son propre numéro |
-| **sous-titre nu** (39) | `##### WIN CONDITIONS` | aucun numéro du tout : un `grep` par numéro ne le trouvera jamais. C'est l'index qui le donne |
-| **numéro APRÈS le titre** (1) | `##### DEFEATED 11.19` | un `grep "^##### 11\.19"` ne rend rien |
-| **glossaire en GROUPES** | `##### GAME ACTIONS` puis `##### 11.5 DRAW` | le groupe est un sous-titre nu ; il ne se cherche pas par numéro, et deux de ses cinq groupes ont une règle d'introduction (`11.17`, `11.22`) qu'aucun sous-titre ne porte |
-| **renvois par NOM** | « *See Sell* », « *See EFFECTS > Activated Effects* » | un `grep` sur un numéro ne les trouve **jamais** — et une renumérotation ne les casse pas non plus. La table « Renvois » de l'index les résout |
+| **sous-titre numéroté** (61) | `##### 3.9 NAME` | il n'existe **aucune règle `3.9`** — le sous-titre porte le numéro, les règles commencent à `3.9.1`. Mesuré : **zéro** des 61 sous-titres numérotés a une règle de son propre numéro |
+| **sous-titre nu** (41) | `##### WIN CONDITIONS` | aucun numéro du tout : un `grep` par numéro ne le trouvera jamais. C'est l'index qui le donne |
+| **glossaire en GROUPES** | `##### GAME ACTIONS` puis `##### 11.8 DRAW` | le groupe est un sous-titre nu ; il ne se cherche pas par numéro, et deux de ses cinq groupes ont une règle d'introduction (`11.21`, `11.26`) qu'aucun sous-titre ne porte |
+| **icône** entre accolades | `11.27.1 The {ADRENALINE} keyword…`, `##### 11.27 ADRENALINE` | le PDF imprime une image ; la conversion écrit son texte alternatif, `{ALT}` dans le texte et nu dans un sous-titre qui n'est qu'une icône. `{7.5-7.9}` et `{7.6}` sont, eux, imprimés entre accolades |
+| **renvois NUMÉROTÉS** | « *See 11.8 Draw* », « *See 10 EFFECTS > Activated Effects* » | un chapitre y est cité **sans** son zéro (`See 1 GAME OVERVIEW`, jamais `01`) ; deux renvois restent par nom seul (« *See Ending an Attack* »). La table « Renvois » de l'index les résout par leur numéro et vérifie le nom |
 
-**Les deux rangs `####` et `#####` ne veulent rien dire de différent** : le document mélange les
-deux dans le chapitre 05, et l'index les lit sans distinction.
+Tous les sous-titres sont au rang `#####` : la conversion n'en écrit pas d'autre.
 
-## Les défauts de conversion — à corriger dans le DOCUMENT, jamais dans l'index
+## Ce que l'index publie comme anomalies
 
-Le document est une conversion de PDF déposée par Raulnet. Le générateur **lit** `document/` et
-n'y écrit jamais, donc ce qu'il trouve est **publié** dans la table des anomalies de l'index
-(14 aujourd'hui) plutôt que réparé :
+Le générateur **lit** `document/` et n'y écrit jamais, et le document ne se corrige pas à la main :
+il est la conversion du PDF. Ce que l'index trouve est donc **publié** dans sa table des anomalies
+(5 aujourd'hui) — **cinq phrases sans numéro** sous les sous-titres de la phase principale
+(`8.11 SELL FOR TURN` … `8.15 ATTACK`), imprimées ainsi par le PDF.
 
-1. **un numéro écrit après son titre** — `##### DEFEATED 11.19` ;
-2. **cinq sous-titres nus sans aucune règle** avant le suivant (`LOSE CONDITIONS`,
-   `CARDS CAN BREAK RULES`, `“CAN'T” SUPERSEDES “CAN”`, `PLAYERS ACTIVATE WITH DISCRETION`,
-   `RESPECT YOUR RIVAL`) — les 1.13-1.17 vivent sous `RESOLVE AS MUCH AS POSSIBLE` et non sous
-   `LOSE CONDITIONS`, qui les précède. Trois groupes du glossaire sont dans le même cas ;
-3. **un glyphe d'icône tombé du PDF** (ligne 79, « *A Rival plays a Unit with , which allows
-   it…* »), et **six blocs `EXAMPLE:` dont le corps précède l'étiquette** ;
-4. **`11.17` et `11.22` sont bien des RÈGLES** — vérifié, pas supposé. Ce sont les phrases
-   d'introduction de `TRIGGER KEYWORDS` et `EFFECT KEYWORDS`, deux groupes nus : rien ne manque au
-   document, c'est sa façon d'introduire un groupe.
-
-Six renvois ne se résolvent pas, et ce sont eux aussi des défauts du document : un singulier
-(`CARD TYPES > Gear` pour `GEARS`), une esperluette (`Valid & Invalid Effects`), un mauvais
-chapitre (`GOLDEN RULES > Resolve as Much as Possible`), deux cibles dans un renvoi
-(`Pay and X €$`), un nom que **deux** chapitres portent (`Call a Legend`, 8.12 et 11.11) et un
-titre absent (`Hidden Areas`). L'index ne devine aucun d'eux : un renvoi approximativement résolu
-cacherait le défaut au lieu de le nommer.
-
-**Si le document est corrigé, régénérer** (`make rules-index GAME=cyberpunk`) : l'anomalie
-disparaît d'elle-même de l'index.
+Le texte de la révision porte aussi des défauts que la conversion **garde** : une accolade en trop
+(« *See 10 EFFECTS > Pending Resolution}* », 9.5, résolu puisque la ponctuation ne compte pas), une
+formule recollée à sa règle (« *X = (P / 10) + 1)* », 9.20.1.2), et deux règles qui se
+contredisent sans qu'aucune garde le voie (5.10.1 fait lancer les Gigs « *during you Main Phase* »,
+8.6.5 dans la Start Phase ; 4.5.1 fait entrer une Legend « *in the same orientation* », 5.6.2
+« *ready* »).
 
 ## Ce que cet outillage n'a PAS
 
@@ -174,19 +164,20 @@ auront un occupant :
 
 | Manque | Ce qui le débloquerait |
 |---|---|
-| un **diff** par numéro de règle | une seconde révision du document — il n'y en a qu'une |
-| un **impact** (diff × citations) | les deux moitiés manquent : pas de diff, et rien ne cite |
+| un **impact** (diff × citations) | rien ne cite un numéro de ce règlement |
 | un **recensement des citations** | une première ligne de `src/` qui cite un numéro de ce règlement |
-| une **conversion** scriptée du PDF | un PDF suivant, et quelqu'un pour le reconvertir |
-| une **normalisation** « une règle = une ligne » | rien : ce n'est pas la forme de ce document, ses `EXAMPLE:` tiennent sur trois lignes |
-| un **parseur PHP** et le rebranchement de l'import | un parseur du format officiel — ce que le docblock de la commande nomme depuis le 2026-09-04 |
+| une **normalisation** « une règle = une ligne » | rien : la conversion écrit déjà une entrée par ligne |
+| un **parseur PHP** et le rebranchement de l'import | un parseur du format officiel — ce que le docblock de la commande nomme |
 
 ## Les commandes
 
 ```bash
-make rules-index GAME=cyberpunk    # régénère l'index ET les 11 chapitres
-make rules-check GAME=cyberpunk    # les trois gardes de ce plugin
+make rules-index GAME=cyberpunk    # convertit le PDF, régénère l'index ET les 11 chapitres
+make rules-check GAME=cyberpunk    # les quatre gardes de ce plugin
 make rules-check                   # tous les plugins — la garde d'avant-merge
+
+python3 tools/rules/cyberpunk/convert-rulebook.py document/RULECyberpunkTCG_EN_2026-11-17.pdf --output /tmp/x.md --report
+python3 tools/rules/cyberpunk/diff-rulebook.py ANCIEN.md NOUVEAU.md        # deux révisions, règle par règle
 
 php bin/console cyberpunk:rules:import --dry-run   # DÉBRANCHÉ : 0 règle, voir son docblock
 
@@ -194,6 +185,8 @@ make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/
 php bin/console cyberpunk:ast:census --family=verbs --limit=0   # une famille ; --format=table|json|markdown
 ```
 
-Les deux premières tournent sur l'**HÔTE** — Python 3 standard, aucune dépendance, aucune base,
-aucun conteneur. Le détail de ce que le générateur lit et refuse est dans
-`tools/rules/cyberpunk/README.md`. Le recensement tourne dans le conteneur, sans base ni réseau.
+Les quatre premières tournent sur l'**HÔTE** — Python 3 standard, aucune dépendance, aucune base,
+aucun conteneur ; la conversion lit le PDF par `pdftotext` et `pdfinfo` (poppler), et
+`make rules-*` la saute en le disant s'ils manquent. Le détail de ce que les outils lisent et
+refusent est dans `tools/rules/cyberpunk/README.md`. Le recensement tourne dans le conteneur, sans
+base ni réseau.

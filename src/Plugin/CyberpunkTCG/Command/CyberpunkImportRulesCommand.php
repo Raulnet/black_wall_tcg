@@ -20,11 +20,11 @@ use Symfony\Component\Console\Attribute\AsCommand;
  * 501 rules) and its French twin — an unofficial restatement of the Gameplay Guide, written in
  * the Riftbound Core Rules format on purpose, so that Riftbound's parser read it with no parser
  * of its own. Both documents were replaced by the official Comprehensive Rules
- * (`RULE_Cyberpunk_TCG_EN_2026.md`, revision "SEP 1, 2026", English only), whose numbering is a
+ * (`RULE_Cyberpunk_TCG_EN_2026.md`, revision "NOV 17, 2026", English only), whose numbering is a
  * different format: `1.4.1` and `## 01 GAME OVERVIEW`, no `####` section headings, no
  * `Last Updated:` line.
  *
- * **Measured, `--dry-run`: 0 rules, and all 1 005 lines of the document unclassified.**
+ * **Measured, `--dry-run`: 0 rules, and all 1 042 lines of the document unclassified.**
  * Running this against a database that still holds the old rules would empty them and print
  * `[OK]`. That is why `make rules-import-all` no longer calls it and why the plugin's status is
  * « Règlement seul » in `.agent/plugin.md`: documentation, no rule implemented (decision

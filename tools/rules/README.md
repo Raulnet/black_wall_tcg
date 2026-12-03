@@ -56,10 +56,10 @@ plugin à l'autre, parce que ce n'est pas le même document.
 
 | | Riftbound | Cyberpunk TCG | One Piece |
 |---|---|---|---|
-| dérivés écrits | **3** — index, sections, recensement des citations | **2** — index, chapitres | **3** — le markdown converti du PDF, l'index, les chapitres |
-| gardes posées | **5** | **3** | **4** |
-| ce qu'il a en plus | `diff`, `impact`, `convert`, `normalize` | — | `convert` (PDF → une entrée par ligne, `pdftotext`) |
-| ce qu'il n'a pas | — | recensement (rien dans `src/` ne cite un numéro), normalisation (« une règle = une ligne » n'est pas sa forme) | ni recensement, ni `diff`, ni `impact` (aucune seconde révision, rien dans `src/` ne cite un numéro) |
+| dérivés écrits | **3** — index, sections, recensement des citations | **3** — le markdown converti du PDF, l'index, les chapitres | **3** — le markdown converti du PDF, l'index, les chapitres |
+| gardes posées | **5** | **4** | **4** |
+| ce qu'il a en plus | `diff`, `impact`, `convert`, `normalize` | `convert` (PDF → markdown, `pdftotext` et `pdfinfo`), `diff` (règle par règle, renumérotations suivies) | `convert` (PDF → une entrée par ligne, `pdftotext`) |
+| ce qu'il n'a pas | — | recensement et `impact` (rien dans `src/` ne cite un numéro) | ni recensement, ni `diff`, ni `impact` (aucune seconde révision, rien dans `src/` ne cite un numéro) |
 
 Ce que chaque dossier lit et refuse est dit au plus près de son document : `riftbound/README.md`,
 `cyberpunk/README.md`, et pour One Piece le guide du plugin (`src/Plugin/OnePieceCardGame/CLAUDE.md`) et le docstring de

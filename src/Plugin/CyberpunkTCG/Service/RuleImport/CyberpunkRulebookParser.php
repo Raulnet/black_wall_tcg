@@ -20,22 +20,21 @@ use App\Core\Rule\Import\RulebookParserInterface;
  * The difference between those two answers is the whole reason this file is thirty lines
  * rather than an absent service.
  *
- * **The grammar that would have to be written, measured by task-108 on the document itself:**
+ * **The grammar that would have to be written, measured on the document itself (revision "NOV 17, 2026"):**
  *
  * ```
  * ## 01 GAME OVERVIEW      a chapter — the number carries a leading zero and NO dot,
  *                          and its digits are the first segment of its rules
- * ##### WIN CONDITIONS     a subtitle, `#####` ×85 and `####` ×10 with no difference in
- *                          meaning — 56 numbered, 39 bare
+ * ##### WIN CONDITIONS     a subtitle, `#####` ×102 — 61 numbered (`##### 3.9 NAME`), 41 bare
  * 1.4.1 The Official…      a rule, depth 2 to 6, the number followed by a SPACE
- * ## SEP 1, 2026           the revision, at chapter rank and with no `Last Updated:` label
+ * ## NOV 17, 2026          the revision, at chapter rank and with no `Last Updated:` label
  * ```
  *
  * Every one of those forms differs from the numbered-markdown one by the **dot** that follows a
- * number there and not here, which is why Riftbound's parser reads zero: 11 chapters, 95
- * subtitles and 603 rules all fall outside its two patterns. The cross-references are the other
- * half of the work — this document cites **by name** and never by number (63 of them), so
- * `RuleReferenceExtractor` has nothing to find either.
+ * number there and not here, which is why Riftbound's parser reads zero: 11 chapters, 102
+ * subtitles and 619 rules all fall outside its two patterns. The cross-references are the other
+ * half of the work — 70 of them, the target's number FOLLOWED BY ITS NAME (`See 11.8 Draw`,
+ * `See 10 EFFECTS > Activated Effects`), two by name alone: a form of this document's own.
  *
  * **Why it is not written now**: the plugin's status is « Règlement seul » (`.agent/plugin.md`,
  * decision Raulnet 2026-09-04) — documentation, not a rule implemented, no card entity, none of
@@ -45,9 +44,9 @@ use App\Core\Rule\Import\RulebookParserInterface;
  * a first caller — code written against a Cyberpunk rule, citing it by number.
  *
  * **The revision is left `null` on purpose**, though the document does declare one: reading
- * `## SEP 1, 2026` means deciding that a `##` heading whose number is not a chapter number is a
+ * `## NOV 17, 2026` means deciding that a `##` heading whose number is not a chapter number is a
  * date, which is a piece of exactly the grammar that is not written. An import that answered
- * "revision: SEP 1, 2026" while accounting for no line would be the half-truth this class was
+ * "revision: NOV 17, 2026" while accounting for no line would be the half-truth this class was
  * written to remove.
  */
 final class CyberpunkRulebookParser implements RulebookParserInterface
@@ -57,7 +56,7 @@ final class CyberpunkRulebookParser implements RulebookParserInterface
      *
      * Skipping the blanks would take one decision about the document's shape, and a parser that
      * has read nothing has no standing to take even that one. The count printed by
-     * `--dry-run` is therefore the count an editor shows (1 005 today), so that "how much of
+     * `--dry-run` is therefore the count an editor shows (1 042 today), so that "how much of
      * this document does the project read?" has an answer nobody has to derive.
      *
      * @return list<string>
