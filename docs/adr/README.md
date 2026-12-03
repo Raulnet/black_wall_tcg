@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**459 ADR.**
+**460 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -465,3 +465,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0520](0520-defeat-et-discard-envoient-au-trash-defeat-depuis-le-board-discard-depuis-la-main.md) | 2026-12-03 | acceptée | Cyberpunk : `defeat` et `discard` envoient au trash, `defeat` depuis le board, `discard` depuis la main |
 | [0521](0521-can-t-be-blocked-l-adversaire-ne-peut-pas-utiliser-blocker.md) | 2026-12-03 | acceptée | Cyberpunk : « can't be blocked », l'adversaire ne peut pas utiliser `{Blocker}` |
 | [0522](0522-gagner-un-gig-c-est-lancer-un-de-du-fixer-vers-sa-zone-de-gigs-en-start-phase-et-le-reroll-le-relance.md) | 2026-12-03 | acceptée | Cyberpunk : gagner un Gig, c'est lancer un dé du fixer vers sa zone de Gigs, en Start Phase ; le reroll le relance |
+| [0523](0523-un-jet-ignore-par-la-relance-ne-declenche-rien.md) | 2026-12-03 | acceptée | Cyberpunk : un jet ignoré par la relance ne déclenche rien |
