@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**455 ADR.**
+**456 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -461,3 +461,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0516](0516-cyberpunk-e2-s-ouvre-le-compilateur-du-texte-anglais-commence-par-son-recensement.md) | 2026-12-03 | acceptée | Cyberpunk E2 s'ouvre : le compilateur du texte anglais commence par son recensement |
 | [0517](0517-la-liste-des-actions-du-plateau-cyberpunk-a-animer-s-ecrit-pour-le-designer.md) | 2026-12-03 | acceptée | La liste des actions du plateau Cyberpunk à animer s'écrit pour le designer, au format de celle de One Piece |
 | [0518](0518-play-et-attack-entre-accolades-sont-des-declencheurs.md) | 2026-12-03 | acceptée | Cyberpunk : `{Play}` et `{Attack}` entre accolades sont des déclencheurs |
+| [0519](0519-spend-avec-ou-sans-deux-points-est-le-meme-terme.md) | 2026-12-03 | acceptée | Cyberpunk : `{Spend}` avec ou sans deux-points est le même terme |
