@@ -53,7 +53,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 16/16 | [README](one-piece/E3-analyse-de-deck/README.md) |
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 66/66 | [README](one-piece/E4-compilateur/README.md) |
 | E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 109/109 | [README](one-piece/E5-moteur/README.md) |
-| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 59/62 | [README](one-piece/E6-plateau/README.md) |
+| E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 60/62 | [README](one-piece/E6-plateau/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -379,7 +379,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.25](one-piece/E6-plateau/4.25-les-gestes-d-affichage-agrandir-une-carte-masquer-les-mains-ranger-sa-main-et-ses-personnages.md) — Les gestes d'affichage : agrandir une carte, masquer les mains, ranger sa main et ses Personnages · V4
 - [ ] [4.26](one-piece/E6-plateau/4.26-le-selecteur-de-langue-du-plateau.md) — Le sélecteur de langue du plateau · V4
 - [x] [4.27](one-piece/E6-plateau/4.27-reprendre-la-partie-le-retour-arriere-a-l-ecran.md) — Reprendre la partie : le retour arrière à l'écran · V4
-- [ ] [4.28](one-piece/E6-plateau/4.28-les-touches-du-plateau-et-leur-liste.md) — Les touches du plateau et leur liste · V4
+- [x] [4.28](one-piece/E6-plateau/4.28-les-touches-du-plateau-et-leur-liste.md) — Les touches du plateau et leur liste · V4
 - [x] [4.29](one-piece/E6-plateau/4.29-incliner-ses-don-puis-jouer-a-l-ecran.md) — Incliner ses DON!! puis jouer, à l'écran · V4
 - [x] [4.30](one-piece/E6-plateau/4.30-le-contre-au-double-clic-echap-refuse-le-contre-par-un-evenement.md) — Le contre au double clic, Échap refuse, le contre par un Événement · V4
 - [x] [4.30.1](one-piece/E6-plateau/4.30.1-une-carte-porte-le-meme-nom-au-panneau-et-dans-le-journal.md) — Une carte porte le même nom au panneau et dans le journal · V4
