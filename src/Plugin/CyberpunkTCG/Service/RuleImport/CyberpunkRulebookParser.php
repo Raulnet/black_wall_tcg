@@ -8,56 +8,103 @@ use App\Core\Rule\Import\RulebookParseResult;
 use App\Core\Rule\Import\RulebookParserInterface;
 
 /**
- * **The parser for the Cyberpunk TCG Comprehensive Rules is NOT WRITTEN, and this class is
- * that statement made executable**: it returns no rule and reports every line of the document
- * as unclassified.
- *
- * It exists because the contract this repository gives a rulebook parser is not "parse the
- * rules" but "**account for every line**" (`RulebookParserInterface`). Until 2026-09-13 the
- * command injected Riftbound's parser — a class from another game's plugin, the dependency
- * ADR 0064 rules out — which read this document as 0 rules and "642 lines skipped as prose",
- * a sentence that describes a parser having looked and found nothing to import. Nobody looked.
- * The difference between those two answers is the whole reason this file is thirty lines
- * rather than an absent service.
- *
- * **The grammar that would have to be written, measured on the document itself (revision "NOV 17, 2026"):**
+ * Reads the Cyberpunk TCG Comprehensive Rules (`document/RULE_Cyberpunk_TCG_EN_2026.md`, revision « NOV 17, 2026 »)
+ * into one `ParsedRule` per numbered entry, and accounts for every other line.
  *
  * ```
- * ## 01 GAME OVERVIEW      a chapter — the number carries a leading zero and NO dot,
- *                          and its digits are the first segment of its rules
- * ##### WIN CONDITIONS     a subtitle, `#####` ×102 — 61 numbered (`##### 3.9 NAME`), 41 bare
- * 1.4.1 The Official…      a rule, depth 2 to 6, the number followed by a SPACE
- * ## NOV 17, 2026          the revision, at chapter rank and with no `Last Updated:` label
+ * # COMPREHENSIVE RULES     the document title — prose
+ * ## NOV 17, 2026           the revision, as written (ADR 0085)
+ * ## 01 GAME OVERVIEW       a chapter → a Section row numbered `1`, depth 1
+ * ##### WIN CONDITIONS      a subtitle with no number → no row (prose for the Core), an entry of the outline
+ * ##### 3.9 NAME            a numbered subtitle → a Rule row `3.9`, title `NAME`, empty text
+ * 1.4.1 The Official…       a rule → a Rule row, depth = segments, parent `1.4`
+ * EXAMPLE: A card effect…   joined to the text of the rule just above (so is `TIP:`)
  * ```
  *
- * Every one of those forms differs from the numbered-markdown one by the **dot** that follows a
- * number there and not here, which is why Riftbound's parser reads zero: 11 chapters, 102
- * subtitles and 619 rules all fall outside its two patterns. The cross-references are the other
- * half of the work — 70 of them, the target's number FOLLOWED BY ITS NAME (`See 11.8 Draw`,
- * `See 10 EFFECTS > Activated Effects`), two by name alone: a form of this document's own.
+ * **Every number is followed by a SPACE, never a dot** — the form of this document, and the reason the
+ * numbered-markdown parsers of the other plugins read zero lines of it. Nothing is imported from them (ADR 0064).
  *
- * **Why it is not written now**: the plugin's status is « Règlement seul » (`.agent/plugin.md`,
- * decision Raulnet 2026-09-04) — documentation, not a rule implemented, no card entity, none of
- * the four plugin interfaces. `cyberpunk:rules:import` stays out of `make db` accordingly, and
- * the document is searchable meanwhile through `document/RULES_INDEX.md` and
- * `document/sections/`, derived by `tools/rules/cyberpunk/`. What would make this class real is
- * a first caller — code written against a Cyberpunk rule, citing it by number.
+ * **The four choices of cyberpunk E0/2.1 live in one place each** (ADR 0530): the chapter number without its zero
+ * (`CyberpunkRulebookGrammar::chapterIndex()`), the numbered subtitle as a Rule row with an empty text
+ * (`CyberpunkRuleEntries::numberedSubtitle()`), the revision as written (`CyberpunkRulebookGrammar::REVISION`), and
+ * every subtitle — numbered or not — as a table-of-contents title encompassing the rules after it
+ * (`CyberpunkSubtitleOutline`). That outline is returned by `read()` and NOT by `parse()`: a subtitle with no number
+ * has no row in the Core's contract, and how to carry it there is an open question of the task.
  *
- * **The revision is left `null` on purpose**, though the document does declare one: reading
- * `## NOV 17, 2026` means deciding that a `##` heading whose number is not a chapter number is a
- * date, which is a piece of exactly the grammar that is not written. An import that answered
- * "revision: NOV 17, 2026" while accounting for no line would be the half-truth this class was
- * written to remove.
+ * **The contract is to account for every line**: `read()` counts each line in exactly one `CyberpunkLineForm`, and
+ * what is neither a row, nor prose, nor joined to a rule, nor blank is listed in `unrecognised` with its line. The
+ * parser does not correct the document, which is the conversion of the PDF: the five unnumbered sentences printed
+ * under `8.11` … `8.15` — the five anomalies of `document/RULES_INDEX.md` — are listed there, not attached to their
+ * subtitle. Measured on the document: `docs/tasks/cyberpunk/E0-reglement/2.1-cyberpunkrulebookparser.md#mesures`.
  */
 final class CyberpunkRulebookParser implements RulebookParserInterface
 {
+    public function __construct(
+        private readonly CyberpunkRulebookGrammar $grammar = new CyberpunkRulebookGrammar(),
+        private readonly CyberpunkRuleEntries $entries = new CyberpunkRuleEntries(),
+    ) {
+    }
+
+    public function parse(string $contents): RulebookParseResult
+    {
+        return $this->read($contents)->result;
+    }
+
     /**
-     * Every line, reported unclassified — blank ones included.
-     *
-     * Skipping the blanks would take one decision about the document's shape, and a parser that
-     * has read nothing has no standing to take even that one. The count printed by
-     * `--dry-run` is therefore the count an editor shows (1 042 today), so that "how much of
-     * this document does the project read?" has an answer nobody has to derive.
+     * The same pass, with the count of every form and the list of the subtitles set aside.
+     */
+    public function read(string $contents): CyberpunkRulebookReading
+    {
+        $state = new CyberpunkRulebookAccumulator();
+
+        foreach ($this->lines($contents) as $offset => $line) {
+            $trimmed = trim($line);
+            [$form, $captured] = $this->grammar->classify($trimmed);
+            $state->count($form);
+            $this->accept($state, $form, $captured, $trimmed, $offset + 1);
+        }
+
+        return $state->reading();
+    }
+
+    /**
+     * @param list<string> $captured
+     */
+    private function accept(
+        CyberpunkRulebookAccumulator $state,
+        CyberpunkLineForm $form,
+        array $captured,
+        string $line,
+        int $number,
+    ): void {
+        $position = $state->position();
+
+        match ($form) {
+            CyberpunkLineForm::Blank => null,
+            CyberpunkLineForm::DocumentTitle => $state->prose(),
+            CyberpunkLineForm::Revision => $state->revision($captured[0], $number, $line),
+            CyberpunkLineForm::Chapter => $state->add($this->entries->chapter(
+                $this->grammar->chapterIndex($captured[0]),
+                $captured[1],
+                $position,
+                $number,
+            ), $line),
+            CyberpunkLineForm::NumberedSubtitle => $state->add(
+                $this->entries->numberedSubtitle($captured[0], $captured[1], $position, $number),
+                $line,
+            ),
+            CyberpunkLineForm::BareSubtitle => $state->bareSubtitle($number, $captured[0]),
+            CyberpunkLineForm::Rule => $state->add(
+                $this->entries->rule($captured[0], $captured[1], $position, $number),
+                $line,
+            ),
+            CyberpunkLineForm::Annotation => $state->annotate($this->entries, $line, $number),
+            CyberpunkLineForm::Unclassified => $state->unclassified($number, $line),
+        };
+    }
+
+    /**
+     * The document's lines; a final line break does not make one more line, so the count equals `wc -l`.
      *
      * @return list<string>
      */
@@ -65,23 +112,10 @@ final class CyberpunkRulebookParser implements RulebookParserInterface
     {
         $lines = preg_split('/\R/u', $contents) ?: [];
 
-        // A document ending in a line break yields a trailing empty entry that is not a line of
-        // the file; dropping it is what keeps the count equal to `wc -l`.
         if ($lines !== [] && end($lines) === '') {
             array_pop($lines);
         }
 
         return $lines;
-    }
-
-    public function parse(string $contents): RulebookParseResult
-    {
-        $unrecognised = [];
-
-        foreach ($this->lines($contents) as $offset => $line) {
-            $unrecognised[] = ['line' => $offset + 1, 'content' => trim($line)];
-        }
-
-        return new RulebookParseResult([], $unrecognised);
     }
 }
