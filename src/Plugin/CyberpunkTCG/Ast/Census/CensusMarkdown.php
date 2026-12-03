@@ -36,6 +36,20 @@ final class CensusMarkdown
             '*Généré par `cyberpunk:ast:census --format=markdown` : ne pas éditer à la main. Une mesure, rien n\'y est'
                 .' décidé — aucun schéma, aucun AST, aucun dictionnaire.*',
             '',
+            '```bash',
+            'make cyberpunk-ast-census ARGS="--format=markdown --limit=0'
+                .' --output=src/Plugin/CyberpunkTCG/document/ast/census.md"',
+            '```',
+            '',
+            '**Ce qu\'il lit** : le texte anglais de chaque carte du corpus suivi (`Cards/cards.json`), une fois par'
+                .' carte et jamais par impression, ligne par ligne. Chaque famille compte ses formes indépendamment des'
+                .' autres : un mot peut appartenir à deux familles. Une parenthèse, un terme entre accolades et le'
+                .' texte d\'ambiance ne sont lus que par leur famille.',
+            '',
+            '**Ce qu\'il ne voit pas** : ce qu\'une forme VEUT DIRE (le mode d\'un verbe se lit des mots qui le'
+                .' précèdent, jamais d\'un sens) ; le texte français des impressions ; les formes qu\'aucune famille'
+                .' ne cherche, qui restent dans le résidu, publié mot pour mot à la fin.',
+            '',
             '## Le corpus',
             '',
             '| | |',

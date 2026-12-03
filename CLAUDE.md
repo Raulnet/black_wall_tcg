@@ -188,6 +188,10 @@ php bin/console cyberpunk:game:create                             # what `make d
 php bin/console cyberpunk:cards:import --refresh                  # the harvest redone, then the import
 make cyberpunk-cards-fetch ARGS="--refresh"
 make cyberpunk-cards-import
+# Its English card text, counted family by family and never compiled (cyberpunk E2/0.1): the tracked corpus and the
+# rulebook read, no database, no network; its output is `src/Plugin/CyberpunkTCG/document/ast/census.md`
+php bin/console cyberpunk:ast:census --family=verbs --limit=0     # --format=table|json|markdown, --output, --top
+make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/CyberpunkTCG/document/ast/census.md"
 php bin/console onepiece:rules:import                             # French reference locale, its own parser
 make rules-import GAME=riftbound
 make rules-import-all                                             # magic only; `make db` imports onepiece's after its cards

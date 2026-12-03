@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-cards-fetch cyberpunk-cards-import rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece e2e-server e2e-server-stop onepiece-human-closure
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-cards-fetch cyberpunk-cards-import cyberpunk-ast-census rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece e2e-server e2e-server-stop onepiece-human-closure
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -331,6 +331,13 @@ onepiece-keywords-discover: ## The One Piece bracketed forms no dictionary decla
 # sortie nulle quoi qu'il trouve, sauf avec ARGS="--fail-on-neighbour". Ne réécrit rien. ARGS="--format=json".
 onepiece-keywords-long-forms: ## The One Piece cards printing a declared keyword long form, and the neighbouring forms
 	docker compose exec php php bin/console onepiece:keywords:long-forms $(ARGS)
+
+## cyberpunk-ast-census: Le recensement des formes du texte anglais Cyberpunk TCG, famille par famille (cyberpunk E2/0.1)
+# Une MESURE en lecture seule : le corpus suivi `Cards/cards.json` (une carte une fois) et le règlement pour le
+# rapprochement, sans réseau ni base. Ce que publie `src/Plugin/CyberpunkTCG/document/ast/census.md` :
+# ARGS="--format=markdown --limit=0 --output=src/Plugin/CyberpunkTCG/document/ast/census.md".
+cyberpunk-ast-census: ## Count the printed forms of the English Cyberpunk card text (ARGS="--format=json --family=verbs")
+	docker compose exec php php bin/console cyberpunk:ast:census $(ARGS)
 
 ## onepiece-ast-census: Le recensement des formes du texte anglais One Piece, famille par famille (one-piece E4/0.2)
 # Une MESURE en lecture seule : la liste anglaise entière, relue de son cache (`var/onepiece/onepiece-cardlist-cache-en`,

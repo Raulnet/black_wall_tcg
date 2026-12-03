@@ -30,6 +30,10 @@ interfaces de plugin (`.agent/plugin.md`), ni moteur, ni compilateur.
   corpus à l'octet ; `--refresh` (là ou sur `cyberpunk:cards:import`) interroge la source, écrase le cache et
   télécharge les images manquantes, signées cinq minutes, dans `public/images/game/cyberpunk_tcg/cards/` (ignoré par
   git) (ADR 0506) — [la fiche](../../../docs/tasks/cyberpunk/E1-corpus/1.1-le-corpus-cyberpunk-ses-sets-et-ses-images.md).
+- **Le texte anglais des cartes est recensé, pas compilé** : `cyberpunk:ast:census` compte ses formes famille par
+  famille, publie le résidu mot pour mot et rapproche chaque terme entre accolades et chaque verbe du règlement, lu et
+  jamais écrit à la main ; sa sortie est `document/ast/census.md` — [la
+  fiche](../../../docs/tasks/cyberpunk/E2-compilateur/0.1-le-recensement-des-formes-du-texte-anglais.md).
 - **`Cards/symbol-manifest.json` dessine les mots-clefs du texte** : `Service/CyberpunkKeywordMarkup` y cherche chaque
   terme entre accolades et pose son SVG tel quel, un terme inconnu restant une étiquette `.rb-keyword` ; il est la
   seule frontière d'échappement du texte de la fiche.
@@ -42,7 +46,8 @@ Trois conséquences du règlement à connaître avant de chercher quoi que ce so
   `--dry-run` crée **0 règle**. `/rules` et `GET /api/rules/{jeu}/{numéro}` ne servent donc pas ce
   jeu ;
 - **aucune règle n'est implémentée.** Il n'y a ni moteur, ni AST, ni compilateur d'effets pour ce
-  jeu, donc aucun numéro de ce règlement n'est cité dans `src/` ;
+  jeu, donc aucun numéro de ce règlement n'est cité dans le code ; le recensement en LIT dans le règlement pour
+  `document/ast/census.md`, il n'en écrit aucun ;
 - **les outils de Riftbound ne s'appliquent pas ici**, et c'est une règle et non un manque
   ([ADR 0064](../../../docs/adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md)) : un
   plugin ne partage aucun outil avec un autre, ce qui se partage vit au Core par une interface.
@@ -184,8 +189,11 @@ make rules-check GAME=cyberpunk    # les trois gardes de ce plugin
 make rules-check                   # tous les plugins — la garde d'avant-merge
 
 php bin/console cyberpunk:rules:import --dry-run   # DÉBRANCHÉ : 0 règle, voir son docblock
+
+make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/CyberpunkTCG/document/ast/census.md"
+php bin/console cyberpunk:ast:census --family=verbs --limit=0   # une famille ; --format=table|json|markdown
 ```
 
 Les deux premières tournent sur l'**HÔTE** — Python 3 standard, aucune dépendance, aucune base,
 aucun conteneur. Le détail de ce que le générateur lit et refuse est dans
-`tools/rules/cyberpunk/README.md`.
+`tools/rules/cyberpunk/README.md`. Le recensement tourne dans le conteneur, sans base ni réseau.
