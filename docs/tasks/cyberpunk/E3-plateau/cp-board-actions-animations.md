@@ -19,10 +19,6 @@ pas.
 **Ce qui a été tranché** — là où le règlement se tait ou se contredit, les lignes suivent les décisions listées à la
 fin, dans « Ce qui a été tranché ».
 
-**[N1], [N2]** — la ligne dépend d'une question que la révision « NOV 17, 2026 » fait apparaître et que rien ne
-tranche encore. Elle est écrite selon sa lecture la plus littérale ; les deux lectures sont à la fin, dans « Les
-questions nouvelles ». Rien n'y est décidé.
-
 La note « Cyberpunk TCG — les zones du plateau » détaille les zones ; elles sont rappelées ici comme points de départ
 et d'arrivée.
 
@@ -168,7 +164,7 @@ fin du combat, puis les effets en attente.
 | 4.3.3 | Un gagnant, un perdant ; à égalité, deux perdants | le résultat s'affiche | tous | P1 | 11.4.1.1, 11.4.1.1.1, 11.4.1.2, 11.4.1.3 |
 | 4.3.4 | Un effet impose le résultat (« wins all fights against … ») | le résultat s'affiche avec la carte en cause | tous | P3 | 11.4.1.4 ; `win a fight` · 011 Johnny Silverhand |
 | 4.3.5 | Les effets déclenchés par le combat (« wins a fight », « loses a fight ») passent en attente au résultat ; ils se résolvent après la fin du combat | marque « en attente » sur la carte, puis 4.3.12 | tous | P2 | 11.4.2.2.1 ; `win a fight` · 026 Satori ; `lose a fight` · 079 Maelstrom Zealots |
-| 4.3.6 | Le perdant est defeated par l'Unit adverse : il part au trash, ses Gears avec lui | field → trash (destruction) [N1] | tous | P1 | 11.4.2.3, 11.6.1, 11.6.3, 4.12 |
+| 4.3.6 | Le perdant est defeated par l'Unit adverse : il part au trash de son propriétaire, ses Gears avec lui | field → trash du propriétaire (destruction) | tous | P1 | 11.4.2.3, 11.6.1, 11.6.3, 4.12 |
 | 4.3.7 | {Defeated} passe en attente une fois la Unit au trash, et se résout après le combat | la carte au trash reçoit la marque « en attente », puis s'illumine (4.3.12) | tous | P1 | 11.4.2.3, 11.23.2, 11.6.2 ; `{Defeated} · tête` · 018 Screw |
 | 4.3.8 | Une Unit à 0 power ne défait rien | le coup ne porte pas | tous | P3 | 11.4.2.3.2 |
 | 4.3.9 | Une Unit protégée perd le combat sans être defeated | le coup rebondit sur un bouclier | tous | P2 | 11.4.2.3.4 ; `can't` · 038 Muamar Reyes |
@@ -186,7 +182,7 @@ Le vol suit l'ordre de STEAL (11.5.1) : **tous** les Gigs sont choisis avant qu'
 | 4.4.1 | Les effets « while stealing », et ceux qui changent le vol, s'appliquent avant le choix | le power ou le nombre à voler change | tous | P2 | 11.5.1.3 |
 | 4.4.2 | Nombre de Gigs à voler selon le power : 1 à 9 → 1, 10 à 19 → 2, etc. ; 0 power → aucun | le nombre s'affiche sur l'attaquant | tous | P1 | 9.20.1, 9.20.1.1, 9.20.1.2 ; `(Units with power 0 don't steal Gigs.)` · 010 Japantown Jonin |
 | 4.4.3 | L'attaquant choisit tous les Gigs à voler, un à la fois, quelle que soit leur valeur ; aucun ne bouge encore | dés adverses surlignés, sélection qui s'accumule | tous | P1 | 11.5.1.4, 11.5.1.4.1, 11.5.1.4.2 |
-| 4.4.4 | Un Gig choisi est protégé (« would steal … isn't stolen ») : l'effet se résout après le choix, avant le vol [N2] | le dé reste, l'effet rebondit | tous | P2 | 11.5.1.5 ; `would` · 042 Alt Cunningham |
+| 4.4.4 | Un Gig choisi est protégé (« would steal … isn't stolen ») : au moment où son dé bougerait, le défenseur peut défausser une carte de coût égal à sa valeur et annuler ce déplacement | le dé part puis revient à sa place (déplacement annulé) | tous | P2 | 11.5.1.5 ; `would` · 042 Alt Cunningham |
 | 4.4.5 | Le vol : les Gigs choisis passent ensemble dans le Gig area de l'attaquant, valeurs gardées | Gig area adverse → Gig area ami ; les deux Street Cred changent | tous | P1 | 11.5.1.6, 11.5.1.6.1, 11.5.1.2 |
 | 4.4.6 | Les effets « when … steals a Gig », une fois par Gig volé, après son déplacement | la carte s'illumine, puis son effet | tous | P1 | 11.5.1.7, 11.5.1.6.2, 10.16.3 ; `steal · conjugué` · 020 V |
 | 4.4.7 | Le Gig area visé est vide au Steal Step : rien n'est volé | — | tous | P3 | 9.19, 5.12.4.1 |
@@ -232,8 +228,8 @@ Le vol suit l'ordre de STEAL (11.5.1) : **tous** les Gigs sont choisis avant qu'
 
 | # | Action | Mouvement | Visibilité | Prio | Source |
 |---|---|---|---|---|---|
-| 5.2.1 | Defeat une Unit par un effet : elle part au trash, ses Gears avec elle | field → trash (destruction) [N1] | tous | P1 | 11.6.1, 11.6.3 ; `defeat · impératif` · 016 Royce |
-| 5.2.2 | Defeat toutes les autres Units | destruction en lot [N1] | tous | P2 | 11.6.1 ; `defeat · impératif` · 041 Adam Smasher |
+| 5.2.1 | Defeat une Unit par un effet : elle part au trash de son propriétaire, ses Gears avec elle | field → trash du propriétaire (destruction) | tous | P1 | 11.6.1, 11.6.3 ; `defeat · impératif` · 016 Royce |
+| 5.2.2 | Defeat toutes les autres Units | destruction en lot, chaque carte vers le trash de son propriétaire | tous | P2 | 11.6.1 ; `defeat · impératif` · 041 Adam Smasher |
 | 5.2.3 | Chaque joueur défait une de ses Units (le joueur du tour choisit d'abord) | choix des deux côtés, puis destruction | tous | P3 | 10.33, 11.6.1 ; `defeat · conjugué` · 068 Live with the Aftermath |
 | 5.2.4 | Spend une Unit adverse | ready → spent | tous | P1 | `spend · impératif` · 097 Corporate Surveillance |
 | 5.2.5 | Spend toutes les Units adverses | ready → spent, en lot | tous | P2 | `spend · impératif` · 098 (Don't Fear) The Reaper |
@@ -479,21 +475,11 @@ Décisions de Raulnet ; les lignes qui en dépendent les suivent.
   Lignes 3.5, 3.8, 4.1.1, 5.3.1.
 - **Une vente par effet ne consomme pas la vente du tour** ([ADR 0526](../../../adr/0526-une-vente-par-effet-ne-consomme-pas-la-vente-du-tour.md)).
   Lignes 3.10, 3.16, 5.6.1.
-
-## Les questions nouvelles
-
-La révision « NOV 17, 2026 » fait apparaître ces points. Les lignes marquées les suivent sans les décider.
-
-- **[N1] Une carte vaincue va dans quel trash ?** `11.6.1` : « *you move a Unit, Legend, or Gear from the field or
-  Legends area to your trash* » ; la révision « SEP 1 » disait « *its owner moves it to their trash* » (règle
-  retirée). Lecture A : le trash de son **propriétaire**, comme tout ce qui quitte le jeu ailleurs (bottom-deck et
-  top-deck chez le propriétaire, `11.15.1.2`, `11.16.1.2` ; le trash rangé par le propriétaire, `5.9.4.1`). Lecture
-  B : le trash du joueur qui **défait**, au pied de la lettre. Lignes 4.3.6, 5.2.1, 5.2.2.
-- **[N2] Une protection de vol se résout-elle après chaque Gig choisi, ou après tous ?** `11.5.1.5` : l'effet se
-  résout « *after the Gig is selected, but before the Gig changes control* », et `11.5.1.4.2` fait choisir les Gigs un
-  à un. Lecture A : après le choix de **tous** les Gigs (`11.5.1.4`, `11.5.1.6` « *After all Gigs are chosen and
-  prevention effects are applied* », et l'exemple sous `11.5.1.5`, où les deux Gigs sont choisis avant la défausse).
-  Lecture B : juste après le choix de **chaque** Gig, avant le suivant. Ligne 4.4.4.
+- **Une carte vaincue va dans le trash de son propriétaire**, au combat comme par un effet
+  ([ADR 0527](../../../adr/0527-une-carte-vaincue-va-dans-le-trash-de-son-proprietaire.md)). Lignes 4.3.6, 5.2.1, 5.2.2.
+- **Une protection contre le vol annule le déplacement du dé, au moment où il bougerait**
+  ([ADR 0528](../../../adr/0528-une-protection-contre-le-vol-annule-le-deplacement-du-de-au-moment-ou-il-bougerait.md)).
+  Ligne 4.4.4.
 
 ## Ce que la complétude laisse sans ligne
 
