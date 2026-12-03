@@ -192,6 +192,10 @@ make cyberpunk-cards-import
 # rulebook read, no database, no network; its output is `src/Plugin/CyberpunkTCG/document/ast/census.md`
 php bin/console cyberpunk:ast:census --family=verbs --limit=0     # --format=table|json|markdown, --output, --top
 make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/CyberpunkTCG/document/ast/census.md"
+# Its keyword dictionary's entry guard: non-zero when a card prints a braced term `Resources/Dictionary/keywords.json`
+# does not declare; it writes nothing
+php bin/console cyberpunk:keywords:discover --format=json
+make cyberpunk-keywords-discover
 php bin/console onepiece:rules:import                             # French reference locale, its own parser
 make rules-import GAME=riftbound
 make rules-import-all                                             # magic only; `make db` imports onepiece's after its cards

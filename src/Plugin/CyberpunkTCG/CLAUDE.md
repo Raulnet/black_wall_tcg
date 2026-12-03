@@ -34,6 +34,11 @@ interfaces de plugin (`.agent/plugin.md`), ni moteur, ni compilateur.
   famille, publie le résidu mot pour mot et rapproche chaque terme entre accolades et chaque verbe du règlement, lu et
   jamais écrit à la main ; sa sortie est `document/ast/census.md` — [la
   fiche](../../../docs/tasks/cyberpunk/E2-compilateur/0.1-le-recensement-des-formes-du-texte-anglais.md).
+- **Les mots-clefs forment un dictionnaire fermé**, `Resources/Dictionary/keywords.json` (schéma
+  `Resources/Schema/Keywords.schema.json`) : une entrée par terme entre accolades du corpus, son genre lu du groupe du
+  glossaire, la règle qui le définit et une carte témoin par forme ; `cyberpunk:keywords:discover` sort non nul quand
+  une carte imprime un terme qu'il ne déclare pas — [la
+  fiche](../../../docs/tasks/cyberpunk/E2-compilateur/1.1-le-dictionnaire-ferme-des-mots-clefs.md).
 - **`Cards/symbol-manifest.json` dessine les mots-clefs du texte** : `Service/CyberpunkKeywordMarkup` y cherche chaque
   terme entre accolades et pose son SVG tel quel, un terme inconnu restant une étiquette `.rb-keyword` ; il est la
   seule frontière d'échappement du texte de la fiche.
@@ -47,7 +52,8 @@ Trois conséquences du règlement à connaître avant de chercher quoi que ce so
   [la fiche du parseur](../../../docs/tasks/cyberpunk/E0-reglement/2.1-cyberpunkrulebookparser.md) ;
 - **aucune règle n'est implémentée.** Il n'y a ni moteur, ni AST, ni compilateur d'effets pour ce
   jeu, donc aucun numéro de ce règlement n'est cité dans le code ; le recensement en LIT dans le règlement pour
-  `document/ast/census.md`, il n'en écrit aucun ;
+  `document/ast/census.md`, et le dictionnaire des mots-clefs en cite, chacun tenu par un test qui le relit dans
+  le document ;
 - **les outils de Riftbound ne s'appliquent pas ici**, et c'est une règle et non un manque
   ([ADR 0064](../../../docs/adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md)) : un
   plugin ne partage aucun outil avec un autre, ce qui se partage vit au Core par une interface.
@@ -182,10 +188,12 @@ php bin/console cyberpunk:rules:import --dry-run   # 11 chapitres, 680 règles ;
 
 make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/CyberpunkTCG/document/ast/census.md"
 php bin/console cyberpunk:ast:census --family=verbs --limit=0   # une famille ; --format=table|json|markdown
+make cyberpunk-keywords-discover                                 # le garde d'entrée du dictionnaire des mots-clefs
+php bin/console cyberpunk:keywords:discover --format=json       # --corpus, --dictionary ; n'écrit rien
 ```
 
 Les quatre premières tournent sur l'**HÔTE** — Python 3 standard, aucune dépendance, aucune base,
 aucun conteneur ; la conversion lit le PDF par `pdftotext` et `pdfinfo` (poppler), et
 `make rules-*` la saute en le disant s'ils manquent. Le détail de ce que les outils lisent et
-refusent est dans `tools/rules/cyberpunk/README.md`. Le recensement tourne dans le conteneur, sans
-base ni réseau.
+refusent est dans `tools/rules/cyberpunk/README.md`. Le recensement et le garde tournent dans le
+conteneur, sans base ni réseau.
