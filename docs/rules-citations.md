@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 982 |
 | Fichiers citants | 1 786 |
 | Citations vers un numéro **inexistant** | 2 955 |
-| Candidats que la grammaire ne classe pas | 18 656 |
+| Candidats que la grammaire ne classe pas | 18 668 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 39 518 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 14 971 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 11 901 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 8 056 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 7 029 | une date `AAAA-MM-JJ` |
+| carte | 39 540 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 15 054 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| millier | 11 910 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 8 059 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 7 031 | une date `AAAA-MM-JJ` |
 | unite | 349 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 113 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 97 | un pourcentage |
@@ -5054,8 +5054,8 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 120 | 159 | `.agent/ai.md` — (méthodes < 50 lignes, lignes < 120 caractères, < 10 méthodes par classe, ≤ 10 |
 | 115 | 155 | `docs/getdesign.md` — \| 115 \| Ordre du tour \| **Aléatoire** \| Modale de révélation \| |
 | 490 | 147 | `docs/tasks/journal-plans-24-a-34.md` — \| HS \| tasks 45 → 47 règlement (index par numéro, ingestion PDF →… |
+| 110 | 142 | `.agent/mesures.md` — <a id="empowered-ability-remesure"></a>**`#empowered-ability-remesure`** (2026-08-27) →… |
 | 144 | 142 | `.agent/mesures.md` — <a id="return-et-move-remesure"></a>**`#return-et-move-remesure`** (2026-08-31) →… |
-| 110 | 140 | `.agent/mesures.md` — <a id="empowered-ability-remesure"></a>**`#empowered-ability-remesure`** (2026-08-27) →… |
 | 114 | 130 | `docs/adr/0125-cardast-2-174-la-population-dun-lieu-et-le-do-this.md` — **Décideur** : la task-199 (plan 30,… |
 | 186 | 126 | `docs/adr/0116-schema-1-81-un-battlefield-ajoute-en-partie.md` — 186. Tokens are Created on the board or the… |
 | 112 | 124 | `docs/books/mathematics-of-winning-positions/document/MathematicsOfWinningPositions_en_EN.md` — 112 |
