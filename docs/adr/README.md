@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**452 ADR.**
+**453 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -458,3 +458,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0513](0513-le-reglement-cyberpunk-recoit-son-parseur-et-revient-en-base.md) | 2026-12-03 | acceptée | Le règlement Cyberpunk reçoit son parseur et revient en base |
 | [0514](0514-la-langue-choisie-tient-sur-tout-le-site-retenue-en-session.md) | 2026-12-03 | acceptée | La langue choisie tient sur tout le site, retenue en session |
 | [0515](0515-le-selecteur-de-langue-est-dans-la-barre-d-outils-du-plateau.md) | 2026-12-03 | acceptée | Le sélecteur de langue est dans la barre d'outils du plateau |
+| [0516](0516-cyberpunk-e2-s-ouvre-le-compilateur-du-texte-anglais-commence-par-son-recensement.md) | 2026-12-03 | acceptée | Cyberpunk E2 s'ouvre : le compilateur du texte anglais commence par son recensement |

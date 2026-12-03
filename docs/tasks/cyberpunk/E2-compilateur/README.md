@@ -1,0 +1,39 @@
+# Cyberpunk — E2 : Compilateur
+
+**Chantier :** cyberpunk · **Étape :** E2 · **Source :** demande de Raulnet du 2026-12-03, en conversation ([ADR 0516](../../../adr/0516-cyberpunk-e2-s-ouvre-le-compilateur-du-texte-anglais-commence-par-son-recensement.md))
+
+Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-readme-etape). Ce README est tenu par Fable ; l'index [`docs/tasks/INDEX.md`](../../INDEX.md) se génère depuis lui et les en-têtes des tasks.
+
+## Objectif
+
+> le texte de règle anglais de chaque carte de Cyberpunk TCG est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné, écrit pour ce jeu.
+
+*Écrit par Fable sur la demande de Raulnet : ce chantier n'a pas de roadmap.*
+
+## Critère de sortie
+
+> à écrire avec Raulnet au cadrage du schéma, sur le recensement (0.1) et le dictionnaire (1.1).
+
+## Tasks
+
+| Task | Titre | Vague |
+|---|---|---|
+| [0.1](0.1-le-recensement-des-formes-du-texte-anglais.md) | Le recensement des formes du texte anglais | V0 |
+| [1.1](1.1-le-dictionnaire-ferme-des-mots-clefs.md) | Le dictionnaire fermé des mots-clefs | V1 |
+
+## Vagues
+
+- **V0** questions ouvertes et décisions — 0.1
+- **V1** contrats — 1.1 ; le schéma de l'AST se cadre après la 0.1
+- **V2** logique — rien de cadré
+- **V3** métier — rien de cadré
+- **V4** exposants — rien de cadré
+- **V5** consommateurs — rien de cadré
+
+## ⚖️ à trancher au cadrage de l'étape
+
+Le schéma de l'AST et son découpage en tasks, après lecture du recensement.
+
+## Hors périmètre
+
+- Le moteur, l'IA, l'analyse de deck, les decks ; le texte français des impressions (l'anglais est la langue de référence, comme pour One Piece).
