@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**462 ADR.**
+**463 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -468,3 +468,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0523](0523-un-jet-ignore-par-la-relance-ne-declenche-rien.md) | 2026-12-03 | acceptée | Cyberpunk : un jet ignoré par la relance ne déclenche rien |
 | [0524](0524-le-rappel-de-go-solo-if-ou-when-dit-la-meme-chose.md) | 2026-12-03 | acceptée | Cyberpunk : le rappel de `{Go Solo}`, « If » ou « When », dit la même chose |
 | [0525](0525-une-unit-ou-une-legend-arrive-toujours-ready-sur-le-field-et-n-attaque-pas-ce-tour-sauf-go-solo.md) | 2026-12-03 | acceptée | Cyberpunk : une Unit ou une Legend arrive toujours ready sur le field, et n'attaque pas ce tour sauf `{Go Solo}` |
+| [0526](0526-une-vente-par-effet-ne-consomme-pas-la-vente-du-tour.md) | 2026-12-03 | acceptée | Cyberpunk : une vente par effet ne consomme pas la vente du tour |
