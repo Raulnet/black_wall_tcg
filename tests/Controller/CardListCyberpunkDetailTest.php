@@ -33,6 +33,12 @@ final class CardListCyberpunkDetailTest extends WebTestCase
 
     private const DAVID_MARTINEZ = '327e8f40-89c0-4311-ab47-bb3f021c417e';
 
+    /** 002 Dexter DeShawn — Off the Grid, its default printing: the source serves `{Spend}:` (cyberpunk E1/1.5). */
+    private const DEXTER_OFF_THE_GRID = '9a298f42-3a9f-4510-b2fd-9cf1b34ade27';
+
+    /** 004a Lucyna Kushinada — Fresh Beginnings: the source serves `{Call}:`, whose glyph draws no colon. */
+    private const LUCYNA_FRESH_BEGINNINGS = '9b4231da-b5e9-44ee-9de9-75ba6a6e6de6';
+
     private KernelBrowser $client;
 
     protected function setUp(): void
@@ -148,6 +154,17 @@ final class CardListCyberpunkDetailTest extends WebTestCase
         ));
         self::assertSame('Welcome to Night City — Retail — FR', trim($facts->filter('dd a')->text()));
         self::assertSame('005a', trim($facts->filter('#card-collector-number')->text()));
+    }
+
+    public function test_the_colon_the_spend_glyph_draws_is_not_shown_twice_and_call_keeps_its_own(): void
+    {
+        $dexter = $this->sheet(self::DEXTER_OFF_THE_GRID)->filter('#card-rules-text');
+        self::assertCount(1, $dexter->filter('.cp-kw[aria-label="Spend"]'));
+        self::assertStringContainsString('</svg></span> Increase a Gig by up to 2.', $dexter->html());
+        self::assertStringNotContainsString(':', $dexter->text());
+
+        $lucyna = $this->sheet(self::LUCYNA_FRESH_BEGINNINGS)->filter('#card-rules-text');
+        self::assertStringContainsString('</svg></span>: Draw 1.', $lucyna->html());
     }
 
     private function sheet(string $printing): Crawler

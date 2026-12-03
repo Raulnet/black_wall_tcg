@@ -15,6 +15,8 @@ final class CyberpunkKeywordMarkupTest extends TestCase
 {
     private const MANIFEST = __DIR__ . '/../../../../src/Plugin/CyberpunkTCG/Cards/symbol-manifest.json';
 
+    private const CORPUS = __DIR__ . '/../../../../src/Plugin/CyberpunkTCG/Cards/cards.json';
+
     public function test_two_keywords_become_two_glyphs_in_their_tones_and_a_line_break(): void
     {
         $html = (new CyberpunkKeywordMarkup())->markup("{Go Solo} (x)\n{Blocker} (y)");
@@ -92,6 +94,48 @@ final class CyberpunkKeywordMarkupTest extends TestCase
         );
     }
 
+    /** The two cards of the tracked corpus whose source text serves `{Spend}:` (cyberpunk E1/1.5, ADR 0519). */
+    public function test_the_two_cards_serving_spend_colon_render_the_glyph_colon_alone(): void
+    {
+        $markup = new CyberpunkKeywordMarkup();
+        $spend = $markup->markup('{Spend}');
+        $texts = [
+            '002 Dexter DeShawn: Off the Grid' => ' Increase a Gig by up to 2.',
+            '110 Wakako Okada: Peace and Harmony' => ' Decrease a Gig by up to 2.',
+        ];
+
+        foreach ($texts as $card => $after) {
+            $text = $this->corpusText($card);
+            self::assertStringContainsString('{Spend}:', $text, 'the corpus keeps the source text');
+            $html = $markup->markup($text);
+            self::assertStringEndsWith($spend . $after, $html, $card);
+            self::assertSame(1, substr_count($html, 'aria-label="Spend"'), $card);
+        }
+    }
+
+    /** 074 Padre — Man of the Cross serves `{Spend}` without a colon: its markup is the one of cyberpunk E1/1.4. */
+    public function test_a_card_without_a_colon_renders_the_markup_of_before(): void
+    {
+        self::assertSame(
+            'b28d2dd518f447e4fadee1eec273767eb62246b2',
+            sha1((new CyberpunkKeywordMarkup())->markup($this->corpusText('074 Padre: Man of the Cross'))),
+        );
+    }
+
+    public function test_every_other_colon_stays(): void
+    {
+        $markup = new CyberpunkKeywordMarkup();
+        $spend = $markup->markup('{Spend}');
+        $call = $markup->markup('{Call}');
+
+        self::assertSame($call . ': Draw 1.', $markup->markup('{Call}: Draw 1.'), 'Call draws no colon');
+        self::assertSame($spend . ' :x', $markup->markup('{Spend} :x'), 'not immediately after');
+        self::assertSame($spend . ' Choose: x', $markup->markup('{Spend} Choose: x'), 'elsewhere in the text');
+        self::assertSame($spend . ':x', $markup->markup('{Spend}::x'), 'one colon is the glyph\'s, not two');
+        self::assertSame('<span class="rb-keyword">Foo</span>: x', $markup->markup('{Foo}: x'), 'a term without glyph');
+        self::assertSame('a: ' . $spend . ' b', $markup->markup('a: {Spend}: b'));
+    }
+
     public function test_a_manifest_entry_whose_svg_is_not_an_svg_is_refused_on_load(): void
     {
         $path = (string) tempnam(sys_get_temp_dir(), 'cp-manifest');
@@ -103,5 +147,17 @@ final class CyberpunkKeywordMarkupTest extends TestCase
         } finally {
             unlink($path);
         }
+    }
+
+    /** The English text of a card of the tracked corpus, by « print_number display_name ». */
+    private function corpusText(string $card): string
+    {
+        $cards = json_decode((string) file_get_contents(self::CORPUS), true, 512, \JSON_THROW_ON_ERROR)['cards'];
+        foreach ($cards as $entry) {
+            if ($entry['print_number'] . ' ' . $entry['display_name'] === $card) {
+                return $entry['official_rules_text_en'];
+            }
+        }
+        self::fail(\sprintf('« %s » is in the tracked corpus', $card));
     }
 }

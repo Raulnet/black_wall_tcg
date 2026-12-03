@@ -19,6 +19,12 @@ namespace App\Plugin\CyberpunkTCG\Service;
  * colour of the manifest becomes a tone class of `public/css/app.css` ({@see self::TONES}), and a symbol whose
  * `scale` is 1 is the small size (`cp-kw--sm`) — no inline style.
  *
+ * **A colon the glyph already draws is not posed twice** (cyberpunk E1/1.5, ADR 0519): the Spend icon carries its
+ * colon, as on the printed card, and the source serves `{Spend}:` on two cards and `{Spend}` on the others. A `:` that
+ * IMMEDIATELY follows a term whose glyph draws one ({@see CyberpunkGlyphColon}, read from the SVG) is dropped from the
+ * rendering — never from the text, which stays the source's. Any other colon stays, `{Call}:` included: Call's glyph
+ * draws none.
+ *
  * Pure: no database, the manifest is read once, and the same text always gives the same markup. Modelled on One
  * Piece's `OnePieceKeywordMarkup`, read and not imported (ADR 0064).
  */
@@ -35,7 +41,7 @@ final readonly class CyberpunkKeywordMarkup
     /** A braced term, as the keyword reader reads it, never across a line. */
     private const BRACES = '/(\{[^{}\n]+\})/u';
 
-    /** @var array<string, array{name: string, class: string, svg: string}> lower-cased name or alias => glyph */
+    /** @var array<string, array{name: string, class: string, svg: string, colon: bool}> lower-cased name or alias */
     private array $glyphs;
 
     public function __construct(string $manifestPath = __DIR__ . '/../Cards/symbol-manifest.json')
@@ -51,16 +57,24 @@ final readonly class CyberpunkKeywordMarkup
         }
         $pieces = preg_split(self::BRACES, $text, -1, \PREG_SPLIT_DELIM_CAPTURE) ?: [$text];
         $html = '';
+        $colon = false;
         foreach ($pieces as $index => $piece) {
-            $html .= $index % 2 === 1 ? $this->term(trim(substr($piece, 1, -1))) : self::text($piece);
+            if ($index % 2 === 1) {
+                $term = trim(substr($piece, 1, -1));
+                $glyph = $this->glyphs[mb_strtolower($term)] ?? null;
+                $html .= self::term($term, $glyph);
+                $colon = $glyph['colon'] ?? false;
+                continue;
+            }
+            $html .= self::text($colon && str_starts_with($piece, ':') ? substr($piece, 1) : $piece);
         }
 
         return $html;
     }
 
-    private function term(string $term): string
+    /** @param array{name: string, class: string, svg: string, colon: bool}|null $glyph */
+    private static function term(string $term, ?array $glyph): string
     {
-        $glyph = $this->glyphs[mb_strtolower($term)] ?? null;
         if ($glyph === null) {
             return '<span class="rb-keyword">' . self::escape($term) . '</span>';
         }
@@ -70,7 +84,7 @@ final readonly class CyberpunkKeywordMarkup
             . $glyph['svg'] . '</span>';
     }
 
-    /** @return array<string, array{name: string, class: string, svg: string}> */
+    /** @return array<string, array{name: string, class: string, svg: string, colon: bool}> */
     private static function load(string $path): array
     {
         $manifest = json_decode((string) file_get_contents($path), true, 512, \JSON_THROW_ON_ERROR);
@@ -90,7 +104,7 @@ final readonly class CyberpunkKeywordMarkup
         return $names + $aliases;
     }
 
-    /** @return array{name: string, class: string, svg: string} */
+    /** @return array{name: string, class: string, svg: string, colon: bool} */
     private static function glyph(string $key, mixed $symbol): array
     {
         $svg = \is_array($symbol) ? ($symbol['svg'] ?? null) : null;
@@ -104,7 +118,12 @@ final readonly class CyberpunkKeywordMarkup
         $class = 'cp-kw' . ($tone === null ? '' : ' cp-kw--' . $tone)
             . ((float) ($symbol['scale'] ?? 1.5) === 1.0 ? ' cp-kw--sm' : '');
 
-        return ['name' => $symbol['name'], 'class' => $class, 'svg' => $svg];
+        return [
+            'name' => $symbol['name'],
+            'class' => $class,
+            'svg' => $svg,
+            'colon' => CyberpunkGlyphColon::draws($svg),
+        ];
     }
 
     private static function text(string $text): string
