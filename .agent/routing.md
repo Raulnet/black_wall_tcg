@@ -49,9 +49,9 @@ plugin publie — [Riftbound](../src/Plugin/Riftbound/.agent/routing.md#le-filtr
 ### Le jeu courant est en session, tout le reste est dans l'URL
 
 `App\Core\Game\Context\CurrentGame` porte le jeu sélectionné dans la navbar
-(`docs/getdesign.md` §8.2). C'est la **seule** chose que ce projet garde en session côté
-navigation, et elle obéit à une règle unique, écrite une fois et appliquée par tous les
-contrôleurs rattachés à un jeu :
+(`docs/getdesign.md` §8.2). C'est, avec la langue, la **seule** chose que ce projet garde en
+session côté navigation, et elle obéit à une règle unique, écrite une fois et appliquée par tous
+les contrôleurs rattachés à un jeu :
 
 | L'URL dit | Effet |
 |---|---|
@@ -68,6 +68,10 @@ de cette mémorisation (des listes implicitement filtrées) et c'est là qu'il s
 Conséquence à ne pas oublier en écrivant un lien : **`path('app_card_index')` ne vide plus
 la liste de ses critères**, puisque l'absence de `game` signifie désormais « applique le
 contexte ». Un bouton « tout effacer » et la croix d'une puce doivent passer `game: 0`.
+
+**La langue suit la même règle, pour toute requête** : `?locale=` d'une langue de `framework.enabled_locales` (`en`,
+`fr`) est retenu en session par `App\Core\Locale\CurrentLocale`, que son écouteur pose avant le `LocaleListener` de
+Symfony, une autre valeur est ignorée sans rien vider ([ADR 0514](../docs/adr/0514-la-langue-choisie-tient-sur-tout-le-site-retenue-en-session.md)).
 
 ### Tout le bloc « session » demande un compte — lectures comprises
 

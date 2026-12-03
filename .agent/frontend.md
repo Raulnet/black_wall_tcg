@@ -86,6 +86,8 @@ Conséquences à respecter :
   les sélecteurs de la librairie.
 - Le thème sombre passe par l'attribut natif `data-bs-theme="dark"` sur `<html>`, pas par
   une feuille de style parallèle.
+- `<html lang>` dit la langue de la requête (`app.locale`), celle que le Core retient en session
+  ([ADR 0514](../docs/adr/0514-la-langue-choisie-tient-sur-tout-le-site-retenue-en-session.md)).
 - Le JS d'interaction (composants Bootstrap, appels API async) va dans des fichiers
   statiques de `public/js/`, chargés dans le bloc `javascripts`.
 
