@@ -49,6 +49,7 @@ import { cardDetail, closeDetail } from './board-detail.js';
 import { cardMenu, closeCardMenu } from './board-card-menu.js';
 import { pileLook } from './board-pile-gesture.js';
 import { browserStorage, layoutKey, layoutStore, orderHand } from './board-arrange.js';
+import { boardKeys } from './board-keys-gesture.js';
 
 const root = document.querySelector('[data-op-board]');
 
@@ -83,6 +84,8 @@ if (root) {
     cardDetail(root, { t, catalogue: JSON.parse(root.dataset.cards || '{}') });
     // Le clic droit sur une carte : un menu, dont « Details » ouvre la carte en fenêtre (E6/4.37) — en lecture seule aussi.
     cardMenu(root, { t, catalogue: JSON.parse(root.dataset.cards || '{}') });
+    // Les touches du plateau (E6/4.28) : l'outil « ? », le parcours des cartes offertes — en lecture seule aussi.
+    boardKeys(root, t);
     // Un clic sur un Trash le consulte en lecture seule (E6/4.23) — à tout moment, en lecture seule aussi : rien n'est envoyé.
     pileLook(root, { t, catalogue: JSON.parse(root.dataset.cards || '{}'), model: () => last.get(root) ?? null });
     window.addEventListener('resize', () => {

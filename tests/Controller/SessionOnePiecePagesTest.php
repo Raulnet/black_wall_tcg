@@ -141,9 +141,9 @@ final class SessionOnePiecePagesTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.op-bd > .op-mid[data-mid]'));
         self::assertCount(1, $crawler->filter('.op-side .op-side__sec--log ol.op-log:empty'), 'the journal, EMPTY');
         self::assertCount(1, $crawler->filter('.op-side [data-ask]'));
-        self::assertSame(['hands'], $crawler->filter('.op-tools button:not([disabled])')->each(
+        self::assertSame(['keys', 'hands'], $crawler->filter('.op-tools button:not([disabled])')->each(
             static fn ($button): string => (string) $button->attr('data-tool'),
-        ), 'one tool only, the hands (E6/4.6.2)');
+        ), 'two tools on, the board keys (E6/4.28) and the hands (E6/4.6.2)');
         self::assertSame('false', $crawler->filter('[data-tool="hands"]')->attr('aria-pressed'));
         self::assertCount(1, $crawler->filter('.op-bd > .op-handbar--mine[data-handbar="bottom"][hidden]'));
         self::assertCount(1, $crawler->filter('ol.op-log[tabindex="0"][role="log"]'), 'the journal takes the focus');
@@ -183,7 +183,7 @@ final class SessionOnePiecePagesTest extends WebTestCase
         self::assertSame(sprintf('Game #%d — One Piece Card Game', $id), $crawler->filter('title')->text());
         self::assertSame('Game tools', $crawler->filter('nav.op-tools')->attr('aria-label'));
         self::assertSame(
-            ['Games played', 'Resume the game at the start of a turn', 'Board keys (to come)',
+            ['Games played', 'Resume the game at the start of a turn', 'Board keys',
                 'Show or hide the hands', 'Full journal (to come)', 'Concede the game'],
             $crawler->filter('.op-tools__btn')->each(static fn ($button): string => (string) $button->attr('title')),
         );
@@ -195,6 +195,11 @@ final class SessionOnePiecePagesTest extends WebTestCase
         self::assertNotNull($crawler->filter('[data-concede]')->attr('hidden'), 'the confirmation is served closed');
         self::assertSame(sprintf('/api/sessions/%d/concede', $id), $crawler->filter('[data-op-board]')
             ->attr('data-concede-url'));
+        // The board keys (E6/4.28): the tool is on, its sheet served closed and empty — `board-keys-gesture.js` lists.
+        self::assertNull($crawler->filter('.op-tools__btn[data-tool="keys"]')->attr('disabled'));
+        self::assertNotNull($crawler->filter('[data-keys]')->attr('hidden'), 'the key list is served closed');
+        self::assertSame('Board keys', $crawler->filter('[data-keys] .op-modal__title')->text());
+        self::assertSame('', trim($crawler->filter('[data-keys] [data-keys-list]')->text()));
         self::assertSame(['R', '?', 'Spc'], $crawler->filter('.op-tools__key')->each(
             static fn ($key): string => $key->text(),
         ));

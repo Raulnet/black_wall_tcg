@@ -124,6 +124,13 @@
         'ask.unseen_why', 'look.unseen_title', 'look.unseen_zone', 'look.unseen_rule', 'look.unseen_don',
         'pile.trash_mine', 'pile.trash_theirs', 'pile.count', 'pile.lead', 'pile.rule', 'pile.close', 'pile.key_close',
         'arrange.swap', 'arrange.move',
+        'keys.title', 'keys.close', 'keys.note', 'keys.group_game', 'keys.group_reading', 'keys.group_tools',
+        'keys.hands', 'keys.counter', 'keys.cancel', 'keys.confirm', 'keys.take', 'keys.destinations', 'keys.attack',
+        'keys.end_turn', 'keys.pay', 'keys.no_block', 'keys.nothing', 'keys.question', 'keys.first', 'keys.option',
+        'keys.mulligan', 'keys.look', 'keys.details', 'keys.browse', 'keys.arrange', 'keys.menu', 'keys.journal',
+        'keys.list', 'keys.rewind', 'keys.close_window', 'keys.key_browse', 'keys.key_attack', 'keys.key_question',
+        'keys.key_first', 'keys.key_option', 'keys.key_mulligan', 'keys.key_details', 'keys.key_arrange',
+        'keys.key_menu', 'keys.key_journal', 'keys.key_list', 'keys.key_rewind',
         'rewind.title', 'rewind.close', 'rewind.lead', 'rewind.legend', 'rewind.none', 'rewind.cancel',
         'rewind.key_cancel', 'rewind.confirm', 'rewind.confirm_setup', 'rewind.confirm_none', 'rewind.rank',
         'rewind.setup', 'rewind.setup_note', 'rewind.turn_start', 'rewind.turn_start_by', 'rewind.you',
@@ -196,7 +203,9 @@
                     <path d="M5.5 15a7.5 7.5 0 1 0 1.7-7.8L4 10"/></svg>
                 <span class="op-tools__key" aria-hidden="true">R</span>
             </button>
-            <button type="button" class="op-tools__btn" disabled
+            {# Les touches du plateau (E6/4.28) : la feuille de l'épreuve, sa liste construite par `board-keys-gesture.js`
+               depuis le registre des touches déclarées (`board-keys.js`) ; touche `?`. #}
+            <button type="button" class="op-tools__btn" data-tool="keys" aria-expanded="false"
                     aria-label="{{ 'tools.keys'|trans({}, 'onepiece_board') }}"
                     title="{{ 'tools.keys'|trans({}, 'onepiece_board') }}">
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -303,6 +312,22 @@
                             {{- 'rewind.confirm_none'|trans({}, 'onepiece_board') -}}
                         </button>
                     </div>
+                </div>
+            </div>
+            {# Les touches du plateau (E6/4.28) : la feuille d'outil de l'épreuve, groupée Partie · Lecture · Outils ; sa
+               liste est posée par `board-keys-gesture.js` depuis le registre. Échap, `?`, la croix ou le voile la ferment. #}
+            <div class="op-veil op-veil--light" data-keys hidden>
+                <div class="op-modal op-modal--tool op-modal--keys" role="dialog" aria-modal="true"
+                     aria-labelledby="op-keys-title">
+                    <div class="op-modal__head">
+                        <h2 class="op-modal__title" id="op-keys-title">
+                            {{- 'keys.title'|trans({}, 'onepiece_board') -}}
+                        </h2>
+                        <button type="button" class="op-modal__close" data-keys-close
+                                aria-label="{{ 'keys.close'|trans({}, 'onepiece_board') }}">×</button>
+                    </div>
+                    <dl class="op-keys" data-keys-list></dl>
+                    <p class="op-note m-0">{{ 'keys.note'|trans({}, 'onepiece_board') }}</p>
                 </div>
             </div>
             {# Le détail d'une carte en fenêtre (E6/4.37, ADR 0461), ouvert par « Details » du clic droit : une feuille

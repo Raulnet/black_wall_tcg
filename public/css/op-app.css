@@ -267,3 +267,11 @@
 .op-ink [data-card-text][data-negated] .op-kw {
   text-decoration: inherit;
 }
+
+/* La liste des touches (E6/4.28) : l'épreuve en montre huit, le registre en déclare toutes celles que le plateau porte,
+   et la feuille d'outil du thème (`.op-modal--tool`) ne défile pas — elle dépasserait la colonne du plateau. Bornée à
+   la colonne, elle défile, comme la fenêtre de détail (`.op-modal--card`). */
+.op-ink .op-modal--keys {
+  max-height: 100%;
+  overflow-y: auto;
+}

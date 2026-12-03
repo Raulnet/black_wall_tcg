@@ -77,8 +77,11 @@ export function characterGesture(root, model, catalogue, t, done, drag) {
         }
     };
 
+    // `data-offered` : la carte que l'offre rend jouable, que `Tab` et les flèches parcourent (E6/4.28) — la main
+    // rangée au repos (E6/4.25) a aussi le focus, mais ne se parcourt pas.
     cards.forEach((card) => {
         card.tabIndex = 0;
+        card.dataset.offered = '';
     });
     hand.addEventListener('click', onClick);
     const unplug = drag.open(gesture);
@@ -86,7 +89,10 @@ export function characterGesture(root, model, catalogue, t, done, drag) {
         close = () => {};
         hand.removeEventListener('click', onClick);
         unplug();
-        cards.forEach((card) => card.removeAttribute('tabindex'));
+        cards.forEach((card) => {
+            card.removeAttribute('tabindex');
+            delete card.dataset.offered;
+        });
         [...slots(), root.querySelector(STAGE), panel].forEach((node) => node?.classList.remove('fx-drop', 'is-over'));
     };
 
