@@ -6,14 +6,14 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 
 | Étape | Objectif | Tasks | README |
 |---|---|---|---|
-| E0 | le règlement officiel de Cyberpunk TCG est chargé en base par `cyberpunk:rules:import` (câblé dans `make db`), une ligne par numéro, et se consulte par `/rules` et par l'API comme celui de Riftbound et de One Piece. | 0/4 | [README](cyberpunk/E0-reglement/README.md) |
+| E0 | le règlement officiel de Cyberpunk TCG est chargé en base par `cyberpunk:rules:import` (câblé dans `make db`), une ligne par numéro, et se consulte par `/rules` et par l'API comme celui de Riftbound et de One Piece. | 1/4 | [README](cyberpunk/E0-reglement/README.md) |
 | E1 | chaque carte de Cyberpunk TCG est une ligne `cards` et sa ligne de plugin (CTI), rattachée à son Set, avec son image, importée de façon idempotente par `make db`. | 4/5 | [README](cyberpunk/E1-corpus/README.md) |
 | E2 | le texte de règle anglais de chaque carte de Cyberpunk TCG est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné, écrit pour ce jeu. | 1/2 | [README](cyberpunk/E2-compilateur/README.md) |
 | E3 | le designer dispose de la liste complète des gestes du plateau de Cyberpunk TCG à animer, avant qu'un plateau ne soit monté. | 1/1 | [README](cyberpunk/E3-plateau/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
-- [ ] [1.1](cyberpunk/E0-reglement/1.1-le-reglement-revision-nov-17-2026-remplace-celui-du-sep-1.md) — Le règlement, révision « NOV 17, 2026 », remplace celui du « SEP 1 » · V1
+- [x] [1.1](cyberpunk/E0-reglement/1.1-le-reglement-revision-nov-17-2026-remplace-celui-du-sep-1.md) — Le règlement, révision « NOV 17, 2026 », remplace celui du « SEP 1 » · V1
 - [ ] [2.1](cyberpunk/E0-reglement/2.1-cyberpunkrulebookparser.md) — `CyberpunkRulebookParser` · V2
 - [ ] [2.2](cyberpunk/E0-reglement/2.2-cyberpunkrulereferenceextractor.md) — `CyberpunkRuleReferenceExtractor` · V2
 - [ ] [4.1](cyberpunk/E0-reglement/4.1-cyberpunk-rules-import-rebranche-dans-make-db.md) — `cyberpunk:rules:import` rebranché dans `make db` · V4
