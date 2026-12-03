@@ -109,6 +109,7 @@
         <testsuite name="core">
             <directory>tests/Core/Card</directory>
             <directory>tests/Core/Game</directory>
+            <directory>tests/Core/Locale</directory>
             <directory>tests/Core/Rule</directory>
             <directory>tests/Core/Mechanics</directory>
             <directory>tests/Core/Evaluation</directory>

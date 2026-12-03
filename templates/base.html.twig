@@ -4,7 +4,8 @@
     (modale, dropdown, offcanvas) sans `!important` et sans recompiler le SCSS (§7.1).
 #}
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="neon-rift">
+{# La langue de la requête, celle que `Core/Locale/CurrentLocale` retient en session (ADR 0514). #}
+<html lang="{{ app.locale }}" data-bs-theme="neon-rift">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">

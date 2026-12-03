@@ -36,8 +36,9 @@ use Symfony\Component\Yaml\Yaml;
  *
  * E6/4.2.1 (ADR 0370): the board speaks the language of the request, English by default, its texts from the
  * `onepiece_board` pool — the template translates its own and serves the JS the whole catalogue (`data-texts`), each
- * hole left named. The application offers no way to ask for French (no `_locale` route, no selector: a selector is a
- * task of its own), so the French test sets the request's `_locale` itself, before Symfony's locale listener reads it.
+ * hole left named. The older French tests set the request's `_locale` themselves, before Symfony's locale listener
+ * reads it; since E6/4.26 (ADR 0514, 0515) the board asks for it by its selector, `?locale=` kept in session by the
+ * Core, and the tests of the selector go through that real path.
  *
  * Fixtures: the technique of `GameSessionOnePieceTest` — the game, the cards of the two demonstration lists and the
  * decks they import into, written inside a transaction rolled back after each test.
@@ -184,7 +185,7 @@ final class SessionOnePiecePagesTest extends WebTestCase
         self::assertSame('Game tools', $crawler->filter('nav.op-tools')->attr('aria-label'));
         self::assertSame(
             ['Games played', 'Resume the game at the start of a turn', 'Board keys',
-                'Show or hide the hands', 'Full journal (to come)', 'Concede the game'],
+                'Show or hide the hands', 'Full journal (to come)', 'Concede the game', 'English', 'Français'],
             $crawler->filter('.op-tools__btn')->each(static fn ($button): string => (string) $button->attr('title')),
         );
         // « Concede » (E6/4.22) is served hidden and off: `board.js` shows it to the seat that plays, from turn 1 on.
@@ -256,6 +257,75 @@ final class SessionOnePiecePagesTest extends WebTestCase
             static fn ($tag): string => $tag->text(),
         ));
         self::assertSame($this->pool('fr'), $this->texts($crawler), 'the whole French catalogue, holes named');
+    }
+
+    /**
+     * One-piece E6/4.26: each language renders the board without a text of the other. Every text the page shows — the
+     * text of each leaf element and its `aria-label`, `title`, `alt` — is set against the texts that only the other
+     * pool writes (those with no hole, and that the own pool does not write too: « Journal » is both).
+     */
+    public function test_each_language_renders_the_board_without_a_text_of_the_other(): void
+    {
+        $id = $this->createSession();
+        $pools = ['en' => $this->pool('en'), 'fr' => $this->pool('fr')];
+        foreach (['en' => 'fr', 'fr' => 'en'] as $locale => $other) {
+            $crawler = $this->client->request('GET', sprintf('/sessions/%d?locale=%s', $id, $locale));
+
+            self::assertResponseIsSuccessful();
+            self::assertSame($locale, $crawler->filter('html')->attr('lang'));
+            self::assertSame($pools[$locale], $this->texts($crawler), $locale);
+            $foreign = array_diff(
+                array_filter($pools[$other], static fn (mixed $text): bool => !str_contains((string) $text, '{')),
+                $pools[$locale],
+            );
+            $shown = $this->shown($crawler);
+            self::assertGreaterThan(40, count($shown), $locale);
+            self::assertSame([], array_values(array_intersect($shown, $foreign)), "no $other text on the $locale board");
+        }
+    }
+
+    /**
+     * One-piece E6/4.26 (ADR 0514, 0515): the selector of the toolbar is two links that reload THIS address — its
+     * query kept, the rank `?sequence=N` with it — with `locale` set; the language rendered carries `aria-current`.
+     * The choice holds: the next page without a parameter, and the journal line `/state` serves, are in French.
+     */
+    public function test_the_language_chosen_on_the_board_holds_to_the_next_page_and_the_journal(): void
+    {
+        $id = $this->createSession(['cpu', 'cpu']);
+        $line = $this->namingLine($id);
+        [$french, $english] = $this->names((string) $line['params']['number']);
+        $crawler = $this->client->request('GET', sprintf('/sessions/%d?sequence=%d', $id, $line['sequence']));
+
+        $links = $crawler->filter('nav.op-tools [role="group"] a.op-tools__btn.op-tools__lang');
+        self::assertSame('Language', $crawler->filter('nav.op-tools [role="group"]')->attr('aria-label'));
+        self::assertSame(['EN', 'FR'], $links->each(static fn ($link): string => trim($link->text())));
+        self::assertSame(['en', 'fr'], $links->each(static fn ($link): string => (string) $link->attr('hreflang')));
+        self::assertSame(['English', 'Français'], $links->each(static fn ($link): string => (string) $link->attr('title')));
+        self::assertSame(['true', null], $links->each(static fn ($link): ?string => $link->attr('aria-current')));
+        self::assertSame(
+            sprintf('/sessions/%d?sequence=%d&locale=fr', $id, $line['sequence']),
+            $links->eq(1)->attr('href'),
+            'the same address, at the same rank',
+        );
+        self::assertSame($english, $this->lineAt($id, $line['sequence'], $line['key'])['params']['cardname']);
+
+        $crawler = $this->client->click($links->eq(1)->link());
+        self::assertResponseIsSuccessful();
+        self::assertSame('fr', $crawler->filter('html')->attr('lang'));
+        self::assertSame([null, 'true'], $crawler->filter('nav.op-tools a.op-tools__lang')
+            ->each(static fn ($link): ?string => $link->attr('aria-current')));
+        self::assertSame('Langue', $crawler->filter('nav.op-tools [role="group"]')->attr('aria-label'));
+
+        $crawler = $this->client->request('GET', sprintf('/sessions/%d', $id));
+        self::assertSame('fr', $crawler->filter('html')->attr('lang'), 'the next page, no parameter');
+        self::assertSame('Outils de la partie', $crawler->filter('nav.op-tools')->attr('aria-label'));
+        $served = $this->lineAt($id, $line['sequence'], $line['key']);
+        self::assertSame($french, $served['params']['cardname'], 'the journal follows the language of the session');
+        self::assertStringContainsString((string) $french, (string) $served['text']);
+
+        $crawler = $this->client->request('GET', sprintf('/sessions/%d?locale=en', $id));
+        self::assertSame('en', $crawler->filter('html')->attr('lang'));
+        self::assertSame($english, $this->lineAt($id, $line['sequence'], $line['key'])['params']['cardname']);
     }
 
     /**
@@ -523,6 +593,28 @@ final class SessionOnePiecePagesTest extends WebTestCase
     private function texts(\Symfony\Component\DomCrawler\Crawler $crawler): array
     {
         return (array) json_decode((string) $crawler->filter('[data-op-board]')->attr('data-texts'), true);
+    }
+
+    /** @return list<string> what the page shows: each leaf element's text and its `aria-label`, `title`, `alt` */
+    private function shown(\Symfony\Component\DomCrawler\Crawler $crawler): array
+    {
+        $shown = [];
+        foreach ($crawler->filter('body *') as $node) {
+            \assert($node instanceof \DOMElement);
+            if (\in_array($node->nodeName, ['script', 'style'], true)) {
+                continue;
+            }
+            if (0 === $node->childElementCount && '' !== trim($node->textContent)) {
+                $shown[] = trim($node->textContent);
+            }
+            foreach (['aria-label', 'title', 'alt'] as $attribute) {
+                if ('' !== $node->getAttribute($attribute)) {
+                    $shown[] = $node->getAttribute($attribute);
+                }
+            }
+        }
+
+        return $shown;
     }
 
     /** @return array<mixed> a translation file of the board, as written */

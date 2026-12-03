@@ -275,3 +275,22 @@
   max-height: 100%;
   overflow-y: auto;
 }
+
+/* Le sélecteur de langue (E6/4.26, ADR 0515). L'épreuve ne dessine aucun sélecteur ; la barre en reçoit un, fait de
+   deux boutons de la barre qui restent des liens (`.op-tools__btn`, comme « games »). Le thème ne connaît que l'icône
+   dans un bouton : un code de langue y est un texte, qu'un lien soulignerait et que la police du corps écrirait — il
+   prend la police des cartouches et perd le soulignement. La colonne les range comme les autres outils, et la langue
+   rendue (`aria-current`) prend l'encre pleine d'un outil pressé, l'état que le thème n'a que pour `aria-pressed`. */
+.op-ink .op-tools__langs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.op-ink .op-tools__lang {
+  font: 600 15px/1 var(--op-font-chrome);
+  text-decoration: none;
+}
+.op-ink .op-tools__btn[aria-current="true"] {
+  background: var(--op-ink);
+  color: var(--op-case);
+}

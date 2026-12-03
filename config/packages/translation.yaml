@@ -1,5 +1,8 @@
 framework:
     default_locale: en
+    # Les langues que l'application sert, et la borne de `?locale=` retenu en session (`Core/Locale/CurrentLocale`,
+    # ADR 0514) : une valeur hors de cette liste est ignorée.
+    enabled_locales: [en, fr]
     translator:
         default_path: '%kernel.project_dir%/translations'
         # Le pool de One Piece vit dans son plugin (ADR 0370, 0371) : le plateau (`onepiece_board`), puis le journal.
