@@ -5,7 +5,7 @@ mécanisme : travailler sur Riftbound charge la guidance de Riftbound, jamais ce
 
 ## Ce que ce plugin EST — un règlement et un corpus de cartes
 
-Un `document/`, une commande d'import du règlement débranchée, et le **corpus de cartes** : aucune des quatre
+Un `document/`, une commande d'import du règlement et son parseur, débranchés de `make db`, et le **corpus de cartes** : aucune des quatre
 interfaces de plugin (`.agent/plugin.md`), ni moteur, ni compilateur.
 
 - **Les cartes sont en base** : `make db` crée le jeu `cyberpunk_tcg` et importe, sans requête, le corpus suivi
@@ -40,11 +40,11 @@ interfaces de plugin (`.agent/plugin.md`), ni moteur, ni compilateur.
 
 Trois conséquences du règlement à connaître avant de chercher quoi que ce soit :
 
-- **le règlement n'est pas en base.** `cyberpunk:rules:import` est **débranché** de `make db` (décision
-  Raulnet, 2026-09-04) et son docblock dit pourquoi : sa numérotation n'est pas celle que le
-  parseur numéroté lit, et un passage effacerait les règles d'une base qui en aurait. Mesuré :
-  `--dry-run` crée **0 règle**. `/rules` et `GET /api/rules/{jeu}/{numéro}` ne servent donc pas ce
-  jeu ;
+- **le règlement n'est pas en base.** `cyberpunk:rules:import` le lit par son propre parseur
+  (`Service/RuleImport/CyberpunkRulebookParser`) mais reste **débranché** de `make db` jusqu'à la
+  [4.1](../../../docs/tasks/cyberpunk/E0-reglement/4.1-cyberpunk-rules-import-rebranche-dans-make-db.md) ;
+  `/rules` et `GET /api/rules/{jeu}/{numéro}` ne servent donc pas ce jeu —
+  [la fiche du parseur](../../../docs/tasks/cyberpunk/E0-reglement/2.1-cyberpunkrulebookparser.md) ;
 - **aucune règle n'est implémentée.** Il n'y a ni moteur, ni AST, ni compilateur d'effets pour ce
   jeu, donc aucun numéro de ce règlement n'est cité dans le code ; le recensement en LIT dans le règlement pour
   `document/ast/census.md`, il n'en écrit aucun ;
@@ -167,7 +167,6 @@ auront un occupant :
 | un **impact** (diff × citations) | rien ne cite un numéro de ce règlement |
 | un **recensement des citations** | une première ligne de `src/` qui cite un numéro de ce règlement |
 | une **normalisation** « une règle = une ligne » | rien : la conversion écrit déjà une entrée par ligne |
-| un **parseur PHP** et le rebranchement de l'import | un parseur du format officiel — ce que le docblock de la commande nomme |
 
 ## Les commandes
 
@@ -179,7 +178,7 @@ make rules-check                   # tous les plugins — la garde d'avant-merge
 python3 tools/rules/cyberpunk/convert-rulebook.py document/RULECyberpunkTCG_EN_2026-11-17.pdf --output /tmp/x.md --report
 python3 tools/rules/cyberpunk/diff-rulebook.py ANCIEN.md NOUVEAU.md        # deux révisions, règle par règle
 
-php bin/console cyberpunk:rules:import --dry-run   # DÉBRANCHÉ : 0 règle, voir son docblock
+php bin/console cyberpunk:rules:import --dry-run   # 11 chapitres, 680 règles ; débranché de make db
 
 make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/CyberpunkTCG/document/ast/census.md"
 php bin/console cyberpunk:ast:census --family=verbs --limit=0   # une famille ; --format=table|json|markdown

@@ -21,7 +21,7 @@ namespace App\Core\Rule\Import;
  * | Document | Format | Implementation |
  * |---|---|---|
  * | Riftbound Core Rules | `## NNN.` headings, `NNN.x.y.` rules | `Plugin\Riftbound\…\RiftboundRulebookParser` |
- * | Cyberpunk TCG Comprehensive Rules | `## 01` chapters, `1.4.1 ` rules — a number then a SPACE | `Plugin\CyberpunkTCG\…\CyberpunkRulebookParser` — **not written**: 0 rules, every line unclassified |
+ * | Cyberpunk TCG Comprehensive Rules | `## 01` chapters, `1.4.1 ` rules — a number then a SPACE | `Plugin\CyberpunkTCG\…\CyberpunkRulebookParser` |
  * | Magic Comprehensive Rules | plain text, `NNN.Ma` subrules, glossary | `Plugin\Magic\…\MagicRulebookParser` |
  * | One Piece Card Game Règles complètes (French) | `## N. Titre` chapters, `N.N.N. ` entries — dotted, though the PDF prints dashes | `Plugin\OnePieceCardGame\…\OnePieceRulebookParser` |
  *
