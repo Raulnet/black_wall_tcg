@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**461 ADR.**
+**462 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -467,3 +467,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0522](0522-gagner-un-gig-c-est-lancer-un-de-du-fixer-vers-sa-zone-de-gigs-en-start-phase-et-le-reroll-le-relance.md) | 2026-12-03 | acceptée | Cyberpunk : gagner un Gig, c'est lancer un dé du fixer vers sa zone de Gigs, en Start Phase ; le reroll le relance |
 | [0523](0523-un-jet-ignore-par-la-relance-ne-declenche-rien.md) | 2026-12-03 | acceptée | Cyberpunk : un jet ignoré par la relance ne déclenche rien |
 | [0524](0524-le-rappel-de-go-solo-if-ou-when-dit-la-meme-chose.md) | 2026-12-03 | acceptée | Cyberpunk : le rappel de `{Go Solo}`, « If » ou « When », dit la même chose |
+| [0525](0525-une-unit-ou-une-legend-arrive-toujours-ready-sur-le-field-et-n-attaque-pas-ce-tour-sauf-go-solo.md) | 2026-12-03 | acceptée | Cyberpunk : une Unit ou une Legend arrive toujours ready sur le field, et n'attaque pas ce tour sauf `{Go Solo}` |
