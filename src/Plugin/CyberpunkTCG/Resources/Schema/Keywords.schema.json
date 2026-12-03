@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cyberpunk/keywords.schema.json",
+  "title": "Cyberpunk TCG — dictionnaire fermé des mots-clefs",
+  "description": "Une entrée par terme entre accolades que le texte anglais du corpus suivi imprime (ADR 0503, ADR 0504 : tout terme entre accolades est un mot-clef), avec sa forme imprimée, ses variantes, la forme que le règlement écrit, son genre tel que le glossaire du chapitre 11 le range (le groupe sous lequel sa règle vit), la règle qui le définit, une carte témoin par forme et son texte de rappel quand une carte l'imprime. Un mot-clef est NOMMÉ, pas compilé : aucun effet n'est décrit ici.",
+  "$comment": "Version 1.0 (cyberpunk E2/1.1). Un terme que le règlement ne définit pas entre avec `defined: false`, `rule`, `title`, `group` et `genre` à null — aucun numéro n'est jamais deviné.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "source", "decisions", "keywords"],
+  "properties": {
+    "version": {
+      "description": "La version de CE schéma que le fichier porte.",
+      "const": "1.0"
+    },
+    "source": {
+      "description": "Le règlement et le corpus contre lesquels chaque entrée se lit.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document", "revision", "chapter", "corpus"],
+      "properties": {
+        "document": {"description": "Le nom du fichier du règlement sous `document/`.", "type": "string", "minLength": 1},
+        "revision": {"description": "La révision que l'en-tête du document déclare.", "type": "string", "minLength": 1},
+        "chapter": {"description": "Le chapitre dont le glossaire range les termes.", "const": "11"},
+        "corpus": {"description": "Le corpus suivi dont le texte anglais est lu.", "type": "string", "minLength": 1}
+      }
+    },
+    "decisions": {
+      "description": "Les ADR qui valent pour tout le dictionnaire.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/Adr"}
+    },
+    "keywords": {
+      "description": "Les mots-clefs, dans l'ordre du règlement.",
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/Keyword"}
+    }
+  },
+  "$defs": {
+    "Adr": {
+      "description": "Le numéro d'un ADR, quatre chiffres.",
+      "type": "string",
+      "pattern": "^[0-9]{4}$"
+    },
+    "RuleNumber": {
+      "description": "Un numéro de règle à points, sans point final : `11.24`.",
+      "type": "string",
+      "pattern": "^[0-9]+(\\.[0-9]+)+$"
+    },
+    "Printed": {
+      "description": "Une forme imprimée par le texte anglais : un terme entre accolades, un deux-points éventuel.",
+      "type": "string",
+      "pattern": "^\\{[^{}]+\\}:?$"
+    },
+    "Slug": {
+      "description": "Le `slug` d'une carte du corpus suivi, la carte témoin qui imprime la forme.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "Variant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["printed", "card", "decisions"],
+      "properties": {
+        "printed": {"$ref": "#/$defs/Printed"},
+        "card": {"$ref": "#/$defs/Slug"},
+        "decisions": {
+          "description": "Les ADR qui lisent cette variante comme le même terme.",
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/Adr"}
+        }
+      }
+    },
+    "Reminder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "card"],
+      "properties": {
+        "text": {"description": "Le texte entre parenthèses qui suit le terme, mot pour mot, sans ses parenthèses.", "type": "string", "minLength": 1},
+        "card": {"$ref": "#/$defs/Slug"}
+      }
+    },
+    "Keyword": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "printed", "card", "variants", "rulebookForm", "genre", "group", "groupRule", "rule", "title",
+        "reminders", "decisions", "defined"
+      ],
+      "properties": {
+        "id": {"description": "L'identifiant stable que le code citera.", "type": "string", "pattern": "^[a-z]+(_[a-z]+)*$"},
+        "printed": {"$ref": "#/$defs/Printed"},
+        "card": {"$ref": "#/$defs/Slug"},
+        "variants": {"type": "array", "items": {"$ref": "#/$defs/Variant"}},
+        "rulebookForm": {
+          "description": "La forme que le règlement écrit dans le texte de ses règles (`{PLAY}`, `{Spend Icon}`).",
+          "type": ["string", "null"]
+        },
+        "genre": {
+          "description": "Le groupe du glossaire, en identifiant : `TRIGGER KEYWORDS`, `EFFECT KEYWORDS`, `ACTIVATION SHORTHAND`.",
+          "enum": ["trigger_keyword", "effect_keyword", "activation_shorthand", null]
+        },
+        "group": {"description": "Le titre du groupe du glossaire, tel qu'imprimé.", "type": ["string", "null"]},
+        "groupRule": {
+          "description": "La règle d'introduction du groupe, quand il en a une (`11.21`, `11.26`).",
+          "anyOf": [{"$ref": "#/$defs/RuleNumber"}, {"type": "null"}]
+        },
+        "rule": {
+          "description": "Le sous-titre numéroté qui définit le terme.",
+          "anyOf": [{"$ref": "#/$defs/RuleNumber"}, {"type": "null"}]
+        },
+        "title": {"description": "Le titre de ce sous-titre, tel qu'imprimé.", "type": ["string", "null"]},
+        "reminders": {"type": "array", "items": {"$ref": "#/$defs/Reminder"}},
+        "decisions": {"type": "array", "items": {"$ref": "#/$defs/Adr"}},
+        "defined": {"description": "Le règlement définit-il ce terme ?", "type": "boolean"}
+      }
+    }
+  }
+}

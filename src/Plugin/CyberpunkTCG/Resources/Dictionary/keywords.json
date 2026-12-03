@@ -1,0 +1,197 @@
+{
+  "version": "1.0",
+  "source": {
+    "document": "RULE_Cyberpunk_TCG_EN_2026.md",
+    "revision": "NOV 17, 2026",
+    "chapter": "11",
+    "corpus": "Cards/cards.json"
+  },
+  "decisions": [
+    "0503",
+    "0504"
+  ],
+  "keywords": [
+    {
+      "id": "spend",
+      "printed": "{Spend}",
+      "card": "alt-cunningham-soulkiller-architect",
+      "variants": [
+        {
+          "printed": "{Spend}:",
+          "card": "dexter-deshawn-off-the-grid",
+          "decisions": [
+            "0519"
+          ]
+        }
+      ],
+      "rulebookForm": "{Spend Icon}",
+      "genre": "activation_shorthand",
+      "group": "ACTIVATION SHORTHAND",
+      "groupRule": null,
+      "rule": "11.19",
+      "title": "(SPEND ICON)",
+      "reminders": [],
+      "decisions": [
+        "0507",
+        "0519"
+      ],
+      "defined": true
+    },
+    {
+      "id": "call",
+      "printed": "{Call}",
+      "card": "dexter-deshawn-off-the-grid",
+      "variants": [
+        {
+          "printed": "{Call}:",
+          "card": "lucyna-kushinada-fresh-beginnings",
+          "decisions": [
+            "0529"
+          ]
+        }
+      ],
+      "rulebookForm": "{CALL}",
+      "genre": "trigger_keyword",
+      "group": "TRIGGER KEYWORDS",
+      "groupRule": "11.21",
+      "rule": "11.22",
+      "title": "CALL",
+      "reminders": [],
+      "decisions": [
+        "0529"
+      ],
+      "defined": true
+    },
+    {
+      "id": "defeated",
+      "printed": "{Defeated}",
+      "card": "caliber-totentanz-s-top-dog",
+      "variants": [],
+      "rulebookForm": "{DEFEATED}",
+      "genre": "trigger_keyword",
+      "group": "TRIGGER KEYWORDS",
+      "groupRule": "11.21",
+      "rule": "11.23",
+      "title": "DEFEATED",
+      "reminders": [],
+      "decisions": [],
+      "defined": true
+    },
+    {
+      "id": "play",
+      "printed": "{Play}",
+      "card": "adam-smasher-ender-of-legends",
+      "variants": [],
+      "rulebookForm": "{PLAY}",
+      "genre": "trigger_keyword",
+      "group": "TRIGGER KEYWORDS",
+      "groupRule": "11.21",
+      "rule": "11.24",
+      "title": "PLAY",
+      "reminders": [],
+      "decisions": [
+        "0518"
+      ],
+      "defined": true
+    },
+    {
+      "id": "attack",
+      "printed": "{Attack}",
+      "card": "dexter-deshawn-one-last-chance",
+      "variants": [],
+      "rulebookForm": "{ATTACK}",
+      "genre": "trigger_keyword",
+      "group": "TRIGGER KEYWORDS",
+      "groupRule": "11.21",
+      "rule": "11.25",
+      "title": "ATTACK",
+      "reminders": [],
+      "decisions": [
+        "0518"
+      ],
+      "defined": true
+    },
+    {
+      "id": "adrenaline",
+      "printed": "{Adrenaline}",
+      "card": "adrenaline-converter",
+      "variants": [],
+      "rulebookForm": "{ADRENALINE}",
+      "genre": "effect_keyword",
+      "group": "EFFECT KEYWORDS",
+      "groupRule": "11.26",
+      "rule": "11.27",
+      "title": "ADRENALINE",
+      "reminders": [
+        {
+          "text": "This Unit can attack the turn it's played.",
+          "card": "modded-kusanagi"
+        }
+      ],
+      "decisions": [],
+      "defined": true
+    },
+    {
+      "id": "blocker",
+      "printed": "{Blocker}",
+      "card": "augmented-negotiators",
+      "variants": [],
+      "rulebookForm": "{BLOCKER}",
+      "genre": "effect_keyword",
+      "group": "EFFECT KEYWORDS",
+      "groupRule": "11.26",
+      "rule": "11.28",
+      "title": "BLOCKER",
+      "reminders": [
+        {
+          "text": "You may spend this Unit to redirect a rival Unit's attack to it instead.",
+          "card": "augmented-negotiators"
+        }
+      ],
+      "decisions": [],
+      "defined": true
+    },
+    {
+      "id": "go_solo",
+      "printed": "{Go Solo}",
+      "card": "adam-smasher-ender-of-legends",
+      "variants": [],
+      "rulebookForm": "{GO SOLO}",
+      "genre": "effect_keyword",
+      "group": "EFFECT KEYWORDS",
+      "groupRule": "11.26",
+      "rule": "11.29",
+      "title": "GO SOLO",
+      "reminders": [
+        {
+          "text": "Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.",
+          "card": "adam-smasher-ender-of-legends"
+        },
+        {
+          "text": "Pay this Legend's cost to play it as a ready Unit. It can attack this turn. When it leaves the field, remove it from the game.",
+          "card": "v-corporate-exile"
+        }
+      ],
+      "decisions": [
+        "0524",
+        "0525"
+      ],
+      "defined": true
+    },
+    {
+      "id": "quick",
+      "printed": "{Quick}",
+      "card": "cyberpsychosis",
+      "variants": [],
+      "rulebookForm": "{QUICK}",
+      "genre": "effect_keyword",
+      "group": "EFFECT KEYWORDS",
+      "groupRule": "11.26",
+      "rule": "11.30",
+      "title": "QUICK",
+      "reminders": [],
+      "decisions": [],
+      "defined": true
+    }
+  ]
+}
