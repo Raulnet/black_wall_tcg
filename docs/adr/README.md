@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**465 ADR.**
+**466 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -471,3 +471,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0526](0526-une-vente-par-effet-ne-consomme-pas-la-vente-du-tour.md) | 2026-12-03 | acceptée | Cyberpunk : une vente par effet ne consomme pas la vente du tour |
 | [0527](0527-une-carte-vaincue-va-dans-le-trash-de-son-proprietaire.md) | 2026-12-03 | acceptée | Cyberpunk : une carte vaincue va dans le trash de son propriétaire |
 | [0528](0528-une-protection-contre-le-vol-annule-le-deplacement-du-de-au-moment-ou-il-bougerait.md) | 2026-12-03 | acceptée | Cyberpunk : une protection contre le vol annule le déplacement du dé, au moment où il bougerait |
+| [0529](0529-le-deux-points-apres-call-est-retire-a-l-affichage.md) | 2026-12-03 | acceptée | Cyberpunk : le deux-points après `{Call}` est retiré à l'affichage |

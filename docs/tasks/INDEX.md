@@ -7,7 +7,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | Étape | Objectif | Tasks | README |
 |---|---|---|---|
 | E0 | le règlement officiel de Cyberpunk TCG est chargé en base par `cyberpunk:rules:import` (câblé dans `make db`), une ligne par numéro, et se consulte par `/rules` et par l'API comme celui de Riftbound et de One Piece. | 1/4 | [README](cyberpunk/E0-reglement/README.md) |
-| E1 | chaque carte de Cyberpunk TCG est une ligne `cards` et sa ligne de plugin (CTI), rattachée à son Set, avec son image, importée de façon idempotente par `make db`. | 5/5 | [README](cyberpunk/E1-corpus/README.md) |
+| E1 | chaque carte de Cyberpunk TCG est une ligne `cards` et sa ligne de plugin (CTI), rattachée à son Set, avec son image, importée de façon idempotente par `make db`. | 5/6 | [README](cyberpunk/E1-corpus/README.md) |
 | E2 | le texte de règle anglais de chaque carte de Cyberpunk TCG est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné, écrit pour ce jeu. | 1/2 | [README](cyberpunk/E2-compilateur/README.md) |
 | E3 | le designer dispose de la liste complète des gestes du plateau de Cyberpunk TCG à animer, avant qu'un plateau ne soit monté. | 1/1 | [README](cyberpunk/E3-plateau/README.md) |
 
@@ -25,6 +25,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [1.3](cyberpunk/E1-corpus/1.3-classification-recoit-un-game-id-les-classifications-cyberpunk-en-base.md) — `classification` reçoit un `game_id`, les classifications Cyberpunk en base · V1
 - [x] [1.4](cyberpunk/E1-corpus/1.4-la-fiche-detail-cyberpunk-suit-son-guide-de-design.md) — La fiche détail Cyberpunk suit son guide de design · V1
 - [x] [1.5](cyberpunk/E1-corpus/1.5-le-deux-points-de-spend-ne-s-affiche-qu-une-fois.md) — Le deux-points de `{Spend}` ne s'affiche qu'une fois · V1
+- [ ] [1.6](cyberpunk/E1-corpus/1.6-le-deux-points-apres-call-est-retire-a-l-affichage.md) — Le deux-points après `{Call}` est retiré à l'affichage · V1
 
 ### Cyberpunk — E2 : Compilateur
 
