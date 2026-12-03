@@ -19,11 +19,11 @@ namespace App\Plugin\CyberpunkTCG\Service;
  * colour of the manifest becomes a tone class of `public/css/app.css` ({@see self::TONES}), and a symbol whose
  * `scale` is 1 is the small size (`cp-kw--sm`) — no inline style.
  *
- * **A colon the glyph already draws is not posed twice** (cyberpunk E1/1.5, ADR 0519): the Spend icon carries its
- * colon, as on the printed card, and the source serves `{Spend}:` on two cards and `{Spend}` on the others. A `:` that
- * IMMEDIATELY follows a term whose glyph draws one ({@see CyberpunkGlyphColon}, read from the SVG) is dropped from the
- * rendering — never from the text, which stays the source's. Any other colon stays, `{Call}:` included: Call's glyph
- * draws none.
+ * **A colon right after a glyph is not posed** (cyberpunk E1/1.5 and 1.6, ADR 0519 and 0529): the source serves
+ * `{Spend}:` on two cards where the Spend icon already draws its colon, and `{Call}:` on one where the printed card
+ * shows « CALL » with none. A `:` that IMMEDIATELY follows a term the manifest draws as a glyph is dropped from the
+ * rendering — never from the text, which stays the source's. Only that one goes: a colon after a term without glyph
+ * (a label), after a space or elsewhere in the text stays, and of a double colon one stays.
  *
  * Pure: no database, the manifest is read once, and the same text always gives the same markup. Modelled on One
  * Piece's `OnePieceKeywordMarkup`, read and not imported (ADR 0064).
@@ -41,7 +41,7 @@ final readonly class CyberpunkKeywordMarkup
     /** A braced term, as the keyword reader reads it, never across a line. */
     private const BRACES = '/(\{[^{}\n]+\})/u';
 
-    /** @var array<string, array{name: string, class: string, svg: string, colon: bool}> lower-cased name or alias */
+    /** @var array<string, array{name: string, class: string, svg: string}> lower-cased name or alias */
     private array $glyphs;
 
     public function __construct(string $manifestPath = __DIR__ . '/../Cards/symbol-manifest.json')
@@ -63,7 +63,7 @@ final readonly class CyberpunkKeywordMarkup
                 $term = trim(substr($piece, 1, -1));
                 $glyph = $this->glyphs[mb_strtolower($term)] ?? null;
                 $html .= self::term($term, $glyph);
-                $colon = $glyph['colon'] ?? false;
+                $colon = $glyph !== null;
                 continue;
             }
             $html .= self::text($colon && str_starts_with($piece, ':') ? substr($piece, 1) : $piece);
@@ -72,7 +72,7 @@ final readonly class CyberpunkKeywordMarkup
         return $html;
     }
 
-    /** @param array{name: string, class: string, svg: string, colon: bool}|null $glyph */
+    /** @param array{name: string, class: string, svg: string}|null $glyph */
     private static function term(string $term, ?array $glyph): string
     {
         if ($glyph === null) {
@@ -84,7 +84,7 @@ final readonly class CyberpunkKeywordMarkup
             . $glyph['svg'] . '</span>';
     }
 
-    /** @return array<string, array{name: string, class: string, svg: string, colon: bool}> */
+    /** @return array<string, array{name: string, class: string, svg: string}> */
     private static function load(string $path): array
     {
         $manifest = json_decode((string) file_get_contents($path), true, 512, \JSON_THROW_ON_ERROR);
@@ -104,7 +104,7 @@ final readonly class CyberpunkKeywordMarkup
         return $names + $aliases;
     }
 
-    /** @return array{name: string, class: string, svg: string, colon: bool} */
+    /** @return array{name: string, class: string, svg: string} */
     private static function glyph(string $key, mixed $symbol): array
     {
         $svg = \is_array($symbol) ? ($symbol['svg'] ?? null) : null;
@@ -122,7 +122,6 @@ final readonly class CyberpunkKeywordMarkup
             'name' => $symbol['name'],
             'class' => $class,
             'svg' => $svg,
-            'colon' => CyberpunkGlyphColon::draws($svg),
         ];
     }
 

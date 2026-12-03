@@ -122,13 +122,30 @@ final class CyberpunkKeywordMarkupTest extends TestCase
         );
     }
 
-    public function test_every_other_colon_stays(): void
+    /**
+     * 004a Lucyna Kushinada — Fresh Beginnings: the source serves `{Call}:`, the printed card shows « CALL Draw 1 »
+     * without a colon, and Call's glyph draws none — the colon is dropped all the same (cyberpunk E1/1.6, ADR 0529).
+     */
+    public function test_the_card_serving_call_colon_renders_call_followed_by_draw_without_a_colon(): void
+    {
+        $markup = new CyberpunkKeywordMarkup();
+        $text = $this->corpusText('004a Lucyna Kushinada: Fresh Beginnings');
+
+        self::assertStringStartsWith('{Call}:', $text, 'the corpus keeps the source text');
+        self::assertSame(
+            $markup->markup('{Call}') . ' Draw 1. If you control 2 or more min Gigs, draw 2 instead.',
+            $markup->markup($text),
+        );
+    }
+
+    public function test_the_colon_right_after_any_glyph_is_dropped_and_every_other_one_stays(): void
     {
         $markup = new CyberpunkKeywordMarkup();
         $spend = $markup->markup('{Spend}');
         $call = $markup->markup('{Call}');
 
-        self::assertSame($call . ': Draw 1.', $markup->markup('{Call}: Draw 1.'), 'Call draws no colon');
+        self::assertSame($call . ' Draw 1.', $markup->markup('{Call}: Draw 1.'), 'a glyph that draws no colon');
+        self::assertSame($call . ':x', $markup->markup('{Call}::x'), 'one colon dropped, not two');
         self::assertSame($spend . ' :x', $markup->markup('{Spend} :x'), 'not immediately after');
         self::assertSame($spend . ' Choose: x', $markup->markup('{Spend} Choose: x'), 'elsewhere in the text');
         self::assertSame($spend . ':x', $markup->markup('{Spend}::x'), 'one colon is the glyph\'s, not two');
