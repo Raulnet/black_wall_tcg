@@ -6,7 +6,14 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 
 | Étape | Objectif | Tasks | README |
 |---|---|---|---|
+| E0 | le règlement officiel de Cyberpunk TCG est chargé en base par `cyberpunk:rules:import` (câblé dans `make db`), une ligne par numéro, et se consulte par `/rules` et par l'API comme celui de Riftbound et de One Piece. | 0/3 | [README](cyberpunk/E0-reglement/README.md) |
 | E1 | chaque carte de Cyberpunk TCG est une ligne `cards` et sa ligne de plugin (CTI), rattachée à son Set, avec son image, importée de façon idempotente par `make db`. | 4/4 | [README](cyberpunk/E1-corpus/README.md) |
+
+### Cyberpunk — E0 : Règlement
+
+- [ ] [2.1](cyberpunk/E0-reglement/2.1-cyberpunkrulebookparser.md) — `CyberpunkRulebookParser` · V2
+- [ ] [2.2](cyberpunk/E0-reglement/2.2-cyberpunkrulereferenceextractor.md) — `CyberpunkRuleReferenceExtractor` · V2
+- [ ] [4.1](cyberpunk/E0-reglement/4.1-cyberpunk-rules-import-rebranche-dans-make-db.md) — `cyberpunk:rules:import` rebranché dans `make db` · V4
 
 ### Cyberpunk — E1 : Corpus
 

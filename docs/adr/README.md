@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**449 ADR.**
+**450 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -455,3 +455,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0510](0510-l-origin-id-d-une-impression-cyberpunk-porte-son-set-et-son-numero-de-collection-le-numero-reste-sur-cardcyberpunk.md) | 2026-12-02 | acceptée — précise l'[ADR 0509](0509-une-carte-cyberpunk-a-une-impression-par-defaut-et-des-variantes-son-origin-id-est-le-numero-de-collection.md) | L'`originId` d'une impression Cyberpunk porte son Set et son numéro de collection ; le numéro seul reste sur `CardCyberpunk` |
 | [0511](0511-les-classifications-d-une-carte-cyberpunk-sont-importees-en-base.md) | 2026-12-02 | acceptée | Les classifications d'une carte Cyberpunk sont importées en base |
 | [0512](0512-classification-recoit-un-game-id-chaque-jeu-a-son-vocabulaire.md) | 2026-12-02 | acceptée | `classification` reçoit un `game_id` : chaque jeu a son vocabulaire |
+| [0513](0513-le-reglement-cyberpunk-recoit-son-parseur-et-revient-en-base.md) | 2026-12-03 | acceptée | Le règlement Cyberpunk reçoit son parseur et revient en base |
