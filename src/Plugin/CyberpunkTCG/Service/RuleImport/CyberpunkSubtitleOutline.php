@@ -78,6 +78,15 @@ final class CyberpunkSubtitleOutline
     }
 
     /**
+     * The title of the subtitle with no number open in the chapter — what a row printed now is filed under in the
+     * database (`ParsedRule::$heading`, ADR 0531), a numbered subtitle and its rules alike; null under none.
+     */
+    public function heading(): ?string
+    {
+        return $this->group === null ? null : $this->subtitles[$this->group]['title'];
+    }
+
+    /**
      * @return list<CyberpunkRuleSubtitle> in document order
      */
     public function subtitles(): array

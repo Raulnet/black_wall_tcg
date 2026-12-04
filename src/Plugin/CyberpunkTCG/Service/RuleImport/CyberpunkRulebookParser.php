@@ -15,7 +15,7 @@ use App\Core\Rule\Import\RulebookParserInterface;
  * # COMPREHENSIVE RULES     the document title — prose
  * ## NOV 17, 2026           the revision, as written (ADR 0085)
  * ## 01 GAME OVERVIEW       a chapter → a Section row numbered `1`, depth 1
- * ##### WIN CONDITIONS      a subtitle with no number → no row (prose for the Core), an entry of the outline
+ * ##### WIN CONDITIONS      a subtitle with no number → no row (prose for the Core), the `heading` of the rows after it
  * ##### 3.9 NAME            a numbered subtitle → a Rule row `3.9`, title `NAME`, empty text
  * 1.4.1 The Official…       a rule → a Rule row, depth = segments, parent `1.4`
  * EXAMPLE: A card effect…   joined to the text of the rule just above (so is `TIP:`)
@@ -28,8 +28,9 @@ use App\Core\Rule\Import\RulebookParserInterface;
  * (`CyberpunkRulebookGrammar::chapterIndex()`), the numbered subtitle as a Rule row with an empty text
  * (`CyberpunkRuleEntries::numberedSubtitle()`), the revision as written (`CyberpunkRulebookGrammar::REVISION`), and
  * every subtitle — numbered or not — as a table-of-contents title encompassing the rules after it
- * (`CyberpunkSubtitleOutline`). That outline is returned by `read()` and NOT by `parse()`: a subtitle with no number
- * has no row in the Core's contract, and how to carry it there is an open question of the task.
+ * (`CyberpunkSubtitleOutline`). That outline is returned whole by `read()`; `parse()` carries what the Core's contract
+ * holds of it (ADR 0531): every row filed under a subtitle with no number has its title as `heading`. A subtitle with
+ * no rule of its own, and the nesting of a numbered subtitle in an unnumbered one, stay in `read()` alone.
  *
  * **The contract is to account for every line**: `read()` counts each line in exactly one `CyberpunkLineForm`, and
  * what is neither a row, nor prose, nor joined to a rule, nor blank is listed in `unrecognised` with its line. The
@@ -90,12 +91,12 @@ final class CyberpunkRulebookParser implements RulebookParserInterface
                 $number,
             ), $line),
             CyberpunkLineForm::NumberedSubtitle => $state->add(
-                $this->entries->numberedSubtitle($captured[0], $captured[1], $position, $number),
+                $this->entries->numberedSubtitle($captured[0], $captured[1], $position, $number, $state->heading()),
                 $line,
             ),
             CyberpunkLineForm::BareSubtitle => $state->bareSubtitle($number, $captured[0]),
             CyberpunkLineForm::Rule => $state->add(
-                $this->entries->rule($captured[0], $captured[1], $position, $number),
+                $this->entries->rule($captured[0], $captured[1], $position, $number, $state->heading()),
                 $line,
             ),
             CyberpunkLineForm::Annotation => $state->annotate($this->entries, $line, $number),

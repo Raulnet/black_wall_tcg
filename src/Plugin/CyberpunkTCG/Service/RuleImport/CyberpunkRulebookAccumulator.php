@@ -54,6 +54,12 @@ final class CyberpunkRulebookAccumulator
         }
     }
 
+    /** The unnumbered subtitle the next row is printed under — see `CyberpunkSubtitleOutline::heading()`. */
+    public function heading(): ?string
+    {
+        return $this->outline->heading();
+    }
+
     public function position(): int
     {
         return count($this->rules);
@@ -89,9 +95,9 @@ final class CyberpunkRulebookAccumulator
     }
 
     /**
-     * A subtitle with no number is not a row — the Core keys a row by its number, and none is printed (ADR 0530 keeps
-     * the question of carrying it in the database open). It is counted as prose for the Core, and it is an entry of
-     * the outline: the rules that follow it are listed under it.
+     * A subtitle with no number is not a row — the Core keys a row by its number, and none is printed. It is counted
+     * as prose for the Core, and it is an entry of the outline: the rules that follow it are listed under it, and
+     * carry its title as their `heading` (ADR 0531).
      */
     public function bareSubtitle(int $line, string $title): void
     {

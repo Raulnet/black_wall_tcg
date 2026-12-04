@@ -301,6 +301,80 @@ final class CyberpunkRulebookParserTest extends TestCase
     }
 
     /**
+     * ADR 0531 — what the database keeps of the outline: every row carries the title of the subtitle with no number
+     * it is printed under, a numbered subtitle and its rules alike, and an annotated rule keeps it; a chapter and a
+     * rule before the first subtitle carry none.
+     */
+    public function test_a_row_carries_the_unnumbered_subtitle_it_is_printed_under_as_its_heading(): void
+    {
+        $result = $this->parser->parse(implode("\n", [
+            '## 03 CARD INFORMATION',
+            '3.1 Before any subtitle.',
+            '##### CARD DATA',
+            '##### 3.9 NAME',
+            '3.9.1 A name.',
+            'EXAMPLE: A name.',
+            '##### ORIENTATION',
+            '3.11 Under the second group.',
+            '## 04 CARD TYPES',
+            '4.1 Under none again.',
+        ]));
+
+        self::assertSame(
+            ['3' => null, '3.1' => null, '3.9' => 'CARD DATA', '3.9.1' => 'CARD DATA', '3.11' => 'ORIENTATION',
+                '4' => null, '4.1' => null],
+            $this->headings($result),
+        );
+        self::assertSame('A name. EXAMPLE: A name.', $result->rules[3]->text);
+    }
+
+    /**
+     * ADR 0531 on the document: the 276 rules directly under a subtitle with no number and the 291 under a numbered
+     * one carry a heading, so do the 61 numbered subtitles; the 52 rules under none and the 11 chapters do not. And
+     * the limit the ADR accepts is measured absent: no title is printed twice in one chapter, so a heading never
+     * merges two subtitles.
+     */
+    public function test_the_headings_of_the_real_rulebook(): void
+    {
+        $reading = $this->parser->read($this->document());
+        $headings = $this->headings($reading->result);
+
+        $count = static fn (callable $keep): int => count(array_filter($reading->result->rules, $keep));
+        self::assertSame([567, 52, 61, 11], [
+            $count(static fn (ParsedRule $r): bool => $r->title === null && $r->heading !== null),
+            $count(static fn (ParsedRule $r): bool => $r->kind === RuleKind::Rule && $r->title === null
+                && $r->heading === null),
+            $count(static fn (ParsedRule $r): bool => $r->kind === RuleKind::Rule && $r->title !== null
+                && $r->heading !== null),
+            $count(static fn (ParsedRule $r): bool => $r->kind === RuleKind::Section && $r->heading === null),
+        ]);
+        self::assertSame(['WIN CONDITIONS', 'GAME ACTIONS', 'GAME ACTIONS', 'CARD DATA'], [
+            $headings['1.10'], $headings['11.8'], $headings['11.8.1'], $headings['3.9'],
+        ]);
+
+        // The heading is the outline read one level up: the group a row lives under, or the one its subtitle is in.
+        $byLine = [];
+        foreach ($reading->subtitles as $subtitle) {
+            $byLine[$subtitle->line] = $subtitle;
+        }
+        foreach ($reading->subtitleOf as $number => $line) {
+            $under = $line === null ? null : $byLine[$line];
+            $group = $under === null ? null : $byLine[$under->parentLine ?? $under->line];
+            self::assertSame($group?->title, $headings[$number], $number);
+        }
+
+        $perChapter = [];
+        foreach ($reading->subtitles as $subtitle) {
+            if ($subtitle->number === null) {
+                $perChapter[$subtitle->chapter][] = $subtitle->title;
+            }
+        }
+        foreach ($perChapter as $chapter => $titles) {
+            self::assertSame(array_unique($titles), $titles, sprintf('chapter %s', $chapter));
+        }
+    }
+
+    /**
      * ADR 0064: the parser of this plugin is its own — nothing of another plugin's code is read by it.
      */
     public function test_the_parser_imports_nothing_from_another_plugin(): void
@@ -322,6 +396,19 @@ final class CyberpunkRulebookParserTest extends TestCase
     private function indexes(RulebookParseResult $result): array
     {
         return array_map(static fn (ParsedRule $rule): string => $rule->ruleIndex, $result->rules);
+    }
+
+    /**
+     * @return array<string, string|null> row number → heading, in document order
+     */
+    private function headings(RulebookParseResult $result): array
+    {
+        $headings = [];
+        foreach ($result->rules as $entry) {
+            $headings[$entry->ruleIndex] = $entry->heading;
+        }
+
+        return $headings;
     }
 
     /**
