@@ -7,7 +7,7 @@
 
 ## Contexte
 
-13 cartes impriment « ☆ (Street Cred) », sans accolades ; le règlement range Street Cred dans les termes généraux (11.2.1) et écrit son symbole entre accolades (11.2.2, « The {Star} symbol is shorthand for Street Cred. »). Le dictionnaire des mots-clefs (cyberpunk E2/1.1, question 2) ne contient que les termes entre accolades du texte des cartes ([ADR 0504](0504-tout-terme-entre-accolades-est-un-mot-clef.md)). Fable a proposé deux lectures : A, ☆ reste hors du dictionnaire, c'est une valeur du jeu ; B, ☆ y entre comme un terme général, pour que tout symbole imprimé y soit déclaré.
+13 cartes impriment « ☆ (Street Cred) », sans accolades ; le règlement range Street Cred dans les termes généraux (11.2.1) et écrit son symbole entre accolades (11.2.2, « The {Star} symbol is shorthand for Street Cred. »). Le dictionnaire des mots-clefs (cyberpunk E2/1.1, question 2) ne contient que les termes entre accolades du texte des cartes ([ADR 0504](0504-tout-terme-entre-accolades-d-une-carte-cyberpunk-est-un-mot-clef.md)). Fable a proposé deux lectures : A, ☆ reste hors du dictionnaire, c'est une valeur du jeu ; B, ☆ y entre comme un terme général, pour que tout symbole imprimé y soit déclaré.
 
 ## Décision
 
