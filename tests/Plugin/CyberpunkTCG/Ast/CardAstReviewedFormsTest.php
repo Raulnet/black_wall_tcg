@@ -25,9 +25,6 @@ final class CardAstReviewedFormsTest extends TestCase
 
     private ?CyberpunkCardAstCompiler $compiler = null;
 
-    /** @var array<string, array<string, mixed>> */
-    private static array $corpus = [];
-
     /** @param array<string, mixed> $expected dotted path → value */
     #[DataProvider('forms')]
     public function testTheFormIsRead(string $type, string $text, array $expected): void
@@ -268,13 +265,10 @@ final class CardAstReviewedFormsTest extends TestCase
     /** @return array<string, mixed> the ability of the n-th line of a card that carries one */
     private static function ability(string $slug, int $n): array
     {
-        if (!isset(self::$corpus[$slug])) {
-            $compiled = (new CyberpunkAstRun(self::ROOT, new CyberpunkAstCorpus()))->compile(null, $slug);
-            self::assertCount(1, $compiled, $slug);
-            self::assertSame([], $compiled[0]['errors'], $slug);
-            self::$corpus[$slug] = $compiled[0]['artifact'];
-        }
-        $abilities = array_values(array_filter(array_column(self::$corpus[$slug]['lines'], 'ability')));
+        $compiled = (new CyberpunkAstRun(self::ROOT, new CyberpunkAstCorpus()))->compile(null, $slug);
+        self::assertCount(1, $compiled, $slug);
+        self::assertSame([], $compiled[0]['errors'], $slug);
+        $abilities = array_values(array_filter(array_column($compiled[0]['artifact']['lines'], 'ability')));
 
         return $abilities[$n];
     }
