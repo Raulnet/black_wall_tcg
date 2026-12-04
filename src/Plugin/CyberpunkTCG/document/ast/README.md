@@ -4,6 +4,7 @@ Ce document est le **point d'entrée** de tout travail sur le compilateur du tex
 (`src/Plugin/CyberpunkTCG/Ast/`). Il ne porte **aucun compte** : une couverture est une mesure, elle se demande à
 `cyberpunk:ast:coverage` et se publie dans la fiche de la task qui l'a produite
 ([2.1](../../../../../docs/tasks/cyberpunk/E2-compilateur/2.1-le-cardast-du-set-welcome-to-night-city-retail.md),
+[2.2](../../../../../docs/tasks/cyberpunk/E2-compilateur/2.2-les-trois-lignes-en-question-se-compilent.md),
 section `## Mesures`).
 
 Le compilateur lit le texte **anglais** de chaque **carte** (`official_rules_text_en` du corpus suivi
@@ -49,7 +50,10 @@ Une **capacité** porte ses `triggers` (un ou plusieurs : deux mots-clefs en tê
 sa modalité, l'acteur, la cible et ses filtres, la quantité, la durée, la zone, le lien à l'instruction précédente —
 `then`, `if_you_do`, `otherwise`, `instead`), des **choix** (« Choose one effect », `//`, « choose both instead »,
 « chooses whether »), des **déclencheurs qu'un effet crée** (`delayed` : « The next time … this turn, … » dans le texte
-d'un Program, qui se résout et part, 4.14) et des nœuds **`unparsed`**. Une cible réduite à un nombre qui remplace
+d'un Program, qui se résout et part, 4.14 ; un déclencheur écrit en clair qui suit un mot-clef déclencheur dans le même
+paragraphe, qui ne joue que si le mot-clef a déclenché, 10.1.3,
+[ADR 0539](../../../../../docs/adr/0539-dying-night-la-fin-de-tour-fait-partie-de-l-effet-d-attaque.md) — ailleurs, il
+reste `unparsed`) et des nœuds **`unparsed`**. Une cible réduite à un nombre qui remplace
 une instruction du même verbe (« Defeat a rival Unit with power 4 or less. You may defeat 2 instead ») compte ce que
 l'instruction remplacée vise.
 
@@ -72,6 +76,9 @@ qui en dépend les cite dans son champ `decisions`.
 | [0526](../../../../../docs/adr/0526-une-vente-par-effet-ne-consomme-pas-la-vente-du-tour.md) | le verbe `sell` d'un effet n'est pas l'action de vente du tour |
 | [0528](../../../../../docs/adr/0528-une-protection-contre-le-vol-annule-le-deplacement-du-de-au-moment-ou-il-bougerait.md) | « When a rival Unit would steal a Gig … the Gig isn't stolen » est une ligne `replacement` |
 | [0533](../../../../../docs/adr/0533-le-symbole-street-cred-entre-au-dictionnaire.md) | ☆ (Street Cred) est un terme général : la propriété `street_cred` du vocabulaire des filtres ; il n'entre pas dans `keywords.json` par cette task |
+| [0536](../../../../../docs/adr/0536-search-regarde-le-dessus-du-deck-trash-x-revele-x-cartes-et-les-pose-au-trash.md), [0537](../../../../../docs/adr/0537-river-ward-on-regarde-deux-cartes-on-en-trash-une-on-repose-l-autre.md) | `trash` avec un `amount` est l'action Trash N fois (11.10.2.1 : révéler la carte du dessus et la poser au trash) ; un `trash N` qui suit un `search` dans la même phrase a pour `target` N cartes et pour `source` les cartes cherchées : le joueur en choisit N, les autres retournent sur le dessus |
+| [0538](../../../../../docs/adr/0538-shattered-memories-compte-les-cartes-defaussees-par-les-deux-joueurs.md) | « the total number of X » est la propriété `count` d'une cible `quantifier: all` sans joueur nommé : les cartes de tous les joueurs, sur l'effet qui précède |
+| [0539](../../../../../docs/adr/0539-dying-night-la-fin-de-tour-fait-partie-de-l-effet-d-attaque.md) | un déclencheur en clair qui suit un mot-clef déclencheur dans le même paragraphe est un nœud `delayed` de son effet |
 
 ## Ce qu'un artefact ne porte pas
 
@@ -86,7 +93,9 @@ qui en dépend les cite dans son champ `decisions`.
   dit pas à quoi ils renvoient. Sur un Gear, « this Unit » est l'Unit équipée (4.11.3) : l'artefact ne distingue pas la
   zone de texte du haut de celle du bas.
 - **Un sens qui n'est pas imprimé.** Un mot-clef est nommé, pas développé : `{Blocker}` est l'identifiant `blocker`, sa
-  règle (11.28) dit ce qu'il fait.
+  règle (11.28) dit ce qu'il fait. De même, un `search` que rien ne suit ne dit pas où vont les cartes regardées :
+  elles retournent sur le dessus dans le même ordre (11.17.2,
+  [ADR 0536](../../../../../docs/adr/0536-search-regarde-le-dessus-du-deck-trash-x-revele-x-cartes-et-les-pose-au-trash.md)).
 - **Rien de deviné.** Ce que la grammaire ne lit pas reste un nœud `unparsed` qui porte le texte exact ; une phrase qui
   se lit de deux façons reste `unparsed` et porte l'identifiant d'une question enregistrée dans
   [`Resources/Dictionary/questions.json`](../../Resources/Dictionary/questions.json), avec ses deux lectures, jusqu'à
