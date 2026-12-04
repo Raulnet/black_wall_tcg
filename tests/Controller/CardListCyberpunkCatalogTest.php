@@ -93,6 +93,30 @@ final class CardListCyberpunkCatalogTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.rb-filter-chip'));
     }
 
+    /** Cyberpunk E2/5.2: « Reset » keeps the game alone, the target « Clear all » already had. */
+    public function test_reset_is_offered_with_a_criterion_and_keeps_the_game_alone(): void
+    {
+        $crawler = $this->list('&color[]=red&color[]=blue&type[]=unit&cost_min=2&cost_max=4&verb[]=draw&q=a');
+        $reset = $crawler->filter('form#card-filters .rb-cp-filters__actions a#card-filters-reset');
+        $clearAll = $crawler->filter('.rb-filterbar__row a.btn-link');
+
+        self::assertCount(1, $reset);
+        self::assertSame('Reset', self::text($reset));
+        self::assertSame('/cards?game='.$this->gameId, $reset->attr('href'), 'the game, and nothing else');
+        self::assertSame('Clear all', self::text($clearAll));
+        self::assertSame($clearAll->attr('href'), $reset->attr('href'), 'the two gestures lead to the same url');
+
+        $single = $this->list('&printing=all');
+        self::assertSame('/cards?game='.$this->gameId, $single->filter('#card-filters-reset')->attr('href'));
+        self::assertCount(0, $single->filter('.rb-filterbar__row a.btn-link'), '« Clear all » waits for two chips');
+    }
+
+    public function test_reset_is_absent_without_an_active_criterion(): void
+    {
+        self::assertCount(0, $this->list('')->filter('#card-filters-reset'));
+        self::assertCount(0, $this->list('&color[]=purple')->filter('#card-filters-reset'), 'a discarded value');
+    }
+
     private function list(string $query): Crawler
     {
         $crawler = $this->client->request('GET', '/cards?game='.$this->gameId.$query);

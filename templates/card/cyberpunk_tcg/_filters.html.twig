@@ -1,7 +1,7 @@
 {#
     Cyberpunk TCG's filter bar (cyberpunk E2/5.1, ADR 0546), included by `card/index.html.twig` in place of the default
     one when `CyberpunkCardCatalog` answers for the game. Its variables are `CyberpunkCardFiltersContext::context()`
-    plus `filter` and `game`; every field name is EXACTLY a parameter of `CyberpunkCardFilter`, so a submitted form is
+    plus `filter`, `game` and `clearQuery`; every field name is EXACTLY a parameter of `CyberpunkCardFilter`, so a submitted form is
     the url the filter reads.
 
     Two floors, the platform's Neon Rift theme and Bootstrap only:
@@ -121,6 +121,16 @@
         </div>
         <div class="rb-cp-filters__actions">
             <button type="submit" class="btn btn-primary">Filter</button>
+            {#
+                « Reset » (cyberpunk E2/5.2): a LINK, not a `type="reset"` — that would only restore the form to the
+                url it came from. Its target is `clearQuery`, the one the controller gives « Clear all »: the game
+                alone. Absent without an active criterion, as « Clear all » is (getdesign §10.2): an action that
+                would do nothing is not offered.
+            #}
+            {% if filter.isActive %}
+                <a class="btn btn-outline-secondary" id="card-filters-reset"
+                   href="{{ path('app_card_index', clearQuery) }}">Reset</a>
+            {% endif %}
             <button class="btn btn-outline-secondary" type="button"
                     data-bs-toggle="collapse" data-bs-target="#card-filters-more"
                     aria-expanded="false" aria-controls="card-filters-more">

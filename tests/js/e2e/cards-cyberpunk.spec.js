@@ -5,10 +5,12 @@
  * The game is reached through the navbar, as a reader does. The bar is the plugin's: every criterion with several
  * values is a `<select multiple>` (never a checkbox), the form submits the query string without any script of ours,
  * the criteria come back selected and as chips, and « More filters » unfolds the classifications and the CardAst
- * criteria. The current game of the session is cleared at the end (`?game=0`), so a parcours played after this one is
- * not served Cyberpunk by default.
+ * criteria. « Reset » (cyberpunk E2/5.2) then takes three criteria away at once and keeps the game.
+ * The current game of the session is cleared at the end (`?game=0`), so a parcours played after this one is not served
+ * Cyberpunk by default.
  *
- * Two captures are written next to the task (`5.1-captures/`): the folded bar, and the bar with three criteria set.
+ * Two captures are written next to the task (`5.1-captures/`): the folded bar, and the bar with three criteria set; a
+ * third next to the 5.2 (`5.2-captures/`): the bar with its « Reset ».
  *
  * ## What this file does NOT prove
  *
@@ -19,6 +21,7 @@
 import { expect, test } from '@playwright/test';
 
 const CAPTURES = '../../docs/tasks/cyberpunk/E2-compilateur/5.1-captures';
+const CAPTURES_RESET = '../../docs/tasks/cyberpunk/E2-compilateur/5.2-captures';
 
 test('the Cyberpunk TCG cards: multiple selectors, chips, more filters', async ({ page }) => {
     try {
@@ -58,6 +61,22 @@ test('the Cyberpunk TCG cards: multiple selectors, chips, more filters', async (
         await page.locator('.rb-filter-chip', { hasText: 'Red' }).locator('.rb-filter-chip__x').click();
         await expect(page.locator('.rb-filter-chip')).toHaveCount(3);
         await expect(form.locator('select[name="color[]"] option:checked')).toHaveText(/Blue/);
+
+        // cyberpunk E2/5.2 — three criteria still set (Blue, Unit, draw): « Reset » keeps the game alone.
+        await expect(page.locator('.rb-filter-chip')).toHaveCount(3);
+        const reset = form.locator('.rb-cp-filters__actions a#card-filters-reset');
+        await expect(reset).toHaveText('Reset');
+        const clearAll = await page.locator('.rb-filterbar__row a.btn-link', { hasText: 'Clear all' })
+            .getAttribute('href');
+        await expect(reset).toHaveAttribute('href', clearAll);
+        await page.screenshot({ path: `${CAPTURES_RESET}/1-reset-trois-criteres.png` });
+        await reset.click();
+        await expect(page).toHaveURL(/\/cards\?game=\d+$/);
+        await expect(page.locator('.rb-pagehead__count')).toHaveText(/^\s*154\s*$/);
+        await expect(page.locator('.rb-filter-chip')).toHaveCount(0);
+        await expect(form.locator('select option:checked[value]:not([value=""])')).toHaveCount(0);
+        await expect(form.locator('a#card-filters-reset')).toHaveCount(0);
+        await expect(page.locator('.rb-gamepick')).toContainText('Cyberpunk TCG');
     } finally {
         await page.goto('/cards?game=0');
     }

@@ -84,7 +84,7 @@
             critères secondaires (One Piece : « Plus de filtres ») : elle passe donc avant les puces, et le bouton
             « Filters » du chemin par défaut n'a plus rien à ouvrir. Les puces ne s'affichent que s'il y en a.
         #}
-        {% if filtersTemplate %}{{ include(filtersTemplate, filtersContext|merge({ filter: filter, game: game })) }}{% endif %}
+        {% if filtersTemplate %}{{ include(filtersTemplate, filtersContext|merge({ filter: filter, game: game, clearQuery: clearQuery })) }}{% endif %}
         {% if not filtersTemplate or chips is not empty %}
         <div class="rb-filterbar">
             <div class="rb-filterbar__row">
