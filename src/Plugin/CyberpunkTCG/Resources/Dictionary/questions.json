@@ -1,4 +1,25 @@
 {
   "version": "1.0",
-  "questions": []
+  "questions": [
+    {
+      "id": "q4",
+      "card": "gunpoint-diplomacy",
+      "text": "The next time this Unit attacks this turn, it may attack ready Units.",
+      "question": "« The next time this Unit attacks this turn, it may attack ready Units » est-il une permission qui s'applique au choix de la cible de sa prochaine attaque de ce tour, ou un déclencheur différé que cette attaque déclenche ?",
+      "readings": [
+        "A — une permission valable pour sa prochaine attaque de ce tour, qui s'applique au choix de la cible (9.3.2.3) : l'Unit peut alors déclarer une attaque contre une Unit ready.",
+        "B — un déclencheur différé, déclenché par l'attaque ; mais un effet déclenché par l'attaque devient pending après la déclaration (9.5, 11.25.2), donc après le choix de la cible, et la permission arriverait trop tard pour servir."
+      ]
+    },
+    {
+      "id": "q5",
+      "card": "cyberpsychosis",
+      "text": "If that Unit steals or fights, defeat it at the end of this turn.",
+      "question": "Le vol ou le combat qui fait défaire l'Unit à la fin du tour est-il n'importe lequel de ce tour, ou seulement un vol ou un combat postérieur à la résolution du Program ?",
+      "readings": [
+        "A — à la fin du tour, on défait l'Unit si elle a volé ou combattu à n'importe quel moment de ce tour, y compris avant le Program (il est {Quick} : joué pendant le React Step d'une attaque déjà déclarée).",
+        "B — seuls un vol ou un combat postérieurs à la résolution du Program comptent."
+      ]
+    }
+  ]
 }

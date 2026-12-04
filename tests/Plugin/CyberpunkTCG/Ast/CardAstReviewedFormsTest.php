@@ -45,6 +45,51 @@ final class CardAstReviewedFormsTest extends TestCase
     {
         yield from self::costs();
         yield from self::links();
+        yield from self::shapes();
+    }
+
+    /**
+     * D1 to D5 — one thing, one way of saying it.
+     *
+     * @return iterable<string, array{0: string, 1: string, 2: array<string, mixed>}>
+     */
+    private static function shapes(): iterable
+    {
+        yield 'a described card after a search: chosen among the searched cards' => [
+            'Program',
+            'Search the top 4 cards of your deck. Reveal a Unit and add it to your hand. Add 1 to your hand.',
+            [
+                self::E.'1.verb' => 'reveal', self::E.'1.source.count' => 4, self::E.'1.source.position' => 'top',
+                self::E.'2.verb' => 'add', self::E.'2.source' => '∅ source',
+                self::E.'3.verb' => 'add', self::E.'3.source.count' => 4,
+            ],
+        ];
+        yield 'no search before: no source' => [
+            'Program',
+            'Reveal the top card of your deck. Add a Unit from your trash to your hand.',
+            [self::E.'0.source' => '∅ source', self::E.'1.source' => '∅ source', self::E.'1.from' => ['trash']],
+        ];
+        yield 'n more chosen cards: the target counts them' => [
+            'Unit',
+            '{Defeated} A Rival discards 1. That Rival discards 2 more.',
+            [
+                self::E.'0.target' => ['count' => 1], self::E.'1.target' => ['count' => 2],
+                self::E.'1.amount' => ['more' => true],
+            ],
+        ];
+        yield 'two coordinated targets: the same verb twice' => [
+            'Unit',
+            '{Play} Ready this Unit and a friendly Gear.',
+            [
+                self::E.'0.verb' => 'ready', self::E.'0.target.ref' => 'this', self::E.'0.object' => '∅ object',
+                self::E.'1.verb' => 'ready', self::E.'1.target.types' => ['gear'],
+            ],
+        ];
+        yield 'trash the top card of your deck: the Trash action' => [
+            'Legend',
+            '{Spend} Trash the top 2 cards of your deck.',
+            [self::E.'0.verb' => 'trash', self::E.'0.amount' => ['value' => 2], self::E.'0.target' => '∅ target'],
+        ];
     }
 
     /**
@@ -151,6 +196,49 @@ final class CardAstReviewedFormsTest extends TestCase
 
         $dexter = self::ability('dexter-deshawn-one-last-chance', 1)['condition'];
         self::assertSame([true, 'ge', 10], [$dexter['difference'], $dexter['comparison'], $dexter['value']]);
+    }
+
+    public function testTheWitnessesOfTheShapesAreReadInTheCorpus(): void
+    {
+        foreach (['viktor-vektor-sit-down-and-relax', 'hanako-arasaka-in-a-gilded-cage', 'sketchy-ripper'] as $slug) {
+            $effects = self::ability($slug, 0)['effects'];
+            self::assertSame(['search', 'reveal'], [$effects[0]['verb'], $effects[1]['verb']], $slug);
+            self::assertSame($effects[0]['target'], $effects[1]['source'], $slug);
+        }
+        $mouths = self::ability('three-mouths-one-desire', 0)['effects'];
+        self::assertSame($mouths[0]['target'], $mouths[1]['source']);
+        self::assertSame($mouths[0]['target'], $mouths[2]['source']);
+        self::assertSame([1, 1], [$mouths[1]['target']['count'], $mouths[2]['target']['count']]);
+        self::assertSame(['more' => true], $mouths[2]['amount']);
+
+        $caliber = self::ability('caliber-totentanz-s-top-dog', 1)['effects'];
+        self::assertSame([1, 1], [$caliber[0]['target']['count'], $caliber[1]['target']['count']]);
+
+        $malfini = self::ability('offduty-malfini', 0)['effects'];
+        self::assertSame(['spend', 'spend'], array_column($malfini, 'verb'));
+        self::assertSame(['this', 'rival'], [$malfini[0]['target']['ref'], $malfini[1]['target']['allegiance']]);
+
+        foreach (['pyramid-song', 'towerfall'] as $slug) {
+            $choices = self::ability($slug, 0)['effects'];
+            self::assertSame(['one', 'both'], array_column($choices, 'mode'), $slug);
+            self::assertCount(2, $choices[1]['options'], $slug);
+            self::assertSame($choices[0]['options'], $choices[1]['options'], $slug);
+        }
+
+        $judy = self::ability('judy-a-lvarez-braindance-maestro', 1)['effects'][0];
+        self::assertSame(['trash', ['value' => 1], false], [$judy['verb'], $judy['amount'], isset($judy['target'])]);
+    }
+
+    /** The two doubts of the review stay unread, each naming its question, until an ADR settles it. */
+    public function testTheTwoDoubtsOfTheReviewStayUnread(): void
+    {
+        $gunpoint = self::ability('gunpoint-diplomacy', 0)['effects'][1]['options'][0]['effects'];
+        self::assertSame('unparsed', $gunpoint[0]['kind']);
+        self::assertSame('q4', $gunpoint[0]['question']);
+
+        $cyberpsychosis = self::ability('cyberpsychosis', 0)['effects'];
+        self::assertSame(['instruction', 'unparsed'], array_column($cyberpsychosis, 'kind'));
+        self::assertSame('q5', $cyberpsychosis[1]['question']);
     }
 
     /** The schema lets `effects` be empty; the compiler leaves it so only when `costChanges` carries the line. */

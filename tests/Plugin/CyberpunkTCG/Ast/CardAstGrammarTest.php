@@ -380,7 +380,7 @@ final class CardAstGrammarTest extends TestCase
         yield 'spend two targets' => [
             'Unit',
             '{Play} Spend this Unit and a rival Unit.',
-            [self::E.'object.allegiance' => 'rival'],
+            [self::E.'object' => '∅ object', 'lines.0.ability.effects.1.target.allegiance' => 'rival'],
         ];
         yield 'ready eddies' => ['Unit', '{Play} Ready 2 Eddies.', [self::E.'target.types' => ['eddie']]];
         yield 'give a keyword' => [

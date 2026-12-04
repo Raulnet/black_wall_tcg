@@ -72,6 +72,11 @@ a trouvé dit de deux façons, ou mal attaché, est dit d'une seule
 | « you may A **and** B » | le « may » porte sur les deux verbes : A porte `modality: may`, B `link: if_you_do` — les deux ont lieu, ou aucun |
 | « pay N €$ **to** B instead » | B est `if_you_do` du paiement, et `insteadOf: event` : B remplace l'action qu'attend l'événement `would` (10.24), pas le paiement |
 | « differs from X's **by N+** » | `test: compare`, `difference: true`, `comparison: ge`, `value: N` : l'écart entre `left` et `right` vaut N ou plus ([ADR 0541](../../../../../docs/adr/0541-plus-n-donne-un-bonus-n-plus-veut-dire-a-partir-de-n.md)) |
+| un `reveal` ou un `add` d'une carte **décrite** (ni renvoi, ni zone) après un `search` du même paragraphe | `source` = la cible du `search` : la carte est choisie parmi les cartes cherchées, comme le `trash N` de River Ward ([ADR 0537](../../../../../docs/adr/0537-river-ward-on-regarde-deux-cartes-on-en-trash-une-on-repose-l-autre.md)) |
+| un **nombre de cartes choisies** (« discards 1 », « discards 1 more », « Add 1 », « add 1 more ») | `target.count`, toujours ; « more » est `amount.more` ; `amount.value` est le nombre de fois qu'une action se fait (« Draw 2 », « Trash 3 ») |
+| deux cibles coordonnées d'un même verbe (« Spend this Unit and a rival Unit ») | deux instructions du même verbe ; `object` reste l'autre terme d'un verbe à deux places (swap, set, equip … to, move … to, while fighting X) |
+| « Choose one effect. If …, choose both instead. » | le choix `both` porte les mêmes options que le choix `one` qu'il remplace |
+| « Trash the top card(s) of your deck » | l'action Trash (11.10.2) : `trash` avec `amount`, comme « Trash N » ; `trash` avec `target` est la mise au trash de cartes désignées autrement (cherchées, révélées, renvoyées) |
 
 ## Les décisions qui s'appliquent
 

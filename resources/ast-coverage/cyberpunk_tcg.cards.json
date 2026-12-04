@@ -267,7 +267,13 @@
                 "welcometonightcityretail",
                 "welcometonightcityretail-fr"
             ],
-            "status": "complete"
+            "status": "unparsed",
+            "unparsed": [
+                "If that Unit steals or fights, defeat it at the end of this turn"
+            ],
+            "questions": [
+                "q5"
+            ]
         },
         {
             "slug": "david-martinez-built-different",
@@ -573,7 +579,13 @@
                 "welcometonightcityretail",
                 "welcometonightcityretail-fr"
             ],
-            "status": "complete"
+            "status": "unparsed",
+            "unparsed": [
+                "The next time this Unit attacks this turn, it may attack ready Units"
+            ],
+            "questions": [
+                "q4"
+            ]
         },
         {
             "slug": "guts-rebecca-s-carnage",

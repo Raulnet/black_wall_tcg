@@ -87,7 +87,11 @@ final class CyberpunkCardAstCompiler
             }
             foreach ($lines[$i - 1]['ability']['effects'] as $e => $effect) {
                 if (($effect['kind'] ?? null) === 'choice' && $effect['options'] === []) {
-                    $lines[$i - 1]['ability']['effects'][$e]['options'] = $line['options'];
+                    $lines[$i - 1]['ability']['effects'] = self::bothInstead(
+                        $lines[$i - 1]['ability']['effects'],
+                        $e,
+                        $line['options'],
+                    );
                     unset($lines[$i]['options']);
                     $lines[$i]['ofLine'] = $lines[$i - 1]['index'];
                     $lines[$i - 1]['status'] = LineReader::status($lines[$i - 1]['ability']);
@@ -97,6 +101,28 @@ final class CyberpunkCardAstCompiler
         }
 
         return $lines;
+    }
+
+    /**
+     * The options fill the choice that awaits them, and « choose both instead » that follows it in the same effect
+     * chooses among the same options (10.31): both choices carry them.
+     *
+     * @param list<array<string, mixed>> $effects
+     * @param list<array<string, mixed>> $options
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function bothInstead(array $effects, int $at, array $options): array
+    {
+        $effects[$at]['options'] = $options;
+        foreach ($effects as $e => $effect) {
+            if ($e > $at && ($effect['kind'] ?? null) === 'choice' && $effect['mode'] === 'both'
+                && $effect['options'] === []) {
+                $effects[$e]['options'] = $options;
+            }
+        }
+
+        return $effects;
     }
 
     /** @param list<array<string, mixed>> $lines */

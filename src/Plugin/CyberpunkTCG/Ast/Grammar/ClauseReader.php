@@ -58,7 +58,32 @@ final class ClauseReader
             return [['kind' => 'unparsed', 'text' => $text]];
         }
 
-        return self::searched($nodes);
+        return self::trashAction(self::searched($nodes));
+    }
+
+    /**
+     * « Trash the top card of your deck » is the Trash action (11.10.2 : reveal the top card of your deck and move it
+     * to your trash), said with its target: it is read as `trash N`, the action N times (11.10.2.1, ADR 0536) — a
+     * `trash` with a `target` stays the placing in the trash of cards designated otherwise (ADR 0537).
+     *
+     * @param list<array<string, mixed>> $nodes
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function trashAction(array $nodes): array
+    {
+        foreach ($nodes as $i => $node) {
+            $target = $node['target'] ?? null;
+            if (($node['verb'] ?? null) !== 'trash' || !\is_array($target) || isset($node['source'])
+                || ($target['position'] ?? null) !== 'top' || ($target['zone'] ?? null) !== 'deck'
+                || ($target['owner'] ?? null) !== 'you') {
+                continue;
+            }
+            unset($node['target']);
+            $nodes[$i] = ['kind' => 'instruction', 'verb' => 'trash', 'amount' => ['value' => $target['count']]] + $node;
+        }
+
+        return $nodes;
     }
 
     /** @param array<mixed> $nodes */
@@ -186,6 +211,9 @@ final class ClauseReader
                 $offset = $at + 1;
                 $left = $this->clause(substr($text, 0, $at));
                 $right = $left === null ? null : $this->clause(substr($text, $at + \strlen($joint)));
+                if ($left !== null && $right === null && $link === null) {
+                    $right = $this->elided(substr($text, 0, $at), $left, substr($text, $at + \strlen($joint)));
+                }
                 if ($left !== null && $right !== null) {
                     $actor = $left[\count($left) - 1]['actor'] ?? null;
                     if ($actor !== null && !isset($right[0]['actor'])) {
@@ -198,6 +226,32 @@ final class ClauseReader
         }
 
         return null;
+    }
+
+    /**
+     * « Spend this Unit and a rival Unit » — a second target coordinated to the first: the right half is the left
+     * half's verb said again (the printed word, only when it is a form of the left instruction's verb), so that both
+     * targets undergo the same instruction, two nodes and never an `object`.
+     *
+     * @param list<array<string, mixed>> $left
+     *
+     * @return list<array<string, mixed>>|null
+     */
+    private function elided(string $leftText, array $left, string $right): ?array
+    {
+        $verb = strtok(trim($leftText), ' ');
+        $last = $left[\count($left) - 1];
+        if ($verb === false || ($last['kind'] ?? null) !== 'instruction' || isset($last['actor'])
+            || $this->vocabulary->idFor('verbs', $verb) !== ($last['verb'] ?? null)) {
+            return null;
+        }
+
+        $nodes = $this->clause($verb.' '.trim($right));
+        if ($nodes !== null) {
+            $nodes[0]['text'] = trim($right);
+        }
+
+        return $nodes;
     }
 
     /**

@@ -104,7 +104,7 @@ final class LineReader
         if ($effects === []) {
             $effects = [['kind' => 'unparsed', 'text' => $body === '' ? $line['text'] : $body]];
         }
-        $effects = self::ellipsis($effects);
+        $effects = self::searchedSources(self::ellipsis($effects));
         [$condition, $effects] = $triggers === [] ? [null, $effects] : self::intervening($effects, $body);
         [$costChanges, $effects] = self::costChanges($effects);
         $line['ability'] = ['triggers' => $triggers, 'quick' => $head['quick'], 'cost' => $head['cost']]
@@ -271,6 +271,35 @@ final class LineReader
             }
             $shape = array_diff_key($previous['target'], ['quantifier' => true, 'count' => true, 'text' => true]);
             $effects[$i]['target'] = ['count' => $target['count']] + $shape + ['text' => $target['text']];
+        }
+
+        return $effects;
+    }
+
+    /**
+     * « Search the top 3 cards of your deck. Reveal a Gear and add it to your hand. » — after a `search`, a `reveal`
+     * or an `add` of the same paragraph whose target is described rather than designated (no renvoi, no zone, no
+     * source) chooses among the searched cards: its `source` is the search's target, as for River Ward (ADR 0537).
+     *
+     * @param list<array<string, mixed>> $effects
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function searchedSources(array $effects): array
+    {
+        $searched = null;
+        foreach ($effects as $i => $effect) {
+            if (($effect['verb'] ?? null) === 'search' && \is_array($effect['target'] ?? null)) {
+                $searched = $effect['target'];
+                continue;
+            }
+            $target = $effect['target'] ?? null;
+            if ($searched === null || !\in_array($effect['verb'] ?? null, ['reveal', 'add'], true)
+                || !\is_array($target) || isset($target['ref']) || isset($target['zone'])
+                || isset($effect['source']) || isset($effect['from'])) {
+                continue;
+            }
+            $effects[$i]['source'] = $searched;
         }
 
         return $effects;

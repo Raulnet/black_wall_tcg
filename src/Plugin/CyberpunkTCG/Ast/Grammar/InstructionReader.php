@@ -9,6 +9,10 @@ namespace App\Plugin\CyberpunkTCG\Ast\Grammar;
  * tried in order, the first whose every slot reads wins ; a more specific word order comes before a more general one
  * (« discard 1 more » before « discard 1 »). A template is a word order for a VERB, never a sentence of a card.
  *
+ * A number of chosen cards is always the target's `count` (« discards 1 », « discards 1 more », « Add 1 », « add 1
+ * more »), `amount.more` saying it adds to the previous one ; `amount.value` is the number of times an action is
+ * taken (« Draw 2 », « Trash 3 », 11.8, 11.10.2.1).
+ *
  * The imperative forms come first — the actor is the player resolving the effect (10.1.6) —, then the forms with an
  * actor (« a Rival discards 1 »), then the statements of a persistent effect: what a target can, cannot, must do,
  * and what it has.
@@ -18,12 +22,11 @@ final class InstructionReader
     /** [template, verb, fixed fields] */
     private const TEMPLATES = [
         ['@draw {N}', 'draw', []],
-        ['{A} @discard {N} more', 'discard', ['amount.more' => true]],
+        ['{A} @discard {T} more', 'discard', ['amount.more' => true]],
         ['@discard {T}', 'discard', []],
         ['{A} @discard {T}', 'discard', []],
         ['@defeat {T}', 'defeat', []],
         ['{A} @defeat {T}', 'defeat', []],
-        ['@spend {T} and {O}', 'spend', []],
         ['@spend {T}', 'spend', []],
         ['@ready {T}', 'ready', []],
         ['@give {T} {P} power', 'give', []],
@@ -43,7 +46,7 @@ final class InstructionReader
         ['@trash {T}', 'trash', []],
         ['@search {T}', 'search', []],
         ['@reveal {T}', 'reveal', []],
-        ['@add {N} more', 'add', ['amount.more' => true]],
+        ['@add {T} more', 'add', ['amount.more' => true]],
         ['@add {T} from {Z} to {Y}', 'add', []],
         ['@add {T} from {X} to {Y}', 'add', []],
         ['@add {T} to {Y}', 'add', []],
