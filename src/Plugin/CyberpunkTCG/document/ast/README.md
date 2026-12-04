@@ -7,6 +7,7 @@ Ce document est le **point d'entrée** de tout travail sur le compilateur du tex
 [2.2](../../../../../docs/tasks/cyberpunk/E2-compilateur/2.2-les-trois-lignes-en-question-se-compilent.md),
 [2.3](../../../../../docs/tasks/cyberpunk/E2-compilateur/2.3-les-ecarts-de-la-relecture-sont-corriges.md),
 [2.4](../../../../../docs/tasks/cyberpunk/E2-compilateur/2.4-gunpoint-diplomacy-et-cyberpsychosis-se-compilent.md),
+[2.5](../../../../../docs/tasks/cyberpunk/E2-compilateur/2.5-le-texte-herite-d-un-gear.md),
 section `## Mesures`).
 
 Le compilateur lit le texte **anglais** de chaque **carte** (`official_rules_text_en` du corpus suivi
@@ -21,7 +22,7 @@ le code est générique, et l'appartenance d'une carte à un Set se lit de ses i
 <a id="artefact"></a>
 
 Un fichier JSON par carte, validé par [`Resources/Schema/CardAst.schema.json`](../../Resources/Schema/CardAst.schema.json)
-(version `1.2`) :
+(version `1.3`) :
 
 | champ | ce qu'il dit |
 |---|---|
@@ -45,6 +46,8 @@ Une **ligne** dit son `genre` tel que le règlement le range, et la `rule` qui l
 | `equip_reminder` | 4.10 | « (Equip to a friendly Unit or face-up Legend.) » |
 | `rules_reminder` | — | une ligne entière entre parenthèses qui rappelle une règle (« (Units with power 0 don't steal Gigs.) ») |
 | `flavour` | — | une ligne d'ambiance (`[Flavour] …`, une citation entre guillemets) : pas une capacité, et la ligne le dit |
+
+Sur un **Gear**, une ligne de capacité dit aussi qui la porte, son `bearer` ([ci-dessous](#gear)).
 
 Une **capacité** porte ses `triggers` (un ou plusieurs : deux mots-clefs en tête déclenchent chacun l'effet, 10.17.1,
 [ADR 0518](../../../../../docs/adr/0518-play-et-attack-entre-accolades-sont-des-declencheurs.md)), `quick` (11.30), son
@@ -85,6 +88,30 @@ a trouvé dit de deux façons, ou mal attaché, est dit d'une seule
 | « **the card** », sans autre mot, dans le nœud qui suit immédiatement une instruction `discard` du même paragraphe (« A Rival discards 1. If the card's cost equals … ») | la carte que cette instruction a défaussée, dite comme « the discarded card » : `{quantifier: the, verb: discard, types: [card]}` ([ADR 0545](../../../../../docs/adr/0545-caliber-the-card-est-la-carte-defaussee.md)). Limite : un renvoi (« it », « that card ») reste un `ref` non résolu, et « the card » après un autre verbe (reveal, trash, add) ou plus loin que le nœud suivant reste tel qu'imprimé |
 | « Trash the top card(s) of your deck » | l'action Trash (11.10.2) : `trash` avec `amount`, comme « Trash N » ; `trash` avec `target` est la mise au trash de cartes désignées autrement (cherchées, révélées, renvoyées) |
 
+## Le texte d'un Gear
+
+<a id="gear"></a>
+
+Un Gear équipé lègue sa zone de texte du bas à l'Unit ou à la Legend qui le porte, qui la lit comme imprimée sur elle
+(3.18.3, 4.11.3) ; ce que la zone du haut dit vaut pour le Gear seul (4.11.2). Le texte de la source ne sépare pas les
+deux zones : chaque ligne de capacité d'un Gear porte donc `bearer`, lu de ce qu'elle imprime hors parenthèses — une
+forme, jamais une liste de cartes (`Ast/GearBearer.php`).
+
+| la ligne | `bearer` | ce que l'artefact en dit |
+|---|---|---|
+| un rappel entre parenthèses, une ligne de décoration | aucun | ignorée, gardée mot pour mot ([ADR 0554](../../../../../docs/adr/0554-un-texte-entre-parentheses-peut-etre-ignore.md), [ADR 0557](../../../../../docs/adr/0557-un-texte-de-decoration-peut-etre-ignore.md)) ; une parenthèse dans une ligne ne compte pas pour la ranger |
+| nomme « this Gear » | `{by: gear, rule: 4.11.2, because: this_gear}` | portée par le Gear seul : la phrase de Zetatech Berserk est une condition de son coût, dans `costChanges` ([ADR 0555](../../../../../docs/adr/0555-zetatech-berserk-une-condition-de-cout-du-gear-le-texte-d-un-gear-est-herite-sauf-ce-qui-parle-du-gear.md)) |
+| dit « this Unit » ou « this Unit or Legend » | `{by: equipped_card, rule: 4.11.3, because: this_unit}` | héritée ; chaque cible « this Unit » / « this Unit or Legend » de la ligne porte `designates: equipped_card` : la carte équipée seule, jamais le Gear ([ADR 0556](../../../../../docs/adr/0556-l-unit-herite-du-texte-d-un-gear-quand-ce-texte-dit-this-unit.md)) |
+| s'ouvre sur un mot-clef (`{Attack}`, `{Defeated}`, `{Blocker}`, `{Quick}`, `{Spend}`) | `{by: equipped_card, rule: 4.11.3, because: head_keyword}` | héritée : quand la carte équipée agit, le déclencheur du Gear joue ([ADR 0558](../../../../../docs/adr/0558-le-declencheur-d-un-gear-joue-quand-l-unit-qui-le-porte-agit.md)) ; `{Spend}` dépense la carte équipée, avec son Gear — `cost.spends: equipped_card_and_gear` ([ADR 0559](../../../../../docs/adr/0559-overwatch-c-est-la-carte-equipee-qui-se-depense-pas-le-gear-seul.md)). Pour un `{Blocker}` seul, c'est la lecture de Fable, à confirmer |
+| aucune des trois | `{by: unsaid, rule: null, question}` | l'artefact ne choisit pas : la phrase est lue, son porteur reste non dit, et la question (`about: bearer` dans `questions.json`) porte ses deux lectures |
+
+Les trois rangs se lisent dans cet ordre : « this Gear » l'emporte sur « this Unit » (aucune ligne du corpus ne dit les
+deux), qui l'emporte sur le mot-clef en tête ; « this Unit » d'un rappel ne compte pas. **The Relic** : son `{Defeated}` est celui de l'Unit équipée, et « bottom-deck this Unit » envoie l'Unit
+seule sous le deck ; The Relic, qui n'est plus équipé au trash (4.12.1), y reste
+([ADR 0551](../../../../../docs/adr/0551-the-relic-l-effet-est-celui-de-l-unit-equipee-qui-part-sous-le-deck-avec-la-relic.md), amendé par
+l'[ADR 0561](../../../../../docs/adr/0561-the-relic-reste-au-trash-seule-l-unit-part-sous-le-deck-la-faq-le-dit.md)). Une carte d'un autre
+type ne porte ni `bearer`, ni `designates`, ni `spends`.
+
 ## Les décisions qui s'appliquent
 
 <a id="decisions"></a>
@@ -110,6 +137,10 @@ qui en dépend les cite dans son champ `decisions`.
 | [0543](../../../../../docs/adr/0543-gunpoint-diplomacy-une-permission-pour-la-prochaine-attaque.md) | « The next time this Unit attacks this turn, it may attack ready Units » est une permission bornée par `bound`, pas un `delayed` (`durations.json`, `next_time_this_turn`) |
 | [0544](../../../../../docs/adr/0544-cyberpsychosis-seuls-un-vol-ou-un-combat-posterieurs-a-la-carte-comptent.md) | l'événement qu'attend la condition d'un `delayed` ne compte qu'après la résolution de l'effet : `since: resolution` (`durations.json`, `end_of_this_turn`) |
 | [0545](../../../../../docs/adr/0545-caliber-the-card-est-la-carte-defaussee.md) | « the card » qui suit un `discard` est la carte défaussée, `verb: discard`, comme « the discarded card » |
+| [0551](../../../../../docs/adr/0551-the-relic-l-effet-est-celui-de-l-unit-equipee-qui-part-sous-le-deck-avec-la-relic.md), [0561](../../../../../docs/adr/0561-the-relic-reste-au-trash-seule-l-unit-part-sous-le-deck-la-faq-le-dit.md) | le `{Defeated}` de The Relic est celui de l'Unit équipée, qui part seule sous le deck |
+| [0554](../../../../../docs/adr/0554-un-texte-entre-parentheses-peut-etre-ignore.md), [0557](../../../../../docs/adr/0557-un-texte-de-decoration-peut-etre-ignore.md) | un texte entre parenthèses et un texte de décoration ne sont pas compilés et ne portent pas de `bearer` |
+| [0555](../../../../../docs/adr/0555-zetatech-berserk-une-condition-de-cout-du-gear-le-texte-d-un-gear-est-herite-sauf-ce-qui-parle-du-gear.md), [0556](../../../../../docs/adr/0556-l-unit-herite-du-texte-d-un-gear-quand-ce-texte-dit-this-unit.md) | sur un Gear, « this Gear » est porté par le Gear, « this Unit » est hérité par la carte équipée (`bearer`, `designates`) |
+| [0558](../../../../../docs/adr/0558-le-declencheur-d-un-gear-joue-quand-l-unit-qui-le-porte-agit.md), [0559](../../../../../docs/adr/0559-overwatch-c-est-la-carte-equipee-qui-se-depense-pas-le-gear-seul.md) | une ligne d'un Gear qui s'ouvre sur un mot-clef est héritée ; `{Spend}` y dépense la carte équipée avec son Gear (`spends`) |
 
 ## Ce qu'un artefact ne porte pas
 
@@ -121,8 +152,8 @@ qui en dépend les cite dans son champ `decisions`.
   11.27 pour `{Adrenaline}`) ; une parenthèse dans une ligne (« (You can only Call a Legend once per turn.) ») est
   gardée mot pour mot dans `reminders`, jamais lue comme une instruction.
 - **Un renvoi n'est pas résolu.** « it », « them », « that Unit », « this Unit » restent des `ref` : le compilateur ne
-  dit pas à quoi ils renvoient. Sur un Gear, « this Unit » est l'Unit équipée (4.11.3) : l'artefact ne distingue pas la
-  zone de texte du haut de celle du bas.
+  dit pas à quoi ils renvoient, sauf « this Unit » d'une ligne héritée d'un Gear, qui porte `designates: equipped_card`
+  ([ci-dessus](#gear)).
 - **Un sens qui n'est pas imprimé.** Un mot-clef est nommé, pas développé : `{Blocker}` est l'identifiant `blocker`, sa
   règle (11.28) dit ce qu'il fait. De même, un `search` que rien ne suit ne dit pas où vont les cartes regardées :
   elles retournent sur le dessus dans le même ordre (11.17.2,
