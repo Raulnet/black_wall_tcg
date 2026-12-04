@@ -7,10 +7,14 @@ namespace App\Plugin\CyberpunkTCG\Command;
 use App\Core\Rule\Import\AbstractImportRulesCommand;
 use App\Core\Rule\Import\RulebookImporter;
 use App\Core\Rule\Import\RulebookParserInterface;
+use App\Core\Rule\Import\RuleReferenceExtractorInterface;
 use App\Plugin\CyberpunkTCG\Service\RuleImport\CyberpunkRulebookParser;
+use App\Plugin\CyberpunkTCG\Service\RuleImport\CyberpunkRuleReferenceExtractor;
 use App\Repository\GameRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * `php bin/console cyberpunk:rules:import` — loads the Cyberpunk TCG Comprehensive Rules
@@ -24,8 +28,10 @@ use Symfony\Component\Console\Attribute\AsCommand;
  * and five unnumbered sentences listed as unclassified with their line — measured in
  * `docs/tasks/cyberpunk/E0-reglement/2.1-cyberpunkrulebookparser.md#mesures`.
  *
- * **Its cross-references are not resolved yet**: it uses the Core's default extractor, which does not read this
- * document's « See 11.8 Draw » — that is `CyberpunkRuleReferenceExtractor`, cyberpunk E0/2.2.
+ * **Its cross-references are read by the plugin's own extractor**, `CyberpunkRuleReferenceExtractor`, built on the
+ * document being imported: « See 11.8 Draw » resolves to the row `11.8`, its name checked against that row's
+ * title, and a citation of a subtitle with no number — which has no row — is reported dangling with its printed text
+ * (cyberpunk E0/2.2, `docs/tasks/cyberpunk/E0-reglement/2.2-cyberpunkrulereferenceextractor.md#mesures`).
  */
 #[AsCommand(
     name: 'cyberpunk:rules:import',
@@ -42,6 +48,9 @@ final class CyberpunkImportRulesCommand extends AbstractImportRulesCommand
     ) {
         parent::__construct($projectDir, $entityManager, $gameRepository, $importer);
     }
+
+    /** The `--path` this run was given, null for the plugin's own document — read by `referenceExtractor()`. */
+    private ?string $givenPath = null;
 
     protected function gameName(): string
     {
@@ -73,5 +82,22 @@ final class CyberpunkImportRulesCommand extends AbstractImportRulesCommand
     protected function parser(): RulebookParserInterface
     {
         return $this->parser;
+    }
+
+    /**
+     * Built on the document this run reads, so that a citation's name is checked against the titles of THAT
+     * document. Only the reference locale resolves references, and this plugin has no other.
+     */
+    protected function referenceExtractor(): RuleReferenceExtractorInterface
+    {
+        $path = $this->givenPath ?? $this->projectDir . $this->documentPath($this->referenceLocale());
+
+        return CyberpunkRuleReferenceExtractor::forDocument((string) file_get_contents($path), $this->parser);
+    }
+
+    protected function initialize(InputInterface $input, OutputInterface $output): void
+    {
+        $path = (string) ($input->getOption('path') ?? '');
+        $this->givenPath = $path === '' ? null : $path;
     }
 }
