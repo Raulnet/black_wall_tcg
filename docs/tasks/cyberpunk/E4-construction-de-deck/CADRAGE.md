@@ -30,6 +30,35 @@
 - Le catalogue de cartes du plugin et ses filtres (cyberpunk E2/5.1 à 5.3), que le constructeur réutilise pour chercher une carte.
 - Aucun guide de design pour l'écran du constructeur Cyberpunk : `.local/design/cyberpunk/` ne porte que la fiche détail et les notes du plateau.
 
+## Le format de liste — le deck de référence de Raulnet
+
+Raulnet, le 2026-12-05 : « j'ai importer un deck dans .local/CyberpunkTCG/decks, voici un deck de reference au format offciel ». Le fichier est `.local/CyberpunkTCG/decks/gig_control.txt` (hors dépôt) ; la première task du palier A le fait entrer dans `src/Plugin/CyberpunkTCG/Resources/Decks/`.
+
+```
+# gig control
+
+// Legends (3)
+1 Hanako Arasaka: Daughter of the Emperor
+…
+// Units (15)
+3 Corpo Security
+…
+// Gears (12)
+// Programs (13)
+```
+
+Sa forme : un titre `# nom`, une section par type de carte `// Section (compte)`, puis une ligne `quantité Nom: Sous-titre` (le nom seul quand la carte n'a pas de sous-titre) ; aucun numéro de collection, aucun Set, aucune impression.
+
+Confronté au corpus par Fable :
+
+- les 18 noms se résolvent tous, par le nom affiché exact ;
+- les comptes annoncés sont justes : 3 Legends, 15 Units, 12 Gears, 13 Programs — un main deck de 40 cartes ;
+- chaque carte est dans la section de son type ; aucune ne dépasse 3 exemplaires ;
+- les limites de RAM tiennent : Hanako Arasaka (Green 2), Padre (Green 2) et Kerry Eurodyne (Yellow 2) donnent Green 4 et Yellow 2, et aucune carte du main deck ne dépasse la limite de sa couleur (la plus haute est Green 3) ;
+- toutes sont légales en `standard`.
+
+Ce deck est donc légal par les règles 7.3 et 3.20 : il sert de premier cas vert de la checklist. La question 2 ci-dessous est close ; la liste ne nommant aucune impression, elle va dans le sens « un deck porte la carte » pour la question 5, sans la trancher.
+
 ## Le découpage proposé
 
 **Palier A — un deck s'importe, se lit et se dit légal** (aucun écran nouveau) :
@@ -61,7 +90,7 @@
 ## ⚖️ Questions pour Raulnet, avant d'écrire les fiches
 
 1. **Deux paliers, comme One Piece ?** A d'abord (importer, lire, dire légal), B ensuite (l'écran). Ou l'écran tout de suite.
-2. **Le format de liste.** Aucun deck Cyberpunk n'est dans le dépôt. De quel site ou de quel export viennent les listes à importer, et as-tu un exemple ? Sans exemple, le palier A n'a rien à lire.
+2. ~~**Le format de liste.**~~ Close : le deck de référence ci-dessus donne le format.
 3. **Le format de jeu.** La source dit chaque carte légale ou non en `standard` et en `sealed`. Le constructeur contrôle-t-il `standard` par défaut, les deux, ou aucun pour commencer ? Cette légalité s'écrirait dans `card_legality`, que les importeurs n'écrivent pas aujourd'hui (elle est saisie à la main).
 4. **Le « side deck ».** Le règlement le nomme une fois sans le définir. On l'ignore, ou une section lui est réservée ?
 5. **Une carte, quelle impression ?** Un deck porte-t-il la carte (une ligne par carte, son impression par défaut à l'affichage) ou une impression choisie (français, alt-art) ?
