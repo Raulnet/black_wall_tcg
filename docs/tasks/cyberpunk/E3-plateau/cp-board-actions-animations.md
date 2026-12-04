@@ -24,8 +24,7 @@ pas.
 `privé` : seul le joueur concerné voit la face. `—` : rien à montrer.
 
 **Ce qui a été tranché** — là où le règlement se tait ou se contredit, les lignes suivent les décisions listées à la
-fin, dans « Ce qui a été tranché ». **`[N3]`** marque ce qu'aucune règle, aucune carte ni aucune décision ne tranche
-encore : la question est posée avec ses deux lectures, la ligne ne choisit pas.
+fin, dans « Ce qui a été tranché ». Aucune question n'est ouverte à ce jour.
 
 La note « Cyberpunk TCG — les zones du plateau » détaille les zones ; elles sont rappelées ici comme points de départ
 et d'arrivée.
@@ -233,7 +232,7 @@ Le vol suit l'ordre de STEAL (11.5.1) : **tous** les Gigs sont choisis avant qu'
 | 5.1.21 | Top-deck « in any order » : le joueur choisit l'ordre | → dessus du deck, dans l'ordre choisi | caché | P3 | 11.16.2 |
 | 5.1.22 | Mettre au trash une carte choisie parmi les cartes cherchées ; les autres restent sur le deck | fenêtre → trash | tous | P2 | 11.17.1, 5.9.2 ; `trash · après search` · 039 River Ward, 130 Tetratronic Rippler |
 | 5.1.23 | Ajouter à sa main une carte cherchée, sans la révéler | fenêtre → main | privé | P3 | 5.3.2.5 ; `add · après search` · 137 Three Mouths, One Desire |
-| 5.1.24 | Bottom-deck une carte qui est au trash `[N3]` | trash → dessous du deck | tous puis caché | P3 | 11.15.1 ; `bottom-deck · après then` · 063 The Relic |
+| 5.1.24 | Bottom-deck une Unit qui est au trash, avec le Gear qu'elle portait | trash → dessous du deck, les deux cartes ensemble | tous puis caché | P3 | 11.15.1 ; `bottom-deck · après then` · 063 The Relic |
 
 ### 5.2 Units et Legends sur le field
 
@@ -253,7 +252,7 @@ Le vol suit l'ordre de STEAL (11.5.1) : **tous** les Gigs sont choisis avant qu'
 | 5.2.12 | Jouer la carte révélée du dessus du deck, for free, quel que soit son type | deck → montrée → field (Unit), sous une carte (Gear) ou au centre puis au trash (Program) | tous | P3 | 11.11.4 ; `play · après modal` · 116 Judy Álvarez |
 | 5.2.13 | Power +N / −N ce tour | la valeur change sur la carte | tous | P1 | `+N power` · 010 Japantown Jonin ; `-N power` · 132 Floor It |
 | 5.2.14 | Un power négatif compte pour 0 | la valeur affichée s'arrête à 0 | tous | P3 | 2.10, 2.10.1 |
-| 5.2.15 | Power changé d'une valeur lue ailleurs (« gains power equal to » la valeur d'un Gig ou le coût d'une carte, « loses power equal to » le power d'une autre Unit) `[N5]` | la valeur change sur la carte, la valeur lue mise en avant | tous | P2 | 3.17.2 ; `power equal to` · 009 El Sombrerón ; `lose power` · 126 Rogue Amendiares |
+| 5.2.15 | Power changé d'une valeur lue ailleurs (« gains power equal to » la valeur d'un Gig ou le coût d'une carte, « loses power equal to » le power d'une autre Unit) : un bonus de +X ou un malus de −X qui s'ajoute au power | la valeur monte ou descend de X sur la carte, la valeur lue mise en avant | tous | P2 | 3.17.2 ; `power equal to` · 009 El Sombrerón ; `lose power` · 126 Rogue Amendiares |
 | 5.2.16 | Power qui suit un compte (« +2 power for each of its equipped Gear ») | la valeur suit le compte | tous | P2 | 3.17.2 ; `have · conjugué` · 004 Royce |
 | 5.2.17 | Gagner un mot-clef ce tour ({Blocker}, {Adrenaline}) | badge qui apparaît | tous | P2 | `give · impératif` · 091 Valentino Street Racer, 071 Goro Takemura |
 | 5.2.18 | Interdiction : « can't attack », « can only attack rival Units » | badge de verrou | tous | P2 | 2.6 ; `can't` · 050 MaxTac Suppression Team ; `only` · 017 Ruthless Lowlife |
@@ -478,7 +477,7 @@ it's a ROCKER Unit, also give it +2 power this turn. This effect costs -1 €$ f
 
 | Pas | Geste | Ligne | Visibilité | Choix, refus, impossibilité |
 |---|---|---|---|---|
-| 0 | Le coût affiché de l'effet baisse de 1 €$ par Gig ami de valeur 8 ou plus `[N4]` | 5.6.3 | tous | — |
+| 0 | Le coût affiché de l'effet baisse de 1 €$ par Gig ami de valeur 8 ou plus, jusqu'à 0 €$ | 5.6.3 | tous | — |
 | 1 | Payer le coût, puis dépenser Johnny | 3.14, 3.19 | tous | coût impayable : pas d'activation (3.15) |
 | 2 | Choisir une Unit amie : badge « peut attaquer les Units adverses spent le tour où elle est jouée » | 6.3, 5.2.19 | tous | — |
 | 3 | Si c'est une Unit ROCKER : +2 power jusqu'à la fin du tour | 5.2.13 | tous | sinon le pas s'éteint |
@@ -515,7 +514,7 @@ turn. »
 | 0 | L'Unit attaque | 4.1.7 | tous | — |
 | 1 | « Payer 2 €$ ? » | 6.7 | tous | refus, ou paiement impossible (3.3) : fin |
 | 2 | Dépenser 2 Eddies ou Legends | 3.1 | tous | — |
-| 3 | Choisir un max Gig ami ; le power de l'Unit change de sa valeur jusqu'à la fin du tour `[N5]` | 6.4, 5.2.15 | tous | aucun max Gig : le paiement est fait, rien ne change |
+| 3 | Choisir un max Gig ami ; le power de l'Unit monte de sa valeur jusqu'à la fin du tour (un bonus) | 6.4, 5.2.15 | tous | aucun max Gig : le paiement est fait, rien ne change |
 
 ### 9.8 — Baisser un Gig ami, piocher s'il devient min · 011 Jackie Welles
 
@@ -803,10 +802,10 @@ this Unit. »
 
 | Pas | Geste | Ligne | Visibilité | Choix, refus, impossibilité |
 |---|---|---|---|---|
-| 0 | La défaite qui déclenche l'effet `[N3]` ; la carte au trash s'illumine | 4.3.7 | tous | — |
+| 0 | L'Unit équipée de The Relic est vaincue : c'est elle qui porte l'effet ; la carte au trash s'illumine | 4.3.7 | tous | — |
 | 1 | Choisir une autre Unit de coût 9 ou moins dans son trash | 6.3 | tous | aucune : le pas s'éteint, le pas 3 a lieu |
 | 2 | Elle passe sur le field, ready, avec Lag, sans paiement | 5.2.11 | tous | — |
-| 3 | « This Unit » part sous le deck `[N3]` | 5.1.24 ou 5.2.9 | tous, puis caché | — |
+| 3 | L'Unit vaincue part du trash sous le deck, avec The Relic | 5.1.24 | tous, puis caché | — |
 
 ### 9.32 — Ajuster un Gig, piocher si trois valeurs diffèrent · 064 Zetatech Faceplate
 
@@ -1055,7 +1054,7 @@ Unit gains power equal to that card's cost this turn. »
 | 0 | Sasha, jouée par {Go Solo}, attaque | 4.1.7 | tous | — |
 | 1 | La carte du dessus est montrée | 5.1.15 | tous | deck vide : rien |
 | 2 | Elle part dans la main | 5.1.10 | tous, puis privé | — |
-| 3 | Le power de Sasha change du coût de cette carte jusqu'à la fin du tour `[N5]` | 5.2.15 | tous | — |
+| 3 | Le power de Sasha monte du coût de cette carte jusqu'à la fin du tour (un bonus) | 5.2.15 | tous | — |
 
 ### 9.53 — Révéler la carte du dessus, la jouer gratuitement ou la prendre · 116 Judy Álvarez
 
@@ -1371,28 +1370,15 @@ Décisions de Raulnet ; les lignes qui en dépendent les suivent.
 Les décisions sur le symbole `€$` ([ADR 0540](../../../adr/0540-le-symbole-des-eddies-entre-au-dictionnaire.md)) et sur
 la recherche d'une règle ([ADR 0542](../../../adr/0542-chercher-des-regles-par-titre-de-sommaire-demande-toujours-le-chapitre.md))
 ne changent aucun geste.
-
-## Les questions ouvertes
-
-Ni le règlement, ni une carte, ni une décision ne les tranche ; les lignes marquées ne choisissent pas.
-
-- **`[N3]` — The Relic : qui est vaincu, et quelle Unit part sous le deck ?** 063 The Relic (Gear) imprime
-  « {Defeated} Play another Unit with cost 9 or less from your trash for free. Then, bottom-deck this Unit. » et n'a pas
-  de rappel d'équipement. Lecture A : le texte est hérité par l'Unit équipée (4.11.3) — l'Unit est vaincue, on joue une
-  autre Unit du trash, puis l'Unit vaincue part du trash sous le deck (ligne 5.1.24). Lecture B : c'est la défaite du
-  Gear lui-même (11.23.1) — on joue une Unit du trash, puis l'Unit qui le portait part du field sous le deck
-  (ligne 5.2.9). Lignes 5.1.24, effet composé 9.31.
-- **`[N4]` — Le coût réduit d'un effet activé peut-il descendre à 0 €$ ?** 003 Johnny Silverhand (Legend) : « 2 €$,
-  {Spend} … This effect costs -1 €$ for each friendly Gig with 8+ value. » `11.11.2` vise le jeu d'une carte et
-  l'activation d'un effet ; `11.11.3` (« cannot reduce the amount below 1 €$ ») ne nomme que le jeu d'une carte, et la
-  carte n'imprime pas « to a minimum of 1 €$ ». Lecture A : le minimum de 1 €$ vaut aussi pour un effet. Lecture B :
-  le coût de l'effet peut tomber à 0 €$, Johnny se dépensant seul. Effet composé 9.4.
-- **`[N5]` — « gains power equal to X » : un bonus de X, ou un power qui devient X ?** 009 El Sombrerón (« this Unit
-  gains power equal to a friendly max Gig this turn »), 109 Sasha Yakovleva (« gains power equal to that card's
-  cost »), 126 Rogue Amendiares (« loses power equal to this Unit's power »). Aucune règle ne définit la forme
-  (`3.17.2` dit seulement que le power courant ajoute « any current effect modifiers »). Lecture A : un modificateur
-  de +X (ou −X), qui s'ajoute au power courant. Lecture B : le power devient X. La tranche 2 écrivait « la valeur est
-  remplacée » (lecture B) sans source. Ligne 5.2.15, effets composés 9.7, 9.52.
+- **The Relic : l'effet est celui de l'Unit équipée, qui part sous le deck avec The Relic**
+  ([ADR 0551](../../../adr/0551-the-relic-l-effet-est-celui-de-l-unit-equipee-qui-part-sous-le-deck-avec-la-relic.md)).
+  Ligne 5.1.24, effet composé 9.31.
+- **Le coût réduit d'un effet activé peut tomber à 0 €$** quand la carte n'imprime pas « to a minimum of 1 €$ » ; la
+  FAQ officielle le confirme
+  ([ADR 0552](../../../adr/0552-johnny-silverhand-l-effet-peut-couter-zero-la-faq-officielle-est-a-parser.md)).
+  Effet composé 9.4.
+- **« gains power equal to X » est un bonus de +X**, « loses power equal to X » un malus de −X
+  ([ADR 0553](../../../adr/0553-gains-power-equal-to-x-est-un-bonus-de-x.md)). Ligne 5.2.15, effets composés 9.7, 9.52.
 
 ## Ce que la complétude laisse sans ligne
 
