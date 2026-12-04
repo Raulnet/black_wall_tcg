@@ -63,7 +63,9 @@ sur la question qu'un numéro ne doit jamais rendre ambiguë : qui est le parent
 - `game_rules` — le numéro, le type (partie / section / règle), la profondeur, le parent, la
   section, la partie, et les renvois résolus dans les deux sens. **`position` porte l'ordre,
   pas le numéro** : `103.3.b` se lit entre `103.3.a.3` et `103.3.b.1`, la numérotation mêle
-  chiffres et lettres au même niveau et ne trie donc pas — l'ordre du document, si.
+  chiffres et lettres au même niveau et ne trie donc pas — l'ordre du document, si. **`heading` porte le titre de
+  sommaire sans numéro sous lequel une règle est imprimée**, `null` pour un document qui n'en imprime pas
+  ([ADR 0531](../docs/adr/0531-game-rules-porte-le-titre-de-sommaire-d-une-regle.md)).
 - `game_rule_texts` — un texte par langue, avec les marques markdown du document intactes.
 
 Les deux sont **entièrement dérivées** : `{jeu}:rules:import` les reconstruit depuis le

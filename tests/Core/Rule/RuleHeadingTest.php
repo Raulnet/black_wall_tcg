@@ -86,10 +86,10 @@ final class RuleHeadingTest extends KernelTestCase
         $repository = static::getContainer()->get(GameRuleRepository::class);
         \assert($repository instanceof GameRuleRepository);
 
-        return array_map(
+        return array_values(array_map(
             static fn ($rule): string => (string) $rule->getRuleIndex(),
             $repository->findUnderHeading($game, $heading, 'en_EN'),
-        );
+        ));
     }
 
     /**
