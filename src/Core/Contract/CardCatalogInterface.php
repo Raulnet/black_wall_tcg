@@ -86,8 +86,7 @@ interface CardCatalogInterface
     /**
      * Le « M » de « N of M » : ce que la liste de ce jeu **regarde**, sans aucun de ses critères — des
      * cartes, ou ce qu'un mode du filtre fait compter à la liste (les impressions d'une carte, par
-     * exemple) ; le total compte la même chose que la page ([ADR 0547](../../../docs/adr/0547-le-total-d-un-catalogue-de-cartes-suit-ce-que-le-filtre-regarde.md)).
-     * Un catalogue dont la liste compte toujours la même chose ignore le filtre.
+     * exemple) ; le total compte la même chose que la page (ADR 0547). Un catalogue dont la liste compte toujours la même chose ignore le filtre.
      *
      * Le filtre est celui que {@see self::filter()} a rendu, comme pour {@see self::page()}. Une
      * méthode et non un champ de {@see CardPage} : il ne dépend pas de la page, et une `ResultPage`

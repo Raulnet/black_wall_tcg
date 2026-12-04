@@ -80,7 +80,7 @@ final class CyberpunkCardCatalogTest extends KernelTestCase
         self::assertSame($printings, $this->page(['printing' => 'all'])->total);
     }
 
-    /** ADR 0547: the « M » of « N of M » counts what the list looks at — cards, or every printing — and nothing else. */
+    /** ADR 0547: the « M » of « N of M » counts what the list looks at — cards, or every printing — nothing else. */
     public function test_the_total_follows_what_the_list_counts(): void
     {
         $printings = array_sum(array_map(static fn (array $card): int => \count($card['printings']), $this->cards));

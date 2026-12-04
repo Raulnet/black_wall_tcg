@@ -49,9 +49,11 @@ interfaces de plugin (`.agent/plugin.md`), ni moteur ; son texte anglais est com
   fiche](../../../docs/tasks/cyberpunk/E2-compilateur/1.1-le-dictionnaire-ferme-des-mots-clefs.md), [celle des
   symboles](../../../docs/tasks/cyberpunk/E2-compilateur/1.3-les-eddies-au-dictionnaire-le-signe-plus-en-notation.md).
 - **`/cards` a son catalogue** (`Query/CyberpunkCardCatalog`, `CardCatalogInterface`) : les critères du corpus et
-  ceux de l'AST (mot-clef, genre de capacité, verbe), que l'import écrit sur chaque impression en compilant le texte
-  (`card_cyberpunk.ast_*`) ; un critère à plusieurs valeurs est un `<select multiple>` (ADR 0546) et une carte s'y
-  montre une fois par défaut — [la fiche](../../../docs/tasks/cyberpunk/E2-compilateur/5.1-cards-filtre-le-corpus-cyberpunk.md).
+  ceux de l'AST (le mot-clef que la carte porte, genre de capacité, verbe ou effet sur un mot-clef — ADR 0549 —, groupe
+  d'effets de `Resources/Dictionary/effect-groups.json` — ADR 0550), que l'import écrit sur chaque impression en
+  compilant le texte (`card_cyberpunk.ast_*`) ; un critère à plusieurs valeurs est un `<select multiple>` (ADR 0546)
+  et une carte s'y montre une fois par défaut — [la fiche](../../../docs/tasks/cyberpunk/E2-compilateur/5.1-cards-filtre-le-corpus-cyberpunk.md),
+  [celle des réponses](../../../docs/tasks/cyberpunk/E2-compilateur/5.3-les-reponses-de-raulnet-sur-les-filtres.md).
 - **`Cards/symbol-manifest.json` dessine les mots-clefs du texte** : `Service/CyberpunkKeywordMarkup` y cherche chaque
   terme entre accolades et pose son SVG tel quel, un terme inconnu restant une étiquette `.rb-keyword` ; il est la
   seule frontière d'échappement du texte de la fiche.
