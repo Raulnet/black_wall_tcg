@@ -105,6 +105,20 @@ Cadrées une à une ; l'ordre est celui d'une partie.
 20. Les demandes d'effet : désigner, ordonner, choisir, regarder (la fenêtre `OpLook`).
 21. La fin de partie et l'abandon.
 
+### La clôture
+
+<a id="cloture"></a>
+
+**`make js-e2e-full`**, joué une fois le 2026-12-03 par la [5.1](5.1-la-cloture-une-partie-entiere-jouee-a-l-ecran-les-lignes-de-la-liste-rattachees.md#mesures),
+Riftbound compris : **262 tests, 261 verts, 1 rouge** (1,4 h). Toute la suite One Piece est verte, dont la seule partie
+entière (`session-onepiece-board.spec.js`, graine 4242, victoire au tour 10). Le rouge est Riftbound,
+`session-drag.spec.js:305` (« taper puis poser sur sa Base joue la carte, et les marques retombent »), reproduit au
+rejeu de son fichier seul : il n'est pas intermittent, il n'est pas corrigé ici, et c'est le rouge que la clôture de
+l'[E2](../E2-construction-de-deck/README.md#tasks) nommait déjà. Sa sortie est dans la fiche. La table qui rattache
+chaque ligne de la liste du designer à sa fiche et à son test est
+[dans la 5.1](5.1-la-cloture-une-partie-entiere-jouee-a-l-ecran-les-lignes-de-la-liste-rattachees.md#table-de-rattachement) :
+132 lignes, 89 vues dans un navigateur, 34 tenues par leurs seuls tests unitaires, 9 non jouées.
+
 ## Vagues
 
 - **V4** exposants — 4.1, 4.2, 4.2.1, 4.3, 4.4, 4.5, 4.6, 4.6.1, 4.6.2, 4.7, 4.8, 4.9, 4.10, 4.11, 4.12, 4.13, 4.14, 4.15, 4.16, 4.17, 4.18, 4.19, 4.20, 4.21, 4.22, 4.23, 4.24, 4.25, 4.26, 4.27, 4.28
