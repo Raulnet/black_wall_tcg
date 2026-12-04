@@ -17,6 +17,13 @@
     current filter. The labels of keyword, genre and verb come from the plugin's dictionaries, never from here.
 
     What the filter DISCARDED from the url is said above the form: an ignored value must not look like an applied one.
+
+    **Effect groups** (cyberpunk E2/5.3, ADR 0550): a second selector next to the verbs, which stay. Choosing a group
+    chooses its verbs, and that holds WITHOUT any script — the server reads `group[]` as the union of its verbs and
+    renders them selected; a chosen group (all its verbs are) is echoed in a hidden `shown_group[]`, so submitting it
+    again does not bring back a verb taken off by hand, and deselecting it takes its verbs away.
+    `/js/card-filters-cyberpunk.js` does the same selection on screen before the form is sent: comfort, never a
+    condition — it decides nothing the server does not redo.
 #}
 {% if discarded is not empty %}
     <p class="small text-body-secondary mb-3" role="status" id="card-filters-discarded">
@@ -180,6 +187,25 @@
                 <h2 class="rb-cp-filters__coltitle" id="filter-col-ast">Card text</h2>
                 {{ _self.multi('keyword', 'Keyword', keywords, 9) }}
                 {{ _self.multi('genre', 'Ability', genres, 7) }}
+                <div class="rb-cp-filters__group">
+                    <label class="rb-cp-filters__legend" for="filter-group">Effect group</label>
+                    <select class="form-select form-select-sm" id="filter-group" name="group[]" multiple
+                            size="{{ min(9, max(groups|length, 2)) }}" aria-describedby="card-filters-group-hint"
+                            data-cp-groups>
+                        {% for option in groups %}
+                            <option value="{{ option.value }}" {{ option.selected ? 'selected' : '' }}
+                                    data-cp-members="{{ option.members|join(' ') }}">
+                                {{ option.label }} ({{ option.count }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                    {% for option in groups|filter(o => o.selected) %}
+                        <input type="hidden" name="shown_group[]" value="{{ option.value }}" data-cp-shown-group>
+                    {% endfor %}
+                    <p class="small text-body-secondary mb-0" id="card-filters-group-hint">
+                        A group chooses its verbs in the list below.
+                    </p>
+                </div>
                 {{ _self.multi('verb', 'What the card does', verbs, 12) }}
             </section>
         </div>

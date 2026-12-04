@@ -15,6 +15,18 @@
     {% endif %}
 {% endblock %}
 
+{#
+    Cyberpunk TCG's bar has a comfort script (cyberpunk E2/5.3): choosing an effect group selects its verbs before the
+    form is sent — what the server redoes anyway. No other game loads anything more, not even a blank: the whitespace
+    control keeps their page byte for byte.
+#}
+{% block javascripts -%}
+    {{ parent() }}
+    {%- if filtersTemplate and game and game.slug == 'cyberpunk_tcg' -%}
+        <script type="module" src="/js/card-filters-cyberpunk.js"></script>
+    {%- endif -%}
+{% endblock %}
+
 {% block body %}
     {#
         `gameRoute` : changer de jeu dans le sélecteur rejoue **cette** liste pour l'autre

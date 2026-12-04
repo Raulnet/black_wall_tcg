@@ -124,6 +124,47 @@ final class CardListCyberpunkCatalogTest extends WebTestCase
         self::assertCount(0, $this->list('&color[]=purple')->filter('#card-filters-reset'), 'a discarded value');
     }
 
+    /**
+     * ADR 0550, without any script: the url of a group shows its verbs selected in « What the card does », the group
+     * selected and echoed in a hidden `shown_group[]`, the same list as its verbs, and one chip for the group.
+     */
+    public function test_a_group_in_the_url_selects_its_verbs_without_a_script(): void
+    {
+        $byGroup = $this->list('&group[]=hand');
+        $byVerbs = $this->list('&verb[]=draw&verb[]=add&verb[]=return');
+        $form = $byGroup->filter('form#card-filters');
+        $chosen = $form->filter('select[name="verb[]"] option[selected]')->each(
+            static fn (Crawler $option): string => (string) $option->attr('value'),
+        );
+        sort($chosen);
+
+        self::assertSame(['add', 'draw', 'return'], $chosen);
+        self::assertSame('hand', $form->filter('select[name="group[]"] option[selected]')->attr('value'));
+        self::assertSame('hand', $form->filter('input[type="hidden"][name="shown_group[]"]')->attr('value'));
+        self::assertSame('draw add return', $form->filter('option[value="hand"]')->attr('data-cp-members'));
+        self::assertSame(
+            self::text($byVerbs->filter('.rb-pagehead__count')),
+            self::text($byGroup->filter('.rb-pagehead__count')),
+        );
+        self::assertSame('hand', $byVerbs->filter('select[name="group[]"] option[selected]')->attr('value'));
+        $chip = $byGroup->filter('.rb-filter-chip');
+        self::assertCount(1, $chip, 'one chip for the group, none for its verbs');
+        self::assertSame('Effects Draw and hand ×', self::text($chip));
+        self::assertStringNotContainsString('verb', (string) $chip->filter('.rb-filter-chip__x')->attr('href'));
+        self::assertCount(1, $byGroup->filter('script[type="module"][src="/js/card-filters-cyberpunk.js"]'));
+        self::assertCount(1, $byGroup->filter('#filter-group[multiple]'), 'ADR 0546: a selector, never checkboxes');
+    }
+
+    /** A verb taken off by hand while its group is still selected in the form: the others stay. */
+    public function test_a_verb_taken_off_by_hand_leaves_the_other_verbs_of_its_group(): void
+    {
+        $form = $this->list('&group[]=hand&shown_group[]=hand&verb[]=draw&verb[]=add')->filter('form#card-filters');
+
+        self::assertCount(2, $form->filter('select[name="verb[]"] option[selected]'));
+        self::assertCount(0, $form->filter('select[name="group[]"] option[selected]'));
+        self::assertCount(0, $form->filter('input[name="shown_group[]"]'));
+    }
+
     private function list(string $query): Crawler
     {
         $crawler = $this->client->request('GET', '/cards?game='.$this->gameId.$query);
