@@ -13,6 +13,11 @@ use App\Core\Rule\Entity\RuleKind;
  * the database stay testable apart: the interesting failures of this import are all in the
  * reading (a number the regex mis-segments, a heading level that changes mid-document), and
  * none of them need a database to be caught.
+ *
+ * **`heading` is the table-of-contents title a rule is printed under, when that title carries no number** — a
+ * rulebook whose subtitles are unnumbered cannot file a rule under them by `parentIndex` or `sectionIndex`, which
+ * both name a printed number. It is optional and null by default: a document whose every heading is numbered has
+ * nothing to put there (ADR 0531).
  */
 final readonly class ParsedRule
 {
@@ -21,6 +26,7 @@ final readonly class ParsedRule
      * @param string $text body without its number, markdown emphasis kept
      * @param string|null $title heading label, null for a plain rule
      * @param int $sourceLine 1-based line in the source document, for error reporting
+     * @param string|null $heading the unnumbered table-of-contents title encompassing this entry, as printed
      */
     public function __construct(
         public string $ruleIndex,
@@ -33,6 +39,7 @@ final readonly class ParsedRule
         public ?string $partIndex,
         public int $position,
         public int $sourceLine,
+        public ?string $heading = null,
     ) {
     }
 }

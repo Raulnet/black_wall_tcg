@@ -128,6 +128,8 @@ final class RulebookImporter
             ->setParentIndex($entry->parentIndex)
             ->setSectionIndex($entry->sectionIndex)
             ->setPartIndex($entry->partIndex)
+            // Written on every reference import, null included: a heading the document no longer prints leaves.
+            ->setHeading($entry->heading)
         ;
     }
 

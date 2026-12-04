@@ -103,6 +103,17 @@ class GameRule
     private ?string $partIndex = null;
 
     /**
+     * The unnumbered table-of-contents title this entry is printed under, as the document writes it — null when the
+     * document prints none above it (ADR 0531).
+     *
+     * Not a parent: `parentIndex` and `sectionIndex` name printed numbers, and a heading has none. Stored on the
+     * rule rather than as a row of its own, so nothing is numbered that the document does not number — a heading
+     * with no rule directly under it, and one heading nested in another, are therefore not carried.
+     */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $heading = null;
+
+    /**
      * Indexes this rule cites, in reading order — extracted from the `_See_ **_rule NNN.
      * Title_**` form, which the document uses 201 times with no exception.
      *
@@ -231,6 +242,18 @@ class GameRule
     public function setPartIndex(?string $partIndex): static
     {
         $this->partIndex = $partIndex;
+
+        return $this;
+    }
+
+    public function getHeading(): ?string
+    {
+        return $this->heading;
+    }
+
+    public function setHeading(?string $heading): static
+    {
+        $this->heading = $heading;
 
         return $this;
     }
