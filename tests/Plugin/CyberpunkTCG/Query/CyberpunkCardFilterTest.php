@@ -19,8 +19,6 @@ final class CyberpunkCardFilterTest extends TestCase
 {
     private const ROOT = __DIR__.'/../../../..';
 
-    private static ?CyberpunkFacetDictionary $dictionary = null;
-
     public function test_an_untouched_form_is_not_active_and_the_game_is_not_a_criterion(): void
     {
         $filter = self::read(['game' => '3', 'color' => [''], 'cost_min' => '', 'printing' => '']);
@@ -154,6 +152,6 @@ final class CyberpunkCardFilterTest extends TestCase
 
     private static function dictionary(): CyberpunkFacetDictionary
     {
-        return self::$dictionary ??= new CyberpunkFacetDictionary(self::ROOT);
+        return new CyberpunkFacetDictionary(self::ROOT);
     }
 }

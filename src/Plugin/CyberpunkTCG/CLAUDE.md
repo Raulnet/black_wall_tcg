@@ -48,6 +48,10 @@ interfaces de plugin (`.agent/plugin.md`), ni moteur ; son texte anglais est com
   n'est ni déclaré, ni notation, ni dans la liste `undecided` (vide aujourd'hui) — [la
   fiche](../../../docs/tasks/cyberpunk/E2-compilateur/1.1-le-dictionnaire-ferme-des-mots-clefs.md), [celle des
   symboles](../../../docs/tasks/cyberpunk/E2-compilateur/1.3-les-eddies-au-dictionnaire-le-signe-plus-en-notation.md).
+- **`/cards` a son catalogue** (`Query/CyberpunkCardCatalog`, `CardCatalogInterface`) : les critères du corpus et
+  ceux de l'AST (mot-clef, genre de capacité, verbe), que l'import écrit sur chaque impression en compilant le texte
+  (`card_cyberpunk.ast_*`) ; un critère à plusieurs valeurs est un `<select multiple>` (ADR 0546) et une carte s'y
+  montre une fois par défaut — [la fiche](../../../docs/tasks/cyberpunk/E2-compilateur/5.1-cards-filtre-le-corpus-cyberpunk.md).
 - **`Cards/symbol-manifest.json` dessine les mots-clefs du texte** : `Service/CyberpunkKeywordMarkup` y cherche chaque
   terme entre accolades et pose son SVG tel quel, un terme inconnu restant une étiquette `.rb-keyword` ; il est la
   seule frontière d'échappement du texte de la fiche.

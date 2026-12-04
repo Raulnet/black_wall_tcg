@@ -29,7 +29,7 @@ final class CyberpunkCardCatalogTest extends KernelTestCase
     private Game $game;
 
     /** @var list<array<string, mixed>> */
-    private static array $cards = [];
+    private array $cards = [];
 
     protected function setUp(): void
     {
@@ -46,14 +46,12 @@ final class CyberpunkCardCatalogTest extends KernelTestCase
         self::assertInstanceOf(CyberpunkCardCatalog::class, $catalog, 'the Core resolves the plugin by its slug');
         $this->catalog = $catalog;
         $this->game = $game;
-        if (self::$cards === []) {
-            $path = self::ROOT.'/src/Plugin/CyberpunkTCG/Cards/cards.json';
-            $corpus = json_decode((string) file_get_contents($path), true);
-            \assert(\is_array($corpus) && \is_array($corpus['cards']));
-            $facets = (new CyberpunkCardFacets(self::ROOT))->of($corpus);
-            foreach ($corpus['cards'] as $card) {
-                self::$cards[] = [...$card, ...$facets[$card['id']]];
-            }
+        $path = self::ROOT.'/src/Plugin/CyberpunkTCG/Cards/cards.json';
+        $corpus = json_decode((string) file_get_contents($path), true);
+        \assert(\is_array($corpus) && \is_array($corpus['cards']));
+        $facets = (new CyberpunkCardFacets(self::ROOT))->of($corpus);
+        foreach ($corpus['cards'] as $card) {
+            $this->cards[] = [...$card, ...$facets[$card['id']]];
         }
     }
 
@@ -61,8 +59,8 @@ final class CyberpunkCardCatalogTest extends KernelTestCase
     {
         $page = $this->page([]);
 
-        self::assertSame(\count(self::$cards), $page->total);
-        self::assertSame(\count(self::$cards), $this->catalog->total($this->game));
+        self::assertSame(\count($this->cards), $page->total);
+        self::assertSame(\count($this->cards), $this->catalog->total($this->game));
         $sources = [];
         for ($number = 1; $number <= $page->pageCount(); ++$number) {
             foreach ($this->page([], $number)->items as $card) {
@@ -71,12 +69,12 @@ final class CyberpunkCardCatalogTest extends KernelTestCase
                 $sources[] = $card->getSourceCardId();
             }
         }
-        self::assertCount(\count(self::$cards), array_unique($sources), 'every card once, over every page');
+        self::assertCount(\count($this->cards), array_unique($sources), 'every card once, over every page');
     }
 
     public function test_every_printing_on_demand(): void
     {
-        $printings = array_sum(array_map(static fn (array $card): int => \count($card['printings']), self::$cards));
+        $printings = array_sum(array_map(static fn (array $card): int => \count($card['printings']), $this->cards));
 
         self::assertSame($printings, $this->page(['printing' => 'all'])->total);
     }
@@ -180,7 +178,7 @@ final class CyberpunkCardCatalogTest extends KernelTestCase
             self::sorted(array_column($context['genres'], 'value')),
             'no genre of a line that is not an ability',
         );
-        self::assertSame(\count(self::$cards), $context['printings']['cards']);
+        self::assertSame(\count($this->cards), $context['printings']['cards']);
         self::assertSame($this->expected(static fn (array $c): bool => $c['cost'] === null), $context['cost']['none']);
     }
 
@@ -229,7 +227,7 @@ final class CyberpunkCardCatalogTest extends KernelTestCase
     /** @param \Closure(array<string, mixed>): bool $keep */
     private function expected(\Closure $keep): int
     {
-        return \count(array_filter(self::$cards, $keep));
+        return \count(array_filter($this->cards, $keep));
     }
 
     /**
