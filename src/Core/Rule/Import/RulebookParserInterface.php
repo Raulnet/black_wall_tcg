@@ -25,10 +25,10 @@ namespace App\Core\Rule\Import;
  * | Magic Comprehensive Rules | plain text, `NNN.Ma` subrules, glossary | `Plugin\Magic\…\MagicRulebookParser` |
  * | One Piece Card Game Règles complètes (French) | `## N. Titre` chapters, `N.N.N. ` entries — dotted, though the PDF prints dashes | `Plugin\OnePieceCardGame\…\OnePieceRulebookParser` |
  *
- * The middle row was `idem` until 2026-09-13, and the word was the dérive: the Cyberpunk
- * document of the time was an unofficial restatement *written in Riftbound's format* to be read
- * by Riftbound's tools, and it was replaced on 2026-09-03 by the official rules, in a format of
- * their own. A parser named after a format is what invites a second game to share it.
+ * Each row names its game and not a format: a parser named after a format is what invites a second
+ * game to share it. All four are loaded by `make db`. A document whose subtitles carry no number
+ * files a rule under its table-of-contents title (`ParsedRule::$heading`, ADR 0531) — Cyberpunk's
+ * alone does today; the three others leave it null.
  *
  * Everything downstream — `RulebookImporter`, the entities, the browser — consumes
  * `ParsedRule` and knows nothing of any of this.

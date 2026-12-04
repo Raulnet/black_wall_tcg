@@ -65,7 +65,9 @@ sur la question qu'un numéro ne doit jamais rendre ambiguë : qui est le parent
   pas le numéro** : `103.3.b` se lit entre `103.3.a.3` et `103.3.b.1`, la numérotation mêle
   chiffres et lettres au même niveau et ne trie donc pas — l'ordre du document, si. **`heading` porte le titre de
   sommaire sans numéro sous lequel une règle est imprimée**, `null` pour un document qui n'en imprime pas
-  ([ADR 0531](../docs/adr/0531-game-rules-porte-le-titre-de-sommaire-d-une-regle.md)).
+  ([ADR 0531](../docs/adr/0531-game-rules-porte-le-titre-de-sommaire-d-une-regle.md)) ; **`heading_refs` porte les
+  titres de sommaire qu'une règle cite**, chacun le couple section + titre, `null` quand elle n'en cite aucun
+  ([ADR 0535](../docs/adr/0535-un-renvoi-vers-un-sous-titre-sans-numero-mene-au-titre-de-sommaire.md)).
 - `game_rule_texts` — un texte par langue, avec les marques markdown du document intactes.
 
 Les deux sont **entièrement dérivées** : `{jeu}:rules:import` les reconstruit depuis le
@@ -80,13 +82,14 @@ une fois par jeu et par la seule locale de référence ; `null` est une réponse
 seul import au même endroit que `rules_version` ; `null` est une réponse
 ([ADR 0180](../docs/adr/0180-la-locale-de-reference-d-un-reglement-est-sur-game.md)).
 
-Trois règlements sont chargés par `make db` :
+Quatre règlements sont chargés par `make db` :
 
 | Jeu | Parties | Sections | Règles | Renvois | Langues | Révision |
 |---|---|---|---|---|---|---|
 | Riftbound | 4 | 45 | 2 445 | 211 (1 cassé) | `en_EN` | 2026-10-09 |
 | Magic | 9 | 147 | 3 153 | 1 033 | `en_EN` | June 19, 2026 |
 | One Piece Card Game | 0 | 11 | 474 | 48 | `fr_FR` | 28/08/2026 |
+| Cyberpunk TCG | 0 | 11 | 680 | 47 + 23 vers un titre de sommaire | `en_EN` | NOV 17, 2026 |
 
 **Les analyses de deck sont dérivées comme le règlement** : `make db` les rejoue après l'import des listes, une version
 par deck importé ([ADR 0162](../docs/adr/0162-make-db-analyse-les-decks-qu-il-importe.md)).
@@ -94,8 +97,8 @@ par deck importé ([ADR 0162](../docs/adr/0162-make-db-analyse-les-decks-qu-il-i
 **`deck_analyse.payloads` porte les KPI d'un jeu autre que Riftbound**, opaques au Core, ses colonnes nommées
 restant celles de Riftbound ([ADR 0205](../docs/adr/0205-deckanalyseresult-porte-un-champ-opaque-payloads-pour-un-second-jeu.md)).
 
-**Le règlement de Cyberpunk TCG n'est pas importé** : sa numérotation officielle n'est pas celle que le parseur lit
-([ADR 0086](../docs/adr/0086-cyberpunk-tcg-n-est-plus-importe.md)) ; ses cartes le sont.
+**Le règlement de Cyberpunk TCG est lu par le parseur de son plugin**, chaque règle rangée sous son titre de sommaire
+([ADR 0513](../docs/adr/0513-le-reglement-cyberpunk-recoit-son-parseur-et-revient-en-base.md)).
 
 ## Un siège dit qui décide, et le Core ne sait pas comment
 

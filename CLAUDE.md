@@ -41,8 +41,8 @@ Read the relevant one before touching anything under `src/Core/Deck/`, `src/Core
 
 Riftbound is the only plugin with a game engine. One Piece Card Game has its rulebook and its card corpus, both loaded by `make db`, a deck analysis, an offline compiler of its English card text
 ([its entry point](src/Plugin/OnePieceCardGame/document/ast/README.md)), and neither engine nor AI
-([its roadmap](docs/tasks/one-piece/ROADMAP.md)). Cyberpunk TCG has its rulebook (not in the database) and its card
-corpus, loaded by `make db` ([its task](docs/tasks/cyberpunk/E1-corpus/1.1-le-corpus-cyberpunk-ses-sets-et-ses-images.md)).
+([its roadmap](docs/tasks/one-piece/ROADMAP.md)). Cyberpunk TCG has its rulebook and its card
+corpus, both loaded by `make db` ([its task](docs/tasks/cyberpunk/E1-corpus/1.1-le-corpus-cyberpunk-ses-sets-et-ses-images.md)).
 Magic exists as a **rulebook only** — `src/Plugin/Magic/` holds a `document/` folder and a thirty-line
 import command, nothing else: no card entity, no corpus, none of the four plugin interfaces.
 That is enough to give it a `game` row and a navigable rulebook, and it is deliberately the
@@ -79,13 +79,10 @@ both.
 est en base (`make db`) et se consulte par `/rules` ou `/api/rules/{jeu}/{numéro}` — le bon accès
 tant qu'il n'y a pas de code à écrire contre.
 
-**Cyberpunk a ses trois fichiers depuis le 2026-09-13 et n'est toujours PAS en base** (décision
-Raulnet, 2026-09-04) : son document officiel a remplacé le 2026-09-03 une restitution non
-officielle que le parseur numéroté savait lire, et sa numérotation à lui ne l'est pas —
-`cyberpunk:rules:import` est débranché de `make db` et le dit dans son docblock. Cela reste de la
-**documentation seule**, aucune règle n'est implémentée et aucun test PHP ne la lit ; ce qui a
-changé est qu'elle se **cherche** — un index dérivé, onze chapitres découpés, et un guide qui dit
-le piège de son format. Son outillage vit dans `tools/rules/cyberpunk/` et **n'importe rien de
+**Cyberpunk a ses trois fichiers et son règlement est en base** : `cyberpunk:rules:import` le lit
+par le parseur de son plugin, `make db` l'enchaîne après `cyberpunk:game:create`, et `/rules` le
+sert ([ADR 0513](docs/adr/0513-le-reglement-cyberpunk-recoit-son-parseur-et-revient-en-base.md)) ;
+aucune règle n'est implémentée. Son outillage vit dans `tools/rules/cyberpunk/` et **n'importe rien de
 celui de Riftbound** ([ADR 0064](docs/adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md)) :
 ce qui se partage entre deux jeux est le contrat `make rules-index GAME=…`, jamais une fonction.
 
@@ -176,7 +173,7 @@ php bin/console riftbound:rules:import
 php bin/console riftbound:rules:import --dry-run
 php bin/console riftbound:rules:import --locale=fr_FR --dry-run   # translation only, not wired in
 php bin/console magic:rules:import                                # 3 153 rules, its own parser
-php bin/console cyberpunk:rules:import --dry-run                  # UNWIRED: 0 rules on the official document, see its docblock
+php bin/console cyberpunk:rules:import --dry-run                  # its own parser; `make db` runs it after its cards
 # Cyberpunk TCG — its card corpus, from a third-party API whose answers are cached (gitignored `var/cyberpunk/`): the
 # cache answers by default, `--refresh` asks the source, overwrites the cache and mirrors the images (signed five
 # minutes) into the gitignored `public/images/game/cyberpunk_tcg/cards/`. One row per printing, every language kept,
@@ -205,7 +202,7 @@ make cyberpunk-ast-report
 make cyberpunk-ast-coverage                                       # cyberpunk-ast-coverage-check is its guard
 php bin/console onepiece:rules:import                             # French reference locale, its own parser
 make rules-import GAME=riftbound
-make rules-import-all                                             # magic only; `make db` imports onepiece's after its cards
+make rules-import-all                                             # magic only; `make db` imports onepiece's and cyberpunk's after their cards
 
 # One Piece Card Game — the card corpus: fetched ONCE from the official French list, completed by the English one for
 # the Sets the French does not serve (ADR 0199) and by the Asian English one for the numbers neither serves (ADR 0314),

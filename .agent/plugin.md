@@ -90,7 +90,7 @@ côté Core devrait énumérer celui de tous les jeux.
 |------------------|-------------------------------------------|-----------------------|
 | riftbound        | Plugin\Riftbound\RiftboundPlugin          | En cours              |
 | magic            | Plugin\Magic\MagicPlugin                  | Règlement seul        |
-| cyberpunk_tcg    | Plugin\CyberpunkTCG\CyberpunkPlugin       | Règlement (non importé), corpus de cartes et compilateur du texte |
+| cyberpunk_tcg    | Plugin\CyberpunkTCG\CyberpunkPlugin       | Règlement, corpus de cartes et compilateur du texte |
 | one_piece        | Plugin\OnePieceCardGame\OnePiecePlugin    | Règlement, corpus, analyse de deck et compilateur du texte intégrés |
 | flesh_and_blood  | Plugin\FleshAndBlood\FaBPlugin            | Prévu                 |
 

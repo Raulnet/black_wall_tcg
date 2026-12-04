@@ -5,7 +5,7 @@ mécanisme : travailler sur Riftbound charge la guidance de Riftbound, jamais ce
 
 ## Ce que ce plugin EST — un règlement et un corpus de cartes
 
-Un `document/`, une commande d'import du règlement et son parseur, débranchés de `make db`, et le **corpus de cartes** : aucune des quatre
+Un `document/`, une commande d'import du règlement et son parseur, chargés par `make db`, et le **corpus de cartes** : aucune des quatre
 interfaces de plugin (`.agent/plugin.md`), ni moteur ; son texte anglais est compilé hors ligne.
 
 - **Les cartes sont en base** : `make db` crée le jeu `cyberpunk_tcg` et importe, sans requête, le corpus suivi
@@ -52,13 +52,13 @@ interfaces de plugin (`.agent/plugin.md`), ni moteur ; son texte anglais est com
 
 Trois conséquences du règlement à connaître avant de chercher quoi que ce soit :
 
-- **le règlement n'est pas en base.** `cyberpunk:rules:import` le lit par son propre parseur
-  (`Service/RuleImport/CyberpunkRulebookParser`) mais reste **débranché** de `make db` jusqu'à la
-  [4.1](../../../docs/tasks/cyberpunk/E0-reglement/4.1-cyberpunk-rules-import-rebranche-dans-make-db.md) ;
-  `/rules` et `GET /api/rules/{jeu}/{numéro}` ne servent donc pas ce jeu —
-  [la fiche du parseur](../../../docs/tasks/cyberpunk/E0-reglement/2.1-cyberpunkrulebookparser.md) ; ses renvois se
-  lisent par `Service/RuleImport/CyberpunkRuleReferenceExtractor`, un renvoi vers un sous-titre sans numéro restant
-  pendant — [la fiche de l'extracteur](../../../docs/tasks/cyberpunk/E0-reglement/2.2-cyberpunkrulereferenceextractor.md) ;
+- **le règlement est en base.** `cyberpunk:rules:import` le lit par son propre parseur
+  (`Service/RuleImport/CyberpunkRulebookParser`), chaque règle rangée sous son titre de sommaire, et `make db`,
+  `make db-test`, `make db-e2e` l'enchaînent après `cyberpunk:game:create` ; `/rules` et
+  `GET /api/rules/cyberpunk_tcg/{numéro}` le servent. Ses renvois se lisent par
+  `Service/RuleImport/CyberpunkRuleReferenceExtractor` : un renvoi vers un sous-titre sans numéro mène au titre de
+  sommaire, ancré à l'écran par son chapitre et son titre (ADR 0535) —
+  [la fiche](../../../docs/tasks/cyberpunk/E0-reglement/4.1-cyberpunk-rules-import-rebranche-dans-make-db.md) ;
 - **aucune règle n'est implémentée.** Il n'y a pas de moteur pour ce jeu : le CardAst décrit une carte, il
   n'exécute rien. Le recensement LIT des numéros dans le règlement pour `document/ast/census.md`, et les
   dictionnaires et le compilateur en citent, chacun tenu par un test qui le relit dans le document ;
@@ -192,7 +192,7 @@ make rules-check                   # tous les plugins — la garde d'avant-merge
 python3 tools/rules/cyberpunk/convert-rulebook.py document/RULECyberpunkTCG_EN_2026-11-17.pdf --output /tmp/x.md --report
 python3 tools/rules/cyberpunk/diff-rulebook.py ANCIEN.md NOUVEAU.md        # deux révisions, règle par règle
 
-php bin/console cyberpunk:rules:import --dry-run   # 11 chapitres, 680 règles ; débranché de make db
+php bin/console cyberpunk:rules:import --dry-run   # 11 chapitres, 680 règles ; make db l'enchaîne
 
 make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/CyberpunkTCG/document/ast/census.md"
 php bin/console cyberpunk:ast:census --family=verbs --limit=0   # une famille ; --format=table|json|markdown
