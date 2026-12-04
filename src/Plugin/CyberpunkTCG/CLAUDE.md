@@ -146,6 +146,20 @@ Un `Read` accidentel du document est donc **borné par la structure** plutôt qu
 Ne jamais éditer un fichier de section : `make rules-index GAME=cyberpunk` les réécrit, et
 `--check` refuse un fichier périmé **ou en trop**.
 
+## Chercher dans la FAQ officielle
+
+`document/FAQ_Cyberpunk_TCG_EN.md` est la FAQ officielle (« Rules FAQ », révision « NOVEMBER 9, 2026 ») : 310
+questions, 25 générales et 285 réparties en 141 sections de carte. **Dérivée** du PDF suivi
+(`document/FAQ_Cyberpunk_TCG_EN_2026-11-09.pdf`) par `tools/rules/cyberpunk/convert-faq.py`, elle ne s'édite jamais
+à la main : `make rules-index GAME=cyberpunk` la régénère avec son index, `make rules-check` rougit quand l'un des deux
+ne correspond plus ([la fiche](../../../docs/tasks/cyberpunk/E0-reglement/1.2-la-faq-officielle-convertie-et-indexee-par-carte.md)).
+
+- **Par carte** : `document/FAQ_INDEX.md` donne, pour chaque section, la carte du corpus, son slug (le nom de son
+  artefact CardAst) et ses numéros de question ; la section se lit par `grep -n -A40 "^### JOHNNY SILVERHAND: ROCKING"`.
+- **Par mot-clef** : une icône s'écrit `{ALT}` (`{Go Solo}`, `{Spend}`) ; l'index range les questions générales par
+  icône, et `grep -n "{Blocker}"` les trouve toutes.
+- **Par numéro** : une entrée est deux lignes, `Q12 …` puis `A12 …` — `grep -nE "^[QA]12 "`.
+
 ## Les conventions de nommage de CE document, mesurées
 
 N'en connaître qu'une fait rater le reste **en silence**, ce qui est la seule façon dont une

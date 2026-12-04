@@ -72,7 +72,7 @@ both.
 |---|---|---|---|
 | Riftbound | `document/RiftboundCoreRules_en_EN.md` (5 075 l.) | `document/RULES_INDEX.md` + `document/sections/` (45 f.) | `src/Plugin/Riftbound/CLAUDE.md` |
 | Magic | `document/magic_comp_rules_2020260619.txt` (9 367 l.) | — | — |
-| Cyberpunk TCG | `document/RULE_Cyberpunk_TCG_EN_2026.md` (1 042 l., Comprehensive Rules officielles, « NOV 17, 2026 », converti du PDF suivi) | `document/RULES_INDEX.md` + `document/sections/` (11 f.) | `src/Plugin/CyberpunkTCG/CLAUDE.md` |
+| Cyberpunk TCG | `document/RULE_Cyberpunk_TCG_EN_2026.md` (1 042 l., Comprehensive Rules officielles, « NOV 17, 2026 », converti du PDF suivi) ; la FAQ officielle `document/FAQ_Cyberpunk_TCG_EN.md` | `document/RULES_INDEX.md` + `document/sections/` (11 f.) ; `document/FAQ_INDEX.md` par carte | `src/Plugin/CyberpunkTCG/CLAUDE.md` |
 | One Piece Card Game | `document/OnePiece_Regles_completes_fr_FR.md` (977 l., Règles complètes officielles, « 28/08/2026 », en français) | `document/RULES_INDEX.md` + `document/sections/` (11 f.) | `src/Plugin/OnePieceCardGame/CLAUDE.md` |
 
 **Seul Magic n'a ni index ni guide de recherche** : personne ne travaille encore contre lui, il

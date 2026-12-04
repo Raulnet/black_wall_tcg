@@ -1,6 +1,6 @@
 # `tools/rules/cyberpunk/` — l'outillage du règlement CYBERPUNK TCG
 
-Quatre scripts, Python 3 de la **bibliothèque standard**, écrits pour **un seul document** : les
+Six scripts, Python 3 de la **bibliothèque standard**, écrits pour **un seul document** : les
 Comprehensive Rules officielles de Cyberpunk TCG (révision « NOV 17, 2026 »), dont le PDF suivi est
 `src/Plugin/CyberpunkTCG/document/RULECyberpunkTCG_EN_2026-11-17.pdf` et la conversion
 `src/Plugin/CyberpunkTCG/document/RULE_Cyberpunk_TCG_EN_2026.md` (1 042 lignes).
@@ -16,6 +16,8 @@ fonction, pas une regex, pas une constante. Ce qui se partage est le contrat `ma
 | `index-rulebook.py` | l'index — chapitres, sous-titres, termes, **renvois**, anomalies | idem |
 | `split-rulebook.py` | le règlement **découpé**, un fichier par chapitre | idem |
 | `diff-rulebook.py` | deux révisions comparées règle par règle, renumérotations suivies | à la main |
+| `convert-faq.py` | le PDF de la FAQ officielle → `FAQ_Cyberpunk_TCG_EN.md`, une entrée `Qn`/`An` par question | `make rules-index GAME=cyberpunk`, `make rules-check` |
+| `index-faq.py` | `FAQ_INDEX.md` : chaque section de carte rattachée au corpus, les questions générales par icône | idem |
 | `rules.mk` | la recette, chargée par le `Makefile` racine | — |
 
 ---
@@ -130,6 +132,21 @@ Le motif est un **coût en tokens** et pas une insuffisance du `grep`, qui reste
 **verbatim** (un intervalle de lignes, aucune réécriture), il **retire** ce qu'il ne dérive plus et
 `--check` refuse un fichier **en trop**, et une ligne numérotée hors de tout chapitre est un
 **REFUS** — zéro orpheline sur ce document, mesuré.
+
+## La FAQ officielle — `convert-faq.py` et `index-faq.py`
+
+La FAQ (« Rules FAQ », révision « NOVEMBER 9, 2026 », 51 pages) a son PDF suivi
+(`document/FAQ_Cyberpunk_TCG_EN_2026-11-09.pdf`) et deux dérivés. **Sa conversion prend les deux lectures dans
+l'autre sens que le règlement** : l'arbre balisé y est propre (un `H2` par section, un `H3` par carte, un `LI` par
+entrée, la question dans son `P`, la réponse après) et donne la structure et les icônes ; la mise en page ne sert
+qu'à rendre l'espace que l'arbre colle à chaque coupure de ligne. Une icône collée à son texte sur une coupure de
+ligne reste collée et est listée — un navigateur coupe aussi contre une image sans espace. Mesuré : 310 questions,
+141 sections de carte, 166 icônes, 5 icônes collées listées, rien de non rangé
+([la fiche](../../../docs/tasks/cyberpunk/E0-reglement/1.2-la-faq-officielle-convertie-et-indexee-par-carte.md)).
+
+**L'index lit aussi le corpus suivi** (`Cards/cards.json`) : une section se rattache à la carte dont `NOM: SOUS-TITRE`
+est son titre, sans la casse ni la ponctuation ; zéro ou deux cartes, et elle reste non rattachée, avec les cartes de
+même nom nommées. Un corpus qui renomme une carte fait donc rougir `rules-check`.
 
 ## Le relevé de deux révisions — `diff-rulebook.py`
 
