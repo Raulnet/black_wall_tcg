@@ -19,6 +19,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | Task | Titre | Vague |
 |---|---|---|
 | [1.1](1.1-le-reglement-revision-nov-17-2026-remplace-celui-du-sep-1.md) | Le règlement, révision « NOV 17, 2026 », remplace celui du « SEP 1 » | V1 |
+| [1.2](1.2-la-faq-officielle-convertie-et-indexee-par-carte.md) | La FAQ officielle, convertie et indexée par carte | V1 |
 | [2.1](2.1-cyberpunkrulebookparser.md) | `CyberpunkRulebookParser` | V2 |
 | [2.2](2.2-cyberpunkrulereferenceextractor.md) | `CyberpunkRuleReferenceExtractor` | V2 |
 | [3.1](3.1-game-rules-porte-le-titre-de-sommaire-d-une-regle.md) | `game_rules` porte le titre de sommaire d'une règle | V3 |
@@ -28,7 +29,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 ## Vagues
 
 - **V0** questions ouvertes et décisions — rien de cadré (les questions vivent dans la fiche 2.1)
-- **V1** contrats — 1.1 (le document lui-même) ; `RulebookParserInterface` et `RuleReferenceExtractorInterface` existent au Core
+- **V1** contrats — 1.1 (le document lui-même), 1.2 (la FAQ officielle, ADR 0552) ; `RulebookParserInterface` et `RuleReferenceExtractorInterface` existent au Core
 - **V2** logique — 2.1, 2.2
 - **V3** métier — 3.2 (ADR 0542) ; 3.1 (le titre de sommaire en base, ADR 0531)
 - **V4** exposants — 4.1
