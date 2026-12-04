@@ -20,6 +20,16 @@
         "A — le total des deux joueurs : tes cartes défaussées et celles du Rival.",
         "B — seulement les cartes que tu as défaussées."
       ]
+    },
+    {
+      "id": "q3",
+      "card": "dying-night-v-s-pistol",
+      "text": "At the end of your turn, if this Unit is named \"V\", ready 2 Eddies.",
+      "question": "La phrase suit « {Attack} Decrease a Gig by up to 2. » dans le même paragraphe : est-ce une seconde capacité du Gear, ou la suite de l'effet {Attack} ?",
+      "readings": [
+        "A — une capacité à part, déclenchée à la fin de chacun de tes tours : si l'Unit équipée s'appelle « V », ready 2 Eddies (le texte de la source aurait perdu un retour à la ligne).",
+        "B — la suite de l'effet {Attack} (10.1.3 : un paragraphe est un seul effet) : seulement à la fin d'un tour où l'Unit a attaqué."
+      ]
     }
   ]
 }

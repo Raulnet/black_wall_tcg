@@ -79,7 +79,7 @@
     },
     {
       "id": "while_attacking",
-      "category": "duration",
+      "category": "while",
       "printed": [
         {
           "text": "while attacking",
@@ -92,7 +92,7 @@
     },
     {
       "id": "while_fighting",
-      "category": "duration",
+      "category": "while",
       "printed": [
         {
           "text": "while fighting",
@@ -188,6 +188,19 @@
         {
           "text": "once",
           "card": "arasaka-emergency-radioport"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "each_turn",
+      "category": "frequency",
+      "printed": [
+        {
+          "text": "each turn",
+          "card": "yorinobu-arasaka-embracing-destruction"
         }
       ],
       "rule": null,

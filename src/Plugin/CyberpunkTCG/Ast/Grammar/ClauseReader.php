@@ -1,0 +1,257 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\CyberpunkTCG\Ast\Grammar;
+
+use App\Plugin\CyberpunkTCG\Ast\CyberpunkAstVocabulary;
+
+/**
+ * **A sentence of an effect → its nodes, in order** (cyberpunk E2/2.1). It reads, outside in: a recorded doubt (the
+ * sentence stays `unparsed` and names its question), a link to the previous instruction (« Then, », « If you do, »,
+ * « Otherwise, »), a condition at its head (« If X, … ») or at its tail (« … if X », « … unless X »), a choice, « you
+ * may », the modifiers, and the instruction itself ; two instructions joined by « and » or « , then » are read
+ * apart. A sentence no path reads whole is one `unparsed` node with its exact text — never a guess.
+ */
+final class ClauseReader
+{
+    /** Links at the head of a sentence, by the field value they set. */
+    private const LINKS = ['then' => 'Then, ', 'if_you_do' => 'If you do, ', 'otherwise' => 'Otherwise, '];
+
+    /** What a clause may open on, read off before its modifiers: [field, value]. */
+    private const PREFIXES = ['/^(?:you )?may (.+)$/i' => ['modality', 'may'], '/^also (.+)$/i' => ['link', 'also']];
+
+    /** [template, mode, fixed fields] — the choices of effects (10.31). */
+    private const CHOICES = [
+        ['@choose one effect', 'one', []],
+        ['@choose both', 'both', []],
+        ['{A} instead @choose one effect for you', 'one', ['link' => 'instead']],
+        ['{A} @choose whether {T}', 'whether', []],
+    ];
+
+    public function __construct(
+        private readonly CyberpunkAstVocabulary $vocabulary,
+        private readonly TemplateMatcher $matcher,
+        private readonly InstructionReader $instructions,
+        private readonly ConditionReader $conditions,
+        private readonly ModifierReader $modifiers,
+        private readonly NounPhraseReader $phrases,
+        private readonly TriggerReader $triggers,
+    ) {
+    }
+
+    /** @return list<array<string, mixed>> the sentence's nodes; one `unparsed` node when it does not read */
+    public function read(string $sentence, string $slug): array
+    {
+        $text = rtrim(trim($sentence), '.');
+        $question = $this->vocabulary->question($slug, $text);
+        if ($question !== null) {
+            return [['kind' => 'unparsed', 'text' => $text, 'question' => $question]];
+        }
+
+        return $this->clause($text) ?? [['kind' => 'unparsed', 'text' => $text]];
+    }
+
+    /** @return list<array<string, mixed>>|null */
+    private function clause(string $text): ?array
+    {
+        foreach (self::LINKS as $link => $prefix) {
+            if (stripos($text, $prefix) === 0) {
+                $nodes = $this->clause(substr($text, \strlen($prefix)));
+
+                return $nodes === null ? null : self::with($nodes, 'link', $link, true);
+            }
+        }
+        if (preg_match('/^if /i', $text) === 1) {
+            return $this->headCondition($text);
+        }
+        $delayed = $this->delayed($text);
+        if ($delayed !== null) {
+            return [$delayed];
+        }
+        $node = $this->single($text);
+        if ($node !== null) {
+            return [$node];
+        }
+
+        return $this->tailCondition($text) ?? $this->compound($text);
+    }
+
+    /**
+     * « If X, Y » : every comma is tried, left to right, until the condition and what follows both read.
+     *
+     * @return list<array<string, mixed>>|null
+     */
+    private function headCondition(string $text): ?array
+    {
+        $offset = 0;
+        while (($comma = strpos($text, ', ', $offset)) !== false) {
+            $offset = $comma + 1;
+            $condition = $this->conditions->read(substr($text, 3, $comma - 3));
+            $nodes = $condition === null ? null : $this->clause(substr($text, $comma + 2));
+            if ($nodes !== null) {
+                return self::with($nodes, 'condition', $condition, false);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * « Y if X », « Y unless X » — the last « if » or « unless » first.
+     *
+     * @return list<array<string, mixed>>|null
+     */
+    private function tailCondition(string $text): ?array
+    {
+        if (preg_match('/^(.+) (if|unless) (.+)$/i', $text, $m) !== 1) {
+            return null;
+        }
+        $condition = $this->conditions->read($m[3]);
+        $nodes = $condition === null ? null : $this->clause($m[1]);
+        if ($nodes === null) {
+            return null;
+        }
+        if (strtolower($m[2]) === 'unless') {
+            $condition = ['negated' => true] + $condition;
+        }
+
+        return self::with($nodes, 'condition', $condition, false);
+    }
+
+    /**
+     * « A, then B », « A and B » — the right half borrows the left's actor when it has none (« Each player discards
+     * their hand and may draw 5 »).
+     *
+     * @return list<array<string, mixed>>|null
+     */
+    private function compound(string $text): ?array
+    {
+        foreach ([', then ' => 'then', ' and ' => null, ' to ' => 'if_you_do'] as $joint => $link) {
+            $offset = 0;
+            while (($at = stripos($text, $joint, $offset)) !== false) {
+                $offset = $at + 1;
+                $left = $this->clause(substr($text, 0, $at));
+                $right = $left === null ? null : $this->clause(substr($text, $at + \strlen($joint)));
+                if ($left !== null && $right !== null) {
+                    $actor = $left[\count($left) - 1]['actor'] ?? null;
+                    if ($actor !== null && !isset($right[0]['actor'])) {
+                        $right[0]['actor'] = $actor;
+                    }
+
+                    return [...$left, ...($link === null ? $right : self::with($right, 'link', $link, true))];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * « The next time this Unit attacks this turn, it may attack ready Units » inside an effect: a trigger the
+     * effect creates, and what it does when it fires.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function delayed(string $text): ?array
+    {
+        $read = $this->triggers->read($text);
+        if ($read === null || ($read[0]['event']['kind'] ?? null) === 'unparsed') {
+            return null;
+        }
+        $effects = $this->clause($read[1]);
+
+        return $effects === null
+            ? null
+            : ['kind' => 'delayed', 'trigger' => $read[0], 'effects' => $effects, 'text' => $text];
+    }
+
+    /** @return array<string, mixed>|null one instruction or one choice, its modifiers read */
+    private function single(string $text): ?array
+    {
+        [$core, $modifiers] = $this->modifiers->read($text);
+        foreach (self::PREFIXES as $prefix => $field) {
+            if (preg_match($prefix, $core, $m) === 1) {
+                $core = $m[1];
+                $modifiers[$field[0]] = $field[1];
+            }
+        }
+        $node = $this->choice($core) ?? $this->instructions->read($core);
+        if ($node === null) {
+            return null;
+        }
+        foreach ($modifiers as $field => $value) {
+            if (!isset($node[$field])) {
+                $node[$field] = $value;
+            }
+        }
+        $node['text'] = $text;
+
+        return $node;
+    }
+
+    /** @return array<string, mixed>|null */
+    private function choice(string $core): ?array
+    {
+        foreach (self::CHOICES as [$template, $mode, $fixed]) {
+            foreach ($this->matcher->match($template, $core) as $slots) {
+                $node = ['kind' => 'choice', 'mode' => $mode] + $fixed;
+                if (isset($slots['A'])) {
+                    $chooser = $this->phrases->read($slots['A']);
+                    if ($chooser === null) {
+                        continue;
+                    }
+                    $node['chooser'] = $chooser;
+                }
+                $options = isset($slots['T']) ? $this->options($slots['T']) : [];
+                if ($options !== null) {
+                    return $node + ['options' => $options];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * « whether you add them to your hand or trash them » — two imperatives of the player resolving, split at the
+     * first « or » both of whose halves read.
+     *
+     * @return list<array<string, mixed>>|null
+     */
+    private function options(string $whether): ?array
+    {
+        $offset = 0;
+        while (($at = stripos($whether, ' or ', $offset)) !== false) {
+            $offset = $at + 1;
+            $options = [];
+            foreach ([substr($whether, 0, $at), substr($whether, $at + 4)] as $option) {
+                $nodes = $this->clause((string) preg_replace('/^you /i', '', trim($option)));
+                if ($nodes !== null) {
+                    $options[] = ['text' => trim($option), 'effects' => $nodes];
+                }
+            }
+            if (\count($options) === 2) {
+                return $options;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $nodes
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function with(array $nodes, string $field, mixed $value, bool $firstOnly): array
+    {
+        foreach ($nodes as $i => $node) {
+            if (($i === 0 || !$firstOnly) && !isset($node[$field])) {
+                $nodes[$i][$field] = $value;
+            }
+        }
+
+        return $nodes;
+    }
+}

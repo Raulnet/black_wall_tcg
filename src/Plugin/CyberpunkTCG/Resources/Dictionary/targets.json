@@ -147,6 +147,10 @@
         {
           "text": "card type",
           "card": "misty-olszewski-mender-of-broken-spirits"
+        },
+        {
+          "text": "type",
+          "card": "misty-olszewski-mender-of-broken-spirits"
         }
       ],
       "rule": "4.1",
@@ -169,6 +173,21 @@
       "rule": "10.1",
       "defined": true,
       "decisions": []
+    },
+    {
+      "id": "result",
+      "category": "type",
+      "printed": [
+        {
+          "text": "result",
+          "card": "kerry-eurodyne-axe-attitude-audience"
+        }
+      ],
+      "rule": "6.2.5",
+      "defined": true,
+      "decisions": [
+        "0523"
+      ]
     },
     {
       "id": "player",

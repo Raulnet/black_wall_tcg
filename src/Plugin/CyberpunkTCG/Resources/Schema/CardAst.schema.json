@@ -72,6 +72,7 @@
           "items": {"type": "string", "minLength": 1}
         },
         "ofLine": {"description": "Pour des options : l'index de la ligne dont elles remplissent le choix.", "type": "integer"},
+        "options": {"description": "Des options qu'aucun choix de la ligne précédente n'attend : elles restent sur leur ligne.", "type": "array", "items": {"$ref": "#/$defs/Option"}},
         "ability": {"$ref": "#/$defs/Ability"}
       }
     },
@@ -145,7 +146,21 @@
         "text": {"type": "string", "minLength": 1}
       }
     },
-    "Node": {"anyOf": [{"$ref": "#/$defs/Instruction"}, {"$ref": "#/$defs/Choice"}, {"$ref": "#/$defs/Unparsed"}]},
+    "Node": {"anyOf": [{"$ref": "#/$defs/Instruction"}, {"$ref": "#/$defs/Choice"}, {"$ref": "#/$defs/Delayed"}, {"$ref": "#/$defs/Unparsed"}]},
+    "Delayed": {
+      "description": "Un déclencheur qu'un effet crée (« The next time this Unit attacks this turn, … ») et ce qu'il fait quand il se déclenche.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "trigger", "effects", "text"],
+      "properties": {
+        "kind": {"const": "delayed"},
+        "trigger": {"$ref": "#/$defs/TextTrigger"},
+        "effects": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Node"}},
+        "condition": {"anyOf": [{"$ref": "#/$defs/Condition"}, {"$ref": "#/$defs/Unparsed"}]},
+        "link": {"$ref": "#/$defs/Link"},
+        "text": {"type": "string", "minLength": 1}
+      }
+    },
     "Instruction": {
       "description": "Une instruction, résolue dans l'ordre imprimé (10.2) ; ou, pour un effet continu, ce qu'il permet, interdit ou impose.",
       "type": "object",
@@ -165,14 +180,19 @@
         "power": {"$ref": "#/$defs/Amount"},
         "costChange": {"$ref": "#/$defs/Amount"},
         "keyword": {"$ref": "#/$defs/KeywordId"},
-        "from": {"$ref": "#/$defs/ZoneId"},
+        "source": {"description": "Ce d'où la cible part (« Move a Gear from this Legend »).", "$ref": "#/$defs/Target"},
+        "from": {"description": "Les zones d'où la cible part, en alternative (« from your hand or trash »).", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/ZoneId"}},
         "to": {"$ref": "#/$defs/ZoneId"},
+        "zoneOwner": {"description": "Le joueur dont la zone d'arrivée relève, quand ce n'est pas toi (« to its owner's hand »).", "enum": ["owner", "their"]},
+        "passive": {"description": "La cible subit l'action (« can't be blocked », « isn't stolen »).", "type": "boolean"},
+        "inFight": {"description": "« defeated in a fight » : seulement la défaite par l'Unit adverse qui gagne le combat (11.4.2.3.3).", "type": "boolean"},
         "duration": {"$ref": "#/$defs/DurationId"},
         "forEach": {"$ref": "#/$defs/Target"},
         "minimum": {"description": "« to a minimum of N €$ ».", "type": "integer"},
         "free": {"description": "« for free ».", "type": "boolean"},
         "order": {"enum": ["random"]},
-        "frequency": {"description": "« once ».", "enum": ["once"]},
+        "frequency": {"description": "« once », « each turn ».", "enum": ["once", "each_turn"]},
+        "while": {"description": "« while attacking », « while fighting X » (l'objet est `object`).", "$ref": "#/$defs/WhileId"},
         "condition": {"anyOf": [{"$ref": "#/$defs/Condition"}, {"$ref": "#/$defs/Unparsed"}]},
         "link": {"$ref": "#/$defs/Link"},
         "text": {"type": "string", "minLength": 1}
@@ -218,13 +238,13 @@
       "enum": ["then", "if_you_do", "otherwise", "instead", "also", "after"]
     },
     "Condition": {
-      "description": "Une condition (10.3) : `control` (un joueur contrôle une cible), `control_more` (plus de Gigs qu'un autre), `compare` (deux quantités, ou une quantité et un nombre), `is` (une cible est d'un type, d'un tag, d'un état), `becomes`, `has` (un mot-clef), `event` (une action a eu lieu), `named`, `empty`, `any` (l'une ou l'autre).",
+      "description": "Une condition (10.3) : `control` (un joueur contrôle une cible), `control_more` (plus de Gigs qu'un autre), `compare` (deux quantités, ou une quantité et un nombre), `is` (une cible est d'un type, d'un tag, d'un état), `becomes`, `has` (un mot-clef), `event` (une action a eu lieu), `named`, `empty`, `any` (l'une ou l'autre), `all` (l'une et l'autre).",
       "type": "object",
       "additionalProperties": false,
       "required": ["kind", "test", "text"],
       "properties": {
         "kind": {"const": "condition"},
-        "test": {"enum": ["control", "control_more", "compare", "is", "becomes", "has", "event", "named", "empty", "any"]},
+        "test": {"enum": ["control", "control_more", "compare", "is", "becomes", "has", "event", "named", "empty", "any", "all"]},
         "negated": {"description": "« unless ».", "type": "boolean"},
         "subject": {"$ref": "#/$defs/Target"},
         "object": {"$ref": "#/$defs/Target"},
@@ -260,6 +280,7 @@
         "colors": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/ColorId"}},
         "dice": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/DieId"}},
         "keyword": {"$ref": "#/$defs/KeywordId"},
+        "verb": {"description": "Le participe qui qualifie la cible (« the discarded card »).", "$ref": "#/$defs/VerbId"},
         "name": {"description": "Un nom de carte entre guillemets.", "type": "string", "minLength": 1},
         "filters": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Filter"}},
         "zone": {"$ref": "#/$defs/ZoneId"},
@@ -313,7 +334,7 @@
       ]
     },
     "KeywordId": {"enum": ["spend", "call", "defeated", "play", "attack", "adrenaline", "blocker", "go_solo", "quick"]},
-    "TypeId": {"enum": ["unit", "legend", "gear", "program", "card", "gig", "eddie", "value_pair", "card_type", "effect"]},
+    "TypeId": {"enum": ["unit", "legend", "gear", "program", "card", "gig", "eddie", "value_pair", "card_type", "effect", "result"]},
     "PlayerId": {"enum": ["player", "rival"]},
     "AllegianceId": {"enum": ["friendly", "rival"]},
     "StateId": {"enum": ["ready", "spent", "equipped", "unequipped", "face_up", "face_down", "min", "max", "lowest_power"]},
@@ -324,7 +345,10 @@
       "enum": ["le", "ge", "lt", "gt", "eq", "le_ref", "even", "odd", "different", "not_shared", "fewer", "differs", "up_to", "minimum"]
     },
     "DurationId": {
-      "enum": ["this_turn", "until_your_next_turn", "turn_played", "during_your_turn", "next_turn", "while_attacking", "while_fighting", "end_of_this_turn"]
+      "enum": ["this_turn", "until_your_next_turn", "turn_played", "during_your_turn", "next_turn", "end_of_this_turn"]
+    },
+    "WhileId": {
+      "enum": ["while_attacking", "while_fighting"]
     },
     "TimingId": {"enum": ["when", "first_time_each_turn", "next_time_this_turn", "end_of_your_turn", "start_of_your_turn"]},
     "ZoneId": {"enum": ["hand", "deck", "trash", "field", "legends_area", "fixer_area", "gig_area"]}

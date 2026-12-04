@@ -35,6 +35,7 @@ final class AstVocabularyTest extends TestCase
         'filters:property' => 'PropertyId',
         'comparisons' => 'ComparisonId',
         'durations:duration' => 'DurationId',
+        'durations:while' => 'WhileId',
         'durations:timing' => 'TimingId',
         'zones' => 'ZoneId',
     ];
