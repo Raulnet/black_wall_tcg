@@ -13,8 +13,14 @@ namespace App\Plugin\CyberpunkTCG\Ast;
 final readonly class CyberpunkAstVocabulary
 {
     public const DIRECTORY = 'src/Plugin/CyberpunkTCG/Resources/Dictionary';
-    /** The genre of a dictionary entry that is not a term between braces (`keywords.json`, version 1.1). */
+    /** The genre of a general term of the keyword dictionary (`☆`, 11.2): a property the `filters` vocabulary reads. */
     public const GENERAL_TERM = 'general_term';
+    /**
+     * The printed form of a keyword at the head of a line: a term between braces, the colon that may follow it
+     * included (ADR 0503, ADR 0504). A symbol of the dictionary (`☆`, `€$`) is not one, whatever its genre: `€$`
+     * shares the genre of `{Spend}` (ACTIVATION SHORTHAND) and is read with its number, never as a keyword.
+     */
+    public const BRACED = '/^\{[^{}]+\}:?$/u';
     private const FILES = ['verbs', 'targets', 'filters', 'durations', 'zones', 'comparisons'];
 
     /**
@@ -117,8 +123,9 @@ final readonly class CyberpunkAstVocabulary
     }
 
     /**
-     * The braced terms only: an entry of genre `general_term` (`☆`, 11.2, ADR 0533) is a property the compiler reads
-     * through the `filters` vocabulary, never a keyword at the head of a line.
+     * The braced terms only, read on the printed form of each entry ({@see self::BRACED}): `☆` (ADR 0533) is a
+     * property the compiler reads through the `filters` vocabulary, `€$` (ADR 0540) the unit of a cost it reads with
+     * its number — neither is a keyword at the head of a line.
      *
      * @param array<string, mixed> $document
      *
@@ -128,7 +135,7 @@ final readonly class CyberpunkAstVocabulary
     {
         $forms = [];
         foreach (self::list($document['keywords'] ?? null) as $keyword) {
-            if (($keyword['genre'] ?? null) === self::GENERAL_TERM) {
+            if (preg_match(self::BRACED, (string) ($keyword['printed'] ?? '')) !== 1) {
                 continue;
             }
             $forms[(string) $keyword['printed']] = (string) $keyword['id'];

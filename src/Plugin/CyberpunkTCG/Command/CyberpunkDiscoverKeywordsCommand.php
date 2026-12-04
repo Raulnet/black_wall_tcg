@@ -16,7 +16,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * `php bin/console cyberpunk:keywords:discover` — **the entry guard of the keyword dictionary** (cyberpunk E2/1.1, E2/1.2).
+ * `php bin/console cyberpunk:keywords:discover` — **the entry guard of the keyword dictionary** (cyberpunk E2/1.1 to
+ * E2/1.3).
  *
  * ```bash
  * php bin/console cyberpunk:keywords:discover                 # every braced term and symbol, and its keyword
@@ -26,8 +27,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  *
  * It reads the tracked corpus (`--corpus`) — one English text per CARD — and the tracked dictionary
  * (`--dictionary`), and exits non-zero when a card prints a term between braces, or a symbol outside them (`☆`), the
- * dictionary does not declare; a symbol the dictionary holds as undecided (`€$`, `+`) is named and does not fail
- * until Raulnet answers its question (cyberpunk E2/1.2). It writes nothing: an entry cites the rule that defines its term, and a rule number is read in the rulebook, never
+ * dictionary does not declare; a symbol the dictionary holds as undecided is named and does not fail until Raulnet
+ * answers its question (cyberpunk E2/1.2), and a value notation (`+`, ADR 0541) is named NOTATION without failing. It
+ * writes nothing: an entry cites the rule that defines its term, and a rule number is read in the rulebook, never
  * guessed by a command.
  */
 #[AsCommand(
@@ -89,16 +91,21 @@ final class CyberpunkDiscoverKeywordsCommand extends Command
      *     terms: list<array{printed: string, keyword: ?string, occurrences: int, cards: list<string>}>,
      *     unknown: list<string>,
      *     undecided: list<string>,
+     *     notations: list<string>,
      *     unprinted: list<string>,
      * } $report
      */
     private function table(SymfonyStyle $io, array $report): void
     {
-        $open = $report['undecided'];
+        $label = static fn (string $printed): string => match (true) {
+            \in_array($printed, $report['undecided'], true) => 'EN QUESTION',
+            \in_array($printed, $report['notations'], true) => 'NOTATION',
+            default => 'INCONNU',
+        };
         $io->table(['terme imprimé', 'mot-clef', 'occ.', 'cartes'], array_map(
             static fn (array $term): array => [
                 $term['printed'],
-                $term['keyword'] ?? (\in_array($term['printed'], $open, true) ? 'EN QUESTION' : 'INCONNU'),
+                $term['keyword'] ?? $label($term['printed']),
                 $term['occurrences'],
                 \count($term['cards']),
             ],
@@ -112,7 +119,7 @@ final class CyberpunkDiscoverKeywordsCommand extends Command
         }
         if ($report['unknown'] === []) {
             $io->success(\sprintf(
-                '%d cartes lues : tout terme entre accolades et tout symbole est déclaré ou en question.',
+                '%d cartes lues : tout terme entre accolades et tout symbole est déclaré, notation ou en question.',
                 $report['cards'],
             ));
 

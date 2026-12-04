@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\CyberpunkTCG\Resources;
 
+use App\Plugin\CyberpunkTCG\Ast\CyberpunkAstCorpus;
 use App\Plugin\CyberpunkTCG\Ast\CyberpunkAstVocabulary;
+use App\Plugin\CyberpunkTCG\Ast\CyberpunkCardAstCompiler;
 use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchema;
 use PHPUnit\Framework\TestCase;
 
@@ -15,6 +17,8 @@ use PHPUnit\Framework\TestCase;
  * No term enters without a card that prints it: every printed form is looked up, word-bounded, in the English text of
  * the witness card it names. No rule number is guessed: every cited number is a rule or a numbered subtitle of the
  * tracked rulebook. The schema's enumerations are the dictionaries' ids, so neither can grow without the other.
+ * What the keyword dictionary says of a symbol is what the compiler reads (cyberpunk E2/1.3): a keyword at the head
+ * of a line is a braced term, and the two readings of `+` (ADR 0541) are a bonus and a comparison.
  */
 final class AstVocabularyTest extends TestCase
 {
@@ -108,7 +112,7 @@ final class AstVocabularyTest extends TestCase
         );
         $braced = array_filter(
             self::json(self::DICTIONARY.'keywords.json')['keywords'],
-            static fn (array $keyword): bool => $keyword['genre'] !== CyberpunkAstVocabulary::GENERAL_TERM,
+            static fn (array $keyword): bool => preg_match(CyberpunkAstVocabulary::BRACED, $keyword['printed']) === 1,
         );
         self::assertSame(array_column(array_values($braced), 'id'), $defs['KeywordId']['enum']);
     }
@@ -136,6 +140,64 @@ final class AstVocabularyTest extends TestCase
         self::assertSame('spend', $vocabulary->keyword('{Spend}:'));
     }
 
+    /**
+     * A keyword at the head of a line is a term between braces, read on its printed form and not on its genre: `€$`
+     * (ADR 0540) shares the genre of `{Spend}` (ACTIVATION SHORTHAND) and is no keyword of the CardAst, like `☆`.
+     */
+    public function testAKeywordAtTheHeadOfALineIsABracedTermWhateverItsGenre(): void
+    {
+        $vocabulary = CyberpunkAstVocabulary::fromDirectory(self::ROOT.'/'.CyberpunkAstVocabulary::DIRECTORY);
+        $genres = ['braced' => [], 'symbol' => []];
+        foreach (self::json(self::DICTIONARY.'keywords.json')['keywords'] as $keyword) {
+            $braced = preg_match(CyberpunkAstVocabulary::BRACED, $keyword['printed']) === 1;
+            $genres[$braced ? 'braced' : 'symbol'][] = $keyword['genre'];
+            self::assertSame($braced ? $keyword['id'] : null, $vocabulary->keyword($keyword['printed']), $keyword['id']);
+        }
+        self::assertNull($vocabulary->keyword('€$'));
+        self::assertNull($vocabulary->keyword('☆'));
+        // The genre alone cannot be the criterion: a symbol shares its genre with a braced keyword.
+        self::assertNotSame([], array_intersect($genres['symbol'], $genres['braced']));
+    }
+
+    /**
+     * The two forms of the value notation `+` (ADR 0541) are what the compiler reads on their witness cards: `+N` a
+     * bonus of N carried by an instruction, `N+` the comparison `ge` of a filter or a condition, whose printed forms
+     * the `comparisons` vocabulary holds.
+     */
+    public function testTheTwoReadingsOfPlusAreThoseTheCompilerReads(): void
+    {
+        $vocabulary = CyberpunkAstVocabulary::fromDirectory(self::ROOT.'/'.CyberpunkAstVocabulary::DIRECTORY);
+        $compiler = new CyberpunkCardAstCompiler($vocabulary, 'NOV 17, 2026');
+        $cards = [];
+        foreach ((new CyberpunkAstCorpus())->read(self::ROOT.'/src/Plugin/CyberpunkTCG/Cards/cards.json') as $card) {
+            $cards[$card->slug] = $card;
+        }
+        $meanings = [];
+        foreach (self::json(self::DICTIONARY.'keywords.json')['notations'] as $notation) {
+            foreach ($notation['forms'] as $form) {
+                $meanings[] = $form['meaning'];
+                self::assertArrayHasKey($form['card'], $cards, $form['form']);
+                $number = (int) preg_replace('/\D/', '', $form['text']);
+                $nodes = self::nodesPrinting($compiler->compile($cards[$form['card']]), $form['text']);
+                $read = array_filter($nodes, static fn (array $node): bool => match ($form['meaning']) {
+                    'bonus' => ($node['kind'] ?? null) === 'instruction' && \in_array(
+                        ['value' => $number],
+                        array_filter($node, 'is_array'),
+                        true,
+                    ),
+                    'at_least' => ($node['comparison'] ?? null) === 'ge' && ($node['value'] ?? null) === $number,
+                    default => false,
+                });
+                self::assertNotSame([], $read, $form['form'].' on '.$form['card']);
+                if ($form['meaning'] === 'at_least') {
+                    $comparison = (string) preg_replace('/^[0-9]+/', '', $form['text']);
+                    self::assertSame('ge', $vocabulary->idFor('comparisons', $comparison), $comparison);
+                }
+            }
+        }
+        self::assertSame(['bonus', 'at_least'], $meanings);
+    }
+
     public function testEveryCitedDecisionIsAnAdrOfTheRepository(): void
     {
         foreach (self::entries() as $label => $entry) {
@@ -155,6 +217,24 @@ final class AstVocabularyTest extends TestCase
         foreach ($document['questions'] as $question) {
             self::assertStringContainsString($question['text'], $texts[$question['card']] ?? '', $question['id']);
         }
+    }
+
+    /**
+     * Every node of an artifact whose printed `text` holds the given form.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function nodesPrinting(mixed $node, string $printed): array
+    {
+        if (!\is_array($node)) {
+            return [];
+        }
+        $found = \is_string($node['text'] ?? null) && str_contains($node['text'], $printed) ? [$node] : [];
+        foreach ($node as $child) {
+            $found = [...$found, ...self::nodesPrinting($child, $printed)];
+        }
+
+        return $found;
     }
 
     /** @return array<string, array<string, mixed>> `verbs:draw`, `targets:state:ready` → the entry */

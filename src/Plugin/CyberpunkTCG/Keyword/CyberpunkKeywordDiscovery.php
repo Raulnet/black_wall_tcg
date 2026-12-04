@@ -7,13 +7,14 @@ namespace App\Plugin\CyberpunkTCG\Keyword;
 use App\Plugin\CyberpunkTCG\Ast\Census\CensusCard;
 
 /**
- * **The entry guard of the keyword dictionary** (cyberpunk E2/1.1, E2/1.2): every term the corpus prints between
- * braces, the colon that may follow it included (`{Spend}:`), and every run of symbols (Unicode category `S`) it
- * prints outside braces (`☆`, `€$`, `+`), set against the forms the dictionary declares.
+ * **The entry guard of the keyword dictionary** (cyberpunk E2/1.1, E2/1.2, E2/1.3): every term the corpus prints
+ * between braces, the colon that may follow it included (`{Spend}:`), and every run of symbols (Unicode category `S`)
+ * it prints outside braces (`☆`, `€$`, `+`), set against the forms the dictionary declares.
  *
- * A printed form the dictionary neither declares nor holds as UNDECIDED is UNKNOWN — the guard's reason to exist. An
- * undecided symbol is reported without failing: its question waits on Raulnet (cyberpunk E2/1.2). A declared form no
- * card prints is reported too, without failing: the tracked dictionary's own test holds that every entry has a card.
+ * A printed form the dictionary neither declares, nor holds as UNDECIDED, nor lists as a value NOTATION is UNKNOWN —
+ * the guard's reason to exist. An undecided symbol is reported without failing: its question waits on Raulnet
+ * (cyberpunk E2/1.2). A notation (`+`, ADR 0541) is reported as such, without failing. A declared form no card prints
+ * is reported too, without failing: the tracked dictionary's own test holds that every entry has a card.
  */
 final class CyberpunkKeywordDiscovery
 {
@@ -28,6 +29,7 @@ final class CyberpunkKeywordDiscovery
      *     terms: list<array{printed: string, keyword: ?string, occurrences: int, cards: list<string>}>,
      *     unknown: list<string>,
      *     undecided: list<string>,
+     *     notations: list<string>,
      *     unprinted: list<string>,
      * }
      */
@@ -57,12 +59,15 @@ final class CyberpunkKeywordDiscovery
             array_filter($terms, static fn (array $term): bool => $term['keyword'] === null),
         ));
         $open = static fn (string $printed): bool => $dictionary->questionFor($printed) !== null;
+        $notation = static fn (string $printed): bool => $dictionary->isNotation($printed);
+        $known = static fn (string $printed): bool => $open($printed) || $notation($printed);
 
         return [
             'cards' => \count($cards),
             'terms' => $terms,
-            'unknown' => array_values(array_filter($undeclared, static fn (string $p): bool => !$open($p))),
+            'unknown' => array_values(array_filter($undeclared, static fn (string $p): bool => !$known($p))),
             'undecided' => array_values(array_filter($undeclared, $open)),
+            'notations' => array_values(array_filter($undeclared, $notation)),
             'unprinted' => array_values(array_map('strval', array_diff(
                 array_keys($dictionary->forms()),
                 array_keys($occurrences),

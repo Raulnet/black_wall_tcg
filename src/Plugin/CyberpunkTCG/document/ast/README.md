@@ -109,8 +109,11 @@ qui en dépend les cite dans son champ `decisions`.
 
 Sous `Resources/Dictionary/`, validés par [`Vocabulary.schema.json`](../../Resources/Schema/Vocabulary.schema.json) :
 `verbs`, `targets` (types, joueurs, allégeance, états, couleurs, dés), `filters` (propriétés comparées),
-`durations` (durées, moments d'un déclencheur, fréquences), `zones`, `comparisons` ; les mots-clefs sont ceux de
-`keywords.json` ([fiche 1.1](../../../../../docs/tasks/cyberpunk/E2-compilateur/1.1-le-dictionnaire-ferme-des-mots-clefs.md)).
+`durations` (durées, moments d'un déclencheur, fréquences), `zones`, `comparisons` ; les mots-clefs sont les entrées
+de `keywords.json` dont la forme imprimée est entre accolades
+([fiche 1.1](../../../../../docs/tasks/cyberpunk/E2-compilateur/1.1-le-dictionnaire-ferme-des-mots-clefs.md)) : `☆` et
+`€$` y sont déclarés sans être des mots-clefs de tête de ligne, et `+` y est une notation de valeur, lue en bonus
+(`+N`) ou en comparaison `ge` (`N+`) ([fiche 1.3](../../../../../docs/tasks/cyberpunk/E2-compilateur/1.3-les-eddies-au-dictionnaire-le-signe-plus-en-notation.md)).
 
 **Aucun terme n'entre sans une carte qui l'imprime** : chaque forme imprimée nomme sa carte témoin, et un test la relit
 dans le corpus. **Un numéro de règle n'est jamais deviné** : chaque entrée cite la règle ou le sous-titre qui définit

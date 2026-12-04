@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Keyword;
 
 /**
- * **The closed keyword dictionary of Cyberpunk TCG** (cyberpunk E2/1.1, E2/1.2), read from the tracked
+ * **The closed keyword dictionary of Cyberpunk TCG** (cyberpunk E2/1.1 to E2/1.3), read from the tracked
  * `Resources/Dictionary/keywords.json`: one entry per term the English card text prints between braces (ADR 0503,
  * ADR 0504), with its printed form and the variants read as the same term (`{Spend}:`, ADR 0519; `{Call}:`,
- * ADR 0529), and one per symbol printed outside braces that was let in (`☆`, ADR 0533). The symbols still awaiting
- * an answer (`€$`, `+`) are UNDECIDED: neither a keyword nor unknown. This class answers which keyword a printed form
- * is, and describes no effect.
+ * ADR 0529), and one per symbol printed outside braces that was let in (`☆`, ADR 0533; `€$`, ADR 0540). A symbol
+ * awaiting an answer is UNDECIDED: neither a keyword nor unknown. A value notation (`+`, ADR 0541) is no term at all:
+ * the guard tolerates it, and the dictionary names its forms and their meaning. This class answers which keyword a
+ * printed form is, and describes no effect.
  */
 final readonly class CyberpunkKeywordDictionary
 {
@@ -18,10 +19,14 @@ final readonly class CyberpunkKeywordDictionary
 
     /**
      * @param array<string, string> $forms     printed form (`{Spend}:`, `☆`) → keyword id (`spend`, `street_cred`)
-     * @param array<string, string> $undecided printed symbol (`€$`) → the question it waits on
+     * @param array<string, string> $undecided printed symbol → the question it waits on
+     * @param list<string>          $notations printed value notations (`+`)
      */
-    private function __construct(private array $forms, private array $undecided = [])
-    {
+    private function __construct(
+        private array $forms,
+        private array $undecided = [],
+        private array $notations = [],
+    ) {
     }
 
     public static function fromFile(string $path): self
@@ -47,7 +52,11 @@ final readonly class CyberpunkKeywordDictionary
             }
         }
 
-        return new self($forms, self::undecided($document['undecided'] ?? []));
+        return new self(
+            $forms,
+            self::undecided($document['undecided'] ?? []),
+            self::notations($document['notations'] ?? []),
+        );
     }
 
     /** The keyword id a printed form is, `null` when the dictionary does not declare it. */
@@ -66,6 +75,25 @@ final readonly class CyberpunkKeywordDictionary
     public function questionFor(string $printed): ?string
     {
         return $this->undecided[$printed] ?? null;
+    }
+
+    /** Whether a printed symbol is a value notation (`+`, ADR 0541), which the guard tolerates without a term. */
+    public function isNotation(string $printed): bool
+    {
+        return \in_array($printed, $this->notations, true);
+    }
+
+    /** @return list<string> */
+    private static function notations(mixed $entries): array
+    {
+        $notations = [];
+        foreach (\is_array($entries) ? $entries : [] as $entry) {
+            if (\is_array($entry) && \is_string($entry['printed'] ?? null)) {
+                $notations[] = $entry['printed'];
+            }
+        }
+
+        return $notations;
     }
 
     /** @return array<string, string> printed symbol → question */

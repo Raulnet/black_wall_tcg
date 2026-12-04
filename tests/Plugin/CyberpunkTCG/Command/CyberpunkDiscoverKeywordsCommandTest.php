@@ -11,9 +11,9 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
- * `cyberpunk:keywords:discover` (cyberpunk E2/1.1, E2/1.2) on a corpus and a dictionary written here: it is green when
- * every braced term and symbol is declared, a declared variant included, or undecided, and red — naming the form and
- * its card — when one is not.
+ * `cyberpunk:keywords:discover` (cyberpunk E2/1.1 to E2/1.3) on a corpus and a dictionary written here: it is green
+ * when every braced term and symbol is declared, a declared variant included, undecided or a value notation, and red —
+ * naming the form and its card — when one is not.
  */
 final class CyberpunkDiscoverKeywordsCommandTest extends TestCase
 {
@@ -22,7 +22,8 @@ final class CyberpunkDiscoverKeywordsCommandTest extends TestCase
         ['id' => 'spend', 'printed' => '{Spend}', 'variants' => [['printed' => '{Spend}:']]],
         ['id' => 'quick', 'printed' => '{Quick}', 'variants' => []],
         ['id' => 'street_cred', 'printed' => '☆', 'variants' => []],
-    ], 'undecided' => [['printed' => '€$', 'question' => 'docs/tasks/x.md#q']]];
+    ], 'undecided' => [['printed' => '€$', 'question' => 'docs/tasks/x.md#q']],
+        'notations' => [['printed' => '+']]];
 
     private const KNOWN = [
         ['slug' => 'alpha', 'print_number' => '001', 'name' => 'Alpha', 'official_rules_text_en' => "{Play} Draw 1.\n"
@@ -96,12 +97,27 @@ final class CyberpunkDiscoverKeywordsCommandTest extends TestCase
     public function testAnUndeclaredSymbolIsRedAndNamedWithItsCard(): void
     {
         $corpus = [...self::KNOWN, ['slug' => 'delta', 'print_number' => '004', 'name' => 'Delta',
-            'official_rules_text_en' => 'Give a Unit +2 power. {Quick} ☆']];
+            'official_rules_text_en' => 'Give a Unit 2 ¥ power. {Quick} ☆']];
         $tester = $this->discover($corpus, 'table');
 
         self::assertSame(Command::FAILURE, $tester->getStatusCode());
-        self::assertStringContainsString('+ — 004 Delta', $tester->getDisplay());
+        self::assertStringContainsString('¥ — 004 Delta', $tester->getDisplay());
         self::assertStringContainsString('1 terme(s)', $tester->getDisplay());
+    }
+
+    /** A value notation (`+`, ADR 0541) is no term: named NOTATION, in its own field, and green. */
+    public function testAValueNotationIsNamedWithoutFailing(): void
+    {
+        $corpus = [...self::KNOWN, ['slug' => 'delta', 'print_number' => '004', 'name' => 'Delta',
+            'official_rules_text_en' => 'Give a Unit +2 power for each Gig with 8+ value.']];
+        $report = json_decode($this->discover($corpus, 'json')->getDisplay(), true, 512, \JSON_THROW_ON_ERROR);
+        $table = $this->discover($corpus, 'table');
+
+        self::assertSame([], $report['unknown']);
+        self::assertSame(['+'], $report['notations']);
+        self::assertSame([], $report['undecided']);
+        self::assertSame(Command::SUCCESS, $table->getStatusCode());
+        self::assertStringContainsString('NOTATION', $table->getDisplay());
     }
 
     public function testAnUnknownFormatIsRefused(): void

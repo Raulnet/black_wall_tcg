@@ -15,7 +15,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * **The closed keyword dictionary of Cyberpunk TCG, held against the rulebook it cites and the corpus that prints
- * it** (cyberpunk E2/1.1, E2/1.2 — the `☆` symbol, ADR 0533, and the symbols left undecided).
+ * it** (cyberpunk E2/1.1, E2/1.2 — the `☆` symbol, ADR 0533 —, E2/1.3 — the `€$` symbol, ADR 0540, and the value
+ * notation `+`, ADR 0541).
  *
  * Every rule number, title and glossary group is read from the tracked rulebook through
  * {@see CyberpunkRulebookParser} — never from a list copied here; every printed form, variant and reminder text is
@@ -69,6 +70,19 @@ final class KeywordDictionaryTest extends TestCase
 
         foreach ($broken as $case => $keyword) {
             $document = ['keywords' => [$keyword]] + self::dictionary();
+            self::assertNotSame([], CyberpunkJsonSchema::validate($document, self::json(self::SCHEMA)), $case);
+        }
+        $notation = self::dictionary()['notations'][0];
+        $form = $notation['forms'][0];
+        $brokenNotations = [
+            'notation defined by a rule' => ['defined' => true] + $notation,
+            'notation without its decision' => ['decisions' => []] + $notation,
+            'form without its number' => ['forms' => [['form' => '+'] + $form]] + $notation,
+            'meaning outside the enum' => ['forms' => [['meaning' => 'sign'] + $form]] + $notation,
+            'notation citing a rule' => ['rule' => '2.10'] + $notation,
+        ];
+        foreach ($brokenNotations as $case => $entry) {
+            $document = ['notations' => [$entry]] + self::dictionary();
             self::assertNotSame([], CyberpunkJsonSchema::validate($document, self::json(self::SCHEMA)), $case);
         }
     }
@@ -135,6 +149,28 @@ final class KeywordDictionaryTest extends TestCase
         }
     }
 
+    /** A name the cards do not print (`€$` → Eddies, ADR 0540) is read in a rule of the subtitle the entry cites. */
+    public function testEveryDeclaredNameIsPrintedInTheRulesOfItsSubtitle(): void
+    {
+        $texts = [];
+        foreach ($this->reading()->result->rules as $rule) {
+            $texts[$rule->ruleIndex] = $rule->text;
+        }
+        $named = array_filter(self::keywords(), static fn (array $keyword): bool => isset($keyword['name']));
+        self::assertNotSame([], $named);
+        foreach ($named as $keyword) {
+            $rules = $this->subtitle($keyword['rule'])->rules ?? [];
+            $printing = array_filter(
+                $rules,
+                static fn (string $number): bool => preg_match(
+                    '/\\b'.preg_quote($keyword['name'], '/').'\\b/u',
+                    $texts[$number] ?? '',
+                ) === 1,
+            );
+            self::assertNotSame([], $printing, $keyword['id'].' : '.$keyword['name']);
+        }
+    }
+
     public function testEveryFormVariantAndReminderIsPrintedByItsWitnessCard(): void
     {
         $texts = self::corpusTexts();
@@ -164,6 +200,30 @@ final class KeywordDictionaryTest extends TestCase
         self::assertSame([], $report['unprinted']);
         $undecided = array_column(self::dictionary()['undecided'], 'printed');
         self::assertEqualsCanonicalizing($undecided, $report['undecided']);
+        self::assertEqualsCanonicalizing(array_column(self::dictionary()['notations'], 'printed'), $report['notations']);
+    }
+
+    /**
+     * Every printing of a value notation is one of its declared forms (`+N`, `N+`, ADR 0541), `N` standing for a
+     * number, and every form is printed by its witness card as the text it quotes.
+     */
+    public function testEveryPrintingOfANotationIsOneOfItsForms(): void
+    {
+        $texts = self::corpusTexts();
+        foreach (self::dictionary()['notations'] as $notation) {
+            $symbol = preg_quote($notation['printed'], '/');
+            $patterns = [];
+            foreach ($notation['forms'] as $form) {
+                $pattern = '/'.str_replace('N', '[0-9]+', preg_quote($form['form'], '/')).'/u';
+                self::assertMatchesRegularExpression($pattern, $form['text'], $form['form']);
+                self::assertStringContainsString($form['text'], $texts[$form['card']] ?? '', $form['card']);
+                $patterns[] = $pattern;
+            }
+            foreach ($texts as $slug => $text) {
+                $read = array_sum(array_map(static fn (string $p): int => (int) preg_match_all($p, $text), $patterns));
+                self::assertSame((int) preg_match_all('/'.$symbol.'/u', $text), $read, $slug);
+            }
+        }
     }
 
     public function testEveryReminderTheCorpusPrintsAfterATermIsDeclared(): void
@@ -195,7 +255,11 @@ final class KeywordDictionaryTest extends TestCase
         $texts = self::corpusTexts();
         $dictionary = CyberpunkKeywordDictionary::fromFile(self::ROOT.'/'.CyberpunkKeywordDictionary::PATH);
         $undecided = self::dictionary()['undecided'];
-        self::assertNotSame([], $undecided);
+        // A symbol is undecided OR a value notation, never both: the guard would not know which to name.
+        self::assertSame([], array_intersect(
+            array_column($undecided, 'printed'),
+            array_column(self::dictionary()['notations'], 'printed'),
+        ));
         foreach ($undecided as $entry) {
             self::assertStringContainsString($entry['printed'], $texts[$entry['card']] ?? '', $entry['printed']);
             self::assertNull($dictionary->keywordFor($entry['printed']), $entry['printed']);
@@ -207,7 +271,10 @@ final class KeywordDictionaryTest extends TestCase
 
     public function testEveryCitedDecisionIsAnAdrOfTheRepository(): void
     {
-        $cited = self::dictionary()['decisions'];
+        $cited = [...self::dictionary()['decisions'], ...array_merge(...array_column(
+            self::dictionary()['notations'],
+            'decisions',
+        ))];
         foreach (self::keywords() as $keyword) {
             $cited = [...$cited, ...$keyword['decisions']];
             foreach ($keyword['variants'] as $variant) {
