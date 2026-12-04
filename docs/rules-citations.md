@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 982 |
 | Fichiers citants | 1 788 |
 | Citations vers un numéro **inexistant** | 2 956 |
-| Candidats que la grammaire ne classe pas | 18 864 |
+| Candidats que la grammaire ne classe pas | 18 876 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 39 735 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 15 340 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 11 969 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 8 234 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 7 112 | une date `AAAA-MM-JJ` |
+| carte | 39 753 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 15 358 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| millier | 11 977 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 8 242 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 7 113 | une date `AAAA-MM-JJ` |
 | unite | 349 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 113 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 97 | un pourcentage |
@@ -5041,14 +5041,14 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 108 | 236 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
 | 422 | 231 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 117 | 220 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
-| 200 | 218 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
+| 200 | 220 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
 | 100 | 210 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
 | 101 | 204 | `docs/books/mathematics-of-winning-positions/document/MathematicsOfWinningPositions_en_EN.md` — <!-- p. 101… |
 | 119 | 201 | `docs/adr/0030-schema-1-28-istoken-et-tokenscreated.md` — **Décideur** : tranché par les règles 180.1, 186.1… |
 | 107 | 195 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
 | 102 | 178 | `docs/CARDAST.md` — « here » **postnominal** (102 artefacts), et que le moteur lit depuis la task-40 tranche… |
 | 103 | 175 | `.agent/mesures.md` — <a id="cible-declenchee-remesure"></a>**`#cible-declenchee-remesure`** (2026-08-27) →… |
-| 206 | 170 | `docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md` — `.agent/moteur.md` (lignes 206–211), au commit… |
+| 206 | 171 | `docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md` — `.agent/moteur.md` (lignes 206–211), au commit… |
 | 136 | 165 | `.agent/mesures.md` — <a id="une-seule-ecoute"></a>**`#une-seule-ecoute`** (—) →… |
 | 363 | 163 | `docs/adr/0055-schema-1-40-le-deflect-accorde.md` — Onze cartes du corpus l'accordent, toutes par une passive… |
 | 124 | 162 | `.agent/mesures.md` — <a id="static-arithmetic-remesure"></a>**`#static-arithmetic-remesure`** (2026-08-30) →… |
@@ -5069,10 +5069,10 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 423 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 425 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 425 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 432 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 432 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 432 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 434 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
+| 420 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 422 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 422 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 429 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 429 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 429 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 431 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
