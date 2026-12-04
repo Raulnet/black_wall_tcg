@@ -27,6 +27,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [2.3](2.3-les-ecarts-de-la-relecture-sont-corriges.md) | Les écarts de la relecture sont corrigés | V2 |
 | [2.4](2.4-gunpoint-diplomacy-et-cyberpsychosis-se-compilent.md) | Gunpoint Diplomacy et Cyberpsychosis se compilent | V2 |
 | [3.1](3.1-la-relecture-independante-du-cardast.md) | La relecture indépendante du CardAst | V3 |
+| [5.1](5.1-cards-filtre-le-corpus-cyberpunk.md) | `/cards` filtre le corpus Cyberpunk | V5 |
 
 ## Vagues
 
@@ -35,7 +36,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 - **V2** logique — 2.4, 2.3, 2.2 ; 2.1 (une task en tranches : le schéma, le compilateur, la couverture par Set, le Set prioritaire — ADR 0534)
 - **V3** métier — 3.1 (une relecture, aucun code)
 - **V4** exposants — rien de cadré
-- **V5** consommateurs — rien de cadré
+- **V5** consommateurs — 5.1 (une task en tranches : le catalogue du plugin, les facettes de l'AST, l'écran — ADR 0546)
 
 ## ⚖️ à trancher au cadrage de l'étape
 

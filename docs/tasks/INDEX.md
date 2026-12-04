@@ -8,7 +8,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 |---|---|---|---|
 | E0 | le règlement officiel de Cyberpunk TCG est chargé en base par `cyberpunk:rules:import` (câblé dans `make db`), une ligne par numéro, et se consulte par `/rules` et par l'API comme celui de Riftbound et de One Piece. | 6/6 | [README](cyberpunk/E0-reglement/README.md) |
 | E1 | chaque carte de Cyberpunk TCG est une ligne `cards` et sa ligne de plugin (CTI), rattachée à son Set, avec son image, importée de façon idempotente par `make db`. | 6/6 | [README](cyberpunk/E1-corpus/README.md) |
-| E2 | le texte de règle anglais de chaque carte de Cyberpunk TCG est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné, écrit pour ce jeu. | 9/9 | [README](cyberpunk/E2-compilateur/README.md) |
+| E2 | le texte de règle anglais de chaque carte de Cyberpunk TCG est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné, écrit pour ce jeu. | 9/10 | [README](cyberpunk/E2-compilateur/README.md) |
 | E3 | le designer dispose de la liste complète des gestes du plateau de Cyberpunk TCG à animer, avant qu'un plateau ne soit monté. | 1/1 | [README](cyberpunk/E3-plateau/README.md) |
 
 ### Cyberpunk — E0 : Règlement
@@ -40,6 +40,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [2.3](cyberpunk/E2-compilateur/2.3-les-ecarts-de-la-relecture-sont-corriges.md) — Les écarts de la relecture sont corrigés · V2
 - [x] [2.4](cyberpunk/E2-compilateur/2.4-gunpoint-diplomacy-et-cyberpsychosis-se-compilent.md) — Gunpoint Diplomacy et Cyberpsychosis se compilent · V2
 - [x] [3.1](cyberpunk/E2-compilateur/3.1-la-relecture-independante-du-cardast.md) — La relecture indépendante du CardAst · V3
+- [ ] [5.1](cyberpunk/E2-compilateur/5.1-cards-filtre-le-corpus-cyberpunk.md) — `/cards` filtre le corpus Cyberpunk · V5
 
 ### Cyberpunk — E3 : Plateau
 
