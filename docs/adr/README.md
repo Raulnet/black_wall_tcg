@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**471 ADR.**
+**472 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -477,3 +477,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0532](0532-le-rappel-de-blocker-est-une-explication-du-mot-clef-pas-un-texte-a-part.md) | 2026-12-04 | acceptée | Cyberpunk : le rappel de `{Blocker}` est une explication du mot-clef, pas un texte à part |
 | [0533](0533-le-symbole-street-cred-entre-au-dictionnaire.md) | 2026-12-04 | acceptée | Cyberpunk : le symbole ☆ (Street Cred) entre au dictionnaire |
 | [0534](0534-le-cardast-cyberpunk-se-lance-le-set-welcome-to-night-city-retail-d-abord.md) | 2026-12-04 | acceptée | Le CardAst Cyberpunk se lance, le Set « Welcome to Night City — Retail » d'abord |
+| [0535](0535-un-renvoi-vers-un-sous-titre-sans-numero-mene-au-titre-de-sommaire.md) | 2026-12-04 | acceptée | Cyberpunk : un renvoi vers un sous-titre sans numéro mène au titre de sommaire |
