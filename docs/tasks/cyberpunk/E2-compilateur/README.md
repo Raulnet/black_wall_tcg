@@ -20,11 +20,12 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 |---|---|---|
 | [0.1](0.1-le-recensement-des-formes-du-texte-anglais.md) | Le recensement des formes du texte anglais | V0 |
 | [1.1](1.1-le-dictionnaire-ferme-des-mots-clefs.md) | Le dictionnaire fermé des mots-clefs | V1 |
+| [1.2](1.2-le-symbole-street-cred-entre-au-dictionnaire.md) | Le symbole ☆ (Street Cred) entre au dictionnaire | V1 |
 
 ## Vagues
 
 - **V0** questions ouvertes et décisions — 0.1
-- **V1** contrats — 1.1 ; le schéma de l'AST se cadre après la 0.1
+- **V1** contrats — 1.1, 1.2 ; le schéma de l'AST se cadre après la 0.1
 - **V2** logique — rien de cadré
 - **V3** métier — rien de cadré
 - **V4** exposants — rien de cadré
