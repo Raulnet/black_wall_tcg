@@ -40,10 +40,12 @@ interfaces de plugin (`.agent/plugin.md`), ni moteur ; son texte anglais est com
   reste `unparsed` et s'enregistre dans `Resources/Dictionary/questions.json` — [son point
   d'entrée](document/ast/README.md), [la fiche](../../../docs/tasks/cyberpunk/E2-compilateur/2.1-le-cardast-du-set-welcome-to-night-city-retail.md).
 - **Les mots-clefs forment un dictionnaire fermé**, `Resources/Dictionary/keywords.json` (schéma
-  `Resources/Schema/Keywords.schema.json`) : une entrée par terme entre accolades du corpus, son genre lu du groupe du
-  glossaire, la règle qui le définit et une carte témoin par forme ; `cyberpunk:keywords:discover` sort non nul quand
-  une carte imprime un terme qu'il ne déclare pas — [la
-  fiche](../../../docs/tasks/cyberpunk/E2-compilateur/1.1-le-dictionnaire-ferme-des-mots-clefs.md).
+  `Resources/Schema/Keywords.schema.json`) : une entrée par terme entre accolades du corpus et pour le symbole `☆`
+  (Street Cred, ADR 0533), son genre lu du groupe du glossaire, la règle qui le définit et une carte témoin par forme ;
+  `cyberpunk:keywords:discover` sort non nul quand une carte imprime un terme ou un symbole qu'il ne déclare pas, les
+  symboles de sa liste `undecided` (`€$`, `+`) restant nommés sans rougir tant que leur question est ouverte — [la
+  fiche](../../../docs/tasks/cyberpunk/E2-compilateur/1.1-le-dictionnaire-ferme-des-mots-clefs.md), [celle du
+  symbole](../../../docs/tasks/cyberpunk/E2-compilateur/1.2-le-symbole-street-cred-entre-au-dictionnaire.md).
 - **`Cards/symbol-manifest.json` dessine les mots-clefs du texte** : `Service/CyberpunkKeywordMarkup` y cherche chaque
   terme entre accolades et pose son SVG tel quel, un terme inconnu restant une étiquette `.rb-keyword` ; il est la
   seule frontière d'échappement du texte de la fiche.
