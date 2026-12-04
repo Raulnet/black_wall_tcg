@@ -120,9 +120,12 @@ final class CyberpunkCardCatalogTest extends KernelTestCase
             [['sellable' => '1'], static fn (array $c): bool => $c['is_eddiable'] === true],
             [['sellable' => '0'], static fn (array $c): bool => $c['is_eddiable'] === false],
             [['q' => 'v:'], static fn (array $c): bool => str_contains(mb_strtolower($c['display_name']), 'v:')],
-            [['keyword' => ['blocker']], static fn (array $c): bool => \in_array('Blocker', $c['text_keywords'], true)],
+            [['keyword' => ['blocker']], static fn (array $c): bool => \in_array('blocker', $c['astKeywords'], true)],
             [['keyword' => ['play', 'call']], static fn (array $c): bool
-                => array_intersect(['Play', 'Call'], $c['text_keywords']) !== []],
+                => array_intersect(['play', 'call'], $c['astKeywords']) !== []],
+            [['verb' => ['on_blocker']], static fn (array $c): bool => \in_array('on_blocker', $c['astVerbs'], true)],
+            [['keyword' => ['blocker'], 'verb' => ['on_blocker']], static fn (array $c): bool
+                => \in_array('blocker', $c['astKeywords'], true) && \in_array('on_blocker', $c['astVerbs'], true)],
             [['genre' => ['activated']], static fn (array $c): bool => \in_array('activated', $c['astGenres'], true)],
             [['verb' => ['draw']], static fn (array $c): bool => \in_array('draw', $c['astVerbs'], true)],
             [['verb' => ['draw'], 'keyword' => ['play']], static fn (array $c): bool
@@ -182,7 +185,12 @@ final class CyberpunkCardCatalogTest extends KernelTestCase
         self::assertCount(39, $context['tags']);
         self::assertCount(9, $context['keywords']);
         self::assertSame('Go Solo', array_column($context['keywords'], 'label', 'value')['go_solo']);
-        self::assertCount(36, $context['verbs'], 'the verbs the corpus uses, as they are (question 1)');
+        self::assertCount(39, $context['verbs'], 'the 36 verbs the corpus uses, and 3 effects on a keyword (ADR 0549)');
+        foreach (['on_adrenaline', 'on_blocker', 'on_go_solo'] as $effect) {
+            $expected = $this->expected(static fn (array $c): bool => \in_array($effect, $c['astVerbs'], true));
+            self::assertSame($expected, $count($context['verbs'], $effect), $effect);
+            self::assertGreaterThan(0, $expected);
+        }
         self::assertSame('draw', $context['verbs'][0]['value'], 'by number of cards');
         self::assertTrue($context['verbs'][0]['selected']);
         self::assertSame(

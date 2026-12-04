@@ -130,7 +130,9 @@ final class CyberpunkCardFilterTest extends TestCase
         );
         self::assertSame('Go Solo', $dictionary->label(CyberpunkFacetDictionary::KEYWORD, 'go_solo'));
         self::assertSame('look at', $dictionary->label(CyberpunkFacetDictionary::VERB, 'look_at'));
-        self::assertCount(43, $dictionary->ids(CyberpunkFacetDictionary::VERB));
+        self::assertCount(43 + 9, $dictionary->ids(CyberpunkFacetDictionary::VERB), 'the verbs, an effect per keyword');
+        self::assertSame('effect on Go Solo', $dictionary->label(CyberpunkFacetDictionary::VERB, 'on_go_solo'));
+        self::assertSame('11.29', $dictionary->entries(CyberpunkFacetDictionary::VERB)['on_go_solo']['rule']);
         self::assertSame('program effect', $dictionary->label(CyberpunkFacetDictionary::GENRE, 'program_effect'));
         self::assertSame('unknown', $dictionary->label(CyberpunkFacetDictionary::VERB, 'unknown'));
     }

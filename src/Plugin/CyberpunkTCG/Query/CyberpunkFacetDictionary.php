@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Query;
 
+use App\Plugin\CyberpunkTCG\Ast\CyberpunkAstFacets;
 use App\Plugin\CyberpunkTCG\Ast\CyberpunkAstRun;
 use App\Plugin\CyberpunkTCG\Ast\CyberpunkAstVocabulary;
 
@@ -14,8 +15,9 @@ use App\Plugin\CyberpunkTCG\Ast\CyberpunkAstVocabulary;
  * - **keyword**: the entries of `Resources/Dictionary/keywords.json` printed between braces (`{Go Solo}` → `go_solo`,
  *   labelled « Go Solo »); `☆` and `€$` are symbols, not braced terms, and the AST never names them as a keyword;
  * - **genre**: the `genre` enum of `Resources/Schema/CardAst.schema.json`, labelled by its id as the schema writes it;
- * - **verb**: the entries of `Resources/Dictionary/verbs.json`, labelled by their first printed form (`look_at` →
- *   « look at »), **as they are** — grouping them into families is an open question (5.1, question 1).
+ * - **verb** — « what the card does »: the entries of `Resources/Dictionary/verbs.json`, labelled by their first
+ *   printed form (`look_at` → « look at »), **as they are**, then one **effect on a keyword** per braced keyword
+ *   (`on_blocker`, « effect on Blocker », its rule the keyword's — ADR 0549, {@see CyberpunkAstFacets}).
  *
  * Each vocabulary is `id => ['label' => …, 'rule' => ?string]`, in the file's order.
  */
@@ -69,6 +71,9 @@ final class CyberpunkFacetDictionary
         foreach (self::list(self::json($directory.'/verbs.json')['entries'] ?? null) as $entry) {
             $printed = self::list($entry['printed'] ?? null)[0]['text'] ?? $entry['id'];
             $verbs[(string) $entry['id']] = ['label' => (string) $printed, 'rule' => self::rule($entry)];
+        }
+        foreach ($keywords as $id => $keyword) {
+            $verbs[CyberpunkAstFacets::ON_KEYWORD.$id] = ['label' => 'effect on '.$keyword['label']] + $keyword;
         }
         $genres = [];
         foreach (self::genreIds($this->projectDir.'/'.CyberpunkAstRun::SCHEMA) as $id) {
