@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**478 ADR.**
+**479 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -484,3 +484,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0539](0539-dying-night-la-fin-de-tour-fait-partie-de-l-effet-d-attaque.md) | 2026-12-04 | acceptée | Cyberpunk : Dying Night, la fin de tour fait partie de l'effet d'attaque |
 | [0540](0540-le-symbole-des-eddies-entre-au-dictionnaire.md) | 2026-12-04 | acceptée | Cyberpunk : le symbole `€$` entre au dictionnaire, il correspond au mot Eddies |
 | [0541](0541-plus-n-donne-un-bonus-n-plus-veut-dire-a-partir-de-n.md) | 2026-12-04 | acceptée | Cyberpunk : `+N` donne un bonus, `N+` veut dire « à partir de N » |
+| [0542](0542-chercher-des-regles-par-titre-de-sommaire-demande-toujours-le-chapitre.md) | 2026-12-04 | acceptée | Chercher des règles par titre de sommaire demande toujours le chapitre |
