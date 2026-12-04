@@ -91,6 +91,16 @@ final class CardAstAnsweredDoubtsTest extends TestCase
             'If a friendly Unit stole a Gig this turn, draw 1 at the end of this turn.',
             [self::E.'0.condition.event.duration' => 'this_turn', self::E.'0.condition.since' => '∅ since'],
         ];
+        yield 'the card after a discard: the discarded card' => [
+            'Program',
+            'Discard 1. If the card\'s cost equals the value of a friendly Gig, draw 1.',
+            [self::E.'1.condition.left.of' => ['quantifier' => 'the', 'verb' => 'discard', 'types' => ['card']]],
+        ];
+        yield 'the card after a reveal: left as printed' => [
+            'Program',
+            'Reveal the top card of your deck. If the card\'s cost equals the value of a friendly Gig, draw 1.',
+            [self::E.'1.condition.left.of' => ['quantifier' => 'the', 'types' => ['card']]],
+        ];
         yield 'these effects: the options of the // line' => [
             'Program',
             "Give a friendly Unit these effects. If you have less ☆ (Street Cred) than a Rival, they instead"
@@ -153,6 +163,27 @@ final class CardAstAnsweredDoubtsTest extends TestCase
         self::assertSame(['defeat', 'it'], [$delayed['effects'][0]['verb'], $delayed['effects'][0]['target']['ref']]);
         self::assertSame(['steal', 'fight'], $delayed['condition']['event']['verbs']);
         self::assertSame('resolution', $delayed['condition']['since']);
+    }
+
+    /** « the card » on Caliber and « the discarded card » on Overwatch say the same card the same way (ADR 0545). */
+    public function testCaliberAndOverwatchSayTheDiscardedCardTheSameWay(): void
+    {
+        $cards = [];
+        foreach (['caliber-totentanz-s-top-dog', 'overwatch-panam-s-gift'] as $slug) {
+            $compiled = (new CyberpunkAstRun(self::ROOT, new CyberpunkAstCorpus()))->compile(null, $slug);
+            self::assertSame([], $compiled[0]['errors'], $slug);
+            $cards[$slug] = $compiled[0]['artifact']['lines'][1]['ability']['effects'];
+        }
+
+        $caliber = $cards['caliber-totentanz-s-top-dog'];
+        $overwatch = $cards['overwatch-panam-s-gift'];
+        self::assertSame(['discard', 'discard'], [$caliber[0]['verb'], $overwatch[0]['verb']]);
+        $said = $caliber[1]['condition']['left']['of'];
+        $printed = $overwatch[1]['target']['filters'][0]['reference']['of'];
+        self::assertSame(['the card', 'the discarded card'], [$said['text'], $printed['text']]);
+        unset($said['text'], $printed['text']);
+        self::assertSame(['quantifier' => 'the', 'verb' => 'discard', 'types' => ['card']], $said);
+        self::assertSame($printed, $said);
     }
 
     private static function at(mixed $node, string $path): mixed

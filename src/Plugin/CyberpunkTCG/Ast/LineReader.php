@@ -104,7 +104,7 @@ final class LineReader
         if ($effects === []) {
             $effects = [['kind' => 'unparsed', 'text' => $body === '' ? $line['text'] : $body]];
         }
-        $effects = self::searchedSources(self::ellipsis($effects));
+        $effects = self::discardedCard(self::searchedSources(self::ellipsis($effects)));
         [$condition, $effects] = $triggers === [] ? [null, $effects] : self::intervening($effects, $body);
         [$costChanges, $effects] = self::costChanges($effects);
         $line['ability'] = ['triggers' => $triggers, 'quick' => $head['quick'], 'cost' => $head['cost']]
@@ -303,6 +303,49 @@ final class LineReader
         }
 
         return $effects;
+    }
+
+    /**
+     * « A Rival discards 1. If the card's cost equals … » — « the card », with no other word, in the node that follows
+     * a `discard` instruction of the same paragraph is the card that instruction discarded: it is said as « the
+     * discarded card » is (`verb: discard`, ADR 0545). Nothing else is resolved: a renvoi (« it », « that card »)
+     * stays a `ref`, and « the card » after another verb (reveal, trash, add) or further than the next node is left
+     * as printed.
+     *
+     * @param list<array<string, mixed>> $effects
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function discardedCard(array $effects): array
+    {
+        foreach ($effects as $i => $effect) {
+            if ($i > 0 && ($effects[$i - 1]['kind'] ?? null) === 'instruction'
+                && ($effects[$i - 1]['verb'] ?? null) === 'discard') {
+                $effects[$i] = self::theDiscardedCard($effect);
+            }
+        }
+
+        return $effects;
+    }
+
+    /**
+     * @param array<mixed> $node
+     *
+     * @return array<mixed>
+     */
+    private static function theDiscardedCard(array $node): array
+    {
+        if (array_diff_key($node, ['quantifier' => true, 'types' => true, 'text' => true]) === []
+            && ($node['quantifier'] ?? null) === 'the' && ($node['types'] ?? null) === ['card']) {
+            return ['quantifier' => 'the', 'verb' => 'discard', 'types' => ['card'], 'text' => $node['text']];
+        }
+        foreach ($node as $key => $child) {
+            if (\is_array($child)) {
+                $node[$key] = self::theDiscardedCard($child);
+            }
+        }
+
+        return $node;
     }
 
     /** @param list<array<string, mixed>> $triggers */

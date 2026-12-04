@@ -167,7 +167,7 @@ final class ClauseReader
             $offset = $comma + 1;
             $condition = $this->conditions->read(substr($text, 3, $comma - 3));
             $nodes = $condition === null ? null : $this->clause(substr($text, $comma + 2));
-            if ($nodes !== null) {
+            if ($condition !== null && $nodes !== null) {
                 return self::with($nodes, 'condition', self::forward($condition, $nodes), false);
             }
         }
@@ -187,7 +187,7 @@ final class ClauseReader
         }
         $condition = $this->conditions->read($m[3]);
         $nodes = $condition === null ? null : $this->clause($m[1]);
-        if ($nodes === null) {
+        if ($condition === null || $nodes === null) {
             return null;
         }
         if (strtolower($m[2]) === 'unless') {
