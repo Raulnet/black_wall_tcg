@@ -49,7 +49,9 @@ Trois conséquences du règlement à connaître avant de chercher quoi que ce so
   (`Service/RuleImport/CyberpunkRulebookParser`) mais reste **débranché** de `make db` jusqu'à la
   [4.1](../../../docs/tasks/cyberpunk/E0-reglement/4.1-cyberpunk-rules-import-rebranche-dans-make-db.md) ;
   `/rules` et `GET /api/rules/{jeu}/{numéro}` ne servent donc pas ce jeu —
-  [la fiche du parseur](../../../docs/tasks/cyberpunk/E0-reglement/2.1-cyberpunkrulebookparser.md) ;
+  [la fiche du parseur](../../../docs/tasks/cyberpunk/E0-reglement/2.1-cyberpunkrulebookparser.md) ; ses renvois se
+  lisent par `Service/RuleImport/CyberpunkRuleReferenceExtractor`, un renvoi vers un sous-titre sans numéro restant
+  pendant — [la fiche de l'extracteur](../../../docs/tasks/cyberpunk/E0-reglement/2.2-cyberpunkrulereferenceextractor.md) ;
 - **aucune règle n'est implémentée.** Il n'y a ni moteur, ni AST, ni compilateur d'effets pour ce
   jeu, donc aucun numéro de ce règlement n'est cité dans le code ; le recensement en LIT dans le règlement pour
   `document/ast/census.md`, et le dictionnaire des mots-clefs en cite, chacun tenu par un test qui le relit dans
