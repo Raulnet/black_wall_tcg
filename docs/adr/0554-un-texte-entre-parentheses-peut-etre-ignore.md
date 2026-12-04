@@ -13,14 +13,17 @@ Après l'[ADR 0551](0551-the-relic-l-effet-est-celui-de-l-unit-equipee-qui-part-
 
 Raulnet, le 2026-12-05 : « pour les gear ou autre un text entre paranthese peut être ignoré ».
 
+Puis, dans le message suivant : « un text entre paranthese est un raplle de règles ».
+
 ## Conséquences
 
 - Aucun texte entre parenthèses n'est compilé, sur un Gear comme sur toute autre carte : ce que le compilateur fait déjà (il le garde mot pour mot, sans le lire) est confirmé et généralisé au-delà des rappels de mots-clefs.
 - Le rappel d'équipement d'un Gear ne sert pas à lire la carte.
+- Un texte entre parenthèses rappelle une règle : il ne crée aucun effet propre à la carte.
 
 ## Corps
 
-*(décision dite en conversation : la citation de la section « Décision » est le corps.)*
+*(décision dite en conversation : les deux citations de la section « Décision » sont le corps.)*
 
 ## Origine
 
