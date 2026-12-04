@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**468 ADR.**
+**469 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -474,3 +474,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0529](0529-le-deux-points-apres-call-est-retire-a-l-affichage.md) | 2026-12-03 | acceptée | Cyberpunk : le deux-points après `{Call}` est retiré à l'affichage |
 | [0530](0530-un-sous-titre-du-reglement-cyberpunk-est-un-titre-de-sommaire-qui-englobe-ses-regles.md) | 2026-12-03 | acceptée | Cyberpunk : un sous-titre du règlement est un titre de sommaire qui englobe ses règles |
 | [0531](0531-game-rules-porte-le-titre-de-sommaire-d-une-regle.md) | 2026-12-04 | acceptée | `game_rules` porte le titre de sommaire d'une règle |
+| [0532](0532-le-rappel-de-blocker-est-une-explication-du-mot-clef-pas-un-texte-a-part.md) | 2026-12-04 | acceptée | Cyberpunk : le rappel de `{Blocker}` est une explication du mot-clef, pas un texte à part |
