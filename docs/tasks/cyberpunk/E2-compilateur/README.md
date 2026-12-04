@@ -27,6 +27,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [2.3](2.3-les-ecarts-de-la-relecture-sont-corriges.md) | Les écarts de la relecture sont corrigés | V2 |
 | [2.4](2.4-gunpoint-diplomacy-et-cyberpsychosis-se-compilent.md) | Gunpoint Diplomacy et Cyberpsychosis se compilent | V2 |
 | [2.5](2.5-le-texte-herite-d-un-gear.md) | Le texte hérité d'un Gear | V2 |
+| [2.6](2.6-le-compilateur-suit-la-faq-officielle.md) | Le compilateur suit la FAQ officielle | V2 |
 | [3.1](3.1-la-relecture-independante-du-cardast.md) | La relecture indépendante du CardAst | V3 |
 | [5.1](5.1-cards-filtre-le-corpus-cyberpunk.md) | `/cards` filtre le corpus Cyberpunk | V5 |
 | [5.2](5.2-un-bouton-remet-les-filtres-a-zero-sauf-le-jeu.md) | Un bouton remet les filtres à zéro, sauf le jeu | V5 |
@@ -36,7 +37,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 - **V0** questions ouvertes et décisions — 0.1
 - **V1** contrats — 1.1, 1.2, 1.3
-- **V2** logique — 2.5, 2.4, 2.3, 2.2 ; 2.1 (une task en tranches : le schéma, le compilateur, la couverture par Set, le Set prioritaire — ADR 0534)
+- **V2** logique — 2.6 (ADR 0562), 2.5, 2.4, 2.3, 2.2 ; 2.1 (une task en tranches : le schéma, le compilateur, la couverture par Set, le Set prioritaire — ADR 0534)
 - **V3** métier — 3.1 (une relecture, aucun code)
 - **V4** exposants — rien de cadré
 - **V5** consommateurs — 5.3 (ADR 0547 à 0550), 5.2 ; 5.1 (une task en tranches : le catalogue du plugin, les facettes de l'AST, l'écran — ADR 0546)
