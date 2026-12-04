@@ -1,0 +1,1960 @@
+{
+    "game": "cyberpunk_tcg",
+    "schemaVersion": "1.0",
+    "cards": [
+        {
+            "slug": "6th-street-recruits",
+            "number": "006",
+            "name": "6th Street Recruits",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "adam-smasher-ender-of-legends",
+            "number": "001",
+            "name": "Adam Smasher",
+            "sets": [
+                "PRM01",
+                "edgerunneropens1",
+                "prereleasebeta",
+                "prereleaseretail",
+                "prereleaseretail-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "adam-smasher-metal-over-meat",
+            "number": "041",
+            "name": "Adam Smasher",
+            "sets": [
+                "nightcityshowdowns1",
+                "nightcityshowdowns1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "adrenaline-converter",
+            "number": "059",
+            "name": "Adrenaline Converter",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "afterparty-at-lizzie-s",
+            "number": "065",
+            "name": "Afterparty at Lizzie's",
+            "sets": [
+                "edgerunneropens1",
+                "mercdemodeck",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "all-is-lost",
+            "number": "027",
+            "name": "All is Lost",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "alt-cunningham-mother-of-daemons",
+            "number": "042",
+            "name": "Alt Cunningham",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "alt-cunningham-soulkiller-architect",
+            "number": "106",
+            "name": "Alt Cunningham",
+            "sets": [
+                "edgerunneropens1",
+                "prereleasebeta",
+                "prereleaseretail",
+                "prereleaseretail-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "animals-wrecker",
+            "number": "007",
+            "name": "Animals Wrecker",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "appetite-for-destruction",
+            "number": "028",
+            "name": "Appetite for Destruction",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "arasaka-emergency-radioport",
+            "number": "023",
+            "name": "Arasaka Emergency Radioport",
+            "sets": [
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "augmented-negotiators",
+            "number": "043",
+            "name": "Augmented Negotiators",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "bonnie-and-clyde",
+            "number": "029",
+            "name": "Bonnie and Clyde",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "bootleg-black-sapphire-show",
+            "number": "066",
+            "name": "Bootleg Black Sapphire Show",
+            "sets": [
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "caliber-totentanz-s-top-dog",
+            "number": "044",
+            "name": "Caliber",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "carnage-at-the-colosseum",
+            "number": "030",
+            "name": "Carnage at the Colosseum",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "chrome-fang",
+            "number": "008",
+            "name": "Chrome Fang",
+            "sets": [
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "chrome-reverie",
+            "number": "131",
+            "name": "Chrome Reverie",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "corpo-security",
+            "number": "076",
+            "name": "Corpo Security",
+            "sets": [
+                "arasakademodeck",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "corporate-surveillance",
+            "number": "097",
+            "name": "Corporate Surveillance",
+            "sets": [
+                "arasakademodeck",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "cyberpsychosis",
+            "number": "067",
+            "name": "Cyberpsychosis",
+            "sets": [
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "david-martinez-built-different",
+            "number": "003",
+            "name": "David Martinez",
+            "sets": [
+                "PRM01"
+            ],
+            "status": "empty"
+        },
+        {
+            "slug": "deadman-transmitter",
+            "number": "024",
+            "name": "Deadman Transmitter",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "delamain-cab",
+            "number": "112",
+            "name": "Delamain Cab",
+            "sets": [
+                "mercdemodeck",
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "delamain-rideshare-ai",
+            "number": "111",
+            "name": "Delamain",
+            "sets": [
+                "judgepromos",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "detonate",
+            "number": "031",
+            "name": "Detonate",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "dexter-deshawn-off-the-grid",
+            "number": "002",
+            "name": "Dexter DeShawn",
+            "sets": [
+                "edgerunneropens1",
+                "prereleaseretail",
+                "prereleaseretail-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "dexter-deshawn-one-last-chance",
+            "number": "002",
+            "name": "Dexter DeShawn",
+            "sets": [
+                "mercdemodeck",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "don-t-fear-the-reaper",
+            "number": "098",
+            "name": "(Don't Fear) The Reaper",
+            "sets": [
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "dum-dum-maelstrom-triggerman",
+            "number": "036",
+            "name": "Dum Dum",
+            "sets": [
+                "edgerunneropens1",
+                "prereleasebeta",
+                "prereleaseretail",
+                "prereleaseretail-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "dying-night-v-s-pistol",
+            "number": "128",
+            "name": "Dying Night",
+            "sets": [
+                "mercdemodeck",
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "unparsed",
+            "unparsed": [
+                "At the end of your turn, if this Unit is named \"V\", ready 2 Eddies"
+            ],
+            "questions": [
+                "q3"
+            ]
+        },
+        {
+            "slug": "el-sombrero-n-la-venganza-lenta",
+            "number": "009",
+            "name": "El Sombrerón",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "emergency-atlus",
+            "number": "077",
+            "name": "Emergency Atlus",
+            "sets": [
+                "arasakademodeck",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "evelyn-parker-beautiful-enigma",
+            "number": "107",
+            "name": "Evelyn Parker",
+            "sets": [
+                "edgerunneropens1",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "evelyn-parker-scheming-siren",
+            "number": "113",
+            "name": "Evelyn Parker",
+            "sets": [
+                "mercdemodeck",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "field-operator",
+            "number": "078",
+            "name": "Field Operator",
+            "sets": [
+                "arasakademodeck",
+                "edgerunneropens1",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "floor-it",
+            "number": "132",
+            "name": "Floor It",
+            "sets": [
+                "mercdemodeck",
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "fool-on-the-hill",
+            "number": "099",
+            "name": "Fool on the Hill",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "gilded-mato-n",
+            "number": "045",
+            "name": "Gilded Matón",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "gorilla-arms",
+            "number": "060",
+            "name": "Gorilla Arms",
+            "sets": [
+                "prereleaseretail",
+                "prereleaseretail-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "goro-takemura-hands-unclean",
+            "number": "012",
+            "name": "Goro Takemura",
+            "sets": [
+                "arasakademodeck",
+                "boxtoppersbeta",
+                "boxtoppersretail",
+                "boxtoppersretail-fr",
+                "edgerunneropens1",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "goro-takemura-losing-his-way",
+            "number": "017",
+            "name": "Goro Takemura",
+            "sets": [
+                "arasakademodeck",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "goro-takemura-vengeful-bodyguard",
+            "number": "071",
+            "name": "Goro Takemura",
+            "sets": [
+                "edgerunneropens1",
+                "prereleasebeta",
+                "prereleaseretail",
+                "prereleaseretail-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "gunpoint-diplomacy",
+            "number": "032",
+            "name": "Gunpoint Diplomacy",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "guts-rebecca-s-carnage",
+            "number": "055",
+            "name": "Guts",
+            "sets": [
+                "edgerunneropens1"
+            ],
+            "status": "empty"
+        },
+        {
+            "slug": "hacked-corpo",
+            "number": "114",
+            "name": "Hacked Corpo",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "hanako-arasaka-daughter-of-the-emperor",
+            "number": "072",
+            "name": "Hanako Arasaka",
+            "sets": [
+                "edgerunneropens1",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "hanako-arasaka-in-a-gilded-cage",
+            "number": "046",
+            "name": "Hanako Arasaka",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "heywood-ripperdoc",
+            "number": "047",
+            "name": "Heywood Ripperdoc",
+            "sets": [
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "industrial-assembly",
+            "number": "033",
+            "name": "Industrial Assembly",
+            "sets": [
+                "arasakademodeck",
+                "edgerunneropens1",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "jacked-in-voodoo-boy",
+            "number": "115",
+            "name": "Jacked-In Voodoo Boy",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "jackie-welles-mama-s-favorite",
+            "number": "073",
+            "name": "Jackie Welles",
+            "sets": [
+                "edgerunneropens1",
+                "prereleasebeta",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "jackie-welles-pour-one-out-for-me",
+            "number": "011",
+            "name": "Jackie Welles",
+            "sets": [
+                "boxtoppersbeta",
+                "boxtoppersretail",
+                "boxtoppersretail-fr",
+                "edgerunneropens1",
+                "mercdemodeck",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "jackie-welles-ride-or-die-choom",
+            "number": "048",
+            "name": "Jackie Welles",
+            "sets": [
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "japantown-jonin",
+            "number": "010",
+            "name": "Japantown Jonin",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "johnny-silverhand-never-stop-fighting",
+            "number": "011",
+            "name": "Johnny Silverhand",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "johnny-silverhand-rocking-renegade",
+            "number": "003",
+            "name": "Johnny Silverhand",
+            "sets": [
+                "edgerunneropens1",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "judy-a-lvarez-braindance-maestro",
+            "number": "108",
+            "name": "Judy Álvarez",
+            "sets": [
+                "edgerunneropens1",
+                "prereleasebeta",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "judy-a-lvarez-nothing-to-doubt",
+            "number": "116",
+            "name": "Judy Álvarez",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "kerry-eurodyne-axe-attitude-audience",
+            "number": "037",
+            "name": "Kerry Eurodyne",
+            "sets": [
+                "edgerunneropens1",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "kerry-eurodyne-the-last-rockerboy",
+            "number": "012",
+            "name": "Kerry Eurodyne",
+            "sets": [
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "kiroshi-optics",
+            "number": "061",
+            "name": "Kiroshi Optics",
+            "sets": [
+                "mercdemodeck",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "la-llorona-ghost-of-the-past",
+            "number": "013",
+            "name": "La Llorona",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "les-e-le-mens",
+            "number": "133",
+            "name": "Les Élémens",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "live-with-the-aftermath",
+            "number": "068",
+            "name": "Live with the Aftermath",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "lizzy-wizzy-delicate-weapon",
+            "number": "117",
+            "name": "Lizzy Wizzy",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "lucyna-kushinada-fresh-beginnings",
+            "number": "004a",
+            "name": "Lucyna Kushinada",
+            "sets": [
+                "PRM01",
+                "edgerunneropens1"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "maelstrom-goons",
+            "number": "049",
+            "name": "Maelstrom Goons",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "maelstrom-zealots",
+            "number": "079",
+            "name": "Maelstrom Zealots",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "maman-brigitte-spirit-of-death",
+            "number": "118",
+            "name": "Maman Brigitte",
+            "sets": [
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "mandibular-upgrade",
+            "number": "062",
+            "name": "Mandibular Upgrade",
+            "sets": [
+                "mercdemodeck",
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "mantis-blades",
+            "number": "025",
+            "name": "Mantis Blades",
+            "sets": [
+                "arasakademodeck",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "prereleasebeta",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "maxtac-av",
+            "number": "080",
+            "name": "MaxTac AV",
+            "sets": [
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "maxtac-heavy",
+            "number": "081",
+            "name": "MaxTac Heavy",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "maxtac-squadron",
+            "number": "082",
+            "name": "MaxTac Squadron",
+            "sets": [
+                "judgepromos",
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "maxtac-suppression-team",
+            "number": "050",
+            "name": "MaxTac Suppression Team",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "memory-relapse",
+            "number": "100",
+            "name": "Memory Relapse",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "meredith-stout-stone-cold-corpo",
+            "number": "014",
+            "name": "Meredith Stout",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "minotaur",
+            "number": "003",
+            "name": "Minotaur",
+            "sets": [
+                "arasakademodeck",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "misty-olszewski-mender-of-broken-spirits",
+            "number": "119",
+            "name": "Misty Olszewski",
+            "sets": [
+                "PRM01",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "modded-kusanagi",
+            "number": "120",
+            "name": "Modded Kusanagi",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "modded-muramasa",
+            "number": "121",
+            "name": "Modded Muramasa",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "mox-inciters",
+            "number": "122",
+            "name": "Mox Inciters",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "mt0d12-flathead",
+            "number": "015",
+            "name": "MT0D12 Flathead",
+            "sets": [
+                "mercdemodeck",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "muamar-reyes-el-capita-n",
+            "number": "038",
+            "name": "Muamar Reyes",
+            "sets": [
+                "edgerunneropens1",
+                "prereleaseretail",
+                "prereleaseretail-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "nadia-fighting-through-grief",
+            "number": "083",
+            "name": "Nadia",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "netwatch-netdriver",
+            "number": "129",
+            "name": "NetWatch Netdriver",
+            "sets": [
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "nocturne-op55-n1",
+            "number": "134",
+            "name": "Nocturne OP55 N1",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "octant",
+            "number": "015",
+            "name": "Octant",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "offduty-malfini",
+            "number": "051",
+            "name": "Offduty Malfini",
+            "sets": [
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "over-the-edge",
+            "number": "034",
+            "name": "Over the Edge",
+            "sets": [
+                "arasakademodeck",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "overwatch-panam-s-gift",
+            "number": "093",
+            "name": "Overwatch",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "pacifica-netrunner",
+            "number": "084",
+            "name": "Pacifica Netrunner",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "padre-man-of-the-cross",
+            "number": "074",
+            "name": "Padre",
+            "sets": [
+                "edgerunneropens1",
+                "prereleaseretail",
+                "prereleaseretail-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "panam-palmer-nomad-cavalry",
+            "number": "075",
+            "name": "Panam Palmer",
+            "sets": [
+                "edgerunneropens1",
+                "prereleasebeta",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "panam-palmer-strength-through-family",
+            "number": "085",
+            "name": "Panam Palmer",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "peace-offering",
+            "number": "101",
+            "name": "Peace Offering",
+            "sets": [
+                "edgerunneropens1",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "pepe-najarro-working-doubles",
+            "number": "086",
+            "name": "Pepe Najarro",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "placide-voodoo-sentinel",
+            "number": "123",
+            "name": "Placide",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "psycho-squad",
+            "number": "124",
+            "name": "Psycho Squad",
+            "sets": [
+                "mercdemodeck",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "pyramid-song",
+            "number": "135",
+            "name": "Pyramid Song",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "rebecca-having-a-moment",
+            "number": "007",
+            "name": "Rebecca",
+            "sets": [
+                "PRM01"
+            ],
+            "status": "empty"
+        },
+        {
+            "slug": "reboot-optics",
+            "number": "136",
+            "name": "Reboot Optics",
+            "sets": [
+                "mercdemodeck",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "riding-nomad",
+            "number": "087",
+            "name": "Riding Nomad",
+            "sets": [
+                "edgerunneropens1",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "riot-shield",
+            "number": "094",
+            "name": "Riot Shield",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "rita-wheeler-no-stupid-questions",
+            "number": "125",
+            "name": "Rita Wheeler",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "river-ward-detective-on-the-hunt",
+            "number": "039",
+            "name": "River Ward",
+            "sets": [
+                "edgerunneropens1",
+                "prereleasebeta",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "partial",
+            "unparsed": [
+                "search the top 2 cards of your deck and trash 1"
+            ],
+            "questions": [
+                "q1"
+            ]
+        },
+        {
+            "slug": "rockn-rockerboy",
+            "number": "052",
+            "name": "Rockn' Rockerboy",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "rogue-amendiares-preem-solo",
+            "number": "040",
+            "name": "Rogue Amendiares",
+            "sets": [
+                "edgerunneropens1",
+                "prereleasebeta",
+                "prereleaseretail",
+                "prereleaseretail-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "rogue-amendiares-queen-of-the-afterlife",
+            "number": "126",
+            "name": "Rogue Amendiares",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "royce-don-t-call-me-simon",
+            "number": "016",
+            "name": "Royce",
+            "sets": [
+                "edgerunneropens1",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "royce-psycho-on-the-edge",
+            "number": "004",
+            "name": "Royce",
+            "sets": [
+                "edgerunneropens1",
+                "prereleasebeta",
+                "prereleaseretail",
+                "prereleaseretail-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "ruthless-lowlife",
+            "number": "017",
+            "name": "Ruthless Lowlife",
+            "sets": [
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "saburo-arasaka-stubborn-patriarch",
+            "number": "013",
+            "name": "Saburo Arasaka",
+            "sets": [
+                "arasakademodeck",
+                "boxtoppersbeta",
+                "boxtoppersretail",
+                "boxtoppersretail-fr",
+                "edgerunneropens1",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "safety-override",
+            "number": "069",
+            "name": "Safety Override",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "sandayu-oda-hanako-s-guardian",
+            "number": "088",
+            "name": "Sandayu Oda",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "sandevistan",
+            "number": "095",
+            "name": "Sandevistan",
+            "sets": [
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "nightcityshowdowns1",
+                "nightcityshowdowns1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "sasha-yakovleva-won-t-let-you-down",
+            "number": "109",
+            "name": "Sasha Yakovleva",
+            "sets": [
+                "edgerunneropens1",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "satori-sword-of-saburo",
+            "number": "026",
+            "name": "Satori",
+            "sets": [
+                "arasakademodeck",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "saul-bright-stormrider",
+            "number": "089",
+            "name": "Saul Bright",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "screw-lovelorn-fool",
+            "number": "018",
+            "name": "Screw",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "secondhand-bombus",
+            "number": "053",
+            "name": "Secondhand Bombus",
+            "sets": [
+                "judgepromos",
+                "mercdemodeck",
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "shattered-memories",
+            "number": "035",
+            "name": "Shattered Memories",
+            "sets": [
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "partial",
+            "unparsed": [
+                "If the total number of discarded cards equals the value of a friendly Gig, draw 2"
+            ],
+            "questions": [
+                "q2"
+            ]
+        },
+        {
+            "slug": "sketchy-ripper",
+            "number": "054",
+            "name": "Sketchy Ripper",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "swordwise-huscle",
+            "number": "019",
+            "name": "Swordwise Huscle",
+            "sets": [
+                "arasakademodeck",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "synapse-burnout",
+            "number": "102",
+            "name": "Synapse Burnout",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "t-bug-amateur-philosopher",
+            "number": "055",
+            "name": "T-Bug",
+            "sets": [
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "take-control",
+            "number": "103",
+            "name": "Take Control",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "tetratronic-rippler",
+            "number": "130",
+            "name": "Tetratronic Rippler",
+            "sets": [
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "the-heist",
+            "number": "070",
+            "name": "The Heist",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "the-relic-experimental-biochip",
+            "number": "063",
+            "name": "The Relic",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "three-mouths-one-desire",
+            "number": "137",
+            "name": "Three Mouths, One Desire",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "towerfall",
+            "number": "138",
+            "name": "Towerfall",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "trauma-team-operatives",
+            "number": "056",
+            "name": "Trauma Team Operatives",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "trust-no-one",
+            "number": "139",
+            "name": "Trust No One",
+            "sets": [
+                "edgerunneropens1",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "tyger-s-whisper",
+            "number": "090",
+            "name": "Tyger's Whisper",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "unlikely-bond",
+            "number": "140",
+            "name": "Unlikely Bond",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "v-corporate-exile",
+            "number": "012",
+            "name": "V",
+            "sets": [
+                "boxtoppersbeta",
+                "boxtoppersretail",
+                "boxtoppersretail-fr",
+                "edgerunneropens1",
+                "mercdemodeck",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "v-roamer-of-the-badlands",
+            "number": "020",
+            "name": "V",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "v-streetkid",
+            "number": "005a",
+            "name": "V",
+            "sets": [
+                "PRM01",
+                "edgerunneropens1",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "valentino-guerrera",
+            "number": "021",
+            "name": "Valentino Guerrera",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "valentino-street-racer",
+            "number": "091",
+            "name": "Valentino Street Racer",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "viktor-vektor-drop-your-illusions",
+            "number": "057",
+            "name": "Viktor Vektor",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "viktor-vektor-sit-down-and-relax",
+            "number": "001",
+            "name": "Viktor Vektor",
+            "sets": [
+                "boxtoppersbeta",
+                "boxtoppersretail",
+                "boxtoppersretail-fr",
+                "edgerunneropens1",
+                "mercdemodeck",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "viktor-vektor-you-might-feel-a-little-pinch",
+            "number": "058",
+            "name": "Viktor Vektor",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "wakako-okada-peace-and-harmony",
+            "number": "110",
+            "name": "Wakako Okada",
+            "sets": [
+                "edgerunneropens1",
+                "prereleaseretail",
+                "prereleaseretail-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "we-gotta-live-together",
+            "number": "104",
+            "name": "We Gotta Live Together",
+            "sets": [
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "westbrook-netrunner",
+            "number": "127",
+            "name": "Westbrook Netrunner",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "wild-in-the-streets",
+            "number": "105",
+            "name": "Wild in the Streets",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "wraith-marauders",
+            "number": "092",
+            "name": "Wraith Marauders",
+            "sets": [
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "yorinobu-arasaka-embracing-destruction",
+            "number": "001",
+            "name": "Yorinobu Arasaka",
+            "sets": [
+                "arasakademodeck",
+                "boxtoppersbeta",
+                "boxtoppersretail",
+                "boxtoppersretail-fr",
+                "edgerunneropens1",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "yorinobu-arasaka-steel-dragon",
+            "number": "022",
+            "name": "Yorinobu Arasaka",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "zetatech-berserk",
+            "number": "096",
+            "name": "Zetatech Berserk",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        },
+        {
+            "slug": "zetatech-faceplate",
+            "number": "064",
+            "name": "Zetatech Faceplate",
+            "sets": [
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "status": "complete"
+        }
+    ]
+}

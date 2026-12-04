@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-cards-fetch cyberpunk-cards-import cyberpunk-ast-census cyberpunk-keywords-discover rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece e2e-server e2e-server-stop onepiece-human-closure
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-cards-fetch cyberpunk-cards-import cyberpunk-ast-census cyberpunk-keywords-discover cyberpunk-ast-generate cyberpunk-ast-report cyberpunk-ast-coverage cyberpunk-ast-coverage-check rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece e2e-server e2e-server-stop onepiece-human-closure
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -344,6 +344,29 @@ cyberpunk-ast-census: ## Count the printed forms of the English Cyberpunk card t
 # déclare pas. N'écrit rien : une entrée cite sa règle, et un numéro ne se devine pas.
 cyberpunk-keywords-discover: ## Fail when a Cyberpunk card prints an undeclared braced term (ARGS="--format=json")
 	docker compose exec php php bin/console cyberpunk:keywords:discover $(ARGS)
+
+## cyberpunk-ast-generate: Le compilateur du texte anglais Cyberpunk TCG, une carte → un CardAst (cyberpunk E2/2.1)
+# Écrit un artefact par carte sous `src/Plugin/CyberpunkTCG/Resources/Knowledge/CardAst/` (ignoré par git), validé par
+# son schéma ; sortie non nulle si le schéma en refuse un. Sans base ni réseau. ARGS="--set=… --card=… --dry-run".
+cyberpunk-ast-generate: ## Compile the Cyberpunk CardAst artifacts (ARGS="--set=welcometonightcityretail --card=… --dry-run")
+	docker compose exec php php bin/console cyberpunk:ast:generate $(ARGS)
+
+## cyberpunk-ast-report: Les deux rapports du compilateur Cyberpunk, par Set — nœuds non lus, lignes non lues (E2/2.1)
+# Recompilent le corpus en mémoire. Un rapport, pas un garde : sortie nulle quoi qu'ils trouvent, sauf ARGS="--fail-on-find"
+# (qui ne vaut que pour report-gaps). ARGS="--set=welcometonightcityretail".
+cyberpunk-ast-report: ## The two Cyberpunk compiler reports, per Set (ARGS="--set=welcometonightcityretail")
+	docker compose exec php php bin/console cyberpunk:ast:report-unparsed $(filter --set=%,$(ARGS))
+	docker compose exec php php bin/console cyberpunk:ast:report-gaps $(ARGS)
+
+## cyberpunk-ast-coverage: Réécrit la couverture suivie du compilateur Cyberpunk, par Set, et son registre par carte
+# `resources/ast-coverage/cyberpunk_tcg.json` et `cyberpunk_tcg.cards.json`, recompilés du corpus suivi.
+cyberpunk-ast-coverage: ## Write the tracked Cyberpunk compiler coverage (resources/ast-coverage/cyberpunk_tcg*.json)
+	docker compose exec php php bin/console cyberpunk:ast:coverage
+
+## cyberpunk-ast-coverage-check: le garde — échoue quand la recompilation ne donne plus les fichiers suivis (E2/2.1)
+# N'écrit rien ; sans conteneur, il ne vérifie rien et le dit.
+cyberpunk-ast-coverage-check: ## Fail when the tracked Cyberpunk coverage no longer matches a fresh compilation
+	docker compose exec php php bin/console cyberpunk:ast:coverage --check
 
 ## onepiece-ast-census: Le recensement des formes du texte anglais One Piece, famille par famille (one-piece E4/0.2)
 # Une MESURE en lecture seule : la liste anglaise entière, relue de son cache (`var/onepiece/onepiece-cardlist-cache-en`,
