@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cyberpunk/vocabulary.schema.json",
+  "title": "Cyberpunk TCG — un vocabulaire fermé du CardAst",
+  "description": "Un dictionnaire fermé que le compilateur du texte anglais lit (cyberpunk E2/2.1) : verbes, cibles, filtres, durées, zones, comparaisons. Une entrée par identifiant que le CardAst peut porter, avec chacune de ses formes imprimées et, pour chaque forme, une carte du corpus suivi qui l'imprime : aucun terme n'entre sans une carte. La règle qui définit le terme est lue dans le règlement suivi, jamais devinée ; un terme que le règlement ne définit pas porte `rule: null` et `defined: false`.",
+  "$comment": "Version 1.0 (cyberpunk E2/2.1). L'identifiant est unique dans sa catégorie ; une entrée sans catégorie est seule de son genre dans le fichier.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "vocabulary", "title", "source", "entries"],
+  "properties": {
+    "version": {"description": "La version de CE schéma que le fichier porte.", "const": "1.0"},
+    "vocabulary": {
+      "description": "Le nom du vocabulaire, celui du fichier.",
+      "enum": ["verbs", "targets", "filters", "durations", "zones", "comparisons"]
+    },
+    "title": {"description": "Ce que le vocabulaire range, en une phrase.", "type": "string", "minLength": 1},
+    "source": {
+      "description": "Le règlement et le corpus contre lesquels chaque entrée se lit.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document", "revision", "corpus"],
+      "properties": {
+        "document": {"description": "Le fichier du règlement sous `document/`.", "type": "string", "minLength": 1},
+        "revision": {"description": "La révision que l'en-tête du document déclare.", "type": "string", "minLength": 1},
+        "corpus": {"description": "Le corpus suivi dont le texte anglais est lu.", "type": "string", "minLength": 1}
+      }
+    },
+    "entries": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Entry"}}
+  },
+  "$defs": {
+    "Slug": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+    "Adr": {"type": "string", "pattern": "^[0-9]{4}$"},
+    "RuleNumber": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+)+$"},
+    "Printed": {
+      "description": "Une forme imprimée, en minuscules sauf un symbole, et la carte témoin qui l'imprime.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "card"],
+      "properties": {
+        "text": {"type": "string", "minLength": 1},
+        "card": {"$ref": "#/$defs/Slug"}
+      }
+    },
+    "Entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "printed", "rule", "defined", "decisions"],
+      "properties": {
+        "id": {"description": "L'identifiant que le CardAst porte.", "type": "string", "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$"},
+        "category": {
+          "description": "Le champ du CardAst que l'entrée remplit, quand le fichier en range plusieurs.",
+          "enum": ["type", "player", "allegiance", "state", "color", "die", "property", "duration", "timing", "frequency"]
+        },
+        "printed": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Printed"}},
+        "rule": {
+          "description": "La règle ou le sous-titre numéroté qui définit le terme ; null quand le règlement ne le définit pas.",
+          "anyOf": [{"$ref": "#/$defs/RuleNumber"}, {"type": "null"}]
+        },
+        "defined": {"description": "Le règlement définit-il ce terme ? Vrai si et seulement si `rule` n'est pas null.", "type": "boolean"},
+        "decisions": {"description": "Les ADR qui décident de la lecture du terme.", "type": "array", "items": {"$ref": "#/$defs/Adr"}},
+        "note": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

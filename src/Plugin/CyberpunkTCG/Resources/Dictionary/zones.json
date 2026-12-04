@@ -1,0 +1,96 @@
+{
+  "version": "1.0",
+  "vocabulary": "zones",
+  "title": "Les zones du jeu que le texte nomme",
+  "source": {
+    "document": "RULE_Cyberpunk_TCG_EN_2026.md",
+    "revision": "NOV 17, 2026",
+    "corpus": "Cards/cards.json"
+  },
+  "entries": [
+    {
+      "id": "hand",
+      "printed": [
+        {
+          "text": "hand",
+          "card": "all-is-lost"
+        }
+      ],
+      "rule": "5.4",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "deck",
+      "printed": [
+        {
+          "text": "deck",
+          "card": "bootleg-black-sapphire-show"
+        }
+      ],
+      "rule": "5.5",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "trash",
+      "printed": [
+        {
+          "text": "trash",
+          "card": "all-is-lost"
+        }
+      ],
+      "rule": "5.9",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "field",
+      "printed": [
+        {
+          "text": "field",
+          "card": "adam-smasher-ender-of-legends"
+        }
+      ],
+      "rule": "5.6",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "legends_area",
+      "printed": [
+        {
+          "text": "legends area",
+          "card": "pepe-najarro-working-doubles"
+        }
+      ],
+      "rule": "5.7",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "fixer_area",
+      "printed": [
+        {
+          "text": "fixer area",
+          "card": "kerry-eurodyne-axe-attitude-audience"
+        }
+      ],
+      "rule": "5.10",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "gig_area",
+      "printed": [
+        {
+          "text": "gig area",
+          "card": "nadia-fighting-through-grief"
+        }
+      ],
+      "rule": "5.11",
+      "defined": true,
+      "decisions": []
+    }
+  ]
+}

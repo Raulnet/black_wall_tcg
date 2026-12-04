@@ -1,0 +1,625 @@
+{
+  "version": "1.0",
+  "vocabulary": "verbs",
+  "title": "Les verbes du texte anglais, et la règle qui définit chacun",
+  "source": {
+    "document": "RULE_Cyberpunk_TCG_EN_2026.md",
+    "revision": "NOV 17, 2026",
+    "corpus": "Cards/cards.json"
+  },
+  "entries": [
+    {
+      "id": "draw",
+      "printed": [
+        {
+          "text": "draw",
+          "card": "afterparty-at-lizzie-s"
+        }
+      ],
+      "rule": "11.8",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "defeat",
+      "printed": [
+        {
+          "text": "defeat",
+          "card": "adam-smasher-ender-of-legends"
+        },
+        {
+          "text": "defeats",
+          "card": "live-with-the-aftermath"
+        },
+        {
+          "text": "defeated",
+          "card": "caliber-totentanz-s-top-dog"
+        }
+      ],
+      "rule": "11.6",
+      "defined": true,
+      "decisions": [
+        "0520",
+        "0527"
+      ]
+    },
+    {
+      "id": "discard",
+      "printed": [
+        {
+          "text": "discard",
+          "card": "alt-cunningham-mother-of-daemons"
+        },
+        {
+          "text": "discards",
+          "card": "augmented-negotiators"
+        },
+        {
+          "text": "discarded",
+          "card": "overwatch-panam-s-gift"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": [
+        "0520"
+      ]
+    },
+    {
+      "id": "give",
+      "printed": [
+        {
+          "text": "give",
+          "card": "cyberpsychosis"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "ready",
+      "printed": [
+        {
+          "text": "ready",
+          "card": "adam-smasher-ender-of-legends"
+        }
+      ],
+      "rule": "3.8",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "spend",
+      "printed": [
+        {
+          "text": "spend",
+          "card": "alt-cunningham-soulkiller-architect"
+        },
+        {
+          "text": "spent",
+          "card": "alt-cunningham-mother-of-daemons"
+        }
+      ],
+      "rule": "3.7",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "add",
+      "printed": [
+        {
+          "text": "add",
+          "card": "all-is-lost"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "bottom_deck",
+      "printed": [
+        {
+          "text": "bottom-deck",
+          "card": "alt-cunningham-soulkiller-architect"
+        }
+      ],
+      "rule": "11.15",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "trash",
+      "printed": [
+        {
+          "text": "trash",
+          "card": "all-is-lost"
+        }
+      ],
+      "rule": "11.10",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "reveal",
+      "printed": [
+        {
+          "text": "reveal",
+          "card": "fool-on-the-hill"
+        }
+      ],
+      "rule": "11.18",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "search",
+      "printed": [
+        {
+          "text": "search",
+          "card": "hanako-arasaka-in-a-gilded-cage"
+        }
+      ],
+      "rule": "11.17",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "play",
+      "printed": [
+        {
+          "text": "play",
+          "card": "adam-smasher-ender-of-legends"
+        },
+        {
+          "text": "plays",
+          "card": "alt-cunningham-soulkiller-architect"
+        },
+        {
+          "text": "played",
+          "card": "adrenaline-converter"
+        }
+      ],
+      "rule": "11.7",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "steal",
+      "printed": [
+        {
+          "text": "steal",
+          "card": "alt-cunningham-mother-of-daemons"
+        },
+        {
+          "text": "steals",
+          "card": "6th-street-recruits"
+        },
+        {
+          "text": "stole",
+          "card": "delamain-cab"
+        },
+        {
+          "text": "stolen",
+          "card": "alt-cunningham-mother-of-daemons"
+        }
+      ],
+      "rule": "11.5",
+      "defined": true,
+      "decisions": [
+        "0528"
+      ]
+    },
+    {
+      "id": "increase",
+      "printed": [
+        {
+          "text": "increase",
+          "card": "6th-street-recruits"
+        }
+      ],
+      "rule": "6.4.1",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "decrease",
+      "printed": [
+        {
+          "text": "decrease",
+          "card": "dying-night-v-s-pistol"
+        }
+      ],
+      "rule": "6.4.2",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "adjust",
+      "printed": [
+        {
+          "text": "adjust",
+          "card": "afterparty-at-lizzie-s"
+        },
+        {
+          "text": "adjusts",
+          "card": "meredith-stout-stone-cold-corpo"
+        }
+      ],
+      "rule": "6.4",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "set",
+      "printed": [
+        {
+          "text": "set",
+          "card": "padre-man-of-the-cross"
+        }
+      ],
+      "rule": "6.5",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "swap",
+      "printed": [
+        {
+          "text": "swap",
+          "card": "hanako-arasaka-daughter-of-the-emperor"
+        },
+        {
+          "text": "swaps",
+          "card": "meredith-stout-stone-cold-corpo"
+        }
+      ],
+      "rule": "6.7",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "look_at",
+      "printed": [
+        {
+          "text": "look at",
+          "card": "arasaka-emergency-radioport"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "call",
+      "printed": [
+        {
+          "text": "call",
+          "card": "arasaka-emergency-radioport"
+        }
+      ],
+      "rule": "11.14",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "equip",
+      "printed": [
+        {
+          "text": "equip",
+          "card": "adrenaline-converter"
+        }
+      ],
+      "rule": "11.9",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "move",
+      "printed": [
+        {
+          "text": "move",
+          "card": "panam-palmer-nomad-cavalry"
+        }
+      ],
+      "rule": "11.9.6",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "return",
+      "printed": [
+        {
+          "text": "return",
+          "card": "modded-kusanagi"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "sell",
+      "printed": [
+        {
+          "text": "sell",
+          "card": "bootleg-black-sapphire-show"
+        }
+      ],
+      "rule": "11.12",
+      "defined": true,
+      "decisions": [
+        "0526"
+      ]
+    },
+    {
+      "id": "pay",
+      "printed": [
+        {
+          "text": "pay",
+          "card": "adam-smasher-ender-of-legends"
+        }
+      ],
+      "rule": "11.11",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "choose",
+      "printed": [
+        {
+          "text": "choose",
+          "card": "dexter-deshawn-off-the-grid"
+        },
+        {
+          "text": "chooses",
+          "card": "fool-on-the-hill"
+        }
+      ],
+      "rule": "10.31",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "attack",
+      "printed": [
+        {
+          "text": "attack",
+          "card": "adam-smasher-ender-of-legends"
+        },
+        {
+          "text": "attacks",
+          "card": "gunpoint-diplomacy"
+        }
+      ],
+      "rule": "9.1",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "fight",
+      "printed": [
+        {
+          "text": "fight",
+          "card": "appetite-for-destruction"
+        },
+        {
+          "text": "fights",
+          "card": "cyberpsychosis"
+        },
+        {
+          "text": "fighting",
+          "card": "meredith-stout-stone-cold-corpo"
+        }
+      ],
+      "rule": "11.4",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "win_fight",
+      "printed": [
+        {
+          "text": "wins a fight",
+          "card": "appetite-for-destruction"
+        },
+        {
+          "text": "wins all fights",
+          "card": "johnny-silverhand-never-stop-fighting"
+        }
+      ],
+      "rule": "11.4",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "lose_fight",
+      "printed": [
+        {
+          "text": "loses a fight",
+          "card": "maelstrom-zealots"
+        }
+      ],
+      "rule": "11.4",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "roll_in",
+      "printed": [
+        {
+          "text": "roll in",
+          "card": "kerry-eurodyne-axe-attitude-audience"
+        }
+      ],
+      "rule": "8.6.5",
+      "defined": true,
+      "decisions": [
+        "0522"
+      ]
+    },
+    {
+      "id": "roll",
+      "printed": [
+        {
+          "text": "roll",
+          "card": "kerry-eurodyne-axe-attitude-audience"
+        }
+      ],
+      "rule": "8.6.5.2",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "reroll",
+      "printed": [
+        {
+          "text": "reroll",
+          "card": "kerry-eurodyne-axe-attitude-audience"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": [
+        "0522"
+      ]
+    },
+    {
+      "id": "ignore",
+      "printed": [
+        {
+          "text": "ignore",
+          "card": "kerry-eurodyne-axe-attitude-audience"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": [
+        "0523"
+      ]
+    },
+    {
+      "id": "use",
+      "printed": [
+        {
+          "text": "use",
+          "card": "nocturne-op55-n1"
+        },
+        {
+          "text": "uses",
+          "card": "augmented-negotiators"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "control",
+      "printed": [
+        {
+          "text": "control",
+          "card": "afterparty-at-lizzie-s"
+        },
+        {
+          "text": "controls",
+          "card": "adrenaline-converter"
+        }
+      ],
+      "rule": "1.7.2",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "have",
+      "printed": [
+        {
+          "text": "has",
+          "card": "adrenaline-converter"
+        },
+        {
+          "text": "have",
+          "card": "evelyn-parker-scheming-siren"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "gain_power",
+      "printed": [
+        {
+          "text": "gains power",
+          "card": "el-sombrero-n-la-venganza-lenta"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "lose_power",
+      "printed": [
+        {
+          "text": "loses power",
+          "card": "rogue-amendiares-queen-of-the-afterlife"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "cost",
+      "printed": [
+        {
+          "text": "costs",
+          "card": "johnny-silverhand-rocking-renegade"
+        }
+      ],
+      "rule": "11.1",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "become",
+      "printed": [
+        {
+          "text": "becomes",
+          "card": "jackie-welles-pour-one-out-for-me"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "block",
+      "printed": [
+        {
+          "text": "blocked",
+          "card": "mt0d12-flathead"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": [
+        "0521"
+      ]
+    },
+    {
+      "id": "name",
+      "printed": [
+        {
+          "text": "named",
+          "card": "dying-night-v-s-pistol"
+        }
+      ],
+      "rule": "3.9",
+      "defined": true,
+      "decisions": []
+    }
+  ]
+}

@@ -1,0 +1,332 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cyberpunk/card-ast.schema.json",
+  "title": "Cyberpunk TCG — le CardAst d'une carte",
+  "description": "Ce que le compilateur du texte anglais (cyberpunk E2/2.1) produit pour UNE carte : ses lignes dans l'ordre imprimé, chacune rangée par le genre que le règlement lui donne (chapitre 10, et 4.10, 4.14, 11.26), et pour une capacité ses déclencheurs, son coût, sa condition et ses instructions. Chaque identifiant vient d'un vocabulaire fermé suivi (`Resources/Dictionary/`) ; ce que le compilateur ne lit pas reste un nœud `unparsed` qui porte le texte exact, jamais une instruction devinée.",
+  "$comment": "Version 1.0. Les énumérations de verbes, cibles, filtres, durées, zones, comparaisons et mots-clefs sont celles des dictionnaires suivis ; un test tient qu'elles coïncident. Une liste dans une cible (types, états, tags) se lit comme une alternative, et une restriction vaut pour toutes ses entrées (10.1.5).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "computedFrom", "card", "text", "status", "lines"],
+  "properties": {
+    "schemaVersion": {"const": "1.0"},
+    "computedFrom": {
+      "description": "Ce dont l'artefact est dérivé : le corpus, la révision du règlement et la version des dictionnaires.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["corpus", "rulebook", "keywords", "vocabulary"],
+      "properties": {
+        "corpus": {"type": "string", "minLength": 1},
+        "rulebook": {"type": "string", "minLength": 1},
+        "keywords": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+$"},
+        "vocabulary": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+$"}
+      }
+    },
+    "card": {"$ref": "#/$defs/Card"},
+    "text": {"description": "Le texte anglais de la carte (`official_rules_text_en`), tel quel ; null quand elle n'en imprime pas.", "type": ["string", "null"]},
+    "status": {
+      "description": "`complete` : toute ligne est lue ; `partial` : au moins une ligne lue et une non ; `unparsed` : aucune ligne de capacité lue ; `empty` : aucune ligne.",
+      "enum": ["complete", "partial", "unparsed", "empty"]
+    },
+    "lines": {"type": "array", "items": {"$ref": "#/$defs/Line"}}
+  },
+  "$defs": {
+    "Slug": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+    "RuleNumber": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+)+$"},
+    "Card": {
+      "description": "La carte compilée : une fois par carte, jamais par impression ; ses Sets sont ceux de ses impressions.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slug", "number", "name", "type", "sets"],
+      "properties": {
+        "slug": {"$ref": "#/$defs/Slug"},
+        "number": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1},
+        "type": {"enum": ["Unit", "Legend", "Gear", "Program"]},
+        "sets": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "Line": {
+      "description": "Une ligne imprimée — un paragraphe, donc un effet (10.1.2, 10.1.3).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["index", "text", "genre", "rule", "status"],
+      "properties": {
+        "index": {"type": "integer"},
+        "text": {"description": "La ligne mot pour mot.", "type": "string", "minLength": 1},
+        "genre": {
+          "description": "Le genre de la ligne : les quatre types d'effet (10.4), le texte d'un Program joué (4.14), un mot-clef d'effet seul (11.26), les options d'un choix posé par la ligne précédente (10.31), le rappel d'équipement d'un Gear (4.10), un rappel de règle entre parenthèses, une ligne d'ambiance.",
+          "enum": [
+            "triggered", "activated", "persistent", "replacement", "program_effect", "keyword", "choice_options",
+            "equip_reminder", "rules_reminder", "flavour"
+          ]
+        },
+        "rule": {"description": "La règle qui définit le genre ; null pour un rappel de règle et l'ambiance.", "anyOf": [{"$ref": "#/$defs/RuleNumber"}, {"type": "null"}]},
+        "status": {
+          "description": "`read` : la ligne est entièrement lue ; `unparsed` : au moins un nœud `unparsed` ; `not_ability` : la ligne n'est pas une capacité (rappel, ambiance) et le dit.",
+          "enum": ["read", "unparsed", "not_ability"]
+        },
+        "keywords": {"description": "Les mots-clefs d'effet que la ligne porte seuls.", "type": "array", "items": {"$ref": "#/$defs/KeywordId"}},
+        "reminders": {
+          "description": "Les parenthèses de la ligne, mot pour mot : un rappel n'est pas compilé (ADR 0524, ADR 0532).",
+          "type": "array",
+          "items": {"type": "string", "minLength": 1}
+        },
+        "ofLine": {"description": "Pour des options : l'index de la ligne dont elles remplissent le choix.", "type": "integer"},
+        "ability": {"$ref": "#/$defs/Ability"}
+      }
+    },
+    "Ability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["triggers", "quick", "cost", "condition", "effects"],
+      "properties": {
+        "triggers": {
+          "description": "Un ou plusieurs déclencheurs ; deux mots-clefs en tête déclenchent chacun l'effet (10.17.1, ADR 0518).",
+          "type": "array",
+          "items": {"anyOf": [{"$ref": "#/$defs/KeywordTrigger"}, {"$ref": "#/$defs/TextTrigger"}, {"$ref": "#/$defs/Unparsed"}]}
+        },
+        "quick": {"description": "`{Quick}` en tête (11.30).", "type": "boolean"},
+        "cost": {"anyOf": [{"$ref": "#/$defs/Cost"}, {"type": "null"}]},
+        "condition": {
+          "description": "La condition en tête de la capacité, vérifiée à la résolution (10.3.3, 10.16.1.1).",
+          "anyOf": [{"$ref": "#/$defs/Condition"}, {"$ref": "#/$defs/Unparsed"}, {"type": "null"}]
+        },
+        "effects": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Node"}}
+      }
+    },
+    "KeywordTrigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "keyword"],
+      "properties": {
+        "kind": {"const": "keyword"},
+        "keyword": {"enum": ["play", "attack", "call", "defeated"]}
+      }
+    },
+    "TextTrigger": {
+      "description": "Un déclencheur écrit en clair (10.17) : son moment et, sauf pour un début ou une fin de tour, l'événement attendu.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "timing", "text"],
+      "properties": {
+        "kind": {"const": "text"},
+        "timing": {"$ref": "#/$defs/TimingId"},
+        "event": {"anyOf": [{"$ref": "#/$defs/Event"}, {"$ref": "#/$defs/Unparsed"}]},
+        "text": {"type": "string", "minLength": 1}
+      }
+    },
+    "Event": {
+      "description": "Une action ou un processus du jeu attendu par un déclencheur ou une condition, dit par les verbes du vocabulaire.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "verbs", "text"],
+      "properties": {
+        "kind": {"const": "event"},
+        "verbs": {"description": "Un verbe, ou plusieurs en alternative (« adjusts or swaps »).", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/VerbId"}},
+        "actor": {"$ref": "#/$defs/Target"},
+        "target": {"$ref": "#/$defs/Target"},
+        "object": {"$ref": "#/$defs/Target"},
+        "keyword": {"$ref": "#/$defs/KeywordId"},
+        "passive": {"description": "La cible subit l'action (« is spent », « is defeated »).", "type": "boolean"},
+        "would": {"description": "L'action est sur le point d'avoir lieu (« would steal ») : un effet de remplacement l'attend (10.24).", "type": "boolean"},
+        "margin": {"$ref": "#/$defs/Filter"},
+        "duration": {"$ref": "#/$defs/DurationId"},
+        "text": {"type": "string", "minLength": 1}
+      }
+    },
+    "Cost": {
+      "description": "Le coût d'activation avant le deux-points ou l'icône (10.19, 11.19, 11.20), payé dans l'ordre imprimé.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["eddies", "spend", "text"],
+      "properties": {
+        "eddies": {"description": "`N €$` (11.20) ; null quand le coût n'en porte pas.", "type": ["integer", "null"]},
+        "spend": {"description": "`{Spend}` : dépenser cette Unit ou cette Legend (11.19).", "type": "boolean"},
+        "text": {"type": "string", "minLength": 1}
+      }
+    },
+    "Node": {"anyOf": [{"$ref": "#/$defs/Instruction"}, {"$ref": "#/$defs/Choice"}, {"$ref": "#/$defs/Unparsed"}]},
+    "Instruction": {
+      "description": "Une instruction, résolue dans l'ordre imprimé (10.2) ; ou, pour un effet continu, ce qu'il permet, interdit ou impose.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "verb", "text"],
+      "properties": {
+        "kind": {"const": "instruction"},
+        "verb": {"$ref": "#/$defs/VerbId"},
+        "modality": {
+          "description": "`may` : facultatif ; `can` / `cannot` / `must` / `only` : une permission, une interdiction (« can't » l'emporte, 2.6), une obligation, une restriction. Absent : impératif.",
+          "enum": ["may", "can", "cannot", "must", "only"]
+        },
+        "actor": {"$ref": "#/$defs/Target"},
+        "target": {"$ref": "#/$defs/Target"},
+        "object": {"$ref": "#/$defs/Target"},
+        "amount": {"$ref": "#/$defs/Amount"},
+        "power": {"$ref": "#/$defs/Amount"},
+        "costChange": {"$ref": "#/$defs/Amount"},
+        "keyword": {"$ref": "#/$defs/KeywordId"},
+        "from": {"$ref": "#/$defs/ZoneId"},
+        "to": {"$ref": "#/$defs/ZoneId"},
+        "duration": {"$ref": "#/$defs/DurationId"},
+        "forEach": {"$ref": "#/$defs/Target"},
+        "minimum": {"description": "« to a minimum of N €$ ».", "type": "integer"},
+        "free": {"description": "« for free ».", "type": "boolean"},
+        "order": {"enum": ["random"]},
+        "frequency": {"description": "« once ».", "enum": ["once"]},
+        "condition": {"anyOf": [{"$ref": "#/$defs/Condition"}, {"$ref": "#/$defs/Unparsed"}]},
+        "link": {"$ref": "#/$defs/Link"},
+        "text": {"type": "string", "minLength": 1}
+      }
+    },
+    "Choice": {
+      "description": "Un choix d'effets (10.31) : « Choose one effect », « choose both instead », « chooses whether ».",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "mode", "options", "text"],
+      "properties": {
+        "kind": {"const": "choice"},
+        "mode": {"enum": ["one", "both", "whether"]},
+        "chooser": {"$ref": "#/$defs/Target"},
+        "options": {"type": "array", "items": {"$ref": "#/$defs/Option"}},
+        "condition": {"anyOf": [{"$ref": "#/$defs/Condition"}, {"$ref": "#/$defs/Unparsed"}]},
+        "link": {"$ref": "#/$defs/Link"},
+        "text": {"type": "string", "minLength": 1}
+      }
+    },
+    "Option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "effects"],
+      "properties": {
+        "text": {"type": "string", "minLength": 1},
+        "effects": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Node"}}
+      }
+    },
+    "Unparsed": {
+      "description": "Ce que le compilateur ne lit pas, avec le texte exact. `question` : le doute enregistré (`Resources/Dictionary/questions.json`) qui le garde non lu.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "text"],
+      "properties": {
+        "kind": {"const": "unparsed"},
+        "text": {"type": "string", "minLength": 1},
+        "question": {"type": "string", "pattern": "^q[0-9]+$"}
+      }
+    },
+    "Link": {
+      "description": "Comment l'instruction se lie à la précédente : « Then, », « If you do, » (elle n'a lieu que si la précédente a eu lieu), « Otherwise, », « … instead » (elle remplace la précédente), « also », « after ».",
+      "enum": ["then", "if_you_do", "otherwise", "instead", "also", "after"]
+    },
+    "Condition": {
+      "description": "Une condition (10.3) : `control` (un joueur contrôle une cible), `control_more` (plus de Gigs qu'un autre), `compare` (deux quantités, ou une quantité et un nombre), `is` (une cible est d'un type, d'un tag, d'un état), `becomes`, `has` (un mot-clef), `event` (une action a eu lieu), `named`, `empty`, `any` (l'une ou l'autre).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "test", "text"],
+      "properties": {
+        "kind": {"const": "condition"},
+        "test": {"enum": ["control", "control_more", "compare", "is", "becomes", "has", "event", "named", "empty", "any"]},
+        "negated": {"description": "« unless ».", "type": "boolean"},
+        "subject": {"$ref": "#/$defs/Target"},
+        "object": {"$ref": "#/$defs/Target"},
+        "than": {"$ref": "#/$defs/Target"},
+        "margin": {"type": "integer"},
+        "left": {"$ref": "#/$defs/Quantity"},
+        "right": {"$ref": "#/$defs/Quantity"},
+        "comparison": {"$ref": "#/$defs/ComparisonId"},
+        "value": {"type": "integer"},
+        "keyword": {"$ref": "#/$defs/KeywordId"},
+        "event": {"$ref": "#/$defs/Event"},
+        "name": {"type": "string", "minLength": 1},
+        "zone": {"$ref": "#/$defs/ZoneId"},
+        "conditions": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/Condition"}},
+        "text": {"type": "string", "minLength": 1}
+      }
+    },
+    "Target": {
+      "description": "Un groupe nominal : ce qu'une instruction vise, qui agit, ou ce qu'une condition lit. `ref` : un renvoi (« this Unit », « it », « that Rival ») que le compilateur ne résout pas.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {
+        "ref": {"enum": ["this", "that", "it", "them", "they", "its", "their", "you", "your", "the_rest", "among_them", "chosen", "opposing"]},
+        "quantifier": {"enum": ["a", "another", "each", "all", "other", "any", "any_number", "up_to", "at_least", "first", "next", "one_of", "the"]},
+        "count": {"type": "integer"},
+        "players": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/PlayerId"}},
+        "owner": {"description": "Le joueur dont la cible relève (« a Rival's Unit », « its owner's hand »).", "enum": ["you", "rival", "player", "another_player", "owner", "their"]},
+        "allegiance": {"$ref": "#/$defs/AllegianceId"},
+        "types": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/TypeId"}},
+        "states": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/StateId"}},
+        "tags": {"description": "Les tags imprimés en capitales (ARASAKA, CORPO) : en alternative.", "type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[A-Z][A-Z-]*$"}},
+        "colors": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/ColorId"}},
+        "dice": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/DieId"}},
+        "keyword": {"$ref": "#/$defs/KeywordId"},
+        "name": {"description": "Un nom de carte entre guillemets.", "type": "string", "minLength": 1},
+        "filters": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Filter"}},
+        "zone": {"$ref": "#/$defs/ZoneId"},
+        "position": {"description": "« the top N cards of your deck ».", "enum": ["top"]},
+        "text": {"type": "string", "minLength": 1}
+      }
+    },
+    "Filter": {
+      "description": "Une restriction d'une cible : une propriété comparée à un nombre ou à une autre quantité, ou un mot-clef porté.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {
+        "property": {"$ref": "#/$defs/PropertyId"},
+        "comparison": {"$ref": "#/$defs/ComparisonId"},
+        "value": {"type": "integer"},
+        "reference": {"$ref": "#/$defs/Quantity"},
+        "keyword": {"$ref": "#/$defs/KeywordId"},
+        "text": {"type": "string", "minLength": 1}
+      }
+    },
+    "Quantity": {
+      "description": "Une propriété d'une cible (« the value of a friendly Gig », « its cost », « your ☆ (Street Cred) »).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["property", "text"],
+      "properties": {
+        "property": {"$ref": "#/$defs/PropertyId"},
+        "of": {"$ref": "#/$defs/Target"},
+        "text": {"type": "string", "minLength": 1}
+      }
+    },
+    "Amount": {
+      "description": "Un nombre : `value` (signé pour une variation de puissance ou de coût), « up to » (2.8), « 1 more », ou égal à une quantité.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {"type": "integer"},
+        "upTo": {"type": "boolean"},
+        "more": {"type": "boolean"},
+        "fewer": {"type": "boolean"},
+        "equalTo": {"$ref": "#/$defs/Quantity"}
+      }
+    },
+    "VerbId": {
+      "enum": [
+        "draw", "defeat", "discard", "give", "ready", "spend", "add", "bottom_deck", "trash", "reveal", "search", "play",
+        "steal", "increase", "decrease", "adjust", "set", "swap", "look_at", "call", "equip", "move", "return", "sell",
+        "pay", "choose", "attack", "fight", "win_fight", "lose_fight", "roll_in", "roll", "reroll", "ignore", "use",
+        "control", "have", "gain_power", "lose_power", "cost", "become", "block", "name"
+      ]
+    },
+    "KeywordId": {"enum": ["spend", "call", "defeated", "play", "attack", "adrenaline", "blocker", "go_solo", "quick"]},
+    "TypeId": {"enum": ["unit", "legend", "gear", "program", "card", "gig", "eddie", "value_pair", "card_type", "effect"]},
+    "PlayerId": {"enum": ["player", "rival"]},
+    "AllegianceId": {"enum": ["friendly", "rival"]},
+    "StateId": {"enum": ["ready", "spent", "equipped", "unequipped", "face_up", "face_down", "min", "max", "lowest_power"]},
+    "ColorId": {"enum": ["blue"]},
+    "DieId": {"enum": ["d4", "d6", "d20"]},
+    "PropertyId": {"enum": ["cost", "power", "value", "street_cred", "count"]},
+    "ComparisonId": {
+      "enum": ["le", "ge", "lt", "gt", "eq", "le_ref", "even", "odd", "different", "not_shared", "fewer", "differs", "up_to", "minimum"]
+    },
+    "DurationId": {
+      "enum": ["this_turn", "until_your_next_turn", "turn_played", "during_your_turn", "next_turn", "while_attacking", "while_fighting", "end_of_this_turn"]
+    },
+    "TimingId": {"enum": ["when", "first_time_each_turn", "next_time_this_turn", "end_of_your_turn", "start_of_your_turn"]},
+    "ZoneId": {"enum": ["hand", "deck", "trash", "field", "legends_area", "fixer_area", "gig_area"]}
+  }
+}

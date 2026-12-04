@@ -1,0 +1,208 @@
+{
+  "version": "1.0",
+  "vocabulary": "comparisons",
+  "title": "Les comparaisons et les bornes d'une quantité",
+  "source": {
+    "document": "RULE_Cyberpunk_TCG_EN_2026.md",
+    "revision": "NOV 17, 2026",
+    "corpus": "Cards/cards.json"
+  },
+  "entries": [
+    {
+      "id": "le",
+      "printed": [
+        {
+          "text": "or less",
+          "card": "bonnie-and-clyde"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "ge",
+      "printed": [
+        {
+          "text": "or more",
+          "card": "afterparty-at-lizzie-s"
+        },
+        {
+          "text": "at least",
+          "card": "adrenaline-converter"
+        },
+        {
+          "text": "+ value",
+          "card": "carnage-at-the-colosseum"
+        },
+        {
+          "text": "+ power",
+          "card": "appetite-for-destruction"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "lt",
+      "printed": [
+        {
+          "text": "less than",
+          "card": "over-the-edge"
+        },
+        {
+          "text": "less",
+          "card": "bonnie-and-clyde"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "gt",
+      "printed": [
+        {
+          "text": "more than",
+          "card": "bonnie-and-clyde"
+        },
+        {
+          "text": "higher than",
+          "card": "chrome-fang"
+        },
+        {
+          "text": "more",
+          "card": "adrenaline-converter"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "eq",
+      "printed": [
+        {
+          "text": "equal to",
+          "card": "alt-cunningham-mother-of-daemons"
+        },
+        {
+          "text": "equals",
+          "card": "caliber-totentanz-s-top-dog"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "le_ref",
+      "printed": [
+        {
+          "text": "equal to or less than",
+          "card": "over-the-edge"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "even",
+      "printed": [
+        {
+          "text": "even",
+          "card": "bootleg-black-sapphire-show"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "odd",
+      "printed": [
+        {
+          "text": "odd",
+          "card": "bootleg-black-sapphire-show"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "different",
+      "printed": [
+        {
+          "text": "different",
+          "card": "afterparty-at-lizzie-s"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "not_shared",
+      "printed": [
+        {
+          "text": "not shared by",
+          "card": "gorilla-arms"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "fewer",
+      "printed": [
+        {
+          "text": "fewer",
+          "card": "take-control"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "differs",
+      "printed": [
+        {
+          "text": "differs",
+          "card": "dexter-deshawn-one-last-chance"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "up_to",
+      "printed": [
+        {
+          "text": "up to",
+          "card": "6th-street-recruits"
+        }
+      ],
+      "rule": "2.8",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "minimum",
+      "printed": [
+        {
+          "text": "to a minimum of",
+          "card": "alt-cunningham-soulkiller-architect"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    }
+  ]
+}

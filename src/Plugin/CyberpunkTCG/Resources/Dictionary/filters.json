@@ -1,0 +1,83 @@
+{
+  "version": "1.0",
+  "vocabulary": "filters",
+  "title": "Les propriétés qu'un filtre ou une condition compare",
+  "source": {
+    "document": "RULE_Cyberpunk_TCG_EN_2026.md",
+    "revision": "NOV 17, 2026",
+    "corpus": "Cards/cards.json"
+  },
+  "entries": [
+    {
+      "id": "cost",
+      "category": "property",
+      "printed": [
+        {
+          "text": "cost",
+          "card": "adam-smasher-ender-of-legends"
+        }
+      ],
+      "rule": "3.11",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "power",
+      "category": "property",
+      "printed": [
+        {
+          "text": "power",
+          "card": "appetite-for-destruction"
+        }
+      ],
+      "rule": "3.17",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "value",
+      "category": "property",
+      "printed": [
+        {
+          "text": "value",
+          "card": "alt-cunningham-mother-of-daemons"
+        },
+        {
+          "text": "values",
+          "card": "afterparty-at-lizzie-s"
+        }
+      ],
+      "rule": "6.3",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "street_cred",
+      "category": "property",
+      "printed": [
+        {
+          "text": "☆ (Street Cred)",
+          "card": "dexter-deshawn-one-last-chance"
+        }
+      ],
+      "rule": "11.2",
+      "defined": true,
+      "decisions": [
+        "0533"
+      ]
+    },
+    {
+      "id": "count",
+      "category": "property",
+      "printed": [
+        {
+          "text": "total number",
+          "card": "shattered-memories"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    }
+  ]
+}

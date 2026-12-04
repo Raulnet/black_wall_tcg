@@ -1,0 +1,198 @@
+{
+  "version": "1.0",
+  "vocabulary": "durations",
+  "title": "Les durées, les moments d'un déclencheur écrit en clair, et les fréquences",
+  "source": {
+    "document": "RULE_Cyberpunk_TCG_EN_2026.md",
+    "revision": "NOV 17, 2026",
+    "corpus": "Cards/cards.json"
+  },
+  "entries": [
+    {
+      "id": "this_turn",
+      "category": "duration",
+      "printed": [
+        {
+          "text": "this turn",
+          "card": "adam-smasher-ender-of-legends"
+        }
+      ],
+      "rule": "8.16.2",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "until_your_next_turn",
+      "category": "duration",
+      "printed": [
+        {
+          "text": "until your next turn",
+          "card": "chrome-fang"
+        }
+      ],
+      "rule": "8.6.2.1",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "turn_played",
+      "category": "duration",
+      "printed": [
+        {
+          "text": "the turn it's played",
+          "card": "adrenaline-converter"
+        },
+        {
+          "text": "the turn they're played",
+          "card": "maxtac-suppression-team"
+        }
+      ],
+      "rule": "11.3",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "during_your_turn",
+      "category": "duration",
+      "printed": [
+        {
+          "text": "during your turn",
+          "card": "panam-palmer-strength-through-family"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "next_turn",
+      "category": "duration",
+      "printed": [
+        {
+          "text": "next turn",
+          "card": "chrome-fang"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "while_attacking",
+      "category": "duration",
+      "printed": [
+        {
+          "text": "while attacking",
+          "card": "saburo-arasaka-stubborn-patriarch"
+        }
+      ],
+      "rule": "9.5",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "while_fighting",
+      "category": "duration",
+      "printed": [
+        {
+          "text": "while fighting",
+          "card": "meredith-stout-stone-cold-corpo"
+        }
+      ],
+      "rule": "11.4.2.1",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "end_of_this_turn",
+      "category": "duration",
+      "printed": [
+        {
+          "text": "at the end of this turn",
+          "card": "cyberpsychosis"
+        }
+      ],
+      "rule": "8.16.1",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "when",
+      "category": "timing",
+      "printed": [
+        {
+          "text": "when",
+          "card": "6th-street-recruits"
+        }
+      ],
+      "rule": "10.17",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "first_time_each_turn",
+      "category": "timing",
+      "printed": [
+        {
+          "text": "the first time",
+          "card": "gorilla-arms"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "next_time_this_turn",
+      "category": "timing",
+      "printed": [
+        {
+          "text": "the next time",
+          "card": "appetite-for-destruction"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "end_of_your_turn",
+      "category": "timing",
+      "printed": [
+        {
+          "text": "at the end of your turn",
+          "card": "delamain-cab"
+        }
+      ],
+      "rule": "8.16.1",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "start_of_your_turn",
+      "category": "timing",
+      "printed": [
+        {
+          "text": "at the start of your turn",
+          "card": "hanako-arasaka-daughter-of-the-emperor"
+        }
+      ],
+      "rule": "8.6.2.2",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "once",
+      "category": "frequency",
+      "printed": [
+        {
+          "text": "once",
+          "card": "arasaka-emergency-radioport"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    }
+  ]
+}

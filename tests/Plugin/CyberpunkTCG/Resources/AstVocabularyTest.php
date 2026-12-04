@@ -1,0 +1,189 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\CyberpunkTCG\Resources;
+
+use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchema;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * **The closed vocabularies of the Cyberpunk CardAst, held against the corpus that prints them, the rulebook they cite
+ * and the schema that enumerates them** (cyberpunk E2/2.1 T1).
+ *
+ * No term enters without a card that prints it: every printed form is looked up, word-bounded, in the English text of
+ * the witness card it names. No rule number is guessed: every cited number is a rule or a numbered subtitle of the
+ * tracked rulebook. The schema's enumerations are the dictionaries' ids, so neither can grow without the other.
+ */
+final class AstVocabularyTest extends TestCase
+{
+    private const ROOT = __DIR__.'/../../../..';
+    private const DICTIONARY = '/src/Plugin/CyberpunkTCG/Resources/Dictionary/';
+    private const SCHEMAS = '/src/Plugin/CyberpunkTCG/Resources/Schema/';
+    private const RULEBOOK = '/src/Plugin/CyberpunkTCG/document/RULE_Cyberpunk_TCG_EN_2026.md';
+    private const VOCABULARIES = ['verbs', 'targets', 'filters', 'durations', 'zones', 'comparisons'];
+
+    /** Which `$defs` enumeration of the CardAst schema each vocabulary (and category) fills. */
+    private const ENUMS = [
+        'verbs' => 'VerbId',
+        'targets:type' => 'TypeId',
+        'targets:player' => 'PlayerId',
+        'targets:allegiance' => 'AllegianceId',
+        'targets:state' => 'StateId',
+        'targets:color' => 'ColorId',
+        'targets:die' => 'DieId',
+        'filters:property' => 'PropertyId',
+        'comparisons' => 'ComparisonId',
+        'durations:duration' => 'DurationId',
+        'durations:timing' => 'TimingId',
+        'zones' => 'ZoneId',
+    ];
+
+    public function testTheSchemasUseOnlyTheKeywordsTheirValidatorChecks(): void
+    {
+        foreach (['CardAst', 'Vocabulary', 'Questions'] as $schema) {
+            self::assertSame([], CyberpunkJsonSchema::unsupportedKeywords(self::schema($schema)), $schema);
+        }
+    }
+
+    public function testEveryVocabularyValidatesItsSchema(): void
+    {
+        foreach (self::VOCABULARIES as $name) {
+            $document = self::json(self::DICTIONARY.$name.'.json');
+            self::assertSame([], CyberpunkJsonSchema::validate($document, self::schema('Vocabulary')), $name);
+            self::assertSame($name, $document['vocabulary']);
+        }
+    }
+
+    public function testEveryPrintedFormIsPrintedByItsWitnessCard(): void
+    {
+        $texts = self::corpusTexts();
+        foreach (self::entries() as $label => $entry) {
+            foreach ($entry['printed'] as $printed) {
+                self::assertArrayHasKey($printed['card'], $texts, $label);
+                self::assertMatchesRegularExpression(
+                    self::wordPattern($printed['text']),
+                    $texts[$printed['card']],
+                    $label.' : « '.$printed['text'].' » on '.$printed['card'],
+                );
+            }
+        }
+    }
+
+    public function testEveryCitedRuleIsARuleOrANumberedSubtitleOfTheTrackedRulebook(): void
+    {
+        $numbers = self::rulebookNumbers();
+        foreach (self::entries() as $label => $entry) {
+            self::assertSame($entry['rule'] !== null, $entry['defined'], $label);
+            if ($entry['rule'] !== null) {
+                self::assertContains($entry['rule'], $numbers, $label.' cites '.$entry['rule']);
+            }
+        }
+    }
+
+    public function testIdsAreUniqueWithinTheirCategory(): void
+    {
+        $keys = array_keys(self::entries());
+
+        self::assertSame($keys, array_values(array_unique($keys)));
+    }
+
+    public function testTheSchemaEnumerationsAreTheDictionaryIds(): void
+    {
+        $byField = [];
+        foreach (self::entries() as $label => $entry) {
+            [$vocabulary] = explode(':', $label);
+            $field = isset($entry['category']) ? $vocabulary.':'.$entry['category'] : $vocabulary;
+            $byField[$field][] = $entry['id'];
+        }
+        $defs = self::schema('CardAst')['$defs'];
+        foreach (self::ENUMS as $field => $def) {
+            self::assertSame($byField[$field] ?? [], $defs[$def]['enum'], $field.' ↔ '.$def);
+        }
+        self::assertSame(
+            $byField['durations:frequency'] ?? [],
+            $defs['Instruction']['properties']['frequency']['enum'],
+        );
+        $keywords = array_column(self::json(self::DICTIONARY.'keywords.json')['keywords'], 'id');
+        self::assertSame($keywords, $defs['KeywordId']['enum']);
+    }
+
+    public function testEveryCitedDecisionIsAnAdrOfTheRepository(): void
+    {
+        foreach (self::entries() as $label => $entry) {
+            foreach ($entry['decisions'] as $adr) {
+                self::assertNotSame([], glob(self::ROOT.'/docs/adr/'.$adr.'-*.md') ?: [], $label.' : ADR '.$adr);
+            }
+        }
+    }
+
+    public function testEveryRecordedQuestionIsPrintedByItsCard(): void
+    {
+        $document = self::json(self::DICTIONARY.'questions.json');
+        self::assertSame([], CyberpunkJsonSchema::validate($document, self::schema('Questions')));
+        $texts = self::corpusTexts();
+        $ids = array_column($document['questions'], 'id');
+        self::assertSame($ids, array_values(array_unique($ids)));
+        foreach ($document['questions'] as $question) {
+            self::assertStringContainsString($question['text'], $texts[$question['card']] ?? '', $question['id']);
+        }
+    }
+
+    /** @return array<string, array<string, mixed>> `verbs:draw`, `targets:state:ready` → the entry */
+    private static function entries(): array
+    {
+        $entries = [];
+        foreach (self::VOCABULARIES as $name) {
+            foreach (self::json(self::DICTIONARY.$name.'.json')['entries'] as $entry) {
+                $label = $name.(isset($entry['category']) ? ':'.$entry['category'] : '').':'.$entry['id'];
+                self::assertArrayNotHasKey($label, $entries, $label.' declared twice');
+                $entries[$label] = $entry;
+            }
+        }
+
+        return $entries;
+    }
+
+    /** A form that starts and ends with a word character is matched as a whole word; a symbol, as printed. */
+    private static function wordPattern(string $form): string
+    {
+        $quoted = preg_quote($form, '/');
+        if (preg_match('/^\w.*\w$|^\w$/u', $form) === 1) {
+            return '/(?<![\w-])'.$quoted.'(?![\w-])/iu';
+        }
+
+        return '/'.$quoted.'/iu';
+    }
+
+    /** @return list<string> every rule number and numbered subtitle of the tracked rulebook */
+    private static function rulebookNumbers(): array
+    {
+        $document = (string) file_get_contents(self::ROOT.self::RULEBOOK);
+        preg_match_all('/^(?:##### )?([0-9]+(?:\.[0-9]+)+) /m', $document, $matches);
+
+        return array_values(array_unique($matches[1]));
+    }
+
+    /** @return array<string, string> slug → English rules text, curly apostrophes read as straight ones */
+    private static function corpusTexts(): array
+    {
+        $texts = [];
+        foreach (self::json('/src/Plugin/CyberpunkTCG/Cards/cards.json')['cards'] as $card) {
+            $texts[$card['slug']] = str_replace('’', "'", (string) ($card['official_rules_text_en'] ?? ''));
+        }
+
+        return $texts;
+    }
+
+    /** @return array<string, mixed> */
+    private static function schema(string $name): array
+    {
+        return self::json(self::SCHEMAS.$name.'.schema.json');
+    }
+
+    /** @return array<string, mixed> */
+    private static function json(string $path): array
+    {
+        return json_decode((string) file_get_contents(self::ROOT.$path), true, 512, \JSON_THROW_ON_ERROR);
+    }
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cyberpunk/questions.schema.json",
+  "title": "Cyberpunk TCG — les doutes du compilateur, enregistrés",
+  "description": "Un texte de carte qui se lit de deux façons n'est pas tranché par le compilateur (cyberpunk E2/2.1) : la phrase est enregistrée ici avec sa carte et ses deux lectures, et le compilateur la garde en nœud `unparsed` qui porte l'identifiant de la question, jusqu'à ce qu'un ADR la tranche et que l'entrée soit retirée.",
+  "$comment": "Version 1.0. `text` est la phrase exacte de la carte, ponctuation comprise ; un test tient que chaque entrée est imprimée par sa carte.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "questions"],
+  "properties": {
+    "version": {"const": "1.0"},
+    "questions": {"type": "array", "items": {"$ref": "#/$defs/Question"}}
+  },
+  "$defs": {
+    "Question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "card", "text", "question", "readings"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^q[0-9]+$"},
+        "card": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+        "text": {"description": "La phrase de la carte, mot pour mot.", "type": "string", "minLength": 1},
+        "question": {"type": "string", "minLength": 1},
+        "readings": {"description": "Les deux lectures, A puis B.", "type": "array", "minItems": 2, "items": {"type": "string", "minLength": 1}}
+      }
+    }
+  }
+}

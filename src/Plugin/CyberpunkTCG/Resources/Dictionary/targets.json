@@ -1,0 +1,399 @@
+{
+  "version": "1.0",
+  "vocabulary": "targets",
+  "title": "Les cibles : types, joueurs, allégeance, états, couleurs et dés",
+  "source": {
+    "document": "RULE_Cyberpunk_TCG_EN_2026.md",
+    "revision": "NOV 17, 2026",
+    "corpus": "Cards/cards.json"
+  },
+  "entries": [
+    {
+      "id": "unit",
+      "category": "type",
+      "printed": [
+        {
+          "text": "unit",
+          "card": "6th-street-recruits"
+        },
+        {
+          "text": "units",
+          "card": "adam-smasher-metal-over-meat"
+        }
+      ],
+      "rule": "4.1",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "legend",
+      "category": "type",
+      "printed": [
+        {
+          "text": "legend",
+          "card": "adam-smasher-ender-of-legends"
+        },
+        {
+          "text": "legends",
+          "card": "goro-takemura-losing-his-way"
+        }
+      ],
+      "rule": "4.1",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "gear",
+      "category": "type",
+      "printed": [
+        {
+          "text": "gear",
+          "card": "detonate"
+        },
+        {
+          "text": "gears",
+          "card": "cyberpsychosis"
+        }
+      ],
+      "rule": "4.1",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "program",
+      "category": "type",
+      "printed": [
+        {
+          "text": "program",
+          "card": "alt-cunningham-soulkiller-architect"
+        },
+        {
+          "text": "programs",
+          "card": "maman-brigitte-spirit-of-death"
+        }
+      ],
+      "rule": "4.1",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "card",
+      "category": "type",
+      "printed": [
+        {
+          "text": "card",
+          "card": "bootleg-black-sapphire-show"
+        },
+        {
+          "text": "cards",
+          "card": "fool-on-the-hill"
+        }
+      ],
+      "rule": "3.1",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "gig",
+      "category": "type",
+      "printed": [
+        {
+          "text": "gig",
+          "card": "6th-street-recruits"
+        },
+        {
+          "text": "gigs",
+          "card": "adrenaline-converter"
+        }
+      ],
+      "rule": "6.1",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "eddie",
+      "category": "type",
+      "printed": [
+        {
+          "text": "eddie",
+          "card": "delamain-cab"
+        },
+        {
+          "text": "eddies",
+          "card": "dying-night-v-s-pistol"
+        }
+      ],
+      "rule": "5.8.1.2",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "value_pair",
+      "category": "type",
+      "printed": [
+        {
+          "text": "value-pair",
+          "card": "goro-takemura-vengeful-bodyguard"
+        }
+      ],
+      "rule": "6.6",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "card_type",
+      "category": "type",
+      "printed": [
+        {
+          "text": "card type",
+          "card": "misty-olszewski-mender-of-broken-spirits"
+        }
+      ],
+      "rule": "4.1",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "effect",
+      "category": "type",
+      "printed": [
+        {
+          "text": "effect",
+          "card": "dexter-deshawn-off-the-grid"
+        },
+        {
+          "text": "effects",
+          "card": "gunpoint-diplomacy"
+        }
+      ],
+      "rule": "10.1",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "player",
+      "category": "player",
+      "printed": [
+        {
+          "text": "player",
+          "card": "live-with-the-aftermath"
+        }
+      ],
+      "rule": "1.4",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "rival",
+      "category": "player",
+      "printed": [
+        {
+          "text": "rival",
+          "card": "adam-smasher-ender-of-legends"
+        },
+        {
+          "text": "rivals",
+          "card": "riot-shield"
+        }
+      ],
+      "rule": "1.4",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "friendly",
+      "category": "allegiance",
+      "printed": [
+        {
+          "text": "friendly",
+          "card": "6th-street-recruits"
+        }
+      ],
+      "rule": "1.7.2.1",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "rival",
+      "category": "allegiance",
+      "printed": [
+        {
+          "text": "rival",
+          "card": "adam-smasher-ender-of-legends"
+        }
+      ],
+      "rule": "1.7.2.2",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "ready",
+      "category": "state",
+      "printed": [
+        {
+          "text": "ready",
+          "card": "adam-smasher-ender-of-legends"
+        }
+      ],
+      "rule": "3.5",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "spent",
+      "category": "state",
+      "printed": [
+        {
+          "text": "spent",
+          "card": "alt-cunningham-mother-of-daemons"
+        }
+      ],
+      "rule": "3.6",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "equipped",
+      "category": "state",
+      "printed": [
+        {
+          "text": "equipped",
+          "card": "alt-cunningham-mother-of-daemons"
+        }
+      ],
+      "rule": "11.9.2",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "unequipped",
+      "category": "state",
+      "printed": [
+        {
+          "text": "unequipped",
+          "card": "maman-brigitte-spirit-of-death"
+        }
+      ],
+      "rule": "11.9.3",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "face_up",
+      "category": "state",
+      "printed": [
+        {
+          "text": "face-up",
+          "card": "adrenaline-converter"
+        }
+      ],
+      "rule": "3.3",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "face_down",
+      "category": "state",
+      "printed": [
+        {
+          "text": "face-down",
+          "card": "arasaka-emergency-radioport"
+        }
+      ],
+      "rule": "3.4",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "min",
+      "category": "state",
+      "printed": [
+        {
+          "text": "min",
+          "card": "alt-cunningham-soulkiller-architect"
+        }
+      ],
+      "rule": "6.3.1",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "max",
+      "category": "state",
+      "printed": [
+        {
+          "text": "max",
+          "card": "el-sombrero-n-la-venganza-lenta"
+        }
+      ],
+      "rule": "6.3.2",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "lowest_power",
+      "category": "state",
+      "printed": [
+        {
+          "text": "lowest-power",
+          "card": "les-e-le-mens"
+        }
+      ],
+      "rule": null,
+      "defined": false,
+      "decisions": []
+    },
+    {
+      "id": "blue",
+      "category": "color",
+      "printed": [
+        {
+          "text": "blue",
+          "card": "jackie-welles-pour-one-out-for-me"
+        }
+      ],
+      "rule": "3.20",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "d4",
+      "category": "die",
+      "printed": [
+        {
+          "text": "d4",
+          "card": "pyramid-song"
+        }
+      ],
+      "rule": "6.1.1",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "d6",
+      "category": "die",
+      "printed": [
+        {
+          "text": "d6",
+          "card": "6th-street-recruits"
+        }
+      ],
+      "rule": "6.1.1",
+      "defined": true,
+      "decisions": []
+    },
+    {
+      "id": "d20",
+      "category": "die",
+      "printed": [
+        {
+          "text": "d20",
+          "card": "kerry-eurodyne-axe-attitude-audience"
+        }
+      ],
+      "rule": "6.1.1",
+      "defined": true,
+      "decisions": []
+    }
+  ]
+}
