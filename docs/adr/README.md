@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**485 ADR.**
+**486 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -491,3 +491,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0546](0546-les-filtres-de-cards-pour-cyberpunk-un-selecteur-multiple-plutot-que-des-cases.md) | 2026-12-04 | acceptée | Les filtres de `/cards` pour Cyberpunk : enrichis par le corpus et l'AST, un sélecteur multiple plutôt que des cases à cocher |
 | [0547](0547-le-total-d-un-catalogue-de-cartes-suit-ce-que-le-filtre-regarde.md) | 2026-12-04 | acceptée | Le total d'un catalogue de cartes suit ce que le filtre regarde |
 | [0548](0548-une-carte-une-fois-par-la-meilleure-impression-qui-correspond-au-filtre.md) | 2026-12-04 | acceptée | Cyberpunk : une carte une fois, par la meilleure impression qui correspond au filtre |
+| [0549](0549-le-filtre-mot-clef-rend-les-cartes-qui-le-portent-un-effet-sur-un-mot-clef-se-filtre-dans-ce-que-fait-la-carte.md) | 2026-12-04 | acceptée | Cyberpunk : le filtre « mot-clef » rend les cartes qui le portent ; un effet sur un mot-clef se filtre dans « ce que fait la carte » |
