@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**481 ADR.**
+**482 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -487,3 +487,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0542](0542-chercher-des-regles-par-titre-de-sommaire-demande-toujours-le-chapitre.md) | 2026-12-04 | acceptée | Chercher des règles par titre de sommaire demande toujours le chapitre |
 | [0543](0543-gunpoint-diplomacy-une-permission-pour-la-prochaine-attaque.md) | 2026-12-04 | acceptée | Cyberpunk : « The next time this Unit attacks this turn, it may attack ready Units » est une permission |
 | [0544](0544-cyberpsychosis-seuls-un-vol-ou-un-combat-posterieurs-a-la-carte-comptent.md) | 2026-12-04 | acceptée | Cyberpunk : Cyberpsychosis, seuls un vol ou un combat postérieurs à la résolution de la carte comptent |
+| [0545](0545-caliber-the-card-est-la-carte-defaussee.md) | 2026-12-04 | acceptée | Cyberpunk : sur Caliber, « the card » est la carte défaussée |
