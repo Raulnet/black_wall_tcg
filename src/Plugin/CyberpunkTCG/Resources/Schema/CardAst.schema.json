@@ -3,7 +3,7 @@
   "$id": "cyberpunk/card-ast.schema.json",
   "title": "Cyberpunk TCG — le CardAst d'une carte",
   "description": "Ce que le compilateur du texte anglais (cyberpunk E2/2.1) produit pour UNE carte : ses lignes dans l'ordre imprimé, chacune rangée par le genre que le règlement lui donne (chapitre 10, et 4.10, 4.14, 11.26), et pour une capacité ses déclencheurs, son coût, sa condition et ses instructions. Chaque identifiant vient d'un vocabulaire fermé suivi (`Resources/Dictionary/`) ; ce que le compilateur ne lit pas reste un nœud `unparsed` qui porte le texte exact, jamais une instruction devinée.",
-  "$comment": "Version 1.1 (cyberpunk E2/2.3 : `costChanges` d'une capacité, `insteadOf` d'une instruction, `difference` d'une condition ; `effects` peut être vide quand `costChanges` porte la ligne). Version 1.0 : cyberpunk E2/2.1. Les énumérations de verbes, cibles, filtres, durées, zones, comparaisons et mots-clefs sont celles des dictionnaires suivis ; un test tient qu'elles coïncident. Une liste dans une cible (types, états, tags) se lit comme une alternative, et une restriction vaut pour toutes ses entrées (10.1.5).",
+  "$comment": "Version 1.1 (cyberpunk E2/2.3 : `costChanges` d'une capacité, `insteadOf` d'une instruction, `difference` d'une condition ; `le_ref` fondu dans `le`, et `fewer`, `differs`, `up_to`, `minimum` retirés des comparaisons ; `effects` peut être vide quand `costChanges` porte la ligne). Version 1.0 : cyberpunk E2/2.1. Les énumérations de verbes, cibles, filtres, durées, zones, comparaisons et mots-clefs sont celles des dictionnaires suivis ; un test tient qu'elles coïncident. Une liste dans une cible (types, états, tags) se lit comme une alternative, et une restriction vaut pour toutes ses entrées (10.1.5).",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "computedFrom", "card", "text", "status", "lines"],
@@ -350,7 +350,7 @@
     "DieId": {"enum": ["d4", "d6", "d20"]},
     "PropertyId": {"enum": ["cost", "power", "value", "street_cred", "count"]},
     "ComparisonId": {
-      "enum": ["le", "ge", "lt", "gt", "eq", "le_ref", "even", "odd", "different", "not_shared", "fewer", "differs", "up_to", "minimum"]
+      "enum": ["le", "ge", "lt", "gt", "eq", "even", "odd", "different", "not_shared"]
     },
     "DurationId": {
       "enum": ["this_turn", "until_your_next_turn", "turn_played", "during_your_turn", "next_turn", "end_of_this_turn"]

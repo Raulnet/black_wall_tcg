@@ -136,6 +136,11 @@ de `keywords.json` dont la forme imprimée est entre accolades
 `€$` y sont déclarés sans être des mots-clefs de tête de ligne, et `+` y est une notation de valeur, lue en bonus
 (`+N`) ou en comparaison `ge` (`N+`) ([fiche 1.3](../../../../../docs/tasks/cyberpunk/E2-compilateur/1.3-les-eddies-au-dictionnaire-le-signe-plus-en-notation.md)).
 
+**Une entrée, un sens** : deux formes imprimées d'un même sens sont deux `printed` d'une seule entrée (`le` lit « or
+less » comme « equal to or less than »), et un sens que le CardAst dit par un autre champ (`amount.fewer`,
+`amount.upTo`, `minimum`, `difference`) n'est pas une entrée du vocabulaire ; un test tient que chaque comparaison
+déclarée est lue sur une carte.
+
 **Aucun terme n'entre sans une carte qui l'imprime** : chaque forme imprimée nomme sa carte témoin, et un test la relit
 dans le corpus. **Un numéro de règle n'est jamais deviné** : chaque entrée cite la règle ou le sous-titre qui définit
 le terme, lu dans `document/RULE_Cyberpunk_TCG_EN_2026.md`, ou porte `rule: null` et `defined: false` ; un test tient

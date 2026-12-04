@@ -14,6 +14,10 @@
         {
           "text": "or less",
           "card": "bonnie-and-clyde"
+        },
+        {
+          "text": "equal to or less than",
+          "card": "over-the-edge"
         }
       ],
       "rule": null,
@@ -97,18 +101,6 @@
       "decisions": []
     },
     {
-      "id": "le_ref",
-      "printed": [
-        {
-          "text": "equal to or less than",
-          "card": "over-the-edge"
-        }
-      ],
-      "rule": null,
-      "defined": false,
-      "decisions": []
-    },
-    {
       "id": "even",
       "printed": [
         {
@@ -150,54 +142,6 @@
         {
           "text": "not shared by",
           "card": "gorilla-arms"
-        }
-      ],
-      "rule": null,
-      "defined": false,
-      "decisions": []
-    },
-    {
-      "id": "fewer",
-      "printed": [
-        {
-          "text": "fewer",
-          "card": "take-control"
-        }
-      ],
-      "rule": null,
-      "defined": false,
-      "decisions": []
-    },
-    {
-      "id": "differs",
-      "printed": [
-        {
-          "text": "differs",
-          "card": "dexter-deshawn-one-last-chance"
-        }
-      ],
-      "rule": null,
-      "defined": false,
-      "decisions": []
-    },
-    {
-      "id": "up_to",
-      "printed": [
-        {
-          "text": "up to",
-          "card": "6th-street-recruits"
-        }
-      ],
-      "rule": "2.8",
-      "defined": true,
-      "decisions": []
-    },
-    {
-      "id": "minimum",
-      "printed": [
-        {
-          "text": "to a minimum of",
-          "card": "alt-cunningham-soulkiller-architect"
         }
       ],
       "rule": null,

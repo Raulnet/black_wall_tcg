@@ -241,6 +241,27 @@ final class CardAstReviewedFormsTest extends TestCase
         self::assertSame('q5', $cyberpsychosis[1]['question']);
     }
 
+    /**
+     * One meaning per entry, and a card that prints it: every comparison of the vocabulary is read on at least one
+     * card of the corpus (`le_ref` was `le` ; `fewer`, `up_to`, `minimum`, `differs` were said by other fields).
+     */
+    public function testEveryComparisonOfTheVocabularyIsReadOnACard(): void
+    {
+        $path = self::ROOT.'/'.CyberpunkAstVocabulary::DIRECTORY.'/comparisons.json';
+        $declared = array_column(json_decode((string) file_get_contents($path), true)['entries'], 'id');
+        $read = [];
+        foreach ((new CyberpunkAstRun(self::ROOT, new CyberpunkAstCorpus()))->compile() as ['artifact' => $artifact]) {
+            array_walk_recursive($artifact, static function (mixed $value, int|string $key) use (&$read): void {
+                if ($key === 'comparison' && \is_string($value)) {
+                    $read[$value] = true;
+                }
+            });
+        }
+
+        self::assertSame([], array_values(array_diff($declared, array_keys($read))));
+        self::assertSame([], array_values(array_diff(array_keys($read), $declared)));
+    }
+
     /** The schema lets `effects` be empty; the compiler leaves it so only when `costChanges` carries the line. */
     public function testAnAbilityWithoutEffectsSaysACostInTheCorpus(): void
     {
