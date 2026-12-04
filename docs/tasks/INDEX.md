@@ -6,7 +6,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 
 | Étape | Objectif | Tasks | README |
 |---|---|---|---|
-| E0 | le règlement officiel de Cyberpunk TCG est chargé en base par `cyberpunk:rules:import` (câblé dans `make db`), une ligne par numéro, et se consulte par `/rules` et par l'API comme celui de Riftbound et de One Piece. | 5/6 | [README](cyberpunk/E0-reglement/README.md) |
+| E0 | le règlement officiel de Cyberpunk TCG est chargé en base par `cyberpunk:rules:import` (câblé dans `make db`), une ligne par numéro, et se consulte par `/rules` et par l'API comme celui de Riftbound et de One Piece. | 6/6 | [README](cyberpunk/E0-reglement/README.md) |
 | E1 | chaque carte de Cyberpunk TCG est une ligne `cards` et sa ligne de plugin (CTI), rattachée à son Set, avec son image, importée de façon idempotente par `make db`. | 6/6 | [README](cyberpunk/E1-corpus/README.md) |
 | E2 | le texte de règle anglais de chaque carte de Cyberpunk TCG est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné, écrit pour ce jeu. | 6/6 | [README](cyberpunk/E2-compilateur/README.md) |
 | E3 | le designer dispose de la liste complète des gestes du plateau de Cyberpunk TCG à animer, avant qu'un plateau ne soit monté. | 1/1 | [README](cyberpunk/E3-plateau/README.md) |
@@ -17,7 +17,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [2.1](cyberpunk/E0-reglement/2.1-cyberpunkrulebookparser.md) — `CyberpunkRulebookParser` · V2
 - [x] [2.2](cyberpunk/E0-reglement/2.2-cyberpunkrulereferenceextractor.md) — `CyberpunkRuleReferenceExtractor` · V2
 - [x] [3.1](cyberpunk/E0-reglement/3.1-game-rules-porte-le-titre-de-sommaire-d-une-regle.md) — `game_rules` porte le titre de sommaire d'une règle · V3
-- [ ] [3.2](cyberpunk/E0-reglement/3.2-chercher-par-titre-de-sommaire-demande-le-chapitre.md) — Chercher par titre de sommaire demande le chapitre · V3
+- [x] [3.2](cyberpunk/E0-reglement/3.2-chercher-par-titre-de-sommaire-demande-le-chapitre.md) — Chercher par titre de sommaire demande le chapitre · V3
 - [x] [4.1](cyberpunk/E0-reglement/4.1-cyberpunk-rules-import-rebranche-dans-make-db.md) — `cyberpunk:rules:import` rebranché dans `make db` · V4
 
 ### Cyberpunk — E1 : Corpus
