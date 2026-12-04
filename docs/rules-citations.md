@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 982 |
 | Fichiers citants | 1 788 |
 | Citations vers un numéro **inexistant** | 2 956 |
-| Candidats que la grammaire ne classe pas | 18 810 |
+| Candidats que la grammaire ne classe pas | 18 822 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 39 647 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 15 115 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 11 946 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 8 186 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 7 086 | une date `AAAA-MM-JJ` |
+| carte | 39 686 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 15 240 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| millier | 11 954 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 8 194 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 7 087 | une date `AAAA-MM-JJ` |
 | unite | 349 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 113 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 97 | un pourcentage |
@@ -5069,10 +5069,10 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 416 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 418 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 418 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 425 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 425 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 425 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 427 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
+| 423 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 425 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 425 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 432 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 432 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 432 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 434 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
