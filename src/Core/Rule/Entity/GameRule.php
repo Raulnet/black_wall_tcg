@@ -135,6 +135,18 @@ class GameRule
     private array $incomingRefs = [];
 
     /**
+     * The unnumbered table-of-contents titles this rule cites, in reading order — each the pair (section, title)
+     * the rows under it carry, with the citation as printed (ADR 0535). Only what the importer resolved.
+     *
+     * Nullable, and null rather than an empty list when the rule cites none: every rulebook whose titles are all
+     * numbered keeps the column empty.
+     *
+     * @var list<array{section: string, heading: string, citation: string}>|null
+     */
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $headingRefs = null;
+
+    /**
      * @var Collection<int, GameRuleText>
      */
     #[ORM\OneToMany(targetEntity: GameRuleText::class, mappedBy: 'rule', cascade: ['persist'], orphanRemoval: true)]
@@ -158,6 +170,24 @@ class GameRule
     public function setGame(Game $game): static
     {
         $this->game = $game;
+
+        return $this;
+    }
+
+    /**
+     * @return list<array{section: string, heading: string, citation: string}>
+     */
+    public function getHeadingRefs(): array
+    {
+        return $this->headingRefs ?? [];
+    }
+
+    /**
+     * @param list<array{section: string, heading: string, citation: string}> $headingRefs
+     */
+    public function setHeadingRefs(array $headingRefs): static
+    {
+        $this->headingRefs = $headingRefs === [] ? null : $headingRefs;
 
         return $this;
     }

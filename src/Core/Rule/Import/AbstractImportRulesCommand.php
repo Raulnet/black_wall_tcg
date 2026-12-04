@@ -188,6 +188,14 @@ abstract class AbstractImportRulesCommand extends Command
             count($report->danglingReferences),
         ));
 
+        // Printed only when there are some: a rulebook whose titles are all numbered has no such citation to count.
+        if ($report->headingReferencesResolved > 0) {
+            $io->writeln(sprintf(
+                ' %d citation(s) of an unnumbered title resolved to their section and title.',
+                $report->headingReferencesResolved,
+            ));
+        }
+
         // The revision the document declares. Printed for every locale — a translation says
         // which revision IT translates, even though only the reference one writes the column.
         $io->writeln($report->version === null

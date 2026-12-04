@@ -22,8 +22,8 @@ use App\Core\Rule\Entity\RuleKind;
  * nothing else is forgiven, neither a plural nor `&` for `and`. A number
  * and a name that disagree do not resolve, since choosing either would be guessing.
  *
- * **A subtitle with no number is found but designates no row** (ADR 0530; reading A of cyberpunk E0/2.2): the
- * reference comes back unresolved with `SUBTITLE_WITH_NO_NUMBER`, and the index of the document stays its resolution.
+ * **A subtitle with no number is found but designates no row** (ADR 0530): the reference comes back with
+ * `SUBTITLE_WITH_NO_NUMBER`, no number, and the chapter and printed title it leads to (ADR 0535).
  */
 final class CyberpunkRuleTargets
 {
@@ -34,11 +34,13 @@ final class CyberpunkRuleTargets
      * @param array<string, array{title: string, chapter: bool}> $numbers row number → normalised title
      * @param array<string, string> $chapters normalised title → chapter row number
      * @param array<string, array<string, string|null>> $subtitles chapter → title → number, first wins
+     * @param array<string, array<string, string>> $printed chapter → title → the title as printed, first wins
      */
     private function __construct(
         private readonly array $numbers,
         private readonly array $chapters,
         private readonly array $subtitles,
+        private readonly array $printed,
     ) {
     }
 
@@ -54,6 +56,7 @@ final class CyberpunkRuleTargets
         }
 
         $subtitles = [];
+        $printed = [];
         foreach ($reading->subtitles as $subtitle) {
             $title = self::normalise($subtitle->title);
             if ($subtitle->number !== null) {
@@ -61,10 +64,11 @@ final class CyberpunkRuleTargets
             }
             if ($subtitle->chapter !== null && !array_key_exists($title, $subtitles[$subtitle->chapter] ?? [])) {
                 $subtitles[$subtitle->chapter][$title] = $subtitle->number;
+                $printed[$subtitle->chapter][$title] = $subtitle->title;
             }
         }
 
-        return new self($numbers, $chapters, $subtitles);
+        return new self($numbers, $chapters, $subtitles, $printed);
     }
 
     /**
@@ -124,15 +128,15 @@ final class CyberpunkRuleTargets
         }
 
         $found = [];
-        foreach ($this->subtitles as $titles) {
+        foreach ($this->subtitles as $chapter => $titles) {
             if (array_key_exists($name, $titles)) {
-                $found[] = $titles[$name];
+                $found[] = (string) $chapter;
             }
         }
 
         return match (count($found)) {
             0 => new CyberpunkRuleReference($target, null, CyberpunkRuleReference::NO_SUCH_TITLE),
-            1 => $this->subtitle($target, $found[0]),
+            1 => $this->subtitle($target, $found[0], $name),
             default => new CyberpunkRuleReference($target, null, CyberpunkRuleReference::SEVERAL_TITLES),
         };
     }
@@ -144,21 +148,33 @@ final class CyberpunkRuleTargets
      */
     private function within(string $target, string $chapter, array $segments): CyberpunkRuleReference
     {
-        $number = null;
+        $title = null;
         foreach ($segments as $segment) {
             if (!array_key_exists($segment, $this->subtitles[$chapter] ?? [])) {
                 return new CyberpunkRuleReference($target, null, CyberpunkRuleReference::NO_SUCH_SUBTITLE);
             }
-            $number = $this->subtitles[$chapter][$segment];
+            $title = $segment;
         }
 
-        return $this->subtitle($target, $number);
+        return $this->subtitle($target, $chapter, (string) $title);
     }
 
-    private function subtitle(string $target, ?string $number): CyberpunkRuleReference
+    /**
+     * A subtitle found in its chapter: its row when it is numbered, otherwise the table-of-contents title itself —
+     * its chapter and its title as printed (ADR 0535), never a row chosen in its place.
+     */
+    private function subtitle(string $target, string $chapter, string $title): CyberpunkRuleReference
     {
+        $number = $this->subtitles[$chapter][$title] ?? null;
+
         return $number === null
-            ? new CyberpunkRuleReference($target, null, CyberpunkRuleReference::SUBTITLE_WITH_NO_NUMBER)
+            ? new CyberpunkRuleReference(
+                $target,
+                null,
+                CyberpunkRuleReference::SUBTITLE_WITH_NO_NUMBER,
+                $chapter,
+                $this->printed[$chapter][$title] ?? $title,
+            )
             : new CyberpunkRuleReference($target, $number);
     }
 

@@ -99,6 +99,7 @@ final class RulebookImporter
 
         if ($reference) {
             $this->applyReferences($references, $parsed->rules, $known, $report);
+            $this->applyHeadingReferences($references, $parsed->rules, $known, $report);
         }
 
         $this->prune($known, $seen, $locale, $reference, $report);
@@ -197,6 +198,55 @@ final class RulebookImporter
 
         foreach ($known as $index => $rule) {
             $rule->setIncomingRefs(array_values(array_unique($incoming[$index] ?? [])));
+        }
+    }
+
+    /**
+     * The citations of an unnumbered table-of-contents title (ADR 0535), when the extractor reads any.
+     *
+     * A title resolves when a row of the cited section carries it (`ParsedRule::$heading`, ADR 0531) — the pair,
+     * never the title alone, since one title may open two sections. Unresolved, it is reported dangling with its
+     * printed citation, like a number no row carries. Written on every reference import, an empty list included, so
+     * a citation the document no longer prints leaves.
+     *
+     * @param list<ParsedRule> $entries
+     * @param array<string, GameRule> $known
+     */
+    private function applyHeadingReferences(
+        RuleReferenceExtractorInterface $references,
+        array $entries,
+        array $known,
+        RulebookImportReport $report,
+    ): void {
+        $titles = [];
+        foreach ($entries as $entry) {
+            if ($entry->heading !== null && $entry->sectionIndex !== null) {
+                $titles[$entry->sectionIndex][$entry->heading] = true;
+            }
+        }
+
+        foreach ($entries as $entry) {
+            $resolved = [];
+            $cited = $references instanceof RuleHeadingReferenceExtractorInterface
+                ? $references->extractHeadings($entry->text)
+                : [];
+
+            foreach ($cited as $target) {
+                if (!isset($titles[$target->sectionIndex][$target->heading])) {
+                    $report->danglingReferences[] = ['from' => $entry->ruleIndex, 'to' => $target->citation];
+
+                    continue;
+                }
+
+                $resolved[] = [
+                    'section' => $target->sectionIndex,
+                    'heading' => $target->heading,
+                    'citation' => $target->citation,
+                ];
+                ++$report->headingReferencesResolved;
+            }
+
+            $known[$entry->ruleIndex]->setHeadingRefs($resolved);
         }
     }
 

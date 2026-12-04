@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Service\RuleImport;
 
-use App\Core\Rule\Import\RuleReferenceExtractorInterface;
+use App\Core\Rule\Import\RuleHeadingReference;
+use App\Core\Rule\Import\RuleHeadingReferenceExtractorInterface;
 
 /**
  * Finds the rows a Cyberpunk TCG Comprehensive Rules entry cites (ADR 0181) — revision « NOV 17, 2026 ».
@@ -15,8 +16,8 @@ use App\Core\Rule\Import\RuleReferenceExtractorInterface;
  * ```
  * See 11.8 Draw.                              37×  a numbered subtitle → the row `11.8`
  * See 10 EFFECTS.                             10×  a chapter → the Section row `10`
- * See 4 CARD TYPES > Gears.                   21×  a subtitle with no number of that chapter → no row
- * See Ending an Attack.                        2×  a subtitle with no number, by its name → no row
+ * See 4 CARD TYPES > Gears.                   21×  a subtitle with no number of that chapter → its title
+ * See Ending an Attack.                        2×  a subtitle with no number, by its name → its title
  * See 11.11 Pay and 11.20 X €$.                    split on an `and` followed by a number: two citations
  * ```
  *
@@ -25,13 +26,15 @@ use App\Core\Rule\Import\RuleReferenceExtractorInterface;
  * document it extracts from (`forDocument()`): the titles are the document's, never a list written here.
  *
  * **What `extract()` returns**: the row number of a resolved citation, exactly as `CyberpunkRulebookParser` writes a
- * `ruleIndex`; and, for a citation that designates no row, the citation AS PRINTED (`4 CARD TYPES > Gears`). No row
- * carries that string, so `RulebookImporter` reports it dangling with its text and never stores it as a link: nothing
- * is guessed and nothing is dropped in silence. The 23 citations of a subtitle with no number take that path
- * (reading A of cyberpunk E0/2.2, ADR 0530) — measured in
- * `docs/tasks/cyberpunk/E0-reglement/2.2-cyberpunkrulereferenceextractor.md#mesures`. `references()` gives the reason.
+ * `ruleIndex`; and, for a citation that designates nothing, the citation AS PRINTED. No row carries that string, so
+ * `RulebookImporter` reports it dangling with its text and never stores it as a link: nothing is guessed and nothing
+ * is dropped in silence. **What `extractHeadings()` returns**: the 23 citations of a subtitle with no number, each as
+ * its chapter and its printed title — the table-of-contents title the citation leads to (ADR 0535), which the
+ * importer resolves against the `heading` of the rows (ADR 0531). Measured in
+ * `docs/tasks/cyberpunk/E0-reglement/4.1-cyberpunk-rules-import-rebranche-dans-make-db.md#mesures`;
+ * `references()` gives the reason.
  */
-final class CyberpunkRuleReferenceExtractor implements RuleReferenceExtractorInterface
+final class CyberpunkRuleReferenceExtractor implements RuleHeadingReferenceExtractorInterface
 {
     /**
      * `See`, then the target up to the first dot that is not INSIDE a number (`11.8`) — a title may carry commas
@@ -53,16 +56,39 @@ final class CyberpunkRuleReferenceExtractor implements RuleReferenceExtractorInt
     }
 
     /**
-     * Cited rows in reading order, without duplicates; an unresolved citation as printed.
+     * Cited rows in reading order, without duplicates; a citation that designates nothing as printed. A citation of
+     * a subtitle with no number is not here: `extractHeadings()` returns it.
      *
      * @return list<string>
      */
     public function extract(string $text): array
     {
+        $references = array_filter(
+            $this->references($text),
+            static fn (CyberpunkRuleReference $reference): bool => $reference->heading === null,
+        );
+
         return array_values(array_unique(array_map(
             static fn (CyberpunkRuleReference $reference): string => $reference->number ?? $reference->citation,
-            $this->references($text),
+            $references,
         )));
+    }
+
+    /**
+     * The citations of a subtitle with no number, in reading order: the chapter and the printed title they lead to.
+     *
+     * @return list<RuleHeadingReference>
+     */
+    public function extractHeadings(string $text): array
+    {
+        $headings = [];
+        foreach ($this->references($text) as $reference) {
+            if ($reference->chapter !== null && $reference->heading !== null) {
+                $headings[] = new RuleHeadingReference($reference->chapter, $reference->heading, $reference->citation);
+            }
+        }
+
+        return $headings;
     }
 
     /**

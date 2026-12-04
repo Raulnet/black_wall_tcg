@@ -35,6 +35,9 @@ final class RulebookImportReport
     /** Cross-references that resolved to a rule of this game. */
     public int $referencesResolved = 0;
 
+    /** Citations of an unnumbered table-of-contents title that resolved to a section and a title (ADR 0535). */
+    public int $headingReferencesResolved = 0;
+
     /**
      * Cited numbers matching no rule in the corpus.
      *

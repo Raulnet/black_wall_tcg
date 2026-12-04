@@ -138,10 +138,32 @@ final class CyberpunkRuleReferenceExtractorTest extends TestCase
     public function test_extract_returns_the_row_or_the_citation_as_printed_once_each(): void
     {
         self::assertSame(
-            ['11.8', '4 CARD TYPES > Gears', '11.8 Pay'],
+            ['11.8', '11.8 Pay'],
             $this->excerpt()->extract('See 11.8 Draw. See 4 CARD TYPES > Gears. See 11.8 Draw. See 11.8 Pay.'),
         );
         self::assertSame([], $this->excerpt()->extract('No citation here.'));
+    }
+
+    /**
+     * ADR 0535: a subtitle with no number leads to its table-of-contents title — the chapter it is printed in and its
+     * title AS PRINTED, by a path or by its name alone; `GENERAL`, printed in two chapters, is never guessed.
+     */
+    public function test_extract_headings_returns_the_chapter_and_the_printed_title(): void
+    {
+        $headings = $this->excerpt()->extractHeadings(
+            'See 4 CARD TYPES > Gears. See 11.8 Draw. See Ending an Attack. See 9 ATTACK, FIGHT, AND STEAL > General.'
+            . ' See General.',
+        );
+
+        self::assertSame(
+            [
+                ['4', 'GEARS', '4 CARD TYPES > Gears'],
+                ['9', 'ENDING AN ATTACK', 'Ending an Attack'],
+                ['9', 'GENERAL', '9 ATTACK, FIGHT, AND STEAL > General'],
+            ],
+            array_map(static fn ($h): array => [$h->sectionIndex, $h->heading, $h->citation], $headings),
+        );
+        self::assertSame(['General'], $this->excerpt()->extract('See General.'));
     }
 
     /**
@@ -179,10 +201,11 @@ final class CyberpunkRuleReferenceExtractorTest extends TestCase
     }
 
     /**
-     * What the importer will see: every resolved number names a row of the document, every unresolved citation
-     * names none, and no rule cites itself.
+     * What the importer will see: every number names a row of the document, no rule cites itself, and the 23
+     * citations of a subtitle with no number come as a chapter and a title some row of that chapter carries
+     * (ADR 0531, ADR 0535) — none left dangling.
      */
-    public function test_extract_on_the_real_rulebook_feeds_the_importer_47_links_and_23_dangling(): void
+    public function test_extract_on_the_real_rulebook_feeds_the_importer_47_links_and_23_titles(): void
     {
         $contents = (string) file_get_contents(dirname(__DIR__, 5) . self::DOCUMENT);
         $parser = new CyberpunkRulebookParser();
@@ -199,7 +222,23 @@ final class CyberpunkRuleReferenceExtractorTest extends TestCase
             }
         }
 
-        self::assertSame([47, 23, 10], [$resolved, $dangling, $sections]);
+        self::assertSame([47, 0, 10], [$resolved, $dangling, $sections]);
+
+        $titles = [];
+        foreach ($rules as $rule) {
+            if ($rule->heading !== null && $rule->sectionIndex !== null) {
+                $titles[$rule->sectionIndex . ' > ' . $rule->heading] = true;
+            }
+        }
+        $cited = [];
+        foreach ($rules as $rule) {
+            foreach ($extractor->extractHeadings($rule->text) as $heading) {
+                $cited[] = $heading->sectionIndex . ' > ' . $heading->heading;
+            }
+        }
+
+        self::assertCount(23, $cited);
+        self::assertSame([], array_values(array_filter($cited, static fn (string $key): bool => !isset($titles[$key]))));
     }
 
     /**
