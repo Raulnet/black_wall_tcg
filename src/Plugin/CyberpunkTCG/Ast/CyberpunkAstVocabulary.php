@@ -13,6 +13,8 @@ namespace App\Plugin\CyberpunkTCG\Ast;
 final readonly class CyberpunkAstVocabulary
 {
     public const DIRECTORY = 'src/Plugin/CyberpunkTCG/Resources/Dictionary';
+    /** The genre of a dictionary entry that is not a term between braces (`keywords.json`, version 1.1). */
+    public const GENERAL_TERM = 'general_term';
     private const FILES = ['verbs', 'targets', 'filters', 'durations', 'zones', 'comparisons'];
 
     /**
@@ -115,6 +117,9 @@ final readonly class CyberpunkAstVocabulary
     }
 
     /**
+     * The braced terms only: an entry of genre `general_term` (`☆`, 11.2, ADR 0533) is a property the compiler reads
+     * through the `filters` vocabulary, never a keyword at the head of a line.
+     *
      * @param array<string, mixed> $document
      *
      * @return array<string, string>
@@ -123,6 +128,9 @@ final readonly class CyberpunkAstVocabulary
     {
         $forms = [];
         foreach (self::list($document['keywords'] ?? null) as $keyword) {
+            if (($keyword['genre'] ?? null) === self::GENERAL_TERM) {
+                continue;
+            }
             $forms[(string) $keyword['printed']] = (string) $keyword['id'];
             foreach (self::list($keyword['variants'] ?? null) as $variant) {
                 $forms[(string) $variant['printed']] = (string) $keyword['id'];

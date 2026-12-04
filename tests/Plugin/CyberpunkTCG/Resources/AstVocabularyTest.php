@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\CyberpunkTCG\Resources;
 
+use App\Plugin\CyberpunkTCG\Ast\CyberpunkAstVocabulary;
 use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchema;
 use PHPUnit\Framework\TestCase;
 
@@ -105,8 +106,34 @@ final class AstVocabularyTest extends TestCase
             $byField['durations:frequency'] ?? [],
             $defs['Instruction']['properties']['frequency']['enum'],
         );
-        $keywords = array_column(self::json(self::DICTIONARY.'keywords.json')['keywords'], 'id');
-        self::assertSame($keywords, $defs['KeywordId']['enum']);
+        $braced = array_filter(
+            self::json(self::DICTIONARY.'keywords.json')['keywords'],
+            static fn (array $keyword): bool => $keyword['genre'] !== CyberpunkAstVocabulary::GENERAL_TERM,
+        );
+        self::assertSame(array_column(array_values($braced), 'id'), $defs['KeywordId']['enum']);
+    }
+
+    /**
+     * A general term of the keyword dictionary (`☆`, ADR 0533) is the `filters` property the compiler reads: the same
+     * identifier, its printed form being the symbol followed by its reminder, so that renaming either side is red.
+     */
+    public function testEveryGeneralTermIsTheFilterPropertyTheCompilerReads(): void
+    {
+        $vocabulary = CyberpunkAstVocabulary::fromDirectory(self::ROOT.'/'.CyberpunkAstVocabulary::DIRECTORY);
+        $terms = array_filter(
+            self::json(self::DICTIONARY.'keywords.json')['keywords'],
+            static fn (array $keyword): bool => $keyword['genre'] === CyberpunkAstVocabulary::GENERAL_TERM,
+        );
+        self::assertNotSame([], $terms);
+        foreach ($terms as $term) {
+            self::assertNotSame([], $term['reminders'], $term['id']);
+            foreach ($term['reminders'] as $reminder) {
+                $printed = $term['printed'].' ('.$reminder['text'].')';
+                self::assertSame($term['id'], $vocabulary->idFor('filters:property', $printed), $printed);
+            }
+            self::assertNull($vocabulary->keyword($term['printed']), $term['id'].' is not a braced keyword');
+        }
+        self::assertSame('spend', $vocabulary->keyword('{Spend}:'));
     }
 
     public function testEveryCitedDecisionIsAnAdrOfTheRepository(): void
