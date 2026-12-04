@@ -16,7 +16,10 @@
 #   - **pas d'`impact`** : rien ne cite un numéro, donc rien à croiser avec un diff ;
 #   - **une conversion** (`convert-rulebook.py`, depuis la révision « NOV 17, 2026 ») : le PDF suivi
 #     est la source, le markdown en DÉRIVE. Elle lit le PDF par `pdftotext` et `pdfinfo` (poppler,
-#     sur l'hôte) ; sans eux, elle est sautée et le dit, les deux autres dérivés restant vérifiés.
+#     sur l'hôte) ; sans eux, elle est sautée et le dit, les deux autres dérivés restant vérifiés ;
+#   - **la FAQ officielle** (`convert-faq.py`, `index-faq.py`, cyberpunk E0/1.2) : son PDF suivi est
+#     converti par la même voie, et son index rattache chaque section de carte au corpus suivi
+#     (`Cards/cards.json`) — un corpus qui change de nom de carte fait donc rougir l'index.
 #
 # Les chemins y sont relatifs à la RACINE du dépôt : `make -f` ne change pas de répertoire.
 .PHONY: rules-index rules-check
@@ -26,6 +29,10 @@ CYBERPUNK_RULEBOOK ?= src/Plugin/CyberpunkTCG/document/RULE_Cyberpunk_TCG_EN_202
 CYBERPUNK_RULES_INDEX ?= src/Plugin/CyberpunkTCG/document/RULES_INDEX.md
 CYBERPUNK_RULES_INDEX_TITLE ?= Index du règlement Cyberpunk TCG
 CYBERPUNK_RULES_SECTIONS ?= src/Plugin/CyberpunkTCG/document/sections
+CYBERPUNK_FAQ_PDF ?= src/Plugin/CyberpunkTCG/document/FAQ_Cyberpunk_TCG_EN_2026-11-09.pdf
+CYBERPUNK_FAQ ?= src/Plugin/CyberpunkTCG/document/FAQ_Cyberpunk_TCG_EN.md
+CYBERPUNK_FAQ_INDEX ?= src/Plugin/CyberpunkTCG/document/FAQ_INDEX.md
+CYBERPUNK_CARDS ?= src/Plugin/CyberpunkTCG/Cards/cards.json
 CYBERPUNK_POPPLER := $(and $(shell command -v pdftotext 2>/dev/null),$(shell command -v pdfinfo 2>/dev/null))
 
 ## rules-index: Convert the PDF, then regenerate the index and the per-chapter split
@@ -39,11 +46,14 @@ ifeq ($(CYBERPUNK_POPPLER),)
 else
 	@python3 tools/rules/cyberpunk/convert-rulebook.py $(CYBERPUNK_RULEBOOK_PDF) \
 		--output $(CYBERPUNK_RULEBOOK) --write
+	@python3 tools/rules/cyberpunk/convert-faq.py $(CYBERPUNK_FAQ_PDF) --output $(CYBERPUNK_FAQ) --write
 endif
 	@python3 tools/rules/cyberpunk/index-rulebook.py $(CYBERPUNK_RULEBOOK) \
 		--output $(CYBERPUNK_RULES_INDEX) --title "$(CYBERPUNK_RULES_INDEX_TITLE)" --write
 	@python3 tools/rules/cyberpunk/split-rulebook.py $(CYBERPUNK_RULEBOOK) \
 		--output $(CYBERPUNK_RULES_SECTIONS) --write
+	@python3 tools/rules/cyberpunk/index-faq.py $(CYBERPUNK_FAQ) --cards $(CYBERPUNK_CARDS) \
+		--output $(CYBERPUNK_FAQ_INDEX) --write
 
 ## rules-check: The four guards — conversion, index, chapters, and the tools' tests
 #
@@ -68,9 +78,12 @@ ifeq ($(CYBERPUNK_POPPLER),)
 else
 	@python3 tools/rules/cyberpunk/convert-rulebook.py $(CYBERPUNK_RULEBOOK_PDF) \
 		--output $(CYBERPUNK_RULEBOOK) --check
+	@python3 tools/rules/cyberpunk/convert-faq.py $(CYBERPUNK_FAQ_PDF) --output $(CYBERPUNK_FAQ) --check
 endif
 	@python3 tools/rules/cyberpunk/index-rulebook.py $(CYBERPUNK_RULEBOOK) \
 		--output $(CYBERPUNK_RULES_INDEX) --title "$(CYBERPUNK_RULES_INDEX_TITLE)" --check
 	@python3 tools/rules/cyberpunk/split-rulebook.py $(CYBERPUNK_RULEBOOK) \
 		--output $(CYBERPUNK_RULES_SECTIONS) --check
+	@python3 tools/rules/cyberpunk/index-faq.py $(CYBERPUNK_FAQ) --cards $(CYBERPUNK_CARDS) \
+		--output $(CYBERPUNK_FAQ_INDEX) --check
 	@python3 -m unittest discover -s tools/rules/cyberpunk -p 'test_*.py'
