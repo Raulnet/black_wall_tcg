@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**476 ADR.**
+**477 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -482,3 +482,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0537](0537-river-ward-on-regarde-deux-cartes-on-en-trash-une-on-repose-l-autre.md) | 2026-12-04 | acceptée | Cyberpunk : « search the top 2 … and trash 1 », on regarde deux cartes, on en met une au trash, on repose l'autre |
 | [0538](0538-shattered-memories-compte-les-cartes-defaussees-par-les-deux-joueurs.md) | 2026-12-04 | acceptée | Cyberpunk : Shattered Memories compte les cartes défaussées par les deux joueurs |
 | [0539](0539-dying-night-la-fin-de-tour-fait-partie-de-l-effet-d-attaque.md) | 2026-12-04 | acceptée | Cyberpunk : Dying Night, la fin de tour fait partie de l'effet d'attaque |
+| [0540](0540-le-symbole-des-eddies-entre-au-dictionnaire.md) | 2026-12-04 | acceptée | Cyberpunk : le symbole `€$` entre au dictionnaire, il correspond au mot Eddies |
