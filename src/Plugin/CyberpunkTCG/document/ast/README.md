@@ -48,7 +48,30 @@ Une **capacité** porte ses `triggers` (un ou plusieurs : deux mots-clefs en tê
 `cost`, sa `condition` de tête, et ses `effects` dans l'ordre (10.2) : des **instructions** (un verbe du vocabulaire,
 sa modalité, l'acteur, la cible et ses filtres, la quantité, la durée, la zone, le lien à l'instruction précédente —
 `then`, `if_you_do`, `otherwise`, `instead`), des **choix** (« Choose one effect », `//`, « choose both instead »,
-« chooses whether ») et des nœuds **`unparsed`**.
+« chooses whether »), des **déclencheurs qu'un effet crée** (`delayed` : « The next time … this turn, … » dans le texte
+d'un Program, qui se résout et part, 4.14) et des nœuds **`unparsed`**. Une cible réduite à un nombre qui remplace
+une instruction du même verbe (« Defeat a rival Unit with power 4 or less. You may defeat 2 instead ») compte ce que
+l'instruction remplacée vise.
+
+## Les décisions qui s'appliquent
+
+<a id="decisions"></a>
+
+Les décisions de Raulnet sur ce jeu ne sont pas des doutes : le compilateur les applique, et l'entrée de vocabulaire
+qui en dépend les cite dans son champ `decisions`.
+
+| ADR | ce que le CardAst en fait |
+|---|---|
+| [0518](../../../../../docs/adr/0518-play-et-attack-entre-accolades-sont-des-declencheurs.md) | `{Play}`, `{Attack}` en tête sont des déclencheurs ; deux en tête sont deux `triggers` du même effet |
+| [0519](../../../../../docs/adr/0519-spend-avec-ou-sans-deux-points-est-le-meme-terme.md), [0529](../../../../../docs/adr/0529-le-deux-points-apres-call-est-retire-a-l-affichage.md) | `{Spend}:` est `{Spend}`, `{Call}:` est `{Call}` (variantes de `keywords.json`) |
+| [0520](../../../../../docs/adr/0520-defeat-et-discard-envoient-au-trash-defeat-depuis-le-board-discard-depuis-la-main.md), [0527](../../../../../docs/adr/0527-une-carte-vaincue-va-dans-le-trash-de-son-proprietaire.md) | le verbe `defeat` vise une carte en jeu et l'envoie au trash de son propriétaire ; `discard`, de la main au trash |
+| [0521](../../../../../docs/adr/0521-can-t-be-blocked-l-adversaire-ne-peut-pas-utiliser-blocker.md) | « can't be blocked » est le verbe `block`, `cannot`, `passive` : l'adversaire ne peut pas utiliser `{Blocker}` |
+| [0522](../../../../../docs/adr/0522-gagner-un-gig-c-est-lancer-un-de-du-fixer-vers-sa-zone-de-gigs-en-start-phase-et-le-reroll-le-relance.md), [0523](../../../../../docs/adr/0523-un-jet-ignore-par-la-relance-ne-declenche-rien.md) | `roll_in` (8.6.5), `reroll` et `ignore` : un résultat ignoré ne déclenche rien |
+| [0524](../../../../../docs/adr/0524-le-rappel-de-go-solo-if-ou-when-dit-la-meme-chose.md), [0532](../../../../../docs/adr/0532-le-rappel-de-blocker-est-une-explication-du-mot-clef-pas-un-texte-a-part.md) | les rappels de `{Go Solo}` et de `{Blocker}` sont gardés dans `reminders`, jamais compilés |
+| [0525](../../../../../docs/adr/0525-une-unit-ou-une-legend-arrive-toujours-ready-sur-le-field-et-n-attaque-pas-ce-tour-sauf-go-solo.md) | la durée `turn_played` (« the turn it's played », 11.3) porte la permission ou l'interdiction d'attaquer le tour d'arrivée ; `{Adrenaline}` se lit par 11.27 |
+| [0526](../../../../../docs/adr/0526-une-vente-par-effet-ne-consomme-pas-la-vente-du-tour.md) | le verbe `sell` d'un effet n'est pas l'action de vente du tour |
+| [0528](../../../../../docs/adr/0528-une-protection-contre-le-vol-annule-le-deplacement-du-de-au-moment-ou-il-bougerait.md) | « When a rival Unit would steal a Gig … the Gig isn't stolen » est une ligne `replacement` |
+| [0533](../../../../../docs/adr/0533-le-symbole-street-cred-entre-au-dictionnaire.md) | ☆ (Street Cred) est un terme général : la propriété `street_cred` du vocabulaire des filtres ; il n'entre pas dans `keywords.json` par cette task |
 
 ## Ce qu'un artefact ne porte pas
 

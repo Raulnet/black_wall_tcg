@@ -188,14 +188,21 @@ php bin/console cyberpunk:game:create                             # what `make d
 php bin/console cyberpunk:cards:import --refresh                  # the harvest redone, then the import
 make cyberpunk-cards-fetch ARGS="--refresh"
 make cyberpunk-cards-import
-# Its English card text, counted family by family and never compiled (cyberpunk E2/0.1): the tracked corpus and the
-# rulebook read, no database, no network; its output is `src/Plugin/CyberpunkTCG/document/ast/census.md`
+# Its English card text, counted family by family (cyberpunk E2/0.1): the tracked corpus and the rulebook read, no
+# database, no network; its output is `src/Plugin/CyberpunkTCG/document/ast/census.md`
 php bin/console cyberpunk:ast:census --family=verbs --limit=0     # --format=table|json|markdown, --output, --top
 make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/CyberpunkTCG/document/ast/census.md"
 # Its keyword dictionary's entry guard: non-zero when a card prints a braced term `Resources/Dictionary/keywords.json`
 # does not declare; it writes nothing
 php bin/console cyberpunk:keywords:discover --format=json
 make cyberpunk-keywords-discover
+# Its English card text compiled, one CardAst per card (gitignored), its coverage per Set TRACKED
+# (`resources/ast-coverage/cyberpunk_tcg*.json`) — see src/Plugin/CyberpunkTCG/document/ast/README.md
+php bin/console cyberpunk:ast:generate --set=welcometonightcityretail --dry-run   # --card=SLUG
+php bin/console cyberpunk:ast:report-unparsed --set=welcometonightcityretail      # also report-gaps --fail-on-find
+make cyberpunk-ast-generate
+make cyberpunk-ast-report
+make cyberpunk-ast-coverage                                       # cyberpunk-ast-coverage-check is its guard
 php bin/console onepiece:rules:import                             # French reference locale, its own parser
 make rules-import GAME=riftbound
 make rules-import-all                                             # magic only; `make db` imports onepiece's after its cards

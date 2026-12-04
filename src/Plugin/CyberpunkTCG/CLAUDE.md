@@ -6,7 +6,7 @@ mécanisme : travailler sur Riftbound charge la guidance de Riftbound, jamais ce
 ## Ce que ce plugin EST — un règlement et un corpus de cartes
 
 Un `document/`, une commande d'import du règlement et son parseur, débranchés de `make db`, et le **corpus de cartes** : aucune des quatre
-interfaces de plugin (`.agent/plugin.md`), ni moteur, ni compilateur.
+interfaces de plugin (`.agent/plugin.md`), ni moteur ; son texte anglais est compilé hors ligne.
 
 - **Les cartes sont en base** : `make db` crée le jeu `cyberpunk_tcg` et importe, sans requête, le corpus suivi
   `Cards/cards.json` par `cyberpunk:game:create` — ses Sets (`card_set.origin_id` = le code de la source), et **une
@@ -30,10 +30,15 @@ interfaces de plugin (`.agent/plugin.md`), ni moteur, ni compilateur.
   corpus à l'octet ; `--refresh` (là ou sur `cyberpunk:cards:import`) interroge la source, écrase le cache et
   télécharge les images manquantes, signées cinq minutes, dans `public/images/game/cyberpunk_tcg/cards/` (ignoré par
   git) (ADR 0506) — [la fiche](../../../docs/tasks/cyberpunk/E1-corpus/1.1-le-corpus-cyberpunk-ses-sets-et-ses-images.md).
-- **Le texte anglais des cartes est recensé, pas compilé** : `cyberpunk:ast:census` compte ses formes famille par
+- **Le texte anglais des cartes est recensé** : `cyberpunk:ast:census` compte ses formes famille par
   famille, publie le résidu mot pour mot et rapproche chaque terme entre accolades et chaque verbe du règlement, lu et
   jamais écrit à la main ; sa sortie est `document/ast/census.md` — [la
   fiche](../../../docs/tasks/cyberpunk/E2-compilateur/0.1-le-recensement-des-formes-du-texte-anglais.md).
+- **Le texte anglais de chaque carte est compilé en CardAst** (`Ast/`, schéma `Resources/Schema/CardAst.schema.json`,
+  vocabulaires fermés sous `Resources/Dictionary/`) : une fonction pure du texte et des dictionnaires, un artefact par
+  carte (ignoré par git), sa couverture par Set suivie dans `resources/ast-coverage/cyberpunk_tcg*.json` ; un doute
+  reste `unparsed` et s'enregistre dans `Resources/Dictionary/questions.json` — [son point
+  d'entrée](document/ast/README.md), [la fiche](../../../docs/tasks/cyberpunk/E2-compilateur/2.1-le-cardast-du-set-welcome-to-night-city-retail.md).
 - **Les mots-clefs forment un dictionnaire fermé**, `Resources/Dictionary/keywords.json` (schéma
   `Resources/Schema/Keywords.schema.json`) : une entrée par terme entre accolades du corpus, son genre lu du groupe du
   glossaire, la règle qui le définit et une carte témoin par forme ; `cyberpunk:keywords:discover` sort non nul quand
@@ -52,10 +57,9 @@ Trois conséquences du règlement à connaître avant de chercher quoi que ce so
   [la fiche du parseur](../../../docs/tasks/cyberpunk/E0-reglement/2.1-cyberpunkrulebookparser.md) ; ses renvois se
   lisent par `Service/RuleImport/CyberpunkRuleReferenceExtractor`, un renvoi vers un sous-titre sans numéro restant
   pendant — [la fiche de l'extracteur](../../../docs/tasks/cyberpunk/E0-reglement/2.2-cyberpunkrulereferenceextractor.md) ;
-- **aucune règle n'est implémentée.** Il n'y a ni moteur, ni AST, ni compilateur d'effets pour ce
-  jeu, donc aucun numéro de ce règlement n'est cité dans le code ; le recensement en LIT dans le règlement pour
-  `document/ast/census.md`, et le dictionnaire des mots-clefs en cite, chacun tenu par un test qui le relit dans
-  le document ;
+- **aucune règle n'est implémentée.** Il n'y a pas de moteur pour ce jeu : le CardAst décrit une carte, il
+  n'exécute rien. Le recensement LIT des numéros dans le règlement pour `document/ast/census.md`, et les
+  dictionnaires et le compilateur en citent, chacun tenu par un test qui le relit dans le document ;
 - **les outils de Riftbound ne s'appliquent pas ici**, et c'est une règle et non un manque
   ([ADR 0064](../../../docs/adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md)) : un
   plugin ne partage aucun outil avec un autre, ce qui se partage vit au Core par une interface.
@@ -192,10 +196,13 @@ make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/
 php bin/console cyberpunk:ast:census --family=verbs --limit=0   # une famille ; --format=table|json|markdown
 make cyberpunk-keywords-discover                                 # le garde d'entrée du dictionnaire des mots-clefs
 php bin/console cyberpunk:keywords:discover --format=json       # --corpus, --dictionary ; n'écrit rien
+make cyberpunk-ast-generate ARGS="--set=welcometonightcityretail"  # un CardAst par carte ; --card, --dry-run
+make cyberpunk-ast-report ARGS="--set=welcometonightcityretail"    # nœuds unparsed et lignes non lues, par Set
+make cyberpunk-ast-coverage                                      # réécrit la couverture suivie ; -check est son garde
 ```
 
 Les quatre premières tournent sur l'**HÔTE** — Python 3 standard, aucune dépendance, aucune base,
 aucun conteneur ; la conversion lit le PDF par `pdftotext` et `pdfinfo` (poppler), et
 `make rules-*` la saute en le disant s'ils manquent. Le détail de ce que les outils lisent et
-refusent est dans `tools/rules/cyberpunk/README.md`. Le recensement et le garde tournent dans le
+refusent est dans `tools/rules/cyberpunk/README.md`. Le recensement, le garde et le compilateur tournent dans le
 conteneur, sans base ni réseau.
