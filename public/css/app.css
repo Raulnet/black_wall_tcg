@@ -955,3 +955,71 @@ body:has(#board) {
 .cp-printing:focus-visible { outline: 2px solid var(--rb-primary); outline-offset: 2px; }
 .cp-printing[aria-current="page"] { box-shadow: inset 0 0 0 1px var(--rb-primary); color: var(--rb-primary); }
 .cp-printing__meta { color: var(--rb-text-muted); white-space: nowrap; }
+
+/* ============================================================================
+ * Barre de filtres du catalogue Cyberpunk TCG (`card/cyberpunk_tcg/_filters.html.twig`, cyberpunk E2/5.1).
+ *
+ * Le thème n'a pas de barre de filtres à deux étages : seule la DISPOSITION est ajoutée ici. Les contrôles
+ * sont ceux du thème tels quels — `.form-select[multiple]` (19.3 du thème) pour un critère à plusieurs
+ * valeurs (ADR 0546), `.form-select`, `.form-control`, `.btn`. Préfixe `.rb-cp-filters` (propre à ce jeu).
+ * Aucune couleur littérale : uniquement des tokens --rb-*.
+ * ========================================================================== */
+
+/* La surface est celle de `.rb-filterbar` (thème) ; ses enfants s'empilent au lieu de la rangée du thème. */
+.rb-cp-filters { display: grid; gap: var(--rb-sp-3); align-items: start; }
+
+/* Le nom d'un critère : le petit libellé capitale des puces du thème (`.rb-filter-chip__key`), qu'un
+   `<label>` ou une `<legend>` n'ont pas d'eux-mêmes. */
+.rb-cp-filters__legend {
+  float: none; width: auto; display: block; margin: 0 0 var(--rb-sp-1); padding: 0;
+  font-family: var(--rb-font-chrome); font-weight: 600; font-size: var(--rb-fs-label);
+  letter-spacing: var(--rb-track-label); text-transform: uppercase; color: var(--rb-text-muted);
+}
+
+/* L'étage toujours visible : nom, Set, numéro, impressions, puis les boutons à droite. */
+.rb-cp-filters__main { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--rb-sp-3); }
+.rb-cp-filters__search { flex: 1 1 280px; min-width: 0; }
+.rb-cp-filters__set { flex: 0 1 300px; min-width: 200px; }
+.rb-cp-filters__number { flex: 0 1 120px; min-width: 100px; }
+.rb-cp-filters__printing { flex: 0 1 220px; min-width: 180px; }
+.rb-cp-filters__actions { display: flex; gap: var(--rb-sp-2); margin-left: auto; }
+.rb-cp-filters__actions .rb-num { margin-left: var(--rb-sp-1); }
+
+/* Couleur · Type · Coût · Vendable : côte à côte tant qu'il y a la place. Un sélecteur multiple
+   prend sa largeur de son plus long libellé, pas toute la ligne (`width: 100%` de Bootstrap). */
+.rb-cp-filters__quick { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--rb-sp-3) var(--rb-sp-6); }
+.rb-cp-filters__group { margin: 0; padding: 0; border: 0; min-width: 0; }
+.rb-cp-filters__quick .form-select[multiple] { width: auto; min-width: 10rem; }
+.rb-cp-filters__range { display: flex; align-items: center; gap: var(--rb-sp-2); }
+.rb-cp-filters__range .form-select { width: auto; min-width: 5.5rem; }
+.rb-cp-filters__none { margin-top: var(--rb-sp-2); width: auto; }
+.rb-cp-filters__dash { font-size: var(--rb-fs-sm); color: var(--rb-text-muted); }
+
+/* « More filters » : trois colonnes nommées. Pas de padding sur l'élément replié (le `collapse` anime sa
+   hauteur) : sur ses enfants. */
+.rb-cp-filters__cols {
+  display: grid; grid-template-columns: repeat(3, minmax(220px, 1fr));
+  gap: var(--rb-sp-4) var(--rb-sp-8);
+  padding-top: var(--rb-sp-4); border-top: 1px solid var(--rb-line);
+}
+@media (max-width: 991.98px) { .rb-cp-filters__cols { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 575.98px) { .rb-cp-filters__cols { grid-template-columns: 1fr; } }
+.rb-cp-filters__col { display: grid; gap: var(--rb-sp-3); align-content: start; min-width: 0; }
+/* Sélecteur à deux classes : le thème donne aux `h2` une taille de titre de page ([data-bs-theme] h2). */
+.rb-cp-filters .rb-cp-filters__coltitle {
+  margin: 0; padding-bottom: var(--rb-sp-1); border-bottom: 1px solid var(--rb-line);
+  font-family: var(--rb-font-chrome); font-weight: 700; font-size: var(--rb-fs-sm); line-height: 1.3;
+  letter-spacing: var(--rb-track-label); text-transform: uppercase; color: var(--rb-text);
+}
+.rb-cp-filters__foot { display: flex; gap: var(--rb-sp-2); padding-top: var(--rb-sp-3); }
+
+/* Une option CHOISIE d'un sélecteur multiple : le thème pose `option { background: var(--rb-surface-3) }` (19.3),
+   qui écrase la surbrillance native — dans `.form-select[multiple]`, une valeur choisie ne se distingue plus des
+   autres (mesuré sur la capture de cyberpunk E2/5.1). Le marquage reprend celui d'une case cochée du thème (19.4) :
+   fond --rb-primary, texte --rb-void. Le dégradé d'une seule teinte est ce que Chromium applique à une option
+   choisie, où une simple `background-color` reste grise tant que le champ n'a pas le focus. Remontée au design :
+   la fiche de la task. */
+.rb-cp-filters .form-select[multiple] option:checked {
+  background: linear-gradient(var(--rb-primary), var(--rb-primary));
+  color: var(--rb-void);
+}
