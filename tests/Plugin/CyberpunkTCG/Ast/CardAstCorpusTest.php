@@ -67,9 +67,13 @@ final class CardAstCorpusTest extends TestCase
                 }
             }
         }
-        foreach ($questions['questions'] as $question) {
-            self::assertSame($question['card'], $found[$question['id']] ?? null, $question['id']);
-        }
+        $recorded = array_column($questions['questions'], 'card', 'id');
+        ksort($recorded);
+        ksort($found);
+
+        // Both ways: a recorded question keeps its card's sentence unread, and no unread node names a question
+        // the register no longer holds (the three of cyberpunk E2/2.1 were closed by ADR 0537 to 0539).
+        self::assertSame($recorded, $found);
     }
 
     public function testEveryGenreCitesARuleOfTheTrackedRulebook(): void

@@ -139,7 +139,10 @@
       ],
       "rule": "11.10",
       "defined": true,
-      "decisions": []
+      "decisions": [
+        "0536",
+        "0537"
+      ]
     },
     {
       "id": "reveal",
@@ -163,7 +166,10 @@
       ],
       "rule": "11.17",
       "defined": true,
-      "decisions": []
+      "decisions": [
+        "0536",
+        "0537"
+      ]
     },
     {
       "id": "play",

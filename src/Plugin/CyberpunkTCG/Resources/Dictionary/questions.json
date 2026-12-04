@@ -1,35 +1,4 @@
 {
   "version": "1.0",
-  "questions": [
-    {
-      "id": "q1",
-      "card": "river-ward-detective-on-the-hunt",
-      "text": "When a friendly equipped Unit is defeated, search the top 2 cards of your deck and trash 1.",
-      "question": "Après avoir cherché les 2 cartes du dessus, « trash 1 » est-il l'action Trash (11.10.2 : révéler la carte du dessus et la mettre au trash) ou le choix d'une des 2 cartes cherchées ?",
-      "readings": [
-        "A — l'action Trash une fois : la carte du dessus du deck va au trash, sans choix (11.10.2.1).",
-        "B — le joueur choisit l'une des 2 cartes cherchées et la met au trash ; l'autre reste sur le dessus du deck (11.17.2)."
-      ]
-    },
-    {
-      "id": "q2",
-      "card": "shattered-memories",
-      "text": "If the total number of discarded cards equals the value of a friendly Gig, draw 2.",
-      "question": "« the total number of discarded cards » compte-t-il les cartes défaussées par les deux joueurs, ou seulement les tiennes ?",
-      "readings": [
-        "A — le total des deux joueurs : tes cartes défaussées et celles du Rival.",
-        "B — seulement les cartes que tu as défaussées."
-      ]
-    },
-    {
-      "id": "q3",
-      "card": "dying-night-v-s-pistol",
-      "text": "At the end of your turn, if this Unit is named \"V\", ready 2 Eddies.",
-      "question": "La phrase suit « {Attack} Decrease a Gig by up to 2. » dans le même paragraphe : est-ce une seconde capacité du Gear, ou la suite de l'effet {Attack} ?",
-      "readings": [
-        "A — une capacité à part, déclenchée à la fin de chacun de tes tours : si l'Unit équipée s'appelle « V », ready 2 Eddies (le texte de la source aurait perdu un retour à la ligne).",
-        "B — la suite de l'effet {Attack} (10.1.3 : un paragraphe est un seul effet) : seulement à la fin d'un tour où l'Unit a attaqué."
-      ]
-    }
-  ]
+  "questions": []
 }

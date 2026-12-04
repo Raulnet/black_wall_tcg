@@ -398,13 +398,7 @@
                 "welcometonightcityretail",
                 "welcometonightcityretail-fr"
             ],
-            "status": "unparsed",
-            "unparsed": [
-                "At the end of your turn, if this Unit is named \"V\", ready 2 Eddies"
-            ],
-            "questions": [
-                "q3"
-            ]
+            "status": "complete"
         },
         {
             "slug": "el-sombrero-n-la-venganza-lenta",
@@ -1348,13 +1342,7 @@
                 "welcometonightcityretail",
                 "welcometonightcityretail-fr"
             ],
-            "status": "partial",
-            "unparsed": [
-                "search the top 2 cards of your deck and trash 1"
-            ],
-            "questions": [
-                "q1"
-            ]
+            "status": "complete"
         },
         {
             "slug": "rockn-rockerboy",
@@ -1569,13 +1557,7 @@
                 "welcometonightcityretail",
                 "welcometonightcityretail-fr"
             ],
-            "status": "partial",
-            "unparsed": [
-                "If the total number of discarded cards equals the value of a friendly Gig, draw 2"
-            ],
-            "questions": [
-                "q2"
-            ]
+            "status": "complete"
         },
         {
             "slug": "sketchy-ripper",

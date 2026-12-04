@@ -36,6 +36,11 @@ final class QuantityReader
                 $of = $this->owner($m['t']);
                 if ($of !== null) {
                     $id = $this->vocabulary->idFor('filters:property', $m['p']);
+                    // « the total number of discarded cards » counts every such card, whoever's it is: the cards
+                    // every player discarded on the effect before (ADR 0538).
+                    if ($id === 'count' && !isset($of['quantifier']) && !isset($of['ref'])) {
+                        $of = ['quantifier' => 'all'] + $of;
+                    }
 
                     return ['property' => $id, 'of' => $of, 'text' => $text];
                 }

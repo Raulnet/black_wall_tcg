@@ -94,9 +94,12 @@ final class LineReader
             [$trigger, $body] = $read;
             $triggers[] = $trigger;
         }
+        // A trigger in plain text inside the effect is a trigger the effect creates: in a Program's text (4.14), or
+        // after a trigger keyword, whose effect the whole paragraph is (10.1.3, ADR 0539).
+        $delays = $card->type === 'Program' || \in_array('keyword', array_column($head['triggers'], 'kind'), true);
         $effects = [];
         foreach (self::sentences($body) as $sentence) {
-            $effects = [...$effects, ...$this->clauses->read($sentence, $card->slug)];
+            $effects = [...$effects, ...$this->clauses->read($sentence, $card->slug, $delays)];
         }
         if ($effects === []) {
             $effects = [['kind' => 'unparsed', 'text' => $body === '' ? $line['text'] : $body]];
@@ -148,7 +151,7 @@ final class LineReader
         foreach (explode(' // ', $body) as $option) {
             $effects = [];
             foreach (self::sentences($option) as $sentence) {
-                $effects = [...$effects, ...$this->clauses->read($sentence, $card->slug)];
+                $effects = [...$effects, ...$this->clauses->read($sentence, $card->slug, $card->type === 'Program')];
             }
             $options[] = ['text' => trim($option), 'effects' => $effects];
         }

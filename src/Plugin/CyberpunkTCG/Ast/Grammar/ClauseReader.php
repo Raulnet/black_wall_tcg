@@ -40,16 +40,69 @@ final class ClauseReader
     ) {
     }
 
-    /** @return list<array<string, mixed>> the sentence's nodes; one `unparsed` node when it does not read */
-    public function read(string $sentence, string $slug): array
+    /**
+     * @param bool $delays whether a trigger in plain text may open a `delayed` node: in a Program's text (4.14), or
+     *                     after a trigger keyword in the same paragraph (10.1.3, ADR 0539) — elsewhere it stays unread
+     *
+     * @return list<array<string, mixed>> the sentence's nodes; one `unparsed` node when it does not read
+     */
+    public function read(string $sentence, string $slug, bool $delays = false): array
     {
         $text = rtrim(trim($sentence), '.');
         $question = $this->vocabulary->question($slug, $text);
         if ($question !== null) {
             return [['kind' => 'unparsed', 'text' => $text, 'question' => $question]];
         }
+        $nodes = $this->clause($text);
+        if ($nodes === null || (!$delays && self::delays($nodes))) {
+            return [['kind' => 'unparsed', 'text' => $text]];
+        }
 
-        return $this->clause($text) ?? [['kind' => 'unparsed', 'text' => $text]];
+        return self::searched($nodes);
+    }
+
+    /** @param array<mixed> $nodes */
+    private static function delays(array $nodes): bool
+    {
+        foreach ($nodes as $node) {
+            if (\is_array($node) && (($node['kind'] ?? null) === 'delayed' || self::delays($node))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * « search the top 2 cards of your deck and trash 1 » — a `trash N` that follows a `search` in the same sentence
+     * is not the Trash action (11.10.2.1) but bears on the searched cards: the player chooses N of them for the
+     * trash, the others return to the top of the deck (11.17.2, ADR 0536, ADR 0537). Its target is N cards, its
+     * source the searched ones.
+     *
+     * @param list<array<string, mixed>> $nodes
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function searched(array $nodes): array
+    {
+        $searched = null;
+        foreach ($nodes as $i => $node) {
+            if (($node['verb'] ?? null) === 'search' && \is_array($node['target'] ?? null)) {
+                $searched = $node['target'];
+                continue;
+            }
+            $amount = $node['amount'] ?? null;
+            if ($searched === null || ($node['verb'] ?? null) !== 'trash' || isset($node['target'])
+                || !\is_array($amount) || array_keys($amount) !== ['value'] || !\is_int($amount['value'])) {
+                continue;
+            }
+            unset($node['amount'], $node['kind'], $node['verb']);
+            $nodes[$i] = ['kind' => 'instruction', 'verb' => 'trash',
+                'target' => ['count' => $amount['value'], 'text' => (string) $amount['value']],
+                'source' => $searched] + $node;
+        }
+
+        return $nodes;
     }
 
     /** @return list<array<string, mixed>>|null */
