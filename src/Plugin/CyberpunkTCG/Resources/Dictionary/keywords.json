@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "source": {
     "document": "RULE_Cyberpunk_TCG_EN_2026.md",
     "revision": "NOV 17, 2026",
@@ -10,7 +10,41 @@
     "0503",
     "0504"
   ],
+  "undecided": [
+    {
+      "printed": "€$",
+      "card": "octant",
+      "question": "docs/tasks/cyberpunk/E2-compilateur/1.2-le-symbole-street-cred-entre-au-dictionnaire.md#question-eddies"
+    },
+    {
+      "printed": "+",
+      "card": "dexter-deshawn-off-the-grid",
+      "question": "docs/tasks/cyberpunk/E2-compilateur/1.2-le-symbole-street-cred-entre-au-dictionnaire.md#question-plus"
+    }
+  ],
   "keywords": [
+    {
+      "id": "street_cred",
+      "printed": "☆",
+      "card": "yorinobu-arasaka-embracing-destruction",
+      "variants": [],
+      "rulebookForm": "{Star}",
+      "genre": "general_term",
+      "group": "GENERAL TERMS",
+      "groupRule": null,
+      "rule": "11.2",
+      "title": "STREET CRED",
+      "reminders": [
+        {
+          "text": "Street Cred",
+          "card": "yorinobu-arasaka-embracing-destruction"
+        }
+      ],
+      "decisions": [
+        "0533"
+      ],
+      "defined": true
+    },
     {
       "id": "spend",
       "printed": "{Spend}",

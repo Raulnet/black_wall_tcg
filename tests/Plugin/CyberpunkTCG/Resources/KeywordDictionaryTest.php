@@ -15,7 +15,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * **The closed keyword dictionary of Cyberpunk TCG, held against the rulebook it cites and the corpus that prints
- * it** (cyberpunk E2/1.1).
+ * it** (cyberpunk E2/1.1, E2/1.2 — the `☆` symbol, ADR 0533, and the symbols left undecided).
  *
  * Every rule number, title and glossary group is read from the tracked rulebook through
  * {@see CyberpunkRulebookParser} — never from a list copied here; every printed form, variant and reminder text is
@@ -30,6 +30,7 @@ final class KeywordDictionaryTest extends TestCase
 
     /** The genre is the glossary group the rule lives under, as an identifier: the only mapping written here. */
     private const GENRES = [
+        'GENERAL TERMS' => 'general_term',
         'TRIGGER KEYWORDS' => 'trigger_keyword',
         'EFFECT KEYWORDS' => 'effect_keyword',
         'ACTIVATION SHORTHAND' => 'activation_shorthand',
@@ -57,6 +58,8 @@ final class KeywordDictionaryTest extends TestCase
             'genre outside the enum' => ['genre' => 'ability'] + $entry,
             'rule with a trailing dot' => ['rule' => '11.24.'] + $entry,
             'printed without braces' => ['printed' => 'Play'] + $entry,
+            'symbol followed by a letter' => ['printed' => '☆X'] + $entry,
+            'genre of no glossary group' => ['genre' => 'general_terms'] + $entry,
             'id not snake_case' => ['id' => 'Go-Solo'] + $entry,
             'variant without its decision' => [
                 'variants' => [['printed' => '{Play}:', 'card' => 'x', 'decisions' => []]],
@@ -98,7 +101,7 @@ final class KeywordDictionaryTest extends TestCase
             self::assertNotNull($subtitle, $keyword['id'].' : '.$keyword['rule'].' is no subtitle of the rulebook');
             self::assertSame('11', $subtitle->chapter, $keyword['id']);
             self::assertSame($keyword['title'], $subtitle->title, $keyword['id']);
-            self::assertStringContainsString(strtoupper(trim($keyword['printed'], '{}')), $subtitle->title);
+            self::assertStringContainsString(strtoupper(self::termName($keyword)), $subtitle->title, $keyword['id']);
         }
     }
 
@@ -159,6 +162,8 @@ final class KeywordDictionaryTest extends TestCase
 
         self::assertSame([], $report['unknown']);
         self::assertSame([], $report['unprinted']);
+        $undecided = array_column(self::dictionary()['undecided'], 'printed');
+        self::assertEqualsCanonicalizing($undecided, $report['undecided']);
     }
 
     public function testEveryReminderTheCorpusPrintsAfterATermIsDeclared(): void
@@ -172,13 +177,32 @@ final class KeywordDictionaryTest extends TestCase
         }
         $printed = [];
         foreach (self::corpusTexts() as $text) {
-            preg_match_all('/(\{[^{}]+\}:?)\s*\(([^()]+)\)/u', $text, $matches, \PREG_SET_ORDER);
+            preg_match_all('/(\{[^{}]+\}:?|\p{S}+)\s*\(([^()]+)\)/u', $text, $matches, \PREG_SET_ORDER);
             foreach ($matches as $match) {
                 $printed[] = $dictionary->keywordFor($match[1]).' | '.$match[2];
             }
         }
 
         self::assertEqualsCanonicalizing($declared, array_values(array_unique($printed)));
+    }
+
+    /**
+     * A symbol left undecided (cyberpunk E2/1.2) is printed by its witness card, is no declared form, and names a
+     * question the task file carries under its anchor — the guard stays green on it only while that question stands.
+     */
+    public function testEveryUndecidedSymbolIsPrintedUndeclaredAndAsked(): void
+    {
+        $texts = self::corpusTexts();
+        $dictionary = CyberpunkKeywordDictionary::fromFile(self::ROOT.'/'.CyberpunkKeywordDictionary::PATH);
+        $undecided = self::dictionary()['undecided'];
+        self::assertNotSame([], $undecided);
+        foreach ($undecided as $entry) {
+            self::assertStringContainsString($entry['printed'], $texts[$entry['card']] ?? '', $entry['printed']);
+            self::assertNull($dictionary->keywordFor($entry['printed']), $entry['printed']);
+            [$file, $anchor] = explode('#', $entry['question'], 2);
+            self::assertFileExists(self::ROOT.'/'.$file);
+            self::assertStringContainsString('id="'.$anchor.'"', (string) file_get_contents(self::ROOT.'/'.$file));
+        }
     }
 
     public function testEveryCitedDecisionIsAnAdrOfTheRepository(): void
@@ -221,6 +245,21 @@ final class KeywordDictionaryTest extends TestCase
             }
         }
         self::fail('no glossary group above '.($entry->number ?? 'null'));
+    }
+
+    /**
+     * The name the glossary subtitle carries: the braced term (`{Go Solo}` → `Go Solo`), or for a symbol the reminder
+     * the cards print after it (`☆ (Street Cred)` → `Street Cred`).
+     *
+     * @param array<string, mixed> $keyword
+     */
+    private static function termName(array $keyword): string
+    {
+        if (str_starts_with($keyword['printed'], '{')) {
+            return trim($keyword['printed'], '{}:');
+        }
+
+        return $keyword['reminders'][0]['text'] ?? $keyword['printed'];
     }
 
     /** @return array<string, string> slug → English rules text */

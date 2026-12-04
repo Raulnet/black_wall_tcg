@@ -2,15 +2,15 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "cyberpunk/keywords.schema.json",
   "title": "Cyberpunk TCG — dictionnaire fermé des mots-clefs",
-  "description": "Une entrée par terme entre accolades que le texte anglais du corpus suivi imprime (ADR 0503, ADR 0504 : tout terme entre accolades est un mot-clef), avec sa forme imprimée, ses variantes, la forme que le règlement écrit, son genre tel que le glossaire du chapitre 11 le range (le groupe sous lequel sa règle vit), la règle qui le définit, une carte témoin par forme et son texte de rappel quand une carte l'imprime. Un mot-clef est NOMMÉ, pas compilé : aucun effet n'est décrit ici.",
-  "$comment": "Version 1.0 (cyberpunk E2/1.1). Un terme que le règlement ne définit pas entre avec `defined: false`, `rule`, `title`, `group` et `genre` à null — aucun numéro n'est jamais deviné.",
+  "description": "Une entrée par terme entre accolades que le texte anglais du corpus suivi imprime (ADR 0503, ADR 0504 : tout terme entre accolades est un mot-clef), et par symbole imprimé hors accolades que Raulnet y a fait entrer (ADR 0533 : ☆), avec sa forme imprimée, ses variantes, la forme que le règlement écrit, son genre tel que le glossaire du chapitre 11 le range (le groupe sous lequel sa règle vit), la règle qui le définit, une carte témoin par forme et son texte de rappel quand une carte l'imprime. Un mot-clef est NOMMÉ, pas compilé : aucun effet n'est décrit ici.",
+  "$comment": "Version 1.1 (cyberpunk E2/1.2 : un symbole hors accolades, le genre `general_term`, la liste `undecided` ; 1.0 : cyberpunk E2/1.1). Un terme que le règlement ne définit pas entre avec `defined: false`, `rule`, `title`, `group` et `genre` à null — aucun numéro n'est jamais deviné.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "source", "decisions", "keywords"],
+  "required": ["version", "source", "decisions", "undecided", "keywords"],
   "properties": {
     "version": {
       "description": "La version de CE schéma que le fichier porte.",
-      "const": "1.0"
+      "const": "1.1"
     },
     "source": {
       "description": "Le règlement et le corpus contre lesquels chaque entrée se lit.",
@@ -28,6 +28,11 @@
       "description": "Les ADR qui valent pour tout le dictionnaire.",
       "type": "array",
       "items": {"$ref": "#/$defs/Adr"}
+    },
+    "undecided": {
+      "description": "Les symboles imprimés hors accolades dont l'entrée attend une réponse de Raulnet : ni mot-clef ni inconnu, le garde ne rougit pas sur eux.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/Undecided"}
     },
     "keywords": {
       "description": "Les mots-clefs, dans l'ordre du règlement.",
@@ -48,9 +53,28 @@
       "pattern": "^[0-9]+(\\.[0-9]+)+$"
     },
     "Printed": {
-      "description": "Une forme imprimée par le texte anglais : un terme entre accolades, un deux-points éventuel.",
+      "description": "Une forme imprimée par le texte anglais : un terme entre accolades, un deux-points éventuel, ou un symbole hors accolades (`☆`).",
       "type": "string",
-      "pattern": "^\\{[^{}]+\\}:?$"
+      "pattern": "^(\\{[^{}]+\\}:?|\\p{S}+)$"
+    },
+    "Symbol": {
+      "description": "Une suite de symboles (catégorie Unicode S) imprimée hors accolades : `€$`, `+`.",
+      "type": "string",
+      "pattern": "^\\p{S}+$"
+    },
+    "Undecided": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["printed", "card", "question"],
+      "properties": {
+        "printed": {"$ref": "#/$defs/Symbol"},
+        "card": {"$ref": "#/$defs/Slug"},
+        "question": {
+          "description": "La question posée à Raulnet : le chemin de la fiche qui la porte et son ancre.",
+          "type": "string",
+          "pattern": "^[^#]+\\.md#[a-z0-9-]+$"
+        }
+      }
     },
     "Slug": {
       "description": "Le `slug` d'une carte du corpus suivi, la carte témoin qui imprime la forme.",
@@ -98,8 +122,8 @@
           "type": ["string", "null"]
         },
         "genre": {
-          "description": "Le groupe du glossaire, en identifiant : `TRIGGER KEYWORDS`, `EFFECT KEYWORDS`, `ACTIVATION SHORTHAND`.",
-          "enum": ["trigger_keyword", "effect_keyword", "activation_shorthand", null]
+          "description": "Le groupe du glossaire, en identifiant : `GENERAL TERMS`, `TRIGGER KEYWORDS`, `EFFECT KEYWORDS`, `ACTIVATION SHORTHAND`.",
+          "enum": ["general_term", "trigger_keyword", "effect_keyword", "activation_shorthand", null]
         },
         "group": {"description": "Le titre du groupe du glossaire, tel qu'imprimé.", "type": ["string", "null"]},
         "groupRule": {

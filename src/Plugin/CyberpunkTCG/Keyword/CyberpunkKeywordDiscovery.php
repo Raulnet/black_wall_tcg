@@ -7,15 +7,18 @@ namespace App\Plugin\CyberpunkTCG\Keyword;
 use App\Plugin\CyberpunkTCG\Ast\Census\CensusCard;
 
 /**
- * **The entry guard of the keyword dictionary** (cyberpunk E2/1.1): every term the corpus prints between braces,
- * the colon that may follow it included (`{Spend}:`), set against the forms the dictionary declares.
+ * **The entry guard of the keyword dictionary** (cyberpunk E2/1.1, E2/1.2): every term the corpus prints between
+ * braces, the colon that may follow it included (`{Spend}:`), and every run of symbols (Unicode category `S`) it
+ * prints outside braces (`☆`, `€$`, `+`), set against the forms the dictionary declares.
  *
- * A printed form the dictionary does not declare is UNKNOWN — the guard's reason to exist. A declared form no card
- * prints is reported too, without failing: the tracked dictionary's own test holds that every entry has a card.
+ * A printed form the dictionary neither declares nor holds as UNDECIDED is UNKNOWN — the guard's reason to exist. An
+ * undecided symbol is reported without failing: its question waits on Raulnet (cyberpunk E2/1.2). A declared form no
+ * card prints is reported too, without failing: the tracked dictionary's own test holds that every entry has a card.
  */
 final class CyberpunkKeywordDiscovery
 {
     private const BRACED = '/\{[^{}]+\}:?/u';
+    private const SYMBOLS = '/\p{S}+/u';
 
     /**
      * @param list<CensusCard> $cards
@@ -24,6 +27,7 @@ final class CyberpunkKeywordDiscovery
      *     cards: int,
      *     terms: list<array{printed: string, keyword: ?string, occurrences: int, cards: list<string>}>,
      *     unknown: list<string>,
+     *     undecided: list<string>,
      *     unprinted: list<string>,
      * }
      */
@@ -32,8 +36,7 @@ final class CyberpunkKeywordDiscovery
         $occurrences = [];
         $cardsOf = [];
         foreach ($cards as $card) {
-            preg_match_all(self::BRACED, $card->text ?? '', $matches);
-            foreach ($matches[0] as $printed) {
+            foreach (self::forms($card->text ?? '') as $printed) {
                 $occurrences[$printed] = ($occurrences[$printed] ?? 0) + 1;
                 $cardsOf[$printed][$card->slug] = $card->label();
             }
@@ -49,18 +52,30 @@ final class CyberpunkKeywordDiscovery
         }
         usort($terms, static fn (array $a, array $b): int => [$b['occurrences'], $a['printed']]
             <=> [$a['occurrences'], $b['printed']]);
+        $undeclared = array_values(array_map(
+            static fn (array $term): string => $term['printed'],
+            array_filter($terms, static fn (array $term): bool => $term['keyword'] === null),
+        ));
+        $open = static fn (string $printed): bool => $dictionary->questionFor($printed) !== null;
 
         return [
             'cards' => \count($cards),
             'terms' => $terms,
-            'unknown' => array_values(array_map(
-                static fn (array $term): string => $term['printed'],
-                array_filter($terms, static fn (array $term): bool => $term['keyword'] === null),
-            )),
+            'unknown' => array_values(array_filter($undeclared, static fn (string $p): bool => !$open($p))),
+            'undecided' => array_values(array_filter($undeclared, $open)),
             'unprinted' => array_values(array_map('strval', array_diff(
                 array_keys($dictionary->forms()),
                 array_keys($occurrences),
             ))),
         ];
+    }
+
+    /** @return list<string> the braced terms of a text, then the symbol runs printed outside its braces */
+    private static function forms(string $text): array
+    {
+        preg_match_all(self::BRACED, $text, $braced);
+        preg_match_all(self::SYMBOLS, (string) preg_replace(self::BRACED, ' ', $text), $symbols);
+
+        return [...$braced[0], ...$symbols[0]];
     }
 }

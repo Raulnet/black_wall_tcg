@@ -16,22 +16,23 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * `php bin/console cyberpunk:keywords:discover` — **the entry guard of the keyword dictionary** (cyberpunk E2/1.1).
+ * `php bin/console cyberpunk:keywords:discover` — **the entry guard of the keyword dictionary** (cyberpunk E2/1.1, E2/1.2).
  *
  * ```bash
- * php bin/console cyberpunk:keywords:discover                 # every braced term, and its keyword
+ * php bin/console cyberpunk:keywords:discover                 # every braced term and symbol, and its keyword
  * php bin/console cyberpunk:keywords:discover --format=json
  * make cyberpunk-keywords-discover
  * ```
  *
  * It reads the tracked corpus (`--corpus`) — one English text per CARD — and the tracked dictionary
- * (`--dictionary`), and exits non-zero when a card prints a term between braces the dictionary does not declare. It
- * writes nothing: an entry cites the rule that defines its term, and a rule number is read in the rulebook, never
+ * (`--dictionary`), and exits non-zero when a card prints a term between braces, or a symbol outside them (`☆`), the
+ * dictionary does not declare; a symbol the dictionary holds as undecided (`€$`, `+`) is named and does not fail
+ * until Raulnet answers its question (cyberpunk E2/1.2). It writes nothing: an entry cites the rule that defines its term, and a rule number is read in the rulebook, never
  * guessed by a command.
  */
 #[AsCommand(
     name: 'cyberpunk:keywords:discover',
-    description: 'Fails when the Cyberpunk TCG corpus prints a term between braces the keyword dictionary lacks',
+    description: 'Fails when the Cyberpunk TCG corpus prints a braced term or a symbol the keyword dictionary lacks',
 )]
 final class CyberpunkDiscoverKeywordsCommand extends Command
 {
@@ -87,15 +88,17 @@ final class CyberpunkDiscoverKeywordsCommand extends Command
      *     cards: int,
      *     terms: list<array{printed: string, keyword: ?string, occurrences: int, cards: list<string>}>,
      *     unknown: list<string>,
+     *     undecided: list<string>,
      *     unprinted: list<string>,
      * } $report
      */
     private function table(SymfonyStyle $io, array $report): void
     {
+        $open = $report['undecided'];
         $io->table(['terme imprimé', 'mot-clef', 'occ.', 'cartes'], array_map(
             static fn (array $term): array => [
                 $term['printed'],
-                $term['keyword'] ?? 'INCONNU',
+                $term['keyword'] ?? (\in_array($term['printed'], $open, true) ? 'EN QUESTION' : 'INCONNU'),
                 $term['occurrences'],
                 \count($term['cards']),
             ],
@@ -104,13 +107,19 @@ final class CyberpunkDiscoverKeywordsCommand extends Command
         if ($report['unprinted'] !== []) {
             $io->note('Déclarés, imprimés par aucune carte : '.implode(', ', $report['unprinted']));
         }
+        if ($report['undecided'] !== []) {
+            $io->note('En question, sans réponse de Raulnet : '.implode(', ', $report['undecided']));
+        }
         if ($report['unknown'] === []) {
-            $io->success(\sprintf('%d cartes lues : tout terme entre accolades est déclaré.', $report['cards']));
+            $io->success(\sprintf(
+                '%d cartes lues : tout terme entre accolades et tout symbole est déclaré ou en question.',
+                $report['cards'],
+            ));
 
             return;
         }
         foreach ($report['terms'] as $term) {
-            if ($term['keyword'] === null) {
+            if (\in_array($term['printed'], $report['unknown'], true)) {
                 $io->writeln(\sprintf('%s — %s', $term['printed'], implode(', ', $term['cards'])));
             }
         }

@@ -11,8 +11,9 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
- * `cyberpunk:keywords:discover` (cyberpunk E2/1.1) on a corpus and a dictionary written here: it is green when every
- * braced term is declared, a declared variant included, and red — naming the term and its card — when one is not.
+ * `cyberpunk:keywords:discover` (cyberpunk E2/1.1, E2/1.2) on a corpus and a dictionary written here: it is green when
+ * every braced term and symbol is declared, a declared variant included, or undecided, and red — naming the form and
+ * its card — when one is not.
  */
 final class CyberpunkDiscoverKeywordsCommandTest extends TestCase
 {
@@ -20,7 +21,8 @@ final class CyberpunkDiscoverKeywordsCommandTest extends TestCase
         ['id' => 'play', 'printed' => '{Play}', 'variants' => []],
         ['id' => 'spend', 'printed' => '{Spend}', 'variants' => [['printed' => '{Spend}:']]],
         ['id' => 'quick', 'printed' => '{Quick}', 'variants' => []],
-    ]];
+        ['id' => 'street_cred', 'printed' => '☆', 'variants' => []],
+    ], 'undecided' => [['printed' => '€$', 'question' => 'docs/tasks/x.md#q']]];
 
     private const KNOWN = [
         ['slug' => 'alpha', 'print_number' => '001', 'name' => 'Alpha', 'official_rules_text_en' => "{Play} Draw 1.\n"
@@ -53,7 +55,7 @@ final class CyberpunkDiscoverKeywordsCommandTest extends TestCase
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
         self::assertSame(3, $report['cards']);
         self::assertSame([], $report['unknown']);
-        self::assertSame(['{Quick}'], $report['unprinted']);
+        self::assertSame(['{Quick}', '☆'], $report['unprinted']);
         self::assertSame(
             [['{Play}', 'play', 2, 2], ['{Spend}', 'spend', 1, 1], ['{Spend}:', 'spend', 1, 1]],
             array_map(
@@ -74,6 +76,32 @@ final class CyberpunkDiscoverKeywordsCommandTest extends TestCase
         // A colon is a form of its own: `{Play}:` is not declared, though `{Play}` is.
         self::assertStringContainsString('{Play}: — 004 Delta', $tester->getDisplay());
         self::assertStringContainsString('2 terme(s)', $tester->getDisplay());
+    }
+
+    public function testADeclaredSymbolIsGreenAndAnUndecidedOneIsNamedWithoutFailing(): void
+    {
+        $corpus = [...self::KNOWN, ['slug' => 'delta', 'print_number' => '004', 'name' => 'Delta',
+            'official_rules_text_en' => 'If you have 10 ☆ (Street Cred), play this for 1 €$.']];
+        $tester = $this->discover($corpus, 'json');
+        $report = json_decode($tester->getDisplay(), true, 512, \JSON_THROW_ON_ERROR);
+
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
+        self::assertSame([], $report['unknown']);
+        self::assertSame(['€$'], $report['undecided']);
+        self::assertContains(['printed' => '☆', 'keyword' => 'street_cred', 'occurrences' => 1,
+            'cards' => ['004 Delta']], $report['terms']);
+        self::assertStringContainsString('EN QUESTION', $this->discover($corpus, 'table')->getDisplay());
+    }
+
+    public function testAnUndeclaredSymbolIsRedAndNamedWithItsCard(): void
+    {
+        $corpus = [...self::KNOWN, ['slug' => 'delta', 'print_number' => '004', 'name' => 'Delta',
+            'official_rules_text_en' => 'Give a Unit +2 power. {Quick} ☆']];
+        $tester = $this->discover($corpus, 'table');
+
+        self::assertSame(Command::FAILURE, $tester->getStatusCode());
+        self::assertStringContainsString('+ — 004 Delta', $tester->getDisplay());
+        self::assertStringContainsString('1 terme(s)', $tester->getDisplay());
     }
 
     public function testAnUnknownFormatIsRefused(): void
