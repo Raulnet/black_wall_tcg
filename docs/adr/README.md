@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**483 ADR.**
+**484 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -489,3 +489,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0544](0544-cyberpsychosis-seuls-un-vol-ou-un-combat-posterieurs-a-la-carte-comptent.md) | 2026-12-04 | acceptée | Cyberpunk : Cyberpsychosis, seuls un vol ou un combat postérieurs à la résolution de la carte comptent |
 | [0545](0545-caliber-the-card-est-la-carte-defaussee.md) | 2026-12-04 | acceptée | Cyberpunk : sur Caliber, « the card » est la carte défaussée |
 | [0546](0546-les-filtres-de-cards-pour-cyberpunk-un-selecteur-multiple-plutot-que-des-cases.md) | 2026-12-04 | acceptée | Les filtres de `/cards` pour Cyberpunk : enrichis par le corpus et l'AST, un sélecteur multiple plutôt que des cases à cocher |
+| [0547](0547-le-total-d-un-catalogue-de-cartes-suit-ce-que-le-filtre-regarde.md) | 2026-12-04 | acceptée | Le total d'un catalogue de cartes suit ce que le filtre regarde |
