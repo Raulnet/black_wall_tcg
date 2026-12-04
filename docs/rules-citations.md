@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 982 |
 | Fichiers citants | 1 788 |
 | Citations vers un numéro **inexistant** | 2 956 |
-| Candidats que la grammaire ne classe pas | 18 847 |
+| Candidats que la grammaire ne classe pas | 18 848 |
 
 ## Par racine
 
@@ -5059,7 +5059,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 144 | 142 | `.agent/mesures.md` — <a id="return-et-move-remesure"></a>**`#return-et-move-remesure`** (2026-08-31) →… |
 | 114 | 130 | `docs/adr/0125-cardast-2-174-la-population-dun-lieu-et-le-do-this.md` — **Décideur** : la task-199 (plan 30,… |
 | 186 | 128 | `docs/adr/0116-schema-1-81-un-battlefield-ajoute-en-partie.md` — 186. Tokens are Created on the board or the… |
-| 154 | 126 | `docs/adr/0507-quatre-reponses-sur-le-corpus-cyberpunk-spend-nom-francais-absent-rarete-sets-beta.md` — La… |
+| 154 | 127 | `docs/adr/0507-quatre-reponses-sur-le-corpus-cyberpunk-spend-nom-francais-absent-rarete-sets-beta.md` — La… |
 
 ## Le `CLAUDE.md` racine ne doit citer aucun numéro
 
