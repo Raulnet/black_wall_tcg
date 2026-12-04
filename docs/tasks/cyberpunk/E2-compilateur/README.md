@@ -29,6 +29,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [3.1](3.1-la-relecture-independante-du-cardast.md) | La relecture indépendante du CardAst | V3 |
 | [5.1](5.1-cards-filtre-le-corpus-cyberpunk.md) | `/cards` filtre le corpus Cyberpunk | V5 |
 | [5.2](5.2-un-bouton-remet-les-filtres-a-zero-sauf-le-jeu.md) | Un bouton remet les filtres à zéro, sauf le jeu | V5 |
+| [5.3](5.3-les-reponses-de-raulnet-sur-les-filtres.md) | Les réponses de Raulnet sur les filtres | V5 |
 
 ## Vagues
 
@@ -37,7 +38,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 - **V2** logique — 2.4, 2.3, 2.2 ; 2.1 (une task en tranches : le schéma, le compilateur, la couverture par Set, le Set prioritaire — ADR 0534)
 - **V3** métier — 3.1 (une relecture, aucun code)
 - **V4** exposants — rien de cadré
-- **V5** consommateurs — 5.2 ; 5.1 (une task en tranches : le catalogue du plugin, les facettes de l'AST, l'écran — ADR 0546)
+- **V5** consommateurs — 5.3 (ADR 0547 à 0550), 5.2 ; 5.1 (une task en tranches : le catalogue du plugin, les facettes de l'AST, l'écran — ADR 0546)
 
 ## ⚖️ à trancher au cadrage de l'étape
 

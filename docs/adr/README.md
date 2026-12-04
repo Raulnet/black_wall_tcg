@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**486 ADR.**
+**487 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -492,3 +492,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0547](0547-le-total-d-un-catalogue-de-cartes-suit-ce-que-le-filtre-regarde.md) | 2026-12-04 | acceptée | Le total d'un catalogue de cartes suit ce que le filtre regarde |
 | [0548](0548-une-carte-une-fois-par-la-meilleure-impression-qui-correspond-au-filtre.md) | 2026-12-04 | acceptée | Cyberpunk : une carte une fois, par la meilleure impression qui correspond au filtre |
 | [0549](0549-le-filtre-mot-clef-rend-les-cartes-qui-le-portent-un-effet-sur-un-mot-clef-se-filtre-dans-ce-que-fait-la-carte.md) | 2026-12-04 | acceptée | Cyberpunk : le filtre « mot-clef » rend les cartes qui le portent ; un effet sur un mot-clef se filtre dans « ce que fait la carte » |
+| [0550](0550-un-filtre-par-groupe-d-effets-s-ajoute-a-celui-des-verbes-choisir-un-groupe-choisit-ses-verbes.md) | 2026-12-04 | acceptée | Cyberpunk : un filtre par groupe d'effets s'ajoute à celui des verbes ; choisir un groupe choisit ses verbes |
