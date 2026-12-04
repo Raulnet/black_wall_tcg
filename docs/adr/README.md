@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**492 ADR.**
+**493 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -498,3 +498,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0553](0553-gains-power-equal-to-x-est-un-bonus-de-x.md) | 2026-12-05 | acceptée | Cyberpunk : « gains power equal to X » est un bonus de +X |
 | [0554](0554-un-texte-entre-parentheses-peut-etre-ignore.md) | 2026-12-05 | acceptée | Cyberpunk : sur un Gear comme ailleurs, un texte entre parenthèses peut être ignoré |
 | [0555](0555-zetatech-berserk-une-condition-de-cout-du-gear-le-texte-d-un-gear-est-herite-sauf-ce-qui-parle-du-gear.md) | 2026-12-05 | acceptée | Cyberpunk : Zetatech Berserk porte une condition de coût du Gear ; le reste du texte d'un Gear est hérité par la carte équipée |
+| [0556](0556-l-unit-herite-du-texte-d-un-gear-quand-ce-texte-dit-this-unit.md) | 2026-12-05 | acceptée | Cyberpunk : l'Unit hérite du texte d'un Gear quand ce texte dit « this Unit… » |
