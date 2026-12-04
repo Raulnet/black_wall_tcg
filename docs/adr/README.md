@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**495 ADR.**
+**496 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -501,3 +501,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0556](0556-l-unit-herite-du-texte-d-un-gear-quand-ce-texte-dit-this-unit.md) | 2026-12-05 | acceptée | Cyberpunk : l'Unit hérite du texte d'un Gear quand ce texte dit « this Unit… » |
 | [0557](0557-un-texte-de-decoration-peut-etre-ignore.md) | 2026-12-05 | acceptée | Cyberpunk : un texte de décoration peut être ignoré |
 | [0558](0558-le-declencheur-d-un-gear-joue-quand-l-unit-qui-le-porte-agit.md) | 2026-12-05 | acceptée | Cyberpunk : le déclencheur d'un Gear joue quand l'Unit qui le porte agit |
+| [0559](0559-overwatch-c-est-la-carte-equipee-qui-se-depense-pas-le-gear-seul.md) | 2026-12-05 | acceptée | Cyberpunk : sur Overwatch, c'est l'Unit ou la Legend équipée qui se dépense, pas le Gear seul |
