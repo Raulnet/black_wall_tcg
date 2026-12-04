@@ -176,6 +176,18 @@ class RefusalTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             convert_faq.convert(LAYOUT, STRUCT.replace('"LAST UPDATED"', '"UPDATED"'))
 
+    def test_an_icon_glued_to_its_text_on_a_line_break_stays_glued_and_is_listed(self):
+        """Un navigateur peut couper une ligne contre une image sans espace : rien ne dit si la page
+        en portait une, donc l'icône reste collée, comme l'arbre la donne, et le rapport le dit."""
+        layout = LAYOUT.replace("      If a Unit has            , can I use its      the turn",
+                                "      If a Unit has            , can I use the\n             effect, the turn")
+        struct = STRUCT.replace('"If a Unit has "', '"If a Unit has "').replace(
+            '", can I use its "', '", can I use the"').replace('" the turnit\'s played?"', '" effect, the turn"')
+        layout = layout.replace("      it's played?", '')
+        text, report = convert_faq.convert(layout, struct)
+        self.assertIn('Q1 If a Unit has {Adrenaline}, can I use the{Spend} effect, the turn', text)
+        self.assertEqual(1, len(report.icon_line_breaks))
+
 
 @unittest.skipUnless(shutil.which('pdftotext') and shutil.which('pdfinfo'), 'poppler absent')
 class TrackedDocumentTest(unittest.TestCase):
@@ -199,6 +211,7 @@ class TrackedDocumentTest(unittest.TestCase):
         self.assertEqual([], self.report.unmatched)
         self.assertEqual([], self.report.hyphen_joins)
         self.assertEqual([], self.report.layout_only_spaces)
+        self.assertEqual(5, len(self.report.icon_line_breaks), 'Q21, Q57, Q80, Q231, Q279')
 
 
 if __name__ == '__main__':

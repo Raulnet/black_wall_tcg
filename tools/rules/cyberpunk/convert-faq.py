@@ -33,7 +33,9 @@ corpus de cartes (`{Go Solo}`, `{Spend}`).
 **Rien n'est deviné, rien n'est corrigé** : une faute du document (« mulitple », « it's own ») est
 gardée ; un texte de l'arbre que la mise en page ne retrouve pas est écrit tel quel et LISTÉ ; une
 feuille de texte hors de toute forme connue est écrite telle quelle et LISTÉE ; un mot coupé après
-son trait d'union est recollé sans espace et LISTÉ. Ce qui est RETIRÉ est compté : en-têtes et
+son trait d'union est recollé sans espace et LISTÉ ; une icône que l'arbre colle à son texte là
+où la ligne est coupée reste collée et est LISTÉE (un navigateur coupe aussi contre une image sans
+espace : rien ne dit si la page en portait une). Ce qui est RETIRÉ est compté : en-têtes et
 pieds de page de l'impression.
 
 **N'importe rien d'un autre plugin, ni de `convert-rulebook.py`** ([ADR 0064]) : écrit pour CE
@@ -102,6 +104,7 @@ class Report:
         self.line_breaks = 0
         self.hyphen_joins: list[str] = []
         self.layout_only_spaces: list[str] = []
+        self.icon_line_breaks: list[str] = []
         self.unmatched: list[str] = []
         self.unranged: list[str] = []
         self.sections = 0
@@ -117,6 +120,8 @@ class Report:
         out += [f'Coupure après trait d\'union recollée : {item}' for item in self.hyphen_joins]
         out += [f'Espace de la mise en page absente de l\'arbre, gardée : {item}'
                 for item in self.layout_only_spaces]
+        out += [f'Icône collée à son texte sur une coupure de ligne, gardée collée : {item}'
+                for item in self.icon_line_breaks]
         out += [f'TEXTE NON RETROUVÉ DANS LA MISE EN PAGE (écrit tel quel) : {item}' for item in self.unmatched]
         out += [f'NON RANGÉE : {item}' for item in self.unranged]
 
@@ -178,6 +183,7 @@ class Layout:
         self.flat = ''.join(chars)
         self.gaps = gaps
         self.cursor = 0
+        self.last_found: int | None = None
 
 
 def spaced(text: str, layout: Layout, report: Report) -> str:
@@ -187,6 +193,7 @@ def spaced(text: str, layout: Layout, report: Report) -> str:
     if not visible:
         return text
     found = layout.flat.find(visible, layout.cursor)
+    layout.last_found = found if found >= 0 else None
     if found < 0:
         report.unmatched.append(text.strip()[:100])
         return text
@@ -215,15 +222,28 @@ def spaced(text: str, layout: Layout, report: Report) -> str:
 
 
 def render_tokens(items: list[tuple[str, str]], layout: Layout, report: Report) -> str:
+    """Le texte d'une entrée, icônes posées. Une icône COLLÉE à son texte (aucune espace dans l'arbre)
+    là où la mise en page coupe la ligne est gardée collée et LISTÉE : un navigateur peut couper une
+    ligne contre une image sans espace, donc rien ne dit si la page en portait une."""
     out = ''
-    for kind, value in items:
+    glued: list[int] = []
+    for index, (kind, value) in enumerate(items):
         if kind == 'figure':
             report.icons[value] = report.icons.get(value, 0) + 1
             out += '{' + value + '}'
             continue
-        out += spaced(value, layout, report)
+        before = items[index - 1] if index else None
+        text = spaced(value, layout, report)
+        if before is not None and before[0] == 'figure' and layout.last_found is not None \
+                and layout.gaps[layout.last_found] == 'newline' and index >= 2 \
+                and (not value[:1].isspace() or not items[index - 2][1][-1:].isspace()):
+            glued.append(len(out))
+        out += text
+    rendered = re.sub(r'\s+', ' ', out).strip()
+    for _ in glued:
+        report.icon_line_breaks.append(rendered[:120])
 
-    return re.sub(r'\s+', ' ', out).strip()
+    return rendered
 
 
 def walk(node: Node, layout: Layout, report: Report, out: list[Entry], state: dict) -> None:
