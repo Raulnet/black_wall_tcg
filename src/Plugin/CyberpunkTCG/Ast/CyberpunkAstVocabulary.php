@@ -28,12 +28,15 @@ final readonly class CyberpunkAstVocabulary
      * @param array<string, string>                $keywords printed form (`{Spend}:`) → keyword id
      * @param array<string, array<string, string>> $questions slug → recorded sentence → question id
      * @param array{keywords: string, vocabulary: string} $versions
+     * @param array<string, array<string, string>> $bearers slug → recorded line → question id, for a doubt on who
+     *                                                     bears a line of a Gear (`about: bearer`, cyberpunk E2/2.5)
      */
     private function __construct(
         private array $forms,
         private array $keywords,
         private array $questions,
         private array $versions,
+        private array $bearers,
     ) {
     }
 
@@ -57,10 +60,10 @@ final readonly class CyberpunkAstVocabulary
         }
         $keywords = self::json($directory.'/keywords.json');
 
-        return new self($forms, self::keywordForms($keywords), self::questions($directory), [
+        return new self($forms, self::keywordForms($keywords), self::questions($directory, false), [
             'keywords' => \is_string($keywords['version'] ?? null) ? $keywords['version'] : '?',
             'vocabulary' => $version,
-        ]);
+        ], self::questions($directory, true));
     }
 
     /** @return array<string, string> lowercase form → id, longest form first */
@@ -116,6 +119,15 @@ final readonly class CyberpunkAstVocabulary
         return null;
     }
 
+    /**
+     * The recorded doubt on WHO BEARS a line of a Gear (`about: bearer`, cyberpunk E2/2.5), `null` when none is
+     * recorded: the sentence itself reads, only whether the Gear or the equipped card carries it is left open.
+     */
+    public function bearerQuestion(string $slug, string $line): ?string
+    {
+        return $this->bearers[$slug][trim($line)] ?? null;
+    }
+
     /** @return array{keywords: string, vocabulary: string} */
     public function versions(): array
     {
@@ -147,11 +159,19 @@ final readonly class CyberpunkAstVocabulary
         return $forms;
     }
 
-    /** @return array<string, array<string, string>> */
-    private static function questions(string $directory): array
+    /**
+     * The recorded doubts: on how a sentence reads (it stays `unparsed`), or, with `$bearer`, on who bears a line of a
+     * Gear (`about: bearer`: the line reads, its bearer stays unsaid).
+     *
+     * @return array<string, array<string, string>>
+     */
+    private static function questions(string $directory, bool $bearer): array
     {
         $questions = [];
         foreach (self::list(self::json($directory.'/questions.json')['questions'] ?? null) as $question) {
+            if ((($question['about'] ?? null) === 'bearer') !== $bearer) {
+                continue;
+            }
             $questions[(string) $question['card']][trim((string) $question['text'])] = (string) $question['id'];
         }
 

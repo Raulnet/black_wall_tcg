@@ -1,4 +1,16 @@
 {
-  "version": "1.0",
-  "questions": []
+  "version": "1.1",
+  "questions": [
+    {
+      "id": "q6",
+      "about": "bearer",
+      "card": "riot-shield",
+      "text": "Rivals must pay +2 €$ to use {Go Solo}.",
+      "question": "Sur 094 Riot Shield, « Rivals must pay +2 €$ to use {Go Solo}. » ne dit ni « this Unit », ni « this Gear », et ne s'ouvre sur aucun mot-clef : qui porte cet effet ?",
+      "readings": [
+        "A — un effet continu porté par le Gear lui-même, qui vaut tant que le Gear est équipé (la règle de lecture de l'ADR 0556 n'hérite que ce qui dit « this Unit »).",
+        "B — un effet hérité par la carte équipée, lu comme imprimé sur elle (3.18.3, 4.11.3) : la zone du bas d'un Gear est héritée, et la phrase y est imprimée."
+      ]
+    }
+  ]
 }

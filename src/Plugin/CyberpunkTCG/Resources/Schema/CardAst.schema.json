@@ -3,12 +3,12 @@
   "$id": "cyberpunk/card-ast.schema.json",
   "title": "Cyberpunk TCG — le CardAst d'une carte",
   "description": "Ce que le compilateur du texte anglais (cyberpunk E2/2.1) produit pour UNE carte : ses lignes dans l'ordre imprimé, chacune rangée par le genre que le règlement lui donne (chapitre 10, et 4.10, 4.14, 11.26), et pour une capacité ses déclencheurs, son coût, sa condition et ses instructions. Chaque identifiant vient d'un vocabulaire fermé suivi (`Resources/Dictionary/`) ; ce que le compilateur ne lit pas reste un nœud `unparsed` qui porte le texte exact, jamais une instruction devinée.",
-  "$comment": "Version 1.2 (cyberpunk E2/2.4 : `bound` et `options` d'une instruction, `since` d'une condition ; `end_of_this_turn` passe des durées aux moments, celui du déclencheur d'un nœud `delayed`). Version 1.1 (cyberpunk E2/2.3 : `costChanges` d'une capacité, `insteadOf` d'une instruction, `difference` d'une condition ; `le_ref` fondu dans `le`, et `fewer`, `differs`, `up_to`, `minimum` retirés des comparaisons ; `effects` peut être vide quand `costChanges` porte la ligne). Version 1.0 : cyberpunk E2/2.1. Les énumérations de verbes, cibles, filtres, durées, zones, comparaisons et mots-clefs sont celles des dictionnaires suivis ; un test tient qu'elles coïncident. Une liste dans une cible (types, états, tags) se lit comme une alternative, et une restriction vaut pour toutes ses entrées (10.1.5).",
+  "$comment": "Version 1.3 (cyberpunk E2/2.5 : `bearer` d'une ligne d'un Gear, `designates` d'une cible, `spends` d'un coût). Version 1.2 (cyberpunk E2/2.4 : `bound` et `options` d'une instruction, `since` d'une condition ; `end_of_this_turn` passe des durées aux moments, celui du déclencheur d'un nœud `delayed`). Version 1.1 (cyberpunk E2/2.3 : `costChanges` d'une capacité, `insteadOf` d'une instruction, `difference` d'une condition ; `le_ref` fondu dans `le`, et `fewer`, `differs`, `up_to`, `minimum` retirés des comparaisons ; `effects` peut être vide quand `costChanges` porte la ligne). Version 1.0 : cyberpunk E2/2.1. Les énumérations de verbes, cibles, filtres, durées, zones, comparaisons et mots-clefs sont celles des dictionnaires suivis ; un test tient qu'elles coïncident. Une liste dans une cible (types, états, tags) se lit comme une alternative, et une restriction vaut pour toutes ses entrées (10.1.5).",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "computedFrom", "card", "text", "status", "lines"],
   "properties": {
-    "schemaVersion": {"const": "1.2"},
+    "schemaVersion": {"const": "1.3"},
     "computedFrom": {
       "description": "Ce dont l'artefact est dérivé : le corpus, la révision du règlement et la version des dictionnaires.",
       "type": "object",
@@ -71,9 +71,22 @@
           "type": "array",
           "items": {"type": "string", "minLength": 1}
         },
+        "bearer": {"$ref": "#/$defs/Bearer"},
         "ofLine": {"description": "Pour des options : l'index de la ligne dont elles remplissent le choix.", "type": "integer"},
         "options": {"description": "Des options qu'aucun choix de la ligne précédente n'attend : elles restent sur leur ligne.", "type": "array", "items": {"$ref": "#/$defs/Option"}},
         "ability": {"$ref": "#/$defs/Ability"}
+      }
+    },
+    "Bearer": {
+      "description": "Sur une ligne de capacité d'un Gear, et là seulement : qui la porte (cyberpunk E2/2.5). `gear` : le Gear lui-même, la ligne nomme « this Gear » (4.11.2, ADR 0555) ; `equipped_card` : l'Unit ou la Legend équipée en hérite et la lit comme imprimée sur elle (3.18.3, 4.11.3), parce que la ligne dit « this Unit » ou « this Unit or Legend » (ADR 0556) ou s'ouvre sur un mot-clef (ADR 0558, 0559) ; `unsaid` : ni l'un ni l'autre, l'artefact ne choisit pas et porte la question enregistrée. Un rappel et une ligne d'ambiance n'en ont pas (ADR 0554, 0557).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["by", "rule"],
+      "properties": {
+        "by": {"enum": ["gear", "equipped_card", "unsaid"]},
+        "rule": {"description": "4.11.2 pour le Gear, 4.11.3 pour la carte équipée ; null quand rien n'est dit.", "anyOf": [{"$ref": "#/$defs/RuleNumber"}, {"type": "null"}]},
+        "because": {"description": "Ce que la ligne imprime qui la range : « this Gear », « this Unit », un mot-clef en tête.", "enum": ["this_gear", "this_unit", "head_keyword"]},
+        "question": {"description": "Le doute enregistré (`questions.json`, `about: bearer`) qui garde le porteur non dit.", "type": "string", "pattern": "^q[0-9]+$"}
       }
     },
     "Ability": {
@@ -149,6 +162,7 @@
       "properties": {
         "eddies": {"description": "`N €$` (11.20) ; null quand le coût n'en porte pas.", "type": ["integer", "null"]},
         "spend": {"description": "`{Spend}` : dépenser cette Unit ou cette Legend (11.19).", "type": "boolean"},
+        "spends": {"description": "Sur une ligne héritée d'un Gear : `{Spend}` dépense la carte équipée, et son Gear avec elle (ADR 0559).", "enum": ["equipped_card_and_gear"]},
         "text": {"type": "string", "minLength": 1}
       }
     },
@@ -307,6 +321,7 @@
         "filters": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Filter"}},
         "zone": {"$ref": "#/$defs/ZoneId"},
         "position": {"description": "« the top N cards of your deck ».", "enum": ["top"]},
+        "designates": {"description": "Sur une ligne héritée d'un Gear, « this Unit » ou « this Unit or Legend » : la carte équipée seule, jamais le Gear (4.11.3, ADR 0556 ; The Relic reste au trash quand l'Unit part sous le deck, ADR 0561).", "enum": ["equipped_card"]},
         "text": {"type": "string", "minLength": 1}
       }
     },

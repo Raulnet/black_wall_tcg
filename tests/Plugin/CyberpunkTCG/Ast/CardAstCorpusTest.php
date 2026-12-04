@@ -67,7 +67,11 @@ final class CardAstCorpusTest extends TestCase
                 }
             }
         }
-        $recorded = array_column($questions['questions'], 'card', 'id');
+        // A doubt on who bears a line of a Gear (`about: bearer`) leaves its sentence read: CardAstGearBearerTest.
+        $recorded = array_column(array_filter(
+            $questions['questions'],
+            static fn (array $question): bool => ($question['about'] ?? null) !== 'bearer',
+        ), 'card', 'id');
         ksort($recorded);
         ksort($found);
 
