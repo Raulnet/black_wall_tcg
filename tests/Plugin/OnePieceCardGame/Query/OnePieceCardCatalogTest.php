@@ -109,8 +109,13 @@ final class OnePieceCardCatalogTest extends KernelTestCase
     {
         $filtered = $this->page(['category' => ['leader']]);
 
-        self::assertSame(self::FIXTURE_ROWS + self::GENERATED, $this->catalog->total($this->game));
-        self::assertSame(self::FIXTURE_ROWS, $this->catalog->total($this->otherGame));
+        $none = $this->catalog->filter([]);
+        $leaders = $this->catalog->filter(['category' => ['leader']]);
+
+        // ADR 0547: `total()` receives the filter; this list always counts printings, so the filter changes nothing.
+        self::assertSame(self::FIXTURE_ROWS + self::GENERATED, $this->catalog->total($this->game, $none));
+        self::assertSame(self::FIXTURE_ROWS + self::GENERATED, $this->catalog->total($this->game, $leaders));
+        self::assertSame(self::FIXTURE_ROWS, $this->catalog->total($this->otherGame, $leaders));
         self::assertSame(4, $filtered->total);
         self::assertSame(self::FIXTURE_ROWS + self::GENERATED, $this->page([])->total);
     }

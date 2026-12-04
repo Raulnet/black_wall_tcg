@@ -75,8 +75,15 @@ final class CardListCyberpunkCatalogTest extends WebTestCase
     {
         $all = $this->list('&printing=all');
         $french = $this->list('&language[]=fr');
+        $frenchPrintings = $this->list('&printing=all&language[]=fr');
 
-        self::assertSame('867 of 154', self::text($all->filter('.rb-pagehead__count')));
+        // ADR 0547: the « M » counts what the list looks at — printings under « Every printing ».
+        self::assertSame('867 of 867', self::text($all->filter('.rb-pagehead__count')));
+        self::assertMatchesRegularExpression(
+            '/^\d+ of 867$/',
+            self::text($frenchPrintings->filter('.rb-pagehead__count')),
+        );
+        self::assertNotSame('867 of 867', self::text($frenchPrintings->filter('.rb-pagehead__count')));
         self::assertMatchesRegularExpression('/^\d+ of 154$/', self::text($french->filter('.rb-pagehead__count')));
         self::assertCount(36, $french->filter('.rb-card-tile'));
     }

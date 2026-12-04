@@ -52,7 +52,7 @@ final class CardCatalogServiceTest extends TestCase
         $page = $catalog->page($game, $catalog->filter([]), 1);
         self::assertSame([], $page->items);
         self::assertSame(0, $page->total);
-        self::assertSame(0, $catalog->total($game));
+        self::assertSame(0, $catalog->total($game, $catalog->filter([])));
     }
 
     /**
@@ -156,7 +156,7 @@ final class CardCatalogServiceTest extends TestCase
                 return new CardPage([], 0, 1, 36);
             }
 
-            public function total(Game $game): int
+            public function total(Game $game, CardCatalogFilterInterface $filter): int
             {
                 return $this->cards;
             }

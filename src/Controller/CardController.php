@@ -126,7 +126,7 @@ final class CardController extends AbstractController
 
         return $this->render('card/index.html.twig', [
             'cards' => $catalog->page($game, $filter, max(1, $page)),
-            'total' => $catalog->total($game),
+            'total' => $catalog->total($game, $filter),
             'filter' => $filter,
             'chips' => $catalog->chips($game, $filter),
             'clearQuery' => ['game' => $game->getId()],

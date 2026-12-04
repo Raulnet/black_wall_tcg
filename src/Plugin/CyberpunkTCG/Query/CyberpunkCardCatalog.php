@@ -20,9 +20,9 @@ use App\Plugin\CyberpunkTCG\CyberpunkGame;
  * {@see CyberpunkCardChips} names the active criteria, {@see CyberpunkCardFiltersContext} fills the bar. Nothing here
  * imports another plugin (ADR 0064).
  *
- * **`total()` counts CARDS** (one per `source_card_id`, 154 today), the population the catalogue shows by default:
- * the contract gives it no filter, so under `printing=all` the « N » counts printings against that « M » (5.1,
- * question 3).
+ * **`total()` counts what the list looks at** (ADR 0547): cards (one per `source_card_id`, 154 today) by default,
+ * every printing (867) under `printing=all` — no other criterion of the filter, so « N of M » reads « 154 of 154 »,
+ * « 867 of 867 », « 60 of 867 ».
  */
 final readonly class CyberpunkCardCatalog implements CardCatalogInterface
 {
@@ -52,9 +52,9 @@ final readonly class CyberpunkCardCatalog implements CardCatalogInterface
         return $this->pages->page(CyberpunkCardCriteria::of(self::own($filter), (int) $game->getId()), $page);
     }
 
-    public function total(Game $game): int
+    public function total(Game $game, CardCatalogFilterInterface $filter): int
     {
-        return $this->pages->count(CyberpunkCardCriteria::game((int) $game->getId()));
+        return $this->pages->count(CyberpunkCardCriteria::game((int) $game->getId(), self::own($filter)->allPrintings));
     }
 
     public function chips(Game $game, CardCatalogFilterInterface $filter): array

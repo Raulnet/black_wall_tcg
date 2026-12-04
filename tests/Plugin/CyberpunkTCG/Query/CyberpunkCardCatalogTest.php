@@ -60,7 +60,7 @@ final class CyberpunkCardCatalogTest extends KernelTestCase
         $page = $this->page([]);
 
         self::assertSame(\count($this->cards), $page->total);
-        self::assertSame(\count($this->cards), $this->catalog->total($this->game));
+        self::assertSame(\count($this->cards), $this->catalog->total($this->game, $this->catalog->filter([])));
         $sources = [];
         for ($number = 1; $number <= $page->pageCount(); ++$number) {
             foreach ($this->page([], $number)->items as $card) {
@@ -77,6 +77,18 @@ final class CyberpunkCardCatalogTest extends KernelTestCase
         $printings = array_sum(array_map(static fn (array $card): int => \count($card['printings']), $this->cards));
 
         self::assertSame($printings, $this->page(['printing' => 'all'])->total);
+    }
+
+    /** ADR 0547: the « M » of « N of M » counts what the list looks at — cards, or every printing — and nothing else. */
+    public function test_the_total_follows_what_the_list_counts(): void
+    {
+        $printings = array_sum(array_map(static fn (array $card): int => \count($card['printings']), $this->cards));
+        $total = fn (array $query): int => $this->catalog->total($this->game, $this->catalog->filter($query));
+
+        self::assertSame(\count($this->cards), $total(['color' => ['red'], 'keyword' => ['blocker']]));
+        self::assertSame($printings, $total(['printing' => 'all']));
+        self::assertSame($printings, $total(['printing' => 'all', 'rarity' => ['Nova Rare'], 'language' => ['fr']]));
+        self::assertLessThan($printings, $this->page(['printing' => 'all', 'rarity' => ['Nova Rare']])->total);
     }
 
     public function test_a_list_criterion_is_a_union_and_two_criteria_an_intersection(): void

@@ -54,8 +54,11 @@ final readonly class OnePieceCardCatalog implements CardCatalogInterface
         return $this->pages->page(OnePieceCardCriteria::of(self::own($filter), (int) $game->getId()), $page);
     }
 
-    public function total(Game $game): int
+    /** Every printing of the game, whatever the filter: this list always counts the same thing (ADR 0547). */
+    public function total(Game $game, CardCatalogFilterInterface $filter): int
     {
+        self::own($filter);
+
         return $this->pages->count(OnePieceCardCriteria::game((int) $game->getId()));
     }
 
