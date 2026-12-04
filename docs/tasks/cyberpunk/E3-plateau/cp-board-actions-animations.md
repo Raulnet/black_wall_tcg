@@ -113,7 +113,7 @@ Dans la Main Phase, tout est facultatif et se fait dans n'importe quel ordre (8.
 | 3.5 | Jouer une Unit : la révéler, payer, la poser ready avec Lag | main → montrée → field, ready ; marqueur Lag | tous | P1 | 8.13, 4.6, 4.7, 5.6.2 |
 | 3.6 | Jouer un Gear : le révéler, payer, l'équiper à une Unit amie ou une Legend amie face visible | main → montré → glissé sous la carte | tous | P1 | 4.10, 4.10.1, 11.9.1 |
 | 3.7 | Jouer un Program : le révéler sur la table, payer, le résoudre, puis le mettre au trash | main → centre → effet → trash | tous | P1 | 4.14, 4.14.1, 4.14.2 |
-| 3.8 | Jouer une Legend du Legends area comme Unit, en payant son coût : elle arrive ready, avec Lag | Legends area → field, ready même si elle était spent ; marqueur Lag | tous | P1 | 4.5, 4.5.2, 5.6.2, 5.7.5 |
+| 3.8 | Jouer une Legend du Legends area comme Unit, en payant son coût, sans {Go Solo} : elle garde son orientation, avec Lag | Legends area → field, ready si elle était ready, spent si elle était spent ; marqueur Lag | tous | P1 | 4.5, 4.5.1, 4.5.2, 5.7.5 ; FAQ Q24 |
 | 3.9 | Legend à coût Null : ne peut pas être jouée | — (carte grisée) | privé | P3 | 4.5.3, 3.11.2.1 |
 | 3.10 | Sell for Turn (une fois par tour) : révéler une carte à Sell Tag, la poser face cachée et ready dans l'Eddies area | main → montrée → Eddies area, se retourne ; compteur d'Eddies +1 | tous puis caché | P1 | 8.11, 8.11.1, 5.8.2.2, 11.12.1, 11.12.1.1 |
 | 3.11 | Call a Legend (une fois par tour) : payer 1 €$, retourner une Legend face cachée | paiement (3.1), puis la Legend se retourne sur place, orientation gardée | tous | P1 | 8.12, 11.14.1, 11.14.1.3, 11.13.1 |
@@ -232,7 +232,7 @@ Le vol suit l'ordre de STEAL (11.5.1) : **tous** les Gigs sont choisis avant qu'
 | 5.1.21 | Top-deck « in any order » : le joueur choisit l'ordre | → dessus du deck, dans l'ordre choisi | caché | P3 | 11.16.2 |
 | 5.1.22 | Mettre au trash une carte choisie parmi les cartes cherchées ; les autres restent sur le deck | fenêtre → trash | tous | P2 | 11.17.1, 5.9.2 ; `trash · après search` · 039 River Ward, 130 Tetratronic Rippler |
 | 5.1.23 | Ajouter à sa main une carte cherchée, sans la révéler | fenêtre → main | privé | P3 | 5.3.2.5 ; `add · après search` · 137 Three Mouths, One Desire |
-| 5.1.24 | Bottom-deck une Unit qui est au trash, avec le Gear qu'elle portait | trash → dessous du deck, les deux cartes ensemble | tous puis caché | P3 | 11.15.1 ; `bottom-deck · après then` · 063 The Relic |
+| 5.1.24 | Bottom-deck une Unit qui est au trash ; le Gear qu'elle portait reste au trash | trash → dessous du deck, l'Unit seule | tous puis caché | P3 | 11.15.1 ; `bottom-deck · après then` · 063 The Relic |
 
 ### 5.2 Units et Legends sur le field
 
@@ -805,7 +805,7 @@ this Unit. »
 | 0 | L'Unit équipée de The Relic est vaincue : c'est elle qui porte l'effet ; la carte au trash s'illumine | 4.3.7 | tous | — |
 | 1 | Choisir une autre Unit de coût 9 ou moins dans son trash | 6.3 | tous | aucune : le pas s'éteint, le pas 3 a lieu |
 | 2 | Elle passe sur le field, ready, avec Lag, sans paiement | 5.2.11 | tous | — |
-| 3 | L'Unit vaincue part du trash sous le deck, avec The Relic | 5.1.24 | tous, puis caché | — |
+| 3 | L'Unit vaincue part du trash sous le deck ; The Relic reste au trash | 5.1.24 | tous, puis caché | — |
 
 ### 9.32 — Ajuster un Gig, piocher si trois valeurs diffèrent · 064 Zetatech Faceplate
 
@@ -1327,8 +1327,10 @@ Décisions de Raulnet ; les lignes qui en dépendent les suivent.
   Lignes 5.7.11, 5.7.12.
 - **Le rappel de `{Go Solo}`, « If » ou « When », dit la même chose ; vaincue, la Legend quitte le jeu**
   ([ADR 0524](../../../adr/0524-le-rappel-de-go-solo-if-ou-when-dit-la-meme-chose.md)). Ligne 5.3.9.
-- **Une Unit ou une Legend arrive toujours ready sur le field, et n'attaque pas ce tour sauf `{Go Solo}`**
-  ([ADR 0525](../../../adr/0525-une-unit-ou-une-legend-arrive-toujours-ready-sur-le-field-et-n-attaque-pas-ce-tour-sauf-go-solo.md)).
+- **Une Unit jouée arrive ready ; une Legend jouée depuis sa zone sans `{Go Solo}` garde son orientation ; une carte
+  qui arrive n'attaque pas ce tour, sauf `{Go Solo}`** — la FAQ officielle le dit (question 24)
+  ([ADR 0525](../../../adr/0525-une-unit-ou-une-legend-arrive-toujours-ready-sur-le-field-et-n-attaque-pas-ce-tour-sauf-go-solo.md),
+  amendé par l'[ADR 0560](../../../adr/0560-une-legend-jouee-sans-go-solo-garde-son-orientation-la-faq-le-dit.md)).
   Lignes 3.5, 3.8, 4.1.1, 5.3.1.
 - **Une vente par effet ne consomme pas la vente du tour** ([ADR 0526](../../../adr/0526-une-vente-par-effet-ne-consomme-pas-la-vente-du-tour.md)).
   Lignes 3.10, 3.16, 5.6.1.
@@ -1370,8 +1372,10 @@ Décisions de Raulnet ; les lignes qui en dépendent les suivent.
 Les décisions sur le symbole `€$` ([ADR 0540](../../../adr/0540-le-symbole-des-eddies-entre-au-dictionnaire.md)) et sur
 la recherche d'une règle ([ADR 0542](../../../adr/0542-chercher-des-regles-par-titre-de-sommaire-demande-toujours-le-chapitre.md))
 ne changent aucun geste.
-- **The Relic : l'effet est celui de l'Unit équipée, qui part sous le deck avec The Relic**
-  ([ADR 0551](../../../adr/0551-the-relic-l-effet-est-celui-de-l-unit-equipee-qui-part-sous-le-deck-avec-la-relic.md)).
+- **The Relic : l'effet est celui de l'Unit équipée ; elle part seule sous le deck, The Relic reste au trash** — la
+  FAQ officielle le dit (question 265)
+  ([ADR 0551](../../../adr/0551-the-relic-l-effet-est-celui-de-l-unit-equipee-qui-part-sous-le-deck-avec-la-relic.md),
+  amendé par l'[ADR 0561](../../../adr/0561-the-relic-reste-au-trash-seule-l-unit-part-sous-le-deck-la-faq-le-dit.md)).
   Ligne 5.1.24, effet composé 9.31.
 - **Le coût réduit d'un effet activé peut tomber à 0 €$** quand la carte n'imprime pas « to a minimum of 1 €$ » ; la
   FAQ officielle le confirme

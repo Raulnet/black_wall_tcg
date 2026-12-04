@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**497 ADR.**
+**498 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -503,3 +503,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0558](0558-le-declencheur-d-un-gear-joue-quand-l-unit-qui-le-porte-agit.md) | 2026-12-05 | acceptée | Cyberpunk : le déclencheur d'un Gear joue quand l'Unit qui le porte agit |
 | [0559](0559-overwatch-c-est-la-carte-equipee-qui-se-depense-pas-le-gear-seul.md) | 2026-12-05 | acceptée | Cyberpunk : sur Overwatch, c'est l'Unit ou la Legend équipée qui se dépense, pas le Gear seul |
 | [0560](0560-une-legend-jouee-sans-go-solo-garde-son-orientation-la-faq-le-dit.md) | 2026-12-05 | acceptée | Cyberpunk : une Legend jouée depuis sa zone sans `{Go Solo}` garde son orientation, la FAQ le dit |
+| [0561](0561-the-relic-reste-au-trash-seule-l-unit-part-sous-le-deck-la-faq-le-dit.md) | 2026-12-05 | acceptée | Cyberpunk : The Relic reste au trash, seule l'Unit part sous le deck, la FAQ le dit |
