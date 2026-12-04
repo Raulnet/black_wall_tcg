@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**489 ADR.**
+**490 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -495,3 +495,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0550](0550-un-filtre-par-groupe-d-effets-s-ajoute-a-celui-des-verbes-choisir-un-groupe-choisit-ses-verbes.md) | 2026-12-04 | acceptée | Cyberpunk : un filtre par groupe d'effets s'ajoute à celui des verbes ; choisir un groupe choisit ses verbes |
 | [0551](0551-the-relic-l-effet-est-celui-de-l-unit-equipee-qui-part-sous-le-deck-avec-la-relic.md) | 2026-12-05 | acceptée | Cyberpunk : The Relic, l'effet est celui de l'Unit équipée, qui part sous le deck avec The Relic |
 | [0552](0552-johnny-silverhand-l-effet-peut-couter-zero-la-faq-officielle-est-a-parser.md) | 2026-12-05 | acceptée | Cyberpunk : l'effet de Johnny Silverhand peut coûter 0 €$ ; la FAQ officielle est à parser |
+| [0553](0553-gains-power-equal-to-x-est-un-bonus-de-x.md) | 2026-12-05 | acceptée | Cyberpunk : « gains power equal to X » est un bonus de +X |
