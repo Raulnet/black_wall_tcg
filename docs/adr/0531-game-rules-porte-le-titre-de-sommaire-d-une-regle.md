@@ -3,7 +3,7 @@
 **Date** : 2026-12-04
 **Statut** : acceptée
 **Décideur** : Raulnet, en conversation — rédigé par Fable
-**Task** : `docs/tasks/cyberpunk/E0-reglement/1.2-game-rules-porte-le-titre-de-sommaire-d-une-regle.md`
+**Task** : `docs/tasks/cyberpunk/E0-reglement/3.1-game-rules-porte-le-titre-de-sommaire-d-une-regle.md`
 
 ## Contexte
 

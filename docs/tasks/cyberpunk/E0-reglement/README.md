@@ -19,17 +19,17 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | Task | Titre | Vague |
 |---|---|---|
 | [1.1](1.1-le-reglement-revision-nov-17-2026-remplace-celui-du-sep-1.md) | Le règlement, révision « NOV 17, 2026 », remplace celui du « SEP 1 » | V1 |
-| [1.2](1.2-game-rules-porte-le-titre-de-sommaire-d-une-regle.md) | `game_rules` porte le titre de sommaire d'une règle | V1 |
 | [2.1](2.1-cyberpunkrulebookparser.md) | `CyberpunkRulebookParser` | V2 |
 | [2.2](2.2-cyberpunkrulereferenceextractor.md) | `CyberpunkRuleReferenceExtractor` | V2 |
+| [3.1](3.1-game-rules-porte-le-titre-de-sommaire-d-une-regle.md) | `game_rules` porte le titre de sommaire d'une règle | V3 |
 | [4.1](4.1-cyberpunk-rules-import-rebranche-dans-make-db.md) | `cyberpunk:rules:import` rebranché dans `make db` | V4 |
 
 ## Vagues
 
 - **V0** questions ouvertes et décisions — rien de cadré (les questions vivent dans la fiche 2.1)
-- **V1** contrats — 1.1 (le document lui-même), 1.2 (le titre de sommaire, ADR 0531) ; `RulebookParserInterface` et `RuleReferenceExtractorInterface` existent au Core
+- **V1** contrats — 1.1 (le document lui-même) ; `RulebookParserInterface` et `RuleReferenceExtractorInterface` existent au Core
 - **V2** logique — 2.1, 2.2
-- **V3** métier — rien de cadré
+- **V3** métier — 3.1 (le titre de sommaire en base, ADR 0531)
 - **V4** exposants — 4.1
 - **V5** consommateurs — rien de cadré
 
