@@ -9,6 +9,7 @@ use App\Core\Game\Entity\Classification;
 use App\Core\Game\Entity\Game;
 use App\Plugin\CyberpunkTCG\Entity\CardCyberpunk;
 use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCardClassifications;
+use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCardFacets;
 use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCardImages;
 use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCardImporter;
 use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCardImporterSets;
@@ -52,7 +53,10 @@ final class CyberpunkCardImporterTest extends KernelTestCase
         $images->write(self::V_FR . '.webp', 'webp');
         $sets = new CyberpunkCardImporterSets($entityManager);
         $classifications = new CyberpunkCardClassifications($entityManager);
-        $this->importer = new CyberpunkCardImporter($entityManager, $sets, $images, $classifications);
+        $projectDir = static::getContainer()->getParameter('kernel.project_dir');
+        \assert(\is_string($projectDir));
+        $facets = new CyberpunkCardFacets($projectDir);
+        $this->importer = new CyberpunkCardImporter($entityManager, $sets, $images, $classifications, $facets);
         $this->game = (new Game())->setName('Cyberpunk TCG (test)')->setSlug('cyberpunk_importer_test');
         $this->entityManager->persist($this->game);
         $this->entityManager->flush();
@@ -98,6 +102,40 @@ final class CyberpunkCardImporterTest extends KernelTestCase
         );
         self::assertSame(['en' => 3, 'fr' => 1], array_map('count', $report->imagesMissing));
         self::assertSame(['fr' => 1], $report->imagesLocal);
+    }
+
+    public function test_every_printing_carries_its_cards_ast_facets_and_a_lost_facet_goes(): void
+    {
+        $this->importer->import($this->game, $this->corpus(), false);
+        $french = $this->card(self::V_FR)->characteristics();
+        $english = $this->card(self::V_STREETKID)->characteristics();
+
+        self::assertSame(['call', 'go_solo'], $french['astKeywords']);
+        self::assertContains('trash', $french['astVerbs']);
+        self::assertSame(
+            [$english['astKeywords'], $english['astGenres'], $english['astVerbs']],
+            [$french['astKeywords'], $french['astGenres'], $french['astVerbs']],
+            'the facets of a card are the same on all its printings',
+        );
+
+        $corpus = $this->corpus();
+        $cards = $corpus['cards'];
+        \assert(\is_array($cards));
+        foreach ($cards as $index => $card) {
+            \assert(\is_array($card));
+            if (str_contains((string) ($card['official_rules_text_en'] ?? ''), '{Call} Trash 3.')) {
+                $cards[$index]['official_rules_text_en'] = 'Draw 1.';
+            }
+        }
+        $corpus['cards'] = $cards;
+        $report = $this->importer->import($this->game, $corpus, false);
+        $this->entityManager->clear();
+        $french = $this->card(self::V_FR)->characteristics();
+
+        self::assertContains('astKeywords', $report->updated[self::V_FR]);
+        self::assertSame([], $french['astKeywords'], 'a facet the card no longer carries goes');
+        self::assertSame(['draw'], $french['astVerbs']);
+        self::assertSame([], $this->importer->import($this->game, $corpus, false)->updated, 'idempotent');
     }
 
     public function test_a_second_import_changes_nothing_and_keeps_the_curated_flags(): void

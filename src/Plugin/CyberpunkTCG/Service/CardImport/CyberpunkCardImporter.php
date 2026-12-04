@@ -23,6 +23,10 @@ use Doctrine\ORM\EntityManagerInterface;
  * The ban flag, the foil flag and the per-format legality tables are curated by hand and are never touched; the
  * source's `legalities` stay in the corpus, unread here. The image is the mirrored file when it is on disk, `null` otherwise:
  * an import never downloads, and a missing image never fails it.
+ *
+ * **The characteristics include the card's AST facets** (`astKeywords`, `astGenres`, `astVerbs` — cyberpunk E2/5.1),
+ * compiled from the corpus being imported by `CyberpunkCardFacets`: compared and rewritten like any other field, so a
+ * facet a card no longer carries goes at the next import.
  */
 final readonly class CyberpunkCardImporter
 {
@@ -33,6 +37,7 @@ final readonly class CyberpunkCardImporter
         private CyberpunkCardImporterSets $sets,
         private CyberpunkCardImages $images,
         private CyberpunkCardClassifications $classifications,
+        private CyberpunkCardFacets $facets,
     ) {
     }
 
@@ -40,7 +45,7 @@ final readonly class CyberpunkCardImporter
     public function import(Game $game, array $corpus, bool $dryRun): CyberpunkCardImportReport
     {
         $report = new CyberpunkCardImportReport($dryRun);
-        $rows = self::rows($corpus);
+        $rows = self::rows($corpus, $this->facets->of($corpus));
         $wanted = [];
         foreach ($rows as $row) {
             $wanted[$row->setCode] ??= $row->setName;
@@ -130,15 +135,18 @@ final readonly class CyberpunkCardImporter
 
     /**
      * @param array<string, mixed> $corpus
+     * @param array<string, array{astKeywords: list<string>, astGenres: list<string>, astVerbs: list<string>}> $facets
      * @return array<string, CyberpunkCardRow> printing => row
      */
-    private static function rows(array $corpus): array
+    private static function rows(array $corpus, array $facets): array
     {
+        $none = ['astKeywords' => [], 'astGenres' => [], 'astVerbs' => []];
         $rows = [];
         foreach (\is_array($corpus['cards'] ?? null) ? $corpus['cards'] : [] as $card) {
             $card = \is_array($card) ? $card : [];
+            $cardFacets = $facets[\is_string($card['id'] ?? null) ? $card['id'] : ''] ?? $none;
             foreach (\is_array($card['printings'] ?? null) ? $card['printings'] : [] as $printing) {
-                $row = CyberpunkCardRow::from($card, \is_array($printing) ? $printing : []);
+                $row = CyberpunkCardRow::from($card, \is_array($printing) ? $printing : [])->withFacets($cardFacets);
                 if (isset($rows[$row->printing])) {
                     throw new \InvalidArgumentException(\sprintf('Impression en double : %s.', $row->printing));
                 }

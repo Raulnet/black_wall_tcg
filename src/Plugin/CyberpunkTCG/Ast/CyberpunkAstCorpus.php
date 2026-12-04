@@ -26,18 +26,31 @@ final class CyberpunkAstCorpus
             if (!\is_array($card) || !\is_string($card['slug'] ?? null)) {
                 throw new \RuntimeException(\sprintf('%s : une carte sans `slug`.', $path));
             }
-            $text = $card['official_rules_text_en'] ?? null;
-            $cards[] = new AstCard(
-                $card['slug'],
-                \is_string($card['print_number'] ?? null) ? $card['print_number'] : '?',
-                \is_string($card['name'] ?? null) ? $card['name'] : $card['slug'],
-                \is_string($card['card_type'] ?? null) ? $card['card_type'] : '?',
-                self::sets($card['printings'] ?? null),
-                \is_string($text) ? $text : null,
-            );
+            $cards[] = self::card($card);
         }
 
         return $cards;
+    }
+
+    /**
+     * One entry of the corpus → the card the compiler reads. Public for the import, which compiles the corpus it is
+     * given to write each card's facets (cyberpunk E2/5.1): the same card, so the same artifact.
+     *
+     * @param array<mixed> $card an entry of `cards`
+     */
+    public static function card(array $card): AstCard
+    {
+        $slug = \is_string($card['slug'] ?? null) ? $card['slug'] : '?';
+        $text = $card['official_rules_text_en'] ?? null;
+
+        return new AstCard(
+            $slug,
+            \is_string($card['print_number'] ?? null) ? $card['print_number'] : '?',
+            \is_string($card['name'] ?? null) ? $card['name'] : $slug,
+            \is_string($card['card_type'] ?? null) ? $card['card_type'] : '?',
+            self::sets($card['printings'] ?? null),
+            \is_string($text) ? $text : null,
+        );
     }
 
     /** @return list<string> */

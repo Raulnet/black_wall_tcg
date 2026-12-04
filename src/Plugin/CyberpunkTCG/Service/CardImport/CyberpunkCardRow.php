@@ -77,6 +77,25 @@ final readonly class CyberpunkCardRow
         );
     }
 
+    /**
+     * The same row with the AST facets of its card (cyberpunk E2/5.1, `CyberpunkCardFacets`): every printing of a card
+     * carries its card's facets.
+     *
+     * @param array{astKeywords: list<string>, astGenres: list<string>, astVerbs: list<string>} $facets
+     */
+    public function withFacets(array $facets): self
+    {
+        return new self(
+            $this->printing,
+            $this->originId,
+            $this->name,
+            $this->setCode,
+            $this->setName,
+            $this->image,
+            [...$this->characteristics, ...$facets],
+        );
+    }
+
     /** @param array<mixed> $from */
     private static function string(array $from, string $field): string
     {

@@ -113,6 +113,25 @@ class CardCyberpunk extends Card
     private ?string $referenceRulesText = null;
 
     /**
+     * The AST facets of the card (cyberpunk E2/5.1, `Ast/CyberpunkAstFacets`), the same on all its printings: the
+     * braced keywords, the genres of its abilities, the verbs of its instructions — dictionary ids, sorted. Derived by
+     * the import from the compiled artifact, never typed in; `null` is « never derived » (a base migrated before its
+     * next import), `[]` « derived, none ».
+     *
+     * @var list<string>|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $astKeywords = null;
+
+    /** @var list<string>|null */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $astGenres = null;
+
+    /** @var list<string>|null */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $astVerbs = null;
+
+    /**
      * The cost as one integer, for a reader that does not know this game (`.agent/plugin.md`): the printed cost, and 0
      * when the card prints none — the 21 Legends without a cost.
      */
@@ -148,6 +167,9 @@ class CardCyberpunk extends Card
             'finish' => $this->finish,
             'rulesText' => $this->rulesText,
             'referenceRulesText' => $this->referenceRulesText,
+            'astKeywords' => $this->astKeywords,
+            'astGenres' => $this->astGenres,
+            'astVerbs' => $this->astVerbs,
         ];
     }
 
