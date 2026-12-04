@@ -51,6 +51,7 @@ db: ## Drop, recreate the database, run all Doctrine migrations and load fixture
 	$(MAKE) deck-analyse GAME=one_piece
 	$(MAKE) rules-import GAME=onepiece
 	$(MAKE) cyberpunk-game-create
+	$(MAKE) rules-import GAME=cyberpunk
 	$(MAKE) rules-import-all
 	$(MAKE) decks-import GAME=$(GAME)
 	$(MAKE) deck-analyse GAME=$(GAME)
@@ -141,11 +142,9 @@ rules-import: ## Import a game's rulebook as GameRule/GameRuleText rows (usage: 
 
 ## rules-import-all: Import the rulebooks of the games that have one but no card corpus
 # One rulebook-only plugin is imported here, Magic: it has no `{game}:game:create`, so its
-# import creates its own `game` row. One Piece has a card corpus: its rulebook is imported by
-# `db` right after `onepiece-game-create` (`rules-import GAME=onepiece`). Cyberpunk is NOT
-# imported: its official Comprehensive Rules number entries in a form the numbered-markdown
-# parser does not read (`cyberpunk:rules:import --dry-run` creates 0 rules), so the plugin stays
-# documentation only and its command unwired (ADR 0086).
+# import creates its own `game` row. One Piece and Cyberpunk have a card corpus: each rulebook is
+# imported by `db` right after its `{game}-game-create` (`rules-import GAME=onepiece`,
+# `rules-import GAME=cyberpunk`, by its own parser — ADR 0513).
 rules-import-all: ## Import the rulebooks of the rulebook-only plugins (Magic)
 	docker compose exec php php bin/console magic:rules:import
 
@@ -679,6 +678,8 @@ db-test: ## Rebuild the test database (schema + fixtures + cards + rules)
 	docker compose exec -e APP_ENV=test php php bin/console $(GAME):ai:profiles:import
 # Le corpus Cyberpunk (cyberpunk E1/1.1) : sans requête, ses tests d'import le relisent en base.
 	docker compose exec -e APP_ENV=test php php bin/console cyberpunk:game:create
+# Son règlement (cyberpunk E0/4.1), après le jeu auquel ses règles se rattachent.
+	docker compose exec -e APP_ENV=test php php bin/console cyberpunk:rules:import
 
 # ---- La base de l'e2e -------------------------------------------------------------------------
 #
@@ -747,6 +748,8 @@ db-e2e: ## Rebuild the e2e database (schema + fixtures + cards + rules + DECK LI
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console onepiece:decks:import
 # Le corpus Cyberpunk (cyberpunk E1/1.1), sans requête : `/cards` le montre par le chemin commun.
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console cyberpunk:game:create
+# Son règlement (cyberpunk E0/4.1) : `/rules` le sert par le chemin commun.
+	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console cyberpunk:rules:import
 # Une HUITIÈME étape, et la seule qui joue une partie : les plateaux pré-montés de la task-22.
 # Elle est ici et pas dans `js-e2e` pour la raison qui met les listes de decks ici — les parcours
 # la CONSOMMENT, ils ne la produisent pas. Chaque état est un snapshot que le moteur a écrit en

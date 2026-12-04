@@ -20,18 +20,19 @@ use Symfony\Component\Console\Output\OutputInterface;
  * `php bin/console cyberpunk:rules:import` — loads the Cyberpunk TCG Comprehensive Rules
  * (`document/RULE_Cyberpunk_TCG_EN_2026.md`, revision "NOV 17, 2026", English only) into `game_rules`.
  *
- * **It is not wired into `make db`, `make db-test`, `make db-e2e` nor `make rules-import-all`**: wiring it is
- * cyberpunk E0/4.1, and until then the command is run by hand.
+ * **`make db`, `make db-test` and `make db-e2e` run it right after `cyberpunk:game:create`**, the game its rules
+ * hang off. It writes `game.rules_version` (the revision as the document declares it) and `game.rules_locale`
+ * (`en_EN`, the only document), and a second run updates in place and changes nothing.
  *
  * The parser it injects is the plugin's own, `CyberpunkRulebookParser` — never another plugin's (ADR 0064): 11
- * chapters as Section rows and 680 Rule rows (619 rules and 61 numbered subtitles), the revision read as written,
- * and five unnumbered sentences listed as unclassified with their line — measured in
- * `docs/tasks/cyberpunk/E0-reglement/2.1-cyberpunkrulebookparser.md#mesures`.
+ * chapters as Section rows and 680 Rule rows (619 rules and 61 numbered subtitles), each filed under its unnumbered
+ * table-of-contents title (ADR 0531), and five unnumbered sentences listed as unclassified with their line.
  *
  * **Its cross-references are read by the plugin's own extractor**, `CyberpunkRuleReferenceExtractor`, built on the
- * document being imported: « See 11.8 Draw » resolves to the row `11.8`, its name checked against that row's
- * title, and a citation of a subtitle with no number — which has no row — is reported dangling with its printed text
- * (cyberpunk E0/2.2, `docs/tasks/cyberpunk/E0-reglement/2.2-cyberpunkrulereferenceextractor.md#mesures`).
+ * document being imported: « See 11.8 Draw » resolves to the row `11.8`, its name checked against that row's title,
+ * and « See 4 CARD TYPES > Gears » — a subtitle with no number — to the table-of-contents title itself, the chapter
+ * and the title (ADR 0535). Measured in
+ * `docs/tasks/cyberpunk/E0-reglement/4.1-cyberpunk-rules-import-rebranche-dans-make-db.md#mesures`.
  */
 #[AsCommand(
     name: 'cyberpunk:rules:import',

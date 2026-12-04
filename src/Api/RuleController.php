@@ -140,6 +140,11 @@ final class RuleController extends AbstractController
             'part' => $rule->getPartIndex(),
             'cites' => $rule->getOutgoingRefs(),
             'citedBy' => $rule->getIncomingRefs(),
+            // The unnumbered titles it cites (ADR 0535), each the section and the title, as the document prints it.
+            'citesHeadings' => array_map(static fn (array $target): array => [
+                'section' => $target['section'],
+                'heading' => $target['heading'],
+            ], $rule->getHeadingRefs()),
             'url' => $this->generateUrl('app_rule_show', [
                 'index' => $rule->getRuleIndex(),
                 'game' => $rule->getGame()?->getId(),

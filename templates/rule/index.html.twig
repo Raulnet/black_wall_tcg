@@ -107,7 +107,17 @@
                     <h2 class="rb-hud-title">{{ section.ruleIndex }}. {{ sectionText ? sectionText.label : '' }}</h2>
                     <p class="rb-label mb-4">{{ rules|length }} règles</p>
 
+                    {#~
+                        Un intertitre quand le titre de sommaire change entre deux règles (ADR 0531), ancré par
+                        sa section ET son titre — un même titre ouvre deux sections — pour qu'un renvoi y mène
+                        (ADR 0535). Lu de la base : un règlement sans titre de sommaire n'en rend aucun.
+                    #}
+                    {%~ set shownHeading = null %}
                     {% for rule in rules %}
+                        {%~ if rule.heading and rule.heading != shownHeading %}
+                        <h3 class="rb-hud-title mt-4" id="{{ rule_heading_anchor(section.ruleIndex, rule.heading) }}">{{ rule.heading }}</h3>
+                        {%~ endif %}
+                        {%~ set shownHeading = rule.heading %}
                         {{ include('rule/_rule.html.twig', { rule: rule, locale: locale, game: game }) }}
                     {% endfor %}
                 {% endif %}
@@ -121,8 +131,19 @@
             <nav class="rb-rulebrowser__mini" aria-label="Plan de la section">
                 {% if results is null and rules is not empty %}
                     <div class="rb-hud-title">Dans cette section</div>
-                    {% for rule in rules|filter(r => r.depth == 1) %}
+                    {#~
+                        Un règlement dont les règles commencent sous des titres de sommaire n'a aucune règle de
+                        premier niveau : le plan y liste ces titres et ses règles titrées (un sous-titre numéroté).
+                        Les deux se lisent de la base ; un règlement qui n'en porte aucun garde son plan.
+                    #}
+                    {%~ set plannedHeading = null %}
+                    {% for rule in rules|filter(r => r.depth == 1 or r.heading or (r.getText(locale) and r.getText(locale).title)) %}
+                        {%~ if rule.heading and rule.heading != plannedHeading %}
+                        <a class="rb-toc__link" href="#{{ rule_heading_anchor(section.ruleIndex, rule.heading) }}">{{ rule.heading }}</a>
+                        {%~ endif %}
+                        {%~ set plannedHeading = rule.heading %}
                         {% set body = rule.getText(locale) %}
+                        {%~ if rule.depth == 1 or (body and body.title) %}
                         <a class="rb-toc__link" href="#r-{{ rule.ruleIndex|replace({'.': '-'}) }}">
                             <span class="rb-toc__num">{{ rule.ruleIndex }}</span>
                             {#
@@ -130,8 +151,9 @@
                                 liste de repères, pas un second rendu du texte — le gras y
                                 attirerait l'œil hors de la colonne de lecture.
                             #}
-                            {{ body ? body.text|replace({'**': '', '_': '', '*': ''})|slice(0, 44) : '' }}
+                            {{ body ? (body.title ?? body.text)|replace({'**': '', '_': '', '*': ''})|slice(0, 44) : '' }}
                         </a>
+                        {%~ endif %}
                     {% endfor %}
                 {% endif %}
             </nav>

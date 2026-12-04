@@ -40,7 +40,14 @@
         valeur suit la locale servie (`rule_lang`, `RuleLocaleResolver::languageTag()`).
     #}
     <div class="rb-rule__body" lang="{{ locale|rule_lang }}">
-        {%- if text -%}
+        {#-
+            Une ligne de RÈGLE qui porte un titre (un sous-titre numéroté, `3.9 NAME`) rend ce titre en gras devant
+            son texte — sinon elle s'afficherait comme un numéro sans rien. Lu de la base, jamais du jeu : aucune
+            règle des autres règlements n'a de titre, leur rendu ne change pas (cyberpunk E0/4.1).
+        -#}
+        {%- if text and text.title and rule.kind.value == 'rule' -%}
+            {{ ('**' ~ text.title ~ '**' ~ (text.text ? ' ' ~ text.text : ''))|rule_text(rule, modifier == '') }}
+        {%- elseif text -%}
             {{ text.text|rule_text(rule, modifier == '') }}
         {%- else -%}
             <em class="text-muted">Pas de texte pour la locale {{ locale }}.</em>

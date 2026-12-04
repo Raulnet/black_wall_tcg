@@ -9,6 +9,7 @@ use App\Core\Rule\Entity\GameRule;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFilter;
+use Twig\TwigFunction;
 
 /**
  * Renders a stored rule body to HTML — `docs/getdesign.md` §12.5.
@@ -22,6 +23,7 @@ use Twig\TwigFilter;
  * | `**Main Deck**` | `<strong>` | a defined term — see the deliberate omission below |
  * | `_Example:_ …` | `.rb-example` block | pulled out of the sentence (§12.5) |
  * | `rule 197`, `voir 6.5.6.` | `.rb-rule__xref` link | only when the import resolved it |
+ * | `See 4 CARD TYPES > Gears` | `.rb-rule__xref` link to the title's anchor | only when the import resolved it (ADR 0535) |
  *
  * **Bold is not coloured and not linked, and that is the design.** The document bolds
  * 4 107 times; colouring or underlining all of them turns a page of rules into a minefield,
@@ -46,9 +48,10 @@ final class RuleTextExtension extends AbstractExtension
      * its own line. Matching only the italicised form — which is what "the" Riftbound
      * convention looks like until you count — left those 17 rules rendering their example
      * inline, doubling the perceived length of the rule it illustrates: exactly the effect
-     * §12.5 pulls examples out of the sentence to avoid.
+     * §12.5 pulls examples out of the sentence to avoid. Cyberpunk TCG writes `EXAMPLE:` in capitals, 30 times
+     * (cyberpunk E0/4.1) — a spelling none of the three other rulebooks prints, so adding it changes none of them.
      */
-    private const EXAMPLE = '/_Examples?:_\s*|(?<![A-Za-z_])Examples?:_?\s*/u';
+    private const EXAMPLE = '/_Examples?:_\s*|(?<![A-Za-z_])(?:Examples?|EXAMPLES?):_?\s*/u';
 
     private const BOLD = '/\*\*(.+?)\*\*/su';
 
@@ -71,6 +74,25 @@ final class RuleTextExtension extends AbstractExtension
         return [
             new TwigFilter('rule_text', $this->render(...), ['is_safe' => ['html']]),
         ];
+    }
+
+    public function getFunctions(): array
+    {
+        return [
+            new TwigFunction('rule_heading_anchor', self::headingAnchor(...)),
+        ];
+    }
+
+    /**
+     * The anchor of an unnumbered table-of-contents title on its section's page (ADR 0531, ADR 0535): the section
+     * AND the title, since one title may open two sections — `h-4-general`, `h-5-general`. Stable across imports:
+     * it is derived from what the document prints, never from a row id.
+     */
+    public static function headingAnchor(string $sectionIndex, string $heading): string
+    {
+        $slug = trim((string) preg_replace('/[^a-z0-9]+/', '-', mb_strtolower($heading)), '-');
+
+        return 'h-' . str_replace('.', '-', $sectionIndex) . '-' . $slug;
     }
 
     /**
@@ -133,7 +155,51 @@ final class RuleTextExtension extends AbstractExtension
         $html = (string) preg_replace(self::BOLD, '<strong>$1</strong>', $html);
         $html = (string) preg_replace(self::ITALIC, '<em>$1</em>', $html);
 
-        return $this->linkReferences($html, $rule);
+        return $this->linkReferences($this->linkHeadings($html, $rule), $rule);
+    }
+
+    /**
+     * A resolved citation of an unnumbered title (ADR 0535), wrapped where it stands, the first time it stands
+     * outside a tag: the link leads to the section's page, opened at the title's anchor. Before the numbers, so that
+     * the chapter number a citation starts with (`4 CARD TYPES > Gears`) is never linked on its own inside it.
+     */
+    private function linkHeadings(string $html, ?GameRule $rule): string
+    {
+        foreach ($rule?->getHeadingRefs() ?? [] as $target) {
+            $needle = htmlspecialchars($target['citation'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $pieces = preg_split('/(<[^>]*>)/u', $html, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [$html];
+
+            $insideLink = false;
+            foreach ($pieces as $position => $piece) {
+                if (str_starts_with($piece, '<')) {
+                    $insideLink = preg_match('/^<a[\s>]/i', $piece) === 1
+                        || ($insideLink && preg_match('/^<\/a\s*>/i', $piece) !== 1);
+
+                    continue;
+                }
+
+                $at = $insideLink ? false : strpos($piece, $needle);
+                if ($at === false) {
+                    continue;
+                }
+
+                $pieces[$position] = substr_replace($piece, sprintf(
+                    '<a class="rb-rule__xref" href="%s">%s</a>',
+                    $this->urlGenerator->generate('app_rule_index', [
+                        'game' => $rule?->getGame()?->getId(),
+                        'section' => $target['section'],
+                        '_fragment' => self::headingAnchor($target['section'], $target['heading']),
+                    ]),
+                    $needle,
+                ), $at, strlen($needle));
+
+                break;
+            }
+
+            $html = implode('', $pieces);
+        }
+
+        return $html;
     }
 
     /**
