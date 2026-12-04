@@ -5,6 +5,7 @@ Ce document est le **point d'entrée** de tout travail sur le compilateur du tex
 `cyberpunk:ast:coverage` et se publie dans la fiche de la task qui l'a produite
 ([2.1](../../../../../docs/tasks/cyberpunk/E2-compilateur/2.1-le-cardast-du-set-welcome-to-night-city-retail.md),
 [2.2](../../../../../docs/tasks/cyberpunk/E2-compilateur/2.2-les-trois-lignes-en-question-se-compilent.md),
+[2.3](../../../../../docs/tasks/cyberpunk/E2-compilateur/2.3-les-ecarts-de-la-relecture-sont-corriges.md),
 section `## Mesures`).
 
 Le compilateur lit le texte **anglais** de chaque **carte** (`official_rules_text_en` du corpus suivi
@@ -19,7 +20,7 @@ le code est générique, et l'appartenance d'une carte à un Set se lit de ses i
 <a id="artefact"></a>
 
 Un fichier JSON par carte, validé par [`Resources/Schema/CardAst.schema.json`](../../Resources/Schema/CardAst.schema.json)
-(version `1.0`) :
+(version `1.1`) :
 
 | champ | ce qu'il dit |
 |---|---|
@@ -56,6 +57,21 @@ paragraphe, qui ne joue que si le mot-clef a déclenché, 10.1.3,
 reste `unparsed`) et des nœuds **`unparsed`**. Une cible réduite à un nombre qui remplace
 une instruction du même verbe (« Defeat a rival Unit with power 4 or less. You may defeat 2 instead ») compte ce que
 l'instruction remplacée vise.
+
+## Une chose, une façon de la dire
+
+<a id="formes"></a>
+
+Ce que la relecture indépendante ([3.1](../../../../../docs/tasks/cyberpunk/E2-compilateur/releve-de-la-relecture-du-cardast.md))
+a trouvé dit de deux façons, ou mal attaché, est dit d'une seule
+([2.3](../../../../../docs/tasks/cyberpunk/E2-compilateur/2.3-les-ecarts-de-la-relecture-sont-corriges.md)) :
+
+| forme | ce que l'artefact porte |
+|---|---|
+| un **coût modifié ou remplacé** de cette carte ou de cet effet (« Play this Unit for -1 €$ for each … », « If …, play this Program for N €$ », « This effect costs -1 €$ for each … ») | une instruction de `ability.costChanges`, jamais d'`effects` : il se paie en jouant la carte ou en activant l'effet (10.19.1, 11.1, 11.1.2.1), il ne se résout pas (10.2) ; `cost` garde le coût imprimé, et une ligne qui ne dit qu'un coût a des `effects` vides (genre `persistent`) |
+| « you may A **and** B » | le « may » porte sur les deux verbes : A porte `modality: may`, B `link: if_you_do` — les deux ont lieu, ou aucun |
+| « pay N €$ **to** B instead » | B est `if_you_do` du paiement, et `insteadOf: event` : B remplace l'action qu'attend l'événement `would` (10.24), pas le paiement |
+| « differs from X's **by N+** » | `test: compare`, `difference: true`, `comparison: ge`, `value: N` : l'écart entre `left` et `right` vaut N ou plus ([ADR 0541](../../../../../docs/adr/0541-plus-n-donne-un-bonus-n-plus-veut-dire-a-partir-de-n.md)) |
 
 ## Les décisions qui s'appliquent
 

@@ -139,7 +139,10 @@ final class CardAstGrammarTest extends TestCase
         yield 'self cost of a program is persistent' => [
             'Program',
             'Play this Program for -1 €$ for each friendly Unit, to a minimum of 1 €$.',
-            ['lines.0.genre' => 'persistent', self::E.'costChange.value' => -1, self::E.'minimum' => 1,],
+            [
+                'lines.0.genre' => 'persistent', self::A.'costChanges.0.costChange.value' => -1,
+                self::A.'costChanges.0.minimum' => 1, self::A.'effects' => [],
+            ],
         ];
     }
 
@@ -502,7 +505,7 @@ final class CardAstGrammarTest extends TestCase
         yield 'costs' => [
             'Legend',
             '{Spend} Draw 1. This effect costs -1 €$ for each friendly Gig.',
-            ['lines.0.ability.effects.1.verb' => 'cost'],
+            [self::A.'costChanges.0.verb' => 'cost', self::A.'effects.1' => '∅ 1'],
         ];
     }
 

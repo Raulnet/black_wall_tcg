@@ -25,7 +25,7 @@ use App\Plugin\CyberpunkTCG\Ast\Grammar\TriggerReader;
  */
 final class CyberpunkCardAstCompiler
 {
-    public const SCHEMA_VERSION = '1.0';
+    public const SCHEMA_VERSION = '1.1';
 
     private readonly LineReader $lines;
 

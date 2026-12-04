@@ -106,10 +106,10 @@ final class LineReader
         }
         $effects = self::ellipsis($effects);
         [$condition, $effects] = $triggers === [] ? [null, $effects] : self::intervening($effects, $body);
-        $line['ability'] = [
-            'triggers' => $triggers, 'quick' => $head['quick'], 'cost' => $head['cost'],
-            'condition' => $condition, 'effects' => $effects,
-        ];
+        [$costChanges, $effects] = self::costChanges($effects);
+        $line['ability'] = ['triggers' => $triggers, 'quick' => $head['quick'], 'cost' => $head['cost']]
+            + ($costChanges === [] ? [] : ['costChanges' => $costChanges])
+            + ['condition' => $condition, 'effects' => $effects];
         $genre = $this->genre($triggers, $head['cost'], $body, $effects, $card);
 
         return self::line($line, $genre, self::status($line['ability']));
@@ -131,7 +131,7 @@ final class LineReader
         if ($cost !== null) {
             return 'activated';
         }
-        if ($card->type === 'Program' && !self::selfCostOnly($effects)) {
+        if ($card->type === 'Program' && $effects !== []) {
             return 'program_effect';
         }
 
@@ -289,19 +289,34 @@ final class LineReader
     }
 
     /**
-     * A Program's line that only sets what playing the card itself costs (« Play this Program for -1 €$ … »).
+     * What playing this card or activating this effect costs, modified or replaced (« Play this Unit for -1 €$ for
+     * each … », « If your fixer area is empty, play this Program for 1 €$ », « This effect costs -1 €$ for each … »):
+     * paid while playing the card or activating the effect (10.19.1, 11.1, 11.1.2.1), never resolved (10.2). Such a
+     * sentence leaves the effects for `costChanges`, wherever it stands in its paragraph.
      *
      * @param list<array<string, mixed>> $effects
+     *
+     * @return array{0: list<array<string, mixed>>, 1: list<array<string, mixed>>} the cost changes, the effects
      */
-    private static function selfCostOnly(array $effects): bool
+    private static function costChanges(array $effects): array
     {
+        $changes = [];
+        $rest = [];
         foreach ($effects as $effect) {
-            if (($effect['verb'] ?? null) !== 'play' || ($effect['target']['ref'] ?? null) !== 'this') {
-                return false;
+            $self = ($effect['kind'] ?? null) === 'instruction' && match ($effect['verb'] ?? null) {
+                'play' => ($effect['target']['ref'] ?? null) === 'this' && !isset($effect['from'])
+                    && (isset($effect['amount']) || isset($effect['costChange'])),
+                'cost' => ($effect['actor']['ref'] ?? null) === 'this',
+                default => false,
+            };
+            if ($self) {
+                $changes[] = $effect;
+            } else {
+                $rest[] = $effect;
             }
         }
 
-        return true;
+        return [$changes, $rest];
     }
 
     /** `unparsed` when any node below carries that kind ; `read` otherwise. */

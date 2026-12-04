@@ -192,12 +192,40 @@ final class ClauseReader
                         $right[0]['actor'] = $actor;
                     }
 
-                    return [...$left, ...($link === null ? $right : self::with($right, 'link', $link, true))];
+                    return [...$left, ...self::joined($left[\count($left) - 1], $right, $link)];
                 }
             }
         }
 
         return null;
+    }
+
+    /**
+     * How the right half of a compound links to the left one.
+     *
+     * - « A, then B » : `then` ; « pay N €$ to B » : `if_you_do`, B happening only if the payment did.
+     * - « you may A and B » : the « may » bears on both verbs, one optional choice — B is `if_you_do` of A, so that
+     *   both happen or neither (« you may ignore the result and reroll it once », ADR 0522, ADR 0523).
+     * - « pay N €$ to B instead » : what B replaces cannot be the payment that allows it, but the action the `would`
+     *   event of the replacement effect awaits (10.24) — B is `if_you_do` of the payment, with `insteadOf: event`.
+     *
+     * @param array<string, mixed>       $left  the last node of the left half
+     * @param list<array<string, mixed>> $right
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function joined(array $left, array $right, ?string $link): array
+    {
+        if ($link === null && ($left['modality'] ?? null) === 'may'
+            && !isset($right[0]['modality']) && !isset($right[0]['link'])) {
+            $link = 'if_you_do';
+        }
+        if ($link === 'if_you_do' && ($right[0]['link'] ?? null) === 'instead') {
+            $right[0]['link'] = 'if_you_do';
+            $right[0]['insteadOf'] = 'event';
+        }
+
+        return $link === null ? $right : self::with($right, 'link', $link, true);
     }
 
     /**

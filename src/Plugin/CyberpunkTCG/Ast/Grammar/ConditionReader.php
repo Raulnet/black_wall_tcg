@@ -24,7 +24,7 @@ final class ConditionReader
         ['{S} @have {G} {M} {H}', 'compare:value', []],
         ['{S} @have {H} {M}\+', 'compare:at_least', []],
         ['{L} is an? {G} number', 'compare', []],
-        ['{L} {G} from {T}\'s by {M}\+', 'compare:differs', ['T' => ['than', 'target']]],
+        ['{L} differs from {T}\'s by {M}\+', 'compare:differs', ['T' => ['than', 'target']]],
         ['{L} is {G}', 'compare', []],
         ['{L} {G} {R}', 'compare', []],
         ['{S} is @name {W}', 'named', []],
@@ -111,9 +111,11 @@ final class ConditionReader
                 'comparison' => $fields['comparison'], 'value' => $fields['value']],
             'compare:at_least' => ['test' => 'compare', 'left' => $side($fields['subject']), 'comparison' => 'ge',
                 'value' => $fields['value']],
+            // « differs from a Rival's by 10+ » : the gap between both sides, 10 or more (ADR 0541).
             'compare:differs' => \is_array($fields['left'] ?? null) ? ['test' => 'compare', 'left' => $fields['left'],
-                'comparison' => $fields['comparison'], 'right' => ['property' => $fields['left']['property'],
-                    'of' => $fields['than'], 'text' => $fields['than']['text']], 'value' => $fields['value']] : null,
+                'right' => ['property' => $fields['left']['property'], 'of' => $fields['than'],
+                    'text' => $fields['than']['text']], 'difference' => true, 'comparison' => 'ge',
+                'value' => $fields['value']] : null,
             'is:it' => ['test' => 'is', 'subject' => ['ref' => 'it', 'text' => 'it']] + $fields,
             default => ['test' => $test] + $fields,
         };
