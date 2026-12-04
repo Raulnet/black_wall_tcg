@@ -18,6 +18,9 @@ final class TriggerReader
     /** What closes the event of a timing, when the timing has one. */
     private const CLOSINGS = ['first_time_each_turn' => ' each turn', 'next_time_this_turn' => ' this turn'];
 
+    /** The timings that are a moment of the turn (8.6.2.2, 8.16.1): no event follows them. */
+    private const MOMENTS = ['start_of_your_turn', 'end_of_your_turn', 'end_of_this_turn'];
+
     public function __construct(
         private readonly CyberpunkAstVocabulary $vocabulary,
         private readonly EventReader $events,
@@ -52,6 +55,25 @@ final class TriggerReader
                 'text' => $unparsed[0]],
             $unparsed[1],
         ];
+    }
+
+    /**
+     * « defeat it at the end of this turn » — a moment of the turn said at the tail of an instruction, read whole:
+     * the trigger of the `delayed` node that instruction becomes (8.16.1, ADR 0544).
+     *
+     * @return array<string, mixed>|null the trigger; null when the text is not wholly a moment of the turn
+     */
+    public function moment(string $text): ?array
+    {
+        $timings = $this->vocabulary->alternation('durations:timing');
+        if (preg_match('/^('.$timings.')$/i', trim($text), $m) !== 1) {
+            return null;
+        }
+        $timing = (string) $this->vocabulary->idFor('durations:timing', $m[1]);
+
+        return \in_array($timing, self::MOMENTS, true)
+            ? ['kind' => 'text', 'timing' => $timing, 'text' => $m[1]]
+            : null;
     }
 
     /** @return array<string, mixed>|null */

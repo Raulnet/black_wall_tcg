@@ -104,19 +104,6 @@
       "decisions": []
     },
     {
-      "id": "end_of_this_turn",
-      "category": "duration",
-      "printed": [
-        {
-          "text": "at the end of this turn",
-          "card": "cyberpsychosis"
-        }
-      ],
-      "rule": "8.16.1",
-      "defined": true,
-      "decisions": []
-    },
-    {
       "id": "when",
       "category": "timing",
       "printed": [
@@ -153,7 +140,24 @@
       ],
       "rule": null,
       "defined": false,
-      "decisions": []
+      "decisions": [
+        "0543"
+      ]
+    },
+    {
+      "id": "end_of_this_turn",
+      "category": "timing",
+      "printed": [
+        {
+          "text": "at the end of this turn",
+          "card": "cyberpsychosis"
+        }
+      ],
+      "rule": "8.16.1",
+      "defined": true,
+      "decisions": [
+        "0544"
+      ]
     },
     {
       "id": "end_of_your_turn",

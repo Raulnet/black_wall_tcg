@@ -3,12 +3,12 @@
   "$id": "cyberpunk/card-ast.schema.json",
   "title": "Cyberpunk TCG — le CardAst d'une carte",
   "description": "Ce que le compilateur du texte anglais (cyberpunk E2/2.1) produit pour UNE carte : ses lignes dans l'ordre imprimé, chacune rangée par le genre que le règlement lui donne (chapitre 10, et 4.10, 4.14, 11.26), et pour une capacité ses déclencheurs, son coût, sa condition et ses instructions. Chaque identifiant vient d'un vocabulaire fermé suivi (`Resources/Dictionary/`) ; ce que le compilateur ne lit pas reste un nœud `unparsed` qui porte le texte exact, jamais une instruction devinée.",
-  "$comment": "Version 1.1 (cyberpunk E2/2.3 : `costChanges` d'une capacité, `insteadOf` d'une instruction, `difference` d'une condition ; `le_ref` fondu dans `le`, et `fewer`, `differs`, `up_to`, `minimum` retirés des comparaisons ; `effects` peut être vide quand `costChanges` porte la ligne). Version 1.0 : cyberpunk E2/2.1. Les énumérations de verbes, cibles, filtres, durées, zones, comparaisons et mots-clefs sont celles des dictionnaires suivis ; un test tient qu'elles coïncident. Une liste dans une cible (types, états, tags) se lit comme une alternative, et une restriction vaut pour toutes ses entrées (10.1.5).",
+  "$comment": "Version 1.2 (cyberpunk E2/2.4 : `bound` et `options` d'une instruction, `since` d'une condition ; `end_of_this_turn` passe des durées aux moments, celui du déclencheur d'un nœud `delayed`). Version 1.1 (cyberpunk E2/2.3 : `costChanges` d'une capacité, `insteadOf` d'une instruction, `difference` d'une condition ; `le_ref` fondu dans `le`, et `fewer`, `differs`, `up_to`, `minimum` retirés des comparaisons ; `effects` peut être vide quand `costChanges` porte la ligne). Version 1.0 : cyberpunk E2/2.1. Les énumérations de verbes, cibles, filtres, durées, zones, comparaisons et mots-clefs sont celles des dictionnaires suivis ; un test tient qu'elles coïncident. Une liste dans une cible (types, états, tags) se lit comme une alternative, et une restriction vaut pour toutes ses entrées (10.1.5).",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "computedFrom", "card", "text", "status", "lines"],
   "properties": {
-    "schemaVersion": {"const": "1.1"},
+    "schemaVersion": {"const": "1.2"},
     "computedFrom": {
       "description": "Ce dont l'artefact est dérivé : le corpus, la révision du règlement et la version des dictionnaires.",
       "type": "object",
@@ -167,6 +167,17 @@
         "text": {"type": "string", "minLength": 1}
       }
     },
+    "Bound": {
+      "description": "L'occurrence pour laquelle une permission vaut : « the next time X this turn » (9.3.2.3, ADR 0543).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["timing", "event", "text"],
+      "properties": {
+        "timing": {"const": "next_time_this_turn"},
+        "event": {"$ref": "#/$defs/Event"},
+        "text": {"type": "string", "minLength": 1}
+      }
+    },
     "Instruction": {
       "description": "Une instruction, résolue dans l'ordre imprimé (10.2) ; ou, pour un effet continu, ce qu'il permet, interdit ou impose.",
       "type": "object",
@@ -202,6 +213,8 @@
         "condition": {"anyOf": [{"$ref": "#/$defs/Condition"}, {"$ref": "#/$defs/Unparsed"}]},
         "link": {"$ref": "#/$defs/Link"},
         "insteadOf": {"description": "`event` : « … instead » remplace l'action qu'attend l'événement `would` de la condition (10.24), pas l'instruction précédente (« you may pay 1 €$ to defeat this Legend instead »).", "enum": ["event"]},
+        "bound": {"description": "« The next time this Unit attacks this turn, it may attack ready Units » : la permission ne vaut que pour la prochaine occurrence de cet événement ce tour (9.3.2.3, ADR 0543).", "$ref": "#/$defs/Bound"},
+        "options": {"description": "« Give a friendly Unit these effects » : les effets que l'objet désigne, ceux des options `//` du choix que pose la même ligne (10.31).", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Option"}},
         "text": {"type": "string", "minLength": 1}
       }
     },
@@ -261,6 +274,7 @@
         "right": {"$ref": "#/$defs/Quantity"},
         "comparison": {"$ref": "#/$defs/ComparisonId"},
         "difference": {"description": "« differs from … by N+ » : la comparaison porte sur l'écart entre `left` et `right`, comparé à `value`.", "type": "boolean"},
+        "since": {"description": "`resolution` : seul un événement postérieur à la résolution de l'effet qui pose la condition compte (« If that Unit steals or fights, defeat it at the end of this turn », ADR 0544).", "enum": ["resolution"]},
         "value": {"type": "integer"},
         "keyword": {"$ref": "#/$defs/KeywordId"},
         "event": {"$ref": "#/$defs/Event"},
@@ -353,12 +367,12 @@
       "enum": ["le", "ge", "lt", "gt", "eq", "even", "odd", "different", "not_shared"]
     },
     "DurationId": {
-      "enum": ["this_turn", "until_your_next_turn", "turn_played", "during_your_turn", "next_turn", "end_of_this_turn"]
+      "enum": ["this_turn", "until_your_next_turn", "turn_played", "during_your_turn", "next_turn"]
     },
     "WhileId": {
       "enum": ["while_attacking", "while_fighting"]
     },
-    "TimingId": {"enum": ["when", "first_time_each_turn", "next_time_this_turn", "end_of_your_turn", "start_of_your_turn"]},
+    "TimingId": {"enum": ["when", "first_time_each_turn", "next_time_this_turn", "end_of_this_turn", "end_of_your_turn", "start_of_your_turn"]},
     "ZoneId": {"enum": ["hand", "deck", "trash", "field", "legends_area", "fixer_area", "gig_area"]}
   }
 }

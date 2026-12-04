@@ -1,6 +1,6 @@
 {
     "game": "cyberpunk_tcg",
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "cards": [
         {
             "slug": "6th-street-recruits",
@@ -267,13 +267,7 @@
                 "welcometonightcityretail",
                 "welcometonightcityretail-fr"
             ],
-            "status": "unparsed",
-            "unparsed": [
-                "If that Unit steals or fights, defeat it at the end of this turn"
-            ],
-            "questions": [
-                "q5"
-            ]
+            "status": "complete"
         },
         {
             "slug": "david-martinez-built-different",
@@ -579,13 +573,7 @@
                 "welcometonightcityretail",
                 "welcometonightcityretail-fr"
             ],
-            "status": "unparsed",
-            "unparsed": [
-                "The next time this Unit attacks this turn, it may attack ready Units"
-            ],
-            "questions": [
-                "q4"
-            ]
+            "status": "complete"
         },
         {
             "slug": "guts-rebecca-s-carnage",

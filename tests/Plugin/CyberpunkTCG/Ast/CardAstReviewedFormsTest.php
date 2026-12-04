@@ -229,18 +229,6 @@ final class CardAstReviewedFormsTest extends TestCase
         self::assertSame(['trash', ['value' => 1], false], [$judy['verb'], $judy['amount'], isset($judy['target'])]);
     }
 
-    /** The two doubts of the review stay unread, each naming its question, until an ADR settles it. */
-    public function testTheTwoDoubtsOfTheReviewStayUnread(): void
-    {
-        $gunpoint = self::ability('gunpoint-diplomacy', 0)['effects'][1]['options'][0]['effects'];
-        self::assertSame('unparsed', $gunpoint[0]['kind']);
-        self::assertSame('q4', $gunpoint[0]['question']);
-
-        $cyberpsychosis = self::ability('cyberpsychosis', 0)['effects'];
-        self::assertSame(['instruction', 'unparsed'], array_column($cyberpsychosis, 'kind'));
-        self::assertSame('q5', $cyberpsychosis[1]['question']);
-    }
-
     /**
      * One meaning per entry, and a card that prints it: every comparison of the vocabulary is read on at least one
      * card of the corpus (`le_ref` was `le` ; `fewer`, `up_to`, `minimum`, `differs` were said by other fields).

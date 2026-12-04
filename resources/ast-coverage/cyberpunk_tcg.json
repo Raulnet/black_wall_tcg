@@ -1,18 +1,18 @@
 {
     "game": "cyberpunk_tcg",
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "corpus": "src/Plugin/CyberpunkTCG/Cards/cards.json",
     "total": {
         "cards": 154,
-        "cardsComplete": 149,
+        "cardsComplete": 151,
         "cardsPartial": 0,
-        "cardsUnparsed": 2,
+        "cardsUnparsed": 0,
         "cardsEmpty": 3,
         "lines": 230,
-        "linesEntirelyRead": 227,
+        "linesEntirelyRead": 230,
         "linesNotAbility": 29,
-        "linesUnparsed": 3,
-        "questions": 2
+        "linesUnparsed": 0,
+        "questions": 0
     },
     "sets": {
         "PRM01": {
@@ -149,27 +149,27 @@
         },
         "nightcitybrawls1": {
             "cards": 18,
-            "cardsComplete": 17,
+            "cardsComplete": 18,
             "cardsPartial": 0,
-            "cardsUnparsed": 1,
+            "cardsUnparsed": 0,
             "cardsEmpty": 0,
             "lines": 27,
-            "linesEntirelyRead": 26,
+            "linesEntirelyRead": 27,
             "linesNotAbility": 5,
-            "linesUnparsed": 1,
-            "questions": 1
+            "linesUnparsed": 0,
+            "questions": 0
         },
         "nightcitybrawls1-FR": {
             "cards": 18,
-            "cardsComplete": 17,
+            "cardsComplete": 18,
             "cardsPartial": 0,
-            "cardsUnparsed": 1,
+            "cardsUnparsed": 0,
             "cardsEmpty": 0,
             "lines": 27,
-            "linesEntirelyRead": 26,
+            "linesEntirelyRead": 27,
             "linesNotAbility": 5,
-            "linesUnparsed": 1,
-            "questions": 1
+            "linesUnparsed": 0,
+            "questions": 0
         },
         "nightcityshowdowns1": {
             "cards": 2,
@@ -269,39 +269,39 @@
         },
         "welcometonightcitybeta": {
             "cards": 140,
-            "cardsComplete": 138,
+            "cardsComplete": 140,
             "cardsPartial": 0,
-            "cardsUnparsed": 2,
+            "cardsUnparsed": 0,
             "cardsEmpty": 0,
             "lines": 216,
-            "linesEntirelyRead": 213,
+            "linesEntirelyRead": 216,
             "linesNotAbility": 28,
-            "linesUnparsed": 3,
-            "questions": 2
+            "linesUnparsed": 0,
+            "questions": 0
         },
         "welcometonightcityretail": {
             "cards": 140,
-            "cardsComplete": 138,
+            "cardsComplete": 140,
             "cardsPartial": 0,
-            "cardsUnparsed": 2,
+            "cardsUnparsed": 0,
             "cardsEmpty": 0,
             "lines": 216,
-            "linesEntirelyRead": 213,
+            "linesEntirelyRead": 216,
             "linesNotAbility": 28,
-            "linesUnparsed": 3,
-            "questions": 2
+            "linesUnparsed": 0,
+            "questions": 0
         },
         "welcometonightcityretail-fr": {
             "cards": 140,
-            "cardsComplete": 138,
+            "cardsComplete": 140,
             "cardsPartial": 0,
-            "cardsUnparsed": 2,
+            "cardsUnparsed": 0,
             "cardsEmpty": 0,
             "lines": 216,
-            "linesEntirelyRead": 213,
+            "linesEntirelyRead": 216,
             "linesNotAbility": 28,
-            "linesUnparsed": 3,
-            "questions": 2
+            "linesUnparsed": 0,
+            "questions": 0
         }
     }
 }

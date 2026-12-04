@@ -143,7 +143,7 @@ final class ClauseReader
         if (preg_match('/^if /i', $text) === 1) {
             return $this->headCondition($text);
         }
-        $delayed = $this->delayed($text);
+        $delayed = $this->delayed($text) ?? $this->atMoment($text);
         if ($delayed !== null) {
             return [$delayed];
         }
@@ -168,7 +168,7 @@ final class ClauseReader
             $condition = $this->conditions->read(substr($text, 3, $comma - 3));
             $nodes = $condition === null ? null : $this->clause(substr($text, $comma + 2));
             if ($nodes !== null) {
-                return self::with($nodes, 'condition', $condition, false);
+                return self::with($nodes, 'condition', self::forward($condition, $nodes), false);
             }
         }
 
@@ -194,7 +194,7 @@ final class ClauseReader
             $condition = ['negated' => true] + $condition;
         }
 
-        return self::with($nodes, 'condition', $condition, false);
+        return self::with($nodes, 'condition', self::forward($condition, $nodes), false);
     }
 
     /**
@@ -283,8 +283,9 @@ final class ClauseReader
     }
 
     /**
-     * « The next time this Unit attacks this turn, it may attack ready Units » inside an effect: a trigger the
-     * effect creates, and what it does when it fires.
+     * « The next time a friendly Unit loses a fight this turn, defeat the opposing rival Unit » inside an effect: a
+     * trigger the effect creates, and what it does when it fires — unless what follows is a permission for the very
+     * action the trigger awaits ({@see self::permission()}).
      *
      * @return array<string, mixed>|null
      */
@@ -295,10 +296,82 @@ final class ClauseReader
             return null;
         }
         $effects = $this->clause($read[1]);
+        if ($effects === null) {
+            return null;
+        }
+
+        return self::permission($read[0], $effects, $text)
+            ?? ['kind' => 'delayed', 'trigger' => $read[0], 'effects' => $effects, 'text' => $text];
+    }
+
+    /**
+     * « The next time this Unit attacks this turn, it may attack ready Units » — what follows « the next time X »
+     * allows the very action X awaits: an effect that action triggered would become pending only after it is
+     * declared (9.5), too late to change it, so the sentence is no delayed trigger but a permission (9.3.2.3) bounded
+     * to the next occurrence of that action this turn (ADR 0543). It is said as every permission is (`modality:
+     * can`), and `bound` carries the occurrence it is valid for.
+     *
+     * @param array<string, mixed>       $trigger
+     * @param list<array<string, mixed>> $effects
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function permission(array $trigger, array $effects, string $text): ?array
+    {
+        $allowed = $effects[0];
+        $event = $trigger['event'] ?? null;
+        if (($trigger['timing'] ?? null) !== 'next_time_this_turn' || \count($effects) !== 1 || !\is_array($event)
+            || ($allowed['kind'] ?? null) !== 'instruction' || $event['verbs'] !== [$allowed['verb'] ?? null]
+            || !\in_array($allowed['modality'] ?? null, ['may', 'can'], true) || isset($allowed['link'])) {
+            return null;
+        }
+        unset($allowed['text']);
+        $allowed['modality'] = 'can';
+
+        return $allowed + ['bound' => ['timing' => 'next_time_this_turn', 'event' => $event,
+            'text' => $trigger['text']], 'text' => $text];
+    }
+
+    /**
+     * « defeat it at the end of this turn » — an instruction said at a moment of the turn is a trigger the effect
+     * creates for that moment (8.16.1): a `delayed` node, never a duration (ADR 0544).
+     *
+     * @return array<string, mixed>|null
+     */
+    private function atMoment(string $text): ?array
+    {
+        $timings = $this->vocabulary->alternation('durations:timing');
+        if (preg_match('/^(.+) ('.$timings.')$/i', $text, $m) !== 1) {
+            return null;
+        }
+        $trigger = $this->triggers->moment($m[2]);
+        $effects = $trigger === null ? null : $this->clause($m[1]);
 
         return $effects === null
             ? null
-            : ['kind' => 'delayed', 'trigger' => $read[0], 'effects' => $effects, 'text' => $text];
+            : ['kind' => 'delayed', 'trigger' => $trigger, 'effects' => $effects, 'text' => $text];
+    }
+
+    /**
+     * « If that Unit steals or fights, defeat it at the end of this turn » — an event the condition of a delayed
+     * trigger awaits, with no window printed, counts only once the effect that poses it has resolved: an effect
+     * follows the chain, it never looks back before its own resolution (ADR 0544). `since: resolution` says it.
+     *
+     * @param array<string, mixed>       $condition
+     * @param list<array<string, mixed>> $nodes     what the condition bears on
+     *
+     * @return array<string, mixed>
+     */
+    private static function forward(array $condition, array $nodes): array
+    {
+        $delayed = array_filter($nodes, static fn (array $node): bool => ($node['kind'] ?? null) === 'delayed');
+        if ($delayed === [] || ($condition['test'] ?? null) !== 'event' || isset($condition['event']['duration'])) {
+            return $condition;
+        }
+        $text = $condition['text'];
+        unset($condition['text']);
+
+        return $condition + ['since' => 'resolution', 'text' => $text];
     }
 
     /** @return array<string, mixed>|null one instruction or one choice, its modifiers read */

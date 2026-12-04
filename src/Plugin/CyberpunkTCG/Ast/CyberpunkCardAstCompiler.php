@@ -25,7 +25,7 @@ use App\Plugin\CyberpunkTCG\Ast\Grammar\TriggerReader;
  */
 final class CyberpunkCardAstCompiler
 {
-    public const SCHEMA_VERSION = '1.1';
+    public const SCHEMA_VERSION = '1.2';
 
     private readonly LineReader $lines;
 
@@ -105,7 +105,9 @@ final class CyberpunkCardAstCompiler
 
     /**
      * The options fill the choice that awaits them, and « choose both instead » that follows it in the same effect
-     * chooses among the same options (10.31): both choices carry them.
+     * chooses among the same options (10.31): both choices carry them. « Give a friendly Unit these effects » before
+     * that choice gives every option: the instruction carries them too, so that its default branch says which
+     * effects it gives.
      *
      * @param list<array<string, mixed>> $effects
      * @param list<array<string, mixed>> $options
@@ -120,9 +122,25 @@ final class CyberpunkCardAstCompiler
                 && $effect['options'] === []) {
                 $effects[$e]['options'] = $options;
             }
+            if ($e < $at && self::designatesTheOptions($effect)) {
+                $text = $effect['text'];
+                unset($effect['text']);
+                $effects[$e] = $effect + ['options' => $options, 'text' => $text];
+            }
         }
 
         return $effects;
+    }
+
+    /**
+     * « these effects » : an instruction whose object is the effects the `//` line lists.
+     *
+     * @param array<string, mixed> $effect
+     */
+    private static function designatesTheOptions(array $effect): bool
+    {
+        return ($effect['kind'] ?? null) === 'instruction' && !isset($effect['options'])
+            && ($effect['object']['ref'] ?? null) === 'this' && ($effect['object']['types'] ?? null) === ['effect'];
     }
 
     /** @param list<array<string, mixed>> $lines */
