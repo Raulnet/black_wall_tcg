@@ -21,13 +21,14 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [0.1](0.1-le-recensement-des-formes-du-texte-anglais.md) | Le recensement des formes du texte anglais | V0 |
 | [1.1](1.1-le-dictionnaire-ferme-des-mots-clefs.md) | Le dictionnaire fermé des mots-clefs | V1 |
 | [1.2](1.2-le-symbole-street-cred-entre-au-dictionnaire.md) | Le symbole ☆ (Street Cred) entre au dictionnaire | V1 |
+| [1.3](1.3-les-eddies-au-dictionnaire-le-signe-plus-en-notation.md) | Les Eddies au dictionnaire, le signe plus en notation | V1 |
 | [2.1](2.1-le-cardast-du-set-welcome-to-night-city-retail.md) | Le CardAst du Set « Welcome to Night City — Retail » | V2 |
 | [2.2](2.2-les-trois-lignes-en-question-se-compilent.md) | Les trois lignes en question se compilent | V2 |
 
 ## Vagues
 
 - **V0** questions ouvertes et décisions — 0.1
-- **V1** contrats — 1.1, 1.2
+- **V1** contrats — 1.1, 1.2, 1.3
 - **V2** logique — 2.2 ; 2.1 (une task en tranches : le schéma, le compilateur, la couverture par Set, le Set prioritaire — ADR 0534)
 - **V3** métier — rien de cadré
 - **V4** exposants — rien de cadré

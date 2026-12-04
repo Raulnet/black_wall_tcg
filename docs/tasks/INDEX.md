@@ -8,7 +8,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 |---|---|---|---|
 | E0 | le règlement officiel de Cyberpunk TCG est chargé en base par `cyberpunk:rules:import` (câblé dans `make db`), une ligne par numéro, et se consulte par `/rules` et par l'API comme celui de Riftbound et de One Piece. | 5/5 | [README](cyberpunk/E0-reglement/README.md) |
 | E1 | chaque carte de Cyberpunk TCG est une ligne `cards` et sa ligne de plugin (CTI), rattachée à son Set, avec son image, importée de façon idempotente par `make db`. | 6/6 | [README](cyberpunk/E1-corpus/README.md) |
-| E2 | le texte de règle anglais de chaque carte de Cyberpunk TCG est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné, écrit pour ce jeu. | 5/5 | [README](cyberpunk/E2-compilateur/README.md) |
+| E2 | le texte de règle anglais de chaque carte de Cyberpunk TCG est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné, écrit pour ce jeu. | 5/6 | [README](cyberpunk/E2-compilateur/README.md) |
 | E3 | le designer dispose de la liste complète des gestes du plateau de Cyberpunk TCG à animer, avant qu'un plateau ne soit monté. | 1/1 | [README](cyberpunk/E3-plateau/README.md) |
 
 ### Cyberpunk — E0 : Règlement
@@ -33,6 +33,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [0.1](cyberpunk/E2-compilateur/0.1-le-recensement-des-formes-du-texte-anglais.md) — Le recensement des formes du texte anglais · V0
 - [x] [1.1](cyberpunk/E2-compilateur/1.1-le-dictionnaire-ferme-des-mots-clefs.md) — Le dictionnaire fermé des mots-clefs · V1
 - [x] [1.2](cyberpunk/E2-compilateur/1.2-le-symbole-street-cred-entre-au-dictionnaire.md) — Le symbole ☆ (Street Cred) entre au dictionnaire · V1
+- [ ] [1.3](cyberpunk/E2-compilateur/1.3-les-eddies-au-dictionnaire-le-signe-plus-en-notation.md) — Les Eddies au dictionnaire, le signe plus en notation · V1
 - [x] [2.1](cyberpunk/E2-compilateur/2.1-le-cardast-du-set-welcome-to-night-city-retail.md) — Le CardAst du Set « Welcome to Night City — Retail » · V2
 - [x] [2.2](cyberpunk/E2-compilateur/2.2-les-trois-lignes-en-question-se-compilent.md) — Les trois lignes en question se compilent · V2
 
