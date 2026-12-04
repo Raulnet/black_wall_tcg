@@ -1,0 +1,183 @@
+{#
+    Cyberpunk TCG's filter bar (cyberpunk E2/5.1, ADR 0546), included by `card/index.html.twig` in place of the default
+    one when `CyberpunkCardCatalog` answers for the game. Its variables are `CyberpunkCardFiltersContext::context()`
+    plus `filter` and `game`; every field name is EXACTLY a parameter of `CyberpunkCardFilter`, so a submitted form is
+    the url the filter reads.
+
+    Two floors, the platform's Neon Rift theme and Bootstrap only:
+      1. always visible: the name, the Set, the collection number, the printings, then the four everyday criteria —
+         color, type, cost and the Sell Tag;
+      2. « More filters », folded (Bootstrap's `collapse`): Characteristics (power, RAM, rarity, language), the
+         classifications, and what the CardAst says (keyword, ability genre, what the card does). The button says how
+         many of them are set: folded, nothing is hidden.
+
+    **A criterion with several values is a `<select multiple>`, never a row of checkboxes** (ADR 0546): the theme
+    styles it (`.form-select[multiple]`), the keyboard and the form work without any script — a plain GET, `page` is
+    not a field, so submitting lands on page 1. Every option shows its number of cards, of the GAME and not under the
+    current filter. The labels of keyword, genre and verb come from the plugin's dictionaries, never from here.
+
+    What the filter DISCARDED from the url is said above the form: an ignored value must not look like an applied one.
+#}
+{% if discarded is not empty %}
+    <p class="small text-body-secondary mb-3" role="status" id="card-filters-discarded">
+        Ignored:
+        {% for parameter, values in discarded %}
+            {{ discardedLabels[parameter] ?? parameter }} « {{ values|join(' », « ') }} »{{ not loop.last ? ' · ' }}
+        {% endfor %}
+    </p>
+{% endif %}
+
+{# A multiple selector: its height shows `size` options at most, the count of cards in each label. #}
+{% macro multi(name, legend, options, size) %}
+    <div class="rb-cp-filters__group">
+        <label class="rb-cp-filters__legend" for="filter-{{ name }}">{{ legend }}</label>
+        <select class="form-select form-select-sm" id="filter-{{ name }}" name="{{ name }}[]" multiple
+                size="{{ min(size, max(options|length, 2)) }}" aria-describedby="card-filters-hint">
+            {% for option in options %}
+                <option value="{{ option.value }}" {{ option.selected ? 'selected' : '' }}
+                        {% if option.rule is defined and option.rule %}title="Rule {{ option.rule }}"{% endif %}>
+                    {{ option.label }} ({{ option.count }})
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+{% endmacro %}
+
+{# A range: two `<select>` on the game's bounds — « 2 to 5 » —, and « without a value » asked explicitly. #}
+{% macro range(name, legend, bounds, noneLabel) %}
+    <fieldset class="rb-cp-filters__group">
+        <legend class="rb-cp-filters__legend">{{ legend }}</legend>
+        {% if bounds.min is null %}
+            <p class="text-body-secondary small mb-0">No card carries one.</p>
+        {% else %}
+            <div class="rb-cp-filters__range">
+                {% for bound in ['min', 'max'] %}
+                    {% set selected = bound == 'min' ? bounds.selectedMin : bounds.selectedMax %}
+                    <label class="visually-hidden" for="filter-{{ name }}-{{ bound }}">
+                        {{ legend }} {{ bound == 'min' ? 'minimum' : 'maximum' }}
+                    </label>
+                    {% if not loop.first %}<span class="rb-cp-filters__dash" aria-hidden="true">to</span>{% endif %}
+                    <select class="form-select form-select-sm" id="filter-{{ name }}-{{ bound }}" name="{{ name }}_{{ bound }}">
+                        <option value="">{{ bound == 'min' ? 'min.' : 'max.' }}</option>
+                        {% for value in range(bounds.min, bounds.max) %}
+                            <option value="{{ value }}" {{ selected is same as(value) ? 'selected' : '' }}>{{ value }}</option>
+                        {% endfor %}
+                    </select>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% if bounds.none is not null %}
+            <label class="visually-hidden" for="filter-{{ name }}-none">{{ noneLabel }}</label>
+            <select class="form-select form-select-sm rb-cp-filters__none" id="filter-{{ name }}-none" name="{{ name }}_none">
+                <option value="">{{ noneLabel }}: left out</option>
+                <option value="1" {{ bounds.selectedNone ? 'selected' : '' }}>{{ noneLabel }}: included ({{ bounds.none }})</option>
+            </select>
+        {% endif %}
+    </fieldset>
+{% endmacro %}
+
+{# What « More filters » holds that is set: the button says it, folded. #}
+{% set advanced = (tags|filter(o => o.selected)|length)
+    + (rarities|filter(o => o.selected)|length)
+    + (languages|filter(o => o.selected)|length)
+    + (keywords|filter(o => o.selected)|length)
+    + (genres|filter(o => o.selected)|length)
+    + (verbs|filter(o => o.selected)|length)
+    + (power.selectedMin is not null ? 1 : 0) + (power.selectedMax is not null ? 1 : 0) + (power.selectedNone ? 1 : 0)
+    + (ram.selectedMin is not null ? 1 : 0) + (ram.selectedMax is not null ? 1 : 0) %}
+
+<form method="get" action="{{ path('app_card_index') }}" id="card-filters" class="rb-filterbar rb-cp-filters">
+    <input type="hidden" name="game" value="{{ game.id }}">
+
+    {# --- 1. the bar: search, choose a Set, a number, the printings ------------------------------------------ #}
+    <div class="rb-cp-filters__main">
+        <div class="rb-cp-filters__search">
+            <label class="rb-cp-filters__legend" for="filter-q">Name</label>
+            <input type="search" class="form-control" id="filter-q" name="q" value="{{ filter.search }}"
+                   placeholder="Card name">
+        </div>
+        <div class="rb-cp-filters__set">
+            <label class="rb-cp-filters__legend" for="filter-set">Set</label>
+            <select class="form-select" id="filter-set" name="set">
+                <option value="">Every Set</option>
+                {% for option in sets %}
+                    <option value="{{ option.value }}" {{ option.selected ? 'selected' : '' }}>
+                        {{ option.label }} ({{ option.count }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="rb-cp-filters__number">
+            <label class="rb-cp-filters__legend" for="filter-number">Number</label>
+            <input type="text" class="form-control" id="filter-number" name="number" value="{{ filter.number }}"
+                   placeholder="005a" inputmode="text" autocomplete="off">
+        </div>
+        <div class="rb-cp-filters__printing">
+            <label class="rb-cp-filters__legend" for="filter-printing">Printings</label>
+            <select class="form-select" id="filter-printing" name="printing">
+                <option value="">One per card ({{ printings.cards }})</option>
+                <option value="all" {{ printings.selected ? 'selected' : '' }}>Every printing ({{ printings.all }})</option>
+            </select>
+        </div>
+        <div class="rb-cp-filters__actions">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <button class="btn btn-outline-secondary" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#card-filters-more"
+                    aria-expanded="false" aria-controls="card-filters-more">
+                More filters
+                {% if advanced > 0 %}<span class="rb-num">{{ advanced }}</span>{% endif %}
+            </button>
+        </div>
+    </div>
+
+    {# --- the everyday criteria ------------------------------------------------------------------------------- #}
+    <div class="rb-cp-filters__quick">
+        {{ _self.multi('color', 'Color', colors, 4) }}
+        {{ _self.multi('type', 'Type', types, 4) }}
+        {{ _self.range('cost', 'Cost', cost, 'Without cost') }}
+        <div class="rb-cp-filters__group">
+            <label class="rb-cp-filters__legend" for="filter-sellable">Sellable</label>
+            <select class="form-select form-select-sm" id="filter-sellable" name="sellable">
+                <option value="">With or without a Sell Tag</option>
+                <option value="1" {{ sellable.selected is same as(true) ? 'selected' : '' }}>Yes ({{ sellable.yes }})</option>
+                <option value="0" {{ sellable.selected is same as(false) ? 'selected' : '' }}>No ({{ sellable.no }})</option>
+            </select>
+        </div>
+    </div>
+    <p class="small text-body-secondary mb-0" id="card-filters-hint">
+        In a list, Ctrl-click (⌘-click) selects several values: a card with any of them is kept.
+    </p>
+
+    {# --- 2. « More filters »: three named columns ------------------------------------------------------------ #}
+    <div class="collapse rb-cp-filters__more" id="card-filters-more">
+        <div class="rb-cp-filters__cols">
+            <section class="rb-cp-filters__col" aria-labelledby="filter-col-traits">
+                <h2 class="rb-cp-filters__coltitle" id="filter-col-traits">Characteristics</h2>
+                {{ _self.range('power', 'Power', power, 'Without power') }}
+                {{ _self.range('ram', 'RAM', ram, '') }}
+                {# Rarity and language are a PRINTING's: a card is kept when one of its printings has them. #}
+                {{ _self.multi('rarity', 'Rarity', rarities, 9) }}
+                {{ _self.multi('language', 'Language', languages, 2) }}
+            </section>
+
+            <section class="rb-cp-filters__col" aria-labelledby="filter-col-tags">
+                <h2 class="rb-cp-filters__coltitle" id="filter-col-tags">Classification</h2>
+                {{ _self.multi('tag', 'Classification', tags, 16) }}
+            </section>
+
+            {# What the compiled CardAst says, in the plugin's dictionaries (cyberpunk E2/5.1, T4). #}
+            <section class="rb-cp-filters__col" aria-labelledby="filter-col-ast">
+                <h2 class="rb-cp-filters__coltitle" id="filter-col-ast">Card text</h2>
+                {{ _self.multi('keyword', 'Keyword', keywords, 9) }}
+                {{ _self.multi('genre', 'Ability', genres, 7) }}
+                {{ _self.multi('verb', 'What the card does', verbs, 12) }}
+            </section>
+        </div>
+        <div class="rb-cp-filters__foot">
+            <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+            <button class="btn btn-link btn-sm" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#card-filters-more"
+                    aria-controls="card-filters-more">Fold</button>
+        </div>
+    </div>
+</form>
