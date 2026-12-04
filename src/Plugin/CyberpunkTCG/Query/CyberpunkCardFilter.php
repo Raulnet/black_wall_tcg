@@ -19,7 +19,12 @@ use App\Core\Card\Query\CardCatalogFilterInterface;
  * - **ranges**: cost, power, RAM, with « without a cost » and « without power » asked explicitly
  *   ({@see CyberpunkRange});
  * - **sellable** (3.12.1, the Sell Tag — `card_cyberpunk.eddiable`): yes or no;
- * - **printings**: one card once by default, `printing=all` every printing.
+ * - **printings**: one card once by default, `printing=all` every printing;
+ * - **effect groups** (ADR 0550): `group[]` is a shortcut for its verbs — the url `group[]=gigs` reads as the union of
+ *   the verbs of Gigs, and the filter carries VERBS only ({@see self::toQuery()} never writes a group). A group is
+ *   « chosen » when all its verbs are ({@see self::$groups}); the form echoes them in `shown_group[]`, so a group
+ *   still selected on submit is not expanded again — a verb taken off by hand stays off and leaves the others —, and
+ *   a group the form no longer selects takes its verbs away.
  *
  * A list criterion is a **union** inside itself and an **intersection** with the others. Lists are sorted and without
  * duplicates, so the url after a round trip does not depend on the order of selection. What the reader set aside is
@@ -55,8 +60,9 @@ final readonly class CyberpunkCardFilter implements CardCatalogFilterInterface
      * @param list<string>               $languages
      * @param list<string>               $keywords  keyword dictionary ids
      * @param list<string>               $genres    genre ids of the schema
-     * @param list<string>               $verbs     verb dictionary ids
+     * @param list<string>               $verbs     verb dictionary ids, every chosen group's included
      * @param array<string, list<string>> $discarded parameter => the values the reader set aside
+     * @param list<string>               $groups    the effect groups all of whose verbs are chosen, derived
      */
     public function __construct(
         public ?int $gameId = null,
@@ -77,6 +83,7 @@ final readonly class CyberpunkCardFilter implements CardCatalogFilterInterface
         public array $genres = [],
         public array $verbs = [],
         private array $discarded = [],
+        public array $groups = [],
     ) {
     }
 
@@ -108,8 +115,9 @@ final readonly class CyberpunkCardFilter implements CardCatalogFilterInterface
             $reader->one('printing', $in([self::ALL_PRINTINGS])) !== null,
             self::sorted($reader->many('keyword', $in($dictionary->ids(CyberpunkFacetDictionary::KEYWORD)))),
             self::sorted($reader->many('genre', $in($dictionary->ids(CyberpunkFacetDictionary::GENRE)))),
-            self::sorted($reader->many('verb', $in($dictionary->ids(CyberpunkFacetDictionary::VERB)))),
+            $verbs = self::verbs($reader, $dictionary),
             $reader->discarded(),
+            self::complete($verbs, $dictionary),
         );
     }
 
@@ -149,6 +157,44 @@ final readonly class CyberpunkCardFilter implements CardCatalogFilterInterface
     public function discarded(): array
     {
         return $this->discarded;
+    }
+
+    /**
+     * The verbs asked, and those of the groups the form newly selects; minus those of the groups it showed chosen and
+     * no longer selects (ADR 0550).
+     *
+     * @return list<string>
+     */
+    private static function verbs(CyberpunkQueryReader $reader, CyberpunkFacetDictionary $dictionary): array
+    {
+        $in = static fn (array $allowed): \Closure
+            => static fn (string $v): ?string => \in_array($v, $allowed, true) ? $v : null;
+        $groupIds = $dictionary->ids(CyberpunkFacetDictionary::GROUP);
+        $verbs = $reader->many('verb', $in($dictionary->ids(CyberpunkFacetDictionary::VERB)));
+        $chosen = array_values(array_unique($reader->many('group', $in($groupIds))));
+        $shown = array_values(array_unique($reader->many('shown_group', $in($groupIds))));
+        foreach (array_diff($chosen, $shown) as $group) {
+            $verbs = [...$verbs, ...$dictionary->members($group)];
+        }
+        foreach (array_diff($shown, $chosen) as $group) {
+            $verbs = array_diff($verbs, $dictionary->members($group));
+        }
+
+        return self::sorted(array_values($verbs));
+    }
+
+    /**
+     * The groups all of whose verbs are chosen, in the dictionary's order.
+     *
+     * @param list<string> $verbs
+     * @return list<string>
+     */
+    private static function complete(array $verbs, CyberpunkFacetDictionary $dictionary): array
+    {
+        return array_values(array_filter(
+            $dictionary->ids(CyberpunkFacetDictionary::GROUP),
+            static fn (string $group): bool => array_diff($dictionary->members($group), $verbs) === [],
+        ));
     }
 
     private static function game(mixed $value): ?int

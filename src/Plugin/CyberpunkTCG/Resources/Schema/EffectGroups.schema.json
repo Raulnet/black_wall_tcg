@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cyberpunk/effect-groups.schema.json",
+  "title": "Cyberpunk TCG — les groupes d'effets du filtre « ce que fait la carte »",
+  "description": "Le second filtre de /cards (cyberpunk E2/5.3, ADR 0550) : chaque groupe range des valeurs de « ce que fait la carte » — les identifiants de verbs.json et les effets sur un mot-clef (`on_` suivi de l'identifiant d'un mot-clef entre accolades de keywords.json, ADR 0549). Choisir un groupe choisit ses membres. Chaque valeur est dans un groupe et un seul, ce qu'un test tient contre les deux dictionnaires ; un groupe ne décrit aucun effet, il range.",
+  "$comment": "Version 1.0 (cyberpunk E2/5.3). Le découpage est celui que l'ADR 0550 livre et que Raulnet doit encore confirmer ; `placed` nomme les membres qu'aucune liste de l'ADR ne rangeait, rangés au plus près par l'agent et posés en question dans la fiche de la task.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "title", "decisions", "groups"],
+  "properties": {
+    "version": {"description": "La version de CE schéma que le fichier porte.", "const": "1.0"},
+    "title": {"description": "Ce que le fichier range, en une phrase.", "type": "string", "minLength": 1},
+    "decisions": {
+      "description": "Les ADR qui fondent le découpage.",
+      "type": "array",
+      "items": {"type": "string", "pattern": "^[0-9]{4}$"}
+    },
+    "groups": {
+      "description": "Les groupes, dans l'ordre où la barre de filtres les propose.",
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/Group"}
+    }
+  },
+  "$defs": {
+    "Group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "members", "placed"],
+      "properties": {
+        "id": {"description": "L'identifiant du groupe, la valeur de `group[]` dans l'url.", "type": "string", "pattern": "^[a-z]+(_[a-z]+)*$"},
+        "label": {"description": "Le nom du groupe à l'écran, dans la langue de la page.", "type": "string", "minLength": 1},
+        "members": {
+          "description": "Les valeurs de « ce que fait la carte » que le groupe range : un verbe de verbs.json, ou `on_` et un mot-clef entre accolades.",
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string", "pattern": "^[a-z]+(_[a-z]+)*$"}
+        },
+        "placed": {
+          "description": "Les membres que la liste de l'ADR 0550 ne rangeait pas, rangés au plus près et en question pour Raulnet.",
+          "type": "array",
+          "items": {"type": "string", "pattern": "^[a-z]+(_[a-z]+)*$"}
+        }
+      }
+    }
+  }
+}

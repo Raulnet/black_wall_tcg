@@ -29,7 +29,9 @@ final class CyberpunkLabels
         'printing' => 'Printings',
         'keyword' => 'Keyword',
         'genre' => 'Ability',
+        'group' => 'Effects',
         'verb' => 'Does',
+        'shown_group' => 'Effects (shown)',
     ];
 
     public const YES = 'Yes';

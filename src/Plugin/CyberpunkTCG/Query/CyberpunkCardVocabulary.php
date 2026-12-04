@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Query;
 
 use App\Core\Game\Entity\Classification;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -61,6 +62,28 @@ final readonly class CyberpunkCardVocabulary
             .' WHERE c.game_id = :game AND cl.game_id = :game AND cl.category = :tag GROUP BY 1',
             ['game' => $gameId, 'tag' => Classification::CATEGORY_TAG],
         );
+
+        return $counts;
+    }
+
+    /**
+     * The cards of each effect group — those whose « what the card does » has ANY of the group's values, the union
+     * choosing the group asks (ADR 0550).
+     *
+     * @param array<string, list<string>> $groups group id => its values
+     * @return array<string, int>
+     */
+    public function groupCounts(int $gameId, array $groups): array
+    {
+        $counts = [];
+        foreach ($groups as $group => $members) {
+            $counts[$group] = (int) $this->connection()->fetchOne(
+                'SELECT '.self::COUNT.' '.self::FROM.' AND EXISTS (SELECT 1 FROM'
+                .' json_array_elements_text(cc.ast_verbs) AS g(x) WHERE g.x IN (:members))',
+                ['game' => $gameId, 'members' => $members],
+                ['members' => ArrayParameterType::STRING],
+            );
+        }
 
         return $counts;
     }

@@ -11,6 +11,7 @@ use App\Core\Game\Entity\Game;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
 use App\Plugin\CyberpunkTCG\Entity\CardCyberpunk;
 use App\Plugin\CyberpunkTCG\Query\CyberpunkCardCatalog;
+use App\Plugin\CyberpunkTCG\Query\CyberpunkFacetDictionary;
 use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCardFacets;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -218,6 +219,35 @@ final class CyberpunkCardCatalogTest extends KernelTestCase
         self::assertSame(['red'], $chips[0]->query['color']);
         self::assertArrayNotHasKey('cost_none', $chips[3]->query, 'a range goes whole');
         self::assertSame($this->game->getId(), $chips[0]->query['game'], 'the game stays');
+    }
+
+    /**
+     * ADR 0550: a group finds the cards that do ANY of its values — the same list as its verbs chosen by hand —, the
+     * bar counts it so, and a chosen group is one chip whose cross takes all its verbs away.
+     */
+    public function test_a_group_finds_what_its_verbs_find_and_is_one_chip(): void
+    {
+        $dictionary = new CyberpunkFacetDictionary(self::ROOT);
+        $context = $this->catalog->filtersContext($this->game, $this->catalog->filter([]));
+        $counts = array_column($context['groups'], 'count', 'value');
+        foreach ($dictionary->ids(CyberpunkFacetDictionary::GROUP) as $group) {
+            $members = $dictionary->members($group);
+            $expected = $this->expected(static fn (array $c): bool => array_intersect($members, $c['astVerbs']) !== []);
+            self::assertSame($expected, $this->page(['group' => [$group]])->total, $group);
+            self::assertSame($expected, $this->page(['verb' => $members])->total, $group);
+            self::assertSame($expected, $counts[$group], $group);
+        }
+
+        $filter = $this->catalog->filter([
+            'game' => (string) $this->game->getId(), 'group' => ['destruction', 'hand'], 'verb' => ['swap'],
+        ]);
+        $chips = $this->catalog->chips($this->game, $filter);
+        self::assertSame(
+            ['Effects Draw and hand', 'Effects Destruction', 'Does swap'],
+            array_map(static fn ($chip): string => $chip->key.' '.$chip->value, $chips),
+        );
+        self::assertSame(['defeat', 'swap'], $chips[0]->query['verb'], 'the cross of a group takes its verbs away');
+        self::assertSame(['add', 'defeat', 'draw', 'return'], $chips[2]->query['verb']);
     }
 
     public function test_a_filter_of_another_catalogue_is_refused(): void

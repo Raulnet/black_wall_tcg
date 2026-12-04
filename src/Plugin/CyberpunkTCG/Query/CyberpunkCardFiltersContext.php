@@ -57,12 +57,40 @@ final readonly class CyberpunkCardFiltersContext
             'keywords' => $this->facet(CyberpunkFacetDictionary::KEYWORD, $counts['keyword'], $filter->keywords),
             'genres' => $this->facet(CyberpunkFacetDictionary::GENRE, $counts['genre'], $filter->genres),
             'verbs' => self::byCount($this->facet(CyberpunkFacetDictionary::VERB, $counts['verb'], $filter->verbs)),
+            'groups' => $this->groups($gameId, $filter),
             'discarded' => $filter->discarded(),
             'discardedLabels' => array_combine(
                 array_keys($filter->discarded()),
                 array_map(CyberpunkLabels::parameter(...), array_keys($filter->discarded())),
             ),
         ];
+    }
+
+    /**
+     * The effect groups (ADR 0550), in the dictionary's order, each with its cards, its verbs (the screen's script
+     * selects them) and whether it is chosen — all its verbs are.
+     *
+     * @return list<array{value: string, label: string, count: int, selected: bool, members: list<string>}>
+     */
+    private function groups(int $gameId, CyberpunkCardFilter $filter): array
+    {
+        $members = [];
+        foreach ($this->dictionary->ids(CyberpunkFacetDictionary::GROUP) as $group) {
+            $members[$group] = $this->dictionary->members($group);
+        }
+        $counts = $this->vocabulary->groupCounts($gameId, $members);
+        $options = [];
+        foreach ($members as $group => $verbs) {
+            $options[] = [
+                'value' => $group,
+                'label' => $this->dictionary->label(CyberpunkFacetDictionary::GROUP, $group),
+                'count' => $counts[$group] ?? 0,
+                'selected' => \in_array($group, $filter->groups, true),
+                'members' => $verbs,
+            ];
+        }
+
+        return $options;
     }
 
     /**

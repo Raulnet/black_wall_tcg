@@ -14,6 +14,9 @@ use App\Core\Game\Entity\Game;
  * of its own in the union, so each goes on its own — the cross of « Color: Red » keeps Blue. A range is one chip, its
  * cross takes its bounds and its « none » together. The label of a value is resolved here: the name of a Set or of a
  * classification for its id, the dictionary's label for a keyword, a genre or a verb.
+ *
+ * **A chosen effect group is ONE chip** (ADR 0550), in place of its verbs': its cross takes all its verbs away, and
+ * the verbs of a group no longer complete come back as one chip each.
  */
 final readonly class CyberpunkCardChips
 {
@@ -53,8 +56,50 @@ final readonly class CyberpunkCardChips
             ...self::single($query, 'printing', $filter->allPrintings ? CyberpunkLabels::EVERY_PRINTING : null),
             ...self::each($query, 'keyword', $filter->keywords, $facet(CyberpunkFacetDictionary::KEYWORD)),
             ...self::each($query, 'genre', $filter->genres, $facet(CyberpunkFacetDictionary::GENRE)),
-            ...self::each($query, 'verb', $filter->verbs, $facet(CyberpunkFacetDictionary::VERB)),
+            ...$this->groups($query, $filter),
+            ...self::each(
+                $query,
+                'verb',
+                array_values(array_diff($filter->verbs, $this->grouped($filter))),
+                $facet(CyberpunkFacetDictionary::VERB),
+                $filter->verbs,
+            ),
         ];
+    }
+
+    /**
+     * One chip per chosen group, its cross the url without the group's verbs.
+     *
+     * @param array<string, int|string|list<int|string>> $query
+     * @return list<CardFilterChip>
+     */
+    private function groups(array $query, CyberpunkCardFilter $filter): array
+    {
+        $chips = [];
+        foreach ($filter->groups as $group) {
+            $without = $query;
+            $remaining = array_values(array_diff($filter->verbs, $this->dictionary->members($group)));
+            if ($remaining === []) {
+                unset($without['verb']);
+            } else {
+                $without['verb'] = $remaining;
+            }
+            $label = $this->dictionary->label(CyberpunkFacetDictionary::GROUP, $group);
+            $chips[] = new CardFilterChip(CyberpunkLabels::CRITERIA['group'], $label, $without);
+        }
+
+        return $chips;
+    }
+
+    /** @return list<string> the verbs of the chosen groups, which their group's chip stands for */
+    private function grouped(CyberpunkCardFilter $filter): array
+    {
+        $verbs = [];
+        foreach ($filter->groups as $group) {
+            $verbs = [...$verbs, ...$this->dictionary->members($group)];
+        }
+
+        return $verbs;
     }
 
     /**
@@ -73,16 +118,25 @@ final readonly class CyberpunkCardChips
 
     /**
      * @param array<string, int|string|list<int|string>> $query
-     * @param list<string>                               $values
+     * @param list<string>                               $values the values that get a chip
      * @param \Closure(string): string                   $label
+     * @param list<string>|null                          $all    every value of the criterion, when some get no chip
      * @return list<CardFilterChip>
      */
-    private static function each(array $query, string $parameter, array $values, \Closure $label): array
-    {
+    private static function each(
+        array $query,
+        string $parameter,
+        array $values,
+        \Closure $label,
+        ?array $all = null,
+    ): array {
         $chips = [];
         foreach ($values as $value) {
             $without = $query;
-            $remaining = array_values(array_filter($values, static fn (string $kept): bool => $kept !== $value));
+            $remaining = array_values(array_filter(
+                $all ?? $values,
+                static fn (string $kept): bool => $kept !== $value,
+            ));
             if ($remaining === []) {
                 unset($without[$parameter]);
             } else {

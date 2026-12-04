@@ -137,6 +137,39 @@ final class CyberpunkCardFilterTest extends TestCase
         self::assertSame('unknown', $dictionary->label(CyberpunkFacetDictionary::VERB, 'unknown'));
     }
 
+    /** ADR 0550: the url of a group is the union of its verbs, and the filter carries verbs only. */
+    public function test_a_group_reads_as_the_union_of_its_verbs(): void
+    {
+        $members = self::dictionary()->members('destruction');
+        $hand = self::dictionary()->members('hand');
+        $byGroups = self::read(['game' => '3', 'group' => ['hand', 'destruction'], 'verb' => ['swap']]);
+        $byVerbs = self::read(['game' => '3', 'verb' => [...$hand, ...$members, 'swap']]);
+
+        self::assertSame(['add', 'defeat', 'draw', 'return', 'swap'], $byGroups->verbs);
+        self::assertSame($byVerbs->toQuery(), $byGroups->toQuery());
+        self::assertArrayNotHasKey('group', $byGroups->toQuery(), 'the url a filter writes carries verbs, not groups');
+        self::assertSame(['hand', 'destruction'], $byGroups->groups, 'chosen: all their verbs are');
+        self::assertSame(['hand', 'destruction'], $byVerbs->groups, 'the same verbs chosen by hand choose the group');
+        self::assertSame([], self::read(['verb' => ['draw', 'add']])->groups, 'not all of hand: not chosen');
+    }
+
+    /**
+     * The form echoes the chosen groups in `shown_group[]`: a group still selected is not expanded again, so a verb
+     * taken off by hand stays off and leaves the others; a group the form no longer selects takes its verbs away.
+     */
+    public function test_a_group_shown_by_the_form_is_not_expanded_again(): void
+    {
+        $verbOff = self::read(['group' => ['hand'], 'shown_group' => ['hand'], 'verb' => ['draw', 'add', 'defeat']]);
+        $groupOff = self::read(['shown_group' => ['hand'], 'verb' => ['draw', 'add', 'return', 'defeat']]);
+        $groupOn = self::read(['group' => ['hand'], 'shown_group' => [], 'verb' => ['defeat']]);
+
+        self::assertSame(['add', 'defeat', 'draw'], $verbOff->verbs, 'return stays off, the others stay');
+        self::assertSame(['destruction'], $verbOff->groups, 'hand is no longer chosen');
+        self::assertSame(['defeat'], $groupOff->verbs, 'removing the group removes its verbs');
+        self::assertSame(['add', 'defeat', 'draw', 'return'], $groupOn->verbs);
+        self::assertSame(['group' => ['nope']], self::read(['group' => ['nope']])->discarded());
+    }
+
     public function test_a_range_reads_its_label(): void
     {
         self::assertSame('2–5', CyberpunkLabels::range(new CyberpunkRange(5, 2)));
