@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**474 ADR.**
+**475 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -480,3 +480,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0535](0535-un-renvoi-vers-un-sous-titre-sans-numero-mene-au-titre-de-sommaire.md) | 2026-12-04 | acceptée | Cyberpunk : un renvoi vers un sous-titre sans numéro mène au titre de sommaire |
 | [0536](0536-search-regarde-le-dessus-du-deck-trash-x-revele-x-cartes-et-les-pose-au-trash.md) | 2026-12-04 | acceptée | Cyberpunk : Search regarde le dessus du deck, Trash X révèle X cartes du deck et les pose au trash |
 | [0537](0537-river-ward-on-regarde-deux-cartes-on-en-trash-une-on-repose-l-autre.md) | 2026-12-04 | acceptée | Cyberpunk : « search the top 2 … and trash 1 », on regarde deux cartes, on en met une au trash, on repose l'autre |
+| [0538](0538-shattered-memories-compte-les-cartes-defaussees-par-les-deux-joueurs.md) | 2026-12-04 | acceptée | Cyberpunk : Shattered Memories compte les cartes défaussées par les deux joueurs |
