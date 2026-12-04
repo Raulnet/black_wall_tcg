@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\CyberpunkTCG\Command;
 
+use App\Core\Game\Entity\Game;
+use App\Core\Rule\Entity\GameRule;
+use App\Repository\GameRuleRepository;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -58,6 +61,32 @@ final class CyberpunkImportRulesCommandTest extends KernelTestCase
                 . " WHERE g.slug = 'cyberpunk_tcg' AND r.rule_index = '3.18.3'",
             ), true),
         );
+    }
+
+    /**
+     * `GENERAL` opens chapters 4 and 5 (ADR 0542): asked by chapter, the two groups are disjoint, and together they
+     * are the 97 lines the title alone used to return (cyberpunk E0/3.1).
+     */
+    public function test_general_is_searched_by_chapter_and_its_two_groups_are_disjoint(): void
+    {
+        $this->import();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        \assert($entityManager instanceof EntityManagerInterface);
+        $game = $entityManager->getRepository(Game::class)->findOneBy(['slug' => 'cyberpunk_tcg']);
+        self::assertInstanceOf(Game::class, $game);
+        $rules = static::getContainer()->get(GameRuleRepository::class);
+        \assert($rules instanceof GameRuleRepository);
+        $under = static fn (string $section, string $heading): array => array_map(
+            static fn (GameRule $rule): string => (string) $rule->getRuleIndex(),
+            $rules->findUnderHeading($game, $section, $heading, 'en_EN'),
+        );
+
+        [$four, $five] = [$under('4', 'GENERAL'), $under('5', 'GENERAL')];
+
+        self::assertSame([3, 94], [count($four), count($five)]);
+        self::assertSame([], array_intersect($four, $five));
+        self::assertSame(97, count($four) + count($five));
+        self::assertSame([], $under('4', 'WIN CONDITIONS'), 'a title chapter 4 does not print');
     }
 
     public function test_a_second_run_changes_nothing(): void

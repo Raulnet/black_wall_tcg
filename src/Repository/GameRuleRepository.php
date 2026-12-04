@@ -96,17 +96,20 @@ class GameRuleRepository extends ServiceEntityRepository
     }
 
     /**
-     * Every entry printed under one unnumbered table-of-contents title, in document order (ADR 0531).
+     * Every entry printed under one unnumbered table-of-contents title of one chapter, in document order (ADR 0531).
      *
      * Rules and numbered headings alike — what the title encompasses is what the document printed after it. A title
-     * is matched exactly as printed, and only inside one game: two games may share a title, never its rules.
+     * is identified by its chapter and its text together, never by its text alone (ADR 0542): one title may open two
+     * chapters, and the two groups are not one. Matched exactly as printed, and only inside one game.
      *
      * @return GameRule[]
      */
-    public function findUnderHeading(Game $game, string $heading, string $locale): array
+    public function findUnderHeading(Game $game, string $sectionIndex, string $heading, string $locale): array
     {
         return $this->localized($game, $locale)
+            ->andWhere('r.sectionIndex = :sectionIndex')
             ->andWhere('r.heading = :heading')
+            ->setParameter('sectionIndex', $sectionIndex)
             ->setParameter('heading', $heading)
             ->orderBy('r.position', 'ASC')
             ->getQuery()

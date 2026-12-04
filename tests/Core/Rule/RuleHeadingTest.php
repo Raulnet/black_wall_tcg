@@ -17,8 +17,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * `game_rules.heading` (ADR 0531): the unnumbered table-of-contents title a rule is printed under — written by the
- * reference import and by it alone, removed when the document stops printing it, and read back by title inside ONE
- * game, in document order.
+ * reference import and by it alone, removed when the document stops printing it, and read back by chapter and title
+ * inside ONE game, in document order (ADR 0542). A rule's chapter is the first segment of its number here.
  *
  * Two throwaway games on the test database, removed in `tearDown()`: the question is a column and a query, which a
  * stub cannot answer, and no game of `make db-test` prints a heading.
@@ -33,9 +33,21 @@ final class RuleHeadingTest extends KernelTestCase
         $this->import($one, 'en_EN', true, ['1.1' => 'WIN CONDITIONS', '1.2' => null, '1.3' => 'WIN CONDITIONS']);
         $this->import($two, 'en_EN', true, ['1.1' => 'WIN CONDITIONS', '1.2' => 'WIN CONDITIONS', '1.3' => null]);
 
-        self::assertSame(['1.1', '1.3'], $this->under($one, 'WIN CONDITIONS'));
-        self::assertSame(['1.1', '1.2'], $this->under($two, 'WIN CONDITIONS'));
-        self::assertSame([], $this->under($one, 'win conditions'), 'a title is matched as printed');
+        self::assertSame(['1.1', '1.3'], $this->under($one, '1', 'WIN CONDITIONS'));
+        self::assertSame(['1.1', '1.2'], $this->under($two, '1', 'WIN CONDITIONS'));
+        self::assertSame([], $this->under($one, '1', 'win conditions'), 'a title is matched as printed');
+    }
+
+    public function test_one_title_opening_two_chapters_is_two_disjoint_groups(): void
+    {
+        $game = $this->game(0);
+        $this->import($game, 'en_EN', true, [
+            '4.1' => 'GENERAL', '4.2' => 'GENERAL', '4.3' => 'GEARS', '5.1' => 'GENERAL', '5.2' => 'GENERAL',
+        ]);
+
+        self::assertSame(['4.1', '4.2'], $this->under($game, '4', 'GENERAL'));
+        self::assertSame(['5.1', '5.2'], $this->under($game, '5', 'GENERAL'));
+        self::assertSame([], $this->under($game, '5', 'GEARS'), 'a title another chapter prints is not this one\'s');
     }
 
     public function test_a_heading_the_document_no_longer_prints_leaves_and_a_translation_writes_none(): void
@@ -45,10 +57,10 @@ final class RuleHeadingTest extends KernelTestCase
 
         // A translation owns no structure: the heading it would carry is not written.
         $this->import($game, 'fr_FR', false, ['1.1' => 'CONDITIONS DE VICTOIRE', '1.2' => null, '1.3' => null]);
-        self::assertSame(['1.1', '1.2'], $this->under($game, 'WIN CONDITIONS'));
+        self::assertSame(['1.1', '1.2'], $this->under($game, '1', 'WIN CONDITIONS'));
 
         $this->import($game, 'en_EN', true, ['1.1' => null, '1.2' => 'WIN CONDITIONS', '1.3' => null]);
-        self::assertSame(['1.2'], $this->under($game, 'WIN CONDITIONS'));
+        self::assertSame(['1.2'], $this->under($game, '1', 'WIN CONDITIONS'));
     }
 
     protected function tearDown(): void
@@ -80,7 +92,7 @@ final class RuleHeadingTest extends KernelTestCase
     /**
      * @return list<string>
      */
-    private function under(Game $game, string $heading): array
+    private function under(Game $game, string $section, string $heading): array
     {
         $this->entityManager()->clear();
         $repository = static::getContainer()->get(GameRuleRepository::class);
@@ -88,7 +100,7 @@ final class RuleHeadingTest extends KernelTestCase
 
         return array_values(array_map(
             static fn ($rule): string => (string) $rule->getRuleIndex(),
-            $repository->findUnderHeading($game, $heading, 'en_EN'),
+            $repository->findUnderHeading($game, $section, $heading, 'en_EN'),
         ));
     }
 
@@ -106,7 +118,7 @@ final class RuleHeadingTest extends KernelTestCase
                 title: null,
                 depth: 2,
                 parentIndex: null,
-                sectionIndex: null,
+                sectionIndex: explode('.', $number)[0],
                 partIndex: null,
                 position: count($rules),
                 sourceLine: count($rules) + 1,
