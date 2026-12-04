@@ -6,6 +6,7 @@ Ce document est le **point d'entrée** de tout travail sur le compilateur du tex
 ([2.1](../../../../../docs/tasks/cyberpunk/E2-compilateur/2.1-le-cardast-du-set-welcome-to-night-city-retail.md),
 [2.2](../../../../../docs/tasks/cyberpunk/E2-compilateur/2.2-les-trois-lignes-en-question-se-compilent.md),
 [2.3](../../../../../docs/tasks/cyberpunk/E2-compilateur/2.3-les-ecarts-de-la-relecture-sont-corriges.md),
+[2.4](../../../../../docs/tasks/cyberpunk/E2-compilateur/2.4-gunpoint-diplomacy-et-cyberpsychosis-se-compilent.md),
 section `## Mesures`).
 
 Le compilateur lit le texte **anglais** de chaque **carte** (`official_rules_text_en` du corpus suivi
@@ -20,7 +21,7 @@ le code est générique, et l'appartenance d'une carte à un Set se lit de ses i
 <a id="artefact"></a>
 
 Un fichier JSON par carte, validé par [`Resources/Schema/CardAst.schema.json`](../../Resources/Schema/CardAst.schema.json)
-(version `1.1`) :
+(version `1.2`) :
 
 | champ | ce qu'il dit |
 |---|---|
@@ -54,7 +55,8 @@ sa modalité, l'acteur, la cible et ses filtres, la quantité, la durée, la zon
 d'un Program, qui se résout et part, 4.14 ; un déclencheur écrit en clair qui suit un mot-clef déclencheur dans le même
 paragraphe, qui ne joue que si le mot-clef a déclenché, 10.1.3,
 [ADR 0539](../../../../../docs/adr/0539-dying-night-la-fin-de-tour-fait-partie-de-l-effet-d-attaque.md) — ailleurs, il
-reste `unparsed`) et des nœuds **`unparsed`**. Une cible réduite à un nombre qui remplace
+reste `unparsed` ; une instruction dite à un moment du tour, « defeat it at the end of this turn », est le `delayed` de
+ce moment) et des nœuds **`unparsed`**. Une cible réduite à un nombre qui remplace
 une instruction du même verbe (« Defeat a rival Unit with power 4 or less. You may defeat 2 instead ») compte ce que
 l'instruction remplacée vise.
 
@@ -76,6 +78,11 @@ a trouvé dit de deux façons, ou mal attaché, est dit d'une seule
 | un **nombre de cartes choisies** (« discards 1 », « discards 1 more », « Add 1 », « add 1 more ») | `target.count`, toujours ; « more » est `amount.more` ; `amount.value` est le nombre de fois qu'une action se fait (« Draw 2 », « Trash 3 ») |
 | deux cibles coordonnées d'un même verbe (« Spend this Unit and a rival Unit ») | deux instructions du même verbe ; `object` reste l'autre terme d'un verbe à deux places (swap, set, equip … to, move … to, while fighting X) |
 | « Choose one effect. If …, choose both instead. » | le choix `both` porte les mêmes options que le choix `one` qu'il remplace |
+| « The next time X this turn, it may X Y » : ce qui suit permet l'action même que X attend | une permission, pas un `delayed` : l'instruction de X avec `modality: can`, comme « can attack ready Units with {Blocker} », et `bound` = `{timing: next_time_this_turn, event}`, l'occurrence pour laquelle elle vaut (9.3.2.3, [ADR 0543](../../../../../docs/adr/0543-gunpoint-diplomacy-une-permission-pour-la-prochaine-attaque.md)) ; un effet déclenché par l'attaque deviendrait pending après sa déclaration (9.5) |
+| une instruction dite à un **moment du tour** (« defeat it at the end of this turn ») | un nœud `delayed` dont le `trigger` porte ce moment (`end_of_this_turn`, `end_of_your_turn`, 8.16.1), jamais une `duration` ; ailleurs que dans un Program ou après un mot-clef déclencheur, la phrase reste `unparsed`, comme tout déclencheur en clair d'un effet |
+| un **événement** qu'attend la condition d'un `delayed`, sans fenêtre imprimée (« If that Unit steals or fights, … ») | `test: event` et `since: resolution` : seul compte l'événement postérieur à la résolution de l'effet qui pose la condition ([ADR 0544](../../../../../docs/adr/0544-cyberpsychosis-seuls-un-vol-ou-un-combat-posterieurs-a-la-carte-comptent.md)) ; une fenêtre imprimée (« stole a Gig this turn ») reste la `duration` de l'événement |
+| « Give a friendly Unit **these effects** » avant un choix dont la ligne `//` liste les effets | l'instruction porte `options`, les mêmes que celles du choix : sa branche par défaut dit quels effets elle donne |
+| « **the card** », sans autre mot, dans le nœud qui suit immédiatement une instruction `discard` du même paragraphe (« A Rival discards 1. If the card's cost equals … ») | la carte que cette instruction a défaussée, dite comme « the discarded card » : `{quantifier: the, verb: discard, types: [card]}` ([ADR 0545](../../../../../docs/adr/0545-caliber-the-card-est-la-carte-defaussee.md)). Limite : un renvoi (« it », « that card ») reste un `ref` non résolu, et « the card » après un autre verbe (reveal, trash, add) ou plus loin que le nœud suivant reste tel qu'imprimé |
 | « Trash the top card(s) of your deck » | l'action Trash (11.10.2) : `trash` avec `amount`, comme « Trash N » ; `trash` avec `target` est la mise au trash de cartes désignées autrement (cherchées, révélées, renvoyées) |
 
 ## Les décisions qui s'appliquent
@@ -100,6 +107,9 @@ qui en dépend les cite dans son champ `decisions`.
 | [0536](../../../../../docs/adr/0536-search-regarde-le-dessus-du-deck-trash-x-revele-x-cartes-et-les-pose-au-trash.md), [0537](../../../../../docs/adr/0537-river-ward-on-regarde-deux-cartes-on-en-trash-une-on-repose-l-autre.md) | `trash` avec un `amount` est l'action Trash N fois (11.10.2.1 : révéler la carte du dessus et la poser au trash) ; un `trash N` qui suit un `search` dans la même phrase a pour `target` N cartes et pour `source` les cartes cherchées : le joueur en choisit N, les autres retournent sur le dessus |
 | [0538](../../../../../docs/adr/0538-shattered-memories-compte-les-cartes-defaussees-par-les-deux-joueurs.md) | « the total number of X » est la propriété `count` d'une cible `quantifier: all` sans joueur nommé : les cartes de tous les joueurs, sur l'effet qui précède |
 | [0539](../../../../../docs/adr/0539-dying-night-la-fin-de-tour-fait-partie-de-l-effet-d-attaque.md) | un déclencheur en clair qui suit un mot-clef déclencheur dans le même paragraphe est un nœud `delayed` de son effet |
+| [0543](../../../../../docs/adr/0543-gunpoint-diplomacy-une-permission-pour-la-prochaine-attaque.md) | « The next time this Unit attacks this turn, it may attack ready Units » est une permission bornée par `bound`, pas un `delayed` (`durations.json`, `next_time_this_turn`) |
+| [0544](../../../../../docs/adr/0544-cyberpsychosis-seuls-un-vol-ou-un-combat-posterieurs-a-la-carte-comptent.md) | l'événement qu'attend la condition d'un `delayed` ne compte qu'après la résolution de l'effet : `since: resolution` (`durations.json`, `end_of_this_turn`) |
+| [0545](../../../../../docs/adr/0545-caliber-the-card-est-la-carte-defaussee.md) | « the card » qui suit un `discard` est la carte défaussée, `verb: discard`, comme « the discarded card » |
 
 ## Ce qu'un artefact ne porte pas
 
@@ -139,7 +149,10 @@ de `keywords.json` dont la forme imprimée est entre accolades
 **Une entrée, un sens** : deux formes imprimées d'un même sens sont deux `printed` d'une seule entrée (`le` lit « or
 less » comme « equal to or less than »), et un sens que le CardAst dit par un autre champ (`amount.fewer`,
 `amount.upTo`, `minimum`, `difference`) n'est pas une entrée du vocabulaire ; un test tient que chaque comparaison
-déclarée est lue sur une carte.
+déclarée est lue sur une carte. `end_of_this_turn` (« at the end of this turn ») et `end_of_your_turn` (« at the end of
+your turn ») sont deux **moments** d'un déclencheur, sous la même règle 8.16.1 et de deux sens : la fin du tour en
+cours, qui est celui d'un Rival quand l'effet est joué en réaction à son attaque (`{Quick}`, 11.30.2), et la fin du
+tien.
 
 **Aucun terme n'entre sans une carte qui l'imprime** : chaque forme imprimée nomme sa carte témoin, et un test la relit
 dans le corpus. **Un numéro de règle n'est jamais deviné** : chaque entrée cite la règle ou le sous-titre qui définit
