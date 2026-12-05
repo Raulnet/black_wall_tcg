@@ -38,7 +38,10 @@ final readonly class CyberpunkDeckImportResult
         return [
             'name' => $this->name,
             'outcome' => $this->outcome->value,
-            'issues' => array_map(static fn (CyberpunkDeckImportIssue $issue): array => $issue->toArray(), $this->issues),
+            'issues' => array_map(
+                static fn (CyberpunkDeckImportIssue $issue): array => $issue->toArray(),
+                $this->issues,
+            ),
         ];
     }
 }

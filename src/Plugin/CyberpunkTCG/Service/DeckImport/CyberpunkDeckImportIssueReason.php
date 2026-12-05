@@ -10,7 +10,8 @@ namespace App\Plugin\CyberpunkTCG\Service\DeckImport;
  *
  * The first two come from the parser (E4/2.1): the importer does not write a list the parser could not read whole.
  * The other four need the corpus, which the parser never reads: the name, and the card's type against its section
- * (rule 7.3 defines the Legends and the main deck by the type; the sideboard takes any card, `document/deck/README.md`).
+ * (rule 7.3 defines the Legends and the main deck by the type; the sideboard takes any card,
+ * `document/deck/README.md`).
  */
 enum CyberpunkDeckImportIssueReason: string
 {

@@ -35,9 +35,6 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class CyberpunkDeckImporter
 {
-    /** The card type rule 7.3 names for the Legends section, as the corpus writes it. */
-    public const string LEGEND = 'Legend';
-
     public function __construct(
         private EntityManagerInterface $entityManager,
         private DeckRepository $deckRepository,
@@ -112,7 +109,7 @@ final readonly class CyberpunkDeckImporter
     /** Rule 7.3: the Legends section holds Legend cards, the main deck non-Legend cards; the sideboard anything. */
     private function misplaced(CyberpunkDeckSection $section, CardCyberpunk $card): ?CyberpunkDeckImportIssueReason
     {
-        $legend = self::LEGEND === $card->getCardType();
+        $legend = CyberpunkDeckSection::LEGEND_TYPE === $card->getCardType();
 
         return match (true) {
             CyberpunkDeckSection::Legends === $section && !$legend => CyberpunkDeckImportIssueReason::NotALegend,

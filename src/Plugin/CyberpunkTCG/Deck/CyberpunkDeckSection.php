@@ -23,6 +23,9 @@ namespace App\Plugin\CyberpunkTCG\Deck;
  */
 enum CyberpunkDeckSection: string
 {
+    /** The card type rule 7.3 names for the Legends section (« 3 Legend cards »), as the corpus writes it. */
+    public const string LEGEND_TYPE = 'Legend';
+
     /** 7.3, 7.3.1 — three Legend cards, no two with the same name. */
     case Legends = 'legends';
 

@@ -132,6 +132,17 @@ class CardCyberpunk extends Card
     private ?array $astVerbs = null;
 
     /**
+     * The card's legality per FORMAT as the source gives it (`{"sealed": "legal", "standard": "legal"}`), the same on
+     * all its printings — cyberpunk E4/3.1, read by the deck checklist for rule 7.3.6. A characteristic the import
+     * derives from the corpus and rewrites at every run, like the cost; it is NOT the Core's per-format list, which is
+     * curated by hand and which no import writes. `null` is « never derived » (a base migrated before its next import).
+     *
+     * @var array<string, string>|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $legalities = null;
+
+    /**
      * The cost as one integer, for a reader that does not know this game (`.agent/plugin.md`): the printed cost, and 0
      * when the card prints none — the 21 Legends without a cost.
      */
@@ -170,6 +181,7 @@ class CardCyberpunk extends Card
             'astKeywords' => $this->astKeywords,
             'astGenres' => $this->astGenres,
             'astVerbs' => $this->astVerbs,
+            'legalities' => $this->legalities,
         ];
     }
 
@@ -240,5 +252,11 @@ class CardCyberpunk extends Card
     public function getRam(): ?int
     {
         return $this->ram;
+    }
+
+    /** @return array<string, string>|null format => the source's value (`legal`, `not-legal`); null: never derived */
+    public function getLegalities(): ?array
+    {
+        return $this->legalities;
     }
 }

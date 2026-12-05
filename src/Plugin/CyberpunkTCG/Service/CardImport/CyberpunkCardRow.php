@@ -73,6 +73,7 @@ final readonly class CyberpunkCardRow
                 'finish' => self::nullableString($printing, 'finish'),
                 'rulesText' => self::nullableString($printing, 'printed_rules_text') ?? $english,
                 'referenceRulesText' => $english,
+                'legalities' => self::legalities($card),
             ],
         );
     }
@@ -123,6 +124,28 @@ final readonly class CyberpunkCardRow
             throw new \InvalidArgumentException(\sprintf('`%s` attendu en entier ou null.', $field));
         }
 
+        return $value;
+    }
+
+    /**
+     * The card's `legalities` (format => value), kept as the source writes them, sorted by format; absent is `null`.
+     *
+     * @param array<mixed> $card
+     * @return array<string, string>|null
+     */
+    private static function legalities(array $card): ?array
+    {
+        $value = $card['legalities'] ?? null;
+        if ($value === null) {
+            return null;
+        }
+        if (!\is_array($value) || array_filter($value, 'is_string') !== $value
+            || array_filter(array_keys($value), 'is_string') !== array_keys($value)) {
+            throw new \InvalidArgumentException('`legalities` attendu en table format => texte.');
+        }
+        ksort($value);
+
+        /** @var array<string, string> $value */
         return $value;
     }
 

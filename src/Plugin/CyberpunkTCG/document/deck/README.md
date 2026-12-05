@@ -3,7 +3,8 @@
 Le contrat de la construction de deck de ce plugin ([cyberpunk E4/1.1](../../../../../docs/tasks/cyberpunk/E4-construction-de-deck/1.1-les-sections-d-un-deck-cyberpunk-et-son-format-de-liste.md),
 [ADR 0563](../../../../../docs/adr/0563-le-constructeur-de-deck-cyberpunk-l-ecran-tout-de-suite-standard-sideboard-la-carte-seule-le-constructeur-commun.md)).
 Le texte d'une liste se lit par `Deck/CyberpunkDeckListParser` (task 2.1, [plus bas](#le-parseur)) et s'écrit en base
-par `Service/DeckImport/CyberpunkDeckImporter` (task 3.2, [plus bas](#limporteur)) ; la légalité est la 3.1.
+par `Service/DeckImport/CyberpunkDeckImporter` (task 3.2, [plus bas](#limporteur)) ; sa légalité est la checklist de
+`Deck/CyberpunkDeckLegality` (task 3.1, [plus bas](#la-checklist-de-legalite)).
 
 ## Les sections
 
@@ -157,3 +158,26 @@ propriétaire) et ses `DeckCard`, retrouvé par (jeu, nom, importé) — le jeu 
 - **Idempotent** : une composition identique n'écrit rien (`unchanged`), une autre est remplacée en place ; la même
   carte sur deux lignes d'une section s'additionne.
 - La légalité n'est pas son affaire : un deck de 39 cartes s'importe tel qu'écrit, et la checklist le dit.
+
+## La checklist de légalité
+
+`Deck/CyberpunkDeckLegality` (task 3.1) implémente `DeckLegalityInterface` : le Core la résout par
+`DeckLegalityService` pour le jeu `cyberpunk_tcg`. Chaque ligne cite sa règle, relue dans le règlement par un test.
+
+| Ligne (`subject`) | Règle | Ce qu'elle dit |
+|---|---|---|
+| `legends` | 7.3 | exactement 3 cartes sous `legends`, toutes des Legends ; accuse celles qui n'en sont pas |
+| `legendNames` | 7.3.1 | pas deux Legends du même nom, le sous-titre ne comptant pas (`CyberpunkCopyLimit`) |
+| `mainSize` | 7.3.2 | un main deck de 40 à 50 cartes |
+| `mainLegends` | 7.3 | aucune Legend dans le main deck ; accuse celles qui y sont |
+| `copies` | 7.3.3 | 3 exemplaires au plus par `Nom: Sous-titre`, le sideboard compté avec le main deck (lecture A de la 2.3) |
+| `ramLimits` | 7.3.4 | les limites de RAM des Legends, couleur par couleur (3.20) ; accuse les cartes au-dessus, dit celles sans RAM (admises, lecture A de la 2.2) |
+| `formatLegality` | 7.3.6 | chaque carte, toutes sections, légale dans le format demandé, **`standard` par défaut** (ADR 0563) |
+| `sideboard` | — | **OPEN**, seulement quand le deck en a un : compté, non contrôlé (lecture A de la 1.1) |
+| `unread` | — | **OPEN**, seulement quand une ligne n'est d'aucune section du plugin ou porte la carte d'un autre jeu |
+
+**La légalité d'un format est celle de la source du corpus** : la colonne `card_cyberpunk.legalities`
+(`CardCyberpunk::$legalities`), que l'import des cartes dérive du champ `legalities` de chaque carte et réécrit à chaque
+passage, comme son coût. `legal` passe, `not-legal` rougit et accuse la carte ; une carte dont la source ne dit rien
+pour ce format laisse la ligne OPEN (un format que la source ne connaît pas n'est pas « tout légal »). Ce n'est pas la
+liste par format du Core, saisie à la main et qu'aucun import n'écrit : cette ligne ne la lit pas.

@@ -21,8 +21,9 @@ use Doctrine\ORM\EntityManagerInterface;
  * `CyberpunkCardClassifications`, in this game's own vocabulary (cyberpunk E1/1.3, ADR 0511, ADR 0512) — the links to
  * its type and its classifications; a link that changes reports the printing as updated with `classifications`.
  * The ban flag, the foil flag and the per-format legality tables are curated by hand and are never touched; the
- * source's `legalities` stay in the corpus, unread here. The image is the mirrored file when it is on disk, `null` otherwise:
- * an import never downloads, and a missing image never fails it.
+ * source's `legalities` are a characteristic of the card (`CardCyberpunk::$legalities`, cyberpunk E4/3.1), derived and
+ * rewritten like the cost. The image is the mirrored file when it is on disk, `null` otherwise: an import never
+ * downloads, and a missing image never fails it.
  *
  * **The characteristics include the card's AST facets** (`astKeywords`, `astGenres`, `astVerbs` — cyberpunk E2/5.1),
  * compiled from the corpus being imported by `CyberpunkCardFacets`: compared and rewritten like any other field, so a

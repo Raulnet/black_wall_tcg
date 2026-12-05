@@ -60,7 +60,8 @@ final class CyberpunkDeckImporterTest extends KernelTestCase
         $this->entityManager->getEventManager()->addEventListener(Events::onFlush, $this);
         /** @var DeckRepository $decks */
         $decks = $entityManager->getRepository(Deck::class);
-        $this->importer = new CyberpunkDeckImporter($entityManager, $decks, new CyberpunkDeckCardResolver($entityManager));
+        $resolver = new CyberpunkDeckCardResolver($entityManager);
+        $this->importer = new CyberpunkDeckImporter($entityManager, $decks, $resolver);
         $this->parser = new CyberpunkDeckListParser();
     }
 
