@@ -211,3 +211,8 @@ ils n'écrivent aucune règle de lecture ni de légalité, ils appellent celles 
   `sideboard` ; chaque carte hors Legend est jugée par les limites de RAM du deck (`CyberpunkRamLimits::check()`, les
   limites de la ligne 7.3.4), admise ou refusée avec sa raison (3.20.5.2) ; une carte sans RAM est admise et dite
   `no_ram` (lecture A de la 2.2). Le refus vaut pour le main deck : le sideboard n'est pas borné par la RAM (7.3.4).
+- **Les gestes** (`CyberpunkDeckMutator`, task 3.4) — ajouter, retirer, fixer la quantité d'une carte dans une
+  section, vider une section ou le deck, renommer ; une ligne porte l'impression par défaut de la carte. Il ne connaît
+  que les sections : il refuse une Legend hors de `legends` et une autre carte sous `legends` (7.3), un deck importé ou
+  d'un autre joueur, une carte d'un autre jeu ; un quatrième exemplaire ou une quatrième Legend sont écrits, et la
+  checklist les dit. Chaque geste qui change le deck fait bouger sa révision ; aucun ne flushe.
