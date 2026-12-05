@@ -2,7 +2,8 @@
 
 Le contrat de la construction de deck de ce plugin ([cyberpunk E4/1.1](../../../../../docs/tasks/cyberpunk/E4-construction-de-deck/1.1-les-sections-d-un-deck-cyberpunk-et-son-format-de-liste.md),
 [ADR 0563](../../../../../docs/adr/0563-le-constructeur-de-deck-cyberpunk-l-ecran-tout-de-suite-standard-sideboard-la-carte-seule-le-constructeur-commun.md)).
-Aucune lecture n'est écrite ici : le parseur est la task 2.1, la légalité la 3.1.
+Le texte d'une liste se lit par `Deck/CyberpunkDeckListParser` (task 2.1, [plus bas](#le-parseur)) ; la légalité est la
+3.1.
 
 ## Les sections
 
@@ -57,6 +58,8 @@ Un fichier `.txt` par deck, en UTF-8, sous `Resources/Decks/`. Le deck de réfé
 - **Une ligne de carte** : `quantité Nom: Sous-titre`, ou `quantité Nom` quand la carte n'a pas de sous-titre ; la
   quantité est un entier d'au moins 1. Aucun numéro de collection, aucun Set, aucune impression.
 - **Les lignes vides** séparent les sections et ne portent rien.
+- **Un commentaire** est une ligne `//` qui n'a pas la forme d'un en-tête (`// joué contre les Gigs`) : il est lu et
+  ignoré. Un seul mot après `//` est toujours un en-tête, donc refusé s'il n'est pas connu (`// TODO`).
 
 | En-tête | Section |
 |---|---|
@@ -80,14 +83,25 @@ et aucun exemple officiel n'a été vu.
 ### Refusé
 
 - une liste sans titre `#`, ou une ligne de carte avant le premier en-tête ;
-- un en-tête inconnu (`// Eddies (5)`) ;
-- un compte annoncé qui n'est pas la somme des quantités de son en-tête ;
+- un en-tête inconnu (`// Eddies (5)`), ou un en-tête connu mal formé (`// Units 15`, `// Units (x)`) — les lignes de
+  carte qui le suivent sont refusées aussi, jamais rangées sous l'en-tête précédent ;
 - une quantité absente, nulle ou qui n'est pas un entier ;
-- un nom qui ne se résout vers aucune carte du corpus ;
+- un nom qui ne se résout vers aucune carte du corpus (l'importeur, task 3.2) ;
 - une Legend sous un en-tête du main deck, ou une carte qui n'est pas une Legend sous `Legends` : la règle 7.3 définit
-  ces deux sections par le type.
+  ces deux sections par le type (l'importeur, task 3.2).
+
+**Un compte annoncé qui n'est pas la somme des quantités de son en-tête est RAPPORTÉ, pas refusé** (fiche 2.1 : « l'écart
+est rapporté sans refuser la liste ») : le compte n'est qu'un contrôle.
 
 Un refus nomme sa ligne ; il ne se répare jamais en silence.
+
+### Le parseur
+
+`Deck/CyberpunkDeckListParser` est un service pur : un texte → `CyberpunkDeckList` (titre, en-têtes avec compte annoncé et
+compte lu, lignes de carte avec quantité, nom et sous-titre, lignes refusées avec leur numéro et
+`CyberpunkDeckListRefusalReason`, lignes ignorées). **Chaque ligne du texte a exactement un sort** — lue, ignorée ou
+refusée — et un test le tient sur chaque cas. Il ne lit ni la base ni le corpus : le nom reste tel qu'imprimé, et
+une liste sans titre n'a pas de ligne refusée, elle est dite par un titre `null`.
 
 ## Un deck porte la carte, pas une impression
 
