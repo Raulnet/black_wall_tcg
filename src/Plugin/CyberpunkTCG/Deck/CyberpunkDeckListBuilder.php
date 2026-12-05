@@ -84,7 +84,8 @@ final class CyberpunkDeckListBuilder
     public function build(int $lineCount): CyberpunkDeckList
     {
         $headings = array_map(
-            static fn (array $h): CyberpunkDeckListHeading => new CyberpunkDeckListHeading($h[0], $h[1], $h[2], $h[3], $h[4]),
+            static fn (array $h): CyberpunkDeckListHeading
+                => new CyberpunkDeckListHeading($h[0], $h[1], $h[2], $h[3], $h[4]),
             $this->headings,
         );
         ksort($this->ignored);

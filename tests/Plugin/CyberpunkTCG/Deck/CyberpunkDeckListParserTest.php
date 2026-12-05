@@ -70,7 +70,8 @@ final class CyberpunkDeckListParserTest extends TestCase
         $list = $this->parse("# d\n// Units\n2 A\n// Gears\n3 B\n// Programs\n4 C");
 
         self::assertSame(9, $list->quantity(CyberpunkDeckSection::Main));
-        self::assertSame(['Units', 'Gears', 'Programs'], array_map(static fn ($l): string => $l->heading, $list->lines));
+        $headings = array_map(static fn ($l): string => $l->heading, $list->lines);
+        self::assertSame(['Units', 'Gears', 'Programs'], $headings);
     }
 
     public function testToleratedSpellings(): void

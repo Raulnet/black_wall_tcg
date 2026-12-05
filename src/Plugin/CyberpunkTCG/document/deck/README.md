@@ -103,6 +103,16 @@ compte lu, lignes de carte avec quantité, nom et sous-titre, lignes refusées a
 refusée — et un test le tient sur chaque cas. Il ne lit ni la base ni le corpus : le nom reste tel qu'imprimé, et
 une liste sans titre n'a pas de ligne refusée, elle est dite par un titre `null`.
 
+## Les limites de RAM
+
+`Deck/CyberpunkRamLimits` (task 2.2) est un service pur : la RAM de chaque Legend (`CyberpunkRam`, une couleur et un
+nombre, `null` pour une Legend qui n'en imprime pas) → la limite de chacune des quatre couleurs, 0 par défaut (3.20.4),
+la somme des RAM des Legends dans la couleur (3.20.5.1) ; puis, pour une carte, sa couleur et sa RAM comparées à la
+limite de sa couleur (3.20.5.2) : `within`, `over`, ou **`no_ram`** pour une carte qui n'imprime pas de RAM — dite
+telle, et admise par la lecture livrée en attente de Raulnet (la règle ne parle que d'une carte « *with RAM* », la FAQ
+n'en dit rien). La couleur d'une RAM est celle de la carte (3.20.1.2). Le nombre de Legends n'est pas contrôlé ici :
+c'est la règle 7.3, la légalité (3.1).
+
 ## Un deck porte la carte, pas une impression
 
 L'ADR 0563 : « *la carte seul par default (le FR est utiliser avec les trad)* ». Une ligne se résout **par le nom et
