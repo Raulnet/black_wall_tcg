@@ -6,9 +6,9 @@ namespace App\Plugin\CyberpunkTCG\Twig;
 
 use App\Core\Deck\Entity\DeckCard;
 use App\Plugin\CyberpunkTCG\Deck\CyberpunkDeckSection;
+use App\Plugin\CyberpunkTCG\Deck\CyberpunkMainGroups;
 use App\Plugin\CyberpunkTCG\Deck\Legality\CyberpunkDeckPiles;
 use App\Plugin\CyberpunkTCG\Deck\Legality\CyberpunkRamCheck;
-use App\Plugin\CyberpunkTCG\Entity\CardCyberpunk;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
@@ -22,7 +22,7 @@ use Twig\TwigFunction;
  *   {@see CyberpunkRamCheck::limits()}: the page and the 7.3.4 line cannot disagree;
  * - `cyberpunk_main_groups(lines)` — the main deck by card type, in the order of the official list (`Units`, `Gears`,
  *   `Programs`, {@see CyberpunkDeckSection::headings()}); a type the list does not print is never hidden, it goes last
- *   under its own name.
+ *   under its own name — {@see CyberpunkMainGroups}, which the builder's state (E4/3.5) reads too.
  */
 final class CyberpunkDeckExtension extends AbstractExtension
 {
@@ -55,36 +55,6 @@ final class CyberpunkDeckExtension extends AbstractExtension
      */
     public function mainGroups(array $lines): array
     {
-        $groups = [];
-        foreach (CyberpunkDeckSection::Main->headings() as $heading) {
-            $groups[$heading] = [];
-        }
-        foreach ($lines as $line) {
-            $card = $line->getCard();
-            $type = $card instanceof CardCyberpunk ? (string) $card->getCardType() : '';
-            $heading = self::heading($type);
-            $groups[$heading] ??= [];
-            $groups[$heading][] = $line;
-        }
-
-        $shown = [];
-        foreach ($groups as $heading => $groupLines) {
-            if ([] !== $groupLines) {
-                $shown[] = ['heading' => $heading, 'lines' => $groupLines];
-            }
-        }
-
-        return $shown;
-    }
-
-    /** `Unit` → `Units`, as the list prints it; a type it does not print keeps its name, `Other` when it has none. */
-    private static function heading(string $type): string
-    {
-        if ('' === $type) {
-            return 'Other';
-        }
-        $plural = $type.'s';
-
-        return \in_array($plural, CyberpunkDeckSection::Main->headings(), true) ? $plural : $type;
+        return CyberpunkMainGroups::of($lines);
     }
 }

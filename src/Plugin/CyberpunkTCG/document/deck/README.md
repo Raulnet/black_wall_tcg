@@ -216,3 +216,7 @@ ils n'écrivent aucune règle de lecture ni de légalité, ils appellent celles 
   que les sections : il refuse une Legend hors de `legends` et une autre carte sous `legends` (7.3), un deck importé ou
   d'un autre joueur, une carte d'un autre jeu ; un quatrième exemplaire ou une quatrième Legend sont écrits, et la
   checklist les dit. Chaque geste qui change le deck fait bouger sa révision ; aucun ne flushe.
+- **L'état** (`CyberpunkDeckSerializer`, task 3.5) — ce que l'écran reçoit : les trois sections, le main deck rangé
+  comme sur la page d'un deck (`Deck/CyberpunkMainGroups`), les quantités, les limites de RAM, la checklist ligne par
+  ligne avec sa règle, les lignes que la checklist accuse, et une version (`ETag`) qui change avec la révision ou la
+  composition du deck et jamais sans.
