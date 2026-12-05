@@ -147,6 +147,11 @@
                         Pas de bascule entre les deux panneaux : elle échangerait un espace
                         vide contre une information cachée, et un deck illégal doit se voir
                         sans qu'on ait à cliquer.
+
+                        La règle d'une ligne vient de `deck/<slug>/_legality_rule.html.twig` : un lien vers
+                        `/rules` pour un jeu qui en dépose un (cyberpunk E4/5.1), le numéro seul sinon — le
+                        repli rend à l'octet ce que ce gabarit rendait en ligne, et `|trim` sans tiret garde les
+                        blancs d'autour.
                     #}
                     <div class="rb-frame mb-3">
                         <div class="rb-frame__body">
@@ -175,7 +180,7 @@
                                             {{ check.status == 'pass' ? '✓' : (check.status == 'fail' ? '✕' : '!') }}
                                         </span>
                                         {{ check.label }}
-                                        <span class="rb-legality__rule">{{ check.rule ?? '§20' }}</span>
+                                        {{ include(['deck/' ~ game.slug ~ '/_legality_rule.html.twig', 'deck/_default/_legality_rule.html.twig'], { check: check })|trim }}
                                     </div>
                                 {% endfor %}
                             </div>

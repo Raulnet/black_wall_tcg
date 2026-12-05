@@ -6,6 +6,7 @@ namespace App\Plugin\CyberpunkTCG\Deck\Legality;
 
 use App\Core\Deck\Legality\LegalityCheck;
 use App\Plugin\CyberpunkTCG\Deck\CyberpunkColor;
+use App\Plugin\CyberpunkTCG\Deck\CyberpunkDeckRamLimits;
 use App\Plugin\CyberpunkTCG\Deck\CyberpunkDeckSection;
 use App\Plugin\CyberpunkTCG\Deck\CyberpunkRam;
 use App\Plugin\CyberpunkTCG\Deck\CyberpunkRamFit;
@@ -31,7 +32,7 @@ final readonly class CyberpunkRamCheck
 
     public function check(CyberpunkDeckPiles $piles): LegalityCheck
     {
-        $limits = $this->ramLimits->limits($this->legendRams($piles));
+        $limits = $this->limits($piles);
         $over = [];
         $noRam = 0;
         foreach ($piles->section(CyberpunkDeckSection::Main) as $line) {
@@ -72,6 +73,15 @@ final readonly class CyberpunkRamCheck
             \count($over),
             0,
         );
+    }
+
+    /**
+     * The RAM Limits the Legends of the `legends` section give (3.20.5.1), the ones this line compares to — also read
+     * by the deck page, which shows them colour by colour (cyberpunk E4/5.1).
+     */
+    public function limits(CyberpunkDeckPiles $piles): CyberpunkDeckRamLimits
+    {
+        return $this->ramLimits->limits($this->legendRams($piles));
     }
 
     /** @return list<?CyberpunkRam> the RAM of each Legend of the `legends` section, once per copy */

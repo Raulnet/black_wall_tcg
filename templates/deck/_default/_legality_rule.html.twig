@@ -1,0 +1,2 @@
+{# The rule of a checklist line as every game printed it before cyberpunk E4/5.1: its number, not a link. A game whose rulebook `/rules` serves drops its own `deck/<slug>/_legality_rule.html.twig`; this fallback renders, byte for byte, what `show.html.twig` rendered inline. #}
+<span class="rb-legality__rule">{{ check.rule ?? '§20' }}</span>

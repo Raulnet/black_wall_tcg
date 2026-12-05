@@ -1,0 +1,178 @@
+{#
+    Composition d'un deck Cyberpunk TCG — cyberpunk E4/5.1, dans le thème de la plateforme : ses composants
+    (`.rb-deckgroup`, `.rb-table`, `.rb-type--chip`, `.rb-card-tile`, `.rb-decktext`) et les classes `cp-*` de la fiche
+    d'une carte (`cp-colored`, `cp-color--{couleur}`, `cp-dot`) — aucune couleur littérale, aucun `style=""`.
+
+    Ce gabarit, et lui seul, connaît les trois sections de `CyberpunkDeckSection` et les numéros de règle qui les
+    fondent, chacun en lien vers `/rules` : 7.3 « 3 Legend cards and a "main deck" of 40-50 non-Legend cards », 3.20.5.1
+    (chaque Legend ajoute sa RAM à la limite de sa couleur), 1.7.1 (le « side deck », défini nulle part ailleurs).
+    Les Legends d'abord, puis les limites de RAM qu'elles donnent, calculées par la ligne 7.3.4 de la checklist elle-même
+    (`cyberpunk_ram_limits()`), puis le main deck par type de carte dans l'ordre de la liste officielle
+    (`cyberpunk_main_groups()`), puis le sideboard s'il y en a un.
+
+    Une valeur que la carte n'imprime pas s'affiche `—`, jamais `0`. La vue Texte est le format de
+    `Resources/Decks/*.txt` : `cyberpunk:decks:import` la relit telle quelle.
+#}
+{% set view = view|default('list') %}
+{% set gameId = deck.game.id %}
+{% set legendLines = sections.legends|default([]) %}
+{% set mainLines = sections.main|default([]) %}
+{% set sideLines = sections.sideboard|default([]) %}
+{% set legendCopies = legendLines|reduce((total, line) => total + line.quantity, 0) %}
+{% set mainCopies = mainLines|reduce((total, line) => total + line.quantity, 0) %}
+{% set sideCopies = sideLines|reduce((total, line) => total + line.quantity, 0) %}
+{% set mainGroups = cyberpunk_main_groups(mainLines) %}
+
+{% macro rule(number, gameId) -%}
+    <a class="rb-deckgroup__rule" href="{{ path('app_rule_show', { index: number, game: gameId }) }}">rule {{ number }}</a>
+{%- endmacro %}
+
+{% macro colour(card) -%}
+    {%- if card.color -%}
+        <span class="rb-type rb-type--chip cp-colored cp-color--{{ card.color|lower }}">
+            <span class="cp-dot" aria-hidden="true"></span>{{ card.color }}</span>
+    {%- else -%}—{%- endif -%}
+{%- endmacro %}
+
+{% macro lines(title, lines) -%}
+// {{ title }} ({{ lines|reduce((total, line) => total + line.quantity, 0) }})
+{% for line in lines %}{{ line.quantity }} {{ line.card.name }}
+{% endfor %}
+{%- endmacro %}
+
+{% macro table(caption, lines, withStats) %}
+    <div class="rb-table-wrap rb-table-wrap--auto">
+        <table class="table rb-table rb-table--comfy">
+            <caption class="visually-hidden">{{ caption }}</caption>
+            <thead>
+                <tr>
+                    <th scope="col" class="rb-num">#</th>
+                    <th scope="col">Card</th>
+                    <th scope="col">Colour</th>
+                    {% if withStats %}
+                        <th scope="col" class="rb-num">Cost</th>
+                        <th scope="col" class="rb-num">Power</th>
+                    {% endif %}
+                    <th scope="col" class="rb-num">RAM</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for line in lines %}
+                    {% set card = line.card %}
+                    <tr data-deck-line>
+                        <td class="rb-num fw-semibold">{{ line.quantity }}</td>
+                        <th scope="row" class="fw-normal">
+                            <a href="{{ path('app_card_show', { id: card.id }) }}"
+                               data-card-preview="{{ path('app_card_preview', { id: card.id }) }}"
+                               data-card-name="{{ card.name }}">{{ card.name }}</a>
+                        </th>
+                        <td>{{ _self.colour(card) }}</td>
+                        {% if withStats %}
+                            <td class="rb-num">{{ card.cost ?? '—' }}</td>
+                            <td class="rb-num">{{ card.power ?? '—' }}</td>
+                        {% endif %}
+                        <td class="rb-num">{{ card.ram ?? '—' }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endmacro %}
+
+{% macro grid(lines) %}
+    <div class="rb-cardgrid">
+        {% for line in lines %}
+            <a class="rb-card-tile position-relative"
+               href="{{ path('app_card_show', { id: line.card.id }) }}"
+               data-card-preview="{{ path('app_card_preview', { id: line.card.id }) }}"
+               data-card-name="{{ line.card.name }}"
+               title="{{ line.card.name }}">
+                <img src="{{ line.card.imgUrl }}" alt="{{ line.card.name }}" class="d-block w-100" loading="lazy">
+                <span class="rb-qty">{{ line.quantity }}×</span>
+            </a>
+        {% endfor %}
+    </div>
+{% endmacro %}
+
+{% if view == 'text' %}
+<pre class="rb-decktext" data-deck-text># {{ deck.name }}
+
+{{ _self.lines('Legends', legendLines) }}
+{%- for group in mainGroups %}
+
+{{ _self.lines(group.heading, group.lines) }}
+{%- endfor %}
+{%- if sideLines is not empty %}
+
+{{ _self.lines('Sideboard', sideLines) }}
+{%- endif %}</pre>
+{% else %}
+    <section class="rb-deckgroup" data-deck-section="legends">
+        <div class="rb-deckgroup__head">
+            <span class="rb-deckgroup__name">Legends</span>
+            <span class="rb-deckgroup__count {{ legendCopies != 3 ? 'rb-deckgroup__count--bad' }}">{{ legendCopies }} / 3</span>
+            {{ _self.rule('7.3', gameId) }}
+        </div>
+        {% if view == 'grid' %}
+            {{ _self.grid(legendLines) }}
+        {% else %}
+            {{ _self.table('Legends', legendLines, false) }}
+        {% endif %}
+    </section>
+
+    {#
+        Les limites de RAM, couleur par couleur : 0 par défaut (3.20.4), plus la RAM de chaque Legend dans sa couleur
+        (3.20.5.1). Ce sont les nombres que la ligne 7.3.4 de la checklist compare, jamais un second calcul.
+    #}
+    <section class="rb-deckgroup" data-deck-section="ram">
+        <div class="rb-deckgroup__head">
+            <span class="rb-deckgroup__name">RAM Limits</span>
+            {{ _self.rule('3.20.5.1', gameId) }}
+        </div>
+        <div class="d-flex flex-wrap gap-2" data-ram-limits>
+            {% for colour, limit in cyberpunk_ram_limits(sections) %}
+                <span class="rb-type rb-type--chip cp-colored cp-color--{{ colour|lower }}" data-ram-limit="{{ colour }}">
+                    <span class="cp-dot" aria-hidden="true"></span><span>{{ colour }}</span>
+                    <span class="rb-num">{{ limit }}</span>
+                </span>
+            {% endfor %}
+        </div>
+        <p class="small text-body-secondary mt-2 mb-0">
+            A main-deck card enters only if its RAM is at most the limit of its colour.
+        </p>
+    </section>
+
+    <section class="rb-deckgroup" data-deck-section="main">
+        <div class="rb-deckgroup__head">
+            <span class="rb-deckgroup__name">Main deck</span>
+            <span class="rb-deckgroup__count {{ mainCopies < 40 or mainCopies > 50 ? 'rb-deckgroup__count--bad' }}">{{ mainCopies }} / 40–50</span>
+            {{ _self.rule('7.3.2', gameId) }}
+        </div>
+        {% for group in mainGroups %}
+            <div class="rb-hud-title mt-3" data-deck-type="{{ group.heading }}">
+                <span>{{ group.heading }}</span>
+                <span class="rb-num">{{ group.lines|reduce((total, line) => total + line.quantity, 0) }}</span>
+            </div>
+            {% if view == 'grid' %}
+                {{ _self.grid(group.lines) }}
+            {% else %}
+                {{ _self.table(group.heading, group.lines, true) }}
+            {% endif %}
+        {% endfor %}
+    </section>
+
+    {% if sideLines is not empty %}
+        <section class="rb-deckgroup" data-deck-section="sideboard">
+            <div class="rb-deckgroup__head">
+                <span class="rb-deckgroup__name">Sideboard</span>
+                <span class="rb-deckgroup__count">{{ sideCopies }}</span>
+                {{ _self.rule('1.7.1', gameId) }}
+            </div>
+            {% if view == 'grid' %}
+                {{ _self.grid(sideLines) }}
+            {% else %}
+                {{ _self.table('Sideboard', sideLines, true) }}
+            {% endif %}
+        </section>
+    {% endif %}
+{% endif %}

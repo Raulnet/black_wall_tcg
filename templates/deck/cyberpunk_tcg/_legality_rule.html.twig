@@ -1,0 +1,2 @@
+{# The rule of a Cyberpunk TCG checklist line, a link to its entry in `/rules` (cyberpunk E4/5.1): every line of `CyberpunkDeckLegality` cites a rule read in the rulebook in base. A line without one (the sideboard, an unread row) says `§20`, as on every game. #}
+{% if check.rule is not null %}<a class="rb-legality__rule" href="{{ path('app_rule_show', { index: check.rule, game: game.id }) }}">{{ check.rule }}</a>{% else %}<span class="rb-legality__rule">§20</span>{% endif %}

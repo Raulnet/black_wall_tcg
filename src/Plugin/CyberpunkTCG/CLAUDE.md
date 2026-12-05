@@ -63,6 +63,9 @@ interfaces de plugin (`.agent/plugin.md`), ni moteur ; son texte anglais est com
   `Deck/CyberpunkDeckLegality` (`DeckLegalityInterface`), une ligne par règle de 7.3, le format `standard` par défaut lu
   dans `card_cyberpunk.legalities`, la légalité de la source que l'import des cartes dérive — [la
   fiche](../../../docs/tasks/cyberpunk/E4-construction-de-deck/3.1-cyberpunkdecklegality.md).
+- **`/decks/{id}` lit un deck Cyberpunk** par `templates/deck/cyberpunk_tcg/` et `Twig/CyberpunkDeckExtension` :
+  Legends, limites de RAM, main deck par type, checklist dont chaque règle mène à `/rules` — [la
+  fiche](../../../docs/tasks/cyberpunk/E4-construction-de-deck/5.1-decks-lit-un-deck-cyberpunk.md).
 - **`Cards/symbol-manifest.json` dessine les mots-clefs du texte** : `Service/CyberpunkKeywordMarkup` y cherche chaque
   terme entre accolades et pose son SVG tel quel, un terme inconnu restant une étiquette `.rb-keyword` ; il est la
   seule frontière d'échappement du texte de la fiche.

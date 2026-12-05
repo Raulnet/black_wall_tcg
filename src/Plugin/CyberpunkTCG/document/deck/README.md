@@ -181,3 +181,20 @@ propriétaire) et ses `DeckCard`, retrouvé par (jeu, nom, importé) — le jeu 
 passage, comme son coût. `legal` passe, `not-legal` rougit et accuse la carte ; une carte dont la source ne dit rien
 pour ce format laisse la ligne OPEN (un format que la source ne connaît pas n'est pas « tout légal »). Ce n'est pas la
 liste par format du Core, saisie à la main et qu'aucun import n'écrit : cette ligne ne la lit pas.
+
+## La page d'un deck
+
+`/decks/{id}` passe par le chemin commun du Core (`DeckController::show()`) et prend la main sur deux gabarits du jeu,
+par le mécanisme `deck/{slug}/…` que One Piece a ouvert ; aucun contrat ni ligne du Core n'est ajouté
+([cyberpunk E4/5.1](../../../../../docs/tasks/cyberpunk/E4-construction-de-deck/5.1-decks-lit-un-deck-cyberpunk.md)) :
+
+- `templates/deck/cyberpunk_tcg/cards.html.twig` — les Legends (7.3), les **limites de RAM** couleur par couleur
+  (3.20.5.1), le main deck sous les en-têtes de la liste officielle (`Units`, `Gears`, `Programs`, une autre catégorie
+  en dernier sous son nom), puis le sideboard s'il y en a un (1.7.1) ; chaque groupe porte sa règle en lien vers
+  `/rules`. La vue Texte est le format de liste, que `cyberpunk:decks:import` relit ;
+- `templates/deck/cyberpunk_tcg/_legality_rule.html.twig` — la règle de chaque ligne de la checklist, en lien vers
+  `/rules/{numéro}?game=…` ; une ligne sans règle (OPEN) garde `§20`, comme pour tout jeu.
+
+Ce que les gabarits demandent au plugin passe par `Twig/CyberpunkDeckExtension` : `cyberpunk_ram_limits()` rend les
+limites que la ligne 7.3.4 compare (`CyberpunkRamCheck::limits()`, un seul calcul pour la page et la checklist), et
+`cyberpunk_main_groups()` range le main deck par type.
