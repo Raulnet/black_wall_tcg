@@ -11,13 +11,13 @@ L'étape E4 de Cyberpunk livre le constructeur de deck ([ADR 0564](0564-le-const
 
 ## Décision
 
-Raulnet, le 2026-12-05 : « Il faudra aussi rajouter l'analyse pour Cyberpunk et Onepiece ensuite ».
+Raulnet, le 2026-12-05 : « Il faudra aussi rajouter l'analyse pour Cyberpunk et Onepiece ensuite ». Puis, à la question de Fable (afficher l'analyse existante dans le constructeur, ou de nouveaux KPI ?) : « Oui, afficher l'analyse existante dans le constructeur One Piece ».
 
 ## Conséquences
 
 - L'analyse s'ajoute après le constructeur de deck de Cyberpunk, pour les deux jeux.
-- Lecture de Fable, marquée comme telle : pour One Piece, l'analyse existe et il s'agit de la montrer dans son constructeur ; pour Cyberpunk, il faut d'abord une étape d'analyse de deck (son modèle de jeu, ses KPI, son `DeckAnalyseInterface`), puis la montrer dans son constructeur. À confirmer par Raulnet avant de cadrer.
-- Rien n'est cadré par cette décision ; l'étape E4 de Cyberpunk se ferme sans analyse.
+- Pour One Piece, l'analyse existante se montre dans son constructeur ; aucun KPI nouveau.
+- Lecture de Fable, marquée comme telle : pour Cyberpunk, il faut d'abord une étape d'analyse de deck (son modèle de jeu, ses KPI, son `DeckAnalyseInterface`), puis la montrer dans son constructeur ; cette étape n'est pas cadrée, et l'étape E4 de Cyberpunk se ferme sans analyse.
 
 ## Corps
 
