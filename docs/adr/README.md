@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**500 ADR.**
+**501 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -506,3 +506,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0561](0561-the-relic-reste-au-trash-seule-l-unit-part-sous-le-deck-la-faq-le-dit.md) | 2026-12-05 | acceptée | Cyberpunk : The Relic reste au trash, seule l'Unit part sous le deck, la FAQ le dit |
 | [0562](0562-la-faq-officielle-fait-foi-pour-le-compilateur-cyberpunk.md) | 2026-12-05 | acceptée | Cyberpunk : la FAQ officielle fait foi pour le compilateur |
 | [0563](0563-le-constructeur-de-deck-cyberpunk-l-ecran-tout-de-suite-standard-sideboard-la-carte-seule-le-constructeur-commun.md) | 2026-12-05 | acceptée | Le constructeur de deck Cyberpunk : l'écran tout de suite, standard par défaut, le sideboard gardé, la carte seule, le constructeur commun, pas de dés |
+| [0564](0564-le-constructeur-de-deck-a-une-base-commune-au-core-et-des-vues-assets-controleurs-et-services-dedies-par-jeu.md) | 2026-12-05 | acceptée | Le constructeur de deck a une base commune au Core, et des vues, assets, contrôleurs et services dédiés par jeu |
