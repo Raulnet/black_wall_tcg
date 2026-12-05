@@ -220,3 +220,8 @@ ils n'écrivent aucune règle de lecture ni de légalité, ils appellent celles 
   comme sur la page d'un deck (`Deck/CyberpunkMainGroups`), les quantités, les limites de RAM, la checklist ligne par
   ligne avec sa règle, les lignes que la checklist accuse, et une version (`ETag`) qui change avec la révision ou la
   composition du deck et jamais sans.
+- **La revue d'une liste collée** (`CyberpunkImportReview`, task 3.6) — la liste lue par le parseur et résolue par
+  `CyberpunkDeckImporter::resolve()`, sans rien écrire : ce qui serait importé section par section, chaque refus à sa
+  ligne, les écarts de compte ; le titre y est facultatif, et une Legend sous `Sideboard`, que l'import d'un fichier
+  accepte, y est refusée comme le refuseraient les gestes. L'application écrit par les gestes, en remplacement ou en
+  fusion, tout ou rien.

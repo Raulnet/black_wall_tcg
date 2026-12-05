@@ -44,21 +44,11 @@ final readonly class CyberpunkDeckImporter
 
     public function import(CyberpunkDeckList $list, Game $game): CyberpunkDeckImportResult
     {
-        $issues = $this->unreadable($list);
-        $cards = $this->resolver->resolve(
-            $game,
-            array_map(static fn (CyberpunkDeckListLine $line): string => $line->displayName(), $list->lines),
-        );
-        foreach ($list->lines as $line) {
-            $issue = $this->issue($line, $cards[CyberpunkDeckCardResolver::key($line->displayName())] ?? []);
-            if (null !== $issue) {
-                $issues[] = $issue;
-            }
+        $resolution = $this->resolve($list, $game);
+        if ([] !== $resolution->issues || null === $list->title) {
+            return CyberpunkDeckImportResult::refused($list->title, $resolution->issues);
         }
-        if ([] !== $issues || null === $list->title) {
-            return CyberpunkDeckImportResult::refused($list->title, $issues);
-        }
-        $wanted = $this->wanted($list, $cards);
+        $wanted = $resolution->lines;
 
         $deck = $this->deckRepository->findOneBy(['game' => $game, 'name' => $list->title, 'imported' => true]);
         if (null === $deck) {
@@ -74,6 +64,30 @@ final readonly class CyberpunkDeckImporter
         $this->replace($deck, $wanted);
 
         return CyberpunkDeckImportResult::of($deck, CyberpunkDeckImportOutcome::Updated);
+    }
+
+    /**
+     * The list resolved against the corpus and checked, WITHOUT writing — the first half of {@see self::import()},
+     * opened unchanged for the builder's import review (E4/3.6): the same issues, in the same order, and the
+     * composition the list asks for when every line resolves to one well-placed card.
+     */
+    public function resolve(CyberpunkDeckList $list, Game $game): CyberpunkDeckResolution
+    {
+        $issues = $this->unreadable($list);
+        $cards = $this->resolver->resolve(
+            $game,
+            array_map(static fn (CyberpunkDeckListLine $line): string => $line->displayName(), $list->lines),
+        );
+        $cardIssues = 0;
+        foreach ($list->lines as $line) {
+            $issue = $this->issue($line, $cards[CyberpunkDeckCardResolver::key($line->displayName())] ?? []);
+            if (null !== $issue) {
+                $issues[] = $issue;
+                ++$cardIssues;
+            }
+        }
+
+        return new CyberpunkDeckResolution($issues, $cards, 0 === $cardIssues ? $this->wanted($list, $cards) : []);
     }
 
     /** @return list<CyberpunkDeckImportIssue> what the parser could not read: no title, its refused lines */
