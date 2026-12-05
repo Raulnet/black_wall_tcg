@@ -57,9 +57,14 @@ final class CyberpunkDeckImporterTest extends KernelTestCase
         }
         $this->game = $game;
         $this->entityManager->getConnection()->beginTransaction();
-        $this->entityManager->getEventManager()->addEventListener(Events::onFlush, $this);
         /** @var DeckRepository $decks */
         $decks = $entityManager->getRepository(Deck::class);
+        // `make db-test` imports the tracked lists (E4/4.1): they are set aside, inside the transaction.
+        foreach ($decks->findBy(['game' => $game, 'imported' => true]) as $deck) {
+            $this->entityManager->remove($deck);
+        }
+        $this->entityManager->flush();
+        $this->entityManager->getEventManager()->addEventListener(Events::onFlush, $this);
         $resolver = new CyberpunkDeckCardResolver($entityManager);
         $this->importer = new CyberpunkDeckImporter($entityManager, $decks, $resolver);
         $this->parser = new CyberpunkDeckListParser();

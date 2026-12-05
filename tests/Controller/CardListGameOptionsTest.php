@@ -84,16 +84,19 @@ final class CardListGameOptionsTest extends WebTestCase
         $crawler = $this->crawl('/cards?game=0');
 
         // Every game with a Set has its group, Cyberpunk TCG included since its corpus (cyberpunk E1/1.1); only the
-        // two games with a deck have one in the deck list.
+        // games with a deck have one in the deck list — Cyberpunk TCG among them since `db-test` imports its lists
+        // (cyberpunk E4/4.1).
         $withSets = $this->connection->fetchFirstColumn(
             'SELECT DISTINCT g.name FROM game g JOIN card_set s ON s.game_id = g.id ORDER BY g.name',
         );
         self::assertContains('Cyberpunk TCG', $withSets);
         self::assertSame($withSets, $crawler->filter('select[name="set"] optgroup')->extract(['label']));
-        self::assertSame(
-            ['One Piece Card Game', 'Riftbound'],
-            $crawler->filter('select[name="deck"] optgroup')->extract(['label']),
+        $withDecks = $this->connection->fetchFirstColumn(
+            'SELECT DISTINCT g.name FROM game g JOIN deck d ON d.game_id = g.id ORDER BY g.name',
         );
+        self::assertContains('One Piece Card Game', $withDecks);
+        self::assertContains('Riftbound', $withDecks);
+        self::assertSame($withDecks, $crawler->filter('select[name="deck"] optgroup')->extract(['label']));
         self::assertSame($this->ids('SELECT id FROM card_set'), $this->options($crawler, 'set'));
         // The types and tags of every game, one group per game and category (cyberpunk E1/1.3): two games' `Unit`
         // never share an optgroup.

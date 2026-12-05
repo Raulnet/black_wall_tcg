@@ -57,6 +57,12 @@ interfaces de plugin (`.agent/plugin.md`), ni moteur ; son texte anglais est com
 - **Un deck a trois sections**, `Deck/CyberpunkDeckSection` (`legends`, `main`, `sideboard`), et un format de liste
   suivi dont le deck de référence est `Resources/Decks/gig_control.txt` ; il porte la carte, pas une impression
   (ADR 0563) — [son document](document/deck/README.md).
+- **Les listes de `Resources/Decks/` sont des decks importés** : `cyberpunk:decks:import`, que `make db`, `make db-test`
+  et `make db-e2e` lancent après `cyberpunk:game:create`, les écrit par `Service/DeckImport/CyberpunkDeckImporter` (une
+  liste refusée entière, jamais à moitié) et publie la checklist de chacune. La checklist est
+  `Deck/CyberpunkDeckLegality` (`DeckLegalityInterface`), une ligne par règle de 7.3, le format `standard` par défaut lu
+  dans `card_cyberpunk.legalities`, la légalité de la source que l'import des cartes dérive — [la
+  fiche](../../../docs/tasks/cyberpunk/E4-construction-de-deck/3.1-cyberpunkdecklegality.md).
 - **`Cards/symbol-manifest.json` dessine les mots-clefs du texte** : `Service/CyberpunkKeywordMarkup` y cherche chaque
   terme entre accolades et pose son SVG tel quel, un terme inconnu restant une étiquette `.rb-keyword` ; il est la
   seule frontière d'échappement du texte de la fiche.
@@ -218,6 +224,8 @@ python3 tools/rules/cyberpunk/convert-rulebook.py document/RULECyberpunkTCG_EN_2
 python3 tools/rules/cyberpunk/diff-rulebook.py ANCIEN.md NOUVEAU.md        # deux révisions, règle par règle
 
 php bin/console cyberpunk:rules:import --dry-run   # 11 chapitres, 680 règles ; make db l'enchaîne
+php bin/console cyberpunk:decks:import --dry-run   # les listes de Resources/Decks et leur checklist ; --file=…
+make cyberpunk-decks-import                        # make db, db-test et db-e2e l'enchaînent
 
 make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/CyberpunkTCG/document/ast/census.md"
 php bin/console cyberpunk:ast:census --family=verbs --limit=0   # une famille ; --format=table|json|markdown

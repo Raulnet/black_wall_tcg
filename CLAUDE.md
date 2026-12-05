@@ -185,6 +185,10 @@ php bin/console cyberpunk:game:create                             # what `make d
 php bin/console cyberpunk:cards:import --refresh                  # the harvest redone, then the import
 make cyberpunk-cards-fetch ARGS="--refresh"
 make cyberpunk-cards-import
+# Its deck lists (`Resources/Decks/*.txt`) as imported decks, after the cards in `make db`, `db-test` and `db-e2e`, each
+# with its checklist (format `standard`); a refused list is reported with its lines and exits non-zero
+php bin/console cyberpunk:decks:import --dry-run                  # --file=… for one list
+make cyberpunk-decks-import
 # Its English card text, counted family by family (cyberpunk E2/0.1): the tracked corpus and the rulebook read, no
 # database, no network; its output is `src/Plugin/CyberpunkTCG/document/ast/census.md`
 php bin/console cyberpunk:ast:census --family=verbs --limit=0     # --format=table|json|markdown, --output, --top
