@@ -144,6 +144,11 @@ Retournent exclusivement du JSON. Utilisés par le JS pour les interactions dyna
 | `/api/onepiece/decks/{id}/clear`      | POST    | Vider une section ou le deck (**écrite**) |
 | `/api/onepiece/decks/{id}/catalog`    | GET     | Catalogue du constructeur pour ce deck (**écrite**) |
 | `/api/onepiece/decks/{id}/import/review` · `/import` | POST | Revoir, appliquer une liste (**écrite**) |
+| `/api/cyberpunk/decks/{id}`           | GET · PATCH · DELETE | État, renommer, supprimer un deck Cyberpunk (**écrite**) |
+| `/api/cyberpunk/decks/{id}/cards`     | POST    | Ajouter, retirer, fixer une carte dans une section (**écrite**) |
+| `/api/cyberpunk/decks/{id}/clear`     | POST    | Vider une section ou le deck (**écrite**) |
+| `/api/cyberpunk/decks/{id}/catalog`   | GET     | Catalogue du constructeur pour ce deck (**écrite**) |
+| `/api/cyberpunk/decks/{id}/import`    | POST    | Revoir (`dryRun`), appliquer une liste (**écrite**) |
 | `/api/deck/{id}/profile`              | GET     | Profil analysé d'un deck           |
 | `/api/replay/{snapshotId}`            | GET     | Charger un snapshot                |
 | `/api/replay/{snapshotId}/what-if`    | POST    | Simuler une décision alternative   |
@@ -253,6 +258,13 @@ de Riftbound : chaque écriture répond par l'état complet du deck (`DeckBuildS
 garde son statut et rend sa valeur en capitales pour code, un deck d'un autre jeu répond `404 UNKNOWN_DECK`, une
 écriture sans compte `401` JSON — la table des routes est dans
 [la fiche E2/4.2](../docs/tasks/one-piece/E2-construction-de-deck/4.2-l-api-du-constructeur-one-piece.md#mesures-e2-4-2).
+
+**Le constructeur de Cyberpunk a son API sous `/api/cyberpunk/decks/{id}`**, de la forme de `/api/decks/{id}` sans en
+partager le code ([ADR 0564](../docs/adr/0564-le-constructeur-de-deck-a-une-base-commune-au-core-et-des-vues-assets-controleurs-et-services-dedies-par-jeu.md)) :
+l'état complet et son `ETag` à chaque réponse, `If-Match` comparé à cet `ETag` (`409 STALE_VERSION` avec l'état),
+`Idempotency-Key`, l'import en `dryRun` par défaut puis `replace` ou `merge` nommé, un refus du plugin avec son statut et
+sa valeur en capitales, `404 UNKNOWN_DECK` pour un deck d'un autre jeu — la table des routes est dans
+[la fiche E4/4.2](../docs/tasks/cyberpunk/E4-construction-de-deck/4.2-l-api-du-constructeur-cyberpunk.md#routes).
 
 ## Format de réponse API
 

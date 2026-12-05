@@ -225,3 +225,8 @@ ils n'écrivent aucune règle de lecture ni de légalité, ils appellent celles 
   ligne, les écarts de compte ; le titre y est facultatif, et une Legend sous `Sideboard`, que l'import d'un fichier
   accepte, y est refusée comme le refuseraient les gestes. L'application écrit par les gestes, en remplacement ou en
   fusion, tout ou rien.
+- **L'API** (task 4.2) — ces quatre services servis sous `/api/cyberpunk/decks/{id}` par deux contrôleurs de
+  `src/Api/` (`CyberpunkDeckBuildController`, `CyberpunkDeckListController`) qui ne portent aucune règle : l'état et
+  son `ETag` à chaque réponse, `If-Match` et `409` avec l'état, `Idempotency-Key`, l'import en `dryRun` puis
+  `replace` ou `merge` — la table des routes est dans
+  [la fiche](../../../../../docs/tasks/cyberpunk/E4-construction-de-deck/4.2-l-api-du-constructeur-cyberpunk.md#routes).
