@@ -225,4 +225,20 @@ class CardCyberpunk extends Card
     {
         return $this->cost;
     }
+
+    /** `Legend`, `Unit`, `Gear` or `Program` — what a deck's section is checked against (rule 7.3). */
+    public function getCardType(): ?string
+    {
+        return $this->cardType;
+    }
+
+    public function getColor(): ?string
+    {
+        return $this->color;
+    }
+
+    public function getRam(): ?int
+    {
+        return $this->ram;
+    }
 }

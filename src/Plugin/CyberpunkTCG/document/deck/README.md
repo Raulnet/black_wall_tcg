@@ -2,8 +2,8 @@
 
 Le contrat de la construction de deck de ce plugin ([cyberpunk E4/1.1](../../../../../docs/tasks/cyberpunk/E4-construction-de-deck/1.1-les-sections-d-un-deck-cyberpunk-et-son-format-de-liste.md),
 [ADR 0563](../../../../../docs/adr/0563-le-constructeur-de-deck-cyberpunk-l-ecran-tout-de-suite-standard-sideboard-la-carte-seule-le-constructeur-commun.md)).
-Le texte d'une liste se lit par `Deck/CyberpunkDeckListParser` (task 2.1, [plus bas](#le-parseur)) ; la légalité est la
-3.1.
+Le texte d'une liste se lit par `Deck/CyberpunkDeckListParser` (task 2.1, [plus bas](#le-parseur)) et s'écrit en base
+par `Service/DeckImport/CyberpunkDeckImporter` (task 3.2, [plus bas](#limporteur)) ; la légalité est la 3.1.
 
 ## Les sections
 
@@ -140,3 +140,20 @@ pour la construction.
 s'attache donc à **l'impression par défaut** de la carte (`CardCyberpunk::$defaultPrinting`, une par carte, anglaise,
 ADR 0509) : elle désigne la carte sans ambiguïté, son `Card::$name` est exactement le nom de la liste, et le français
 se montre par les traductions à l'affichage. Aucune colonne ne s'ajoute au Core.
+
+## L'importeur
+
+`Service/DeckImport/CyberpunkDeckImporter` (task 3.2) écrit une liste lue en un `Deck` importé (`Deck::$imported`, sans
+propriétaire) et ses `DeckCard`, retrouvé par (jeu, nom, importé) — le jeu d'abord.
+
+- **Chaque ligne se résout par `Nom: Sous-titre`**, sans la casse, vers l'impression par défaut de la carte
+  (`Service/DeckImport/CyberpunkDeckCardResolver`) ; un nom qu'aucune impression par défaut du jeu ne porte, ou que
+  plusieurs portent, est un refus.
+- **Le type contre la section** (7.3) : une Legend sous `Units`, `Gears` ou `Programs`, ou une carte qui n'est pas une
+  Legend sous `Legends`, est un refus ; le sideboard prend toute carte.
+- **Un refus refuse la liste entière** : une liste sans titre ou dont le parseur a refusé une ligne, un nom inconnu ou
+  ambigu, une carte hors de sa section. Rien n'est écrit, un deck existant garde sa composition, et chaque refus nomme
+  sa ligne (`CyberpunkDeckImportIssueReason`, six cas). Un deck n'est jamais importé à moitié.
+- **Idempotent** : une composition identique n'écrit rien (`unchanged`), une autre est remplacée en place ; la même
+  carte sur deux lignes d'une section s'additionne.
+- La légalité n'est pas son affaire : un deck de 39 cartes s'importe tel qu'écrit, et la checklist le dit.
