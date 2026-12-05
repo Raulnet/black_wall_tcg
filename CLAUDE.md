@@ -41,8 +41,9 @@ Read the relevant one before touching anything under `src/Core/Deck/`, `src/Core
 
 Riftbound is the only plugin with a game engine. One Piece Card Game has its rulebook and its card corpus, both loaded by `make db`, a deck analysis, an offline compiler of its English card text
 ([its entry point](src/Plugin/OnePieceCardGame/document/ast/README.md)), and neither engine nor AI
-([its roadmap](docs/tasks/one-piece/ROADMAP.md)). Cyberpunk TCG has its rulebook and its card
-corpus, both loaded by `make db` ([its task](docs/tasks/cyberpunk/E1-corpus/1.1-le-corpus-cyberpunk-ses-sets-et-ses-images.md)).
+([its roadmap](docs/tasks/one-piece/ROADMAP.md)). Cyberpunk TCG has its rulebook, its card
+corpus and its deck lists with their legality checklist, all loaded by `make db`
+([its decks](docs/tasks/cyberpunk/E4-construction-de-deck/README.md)).
 Magic exists as a **rulebook only** — `src/Plugin/Magic/` holds a `document/` folder and a thirty-line
 import command, nothing else: no card entity, no corpus, none of the four plugin interfaces.
 That is enough to give it a `game` row and a navigable rulebook, and it is deliberately the
@@ -370,7 +371,7 @@ make game-measure
 make test
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (10 605 = 4974+509+854+4268)
+make test-suites-check         # chaque test dans exactement une suite (10 638 = 4974+509+854+4301)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — voir docs/tasks/task-17-conteneur-js-playwright.md

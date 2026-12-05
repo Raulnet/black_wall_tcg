@@ -10,7 +10,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E1 | chaque carte de Cyberpunk TCG est une ligne `cards` et sa ligne de plugin (CTI), rattachée à son Set, avec son image, importée de façon idempotente par `make db`. | 6/6 | [README](cyberpunk/E1-corpus/README.md) |
 | E2 | le texte de règle anglais de chaque carte de Cyberpunk TCG est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné, écrit pour ce jeu. | 14/14 | [README](cyberpunk/E2-compilateur/README.md) |
 | E3 | le designer dispose de la liste complète des gestes du plateau de Cyberpunk TCG à animer, avant qu'un plateau ne soit monté. | 1/1 | [README](cyberpunk/E3-plateau/README.md) |
-| E4 | un deck de Cyberpunk TCG se construit à l'écran ou s'importe d'une liste au format officiel, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format `standard`. | 5/10 | [README](cyberpunk/E4-construction-de-deck/README.md) |
+| E4 | un deck de Cyberpunk TCG se construit à l'écran ou s'importe d'une liste au format officiel, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format `standard`. | 8/10 | [README](cyberpunk/E4-construction-de-deck/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -59,9 +59,9 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [2.1](cyberpunk/E4-construction-de-deck/2.1-cyberpunkdecklistparser.md) — `CyberpunkDeckListParser` · V2
 - [x] [2.2](cyberpunk/E4-construction-de-deck/2.2-cyberpunkramlimits.md) — `CyberpunkRamLimits` · V2
 - [x] [2.3](cyberpunk/E4-construction-de-deck/2.3-cyberpunkcopylimit.md) — `CyberpunkCopyLimit` · V2
-- [ ] [3.1](cyberpunk/E4-construction-de-deck/3.1-cyberpunkdecklegality.md) — `CyberpunkDeckLegality` · V3
-- [ ] [3.2](cyberpunk/E4-construction-de-deck/3.2-cyberpunkdeckimporter.md) — `CyberpunkDeckImporter` · V3
-- [ ] [4.1](cyberpunk/E4-construction-de-deck/4.1-cyberpunk-decks-import.md) — `cyberpunk:decks:import` · V4
+- [x] [3.1](cyberpunk/E4-construction-de-deck/3.1-cyberpunkdecklegality.md) — `CyberpunkDeckLegality` · V3
+- [x] [3.2](cyberpunk/E4-construction-de-deck/3.2-cyberpunkdeckimporter.md) — `CyberpunkDeckImporter` · V3
+- [x] [4.1](cyberpunk/E4-construction-de-deck/4.1-cyberpunk-decks-import.md) — `cyberpunk:decks:import` · V4
 - [ ] [5.1](cyberpunk/E4-construction-de-deck/5.1-decks-lit-un-deck-cyberpunk.md) — `/decks` lit un deck Cyberpunk · V5
 - [ ] [5.2](cyberpunk/E4-construction-de-deck/5.2-l-ecran-du-constructeur-cyberpunk.md) — L'écran du constructeur Cyberpunk · V5
 
