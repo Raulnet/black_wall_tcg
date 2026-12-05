@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "vocabulary": "verbs",
   "title": "Les verbes du texte anglais, et la règle qui définit chacun",
   "source": {
@@ -127,7 +127,12 @@
       ],
       "rule": "11.15",
       "defined": true,
-      "decisions": []
+      "decisions": [],
+      "faq": [
+        "Q250",
+        "Q283"
+      ],
+      "note": "« Bottom-deck the rest » après un `search` se fait dans un ordre aléatoire, `order: random` (FAQ Q250, Q283 ; 11.15.1)."
     },
     {
       "id": "trash",
@@ -154,7 +159,12 @@
       ],
       "rule": "11.18",
       "defined": true,
-      "decisions": []
+      "decisions": [],
+      "faq": [
+        "Q250",
+        "Q283"
+      ],
+      "note": "Révéler une carte décrite parmi les cartes cherchées peut être refusé, même avec une cible valide : `modality: may` (FAQ Q250, Q283 ; 5.3.2.4)."
     },
     {
       "id": "search",
@@ -519,7 +529,11 @@
       ],
       "rule": null,
       "defined": false,
-      "decisions": []
+      "decisions": [],
+      "faq": [
+        "Q217"
+      ],
+      "note": "« Rivals must pay +2 €$ to use {Go Solo} » est un surcoût, pas une obligation d'utiliser : l'instruction porte `costChange` et aucune modalité (FAQ Q217)."
     },
     {
       "id": "control",

@@ -1,5 +1,5 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "questions": [
     {
       "id": "q6",
@@ -10,6 +10,28 @@
       "readings": [
         "A — un effet continu porté par le Gear lui-même, qui vaut tant que le Gear est équipé (la règle de lecture de l'ADR 0556 n'hérite que ce qui dit « this Unit »).",
         "B — un effet hérité par la carte équipée, lu comme imprimé sur elle (3.18.3, 4.11.3) : la zone du bas d'un Gear est héritée, et la phrase y est imprimée."
+      ]
+    },
+    {
+      "id": "q7",
+      "about": "resolution",
+      "card": "reboot-optics",
+      "text": "The next time a rival Unit fights this turn, it doesn't defeat the opposing friendly Unit.",
+      "question": "Sur 136 Reboot Optics, « The next time a rival Unit fights this turn » : la FAQ fait choisir à la résolution l'Unit AMIE de « The next time a friendly Unit … this turn » (Q42 Appetite for Destruction, Q237 Safety Override) et ne dit rien d'une Unit rivale (Q216 ne parle que du combat perdu). L'Unit rivale est-elle choisie à la résolution ?",
+      "readings": [
+        "A — oui, comme l'Unit amie : une Unit rivale est choisie quand le Program se résout, et seul son prochain combat ce tour est attendu (`chosenAt: resolution`).",
+        "B — non : le déclencheur attend le prochain combat de n'importe quelle Unit rivale ce tour, la première qui combat (la lecture d'aujourd'hui, sans `chosenAt`)."
+      ]
+    },
+    {
+      "id": "q8",
+      "about": "resolution",
+      "card": "synapse-burnout",
+      "text": "A friendly Unit has +1 power for each friendly face-up Legend while fighting rival Units this turn.",
+      "question": "Sur 102 Synapse Burnout, le compte « for each friendly face-up Legend » se fige-t-il à la résolution, comme ceux que la FAQ fixe sur des bonus « this turn » (Q41, Q86, Q90, Q130, Q131) ? Celui-ci ne vaut que « while fighting rival Units », et Q252, Q253 disent qu'il compte les Legends du Field et de la zone des Legends sans dire quand.",
+      "readings": [
+        "A — oui : les Legends face visible sont comptées quand le Program se résout, et le bonus ne bouge plus de tout le tour (`countedAt: resolution`).",
+        "B — non : le bonus ne vaut que pendant un combat, et les Legends face visible se comptent à chaque combat (la lecture d'aujourd'hui, sans `countedAt`)."
       ]
     }
   ]

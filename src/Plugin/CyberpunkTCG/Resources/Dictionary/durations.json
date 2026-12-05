@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "vocabulary": "durations",
   "title": "Les durées, les moments d'un déclencheur écrit en clair, et les fréquences",
   "source": {
@@ -127,7 +127,16 @@
       ],
       "rule": null,
       "defined": false,
-      "decisions": []
+      "decisions": [],
+      "faq": [
+        "Q127",
+        "Q227",
+        "Q228",
+        "Q229",
+        "Q299",
+        "Q303"
+      ],
+      "note": "La première fois DU TOUR : une occurrence antérieure du même tour compte, même quand la carte n'était pas encore en jeu, et chaque exemplaire lit la même première fois (FAQ Q127, Q227, Q228, Q229, Q299, Q303)."
     },
     {
       "id": "next_time_this_turn",
@@ -142,7 +151,12 @@
       "defined": false,
       "decisions": [
         "0543"
-      ]
+      ],
+      "faq": [
+        "Q42",
+        "Q237"
+      ],
+      "note": "Dans le texte d'un Program, « The next time a friendly Unit … this turn » attend une Unit amie choisie à la résolution du Program, `chosenAt: resolution` (FAQ Q42, Q237)."
     },
     {
       "id": "end_of_this_turn",

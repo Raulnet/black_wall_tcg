@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "vocabulary": "comparisons",
   "title": "Les comparaisons et les bornes d'une quantité",
   "source": {
@@ -110,7 +110,11 @@
       ],
       "rule": null,
       "defined": false,
-      "decisions": []
+      "decisions": [],
+      "faq": [
+        "Q95"
+      ],
+      "note": "« even » ne vaut pas pour 0 : un ☆ (Street Cred) à 0 n'est pas pair (FAQ Q95). La valeur d'un Gig ne vaut jamais 0 (6.3.3)."
     },
     {
       "id": "odd",

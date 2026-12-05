@@ -3,12 +3,12 @@
   "$id": "cyberpunk/questions.schema.json",
   "title": "Cyberpunk TCG — les doutes du compilateur, enregistrés",
   "description": "Un texte de carte qui se lit de deux façons n'est pas tranché par le compilateur (cyberpunk E2/2.1) : la phrase est enregistrée ici avec sa carte et ses deux lectures, et le compilateur la garde en nœud `unparsed` qui porte l'identifiant de la question, jusqu'à ce qu'un ADR la tranche et que l'entrée soit retirée.",
-  "$comment": "Version 1.1 (cyberpunk E2/2.5 : `about`). Version 1.0. `text` est la phrase exacte de la carte, ponctuation comprise ; un test tient que chaque entrée est imprimée par sa carte.",
+  "$comment": "Version 1.2 (cyberpunk E2/2.6 : `about: resolution`). Version 1.1 (cyberpunk E2/2.5 : `about`). Version 1.0. `text` est la phrase exacte de la carte, ponctuation comprise ; un test tient que chaque entrée est imprimée par sa carte.",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "questions"],
   "properties": {
-    "version": {"const": "1.1"},
+    "version": {"const": "1.2"},
     "questions": {"type": "array", "items": {"$ref": "#/$defs/Question"}}
   },
   "$defs": {
@@ -18,7 +18,7 @@
       "required": ["id", "card", "text", "question", "readings"],
       "properties": {
         "id": {"type": "string", "pattern": "^q[0-9]+$"},
-        "about": {"description": "`bearer` : le doute ne porte pas sur la lecture de la phrase, qui se compile, mais sur QUI la porte, le Gear ou la carte équipée (cyberpunk E2/2.5) — la ligne entière est `text`, et son `bearer` reste `unsaid` avec l'identifiant de la question. Absent : la phrase reste `unparsed`.", "enum": ["bearer"]},
+        "about": {"description": "`bearer` : le doute ne porte pas sur la lecture de la phrase, qui se compile, mais sur QUI la porte, le Gear ou la carte équipée (cyberpunk E2/2.5) — la ligne entière est `text`, et son `bearer` reste `unsaid` avec l'identifiant de la question. `resolution` : le doute porte sur le MOMENT où une part de la phrase se lit, une forme que la FAQ fixe sur une carte voisine (à la résolution, cyberpunk E2/2.6) sans le dire pour celle-ci ; la phrase reste lue, et le champ de ce moment est absent de son artefact. Absent : la phrase reste `unparsed`.", "enum": ["bearer", "resolution"]},
         "card": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
         "text": {"description": "La phrase de la carte, mot pour mot.", "type": "string", "minLength": 1},
         "question": {"type": "string", "minLength": 1},

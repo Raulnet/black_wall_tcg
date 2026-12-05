@@ -161,7 +161,9 @@ final readonly class CyberpunkAstVocabulary
 
     /**
      * The recorded doubts: on how a sentence reads (it stays `unparsed`), or, with `$bearer`, on who bears a line of a
-     * Gear (`about: bearer`: the line reads, its bearer stays unsaid).
+     * Gear (`about: bearer`: the line reads, its bearer stays unsaid). A doubt on WHEN part of a sentence reads
+     * (`about: resolution`, cyberpunk E2/2.6) is in neither: the sentence reads, and the field of that moment is
+     * absent from its artifact.
      *
      * @return array<string, array<string, string>>
      */
@@ -169,7 +171,7 @@ final readonly class CyberpunkAstVocabulary
     {
         $questions = [];
         foreach (self::list(self::json($directory.'/questions.json')['questions'] ?? null) as $question) {
-            if ((($question['about'] ?? null) === 'bearer') !== $bearer) {
+            if (($question['about'] ?? null) !== ($bearer ? 'bearer' : null)) {
                 continue;
             }
             $questions[(string) $question['card']][trim((string) $question['text'])] = (string) $question['id'];

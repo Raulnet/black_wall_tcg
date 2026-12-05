@@ -67,10 +67,11 @@ final class CardAstCorpusTest extends TestCase
                 }
             }
         }
-        // A doubt on who bears a line of a Gear (`about: bearer`) leaves its sentence read: CardAstGearBearerTest.
+        // A doubt on who bears a line of a Gear (`about: bearer`) leaves its sentence read: CardAstGearBearerTest ;
+        // so does a doubt on when part of it reads (`about: resolution`): CardAstFaqFormsTest.
         $recorded = array_column(array_filter(
             $questions['questions'],
-            static fn (array $question): bool => ($question['about'] ?? null) !== 'bearer',
+            static fn (array $question): bool => !isset($question['about']),
         ), 'card', 'id');
         ksort($recorded);
         ksort($found);

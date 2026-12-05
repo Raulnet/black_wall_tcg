@@ -1,6 +1,6 @@
 {
     "game": "cyberpunk_tcg",
-    "schemaVersion": "1.3",
+    "schemaVersion": "1.4",
     "corpus": "src/Plugin/CyberpunkTCG/Cards/cards.json",
     "total": {
         "cards": 154,

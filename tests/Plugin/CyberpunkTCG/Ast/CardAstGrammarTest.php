@@ -500,7 +500,8 @@ final class CardAstGrammarTest extends TestCase
         yield 'must pay to use' => [
             'Gear',
             'Rivals must pay +1 €$ to use {Go Solo}.',
-            [self::E.'costChange.value' => 1],
+            // A surcharge, not an obligation to use (FAQ Q217): no modality.
+            [self::E.'costChange.value' => 1, self::E.'modality' => '∅ modality'],
         ];
         yield 'costs' => [
             'Legend',

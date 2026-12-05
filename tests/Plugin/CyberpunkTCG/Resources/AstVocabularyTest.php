@@ -207,6 +207,23 @@ final class AstVocabularyTest extends TestCase
         }
     }
 
+    /** The FAQ is authoritative (ADR 0562): an entry it fixes cites a question the tracked FAQ asks and answers. */
+    public function testEveryCitedFaqEntryIsAQuestionOfTheTrackedFaq(): void
+    {
+        $faq = (string) file_get_contents(self::ROOT.'/src/Plugin/CyberpunkTCG/document/FAQ_Cyberpunk_TCG_EN.md');
+        $cited = 0;
+        foreach (self::entries() as $label => $entry) {
+            foreach ($entry['faq'] ?? [] as $number) {
+                ++$cited;
+                $n = substr($number, 1);
+                self::assertMatchesRegularExpression('/^Q'.$n.' \S/m', $faq, $label.' : '.$number);
+                self::assertMatchesRegularExpression('/^A'.$n.' \S/m', $faq, $label.' : '.$number);
+                self::assertStringContainsString($number, $entry['note'] ?? '', $label.' : the note says why');
+            }
+        }
+        self::assertGreaterThan(0, $cited);
+    }
+
     public function testEveryRecordedQuestionIsPrintedByItsCard(): void
     {
         $document = self::json(self::DICTIONARY.'questions.json');

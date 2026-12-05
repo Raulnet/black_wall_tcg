@@ -81,7 +81,8 @@ final class InstructionReader
         ['{A} @lose_power equal to {Q}', 'lose_power', []],
         ['{A} @steal {N} fewer {T}', 'steal', ['amount.fewer' => true]],
         ['{A} @win_fight against {T}', 'win_fight', []],
-        ['{A} must @pay {C} €\$ to @use {K}', 'use', ['modality' => 'must']],
+        // « must » bears on the payment, not on the use: a surcharge, never an obligation to use (FAQ Q217).
+        ['{A} must @pay {C} €\$ to @use {K}', 'use', []],
         ['{A} may @use {K} for {C} €\$', 'use', ['modality' => 'may']],
         ['{A} @cost {C} €\$', 'cost', []],
     ];

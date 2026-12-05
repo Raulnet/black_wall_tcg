@@ -3,12 +3,12 @@
   "$id": "cyberpunk/vocabulary.schema.json",
   "title": "Cyberpunk TCG — un vocabulaire fermé du CardAst",
   "description": "Un dictionnaire fermé que le compilateur du texte anglais lit (cyberpunk E2/2.1) : verbes, cibles, filtres, durées, zones, comparaisons. Une entrée par identifiant que le CardAst peut porter, avec chacune de ses formes imprimées et, pour chaque forme, une carte du corpus suivi qui l'imprime : aucun terme n'entre sans une carte. La règle qui définit le terme est lue dans le règlement suivi, jamais devinée ; un terme que le règlement ne définit pas porte `rule: null` et `defined: false`.",
-  "$comment": "Version 1.0 (cyberpunk E2/2.1). L'identifiant est unique dans sa catégorie ; une entrée sans catégorie est seule de son genre dans le fichier.",
+  "$comment": "Version 1.1 (cyberpunk E2/2.6 : `faq`, les entrées de la FAQ officielle qui fixent la lecture du terme, ADR 0562). Version 1.0 (cyberpunk E2/2.1). L'identifiant est unique dans sa catégorie ; une entrée sans catégorie est seule de son genre dans le fichier.",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "vocabulary", "title", "source", "entries"],
   "properties": {
-    "version": {"description": "La version de CE schéma que le fichier porte.", "const": "1.0"},
+    "version": {"description": "La version de CE schéma que le fichier porte.", "const": "1.1"},
     "vocabulary": {
       "description": "Le nom du vocabulaire, celui du fichier.",
       "enum": ["verbs", "targets", "filters", "durations", "zones", "comparisons"]
@@ -58,6 +58,7 @@
         },
         "defined": {"description": "Le règlement définit-il ce terme ? Vrai si et seulement si `rule` n'est pas null.", "type": "boolean"},
         "decisions": {"description": "Les ADR qui décident de la lecture du terme.", "type": "array", "items": {"$ref": "#/$defs/Adr"}},
+        "faq": {"description": "Les entrées de la FAQ officielle (`document/FAQ_Cyberpunk_TCG_EN.md`, par numéro de question) qui fixent la lecture du terme ; elle fait foi (ADR 0562).", "type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^Q[0-9]+$"}},
         "note": {"type": "string", "minLength": 1}
       }
     }
