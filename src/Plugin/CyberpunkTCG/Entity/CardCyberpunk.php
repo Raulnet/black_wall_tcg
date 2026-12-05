@@ -238,6 +238,11 @@ class CardCyberpunk extends Card
         return $this->cost;
     }
 
+    public function getPower(): ?int
+    {
+        return $this->power;
+    }
+
     /** `Legend`, `Unit`, `Gear` or `Program` — what a deck's section is checked against (rule 7.3). */
     public function getCardType(): ?string
     {

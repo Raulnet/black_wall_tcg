@@ -198,3 +198,16 @@ par le mécanisme `deck/{slug}/…` que One Piece a ouvert ; aucun contrat ni li
 Ce que les gabarits demandent au plugin passe par `Twig/CyberpunkDeckExtension` : `cyberpunk_ram_limits()` rend les
 limites que la ligne 7.3.4 compare (`CyberpunkRamCheck::limits()`, un seul calcul pour la page et la checklist), et
 `cyberpunk_main_groups()` range le main deck par type.
+
+## Le serveur du constructeur
+
+Le constructeur d'un deck Cyberpunk a ses services à lui, sous `Deck/Build/` (chemin B du relevé de la task 0.1,
+[ADR 0564](../../../../../docs/adr/0564-le-constructeur-de-deck-a-une-base-commune-au-core-et-des-vues-assets-controleurs-et-services-dedies-par-jeu.md)) ;
+ils n'écrivent aucune règle de lecture ni de légalité, ils appellent celles des sections précédentes.
+
+- **Le catalogue** (`CyberpunkBuildCatalog`, task 3.3) — les critères de `/cards` (`Query/`), le jeu en premier filtre,
+  **une carte une fois, par son impression par défaut** (`printing=all` est ignoré, une carte trouvée par une variante
+  est rendue par son impression par défaut) ; une Legend n'est offerte qu'à `legends`, toute autre carte à `main` et
+  `sideboard` ; chaque carte hors Legend est jugée par les limites de RAM du deck (`CyberpunkRamLimits::check()`, les
+  limites de la ligne 7.3.4), admise ou refusée avec sa raison (3.20.5.2) ; une carte sans RAM est admise et dite
+  `no_ram` (lecture A de la 2.2). Le refus vaut pour le main deck : le sideboard n'est pas borné par la RAM (7.3.4).
