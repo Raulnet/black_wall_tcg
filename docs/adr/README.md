@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**501 ADR.**
+**502 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -507,3 +507,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0562](0562-la-faq-officielle-fait-foi-pour-le-compilateur-cyberpunk.md) | 2026-12-05 | acceptée | Cyberpunk : la FAQ officielle fait foi pour le compilateur |
 | [0563](0563-le-constructeur-de-deck-cyberpunk-l-ecran-tout-de-suite-standard-sideboard-la-carte-seule-le-constructeur-commun.md) | 2026-12-05 | acceptée | Le constructeur de deck Cyberpunk : l'écran tout de suite, standard par défaut, le sideboard gardé, la carte seule, le constructeur commun, pas de dés |
 | [0564](0564-le-constructeur-de-deck-a-une-base-commune-au-core-et-des-vues-assets-controleurs-et-services-dedies-par-jeu.md) | 2026-12-05 | acceptée | Le constructeur de deck a une base commune au Core, et des vues, assets, contrôleurs et services dédiés par jeu |
+| [0565](0565-l-analyse-de-deck-vient-ensuite-pour-cyberpunk-et-one-piece.md) | 2026-12-05 | acceptée | L'analyse de deck vient ensuite, pour Cyberpunk et pour One Piece |
