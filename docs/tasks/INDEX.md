@@ -10,7 +10,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E1 | chaque carte de Cyberpunk TCG est une ligne `cards` et sa ligne de plugin (CTI), rattachée à son Set, avec son image, importée de façon idempotente par `make db`. | 6/6 | [README](cyberpunk/E1-corpus/README.md) |
 | E2 | le texte de règle anglais de chaque carte de Cyberpunk TCG est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné, écrit pour ce jeu. | 13/14 | [README](cyberpunk/E2-compilateur/README.md) |
 | E3 | le designer dispose de la liste complète des gestes du plateau de Cyberpunk TCG à animer, avant qu'un plateau ne soit monté. | 1/1 | [README](cyberpunk/E3-plateau/README.md) |
-| E4 | un deck de Cyberpunk TCG se construit à l'écran ou s'importe d'une liste au format officiel, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format `standard`. | 1/10 | [README](cyberpunk/E4-construction-de-deck/README.md) |
+| E4 | un deck de Cyberpunk TCG se construit à l'écran ou s'importe d'une liste au format officiel, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format `standard`. | 2/10 | [README](cyberpunk/E4-construction-de-deck/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -54,7 +54,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 
 ### Cyberpunk — E4 : Construction de deck
 
-- [ ] [0.1](cyberpunk/E4-construction-de-deck/0.1-ce-que-le-constructeur-commun-suppose-de-riftbound.md) — Ce que le constructeur commun suppose de Riftbound · V0
+- [x] [0.1](cyberpunk/E4-construction-de-deck/0.1-ce-que-le-constructeur-commun-suppose-de-riftbound.md) — Ce que le constructeur commun suppose de Riftbound · V0
 - [x] [1.1](cyberpunk/E4-construction-de-deck/1.1-les-sections-d-un-deck-cyberpunk-et-son-format-de-liste.md) — Les sections d'un deck Cyberpunk et son format de liste · V1
 - [ ] [2.1](cyberpunk/E4-construction-de-deck/2.1-cyberpunkdecklistparser.md) — `CyberpunkDeckListParser` · V2
 - [ ] [2.2](cyberpunk/E4-construction-de-deck/2.2-cyberpunkramlimits.md) — `CyberpunkRamLimits` · V2
