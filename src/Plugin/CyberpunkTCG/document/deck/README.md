@@ -28,8 +28,9 @@ La règle 1.7.1 le nomme une seule fois (« *You "own" the pieces you bring to t
 etc.)* ») et aucune autre règle ne le définit : ni sa taille, ni ce qu'il peut contenir, ni quand on s'en sert. La FAQ
 officielle (révision du 9 novembre 2026) n'en dit rien non plus : `grep -i "side"` n'y trouve que « considered » et
 « sides » d'un dé. Le plugin le lit donc comme **une section libre, comptée, sans contrôle de légalité propre**
-(lecture A, livrée, en attente de Raulnet) : elle accepte toute carte, Legend comprise, et ses exemplaires ne
-s'additionnent pas à ceux du main deck pour la règle 7.3.3 tant que la task 2.3 n'a pas tranché.
+(lecture A, livrée, en attente de Raulnet) : elle accepte toute carte, Legend comprise, et ses exemplaires
+**s'additionnent** à ceux du main deck pour la règle 7.3.3 (lecture A de la task 2.3, livrée, en attente de Raulnet ;
+[plus bas](#les-exemplaires)).
 
 ## Le format de liste
 
@@ -112,6 +113,20 @@ limite de sa couleur (3.20.5.2) : `within`, `over`, ou **`no_ram`** pour une car
 telle, et admise par la lecture livrée en attente de Raulnet (la règle ne parle que d'une carte « *with RAM* », la FAQ
 n'en dit rien). La couleur d'une RAM est celle de la carte (3.20.1.2). Le nombre de Legends n'est pas contrôlé ici :
 c'est la règle 7.3, la légalité (3.1).
+
+## Les exemplaires
+
+`Deck/CyberpunkCopyLimit` (task 2.3) est un service pur : des lignes (`CyberpunkCopyEntry` : section, nom, sous-titre,
+quantité, aucun numéro) → les manquements (`CyberpunkCopyViolation`, chacun avec sa règle).
+
+- **7.3.3** : au plus trois exemplaires d'un même `Nom: Sous-titre`, toutes impressions confondues ; le main deck et
+  le sideboard comptent ensemble (lecture A, livrée). Un même nom avec un autre sous-titre est une autre carte (3.10.2).
+- **7.3.1** : pas deux Legends du même NOM, le sous-titre n'en faisant pas partie (3.9.4) — Goro Takemura, Jackie
+  Welles et V ont chacun deux Legends dans le corpus ; un nom à esperluette en porte trois (3.9.3). Une Legend et une
+  Unit du même nom ne se gênent pas : la règle ne parle que des Legends.
+- **7.3.5** : aucune carte du corpus ni question de la FAQ n'imprime une restriction ou une exception aux règles de
+  construction ; un test relit le texte de chaque carte et rougit le jour où une carte en imprime une, qui entrera
+  alors dans une liste suivie du plugin.
 
 ## Un deck porte la carte, pas une impression
 

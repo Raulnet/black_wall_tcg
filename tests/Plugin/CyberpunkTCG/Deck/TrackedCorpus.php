@@ -15,6 +15,7 @@ namespace App\Tests\Plugin\CyberpunkTCG\Deck;
  *     card_type: string,
  *     color: string,
  *     ram: ?int,
+ *     official_rules_text_en: ?string,
  *     printings: list<array{id: string, is_default: bool}>
  * }
  */
