@@ -8,6 +8,7 @@ Ce document est le **point d'entrée** de tout travail sur le compilateur du tex
 [2.3](../../../../../docs/tasks/cyberpunk/E2-compilateur/2.3-les-ecarts-de-la-relecture-sont-corriges.md),
 [2.4](../../../../../docs/tasks/cyberpunk/E2-compilateur/2.4-gunpoint-diplomacy-et-cyberpsychosis-se-compilent.md),
 [2.5](../../../../../docs/tasks/cyberpunk/E2-compilateur/2.5-le-texte-herite-d-un-gear.md),
+[2.6](../../../../../docs/tasks/cyberpunk/E2-compilateur/2.6-le-compilateur-suit-la-faq-officielle.md),
 section `## Mesures`).
 
 Le compilateur lit le texte **anglais** de chaque **carte** (`official_rules_text_en` du corpus suivi
@@ -22,7 +23,7 @@ le code est générique, et l'appartenance d'une carte à un Set se lit de ses i
 <a id="artefact"></a>
 
 Un fichier JSON par carte, validé par [`Resources/Schema/CardAst.schema.json`](../../Resources/Schema/CardAst.schema.json)
-(version `1.3`) :
+(version `1.4`) :
 
 | champ | ce qu'il dit |
 |---|---|
@@ -112,6 +113,30 @@ seule sous le deck ; The Relic, qui n'est plus équipé au trash (4.12.1), y res
 l'[ADR 0561](../../../../../docs/adr/0561-the-relic-reste-au-trash-seule-l-unit-part-sous-le-deck-la-faq-le-dit.md)). Une carte d'un autre
 type ne porte ni `bearer`, ni `designates`, ni `spends`.
 
+## Ce que la FAQ officielle fixe
+
+<a id="faq"></a>
+
+La FAQ officielle (`document/FAQ_Cyberpunk_TCG_EN.md`) fait foi pour le compilateur
+([ADR 0562](../../../../../docs/adr/0562-la-faq-officielle-fait-foi-pour-le-compilateur-cyberpunk.md)) : quand elle
+précise une carte ou une règle, la lecture la suit, et l'entrée est citée par son numéro de question — dans le champ
+`faq` de l'entrée de dictionnaire qu'elle fixe, ou dans `Ast/FaqForms.php`, qui lit ces formes sur les lignes
+compilées, jamais sur une carte nommée. Une carte voisine dont la FAQ ne parle pas suit la forme quand elle l'imprime
+à l'identique ; sinon c'est une question (`about: resolution` dans `questions.json`), et le champ reste absent. Le
+relevé des 285 entrées de carte est [`faq-contre-cardast.md`](../../../../../docs/tasks/cyberpunk/E2-compilateur/faq-contre-cardast.md).
+
+| forme | ce que l'artefact porte | FAQ |
+|---|---|---|
+| un `reveal` d'une carte **décrite** parmi les cartes qu'un `search` du même paragraphe regarde (`source`) | `modality: may` : la révélation peut être refusée même avec une cible valide (5.3.2.4) ; l'`add` de « it » / « them » qui suit porte `link: if_you_do` | Q250, Q283 |
+| « Bottom-deck the rest » après ce `search` | `order: random` (11.15.1) | Q250, Q283 |
+| « Rivals must pay +N €$ to use {K} » | `use` avec `costChange` et **sans** modalité : un surcoût, jamais une obligation d'utiliser | Q217 |
+| « even » (`comparisons.json`) | 0 n'est pas pair ; la valeur d'un Gig ne vaut jamais 0 (6.3.3) | Q95 |
+| une condition « all X are Y » (`subject.quantifier: all`) | `whenNone: false` : fausse quand il n'y a aucun X | Q106 |
+| « The next time a friendly Unit … this turn » dans le texte d'un Program | l'acteur de l'événement porte `chosenAt: resolution` : une Unit amie choisie à la résolution du Program, et elle seule | Q42, Q237 |
+| un compte (`forEach`, un `equalTo`) lu par une instruction d'un effet **résolu** (déclenché, activé, texte d'un Program) | `countedAt: resolution` : compté quand l'instruction se résout, il ne bouge plus. Ni une ligne `persistent`, ni `costChanges` (payé, jamais résolu), ni une instruction bornée par `while` (question q8) | Q41, Q86, Q90, Q130, Q131 |
+| « the first time … each turn » (`durations.json`) | la première fois **du tour** : une occurrence antérieure compte, même quand la carte n'était pas en jeu, et chaque exemplaire lit la même | Q127, Q227, Q228, Q229, Q299, Q303 |
+| une condition (pas un événement) dans un déclencheur qu'un effet crée (`delayed`) | `checkedAt: resolution` : vérifiée quand l'effet qui crée le déclencheur se résout ; un événement attendu garde `since: resolution` (ADR 0544) | Q87 |
+
 ## Les décisions qui s'appliquent
 
 <a id="decisions"></a>
@@ -141,6 +166,7 @@ qui en dépend les cite dans son champ `decisions`.
 | [0554](../../../../../docs/adr/0554-un-texte-entre-parentheses-peut-etre-ignore.md), [0557](../../../../../docs/adr/0557-un-texte-de-decoration-peut-etre-ignore.md) | un texte entre parenthèses et un texte de décoration ne sont pas compilés et ne portent pas de `bearer` |
 | [0555](../../../../../docs/adr/0555-zetatech-berserk-une-condition-de-cout-du-gear-le-texte-d-un-gear-est-herite-sauf-ce-qui-parle-du-gear.md), [0556](../../../../../docs/adr/0556-l-unit-herite-du-texte-d-un-gear-quand-ce-texte-dit-this-unit.md) | sur un Gear, « this Gear » est porté par le Gear, « this Unit » est hérité par la carte équipée (`bearer`, `designates`) |
 | [0558](../../../../../docs/adr/0558-le-declencheur-d-un-gear-joue-quand-l-unit-qui-le-porte-agit.md), [0559](../../../../../docs/adr/0559-overwatch-c-est-la-carte-equipee-qui-se-depense-pas-le-gear-seul.md) | une ligne d'un Gear qui s'ouvre sur un mot-clef est héritée ; `{Spend}` y dépense la carte équipée avec son Gear (`spends`) |
+| [0562](../../../../../docs/adr/0562-la-faq-officielle-fait-foi-pour-le-compilateur-cyberpunk.md) | la FAQ officielle fait foi : les formes qu'elle fixe sont lues ([ci-dessus](#faq)), et une entrée de vocabulaire qu'elle précise la cite dans `faq` |
 
 ## Ce qu'un artefact ne porte pas
 
