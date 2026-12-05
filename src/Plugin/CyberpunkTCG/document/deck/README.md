@@ -1,0 +1,103 @@
+# Un deck Cyberpunk TCG — ses sections et son format de liste
+
+Le contrat de la construction de deck de ce plugin ([cyberpunk E4/1.1](../../../../../docs/tasks/cyberpunk/E4-construction-de-deck/1.1-les-sections-d-un-deck-cyberpunk-et-son-format-de-liste.md),
+[ADR 0563](../../../../../docs/adr/0563-le-constructeur-de-deck-cyberpunk-l-ecran-tout-de-suite-standard-sideboard-la-carte-seule-le-constructeur-commun.md)).
+Aucune lecture n'est écrite ici : le parseur est la task 2.1, la légalité la 3.1.
+
+## Les sections
+
+`DeckCard::$section` est une chaîne opaque du Core ; ce plugin y accepte les trois valeurs de
+`Deck/CyberpunkDeckSection`, et aucune autre.
+
+| Valeur | Ce qu'elle porte | Règle |
+|---|---|---|
+| `legends` | les trois Legends, deux jamais du même nom ; elles donnent au deck ses limites de RAM | 7.3, 7.3.1, 3.20.3 à 3.20.5 |
+| `main` | le main deck : 40 à 50 cartes qui ne sont pas des Legends, au plus 3 exemplaires d'un même nom et sous-titre, chacune dans les limites de RAM de sa couleur | 7.3, 7.3.2 à 7.3.4 |
+| `sideboard` | le « side deck », gardé par l'ADR 0563 | 1.7.1 |
+
+**Le main deck est imprimé en trois sous-sections** (`Units`, `Gears`, `Programs`) : c'est une présentation par type
+de carte, pas trois sections — les trois s'enregistrent `main`.
+
+**Les six dés (7.2) ne sont pas une section** : toujours un d4, d6, d8, d10, d12 et d20, rien à construire
+(ADR 0563).
+
+### Ce que le règlement ne dit pas du sideboard
+
+La règle 1.7.1 le nomme une seule fois (« *You "own" the pieces you bring to the game (your deck, side deck, Gig dice,
+etc.)* ») et aucune autre règle ne le définit : ni sa taille, ni ce qu'il peut contenir, ni quand on s'en sert. La FAQ
+officielle (révision du 9 novembre 2026) n'en dit rien non plus : `grep -i "side"` n'y trouve que « considered » et
+« sides » d'un dé. Le plugin le lit donc comme **une section libre, comptée, sans contrôle de légalité propre**
+(lecture A, livrée, en attente de Raulnet) : elle accepte toute carte, Legend comprise, et ses exemplaires ne
+s'additionnent pas à ceux du main deck pour la règle 7.3.3 tant que la task 2.3 n'a pas tranché.
+
+## Le format de liste
+
+Un fichier `.txt` par deck, en UTF-8, sous `Resources/Decks/`. Le deck de référence est
+[`gig_control.txt`](../../Resources/Decks/gig_control.txt), la liste « au format officiel » que Raulnet a donnée le
+2026-12-05, copiée à l'octet :
+
+```
+# gig control
+
+// Legends (3)
+1 Hanako Arasaka: Daughter of the Emperor
+1 Kerry Eurodyne: Axe, Attitude, Audience
+1 Padre: Man of the Cross
+
+// Units (15)
+3 Corpo Security
+…
+// Gears (12)
+// Programs (13)
+```
+
+- **Le titre** : la première ligne non vide est `# nom du deck`, et en donne le nom.
+- **Un en-tête** : `// Mot (compte)`, où `Mot` est l'un des en-têtes de la table ci-dessous et le compte la somme des
+  quantités qui le suivent jusqu'au prochain en-tête.
+- **Une ligne de carte** : `quantité Nom: Sous-titre`, ou `quantité Nom` quand la carte n'a pas de sous-titre ; la
+  quantité est un entier d'au moins 1. Aucun numéro de collection, aucun Set, aucune impression.
+- **Les lignes vides** séparent les sections et ne portent rien.
+
+| En-tête | Section |
+|---|---|
+| `Legends` | `legends` |
+| `Units`, `Gears`, `Programs` | `main` |
+| `Sideboard` | `sideboard` |
+
+**Un sideboard s'écrit `// Sideboard (N)`** (lecture livrée, en attente de Raulnet) : le deck de référence n'en a pas,
+et aucun exemple officiel n'a été vu.
+
+### Toléré
+
+- la casse et les espaces autour d'un en-tête (`//legends (3)`, `// UNITS(15)`) ;
+- un en-tête sans compte (`// Units`) : le compte n'est qu'un contrôle ;
+- une carte du main deck sous le « mauvais » en-tête de type (un Gear sous `Units`) : les sous-sections sont une
+  présentation ;
+- la même carte sur deux lignes d'une même section : les quantités s'additionnent (`DeckCard` est unique par deck,
+  carte et section) ;
+- les espaces en fin de ligne, et la casse du nom de carte.
+
+### Refusé
+
+- une liste sans titre `#`, ou une ligne de carte avant le premier en-tête ;
+- un en-tête inconnu (`// Eddies (5)`) ;
+- un compte annoncé qui n'est pas la somme des quantités de son en-tête ;
+- une quantité absente, nulle ou qui n'est pas un entier ;
+- un nom qui ne se résout vers aucune carte du corpus ;
+- une Legend sous un en-tête du main deck, ou une carte qui n'est pas une Legend sous `Legends` : la règle 7.3 définit
+  ces deux sections par le type.
+
+Un refus nomme sa ligne ; il ne se répare jamais en silence.
+
+## Un deck porte la carte, pas une impression
+
+L'ADR 0563 : « *la carte seul par default (le FR est utiliser avec les trad)* ». Une ligne se résout **par le nom et
+le sous-titre** — le nom affiché de la carte, `Nom: Sous-titre` (`display_name` du corpus), unique sur les 154 cartes
+(le cadrage l'a mesuré : aucun couple nom + sous-titre n'est porté par deux cartes). La règle 7.3.3 compte d'ailleurs
+les exemplaires par nom et sous-titre « *even if they have different card numbers* » : une impression n'a pas de sens
+pour la construction.
+
+`DeckCard` référence une ligne `card`, et Cyberpunk en a une **par impression** (ADR 0502). La ligne de deck
+s'attache donc à **l'impression par défaut** de la carte (`CardCyberpunk::$defaultPrinting`, une par carte, anglaise,
+ADR 0509) : elle désigne la carte sans ambiguïté, son `Card::$name` est exactement le nom de la liste, et le français
+se montre par les traductions à l'affichage. Aucune colonne ne s'ajoute au Core.

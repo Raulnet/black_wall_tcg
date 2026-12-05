@@ -54,6 +54,9 @@ interfaces de plugin (`.agent/plugin.md`), ni moteur ; son texte anglais est com
   compilant le texte (`card_cyberpunk.ast_*`) ; un critère à plusieurs valeurs est un `<select multiple>` (ADR 0546)
   et une carte s'y montre une fois par défaut — [la fiche](../../../docs/tasks/cyberpunk/E2-compilateur/5.1-cards-filtre-le-corpus-cyberpunk.md),
   [celle des réponses](../../../docs/tasks/cyberpunk/E2-compilateur/5.3-les-reponses-de-raulnet-sur-les-filtres.md).
+- **Un deck a trois sections**, `Deck/CyberpunkDeckSection` (`legends`, `main`, `sideboard`), et un format de liste
+  suivi dont le deck de référence est `Resources/Decks/gig_control.txt` ; il porte la carte, pas une impression
+  (ADR 0563) — [son document](document/deck/README.md).
 - **`Cards/symbol-manifest.json` dessine les mots-clefs du texte** : `Service/CyberpunkKeywordMarkup` y cherche chaque
   terme entre accolades et pose son SVG tel quel, un terme inconnu restant une étiquette `.rb-keyword` ; il est la
   seule frontière d'échappement du texte de la fiche.

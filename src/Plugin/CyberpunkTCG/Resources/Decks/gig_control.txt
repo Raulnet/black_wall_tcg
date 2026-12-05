@@ -1,0 +1,27 @@
+# gig control
+
+// Legends (3)
+1 Hanako Arasaka: Daughter of the Emperor
+1 Kerry Eurodyne: Axe, Attitude, Audience
+1 Padre: Man of the Cross
+
+// Units (15)
+3 Corpo Security
+3 Augmented Negotiators
+2 MaxTac Squadron
+3 MaxTac AV
+2 MaxTac Suppression Team
+2 Sandayu Oda: Hanako's Guardian
+
+// Gears (12)
+3 Mandibular Upgrade
+3 Riot Shield
+3 Zetatech Faceplate
+3 Sandevistan
+
+// Programs (13)
+3 Afterparty at Lizzie's
+3 Peace Offering
+3 Synapse Burnout
+2 Take Control
+2 Memory Relapse
