@@ -11,7 +11,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E2 | le texte de règle anglais de chaque carte de Cyberpunk TCG est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné, écrit pour ce jeu. | 16/17 | [README](cyberpunk/E2-compilateur/README.md) |
 | E3 | le designer dispose de la liste complète des gestes du plateau de Cyberpunk TCG à animer, avant qu'un plateau ne soit monté. | 1/1 | [README](cyberpunk/E3-plateau/README.md) |
 | E4 | un deck de Cyberpunk TCG se construit à l'écran ou s'importe d'une liste au format officiel, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format `standard`. | 18/18 | [README](cyberpunk/E4-construction-de-deck/README.md) |
-| E5 | un deck de Cyberpunk TCG s'analyse hors ligne : ses KPI, chacun fondé sur une règle du jeu, se calculent à l'import, se situent dans la ligne de base du corpus de decks et se lisent dans son constructeur. | 18/26 | [README](cyberpunk/E5-analyse-de-deck/README.md) |
+| E5 | un deck de Cyberpunk TCG s'analyse hors ligne : ses KPI, chacun fondé sur une règle du jeu, se calculent à l'import, se situent dans la ligne de base du corpus de decks et se lisent dans son constructeur. | 19/26 | [README](cyberpunk/E5-analyse-de-deck/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -100,7 +100,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.2](cyberpunk/E5-analyse-de-deck/4.2-la-ligne-de-base-de-corpus-de-cyberpunk.md) — La ligne de base de corpus de Cyberpunk · V4
 - [x] [4.3](cyberpunk/E5-analyse-de-deck/4.3-l-api-d-analyse-du-constructeur-cyberpunk.md) — L'API d'analyse du constructeur Cyberpunk · V4
 - [ ] [4.4](cyberpunk/E5-analyse-de-deck/4.4-l-api-du-graphe-d-interaction-cyberpunk.md) — L'API du graphe d'interaction Cyberpunk · V4
-- [ ] [5.1](cyberpunk/E5-analyse-de-deck/5.1-le-tiroir-d-analyse-du-constructeur-cyberpunk.md) — Le tiroir d'analyse du constructeur Cyberpunk · V5
+- [x] [5.1](cyberpunk/E5-analyse-de-deck/5.1-le-tiroir-d-analyse-du-constructeur-cyberpunk.md) — Le tiroir d'analyse du constructeur Cyberpunk · V5
 - [x] [5.2](cyberpunk/E5-analyse-de-deck/5.2-les-limites-et-la-verification-de-l-analyse.md) — Les limites et la vérification de l'analyse · V5
 - [x] [5.3](cyberpunk/E5-analyse-de-deck/5.3-les-controles-des-kpi-et-les-tables-situables.md) — Les contrôles des KPI et les tables situables · V5
 - [ ] [5.4](cyberpunk/E5-analyse-de-deck/5.4-l-onglet-interactions-du-tiroir-d-analyse.md) — L'onglet « Interactions » du tiroir d'analyse · V5
