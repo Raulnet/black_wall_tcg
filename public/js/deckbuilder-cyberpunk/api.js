@@ -12,13 +12,15 @@
  */
 
 export class ApiError extends Error {
-    constructor(code, message, status, rule = null, data = null) {
+    constructor(code, message, status, rule = null, data = null, details = null) {
         super(message);
         this.name = 'ApiError';
         this.code = code;
         this.status = status;
         this.rule = rule;
         this.data = data;
+        /** The served `error` object as it came (`revision` of a `409`, `reason` and `count` of a `422`). */
+        this.details = details;
     }
 }
 
@@ -53,6 +55,7 @@ export function createApi(deckUrl, fetcher = (...args) => globalThis.fetch(...ar
                 response.status,
                 error.rule || null,
                 payload ? payload.data ?? null : null,
+                payload && payload.error ? payload.error : null,
             );
         }
 
@@ -120,6 +123,9 @@ export function createApi(deckUrl, fetcher = (...args) => globalThis.fetch(...ar
         rename: (name) => call('PATCH', '', { name }),
         review: (text) => call('POST', '/import', { text, dryRun: true }, false),
         apply: (text, mode) => call('POST', '/import', { text, dryRun: false, mode }),
+        // The analysis (cyberpunk E5/4.3): read without an account; re-run with the revision the screen holds.
+        analysis: () => call('GET', '/analysis', undefined, false),
+        runAnalysis: (revision) => call('POST', '/analysis', { revision }, false),
         etag: () => etag,
     };
 }

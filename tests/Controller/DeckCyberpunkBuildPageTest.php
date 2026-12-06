@@ -114,6 +114,25 @@ final class DeckCyberpunkBuildPageTest extends WebTestCase
         self::assertCount(0, $cards->filter('form#card-filters button[type="reset"]'));
     }
 
+    /**
+     * The analysis drawer (cyberpunk E5/5.1): an empty shell the module fills, on a writable deck as on an imported
+     * one — reading needs no write. Its seat is a `select` (ADR 0591, ADR 0546), its tab bar is drawn by the module.
+     */
+    public function test_the_analysis_drawer_is_an_empty_shell_on_every_deck(): void
+    {
+        foreach ([false, true] as $imported) {
+            $screen = $this->page(sprintf('/decks/%d/build', $this->persistDeck($imported)));
+            $drawer = $screen->filter('#cp-analysis.offcanvas[data-analysis]');
+            self::assertCount(1, $drawer);
+            self::assertCount(1, $screen->filter('[data-analysis-open][data-bs-target="#cp-analysis"]'));
+            self::assertCount(1, $drawer->filter('[data-analysis-run]'));
+            self::assertCount(2, $drawer->filter('select[data-analysis-seat] option'));
+            self::assertCount(0, $drawer->filter('input[type="checkbox"]'), 'ADR 0546: never checkboxes.');
+            self::assertCount(0, $drawer->filter('[data-analysis-tabs] li'), 'The tabs are the module\'s.');
+            self::assertCount(0, $drawer->filter('[style]'), 'No inline style.');
+        }
+    }
+
     public function test_an_imported_deck_opens_read_only(): void
     {
         $screen = $this->page(sprintf('/decks/%d/build', $this->persistDeck(true)));

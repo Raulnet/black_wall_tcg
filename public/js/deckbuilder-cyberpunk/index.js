@@ -20,6 +20,7 @@ import {
     ruleHref, sectionsView, verdictView,
 } from './view.js';
 import { startImport } from './importer.js';
+import { installAnalysis } from './analysis.js';
 
 const root = document.getElementById('cp-deckbuilder');
 
@@ -309,6 +310,10 @@ if (root) {
         bindRename();
         bindClear();
         bindCatalogue();
+        // The analysis drawer (cyberpunk E5/5.1): a `409` on its run reloads the deck the builder shows.
+        installAnalysis(root, {
+            api, rulesPattern, reloadState: async () => render(await api.state()),
+        });
         if (writable) {
             startImport(root, api, async (state) => {
                 render(state);

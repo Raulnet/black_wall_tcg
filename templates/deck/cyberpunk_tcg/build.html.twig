@@ -63,6 +63,9 @@
                 </div>
             </div>
             <div class="rb-deckhead__actions">
+                {# The analysis drawer (cyberpunk E5/5.1): read by anyone, run again with an account. #}
+                <button type="button" class="btn btn-secondary" data-bs-toggle="offcanvas"
+                        data-bs-target="#cp-analysis" aria-controls="cp-analysis" data-analysis-open>Analysis</button>
                 {% if not deck.imported %}
                     {# Nothing is written before « Replace » or « Merge » (cyberpunk E4/5.3). #}
                     <button type="button" class="btn btn-secondary" data-bs-toggle="offcanvas"
@@ -167,6 +170,47 @@
                 </div>
             </div>
         {% endif %}
+
+        {#
+            « Analysis » (cyberpunk E5/5.1, ADR 0586): the stored analysis of `CyberpunkDeckAnalyse`, each value situated
+            in the corpus baseline, from `/api/cyberpunk/decks/{id}/analysis`. The tab bar and the tabs are drawn by
+            `analysis.js` from its registry; nothing here is computed in the browser.
+        #}
+        <div class="offcanvas offcanvas-end rb-kpi-drawer rb-cp-analysis" tabindex="-1" id="cp-analysis"
+             aria-labelledby="cp-analysis-title" data-analysis data-state="idle">
+            <div class="offcanvas-header">
+                <h2 class="offcanvas-title rb-hud-title" id="cp-analysis-title">Analysis</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            </div>
+            <div class="offcanvas-body">
+                <div class="rb-formbar mb-3">
+                    <button type="button" class="btn btn-primary btn-sm" data-analysis-run>Analyse</button>
+                    <label class="small text-body-secondary" for="cp-analysis-seat">Seat</label>
+                    <select class="form-select form-select-sm w-auto" id="cp-analysis-seat" data-analysis-seat>
+                        <option value="first">first</option>
+                        <option value="second">second</option>
+                    </select>
+                    <span class="small text-body-secondary" data-analysis-freshness></span>
+                </div>
+                {% for part in ['message', 'stale', 'verdict'] %}
+                    <p class="rb-diag rb-diag--warning mb-2" role="status" data-analysis-{{ part }} hidden>
+                        <span class="rb-diag__id" aria-hidden="true">!</span>
+                        <span class="rb-diag__msg" data-diag-text></span>
+                        <a class="ms-2" data-diag-rule href="#" hidden></a>
+                    </p>
+                {% endfor %}
+                <div class="rb-empty" data-analysis-empty hidden>
+                    <p class="rb-empty__text">This deck has no stored analysis yet.</p>
+                    <button type="button" class="btn btn-secondary btn-sm" data-analysis-empty-run>Run the analysis</button>
+                </div>
+                <div data-analysis-body hidden>
+                    <ul class="nav nav-tabs mb-3" role="tablist" data-analysis-tabs></ul>
+                    <div data-analysis-panels></div>
+                    <p class="small text-body-secondary mt-3">Each value is followed by its rank in the baseline: how
+                        many decks are at or below it, over how many. Hover it for min · median · max.</p>
+                </div>
+            </div>
+        </div>
 
         {#
             The templates the module clones: nothing the server sends is inserted as HTML (`dom.js`).

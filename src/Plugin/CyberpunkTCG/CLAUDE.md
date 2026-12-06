@@ -76,6 +76,8 @@ interfaces de plugin (`.agent/plugin.md`), ni moteur ; son texte anglais est com
   (`make deck-analyse GAME=cyberpunk_tcg`), `db-test` et `db-e2e` n'en analysant aucune.
   `GET · POST /api/cyberpunk/decks/{id}/analysis` la sert au constructeur (`Deck/Build/Analysis/`) — [la
   fiche](../../../docs/tasks/cyberpunk/E5-analyse-de-deck/4.3-l-api-d-analyse-du-constructeur-cyberpunk.md#livree-cyberpunk-e5-4-3).
+  Le tiroir « Analysis » du constructeur la montre par onglets, un par famille, sans rien calculer
+  (`public/js/deckbuilder-cyberpunk/analysis*.js`) — [la fiche](../../../docs/tasks/cyberpunk/E5-analyse-de-deck/5.1-le-tiroir-d-analyse-du-constructeur-cyberpunk.md#livree-cyberpunk-e5-5-1).
 - **`Cards/symbol-manifest.json` dessine les mots-clefs du texte** : `Service/CyberpunkKeywordMarkup` y cherche chaque
   terme entre accolades et pose son SVG tel quel, un terme inconnu restant une étiquette `.rb-keyword` ; il est la
   seule frontière d'échappement du texte de la fiche.

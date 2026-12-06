@@ -264,3 +264,9 @@ depuis [l'API](#le-serveur-du-constructeur) ([cyberpunk E4/5.2](../../../../../d
 - **Le module rend et envoie, il ne décide rien** : chaque geste est une requête dont la réponse — l'état complet —
   est rendue à nouveau, avec `If-Match` (l'`ETag` du dernier état) et une `Idempotency-Key` ; un `409` rend l'état
   courant. Il importe `dom.js`, `toast.js` et `confirm.js` du constructeur par défaut, qui ne nomment aucun jeu.
+- **Le tiroir « Analysis »** ([cyberpunk E5/5.1](../../../../../docs/tasks/cyberpunk/E5-analyse-de-deck/5.1-le-tiroir-d-analyse-du-constructeur-cyberpunk.md)) :
+  ouvert, il relit l'analyse stockée (`GET …/analysis`) ; « Analyse » la rejoue avec la révision que l'écran tient. Un
+  onglet par famille, dessiné à son ouverture ; un sélecteur de siège commun ; chaque valeur telle que servie, suivie de
+  son rang et de son dénominateur, les règles et hypothèses de chaque KPI dépliables. Une analyse périmée reste montrée
+  sous son bandeau ; un refus est la phrase du serveur. Un onglet s'ajoute par une entrée de `ANALYSIS_TABS`
+  (`analysistabs.js`).
