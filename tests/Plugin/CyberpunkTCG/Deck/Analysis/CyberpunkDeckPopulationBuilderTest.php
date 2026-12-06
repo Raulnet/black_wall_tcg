@@ -11,7 +11,6 @@ use App\Plugin\CyberpunkTCG\Ast\CyberpunkAstFacets;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
 use App\Plugin\CyberpunkTCG\Deck\Analysis\CyberpunkDeckPopulation;
 use App\Plugin\CyberpunkTCG\Deck\Analysis\CyberpunkDeckPopulationBuilder;
-use App\Plugin\CyberpunkTCG\Deck\Analysis\CyberpunkPopulationAsts;
 use App\Plugin\CyberpunkTCG\Deck\Analysis\CyberpunkPopulationCard;
 use App\Plugin\CyberpunkTCG\Deck\Analysis\CyberpunkUnreadableDeck;
 use App\Plugin\CyberpunkTCG\Deck\Analysis\CyberpunkUnreadableDeckReason;
@@ -47,8 +46,9 @@ final class CyberpunkDeckPopulationBuilderTest extends KernelTestCase
             self::markTestSkipped('The Cyberpunk corpus is not in the test database (make db-test).');
         }
         $this->game = $game;
-        // no consumer injects it yet (3.1 will): the container removes an unused service, so it is built here
-        $this->builder = new CyberpunkDeckPopulationBuilder(new CyberpunkPopulationAsts(\dirname(__DIR__, 5)));
+        $builder = static::getContainer()->get(CyberpunkDeckPopulationBuilder::class);
+        \assert($builder instanceof CyberpunkDeckPopulationBuilder);
+        $this->builder = $builder;
     }
 
     public function testTheEightListsEachHaveThreeLegendsApartAndTheirWholeMainDeck(): void

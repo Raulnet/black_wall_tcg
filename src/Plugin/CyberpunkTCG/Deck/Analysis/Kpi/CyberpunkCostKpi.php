@@ -13,7 +13,8 @@ use App\Plugin\CyberpunkTCG\Deck\Analysis\CyberpunkTurn;
  *
  * - `budget_by_turn` — the two €$ tables side by side, Legends kept and one Legend gone to the field
  *   ({@see CyberpunkBudgetTables}, ADR 0580 to 0583);
- * - `cost_curve` — the main deck's copies by printed cost (3.11.1), their mean, the cards without a cost apart;
+ * - `cost_curve` — the main deck's copies by printed cost (3.11.1), keyed `cost:N` ascending, their mean, the cards
+ *   without a cost apart;
  * - `playability` — per seat and turn, under the Legends-kept ceiling: `spend_all`, P(some of the 6 + T cards seen
  *   have printed costs summing to exactly the ceiling), and `curve_top`, E(the highest printed cost at most the
  *   ceiling among them) — exact, by {@see CyberpunkCostWalk}.
@@ -77,11 +78,8 @@ final readonly class CyberpunkCostKpi
             }
             $copies[$card->cost] = ($copies[$card->cost] ?? 0) + $card->copies;
         }
-        ksort($copies);
-        $rows = [];
         $total = 0;
         foreach ($copies as $cost => $count) {
-            $rows[] = ['cost' => $cost, 'copies' => $count];
             $total += $cost * $count;
         }
         $costed = array_sum($copies);
@@ -91,7 +89,7 @@ final readonly class CyberpunkCostKpi
             'assumptions' => ['adr-0592'],
             'modified_costs_applied' => false,
             'main_size' => $population->mainSize(),
-            'by_cost' => $rows,
+            'by_cost' => CyberpunkKpiTable::keyed('cost', $copies),
             'without_cost' => $without,
             'average_cost' => 0 === $costed ? null : CyberpunkKpiTable::round($total / $costed),
         ];

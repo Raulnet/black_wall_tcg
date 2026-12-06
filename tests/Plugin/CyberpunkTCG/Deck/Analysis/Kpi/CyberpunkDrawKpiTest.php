@@ -6,6 +6,7 @@ namespace App\Tests\Plugin\CyberpunkTCG\Deck\Analysis\Kpi;
 
 use App\Plugin\CyberpunkTCG\Deck\Analysis\CyberpunkDeckPopulation;
 use App\Plugin\CyberpunkTCG\Deck\Analysis\Kpi\CyberpunkDrawKpi;
+use App\Tests\Plugin\CyberpunkTCG\Deck\TrackedCorpus;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -145,6 +146,28 @@ final class CyberpunkDrawKpiTest extends TestCase
         $seen = (new CyberpunkDrawKpi())->seenByTurn(PopulationOf::lines([[3, 'Unit', false], [2, 'Gear', true]]));
 
         self::assertSame(1.0, $seen['by_copies'][1]['by_seat']['first']['by_turn'][1], 'five cards, all of them seen');
+    }
+
+    /**
+     * Every rule the Draw payloads cite is read in the rulebook, the family's own with a fragment of its text; 7.9.1 and
+     * 8.6.4 are the turn model's, read by `CyberpunkTurnModelTest`.
+     */
+    public function testEveryCitedRuleIsInTheRulebook(): void
+    {
+        $corpus = new TrackedCorpus();
+
+        foreach ((new CyberpunkDrawKpi())->payloads(self::deck()) as $id => $payload) {
+            foreach ($payload['rules'] as $number) {
+                self::assertNotNull($corpus->rule($number), \sprintf('%s cites %s', $id, $number));
+            }
+        }
+        self::assertStringContainsString('draw a card from an empty deck', (string) $corpus->rule('1.14'));
+        self::assertStringContainsString('more cards than remain', (string) $corpus->rule('1.14.1'));
+        self::assertStringContainsString('three (3) copies', (string) $corpus->rule('7.3.3'));
+        self::assertStringContainsString('one (1) opportunity to mulligan', (string) $corpus->rule('7.9.2'));
+        self::assertStringContainsString('use your mulligan', (string) $corpus->rule('7.9.3'));
+        self::assertStringContainsString('new opening hand', (string) $corpus->rule('7.9.3.3'));
+        self::assertStringContainsString('you lose immediately', (string) $corpus->rule('8.6.4.1'));
     }
 
     private static function deck(): CyberpunkDeckPopulation

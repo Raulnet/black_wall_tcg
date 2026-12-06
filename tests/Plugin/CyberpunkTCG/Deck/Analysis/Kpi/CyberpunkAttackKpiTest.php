@@ -77,7 +77,7 @@ final class CyberpunkAttackKpiTest extends TestCase
         $steal = $kpi->stealPower(self::deck());
         $reactions = $kpi->reactions(self::deck());
 
-        self::assertSame([['steals' => 1, 'copies' => 2], ['steals' => 2, 'copies' => 4]], $steal['by_steals']);
+        self::assertSame(['steals:1' => 2, 'steals:2' => 4], $steal['by_steals']);
         self::assertSame(4, $steal['two_or_more']['copies']);
         self::assertSame(3, $reactions['quick']['copies']);
         self::assertSame(0, $reactions['blocker']['copies']);

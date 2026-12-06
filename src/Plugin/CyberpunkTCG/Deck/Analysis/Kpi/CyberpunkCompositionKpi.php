@@ -163,13 +163,13 @@ final readonly class CyberpunkCompositionKpi
     }
 
     /**
-     * The copies by a printed number, ascending, the cards that print none last (`null`) — a list of rows and not a
-     * map, so that a JSON reader never takes the numbers for a list's indexes.
+     * The copies by a printed number, keyed `{field}:N` ascending, the cards that print none last (`{field}:none`) —
+     * {@see CyberpunkKpiTable::keyed()}.
      *
      * @param list<CyberpunkPopulationCard> $cards
      * @param 'cost'|'power'                $field
      *
-     * @return list<array<string, int|null>>
+     * @return array<string, int|float>
      */
     private static function byValue(array $cards, string $field): array
     {
@@ -183,16 +183,8 @@ final readonly class CyberpunkCompositionKpi
             }
             $copies[$value] = ($copies[$value] ?? 0) + $card->copies;
         }
-        ksort($copies);
-        $rows = [];
-        foreach ($copies as $value => $count) {
-            $rows[] = [$field => $value, 'copies' => $count];
-        }
-        if ($none > 0) {
-            $rows[] = [$field => null, 'copies' => $none];
-        }
 
-        return $rows;
+        return CyberpunkKpiTable::keyed($field, $copies, $none);
     }
 
     /** @param array<CyberpunkPopulationCard> $cards */

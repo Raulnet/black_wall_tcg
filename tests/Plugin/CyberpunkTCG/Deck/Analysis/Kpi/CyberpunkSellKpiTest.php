@@ -11,6 +11,7 @@ use App\Plugin\CyberpunkTCG\Deck\Analysis\CyberpunkTurnModel;
 use App\Plugin\CyberpunkTCG\Deck\Analysis\Kpi\CyberpunkKpiTable;
 use App\Plugin\CyberpunkTCG\Deck\Analysis\Kpi\CyberpunkSellCurve;
 use App\Plugin\CyberpunkTCG\Deck\Analysis\Kpi\CyberpunkSellKpi;
+use App\Tests\Plugin\CyberpunkTCG\Deck\TrackedCorpus;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -115,6 +116,22 @@ final class CyberpunkSellKpiTest extends TestCase
     public function testAProbabilityIsRoundedToSixDecimals(): void
     {
         self::assertSame(0.333333, CyberpunkKpiTable::round(1 / 3));
+    }
+
+    /**
+     * Every rule the Sell payloads cite is read in the rulebook; 3.12.1 is the family's own, 7.9.1, 8.6.4, 8.11.1 and
+     * 11.12.1.1 are the turn model's, read by `CyberpunkTurnModelTest`.
+     */
+    public function testEveryCitedRuleIsInTheRulebook(): void
+    {
+        $corpus = new TrackedCorpus();
+
+        foreach ((new CyberpunkSellKpi())->payloads(self::deck(20, 8)) as $id => $payload) {
+            foreach ($payload['rules'] as $number) {
+                self::assertNotNull($corpus->rule($number), \sprintf('%s cites %s', $id, $number));
+            }
+        }
+        self::assertStringContainsString('you may sell it as an action', (string) $corpus->rule('3.12.1'));
     }
 
     /** A main deck of `$size` cards, `$sellTag` of them printing a Sell Tag, in lines of one copy. */

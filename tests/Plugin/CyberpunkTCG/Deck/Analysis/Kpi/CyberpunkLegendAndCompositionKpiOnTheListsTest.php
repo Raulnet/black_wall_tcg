@@ -97,12 +97,16 @@ final class CyberpunkLegendAndCompositionKpiOnTheListsTest extends KernelTestCas
         self::assertSame(40, $payload['main_size']);
         self::assertSame(['Legend' => 0, 'Unit' => 15, 'Gear' => 12, 'Program' => 13], $payload['by_type']);
         self::assertSame(['Red' => 0, 'Green' => 26, 'Blue' => 0, 'Yellow' => 14], $payload['by_color']);
-        self::assertSame([1 => 12, 2 => 11, 3 => 8, 4 => 2, 5 => 5, 7 => 2], self::rows($payload['by_cost'], 'cost'));
+        self::assertSame(
+            ['cost:1' => 12, 'cost:2' => 11, 'cost:3' => 8, 'cost:4' => 2, 'cost:5' => 5, 'cost:7' => 2],
+            $payload['by_cost'],
+        );
         self::assertSame(['with' => 25, 'without' => 15], $payload['by_sell_tag']);
         // every card that prints a power: the survey's Units (2:6 4:2 7:2 8:5) and the twelve Gears (0:3 1:3 2:6)
         self::assertSame(
-            [0 => 3, 1 => 3, 2 => 12, 4 => 2, 7 => 2, 8 => 5, -1 => 13],
-            self::rows($payload['by_power'], 'power'),
+            ['power:0' => 3, 'power:1' => 3, 'power:2' => 12, 'power:4' => 2, 'power:7' => 2, 'power:8' => 5,
+                'power:none' => 13],
+            $payload['by_power'],
         );
     }
 
@@ -146,21 +150,6 @@ final class CyberpunkLegendAndCompositionKpiOnTheListsTest extends KernelTestCas
     private static function composition(): CyberpunkCompositionKpi
     {
         return new CyberpunkCompositionKpi(new CyberpunkRamLimits());
-    }
-
-    /**
-     * @param list<array<string, int|null>> $rows
-     *
-     * @return array<int, int> value => copies, a card printing no value under -1
-     */
-    private static function rows(array $rows, string $field): array
-    {
-        $copies = [];
-        foreach ($rows as $row) {
-            $copies[$row[$field] ?? -1] = (int) $row['copies'];
-        }
-
-        return $copies;
     }
 
     /**

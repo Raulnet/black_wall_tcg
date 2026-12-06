@@ -49,6 +49,29 @@ final class CyberpunkGigKpiOnTheListsTest extends KernelTestCase
         self::assertSame(0.0, $eight[0]['dice_probability']['ascending']['by_turn'][2]);
     }
 
+    /**
+     * gig control's `gig_changes`, main deck: `adjust` Zetatech Faceplate and Afterparty at Lizzie's (3 each), `set`
+     * Peace Offering (3), `swap` MaxTac AV (3): any change 12 copies, turn 1 1 − C(28, 7) / C(40, 7)
+     * = 1 − 1 184 040 / 18 643 560 = 0.936491; `adjust` alone 6 copies, turn 3 (9 cards seen)
+     * 1 − C(34, 9) / C(40, 9) = 1 − 52 451 256 / 273 438 880 = 0.808179.
+     */
+    public function testGigControlHasSeenAGigChange(): void
+    {
+        $changes = (new CyberpunkGigKpi())->gigChanges($this->population('gig control'));
+
+        self::assertSame(12, $changes['any']['copies']);
+        self::assertEqualsWithDelta(
+            1 - 1184040 / 18643560,
+            $changes['any']['probability']['first']['by_turn'][1],
+            0.000001,
+        );
+        self::assertEqualsWithDelta(
+            1 - 52451256 / 273438880,
+            $changes['by_genre']['adjust']['probability']['second']['by_turn'][3],
+            0.000001,
+        );
+    }
+
     public function testEveryRuleTheGigKpisCiteIsInTheRulebook(): void
     {
         $payloads = (new CyberpunkGigKpi())->payloads($this->population('Relic Smasher'));

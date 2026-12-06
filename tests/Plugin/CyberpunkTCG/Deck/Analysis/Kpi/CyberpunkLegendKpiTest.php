@@ -56,12 +56,10 @@ final class CyberpunkLegendKpiTest extends TestCase
     {
         $payload = (new CyberpunkLegendKpi())->legendProfile(self::population([]));
 
-        self::assertSame([
-            ['calls' => 0, 'probability' => 0.0],
-            ['calls' => 1, 'probability' => 0.333333],
-            ['calls' => 2, 'probability' => 0.666667],
-            ['calls' => 3, 'probability' => 1.0],
-        ], $payload['face_up_after_calls']);
+        self::assertSame(
+            ['calls:0' => 0.0, 'calls:1' => 0.333333, 'calls:2' => 0.666667, 'calls:3' => 1.0],
+            $payload['face_up_after_calls'],
+        );
     }
 
     public function testACardOfTheLegendsSectionThatIsNoLegendIsNotProfiled(): void

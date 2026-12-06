@@ -77,14 +77,14 @@ final readonly class CyberpunkLegendKpi
         ];
     }
 
-    /** @return list<array{calls: int, probability: float}> */
+    /** @return array<string, int|float> `calls:k` => the probability, k from 0 to 3 */
     private static function faceUpAfterCalls(): array
     {
-        $rows = [];
+        $byCalls = [];
         for ($calls = 0; $calls <= self::LEGENDS; ++$calls) {
-            $rows[] = ['calls' => $calls, 'probability' => CyberpunkKpiTable::round($calls / self::LEGENDS)];
+            $byCalls[$calls] = CyberpunkKpiTable::round($calls / self::LEGENDS);
         }
 
-        return $rows;
+        return CyberpunkKpiTable::keyed('calls', $byCalls);
     }
 }

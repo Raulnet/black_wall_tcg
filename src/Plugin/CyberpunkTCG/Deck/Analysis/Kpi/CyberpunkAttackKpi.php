@@ -89,18 +89,13 @@ final readonly class CyberpunkAttackKpi
             $steals = self::steals($card->power);
             $bySteals[$steals] = ($bySteals[$steals] ?? 0) + $card->copies;
         }
-        ksort($bySteals);
-        $rows = [];
-        foreach ($bySteals as $steals => $copies) {
-            $rows[] = ['steals' => $steals, 'copies' => $copies];
-        }
 
         return [
             'rules' => ['3.17.2', '9.20.1', '9.20.1.1', '9.20.1.2'],
             'assumptions' => ['adr-0593'],
             'printed_power_only' => true,
             'population' => $population->mainSize(),
-            'by_steals' => $rows,
+            'by_steals' => CyberpunkKpiTable::keyed('steals', $bySteals),
             'no_power' => $noPower,
             'two_or_more' => $this->rows->row(
                 $population,

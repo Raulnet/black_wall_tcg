@@ -1,8 +1,8 @@
 {
     "schemaVersion": "1.0",
     "game": "cyberpunk_tcg",
-    "algorithmVersion": "1.0+cardast-1.5",
-    "generatedAt": "2026-12-06T11:13:24+00:00",
+    "algorithmVersion": "1.1+cardast-1.5",
+    "generatedAt": "2026-12-06T11:25:09+00:00",
     "corpus": {
         "deckCount": 8,
         "provenance": "8 liste(s) mesurée(s) sur 8 en base (8 importée(s), 0 construite(s) dans l’application). Échantillon de construction, pas un échantillon de méta : les quantiles décrivent ces listes-là.",
@@ -2895,6 +2895,360 @@
                 42
             ]
         },
+        "composition.by_cost.cost:1": {
+            "count": 8,
+            "undefined": 0,
+            "min": 3,
+            "q1": 5,
+            "median": 6,
+            "q3": 9,
+            "max": 12,
+            "values": [
+                3,
+                5,
+                6,
+                6,
+                8,
+                9,
+                12,
+                12
+            ]
+        },
+        "composition.by_cost.cost:2": {
+            "count": 8,
+            "undefined": 0,
+            "min": 6,
+            "q1": 6,
+            "median": 8,
+            "q3": 13,
+            "max": 16,
+            "values": [
+                6,
+                6,
+                7,
+                8,
+                11,
+                13,
+                14,
+                16
+            ]
+        },
+        "composition.by_cost.cost:3": {
+            "count": 8,
+            "undefined": 0,
+            "min": 2,
+            "q1": 5,
+            "median": 6,
+            "q3": 8,
+            "max": 10,
+            "values": [
+                2,
+                5,
+                6,
+                6,
+                7,
+                8,
+                9,
+                10
+            ]
+        },
+        "composition.by_cost.cost:4": {
+            "count": 8,
+            "undefined": 0,
+            "min": 2,
+            "q1": 4,
+            "median": 5,
+            "q3": 6,
+            "max": 9,
+            "values": [
+                2,
+                4,
+                4,
+                5,
+                5,
+                6,
+                6,
+                9
+            ]
+        },
+        "composition.by_cost.cost:5": {
+            "count": 8,
+            "undefined": 0,
+            "min": 2,
+            "q1": 3,
+            "median": 5,
+            "q3": 8,
+            "max": 11,
+            "values": [
+                2,
+                3,
+                4,
+                5,
+                5,
+                8,
+                9,
+                11
+            ]
+        },
+        "composition.by_cost.cost:6": {
+            "count": 7,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 4,
+            "q3": 6,
+            "max": 9,
+            "values": [
+                2,
+                2,
+                3,
+                4,
+                4,
+                6,
+                9
+            ]
+        },
+        "composition.by_cost.cost:7": {
+            "count": 3,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 3,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                2,
+                3,
+                4
+            ]
+        },
+        "composition.by_cost.cost:8": {
+            "count": 1,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 2,
+            "q3": 2,
+            "max": 2,
+            "values": [
+                2
+            ]
+        },
+        "composition.by_cost.cost:9": {
+            "count": 1,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 2,
+            "q3": 2,
+            "max": 2,
+            "values": [
+                2
+            ]
+        },
+        "composition.by_power.power:0": {
+            "count": 5,
+            "undefined": 0,
+            "min": 1,
+            "q1": 3,
+            "median": 6,
+            "q3": 6,
+            "max": 8,
+            "values": [
+                1,
+                3,
+                6,
+                6,
+                8
+            ]
+        },
+        "composition.by_power.power:1": {
+            "count": 4,
+            "undefined": 0,
+            "min": 1,
+            "q1": 1,
+            "median": 2,
+            "q3": 2,
+            "max": 3,
+            "values": [
+                1,
+                2,
+                2,
+                3
+            ]
+        },
+        "composition.by_power.power:10": {
+            "count": 2,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 2,
+            "q3": 3,
+            "max": 3,
+            "values": [
+                2,
+                3
+            ]
+        },
+        "composition.by_power.power:15": {
+            "count": 1,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 2,
+            "q3": 2,
+            "max": 2,
+            "values": [
+                2
+            ]
+        },
+        "composition.by_power.power:2": {
+            "count": 8,
+            "undefined": 0,
+            "min": 5,
+            "q1": 6,
+            "median": 8,
+            "q3": 10,
+            "max": 12,
+            "values": [
+                5,
+                6,
+                8,
+                8,
+                9,
+                10,
+                11,
+                12
+            ]
+        },
+        "composition.by_power.power:3": {
+            "count": 5,
+            "undefined": 0,
+            "min": 2,
+            "q1": 3,
+            "median": 4,
+            "q3": 4,
+            "max": 7,
+            "values": [
+                2,
+                3,
+                4,
+                4,
+                7
+            ]
+        },
+        "composition.by_power.power:4": {
+            "count": 4,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 2,
+            "q3": 3,
+            "max": 4,
+            "values": [
+                2,
+                2,
+                3,
+                4
+            ]
+        },
+        "composition.by_power.power:5": {
+            "count": 5,
+            "undefined": 0,
+            "min": 1,
+            "q1": 2,
+            "median": 2,
+            "q3": 2,
+            "max": 3,
+            "values": [
+                1,
+                2,
+                2,
+                2,
+                3
+            ]
+        },
+        "composition.by_power.power:6": {
+            "count": 6,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 2,
+            "q3": 3,
+            "max": 4,
+            "values": [
+                2,
+                2,
+                2,
+                3,
+                3,
+                4
+            ]
+        },
+        "composition.by_power.power:7": {
+            "count": 3,
+            "undefined": 0,
+            "min": 1,
+            "q1": 1,
+            "median": 2,
+            "q3": 2,
+            "max": 2,
+            "values": [
+                1,
+                2,
+                2
+            ]
+        },
+        "composition.by_power.power:8": {
+            "count": 7,
+            "undefined": 0,
+            "min": 2,
+            "q1": 4,
+            "median": 5,
+            "q3": 5,
+            "max": 6,
+            "values": [
+                2,
+                4,
+                4,
+                5,
+                5,
+                5,
+                6
+            ]
+        },
+        "composition.by_power.power:9": {
+            "count": 2,
+            "undefined": 0,
+            "min": 3,
+            "q1": 3,
+            "median": 3,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                3,
+                4
+            ]
+        },
+        "composition.by_power.power:none": {
+            "count": 8,
+            "undefined": 0,
+            "min": 6,
+            "q1": 8,
+            "median": 13,
+            "q3": 16,
+            "max": 29,
+            "values": [
+                6,
+                8,
+                11,
+                13,
+                15,
+                16,
+                20,
+                29
+            ]
+        },
         "composition.by_sell_tag.with": {
             "count": 8,
             "undefined": 0,
@@ -4660,6 +5014,157 @@
                 3.571429,
                 3.625,
                 3.818182
+            ]
+        },
+        "cost_curve.by_cost.cost:1": {
+            "count": 8,
+            "undefined": 0,
+            "min": 3,
+            "q1": 5,
+            "median": 6,
+            "q3": 9,
+            "max": 12,
+            "values": [
+                3,
+                5,
+                6,
+                6,
+                8,
+                9,
+                12,
+                12
+            ]
+        },
+        "cost_curve.by_cost.cost:2": {
+            "count": 8,
+            "undefined": 0,
+            "min": 6,
+            "q1": 6,
+            "median": 8,
+            "q3": 13,
+            "max": 16,
+            "values": [
+                6,
+                6,
+                7,
+                8,
+                11,
+                13,
+                14,
+                16
+            ]
+        },
+        "cost_curve.by_cost.cost:3": {
+            "count": 8,
+            "undefined": 0,
+            "min": 2,
+            "q1": 5,
+            "median": 6,
+            "q3": 8,
+            "max": 10,
+            "values": [
+                2,
+                5,
+                6,
+                6,
+                7,
+                8,
+                9,
+                10
+            ]
+        },
+        "cost_curve.by_cost.cost:4": {
+            "count": 8,
+            "undefined": 0,
+            "min": 2,
+            "q1": 4,
+            "median": 5,
+            "q3": 6,
+            "max": 9,
+            "values": [
+                2,
+                4,
+                4,
+                5,
+                5,
+                6,
+                6,
+                9
+            ]
+        },
+        "cost_curve.by_cost.cost:5": {
+            "count": 8,
+            "undefined": 0,
+            "min": 2,
+            "q1": 3,
+            "median": 5,
+            "q3": 8,
+            "max": 11,
+            "values": [
+                2,
+                3,
+                4,
+                5,
+                5,
+                8,
+                9,
+                11
+            ]
+        },
+        "cost_curve.by_cost.cost:6": {
+            "count": 7,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 4,
+            "q3": 6,
+            "max": 9,
+            "values": [
+                2,
+                2,
+                3,
+                4,
+                4,
+                6,
+                9
+            ]
+        },
+        "cost_curve.by_cost.cost:7": {
+            "count": 3,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 3,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                2,
+                3,
+                4
+            ]
+        },
+        "cost_curve.by_cost.cost:8": {
+            "count": 1,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 2,
+            "q3": 2,
+            "max": 2,
+            "values": [
+                2
+            ]
+        },
+        "cost_curve.by_cost.cost:9": {
+            "count": 1,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 2,
+            "q3": 2,
+            "max": 2,
+            "values": [
+                2
             ]
         },
         "cost_curve.main_size": {
@@ -19057,6 +19562,82 @@
                 2
             ]
         },
+        "legend_profile.face_up_after_calls.calls:0": {
+            "count": 8,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        "legend_profile.face_up_after_calls.calls:1": {
+            "count": 8,
+            "undefined": 0,
+            "min": 0.333333,
+            "q1": 0.333333,
+            "median": 0.333333,
+            "q3": 0.333333,
+            "max": 0.333333,
+            "values": [
+                0.333333,
+                0.333333,
+                0.333333,
+                0.333333,
+                0.333333,
+                0.333333,
+                0.333333,
+                0.333333
+            ]
+        },
+        "legend_profile.face_up_after_calls.calls:2": {
+            "count": 8,
+            "undefined": 0,
+            "min": 0.666667,
+            "q1": 0.666667,
+            "median": 0.666667,
+            "q3": 0.666667,
+            "max": 0.666667,
+            "values": [
+                0.666667,
+                0.666667,
+                0.666667,
+                0.666667,
+                0.666667,
+                0.666667,
+                0.666667,
+                0.666667
+            ]
+        },
+        "legend_profile.face_up_after_calls.calls:3": {
+            "count": 8,
+            "undefined": 0,
+            "min": 1,
+            "q1": 1,
+            "median": 1,
+            "q3": 1,
+            "max": 1,
+            "values": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+            ]
+        },
         "mulligan_gain.by_type.Gear.copies": {
             "count": 7,
             "undefined": 0,
@@ -23022,6 +23603,54 @@
                 26,
                 26,
                 29
+            ]
+        },
+        "steal_power.by_steals.steals:0": {
+            "count": 4,
+            "undefined": 0,
+            "min": 1,
+            "q1": 1,
+            "median": 3,
+            "q3": 3,
+            "max": 5,
+            "values": [
+                1,
+                3,
+                3,
+                5
+            ]
+        },
+        "steal_power.by_steals.steals:1": {
+            "count": 8,
+            "undefined": 0,
+            "min": 11,
+            "q1": 11,
+            "median": 13,
+            "q3": 13,
+            "max": 17,
+            "values": [
+                11,
+                11,
+                12,
+                13,
+                13,
+                13,
+                15,
+                17
+            ]
+        },
+        "steal_power.by_steals.steals:2": {
+            "count": 3,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 2,
+            "q3": 3,
+            "max": 3,
+            "values": [
+                2,
+                2,
+                3
             ]
         },
         "steal_power.no_power": {

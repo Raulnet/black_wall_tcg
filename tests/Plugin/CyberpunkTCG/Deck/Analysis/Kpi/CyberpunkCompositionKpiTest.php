@@ -63,12 +63,12 @@ final class CyberpunkCompositionKpiTest extends TestCase
         self::assertSame(['Legend' => 1, 'Unit' => 5, 'Gear' => 0, 'Program' => 3], $payload['by_type']);
         self::assertSame(['Red' => 7, 'Green' => 0, 'Blue' => 2, 'Yellow' => 0], $payload['by_color']);
         self::assertSame(
-            [['cost' => 1, 'copies' => 3], ['cost' => 2, 'copies' => 5], ['cost' => null, 'copies' => 1]],
+            ['cost:1' => 3, 'cost:2' => 5, 'cost:none' => 1],
             $payload['by_cost'],
         );
         self::assertSame(['with' => 4, 'without' => 5], $payload['by_sell_tag']);
         self::assertSame(
-            [['power' => 0, 'copies' => 2], ['power' => 8, 'copies' => 3], ['power' => null, 'copies' => 4]],
+            ['power:0' => 2, 'power:8' => 3, 'power:none' => 4],
             $payload['by_power'],
         );
         self::assertSame(['adr-0592'], $payload['assumptions']);
@@ -88,7 +88,7 @@ final class CyberpunkCompositionKpiTest extends TestCase
             array_keys($payloads),
         );
         self::assertSame($payloads, json_decode((string) json_encode($payloads, \JSON_PRESERVE_ZERO_FRACTION), true));
-        self::assertSame([['cost' => 0, 'copies' => 3]], $payloads[CyberpunkCompositionKpi::COMPOSITION]['by_cost']);
+        self::assertSame(['cost:0' => 3], $payloads[CyberpunkCompositionKpi::COMPOSITION]['by_cost']);
     }
 
     public function testTheLegalityIsTheChecklistCopiedLineByLineWithItsRule(): void

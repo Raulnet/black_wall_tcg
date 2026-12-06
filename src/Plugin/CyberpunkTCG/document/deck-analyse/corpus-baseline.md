@@ -32,13 +32,15 @@ le fichier nomme les decks mesurés (`corpus.decks`).
   comme les tables clefées par un nom fermé : type de carte (`opening_hand.by_type.Unit`), couleur
   (`composition.by_color.Green`, `ram_profile.colors.Red.margin`), verbe, mot-clef et groupe d'effets des
   dictionnaires, genre de changement de Gig, nombre d'exemplaires (`redundancy.by_copies.3`).
-- **Les tables à lignes ne le sont pas** : `cost_curve.by_cost`, `composition.by_cost`, `composition.by_power`,
-  `steal_power.by_steals` et `legend_profile.face_up_after_calls` sont des listes de lignes `{cost, copies}`,
-  `{power, copies}`… (fiches 2.5, 2.6, 2.7) ; la règle 3 n'y voit que des positions. La courbe de coût d'un deck ne se
-  situe donc que par `cost_curve.average_cost` et `without_cost`.
+- **Les tables par valeur imprimée sont clefées `{champ}:{valeur}`**, la valeur croissante, puis `{champ}:none` pour
+  les cartes qui n'en impriment pas : `cost_curve.by_cost.cost:2`, `composition.by_cost.cost:5`,
+  `composition.by_power.power:none`, `steal_power.by_steals.steals:2`, `legend_profile.face_up_after_calls.calls:1`.
+  La courbe de coût d'un deck se situe ainsi coût par coût, à côté de `average_cost` et `without_cost`.
 - **Un chemin partiel** se lit avec son effectif (`of`), jamais avec les huit du corpus : la table « une Legend partie
   au field » (`budget_by_turn.legend_gone`) n'existe que pour les decks dont une Legend a un coût, et elle vaut `null`
-  pour les autres ; `opening_hand.by_type.Gear` et `mulligan_gain.by_type.Gear` manquent au deck sans Gear.
+  pour les autres ; `opening_hand.by_type.Gear` et `mulligan_gain.by_type.Gear` manquent au deck sans Gear ; une
+  table par valeur imprimée ne porte que les valeurs que le deck imprime, si bien que `cost_curve.by_cost.cost:9`
+  situe un deck parmi ceux qui jouent une carte de coût 9 et que son absence vaut zéro exemplaire.
 
 <a id="ce-que-huit-decks-disent"></a>
 ## Ce que huit decks permettent de dire

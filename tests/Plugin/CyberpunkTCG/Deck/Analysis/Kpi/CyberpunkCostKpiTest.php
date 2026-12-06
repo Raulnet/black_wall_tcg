@@ -9,6 +9,7 @@ use App\Plugin\CyberpunkTCG\Deck\Analysis\CyberpunkDeckPopulation;
 use App\Plugin\CyberpunkTCG\Deck\Analysis\CyberpunkPopulationCard;
 use App\Plugin\CyberpunkTCG\Deck\Analysis\Kpi\CyberpunkCostKpi;
 use App\Plugin\CyberpunkTCG\Deck\Analysis\Kpi\CyberpunkKpiTable;
+use App\Tests\Plugin\CyberpunkTCG\Deck\TrackedCorpus;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -106,7 +107,7 @@ final class CyberpunkCostKpiTest extends TestCase
 
         self::assertSame(20, $curve['main_size']);
         self::assertSame(
-            [['cost' => 1, 'copies' => 10], ['cost' => 2, 'copies' => 5], ['cost' => 4, 'copies' => 3]],
+            ['cost:1' => 10, 'cost:2' => 5, 'cost:4' => 3],
             $curve['by_cost'],
         );
         self::assertSame(2, $curve['without_cost']);
@@ -160,6 +161,27 @@ final class CyberpunkCostKpiTest extends TestCase
 
         self::assertSame(array_fill(1, 10, 0.0), $playability['spend_all']['by_seat']['first']['by_turn']);
         self::assertSame(array_fill(1, 10, 0.0), $playability['curve_top']['by_seat']['second']['by_turn']);
+    }
+
+    /**
+     * Every rule the €$ and cost payloads cite is read in the rulebook, the family's own with a fragment of its text;
+     * 5.7.2, 7.7.4, 7.9.1, 8.6.3, 8.6.4, 8.11.1 and 11.12.1.1 are the turn model's, read by `CyberpunkTurnModelTest`.
+     */
+    public function testEveryCitedRuleIsInTheRulebook(): void
+    {
+        $corpus = new TrackedCorpus();
+
+        foreach ((new CyberpunkCostKpi())->payloads(self::deck([5, null, null], [[40, 1]])) as $id => $payload) {
+            foreach ($payload['rules'] as $number) {
+                self::assertNotNull($corpus->rule($number), \sprintf('%s cites %s', $id, $number));
+            }
+        }
+        self::assertStringContainsString('number of (€$) you must pay', (string) $corpus->rule('3.11.1'));
+        self::assertStringContainsString('do not alter cost value', (string) $corpus->rule('3.11.1.2'));
+        self::assertStringContainsString('cost, represented by', (string) $corpus->rule('3.11.2'));
+        self::assertStringContainsString('by paying its cost', (string) $corpus->rule('4.5'));
+        self::assertStringContainsString('cannot be played to the field', (string) $corpus->rule('4.5.3'));
+        self::assertStringContainsString('equal to a cost', (string) $corpus->rule('11.11.1'));
     }
 
     /**

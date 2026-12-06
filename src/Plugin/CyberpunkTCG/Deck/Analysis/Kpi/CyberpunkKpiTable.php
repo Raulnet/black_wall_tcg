@@ -31,6 +31,33 @@ final readonly class CyberpunkKpiTable
     }
 
     /**
+     * A table keyed by a closed name, `{field}:{value}` (`cost:2`, `power:0`, `steals:1`, `calls:3`), the values
+     * ascending, then `{field}:none` for the cards that print no value — present only when there are some.
+     *
+     * A key and not a row `{cost: 2, copies: 9}`: a row is a position in a list, which the corpus baseline does not
+     * open (`docs/DECK_ANALYSE.md#ligne-de-base`, rule 3), whereas a named key situates a deck by the same question
+     * in every deck. The `{field}:` prefix keeps the key a string, so a JSON reader never takes the numbers for a
+     * list's indexes.
+     *
+     * @param array<int, int|float> $byValue value => its count
+     *
+     * @return array<string, int|float>
+     */
+    public static function keyed(string $field, array $byValue, int $none = 0): array
+    {
+        ksort($byValue);
+        $table = [];
+        foreach ($byValue as $value => $count) {
+            $table[$field.':'.$value] = $count;
+        }
+        if ($none > 0) {
+            $table[$field.':none'] = $none;
+        }
+
+        return $table;
+    }
+
+    /**
      * The table of both seats, each turn's value given by `$value` from that turn of the model.
      *
      * @param callable(CyberpunkTurn): (int|float) $value
