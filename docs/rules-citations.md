@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 986 |
 | Fichiers citants | 1 798 |
 | Citations vers un numéro **inexistant** | 2 957 |
-| Candidats que la grammaire ne classe pas | 19 591 |
+| Candidats que la grammaire ne classe pas | 19 599 |
 
 ## Par racine
 
@@ -34,13 +34,13 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 41 068 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 16 689 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| carte | 41 082 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 16 737 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
 | millier | 12 233 | un séparateur de milliers (« 1 072 cartes ») |
 | pas-un-numero-du-reglement | 8 949 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 7 491 | une date `AAAA-MM-JJ` |
+| date | 7 495 | une date `AAAA-MM-JJ` |
 | unite | 384 | une unité collée (`px`, `ms`, `Mo`…) |
-| code-http | 136 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
+| code-http | 138 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 99 | un pourcentage |
 | url | 50 | une adresse |
 | flottant | 2 | un flottant PHP (`200.0`) — aucune règle ne porte un segment `0` |
@@ -5041,11 +5041,11 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | Nombre | Occurrences | Un exemple |
 |---|---|---|
 | 155 | 332 | `docs/tasks/journal-plans-24-a-34.md` — ## Plan 25 — CADRÉ le 2026-09-24 (commit du cadrage sur main) : la… |
+| 422 | 259 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 429 | 257 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
-| 422 | 255 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 150 | 252 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
 | 108 | 248 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
-| 200 | 232 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
+| 200 | 233 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
 | 117 | 226 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
 | 154 | 224 | `docs/adr/0507-quatre-reponses-sur-le-corpus-cyberpunk-spend-nom-francais-absent-rarete-sets-beta.md` — La… |
 | 100 | 219 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
@@ -5074,10 +5074,10 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 426 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 428 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 428 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 435 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 435 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 435 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 437 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
+| 428 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 430 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 430 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 437 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 437 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 437 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 439 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
