@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**567 ADR.**
+**568 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -573,3 +573,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0628](0628-l-analyse-d-un-deck-cyberpunk-suit-le-design-depose-fiche-du-deck-et-tiroir-du-constructeur.md) | 2026-12-06 | acceptée | L'analyse d'un deck Cyberpunk suit le design déposé : fiche du deck et tiroir du constructeur |
 | [0629](0629-sur-la-fiche-d-un-deck-cyberpunk-l-analyse-s-affiche-dans-la-page-comme-le-design.md) | 2026-12-06 | acceptée | Sur la fiche d'un deck Cyberpunk, l'analyse s'affiche dans la page, comme le design |
 | [0630](0630-la-colonne-de-la-fiche-d-un-deck-cyberpunk-montre-des-chiffres-comme-le-design.md) | 2026-12-06 | acceptée | La colonne de la fiche d'un deck Cyberpunk montre des chiffres, comme le design |
+| [0631](0631-one-piece-attend-son-propre-design-pour-l-analyse-sur-la-fiche-du-deck.md) | 2026-12-06 | acceptée | One Piece attend son propre design pour l'analyse sur la fiche du deck |
