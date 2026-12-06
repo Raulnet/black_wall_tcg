@@ -149,6 +149,7 @@ final class DeckController extends AbstractController
         CardCatalogService $catalogs,
         CurrentGame $currentGame,
         RiftboundKpiPage $page,
+        DeckBuilderService $builders,
     ): Response {
         $sections = $deckCardRepository->findByDeckGroupedBySection($deck);
         // `null` quand le jeu n'a pas de fournisseur : la page dit « ce jeu ne sait pas juger »,
@@ -176,6 +177,9 @@ final class DeckController extends AbstractController
             // plugin le perd (`CardController::renderCatalog()`), et « Browse this deck's cards » y montrerait
             // tout le corpus. Aucun contrat ne dit encore qu'un catalogue le lit (one-piece E2/5.1).
             'browsable' => $deck->getGame() !== null && $catalogs->catalog($deck->getGame()) === null,
+            // « Edit » suit la règle du lien « Build » de la liste, par le jeu du deck : un jeu sans constructeur
+            // n'offre pas de lien vers un 404 (ADR 0623). Un deck importé s'y ouvre en lecture seule.
+            'editable' => $this->hasBuilder($deck->getGame(), $builders),
             'view' => in_array($view, self::VIEWS, true) ? $view : self::VIEWS[0],
         ]);
     }

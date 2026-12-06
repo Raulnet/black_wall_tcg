@@ -71,7 +71,11 @@ final class DeckOnePiecePagesTest extends WebTestCase
         self::assertStringNotContainsString('Browse', $crawler->filter('.rb-deckhead__actions')->text());
         self::assertStringContainsString('No analysis for this game', $crawler->filter('.rb-deck-aside')->text());
         self::assertStringNotContainsString('Never analysed', $crawler->filter('.rb-deck-aside')->text());
-        self::assertCount(0, $crawler->filter('a[href$="/build"], a[href$="/analyse"]'));
+        self::assertCount(0, $crawler->filter('a[href$="/analyse"]'));
+        // Its game has a builder: the only `/build` link is « Edit » (ecrans E2/5.1, ADR 0623).
+        $build = $crawler->filter('a[href$="/build"]');
+        self::assertCount(1, $build);
+        self::assertSame('Edit', trim($build->text()));
     }
 
     /**

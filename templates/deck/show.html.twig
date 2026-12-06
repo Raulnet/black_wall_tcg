@@ -80,6 +80,15 @@
                     celle du lien d'un set sur la fiche d'un jeu — un critère pré-sélectionné
                     dans une URL, sans une ligne de JS.
                 #}
+                {#
+                    « Edit » ouvre le constructeur du deck quand son jeu en a un — la règle du lien « Build » de la
+                    liste (ADR 0623). Un deck importé s'y ouvre en lecture seule : c'est l'écriture qui est refusée.
+                #}
+                {% if editable %}
+                <a class="btn btn-secondary" href="{{ path('app_deck_build', { id: deck.id }) }}">
+                    Edit
+                </a>
+                {% endif %}
                 {% if browsable %}
                 <a class="btn btn-secondary"
                    href="{{ path('app_card_index', { game: game.id, deck: deck.id }) }}">

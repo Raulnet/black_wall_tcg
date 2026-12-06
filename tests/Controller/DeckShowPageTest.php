@@ -151,6 +151,52 @@ final class DeckShowPageTest extends WebTestCase
         self::assertStringContainsString('Legality not checked', $crawler->filter('.rb-deck-aside')->text());
     }
 
+    /**
+     * « Edit » mène au constructeur du deck quand son jeu en a un (ecrans E2/5.1, ADR 0623) — ici Riftbound, le
+     * constructeur par défaut —, et un deck importé s'y ouvre : l'écran se rend, c'est l'écriture qui est refusée.
+     */
+    public function test_the_edit_button_opens_the_builder_of_a_game_that_has_one(): void
+    {
+        $client = static::createClient();
+        $deckId = $this->deckOfOneCard();
+
+        $crawler = $client->request('GET', sprintf('/decks/%d', $deckId));
+        self::assertResponseIsSuccessful();
+
+        $edit = $crawler->filter('.rb-deckhead__actions a')->reduce(
+            static fn ($node): bool => trim($node->text()) === 'Edit',
+        );
+        self::assertCount(1, $edit);
+        self::assertSame(sprintf('/decks/%d/build', $deckId), $edit->attr('href'));
+
+        $client->request('GET', (string) $edit->attr('href'));
+        self::assertResponseIsSuccessful();
+    }
+
+    /** Un jeu sans constructeur n'a pas de bouton « Edit » : le lien ne mènerait qu'à un 404 (ADR 0623). */
+    public function test_a_game_without_builder_has_no_edit_button(): void
+    {
+        $client = static::createClient();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        \assert($entityManager instanceof EntityManagerInterface);
+
+        $game = (new Game())->setName('Jeu sans constructeur')->setSlug('sans-constructeur-' . uniqid());
+        $entityManager->persist($game);
+        $this->game = $game;
+        $deck = (new Deck())->setName('E2 5.1 deck sans constructeur')->setGame($game)->setImported(true);
+        $entityManager->persist($deck);
+        $entityManager->flush();
+        $this->deckId = (int) $deck->getId();
+
+        $crawler = $client->request('GET', sprintf('/decks/%d', $this->deckId));
+        self::assertResponseIsSuccessful();
+
+        self::assertStringNotContainsString('Edit', $crawler->filter('.rb-deckhead__actions')->text());
+        self::assertCount(0, $crawler->filter('a[href$="/build"]'));
+        $client->request('GET', sprintf('/decks/%d/build', $this->deckId));
+        self::assertResponseStatusCodeSame(404);
+    }
+
     private function deckOfOneCard(): int
     {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);

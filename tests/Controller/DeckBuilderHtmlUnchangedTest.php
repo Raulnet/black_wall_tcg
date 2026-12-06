@@ -28,11 +28,14 @@ final class DeckBuilderHtmlUnchangedTest extends WebTestCase
     /** Measured on `c96bf60b8` (the base of cyberpunk E4/5.2), the normalised page of an empty owned deck. */
     private const array EXPECTED = [
         'riftbound build' => '8f202ba2411076b9933c6cb37f2ae13fcd3a2f96c87ac1b784b7486ac729b09a',
-        'riftbound show' => 'f8b0bac17c3241ab57e3be9cb56eb091bf14fa753a5a9f64ca0b0bac88fcedde',
+        // Re-measured by ecrans E2/5.1 (ADR 0623): the page of a deck gained its « Edit » button
+        // (`f8b0bac1…` on `66a98979d`, before that task); the builder did not move.
+        'riftbound show' => '21e29fd943d278e956be52d8e3113bee56dcff2f9931eb822bca01628db56d0c',
         // Re-measured at the merge: one-piece E2/5.4, merged in between, gave this page its analysis drawer; then
         // one-piece E8/5.1 its tab bar and its panels (`d3cd6d11…` on `fe22c35f5`, before that task).
         'one_piece build' => '2d2291a413a872df0b470cf16cdce51f548c633875e66d6815ce58afc353466a',
-        'one_piece show' => '7b998037570724a3cebdfabfe6aeb30337dffa248e077b0a9bb5673715afdf8f',
+        // Re-measured by ecrans E2/5.1: the same « Edit » button (`7b998037…` on `66a98979d`, before that task).
+        'one_piece show' => '5a96197132a0b97c106bdc1863924cb99d3bbff20e3a0cf57157823f763eb095',
     ];
 
     private User $user;
