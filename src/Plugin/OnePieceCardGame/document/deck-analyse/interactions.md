@@ -10,8 +10,9 @@ découpées par les décisions de Raulnet (ADR 0610 à 0616, ADR 0619) ; rien n'
 une carte en double ne compte qu'une fois, par numéro
 ([ADR 0206](../../../../../docs/adr/0206-le-compilateur-one-piece-lit-le-texte-anglais-le-francais-est-un-plus.md)).
 
-L'index d'une carte le lit ([ci-dessous](#index)) ; le rapport sur le corpus et le graphe d'un deck sont les tasks
-suivantes de l'[étape E8](../../../../../docs/tasks/one-piece/E8-graphe-d-interaction/README.md).
+L'index d'une carte le lit ([ci-dessous](#index)), le rapport le compte sur le corpus et les listes
+([comptes](#comptes)) ; le graphe d'un deck est une task suivante de
+l'[étape E8](../../../../../docs/tasks/one-piece/E8-graphe-d-interaction/README.md).
 
 <a id="vocabulaire"></a>
 ## Le vocabulaire fermé
@@ -128,3 +129,25 @@ de la constante `OnePieceNodeSide::OWNERLESS` : c'est le seul endroit où se tra
 Un test tient l'index d'accord avec le KPI [`effect_chains`](kpi-chains.md#effect-chains) sur les listes de
 `Resources/Decks/` : chaque paire du KPI est une demande de la première carte que la seconde remplit
 ([ADR 0618](../../../../../docs/adr/0618-l-index-d-interactions-one-piece-s-ecrit-par-clef-a-cote-du-kpi-effect-chains.md)).
+
+<a id="comptes"></a>
+## Les comptes
+
+`onepiece:interactions:report` (`make onepiece-interactions-report`) passe chaque numéro du corpus suivi, puis chaque
+liste de `Resources/Decks/`, par l'[index](#index) et compte ce qu'il rend : il ne relit aucun CardAst par lui-même.
+Sans base ni réseau ; sans un run complet d'artefacts (`make onepiece-ast-generate`) ou sans le registre du compilateur,
+il dit pourquoi et sort en erreur, jamais sur une table de zéros. `--format=table|json|markdown`, `--deck=…` pour une
+seule liste, `--output=…` pour écrire le rapport. Sa sortie markdown est suivie dans
+[`interactions-counts.md`](interactions-counts.md) : relire son diff, un compte qui bouge est le résultat. Aucun seuil.
+
+- **Une unité, le numéro** : un compte est le nombre de cartes (une carte en double ne compte qu'une fois, ADR 0206) qui
+  portent au moins une demande de la forme sur ce [côté](#cotes), une fourniture par cette origine — leur texte, une
+  caractéristique imprimée, le Leader —, ou une entrée non lue de cette raison. Une carte qui demande sur deux côtés
+  compte dans les deux colonnes ; la colonne d'une liste (« demandent / fournissent ») la compte une fois.
+- **Hors index** : une carte que le registre ne dit ni `treated` ni `no_text`, ou sans artefact, est comptée par son
+  état, jamais comme une carte qui ne demande rien.
+- **La règle n'appartient à aucune carte** : la colonne « Règles » nomme les numéros qui fournissent la forme
+  ([ci-dessus](#regles)), sans compte.
+- **Ce que le rapport ne voit pas** : la borne qu'un texte modifie selon le Leader du deck (« +12 cost ») n'est pas une
+  fourniture de carte, elle se lit au graphe d'un deck ; une caractéristique imprimée par une carte adverse n'est jamais
+  fournie (`opponent_characteristic`, [sans clef](#sans-clef)).

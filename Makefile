@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-decks-import cyberpunk-cards-fetch cyberpunk-cards-import cyberpunk-ast-census cyberpunk-keywords-discover cyberpunk-ast-generate cyberpunk-ast-report cyberpunk-ast-coverage cyberpunk-ast-coverage-check rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece e2e-server e2e-server-stop onepiece-human-closure
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-decks-import cyberpunk-cards-fetch cyberpunk-cards-import cyberpunk-ast-census cyberpunk-keywords-discover cyberpunk-ast-generate cyberpunk-ast-report cyberpunk-ast-coverage cyberpunk-ast-coverage-check rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-interactions-report onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece e2e-server e2e-server-stop onepiece-human-closure
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -439,6 +439,13 @@ onepiece-ast-verify: ## Recompile the One Piece corpus and check the tracked cov
 # part. Refuse d'écrire sans artefacts ou après un run partiel. Aucun seuil.
 onepiece-index-build: ## Build the One Piece effect index by family from the CardAst artifacts
 	docker compose exec php php bin/console onepiece:index:build $(ARGS)
+
+## onepiece-interactions-report: Les clefs d'interaction One Piece comptées sur le corpus et les listes (one-piece E8/2.2)
+# Par forme et par famille, côté demande et côté fourniture, et ce que l'index ne lit pas ; depuis les artefacts CardAst
+# et le corpus suivi, sans base ni réseau. Sans run complet d'artefacts, il le dit et sort en erreur. Ce que publie
+# `src/Plugin/OnePieceCardGame/document/deck-analyse/interactions-counts.md` : ARGS="--format=markdown --output=…".
+onepiece-interactions-report: ## Count the One Piece interaction keys (ARGS="--format=json", "--deck=robin_dalen_11_12_2026")
+	docker compose exec php php bin/console onepiece:interactions:report $(ARGS)
 
 ## onepiece-faq-fetch: La FAQ officielle One Piece, un JSON par PDF dans Resources/Knowledge/Faq/ (one-piece E4/5.4)
 # Lit https://en.onepiece-cardgame.com/rules/faq/ et ne télécharge que les PDF dont le JSON manque ou porte une autre

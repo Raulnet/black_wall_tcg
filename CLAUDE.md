@@ -252,6 +252,8 @@ php bin/console onepiece:ast:ledger --set=OP-02 --unnamed           # the tracke
 make onepiece-ast-ledger                                          # rewrites resources/ast-coverage/one_piece.cards.json
 php bin/console onepiece:index:build                              # the effect index by family (Resources/Knowledge/EffectIndex.json, gitignored)
 make onepiece-index-build                                         # the same; the families are Resources/Dictionary/effect-families.json
+php bin/console onepiece:interactions:report --format=markdown     # --deck=…, --output=…; the interaction keys counted, no database
+make onepiece-interactions-report
 # The official FAQ: one gitignored JSON per PDF of the English FAQ page, only the missing or revised PDFs fetched, none kept
 php bin/console onepiece:faq:fetch --dry-run                       # --force, --pdf=qa_op06, --delay=1; network
 make onepiece-faq-fetch

@@ -26,6 +26,7 @@ propre à ce jeu.
 | [`kpi-chains.md`](kpi-chains.md) | les enchaînements : les paires de cartes du deck dont l'une désigne l'autre |
 | [`kpi-trash-life.md`](kpi-trash-life.md) | la dépendance à la Défausse et à la Vie : les seuils lus, ce qui les remplit et les vide |
 | [`interactions.md`](interactions.md) | le vocabulaire fermé des clefs du graphe d'interaction : les familles, les côtés d'une demande, la composition d'une description, la règle qui fournit |
+| [`interactions-counts.md`](interactions-counts.md) | les clefs d'interaction comptées sur le corpus et les listes, écrit par `onepiece:interactions:report` |
 | [`corpus-baseline.md`](corpus-baseline.md) | la ligne de base de corpus : ce qu'elle distribue sur six decks, ce qu'un rang « sur 6 » permet de dire, et le bruit nommé |
 | [`limits.md`](limits.md) | ce que l'analyse ne mesure pas, chaque ligne avec ce qui la débloquerait |
 | [`verification.md`](verification.md) | le test qui tient la valeur exacte de chaque KPI, sa formule, et le garde de la ligne de base |
