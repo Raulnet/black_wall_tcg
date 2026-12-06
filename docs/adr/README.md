@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**544 ADR.**
+**545 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -550,3 +550,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0605](0605-le-graphe-d-interaction-cyberpunk-garde-son-dessin-svg.md) | 2026-12-06 | acceptée | Le graphe d'interaction Cyberpunk garde son dessin SVG |
 | [0606](0606-le-seuil-de-repli-du-graphe-d-interaction-cyberpunk-reste-a-six.md) | 2026-12-06 | acceptée | Le seuil de repli du graphe d'interaction Cyberpunk reste à six |
 | [0607](0607-le-constructeur-cyberpunk-recoit-l-apercu-de-carte.md) | 2026-12-06 | acceptée | Le constructeur Cyberpunk reçoit l'aperçu de carte |
+| [0608](0608-le-graphe-d-interaction-d-un-deck-one-piece-se-voit-dans-son-constructeur-a-cote-de-son-analyse.md) | 2026-12-06 | acceptée | Le graphe d'interaction d'un deck One Piece se voit dans son constructeur, à côté de son analyse |
