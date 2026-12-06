@@ -44,8 +44,9 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [5.3](5.3-les-controles-des-kpi-et-les-tables-situables.md) | Les contrôles des KPI et les tables situables | V5 |
 | [5.4](5.4-l-onglet-interactions-du-tiroir-d-analyse.md) | L'onglet « Interactions » du tiroir d'analyse | V5 |
 | [5.5](5.5-les-limites-du-graphe-d-interaction.md) | Les limites du graphe d'interaction | V5 |
+| [5.6](5.6-la-lisibilite-du-tiroir-d-analyse.md) | La lisibilité du tiroir d'analyse | V5 |
 
-**Ordre de lancement** : 0.1 ; la 0.2 dès que possible, ses fiches de code après les réponses de Raulnet ; puis 1.1 ‖ 1.2 ; puis 2.1 ‖ 2.2 ; puis 2.3 ‖ 2.4 ; puis 2.5 ‖ 2.6 ; puis 2.7 ‖ 2.8 ; puis 3.1 ; puis 4.1 ; puis 4.2 ; puis 4.3 ‖ 5.2 ; la 5.3 après la 4.2 ; puis 5.1. L'arbre d'interaction : 1.3 ; puis 2.9 ; puis 2.10 ; puis 3.2 ; puis 4.4 ‖ 5.5 ; puis 5.4 après la 5.1.
+**Ordre de lancement** : 0.1 ; la 0.2 dès que possible, ses fiches de code après les réponses de Raulnet ; puis 1.1 ‖ 1.2 ; puis 2.1 ‖ 2.2 ; puis 2.3 ‖ 2.4 ; puis 2.5 ‖ 2.6 ; puis 2.7 ‖ 2.8 ; puis 3.1 ; puis 4.1 ; puis 4.2 ; puis 4.3 ‖ 5.2 ; la 5.3 après la 4.2 ; puis 5.1. L'arbre d'interaction : 1.3 ; puis 2.9 ; puis 2.10 ; puis 3.2 ; puis 4.4 ‖ 5.5 ; puis 5.4 après la 5.1 ; puis 5.6.
 
 ## Vagues
 
@@ -54,7 +55,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 - **V2** logique — 2.1 à 2.10
 - **V3** métier — 3.1, 3.2
 - **V4** exposants — 4.1, 4.2, 4.3, 4.4
-- **V5** consommateurs — 5.1 à 5.5
+- **V5** consommateurs — 5.1 à 5.6
 
 ## ⚖️ à trancher au cadrage de l'étape
 
