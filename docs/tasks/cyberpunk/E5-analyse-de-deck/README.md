@@ -14,6 +14,8 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 > les huit decks de référence sont analysés par `make db`, leur ligne de base est suivie dans `resources/deck-baseline/`, et le constructeur Cyberpunk montre l'analyse du deck ouvert ; un deck Cyberpunk a sa vue de l'arbre d'interaction.
 
+**Étape fermée le 2026-12-06** : 27 tasks livrées sur 27. `make js-e2e-full` rejoué sur `main` à `91cebf31a`, après `make db-e2e` : 271 verts, 1 rouge en 1,4 h — `session-drag.spec.js:272` (Riftbound, « taper puis poser sur sa Base joue la carte »), le rouge connu, qui précède l'étape. Non rejoués sur `main` : `make test ARGS=tests/Api` en entier et la suite engine.
+
 ## Tasks
 
 | Task | Titre | Vague |
