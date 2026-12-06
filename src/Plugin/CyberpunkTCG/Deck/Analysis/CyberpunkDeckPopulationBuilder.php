@@ -100,10 +100,19 @@ final readonly class CyberpunkDeckPopulationBuilder
                 $card->getRam(),
                 $card->isEddiable(),
                 $asts[$cardId],
+                self::tags($card),
             );
         }
 
         return $cards;
+    }
+
+    /** @return list<string> the printed classifications of the card, as the corpus spells them */
+    private static function tags(CardCyberpunk $card): array
+    {
+        $tags = $card->characteristics()['printedClassifications'] ?? [];
+
+        return \is_array($tags) ? array_values(array_filter($tags, \is_string(...))) : [];
     }
 
     /** The card's source id, the same on all its printings; never null on an imported card (`CyberpunkCardRow`). */

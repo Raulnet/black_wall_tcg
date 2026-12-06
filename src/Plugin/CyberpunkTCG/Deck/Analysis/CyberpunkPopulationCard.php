@@ -15,12 +15,15 @@ use App\Plugin\CyberpunkTCG\Deck\CyberpunkColor;
  *
  * - `$cost` is the €$ to pay to play it (3.11.1), `null` when it prints none (the Legends without a cost);
  * - `$power` (3.17.1) and `$ram` (3.20.1) are `null` when the card prints none;
- * - `$sellTag` is whether it prints a Sell Tag (3.12.1, `CardCyberpunk::isEddiable()`).
+ * - `$sellTag` is whether it prints a Sell Tag (3.12.1, `CardCyberpunk::isEddiable()`);
+ * - `$tags` are its printed classifications as the corpus spells them (`Arasaka`, 3.13), read by the interaction
+ *   graph (cyberpunk E5/2.9) — empty when the caller does not read them.
  */
 final readonly class CyberpunkPopulationCard
 {
     /**
-     * @param array<string, mixed> $ast the card's CardAst, as `CyberpunkCardAstCompiler::compile()` returns it
+     * @param array<string, mixed> $ast  the card's CardAst, as `CyberpunkCardAstCompiler::compile()` returns it
+     * @param list<string>         $tags
      */
     public function __construct(
         public string $cardId,
@@ -33,6 +36,7 @@ final readonly class CyberpunkPopulationCard
         public ?int $ram,
         public bool $sellTag,
         public array $ast,
+        public array $tags = [],
     ) {
     }
 

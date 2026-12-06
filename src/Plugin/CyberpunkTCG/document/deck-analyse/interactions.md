@@ -57,6 +57,37 @@ Le règlement nourrit six clefs sans aucune carte, et chaque nœud « règle » 
 **La défausse lue par la capacité qui défausse n'en est pas une** (*Caliber*, *Overwatch*, *Shattered Memories*) :
 aucune règle ne nourrit `event:discard`, et la demande reste hors du graphe, nommée.
 
+<a id="lecture"></a>
+## Comment l'index lit une carte
+
+`Deck/Interaction/CyberpunkInteractionIndex` rend, pour une carte, ce qu'elle demande, ce qu'elle fournit et ce que
+son CardAst ne lui permet pas de lire. C'est une fonction pure du CardAst que la population compile en mémoire et
+des caractéristiques imprimées de la carte ; ses lecteurs vivent sous `Deck/Interaction/Reading/`, un par famille de
+formes, et le côté d'une demande est décidé en un seul endroit (`CyberpunkDemandCollector`).
+
+**Le côté se lit sur le nœud, jamais ailleurs** (`CyberpunkNodeSide`) :
+
+| Le nœud porte | Côté | La demande |
+|---|---|---|
+| `allegiance: rival`, `owner: rival`, un `players` qui nomme le rival | rival | une clef `rival:…` de la famille « contre l'adversaire » |
+| `ref: this` | soi | une demande sur soi (ADR 0600) |
+| `ref: this` avec `designates: equipped_card`, `ref: you`, `allegiance: friendly`, `owner: you` | propre | une demande du deck |
+| aucun côté (« a Unit », « an ARASAKA Unit ») | quelconque | une demande du deck : ses propres cartes la nourrissent |
+| un autre renvoi (« that Unit », « it », « its ») | non dit | `unread`, `unresolved_reference` |
+| aucun côté, sur la cible d'une attaque ou d'un combat | non dit | `unread`, `opposing_side_unstated` : la règle en fait une carte rivale (9.3.2.1), le CardAst ne le dit pas |
+
+L'objet d'une condition `is` (« If that Unit is an AI ») se lit sur le côté de son **sujet**. Un fournisseur par le
+texte qui agit sur le rival (« A Rival discards 1 », « Defeat a rival Unit ») est compté à part et ne nourrit jamais
+le deck ; un renvoi dans une instruction (« defeat it », « trash them ») est la carte de celui qui la joue.
+
+**Ce que l'index ne lit pas est nommé** (`CyberpunkInteractionUnread`), avec la clef qu'il serait et ce qu'il faudrait
+au compilateur : un renvoi non résolu, une cible de combat sans côté, un Gig désigné par renvoi (`referenced_gig` de
+`CyberpunkGigReader`), une clef hors du vocabulaire, un nœud `unparsed`. Rien n'est lu dans le texte anglais, et
+aucune carte n'est réglée par une liste.
+
+`cyberpunk:interactions:report` publie les comptes par clef sur le corpus suivi et les huit listes, sans base ni
+réseau (`--format=table|markdown|json`).
+
 <a id="perimetre"></a>
 ## Ce que le graphe compte
 
