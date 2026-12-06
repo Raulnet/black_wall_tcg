@@ -1,0 +1,33 @@
+# YYR
+
+// Legends (3)
+1 River Ward: Detective on the Hunt
+1 Viktor Vektor: Sit Down and Relax
+1 Adam Smasher: Ender of Legends
+
+// Units (16)
+3 Secondhand Bombus
+2 Sketchy Ripper
+2 Dexter DeShawn: One Last Chance
+2 6th Street Recruits
+2 Meredith Stout: Stone Cold Corpo
+2 Rockn' Rockerboy
+3 Johnny Silverhand: Never Stop Fighting
+
+// Gears (18)
+3 Mandibular Upgrade
+3 Mantis Blades
+3 Adrenaline Converter
+2 Arasaka Emergency Radioport
+3 Satori: Sword of Saburo
+3 Zetatech Faceplate
+1 Gorilla Arms
+
+// Programs (6)
+3 Live with the Aftermath
+3 Bootleg Black Sapphire Show
+
+// Sideboard (7)
+3 Royce: Don't Call Me Simon
+2 Heywood Ripperdoc
+2 Detonate

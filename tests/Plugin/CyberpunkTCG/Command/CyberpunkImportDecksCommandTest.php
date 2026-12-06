@@ -177,6 +177,18 @@ final class CyberpunkImportDecksCommandTest extends KernelTestCase
         self::assertStringNotContainsString('illégal', $display);
         self::assertStringNotContainsString('[fail]', $display);
         self::assertStringNotContainsString('[open]', $display);
+
+        // Every tracked file is a row of its own, imported and legal — the reference deck and the pool of E4/4.3.
+        $files = glob(\dirname(__DIR__, 4).CyberpunkImportDecksCommand::DECKS_DIR.'/*.txt') ?: [];
+        self::assertGreaterThanOrEqual(8, \count($files));
+        self::assertStringContainsString(\sprintf('%d liste(s) importées', \count($files)), $display);
+        foreach ($files as $file) {
+            self::assertMatchesRegularExpression(
+                '/'.preg_quote(basename($file), '/').' .+ created 3 \d+ (0|7) légal \((7|8) lignes\)/',
+                $display,
+            );
+        }
+        self::assertSame(7, substr_count($display, '[pass] 1.7.1 — Sideboard : 7 carte(s)'));
     }
 
     /** @param array<string, mixed> $options */

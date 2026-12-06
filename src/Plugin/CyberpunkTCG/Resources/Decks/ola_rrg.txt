@@ -1,0 +1,36 @@
+# OLA RRG
+
+// Legends (3)
+1 Saburo Arasaka: Stubborn Patriarch
+1 V: Streetkid
+1 Adam Smasher: Ender of Legends
+
+// Units (14)
+1 Maelstrom Zealots
+2 Meredith Stout: Stone Cold Corpo
+3 Pepe Najarro: Working Doubles
+2 MaxTac AV
+2 Johnny Silverhand: Never Stop Fighting
+1 Minotaur
+3 Yorinobu Arasaka: Steel Dragon
+
+// Gears (10)
+3 Mantis Blades
+2 Arasaka Emergency Radioport
+2 Riot Shield
+3 Satori: Sword of Saburo
+
+// Programs (16)
+3 Industrial Assembly
+3 Peace Offering
+3 Synapse Burnout
+2 Bonnie and Clyde
+3 Memory Relapse
+2 Carnage at the Colosseum
+
+// Sideboard (7)
+2 Minotaur
+1 Riot Shield
+2 Detonate
+1 Bonnie and Clyde
+1 Over the Edge

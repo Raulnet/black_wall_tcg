@@ -40,7 +40,8 @@ exemplaires **s'additionnent** à ceux du main deck pour la règle 7.3.3
 
 Un fichier `.txt` par deck, en UTF-8, sous `Resources/Decks/`. Le deck de référence est
 [`gig_control.txt`](../../Resources/Decks/gig_control.txt), la liste « au format officiel » que Raulnet a donnée le
-2026-12-05, copiée à l'octet :
+2026-12-05, copiée à l'octet ; sept autres listes, chacune avec un sideboard de 7 cartes, forment avec elle le pool de
+decks de référence ([la fiche 4.3](../../../../../docs/tasks/cyberpunk/E4-construction-de-deck/4.3-le-pool-de-decks-de-reference.md)) :
 
 ```
 # gig control

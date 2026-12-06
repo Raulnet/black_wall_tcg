@@ -53,3 +53,26 @@ test('a Cyberpunk TCG deck: Legends, RAM Limits, main deck by type, a linked che
         await page.goto('/decks?game=0');
     }
 });
+
+/*
+ * A deck of the reference pool (cyberpunk E4/4.3) with its sideboard of seven cards: the section counted against 0 to
+ * 7, not red, and the checklist eight lines, all green.
+ */
+test('a Cyberpunk TCG deck with a sideboard: seven cards out of 0 to 7, eight green lines', async ({ page }) => {
+    try {
+        await page.goto('/decks');
+        const href = await page.locator('a.dropdown-item', { hasText: 'Cyberpunk TCG' }).first().getAttribute('href');
+        await page.goto(href);
+
+        await page.locator('[data-deck-list] a.rb-cell-link', { hasText: 'Hanako Control' }).click();
+        await expect(page.locator('h1.rb-deckhead__title')).toHaveText('Hanako Control');
+        const sideboard = page.locator('[data-deck-section="sideboard"]');
+        await expect(sideboard.locator('.rb-deckgroup__count')).toHaveText('7 / 0–7');
+        await expect(sideboard.locator('.rb-deckgroup__count--bad')).toHaveCount(0);
+        await expect(sideboard.locator('[data-deck-line]')).toHaveCount(3);
+        await expect(page.locator('.rb-legality .rb-legality__row')).toHaveCount(8);
+        await expect(page.locator('.rb-legality__row--fail, .rb-legality__row--warn')).toHaveCount(0);
+    } finally {
+        await page.goto('/decks?game=0');
+    }
+});

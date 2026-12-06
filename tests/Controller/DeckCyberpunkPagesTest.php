@@ -9,7 +9,11 @@ use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Entity\DeckCard;
 use App\Core\Game\Entity\Game;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
+use App\Plugin\CyberpunkTCG\Deck\CyberpunkDeckListParser;
+use App\Plugin\CyberpunkTCG\Deck\CyberpunkDeckSection;
 use App\Plugin\CyberpunkTCG\Entity\CardCyberpunk;
+use App\Plugin\CyberpunkTCG\Service\DeckImport\CyberpunkDeckImporter;
+use App\Plugin\CyberpunkTCG\Service\DeckImport\CyberpunkDeckImportOutcome;
 use App\Repository\DeckRepository;
 use App\Repository\GameRepository;
 use Doctrine\DBAL\Connection;
@@ -23,8 +27,10 @@ use Symfony\Component\DomCrawler\Crawler;
  * colour by colour, the main deck by card type in the order of the official list, the sideboard when there is one, and
  * the checklist of `CyberpunkDeckLegality` — every rule a link to `/rules`, whose rulebook `make db-test` loads.
  *
- * The deck read is the reference deck `gig control`, which `make db-test` imports (cyberpunk E4/4.1). A deck written
- * by a test lives in a transaction rolled back after it, through the client's own kernel, never rebooted.
+ * The deck read is the reference deck `gig control`, which `make db-test` imports (cyberpunk E4/4.1), next to the seven
+ * lists of the reference pool (cyberpunk E4/4.3), each with a sideboard of seven cards: every tracked list is read in
+ * its turn, found by the title it declares. A deck written by a test lives in a transaction rolled back after it,
+ * through the client's own kernel, never rebooted.
  */
 final class DeckCyberpunkPagesTest extends WebTestCase
 {
@@ -63,6 +69,9 @@ final class DeckCyberpunkPagesTest extends WebTestCase
         $list = $this->page(sprintf('/decks?game=%d', $this->game->getId()));
 
         self::assertStringContainsString('gig control', $list->filter('[data-deck-list]')->text());
+        foreach (array_keys($this->trackedLists()) as $title) {
+            self::assertStringContainsString($title, $list->filter('[data-deck-list]')->text());
+        }
         self::assertStringNotContainsString('riftbound:decks:import', $list->filter('main')->text());
     }
 
@@ -175,11 +184,87 @@ final class DeckCyberpunkPagesTest extends WebTestCase
         self::assertCount(1, $over->filter('[data-deck-section="sideboard"] .rb-deckgroup__count--bad'));
     }
 
+    /**
+     * The tracked lists that carry a sideboard (cyberpunk E4/4.3): its seven cards shown against 0 to 7, not red, and the
+     * checklist eight lines, every one green — the seven of the reference deck plus the sideboard's.
+     */
+    public function test_every_tracked_sideboard_is_seven_cards_and_its_checklist_is_green(): void
+    {
+        $seen = 0;
+        foreach ($this->trackedLists() as $title => $file) {
+            $list = (new CyberpunkDeckListParser())->parse((string) file_get_contents($file));
+            if (0 === $list->quantity(CyberpunkDeckSection::Sideboard)) {
+                continue;
+            }
+            ++$seen;
+            $crawler = $this->page(sprintf('/decks/%d', $this->deckNamed($title)));
+
+            $sideboard = $crawler->filter('[data-deck-section="sideboard"]');
+            self::assertSame('7 / 0–7', trim($sideboard->filter('.rb-deckgroup__count')->text()), $title);
+            self::assertCount(0, $sideboard->filter('.rb-deckgroup__count--bad'), $title);
+            self::assertCount(8, $crawler->filter('.rb-legality .rb-legality__row'), $title);
+            self::assertCount(0, $crawler->filter('.rb-legality__row--fail, .rb-legality__row--warn'), $title);
+            self::assertStringContainsString('Sideboard : 7 carte(s)', $crawler->filter('.rb-legality')->text(), $title);
+        }
+        self::assertGreaterThanOrEqual(7, $seen, 'The seven lists of the reference pool carry a sideboard.');
+    }
+
+    /**
+     * The Text view of every imported deck is its tracked file, block by block, and reads back through the importer
+     * as the very deck it was written from: `unchanged`, nothing to write.
+     */
+    public function test_the_text_view_of_every_imported_deck_reads_back_through_the_importer(): void
+    {
+        $importer = static::getContainer()->get(CyberpunkDeckImporter::class);
+        \assert($importer instanceof CyberpunkDeckImporter);
+        foreach ($this->trackedLists() as $title => $file) {
+            $crawler = $this->page(sprintf('/decks/%d?view=text', $this->deckNamed($title)));
+            $text = $crawler->filter('pre[data-deck-text]')->text(null, false);
+
+            self::assertSame(self::sorted((string) file_get_contents($file)), self::sorted($text), $title);
+            $list = (new CyberpunkDeckListParser())->parse($text);
+            self::assertSame([], $list->refusals, $title);
+            self::assertSame([], $list->countGaps(), $title);
+            $result = $importer->import($list, $this->game);
+            self::assertSame(CyberpunkDeckImportOutcome::Unchanged, $result->outcome, $title);
+        }
+    }
+
     public function test_an_empty_deck_names_the_game_command(): void
     {
         $crawler = $this->page(sprintf('/decks/%d', $this->persistDeck([], false)));
 
         self::assertStringContainsString('cyberpunk:decks:import', $crawler->filter('.rb-empty')->text());
+    }
+
+    /**
+     * Every tracked list of the plugin, by the title it declares.
+     *
+     * @return array<string, string> title => path
+     */
+    private function trackedLists(): array
+    {
+        $lists = [];
+        foreach (glob(dirname(__DIR__, 2) . '/src/Plugin/CyberpunkTCG/Resources/Decks/*.txt') ?: [] as $file) {
+            $title = (new CyberpunkDeckListParser())->parse((string) file_get_contents($file))->title;
+            self::assertNotNull($title, $file);
+            $lists[$title] = $file;
+        }
+        self::assertGreaterThanOrEqual(8, \count($lists));
+
+        return $lists;
+    }
+
+    private function deckNamed(string $name): int
+    {
+        $decks = static::getContainer()->get(DeckRepository::class);
+        \assert($decks instanceof DeckRepository);
+        $deck = $decks->findOneBy(['game' => $this->game, 'name' => $name, 'imported' => true]);
+        if (!$deck instanceof Deck) {
+            self::markTestSkipped(sprintf('Deck « %s » absent — lancer `make db-test`.', $name));
+        }
+
+        return (int) $deck->getId();
     }
 
     private function referenceDeck(): int
