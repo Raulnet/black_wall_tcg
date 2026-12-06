@@ -14,7 +14,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 > les huit decks de référence sont analysés par `make db`, leur ligne de base est suivie dans `resources/deck-baseline/`, et le constructeur Cyberpunk montre l'analyse du deck ouvert ; un deck Cyberpunk a sa vue de l'arbre d'interaction.
 
-**Étape fermée le 2026-12-06** : 27 tasks livrées sur 27. `make js-e2e-full` rejoué sur `main` à `91cebf31a`, après `make db-e2e` : 271 verts, 1 rouge en 1,4 h — `session-drag.spec.js:272` (Riftbound, « taper puis poser sur sa Base joue la carte »), le rouge connu, qui précède l'étape. Non rejoués sur `main` : `make test ARGS=tests/Api` en entier et la suite engine.
+**Étape fermée le 2026-12-06** : 27 tasks livrées sur 27. `make js-e2e-full` rejoué sur `main` à `91cebf31a`, après `make db-e2e` : 271 verts, 1 rouge en 1,4 h — `session-drag.spec.js:272` (Riftbound, « taper puis poser sur sa Base joue la carte »), le rouge connu, qui précède l'étape. Non rejoués sur `main` : `make test ARGS=tests/Api` en entier et la suite engine. La 5.7 s'ajoute après cette fermeture ([ADR 0607](../../../adr/0607-le-constructeur-cyberpunk-recoit-l-apercu-de-carte.md)).
 
 ## Tasks
 
@@ -47,8 +47,9 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [5.4](5.4-l-onglet-interactions-du-tiroir-d-analyse.md) | L'onglet « Interactions » du tiroir d'analyse | V5 |
 | [5.5](5.5-les-limites-du-graphe-d-interaction.md) | Les limites du graphe d'interaction | V5 |
 | [5.6](5.6-la-lisibilite-du-tiroir-d-analyse.md) | La lisibilité du tiroir d'analyse | V5 |
+| [5.7](5.7-l-apercu-de-carte-du-constructeur-cyberpunk.md) | L'aperçu de carte du constructeur Cyberpunk | V5 |
 
-**Ordre de lancement** : 0.1 ; la 0.2 dès que possible, ses fiches de code après les réponses de Raulnet ; puis 1.1 ‖ 1.2 ; puis 2.1 ‖ 2.2 ; puis 2.3 ‖ 2.4 ; puis 2.5 ‖ 2.6 ; puis 2.7 ‖ 2.8 ; puis 3.1 ; puis 4.1 ; puis 4.2 ; puis 4.3 ‖ 5.2 ; la 5.3 après la 4.2 ; puis 5.1. L'arbre d'interaction : 1.3 ; puis 2.9 ; puis 2.10 ; puis 3.2 ; puis 4.4 ‖ 5.5 ; puis 5.4 après la 5.1 ; puis 5.6.
+**Ordre de lancement** : 0.1 ; la 0.2 dès que possible, ses fiches de code après les réponses de Raulnet ; puis 1.1 ‖ 1.2 ; puis 2.1 ‖ 2.2 ; puis 2.3 ‖ 2.4 ; puis 2.5 ‖ 2.6 ; puis 2.7 ‖ 2.8 ; puis 3.1 ; puis 4.1 ; puis 4.2 ; puis 4.3 ‖ 5.2 ; la 5.3 après la 4.2 ; puis 5.1. L'arbre d'interaction : 1.3 ; puis 2.9 ; puis 2.10 ; puis 3.2 ; puis 4.4 ‖ 5.5 ; puis 5.4 après la 5.1 ; puis 5.6. Après la fermeture : 5.7 (ADR 0607).
 
 ## Vagues
 
@@ -57,7 +58,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 - **V2** logique — 2.1 à 2.10
 - **V3** métier — 3.1, 3.2
 - **V4** exposants — 4.1, 4.2, 4.3, 4.4
-- **V5** consommateurs — 5.1 à 5.6
+- **V5** consommateurs — 5.1 à 5.7
 
 ## ⚖️ à trancher au cadrage de l'étape
 
