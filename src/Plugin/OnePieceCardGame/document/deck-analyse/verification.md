@@ -90,3 +90,100 @@ sous `[DON!! x1]`, compté sur la Défausse, et une réduction de « this card �
 - **la régénération sans diff** est le garde contre un changement qui déplace une distribution en silence :
   `make deck-baseline GAME=one_piece` puis `git diff resources/deck-baseline/one_piece.json` doit être vide, sinon le
   diff est le résultat à expliquer, jamais à écraser.
+
+<a id="graphe"></a>
+## Le graphe d'interaction
+
+Le [graphe d'un deck](interactions.md#graphe) et l'[index](interactions.md#index) qui le nourrit ne sont pas un KPI :
+ils ne portent aucune probabilité, et se vérifient par **accord** avec ce que l'analyse lit déjà, par les **cartes
+témoins** du dictionnaire et par des **comptes suivis**. Les tests vivent dans
+`tests/Plugin/OnePieceCardGame/Deck/Interaction/` (avec l'aide `OnePieceTrackedDecks`, le corpus suivi et les listes
+de `Resources/Decks/` lus sans base), `tests/Plugin/OnePieceCardGame/Resources/` et
+`tests/Plugin/OnePieceCardGame/Command/` ; ils passent par `make test` et demandent les artefacts CardAst
+(`make onepiece-ast-generate`). Ce qu'ils ne voient pas est dans les [limites du graphe](limits.md#graphe).
+
+<a id="graphe-accord-effect-chains"></a>
+### L'accord avec `effect_chains`
+
+`OnePieceInteractionChainsAgreementTest` (`test_every_pair_of_effect_chains_is_a_demand_its_target_provides`, une fois
+par liste ; `test_the_six_lists_are_read`) tient l'index d'accord avec le KPI [`effect_chains`](kpi-chains.md#effect-chains)
+([ADR 0618](../../../../../docs/adr/0618-l-index-d-interactions-one-piece-s-ecrit-par-clef-a-cote-du-kpi-effect-chains.md)) :
+chaque paire du KPI (A désigne B) est une demande de A dont B remplit toute la description par ses caractéristiques
+imprimées, la valeur de son propre permanent comprise. Sur les six listes, 283 paires : 269 retrouvées, 14 épinglées,
+0 manquée ([fiche 2.1](../../../../../docs/tasks/one-piece/E8-graphe-d-interaction/2.1-onepieceinteractionindex.md)).
+Les 14 sont l'écart de lecture de *Moby Dick* (OP16-021), épinglé par son numéro, son effet et son nœud dans la
+constante `READING` du test ([limite](limits.md#graphe-ecart-effect-chains)) ; une paire non retrouvée hors de lui fait
+échouer le test, et le KPI ne change pas.
+
+<a id="graphe-conditions-de-leader"></a>
+### Le même verdict que `leader_conditions`
+
+`OnePieceDeckInteractionsTest::test_the_leader_conditions_give_the_verdict_of_the_kpi_leaf_by_leaf`, une fois par
+liste, compare feuille par feuille le payload du KPI [`leader_conditions`](kpi-leader-conditions.md#formes) et le
+graphe : `met` ↔ une arête Leader → clef `leader_condition`, `not_met` ↔ un à-part `leader_condition_not_met`,
+`unread` ↔ un à-part `leader_condition_unread` — la part lue d'une condition à moitié lue étant une clef
+([ADR 0613](../../../../../docs/adr/0613-les-conditions-de-leader-entrent-au-graphe-d-interaction-one-piece-le-leader-en-est-le-fournisseur.md),
+[ADR 0621](../../../../../docs/adr/0621-une-condition-de-leader-a-moitie-lue-entre-au-graphe-par-sa-part-lue.md)).
+Les deux ensembles doivent être égaux, et non vides.
+
+Le même fichier tient le reste du graphe sur les six listes : chaque clef a des fournisseurs et des demandeurs, l'ordre
+ne dépend pas de l'ordre de la liste, le Leader compte 1 exemplaire
+(`test_a_key_has_providers_and_demanders_and_the_order_does_not_depend_on_the_deck_order`) ; le « +12 cost » lu avec
+le Leader du deck ; la règle qui nourrit seule et une demande sur soi ; la famille adverse et le Leader fournisseur ;
+les à-part nommés un par un (`test_what_is_not_an_edge_is_set_aside_with_its_reason`) ; le côté de Teach qui suit la
+constante `OWNERLESS` (`test_the_side_of_teach_follows_the_one_constant_of_the_open_doubt`,
+[question ouverte](limits.md#graphe-sans-cote)) ; un deck sans artefacts « non mesuré »
+(`test_a_deck_without_artifacts_is_not_measured`).
+
+<a id="graphe-temoins"></a>
+### Les cartes témoins du dictionnaire
+
+Le dictionnaire `Resources/Dictionary/interactions.json` porte une carte témoin par côté demandé et par fournisseur
+([vocabulaire](interactions.md#vocabulaire)), et deux tests la tiennent des deux bouts :
+
+- `InteractionsDictionaryTest::testEveryWitnessIsACardTheLedgerReads` — chaque témoin est un numéro du corpus suivi
+  que le registre du compilateur dit `treated` ou `no_text` ; le même fichier tient le schéma, chaque règle citée
+  comme numéro du règlement, les sept règles qui fournissent, chaque identifiant comme entrée de son dictionnaire,
+  chaque décision comme ADR ;
+- `OnePieceInteractionIndexTest::test_every_demand_witness_of_the_dictionary_demands_its_form_on_its_side` et
+  `test_every_provider_witness_of_the_dictionary_provides_its_form` — chaque témoin, passé par l'index, demande sa forme
+  sur son côté ou la fournit ; le même fichier tient les sept règles de l'ADR 0610, la clef composée, *Wire*, *Teach*,
+  `withoutKey` et les cartes hors index.
+
+<a id="graphe-tailles"></a>
+### La taille du graphe des six listes
+
+Nœuds (clefs, cartes, règles) · arêtes, la famille adverse comprise, puis sans elle — mesurés par la
+[fiche 2.3](../../../../../docs/tasks/one-piece/E8-graphe-d-interaction/2.3-onepiecedeckinteractions.md), avec
+la constante `OWNERLESS` à `Unsided` :
+
+| Liste | Graphe | Sans adverse |
+|---|---|---|
+| black_teach_sabotee_yp_11_08_2026 | 34 (14, 17, 3) · 117 | 30 (10, 17, 3) · 101 |
+| demonstration-ace-rouge | 31 (11, 16, 4) · 60 | 27 (8, 16, 3) · 48 |
+| demonstration-luffy-vert-bleu | 27 (10, 15, 2) · 73 | 27 (10, 15, 2) · 73 |
+| koala_hand_cream_11_10_2026 | 29 (10, 16, 3) · 84 | 28 (9, 16, 3) · 82 |
+| purple_kaido_shimomon_11_12_2026 | 24 (7, 15, 2) · 52 | 22 (5, 15, 2) · 48 |
+| robin_dalen_11_12_2026 | 42 (20, 17, 5) · 106 | 36 (15, 17, 4) · 93 |
+
+**Aucun test ne tient ces tailles** et aucune commande ne les rend : elles se relisent en passant chaque liste par
+`OnePieceDeckInteractions::of()` (`nodes()`, `edges()` du graphe rendu). Un écart est le résultat, à expliquer avec
+sa cause.
+
+<a id="graphe-commandes"></a>
+### Les commandes qui les rejouent
+
+```bash
+make onepiece-ast-generate                       # les artefacts, sans lesquels rien n'est compté
+make onepiece-interactions-report                # les comptes par forme, sur le corpus et par liste
+make onepiece-interactions-report ARGS="--format=markdown --output=src/Plugin/OnePieceCardGame/document/deck-analyse/interactions-counts.md"
+make test ARGS=tests/Plugin/OnePieceCardGame/Deck/Interaction
+make test ARGS=tests/Plugin/OnePieceCardGame/Resources/InteractionsDictionaryTest.php
+make test ARGS=tests/Plugin/OnePieceCardGame/Command/OnePieceInteractionsReportCommandTest.php
+```
+
+[`interactions-counts.md`](interactions-counts.md) est la sortie markdown du rapport, **suivie** :
+`OnePieceInteractionsReportCommandTest::test_the_tracked_counts_are_the_markdown_output_and_writing_twice_changes_nothing`
+échoue quand le fichier ne l'est plus, et
+`test_the_corpus_counts_are_those_of_the_index_card_by_card` tient que chaque compte est celui de l'index rejoué carte
+par carte. Comme pour la ligne de base, un compte qui bouge au diff est le résultat à expliquer, jamais à écraser.

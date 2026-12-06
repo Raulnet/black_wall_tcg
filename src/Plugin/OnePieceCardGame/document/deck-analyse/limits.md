@@ -81,3 +81,127 @@ pas avec certitude est nommée, jamais devinée.
   *Débloquerait* : un paramètre ancré dans une règle, ajouté avec sa task.
 - <a id="ecran"></a>**Aucun écran d'analyse** (palier B) : les payloads se lisent en base ou par la commande.
   *Débloquerait* : le palier B du [cadrage de l'étape](../../../../../docs/tasks/one-piece/E3-analyse-de-deck/CADRAGE.md).
+
+<a id="graphe"></a>
+## Ce que le graphe d'interaction ne lit pas
+
+Le [graphe d'un deck](interactions.md#graphe) passe chaque carte par l'[index](interactions.md#index) : il n'en sait
+pas plus que lui, ni que le CardAst qu'il lit
+([relevé de la 0.1](../../../../../docs/tasks/one-piece/E8-graphe-d-interaction/0.1-ce-que-le-graphe-d-interaction-d-un-deck-one-piece-demande.md#ne-se-lit-pas-op)).
+Ce qui ne fait pas arête est **listé à part avec sa raison** (`Deck/Interaction/Graph/OnePieceGraphAside`), jamais
+écarté en silence ; les raisons de l'index sont celles de `Deck/Interaction/OnePieceInteractionUnread`. Le compte de
+chaque raison, sur le corpus et par liste, est dans [`interactions-counts.md`](interactions-counts.md#corpus-non-lus).
+
+<a id="graphe-non-lu"></a>
+### Ce que l'index nomme sans en faire une clef
+
+- <a id="graphe-description-non-lue"></a>**Une description que `OnePieceCardDescription` ne lit pas**
+  (`description_unread`) : un filtre ou une catégorie hors de ses formes (`leader_or_character`, `leader`,
+  `multicolored`…) — aucune carte ne peut être dite y répondre, comme au KPI. Dans les listes de référence : OP17-017
+  (Ace), EB05-057 et OP09-106 (Robin). *Débloquerait* : une forme de plus dans `OnePieceCardDescription`, quand une
+  carte du corpus la demande.
+- <a id="graphe-hors-vocabulaire"></a>**Une forme que le dictionnaire ne déclare pas sur ce côté**
+  (`outside_vocabulary`) : un état autre que « reposé », une Vie adverse haute, les DON!! données aux Personnages du
+  joueur (`given_don`). Un côté n'est déclaré que s'il a une carte témoin lue
+  ([fiche 1.1](../../../../../docs/tasks/one-piece/E8-graphe-d-interaction/1.1-le-vocabulaire-des-clefs-d-interaction-one-piece.md)).
+  *Débloquerait* : une clef ou un côté de plus dans `Resources/Dictionary/interactions.json`, avec son témoin.
+- <a id="graphe-caracteristique-adverse"></a>**Une caractéristique imprimée d'une carte adverse**
+  (`opponent_characteristic`, entrée `withoutKey` du dictionnaire) : « your opponent's {Animal} or {SMILE} type
+  Characters » — aucune carte de la liste ni aucune règle ne la remplit ; le graphe ne voit pas le deck adverse.
+  *Débloquerait* : une analyse « contre » un deck adverse, hors de l'étape.
+- <a id="graphe-absence"></a>**Une condition d'absence** (`absence`, « if you have no other [King] ») : elle demande
+  qu'une carte ne soit **pas** là, ce qu'aucune arête fournisseur → clef ne dit
+  (`Deck/Interaction/Reading/OnePieceConditionDemands`). Dans les listes de référence : deux chez Kaido.
+  *Débloquerait* : une arête d'un autre genre, qu'aucune décision ne pose.
+- <a id="graphe-condition-de-leader-non-lue"></a>**Une condition de Leader de forme non lue**
+  (`leader_condition_unread`) : la puissance ou l'état du Leader, une feuille niée ou à alternatives — le KPI
+  `leader_conditions` ne la lit pas ([limite](#condition-non-lue)), et le graphe rend le même verdict que lui. La part
+  lue d'une même condition garde sa clef (*Wire*, OP09-017,
+  [ADR 0621](../../../../../docs/adr/0621-une-condition-de-leader-a-moitie-lue-entre-au-graphe-par-sa-part-lue.md)).
+  *Débloquerait* : une forme de plus dans `OnePieceLeaderConditions`.
+- <a id="graphe-caracteristique-recue"></a>**Un type ou un attribut reçu par le texte** (« treated as a card with all
+  card names, types, and attributes ») : seul `treat_name_as` fait fournir un nom par le texte, et une ligne de
+  mot-clef ou `grants` un mot-clef (`Deck/Interaction/Reading/OnePieceTextProvisions`) ; aucune carte ne fournit un
+  type ni un attribut par son texte ([comptes](interactions-counts.md#corpus-formes)). *Débloquerait* : une fourniture
+  de type et d'attribut par le texte, lue dans le CardAst.
+- <a id="graphe-combien-et-quand"></a>**Combien et quand** : une clef nourrie dit qu'un fournisseur existe dans la
+  liste ou dans le règlement, jamais qu'il suffit en nombre ni à quel tour il est là — « 2 or more DON!! cards … at the
+  same time » n'est pas deux `DON!! −1` ; une valeur qu'une carte reçoit d'une autre n'est pas lue
+  ([limite](#enchainement-valeur-modifiee)). *Débloquerait* : une simulation de partie.
+
+<a id="graphe-hors"></a>
+### Ce qui est hors du graphe
+
+- <a id="graphe-hors-index"></a>**Une carte `partial` ou `unread`** du registre du compilateur
+  (`resources/ast-coverage/one_piece.cards.json`), ou sans artefact, est hors index et hors graphe, dite avec son état,
+  jamais comptée comme une carte qui ne demande rien ([comptes](interactions.md#comptes)) : 39 `partial` et 37
+  `unread` sur le corpus, aucune dans les six listes de `Resources/Decks/`
+  ([comptes](interactions-counts.md#listes)). *Débloquerait* : un Set du compilateur.
+- <a id="graphe-defausse-de-la-main"></a>**La défausse de la main** (`trash` depuis `hand_zone`, 10.2.14 ; entrée
+  `withoutKey` `hand_discard`) : fournie et jamais demandée, aucune carte ne lit « la carte défaussée » ; la carte qui
+  arrive dans la Défausse nourrit la clef `trash` ([sans clef](interactions.md#sans-clef)). *Débloquerait* : une carte
+  du corpus qui la demande.
+- <a id="graphe-deck-don"></a>**Le deck DON!!** : le graphe lit le Leader et le deck principal, tels que l'analyse les
+  lit ; le deck DON!! n'en fait pas partie (`Deck/Interaction/OnePieceDeckInteractions`). Ce qu'il apporte passe par
+  les règles 6.4.1 et 6.5.5.1 et par le texte qui ajoute une DON!! depuis le deck DON!!
+  ([familles](interactions.md#familles)). *Débloquerait* : rien côté graphe — une carte DON!! n'a pas de texte.
+
+<a id="graphe-a-part"></a>
+### Ce qu'un deck ne nourrit pas
+
+- <a id="graphe-sans-fournisseur"></a>**Une demande que rien ne nourrit** (`no_provider`) : aucune carte de la liste,
+  ni le Leader, ni une règle. Dans les listes de référence : OP16-118 `[Monkey.D.Luffy]` chez Ace ; cinq chez Luffy
+  (*Antlerkov*, *Prisoner of Impel Down* ×3, un `opponent_bound` d'OP16-039 qu'aucune carte ne baisse)
+  ([fiche 2.3](../../../../../docs/tasks/one-piece/E8-graphe-d-interaction/2.3-onepiecedeckinteractions.md)). Une
+  demande adverse sans fournisseur dit que le deck n'agit pas sur l'adversaire de cette façon, jamais que l'adversaire
+  ne la remplira pas. *Débloquerait* : rien — c'est une lecture du deck, pas un manque du graphe.
+- <a id="graphe-seule-carte"></a>**Une demande que seule sa propre carte nourrit** (`only_itself`) : une clef demande
+  une **autre** carte ou une règle (`Deck/Interaction/Graph/OnePieceGraphKeys`), et les exemplaires d'un numéro sont
+  une seule carte — OP18-014 demande un `{Alabasta}` qu'il est seul à porter dans la liste d'Ace, et reste à part même
+  si ses autres exemplaires sont dans le deck. C'est une lecture à confirmer à l'écran. *Débloquerait* : une décision
+  sur ce que « une autre carte » veut dire pour les exemplaires d'un même numéro.
+
+<a id="graphe-lectures"></a>
+### Les lectures du graphe à connaître
+
+- <a id="graphe-sans-cote"></a>**Une description sans côté : question ouverte** (*Teach*, ST27-005, « K.O. up to 1
+  Character with a cost of 3 or less »). Une description qu'aucun propriétaire, zone, référence ni instruction ne situe
+  prend le côté de la constante `OWNERLESS` de `Deck/Interaction/Reading/OnePieceNodeSide`, seul endroit où ce doute
+  se tranche ; il **n'est pas tranché**, et la constante vaut `Unsided`.
+  - *Lecture A* (la valeur de la constante) : une demande sans côté, nourrie par les cartes de la liste qui
+    remplissent la description, marquée « Your opponent can also fill it »
+    ([ADR 0616](../../../../../docs/adr/0616-une-description-sans-cote-porte-une-marque-l-adversaire-peut-aussi-la-remplir-dans-le-graphe-one-piece.md)).
+  - *Lecture B* : un retrait que l'usage dirige vers l'adversaire, `Opponent` — sa borne devient un `opponent_bound`,
+    son K.O. un `opponent_ko`, et ce que la même cible fournit (K.O., Défausse) passe du côté adverse.
+  - *Ce que B change*, mesuré dans les fiches
+    [2.1](../../../../../docs/tasks/one-piece/E8-graphe-d-interaction/2.1-onepieceinteractionindex.md#mesures-one-piece-e8-2-1)
+    et [2.3](../../../../../docs/tasks/one-piece/E8-graphe-d-interaction/2.3-onepiecedeckinteractions.md) : sur le
+    corpus, `bound` sans côté 128 → 31 cartes, `opponent_bound` 475 → 569, demandes adverses 538 → 633 cartes,
+    « your or your opponent's Life cards » sort du vocabulaire ; au grain d'un deck, Teach 34 nœuds · 117 arêtes →
+    33 · 110 (la clef sans côté « cost of 3 or less » rejoint `opponent_bound`), Luffy 27 · 73 → 26 · 60
+    (« {Impel Down} type Character » devient `opponent_characteristic`), Kaido 52 → 50 arêtes ; Ace, Koala et Robin
+    ne bougent pas. La constante décide de toute description sans côté du corpus, pas de la seule carte de Teach.
+- <a id="graphe-leader-recherche"></a>**Le Leader fournisseur d'une recherche dans le deck** : une caractéristique
+  imprimée fournit, Leader compris
+  ([ADR 0611](../../../../../docs/adr/0611-une-caracteristique-imprimee-compte-comme-fournisseur-dans-le-graphe-d-interaction-one-piece-le-leader-aussi.md)),
+  y compris pour « look at 5 cards from the top of your deck … {X} type card », où le Leader n'est jamais
+  (`Deck/Interaction/Graph/OnePieceKeyProviders`). L'arête dit que le Leader remplit la description, pas qu'une
+  recherche peut le trouver. *Débloquerait* : une décision qui écarte le Leader d'une description lue dans le deck,
+  si l'écran en est brouillé.
+- <a id="graphe-ecart-effect-chains"></a>**L'écart épinglé avec `effect_chains`** : *Moby Dick* (OP16-021, liste
+  d'Ace), « look at 3 cards … and add up to 1 card to your hand » — le KPI apparie la recherche à chacune des 14 autres
+  cartes de la liste (sa relation est une sélection, quoi qu'elle sélectionne) ; l'index n'en fait aucune clef, une
+  description « any card » ne portant aucune forme du dictionnaire. Les 14 paires sont épinglées dans le test d'accord
+  ([vérification](verification.md#graphe-accord-effect-chains)). *Débloquerait* : rien — les deux lectures sont
+  voulues, et le test échoue si l'écart bouge.
+- <a id="graphe-give-don"></a>**`give_don` se lit comme une demande de `don_field`** : donner une DON!! prend une
+  DON!! du terrain (`Deck/Interaction/Reading/OnePieceInstructionDemands`) ; c'est une demande, pas une fourniture —
+  les fournisseurs de `don_field` restent la règle 6.4.1 et le texte qui ajoute ou redresse une DON!!. Dans les listes
+  de référence, trois demandeurs en dépendent : OP16-021 (Ace, seul demandeur de sa clef), OP16-052 (Luffy), EB05-057
+  (Robin) ([fiche 2.3](../../../../../docs/tasks/one-piece/E8-graphe-d-interaction/2.3-onepiecedeckinteractions.md)).
+  `set_active` et `return` d'une DON!! ne sont pas lus comme demandes.
+- <a id="graphe-grants"></a>**`grants` vers une autre carte** : un mot-clef donné par le texte fait remplir la
+  description à la carte telle que son texte la fait (`Deck/Interaction/Reading/OnePieceTextProvisions`,
+  `Deck/Interaction/Graph/OnePieceKeyProviders`), et un `grants` vers une **autre** carte du joueur est lu comme s'il
+  touchait la carte elle-même ; seul un `grants` vers l'adversaire est écarté. Aucune arête des six listes n'en
+  dépend. *Débloquerait* : une fourniture qui porte sa cible, quand une liste en dépend.

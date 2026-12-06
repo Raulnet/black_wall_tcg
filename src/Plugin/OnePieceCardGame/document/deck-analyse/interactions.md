@@ -182,3 +182,6 @@ conditions de Leader rendent, feuille par feuille, le verdict du KPI : un test l
 
 L'ordre est déterministe : les formes dans l'ordre du dictionnaire, puis la clef, puis le côté ; les règles puis les
 cartes par numéro ; il ne dépend pas de l'ordre des cartes dans la liste.
+
+Ce que le graphe ne lit pas est dans ses [limites](limits.md#graphe), comment il se vérifie dans
+[`verification.md`](verification.md#graphe).

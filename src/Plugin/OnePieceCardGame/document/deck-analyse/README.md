@@ -28,8 +28,8 @@ propre à ce jeu.
 | [`interactions.md`](interactions.md) | le vocabulaire fermé des clefs du graphe d'interaction : les familles, les côtés d'une demande, la composition d'une description, la règle qui fournit |
 | [`interactions-counts.md`](interactions-counts.md) | les clefs d'interaction comptées sur le corpus et les listes, écrit par `onepiece:interactions:report` |
 | [`corpus-baseline.md`](corpus-baseline.md) | la ligne de base de corpus : ce qu'elle distribue sur six decks, ce qu'un rang « sur 6 » permet de dire, et le bruit nommé |
-| [`limits.md`](limits.md) | ce que l'analyse ne mesure pas, chaque ligne avec ce qui la débloquerait |
-| [`verification.md`](verification.md) | le test qui tient la valeur exacte de chaque KPI, sa formule, et le garde de la ligne de base |
+| [`limits.md`](limits.md) | ce que l'analyse et le graphe d'interaction ne mesurent pas, chaque ligne avec ce qui la débloquerait |
+| [`verification.md`](verification.md) | le test qui tient la valeur exacte de chaque KPI, sa formule, le garde de la ligne de base, et comment le graphe d'interaction se vérifie |
 
 <a id="utilisation"></a>
 ## Utilisation
