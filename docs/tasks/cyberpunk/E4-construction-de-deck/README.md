@@ -47,3 +47,7 @@ Tranchés le 2026-12-05 (ADR 0563) : l'écran tout de suite, `standard` par déf
 ## Hors périmètre
 
 - L'analyse de deck (KPI), le moteur, un mode « sealed » qui ouvre des boosters.
+
+## Fermeture de l'étape
+
+Fermée le 2026-12-06, 18 tasks sur 18. `make js-e2e-full` rejoué sur `main` à `01e9ddbf9`, après `make db-e2e` : 268 verts, 1 rouge en 1,4 h — `session-drag.spec.js:272` (Riftbound, « taper puis poser sur sa Base joue la carte »), le rouge connu, qui précède l'étape. Non rejoués sur `main` : `make test ARGS=tests/Api` en entier et la suite engine.
