@@ -11,7 +11,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E2 | le texte de règle anglais de chaque carte de Cyberpunk TCG est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné, écrit pour ce jeu. | 16/16 | [README](cyberpunk/E2-compilateur/README.md) |
 | E3 | le designer dispose de la liste complète des gestes du plateau de Cyberpunk TCG à animer, avant qu'un plateau ne soit monté. | 1/1 | [README](cyberpunk/E3-plateau/README.md) |
 | E4 | un deck de Cyberpunk TCG se construit à l'écran ou s'importe d'une liste au format officiel, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format `standard`. | 18/18 | [README](cyberpunk/E4-construction-de-deck/README.md) |
-| E5 | un deck de Cyberpunk TCG s'analyse hors ligne : ses KPI, chacun fondé sur une règle du jeu, se calculent à l'import, se situent dans la ligne de base du corpus de decks et se lisent dans son constructeur. | 7/18 | [README](cyberpunk/E5-analyse-de-deck/README.md) |
+| E5 | un deck de Cyberpunk TCG s'analyse hors ligne : ses KPI, chacun fondé sur une règle du jeu, se calculent à l'import, se situent dans la ligne de base du corpus de decks et se lisent dans son constructeur. | 9/18 | [README](cyberpunk/E5-analyse-de-deck/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -84,8 +84,8 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [1.2](cyberpunk/E5-analyse-de-deck/1.2-cardcyberpunk-expose-son-sell-tag.md) — `CardCyberpunk` expose son Sell Tag · V1
 - [x] [2.1](cyberpunk/E5-analyse-de-deck/2.1-cyberpunkdeckpopulation.md) — `CyberpunkDeckPopulation` · V2
 - [x] [2.2](cyberpunk/E5-analyse-de-deck/2.2-cyberpunkturnmodel.md) — `CyberpunkTurnModel` · V2
-- [ ] [2.3](cyberpunk/E5-analyse-de-deck/2.3-cyberpunkdrawkpi.md) — `CyberpunkDrawKpi` · V2
-- [ ] [2.4](cyberpunk/E5-analyse-de-deck/2.4-cyberpunksellkpi.md) — `CyberpunkSellKpi` · V2
+- [x] [2.3](cyberpunk/E5-analyse-de-deck/2.3-cyberpunkdrawkpi.md) — `CyberpunkDrawKpi` · V2
+- [x] [2.4](cyberpunk/E5-analyse-de-deck/2.4-cyberpunksellkpi.md) — `CyberpunkSellKpi` · V2
 - [ ] [2.5](cyberpunk/E5-analyse-de-deck/2.5-cyberpunkcostkpi.md) — `CyberpunkCostKpi` · V2
 - [x] [2.6](cyberpunk/E5-analyse-de-deck/2.6-cyberpunklegendkpi-et-cyberpunkcompositionkpi.md) — `CyberpunkLegendKpi` et `CyberpunkCompositionKpi` · V2
 - [ ] [2.7](cyberpunk/E5-analyse-de-deck/2.7-les-kpi-qui-lisent-le-texte-compile.md) — Les KPI qui lisent le texte compilé · V2
