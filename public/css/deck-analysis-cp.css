@@ -1,0 +1,239 @@
+/* ============================================================================
+ * deck-analysis-cp.css — l'analyse d'un deck Cyberpunk TCG : fiche du deck (/decks/{id}) et tiroir du constructeur.
+ *
+ * Une COUCHE au-dessus du thème Neon Rift, jamais une retouche du thème : elle n'ajoute que ce que le thème n'a pas
+ *   1. la jauge de corpus (.rb-cp-rank) — où tombe la valeur entre min · médiane · max des listes mesurées ;
+ *   2. les courbes par tour T1→T10 (.rb-cp-lines) — le thème n'a qu'une sparkline à une série ;
+ *   3. les barres horizontales à étiquette (.rb-cp-hbar), l'offre / la demande (.rb-cp-supply) ;
+ *   4. la colonne de synthèse (.rb-cp-signal) et la mise en page des blocs (.rb-cp-an*).
+ * Tout le reste est le thème tel quel : .rb-frame, .rb-hud-title, .rb-stat, .rb-bars, .rb-stackbar, .rb-meter,
+ * .rb-health, .rb-params, .rb-ruleref, .rb-table, .rb-viewswitch, .rb-keyword.
+ *
+ * Règles tenues (.agent/frontend.md, _analysis.html.twig) :
+ *   - aucune couleur littérale : uniquement les tokens --rb-* (et --cp-color des classes cp-color--*) ;
+ *   - AUCUNE TEINTE NE DIT « BON » OU « MAUVAIS » : le rang situe, il ne juge pas ; une valeur hors corpus est en
+ *     --rb-info (« le corpus ne l'a pas vue »), jamais en vert ni en rouge ;
+ *   - jamais la couleur seule : une série se distingue par son TRAIT (plein, tirets, points) et son étiquette directe ;
+ *   - pas de camembert ; les géométries portées par une donnée (largeur d'une barre, position d'un repère) sont en
+ *     style="" — c'est la valeur mesurée, pas une apparence.
+ * ========================================================================== */
+
+/* Versée dans le dépôt par cyberpunk E6/3.1 telle que déposée, à trois écarts près, chacun marqué « E6/3.1 » là où il
+ * porte (la liste et leurs raisons : docs/tasks/cyberpunk/E6-design-de-l-analyse/3.1-…md, « Livrée ») :
+ *   1. la largeur du tiroir n'est pas redéfinie ici : deck-build-cp.css la porte déjà, règle identique ;
+ *   2. .rb-cp-analysis__turns est définie ici, copie de deck-build-cp.css : les deux écrans s'en servent et la fiche
+ *      ne charge pas la feuille du constructeur ; la copie de deck-build-cp.css part avec la task du tiroir ;
+ *   3. .rb-ruleref-like devient .rb-cp-legalsum__ref : une classe que la couche introduit porte le préfixe rb-cp-,
+ *      et celle-ci n'existe pas au thème.
+ * Chargée par aucun gabarit encore : la fiche la recevra par le contrat de la 1.1, le constructeur après
+ * deck-build-cp.css à la task du tiroir. */
+
+/* ---- la fiche : la navigation des familles reste sous la navbar pendant qu'on descend la liste puis l'analyse */
+.rb-cp-annav { position: sticky; top: 56px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: var(--rb-sp-1) var(--rb-sp-2);
+  padding: var(--rb-sp-2) 0; margin-bottom: var(--rb-sp-4); background: var(--rb-void); border-bottom: 1px solid var(--rb-line); }
+.rb-cp-annav__sep { width: 1px; height: 18px; background: var(--rb-line-strong); margin-inline: var(--rb-sp-1); }
+.rb-cp-annav__link { padding: 2px var(--rb-sp-2); border-bottom: 2px solid transparent; color: var(--rb-text-muted); text-decoration: none;
+  font-family: var(--rb-font-chrome); font-weight: 600; font-size: var(--rb-fs-sm); text-transform: uppercase; letter-spacing: var(--rb-track-btn); }
+.rb-cp-annav__link:hover { color: var(--rb-text); }
+.rb-cp-annav__link.active { color: var(--rb-primary); border-bottom-color: var(--rb-primary); }
+.rb-cp-annav__n { font-family: var(--rb-font-mono); font-size: var(--rb-fs-label); color: var(--rb-text-dim); margin-left: 2px; }
+
+/* ---- l'en-tête de l'analyse : les paramètres dits UNE fois (population, main, horizon, corpus), plus dans chaque bloc */
+.rb-cp-anhead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rb-sp-3); padding: var(--rb-sp-3) var(--rb-sp-4);
+  background: var(--rb-surface-1); border: 1px solid var(--rb-line-strong); border-left: 3px solid var(--rb-primary); margin-bottom: var(--rb-sp-4); }
+.rb-cp-anhead__when { font-family: var(--rb-font-mono); font-size: var(--rb-fs-label); color: var(--rb-text-muted); }
+.rb-cp-anhead__read { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--rb-sp-2) var(--rb-sp-4);
+  padding-top: var(--rb-sp-2); border-top: 1px solid var(--rb-line); font-size: var(--rb-fs-sm); color: var(--rb-text-muted); }
+
+/* ---- une famille, ses blocs */
+.rb-cp-anfam { scroll-margin-top: 110px; margin-bottom: var(--rb-sp-8); }
+.rb-cp-anfam__q { margin: calc(-1 * var(--rb-sp-2)) 0 var(--rb-sp-3); font-size: var(--rb-fs-sm); color: var(--rb-text-muted); max-width: 90ch; }
+.rb-cp-angrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: var(--rb-sp-3); align-items: start; }
+.rb-cp-angrid > .is-wide { grid-column: 1 / -1; }
+.rb-cp-block { display: grid; gap: var(--rb-sp-3); padding: var(--rb-sp-4); background: var(--rb-surface-1); border: 1px solid var(--rb-line); min-width: 0; }
+.rb-cp-block__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--rb-sp-2); }
+.rb-cp-block__title { font-family: var(--rb-font-chrome); font-weight: 700; font-size: var(--rb-fs-h3); line-height: 1.15; margin: 0; }
+.rb-cp-block__key { margin-left: auto; font-family: var(--rb-font-mono); font-size: var(--rb-fs-label); color: var(--rb-text-dim); white-space: nowrap; }
+.rb-cp-block__q { margin: calc(-1 * var(--rb-sp-2)) 0 0; font-size: var(--rb-fs-sm); color: var(--rb-text-muted); }
+.rb-cp-block__note { margin: 0; font-size: var(--rb-fs-sm); color: var(--rb-text-muted); }
+.rb-cp-block__note b { color: var(--rb-text); font-weight: 600; }
+.rb-cp-facts { display: flex; flex-wrap: wrap; gap: var(--rb-sp-3) var(--rb-sp-6); }
+.rb-cp-fact { display: grid; gap: 2px; min-width: 96px; }
+.rb-cp-fact__l { font-family: var(--rb-font-chrome); font-weight: 600; font-size: var(--rb-fs-label); text-transform: uppercase; letter-spacing: var(--rb-track-label); color: var(--rb-text-muted); }
+.rb-cp-fact__v { font-family: var(--rb-font-mono); font-size: 1.375rem; line-height: 1.1; color: var(--rb-text); }
+.rb-cp-fact__v small { font-size: .6em; color: var(--rb-text-muted); }
+
+/* le fondement d'un bloc — règles et hypothèses : replié, en pied, jamais entre le titre et le chiffre */
+.rb-cp-grounds { border-top: 1px solid var(--rb-line); padding-top: var(--rb-sp-2); font-size: var(--rb-fs-label); color: var(--rb-text-dim); }
+.rb-cp-grounds > summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; gap: var(--rb-sp-2); align-items: center; font-family: var(--rb-font-mono); }
+.rb-cp-grounds > summary::-webkit-details-marker { display: none; }
+.rb-cp-grounds > summary::before { content: "▸"; color: var(--rb-text-dim); }
+.rb-cp-grounds[open] > summary::before { content: "▾"; }
+.rb-cp-grounds__body { display: grid; gap: var(--rb-sp-2); padding-top: var(--rb-sp-2); }
+.rb-cp-grounds__rules { display: flex; flex-wrap: wrap; gap: 4px; }
+.rb-cp-grounds__adr { margin: 0; padding-left: var(--rb-sp-4); font-size: var(--rb-fs-sm); color: var(--rb-text-muted); }
+.rb-cp-more > summary { cursor: pointer; font-size: var(--rb-fs-sm); color: var(--rb-info); list-style: none; }
+.rb-cp-more > summary::-webkit-details-marker { display: none; }
+.rb-cp-more[open] > summary { margin-bottom: var(--rb-sp-2); }
+
+/* un bloc large : le graphe à gauche (jamais plus large que son dessin), ce qu'il faut en retenir à droite */
+.rb-cp-split { display: grid; grid-template-columns: minmax(0, 500px) minmax(0, 1fr); gap: var(--rb-sp-6); align-items: start; }
+
+/* ---- 1 · la jauge de corpus : une piste de min à max, un trait à la médiane, un losange à la valeur du deck.
+   Le rang « 6 / 8 » reste écrit à côté, petit : c'est une note, aucune couleur n'en dépend. */
+.rb-cp-rank { display: inline-flex; align-items: center; gap: var(--rb-sp-2); vertical-align: middle; white-space: nowrap; }
+.rb-cp-rank__track { position: relative; display: inline-block; width: 72px; height: 10px; flex: 0 0 auto;
+  background: linear-gradient(var(--rb-line-strong), var(--rb-line-strong)) left center / 100% 2px no-repeat;
+  border-inline: 1px solid var(--rb-line-strong); }
+.rb-cp-rank__med { position: absolute; top: 1px; bottom: 1px; width: 2px; margin-left: -1px; background: var(--rb-text-muted); }
+.rb-cp-rank__at { position: absolute; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; background: var(--rb-primary); transform: rotate(45deg); }
+.rb-cp-rank__n { font-family: var(--rb-font-mono); font-size: var(--rb-fs-label); color: var(--rb-text-dim); }
+.rb-cp-rank--wide .rb-cp-rank__track { width: 120px; }
+/* hors du corpus : le repère sort de la piste, en --rb-info ; ni bon ni mauvais, le corpus ne l'a pas vue */
+.rb-cp-rank--outside { margin-left: 10px; }
+.rb-cp-rank--outside .rb-cp-rank__at { background: none; box-shadow: inset 0 0 0 2px var(--rb-info); }
+.rb-cp-rank--outside .rb-cp-rank__n { color: var(--rb-info); }
+/* toutes les listes ont la même valeur : rien à situer, on le dit sans piste */
+.rb-cp-rank--flat .rb-cp-rank__n::before { content: "＝ "; }
+.rb-cp-rank__bounds { display: flex; justify-content: space-between; width: 120px; font-family: var(--rb-font-mono); font-size: .6875rem; color: var(--rb-text-dim); }
+
+/* ---- 2 · les courbes par tour */
+.rb-cp-lines { display: block; width: 100%; height: auto; overflow: visible; }
+.rb-cp-lines__grid { stroke: var(--rb-line); stroke-width: 1; }
+.rb-cp-lines__base { stroke: var(--rb-line-strong); stroke-width: 1; }
+.rb-cp-lines__tick { fill: var(--rb-text-dim); font-family: var(--rb-font-mono); font-size: 11px; }
+.rb-cp-lines__s { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.rb-cp-lines__s--1 { stroke: var(--rb-info); }
+.rb-cp-lines__s--2 { stroke: var(--rb-primary); stroke-dasharray: 7 4; }
+.rb-cp-lines__s--3 { stroke: var(--rb-text); stroke-dasharray: 2 4; stroke-linecap: round; }
+.rb-cp-lines__dot--1 { fill: var(--rb-info); }
+.rb-cp-lines__dot--2 { fill: var(--rb-primary); }
+.rb-cp-lines__dot--3 { fill: var(--rb-text); }
+.rb-cp-lines__lbl { font-family: var(--rb-font-mono); font-size: 11px; }
+.rb-cp-lines__lbl--1 { fill: var(--rb-info); }
+.rb-cp-lines__lbl--2 { fill: var(--rb-primary); }
+.rb-cp-lines__lbl--3 { fill: var(--rb-text); }
+.rb-cp-lines__area { fill: color-mix(in srgb, var(--rb-info) 10%, transparent); stroke: none; }
+/* la légende répète le trait de chaque série : on la lit sans distinguer les teintes */
+.rb-cp-key { display: flex; flex-wrap: wrap; gap: var(--rb-sp-2) var(--rb-sp-4); font-size: var(--rb-fs-label); color: var(--rb-text-muted); }
+.rb-cp-key__item { display: inline-flex; align-items: center; gap: 6px; }
+.rb-cp-key__swatch { width: 22px; height: 0; border-top: 2px solid var(--rb-info); }
+.rb-cp-key__swatch--2 { border-top: 2px dashed var(--rb-primary); }
+.rb-cp-key__swatch--3 { border-top: 2px dotted var(--rb-text); }
+.rb-cp-key__swatch--med { width: 2px; height: 12px; border: 0; background: var(--rb-text-muted); }
+.rb-cp-key__swatch--at { width: 8px; height: 8px; border: 0; background: var(--rb-primary); transform: rotate(45deg); margin-inline: 2px; }
+.rb-cp-key__swatch--seg { width: 12px; height: 10px; border: 0; background: var(--rb-info); }
+.rb-cp-key__swatch--seg2 { width: 12px; height: 10px; border: 0; background: var(--rb-primary); }
+/* petits multiples : une lecture par vignette, la même échelle partout */
+.rb-cp-mults { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--rb-sp-3); }
+.rb-cp-mult { display: grid; gap: var(--rb-sp-2); padding: var(--rb-sp-3); background: var(--rb-surface-2); border: 1px solid var(--rb-line); align-content: start; }
+.rb-cp-mult__t { font-size: var(--rb-fs-sm); color: var(--rb-text); margin: 0; }
+.rb-cp-mult__none { margin: 0; padding: var(--rb-sp-3); border: 1px dashed var(--rb-line-strong); font-size: var(--rb-fs-sm); color: var(--rb-text-muted); }
+
+/* ---- 3 · barres : la courbe de coût avec la médiane du corpus, le plafond d'€$ empilé, les barres horizontales */
+.rb-cp-curve { display: flex; align-items: flex-end; gap: 6px; height: 132px; padding-top: var(--rb-sp-6); position: relative; }
+.rb-cp-curve__col { flex: 1 1 0; position: relative; height: 100%; display: flex; align-items: flex-end; }
+.rb-cp-curve__bar { width: 100%; background: var(--rb-info); min-height: 2px; position: relative; }
+.rb-cp-curve__bar--peak { background: var(--rb-primary); }
+.rb-cp-curve__v { position: absolute; top: -18px; left: 0; right: 0; text-align: center; font-family: var(--rb-font-mono); font-size: var(--rb-fs-label); color: var(--rb-text); }
+.rb-cp-curve__med { position: absolute; left: -3px; right: -3px; height: 0; border-top: 2px solid var(--rb-text); box-shadow: 0 0 0 1px var(--rb-void); }
+.rb-cp-stack { width: 100%; display: flex; flex-direction: column-reverse; }
+.rb-cp-stack__a { background: var(--rb-info); }
+.rb-cp-stack__b { background: var(--rb-primary); margin-bottom: 2px; }
+.rb-cp-hbars { display: grid; gap: 6px; }
+.rb-cp-hbar { display: grid; grid-template-columns: minmax(110px, 30%) minmax(0, 1fr) 2.5rem auto; align-items: center; gap: var(--rb-sp-3); font-size: var(--rb-fs-sm); }
+.rb-cp-hbar__l { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-cp-hbar__l small { display: block; color: var(--rb-text-dim); font-size: var(--rb-fs-label); overflow: hidden; text-overflow: ellipsis; }
+.rb-cp-hbar__track { height: 10px; background: var(--rb-surface-3); position: relative; }
+.rb-cp-hbar__fill { height: 100%; background: var(--rb-info); }
+.rb-cp-hbar__v { font-family: var(--rb-font-mono); text-align: right; }
+.rb-cp-hbar--zero { color: var(--rb-text-dim); }
+/* deux valeurs sur une même piste : l'ouverture (creux) et avec mulligan (plein), l'écart entre les deux est le gain */
+.rb-cp-range { position: relative; height: 14px; background: linear-gradient(var(--rb-surface-3), var(--rb-surface-3)) left center / 100% 6px no-repeat; }
+.rb-cp-range__gain { position: absolute; top: 4px; height: 6px; background: var(--rb-info); }
+.rb-cp-range__a, .rb-cp-range__b { position: absolute; top: 1px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; }
+.rb-cp-range__a { background: var(--rb-surface-1); box-shadow: inset 0 0 0 2px var(--rb-info); }
+.rb-cp-range__b { background: var(--rb-info); }
+
+/* ---- la RAM : la limite d'une couleur et la plus grosse RAM qui s'en sert */
+.rb-cp-ram { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--rb-sp-2) var(--rb-sp-3); font-size: var(--rb-fs-sm); }
+.rb-cp-ram__cells { display: flex; gap: 3px; }
+.rb-cp-ram__cell { width: 22px; height: 14px; border: 1px solid var(--cp-color, var(--rb-line-strong)); }
+.rb-cp-ram__cell.is-used { background: var(--cp-color, var(--rb-text-muted)); }
+.rb-cp-ram__none { color: var(--rb-text-dim); }
+
+/* ---- les Legends, leurs trois cartes */
+.rb-cp-legends { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--rb-sp-3); }
+.rb-cp-legend { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: var(--rb-sp-3); align-items: start; }
+.rb-cp-legend img { width: 64px; display: block; border: 1px solid var(--rb-line); }
+.rb-cp-legend__name { font-family: var(--rb-font-chrome); font-weight: 600; line-height: 1.2; }
+.rb-cp-legend__meta { display: flex; flex-wrap: wrap; gap: 4px var(--rb-sp-2); margin-top: var(--rb-sp-1); font-size: var(--rb-fs-label); color: var(--rb-text-muted); }
+
+/* ---- les cartes en cause, en puces : c'est le va-et-vient KPI ↔ carte de la fiche */
+.rb-cp-cards { display: flex; flex-wrap: wrap; gap: 4px; }
+.rb-cp-cardchip { display: inline-flex; align-items: baseline; gap: 4px; padding: 0 6px; background: var(--rb-surface-3); border: 1px solid var(--rb-line);
+  font-size: var(--rb-fs-label); color: var(--rb-text); text-decoration: none; white-space: nowrap; }
+.rb-cp-cardchip:hover, .rb-cp-cardchip:focus-visible { border-color: var(--rb-info); color: var(--rb-info); }
+.rb-cp-cardchip__n { font-family: var(--rb-font-mono); color: var(--rb-text-muted); }
+.rb-cp-cardchip--legend { border-style: dashed; }
+/* survolée dans un bloc, la carte s'allume dans la liste du deck (et l'inverse) */
+[data-bs-theme="neon-rift"] .rb-table > tbody > tr.is-cited { background: var(--rb-surface-2); box-shadow: inset 2px 0 0 var(--rb-info); }
+.rb-cp-cardchip.is-cited { border-color: var(--rb-info); color: var(--rb-info); }
+.rb-cp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rb-cp-count { display: inline-flex; align-items: baseline; gap: 6px; padding: 1px var(--rb-sp-2); background: var(--rb-surface-3); border: 1px solid var(--rb-line);
+  font-family: var(--rb-font-chrome); font-weight: 600; font-size: var(--rb-fs-sm); }
+.rb-cp-count b { font-family: var(--rb-font-mono); font-weight: 500; color: var(--rb-info); }
+.rb-cp-count--legend { border-style: dashed; color: var(--rb-text-muted); }
+
+/* ---- l'offre et la demande d'une clef (Interactions) : ce que le deck fournit à gauche, ce qu'il demande à droite */
+.rb-cp-supply { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, 190px) minmax(0, 1fr); align-items: center; gap: var(--rb-sp-3);
+  padding-block: var(--rb-sp-2); border-bottom: 1px solid var(--rb-line); font-size: var(--rb-fs-sm); }
+.rb-cp-supply__head { color: var(--rb-text-muted); font-family: var(--rb-font-chrome); font-weight: 600; font-size: var(--rb-fs-label); text-transform: uppercase; letter-spacing: var(--rb-track-label); }
+.rb-cp-supply__key { text-align: center; padding: 2px var(--rb-sp-2); border: 1px solid var(--rb-primary); border-radius: 999px; background: var(--rb-surface-3);
+  font-family: var(--rb-font-chrome); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rb-cp-supply__key--unfed { border-style: dashed; }
+.rb-cp-supply__key--rival { border-color: var(--rb-accent); }
+.rb-cp-supply__side { display: flex; align-items: center; gap: var(--rb-sp-2); min-width: 0; }
+.rb-cp-supply__side--left { flex-direction: row-reverse; }
+.rb-cp-supply__bar { flex: 0 0 auto; height: 10px; min-width: 2px; background: var(--rb-info); }
+.rb-cp-supply__side--right .rb-cp-supply__bar { background: var(--rb-primary); }
+.rb-cp-supply__n { font-family: var(--rb-font-mono); white-space: nowrap; }
+.rb-cp-supply__who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--rb-text-muted); font-size: var(--rb-fs-label); }
+.rb-cp-supply__none { color: var(--rb-text-dim); font-size: var(--rb-fs-label); }
+
+/* ---- 4 · la colonne de synthèse (collante) : ce qui ressort, chaque ligne renvoie à son bloc */
+.rb-cp-synth { display: grid; gap: var(--rb-sp-4); }
+.rb-cp-synth .rb-stat__value { font-size: 1.75rem; }
+.rb-cp-synth .rb-stat__ctx { font-size: var(--rb-fs-label); }
+.rb-cp-signals { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.rb-cp-signal { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: var(--rb-sp-2); align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--rb-line);
+  font-size: var(--rb-fs-sm); color: var(--rb-text); text-decoration: none; }
+a.rb-cp-signal:hover { background: var(--rb-surface-2); color: var(--rb-text); }
+.rb-cp-signal__mark { font-family: var(--rb-font-mono); color: var(--rb-primary); text-align: center; }
+.rb-cp-signal--gap .rb-cp-signal__mark, .rb-cp-signal--outside .rb-cp-signal__mark { color: var(--rb-info); }
+.rb-cp-signal small { display: block; color: var(--rb-text-muted); font-size: var(--rb-fs-label); }
+.rb-cp-prov { margin: 0; padding: var(--rb-sp-2) var(--rb-sp-3); border-left: 3px solid var(--rb-warning); background: color-mix(in srgb, var(--rb-warning) 8%, transparent);
+  font-size: var(--rb-fs-label); color: var(--rb-text-muted); }
+.rb-cp-legalsum > summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: var(--rb-sp-2); font-size: var(--rb-fs-sm); }
+.rb-cp-legalsum > summary::-webkit-details-marker { display: none; }
+/* E6/3.1 : .rb-ruleref-like dans la feuille déposée. */
+.rb-cp-legalsum > summary .rb-cp-legalsum__ref { margin-left: auto; font-family: var(--rb-font-mono); font-size: var(--rb-fs-label); color: var(--rb-info); }
+.rb-cp-legalsum[open] > summary { margin-bottom: var(--rb-sp-2); padding-bottom: var(--rb-sp-2); border-bottom: 1px solid var(--rb-line); }
+
+/* ---- le tiroir du constructeur : les mêmes blocs, une colonne plus étroite */
+/* E6/3.1 : la largeur du tiroir, min(960px, 100vw), est celle de deck-build-cp.css, non redéfinie ici. */
+/* E6/3.1 : la table par tour sous « Show the numbers » (.rb-cp-more), copie de deck-build-cp.css ; la fiche ne
+   charge pas la feuille du constructeur. */
+[data-bs-theme="neon-rift"] .rb-cp-analysis__turns .rb-table > tbody > tr > td,
+[data-bs-theme="neon-rift"] .rb-cp-analysis__turns .rb-table > thead > tr > th { padding-inline: var(--rb-sp-1); }
+.rb-cp-analysis .rb-cp-angrid { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); }
+.rb-cp-analysis .rb-cp-split { grid-template-columns: minmax(0, 1fr); gap: var(--rb-sp-3); }
+.rb-cp-drawersum { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--rb-sp-4); padding: var(--rb-sp-4); background: var(--rb-surface-2); border: 1px solid var(--rb-line); margin-bottom: var(--rb-sp-4); }
+
+@media (max-width: 991.98px) {
+  .rb-cp-annav { position: static; }
+  .rb-cp-legends { grid-template-columns: 1fr; }
+  .rb-cp-supply { grid-template-columns: 1fr; }
+  .rb-cp-supply__side--left { flex-direction: row; }
+  .rb-cp-split { grid-template-columns: minmax(0, 1fr); }
+}
