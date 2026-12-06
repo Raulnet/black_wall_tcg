@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**515 ADR.**
+**516 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -521,3 +521,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0576](0576-la-protection-contre-le-vol-se-joue-apres-le-choix-de-tous-les-gigs.md) | 2026-12-06 | acceptée | La protection contre le vol se joue après le choix de tous les Gigs |
 | [0577](0577-un-effet-sur-un-mot-clef-se-filtre-par-mot-clef.md) | 2026-12-06 | acceptée | Un effet sur un mot-clef se filtre par mot-clef |
 | [0578](0578-les-dix-verbes-ranges-par-l-agent-restent-dans-leur-groupe-d-effets.md) | 2026-12-06 | acceptée | Les dix verbes rangés par l'agent restent dans leur groupe d'effets |
+| [0579](0579-l-etape-d-analyse-de-deck-de-cyberpunk-s-ouvre.md) | 2026-12-06 | acceptée | L'étape d'analyse de deck de Cyberpunk s'ouvre |
