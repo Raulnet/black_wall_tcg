@@ -151,3 +151,34 @@ seule liste, `--output=…` pour écrire le rapport. Sa sortie markdown est suiv
 - **Ce que le rapport ne voit pas** : la borne qu'un texte modifie selon le Leader du deck (« +12 cost ») n'est pas une
   fourniture de carte, elle se lit au graphe d'un deck ; une caractéristique imprimée par une carte adverse n'est jamais
   fournie (`opponent_characteristic`, [sans clef](#sans-clef)).
+
+<a id="graphe"></a>
+## Le graphe d'un deck
+
+`Deck/Interaction/OnePieceDeckInteractions` lit un deck — son Leader et son deck principal, tels que l'analyse les lit ;
+le deck DON!! est hors graphe — et rend son graphe (`Deck/Interaction/Graph/OnePieceDeckGraph`) : des **clefs**, les
+**cartes** qu'une clef touche, les **règles** qui nourrissent une clef, et une arête par extrémité d'une clef dans un
+rôle, fournisseur → clef → demandeur ; jamais une carte contre une carte. Il est pur : il reçoit la population du deck
+et ce que le compilateur a laissé sur disque ; sans les artefacts, il dit « non mesuré », jamais un graphe vide.
+
+| Ce qui nourrit | Quand |
+|---|---|
+| une règle (`rule`) | toujours, pour les clefs de [la table des règles](#regles), demande sur soi comprise |
+| une caractéristique imprimée (`characteristic`) | la carte, Leader compris, remplit **toute** la description de la clef ; le coût et la puissance d'un Personnage se lisent avec son propre permanent, qui dépend du Leader du deck (« +12 cost », [`kpi-search.md`](kpi-search.md#valeur-modifiee)) |
+| le texte (`text`) | la carte fournit la forme par son texte ; pour un nom ou un mot-clef, la carte telle que son texte la fait (`treat_name_as`, une ligne de mot-clef, `grants`) remplit la description |
+| le Leader (`leader`) | le KPI [`leader_conditions`](kpi-leader-conditions.md#formes) lit la feuille `met` pour ce Leader |
+
+Une clef est la clef composée et son côté. Une demande la rejoint quand une règle ou une **autre** carte la nourrit
+(les exemplaires d'un numéro sont une carte) ; ses fournisseurs sont alors tous ceux de ses demandes, la carte
+demandeuse comprise quand elle remplit sa propre description. Une clef sans côté porte la marque « Your opponent can
+also fill it » ; la famille `opponent` est « Against the opponent ». Chaque carte porte ses exemplaires (le Leader 1).
+
+**Ce qui n'est pas une arête est listé à part**, avec sa raison : une condition de Leader non remplie
+(`leader_condition_not_met`) ou non lue (`leader_condition_unread`, la part non lue d'une condition à moitié lue
+comprise), une demande que rien ne nourrit (`no_provider`) ou que seule la carte qui la porte nourrit (`only_itself`),
+et les non-lus de l'index. Un numéro que le compilateur ne lit pas en entier est hors graphe, avec son état. Les
+conditions de Leader rendent, feuille par feuille, le verdict du KPI : un test le tient sur les listes de
+`Resources/Decks/`.
+
+L'ordre est déterministe : les formes dans l'ordre du dictionnaire, puis la clef, puis le côté ; les règles puis les
+cartes par numéro ; il ne dépend pas de l'ordre des cartes dans la liste.

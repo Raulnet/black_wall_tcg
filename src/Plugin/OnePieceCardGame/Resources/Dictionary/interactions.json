@@ -7,7 +7,7 @@
     "corpus": "Cards/cards.normalized.json",
     "ledger": "resources/ast-coverage/one_piece.cards.json"
   },
-  "decisions": ["0206", "0610", "0611", "0612", "0613", "0614", "0615", "0616", "0619"],
+  "decisions": ["0206", "0610", "0611", "0612", "0613", "0614", "0615", "0616", "0619", "0621"],
   "sides": [
     {
       "id": "own",
@@ -193,7 +193,7 @@
       "providers": [
         {"by": "leader", "reads": "le Leader du deck, par ses caractéristiques imprimées", "card": "EB05-010"}
       ],
-      "decisions": ["0611", "0613"]
+      "decisions": ["0611", "0613", "0621"]
     },
     {
       "id": "don_field",

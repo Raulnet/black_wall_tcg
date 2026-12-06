@@ -42,6 +42,32 @@ final class OnePieceInteractionVocabulary
         return \is_string($family) ? $family : null;
     }
 
+    /** @return list<string> every form, in the dictionary's order — the order of a deck's graph (one-piece E8/2.3) */
+    public function forms(): array
+    {
+        return array_keys($this->keys());
+    }
+
+    /**
+     * The English screen label of a form, and the mark of a side (ADR 0616) — one-piece E8/2.3: `label('type')` is
+     * `{{value}} type`, `label('unsided', true)` is « Your opponent can also fill it »; null when none is declared.
+     */
+    public function label(string $id, bool $side = false): ?string
+    {
+        if (!$side) {
+            $label = $this->keys()[$id]['label'] ?? null;
+
+            return \is_string($label) ? $label : null;
+        }
+        foreach ((array) ($this->document()['sides'] ?? []) as $entry) {
+            if (\is_array($entry) && $id === ($entry['id'] ?? null)) {
+                return \is_string($entry['mark'] ?? null) ? $entry['mark'] : null;
+            }
+        }
+
+        return null;
+    }
+
     /** @return list<string> the forms of a description, in the order the first one present names the key */
     public function precedence(): array
     {
