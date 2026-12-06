@@ -20,6 +20,8 @@
     et elle est donc un lien de l'en-tête, pas un onglet. Les trois autres écrans n'existent
     pas, et un onglet qui ne mène nulle part coûte plus cher qu'un onglet absent.
 #}
+{% block stylesheets %}{{ parent() }}{% if sheet.templates.stylesheets is defined %}{{ include(sheet.templates.stylesheets, sheet.context|merge({ deck: deck, game: game }), with_context = false) }}{% endif %}{% endblock %}
+
 {% block body %}
     {{ include('_navbar.html.twig', { active: 'deck', currentGame: game }) }}
 
@@ -108,6 +110,11 @@
         {% else %}
             <div class="rb-deck-layout">
                 <div>
+                    {#~
+                        Les morceaux d'un jeu (`DeckSheetInterface`, ADR 0634) : `~` retire l'indentation de la
+                        ligne, et sans fournisseur la fiche ne bouge pas d'un octet.
+                    #}
+                    {%~ if sheet.templates.above_list is defined %}{{ include(sheet.templates.above_list, sheet.context|merge({ deck: deck, game: game }), with_context = false) }}{% endif %}
                     {#
                         Trois vues, trois usages (§12.3) : parcourir (grille), vérifier
                         (liste, par défaut), réimporter (texte). La vue Texte n'est pas un
@@ -135,6 +142,7 @@
                         ['deck/' ~ game.slug ~ '/cards.html.twig', 'deck/_default/cards.html.twig'],
                         { deck: deck, sections: sections, view: view }
                     ) }}
+                    {%~ if sheet.templates.below_list is defined %}{{ include(sheet.templates.below_list, sheet.context|merge({ deck: deck, game: game }), with_context = false) }}{% endif %}
                 </div>
 
                 <aside class="rb-deck-aside">
@@ -197,7 +205,10 @@
                         </div>
                     </div>
 
-                    {% if analysis %}
+                    {#~ La colonne d'un jeu qui en dépose une remplace le cadre d'analyse commun, pas la checklist. #}
+                    {% if sheet.templates.aside is defined %}
+                        {{ include(sheet.templates.aside, sheet.context|merge({ deck: deck, game: game }), with_context = false) }}
+                    {% elseif analysis %}
                         {{ include('deck/_analysis.html.twig', { analysis: analysis }) }}
                     {% elseif not analysable %}
                         {#
@@ -254,4 +265,5 @@
 {% block javascripts %}
     {# Amélioration progressive : sans ce script, les liens mènent à la fiche complète. #}
     <script src="/js/card-modal.js" defer></script>
+    {%~ if sheet.templates.javascripts is defined %}{{ include(sheet.templates.javascripts, sheet.context|merge({ deck: deck, game: game }), with_context = false) }}{% endif %}
 {% endblock %}

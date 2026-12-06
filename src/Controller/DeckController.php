@@ -13,6 +13,7 @@ use App\Core\Deck\Service\DeckAnalyseService;
 use App\Core\Deck\Service\DeckBuilderService;
 use App\Core\Deck\Service\DeckChainsService;
 use App\Core\Deck\Service\DeckLegalityService;
+use App\Core\Deck\Service\DeckSheetService;
 use App\Core\Game\Context\CurrentGame;
 use App\Core\Game\Entity\Classification;
 use App\Core\Game\Entity\Game;
@@ -150,6 +151,7 @@ final class DeckController extends AbstractController
         CurrentGame $currentGame,
         RiftboundKpiPage $page,
         DeckBuilderService $builders,
+        DeckSheetService $sheets,
     ): Response {
         $sections = $deckCardRepository->findByDeckGroupedBySection($deck);
         // `null` quand le jeu n'a pas de fournisseur : la page dit « ce jeu ne sait pas juger »,
@@ -181,6 +183,9 @@ final class DeckController extends AbstractController
             // n'offre pas de lien vers un 404 (ADR 0623). Un deck importé s'y ouvre en lecture seule.
             'editable' => $this->hasBuilder($deck->getGame(), $builders),
             'view' => in_array($view, self::VIEWS, true) ? $view : self::VIEWS[0],
+            // Les morceaux que le jeu du deck dépose dans cette fiche, `null` sans fournisseur : la fiche reste alors
+            // à l'octet celle d'avant le contrat (ADR 0634).
+            'sheet' => $sheets->pieces($deck),
         ]);
     }
 
