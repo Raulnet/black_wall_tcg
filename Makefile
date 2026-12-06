@@ -576,8 +576,8 @@ deck-analyse: ## Analyse every deck of a game, one stored version per deck (GAME
 ## deck-baseline: Regenerate the corpus baseline — the distribution of every KPI field
 # Writes the tracked file `resources/deck-baseline/$(GAME).json`. Review its diff: a
 # distribution that moved without a deck being added means a KPI answer moved.
-# See src/Plugin/{Game}/document/deck-analyse/corpus-baseline.md (Riftbound, OnePieceCardGame).
-deck-baseline: ## Regenerate the corpus baseline of a game (GAME=riftbound, GAME=one_piece)
+# See src/Plugin/{Game}/document/deck-analyse/corpus-baseline.md (Riftbound, OnePieceCardGame, CyberpunkTCG).
+deck-baseline: ## Regenerate the corpus baseline of a game (GAME=riftbound, GAME=one_piece, GAME=cyberpunk_tcg)
 	docker compose exec php php bin/console app:deck:baseline --game=$(GAME) $(ARGS)
 
 ## deck-position: Situate one deck in the corpus, field by field
