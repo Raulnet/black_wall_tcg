@@ -135,7 +135,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 66/66 | [README](one-piece/E4-compilateur/README.md) |
 | E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 109/109 | [README](one-piece/E5-moteur/README.md) |
 | E6 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session existantes. | 62/62 | [README](one-piece/E6-plateau/README.md) |
-| E8 | un deck de One Piece Card Game a son graphe d'interaction : les cartes qui fournissent une chose, celles qui la demandent, et la clef qui les relie. | 4/10 | [README](one-piece/E8-graphe-d-interaction/README.md) |
+| E8 | un deck de One Piece Card Game a son graphe d'interaction : les cartes qui fournissent une chose, celles qui la demandent, et la clef qui les relie. | 5/10 | [README](one-piece/E8-graphe-d-interaction/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -492,7 +492,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [0.1](one-piece/E8-graphe-d-interaction/0.1-ce-que-le-graphe-d-interaction-d-un-deck-one-piece-demande.md) — Ce que le graphe d'interaction d'un deck One Piece demande · V0
 - [x] [1.1](one-piece/E8-graphe-d-interaction/1.1-le-vocabulaire-des-clefs-d-interaction-one-piece.md) — Le vocabulaire des clefs d'interaction One Piece · V1
 - [x] [2.1](one-piece/E8-graphe-d-interaction/2.1-onepieceinteractionindex.md) — `OnePieceInteractionIndex` · V2
-- [ ] [2.2](one-piece/E8-graphe-d-interaction/2.2-onepiece-interactions-report.md) — `onepiece:interactions:report` · V2
+- [x] [2.2](one-piece/E8-graphe-d-interaction/2.2-onepiece-interactions-report.md) — `onepiece:interactions:report` · V2
 - [ ] [2.3](one-piece/E8-graphe-d-interaction/2.3-onepiecedeckinteractions.md) — `OnePieceDeckInteractions` · V2
 - [ ] [3.1](one-piece/E8-graphe-d-interaction/3.1-le-service-du-graphe-d-interaction-one-piece.md) — Le service du graphe d'interaction One Piece · V3
 - [ ] [4.1](one-piece/E8-graphe-d-interaction/4.1-l-api-du-graphe-d-interaction-one-piece.md) — L'API du graphe d'interaction One Piece · V4
