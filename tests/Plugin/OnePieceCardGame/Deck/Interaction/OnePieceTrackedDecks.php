@@ -93,6 +93,12 @@ final class OnePieceTrackedDecks
 
     public function population(string $file): OnePiecePopulation
     {
+        return (new OnePieceDeckPopulation())->of($this->deck($file));
+    }
+
+    /** A list as the `Deck` the importer would write, its cards those of the tracked corpus — one-piece E8/3.1. */
+    public function deck(string $file): Deck
+    {
         $parsed = (new OnePieceDeckListParser())->parse((string) file_get_contents(self::PLUGIN . '/Resources/Decks/'
             . $file));
         $deck = (new Deck())->setName($parsed->name)->setGame((new Game())->setName('One Piece')->setSlug('one_piece'));
@@ -102,7 +108,7 @@ final class OnePieceTrackedDecks
             $deck->addDeckCard((new DeckCard())->setCard($card)->setQuantity($quantity)->setSection($section));
         }
 
-        return (new OnePieceDeckPopulation())->of($deck);
+        return $deck;
     }
 
     /** @return array<string, CardOnePiece> */

@@ -68,6 +68,24 @@ final class OnePieceInteractionVocabulary
         return null;
     }
 
+    /**
+     * The families of the keys, in the dictionary's order, each with its English screen label — one-piece E8/3.1.
+     *
+     * @return list<array{id: string, label: string, opponent: bool}>
+     */
+    public function families(): array
+    {
+        $families = [];
+        foreach ((array) ($this->document()['families'] ?? []) as $entry) {
+            if (\is_array($entry) && \is_string($entry['id'] ?? null)) {
+                $families[] = ['id' => $entry['id'], 'label' => (string) ($entry['label'] ?? $entry['id']),
+                    'opponent' => true === ($entry['opponent'] ?? false)];
+            }
+        }
+
+        return $families;
+    }
+
     /** @return list<string> the forms of a description, in the order the first one present names the key */
     public function precedence(): array
     {

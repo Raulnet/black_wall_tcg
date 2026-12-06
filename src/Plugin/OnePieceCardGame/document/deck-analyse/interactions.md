@@ -185,3 +185,17 @@ cartes par numéro ; il ne dépend pas de l'ordre des cartes dans la liste.
 
 Ce que le graphe ne lit pas est dans ses [limites](limits.md#graphe), comment il se vérifie dans
 [`verification.md`](verification.md#graphe).
+
+<a id="service"></a>
+## Le graphe servi au constructeur
+
+`Deck/Build/Interaction/OnePieceBuildInteractions` rend le graphe d'un deck prêt à servir : la liste **courante** du
+deck, les artefacts sur disque, rien de stocké
+([ADR 0617](../../../../../docs/adr/0617-le-graphe-d-interaction-one-piece-se-calcule-a-chaque-ouverture.md)). Le
+serveur résout ce que l'écran montre : le nom, l'illustration, la fiche (`path`) et l'aperçu (`preview`) de chaque
+carte, ceux de l'impression que le deck montre ; le libellé anglais de chaque clef, **composé** depuis la clef
+(« {Elbaph} type card », « Character with a cost of 3 or less », « Leader: {Kid Pirates} type ») ; le numéro, le
+libellé et la page de chaque règle ; les familles du dictionnaire qui ont une clef ; la raison en clair de chaque mise
+à part. Sans artefacts, `not_measured` et sa raison ; un deck sans Leader est refusé avec la sienne
+(`OnePiecePopulationRefused`). La forme du payload et le coût mesuré sont dans la
+[fiche 3.1](../../../../../docs/tasks/one-piece/E8-graphe-d-interaction/3.1-le-service-du-graphe-d-interaction-one-piece.md#livree).
