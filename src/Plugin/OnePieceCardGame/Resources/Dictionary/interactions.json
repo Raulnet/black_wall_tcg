@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "title": "Les clefs du graphe d'interaction d'un deck : ce qu'une carte demande, et ce qu'une carte, une caractéristique imprimée, le Leader ou une règle fournit",
   "source": {
     "document": "OnePiece_Regles_completes_fr_FR.md",
@@ -504,7 +504,7 @@
     {
       "id": "leader_condition_unread",
       "reads": "une condition de Leader sur sa puissance ou son état (« If your Leader has 7000 power or more »)",
-      "reason": "le KPI `leader_conditions` ne lit pas ces formes : le graphe rend le même verdict que lui (ADR 0613), donc il ne les lit pas non plus",
+      "reason": "le KPI `leader_conditions` ne lit pas ces formes : le graphe rend le même verdict que lui (ADR 0613), donc il ne les lit pas non plus ; la part lue d'une même condition (le type, chez OP09-017) entre au graphe comme condition de Leader, la part non lue restant nommée à côté (ADR 0621)",
       "rule": "8.3.3",
       "nodes": {"categories": ["leader"], "filters": ["power", "state"]},
       "card": "OP09-017"

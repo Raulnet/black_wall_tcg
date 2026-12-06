@@ -8,7 +8,7 @@
   "additionalProperties": false,
   "required": ["version", "title", "source", "decisions", "sides", "composition", "families", "keys", "withoutKey"],
   "properties": {
-    "version": {"description": "La version de CE schéma que le fichier porte.", "const": "1.0"},
+    "version": {"description": "La version de CE schéma que le fichier porte.", "const": "1.1"},
     "title": {"description": "Ce que le fichier range, en une phrase.", "type": "string", "minLength": 1},
     "source": {
       "description": "Le règlement, le corpus et le registre contre lesquels chaque entrée se lit.",

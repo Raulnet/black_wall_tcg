@@ -10,8 +10,8 @@ découpées par les décisions de Raulnet (ADR 0610 à 0616, ADR 0619) ; rien n'
 une carte en double ne compte qu'une fois, par numéro
 ([ADR 0206](../../../../../docs/adr/0206-le-compilateur-one-piece-lit-le-texte-anglais-le-francais-est-un-plus.md)).
 
-Aucun service ne lit encore ce vocabulaire : l'index d'une carte, le rapport sur le corpus et le graphe d'un deck sont
-les tasks suivantes de l'[étape E8](../../../../../docs/tasks/one-piece/E8-graphe-d-interaction/README.md).
+L'index d'une carte le lit ([ci-dessous](#index)) ; le rapport sur le corpus et le graphe d'un deck sont les tasks
+suivantes de l'[étape E8](../../../../../docs/tasks/one-piece/E8-graphe-d-interaction/README.md).
 
 <a id="vocabulaire"></a>
 ## Le vocabulaire fermé
@@ -106,6 +106,25 @@ Nommé dans `withoutKey`, pour ne pas être écarté en silence :
 - **une caractéristique imprimée d'une carte adverse** (« your opponent's {Animal} or {SMILE} type Characters ») :
   aucune carte de la liste ni aucune règle ne la remplit ; la demande se nomme dans les limites du graphe ;
 - **une condition de Leader sur sa puissance ou son état** : le KPI `leader_conditions` ne la lit pas, et le graphe rend
-  le même verdict que lui.
+  le même verdict que lui ; la part lue d'une même condition (le type, chez *Wire*, OP09-017) entre au graphe comme
+  condition de Leader, la part non lue restant nommée à côté (ADR 0621).
 
 Une condition de Leader que le Leader du deck ne remplit pas n'est pas une clef : elle se liste à part.
+
+<a id="index"></a>
+## L'index d'une carte
+
+`Deck/Interaction/OnePieceInteractionIndex` lit une carte — son artefact CardAst et ses caractéristiques imprimées, face
+anglaise — et rend ce qu'elle **demande** (une clef composée, son côté, le nœud qui la porte), ce qu'elle **fournit**
+(par son texte, par ses caractéristiques, comme Leader) et ce qu'il ne lit pas, nommé avec sa raison. Il est pur : ni
+base, ni fichier hors du dictionnaire. Une carte que le registre du compilateur ne dit ni `treated` ni `no_text` est
+hors index, dite telle. Les règles qui fournissent n'appartiennent à aucune carte : le vocabulaire les rend par clef.
+Les lecteurs par famille sont sous `Deck/Interaction/Reading/` ; ce qu'ils lisent et ce qu'ils nomment est dans leurs
+docblocks.
+
+Une description qui ne nomme aucun côté par son propriétaire, sa zone, sa référence ni son instruction prend le côté
+de la constante `OnePieceNodeSide::OWNERLESS` : c'est le seul endroit où se tranche le doute de *Teach* (ST27-005).
+
+Un test tient l'index d'accord avec le KPI [`effect_chains`](kpi-chains.md#effect-chains) sur les listes de
+`Resources/Decks/` : chaque paire du KPI est une demande de la première carte que la seconde remplit
+([ADR 0618](../../../../../docs/adr/0618-l-index-d-interactions-one-piece-s-ecrit-par-clef-a-cote-du-kpi-effect-chains.md)).
