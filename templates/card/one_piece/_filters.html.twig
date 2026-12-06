@@ -131,6 +131,10 @@
         </div>
         <div class="rb-op-filters__actions">
             <button type="submit" class="btn btn-primary">Filtrer</button>
+            {#~ « Reset » (card/_filters_reset, ADR 0575): `clearQuery`, the game alone — its filter never counts it. #}
+            {%~ if filter.isActive %}
+                {{ include('card/_filters_reset.html.twig', { query: clearQuery }) }}
+            {%~ endif %}
             <button class="btn btn-outline-secondary" type="button"
                     data-bs-toggle="collapse" data-bs-target="#card-filters-more"
                     aria-expanded="false" aria-controls="card-filters-more">

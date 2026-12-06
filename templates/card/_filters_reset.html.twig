@@ -1,0 +1,11 @@
+{#
+    « Reset » of a /cards filter bar (cyberpunk E2/5.2, every game since E2/5.4, ADR 0575): a LINK, not a
+    `type="reset"` — that would only restore the form to the url it came from. `query` is the game alone, every
+    other criterion dropped. The caller decides when it shows: absent without an active criterion, as « Clear all »
+    is (getdesign §10.2) — an action that would do nothing is not offered. It names no game.
+
+    No line break after the link: the caller's line carries it, so a bar renders the same HTML with or without it
+    (the `~` of `{%~ if %}` and `{%~ endif %}` in the caller trims the indentation of an empty branch).
+#}
+<a class="btn btn-outline-secondary" id="card-filters-reset" href="{{ path('app_card_index', query) }}">Reset</a>
+{#- the end of the file: nothing after the link #}

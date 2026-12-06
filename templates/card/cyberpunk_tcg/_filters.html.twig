@@ -135,14 +135,11 @@
         <div class="rb-cp-filters__actions">
             <button type="submit" class="btn btn-primary">Filter</button>
             {#
-                « Reset » (cyberpunk E2/5.2): a LINK, not a `type="reset"` — that would only restore the form to the
-                url it came from. Its target is `clearQuery`, the one the controller gives « Clear all »: the game
-                alone. Absent without an active criterion, as « Clear all » is (getdesign §10.2): an action that
-                would do nothing is not offered.
+                « Reset »: in the deck builder (`builder`), a `type="reset"` that empties the form; on /cards, the
+                link of `card/_filters_reset`, whose target is `clearQuery`, the one the controller gives « Clear all ».
             #}
             {% if builder|default(false) %}<button type="reset" class="btn btn-outline-secondary" id="card-filters-reset">Reset</button>{% elseif filter.isActive %}
-                <a class="btn btn-outline-secondary" id="card-filters-reset"
-                   href="{{ path('app_card_index', clearQuery) }}">Reset</a>
+                {{ include('card/_filters_reset.html.twig', { query: clearQuery }) }}
             {% endif %}
             <button class="btn btn-outline-secondary" type="button"
                     data-bs-toggle="collapse" data-bs-target="#card-filters-more"

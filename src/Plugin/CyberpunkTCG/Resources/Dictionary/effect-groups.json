@@ -1,17 +1,16 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "title": "The effect groups of « what the card does » on /cards: every verb of verbs.json and every effect on a keyword, in one group and one only.",
-  "decisions": ["0549", "0550"],
+  "decisions": ["0549", "0550", "0578"],
   "groups": [
-    {"id": "hand", "label": "Draw and hand", "members": ["draw", "add", "return"], "placed": []},
-    {"id": "deck_search", "label": "Deck search", "members": ["search", "look_at", "reveal", "choose"], "placed": ["choose"]},
-    {"id": "discard_trash", "label": "Discard and trash", "members": ["discard", "trash", "bottom_deck"], "placed": []},
-    {"id": "destruction", "label": "Destruction", "members": ["defeat"], "placed": []},
+    {"id": "hand", "label": "Draw and hand", "members": ["draw", "add", "return"]},
+    {"id": "deck_search", "label": "Deck search", "members": ["search", "look_at", "reveal", "choose"]},
+    {"id": "discard_trash", "label": "Discard and trash", "members": ["discard", "trash", "bottom_deck"]},
+    {"id": "destruction", "label": "Destruction", "members": ["defeat"]},
     {
       "id": "gigs",
       "label": "Gigs",
-      "members": ["increase", "decrease", "adjust", "set", "swap", "steal", "roll_in", "reroll", "roll", "ignore", "control", "become"],
-      "placed": ["roll", "ignore", "control", "become"]
+      "members": ["increase", "decrease", "adjust", "set", "swap", "steal", "roll_in", "reroll", "roll", "ignore", "control", "become"]
     },
     {
       "id": "power_keywords",
@@ -19,11 +18,10 @@
       "members": [
         "give", "gain_power", "lose_power", "have", "use",
         "on_spend", "on_call", "on_defeated", "on_play", "on_attack", "on_adrenaline", "on_blocker", "on_go_solo", "on_quick"
-      ],
-      "placed": ["have", "use"]
+      ]
     },
-    {"id": "resources", "label": "Resources", "members": ["ready", "spend", "sell", "pay", "cost"], "placed": []},
-    {"id": "card_play", "label": "Playing cards", "members": ["play", "equip", "call", "move", "name"], "placed": ["name"]},
-    {"id": "combat", "label": "Combat", "members": ["attack", "fight", "block", "win_fight", "lose_fight"], "placed": ["win_fight", "lose_fight"]}
+    {"id": "resources", "label": "Resources", "members": ["ready", "spend", "sell", "pay", "cost"]},
+    {"id": "card_play", "label": "Playing cards", "members": ["play", "equip", "call", "move", "name"]},
+    {"id": "combat", "label": "Combat", "members": ["attack", "fight", "block", "win_fight", "lose_fight"]}
   ]
 }

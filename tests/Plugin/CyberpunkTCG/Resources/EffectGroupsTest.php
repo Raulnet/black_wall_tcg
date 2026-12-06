@@ -59,24 +59,18 @@ final class EffectGroupsTest extends TestCase
         self::assertSame('power_keywords', $seen['on_blocker'], 'the effects on a keyword go with the keywords');
     }
 
-    public function testWhatTheAgentPlacedIsAMemberAndTheDecisionsExist(): void
+    /** The decisions exist, the ranging of ADR 0550 completed by ADR 0578 among them: no member is still placed. */
+    public function testTheDecisionsExistAndNoMemberIsStillPlaced(): void
     {
         $file = self::json(self::FILE);
-        $placed = [];
-        foreach ($file['groups'] as $group) {
-            self::assertSame([], array_diff($group['placed'], $group['members']), $group['id']);
-            $placed = [...$placed, ...$group['placed']];
-        }
         foreach ($file['decisions'] as $adr) {
             self::assertNotSame([], glob(self::ROOT.'/docs/adr/'.$adr.'-*.md') ?: [], 'ADR '.$adr);
         }
 
-        sort($placed);
-        self::assertSame(
-            ['become', 'choose', 'control', 'have', 'ignore', 'lose_fight', 'name', 'roll', 'use', 'win_fight'],
-            $placed,
-            'the verbs ADR 0550 does not range, each a question of the task',
-        );
+        self::assertContains('0578', $file['decisions'], 'the ten verbs placed by the agent, validated as they are');
+        foreach ($file['groups'] as $group) {
+            self::assertArrayNotHasKey('placed', $group, $group['id']);
+        }
     }
 
     /** @return array<string, mixed> */

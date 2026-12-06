@@ -389,6 +389,14 @@
                     </div>
                     <div class="col-12 d-flex gap-2">
                         <button type="submit" class="btn btn-primary">Apply filters</button>
+                        {#~
+                            « Reset » (card/_filters_reset, ADR 0575). Not `clearQuery`: on this path the game is a
+                            chip, and « Clear all » drops it (`game: 0`); « Reset » keeps it, so it shows as soon as a
+                            criterion OTHER than the game is active, and targets the game alone.
+                        #}
+                        {%~ if filter.toQuery|filter((value, key) => key != 'game') is not empty %}
+                            {{ include('card/_filters_reset.html.twig', { query: { game: game ? game.id : 0 } }) }}
+                        {%~ endif %}
                         <button class="btn btn-outline-secondary" type="button"
                                 data-bs-toggle="collapse" data-bs-target="#card-filters"
                                 aria-controls="card-filters">
