@@ -71,7 +71,9 @@ interfaces de plugin (`.agent/plugin.md`), ni moteur ; son texte anglais est com
 - **L'écran du constructeur** est `Deck/CyberpunkDeckBuilder` (`DeckBuilderInterface`), le gabarit
   `templates/deck/cyberpunk_tcg/build.html.twig` et le module `public/js/deckbuilder-cyberpunk/`, qui rend ce que
   `/api/cyberpunk/decks/{id}` sert et ne décide rien — [son document](document/deck/README.md#lecran-du-constructeur).
-- **L'analyse de deck** a son modèle de jeu et ses hypothèses dans [`document/deck-analyse/`](document/deck-analyse/README.md).
+- **L'analyse de deck** a son modèle de jeu et ses hypothèses dans [`document/deck-analyse/`](document/deck-analyse/README.md) ;
+  `Deck/Analysis/CyberpunkDeckAnalyse` (`DeckAnalyseInterface`) la calcule, et `make db` analyse les listes importées
+  (`make deck-analyse GAME=cyberpunk_tcg`), `db-test` et `db-e2e` n'en analysant aucune.
 - **`Cards/symbol-manifest.json` dessine les mots-clefs du texte** : `Service/CyberpunkKeywordMarkup` y cherche chaque
   terme entre accolades et pose son SVG tel quel, un terme inconnu restant une étiquette `.rb-keyword` ; il est la
   seule frontière d'échappement du texte de la fiche.

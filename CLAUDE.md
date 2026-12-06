@@ -190,6 +190,7 @@ make cyberpunk-cards-import
 # with its checklist (format `standard`); a refused list is reported with its lines and exits non-zero
 php bin/console cyberpunk:decks:import --dry-run                  # --file=… for one list
 make cyberpunk-decks-import
+make deck-analyse GAME=cyberpunk_tcg                              # their analysis, one version per deck; `make db` runs it
 # Its English card text, counted family by family (cyberpunk E2/0.1): the tracked corpus and the rulebook read, no
 # database, no network; its output is `src/Plugin/CyberpunkTCG/document/ast/census.md`
 php bin/console cyberpunk:ast:census --family=verbs --limit=0     # --format=table|json|markdown, --output, --top
