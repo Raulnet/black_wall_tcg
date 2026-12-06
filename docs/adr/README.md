@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**548 ADR.**
+**549 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -554,3 +554,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0609](0609-le-graphe-d-interaction-one-piece-est-servi-par-une-route-du-plugin.md) | 2026-12-06 | acceptée | Le graphe d'interaction One Piece est servi par une route du plugin |
 | [0610](0610-la-regle-du-jeu-compte-comme-fournisseur-dans-le-graphe-d-interaction-one-piece.md) | 2026-12-06 | acceptée | La règle du jeu compte comme fournisseur dans le graphe d'interaction One Piece |
 | [0611](0611-une-caracteristique-imprimee-compte-comme-fournisseur-dans-le-graphe-d-interaction-one-piece-le-leader-aussi.md) | 2026-12-06 | acceptée | Une caractéristique imprimée compte comme fournisseur dans le graphe d'interaction One Piece, le Leader aussi |
+| [0612](0612-une-clef-du-graphe-d-interaction-one-piece-porte-la-description-complete.md) | 2026-12-06 | acceptée | Une clef du graphe d'interaction One Piece porte la description complète |
