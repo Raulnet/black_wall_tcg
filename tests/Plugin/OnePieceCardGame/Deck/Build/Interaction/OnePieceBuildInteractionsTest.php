@@ -98,8 +98,8 @@ final class OnePieceBuildInteractionsTest extends TestCase
             $koala['opponent_bound:opponent_bound:character|cost:or_less:6@opponent'],
         );
         $teach = $this->labels('black_teach_sabotee_yp_11_08_2026.txt');
-        self::assertSame('Leader: {Blackbeard Pirates} type', $teach['leader_condition:leader_condition:type:Blackbeard'
-            . ' Pirates@own']);
+        $leader = 'leader_condition:leader_condition:type:Blackbeard Pirates@own';
+        self::assertSame('Leader: {Blackbeard Pirates} type', $teach[$leader]);
         self::assertSame('DON!! on your field', $teach['don_field:don_field@own']);
         self::assertSame('Black card', $teach['color:color:card|color:noir@own']);
     }

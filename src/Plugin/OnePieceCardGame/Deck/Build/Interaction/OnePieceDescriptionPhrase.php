@@ -33,7 +33,9 @@ final readonly class OnePieceDescriptionPhrase
     {
     }
 
-    /** `character_card|cost:or_less:2&type:Impel Down` → « {Impel Down} type Character card with a cost of 2 or less » */
+    /**
+     * `character_card|cost:or_less:2&type:Impel Down` → « {Impel Down} type Character card with a cost of 2 or less ».
+     */
     public function description(string $description): string
     {
         [$categories, $filters] = array_pad(explode('|', $description, 2), 2, '');
