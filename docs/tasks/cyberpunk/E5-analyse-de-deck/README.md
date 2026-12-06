@@ -22,6 +22,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [0.2](0.2-ce-que-l-arbre-d-interaction-demande.md) | Ce que l'arbre d'interaction d'un deck Cyberpunk demande | V0 |
 | [1.1](1.1-le-modele-de-jeu-de-l-analyse.md) | Le modèle de jeu de l'analyse | V1 |
 | [1.2](1.2-cardcyberpunk-expose-son-sell-tag.md) | `CardCyberpunk` expose son Sell Tag | V1 |
+| [1.3](1.3-le-vocabulaire-des-clefs-d-interaction.md) | Le vocabulaire des clefs d'interaction | V1 |
 | [2.1](2.1-cyberpunkdeckpopulation.md) | `CyberpunkDeckPopulation` | V2 |
 | [2.2](2.2-cyberpunkturnmodel.md) | `CyberpunkTurnModel` | V2 |
 | [2.3](2.3-cyberpunkdrawkpi.md) | `CyberpunkDrawKpi` | V2 |
@@ -30,28 +31,34 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [2.6](2.6-cyberpunklegendkpi-et-cyberpunkcompositionkpi.md) | `CyberpunkLegendKpi` et `CyberpunkCompositionKpi` | V2 |
 | [2.7](2.7-les-kpi-qui-lisent-le-texte-compile.md) | Les KPI qui lisent le texte compilé | V2 |
 | [2.8](2.8-cyberpunkgigkpi.md) | `CyberpunkGigKpi` | V2 |
+| [2.9](2.9-cyberpunkinteractionindex.md) | `CyberpunkInteractionIndex` | V2 |
+| [2.10](2.10-cyberpunkdeckinteractions.md) | `CyberpunkDeckInteractions` | V2 |
 | [3.1](3.1-cyberpunkdeckanalyse.md) | `CyberpunkDeckAnalyse` | V3 |
+| [3.2](3.2-le-service-du-graphe-d-interaction.md) | Le service du graphe d'interaction | V3 |
 | [4.1](4.1-make-db-analyse-les-decks-cyberpunk.md) | `make db` analyse les decks Cyberpunk | V4 |
 | [4.2](4.2-la-ligne-de-base-de-corpus-de-cyberpunk.md) | La ligne de base de corpus de Cyberpunk | V4 |
 | [4.3](4.3-l-api-d-analyse-du-constructeur-cyberpunk.md) | L'API d'analyse du constructeur Cyberpunk | V4 |
+| [4.4](4.4-l-api-du-graphe-d-interaction-cyberpunk.md) | L'API du graphe d'interaction Cyberpunk | V4 |
 | [5.1](5.1-le-tiroir-d-analyse-du-constructeur-cyberpunk.md) | Le tiroir d'analyse du constructeur Cyberpunk | V5 |
 | [5.2](5.2-les-limites-et-la-verification-de-l-analyse.md) | Les limites et la vérification de l'analyse | V5 |
 | [5.3](5.3-les-controles-des-kpi-et-les-tables-situables.md) | Les contrôles des KPI et les tables situables | V5 |
+| [5.4](5.4-l-onglet-interactions-du-tiroir-d-analyse.md) | L'onglet « Interactions » du tiroir d'analyse | V5 |
+| [5.5](5.5-les-limites-du-graphe-d-interaction.md) | Les limites du graphe d'interaction | V5 |
 
-**Ordre de lancement** : 0.1 ; la 0.2 dès que possible, ses fiches de code après les réponses de Raulnet ; puis 1.1 ‖ 1.2 ; puis 2.1 ‖ 2.2 ; puis 2.3 ‖ 2.4 ; puis 2.5 ‖ 2.6 ; puis 2.7 ‖ 2.8 ; puis 3.1 ; puis 4.1 ; puis 4.2 ; puis 4.3 ‖ 5.2 ; la 5.3 après la 4.2 ; puis 5.1.
+**Ordre de lancement** : 0.1 ; la 0.2 dès que possible, ses fiches de code après les réponses de Raulnet ; puis 1.1 ‖ 1.2 ; puis 2.1 ‖ 2.2 ; puis 2.3 ‖ 2.4 ; puis 2.5 ‖ 2.6 ; puis 2.7 ‖ 2.8 ; puis 3.1 ; puis 4.1 ; puis 4.2 ; puis 4.3 ‖ 5.2 ; la 5.3 après la 4.2 ; puis 5.1. L'arbre d'interaction : 1.3 ; puis 2.9 ; puis 2.10 ; puis 3.2 ; puis 4.4 ‖ 5.5 ; puis 5.4 après la 5.1.
 
 ## Vagues
 
 - **V0** questions ouvertes et décisions — 0.1, 0.2
-- **V1** contrats — 1.1, 1.2
-- **V2** logique — 2.1 à 2.8
-- **V3** métier — 3.1
-- **V4** exposants — 4.1, 4.2, 4.3
-- **V5** consommateurs — 5.1, 5.2, 5.3
+- **V1** contrats — 1.1, 1.2, 1.3
+- **V2** logique — 2.1 à 2.10
+- **V3** métier — 3.1, 3.2
+- **V4** exposants — 4.1, 4.2, 4.3, 4.4
+- **V5** consommateurs — 5.1 à 5.5
 
 ## ⚖️ à trancher au cadrage de l'étape
 
-Tranchés le 2026-12-06, les onze questions du relevé de la 0.1 (ADR 0580 à 0593) : une vente par tour comme hypothèse, le de-ramp en deux tables, l'appel non compté, le CardAst complet recompilé en mémoire, tout deck lisible analysé, le tiroir du constructeur seul, la Street Cred sous deux ordres de dés, les cartes qui modifient un Gig, les tours 1 à 10, les groupes d'effets en plus des verbes et mots-clefs, les deux sièges, le sideboard hors de l'analyse, la pioche du premier joueur. Reste ouvert : la forme de l'arbre d'interaction ([ADR 0594](../../../adr/0594-cyberpunk-recoit-la-vue-avec-l-arbre-d-interaction-comme-riftbound.md)), que le relevé de la 0.2 rapporte.
+Tranchés le 2026-12-06, les onze questions du relevé de la 0.1 (ADR 0580 à 0593) : une vente par tour comme hypothèse, le de-ramp en deux tables, l'appel non compté, le CardAst complet recompilé en mémoire, tout deck lisible analysé, le tiroir du constructeur seul, la Street Cred sous deux ordres de dés, les cartes qui modifient un Gig, les tours 1 à 10, les groupes d'effets en plus des verbes et mots-clefs, les deux sièges, le sideboard hors de l'analyse, la pioche du premier joueur. Tranchées le même jour, les questions du relevé de la 0.2 (ADR 0595 à 0601) : le graphe dans un onglet du tiroir du constructeur, servi par une route du plugin ; la règle et les caractéristiques imprimées fournissent ; la valeur d'un Gig en sous-clefs ; une carte qui se nourrit elle-même reliée à la règle ; une famille « contre l'adversaire ». L'index d'interactions se calcule en mémoire, comme l'analyse (ADR 0584).
 
 ## Hors périmètre
 
