@@ -12,10 +12,14 @@
  * E2/5.3: « Import a list » (`importer.js`) applies a reviewed list through the same queue, and its answer — the
  * complete state — re-renders the screen like any other write; under 1200 px `layout.js` turns the two panels into
  * two tabs, whose counts are the served ones.
+ *
+ * E2/5.4: the « Analysis » drawer (`analysis.js`) is read once the deck is loaded and again after each burst of
+ * writes has landed — the server says whether the stored analysis is still the deck's; it re-runs on demand.
  */
 
 import { clear, debounce, scrollBehavior } from '../deckbuilder/dom.js';
 import { failure } from '../deckbuilder/toast.js';
+import { installAnalysis } from './analysis.js';
 import { createApi } from './api.js';
 import { installImporter } from './importer.js';
 import { installLayout } from './layout.js';
@@ -45,6 +49,7 @@ function boot(root) {
     const api = createApi(root.dataset.apiUrl);
     const q = (selector) => root.querySelector(selector);
     const layout = installLayout(root);
+    let analysis = { refresh: () => Promise.resolve() };
 
     const screen = {
         state: null,
@@ -85,6 +90,7 @@ function boot(root) {
                 screen.pending -= 1;
                 if (screen.pending === 0) {
                     setSaveState(screen.failed ? 'error' : 'saved');
+                    analysis.refresh();
                 }
             }
         });
@@ -347,6 +353,7 @@ function boot(root) {
     });
 
     wireRename(root, write, api);
+    analysis = installAnalysis(root, { api, afterWrites: () => screen.queue });
     if (writable) {
         installImporter(root, { api, write });
     }
@@ -356,6 +363,7 @@ function boot(root) {
             applyState(body.data);
             setSaveState('saved');
             root.dataset.ready = '1';
+            analysis.refresh();
         })
         .catch((error) => failure(error.message, { rule: error.rule }));
 }

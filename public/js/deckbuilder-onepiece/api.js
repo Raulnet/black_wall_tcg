@@ -11,6 +11,9 @@
  * A pasted list (E2/5.3) is first REVIEWED (`POST …/import/review`, nothing written), then APPLIED (`POST …/import`,
  * the complete state). A refused apply keeps what the server put in `data` — the `422 LIST_NOT_APPLICABLE` carries
  * the review there, which the import zone shows again.
+ *
+ * The analysis (E2/5.4) is READ (`GET …/analysis`, the stored one, nothing computed) and RE-RUN on demand
+ * (`POST …/analysis` with the revision it speaks of); a refused run keeps the refused view in `data`.
  */
 
 export class ApiError extends Error {
@@ -79,6 +82,8 @@ export function createApi(deckUrl) {
         rename: (name) => call('PATCH', '', { name }),
         reviewList: (text) => call('POST', '/import/review', { text }),
         importList: (text) => call('POST', '/import', { text }),
+        analysis: () => call('GET', '/analysis'),
+        runAnalysis: (revision) => call('POST', '/analysis', { revision }),
         catalogue,
     };
 }

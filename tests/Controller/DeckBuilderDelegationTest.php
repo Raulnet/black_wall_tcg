@@ -75,6 +75,9 @@ final class DeckBuilderDelegationTest extends WebTestCase
         )));
         self::assertCount(1, $screen->filter('[data-verdict]'));
         self::assertCount(1, $screen->filter(sprintf('a[data-done][href="/decks/%d"]', $deck->getId())));
+        // E2/5.4: the analysis drawer and its handle, filled by the module from `…/analysis` — no number in the HTML.
+        self::assertCount(1, $screen->filter('#op-analysis [data-analysis]:empty'));
+        self::assertCount(1, $screen->filter('[data-verdict] [data-analysis-handle][data-bs-target="#op-analysis"]'));
 
         $list = $this->page(sprintf('/decks?game=%d', $this->game->getId()));
         self::assertCount(1, $list->filter(sprintf('a[href$="/decks/%d/build"]', $deck->getId())));
@@ -93,6 +96,7 @@ final class DeckBuilderDelegationTest extends WebTestCase
         self::assertSame('riftbound', $deck->getGame()?->getSlug());
         $screen = $this->page(sprintf('/decks/%d/build', $deck->getId()));
         self::assertCount(1, $screen->filter('#deckbuilder[data-game-slug="riftbound"]'));
+        self::assertCount(0, $screen->filter('#op-analysis, [data-analysis-handle]'), 'Nothing of One Piece here.');
     }
 
     /**

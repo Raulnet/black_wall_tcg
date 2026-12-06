@@ -162,3 +162,18 @@ button.rb-op-color:disabled { opacity: .4; cursor: not-allowed; }
    au contour et à `aria-selected`, jamais à un aplat. */
 .rb-op-tabs:not([hidden]) { display: flex; gap: var(--rb-sp-2); }
 .rb-op-tabs [aria-selected="true"] { border-color: var(--rb-primary); color: var(--rb-primary); }
+
+/* --- Ajouts de l'écran (one-piece E2/5.4) ------------------------------------
+   Le tiroir « Analysis » : l'analyse stockée, KPI par KPI, chaque champ situé
+   dans la ligne de base. Plus large que celui de la légalité, parce qu'une ligne
+   porte un chemin, une valeur, un rang et trois quantiles. Un KPI est un
+   `<details>` du navigateur : le thème n'a pas de liste repliable, seulement son
+   filet. Périmé se lit au mot ET au rail d'avertissement, jamais à une couleur
+   de chiffre ; hors de l'étendue du corpus se lit au mot et au filet pointillé. */
+.rb-op-analysis { --bs-offcanvas-width: 720px; }
+.rb-op-analysis__stale { border-left: 3px solid var(--rb-warning); padding-left: var(--rb-sp-2); }
+.rb-op-analysis__kpi { border-bottom: 1px solid var(--rb-line); padding: var(--rb-sp-1) 0; }
+.rb-op-analysis__kpi > summary { cursor: pointer; }
+.rb-op-analysis__table td { word-break: break-word; }
+.rb-op-analysis__row.is-outside td:first-child { border-left: 2px dashed var(--rb-line-strong); }
+.rb-op-analysis-handle.is-stale { border-color: var(--rb-warning); }

@@ -149,6 +149,7 @@ Retournent exclusivement du JSON. Utilisés par le JS pour les interactions dyna
 | `/api/cyberpunk/decks/{id}/clear`     | POST    | Vider une section ou le deck (**écrite**) |
 | `/api/cyberpunk/decks/{id}/catalog`   | GET     | Catalogue du constructeur pour ce deck (**écrite**) |
 | `/api/cyberpunk/decks/{id}/import`    | POST    | Revoir (`dryRun`), appliquer une liste (**écrite**) |
+| `/api/onepiece/decks/{id}/analysis`   | GET · POST | L'analyse stockée d'un deck One Piece située dans la ligne de base, la rejouer (**écrite**) |
 | `/api/deck/{id}/profile`              | GET     | Profil analysé d'un deck           |
 | `/api/replay/{snapshotId}`            | GET     | Charger un snapshot                |
 | `/api/replay/{snapshotId}/what-if`    | POST    | Simuler une décision alternative   |

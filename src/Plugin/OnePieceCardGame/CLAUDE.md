@@ -32,7 +32,8 @@ la guidance de Riftbound, jamais celle-ci.
   (`resources/deck-baseline/one_piece.json`) distribue ; dix lisent l'effet compilé, dont neuf disent « non mesuré » sans
   les artefacts ([`kpi-effect.md`](document/deck-analyse/kpi-effect.md#lecture)). Elle est documentée dans
   [`document/deck-analyse/`](document/deck-analyse/README.md), ses limites dans
-  [`limits.md`](document/deck-analyse/limits.md).
+  [`limits.md`](document/deck-analyse/limits.md). Le constructeur la montre et la rejoue à la demande
+  ([E2/5.4](../../../docs/tasks/one-piece/E2-construction-de-deck/5.4-le-constructeur-montre-l-analyse-du-deck.md)).
 - **Le texte anglais de chaque carte se compile hors ligne** (`Ast/`, `onepiece:ast:generate`) en un artefact validé
   par numéro, avec ses rapports, sa couverture suivie et l'index des effets ; le point d'entrée, avant tout travail
   sous `Ast/`, est [`document/ast/README.md`](document/ast/README.md).

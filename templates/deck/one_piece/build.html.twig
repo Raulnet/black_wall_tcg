@@ -83,6 +83,9 @@
                 <span class="rb-verdict__sub" data-verdict-sub></span></span>
             <button type="button" class="btn btn-secondary btn-sm" data-bs-toggle="offcanvas"
                     data-bs-target="#op-deck-status" aria-controls="op-deck-status">Deck status</button>
+            {# The analysis handle (E2/5.4): its words are the server's state — up to date, outdated, refused. #}
+            <button type="button" class="btn btn-secondary btn-sm rb-op-analysis-handle" data-bs-toggle="offcanvas"
+                    data-bs-target="#op-analysis" aria-controls="op-analysis" data-analysis-handle>Analysis…</button>
         </div>
 
         {# Under 1200 px only (`layout.js`): fixed tabs, never a carousel; each says what its panel holds. #}
@@ -257,6 +260,21 @@
             <div class="offcanvas-body">
                 <h3 class="rb-hud-title">Legality</h3>
                 <div class="rb-legality" data-checklist></div>
+            </div>
+        </div>
+
+        {# « Analysis » (E2/5.4, ADR 0565): the stored analysis of `OnePieceDeckAnalyse`, each field situated in the
+           corpus baseline, from `/api/onepiece/decks/{id}/analysis` — nothing computed here, nothing in the browser. #}
+        <div class="offcanvas offcanvas-end rb-op-analysis" tabindex="-1" id="op-analysis"
+             aria-labelledby="op-analysis-title">
+            <div class="offcanvas-header">
+                <h2 class="offcanvas-title rb-hud-title" id="op-analysis-title">Analysis</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            </div>
+            <div class="offcanvas-body">
+                <p class="small text-body-secondary">The deck's KPI as the analysis computed them, each situated
+                    among the decks of the corpus baseline: a rank and its denominator, never a grade.</p>
+                <div data-analysis role="status" aria-live="polite"></div>
             </div>
         </div>
 
