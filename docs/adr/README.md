@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**540 ADR.**
+**541 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -546,3 +546,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0601](0601-les-demandes-sur-l-adversaire-forment-une-famille-a-part-dans-le-graphe-d-interaction.md) | 2026-12-06 | acceptée | Les demandes sur l'adversaire forment une famille à part dans le graphe d'interaction |
 | [0602](0602-le-compilateur-cyberpunk-apprend-les-formes-non-lues-aucune-carte-ne-reste-incomplete.md) | 2026-12-06 | acceptée | Le compilateur Cyberpunk apprend les formes non lues : aucune carte ne reste incomplète |
 | [0603](0603-le-cardast-cyberpunk-1-6-resout-les-pronoms-et-le-cote-d-une-cible-d-attaque.md) | 2026-12-06 | acceptée | CardAst Cyberpunk 1.6 — l'antécédent d'un pronom, le côté de la cible d'une attaque, le « all » de « all other » |
+| [0604](0604-one-piece-recoit-son-graphe-d-interaction.md) | 2026-12-06 | acceptée | One Piece reçoit son graphe d'interaction |
