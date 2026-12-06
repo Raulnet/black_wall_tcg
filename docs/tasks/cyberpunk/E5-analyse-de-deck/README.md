@@ -30,24 +30,24 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [2.6](2.6-cyberpunklegendkpi-et-cyberpunkcompositionkpi.md) | `CyberpunkLegendKpi` et `CyberpunkCompositionKpi` | V2 |
 | [2.7](2.7-les-kpi-qui-lisent-le-texte-compile.md) | Les KPI qui lisent le texte compilé | V2 |
 | [2.8](2.8-cyberpunkgigkpi.md) | `CyberpunkGigKpi` | V2 |
-| [2.9](2.9-les-controles-des-kpi-et-les-tables-situables.md) | Les contrôles des KPI et les tables situables | V2 |
 | [3.1](3.1-cyberpunkdeckanalyse.md) | `CyberpunkDeckAnalyse` | V3 |
 | [4.1](4.1-make-db-analyse-les-decks-cyberpunk.md) | `make db` analyse les decks Cyberpunk | V4 |
 | [4.2](4.2-la-ligne-de-base-de-corpus-de-cyberpunk.md) | La ligne de base de corpus de Cyberpunk | V4 |
 | [4.3](4.3-l-api-d-analyse-du-constructeur-cyberpunk.md) | L'API d'analyse du constructeur Cyberpunk | V4 |
 | [5.1](5.1-le-tiroir-d-analyse-du-constructeur-cyberpunk.md) | Le tiroir d'analyse du constructeur Cyberpunk | V5 |
 | [5.2](5.2-les-limites-et-la-verification-de-l-analyse.md) | Les limites et la vérification de l'analyse | V5 |
+| [5.3](5.3-les-controles-des-kpi-et-les-tables-situables.md) | Les contrôles des KPI et les tables situables | V5 |
 
-**Ordre de lancement** : 0.1 ; la 0.2 dès que possible, ses fiches de code après les réponses de Raulnet ; puis 1.1 ‖ 1.2 ; puis 2.1 ‖ 2.2 ; puis 2.3 ‖ 2.4 ; puis 2.5 ‖ 2.6 ; puis 2.7 ‖ 2.8 ; puis 3.1 ; puis 4.1 ; puis 4.2 ; puis 4.3 ‖ 5.2 ; la 2.9 après la 4.2 ; puis 5.1.
+**Ordre de lancement** : 0.1 ; la 0.2 dès que possible, ses fiches de code après les réponses de Raulnet ; puis 1.1 ‖ 1.2 ; puis 2.1 ‖ 2.2 ; puis 2.3 ‖ 2.4 ; puis 2.5 ‖ 2.6 ; puis 2.7 ‖ 2.8 ; puis 3.1 ; puis 4.1 ; puis 4.2 ; puis 4.3 ‖ 5.2 ; la 5.3 après la 4.2 ; puis 5.1.
 
 ## Vagues
 
 - **V0** questions ouvertes et décisions — 0.1, 0.2
 - **V1** contrats — 1.1, 1.2
-- **V2** logique — 2.1 à 2.9
+- **V2** logique — 2.1 à 2.8
 - **V3** métier — 3.1
 - **V4** exposants — 4.1, 4.2, 4.3
-- **V5** consommateurs — 5.1, 5.2
+- **V5** consommateurs — 5.1, 5.2, 5.3
 
 ## ⚖️ à trancher au cadrage de l'étape
 
