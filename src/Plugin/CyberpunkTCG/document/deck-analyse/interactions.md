@@ -88,6 +88,35 @@ aucune carte n'est réglée par une liste.
 `cyberpunk:interactions:report` publie les comptes par clef sur le corpus suivi et les huit listes, sans base ni
 réseau (`--format=table|markdown|json`).
 
+<a id="graphe"></a>
+## Le graphe d'un deck
+
+`Deck/Interaction/CyberpunkDeckInteractions::of(CyberpunkDeckPopulation)` rend un `CyberpunkInteractionGraph` :
+des nœuds **clef**, **carte** et **règle**, et des arêtes fournisseur → clef et clef → demandeur, jamais carte →
+carte. Le deck se croise clef par clef, chaque carte lue une fois par l'index.
+
+- **Une clef entre au graphe quand une carte du deck la demande.** Elle est nourrie par la liste (un texte, une
+  caractéristique imprimée), par une règle, par rien — une demande sans fournisseur, marquée `unfed` —, ou elle est
+  de la famille « contre l'adversaire », marquée `rival`, sans aucun fournisseur. Une clef que la liste fournit sans
+  que rien ne la demande n'y entre pas.
+- **Une caractéristique ne nourrit que les types que la demande nomme** : « a BRAINDANCE Program » est nourri par un
+  Program BRAINDANCE, pas par une Unit BRAINDANCE. Une demande qui ne nomme aucun type est nourrie par toute carte.
+- **Une règle entre avec la clef qu'elle nourrit** : `every` dès qu'un demandeur est là, `self` seulement pour une
+  demande sur soi (11.28.2). Un nœud règle par numéro, quelles que soient les clefs qu'il nourrit.
+- **Chaque nœud clef porte ses comptes** : cartes et exemplaires fournisseurs, cartes et exemplaires demandeurs, ses
+  règles. L'écran replie une clef très peuplée sans rien recompter
+  ([ADR 0598](../../../../../docs/adr/0598-une-caracteristique-imprimee-compte-comme-fournisseur-dans-le-graphe-d-interaction-cyberpunk.md),
+  [ADR 0599](../../../../../docs/adr/0599-la-valeur-d-un-gig-est-une-sous-clef-par-facon-de-lire-dans-le-graphe-d-interaction.md)) ;
+  le graphe ne plie rien lui-même.
+- **Deux listes restent hors du dessin, nommées** : `selfContained`, une demande sur soi qu'aucune règle ne nourrit
+  (la défausse lue par la carte qui défausse, ADR 0600), et `unread`, ce que le CardAst ne laisse pas lire.
+- **L'ordre est déterministe** : les clefs dans l'ordre des familles du vocabulaire puis par clef, les cartes Legends
+  d'abord puis par nom, les règles par numéro, les arêtes par leurs deux bouts. Deux constructions du même deck sont
+  égales, quel que soit l'ordre de ses cartes.
+
+`cyberpunk:interactions:report --graphs` mesure le graphe des huit listes (nœuds, arêtes, temps de construction) ;
+`--deck={liste}` le détaille clef par clef.
+
 <a id="perimetre"></a>
 ## Ce que le graphe compte
 

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Command;
 
+use App\Plugin\CyberpunkTCG\Deck\Analysis\CyberpunkDeckPopulation;
+use App\Plugin\CyberpunkTCG\Deck\Interaction\CyberpunkDeckInteractions;
 use App\Plugin\CyberpunkTCG\Deck\Interaction\CyberpunkInteractionIndex;
 use App\Plugin\CyberpunkTCG\Deck\Interaction\Report\CyberpunkCorpusPopulations;
+use App\Plugin\CyberpunkTCG\Deck\Interaction\Report\CyberpunkGraphReport;
 use App\Plugin\CyberpunkTCG\Deck\Interaction\Report\CyberpunkInteractionReport;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -22,6 +25,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * php bin/console cyberpunk:interactions:report                    # per key: corpus cards, then copies per deck
  * php bin/console cyberpunk:interactions:report --format=markdown  # the same, as the task's tables
  * php bin/console cyberpunk:interactions:report --format=json
+ * php bin/console cyberpunk:interactions:report --graphs           # per deck: its graph's nodes, edges, build time
+ * php bin/console cyberpunk:interactions:report --deck=gig_control # one deck's graph, key by key (cyberpunk E5/2.10)
  * ```
  *
  * No database and no network: the cards are those of `Cards/cards.json`, compiled in memory (ADR 0584), the decks
@@ -44,7 +49,10 @@ final class CyberpunkInteractionsReportCommand extends Command
 
     protected function configure(): void
     {
-        $this->addOption('format', null, InputOption::VALUE_REQUIRED, 'table, markdown or json', 'table');
+        $this
+            ->addOption('format', null, InputOption::VALUE_REQUIRED, 'table, markdown or json', 'table')
+            ->addOption('graphs', null, InputOption::VALUE_NONE, 'Each deck\'s graph measured, instead of the keys')
+            ->addOption('deck', null, InputOption::VALUE_REQUIRED, 'One deck\'s graph, key by key (its list slug)');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -61,6 +69,9 @@ final class CyberpunkInteractionsReportCommand extends Command
         foreach ($populations->lists() as $slug => $path) {
             $decks[$slug] = $populations->deck($path);
         }
+        if (true === $input->getOption('graphs') || null !== $input->getOption('deck')) {
+            return $this->graphs($output, $decks, $input->getOption('deck'), 'markdown' === $format);
+        }
         $report = (new CyberpunkInteractionReport(CyberpunkInteractionIndex::fromProjectDir($this->projectDir)))
             ->build($populations->cards(), $decks);
         if ('json' === $format) {
@@ -69,6 +80,36 @@ final class CyberpunkInteractionsReportCommand extends Command
             return Command::SUCCESS;
         }
         $this->write($output, $report, array_keys($decks), 'markdown' === $format);
+
+        return Command::SUCCESS;
+    }
+
+    /**
+     * @param array<string, CyberpunkDeckPopulation> $decks
+     */
+    private function graphs(OutputInterface $output, array $decks, mixed $deck, bool $markdown): int
+    {
+        $graphs = new CyberpunkGraphReport($this->projectDir);
+        if (\is_string($deck)) {
+            if (!isset($decks[$deck])) {
+                $output->writeln('Liste inconnue : '.$deck);
+
+                return Command::INVALID;
+            }
+            $graph = CyberpunkDeckInteractions::fromProjectDir($this->projectDir)->of($decks[$deck]);
+            $output->writeln(json_encode($graph->counts(), self::FLAGS));
+            $header = ['Clef', 'Famille', 'Règles', 'Fournisseurs (cartes / ex.)', 'Demandeurs (cartes / ex.)'];
+            self::table($output, [$header, ...$graphs->keys($graph)], $markdown);
+
+            return Command::SUCCESS;
+        }
+        $rows = [];
+        foreach ($decks as $slug => $population) {
+            $measure = $graphs->measure($population);
+            $rows[] = [$slug, ...array_map('strval', array_values($measure))];
+            $header ??= ['Deck', ...array_keys($measure)];
+        }
+        self::table($output, [$header ?? ['Deck'], ...$rows], $markdown);
 
         return Command::SUCCESS;
     }
