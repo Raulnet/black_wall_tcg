@@ -35,8 +35,6 @@ final readonly class CyberpunkLegendKpi
         '5.7.4.1', '7.7.1', '7.7.2', '7.7.3', '11.14.1', '11.14.1.1',
     ];
 
-    private const int PRECISION = 6;
-
     /** @return array<string, array<mixed>> */
     public function payloads(CyberpunkDeckPopulation $population): array
     {
@@ -84,15 +82,9 @@ final readonly class CyberpunkLegendKpi
     {
         $rows = [];
         for ($calls = 0; $calls <= self::LEGENDS; ++$calls) {
-            $rows[] = ['calls' => $calls, 'probability' => self::probability($calls / self::LEGENDS)];
+            $rows[] = ['calls' => $calls, 'probability' => CyberpunkKpiTable::round($calls / self::LEGENDS)];
         }
 
         return $rows;
-    }
-
-    /** The one rounding of a probability of this KPI: 6 decimals. */
-    private static function probability(float $value): float
-    {
-        return round($value, self::PRECISION);
     }
 }
