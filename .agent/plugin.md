@@ -90,7 +90,7 @@ côté Core devrait énumérer celui de tous les jeux.
 |------------------|-------------------------------------------|-----------------------|
 | riftbound        | Plugin\Riftbound\RiftboundPlugin          | En cours              |
 | magic            | Plugin\Magic\MagicPlugin                  | Règlement seul        |
-| cyberpunk_tcg    | Plugin\CyberpunkTCG\CyberpunkPlugin       | Règlement, corpus de cartes, compilateur du texte, import et légalité d'un deck |
+| cyberpunk_tcg    | Plugin\CyberpunkTCG\CyberpunkPlugin       | Règlement, corpus de cartes, compilateur du texte, import, légalité et constructeur d'un deck |
 | one_piece        | Plugin\OnePieceCardGame\OnePiecePlugin    | Règlement, corpus, analyse de deck et compilateur du texte intégrés |
 | flesh_and_blood  | Plugin\FleshAndBlood\FaBPlugin            | Prévu                 |
 
@@ -100,5 +100,6 @@ commande `{jeu}:rules:import` de trente lignes. Cela suffit à leur donner une l
 `game` et un règlement navigable, et c'est le premier morceau utile qu'un nouveau jeu peut
 livrer : le reste du plugin se construit ensuite contre des règles qu'on peut enfin citer
 par numéro. Parmi les `plugin_class` ci-dessus, seul celui de Riftbound existe. Cyberpunk a son corpus de cartes
-(`CardCyberpunk`, une ligne par impression), la checklist de ses decks (`DeckLegalityInterface`) et aucune des quatre
+(`CardCyberpunk`, une ligne par impression), la checklist et le constructeur de ses decks (`DeckLegalityInterface`,
+`DeckBuilderInterface`) et aucune des quatre
 interfaces obligatoires ([cyberpunk E4](../docs/tasks/cyberpunk/E4-construction-de-deck/README.md)).

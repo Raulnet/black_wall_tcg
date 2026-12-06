@@ -100,6 +100,29 @@ final class DeckBuilderDelegationTest extends WebTestCase
     }
 
     /**
+     * A new deck under Cyberpunk TCG goes through the common route without changing it (cyberpunk E4/5.2, ADR 0564):
+     * `CyberpunkDeckBuilder` exists, so `POST /decks/new` creates a Cyberpunk deck and opens the plugin's screen.
+     */
+    public function test_a_new_deck_under_cyberpunk_is_a_cyberpunk_deck_and_opens_its_screen(): void
+    {
+        $cyberpunk = $this->gameBySlug('cyberpunk_tcg');
+        if ($cyberpunk === null) {
+            self::markTestSkipped('Corpus Cyberpunk absent — lancer `make db-test`.');
+        }
+        $list = $this->page(sprintf('/decks?game=%d', $cyberpunk->getId()));
+        self::assertCount(1, $list->filter('form[action$="/decks/new"]'));
+
+        $deck = $this->createDraft('Mon deck CP');
+
+        self::assertSame('cyberpunk_tcg', $deck->getGame()?->getSlug());
+        self::assertSame($this->user->getId(), $deck->getOwner()?->getId());
+        $screen = $this->page(sprintf('/decks/%d/build', $deck->getId()));
+        self::assertCount(1, $screen->filter('#cp-deckbuilder[data-deck-writable="1"]'));
+        self::assertCount(0, $screen->filter('#deckbuilder, #op-deckbuilder'));
+        self::assertCount(1, $screen->filter('script[type="module"][src="/js/deckbuilder-cyberpunk/index.js"]'));
+    }
+
+    /**
      * The Riftbound builder's type buttons are Riftbound's card types and no other game's (cyberpunk E1/1.3, ADR 0512):
      * a `cardType` of another game — written here so the test does not depend on the Cyberpunk import — is not one.
      */

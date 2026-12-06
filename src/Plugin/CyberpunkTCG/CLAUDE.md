@@ -68,6 +68,9 @@ interfaces de plugin (`.agent/plugin.md`), ni moteur ; son texte anglais est com
   fiche](../../../docs/tasks/cyberpunk/E4-construction-de-deck/5.1-decks-lit-un-deck-cyberpunk.md).
 - **Le serveur du constructeur de deck est sous `Deck/Build/`** (ADR 0564) : le catalogue jugé par la RAM du deck,
   les gestes, l'état, la revue d'une liste collée — [son document](document/deck/README.md#le-serveur-du-constructeur).
+- **L'écran du constructeur** est `Deck/CyberpunkDeckBuilder` (`DeckBuilderInterface`), le gabarit
+  `templates/deck/cyberpunk_tcg/build.html.twig` et le module `public/js/deckbuilder-cyberpunk/`, qui rend ce que
+  `/api/cyberpunk/decks/{id}` sert et ne décide rien — [son document](document/deck/README.md#lecran-du-constructeur).
 - **`Cards/symbol-manifest.json` dessine les mots-clefs du texte** : `Service/CyberpunkKeywordMarkup` y cherche chaque
   terme entre accolades et pose son SVG tel quel, un terme inconnu restant une étiquette `.rb-keyword` ; il est la
   seule frontière d'échappement du texte de la fiche.

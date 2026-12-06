@@ -1,0 +1,17 @@
+/* ============================================================================
+ * Constructeur de deck Cyberpunk TCG — ajouts à Neon Rift (cyberpunk E4/5.2).
+ *
+ * L'écran reprend les composants du thème tels quels (.rb-deck-layout--build,
+ * .rb-cardgrid, .rb-card-tile, .rb-deckgroup, .rb-cardline, .rb-legality,
+ * .rb-diag) et la barre de filtres de /cards (.rb-cp-filters, app.css). Cette
+ * feuille n'apporte que ce que le thème n'a pas, et n'est chargée que par
+ * templates/deck/cyberpunk_tcg/build.html.twig.
+ *
+ * Aucune couleur littérale : uniquement des tokens --rb-*. Préfixe .rb-cp-*.
+ * ========================================================================== */
+
+/* Une entrée du catalogue porte, sous sa vignette, ses caractéristiques, le
+   refus que le serveur lui donne et un bouton par section : à la colonne
+   plancher du thème (112 px), le refus se lit un mot par ligne et les boutons
+   sortent de la colonne. La grille du constructeur prend une colonne plus large. */
+.rb-cp-buildgrid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }

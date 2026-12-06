@@ -240,3 +240,22 @@ ils n'écrivent aucune règle de lecture ni de légalité, ils appellent celles 
   son `ETag` à chaque réponse, `If-Match` et `409` avec l'état, `Idempotency-Key`, l'import en `dryRun` puis
   `replace` ou `merge` — la table des routes est dans
   [la fiche](../../../../../docs/tasks/cyberpunk/E4-construction-de-deck/4.2-l-api-du-constructeur-cyberpunk.md#routes).
+
+## L'écran du constructeur
+
+`Deck/CyberpunkDeckBuilder` implémente `DeckBuilderInterface` du Core : `POST /decks/new`, le jeu courant étant
+Cyberpunk, crée un deck de ce jeu par la route commune, et `/decks/{id}/build` rend
+`templates/deck/cyberpunk_tcg/build.html.twig`, une coque que le module `public/js/deckbuilder-cyberpunk/` remplit
+depuis [l'API](#le-serveur-du-constructeur) ([cyberpunk E4/5.2](../../../../../docs/tasks/cyberpunk/E4-construction-de-deck/5.2-l-ecran-du-constructeur-cyberpunk.md)).
+
+- **Le catalogue** se filtre par la barre de `/cards` (`card/cyberpunk_tcg/_filters.html.twig`, sélecteurs multiples),
+  incluse avec `builder: true` : sans « Printings », « Reset » remet le formulaire à vide, et ses champs sont les
+  paramètres de `…/catalog`. Une carte que la RAM du deck refuse, ou qui n'imprime pas de RAM, est **montrée refusée**
+  avec la raison que le serveur donne, et reste offerte : l'ajouter est écrit, la checklist rougit (ADR 0567).
+- **Le deck** : les limites de RAM couleur par couleur, les trois sections avec `compte / bornes` servis (rouge quand
+  une ligne de la checklist de la section échoue), le main deck par type, `−` et `+` par ligne, la ligne que la
+  checklist accuse marquée ; la checklist, chaque règle en lien vers `/rules`. Renommer en place, vider après une
+  confirmation qui énumère ce qui part.
+- **Le module rend et envoie, il ne décide rien** : chaque geste est une requête dont la réponse — l'état complet —
+  est rendue à nouveau, avec `If-Match` (l'`ETag` du dernier état) et une `Idempotency-Key` ; un `409` rend l'état
+  courant. Il importe `dom.js`, `toast.js` et `confirm.js` du constructeur par défaut, qui ne nomment aucun jeu.

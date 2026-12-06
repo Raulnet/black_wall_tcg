@@ -18,6 +18,12 @@
 
     What the filter DISCARDED from the url is said above the form: an ignored value must not look like an applied one.
 
+    **The deck builder includes this bar too** (cyberpunk E4/5.2), with `builder: true`: no « Printings » (the builder
+    shows a card once, ADR 0563), « Reset » a `type="reset"` back to the empty form it was rendered with, and the form
+    never sent — `public/js/deckbuilder-cyberpunk/` reads its fields, which are exactly the parameters of
+    `/api/cyberpunk/decks/{id}/catalog`. The two conditions sit inside existing lines: without the flag, `/cards` renders
+    the bar it rendered before.
+
     **Effect groups** (cyberpunk E2/5.3, ADR 0550): a second selector next to the verbs, which stay. Choosing a group
     chooses its verbs, and that holds WITHOUT any script — the server reads `group[]` as the union of its verbs and
     renders them selected; a chosen group (all its verbs are) is echoed in a hidden `shown_group[]`, so submitting it
@@ -119,13 +125,13 @@
             <input type="text" class="form-control" id="filter-number" name="number" value="{{ filter.number }}"
                    placeholder="005a" inputmode="text" autocomplete="off">
         </div>
-        <div class="rb-cp-filters__printing">
+        {% if not builder|default(false) %}<div class="rb-cp-filters__printing">
             <label class="rb-cp-filters__legend" for="filter-printing">Printings</label>
             <select class="form-select" id="filter-printing" name="printing">
                 <option value="">One per card ({{ printings.cards }})</option>
                 <option value="all" {{ printings.selected ? 'selected' : '' }}>Every printing ({{ printings.all }})</option>
             </select>
-        </div>
+        </div>{% endif %}
         <div class="rb-cp-filters__actions">
             <button type="submit" class="btn btn-primary">Filter</button>
             {#
@@ -134,7 +140,7 @@
                 alone. Absent without an active criterion, as « Clear all » is (getdesign §10.2): an action that
                 would do nothing is not offered.
             #}
-            {% if filter.isActive %}
+            {% if builder|default(false) %}<button type="reset" class="btn btn-outline-secondary" id="card-filters-reset">Reset</button>{% elseif filter.isActive %}
                 <a class="btn btn-outline-secondary" id="card-filters-reset"
                    href="{{ path('app_card_index', clearQuery) }}">Reset</a>
             {% endif %}

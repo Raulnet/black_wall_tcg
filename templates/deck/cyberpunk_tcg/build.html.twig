@@ -1,0 +1,204 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The Cyberpunk TCG deck builder (cyberpunk E4/5.2), reached through `DeckBuilderInterface` (ADR 0564, path B of the
+    E4/0.1 survey): the structure of `deck/build.html.twig` — the deck head, a catalogue on the left, the deck on the
+    right, the checklist —, the platform's Neon Rift theme and nothing of another game's screen.
+
+    A thin shell (`.agent/routing.md`): `data-*` carries the endpoints and the deck, and EVERYTHING else — the three
+    sections, the RAM Limits, the checklist, the catalogue and what the deck's RAM refuses — is loaded by
+    `public/js/deckbuilder-cyberpunk/` from `/api/cyberpunk/decks/{id}` (E4/4.2) and re-rendered from each answer.
+    Nothing here judges the deck: a count turns red because the checklist line of its section fails.
+
+    The filter bar is the one of `/cards` (`card/cyberpunk_tcg/_filters.html.twig`, ADR 0546), in its builder form:
+    its fields are exactly the parameters the catalogue route reads. A card the deck's RAM refuses, or that prints no
+    RAM (ADR 0571), is SHOWN refused with its reason, never hidden; adding it stays possible and the checklist says it
+    (ADR 0567).
+
+    An imported deck opens read-only: the API refuses the write (`403 IMPORTED_DECK`), so the screen does not offer it.
+#}
+{% block title %}Building {{ deck.name }}{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="/css/deck-build-cp.css">
+{% endblock %}
+
+{% block body %}
+    {{ include('_navbar.html.twig', { active: 'deck', currentGame: game }) }}
+
+    <main class="container-fluid px-4 py-5" id="cp-deckbuilder"
+          data-deck-id="{{ deck.id }}"
+          data-game-id="{{ game.id }}"
+          data-deck-writable="{{ deck.imported ? '0' : '1' }}"
+          data-api-url="{{ path('api_cyberpunk_deck_show', { id: deck.id }) }}"
+          data-card-url="{{ path('app_card_index') }}/__ID__"
+          data-rules-url="{{ path('app_rule_index') }}/__RULE__?game={{ game.id }}">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ path('app_deck_index') }}">Decks</a></li>
+                <li class="breadcrumb-item">
+                    <a href="{{ path('app_deck_show', { id: deck.id }) }}">{{ deck.name }}</a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">Building</li>
+            </ol>
+        </nav>
+
+        <div class="rb-deckhead mb-3">
+            <div class="rb-deckhead__main">
+                <h1 class="rb-deckhead__title">
+                    {% if deck.imported %}
+                        {{ deck.name }}
+                    {% else %}
+                        {# Renamed in place: a button that becomes a field. #}
+                        <button type="button" class="rb-cell-link" data-rename-trigger
+                                aria-label="Rename this deck">{{ deck.name }}</button>
+                        <input type="text" class="form-control" data-rename-input hidden
+                               value="{{ deck.name }}" maxlength="255" aria-label="Deck name">
+                    {% endif %}
+                </h1>
+                <div class="rb-deckhead__sub">
+                    <span class="rb-label">{{ game.name }}</span>
+                    <span class="rb-label" data-save-state data-state="loading" role="status">loading…</span>
+                </div>
+            </div>
+            <div class="rb-deckhead__actions">
+                {% if not deck.imported %}
+                    <button type="button" class="btn btn-secondary" data-clear-deck>Clear</button>
+                {% endif %}
+                {# The only primary action: legality is continuous, so there is no « Validate ». #}
+                <a class="btn btn-primary" href="{{ path('app_deck_show', { id: deck.id }) }}" data-done>Done</a>
+            </div>
+        </div>
+
+        {% if deck.imported %}
+            <p class="text-body-secondary small" data-deck-readonly>
+                Imported deck — rebuilt on every import, read-only.
+            </p>
+        {% endif %}
+
+        {# The verdict: the state of the checklist the server sent, said in one line. #}
+        <p class="rb-diag rb-diag--warning" role="status" data-verdict data-state="loading">
+            <span class="rb-diag__id" aria-hidden="true" data-verdict-mark>…</span>
+            <span class="rb-diag__msg" data-verdict-label>Loading the deck…</span>
+        </p>
+
+        <div class="rb-deck-layout rb-deck-layout--build mt-4">
+            <section aria-labelledby="cp-catalogue-title" data-panel="catalogue">
+                <h2 class="rb-hud-title" id="cp-catalogue-title">Catalogue
+                    <span class="rb-num text-body-secondary" data-catalogue-count></span></h2>
+
+                {{ include('card/cyberpunk_tcg/_filters.html.twig', filters|merge({
+                    filter: filter, game: game, clearQuery: { game: game.id }, builder: true,
+                })) }}
+
+                <p class="small text-body-secondary mt-3 mb-3" data-catalogue-ram></p>
+
+                <div class="rb-cardgrid rb-cp-buildgrid mt-3" data-catalogue-grid></div>
+                <p class="rb-empty__text" data-catalogue-empty hidden>No card matches these criteria.</p>
+
+                <div class="d-flex align-items-center gap-3 mt-3">
+                    <button type="button" class="btn btn-secondary btn-sm" data-page="previous" disabled>Previous</button>
+                    <span class="rb-num text-body-secondary" data-pager-text></span>
+                    <button type="button" class="btn btn-secondary btn-sm" data-page="next" disabled>Next</button>
+                </div>
+            </section>
+
+            <aside class="rb-deck-aside" aria-labelledby="cp-deck-title" data-panel="deck">
+                <h2 class="rb-hud-title" id="cp-deck-title">Deck</h2>
+
+                {# The RAM Limits the Legends give, colour by colour (3.20.5.1): the numbers the 7.3.4 line compares. #}
+                <section class="rb-deckgroup" data-deck-ram>
+                    <div class="rb-deckgroup__head">
+                        <span class="rb-deckgroup__name">RAM Limits</span>
+                        <a class="rb-deckgroup__rule" data-rule-link data-rule="3.20.5.1" href="#">rule 3.20.5.1</a>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2" data-ram-limits></div>
+                </section>
+
+                <div data-deck-sections></div>
+
+                <h3 class="rb-hud-title mt-4">Legality</h3>
+                <div class="rb-legality" data-checklist></div>
+            </aside>
+        </div>
+
+        {#
+            The templates the module clones: nothing the server sends is inserted as HTML (`dom.js`).
+        #}
+        <template data-template="entry">
+            <div class="d-flex flex-column gap-2" data-entry>
+                <a class="rb-card-tile" href="#" data-entry-link>
+                    <img class="rb-card-tile__art d-block w-100" alt="" loading="lazy" decoding="async">
+                    <span class="rb-card-tile__bar">
+                        <span class="rb-card-tile__name" data-entry-name></span>
+                    </span>
+                </a>
+                <span class="small text-body-secondary" data-entry-meta></span>
+                <p class="rb-diag rb-diag--error mb-0" data-entry-refusal hidden>
+                    <span class="rb-diag__id" aria-hidden="true">✕</span>
+                    <span class="rb-diag__msg" data-entry-refusal-text></span>
+                </p>
+                <div class="d-flex flex-wrap gap-2" data-entry-actions></div>
+            </div>
+        </template>
+
+        <template data-template="entry-add">
+            <button type="button" class="btn btn-secondary btn-sm" data-add></button>
+        </template>
+
+        <template data-template="ram">
+            <span class="rb-type rb-type--chip cp-colored" data-ram-limit>
+                <span class="cp-dot" aria-hidden="true"></span><span data-ram-colour></span>
+                <span class="rb-num" data-ram-value></span>
+            </span>
+        </template>
+
+        <template data-template="section">
+            <section class="rb-deckgroup" data-deck-section>
+                <div class="rb-deckgroup__head">
+                    <span class="rb-deckgroup__name" data-section-label></span>
+                    <span class="rb-deckgroup__count" data-section-count></span>
+                    <a class="rb-deckgroup__rule" data-section-rule href="#"></a>
+                </div>
+                <div data-section-body></div>
+            </section>
+        </template>
+
+        <template data-template="group">
+            <div class="rb-hud-title mt-3" data-deck-type>
+                <span data-group-heading></span>
+                <span class="rb-num" data-group-count></span>
+            </div>
+        </template>
+
+        <template data-template="line">
+            <div class="rb-cardline" data-line>
+                <span class="rb-rowactions">
+                    <button type="button" class="rb-btn-icon" data-step="-1" aria-label="Remove a copy">−</button>
+                    <span class="rb-num" data-line-qty></span>
+                    <button type="button" class="rb-btn-icon" data-step="1" aria-label="Add a copy">+</button>
+                </span>
+                <span class="d-flex flex-column flex-grow-1 overflow-hidden">
+                    <a class="rb-cardline__name text-truncate" data-line-name href="#"></a>
+                    <span class="small text-body-secondary" data-line-meta></span>
+                </span>
+                <span class="rb-legality__mark" data-line-failing hidden title="Accused by the checklist">✕</span>
+            </div>
+        </template>
+
+        <template data-template="check">
+            <div class="rb-legality__row" data-check>
+                <span class="rb-legality__mark" aria-hidden="true" data-check-mark></span>
+                <span data-check-label></span>
+                <a class="rb-legality__rule" data-check-rule href="#"></a>
+            </div>
+        </template>
+    </main>
+{% endblock %}
+
+{% block javascripts %}
+    {# The effect-group comfort of the filter bar, the same script as on `/cards` (cyberpunk E2/5.3). #}
+    <script type="module" src="/js/card-filters-cyberpunk.js"></script>
+    <script type="module" src="/js/deckbuilder-cyberpunk/index.js"></script>
+{% endblock %}
