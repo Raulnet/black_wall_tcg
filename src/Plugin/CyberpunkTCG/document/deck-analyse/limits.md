@@ -273,3 +273,110 @@ un tour (35 pour 40 cartes) très au-delà de l'horizon, sans table entre les de
 
 - **Cause** : [ADR 0589](../../../../../docs/adr/0589-l-analyse-cyberpunk-calcule-les-tours-1-a-10.md).
 - **KPI bornés** : chaque KPI par tour (`by_turn`) ; `budget_by_turn.legend_gone`.
+
+<a id="graphe"></a>
+## Le graphe d'interaction
+
+Ce que le [graphe d'interaction](interactions.md#graphe) d'un deck dit, et ce qu'il ne dit pas. Il est servi par
+`GET /api/cyberpunk/decks/{id}/interactions` ; comment chacun de ses comptes se vérifie est dans
+[`verification.md#graphe`](verification.md#graphe).
+
+<a id="graphe-non-lu"></a>
+### Ce que l'index nomme non lu
+
+Une demande dont le CardAst ne dit pas le côté, ou qu'il ne laisse pas lire, n'entre pas au graphe : elle est nommée
+dans `unread`, avec sa carte, la clef qu'elle serait, le texte imprimé et ce qu'il faudrait au compilateur
+(`CyberpunkInteractionUnread`). Ses raisons : un renvoi non résolu (« that Unit », « it », « its ») qui porte le côté
+d'une cible ou d'une condition, l'allégeance d'une cible d'attaque ou de combat que la règle fait rivale sans que le
+CardAst la porte, un Gig désigné par renvoi (« its value is even »), une clef hors du vocabulaire, un nœud `unparsed`.
+Rien n'est lu dans le texte anglais, aucune carte n'est réglée par une liste : une demande non lue manque au graphe,
+ses arêtes et ses comptes avec elle, et le graphe d'un deck qui en porte une est un plancher.
+
+Le compilateur apprend ces formes ([ADR 0602](../../../../../docs/adr/0602-le-compilateur-cyberpunk-apprend-les-formes-non-lues-aucune-carte-ne-reste-incomplete.md)) : la liste des cartes concernées est une mesure qui baisse, jamais une
+liste figée ici. `php bin/console cyberpunk:interactions:report` la publie sur le corpus suivi, sans base ni réseau.
+
+- **Cause** : une forme que le CardAst ne porte pas encore ([ADR 0602](../../../../../docs/adr/0602-le-compilateur-cyberpunk-apprend-les-formes-non-lues-aucune-carte-ne-reste-incomplete.md)).
+- **Ce qu'elle borne** : `unread`, les clefs et arêtes du graphe, les comptes de chaque nœud clef.
+
+<a id="graphe-arete"></a>
+### Ce qu'une arête dit
+
+Une arête va d'un fournisseur à une clef ou d'une clef à un demandeur, jamais d'une carte à une carte. Elle dit
+qu'**une carte peut nourrir une clef** qu'une carte du deck demande — par son texte, par une caractéristique imprimée,
+ou parce que la règle la nourrit —, et rien de plus. Elle ne dit jamais que deux cartes « se jouent ensemble » : aucun
+niveau de lien, aucune force, aucune probabilité que les deux soient en main au même tour, aucun ordre de jeu, aucun
+coût. Deux cartes reliées à la même clef peuvent ne jamais se croiser dans une partie, et une clef nourrie par douze
+exemplaires ne l'est pas « plus » qu'une clef nourrie par un. Les comptes d'un nœud clef (cartes et exemplaires de
+chaque côté) sont des comptes de la liste, jamais une estimation.
+
+- **Cause** : une forme que le modèle ne calcule pas — la rencontre de deux cartes est une probabilité de tirage, que
+  les KPI calculent carte par carte, ou une simulation de partie.
+- **Ce qu'elle borne** : chaque arête et chaque nœud clef.
+
+<a id="graphe-regle"></a>
+### La règle comme fournisseur
+
+Six clefs sont nourries par le règlement sans aucune carte, chaque règle étant un nœud qui porte son numéro
+([ADR 0597](../../../../../docs/adr/0597-la-regle-compte-comme-fournisseur-dans-le-graphe-d-interaction-cyberpunk.md)) : l'appel d'une Legend (11.14), le vol par une Unit qui attaque (9.20.1.2), le Gig qui entre à chaque
+tour (8.6.5), le Program qui part au trash (4.14), le perdant d'un combat (11.4.2.3) ; un `{Blocker}` qui s'active
+(11.28.2) ne nourrit qu'une demande de la carte sur elle-même ([ADR 0600](../../../../../docs/adr/0600-une-carte-qui-se-nourrit-elle-meme-est-dans-le-graphe-nourrie-par-la-regle.md)). Une arête depuis une règle dit que le jeu
+fournit la chose, pas qu'elle arrive à un tour donné ni au demandeur : une Unit de puissance 0 ne vole pas (9.20.1.2),
+une Legend peut ne jamais être appelée.
+
+La **défausse lue par la même capacité** (*Caliber*, *Overwatch*, *Shattered Memories*) n'a pas de règle :
+`event:discard` n'en a aucune, et la demande sur soi reste hors du dessin, nommée dans `self_contained`.
+
+- **Cause** : [ADR 0597](../../../../../docs/adr/0597-la-regle-compte-comme-fournisseur-dans-le-graphe-d-interaction-cyberpunk.md), [ADR 0600](../../../../../docs/adr/0600-une-carte-qui-se-nourrit-elle-meme-est-dans-le-graphe-nourrie-par-la-regle.md).
+- **Ce qu'elle borne** : les nœuds règle, les clefs `call:legend`, `event:steal`, `gig:*`, `zone:trash`,
+  `event:defeated`, `keyword:blocker`.
+
+<a id="graphe-caracteristiques"></a>
+### Les caractéristiques imprimées
+
+La couleur, les tags et le type imprimés d'une carte nourrissent une demande qui les cite ([ADR 0598](../../../../../docs/adr/0598-une-caracteristique-imprimee-compte-comme-fournisseur-dans-le-graphe-d-interaction-cyberpunk.md)). **Une
+caractéristique ne nourrit que les types que la demande nomme** : « a BRAINDANCE Program » est nourri par un Program
+BRAINDANCE, jamais par une Unit BRAINDANCE ; une demande qui ne nomme aucun type est nourrie par toute carte qui porte
+la caractéristique. Le graphe ne lit pas ce que la demande ajoute au type et à la caractéristique (un coût, une
+puissance, un état) : il dit qu'une carte du bon type et du bon tag est dans la liste, pas qu'elle remplit la
+condition entière. `cyberpunk:interactions:report` compte, lui, toute carte qui porte la caractéristique, sans ce
+filtre.
+
+- **Cause** : [ADR 0598](../../../../../docs/adr/0598-une-caracteristique-imprimee-compte-comme-fournisseur-dans-le-graphe-d-interaction-cyberpunk.md).
+- **Ce qu'elle borne** : les clefs `tag:*`, `color:*`, `type:*`.
+
+<a id="graphe-gigs"></a>
+### Les sous-clefs de Gig
+
+La valeur d'un Gig se lit de huit façons, une sous-clef chacune ([ADR 0599](../../../../../docs/adr/0599-la-valeur-d-un-gig-est-une-sous-clef-par-facon-de-lire-dans-le-graphe-d-interaction.md)) : la Street Cred, une paire, un min ou un
+max, une parité, un seuil, des valeurs différentes, une valeur comparée à une carte, un événement de dé. **Chaque carte
+qui modifie un Gig nourrit chacune des sous-clefs** que le deck lit, quel que soit son genre de changement (`set`,
+`adjust`, `swap`, `reroll`…) : le graphe ne dit pas qu'un `swap` sert une parité ni qu'un `adjust` atteint le seuil
+demandé. La règle 8.6.5 nourrit chaque sous-clef, un Gig entrant à chaque tour.
+
+- **Cause** : [ADR 0599](../../../../../docs/adr/0599-la-valeur-d-un-gig-est-une-sous-clef-par-facon-de-lire-dans-le-graphe-d-interaction.md).
+- **Ce qu'elle borne** : les huit clefs `gig:*` et leurs arêtes de fournisseur.
+
+<a id="graphe-adversaire"></a>
+### La famille « contre l'adversaire »
+
+Une demande que le CardAst dit porter sur l'adversaire (son `{Go Solo}`, ses Gigs, son vol) forme une clef de la
+famille `rival`, marquée `rival`, **sans aucun fournisseur** ([ADR 0601](../../../../../docs/adr/0601-les-demandes-sur-l-adversaire-forment-une-famille-a-part-dans-le-graphe-d-interaction.md)). Elle dit que la carte lit ce que l'adversaire
+fait ou a en jeu ; elle ne dit rien de la liste adverse, qu'aucun graphe ne lit : ni qu'elle la nourrira, ni à quel
+tour. Un fournisseur du deck qui agit sur l'adversaire (« A Rival discards 1 ») ne nourrit aucune clef du deck. Une clef
+`rival` n'est pas `unfed` : que personne du deck ne la nourrisse est sa définition, pas un manque de la liste.
+
+- **Cause** : [ADR 0601](../../../../../docs/adr/0601-les-demandes-sur-l-adversaire-forment-une-famille-a-part-dans-le-graphe-d-interaction.md) ; voir aussi [l'adversaire non modélisé](#adversaire).
+- **Ce qu'elle borne** : les clefs `rival:*`.
+
+<a id="graphe-perimetre"></a>
+### Les Legends dedans, le sideboard dehors
+
+Le graphe lit la population de l'analyse : les 3 Legends, nœuds de section `legends`, et le main deck, nœuds de section
+`main` ; le sideboard n'entre dans aucun nœud ([ADR 0592](../../../../../docs/adr/0592-le-sideboard-est-hors-de-l-analyse-cyberpunk.md), [le sideboard](#sideboard)). Une carte qui ne touche aucune
+clef n'est pas dessinée. Un deck illisible (une section Legends qui ne porte pas 3 cartes, un main deck vide) est
+refusé avec la raison de la population ; un deck illégal mais lisible est dessiné tel qu'il est
+([un deck illégal est analysé](#deck-illegal)). Le graphe se recalcule sur l'état courant du deck à chaque lecture :
+rien n'est stocké, et il bouge avec le compilateur ([ADR 0584](../../../../../docs/adr/0584-l-analyse-cyberpunk-lit-le-cardast-complet-recompile-en-memoire.md)).
+
+- **Cause** : [ADR 0592](../../../../../docs/adr/0592-le-sideboard-est-hors-de-l-analyse-cyberpunk.md), [ADR 0584](../../../../../docs/adr/0584-l-analyse-cyberpunk-lit-le-cardast-complet-recompile-en-memoire.md).
+- **Ce qu'elle borne** : tout le graphe.

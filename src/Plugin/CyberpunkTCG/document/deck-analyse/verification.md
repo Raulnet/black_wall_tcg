@@ -127,3 +127,27 @@ Un test relit chaque numéro qu'un payload cite dans le règlement :
 
 Ces tests ouvrent la liste `rules` de chaque payload de leur famille dans le règlement ; les règles propres à la famille
 portent en plus un fragment de leur texte, celles du modèle de tour sont relues par `CyberpunkTurnModelTest`.
+
+<a id="graphe"></a>
+## Le graphe d'interaction
+
+Comment chaque compte du [graphe d'interaction](interactions.md#graphe) se vérifie ; ce qu'il ne lit pas est dans
+[`limits.md#graphe`](limits.md#graphe). Les tests vivent sous `tests/Plugin/CyberpunkTCG/Deck/Interaction/` (l'index et
+le graphe, sans base sauf `CyberpunkInteractionsOnTheListsTest`), `tests/Plugin/CyberpunkTCG/Deck/Build/Interaction/`
+(le graphe servi) et `tests/Api/DeckCyberpunkInteractionsApiTest.php` (la route). Ils affirment des structures et des
+cartes stables, jamais la liste des cartes `unread`, que le compilateur vide ([ADR 0602](../../../../../docs/adr/0602-le-compilateur-cyberpunk-apprend-les-formes-non-lues-aucune-carte-ne-reste-incomplete.md)).
+
+| Objet | Valeur de contrôle | Propriété tenue (test · fichier) | Ce que rien ne tient |
+|---|---|---|---|
+| le vocabulaire (`interactions.json`) | neuf familles, six règles qui fournissent | `testTheFileValidatesItsSchemaAndTheSchemaRefusesWhatItCloses`, `testEveryRuleCitedIsInTheRulebookAndARuleIsDefinedIffItHasANumber`, `testTheRulesThatFeedAreTheDecidedOnesAndOneRuleHasOneLabel`, `testEveryKeyHasADeclaredFamilyAndOnlyTheRivalFamilyHasNoProvider` · `InteractionsDictionaryTest.php` | — |
+| une demande et une provision (l'index) | la carte témoin de chaque entrée | `testEveryWitnessDemandsItsKey`, `testACharacteristicIsDemandedWithTheTypesItNames`, `testADemandOnTheCardItself`, `testADemandOnTheRival`, `testTextProvisions`, `testCharacteristicProvisions`, `testTheIndexIsAPureFunction` · `CyberpunkInteractionIndexTest.php` | — |
+| `unread` | un côté non dit est nommé, jamais forcé | `testASideTheCardAstDoesNotSayIsUnreadNeverForced`, `testAnUnparsedNodeAndAnUnknownKeyAreUnread` · `CyberpunkInteractionIndexTest.php` | la liste des cartes, publiée par `cyberpunk:interactions:report` et jamais figée |
+| les comptes par clef (corpus et listes) | les tables de la [2.9](../../../../../docs/tasks/cyberpunk/E5-analyse-de-deck/2.9-cyberpunkinteractionindex.md#mesures-cyberpunk-e5-2-9) | `testItCountsTheCorpusAndTheEightListsWithoutADatabase`, `testTheMarkdownFormatIsTheTaskTable` · `CyberpunkInteractionReportTest.php` ; la base et le corpus suivi lisent les mêmes interactions : `testTheDatabaseAndTheTrackedCorpusReadTheSameInteractions` · `CyberpunkInteractionsOnTheListsTest.php` | — |
+| un nœud clef (cartes et exemplaires de chaque côté), aucune arête carte → carte, une clef `rival` sans fournisseur | sur les huit listes, chaque compte égal à ce que ses arêtes atteignent | `testEdgesGoThroughAKeyAndTheKeyCountsItsEnds` · `CyberpunkDeckInteractionsTest.php` | — |
+| les nœuds règle et `selfContained` | gig control 8.6.5, 11.14, 11.28.2 ; relic smasher six règles, *Caliber* dans `selfContained` | `testGigControl`, `testRelicSmasher` · `CyberpunkDeckInteractionsTest.php` | — |
+| le filtrage d'une caractéristique par type | un Program BRAINDANCE nourrit, une Unit BRAINDANCE non | `testACharacteristicFeedsOnlyTheTypesTheDemandNames` · `CyberpunkDeckInteractionsTest.php` | ce que la demande ajoute au type (un coût, un état) |
+| `unfed` | les deux demandes de hanako control sans fournisseur | `testADemandWithoutAProviderIsAKeyWithoutAnIncomingEdge` · `CyberpunkDeckInteractionsTest.php` | — |
+| l'ordre | deux constructions égales à l'octet, l'ordre des cartes renversé | `testTwoBuildsOfOneDeckAreEqualWhateverTheOrderOfItsCards` · `CyberpunkDeckInteractionsTest.php` ; `testTwoViewsOfOneDeckAreEqualToTheByte` · `CyberpunkInteractionsViewTest.php` ; `test_two_calls_are_identical_to_the_byte_and_nothing_is_stored` · `DeckCyberpunkInteractionsApiTest.php` | — |
+| le graphe servi (`counts`, nœuds, arêtes, liens) | les comptes égaux aux listes, rien de plié ; le résumé d'une carte égal à ses arêtes ; `/rules/{numéro}?game=`, `/cards/{id}` de l'impression par défaut | `testItServesTheWholeGraphAndItsCounts`, `testACardNodeSumsUpItsEdges`, `testARuleNodeLinksToTheRulebook`, `testTheListsOutsideTheDrawingNameTheirCard` · `CyberpunkInteractionsViewTest.php` ; `testTheReferenceDeckIsServedWithTheDefaultPrintingOfEachCard` · `CyberpunkBuildInteractionsTest.php` | l'image, `null` sur la base de test |
+| les Legends dedans, le sideboard dehors, un deck illisible | une section Legends de 2 cartes refusée (`legends`, 2) ; un main deck passé au sideboard illisible | `testADeckWithoutItsThreeLegendsIsRefusedWithThePopulationsReason`, `testTheSideboardIsOutsideTheGraph` · `CyberpunkBuildInteractionsTest.php` ; `test_an_unreadable_deck_is_a_422_with_the_reason_of_the_population`, `test_an_illegal_but_readable_deck_is_drawn_on_its_current_state` · `DeckCyberpunkInteractionsApiTest.php` | — |
+| la route | clefs, règles et famille `rival` du deck de référence ; `404` d'un autre jeu | `test_the_reference_deck_has_its_keys_its_rule_nodes_and_its_rival_family`, `test_a_deck_of_another_game_or_no_deck_answers_404` · `DeckCyberpunkInteractionsApiTest.php` | — |

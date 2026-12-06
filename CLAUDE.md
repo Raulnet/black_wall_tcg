@@ -206,6 +206,8 @@ php bin/console cyberpunk:ast:report-unparsed --set=welcometonightcityretail    
 make cyberpunk-ast-generate
 make cyberpunk-ast-report
 make cyberpunk-ast-coverage                                       # cyberpunk-ast-coverage-check is its guard
+# Its interaction keys counted on the tracked corpus and the eight lists, no database, no network; what the index does not read
+php bin/console cyberpunk:interactions:report --format=markdown     # --graphs (each list's graph), --deck=gig_control
 php bin/console onepiece:rules:import                             # French reference locale, its own parser
 make rules-import GAME=riftbound
 make rules-import-all                                             # magic only; `make db` imports onepiece's and cyberpunk's after their cards

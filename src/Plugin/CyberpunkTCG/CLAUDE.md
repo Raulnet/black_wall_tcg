@@ -251,6 +251,7 @@ php bin/console cyberpunk:keywords:discover --format=json       # --corpus, --di
 make cyberpunk-ast-generate ARGS="--set=welcometonightcityretail"  # un CardAst par carte ; --card, --dry-run
 make cyberpunk-ast-report ARGS="--set=welcometonightcityretail"    # nœuds unparsed et lignes non lues, par Set
 make cyberpunk-ast-coverage                                      # réécrit la couverture suivie ; -check est son garde
+php bin/console cyberpunk:interactions:report --format=markdown  # les clefs d'interaction, ce que l'index ne lit pas ; --graphs, --deck=
 ```
 
 Les quatre premières tournent sur l'**HÔTE** — Python 3 standard, aucune dépendance, aucune base,
