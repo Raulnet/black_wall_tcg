@@ -3,8 +3,11 @@
  *
  * ADDING A TAB is one entry of `ANALYSIS_TABS`: its `id`, its `label`, and either the `kpis` it shows (each drawn by
  * `LAYOUTS` or by the generic walk), or a `sections(response, ctx)` of its own that returns the same sections. The
- * drawer builds its tab bar from this list and renders a tab only when it is opened. The « Interactions » tab that a
- * later task adds (ADR 0595) is such an entry; it is not here.
+ * drawer builds its tab bar from this list and renders a tab only when it is opened.
+ *
+ * A tab that reads its OWN route names a `mount` (a key of the drawer's `MOUNTS`) instead: it is installed once in its
+ * panel and reloaded on each opening. `standalone` puts it in the bar even before any analysis is stored — the
+ * « Interactions » tab (cyberpunk E5/5.4, ADR 0595) reads the deck as it is now, not the stored analysis.
  *
  * A KPI the server sends and no tab names lands in « Other », drawn by the generic walk: a new KPI is never hidden.
  */
@@ -27,6 +30,7 @@ export const ANALYSIS_TABS = [
     { id: 'effects', label: 'Effects', kpis: ['effect_groups', 'verbs', 'keywords', 'ast_status'], hideZero: true },
     { id: 'attack', label: 'Attack and reaction', kpis: ['attackers', 'steal_power', 'reactions'] },
     { id: 'legality', label: 'Legality', kpis: ['legality'] },
+    { id: 'interactions', label: 'Interactions', mount: 'interactions', standalone: true },
 ];
 
 /** The KPI whose layout is not the generic walk. */
@@ -67,6 +71,9 @@ export function kpiSection(kpi, seat, rulesPattern, options = {}) {
 
 /** The sections of a tab, in the order the tab names its KPI; a KPI the answer lacks is said absent. */
 export function tabSections(tab, response, seat, rulesPattern) {
+    if (tab.mount) {
+        return [];
+    }
     if (typeof tab.sections === 'function') {
         return tab.sections(response, { seat, rulesPattern });
     }

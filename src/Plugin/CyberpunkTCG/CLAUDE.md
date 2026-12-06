@@ -80,6 +80,8 @@ interfaces de plugin (`.agent/plugin.md`), ni moteur ; son texte anglais est com
   (`public/js/deckbuilder-cyberpunk/analysis*.js`) — [la fiche](../../../docs/tasks/cyberpunk/E5-analyse-de-deck/5.1-le-tiroir-d-analyse-du-constructeur-cyberpunk.md#livree-cyberpunk-e5-5-1).
   `GET /api/cyberpunk/decks/{id}/interactions` sert son graphe d'interaction (`Deck/Build/Interaction/`) — [la
   fiche](../../../docs/tasks/cyberpunk/E5-analyse-de-deck/4.4-l-api-du-graphe-d-interaction-cyberpunk.md#livree-cyberpunk-e5-4-4).
+  L'onglet « Interactions » du tiroir le dessine en SVG, sans bibliothèque, et replie pour l'œil ce que le serveur sert
+  (`public/js/deckbuilder-cyberpunk/interactions*.js`) — [la fiche](../../../docs/tasks/cyberpunk/E5-analyse-de-deck/5.4-l-onglet-interactions-du-tiroir-d-analyse.md#livree-cyberpunk-e5-5-4).
 - **`Cards/symbol-manifest.json` dessine les mots-clefs du texte** : `Service/CyberpunkKeywordMarkup` y cherche chaque
   terme entre accolades et pose son SVG tel quel, un terme inconnu restant une étiquette `.rb-keyword` ; il est la
   seule frontière d'échappement du texte de la fiche.

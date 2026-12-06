@@ -10,6 +10,9 @@
  * - **Seat**: one `select` for the whole drawer (ADR 0591); changing it redraws the tab shown, the others on opening.
  * - **Tabs**: built from `ANALYSIS_TABS` (`analysistabs.js`), each drawn only when it is opened — the answer weighs
  *   ~420 KB, and a tab is a few hundred cells. The time of each draw is left on the drawer (`data-render-ms`).
+ * - **A mounted tab** (« Interactions », cyberpunk E5/5.4) reads its own route: installed once, reloaded each time it
+ *   is opened and after each write of the deck while it is shown (`deckChanged()`); it is in the bar even when no
+ *   analysis is stored, and a re-read of the analysis or a change of seat leaves it in place.
  *
  * It renders and it sends: no probability, rank or threshold is computed here.
  */
@@ -18,17 +21,21 @@ import { clear } from '../deckbuilder/dom.js';
 import { drawSections } from './analysisrender.js';
 import { tabSections, tabsOf } from './analysistabs.js';
 import { SEAT_LABELS, failureView, freshnessView, verdictView } from './analysisview.js';
+import { mountInteractions } from './interactions.js';
+
+/** The tabs that read their own route, by the `mount` their registry entry names. */
+const MOUNTS = Object.freeze({ interactions: mountInteractions });
 
 const now = () => (globalThis.performance ? globalThis.performance.now() : Date.now());
 
 export function installAnalysis(root, { api, reloadState, rulesPattern }) {
     const drawer = root.querySelector('[data-analysis]');
     if (!drawer) {
-        return;
+        return { deckChanged: () => {} };
     }
     const part = (name) => drawer.querySelector(`[data-analysis-${name}]`);
-    const screen = { response: null, seat: 'first', tab: null, panels: new Map(), reads: 0 };
-    const ctx = { rulesPattern };
+    const screen = { response: null, seat: 'first', tab: null, panels: new Map(), mounted: new Map(), reads: 0 };
+    const ctx = { rulesPattern, api };
 
     function diag(node, severity, text) {
         node.hidden = !text;
@@ -59,14 +66,28 @@ export function installAnalysis(root, { api, reloadState, rulesPattern }) {
         screen.panels.forEach((panel, key) => {
             panel.hidden = key !== id;
         });
-        if (screen.panels.has(id) || !screen.response) {
+        if (screen.mounted.has(id)) {
+            screen.mounted.get(id).reload();
+
             return;
         }
-        const tab = tabsOf(screen.response).find((candidate) => candidate.id === id);
-        const started = now();
+        const tab = visibleTabs().find((candidate) => candidate.id === id);
+        if (screen.panels.has(id) || !tab) {
+            return;
+        }
         const panel = document.createElement('div');
         panel.dataset.panel = id;
         panel.setAttribute('role', 'tabpanel');
+        if (tab.mount) {
+            const mounted = MOUNTS[tab.mount](panel, ctx);
+            part('panels').append(panel);
+            screen.panels.set(id, panel);
+            screen.mounted.set(id, mounted);
+            mounted.reload();
+
+            return;
+        }
+        const started = now();
         drawSections(panel, tabSections(tab, screen.response, screen.seat, rulesPattern), ctx);
         part('panels').append(panel);
         screen.panels.set(id, panel);
@@ -75,10 +96,17 @@ export function installAnalysis(root, { api, reloadState, rulesPattern }) {
         drawer.dataset.renderMs = elapsed;
     }
 
+    /** The registered tabs; without a stored analysis, only those that read their own route. */
+    function visibleTabs() {
+        const tabs = tabsOf(screen.response);
+
+        return screen.response ? tabs : tabs.filter((tab) => tab.standalone);
+    }
+
     function drawTabBar() {
         const bar = part('tabs');
         clear(bar);
-        tabsOf(screen.response).forEach((tab) => {
+        visibleTabs().forEach((tab) => {
             const item = document.createElement('li');
             item.className = 'nav-item';
             item.setAttribute('role', 'presentation');
@@ -94,9 +122,14 @@ export function installAnalysis(root, { api, reloadState, rulesPattern }) {
         });
     }
 
+    /** The panels drawn from the analysis go; a mounted tab stays, it does not read the analysis. */
     function resetPanels() {
-        screen.panels.forEach((panel) => panel.remove());
-        screen.panels.clear();
+        screen.panels.forEach((panel, id) => {
+            if (!screen.mounted.has(id)) {
+                panel.remove();
+                screen.panels.delete(id);
+            }
+        });
     }
 
     function show(response) {
@@ -105,9 +138,20 @@ export function installAnalysis(root, { api, reloadState, rulesPattern }) {
         const empty = !response;
         drawer.dataset.state = empty ? 'empty' : 'ready';
         part('empty').hidden = !empty;
-        part('body').hidden = empty;
+        part('body').hidden = false;
         if (empty) {
             diag(part('stale'), 'warning', null);
+            diag(part('verdict'), 'warning', null);
+            part('freshness').textContent = '';
+            drawTabBar();
+            const standalone = visibleTabs().some((tab) => tab.id === screen.tab);
+            screen.panels.forEach((panel, key) => {
+                panel.hidden = !standalone || key !== screen.tab;
+            });
+            if (standalone) {
+                drawTab(screen.tab);
+            }
+
             return;
         }
         const freshness = freshnessView(response.analysis);
@@ -120,6 +164,13 @@ export function installAnalysis(root, { api, reloadState, rulesPattern }) {
         part('verdict').dataset.state = verdict ? verdict.status : '';
         drawTabBar();
         drawTab(screen.tab && tabsOf(response).some((tab) => tab.id === screen.tab) ? screen.tab : tabsOf(response)[0].id);
+    }
+
+    /** After a write of the deck: a mounted tab shown in an open drawer reads its route again. */
+    function deckChanged() {
+        if (drawer.classList.contains('show') && screen.mounted.has(screen.tab)) {
+            screen.mounted.get(screen.tab).reload();
+        }
     }
 
     async function read() {
@@ -179,4 +230,6 @@ export function installAnalysis(root, { api, reloadState, rulesPattern }) {
         message(null);
         read();
     });
+
+    return { deckChanged };
 }

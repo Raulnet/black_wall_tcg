@@ -270,3 +270,9 @@ depuis [l'API](#le-serveur-du-constructeur) ([cyberpunk E4/5.2](../../../../../d
   son rang et de son dénominateur, les règles et hypothèses de chaque KPI dépliables. Une analyse périmée reste montrée
   sous son bandeau ; un refus est la phrase du serveur. Un onglet s'ajoute par une entrée de `ANALYSIS_TABS`
   (`analysistabs.js`).
+- **L'onglet « Interactions »** ([cyberpunk E5/5.4](../../../../../docs/tasks/cyberpunk/E5-analyse-de-deck/5.4-l-onglet-interactions-du-tiroir-d-analyse.md#livree-cyberpunk-e5-5-4)) :
+  le graphe de `GET …/interactions`, relu à chaque ouverture de l'onglet et après chaque écriture du deck s'il est
+  affiché, présent même sans analyse stockée. Un SVG en trois colonnes (fournisseurs, clefs, demandeurs), sans
+  bibliothèque ; les cartes qui changent un Gig et les fournisseurs d'une clef au-delà de `FOLD_THRESHOLD` (6) repliés
+  en un nœud qui porte le compte servi et se déplie au clic ; clic droit pour isoler, Échap ou le fond pour revenir ;
+  la même information en liste, puis les demandes hors du dessin (`self_contained`, `unread`).

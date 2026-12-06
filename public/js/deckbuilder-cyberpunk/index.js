@@ -30,7 +30,7 @@ if (root) {
     const rulesPattern = root.dataset.rulesUrl;
     const cardHref = (id) => root.dataset.cardUrl.replace('__ID__', String(id));
     const form = root.querySelector('form#card-filters');
-    const screen = { state: null, page: null, pageNumber: 1 };
+    const screen = { state: null, page: null, pageNumber: 1, analysis: null };
 
     const saveState = (state, text) => {
         const node = root.querySelector('[data-save-state]');
@@ -194,6 +194,10 @@ if (root) {
         renderSections(state);
         renderChecklist(state);
         root.dataset.revision = String(state.deck.revision);
+        // The « Interactions » tab follows the deck as it is now (cyberpunk E5/5.4).
+        if (screen.analysis) {
+            screen.analysis.deckChanged();
+        }
     }
 
     async function loadCatalogue(pageNumber = 1) {
@@ -311,7 +315,7 @@ if (root) {
         bindClear();
         bindCatalogue();
         // The analysis drawer (cyberpunk E5/5.1): a `409` on its run reloads the deck the builder shows.
-        installAnalysis(root, {
+        screen.analysis = installAnalysis(root, {
             api, rulesPattern, reloadState: async () => render(await api.state()),
         });
         if (writable) {
