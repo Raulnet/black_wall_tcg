@@ -18,10 +18,11 @@ use App\Plugin\CyberpunkTCG\Deck\CyberpunkDeckSection;
  * - 7.3.1 — « You cannot use multiple Legends with the same name » ({@see CyberpunkCopyLimit});
  * - 7.3.2 — « no fewer than 40 and no more than 50 cards »;
  * - 7.3.3 — « more than three (3) copies of a card with an identical name and subtitle » ({@see CyberpunkCopyLimit},
- *   the sideboard counted with the main deck: reading A of E4/2.3, open).
+ *   the sideboard counted with the main deck: ADR 0569).
  *
- * **The sideboard is counted, not checked** (reading A of E4/1.1, open): no rule fixes its size, so its line is OPEN
- * and appears only when the deck has one — a deck without a sideboard has nothing to say about it.
+ * **The sideboard holds 0 to 7 cards** (ADR 0570, a decision of Raulnet: the rulebook names the « side deck » in 1.7.1
+ * and fixes no size, so the line cites 1.7.1 and its label the decision). Its line passes up to 7 and fails above; it
+ * appears only when the deck has a sideboard — a deck without one has nothing to say about it.
  */
 final readonly class CyberpunkConstructionChecks
 {
@@ -36,6 +37,12 @@ final readonly class CyberpunkConstructionChecks
     public const int MAIN_MIN = 40;
 
     public const int MAIN_MAX = 50;
+
+    /** 1.7.1 — the « side deck », named and never defined by the rulebook. */
+    public const string RULE_SIDEBOARD = '1.7.1';
+
+    /** ADR 0570 — « le sideboard peut contenir de 0 à 7 cartes ». */
+    public const int SIDEBOARD_MAX = 7;
 
     public function __construct(private CyberpunkCopyLimit $copyLimit)
     {
@@ -153,7 +160,7 @@ final readonly class CyberpunkConstructionChecks
         );
     }
 
-    /** OPEN: 1.7.1 names the side deck and no rule defines it; null when the deck has none. */
+    /** 0 to 7 cards (ADR 0570), under 1.7.1 which names the side deck; null when the deck has none. */
     private function sideboard(CyberpunkDeckPiles $piles): ?LegalityCheck
     {
         $count = $piles->size(CyberpunkDeckSection::Sideboard);
@@ -162,13 +169,13 @@ final readonly class CyberpunkConstructionChecks
         }
 
         return new LegalityCheck(
-            sprintf('Sideboard : %d carte(s), compté et non contrôlé — aucune règle n\'en fixe la taille', $count),
-            LegalityCheck::OPEN,
-            null,
+            sprintf('Sideboard : %d carte(s) (0 à %d, ADR 0570)', $count, self::SIDEBOARD_MAX),
+            $count <= self::SIDEBOARD_MAX ? LegalityCheck::PASS : LegalityCheck::FAIL,
+            self::RULE_SIDEBOARD,
             [],
             'sideboard',
             $count,
-            null,
+            sprintf('0-%d', self::SIDEBOARD_MAX),
         );
     }
 

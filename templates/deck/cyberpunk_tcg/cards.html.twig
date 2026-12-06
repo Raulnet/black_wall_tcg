@@ -5,7 +5,7 @@
 
     Ce gabarit, et lui seul, connaît les trois sections de `CyberpunkDeckSection` et les numéros de règle qui les
     fondent, chacun en lien vers `/rules` : 7.3 « 3 Legend cards and a "main deck" of 40-50 non-Legend cards », 3.20.5.1
-    (chaque Legend ajoute sa RAM à la limite de sa couleur), 1.7.1 (le « side deck », défini nulle part ailleurs).
+    (chaque Legend ajoute sa RAM à la limite de sa couleur), 1.7.1 (le « side deck », défini nulle part ailleurs ; de 0 à 7 cartes par l'ADR 0570).
     Les Legends d'abord, puis les limites de RAM qu'elles donnent, calculées par la ligne 7.3.4 de la checklist elle-même
     (`cyberpunk_ram_limits()`), puis le main deck par type de carte dans l'ordre de la liste officielle
     (`cyberpunk_main_groups()`), puis le sideboard s'il y en a un.
@@ -165,7 +165,7 @@
         <section class="rb-deckgroup" data-deck-section="sideboard">
             <div class="rb-deckgroup__head">
                 <span class="rb-deckgroup__name">Sideboard</span>
-                <span class="rb-deckgroup__count">{{ sideCopies }}</span>
+                <span class="rb-deckgroup__count {{ sideCopies > 7 ? 'rb-deckgroup__count--bad' }}">{{ sideCopies }} / 0–7</span>
                 {{ _self.rule('1.7.1', gameId) }}
             </div>
             {% if view == 'grid' %}

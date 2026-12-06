@@ -221,12 +221,23 @@ final class CyberpunkDeckImporterTest extends KernelTestCase
         );
     }
 
-    public function testTheSideboardTakesAnyCard(): void
+    public function testTheSideboardTakesAnyCardButALegend(): void
     {
-        $result = $this->import("# side\n// Sideboard (2)\n1 Padre: Man of the Cross\n1 Corpo Security\n");
+        $result = $this->import("# side\n// Sideboard (2)\n1 Riot Shield\n1 Corpo Security\n");
 
         self::assertSame(CyberpunkDeckImportOutcome::Created, $result->outcome);
         self::assertSame(['sideboard' => 2], $this->sizes($result->deck));
+    }
+
+    public function testALegendUnderSideboardIsRefused(): void
+    {
+        $result = $this->import("# side legend\n// Sideboard (2)\n1 Padre: Man of the Cross\n1 Corpo Security\n");
+
+        self::assertSame(CyberpunkDeckImportOutcome::Refused, $result->outcome);
+        self::assertSame(
+            [[3, 'Padre: Man of the Cross', CyberpunkDeckImportIssueReason::LegendInSideboard]],
+            $this->issues($result),
+        );
     }
 
     public function testAListTheParserCouldNotReadWholeIsRefused(): void

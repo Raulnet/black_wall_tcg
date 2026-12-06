@@ -14,6 +14,7 @@ use App\Plugin\CyberpunkTCG\Deck\Build\CyberpunkImportMode;
 use App\Plugin\CyberpunkTCG\Deck\Build\CyberpunkImportReview;
 use App\Plugin\CyberpunkTCG\Service\DeckImport\CyberpunkDeckCardResolver;
 use App\Plugin\CyberpunkTCG\Service\DeckImport\CyberpunkDeckImporter;
+use App\Plugin\CyberpunkTCG\Service\DeckImport\CyberpunkDeckImportIssueReason;
 use App\Repository\DeckRepository;
 use App\Tests\Plugin\CyberpunkTCG\Deck\TrackedCorpus;
 use App\User\Entity\User;
@@ -172,12 +173,13 @@ final class CyberpunkImportReviewTest extends KernelTestCase
     {
         $review = $this->review->review($this->game, "# side\n// Sideboard (1)\n1 Padre: Man of the Cross\n");
 
+        // ADR 0566: the importer refuses it as the builder does — one issue at its line, no second refusal.
         self::assertFalse($review->isApplicable());
-        self::assertSame([], $review->issues);
-        $refusal = $review->toArray()['refusals'][0];
-        self::assertSame(3, $refusal['line']);
-        self::assertSame(CyberpunkDeckMutationRefusal::LegendOutsideLegends->value, $refusal['reason']);
-        self::assertSame('7.3', $refusal['rule']);
+        $issues = $review->toArray()['issues'];
+        self::assertCount(1, $issues);
+        self::assertSame(3, $issues[0]['line']);
+        self::assertSame(CyberpunkDeckImportIssueReason::LegendInSideboard->value, $issues[0]['reason']);
+        self::assertSame([], $review->toArray()['refusals']);
     }
 
     public function testACountGapIsReportedAndDoesNotBlock(): void

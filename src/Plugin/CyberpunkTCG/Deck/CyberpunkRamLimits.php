@@ -16,7 +16,7 @@ namespace App\Plugin\CyberpunkTCG\Deck;
  * - 3.20.5 / 3.20.5.1 — each Legend adds its RAM value; the limit in a color is the sum of the Legends' RAM in it. A
  *   Legend that prints no RAM (`null`; two in the corpus, David Martinez and Rebecca) adds nothing.
  * - 3.20.5.2 — a card may be included when its RAM is less than or equal to the limit of its color. A card that
- *   prints no RAM (one in the corpus, Guts) is said {@see CyberpunkRamFit::NoRam}: the ⚖️ of E4/2.2.
+ *   prints no RAM (one in the corpus, Guts) is said {@see CyberpunkRamFit::NoRam}, which is refused (ADR 0571).
  */
 final readonly class CyberpunkRamLimits
 {

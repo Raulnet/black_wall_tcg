@@ -7,6 +7,7 @@ namespace App\Plugin\CyberpunkTCG\Deck\Build;
 use App\Core\Deck\Legality\LegalityCheck;
 use App\Plugin\CyberpunkTCG\Deck\CyberpunkDeckRamLimits;
 use App\Plugin\CyberpunkTCG\Deck\CyberpunkDeckSection;
+use App\Plugin\CyberpunkTCG\Deck\Legality\CyberpunkConstructionChecks;
 
 /**
  * The state of a Cyberpunk deck as the builder reads it, in one object — cyberpunk E4/3.5.
@@ -97,6 +98,8 @@ final readonly class CyberpunkDeckState
                     'label' => CyberpunkDeckSection::Sideboard->label(),
                     'rule' => '1.7.1',
                     'count' => self::count($this->sideboard),
+                    'min' => 0,
+                    'max' => CyberpunkConstructionChecks::SIDEBOARD_MAX,
                     'lines' => $this->sideboard,
                 ],
             ],

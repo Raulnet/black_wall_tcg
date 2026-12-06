@@ -18,14 +18,14 @@ enum CyberpunkRamFit: string
 
     /**
      * The card prints no RAM: rule 3.20.5.2 speaks of « *any card with RAM* » and says nothing of a card without, and
-     * the FAQ is silent. Said as such, never folded into the two others; whether it is ADMITTED is the open ⚖️ of
-     * E4/2.2 — the delivered reading (A) admits it, nothing bounding it ({@see self::admitted()}).
+     * the FAQ is silent. Said as such, never folded into the two others; it is REFUSED (ADR 0571: the three cards of
+     * the corpus without RAM are unusable promo cards) — {@see self::admitted()}.
      */
     case NoRam = 'no_ram';
 
-    /** Lecture A of the E4/2.2 ⚖️ for `NoRam`: always admitted. */
+    /** Only a card within its limit is admitted: `Over` by 3.20.5.2, `NoRam` by ADR 0571. */
     public function admitted(): bool
     {
-        return self::Over !== $this;
+        return self::Within === $this;
     }
 }

@@ -122,14 +122,21 @@ final class CyberpunkBuildCatalogTest extends KernelTestCase
         }
     }
 
-    public function testACardWithoutRamFollowsTheDefaultReadingOfE422(): void
+    public function testACardWithoutRamIsRefusedWithItsOwnReason(): void
     {
         $guts = $this->entry($this->all(['q' => 'Guts']), "Guts: Rebecca's Carnage");
 
         self::assertSame(CyberpunkRamFit::NoRam, $guts->verdict?->fit);
-        self::assertTrue($guts->admitted());
-        self::assertNull($guts->refusal());
+        self::assertFalse($guts->admitted());
+        self::assertSame('Aucune RAM imprimée : carte promo inutilisable, refusée (ADR 0571)', $guts->refusal());
         self::assertSame('no_ram', $guts->toArray()['verdict']['fit'] ?? null);
+        self::assertFalse($guts->toArray()['admitted']);
+
+        // ADR 0571 names the two Legends without RAM too: refused, with the same reason.
+        $david = $this->entry($this->all(['q' => 'David Martinez']), 'David Martinez: Built Different');
+        self::assertNull($david->verdict);
+        self::assertFalse($david->admitted());
+        self::assertSame($guts->refusal(), $david->refusal());
     }
 
     public function testALegendIsOfferedToTheLegendsSectionOnly(): void
@@ -137,11 +144,17 @@ final class CyberpunkBuildCatalogTest extends KernelTestCase
         $entries = $this->all(['type' => ['legend']]);
 
         self::assertCount(29, $entries);
+        $refused = [];
         foreach ($entries as $entry) {
             self::assertSame(['legends'], $entry->toArray()['sections']);
             self::assertNull($entry->verdict);
-            self::assertTrue($entry->admitted());
+            if (!$entry->admitted()) {
+                $refused[] = (string) $entry->card->getName();
+            }
         }
+        // only the two Legends without RAM (ADR 0571)
+        sort($refused);
+        self::assertSame(['David Martinez: Built Different', 'Rebecca: Having a Moment'], $refused);
         foreach ($this->all(['type' => ['unit', 'gear', 'program']]) as $entry) {
             self::assertSame(['main', 'sideboard'], $entry->toArray()['sections']);
         }

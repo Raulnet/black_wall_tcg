@@ -140,8 +140,11 @@ final class DeckCyberpunkPagesTest extends WebTestCase
         self::assertStringStartsWith("# gig control\n\n// Legends (3)\n", $text);
     }
 
-    /** A sideboard is shown with its rule (1.7.1) and its checklist line stays OPEN, `§20` and no link. */
-    public function test_a_sideboard_is_a_section_and_its_open_line_has_no_link(): void
+    /**
+     * A sideboard is shown with its rule (1.7.1) and its count against 0 to 7 (ADR 0570); its checklist line is green up
+     * to seven cards, its rule a link, and red above.
+     */
+    public function test_a_sideboard_is_a_section_counted_against_seven(): void
     {
         $deckId = $this->persistDeck([['sideboard', $this->cardNamed('Corpo Security'), 2]], true);
 
@@ -149,14 +152,27 @@ final class DeckCyberpunkPagesTest extends WebTestCase
 
         $sideboard = $crawler->filter('[data-deck-section="sideboard"]');
         self::assertStringContainsString('Corpo Security', $sideboard->text());
+        self::assertSame('2 / 0–7', trim($sideboard->filter('.rb-deckgroup__count')->text()));
+        self::assertCount(0, $sideboard->filter('.rb-deckgroup__count--bad'));
         self::assertSame(
             sprintf('/rules/1.7.1?game=%d', $this->game->getId()),
             $sideboard->filter('a.rb-deckgroup__rule')->attr('href'),
         );
-        $open = $crawler->filter('.rb-legality__row--warn');
-        self::assertCount(1, $open);
-        self::assertSame('§20', $open->filter('span.rb-legality__rule')->text());
-        self::assertCount(0, $open->filter('a'));
+        self::assertCount(0, $crawler->filter('.rb-legality__row--warn'));
+        $line = $crawler->filter('.rb-legality__row')->reduce(
+            static fn ($row): bool => str_contains($row->text(), 'Sideboard : 2 carte(s)'),
+        );
+        self::assertCount(1, $line);
+        self::assertStringNotContainsString('rb-legality__row--fail', (string) $line->attr('class'));
+        self::assertCount(1, $line->filter('a'));
+
+        $over = $this->page(sprintf('/decks/%d', $this->persistDeck([
+            ['sideboard', $this->cardNamed('Corpo Security'), 3],
+            ['sideboard', $this->cardNamed('Riot Shield'), 3],
+            ['sideboard', $this->cardNamed('Peace Offering'), 2],
+        ], true)));
+        self::assertSame('8 / 0–7', trim($over->filter('[data-deck-section="sideboard"] .rb-deckgroup__count')->text()));
+        self::assertCount(1, $over->filter('[data-deck-section="sideboard"] .rb-deckgroup__count--bad'));
     }
 
     public function test_an_empty_deck_names_the_game_command(): void

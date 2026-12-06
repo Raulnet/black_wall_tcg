@@ -153,9 +153,9 @@ final class CyberpunkRamLimitsTest extends TestCase
     }
 
     /**
-     * Guts prints no RAM: said as such, and admitted under the delivered reading of the E4/2.2 ⚖️.
+     * Guts prints no RAM: said as such, and refused (ADR 0571: an unusable promo card).
      */
-    public function testACardWithoutRamIsSaidSoAndAdmitted(): void
+    public function testACardWithoutRamIsSaidSoAndRefused(): void
     {
         $guts = (new TrackedCorpus())->card("Guts: Rebecca's Carnage");
         self::assertNull($guts['ram']);
@@ -167,7 +167,7 @@ final class CyberpunkRamLimitsTest extends TestCase
         );
 
         self::assertSame(
-            [CyberpunkRamFit::NoRam, null, 0, true],
+            [CyberpunkRamFit::NoRam, null, 0, false],
             [$verdict->fit, $verdict->ram, $verdict->limit, $verdict->admitted()],
         );
     }

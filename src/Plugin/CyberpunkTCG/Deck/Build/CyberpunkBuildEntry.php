@@ -16,11 +16,12 @@ use App\Plugin\CyberpunkTCG\Entity\CardCyberpunk;
  * - **A Legend is offered to `legends` only, any other card to `main` and `sideboard`** (rule 7.3: three Legend
  *   cards, a main deck of non-Legend cards; the sideboard takes any non-Legend card the builder offers).
  * - **A Legend has no RAM verdict** (`$verdict === null`): it gives the deck its limits (3.20.3), it is not bounded by
- *   them; it is always admitted to `legends`.
+ *   them; it is admitted to `legends` unless it prints no RAM.
  * - **Any other card carries the verdict of `CyberpunkRamLimits::check()`** (3.20.5.2), the limit being the main
- *   deck's (7.3.4): `over` is refused, with its reason; `no_ram` is admitted and said so — reading A of the E4/2.2
- *   question, the one the checklist follows. The sideboard is not bounded by RAM (7.3.4 speaks of the main deck): a
- *   refused card may still go there, the entry says « refused » of the main deck only.
+ *   deck's (7.3.4): `over` is refused, with its reason. The sideboard is not bounded by RAM (7.3.4 speaks of the main
+ *   deck): a card over the limit may still go there, the entry says « refused » of the main deck only.
+ * - **A card that prints no RAM is refused, Legend or not** (ADR 0571: unusable promo cards), with its own reason —
+ *   the checklist's 7.3.4 line accuses it in any section.
  */
 final readonly class CyberpunkBuildEntry
 {
@@ -41,15 +42,24 @@ final readonly class CyberpunkBuildEntry
             : [CyberpunkDeckSection::Main, CyberpunkDeckSection::Sideboard];
     }
 
-    /** Whether the deck's RAM Limits admit the card to the section it is offered to — a Legend always. */
+    /** Whether the deck's RAM Limits admit the card to the section it is offered to — never a card without RAM. */
     public function admitted(): bool
     {
-        return null === $this->verdict || $this->verdict->admitted();
+        return !$this->withoutRam() && (null === $this->verdict || $this->verdict->admitted());
     }
 
-    /** Why the main deck refuses it, citing the rule; null when admitted. */
+    /** ADR 0571 — the card prints no RAM: an unusable promo card. */
+    public function withoutRam(): bool
+    {
+        return null === $this->card->getRam();
+    }
+
+    /** Why the deck refuses it, citing the rule or the decision; null when admitted. */
     public function refusal(): ?string
     {
+        if ($this->withoutRam()) {
+            return 'Aucune RAM imprimée : carte promo inutilisable, refusée (ADR 0571)';
+        }
         if (null === $this->verdict || $this->verdict->admitted()) {
             return null;
         }

@@ -9,9 +9,8 @@ namespace App\Plugin\CyberpunkTCG\Service\DeckImport;
  * a deck is never half-imported.
  *
  * The first two come from the parser (E4/2.1): the importer does not write a list the parser could not read whole.
- * The other four need the corpus, which the parser never reads: the name, and the card's type against its section
- * (rule 7.3 defines the Legends and the main deck by the type; the sideboard takes any card,
- * `document/deck/README.md`).
+ * The other five need the corpus, which the parser never reads: the name, and the card's type against its section
+ * (rule 7.3 defines the Legends and the main deck by the type; the sideboard takes no Legend, ADR 0566).
  */
 enum CyberpunkDeckImportIssueReason: string
 {
@@ -33,6 +32,9 @@ enum CyberpunkDeckImportIssueReason: string
     /** A card that is not a Legend under `Legends` — 7.3: three Legend cards. */
     case NotALegend = 'not_a_legend';
 
+    /** A Legend under `Sideboard` — ADR 0566: the sideboard takes Units, Gears and Programs only. */
+    case LegendInSideboard = 'legend_in_sideboard';
+
     public function message(): string
     {
         return match ($this) {
@@ -42,6 +44,7 @@ enum CyberpunkDeckImportIssueReason: string
             self::AmbiguousCard => 'several cards of the game carry this name',
             self::LegendInMainDeck => 'a Legend under a main-deck heading (rule 7.3)',
             self::NotALegend => 'a card that is not a Legend under « Legends » (rule 7.3)',
+            self::LegendInSideboard => 'a Legend under « Sideboard » (ADR 0566)',
         };
     }
 }

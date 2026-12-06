@@ -79,6 +79,8 @@ final class CyberpunkDeckSerializerTest extends KernelTestCase
         );
         self::assertSame(0, $state['sections']['sideboard']['count']);
         self::assertSame([], $state['sections']['sideboard']['lines']);
+        // ADR 0570: the sideboard holds 0 to 7 cards, said by the state the screen shows as `n / 0–7`.
+        self::assertSame([0, 7], [$state['sections']['sideboard']['min'], $state['sections']['sideboard']['max']]);
         self::assertSame(['Red' => 0, 'Green' => 4, 'Blue' => 0, 'Yellow' => 2], $state['ramLimits']['limits']);
         self::assertSame('3.20.5.1', $state['ramLimits']['rule']);
     }

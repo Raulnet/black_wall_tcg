@@ -15,7 +15,7 @@ par `Service/DeckImport/CyberpunkDeckImporter` (task 3.2, [plus bas](#limporteur
 |---|---|---|
 | `legends` | les trois Legends, deux jamais du même nom ; elles donnent au deck ses limites de RAM | 7.3, 7.3.1, 3.20.3 à 3.20.5 |
 | `main` | le main deck : 40 à 50 cartes qui ne sont pas des Legends, au plus 3 exemplaires d'un même nom et sous-titre, chacune dans les limites de RAM de sa couleur | 7.3, 7.3.2 à 7.3.4 |
-| `sideboard` | le « side deck », gardé par l'ADR 0563 | 1.7.1 |
+| `sideboard` | le « side deck », gardé par l'ADR 0563 : de 0 à 7 cartes qui ne sont pas des Legends (ADR 0566, ADR 0570) | 1.7.1 |
 
 **Le main deck est imprimé en trois sous-sections** (`Units`, `Gears`, `Programs`) : c'est une présentation par type
 de carte, pas trois sections — les trois s'enregistrent `main`.
@@ -28,9 +28,12 @@ de carte, pas trois sections — les trois s'enregistrent `main`.
 La règle 1.7.1 le nomme une seule fois (« *You "own" the pieces you bring to the game (your deck, side deck, Gig dice,
 etc.)* ») et aucune autre règle ne le définit : ni sa taille, ni ce qu'il peut contenir, ni quand on s'en sert. La FAQ
 officielle (révision du 9 novembre 2026) n'en dit rien non plus : `grep -i "side"` n'y trouve que « considered » et
-« sides » d'un dé. Le plugin le lit donc comme **une section libre, comptée, sans contrôle de légalité propre**
-(lecture A, livrée, en attente de Raulnet) : elle accepte toute carte, Legend comprise, et ses exemplaires
-**s'additionnent** à ceux du main deck pour la règle 7.3.3 (lecture A de la task 2.3, livrée, en attente de Raulnet ;
+« sides » d'un dé. Ce que le plugin en fait vient donc des décisions de Raulnet : le sideboard contient **de 0 à 7
+cartes** ([ADR 0570](../../../../../docs/adr/0570-le-sideboard-d-un-deck-cyberpunk-contient-de-0-a-7-cartes.md)),
+**aucune Legend** — des Units, des Gears et des Programs
+([ADR 0566](../../../../../docs/adr/0566-une-legend-n-entre-pas-au-sideboard-d-un-deck-cyberpunk.md)) —, et ses
+exemplaires **s'additionnent** à ceux du main deck pour la règle 7.3.3
+([ADR 0569](../../../../../docs/adr/0569-les-trois-exemplaires-se-comptent-sur-le-main-deck-et-le-sideboard-reunis.md),
 [plus bas](#les-exemplaires)).
 
 ## Le format de liste
@@ -90,7 +93,7 @@ et aucun exemple officiel n'a été vu.
 - une quantité absente, nulle ou qui n'est pas un entier ;
 - un nom qui ne se résout vers aucune carte du corpus (l'importeur, task 3.2) ;
 - une Legend sous un en-tête du main deck, ou une carte qui n'est pas une Legend sous `Legends` : la règle 7.3 définit
-  ces deux sections par le type (l'importeur, task 3.2).
+  ces deux sections par le type (l'importeur, task 3.2) ; une Legend sous `Sideboard` (ADR 0566).
 
 **Un compte annoncé qui n'est pas la somme des quantités de son en-tête est RAPPORTÉ, pas refusé** (fiche 2.1 : « l'écart
 est rapporté sans refuser la liste ») : le compte n'est qu'un contrôle.
@@ -111,8 +114,9 @@ une liste sans titre n'a pas de ligne refusée, elle est dite par un titre `null
 nombre, `null` pour une Legend qui n'en imprime pas) → la limite de chacune des quatre couleurs, 0 par défaut (3.20.4),
 la somme des RAM des Legends dans la couleur (3.20.5.1) ; puis, pour une carte, sa couleur et sa RAM comparées à la
 limite de sa couleur (3.20.5.2) : `within`, `over`, ou **`no_ram`** pour une carte qui n'imprime pas de RAM — dite
-telle, et admise par la lecture livrée en attente de Raulnet (la règle ne parle que d'une carte « *with RAM* », la FAQ
-n'en dit rien). La couleur d'une RAM est celle de la carte (3.20.1.2). Le nombre de Legends n'est pas contrôlé ici :
+telle, et **refusée** comme `over` : ce sont des cartes promo inutilisables (Guts, et les Legends David Martinez et
+Rebecca — [ADR 0571](../../../../../docs/adr/0571-une-carte-sans-ram-est-refusee-ce-sont-des-promos-inutilisables.md) ;
+la règle ne parle que d'une carte « *with RAM* », la FAQ n'en dit rien). La couleur d'une RAM est celle de la carte (3.20.1.2). Le nombre de Legends n'est pas contrôlé ici :
 c'est la règle 7.3, la légalité (3.1).
 
 ## Les exemplaires
@@ -121,7 +125,7 @@ c'est la règle 7.3, la légalité (3.1).
 quantité, aucun numéro) → les manquements (`CyberpunkCopyViolation`, chacun avec sa règle).
 
 - **7.3.3** : au plus trois exemplaires d'un même `Nom: Sous-titre`, toutes impressions confondues ; le main deck et
-  le sideboard comptent ensemble (lecture A, livrée). Un même nom avec un autre sous-titre est une autre carte (3.10.2).
+  le sideboard comptent ensemble (ADR 0569). Un même nom avec un autre sous-titre est une autre carte (3.10.2).
 - **7.3.1** : pas deux Legends du même NOM, le sous-titre n'en faisant pas partie (3.9.4) — Goro Takemura, Jackie
   Welles et V ont chacun deux Legends dans le corpus ; un nom à esperluette en porte trois (3.9.3). Une Legend et une
   Unit du même nom ne se gênent pas : la règle ne parle que des Legends.
@@ -151,10 +155,10 @@ propriétaire) et ses `DeckCard`, retrouvé par (jeu, nom, importé) — le jeu 
   (`Service/DeckImport/CyberpunkDeckCardResolver`) ; un nom qu'aucune impression par défaut du jeu ne porte, ou que
   plusieurs portent, est un refus.
 - **Le type contre la section** (7.3) : une Legend sous `Units`, `Gears` ou `Programs`, ou une carte qui n'est pas une
-  Legend sous `Legends`, est un refus ; le sideboard prend toute carte.
+  Legend sous `Legends`, est un refus ; une Legend sous `Sideboard` aussi (ADR 0566), comme le refusent les gestes.
 - **Un refus refuse la liste entière** : une liste sans titre ou dont le parseur a refusé une ligne, un nom inconnu ou
   ambigu, une carte hors de sa section. Rien n'est écrit, un deck existant garde sa composition, et chaque refus nomme
-  sa ligne (`CyberpunkDeckImportIssueReason`, six cas). Un deck n'est jamais importé à moitié.
+  sa ligne (`CyberpunkDeckImportIssueReason`, sept cas). Un deck n'est jamais importé à moitié.
 - **Idempotent** : une composition identique n'écrit rien (`unchanged`), une autre est remplacée en place ; la même
   carte sur deux lignes d'une section s'additionne.
 - La légalité n'est pas son affaire : un deck de 39 cartes s'importe tel qu'écrit, et la checklist le dit.
@@ -170,17 +174,23 @@ propriétaire) et ses `DeckCard`, retrouvé par (jeu, nom, importé) — le jeu 
 | `legendNames` | 7.3.1 | pas deux Legends du même nom, le sous-titre ne comptant pas (`CyberpunkCopyLimit`) |
 | `mainSize` | 7.3.2 | un main deck de 40 à 50 cartes |
 | `mainLegends` | 7.3 | aucune Legend dans le main deck ; accuse celles qui y sont |
-| `copies` | 7.3.3 | 3 exemplaires au plus par `Nom: Sous-titre`, le sideboard compté avec le main deck (lecture A de la 2.3) |
-| `ramLimits` | 7.3.4 | les limites de RAM des Legends, couleur par couleur (3.20) ; accuse les cartes au-dessus, dit celles sans RAM (admises, lecture A de la 2.2) |
-| `formatLegality` | 7.3.6 | chaque carte, toutes sections, légale dans le format demandé, **`standard` par défaut** (ADR 0563) |
-| `sideboard` | — | **OPEN**, seulement quand le deck en a un : compté, non contrôlé (lecture A de la 1.1) |
+| `copies` | 7.3.3 | 3 exemplaires au plus par `Nom: Sous-titre`, le sideboard compté avec le main deck (ADR 0569) |
+| `ramLimits` | 7.3.4 | les limites de RAM des Legends, couleur par couleur (3.20) ; accuse les cartes du main deck au-dessus, et toute carte sans RAM, quelle que soit sa section (ADR 0571) |
+| `formatLegality` | 7.3.6 | chaque carte, toutes sections, légale dans le format demandé, **`standard` par défaut** (ADR 0563) : ni dite non légale par la source, ni interdite ou restreinte au-delà de ses exemplaires par la liste saisie à la main (ADR 0568) |
+| `sideboard` | 1.7.1 | seulement quand le deck en a un : de 0 à 7 cartes (ADR 0570), rouge au-delà |
 | `unread` | — | **OPEN**, seulement quand une ligne n'est d'aucune section du plugin ou porte la carte d'un autre jeu |
 
 **La légalité d'un format est celle de la source du corpus** : la colonne `card_cyberpunk.legalities`
 (`CardCyberpunk::$legalities`), que l'import des cartes dérive du champ `legalities` de chaque carte et réécrit à chaque
 passage, comme son coût. `legal` passe, `not-legal` rougit et accuse la carte ; une carte dont la source ne dit rien
-pour ce format laisse la ligne OPEN (un format que la source ne connaît pas n'est pas « tout légal »). Ce n'est pas la
-liste par format du Core, saisie à la main et qu'aucun import n'écrit : cette ligne ne la lit pas.
+pour ce format laisse la ligne OPEN (un format que la source ne connaît pas n'est pas « tout légal »).
+
+**La ligne lit aussi la liste saisie à la main** ([ADR 0568](../../../../../docs/adr/0568-la-ligne-format-de-la-checklist-cyberpunk-lit-la-source-et-l-interdiction-saisie-a-la-main.md)),
+par `CardLegalityResolver` du Core pour le jeu du deck et ce format : les lignes `card_legality` du format, ou le
+drapeau `Card::$banned` quand le format n'en a aucune. Une carte bannie rougit la ligne ; une carte restreinte la
+rougit quand le deck en porte plus d'exemplaires que la liste n'en permet, toutes sections comptées. La comparaison se
+fait sur la carte que le deck porte, son impression par défaut. Le libellé dit d'où vient chaque refus (« selon la
+source du corpus », « par la liste saisie à la main », et laquelle). Aucun importeur n'écrit cette liste.
 
 ## La page d'un deck
 
@@ -209,8 +219,9 @@ ils n'écrivent aucune règle de lecture ni de légalité, ils appellent celles 
   **une carte une fois, par son impression par défaut** (`printing=all` est ignoré, une carte trouvée par une variante
   est rendue par son impression par défaut) ; une Legend n'est offerte qu'à `legends`, toute autre carte à `main` et
   `sideboard` ; chaque carte hors Legend est jugée par les limites de RAM du deck (`CyberpunkRamLimits::check()`, les
-  limites de la ligne 7.3.4), admise ou refusée avec sa raison (3.20.5.2) ; une carte sans RAM est admise et dite
-  `no_ram` (lecture A de la 2.2). Le refus vaut pour le main deck : le sideboard n'est pas borné par la RAM (7.3.4).
+  limites de la ligne 7.3.4), admise ou refusée avec sa raison (3.20.5.2) ; une carte sans RAM, Legend comprise, est
+  refusée avec sa raison propre (ADR 0571). Le refus « au-dessus de la limite » vaut pour le main deck : le sideboard
+  n'est pas borné par la RAM (7.3.4).
 - **Les gestes** (`CyberpunkDeckMutator`, task 3.4) — ajouter, retirer, fixer la quantité d'une carte dans une
   section, vider une section ou le deck, renommer ; une ligne porte l'impression par défaut de la carte. Il ne connaît
   que les sections : il refuse une Legend hors de `legends` et une autre carte sous `legends` (7.3), un deck importé ou
@@ -222,8 +233,7 @@ ils n'écrivent aucune règle de lecture ni de légalité, ils appellent celles 
   composition du deck et jamais sans.
 - **La revue d'une liste collée** (`CyberpunkImportReview`, task 3.6) — la liste lue par le parseur et résolue par
   `CyberpunkDeckImporter::resolve()`, sans rien écrire : ce qui serait importé section par section, chaque refus à sa
-  ligne, les écarts de compte ; le titre y est facultatif, et une Legend sous `Sideboard`, que l'import d'un fichier
-  accepte, y est refusée comme le refuseraient les gestes. L'application écrit par les gestes, en remplacement ou en
+  ligne, les écarts de compte ; le titre y est facultatif. L'application écrit par les gestes, en remplacement ou en
   fusion, tout ou rien.
 - **L'API** (task 4.2) — ces quatre services servis sous `/api/cyberpunk/decks/{id}` par deux contrôleurs de
   `src/Api/` (`CyberpunkDeckBuildController`, `CyberpunkDeckListController`) qui ne portent aucune règle : l'état et

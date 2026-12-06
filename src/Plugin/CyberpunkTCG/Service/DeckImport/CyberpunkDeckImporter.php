@@ -20,8 +20,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * - **A line resolves by `Nom: Sous-titre` to THE card**, attached to its default printing (ADR 0563,
  *   {@see CyberpunkDeckCardResolver}); its section is the one of its heading (`CyberpunkDeckSection`).
  * - **The type is checked against the section** (rule 7.3: three Legend cards, a main deck of non-Legend cards): a
- *   Legend under `Units`, `Gears` or `Programs`, or a card that is not a Legend under `Legends`, refuses the list. The
- *   sideboard takes any card (`document/deck/README.md`, reading A of E4/1.1).
+ *   Legend under `Units`, `Gears` or `Programs`, or a card that is not a Legend under `Legends`, refuses the list; so
+ *   does a Legend under `Sideboard` (ADR 0566: the sideboard takes Units, Gears and Programs, as the builder does).
  * - **Any issue refuses the whole list**: a list the parser could not read whole (no title, a refused line), a name
  *   that resolves to no card or to several. Nothing is written, an existing deck keeps its composition, and every
  *   issue is reported with its line. A deck is never half-imported.
@@ -120,7 +120,7 @@ final readonly class CyberpunkDeckImporter
         return null === $reason ? null : new CyberpunkDeckImportIssue($line->lineNumber, $line->displayName(), $reason);
     }
 
-    /** Rule 7.3: the Legends section holds Legend cards, the main deck non-Legend cards; the sideboard anything. */
+    /** Rule 7.3: the Legends section holds Legend cards, the main deck non-Legend cards; ADR 0566: so does the side. */
     private function misplaced(CyberpunkDeckSection $section, CardCyberpunk $card): ?CyberpunkDeckImportIssueReason
     {
         $legend = CyberpunkDeckSection::LEGEND_TYPE === $card->getCardType();
@@ -128,6 +128,7 @@ final readonly class CyberpunkDeckImporter
         return match (true) {
             CyberpunkDeckSection::Legends === $section && !$legend => CyberpunkDeckImportIssueReason::NotALegend,
             CyberpunkDeckSection::Main === $section && $legend => CyberpunkDeckImportIssueReason::LegendInMainDeck,
+            CyberpunkDeckSection::Sideboard === $section && $legend => CyberpunkDeckImportIssueReason::LegendInSideboard,
             default => null,
         };
     }

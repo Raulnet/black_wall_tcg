@@ -19,9 +19,10 @@ use App\Plugin\CyberpunkTCG\Deck\Legality\CyberpunkRamCheck;
  * (ADR 0194). Every line cites its rule, read in the rulebook; in the order of display:
  *
  * 1. {@see CyberpunkConstructionChecks} — 7.3 (three Legends), 7.3.1 (no two Legends of one name), 7.3.2 (40 to 50),
- *    7.3 (no Legend in the main deck), 7.3.3 (three copies), and the sideboard OPEN when there is one;
+ *    7.3 (no Legend in the main deck), 7.3.3 (three copies), and the sideboard (0 to 7, ADR 0570) when there is one;
  * 2. {@see CyberpunkRamCheck} — 7.3.4, colour by colour (3.20);
- * 3. {@see CyberpunkFormatCheck} — 7.3.6, `standard` when the caller names no format (ADR 0563).
+ * 3. {@see CyberpunkFormatCheck} — 7.3.6, `standard` when the caller names no format (ADR 0563), the source's list and
+ *    the one curated by hand (ADR 0568).
  *
  * A row this plugin cannot read (an unknown section, a card of another game) is a line of its own, OPEN, never dropped.
  */
@@ -50,7 +51,7 @@ final readonly class CyberpunkDeckLegality implements DeckLegalityInterface
         $checks = [
             ...$this->construction->checks($piles),
             $this->ram->check($piles),
-            $this->format->check($piles, $format),
+            $this->format->check($piles, $format, $deck->getGame()),
         ];
         if ($piles->unread > 0) {
             $checks[] = new LegalityCheck(

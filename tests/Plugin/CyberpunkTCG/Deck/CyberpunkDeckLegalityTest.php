@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\CyberpunkTCG\Deck;
 
+use App\Core\Card\Entity\CardLegality;
+use App\Core\Card\Legality\CardLegalityStatus;
 use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Entity\DeckCard;
 use App\Core\Deck\Legality\LegalityCheck;
@@ -104,7 +106,7 @@ final class CyberpunkDeckLegalityTest extends KernelTestCase
             $checks[5]->label,
         );
         self::assertSame(
-            'Format standard (légalité de la source du corpus) : aucune carte non légale',
+            'Format standard (source du corpus et liste saisie à la main) : aucune carte non légale',
             $checks[6]->label,
         );
         foreach ($checks as $check) {
@@ -132,7 +134,7 @@ final class CyberpunkDeckLegalityTest extends KernelTestCase
     /**
      * One red deck per line: the reference deck with one change, and the line it must turn red.
      *
-     * @return iterable<string, array{list<array{string, string}>, string, int}>
+     * @return iterable<string, array{0: list<array{string, string}>, 1: string, 2: int, 3?: list<string>}>
      */
     public static function redDecks(): iterable
     {
@@ -167,16 +169,37 @@ final class CyberpunkDeckLegalityTest extends KernelTestCase
             'ramLimits',
             1,
         ];
+        yield '7.3.4 a card without RAM in the main deck (ADR 0571)' => [
+            [["3 Corpo Security\n", "2 Corpo Security\n1 Guts: Rebecca's Carnage\n"]],
+            'ramLimits',
+            1,
+        ];
+        yield '7.3.4 a Legend without RAM (ADR 0571)' => [
+            // Padre's Green 2 leaves with him: MaxTac Squadron and Sandevistan (Green 3) go over a Green limit of 2.
+            [["1 Padre: Man of the Cross\n", "1 David Martinez: Built Different\n"]],
+            'ramLimits',
+            3,
+        ];
+        yield '1.7.1 eight cards in the sideboard (ADR 0570)' => [
+            [["2 Memory Relapse\n", "2 Memory Relapse\n\n// Sideboard (8)\n3 6th Street Recruits\n3 Adrenaline Converter\n2 All is Lost\n"]],
+            'sideboard',
+            0,
+        ];
+        // Rebecca prints no RAM either: the 7.3.4 line accuses her too (ADR 0571).
         yield '7.3.6 Rebecca is not legal in standard, even in the sideboard' => [
             [["2 Memory Relapse\n", self::REBECCA_SIDEBOARD]],
             'formatLegality',
             1,
+            ['ramLimits'],
         ];
     }
 
-    /** @param list<array{string, string}> $changes */
+    /**
+     * @param list<array{string, string}> $changes
+     * @param list<string>                $alsoRed the lines the same change turns red before this one
+     */
     #[DataProvider('redDecks')]
-    public function testOneRedDeckPerLine(array $changes, string $subject, int $accused): void
+    public function testOneRedDeckPerLine(array $changes, string $subject, int $accused, array $alsoRed = []): void
     {
         $text = (new TrackedCorpus())->referenceDeck();
         foreach ($changes as [$from, $to]) {
@@ -190,9 +213,14 @@ final class CyberpunkDeckLegalityTest extends KernelTestCase
             $checks,
             static fn (LegalityCheck $c): bool => LegalityCheck::FAIL === $c->status,
         ));
-        self::assertSame([$subject], array_map(static fn (LegalityCheck $c): string => $c->subject, $red), $text);
-        self::assertCount($accused, $red[0]->cardIds);
-        self::assertNotNull($red[0]->rule);
+        self::assertSame(
+            [...$alsoRed, $subject],
+            array_map(static fn (LegalityCheck $c): string => $c->subject, $red),
+            $text,
+        );
+        $line = $this->bySubject($checks, $subject);
+        self::assertCount($accused, $line->cardIds);
+        self::assertNotNull($line->rule);
     }
 
     public function testTheRamLineNamesTheCardOverItsLimit(): void
@@ -216,25 +244,98 @@ final class CyberpunkDeckLegalityTest extends KernelTestCase
         $unknown = $this->bySubject($this->checks($rebecca, 'vintage'), 'formatLegality');
         self::assertSame(LegalityCheck::OPEN, $unknown->status);
         self::assertSame(
-            'Format vintage (légalité de la source du corpus) : aucune carte non légale ; '
+            'Format vintage (source du corpus et liste saisie à la main) : '
             .'44 carte(s) dont la source ne dit pas la légalité dans ce format',
             $unknown->label,
         );
     }
 
-    public function testASideboardIsCountedAndOpenNeverChecked(): void
+    public function testASideboardOfSevenCardsIsGreenAndItsCopiesCountWithTheMainDeck(): void
     {
-        $text = (new TrackedCorpus())->referenceDeck()."\n// Sideboard (2)\n1 Padre: Man of the Cross\n1 Riot Shield\n";
+        $text = (new TrackedCorpus())->referenceDeck()
+            ."\n// Sideboard (7)\n1 Riot Shield\n3 6th Street Recruits\n3 Overwatch: Panam's Gift\n";
 
         $checks = $this->checks($text);
 
         $sideboard = $this->bySubject($checks, 'sideboard');
-        self::assertSame(LegalityCheck::OPEN, $sideboard->status);
-        self::assertNull($sideboard->rule);
-        self::assertSame(2, $sideboard->actual);
-        // the sideboard counts with the main deck for 7.3.3 (reading A of E4/2.3): Riot Shield ×4
+        self::assertSame(LegalityCheck::PASS, $sideboard->status);
+        self::assertSame('1.7.1', $sideboard->rule);
+        self::assertSame(7, $sideboard->actual);
+        self::assertSame('0-7', $sideboard->expected);
+        self::assertSame('Sideboard : 7 carte(s) (0 à 7, ADR 0570)', $sideboard->label);
+        // the sideboard counts with the main deck for 7.3.3 (ADR 0569): Riot Shield ×4
         self::assertSame(LegalityCheck::FAIL, $this->bySubject($checks, 'copies')->status);
         self::assertSame(LegalityCheck::PASS, $this->bySubject($checks, 'mainSize')->status);
+    }
+
+    public function testACardWithoutRamIsRefusedWithItsOwnReasonInAnySection(): void
+    {
+        $text = (new TrackedCorpus())->referenceDeck()."\n// Sideboard (1)\n1 Guts: Rebecca's Carnage\n";
+
+        $ram = $this->bySubject($this->checks($text), 'ramLimits');
+
+        self::assertSame(LegalityCheck::FAIL, $ram->status);
+        self::assertSame([(int) $this->card("Guts: Rebecca's Carnage")->getId()], $ram->cardIds);
+        self::assertSame(
+            'Limites de RAM : Red 0, Green 4, Blue 0, Yellow 2 — aucune carte du main deck au-dessus ; '
+            ."sans RAM, carte(s) promo refusée(s) (ADR 0571) : Guts: Rebecca's Carnage",
+            $ram->label,
+        );
+    }
+
+    public function testACardBannedByTheFlagIsRefusedByTheFormatLine(): void
+    {
+        $sections = $this->sections((new TrackedCorpus())->referenceDeck());
+        $security = $this->card('Corpo Security');
+        $deck = (new Deck())->setGame($this->game);
+        self::assertSame(LegalityCheck::PASS, $this->bySubject($this->legality->checks($deck, $sections), 'formatLegality')->status);
+
+        $security->setBanned(true);
+        try {
+            $format = $this->bySubject($this->legality->checks($deck, $sections), 'formatLegality');
+        } finally {
+            $security->setBanned(false);
+        }
+
+        self::assertSame(LegalityCheck::FAIL, $format->status);
+        self::assertSame([(int) $security->getId()], $format->cardIds);
+        self::assertSame(
+            'Format standard (source du corpus et liste saisie à la main) : '
+            .'refusée(s) par la liste saisie à la main : Corpo Security (interdite, drapeau banned)',
+            $format->label,
+        );
+    }
+
+    public function testTheFormatLineReadsTheCuratedListBannedAndRestricted(): void
+    {
+        $this->entityManager->getConnection()->beginTransaction();
+        $sections = $this->sections((new TrackedCorpus())->referenceDeck());
+        $deck = (new Deck())->setGame($this->game);
+        $security = $this->card('Corpo Security');
+        $this->entityManager->persist((new CardLegality())->setCard($security)->setGame($this->game)
+            ->setFormat('standard')->setStatus(CardLegalityStatus::Restricted)->setCopies(3));
+        $this->entityManager->flush();
+
+        // restricted to 3, the deck holds 3: green; restricted to 2: red, with its count.
+        self::assertSame(LegalityCheck::PASS, $this->bySubject($this->legality->checks($deck, $sections), 'formatLegality')->status);
+        $legality = $this->entityManager->getRepository(CardLegality::class)->findOneBy(['card' => $security]);
+        self::assertInstanceOf(CardLegality::class, $legality);
+        $legality->setCopies(2);
+        $this->entityManager->flush();
+        $format = $this->bySubject($this->legality->checks($deck, $sections), 'formatLegality');
+        self::assertSame(LegalityCheck::FAIL, $format->status);
+        self::assertStringContainsString('Corpo Security (restreinte à 2, 3 au deck, card_legality standard)', $format->label);
+
+        // banned in the table; the flag is no longer read once the format has a row, and sealed falls back to it.
+        $legality->setStatus(CardLegalityStatus::Banned)->setCopies(null)->setBanned(true);
+        $this->entityManager->flush();
+        $format = $this->bySubject($this->legality->checks($deck, $sections), 'formatLegality');
+        self::assertSame([(int) $security->getId()], $format->cardIds);
+        self::assertStringContainsString('Corpo Security (interdite, card_legality standard)', $format->label);
+        self::assertSame(
+            LegalityCheck::PASS,
+            $this->bySubject($this->legality->checks($deck, $sections, 'sealed'), 'formatLegality')->status,
+        );
     }
 
     public function testARowOfNoKnownSectionIsAnOpenLineNeverDropped(): void

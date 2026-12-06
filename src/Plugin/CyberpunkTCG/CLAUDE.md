@@ -61,8 +61,8 @@ interfaces de plugin (`.agent/plugin.md`), ni moteur ; son texte anglais est com
   et `make db-e2e` lancent après `cyberpunk:game:create`, les écrit par `Service/DeckImport/CyberpunkDeckImporter` (une
   liste refusée entière, jamais à moitié) et publie la checklist de chacune. La checklist est
   `Deck/CyberpunkDeckLegality` (`DeckLegalityInterface`), une ligne par règle de 7.3, le format `standard` par défaut lu
-  dans `card_cyberpunk.legalities`, la légalité de la source que l'import des cartes dérive — [la
-  fiche](../../../docs/tasks/cyberpunk/E4-construction-de-deck/3.1-cyberpunkdecklegality.md).
+  dans `card_cyberpunk.legalities` et dans la liste saisie à la main du Core ; ses règles de construction sont dans
+  [son document](document/deck/README.md#la-checklist-de-legalite).
 - **`/decks/{id}` lit un deck Cyberpunk** par `templates/deck/cyberpunk_tcg/` et `Twig/CyberpunkDeckExtension` :
   Legends, limites de RAM, main deck par type, checklist dont chaque règle mène à `/rules` — [la
   fiche](../../../docs/tasks/cyberpunk/E4-construction-de-deck/5.1-decks-lit-un-deck-cyberpunk.md).

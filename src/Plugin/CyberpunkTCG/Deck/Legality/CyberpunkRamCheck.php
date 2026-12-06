@@ -19,8 +19,11 @@ use App\Plugin\CyberpunkTCG\Entity\CardCyberpunk;
  *
  * The limits are those of the Legends of the `legends` section that ARE Legends (a misplaced card is the 7.3 line's
  * fault, not a source of RAM). Every main-deck card is compared to the limit of its colour; the line accuses the cards
- * over it. A card that prints no RAM is admitted and SAID so in the label (reading A of E4/2.2, open). The sideboard
- * is not checked: 7.3.4 speaks of the main deck.
+ * over it. The sideboard is not bounded by the limits: 7.3.4 speaks of the main deck.
+ *
+ * **A card that prints no RAM is refused wherever it is in the deck** (ADR 0571: the three cards of the corpus without
+ * RAM — Guts, and the Legends David Martinez and Rebecca — are unusable promo cards; « une carte sans RAM dans un
+ * deck fait rougir la checklist »): the line fails and accuses it, its label giving its own reason, never « over ».
  */
 final readonly class CyberpunkRamCheck
 {
@@ -33,8 +36,40 @@ final readonly class CyberpunkRamCheck
     public function check(CyberpunkDeckPiles $piles): LegalityCheck
     {
         $limits = $this->limits($piles);
+        $over = $this->over($piles, $limits);
+        $noRam = [];
+        foreach ($piles->all() as $line) {
+            if (null === $line['card']->getRam()) {
+                $noRam[(int) $line['card']->getId()] = (string) $line['card']->getName();
+            }
+        }
+        $shown = implode(', ', array_map(
+            static fn (string $color, int $limit): string => $color.' '.$limit,
+            array_keys($limits->toArray()),
+            $limits->toArray(),
+        ));
+        $label = sprintf('Limites de RAM : %s — %s', $shown, [] === $over
+            ? 'aucune carte du main deck au-dessus'
+            : 'au-dessus : '.implode(' ; ', $over));
+        if ([] !== $noRam) {
+            $label .= ' ; sans RAM, carte(s) promo refusée(s) (ADR 0571) : '.implode(', ', $noRam);
+        }
+
+        return new LegalityCheck(
+            $label,
+            [] === $over && [] === $noRam ? LegalityCheck::PASS : LegalityCheck::FAIL,
+            self::RULE,
+            array_values(array_unique([...array_keys($over), ...array_keys($noRam)])),
+            'ramLimits',
+            \count($over) + \count($noRam),
+            0,
+        );
+    }
+
+    /** @return array<int, string> the main-deck cards over the limit of their colour, by id */
+    private function over(CyberpunkDeckPiles $piles, CyberpunkDeckRamLimits $limits): array
+    {
         $over = [];
-        $noRam = 0;
         foreach ($piles->section(CyberpunkDeckSection::Main) as $line) {
             $color = CyberpunkColor::tryFrom((string) $line['card']->getColor());
             if (null === $color) {
@@ -50,29 +85,9 @@ final readonly class CyberpunkRamCheck
                     $verdict->limit,
                 );
             }
-            $noRam += CyberpunkRamFit::NoRam === $verdict->fit ? 1 : 0;
-        }
-        $shown = implode(', ', array_map(
-            static fn (string $color, int $limit): string => $color.' '.$limit,
-            array_keys($limits->toArray()),
-            $limits->toArray(),
-        ));
-        $label = sprintf('Limites de RAM : %s — %s', $shown, [] === $over
-            ? 'aucune carte du main deck au-dessus'
-            : 'au-dessus : '.implode(' ; ', $over));
-        if ($noRam > 0) {
-            $label .= sprintf(' ; %d carte(s) sans RAM admise(s) (question ouverte)', $noRam);
         }
 
-        return new LegalityCheck(
-            $label,
-            [] === $over ? LegalityCheck::PASS : LegalityCheck::FAIL,
-            self::RULE,
-            array_keys($over),
-            'ramLimits',
-            \count($over),
-            0,
-        );
+        return $over;
     }
 
     /**

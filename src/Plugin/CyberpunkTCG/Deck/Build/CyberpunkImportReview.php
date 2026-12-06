@@ -20,12 +20,13 @@ use App\User\Entity\User;
  *
  * **Review** reads the text with {@see CyberpunkDeckListParser} (E4/2.1) and resolves it with
  * {@see CyberpunkDeckImporter::resolve()} (E4/3.2) — the same reading and refusals as `cyberpunk:decks:import`,
- * none rewritten — and WRITES NOTHING. Two differences, both of the builder and not of the list:
+ * none rewritten — and WRITES NOTHING. One difference, of the builder and not of the list: **the `# title` line is
+ * optional** — the open deck already has a name, so the importer's `untitled` issue is not kept; the title, when there
+ * is one, is read and never applied.
  *
- * - **the `# title` line is optional**: the open deck already has a name, so the importer's `untitled` issue is not
- *   kept; the title, when there is one, is read and never applied;
- * - **what the builder's gestures refuse is said before writing** ({@see CyberpunkDeckMutator::refuseMisplaced()}):
- *   a Legend under `Sideboard`, which the file import accepts, is refused at its line.
+ * What the builder's gestures refuse ({@see CyberpunkDeckMutator::refuseMisplaced()}) is said before writing, at its
+ * line, only for a line the importer has not already refused: since ADR 0566 the importer refuses a Legend under
+ * `Sideboard` as the builder does, so the two say the same and `refusals` stays empty on the lists of today.
  *
  * **Apply** writes the reviewed composition through {@see CyberpunkDeckMutator}, in replacement or in merge
  * ({@see CyberpunkImportMode}), all or nothing: who may write is checked before the review, and a list that is not
@@ -50,8 +51,9 @@ final readonly class CyberpunkImportReview
                 !== $issue->reason,
         ));
         $refusals = [];
+        $refusedLines = array_map(static fn (CyberpunkDeckImportIssue $issue): int => $issue->lineNumber, $issues);
         foreach ($list->lines as $line) {
-            $card = $resolution->cardOf($line);
+            $card = \in_array($line->lineNumber, $refusedLines, true) ? null : $resolution->cardOf($line);
             $refusal = null === $card ? null : $this->refusal($card, $line->section);
             if (null !== $refusal) {
                 $refusals[] = [
