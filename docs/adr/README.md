@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**564 ADR.**
+**565 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -570,3 +570,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0625](0625-la-colonne-de-la-fiche-d-un-deck-dit-seulement-que-l-analyse-existe-et-ou-la-lire.md) | 2026-12-06 | acceptée | La colonne de la fiche d'un deck dit seulement que l'analyse existe et où la lire |
 | [0626](0626-l-onglet-interactions-est-partout-ou-l-analyse-se-voit.md) | 2026-12-06 | acceptée | L'onglet « Interactions » est partout où l'analyse se voit |
 | [0627](0627-depuis-la-fiche-l-analyse-se-relance-par-la-meme-regle-que-dans-le-constructeur.md) | 2026-12-06 | acceptée | Depuis la fiche, l'analyse se relance par la même règle que dans le constructeur |
+| [0628](0628-l-analyse-d-un-deck-cyberpunk-suit-le-design-depose-fiche-du-deck-et-tiroir-du-constructeur.md) | 2026-12-06 | acceptée | L'analyse d'un deck Cyberpunk suit le design déposé : fiche du deck et tiroir du constructeur |
