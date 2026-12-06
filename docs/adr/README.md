@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**522 ADR.**
+**523 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -528,3 +528,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0583](0583-l-appel-d-une-legend-n-est-pas-compte-dans-le-budget-par-tour.md) | 2026-12-06 | acceptée | L'appel d'une Legend n'est pas compté dans le €$ par tour |
 | [0584](0584-l-analyse-cyberpunk-lit-le-cardast-complet-recompile-en-memoire.md) | 2026-12-06 | acceptée | L'analyse Cyberpunk lit le CardAst complet, recompilé en mémoire |
 | [0585](0585-l-analyse-cyberpunk-analyse-tout-deck-lisible-meme-illegal.md) | 2026-12-06 | acceptée | L'analyse Cyberpunk analyse tout deck lisible, même illégal |
+| [0586](0586-l-analyse-cyberpunk-se-montre-dans-le-tiroir-de-son-constructeur-seul.md) | 2026-12-06 | acceptée | L'analyse Cyberpunk se montre dans le tiroir de son constructeur seul |
