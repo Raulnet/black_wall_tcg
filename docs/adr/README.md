@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**525 ADR.**
+**526 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -531,3 +531,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0586](0586-l-analyse-cyberpunk-se-montre-dans-le-tiroir-de-son-constructeur-seul.md) | 2026-12-06 | acceptée | L'analyse Cyberpunk se montre dans le tiroir de son constructeur seul |
 | [0587](0587-la-street-cred-par-tour-se-publie-en-esperance-les-deux-ordres-de-des-cote-a-cote.md) | 2026-12-06 | acceptée | La Street Cred par tour se publie en espérance, les deux ordres de dés côte à côte |
 | [0588](0588-l-analyse-prend-en-compte-les-cartes-qui-modifient-la-valeur-d-un-gig.md) | 2026-12-06 | acceptée | L'analyse prend en compte les cartes qui modifient la valeur d'un Gig, même au-delà du tour 7 |
+| [0589](0589-l-analyse-cyberpunk-calcule-les-tours-1-a-10.md) | 2026-12-06 | acceptée | L'analyse Cyberpunk calcule les tours 1 à 10 |
