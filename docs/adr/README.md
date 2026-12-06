@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**520 ADR.**
+**521 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -526,3 +526,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0581](0581-une-legend-qui-peut-rejoindre-le-field-fait-perdre-une-ressource-le-de-ramp-est-a-prendre-en-compte.md) | 2026-12-06 | acceptée | Une Legend qui peut rejoindre le field fait perdre une ressource : le « de-ramp » est à prendre en compte |
 | [0582](0582-le-de-ramp-se-publie-en-deux-tables-cote-a-cote.md) | 2026-12-06 | acceptée | Le « de-ramp » se publie en deux tables côte à côte |
 | [0583](0583-l-appel-d-une-legend-n-est-pas-compte-dans-le-budget-par-tour.md) | 2026-12-06 | acceptée | L'appel d'une Legend n'est pas compté dans le €$ par tour |
+| [0584](0584-l-analyse-cyberpunk-lit-le-cardast-complet-recompile-en-memoire.md) | 2026-12-06 | acceptée | L'analyse Cyberpunk lit le CardAst complet, recompilé en mémoire |
