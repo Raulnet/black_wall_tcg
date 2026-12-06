@@ -37,8 +37,8 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 | carte | 41 123 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 16 737 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
 | millier | 12 250 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 8 953 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 7 503 | une date `AAAA-MM-JJ` |
+| pas-un-numero-du-reglement | 8 955 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 7 504 | une date `AAAA-MM-JJ` |
 | unite | 384 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 138 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 99 | un pourcentage |
