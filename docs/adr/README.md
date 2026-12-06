@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**562 ADR.**
+**563 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -568,3 +568,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0623](0623-la-vue-d-un-deck-recoit-un-bouton-edit-pour-le-modifier.md) | 2026-12-06 | acceptée | La vue d'un deck reçoit un bouton « Edit » pour le modifier |
 | [0624](0624-sur-la-fiche-d-un-deck-l-analyse-s-ouvre-dans-le-meme-panneau-que-dans-le-constructeur.md) | 2026-12-06 | acceptée | Sur la fiche d'un deck, l'analyse s'ouvre dans le même panneau que dans le constructeur |
 | [0625](0625-la-colonne-de-la-fiche-d-un-deck-dit-seulement-que-l-analyse-existe-et-ou-la-lire.md) | 2026-12-06 | acceptée | La colonne de la fiche d'un deck dit seulement que l'analyse existe et où la lire |
+| [0626](0626-l-onglet-interactions-est-partout-ou-l-analyse-se-voit.md) | 2026-12-06 | acceptée | L'onglet « Interactions » est partout où l'analyse se voit |
