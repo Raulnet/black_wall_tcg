@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**502 ADR.**
+**511 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -508,3 +508,12 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0563](0563-le-constructeur-de-deck-cyberpunk-l-ecran-tout-de-suite-standard-sideboard-la-carte-seule-le-constructeur-commun.md) | 2026-12-05 | acceptée | Le constructeur de deck Cyberpunk : l'écran tout de suite, standard par défaut, le sideboard gardé, la carte seule, le constructeur commun, pas de dés |
 | [0564](0564-le-constructeur-de-deck-a-une-base-commune-au-core-et-des-vues-assets-controleurs-et-services-dedies-par-jeu.md) | 2026-12-05 | acceptée | Le constructeur de deck a une base commune au Core, et des vues, assets, contrôleurs et services dédiés par jeu |
 | [0565](0565-l-analyse-de-deck-vient-ensuite-pour-cyberpunk-et-one-piece.md) | 2026-12-05 | acceptée | L'analyse de deck vient ensuite, pour Cyberpunk et pour One Piece |
+| [0566](0566-une-legend-n-entre-pas-au-sideboard-d-un-deck-cyberpunk.md) | 2026-12-06 | acceptée | Une Legend n'entre pas au sideboard d'un deck Cyberpunk |
+| [0567](0567-un-geste-qui-rend-le-deck-cyberpunk-illegal-est-accepte-la-checklist-le-dit.md) | 2026-12-06 | acceptée | Un geste qui rend le deck Cyberpunk illégal est accepté, la checklist le dit |
+| [0568](0568-la-ligne-format-de-la-checklist-cyberpunk-lit-la-source-et-l-interdiction-saisie-a-la-main.md) | 2026-12-06 | acceptée | La ligne « Format » de la checklist Cyberpunk lit la source et l'interdiction saisie à la main |
+| [0569](0569-les-trois-exemplaires-se-comptent-sur-le-main-deck-et-le-sideboard-reunis.md) | 2026-12-06 | acceptée | Les trois exemplaires se comptent sur le main deck et le sideboard réunis |
+| [0570](0570-le-sideboard-d-un-deck-cyberpunk-contient-de-0-a-7-cartes.md) | 2026-12-06 | acceptée | Le sideboard d'un deck Cyberpunk contient de 0 à 7 cartes |
+| [0571](0571-une-carte-sans-ram-est-refusee-ce-sont-des-promos-inutilisables.md) | 2026-12-06 | acceptée | Une carte sans RAM est refusée : ce sont des cartes promo inutilisables |
+| [0572](0572-riot-shield-l-unit-equipee-obtient-blocker-et-l-effet-passif-sur-go-solo.md) | 2026-12-06 | acceptée | Riot Shield : l'Unit équipée obtient Blocker et l'effet passif sur Go Solo |
+| [0573](0573-reboot-optics-l-unit-rivale-est-choisie-a-la-resolution.md) | 2026-12-06 | acceptée | Reboot Optics : l'Unit rivale est choisie à la résolution |
+| [0574](0574-synapse-burnout-les-legends-sont-comptees-a-la-resolution.md) | 2026-12-06 | acceptée | Synapse Burnout : les Legends face visible sont comptées à la résolution |

@@ -8,9 +8,9 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 |---|---|---|---|
 | E0 | le règlement officiel de Cyberpunk TCG est chargé en base par `cyberpunk:rules:import` (câblé dans `make db`), une ligne par numéro, et se consulte par `/rules` et par l'API comme celui de Riftbound et de One Piece. | 7/7 | [README](cyberpunk/E0-reglement/README.md) |
 | E1 | chaque carte de Cyberpunk TCG est une ligne `cards` et sa ligne de plugin (CTI), rattachée à son Set, avec son image, importée de façon idempotente par `make db`. | 6/6 | [README](cyberpunk/E1-corpus/README.md) |
-| E2 | le texte de règle anglais de chaque carte de Cyberpunk TCG est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné, écrit pour ce jeu. | 14/14 | [README](cyberpunk/E2-compilateur/README.md) |
+| E2 | le texte de règle anglais de chaque carte de Cyberpunk TCG est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné, écrit pour ce jeu. | 14/15 | [README](cyberpunk/E2-compilateur/README.md) |
 | E3 | le designer dispose de la liste complète des gestes du plateau de Cyberpunk TCG à animer, avant qu'un plateau ne soit monté. | 1/1 | [README](cyberpunk/E3-plateau/README.md) |
-| E4 | un deck de Cyberpunk TCG se construit à l'écran ou s'importe d'une liste au format officiel, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format `standard`. | 13/16 | [README](cyberpunk/E4-construction-de-deck/README.md) |
+| E4 | un deck de Cyberpunk TCG se construit à l'écran ou s'importe d'une liste au format officiel, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format `standard`. | 14/17 | [README](cyberpunk/E4-construction-de-deck/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -43,6 +43,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [2.4](cyberpunk/E2-compilateur/2.4-gunpoint-diplomacy-et-cyberpsychosis-se-compilent.md) — Gunpoint Diplomacy et Cyberpsychosis se compilent · V2
 - [x] [2.5](cyberpunk/E2-compilateur/2.5-le-texte-herite-d-un-gear.md) — Le texte hérité d'un Gear · V2
 - [x] [2.6](cyberpunk/E2-compilateur/2.6-le-compilateur-suit-la-faq-officielle.md) — Le compilateur suit la FAQ officielle · V2
+- [ ] [2.7](cyberpunk/E2-compilateur/2.7-riot-shield-reboot-optics-et-synapse-burnout.md) — Riot Shield, Reboot Optics et Synapse Burnout · V2
 - [x] [3.1](cyberpunk/E2-compilateur/3.1-la-relecture-independante-du-cardast.md) — La relecture indépendante du CardAst · V3
 - [x] [5.1](cyberpunk/E2-compilateur/5.1-cards-filtre-le-corpus-cyberpunk.md) — `/cards` filtre le corpus Cyberpunk · V5
 - [x] [5.2](cyberpunk/E2-compilateur/5.2-un-bouton-remet-les-filtres-a-zero-sauf-le-jeu.md) — Un bouton remet les filtres à zéro, sauf le jeu · V5
@@ -65,8 +66,9 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [3.4](cyberpunk/E4-construction-de-deck/3.4-cyberpunkdeckmutator.md) — `CyberpunkDeckMutator` · V3
 - [x] [3.5](cyberpunk/E4-construction-de-deck/3.5-cyberpunkdeckserializer.md) — `CyberpunkDeckSerializer` · V3
 - [x] [3.6](cyberpunk/E4-construction-de-deck/3.6-cyberpunkimportreview.md) — `CyberpunkImportReview` · V3
+- [ ] [3.7](cyberpunk/E4-construction-de-deck/3.7-les-regles-de-construction-decidees-le-2026-12-06.md) — Les règles de construction décidées le 2026-12-06 · V3
 - [x] [4.1](cyberpunk/E4-construction-de-deck/4.1-cyberpunk-decks-import.md) — `cyberpunk:decks:import` · V4
-- [ ] [4.2](cyberpunk/E4-construction-de-deck/4.2-l-api-du-constructeur-cyberpunk.md) — L'API `/api/cyberpunk/decks/{id}` · V4
+- [x] [4.2](cyberpunk/E4-construction-de-deck/4.2-l-api-du-constructeur-cyberpunk.md) — L'API `/api/cyberpunk/decks/{id}` · V4
 - [x] [5.1](cyberpunk/E4-construction-de-deck/5.1-decks-lit-un-deck-cyberpunk.md) — `/decks` lit un deck Cyberpunk · V5
 - [ ] [5.2](cyberpunk/E4-construction-de-deck/5.2-l-ecran-du-constructeur-cyberpunk.md) — L'écran du constructeur Cyberpunk · V5
 - [ ] [5.3](cyberpunk/E4-construction-de-deck/5.3-l-import-d-une-liste-a-l-ecran.md) — L'import d'une liste à l'écran · V5
