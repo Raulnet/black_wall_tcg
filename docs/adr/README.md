@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**556 ADR.**
+**557 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -562,3 +562,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0617](0617-le-graphe-d-interaction-one-piece-se-calcule-a-chaque-ouverture.md) | 2026-12-06 | acceptée | Le graphe d'interaction One Piece se calcule à chaque ouverture |
 | [0618](0618-l-index-d-interactions-one-piece-s-ecrit-par-clef-a-cote-du-kpi-effect-chains.md) | 2026-12-06 | acceptée | L'index d'interactions One Piece s'écrit par clef, à côté du KPI `effect_chains` |
 | [0619](0619-retirer-sa-propre-vie-fournit-la-clef-vie-basse-dans-le-graphe-one-piece.md) | 2026-12-06 | acceptée | Retirer sa propre Vie fournit la clef « Vie basse » dans le graphe One Piece |
+| [0620](0620-les-onglets-du-tiroir-d-analyse-one-piece-se-regroupent-en-cinq-ou-six.md) | 2026-12-06 | acceptée | Les onglets du tiroir d'analyse One Piece se regroupent en cinq ou six |
