@@ -10,7 +10,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E1 | chaque carte de Cyberpunk TCG est une ligne `cards` et sa ligne de plugin (CTI), rattachée à son Set, avec son image, importée de façon idempotente par `make db`. | 6/6 | [README](cyberpunk/E1-corpus/README.md) |
 | E2 | le texte de règle anglais de chaque carte de Cyberpunk TCG est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné, écrit pour ce jeu. | 14/16 | [README](cyberpunk/E2-compilateur/README.md) |
 | E3 | le designer dispose de la liste complète des gestes du plateau de Cyberpunk TCG à animer, avant qu'un plateau ne soit monté. | 1/1 | [README](cyberpunk/E3-plateau/README.md) |
-| E4 | un deck de Cyberpunk TCG se construit à l'écran ou s'importe d'une liste au format officiel, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format `standard`. | 14/18 | [README](cyberpunk/E4-construction-de-deck/README.md) |
+| E4 | un deck de Cyberpunk TCG se construit à l'écran ou s'importe d'une liste au format officiel, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format `standard`. | 17/18 | [README](cyberpunk/E4-construction-de-deck/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -67,13 +67,13 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [3.4](cyberpunk/E4-construction-de-deck/3.4-cyberpunkdeckmutator.md) — `CyberpunkDeckMutator` · V3
 - [x] [3.5](cyberpunk/E4-construction-de-deck/3.5-cyberpunkdeckserializer.md) — `CyberpunkDeckSerializer` · V3
 - [x] [3.6](cyberpunk/E4-construction-de-deck/3.6-cyberpunkimportreview.md) — `CyberpunkImportReview` · V3
-- [ ] [3.7](cyberpunk/E4-construction-de-deck/3.7-les-regles-de-construction-decidees-le-2026-12-06.md) — Les règles de construction décidées le 2026-12-06 · V3
+- [x] [3.7](cyberpunk/E4-construction-de-deck/3.7-les-regles-de-construction-decidees-le-2026-12-06.md) — Les règles de construction décidées le 2026-12-06 · V3
 - [x] [4.1](cyberpunk/E4-construction-de-deck/4.1-cyberpunk-decks-import.md) — `cyberpunk:decks:import` · V4
 - [x] [4.2](cyberpunk/E4-construction-de-deck/4.2-l-api-du-constructeur-cyberpunk.md) — L'API `/api/cyberpunk/decks/{id}` · V4
 - [ ] [4.3](cyberpunk/E4-construction-de-deck/4.3-le-pool-de-decks-de-reference.md) — Le pool de decks de référence · V4
 - [x] [5.1](cyberpunk/E4-construction-de-deck/5.1-decks-lit-un-deck-cyberpunk.md) — `/decks` lit un deck Cyberpunk · V5
-- [ ] [5.2](cyberpunk/E4-construction-de-deck/5.2-l-ecran-du-constructeur-cyberpunk.md) — L'écran du constructeur Cyberpunk · V5
-- [ ] [5.3](cyberpunk/E4-construction-de-deck/5.3-l-import-d-une-liste-a-l-ecran.md) — L'import d'une liste à l'écran · V5
+- [x] [5.2](cyberpunk/E4-construction-de-deck/5.2-l-ecran-du-constructeur-cyberpunk.md) — L'écran du constructeur Cyberpunk · V5
+- [x] [5.3](cyberpunk/E4-construction-de-deck/5.3-l-import-d-une-liste-a-l-ecran.md) — L'import d'une liste à l'écran · V5
 
 ## ecrans
 

@@ -29,7 +29,8 @@ final class DeckBuilderHtmlUnchangedTest extends WebTestCase
     private const array EXPECTED = [
         'riftbound build' => '8f202ba2411076b9933c6cb37f2ae13fcd3a2f96c87ac1b784b7486ac729b09a',
         'riftbound show' => 'f8b0bac17c3241ab57e3be9cb56eb091bf14fa753a5a9f64ca0b0bac88fcedde',
-        'one_piece build' => 'ec143fde88e292e4b034d01c12c1c27d0c4ff4705fac10c4f469764ab73aaea7',
+        // Re-measured at the merge: one-piece E2/5.4, merged in between, gave this page its analysis drawer.
+        'one_piece build' => 'd3cd6d111e66e4a3e10ed25f593fd3dd10c169e890da1090aea0b2ac6fcbd353',
         'one_piece show' => '7b998037570724a3cebdfabfe6aeb30337dffa248e077b0a9bb5673715afdf8f',
     ];
 
