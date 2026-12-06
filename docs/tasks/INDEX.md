@@ -8,7 +8,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 |---|---|---|---|
 | E0 | le règlement officiel de Cyberpunk TCG est chargé en base par `cyberpunk:rules:import` (câblé dans `make db`), une ligne par numéro, et se consulte par `/rules` et par l'API comme celui de Riftbound et de One Piece. | 7/7 | [README](cyberpunk/E0-reglement/README.md) |
 | E1 | chaque carte de Cyberpunk TCG est une ligne `cards` et sa ligne de plugin (CTI), rattachée à son Set, avec son image, importée de façon idempotente par `make db`. | 6/6 | [README](cyberpunk/E1-corpus/README.md) |
-| E2 | le texte de règle anglais de chaque carte de Cyberpunk TCG est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné, écrit pour ce jeu. | 16/17 | [README](cyberpunk/E2-compilateur/README.md) |
+| E2 | le texte de règle anglais de chaque carte de Cyberpunk TCG est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné, écrit pour ce jeu. | 17/17 | [README](cyberpunk/E2-compilateur/README.md) |
 | E3 | le designer dispose de la liste complète des gestes du plateau de Cyberpunk TCG à animer, avant qu'un plateau ne soit monté. | 1/1 | [README](cyberpunk/E3-plateau/README.md) |
 | E4 | un deck de Cyberpunk TCG se construit à l'écran ou s'importe d'une liste au format officiel, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format `standard`. | 18/18 | [README](cyberpunk/E4-construction-de-deck/README.md) |
 | E5 | un deck de Cyberpunk TCG s'analyse hors ligne : ses KPI, chacun fondé sur une règle du jeu, se calculent à l'import, se situent dans la ligne de base du corpus de decks et se lisent dans son constructeur. | 25/27 | [README](cyberpunk/E5-analyse-de-deck/README.md) |
@@ -45,7 +45,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [2.5](cyberpunk/E2-compilateur/2.5-le-texte-herite-d-un-gear.md) — Le texte hérité d'un Gear · V2
 - [x] [2.6](cyberpunk/E2-compilateur/2.6-le-compilateur-suit-la-faq-officielle.md) — Le compilateur suit la FAQ officielle · V2
 - [x] [2.7](cyberpunk/E2-compilateur/2.7-riot-shield-reboot-optics-et-synapse-burnout.md) — Riot Shield, Reboot Optics et Synapse Burnout · V2
-- [ ] [2.8](cyberpunk/E2-compilateur/2.8-le-compilateur-apprend-les-renvois.md) — Le compilateur apprend les renvois · V2
+- [x] [2.8](cyberpunk/E2-compilateur/2.8-le-compilateur-apprend-les-renvois.md) — Le compilateur apprend les renvois · V2
 - [x] [3.1](cyberpunk/E2-compilateur/3.1-la-relecture-independante-du-cardast.md) — La relecture indépendante du CardAst · V3
 - [x] [5.1](cyberpunk/E2-compilateur/5.1-cards-filtre-le-corpus-cyberpunk.md) — `/cards` filtre le corpus Cyberpunk · V5
 - [x] [5.2](cyberpunk/E2-compilateur/5.2-un-bouton-remet-les-filtres-a-zero-sauf-le-jeu.md) — Un bouton remet les filtres à zéro, sauf le jeu · V5

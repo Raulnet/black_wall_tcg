@@ -200,10 +200,11 @@ Chaque lecture d'un Gig ou de la Street Cred que le CardAst porte est publiée ;
 
 | `reason` | Forme | Pourquoi | Cartes |
 |---|---|---|---|
-| `reads_a_gig_designated_by_reference` | `referenced_gig` | le Gig lu est celui d'une instruction ou d'un événement précédent ; le compilateur ne résout pas ce renvoi ([`ast/README.md`](../ast/README.md#ne-porte-pas)) | *Jackie Welles: Pour One Out For Me*, *Rogue Amendiares: Preem Solo*, *Kerry Eurodyne: Axe, Attitude, Audience* |
+| `reads_a_gig_designated_by_reference` | `referenced_gig` | le Gig lu est désigné par un pronom que le compilateur n'a pas su rattacher à un antécédent ([`ast/README.md`](../ast/README.md#renvois)) | aucune carte du corpus : chaque pronom a son antécédent |
+| `depends_on_a_change_of_the_gig` | `changed_gig` | la lecture porte sur le Gig qu'une instruction vient de changer ; les changements de Gig ne sont pas appliqués ([dés seuls](#des-seuls)) | *Jackie Welles: Pour One Out For Me* |
 | `depends_on_a_card_characteristic` | `value_versus_card` | la valeur est comparée au coût ou à la puissance d'une carte que le modèle ne connaît pas (la carte défaussée ou révélée, l'Unit visée) | *Heywood Ripperdoc*, *Caliber: Totentanz's Top Dog*, *The Heist*, *Hanako Arasaka: In a Gilded Cage*, *Over the Edge*, *Rogue Amendiares: Queen of the Afterlife* |
 | `a_quantity_not_a_condition` | `value_as_amount` | la valeur est un montant, pas une condition | *El Sombrero N la Venganza Lenta*, dans aucune liste |
-| `depends_on_the_rival_gigs` | `rival_gig`, `versus_rival`, `difference_with_rival` | la lecture porte sur les Gigs ou la Street Cred d'un Rival ([adversaire](#adversaire)) | *Gorilla Arms* ; *Towerfall*, *MT0D12 Flathead*, *Minotaur*, *Royce*, *Dexter DeShawn: One Last Chance* |
+| `depends_on_the_rival_gigs` | `rival_gig`, `versus_rival`, `difference_with_rival` | la lecture porte sur les Gigs ou la Street Cred d'un Rival ([adversaire](#adversaire)) | *Gorilla Arms*, *Rogue Amendiares: Preem Solo* (le Gig volé) ; *Towerfall*, *MT0D12 Flathead*, *Minotaur*, *Royce*, *Dexter DeShawn: One Last Chance* |
 
 Deux formes ne sont pas des lectures de valeur et ne sont pas publiées comme telles : l'événement « When a Rival
 adjusts or swaps 1 or more friendly Gigs » (*Meredith Stout*), compté nulle part, et `control_more` (« controls at
