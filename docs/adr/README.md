@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**536 ADR.**
+**537 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -542,3 +542,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0597](0597-la-regle-compte-comme-fournisseur-dans-le-graphe-d-interaction-cyberpunk.md) | 2026-12-06 | acceptée | La règle compte comme fournisseur dans le graphe d'interaction Cyberpunk |
 | [0598](0598-une-caracteristique-imprimee-compte-comme-fournisseur-dans-le-graphe-d-interaction-cyberpunk.md) | 2026-12-06 | acceptée | Une caractéristique imprimée compte comme fournisseur dans le graphe d'interaction Cyberpunk |
 | [0599](0599-la-valeur-d-un-gig-est-une-sous-clef-par-facon-de-lire-dans-le-graphe-d-interaction.md) | 2026-12-06 | acceptée | La valeur d'un Gig est une sous-clef par façon de lire dans le graphe d'interaction |
+| [0600](0600-une-carte-qui-se-nourrit-elle-meme-est-dans-le-graphe-nourrie-par-la-regle.md) | 2026-12-06 | acceptée | Une carte qui se nourrit elle-même est dans le graphe d'interaction, nourrie par la règle |
