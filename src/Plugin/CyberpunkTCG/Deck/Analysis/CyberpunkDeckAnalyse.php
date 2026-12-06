@@ -35,7 +35,7 @@ use App\Plugin\CyberpunkTCG\Deck\CyberpunkDeckSection;
  */
 final readonly class CyberpunkDeckAnalyse implements DeckAnalyseInterface
 {
-    public const string ALGORITHM_VERSION = '1.1';
+    public const string ALGORITHM_VERSION = '1.2';
 
     /** @var array{horizon: int, seats: list<string>} */
     public const array PARAMETERS = [
@@ -55,7 +55,7 @@ final readonly class CyberpunkDeckAnalyse implements DeckAnalyseInterface
         return $game->getSlug() === CyberpunkGame::SLUG;
     }
 
-    /** `1.1+cardast-1.5`: this algorithm's version, then the CardAst schema the KPI read (ADR 0584). */
+    /** `1.2+cardast-1.6`: this algorithm's version, then the CardAst schema the KPI read (ADR 0584). */
     public function algorithmVersion(): string
     {
         return self::ALGORITHM_VERSION.'+cardast-'.CyberpunkCardAstCompiler::SCHEMA_VERSION;

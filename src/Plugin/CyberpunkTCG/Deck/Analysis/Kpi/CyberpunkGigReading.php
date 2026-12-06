@@ -21,6 +21,7 @@ final readonly class CyberpunkGigReading
     public const string RIVAL_GIGS = 'depends_on_the_rival_gigs';
     public const string CARD = 'depends_on_a_card_characteristic';
     public const string REFERENCE = 'reads_a_gig_designated_by_reference';
+    public const string CHANGED = 'depends_on_a_change_of_the_gig';
     public const string QUANTITY = 'a_quantity_not_a_condition';
 
     /**

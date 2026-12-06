@@ -1,8 +1,8 @@
 {
     "schemaVersion": "1.0",
     "game": "cyberpunk_tcg",
-    "algorithmVersion": "1.1+cardast-1.5",
-    "generatedAt": "2026-12-06T11:25:09+00:00",
+    "algorithmVersion": "1.2+cardast-1.6",
+    "generatedAt": "2026-12-06T12:49:56+00:00",
     "corpus": {
         "deckCount": 8,
         "provenance": "8 liste(s) mesurée(s) sur 8 en base (8 importée(s), 0 construite(s) dans l’application). Échantillon de construction, pas un échantillon de méta : les quantiles décrivent ces listes-là.",

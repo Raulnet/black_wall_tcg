@@ -26,7 +26,7 @@ final class CyberpunkInteractionIndexTest extends TestCase
         $this->corpus = new CorpusOf();
     }
 
-    /** Every entry of the vocabulary is read on its demand witness — `rival:tag` excepted, named unread. */
+    /** Every entry of the vocabulary is read on its demand witness. */
     public function testEveryWitnessDemandsItsKey(): void
     {
         $file = json_decode((string) file_get_contents(CorpusOf::ROOT.'/src/Plugin/CyberpunkTCG/Resources/Dictionary/interactions.json'), true);
@@ -35,11 +35,6 @@ final class CyberpunkInteractionIndexTest extends TestCase
             $keys = array_map(static fn (CyberpunkInteractionDemand $d): string => $d->key, $read->demands);
             $matches = array_filter($keys, static fn (string $key): bool => $key === $entry['id']
                 || (isset($entry['parameter']) && str_starts_with($key, $entry['id'].':')));
-            if ('rival:tag' === $entry['id']) {
-                self::assertSame([], $matches);
-                self::assertContains('tag:AI', array_map(static fn ($u): string => $u->key, $read->unread));
-                continue;
-            }
             self::assertNotSame([], $matches, $entry['id'].' on '.$entry['demand']['card']);
         }
     }
@@ -65,31 +60,34 @@ final class CyberpunkInteractionIndexTest extends TestCase
         self::assertSame(['gear', 'unit'], $jackie->demandsOf('color:blue')[0]->accepts);
         self::assertNotSame([], $jackie->demandsOf('type:unit_played'));
         self::assertNotSame([], $jackie->demandsOf('type:gear_played'));
-        self::assertContains(CyberpunkInteractionUnread::REFERENCED_GIG, array_map(static fn ($u) => $u->reason, $jackie->unread));
+        // « it » is the friendly Gig the card decreased (ADR 0603): a min Gig of the deck, after a change.
+        self::assertSame([], $jackie->unread);
+        self::assertSame(['changed_gig'], array_map(static fn ($d) => $d->form, $jackie->demandsOf('gig:min_max')));
 
         $judy = $this->read('judy-a-lvarez-braindance-maestro');
         self::assertSame(['program'], $judy->demandsOf('tag:BRAINDANCE')[0]->accepts);
         self::assertSame([CyberpunkInteractionSide::Own], $this->sides($this->read('river-ward-detective-on-the-hunt'), 'type:gear_equipped'));
     }
 
-    /** « If that Unit is an AI, DRONE, or VEHICLE », « wins all fights against CORPO Units », « with {Blocker} ». */
-    public function testASideTheCardAstDoesNotSayIsUnreadNeverForced(): void
+    /**
+     * « If that Unit is an AI, DRONE, or VEHICLE », « wins all fights against CORPO Units », « with {Blocker} »: the
+     * side the CardAst says — a pronoun's antecedent, the rule's side of an attack or a fight (cyberpunk E2/2.8, ADR
+     * 0603) — is read, never forced.
+     */
+    public function testASideTheCardAstSaysIsRead(): void
     {
         $take = $this->read('take-control');
-        self::assertSame([], array_filter($take->demands, static fn ($d) => str_contains($d->key, 'tag:')));
-        self::assertSame(
-            ['tag:AI' => 'unresolved_reference', 'tag:DRONE' => 'unresolved_reference', 'tag:VEHICLE' => 'unresolved_reference'],
-            array_column(array_map(static fn ($u) => (array) $u, $take->unread), 'reason', 'key'),
-        );
-        self::assertSame(
-            [CyberpunkInteractionUnread::OPPOSING],
-            array_map(static fn ($u) => $u->reason, $this->read('johnny-silverhand-never-stop-fighting')->unread),
-        );
-        self::assertSame(
-            [CyberpunkInteractionUnread::OPPOSING],
-            array_map(static fn ($u) => $u->reason, $this->read('valentino-guerrera')->unread),
-        );
-        self::assertNotSame('', $take->unread[0]->need());
+        self::assertSame([], $take->unread);
+        foreach (['rival:tag:AI', 'rival:tag:DRONE', 'rival:tag:VEHICLE'] as $key) {
+            self::assertSame([CyberpunkInteractionSide::Rival], $this->sides($take, $key), $key);
+        }
+        $johnny = $this->read('johnny-silverhand-never-stop-fighting');
+        self::assertSame([], $johnny->unread);
+        self::assertSame([CyberpunkInteractionSide::Rival], $this->sides($johnny, 'rival:tag:CORPO'));
+        self::assertSame([CyberpunkInteractionSide::Rival], $this->sides($this->read('valentino-guerrera'), 'rival:keyword:blocker'));
+        self::assertSame([CyberpunkInteractionSide::Self], $this->sides($this->read('maelstrom-goons'), 'type:gear_equipped'));
+        self::assertSame([CyberpunkInteractionSide::Own], $this->sides($this->read('arasaka-emergency-radioport'), 'tag:ARASAKA'));
+        self::assertNotSame('', (new CyberpunkInteractionUnread(CyberpunkInteractionUnread::REFERENCE, 'tag:AI', 'that Unit'))->need());
     }
 
     /** ADR 0600: « When this Unit steals a Gig » is on the card itself; the discard read by the card that discards too. */

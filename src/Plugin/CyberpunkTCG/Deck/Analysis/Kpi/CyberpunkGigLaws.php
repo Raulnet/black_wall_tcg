@@ -66,6 +66,27 @@ final readonly class CyberpunkGigLaws
     }
 
     /**
+     * P(the Gig rolled in this turn meets the requirement — its die, its state, its value), 0 when none is rolled in:
+     * the Gig a pronoun designates after « When you roll … a Gig » (cyberpunk E2/2.8).
+     *
+     * @param array<string, mixed> $requirement
+     */
+    public function rolledInMeets(array $requirement): \Closure
+    {
+        return static function (array $entered, ?int $rolledIn) use ($requirement): float {
+            if (null === $rolledIn) {
+                return 0.0;
+            }
+            $hits = array_filter(
+                range(1, $rolledIn),
+                static fn (int $value): bool => CyberpunkDiceLaw::meets($requirement, $rolledIn, $value),
+            );
+
+            return \count($hits) / $rolledIn;
+        };
+    }
+
+    /**
      * P(the Gig rolled in this turn shows its min or its max, 6.3.1, 6.3.2): 2 / N, 0 when none is rolled in.
      *
      * @param list<string> $states

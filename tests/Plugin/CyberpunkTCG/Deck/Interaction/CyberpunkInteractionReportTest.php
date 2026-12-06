@@ -34,9 +34,11 @@ final class CyberpunkInteractionReportTest extends TestCase
         self::assertGreaterThan(0, $rows['tag:ARASAKA']['provide']['characteristic']);
         self::assertArrayNotHasKey('tag:NOMAD', $rows, 'a tag nothing demands is not a row');
 
-        $unread = array_unique(array_column($report['unread'], 'card'));
-        foreach (['Take Control', 'Johnny Silverhand: Never Stop Fighting', 'Valentino Guerrera'] as $card) {
-            self::assertContains($card, $unread, 'the survey forced its allegiance; the index names it');
+        // cyberpunk E2/2.8 (ADR 0603): the compiler resolves the pronouns and carries the side of an attack's or a
+        // fight's target; the survey forced three allegiances by hand, the CardAst now says them.
+        self::assertSame([], $report['unread']);
+        foreach (['rival:tag:AI', 'rival:tag:CORPO', 'rival:keyword:blocker'] as $key) {
+            self::assertSame(1, $rows[$key]['demand']['rival'], $key);
         }
     }
 

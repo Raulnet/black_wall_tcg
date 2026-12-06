@@ -13,9 +13,9 @@ use App\Plugin\CyberpunkTCG\Deck\Interaction\CyberpunkInteractionUnread;
  *
  * - `rival` → a demand of the « against the rival » family, its key prefixed `rival:` (ADR 0601);
  * - `self` → a demand on the card itself (ADR 0600); `own` and `any` → a demand of the deck;
- * - `reference` → unread: the compiler does not resolve « that Unit », « it »;
- * - `any` on the target of an attack or a fight → unread: the rule makes it a rival card (9.3.2.1, 11.4), the
- *   CardAst does not say so.
+ * - `reference` → unread: a pronoun (« that Unit », « it ») the compiler found no `antecedent` for;
+ * - `any` on the target of an attack or a fight → unread: the rule makes it a rival card (9.3.2.1, 11.4), and the
+ *   CardAst did not carry its `allegianceByRule` (ADR 0603).
  *
  * One collector per card: it accumulates, the index reads {@see self::demands()} and
  * {@see self::unreadEntries()} once.

@@ -11,7 +11,7 @@ namespace App\Plugin\CyberpunkTCG\Deck\Analysis\Kpi;
  * - a `compare` condition on `street_cred` (11.2.1): against a number (`threshold`, « less than 20 ☆ »), its parity
  *   (`parity`), or against a Rival's (`versus_rival`, `difference_with_rival` — the rival's dice are not modelled);
  * - a `compare` condition on a Gig's `value`: against a card's cost or a count (`value_versus_card`), or the value of
- *   a Gig designated by a reference (`referenced_gig`);
+ *   a Gig designated by a pronoun, read on the pronoun's `antecedent` ({@see CyberpunkDesignatedGig}, ADR 0603);
  * - a `control`, `is` or `becomes` condition, and any target, that restricts Gigs by value
  *   ({@see CyberpunkGigTargets}); an `all` of computable `control` conditions is ONE joint reading (« a Gig with an
  *   even value and a Gig with an odd value »);
@@ -25,6 +25,7 @@ final readonly class CyberpunkGigReader
     public function __construct(
         private CyberpunkGigLaws $laws = new CyberpunkGigLaws(),
         private CyberpunkGigTargets $targets = new CyberpunkGigTargets(),
+        private CyberpunkDesignatedGig $designated = new CyberpunkDesignatedGig(),
     ) {
     }
 
@@ -36,37 +37,48 @@ final readonly class CyberpunkGigReader
     public function read(array $ast): array
     {
         $found = [];
-        $this->visit($ast['lines'] ?? [], null, $found);
+        foreach (\is_array($ast['lines'] ?? null) ? $ast['lines'] : [] as $line) {
+            if (\is_array($line)) {
+                $this->visit($line, null, $found, $line);
+            }
+        }
 
         return $found;
     }
 
-    /** @param list<CyberpunkGigReading> $found */
-    private function visit(mixed $node, ?string $key, array &$found): void
+    /**
+     * @param list<CyberpunkGigReading> $found
+     * @param array<mixed>              $line  the line the node sits in, where a pronoun's antecedent is read
+     */
+    private function visit(mixed $node, ?string $key, array &$found, array $line): void
     {
         if (!\is_array($node)) {
             return;
         }
-        $readings = $this->node($node, $key);
+        $readings = $this->node($node, $key, $line);
         if (null !== $readings) {
             array_push($found, ...$readings);
 
             return;
         }
         foreach ($node as $field => $child) {
-            $this->visit($child, \is_string($field) ? $field : $key, $found);
+            if ('antecedent' === $field) {
+                continue;
+            }
+            $this->visit($child, \is_string($field) ? $field : $key, $found, $line);
         }
     }
 
     /**
      * @param array<mixed> $node
+     * @param array<mixed> $line
      *
      * @return list<CyberpunkGigReading>|null null when the node is not a reading: look inside
      */
-    private function node(array $node, ?string $key): ?array
+    private function node(array $node, ?string $key, array $line): ?array
     {
         return match (true) {
-            'condition' === ($node['kind'] ?? null) => $this->condition($node),
+            'condition' === ($node['kind'] ?? null) => $this->condition($node, $line),
             'event' === ($node['kind'] ?? null) => $this->event($node),
             CyberpunkGigTargets::readsAValue($node) => [$this->targets->read($node, $key)],
             'value' === ($node['property'] ?? null) && \is_array($node['of'] ?? null) => [$this->quantity($node, $key)],
@@ -76,25 +88,27 @@ final readonly class CyberpunkGigReader
 
     /**
      * @param array<mixed> $node
+     * @param array<mixed> $line
      *
      * @return list<CyberpunkGigReading>|null
      */
-    private function condition(array $node): ?array
+    private function condition(array $node, array $line): ?array
     {
         return match ($node['test'] ?? null) {
-            'compare' => $this->compare($node),
-            'control', 'is', 'becomes' => $this->control($node),
-            'all' => $this->all($node),
+            'compare' => $this->compare($node, $line),
+            'control', 'is', 'becomes' => $this->control($node, $line),
+            'all' => $this->all($node, $line),
             default => null,
         };
     }
 
     /**
      * @param array<mixed> $node
+     * @param array<mixed> $line
      *
      * @return list<CyberpunkGigReading>|null
      */
-    private function compare(array $node): ?array
+    private function compare(array $node, array $line): ?array
     {
         $left = \is_array($node['left'] ?? null) ? $node['left'] : [];
         $right = \is_array($node['right'] ?? null) ? $node['right'] : [];
@@ -115,12 +129,10 @@ final readonly class CyberpunkGigReader
             ], $printed, CyberpunkGigReading::CARD)];
         }
 
-        return [CyberpunkGigTargets::unread(
-            'referenced_gig',
-            ['comparison' => $comparison],
-            $printed,
-            CyberpunkGigReading::REFERENCE,
-        )];
+        $of = 'value' === $properties[0] ? $left['of'] ?? null : $right['of'] ?? null;
+        $requirement = ['comparison' => $comparison] + (null === $value ? [] : ['value' => $value]);
+
+        return [$this->designated->read(\is_array($of) ? $of : [], $requirement, $printed, $line)];
     }
 
     /** @param array<mixed> $node */
@@ -143,10 +155,11 @@ final readonly class CyberpunkGigReader
 
     /**
      * @param array<mixed> $node
+     * @param array<mixed> $line
      *
      * @return list<CyberpunkGigReading>|null
      */
-    private function control(array $node): ?array
+    private function control(array $node, array $line): ?array
     {
         $object = \is_array($node['object'] ?? null) ? $node['object'] : [];
         $subject = \is_array($node['subject'] ?? null) ? $node['subject'] : [];
@@ -156,7 +169,7 @@ final readonly class CyberpunkGigReader
         }
         $referenced = 'becomes' === ($node['test'] ?? null) || (isset($subject['ref']) && 'you' !== $subject['ref']);
         if ($referenced) {
-            return [CyberpunkGigTargets::unread('referenced_gig', [], $printed, CyberpunkGigReading::REFERENCE)];
+            return [$this->designated->read($subject, CyberpunkDesignatedGig::requirement($object), $printed, $line)];
         }
         if ('is' === ($node['test'] ?? null) && \is_array($subject['dice'] ?? null)) {
             $object['dice'] = $subject['dice'];
@@ -167,14 +180,15 @@ final readonly class CyberpunkGigReader
 
     /**
      * @param array<mixed> $node
+     * @param array<mixed> $line
      *
      * @return list<CyberpunkGigReading>|null
      */
-    private function all(array $node): ?array
+    private function all(array $node, array $line): ?array
     {
         $readings = [];
         foreach (\is_array($node['conditions'] ?? null) ? $node['conditions'] : [] as $child) {
-            $read = \is_array($child) ? $this->condition($child) : null;
+            $read = \is_array($child) ? $this->condition($child, $line) : null;
             if (null === $read || 1 !== \count($read) || !\in_array($read[0]->form, self::REQUIREMENT_FORMS, true)) {
                 return null;
             }

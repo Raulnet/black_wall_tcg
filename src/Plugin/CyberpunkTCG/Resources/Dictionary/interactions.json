@@ -319,7 +319,7 @@
       "parameter": "tag",
       "rule": "3.13.1.1",
       "defined": true,
-      "demand": {"reads": "une classification lue sur une carte que le CardAst dit rivale ; la carte témoin n'est lue qu'une fois son renvoi résolu (`unread` aujourd'hui)", "card": "take-control"},
+      "demand": {"reads": "une classification lue sur une carte que le CardAst dit rivale ; la carte témoin la lit sur « that Unit », dont l'antécédent est l'Unit rivale qui vole (ADR 0603)", "card": "take-control"},
       "providers": [],
       "decisions": ["0601"]
     },

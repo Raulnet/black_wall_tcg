@@ -37,8 +37,8 @@ final readonly class CyberpunkGigKpi
     /** The forms in the order they are published. */
     private const array FORMS = [
         'threshold', 'parity', 'versus_rival', 'difference_with_rival', 'other',
-        'value_threshold', 'min_max', 'die', 'all', 'value_pair', 'different_values', 'rolled_min_max',
-        'value_versus_card', 'value_as_amount', 'referenced_gig', 'rival_gig',
+        'value_threshold', 'min_max', 'die', 'all', 'value_pair', 'different_values', 'rolled_min_max', 'rolled_die',
+        'value_versus_card', 'value_as_amount', 'changed_gig', 'referenced_gig', 'rival_gig',
     ];
 
     public function __construct(

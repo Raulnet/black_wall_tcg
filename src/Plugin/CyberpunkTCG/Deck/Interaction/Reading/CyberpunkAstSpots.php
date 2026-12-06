@@ -7,10 +7,14 @@ namespace App\Plugin\CyberpunkTCG\Deck\Interaction\Reading;
 /**
  * Every object node of a CardAst's lines, in document order — cyberpunk E5/2.9. A line is a spot of its own (a
  * `keyword` line holds its keywords there); below it, each associative array is a spot that knows its field, its
- * parent and the verb of the instruction it belongs to. Lists are walked through, never spots themselves.
+ * parent and the verb of the instruction it belongs to. Lists are walked through, never spots themselves. A pronoun's
+ * `antecedent` and a target's `allegianceByRule` are read on the node that carries them ({@see CyberpunkNodeSide}),
+ * never as spots: the phrase an antecedent copies is already a spot where it is printed.
  */
 final class CyberpunkAstSpots
 {
+    private const array NOT_SPOTS = ['antecedent', 'allegianceByRule'];
+
     /**
      * @param array<string, mixed> $ast
      *
@@ -43,6 +47,9 @@ final class CyberpunkAstSpots
             $verb = $node['verb'];
         }
         foreach ($node as $field => $child) {
+            if (\in_array($field, self::NOT_SPOTS, true)) {
+                continue;
+            }
             self::visit($child, \is_string($field) ? $field : null, [$node, $verb], $line, $lines, $spots);
         }
     }

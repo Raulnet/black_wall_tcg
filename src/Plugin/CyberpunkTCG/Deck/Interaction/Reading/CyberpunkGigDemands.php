@@ -29,6 +29,7 @@ final readonly class CyberpunkGigDemands
         'value_versus_card' => 'gig:card_characteristic',
         'value_as_amount' => 'gig:card_characteristic',
         'rolled_min_max' => 'gig:die_event',
+        'rolled_die' => 'gig:die_event',
         'die' => 'gig:die_event',
     ];
     private const array CHANGES = ['roll_in', 'adjust', 'swap', 'increase', 'decrease', 'set'];
@@ -71,6 +72,9 @@ final readonly class CyberpunkGigDemands
     {
         if (CyberpunkGigReading::STREET_CRED === $reading->family) {
             return ['gig:street_cred'];
+        }
+        if ('changed_gig' === $reading->form) {
+            return [self::SUB_KEYS[self::requirementForm($reading->params)]];
         }
         if ('all' !== $reading->form) {
             return isset(self::SUB_KEYS[$reading->form]) ? [self::SUB_KEYS[$reading->form]] : [];

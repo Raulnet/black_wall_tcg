@@ -32,13 +32,13 @@ final class CyberpunkDeckInteractionsTest extends TestCase
         $graph = $this->graph('gig_control');
 
         self::assertSame(
-            ['nodes' => 25, 'keys' => 7, 'fed_keys' => 6, 'unfed_keys' => 0, 'rival_keys' => 1, 'cards' => 15,
-                'rules' => 3, 'edges' => 50, 'provides' => 38, 'demands' => 12],
+            ['nodes' => 29, 'keys' => 10, 'fed_keys' => 6, 'unfed_keys' => 0, 'rival_keys' => 4, 'cards' => 16,
+                'rules' => 3, 'edges' => 53, 'provides' => 38, 'demands' => 15],
             $graph->counts(),
         );
         self::assertSame(
             ['keyword:blocker', 'gig:die_event', 'gig:different_values', 'gig:street_cred', 'gig:value_pair',
-                'call:legend', 'rival:keyword:go_solo'],
+                'call:legend', 'rival:keyword:go_solo', 'rival:tag:AI', 'rival:tag:DRONE', 'rival:tag:VEHICLE'],
             $this->keys($graph),
         );
         self::assertSame(['8.6.5', '11.14', '11.28.2'], array_map(static fn ($r) => $r->rule, $graph->rules));
@@ -48,14 +48,17 @@ final class CyberpunkDeckInteractionsTest extends TestCase
         ]);
         $call = $this->key($graph, 'call:legend');
         self::assertSame([0, ['11.14']], [$call->providerCards, $call->rules], 'only the rule calls a Legend');
-        self::assertContains('Take Control', $this->unreadCards($graph));
+        // cyberpunk E2/2.8: « that Unit » of Take Control has its antecedent, the rival Unit that steals (ADR 0603).
+        self::assertSame([], $this->unreadCards($graph));
+        self::assertSame([1, 2], [$this->key($graph, 'rival:tag:AI')->demanderCards, $this->key($graph, 'rival:tag:AI')->demanderCopies]);
     }
 
     public function testRelicSmasher(): void
     {
         $graph = $this->graph('relic_smasher');
 
-        self::assertSame(['nodes' => 33, 'keys' => 10, 'rules' => 6, 'edges' => 47], array_intersect_key(
+        // cyberpunk E2/2.8: Rogue Amendiares: Preem Solo reads the value of the Gig it steals, a rival's (ADR 0603).
+        self::assertSame(['nodes' => 33, 'keys' => 10, 'rules' => 6, 'edges' => 48], array_intersect_key(
             $graph->counts(),
             ['nodes' => 0, 'keys' => 0, 'rules' => 0, 'edges' => 0],
         ));

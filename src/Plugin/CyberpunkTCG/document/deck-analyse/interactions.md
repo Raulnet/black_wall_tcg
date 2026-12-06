@@ -69,20 +69,22 @@ formes, et le côté d'une demande est décidé en un seul endroit (`CyberpunkDe
 
 | Le nœud porte | Côté | La demande |
 |---|---|---|
-| `allegiance: rival`, `owner: rival`, un `players` qui nomme le rival | rival | une clef `rival:…` de la famille « contre l'adversaire » |
+| `allegiance: rival`, `owner: rival`, un `players` qui nomme le rival, l'`allegianceByRule` de la cible d'une attaque ou d'un combat (9.3.2.1, 9.16) | rival | une clef `rival:…` de la famille « contre l'adversaire » |
+| un pronom (« that Unit », « it », « its ») et son `antecedent` | celui de l'antécédent | celle de l'antécédent ([ADR 0603](../../../../../docs/adr/0603-le-cardast-cyberpunk-1-6-resout-les-pronoms-et-le-cote-d-une-cible-d-attaque.md)) |
 | `ref: this` | soi | une demande sur soi (ADR 0600) |
 | `ref: this` avec `designates: equipped_card`, `ref: you`, `allegiance: friendly`, `owner: you` | propre | une demande du deck |
 | aucun côté (« a Unit », « an ARASAKA Unit ») | quelconque | une demande du deck : ses propres cartes la nourrissent |
-| un autre renvoi (« that Unit », « it », « its ») | non dit | `unread`, `unresolved_reference` |
-| aucun côté, sur la cible d'une attaque ou d'un combat | non dit | `unread`, `opposing_side_unstated` : la règle en fait une carte rivale (9.3.2.1), le CardAst ne le dit pas |
+| un pronom sans `antecedent` | non dit | `unread`, `unresolved_reference` |
+| aucun côté et aucun `allegianceByRule`, sur la cible d'une attaque ou d'un combat | non dit | `unread`, `opposing_side_unstated` |
 
 L'objet d'une condition `is` (« If that Unit is an AI ») se lit sur le côté de son **sujet**. Un fournisseur par le
 texte qui agit sur le rival (« A Rival discards 1 », « Defeat a rival Unit ») est compté à part et ne nourrit jamais
 le deck ; un renvoi dans une instruction (« defeat it », « trash them ») est la carte de celui qui la joue.
 
 **Ce que l'index ne lit pas est nommé** (`CyberpunkInteractionUnread`), avec la clef qu'il serait et ce qu'il faudrait
-au compilateur : un renvoi non résolu, une cible de combat sans côté, un Gig désigné par renvoi (`referenced_gig` de
-`CyberpunkGigReader`), une clef hors du vocabulaire, un nœud `unparsed`. Rien n'est lu dans le texte anglais, et
+au compilateur : un pronom sans antécédent, une cible de combat sans côté, un Gig désigné par un pronom sans antécédent
+(`referenced_gig` de `CyberpunkGigReader`), une clef hors du vocabulaire, un nœud `unparsed`. Le corpus n'en porte
+aucun depuis le schéma 1.6 du CardAst. Rien n'est lu dans le texte anglais, et
 aucune carte n'est réglée par une liste.
 
 `cyberpunk:interactions:report` publie les comptes par clef sur le corpus suivi et les huit listes, sans base ni
