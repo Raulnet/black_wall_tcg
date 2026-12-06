@@ -259,6 +259,15 @@ class CardCyberpunk extends Card
         return $this->ram;
     }
 
+    /**
+     * Whether the card prints a Sell Tag (rule 3.12.1): a card in hand that has one may be sold as an action, and a
+     * face-up Legend without one cannot be spent for 1 €$ (3.12.2, 5.7.2.2). The source's `is_eddiable`, as printed.
+     */
+    public function isEddiable(): bool
+    {
+        return $this->eddiable;
+    }
+
     /** @return array<string, string>|null format => the source's value (`legal`, `not-legal`); null: never derived */
     public function getLegalities(): ?array
     {
