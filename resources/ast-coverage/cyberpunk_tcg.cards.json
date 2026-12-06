@@ -1,6 +1,6 @@
 {
     "game": "cyberpunk_tcg",
-    "schemaVersion": "1.5",
+    "schemaVersion": "1.6",
     "cards": [
         {
             "slug": "6th-street-recruits",

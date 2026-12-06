@@ -10,6 +10,7 @@ Ce document est le **point d'entrée** de tout travail sur le compilateur du tex
 [2.5](../../../../../docs/tasks/cyberpunk/E2-compilateur/2.5-le-texte-herite-d-un-gear.md),
 [2.6](../../../../../docs/tasks/cyberpunk/E2-compilateur/2.6-le-compilateur-suit-la-faq-officielle.md),
 [2.7](../../../../../docs/tasks/cyberpunk/E2-compilateur/2.7-riot-shield-reboot-optics-et-synapse-burnout.md),
+[2.8](../../../../../docs/tasks/cyberpunk/E2-compilateur/2.8-le-compilateur-apprend-les-renvois.md),
 section `## Mesures`).
 
 Le compilateur lit le texte **anglais** de chaque **carte** (`official_rules_text_en` du corpus suivi
@@ -24,7 +25,7 @@ le code est générique, et l'appartenance d'une carte à un Set se lit de ses i
 <a id="artefact"></a>
 
 Un fichier JSON par carte, validé par [`Resources/Schema/CardAst.schema.json`](../../Resources/Schema/CardAst.schema.json)
-(version `1.5`) :
+(version `1.6`) :
 
 | champ | ce qu'il dit |
 |---|---|
@@ -49,7 +50,9 @@ Une **ligne** dit son `genre` tel que le règlement le range, et la `rule` qui l
 | `rules_reminder` | — | une ligne entière entre parenthèses qui rappelle une règle (« (Units with power 0 don't steal Gigs.) ») |
 | `flavour` | — | une ligne d'ambiance (`[Flavour] …`, une citation entre guillemets) : pas une capacité, et la ligne le dit |
 
-Sur un **Gear**, une ligne de capacité dit aussi qui la porte, son `bearer` ([ci-dessous](#gear)).
+Sur un **Gear**, une ligne de capacité dit aussi qui la porte, son `bearer` ([ci-dessous](#gear)). Un pronom porte ce
+qu'il désigne, son `antecedent`, et la cible d'une attaque ou d'un combat le côté que la règle lui donne
+([ci-dessous](#renvois)).
 
 Une **capacité** porte ses `triggers` (un ou plusieurs : deux mots-clefs en tête déclenchent chacun l'effet, 10.17.1,
 [ADR 0518](../../../../../docs/adr/0518-play-et-attack-entre-accolades-sont-des-declencheurs.md)), `quick` (11.30), son
@@ -87,7 +90,7 @@ a trouvé dit de deux façons, ou mal attaché, est dit d'une seule
 | une instruction dite à un **moment du tour** (« defeat it at the end of this turn ») | un nœud `delayed` dont le `trigger` porte ce moment (`end_of_this_turn`, `end_of_your_turn`, 8.16.1), jamais une `duration` ; ailleurs que dans un Program ou après un mot-clef déclencheur, la phrase reste `unparsed`, comme tout déclencheur en clair d'un effet |
 | un **événement** qu'attend la condition d'un `delayed`, sans fenêtre imprimée (« If that Unit steals or fights, … ») | `test: event` et `since: resolution` : seul compte l'événement postérieur à la résolution de l'effet qui pose la condition ([ADR 0544](../../../../../docs/adr/0544-cyberpsychosis-seuls-un-vol-ou-un-combat-posterieurs-a-la-carte-comptent.md)) ; une fenêtre imprimée (« stole a Gig this turn ») reste la `duration` de l'événement |
 | « Give a friendly Unit **these effects** » avant un choix dont la ligne `//` liste les effets | l'instruction porte `options`, les mêmes que celles du choix : sa branche par défaut dit quels effets elle donne |
-| « **the card** », sans autre mot, dans le nœud qui suit immédiatement une instruction `discard` du même paragraphe (« A Rival discards 1. If the card's cost equals … ») | la carte que cette instruction a défaussée, dite comme « the discarded card » : `{quantifier: the, verb: discard, types: [card]}` ([ADR 0545](../../../../../docs/adr/0545-caliber-the-card-est-la-carte-defaussee.md)). Limite : un renvoi (« it », « that card ») reste un `ref` non résolu, et « the card » après un autre verbe (reveal, trash, add) ou plus loin que le nœud suivant reste tel qu'imprimé |
+| « **the card** », sans autre mot, dans le nœud qui suit immédiatement une instruction `discard` du même paragraphe (« A Rival discards 1. If the card's cost equals … ») | la carte que cette instruction a défaussée, dite comme « the discarded card » : `{quantifier: the, verb: discard, types: [card]}` ([ADR 0545](../../../../../docs/adr/0545-caliber-the-card-est-la-carte-defaussee.md)). Limite : « the card » après un autre verbe (reveal, trash, add) ou plus loin que le nœud suivant reste tel qu'imprimé ; un pronom (« it », « that card ») porte son `antecedent` ([ci-dessous](#renvois)) |
 | « Trash the top card(s) of your deck » | l'action Trash (11.10.2) : `trash` avec `amount`, comme « Trash N » ; `trash` avec `target` est la mise au trash de cartes désignées autrement (cherchées, révélées, renvoyées) |
 
 ## Le texte d'un Gear
@@ -114,6 +117,38 @@ seule sous le deck ; The Relic, qui n'est plus équipé au trash (4.12.1), y res
 ([ADR 0551](../../../../../docs/adr/0551-the-relic-l-effet-est-celui-de-l-unit-equipee-qui-part-sous-le-deck-avec-la-relic.md), amendé par
 l'[ADR 0561](../../../../../docs/adr/0561-the-relic-reste-au-trash-seule-l-unit-part-sous-le-deck-la-faq-le-dit.md)). Une carte d'un autre
 type ne porte ni `bearer`, ni `designates`, ni `spends`.
+
+## Ce qu'un pronom désigne, et le côté d'une cible d'attaque
+
+<a id="renvois"></a>
+
+Un pronom — `ref` `it`, `its`, `that` (« that Unit »), `them`, `they`, `their` — porte son **`antecedent`** : le groupe
+nominal qu'il désigne dans sa ligne (un paragraphe est un effet, 10.1.2), lu comme une forme, jamais sur une carte
+nommée (`Ast/PronounAntecedents.php`, [ADR 0603](../../../../../docs/adr/0603-le-cardast-cyberpunk-1-6-resout-les-pronoms-et-le-cote-d-une-cible-d-attaque.md)).
+C'est le groupe **le plus proche qui le précède** dans l'ordre de lecture — l'événement d'un déclencheur, puis la
+condition imprimée avant son effet, puis l'acteur, la source, la cible et l'objet de chaque instruction — et qui lui
+convient :
+
+| règle | ce qu'elle écarte |
+|---|---|
+| le nombre : « it », « its », « that X » une carte ou un Gig ; « them » plusieurs ; « they », « their » plusieurs ou un joueur | « it » ne désigne pas « spent rival Units » ; « them » ne désigne pas « A Rival » |
+| le type que la phrase lit du pronom : ses propres types (« that Unit »), l'objet de sa condition `is` / `becomes` (« it's a d20 » un Gig, « it's equipped » une Unit ou une Legend, 4.10), la propriété lue (`value` un Gig, 6.3 ; `power` une Unit ou une Legend ; `cost` une carte), ce qu'il possède (« its equipped Gears » une Unit ou une Legend, « their hand » un joueur), le verbe dont il est la cible (un Gig pour `roll_in`, `reroll`, `steal`, `increase`, `decrease`, `adjust`, `swap`, `set` ; une carte sinon) | « play it » ne désigne pas « a friendly Gig » |
+| une carte, un Gig ou un joueur (3.1, 6.1) | « the result », « 1 Eddie », « a card type » |
+| jamais « you », jamais le groupe qui contient le pronom, jamais l'objet d'une condition `is` / `becomes` (un attribut, pas une chose) | « their power » dans « friendly Gigs with value higher than their power » |
+| « that » ne désigne jamais « this » | « that card's cost » de Sasha Yakovleva est la carte révélée, pas « This Unit » |
+
+L'antécédent dit son chemin (`at`, dans la capacité, ou dans l'option `//` qui le porte : une option est recopiée dans
+chaque choix qui l'offre), le champ qui le porte (`role`), le verbe de l'instruction ou de l'événement qui le porte
+(`verbs`), et recopie son identité ; un pronom qui désigne un pronom porte l'antécédent de celui-ci. « Trash N »
+(11.10.2) désigne les N cartes qu'il met au trash (`role: amount`). Un pronom qu'aucun groupe ne satisfait ne porte
+rien : rien n'est deviné.
+
+La **cible d'une attaque ou d'un combat** qui n'imprime ni côté, ni joueur, ni propriétaire, ni renvoi porte
+**`allegianceByRule`** : une cible d'attaque est rivale (9.3.2.1, FAQ Q277), l'Unit qu'on combat est celle qui défend
+(9.16, 9.4.4, FAQ Q133). `allegiance` reste ce qui est imprimé.
+
+**« other »** est le champ `other: true` d'une cible : « all other Units » est `quantifier: all, other: true`,
+« Other friendly Units » `other: true` sans quantificateur, comme tout pluriel nu.
 
 ## Ce que la FAQ officielle fixe
 
@@ -171,6 +206,7 @@ qui en dépend les cite dans son champ `decisions`.
 | [0572](../../../../../docs/adr/0572-riot-shield-l-unit-equipee-obtient-blocker-et-l-effet-passif-sur-go-solo.md) | sur un Gear, `{Blocker}` seul et un effet passif (une ligne `persistent`) sont hérités par la carte équipée (`bearer.because: head_keyword`, `passive`) |
 | [0573](../../../../../docs/adr/0573-reboot-optics-l-unit-rivale-est-choisie-a-la-resolution.md) | « The next time a rival Unit … this turn » d'un Program attend une Unit rivale choisie à la résolution (`chosenAt`, `durations.json`, `next_time_this_turn`) |
 | [0574](../../../../../docs/adr/0574-synapse-burnout-les-legends-sont-comptees-a-la-resolution.md) | un compte lu par une instruction bornée par `while` d'un effet résolu se fige à la résolution (`countedAt`, `durations.json`, `while_fighting`) |
+| [0603](../../../../../docs/adr/0603-le-cardast-cyberpunk-1-6-resout-les-pronoms-et-le-cote-d-une-cible-d-attaque.md) | un pronom porte son `antecedent` ; la cible d'une attaque ou d'un combat sans côté porte `allegianceByRule` ; « other » est `other: true` ([ci-dessus](#renvois)) |
 | [0562](../../../../../docs/adr/0562-la-faq-officielle-fait-foi-pour-le-compilateur-cyberpunk.md) | la FAQ officielle fait foi : les formes qu'elle fixe sont lues ([ci-dessus](#faq)), et une entrée de vocabulaire qu'elle précise la cite dans `faq` |
 
 ## Ce qu'un artefact ne porte pas
@@ -182,9 +218,9 @@ qui en dépend les cite dans son champ `decisions`.
   [ADR 0532](../../../../../docs/adr/0532-le-rappel-de-blocker-est-une-explication-du-mot-clef-pas-un-texte-a-part.md),
   11.27 pour `{Adrenaline}`) ; une parenthèse dans une ligne (« (You can only Call a Legend once per turn.) ») est
   gardée mot pour mot dans `reminders`, jamais lue comme une instruction.
-- **Un renvoi n'est pas résolu.** « it », « them », « that Unit », « this Unit » restent des `ref` : le compilateur ne
-  dit pas à quoi ils renvoient, sauf « this Unit » d'une ligne héritée d'un Gear, qui porte `designates: equipped_card`
-  ([ci-dessus](#gear)).
+- **« this Unit » n'est pas un pronom.** Il désigne la carte qui imprime le texte (`ref: this`), sauf sur une ligne
+  héritée d'un Gear, où il porte `designates: equipped_card` ([ci-dessus](#gear)) ; « the rest », « among them »,
+  « the chosen type » et « the opposing … Unit » gardent le sens que leur forme dit, sans `antecedent`.
 - **Un sens qui n'est pas imprimé.** Un mot-clef est nommé, pas développé : `{Blocker}` est l'identifiant `blocker`, sa
   règle (11.28) dit ce qu'il fait. De même, un `search` que rien ne suit ne dit pas où vont les cartes regardées :
   elles retournent sur le dessus dans le même ordre (11.17.2,

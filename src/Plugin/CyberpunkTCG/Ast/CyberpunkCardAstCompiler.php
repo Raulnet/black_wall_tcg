@@ -23,11 +23,13 @@ use App\Plugin\CyberpunkTCG\Ast\Grammar\TriggerReader;
  * It assembles the readers of `Grammar/` and links a `//` line to the « Choose one effect » the line above poses
  * (10.31): the options move into that choice, and the line keeps `ofLine`. On a Gear, each line says who bears it,
  * the Gear or the equipped card ({@see GearBearer}, cyberpunk E2/2.5) ; the forms the official FAQ fixes are read
- * last ({@see FaqForms}, cyberpunk E2/2.6, ADR 0562).
+ * next ({@see FaqForms}, cyberpunk E2/2.6, ADR 0562) ; each pronoun then takes its antecedent
+ * ({@see PronounAntecedents}) and the target of an attack or a fight the side the rule gives it
+ * ({@see AttackTargetSide}, cyberpunk E2/2.8, ADR 0603).
  */
 final class CyberpunkCardAstCompiler
 {
-    public const SCHEMA_VERSION = '1.5';
+    public const SCHEMA_VERSION = '1.6';
 
     private readonly LineReader $lines;
 
@@ -61,6 +63,7 @@ final class CyberpunkCardAstCompiler
             $lines[] = $this->lines->read($index, $text, $card);
         }
         $lines = FaqForms::apply(GearBearer::bear(self::linkOptions($lines), $card, $this->vocabulary));
+        $lines = AttackTargetSide::apply(PronounAntecedents::resolve($lines));
 
         return [
             'schemaVersion' => self::SCHEMA_VERSION,

@@ -215,7 +215,7 @@ final class FaqForms
      *
      * @return array<mixed>
      */
-    private static function before(array $node, array $fields): array
+    public static function before(array $node, array $fields): array
     {
         if (!\array_key_exists('text', $node)) {
             return $node + $fields;

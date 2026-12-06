@@ -25,7 +25,7 @@ final class NounPhraseReader
         ['one of their ', ['quantifier' => 'one_of', 'owner' => 'their']],
         ['each of its ', ['quantifier' => 'each', 'ref' => 'its']],
         ['each of a rival\'s ', ['quantifier' => 'each', 'owner' => 'rival']],
-        ['all other ', ['quantifier' => 'other']],
+        ['all other ', ['quantifier' => 'all', 'other' => true]],
         ['another player\'s ', ['owner' => 'another_player']],
         ['a player\'s ', ['owner' => 'player']],
         ['a rival\'s ', ['quantifier' => 'a', 'owner' => 'rival']],
@@ -44,7 +44,7 @@ final class NounPhraseReader
         ['all ', ['quantifier' => 'all']],
         ['any ', ['quantifier' => 'any']],
         ['another ', ['quantifier' => 'another']],
-        ['other ', ['quantifier' => 'other']],
+        ['other ', ['other' => true]],
         ['an? ', ['quantifier' => 'a']],
         ['(\d+) ', []],
     ];
