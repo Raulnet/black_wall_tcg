@@ -15,6 +15,8 @@ rien n'y est repris d'un autre plugin
 | Document | Ce qu'il porte |
 |---|---|
 | [`game-model.md`](game-model.md) | le modèle de jeu : population, RAM, sièges, mise en place, main de départ et mulligan, pioche, horizon, €$ et sa table par tour, appel, de-ramp, Lag, Gigs et Street Cred, vol, victoire et défaite, ce qui se lit du texte compilé |
+| [`limits.md`](limits.md) | ce que l'analyse ne voit pas : une limite par ancre, sa cause et les KPI qu'elle borne |
+| [`verification.md`](verification.md) | comment chaque KPI se vérifie : sa valeur de contrôle, le test qui tient sa propriété, ce que rien ne tient |
 
 <a id="hypotheses"></a>
 ## Les hypothèses
