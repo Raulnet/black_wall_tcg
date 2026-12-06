@@ -7,7 +7,8 @@
  * A gesture that makes the deck illegal is written and the checklist turns red (ADR 0567); a refused gesture (a
  * Legend outside « Legends ») is the server's refusal, shown with its rule.
  *
- * Imported from the default builder: `dom.js`, `toast.js` and `confirm.js`, which name no game (ADR 0064).
+ * Imported from the default builder: `dom.js`, `toast.js` and `confirm.js`, which name no game (ADR 0064). « Import a
+ * list » (cyberpunk E4/5.3) is `importer.js`, handed the way to adopt the state an applied list answers with.
  */
 
 import { clear, cloneTemplate, debounce } from '../deckbuilder/dom.js';
@@ -18,6 +19,7 @@ import {
     catalogueQuery, catalogueRamText, checklistView, entryView, heldBySection, lineView, pagerView, ramView,
     ruleHref, sectionsView, verdictView,
 } from './view.js';
+import { startImport } from './importer.js';
 
 const root = document.getElementById('cp-deckbuilder');
 
@@ -307,6 +309,12 @@ if (root) {
         bindRename();
         bindClear();
         bindCatalogue();
+        if (writable) {
+            startImport(root, api, async (state) => {
+                render(state);
+                await loadCatalogue(screen.pageNumber);
+            });
+        }
         try {
             render(await api.state());
             saveState('saved', 'saved');

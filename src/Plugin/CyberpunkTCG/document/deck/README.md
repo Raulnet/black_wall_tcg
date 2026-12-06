@@ -256,6 +256,10 @@ depuis [l'API](#le-serveur-du-constructeur) ([cyberpunk E4/5.2](../../../../../d
   une ligne de la checklist de la section échoue), le main deck par type, `−` et `+` par ligne, la ligne que la
   checklist accuse marquée ; la checklist, chaque règle en lien vers `/rules`. Renommer en place, vider après une
   confirmation qui énumère ce qui part.
+- **Importer une liste** ([cyberpunk E4/5.3](../../../../../docs/tasks/cyberpunk/E4-construction-de-deck/5.3-l-import-d-une-liste-a-l-ecran.md)) :
+  la liste collée au format officiel est revue par le serveur sans rien écrire — ce qui entre section par section,
+  chaque ligne refusée avec sa raison, les écarts de compte —, puis appliquée en « Replace » ou « Merge » ; les deux
+  boutons ne s'ouvrent que sur une revue que le serveur dit applicable, et se referment dès que le texte change.
 - **Le module rend et envoie, il ne décide rien** : chaque geste est une requête dont la réponse — l'état complet —
   est rendue à nouveau, avec `If-Match` (l'`ETag` du dernier état) et une `Idempotency-Key` ; un `409` rend l'état
   courant. Il importe `dom.js`, `toast.js` et `confirm.js` du constructeur par défaut, qui ne nomment aucun jeu.

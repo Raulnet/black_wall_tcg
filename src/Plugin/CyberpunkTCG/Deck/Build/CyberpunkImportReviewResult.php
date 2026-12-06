@@ -15,8 +15,9 @@ use App\Plugin\CyberpunkTCG\Service\DeckImport\CyberpunkDeckImportIssue;
  *
  * - `issues` — the importer's refusals (`CyberpunkDeckImporter::resolve()`, E4/3.2), each at its line, the missing
  *   title excepted: the deck open in the builder already has a name;
- * - `refusals` — what the builder's gestures would refuse (`CyberpunkDeckMutator::refuseMisplaced()`, E4/3.4), each
- *   at its line: a Legend under `Sideboard`, which the file import accepts;
+ * - `refusals` — what the builder's gestures would refuse (`CyberpunkDeckMutator::refuseMisplaced()`, E4/3.4) at a
+ *   line the importer has not already refused — none on the lists of today, the importer refusing a Legend under
+ *   `Sideboard` too since ADR 0566;
  * - `gaps` — the headings whose printed count is not the count read under them (E4/2.1), reported, never blocking;
  * - `lines` — what applying it would write, section by section.
  *

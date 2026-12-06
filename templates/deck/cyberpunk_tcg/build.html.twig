@@ -64,6 +64,9 @@
             </div>
             <div class="rb-deckhead__actions">
                 {% if not deck.imported %}
+                    {# Nothing is written before « Replace » or « Merge » (cyberpunk E4/5.3). #}
+                    <button type="button" class="btn btn-secondary" data-bs-toggle="offcanvas"
+                            data-bs-target="#cp-import" aria-controls="cp-import" data-import-open>Import a list</button>
                     <button type="button" class="btn btn-secondary" data-clear-deck>Clear</button>
                 {% endif %}
                 {# The only primary action: legality is continuous, so there is no « Validate ». #}
@@ -122,6 +125,48 @@
                 <div class="rb-legality" data-checklist></div>
             </aside>
         </div>
+
+        {% if not deck.imported %}
+            {# « Import a list » (cyberpunk E4/5.3): « Review » asks the server, which writes nothing; « Replace » and
+               « Merge » open only on a review that says the list applies. Everything shown is the served review. #}
+            <div class="offcanvas offcanvas-end" tabindex="-1" id="cp-import" aria-labelledby="cp-import-title"
+                 data-import>
+                <div class="offcanvas-header">
+                    <h2 class="offcanvas-title rb-hud-title" id="cp-import-title">Import a list</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+                </div>
+                <div class="offcanvas-body">
+                    <p class="rb-diag rb-diag--warning">
+                        <span class="rb-diag__id" aria-hidden="true">!</span>
+                        <span class="rb-diag__msg">Nothing is written before « Replace » or « Merge ».</span>
+                    </p>
+                    <label class="form-label mt-3" for="cp-import-text">List</label>
+                    <textarea class="form-control font-monospace" id="cp-import-text" rows="14" wrap="off"
+                              spellcheck="false" autocomplete="off" data-import-text
+                              aria-describedby="cp-import-help"
+                              placeholder="# deck name&#10;&#10;// Legends (3)&#10;1 Padre: Man of the Cross"></textarea>
+                    <p class="form-text" id="cp-import-help">
+                        The official format: a <code># title</code> (optional here, the deck keeps its name), headings
+                        <code>// Legends (3)</code>, <code>// Units</code>, <code>// Gears</code>, <code>// Programs</code>,
+                        <code>// Sideboard</code>, and one line per card, <code>3 Corpo Security</code>. A refusal names
+                        its <span class="rb-num">line N</span>.
+                    </p>
+                    <ul class="small text-body-secondary ps-3">
+                        <li data-import-mode-help="replace"></li>
+                        <li data-import-mode-help="merge"></li>
+                    </ul>
+                    <div class="rb-formbar mt-3">
+                        <button type="button" class="btn btn-secondary btn-sm" data-import-review>Review</button>
+                        <button type="button" class="btn btn-primary btn-sm" data-import-apply="replace"
+                                disabled>Replace</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-import-apply="merge"
+                                disabled>Merge</button>
+                        <span class="small text-body-secondary" data-import-hint>Review the list to apply it.</span>
+                    </div>
+                    <div class="mt-3 d-flex flex-column gap-2" data-import-report role="status" aria-live="polite"></div>
+                </div>
+            </div>
+        {% endif %}
 
         {#
             The templates the module clones: nothing the server sends is inserted as HTML (`dom.js`).
@@ -185,6 +230,37 @@
                 </span>
                 <span class="rb-legality__mark" data-line-failing hidden title="Accused by the checklist">✕</span>
             </div>
+        </template>
+
+        <template data-template="import-summary">
+            <p class="rb-diag mb-0" data-import-summary>
+                <span class="rb-diag__id" aria-hidden="true" data-import-summary-mark></span>
+                <span class="rb-diag__msg" data-import-summary-text></span>
+            </p>
+        </template>
+
+        <template data-template="import-diag">
+            <p class="rb-diag rb-diag--error mb-0" data-import-diag>
+                <span class="rb-diag__id" data-import-diag-line></span>
+                <span class="rb-diag__msg" data-import-diag-text></span>
+            </p>
+        </template>
+
+        <template data-template="import-gap">
+            <p class="rb-diag rb-diag--warning mb-0" data-import-gap>
+                <span class="rb-diag__id" aria-hidden="true">!</span>
+                <span class="rb-diag__msg" data-import-gap-text></span>
+            </p>
+        </template>
+
+        <template data-template="import-section">
+            <section class="rb-deckgroup mb-0" data-import-section>
+                <div class="rb-deckgroup__head">
+                    <span class="rb-deckgroup__name" data-import-section-label></span>
+                    <span class="rb-deckgroup__count" data-import-section-count></span>
+                </div>
+                <ul class="small list-unstyled mb-0" data-import-section-lines></ul>
+            </section>
         </template>
 
         <template data-template="check">

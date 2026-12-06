@@ -145,9 +145,9 @@ test('a Cyberpunk TCG deck is composed card by card: refused cards shown, the ch
 
             // Renamed in place, then cleared through the destructive confirmation.
             await page.locator('[data-rename-trigger]').click();
-            await page.locator('[data-rename-input]').fill('gig control (by hand)');
+            await page.locator('[data-rename-input]').fill('composed by hand');
             await page.locator('[data-rename-input]').press('Enter');
-            await expect(page.locator('[data-rename-trigger]')).toHaveText('gig control (by hand)');
+            await expect(page.locator('[data-rename-trigger]')).toHaveText('composed by hand');
             await page.locator('[data-clear-deck]').click();
             await page.locator('.modal.show [data-confirm-accept]').click();
             await expect(page.locator('[data-deck-section="main"] [data-section-count]')).toHaveText('0 / 40–50');

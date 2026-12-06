@@ -85,6 +85,14 @@ final class DeckCyberpunkBuildPageTest extends WebTestCase
         self::assertCount(1, $screen->filter(sprintf('a[data-done][href="/decks/%d"]', $deck)));
         self::assertCount(1, $screen->filter('[data-clear-deck]'));
         self::assertCount(1, $screen->filter('[data-rename-trigger]'));
+        // « Import a list » (cyberpunk E4/5.3): the zone, its review button, and two apply buttons closed at first.
+        self::assertCount(1, $screen->filter('#cp-import[data-import] textarea[data-import-text]'));
+        self::assertCount(1, $screen->filter('[data-import-open][data-bs-target="#cp-import"]'));
+        self::assertCount(1, $screen->filter('[data-import-review]'));
+        self::assertCount(2, $screen->filter('[data-import-apply][disabled]'));
+        foreach (['import-summary', 'import-diag', 'import-gap', 'import-section'] as $template) {
+            self::assertCount(1, $screen->filter(sprintf('template[data-template="%s"]', $template)), $template);
+        }
     }
 
     /** The filter bar of `/cards`, in its builder form: multiple selectors, no « Printings », a reset of the form. */
@@ -112,7 +120,7 @@ final class DeckCyberpunkBuildPageTest extends WebTestCase
 
         self::assertCount(1, $screen->filter('#cp-deckbuilder[data-deck-writable="0"]'));
         self::assertCount(1, $screen->filter('[data-deck-readonly]'));
-        self::assertCount(0, $screen->filter('[data-clear-deck], [data-rename-trigger]'));
+        self::assertCount(0, $screen->filter('[data-clear-deck], [data-rename-trigger], [data-import], [data-import-open]'));
     }
 
     private function persistDeck(bool $imported): int
