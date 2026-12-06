@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**552 ADR.**
+**553 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -558,3 +558,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0613](0613-les-conditions-de-leader-entrent-au-graphe-d-interaction-one-piece-le-leader-en-est-le-fournisseur.md) | 2026-12-06 | acceptée | Les conditions de Leader entrent au graphe d'interaction One Piece, le Leader en est le fournisseur |
 | [0614](0614-une-carte-one-piece-qui-se-nourrit-elle-meme-entre-au-graphe-nourrie-par-la-regle.md) | 2026-12-06 | acceptée | Une carte One Piece qui se nourrit elle-même entre au graphe, nourrie par la règle |
 | [0615](0615-les-demandes-sur-l-adversaire-forment-une-famille-a-part-dans-le-graphe-d-interaction-one-piece.md) | 2026-12-06 | acceptée | Les demandes sur l'adversaire forment une famille à part dans le graphe d'interaction One Piece |
+| [0616](0616-une-description-sans-cote-porte-une-marque-l-adversaire-peut-aussi-la-remplir-dans-le-graphe-one-piece.md) | 2026-12-06 | acceptée | Une description sans côté porte une marque « l'adversaire peut aussi la remplir » dans le graphe One Piece |
