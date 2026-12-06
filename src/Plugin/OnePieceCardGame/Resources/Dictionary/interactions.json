@@ -1,0 +1,513 @@
+{
+  "version": "1.0",
+  "title": "Les clefs du graphe d'interaction d'un deck : ce qu'une carte demande, et ce qu'une carte, une caractéristique imprimée, le Leader ou une règle fournit",
+  "source": {
+    "document": "OnePiece_Regles_completes_fr_FR.md",
+    "revision": "1.2.1",
+    "corpus": "Cards/cards.normalized.json",
+    "ledger": "resources/ast-coverage/one_piece.cards.json"
+  },
+  "decisions": ["0206", "0610", "0611", "0612", "0613", "0614", "0615", "0616", "0619"],
+  "sides": [
+    {
+      "id": "own",
+      "reads": "le sélecteur, sa zone ou le sujet de sa condition est au joueur : « your Characters », « from your hand », « If you have »",
+      "owners": ["your"],
+      "subjects": ["self_player"],
+      "mark": null
+    },
+    {
+      "id": "unsided",
+      "reads": "la description ne nomme aucun côté : « If there is a Character with a cost of 12 or more », « When a Character is K.O.'d » ; les cartes de la liste qui la remplissent restent ses fournisseurs",
+      "owners": ["indefinite"],
+      "subjects": [],
+      "mark": "Your opponent can also fill it"
+    },
+    {
+      "id": "self",
+      "reads": "la carte se nourrit elle-même : `owner: this`, une restriction `[DON!! xN]`, une fenêtre `[On K.O.]` ; aucune clef de caractéristique, la règle la nourrit (ADR 0614)",
+      "owners": ["this"],
+      "subjects": [],
+      "mark": null
+    },
+    {
+      "id": "opponent",
+      "reads": "le sélecteur, sa zone ou le sujet de sa condition est à l'adversaire : « your opponent's Characters », « your opponent has » (ADR 0615)",
+      "owners": ["opponents", "their"],
+      "subjects": ["opponent_player"],
+      "mark": null
+    }
+  ],
+  "composition": {
+    "reads": "Une description (cible, objet ou sujet d'une condition) fait une seule clef de caractéristique : la première forme de `precedence` qu'elle porte, non niée, en donne l'identifiant, et tous ses filtres de `refinements` et ses catégories la complètent — deux descriptions différentes font deux clefs (ADR 0612). Un filtre de `separate` ne se remplit pas par une carte imprimée : il fait sa propre clef, en plus.",
+    "precedence": ["name", "type", "attribute", "color", "category", "keyword", "bound"],
+    "refinements": ["name", "name_including", "type", "type_including", "attribute", "color", "multicolored", "has_keyword", "cost", "base_cost", "power", "base_power", "other_than", "has_counter", "counter_symbol"],
+    "categories": ["card", "character", "character_card", "leader", "leader_or_character", "event", "stage", "stage_card"],
+    "separate": ["state", "given_don"]
+  },
+  "families": [
+    {"id": "characteristic", "label": "Printed characteristics", "opponent": false, "decisions": ["0611", "0612", "0616"]},
+    {"id": "keyword", "label": "Keywords", "opponent": false, "decisions": []},
+    {"id": "leader", "label": "Leader conditions", "opponent": false, "decisions": ["0613"]},
+    {"id": "don", "label": "DON!!", "opponent": false, "decisions": ["0610", "0614"]},
+    {"id": "life", "label": "Life", "opponent": false, "decisions": ["0610", "0619"]},
+    {"id": "trash", "label": "Trash", "opponent": false, "decisions": ["0610"]},
+    {"id": "rested", "label": "Rested cards", "opponent": false, "decisions": ["0610"]},
+    {"id": "ko", "label": "K.O.", "opponent": false, "decisions": ["0610", "0614"]},
+    {"id": "opponent", "label": "Against the opponent", "opponent": true, "decisions": ["0615"]}
+  ],
+  "keys": [
+    {
+      "id": "name",
+      "family": "characteristic",
+      "label": "[{value}]",
+      "parameter": "name",
+      "rule": "2.1.2",
+      "related": ["2.1.2.1"],
+      "demand": {
+        "reads": "un filtre `name` (« [Enel] ») ou `name_including` (« a card name including « Kid » ») d'une description ; `other_than` est une exclusion, il complète la description sans la demander",
+        "nodes": {"filters": ["name", "name_including"]},
+        "witnesses": {"own": "EB01-060", "unsided": "OP05-100"}
+      },
+      "providers": [
+        {"by": "characteristic", "reads": "le nom anglais imprimé d'une carte de la liste, Leader compris", "card": "OP05-100"},
+        {"by": "text", "reads": "l'instruction `treat_name_as` (« Also treat this card's name as [Tony Tony.Chopper] »)", "nodes": {"verbs": ["treat_name_as"]}, "card": "EB02-016"}
+      ],
+      "decisions": ["0611", "0612", "0616"]
+    },
+    {
+      "id": "type",
+      "family": "characteristic",
+      "label": "{value} type",
+      "parameter": "type",
+      "rule": "2.4.3",
+      "related": ["2.4.1", "2.4.3.1"],
+      "demand": {
+        "reads": "un filtre `type` (« {Impel Down} type ») ou `type_including` (« a type including « Whitebeard Pirates » ») d'une description : une recherche, un jeu de la main ou de la Défausse, un renforcement, une condition",
+        "nodes": {"filters": ["type", "type_including"]},
+        "witnesses": {"own": "OP16-045"}
+      },
+      "providers": [
+        {"by": "characteristic", "reads": "un type anglais imprimé d'une carte de la liste, Leader compris ; un type reçu par le texte (2.4.4) n'est pas lu", "card": "OP16-023"}
+      ],
+      "decisions": ["0611", "0612"]
+    },
+    {
+      "id": "attribute",
+      "family": "characteristic",
+      "label": "<{value}>",
+      "parameter": "attribute",
+      "rule": "2.5.6",
+      "related": ["2.5.4"],
+      "demand": {
+        "reads": "un filtre `attribute` d'une description (« with the <Wisdom> attribute »)",
+        "nodes": {"filters": ["attribute"]},
+        "witnesses": {"own": "EB05-016", "unsided": "ST05-010"}
+      },
+      "providers": [
+        {"by": "characteristic", "reads": "un attribut imprimé d'une carte de la liste, Leader compris", "card": "EB05-056"}
+      ],
+      "decisions": ["0611", "0612", "0616"]
+    },
+    {
+      "id": "color",
+      "family": "characteristic",
+      "label": "{value}",
+      "parameter": "color",
+      "rule": "2.3.5",
+      "related": ["2.3.6"],
+      "demand": {
+        "reads": "un filtre `color` (« black card ») ou `multicolored` non nié d'une description",
+        "nodes": {"filters": ["color", "multicolored"]},
+        "witnesses": {"own": "ST27-005"}
+      },
+      "providers": [
+        {"by": "characteristic", "reads": "une couleur imprimée d'une carte de la liste, Leader compris", "card": "OP09-095"}
+      ],
+      "decisions": ["0611", "0612"]
+    },
+    {
+      "id": "category",
+      "family": "characteristic",
+      "label": "{value}",
+      "parameter": "category",
+      "rule": "2.2.5.1",
+      "related": ["2.2.6.1", "8.5.4"],
+      "demand": {
+        "reads": "une description de catégorie Événement ou Lieu (« trash 1 Event or Stage card from your hand »), ou l'événement `activate` d'un Événement (« When you activate an Event ») ; Personnage n'est pas une clef, presque toutes les cartes l'impriment",
+        "nodes": {"categories": ["event", "stage", "stage_card"], "verbs": ["activate"]},
+        "witnesses": {"own": "OP04-053"}
+      },
+      "providers": [
+        {"by": "characteristic", "reads": "la catégorie imprimée d'une carte de la liste", "card": "OP07-096"}
+      ],
+      "decisions": ["0611", "0612"]
+    },
+    {
+      "id": "bound",
+      "family": "characteristic",
+      "label": "{value}",
+      "parameter": "bound",
+      "rule": "2.7",
+      "related": ["2.6", "2.2.4.1"],
+      "demand": {
+        "reads": "un filtre de coût ou de puissance d'une description qui ne porte aucune forme qui prime (« a Character with a cost of 12 or more », « Character card with 8000 power ») ; avec une forme qui prime, la borne la complète",
+        "nodes": {"filters": ["cost", "base_cost", "power", "base_power"], "comparators": ["or_less", "or_more", "equal", "between"]},
+        "witnesses": {"own": "OP16-002", "unsided": "OP17-080"}
+      },
+      "providers": [
+        {"by": "characteristic", "reads": "le coût et la puissance imprimés d'une carte de la liste, et pour un Personnage sur le terrain le permanent inconditionnel de la carte sur elle-même (« This Character gains +12 cost »)", "nodes": {"predicates": ["gains"]}, "card": "OP17-089"}
+      ],
+      "decisions": ["0611", "0612", "0616"]
+    },
+    {
+      "id": "keyword",
+      "family": "keyword",
+      "label": "[{value}]",
+      "parameter": "keyword",
+      "rule": "10.1",
+      "related": [],
+      "demand": {
+        "reads": "un filtre `has_keyword` d'une description (« a card with a [Trigger] from your hand ») ; quand la description porte aussi une forme qui prime, le mot-clef la complète",
+        "nodes": {"filters": ["has_keyword"]},
+        "witnesses": {"own": "EB05-056"}
+      },
+      "providers": [
+        {"by": "text", "reads": "un mot-clef imprimé : une ligne `effectKeywords`, la section `[Trigger]`, une fenêtre", "nodes": {"keywords": ["trigger", "blocker", "rush", "on_play"]}, "card": "EB05-016"},
+        {"by": "text", "reads": "un mot-clef donné : une entrée `grants` (« this Character gains [Blocker] »)", "nodes": {"predicates": ["gains"], "keywords": ["blocker"]}, "card": "EB05-046"}
+      ],
+      "decisions": []
+    },
+    {
+      "id": "leader_condition",
+      "family": "leader",
+      "label": "Leader: {value}",
+      "parameter": "leader_form",
+      "rule": "8.3.3",
+      "related": [],
+      "demand": {
+        "reads": "une condition dont le sujet est « your Leader », par les sept formes que lit le KPI `leader_conditions` (type, type contenant, nom, nom contenant, multicolore, couleur, attribut) ; une condition que le Leader du deck ne remplit pas se liste à part",
+        "nodes": {"filters": ["type", "type_including", "name", "name_including", "multicolored", "color", "attribute"], "categories": ["leader"], "predicates": ["has", "is"]},
+        "witnesses": {"own": "EB05-056"}
+      },
+      "providers": [
+        {"by": "leader", "reads": "le Leader du deck, par ses caractéristiques imprimées", "card": "EB05-010"}
+      ],
+      "decisions": ["0611", "0613"]
+    },
+    {
+      "id": "don_field",
+      "family": "don",
+      "label": "DON!! on your field",
+      "parameter": null,
+      "rule": "10.2.10",
+      "related": [],
+      "demand": {
+        "reads": "un coût `DON!! −N`, une DON!! reposée en coût (« You may rest 1 of your DON!! cards »), un compte de DON!! sur le terrain",
+        "nodes": {"keywords": ["don_minus_x"], "verbs": ["rest"], "categories": ["don_card"], "zones": ["field", "cost_zone"]},
+        "witnesses": {"own": "OP17-058"}
+      },
+      "providers": [
+        {"by": "text", "reads": "ajouter une DON!! du deck DON!! (`add` depuis `don_deck_zone`)", "nodes": {"verbs": ["add"], "zones": ["don_deck_zone"]}, "card": "OP08-074"},
+        {"by": "text", "reads": "redresser une DON!! (`set_active` d'une `don_card`)", "nodes": {"verbs": ["set_active"], "categories": ["don_card"]}, "card": "OP16-022"},
+        {"by": "rule", "reads": "la Phase DON!! place 2 DON!! par tour (1 au premier tour du premier joueur)", "rule": "6.4.1", "label": "DON!! Phase"}
+      ],
+      "decisions": ["0610"]
+    },
+    {
+      "id": "don_given",
+      "family": "don",
+      "label": "DON!! given",
+      "parameter": null,
+      "rule": "10.2.9",
+      "related": [],
+      "demand": {
+        "reads": "une restriction `[DON!! xN]`, sur soi",
+        "nodes": {"keywords": ["don_x"]},
+        "witnesses": {"self": "EB01-001"}
+      },
+      "providers": [
+        {"by": "text", "reads": "l'instruction `give_don` vers le Leader ou un Personnage du joueur", "nodes": {"verbs": ["give_don"]}, "card": "EB01-002"},
+        {"by": "rule", "reads": "le joueur donne ses DON!! en Phase Principale", "rule": "6.5.5.1", "label": "Giving DON!! in the Main Phase"}
+      ],
+      "decisions": ["0610", "0614"]
+    },
+    {
+      "id": "don_returned",
+      "family": "don",
+      "label": "DON!! returned to the DON!! deck",
+      "parameter": null,
+      "rule": "10.2.10",
+      "related": [],
+      "demand": {
+        "reads": "l'événement `return` d'une DON!! du terrain du joueur vers son deck DON!! (« When a DON!! card on your field is returned to your DON!! deck »)",
+        "nodes": {"verbs": ["return"], "categories": ["don_card"], "zones": ["don_deck_zone"]},
+        "witnesses": {"own": "OP04-058"}
+      },
+      "providers": [
+        {"by": "text", "reads": "un coût `DON!! −N`", "nodes": {"keywords": ["don_minus_x"]}, "card": "OP17-058"},
+        {"by": "text", "reads": "une instruction `return` d'une DON!! vers `don_deck_zone`", "nodes": {"verbs": ["return"], "zones": ["don_deck_zone"]}, "card": "OP08-074"}
+      ],
+      "decisions": []
+    },
+    {
+      "id": "life_taken",
+      "family": "life",
+      "label": "Life cards taken",
+      "parameter": null,
+      "rule": "3.10",
+      "related": [],
+      "demand": {
+        "reads": "prendre une carte de sa Vie en coût ou en effet : une instruction dont la provenance est la `life_zone` du joueur (« add 1 card from the top of your Life cards to your hand »)",
+        "nodes": {"zones": ["life_zone"], "verbs": ["add", "trash"]},
+        "witnesses": {"own": "EB04-001"}
+      },
+      "providers": [
+        {"by": "text", "reads": "ajouter ou placer une carte dans sa Vie (`add`, `place`, `return` vers `life_zone`)", "nodes": {"verbs": ["add", "place", "return"], "zones": ["life_zone"]}, "card": "EB05-055"},
+        {"by": "rule", "reads": "la Vie de départ, égale à la valeur de Vie du Leader", "rule": "2.9.2", "related": ["5.2.1.7"], "label": "Starting Life"}
+      ],
+      "decisions": ["0610"]
+    },
+    {
+      "id": "life_low",
+      "family": "life",
+      "label": "{value} Life cards or less",
+      "parameter": "bound",
+      "rule": "3.10",
+      "related": [],
+      "demand": {
+        "reads": "une condition dont l'objet est `life_card` du joueur, comparateur `or_less` (« If you have 2 or less Life cards »)",
+        "nodes": {"categories": ["life_card"], "comparators": ["or_less"]},
+        "witnesses": {"own": "EB04-058"}
+      },
+      "providers": [
+        {"by": "text", "reads": "retirer une carte de sa propre Vie, en coût ou en effet (« trash cards from the top of your Life cards until you have 1 Life card ») (ADR 0619)", "nodes": {"verbs": ["trash", "add"], "zones": ["life_zone"]}, "card": "EB01-060"},
+        {"by": "rule", "reads": "les dégâts reçus font passer une carte de Vie en main", "rule": "4.6.2.1", "related": ["7.1.4.1.1.2"], "label": "Damage"}
+      ],
+      "decisions": ["0610", "0619"]
+    },
+    {
+      "id": "life_high",
+      "family": "life",
+      "label": "{value} Life cards or more",
+      "parameter": "bound",
+      "rule": "3.10",
+      "related": [],
+      "demand": {
+        "reads": "une condition dont l'objet est `life_card` du joueur, tout autre comparateur que `or_less`, ou une valeur comptée (« +1000 for every Life card »)",
+        "nodes": {"categories": ["life_card"], "comparators": ["or_more", "equal"]},
+        "witnesses": {"own": "OP09-104"}
+      },
+      "providers": [
+        {"by": "text", "reads": "ajouter ou placer une carte dans sa Vie", "nodes": {"verbs": ["add", "place"], "zones": ["life_zone"]}, "card": "EB05-055"},
+        {"by": "rule", "reads": "la Vie de départ, égale à la valeur de Vie du Leader", "rule": "2.9.2", "related": ["5.2.1.7"], "label": "Starting Life"}
+      ],
+      "decisions": ["0610"]
+    },
+    {
+      "id": "trash",
+      "family": "trash",
+      "label": "Cards in your trash",
+      "parameter": null,
+      "rule": "3.5",
+      "related": [],
+      "demand": {
+        "reads": "jouer, prendre ou compter dans sa Défausse : une zone, une provenance ou un compte `trash_zone` du joueur (« from your trash », « 10 or more cards in your trash »)",
+        "nodes": {"zones": ["trash_zone"]},
+        "witnesses": {"own": "ST27-005"}
+      },
+      "providers": [
+        {"by": "text", "reads": "défausser hors Vie (`trash` depuis la main, le deck ou le terrain)", "nodes": {"verbs": ["trash"], "zones": ["hand_zone", "deck_zone"]}, "card": "OP17-080"},
+        {"by": "text", "reads": "mettre K.O. sa propre carte (`ko`)", "nodes": {"verbs": ["ko"]}, "card": "EB05-049"},
+        {"by": "rule", "reads": "un Personnage mis K.O. et un Événement activé vont à la Défausse", "rule": "3.5.1", "related": ["10.2.1.2"], "label": "K.O.'d Characters and activated Events"}
+      ],
+      "decisions": ["0610"]
+    },
+    {
+      "id": "rested",
+      "family": "rested",
+      "label": "Rested cards",
+      "parameter": null,
+      "rule": "4.4.1.2",
+      "related": [],
+      "demand": {
+        "reads": "un filtre `state` reposé d'une description du joueur (« your rested Characters ») ou de la carte elle-même (« If this Character is rested »)",
+        "nodes": {"filters": ["state"], "states": ["rested"]},
+        "witnesses": {"own": "OP05-031", "self": "OP01-051"}
+      },
+      "providers": [
+        {"by": "text", "reads": "reposer une de ses cartes hors DON!! (`rest`), en coût ou en effet", "nodes": {"verbs": ["rest"]}, "card": "OP09-095"},
+        {"by": "rule", "reads": "l'attaquant se repose ; un [Bloqueur] se repose pour devenir la cible", "rule": "7.1.1.1", "related": ["10.1.4.1"], "label": "The attacker rests"}
+      ],
+      "decisions": ["0610"]
+    },
+    {
+      "id": "ko",
+      "family": "ko",
+      "label": "K.O.",
+      "parameter": null,
+      "rule": "10.2.17",
+      "related": ["10.2.1.3"],
+      "demand": {
+        "reads": "une fenêtre `[On K.O.]` (sur soi), un événement `ko` d'un Personnage du joueur ou sans côté (« When a Character is K.O.'d »)",
+        "nodes": {"keywords": ["on_ko"], "verbs": ["ko"]},
+        "witnesses": {"own": "EB05-010", "unsided": "EB01-047", "self": "ST27-005"}
+      },
+      "providers": [
+        {"by": "text", "reads": "mettre K.O. sa propre carte (« You may K.O. 1 of your {Thriller Bark Pirates} type Characters »)", "nodes": {"verbs": ["ko"]}, "card": "EB05-049"},
+        {"by": "rule", "reads": "le Personnage qui perd un combat est mis K.O., ce qui active `[On K.O.]`", "rule": "7.1.4.1.2", "related": ["10.2.1.3"], "label": "The loser of a battle is K.O.'d"}
+      ],
+      "decisions": ["0610", "0614"]
+    },
+    {
+      "id": "opponent_rested",
+      "family": "opponent",
+      "label": "Your opponent's rested Characters",
+      "parameter": null,
+      "rule": "4.4.1.2",
+      "related": ["7.1.1.2"],
+      "demand": {
+        "reads": "un filtre `state` reposé d'une description adverse (« K.O. up to 1 of your opponent's rested Characters »)",
+        "nodes": {"filters": ["state"], "states": ["rested"], "owners": ["opponents"]},
+        "witnesses": {"opponent": "EB04-018"}
+      },
+      "providers": [
+        {"by": "text", "reads": "reposer un Personnage adverse (`rest`, cible adverse)", "nodes": {"verbs": ["rest"], "owners": ["opponents"]}, "card": "OP15-078"},
+        {"by": "rule", "reads": "l'attaquant adverse se repose", "rule": "7.1.1.1", "related": ["10.1.4.1"], "label": "The attacker rests"}
+      ],
+      "decisions": ["0615"]
+    },
+    {
+      "id": "opponent_bound",
+      "family": "opponent",
+      "label": "Your opponent's Characters {value}",
+      "parameter": "bound",
+      "rule": "2.7",
+      "related": ["2.6"],
+      "demand": {
+        "reads": "un filtre de coût ou de puissance d'une description adverse (« K.O. up to 1 of your opponent's Characters with a cost of 3 or less »)",
+        "nodes": {"filters": ["cost", "base_cost", "power", "base_power"], "owners": ["opponents"]},
+        "witnesses": {"opponent": "OP07-096"}
+      },
+      "providers": [
+        {"by": "text", "reads": "baisser le coût ou la puissance d'un Personnage adverse (`give_modifier`, cible adverse)", "nodes": {"verbs": ["give_modifier"], "modifiers": ["cost_decrease", "power_decrease"], "owners": ["opponents"]}, "card": "OP09-083"}
+      ],
+      "decisions": ["0615"]
+    },
+    {
+      "id": "opponent_life_low",
+      "family": "opponent",
+      "label": "Your opponent has {value} Life cards or less",
+      "parameter": "bound",
+      "rule": "3.10",
+      "related": [],
+      "demand": {
+        "reads": "une condition dont le sujet est `opponent_player` et l'objet `life_card`, comparateur `or_less` (« your opponent has 3 or less Life cards »)",
+        "nodes": {"categories": ["opponent_player", "life_card"], "comparators": ["or_less"]},
+        "witnesses": {"opponent": "OP14-108"}
+      },
+      "providers": [
+        {"by": "text", "reads": "retirer une carte de la Vie adverse (« Add up to 1 card from the top of your opponent's Life cards to the owner's hand »), infliger des dégâts (`deal_damage`)", "nodes": {"verbs": ["add", "trash", "deal_damage"], "zones": ["life_zone"], "owners": ["opponents"]}, "card": "OP17-112"},
+        {"by": "rule", "reads": "les dégâts reçus font passer une carte de Vie en main", "rule": "4.6.2.1", "related": ["7.1.4.1.1.2"], "label": "Damage"}
+      ],
+      "decisions": ["0615"]
+    },
+    {
+      "id": "opponent_ko",
+      "family": "opponent",
+      "label": "Your opponent's Character is K.O.'d",
+      "parameter": null,
+      "rule": "10.2.1.2",
+      "related": [],
+      "demand": {
+        "reads": "un événement `ko` d'un Personnage adverse (« When your opponent's Character is K.O.'d »)",
+        "nodes": {"verbs": ["ko"], "owners": ["opponents"]},
+        "witnesses": {"opponent": "OP01-061"}
+      },
+      "providers": [
+        {"by": "text", "reads": "mettre K.O. un Personnage adverse (`ko`, cible adverse)", "nodes": {"verbs": ["ko"], "owners": ["opponents"]}, "card": "OP07-096"},
+        {"by": "rule", "reads": "le Personnage qui perd un combat est mis K.O.", "rule": "7.1.4.1.2", "related": ["10.2.1.3"], "label": "The loser of a battle is K.O.'d"}
+      ],
+      "decisions": ["0615"]
+    },
+    {
+      "id": "opponent_trash",
+      "family": "opponent",
+      "label": "Cards in your opponent's trash",
+      "parameter": null,
+      "rule": "3.5",
+      "related": [],
+      "demand": {
+        "reads": "une zone ou une provenance `trash_zone` adverse (« up to 1 card from your opponent's trash »)",
+        "nodes": {"zones": ["trash_zone"], "owners": ["opponents"]},
+        "witnesses": {"opponent": "OP07-093"}
+      },
+      "providers": [
+        {"by": "text", "reads": "mettre K.O. ou faire défausser une carte adverse (« Your opponent trashes 1 card from their hand »)", "nodes": {"verbs": ["ko", "trash"], "owners": ["opponents"]}, "card": "OP07-096"},
+        {"by": "rule", "reads": "un Personnage mis K.O. et un Événement activé vont à la Défausse", "rule": "3.5.1", "related": ["10.2.1.2"], "label": "K.O.'d Characters and activated Events"}
+      ],
+      "decisions": ["0615"]
+    },
+    {
+      "id": "opponent_don_field",
+      "family": "opponent",
+      "label": "DON!! on your opponent's field",
+      "parameter": "bound",
+      "rule": "6.4.1",
+      "related": [],
+      "demand": {
+        "reads": "une condition dont le sujet est `opponent_player` et l'objet `don_card` (« If your opponent has 6 or more DON!! cards on their field »)",
+        "nodes": {"categories": ["opponent_player", "don_card"]},
+        "witnesses": {"opponent": "OP02-089"}
+      },
+      "providers": [
+        {"by": "rule", "reads": "la Phase DON!! adverse place 2 DON!! par tour", "rule": "6.4.1", "label": "DON!! Phase"}
+      ],
+      "decisions": ["0610", "0615"]
+    },
+    {
+      "id": "opponent_don_given",
+      "family": "opponent",
+      "label": "Your opponent's Characters with DON!! given",
+      "parameter": "bound",
+      "rule": "10.2.9",
+      "related": [],
+      "demand": {
+        "reads": "un filtre `given_don` d'une description adverse (« your opponent's rested Characters … that has 2 or more DON!! cards given »)",
+        "nodes": {"filters": ["given_don"], "owners": ["opponents"]},
+        "witnesses": {"opponent": "OP15-038"}
+      },
+      "providers": [
+        {"by": "text", "reads": "donner des DON!! adverses à un Personnage adverse (`give_don`, destinataire adverse)", "nodes": {"verbs": ["give_don"], "owners": ["opponents"]}, "card": "OP15-025"},
+        {"by": "rule", "reads": "le joueur donne ses DON!! en Phase Principale", "rule": "6.5.5.1", "label": "Giving DON!! in the Main Phase"}
+      ],
+      "decisions": ["0610", "0615"]
+    }
+  ],
+  "withoutKey": [
+    {
+      "id": "hand_discard",
+      "reads": "défausser de sa main (`trash` depuis `hand_zone`), en coût ou en effet",
+      "reason": "fournie et jamais demandée : aucune carte ne lit « la carte défaussée » ; la carte qui arrive dans la Défausse nourrit la clef `trash`",
+      "rule": "10.2.14",
+      "nodes": {"verbs": ["trash"], "zones": ["hand_zone"]},
+      "card": "EB05-055"
+    },
+    {
+      "id": "opponent_characteristic",
+      "reads": "une caractéristique imprimée d'une carte adverse : type, nom, attribut, couleur, catégorie, mot-clef (« your opponent's {Animal} or {SMILE} type Characters »)",
+      "reason": "aucune carte de la liste ni aucune règle ne remplit la caractéristique imprimée d'une carte adverse ; la demande se nomme dans les limites (ADR 0615)",
+      "rule": null,
+      "nodes": {"filters": ["type", "name", "attribute", "color", "has_keyword"], "owners": ["opponents"]},
+      "card": "OP04-097"
+    },
+    {
+      "id": "leader_condition_unread",
+      "reads": "une condition de Leader sur sa puissance ou son état (« If your Leader has 7000 power or more »)",
+      "reason": "le KPI `leader_conditions` ne lit pas ces formes : le graphe rend le même verdict que lui (ADR 0613), donc il ne les lit pas non plus",
+      "rule": "8.3.3",
+      "nodes": {"categories": ["leader"], "filters": ["power", "state"]},
+      "card": "OP09-017"
+    }
+  ]
+}

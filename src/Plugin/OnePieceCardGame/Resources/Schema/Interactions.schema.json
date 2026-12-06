@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "onepiece/interactions.schema.json",
+  "title": "One Piece Card Game — le vocabulaire fermé des clefs d'interaction",
+  "description": "Les clefs du graphe d'interaction d'un deck (one-piece E8/1.1) : une carte DEMANDE une clef (une cible, l'objet ou le sujet d'une condition, un déclencheur, un coût) et une carte, une caractéristique imprimée, le Leader ou une règle la FOURNIT ; le graphe ne relie jamais deux cartes directement. Le fichier déclare la FORME d'une clef et les champs dont elle se compose ; la clef d'un deck se compose à la lecture, description complète comprise (ADR 0612). Chaque entrée dit ce qui la demande et ce qui la fournit dans le CardAst, par des identifiants des dictionnaires du plugin, la règle qui la définit et une carte témoin par côté.",
+  "$comment": "Version 1.0 (one-piece E8/1.1) : les formes du relevé 0.1 (`#formes-op`), découpées par les ADR 0610 à 0616 et 0619.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "title", "source", "decisions", "sides", "composition", "families", "keys", "withoutKey"],
+  "properties": {
+    "version": {"description": "La version de CE schéma que le fichier porte.", "const": "1.0"},
+    "title": {"description": "Ce que le fichier range, en une phrase.", "type": "string", "minLength": 1},
+    "source": {
+      "description": "Le règlement, le corpus et le registre contre lesquels chaque entrée se lit.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document", "revision", "corpus", "ledger"],
+      "properties": {
+        "document": {"description": "Le fichier du règlement sous `document/`.", "type": "string", "minLength": 1},
+        "revision": {"description": "La révision que le document déclare.", "type": "string", "minLength": 1},
+        "corpus": {"description": "Le corpus suivi, dont la face anglaise est compilée (ADR 0206).", "type": "string", "minLength": 1},
+        "ledger": {"description": "Le registre suivi qui dit quelles cartes sont lues.", "type": "string", "minLength": 1}
+      }
+    },
+    "decisions": {"description": "Les ADR qui fondent le vocabulaire.", "type": "array", "items": {"$ref": "#/$defs/Adr"}},
+    "sides": {
+      "description": "Les côtés d'une demande, lus sur le propriétaire du sélecteur, de sa zone ou du sujet de sa condition.",
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {"$ref": "#/$defs/Side"}
+    },
+    "composition": {"$ref": "#/$defs/Composition"},
+    "families": {
+      "description": "Les familles de clefs, dans l'ordre où le graphe les range.",
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/Family"}
+    },
+    "keys": {"description": "Les formes de clef, rangées par famille.", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Key"}},
+    "withoutKey": {
+      "description": "Ce que le texte fournit ou demande sans faire de clef, nommé pour ne pas être écarté en silence.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/WithoutKey"}
+    }
+  },
+  "$defs": {
+    "Adr": {"type": "string", "pattern": "^[0-9]{4}$"},
+    "Number": {"description": "Un numéro de carte du corpus suivi.", "type": "string", "pattern": "^[A-Z]+[0-9]*-[0-9]{3}$"},
+    "RuleNumber": {"description": "Un numéro de règle à points (ADR 0183), vérifié dans le document `source`.", "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)+$"},
+    "Identifier": {"type": "string", "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"},
+    "Identifiers": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/Identifier"}},
+    "SideId": {"enum": ["own", "unsided", "self", "opponent"]},
+    "Side": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "reads", "owners", "subjects", "mark"],
+      "properties": {
+        "id": {"$ref": "#/$defs/SideId"},
+        "reads": {"description": "Ce qui range une demande de ce côté.", "type": "string", "minLength": 1},
+        "owners": {"description": "Les propriétaires de `selector.json` qui la rangent ici.", "$ref": "#/$defs/Identifiers"},
+        "subjects": {"description": "Les catégories de `selector.json` d'un sujet de condition qui la rangent ici.", "$ref": "#/$defs/Identifiers"},
+        "mark": {
+          "description": "La marque à l'écran, en anglais, que porte une clef demandée de ce côté ; null quand il n'y en a pas (ADR 0616).",
+          "anyOf": [{"type": "string", "minLength": 1}, {"type": "null"}]
+        }
+      }
+    },
+    "Composition": {
+      "description": "Comment la clef d'une description se compose (ADR 0612) : la première forme de `precedence` que la description porte donne la clef, et tous ses filtres de `refinements` complètent sa description.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reads", "precedence", "refinements", "categories", "separate"],
+      "properties": {
+        "reads": {"type": "string", "minLength": 1},
+        "precedence": {"description": "Les identifiants des clefs de caractéristique, dans l'ordre où elles priment.", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Identifier"}},
+        "refinements": {"description": "Les filtres de `selector.json` qui font partie de la description complète.", "$ref": "#/$defs/Identifiers"},
+        "categories": {"description": "Les catégories de `selector.json` qui font partie de la description complète.", "$ref": "#/$defs/Identifiers"},
+        "separate": {"description": "Les filtres de `selector.json` qui ne sont pas une caractéristique imprimée et font chacun leur propre clef.", "$ref": "#/$defs/Identifiers"}
+      }
+    },
+    "Family": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "opponent", "decisions"],
+      "properties": {
+        "id": {"$ref": "#/$defs/Identifier"},
+        "label": {"description": "Le nom de la famille à l'écran, en anglais.", "type": "string", "minLength": 1},
+        "opponent": {"description": "Vrai pour la famille « contre l'adversaire » (ADR 0615).", "type": "boolean"},
+        "decisions": {"type": "array", "items": {"$ref": "#/$defs/Adr"}}
+      }
+    },
+    "Key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "family", "label", "parameter", "rule", "related", "demand", "providers", "decisions"],
+      "properties": {
+        "id": {"description": "L'identifiant de la forme ; la clef d'un deck y ajoute sa description après un deux-points.", "$ref": "#/$defs/Identifier"},
+        "family": {"description": "L'identifiant d'une famille de `families`.", "$ref": "#/$defs/Identifier"},
+        "label": {"description": "Le nom de la clef à l'écran, en anglais ; `{value}` y est remplacé par la valeur lue.", "type": "string", "minLength": 1},
+        "parameter": {
+          "description": "D'où vient la valeur d'une clef paramétrée : `type`, `name`, `attribute` (la face anglaise du corpus), `color` (les couleurs du corpus), `category` (les catégories de `selector.json`), `keyword` (`keywords.json`), `bound` (un comparateur et un nombre), `leader_form` (la forme d'une condition de Leader) ; null pour une clef sans valeur.",
+          "anyOf": [{"enum": ["type", "name", "attribute", "color", "category", "keyword", "bound", "leader_form"]}, {"type": "null"}]
+        },
+        "rule": {"description": "La règle qui définit ce que la clef lit ; null quand le règlement ne la définit pas.", "anyOf": [{"$ref": "#/$defs/RuleNumber"}, {"type": "null"}]},
+        "related": {"description": "Les règles voisines qui précisent la lecture.", "type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/RuleNumber"}},
+        "demand": {"$ref": "#/$defs/Demand"},
+        "providers": {"description": "Ce qui fournit la clef.", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Provider"}},
+        "decisions": {"type": "array", "items": {"$ref": "#/$defs/Adr"}}
+      }
+    },
+    "Nodes": {
+      "description": "Les identifiants de dictionnaire que lit un côté : `verbs` (`instructions.json` et ses `keywordReferences`), `keywords` (`keywords.json`), `filters`, `categories` et `owners` (`selector.json`), `zones` (`zones.json`), `states` (`card-states.json`), `predicates` (`predicates.json`), `modifiers` (`modifiers.json`), `comparators` (`selector.json`).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "verbs": {"$ref": "#/$defs/Identifiers"},
+        "keywords": {"$ref": "#/$defs/Identifiers"},
+        "filters": {"$ref": "#/$defs/Identifiers"},
+        "categories": {"$ref": "#/$defs/Identifiers"},
+        "owners": {"$ref": "#/$defs/Identifiers"},
+        "zones": {"$ref": "#/$defs/Identifiers"},
+        "states": {"$ref": "#/$defs/Identifiers"},
+        "predicates": {"$ref": "#/$defs/Identifiers"},
+        "modifiers": {"$ref": "#/$defs/Identifiers"},
+        "comparators": {"$ref": "#/$defs/Identifiers"}
+      }
+    },
+    "Witnesses": {
+      "description": "Une carte témoin par côté demandé.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "own": {"$ref": "#/$defs/Number"},
+        "unsided": {"$ref": "#/$defs/Number"},
+        "self": {"$ref": "#/$defs/Number"},
+        "opponent": {"$ref": "#/$defs/Number"}
+      }
+    },
+    "Demand": {
+      "description": "Ce qui demande la clef dans le CardAst, et une carte du corpus par côté qui la demande.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reads", "nodes", "witnesses"],
+      "properties": {
+        "reads": {"type": "string", "minLength": 1},
+        "nodes": {"$ref": "#/$defs/Nodes"},
+        "witnesses": {"$ref": "#/$defs/Witnesses"}
+      }
+    },
+    "Provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["by", "reads"],
+      "properties": {
+        "by": {
+          "description": "`text` : une instruction ou une ligne du CardAst ; `characteristic` : une caractéristique imprimée d'une carte de la liste (ADR 0611) ; `leader` : le Leader du deck par ses caractéristiques (ADR 0611, ADR 0613) ; `rule` : le règlement (ADR 0610).",
+          "enum": ["text", "characteristic", "leader", "rule"]
+        },
+        "reads": {"type": "string", "minLength": 1},
+        "nodes": {"$ref": "#/$defs/Nodes"},
+        "card": {"description": "La carte témoin d'un fournisseur qui n'est pas une règle.", "$ref": "#/$defs/Number"},
+        "rule": {"description": "Le numéro d'une règle qui fournit.", "$ref": "#/$defs/RuleNumber"},
+        "related": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/RuleNumber"}},
+        "label": {"description": "Pour une règle : son nom à l'écran, en anglais.", "type": "string", "minLength": 1}
+      }
+    },
+    "WithoutKey": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "reads", "reason", "rule", "nodes", "card"],
+      "properties": {
+        "id": {"$ref": "#/$defs/Identifier"},
+        "reads": {"type": "string", "minLength": 1},
+        "reason": {"description": "Pourquoi aucune clef ne se forme.", "type": "string", "minLength": 1},
+        "rule": {"anyOf": [{"$ref": "#/$defs/RuleNumber"}, {"type": "null"}]},
+        "nodes": {"$ref": "#/$defs/Nodes"},
+        "card": {"description": "Une carte du corpus qui la porte.", "$ref": "#/$defs/Number"}
+      }
+    }
+  }
+}
