@@ -19,21 +19,23 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | Task | Titre | Vague |
 |---|---|---|
 | [0.1](0.1-ce-que-le-design-de-l-analyse-demande.md) | Ce que le design de l'analyse demande | V0 |
+| [1.1](1.1-le-contrat-de-fiche-de-deck-au-core.md) | Le contrat de fiche de deck au Core | V1 |
+| [3.1](3.1-la-couche-deck-analysis-cp-css-entre-dans-le-depot.md) | La couche `deck-analysis-cp.css` entre dans le dépôt | V3 |
 
-**Ordre de lancement** : 0.1 ; les fiches de code s'écrivent après les réponses de Raulnet à son relevé.
+**Ordre de lancement** : 0.1 ; puis 1.1 ‖ 3.1 ; les autres fiches s'écrivent après les réponses de Raulnet aux questions 6 à 12 du relevé.
 
 ## Vagues
 
 - **V0** questions ouvertes et décisions — 0.1
-- **V1** contrats — rien de cadré
+- **V1** contrats — 1.1
 - **V2** logique — rien de cadré
-- **V3** métier — rien de cadré
+- **V3** métier — 3.1
 - **V4** exposants — rien de cadré
 - **V5** consommateurs — rien de cadré
 
 ## ⚖️ à trancher au cadrage de l'étape
 
-Les questions sortent du relevé de la 0.1 et se posent à Raulnet une par une.
+Tranchées le 2026-12-06, les cinq premières questions du relevé de la 0.1 (ADR 0629 à 0633) : l'analyse dans la page de la fiche, la colonne de synthèse avec ses chiffres, One Piece qui attend son design, des morceaux de la fiche commune, le dessin au serveur. Les questions 6 à 12 se posent à Raulnet une par une.
 
 ## Hors périmètre
 
