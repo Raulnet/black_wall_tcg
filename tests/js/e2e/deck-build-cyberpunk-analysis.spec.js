@@ -12,6 +12,10 @@
  * drawer (`data-fetch-ms`, `data-render-ms`) and printed by the test; and the drawer at 1280 then 1024 px wide.
  * Captures go to `docs/tasks/cyberpunk/E5-analyse-de-deck/5.1-captures/`.
  *
+ * The readability of the drawer (cyberpunk E5/5.6) is held on the same parcours: a probability as a percentage with
+ * the served value in its title, a count as a number, the value outside the corpus marked, a card of a verb linked to
+ * its page, no empty band under the drawer's title. The captures of 5.1 are redone by it.
+ *
  * What it does not prove: the numbers themselves (the KPI tests, cyberpunk E5/5.3), nor a `401` (the e2e session is
  * logged in) or a `409` (a race between two tabs) — both are held by `deckbuilder-cyberpunk-analysis.test.js`.
  */
@@ -110,6 +114,16 @@ test('the analysis drawer: empty, run, seats, tabs, outdated after a change, a r
             const draw = drawer.locator('[data-panel="draw"]');
             await expect(draw.locator('[data-kpi="opening_hand"]')).toBeVisible();
             await expect(draw.locator('[data-rank]').first()).toHaveAttribute('data-rank', /^\d+ \/ \d+$/);
+            // 5.6: a probability is a percentage, its served value in the title; a count stays a number.
+            const probability = draw.locator('[data-kpi="opening_hand"] .rb-cp-analysis__value[data-exact]').first();
+            await expect(probability).toHaveText(/^\d{1,3}\.\d%$/);
+            await expect(probability).toHaveAttribute('title', /^served value: 0?\.?\d/);
+            await expect(draw.locator('[data-kpi="opening_hand"] tr', { hasText: 'Population' }).locator('td').first())
+                .toHaveText('40');
+            // 5.6: no empty band — the form bar follows the header.
+            const header = await drawer.locator('.offcanvas-header').boundingBox();
+            const bar = await drawer.locator('.rb-formbar').boundingBox();
+            expect(bar.y - (header.y + header.height)).toBeLessThan(24);
             const timings = { answerBytes: body.length, renderMs: {} };
             timings.renderMs.draw = Number(await draw.getAttribute('data-render-ms'));
             await page.screenshot({ path: `${CAPTURES}/2-l-onglet-pioche.png`, style: HIDE_TOOLBAR });
@@ -132,6 +146,10 @@ test('the analysis drawer: empty, run, seats, tabs, outdated after a change, a r
                 if (id === 'gigs') {
                     await expect(panel.locator('[data-kpi="street_cred_by_turn"] caption'))
                         .toHaveText(['Ascending order — dice only', 'Descending order — dice only']);
+                    // 5.6: a value outside the range of the corpus carries a visible mark.
+                    await expect(panel.locator('[data-outside] .rb-cp-analysis__outside').first())
+                        .toHaveText('outside the corpus');
+                    await expect(panel.locator('[data-kpi="street_cred_by_turn"]')).toContainText('Not modelled');
                     await page.screenshot({ path: `${CAPTURES}/4-l-onglet-gigs.png`, style: HIDE_TOOLBAR });
                 }
                 if (id === 'effects') {
@@ -144,6 +162,9 @@ test('the analysis drawer: empty, run, seats, tabs, outdated after a change, a r
                     await verbs.locator('[data-zero-toggle]').click();
                     await verbs.locator('tr[data-row="draw"] summary').click();
                     await expect(verbs.locator('tr[data-row="draw"] li').first()).toBeVisible();
+                    // 5.6: a card's name leads to the page of its default printing.
+                    await expect(verbs.locator('tr[data-row="draw"] li a[data-card-link]').first())
+                        .toHaveAttribute('href', /^\/cards\/\d+$/);
                     await page.screenshot({ path: `${CAPTURES}/5-l-onglet-effets.png`, style: HIDE_TOOLBAR });
                 }
             }

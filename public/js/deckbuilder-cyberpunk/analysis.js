@@ -134,6 +134,8 @@ export function installAnalysis(root, { api, reloadState, rulesPattern }) {
 
     function show(response) {
         screen.response = response;
+        // The cards the payloads cite, by source id: their names and pages (cyberpunk E5/5.6).
+        ctx.cards = (response && response.cards) || {};
         resetPanels();
         const empty = !response;
         drawer.dataset.state = empty ? 'empty' : 'ready';

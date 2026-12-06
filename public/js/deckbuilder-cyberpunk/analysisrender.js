@@ -25,29 +25,61 @@ function ruleLink(rule, ctx) {
     return link;
 }
 
-/** A value and, when the server situated it, its rank — the range in the title. */
+const OUTSIDE = 'outside the corpus';
+
+/** The served value; a probability shown as a percentage keeps its served form in its title (cyberpunk E5/5.6). */
+function valueSpan(cell) {
+    const value = el('span', 'rb-cp-analysis__value', cell.text);
+    if (cell.exact) {
+        value.title = `served value: ${cell.exact}`;
+        value.dataset.exact = cell.exact;
+    }
+
+    return value;
+}
+
+/**
+ * A value and, when the server situated it, its rank — the range in the title. A rank every deck shares is not shown
+ * (`flat`); a value outside the range of the corpus carries a visible mark, not only a title.
+ */
 function valueCell(tag, cell) {
     const node = el(tag, 'rb-num');
-    node.append(el('span', 'rb-cp-analysis__value', cell.text));
-    if (cell.position) {
+    node.append(valueSpan(cell));
+    if (cell.position && cell.position.flat) {
+        node.dataset.flat = '1';
+        node.title = `Every deck of the baseline has this value (${cell.position.range}).`;
+    } else if (cell.position) {
         const rank = el('span', 'rb-cp-analysis__rank', cell.position.rank);
         rank.title = cell.position.title;
         node.append(rank);
         node.dataset.rank = cell.position.rank;
-        if (cell.position.outside) {
-            node.dataset.outside = '1';
-        }
+    }
+    if (cell.position && cell.position.outside) {
+        node.dataset.outside = '1';
+        node.append(el('span', 'rb-cp-analysis__outside', OUTSIDE));
     }
 
     return node;
+}
+
+/** A card's name, linked to the page of its default printing when the answer's `cards` table names it. */
+function cardName(cardId, name, ctx) {
+    const entry = cardId && ctx.cards ? ctx.cards[cardId] : null;
+    if (!entry || !entry.path) {
+        return el('span', null, name);
+    }
+    const link = el('a', null, name || entry.name);
+    link.href = entry.path;
+    link.dataset.cardLink = cardId;
+
+    return link;
 }
 
 function cardList(cards, ctx) {
     const list = el('ul', 'rb-cp-analysis__cards list-unstyled small mb-0');
     cards.forEach((card) => {
         const item = el('li');
-        // `card_id` is the card's source identifier, which no page of the site serves: the name is written alone.
-        item.append(el('span', null, card.name));
+        item.append(cardName(card.card_id, card.name, ctx));
         if (card.copies !== undefined) {
             item.append(document.createTextNode(` ×${card.copies}`));
         }
@@ -152,9 +184,20 @@ function drawFacts(block) {
         const tr = el('tr');
         const label = el('th', 'rb-cp-analysis__label', row.label);
         label.scope = 'row';
-        tr.append(label, el('td', 'rb-num', row.text));
-        tr.append(el('td', 'rb-num rb-cp-analysis__rank', row.position ? row.position.rank : ''));
-        tr.append(el('td', 'small text-body-secondary', row.position ? row.position.range : ''));
+        const value = el('td', 'rb-num');
+        value.append(valueSpan(row));
+        const flat = row.position && row.position.flat;
+        const rank = el('td', 'rb-num rb-cp-analysis__rank', row.position && !flat ? row.position.rank : '');
+        if (row.position && row.position.outside) {
+            tr.dataset.outside = '1';
+            rank.append(el('span', 'rb-cp-analysis__outside', OUTSIDE));
+        }
+        if (flat) {
+            tr.dataset.flat = '1';
+        }
+        tr.append(label, value, rank);
+        tr.append(el('td', 'small text-body-secondary', row.position
+            ? `${flat ? 'every deck: ' : ''}${row.position.range}` : ''));
         tbody.append(tr);
     });
 
@@ -167,7 +210,7 @@ function drawTable(block, ctx) {
         const tr = el('tr');
         const label = el('th', 'rb-cp-analysis__label');
         label.scope = 'row';
-        label.textContent = row.label;
+        label.append(row.cardId ? cardName(row.cardId, row.label, ctx) : document.createTextNode(row.label));
         tr.append(label);
         row.cells.forEach((cell) => tr.append(valueCell('td', cell)));
         tbody.append(tr);

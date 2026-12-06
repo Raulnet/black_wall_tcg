@@ -10,6 +10,7 @@ use App\Core\Deck\Entity\DeckCard;
 use App\Core\Game\Entity\Game;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
 use App\Plugin\CyberpunkTCG\Deck\CyberpunkDeckSection;
+use App\Plugin\CyberpunkTCG\Entity\CardCyberpunk;
 use App\Repository\UserRepository;
 use App\User\Entity\User;
 use Doctrine\DBAL\Connection;
@@ -214,6 +215,43 @@ final class DeckCyberpunkAnalysisApiTest extends WebTestCase
             }
         }
         self::assertGreaterThan(100, $situated);
+    }
+
+    public function test_each_card_the_payloads_cite_is_named_with_the_page_of_its_default_printing(): void
+    {
+        $deck = $this->reference();
+        $this->client->loginUser($this->player);
+
+        $data = $this->call('POST', $deck->getId() ?? 0, ['revision' => $deck->getRevision()])['data'];
+
+        self::assertResponseIsSuccessful();
+        $cards = $data['cards'];
+        self::assertNotEmpty($cards);
+        $cited = [];
+        array_walk_recursive($data['kpis'], static function (mixed $value, int|string $key) use (&$cited): void {
+            if ('card_id' === $key && \is_string($value)) {
+                $cited[$value] = true;
+            }
+        });
+        self::assertNotEmpty($cited);
+        foreach (array_keys($cited) as $source) {
+            self::assertArrayHasKey($source, $cards, 'every card a payload cites is a card of the deck');
+            self::assertMatchesRegularExpression('#^/cards/\d+$#', (string) $cards[$source]['path']);
+            self::assertNotSame('', $cards[$source]['name']);
+        }
+        foreach ($this->reference()->getDeckCards() as $line) {
+            $card = $line->getCard();
+            self::assertInstanceOf(CardCyberpunk::class, $card);
+            self::assertSame($card->getName(), $cards[(string) $card->getSourceCardId()]['name']);
+        }
+        $stored = $this->entityManager()->getRepository(DeckAnalyse::class)->findOneBy(['deck' => $deck]);
+        self::assertInstanceOf(DeckAnalyse::class, $stored);
+        self::assertArrayNotHasKey('cards', $stored->getPayloads(), 'the table is served, never stored');
+        self::assertSame(
+            array_map(static fn (array $kpi): string => $kpi['id'], $data['kpis']),
+            array_keys($stored->getPayloads()),
+            'no KPI is added',
+        );
     }
 
     /**

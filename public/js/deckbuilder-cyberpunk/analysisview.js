@@ -69,7 +69,11 @@ export function valueText(value) {
     return String(value);
 }
 
-/** A position as its rank over its denominator, and the corpus' range — the served numbers, never a grade. */
+/**
+ * A position as its rank over its denominator, and the corpus' range — the served numbers, never a grade. A value
+ * every deck of the baseline shares (`min` equal to `max`, inside the range) is `flat`: its rank says nothing and is
+ * not shown (cyberpunk E5/5.6). A value outside the range is `outside`, shown by a visible mark.
+ */
 export function positionView(position) {
     if (!position) {
         return null;
@@ -89,6 +93,7 @@ export function positionView(position) {
         title: `${position.atOrBelow} of the ${position.of} decks of the baseline are at or below this value; `
             + `${range}${notes.length ? `; ${notes.join('; ')}` : ''}`,
         outside: Boolean(position.outsideRange),
+        flat: position.min === position.max && !position.outsideRange,
     };
 }
 

@@ -9,6 +9,8 @@ use App\Core\Deck\Baseline\CorpusBaseline;
 use App\Core\Deck\Baseline\CorpusPositionReader;
 use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Entity\DeckAnalyse;
+use App\Plugin\CyberpunkTCG\Deck\Build\Interaction\CyberpunkDefaultPrintings;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * What the Cyberpunk deck builder serves of a STORED analysis — cyberpunk E5/4.3 (ADR 0586): its freshness, its
@@ -25,11 +27,19 @@ use App\Core\Deck\Entity\DeckAnalyse;
  * Freshness says the two causes a stored analysis no longer answers for the deck: the deck moved since (`deck`), or
  * the code that would answer today is not the one that answered (`algorithm`). A revision never noted (`null`, an
  * analysis of `make db`) is not a cause.
+ *
+ * **`cards` names the cards the payloads cite** (cyberpunk E5/5.6): a payload names a card by its SOURCE id, which no
+ * page serves; beside the KPI, each card of the deck as it is now gets its name and the page of its default printing,
+ * read by {@see CyberpunkDefaultPrintings} as the interaction graph does (E5/3.2). No stored payload changes, no KPI
+ * moves: a card the analysis cites and the deck no longer holds has no entry, and its name is shown alone.
  */
 final readonly class CyberpunkBuildAnalysisView
 {
-    public function __construct(private CorpusPositionReader $reader)
-    {
+    public function __construct(
+        private CorpusPositionReader $reader,
+        private CyberpunkDefaultPrintings $printings,
+        private UrlGeneratorInterface $urls,
+    ) {
     }
 
     /**
@@ -57,7 +67,28 @@ final readonly class CyberpunkBuildAnalysisView
                 : $report['baseline'] + ['algorithmDrift' => $report['algorithmDrift']],
             'parameters' => $analysis->getParameters(),
             'kpis' => $this->kpis($result->payloads, $report),
+            'cards' => $this->cards($deck),
         ];
+    }
+
+    /**
+     * Each card of the deck by its source id: its name and the page of its default printing.
+     *
+     * @return array<string, array{name: string, path: string|null}>
+     */
+    private function cards(Deck $deck): array
+    {
+        $cards = [];
+        foreach ($this->printings->of($deck) as $source => $printing) {
+            $id = $printing->getId();
+            $cards[$source] = [
+                'name' => (string) $printing->getName(),
+                'path' => null === $id ? null : $this->urls->generate('app_card_show', ['id' => $id]),
+            ];
+        }
+        ksort($cards);
+
+        return $cards;
     }
 
     /**

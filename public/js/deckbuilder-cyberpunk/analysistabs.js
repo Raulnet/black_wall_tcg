@@ -56,7 +56,7 @@ export function tabsOf(response, tabs = ANALYSIS_TABS) {
 
 /** One KPI as a section: its title, its grounds (rules and assumptions) and its blocks for the seat shown. */
 export function kpiSection(kpi, seat, rulesPattern, options = {}) {
-    const ctx = { seat, index: positionIndex(kpi) };
+    const ctx = { seat, index: positionIndex(kpi), kpi: kpi.id };
     const layout = LAYOUTS[kpi.id];
     const blocks = layout ? layout(kpi.payload, ctx) : walk(kpi.payload, ctx);
 

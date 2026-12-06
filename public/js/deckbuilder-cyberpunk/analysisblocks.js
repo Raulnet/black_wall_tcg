@@ -11,6 +11,8 @@
  * columns of values), `cards`, `note`, `pair` (two blocks side by side), `section` (a titled group of blocks).
  */
 
+import { formatValue } from './analysisformat.js';
+import { LABELS, wordFor } from './analysislabels.js';
 import { bySeat, humanize, isSeatKeyed, positionAt, positionView, valueText } from './analysisview.js';
 
 const GROUNDS = new Set(['rules', 'assumptions']);
@@ -20,9 +22,20 @@ const isObject = (node) => Boolean(node) && typeof node === 'object' && !Array.i
 const isScalar = (node) => node === null || ['number', 'string', 'boolean'].includes(typeof node);
 const isCardList = (node) => Array.isArray(node) && node.length > 0 && isObject(node[0]) && 'card_id' in node[0];
 
-/** A cell: the served value, and its position when the server situated it. */
+/**
+ * A cell: the served value — a probability as a percentage, its served form kept in `exact` (`analysisformat.js`), an
+ * identifier in its words (`analysislabels.js`) — and its position when the server situated it.
+ */
 export function cell(value, ctx, keys) {
-    return { value, text: valueText(value), position: positionView(positionAt(ctx.index, keys)) };
+    const plain = typeof value === 'string' ? wordFor(value) : valueText(value);
+    const { text, exact } = formatValue(ctx.kpi || null, keys, value, plain);
+
+    return { value, text, exact, position: positionView(positionAt(ctx.index, keys)) };
+}
+
+/** A served identifier in words: its label, or the identifier made readable. */
+function words(id) {
+    return Object.prototype.hasOwnProperty.call(LABELS, id) ? wordFor(id) : humanize(id);
 }
 
 /** Where a node keeps its turns, for the seat shown: `[by_turn, keys]`, or `null` when it has none. */
@@ -71,8 +84,9 @@ export function rowOf(label, node, ctx, keys) {
         cells: series && !reason ? turns.map((turn) => cell(series[0][turn], ctx, [...series[1], turn])) : [],
         cards,
         legends,
-        reason: reason ? humanize(reason) : null,
-        notes: extras.map(([key, value]) => `${humanize(key)}: ${valueText(value)}`),
+        reason: reason ? words(reason) : null,
+        notes: extras.map(([key, value]) => `${humanize(key)}: ${typeof value === 'string' ? wordFor(value)
+            : valueText(value)}`),
         zero: copies !== null && node.copies === 0 && cards.length === 0 && legends.length === 0,
     };
 }
@@ -148,7 +162,7 @@ function objectBlocks(key, node, ctx, keys) {
         return [factsBlock(title, Object.entries(node), ctx, keys)];
     }
     if (children.every((child) => isObject(child) && isSeriesNode(child, ctx))) {
-        return [turnsBlock(title, Object.entries(node).map(([k, v]) => rowOf(k, v, ctx, [...keys, k])))];
+        return [turnsBlock(title, Object.entries(node).map(([k, v]) => rowOf(wordFor(k), v, ctx, [...keys, k])))];
     }
     if (children.every((child) => isObject(child) && Object.values(child).every(isScalar))) {
         return [matrixBlock(title, node, ctx, keys)];

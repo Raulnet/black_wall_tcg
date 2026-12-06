@@ -77,3 +77,14 @@
 /* L'isolement atténue, il ne masque pas : le dessin ne bouge pas. */
 .rb-cp-graph .is-dim { opacity: 0.15; }
 .rb-cp-graph__listkey { padding-block: var(--rb-sp-1); border-bottom: 1px solid var(--rb-line); }
+
+/* --- La lisibilité du tiroir (cyberpunk E5/5.6) ----------------------------- */
+/* La bande vide sous le titre : la barre de formulaire du thème (.rb-formbar)
+   est faite pour le PIED d'un formulaire (marge haute --rb-sp-8, collée en
+   bas) ; en tête du tiroir, sa marge haute s'ajoutait à l'en-tête. Seule la
+   marge change, et seulement dans ce tiroir. */
+.rb-cp-analysis .rb-formbar { margin-top: 0; }
+.rb-cp-analysis .offcanvas-header { padding-bottom: var(--rb-sp-1); }
+/* Une valeur hors de la plage du corpus : une marque écrite, d'un ton neutre —
+   ni bonne ni mauvaise, elle dit seulement que le corpus ne l'a pas vue. */
+.rb-cp-analysis__outside { display: block; font-size: var(--rb-fs-label); color: var(--rb-info); }

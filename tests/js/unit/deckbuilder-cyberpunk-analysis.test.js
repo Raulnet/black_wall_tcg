@@ -19,6 +19,10 @@ import {
     failureView, freshnessView, groundsView, positionIndex, positionView, verdictView,
 } from '../../../public/js/deckbuilder-cyberpunk/analysisview.js';
 import { ApiError, createApi } from '../../../public/js/deckbuilder-cyberpunk/api.js';
+import {
+    PROBABILITY_TABLES, formatValue, percentText, valueKind,
+} from '../../../public/js/deckbuilder-cyberpunk/analysisformat.js';
+import { LABELS, wordFor } from '../../../public/js/deckbuilder-cyberpunk/analysislabels.js';
 
 const turns = (values) => ({ by_turn: Object.fromEntries(values.map((value, index) => [String(index + 1), value])) });
 const position = (keys, value, atOrBelow, extra = {}) => ({
@@ -154,8 +158,9 @@ test('a reading without a probability shows its reason; its dice-only rows follo
     const block = readingsBlocks(payload, ctx({ positions: [] })).at(-1);
     assert.deepEqual(block.rows.map((row) => row.label.trim()),
         ['its value is even', 'dice only, ascending', 'dice only, descending', "it's a d20"]);
-    assert.deepEqual(block.rows[0].cells.map((cell) => cell.text), ['0.3']);
-    assert.equal(block.rows[3].reason, 'Reads a gig designated by reference');
+    assert.deepEqual(block.rows[0].cells.map((cell) => [cell.text, cell.exact]), [['30.0%', '0.3']],
+        'a value under `probability` is a probability, its served form kept');
+    assert.equal(block.rows[3].reason, 'Reads a Gig designated by reference');
     assert.deepEqual(block.rows[3].cells, [], 'no number is shown for a reading without a probability');
 });
 
@@ -218,4 +223,79 @@ test('the analysis is read without a write header and run with the revision the 
     assert.equal(calls[1].init.method, 'POST');
     assert.deepEqual(JSON.parse(calls[1].init.body), { revision: 4 });
     assert.equal(calls[1].init.headers['If-Match'], undefined);
+});
+
+test('5.6 — the table KPI → kind of value: only what the payload designates as a probability is a percentage', () => {
+    const probability = [
+        ['opening_hand', ['by_type', 'Gear', 'probability']],
+        ['mulligan_gain', ['by_type', 'Gear', 'with_mulligan']],
+        ['mulligan_gain', ['by_type', 'Gear', 'gain']],
+        ['seen_by_turn', ['by_copies', '1', 'by_seat', 'first', 'by_turn', '3']],
+        ['sell_supply', ['opening']],
+        ['sell_supply', ['by_seat', 'first', 'by_turn', '1']],
+        ['eddies_on_curve', ['by_seat', 'second', 'by_turn', '10']],
+        ['playability', ['spend_all', 'by_seat', 'first', 'by_turn', '1']],
+        ['attackers', ['by_seat', 'first', 'by_turn', '2']],
+        ['verbs', ['by_verb', 'draw', 'probability', 'first', 'by_turn', '1']],
+        ['gig_conditions', ['readings', 0, 'dice_probability', 'ascending', 'by_turn', '1']],
+        ['steal_power', ['two_or_more', 'probability', 'second', 'by_turn', '4']],
+    ];
+    const number = [
+        ['playability', ['curve_top', 'by_seat', 'first', 'by_turn', '1']],
+        ['street_cred_by_turn', ['by_order', 'ascending', 'by_turn', '1']],
+        ['budget_by_turn', ['legends_kept', 'by_seat', 'first', 'by_turn', '1', 'ceiling']],
+        ['mulligan_gain', ['by_type', 'Gear', 'copies']],
+        ['sell_supply', ['sell_tag_copies']],
+        ['attackers', ['units']],
+        ['cost_curve', ['average_cost']],
+        ['legend_profile', ['face_up_after_calls', 'calls:1']],
+        ['verbs', ['by_verb', 'draw', 'copies']],
+    ];
+    probability.forEach(([kpi, keys]) => assert.equal(valueKind(kpi, keys), 'probability', `${kpi}.${keys.join('.')}`));
+    number.forEach(([kpi, keys]) => assert.equal(valueKind(kpi, keys), 'number', `${kpi}.${keys.join('.')}`));
+    assert.deepEqual(Object.keys(PROBABILITY_TABLES).sort(),
+        ['attackers', 'eddies_on_curve', 'mulligan_gain', 'playability', 'seen_by_turn', 'sell_supply']);
+    assert.equal(percentText(0.901849), '90.2%');
+    assert.equal(percentText(1), '100.0%');
+    assert.equal(percentText(0), '0.0%');
+    assert.deepEqual(formatValue('sell_supply', ['opening'], 0.998696, '0.998696'),
+        { text: '99.9%', exact: '0.998696', kind: 'probability' });
+    assert.deepEqual(formatValue('sell_supply', ['opening'], null, '—'), { text: '—', exact: null, kind: 'number' });
+    const section = kpiSection(SELL, 'first', '/rules/__RULE__');
+    const series = section.blocks.find((block) => block.kind === 'turns');
+    assert.deepEqual(series.rows[0].cells.map((cell) => cell.text), ['50.0%', '75.0%']);
+    assert.equal(series.rows[0].cells[0].exact, '0.5', 'the served value stays readable');
+    assert.equal(section.blocks[0].rows[0].text, '40', 'a population stays a number');
+});
+
+test('5.6 — a rank every deck shares is not shown; a value outside the corpus is marked', () => {
+    const flat = positionView(position(['x'], 3, 8, { min: 3, median: 3, max: 3 }));
+    assert.equal(flat.flat, true);
+    const outside = positionView(position(['x'], 9, 8, { min: 3, median: 3, max: 3, outsideRange: true }));
+    assert.equal(outside.flat, false, 'outside the range, the rank says something');
+    assert.equal(outside.outside, true);
+    assert.equal(positionView(position(['x'], 1, 4)).flat, false);
+});
+
+test('5.6 — identifiers have words in one table; an unknown one is shown as served, never blank', () => {
+    assert.equal(wordFor('not_modelled'), 'Not modelled');
+    assert.equal(wordFor('cards_seen'), 'Among the cards seen');
+    assert.equal(wordFor('static_on_cards_seen'), 'Printed on the cards seen');
+    assert.equal(wordFor('value_pair'), 'A value-pair of Gigs');
+    assert.equal(wordFor('increase'), 'Increase a Gig');
+    assert.equal(wordFor('brand_new_form'), 'brand_new_form');
+    assert.equal(wordFor(''), '');
+    Object.values(LABELS).forEach((label) => assert.ok(label.length > 0));
+    const payload = { steals: 'not_modelled', reading: 'cards_seen', by_genre: {
+        increase: { copies: 2, probability: { first: turns([0.5]), second: turns([0.5]) }, cards: [], legends: [] },
+    } };
+    const blocks = walk(payload, { seat: 'first', index: new Map(), kpi: 'gig_changes' });
+    assert.deepEqual(blocks[0].rows.map((row) => row.text), ['Not modelled', 'Among the cards seen']);
+    const genres = blocks.find((block) => block.kind === 'turns');
+    assert.equal(genres.rows[0].label, 'Increase a Gig');
+    assert.equal(genres.rows[0].cells[0].text, '50.0%');
+    const reading = readingsBlocks({ readings: [{ printed: 'p', form: 'brand_new_form', copies: 1,
+        probability: { first: turns([0.1]), second: turns([0.1]) }, cards: [], legends: [], reason: null }] },
+    { seat: 'first', index: new Map(), kpi: 'gig_conditions' }).at(-1);
+    assert.deepEqual(reading.rows[0].notes, ['Form: brand_new_form']);
 });
