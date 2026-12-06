@@ -275,6 +275,11 @@
                 <p class="small text-body-secondary">The deck's KPI as the analysis computed them, each situated
                     among the decks of the corpus baseline: a rank and its denominator, never a grade.</p>
                 <div data-analysis role="status" aria-live="polite"></div>
+                {# The tabs (E8/5.1, ADR 0608): one per family of KPI, then the tabs that read their own route; both
+                   drawn by `analysis.js`, the state above staying in sight whatever the tab. #}
+                <ul class="nav nav-tabs rb-op-analysis__tabs mt-3 mb-2" role="tablist" aria-label="KPI families"
+                    data-analysis-tabs hidden></ul>
+                <div data-analysis-panels></div>
             </div>
         </div>
 

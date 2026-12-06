@@ -172,6 +172,11 @@ button.rb-op-color:disabled { opacity: .4; cursor: not-allowed; }
    de chiffre ; hors de l'étendue du corpus se lit au mot et au filet pointillé. */
 .rb-op-analysis { --bs-offcanvas-width: 720px; }
 .rb-op-analysis__stale { border-left: 3px solid var(--rb-warning); padding-left: var(--rb-sp-2); }
+/* E8/5.1: fifteen family tabs wrap in the 720 px drawer; Bootstrap's own link padding variables, tightened. */
+.rb-op-analysis__tabs {
+    flex-wrap: wrap; row-gap: var(--rb-sp-1);
+    --bs-nav-link-padding-x: var(--rb-sp-2); --bs-nav-link-padding-y: var(--rb-sp-1);
+}
 .rb-op-analysis__kpi { border-bottom: 1px solid var(--rb-line); padding: var(--rb-sp-1) 0; }
 .rb-op-analysis__kpi > summary { cursor: pointer; }
 .rb-op-analysis__table td { word-break: break-word; }

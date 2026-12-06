@@ -12,7 +12,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-    analysisView, formatValue, handleText, kpiView, rankText,
+    analysisView, formatValue, handleText, kpiView, rankText, shownTab, tabsView,
 } from '../../../public/js/deckbuilder-onepiece/analysisview.js';
 
 /** The shape `OnePieceBuildAnalysisView::view()` serves, trimmed to two KPI. */
@@ -123,4 +123,34 @@ test('a KPI not measured says so with its reason, and what the baseline cannot s
         '2 field(s) the baseline does not situate',
     ]);
     assert.equal(formatValue(null), '—');
+});
+
+test('one tab per family the server serves, in its order and under its label — nothing grouped here', () => {
+    const tabs = tabsView(analysisView(copy()));
+
+    assert.deepEqual(tabs.map((tab) => tab.label), ['Draw', 'Removal by effect']);
+    assert.deepEqual(tabs.map((tab) => tab.id), ['family:Draw', 'family:Removal by effect']);
+    assert.equal(tabs[0].family.kpis[0].id, 'opening_hand');
+});
+
+test('a mounted tab closes the bar, and stays in it for a refused or never analysed deck', () => {
+    const mounted = [{ id: 'interactions', label: 'Interactions', mount: () => ({ reload() {} }) }];
+    const refused = analysisView({
+        ...copy(), status: 'refused', analysis: null, baseline: null, families: [],
+        refusal: { code: 'no_leader', message: 'x' },
+    });
+
+    assert.deepEqual(tabsView(analysisView(copy()), mounted).map((tab) => tab.id),
+        ['family:Draw', 'family:Removal by effect', 'interactions']);
+    assert.deepEqual(tabsView(refused, mounted), [{ id: 'interactions', label: 'Interactions', mounted: true }]);
+    assert.deepEqual(tabsView(refused), []);
+});
+
+test('the tab shown survives a re-read while it is served, and gives way to the first one otherwise', () => {
+    const tabs = tabsView(analysisView(copy()));
+
+    assert.equal(shownTab(tabs, 'family:Removal by effect'), 'family:Removal by effect');
+    assert.equal(shownTab(tabs, 'family:Gone'), 'family:Draw');
+    assert.equal(shownTab(tabs, null), 'family:Draw');
+    assert.equal(shownTab([], 'family:Draw'), null);
 });

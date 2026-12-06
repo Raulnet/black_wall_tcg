@@ -3,6 +3,13 @@
  * `analysisview.js` — and nothing else: every text is written by `textContent`, every class is the theme's
  * (`.rb-diag`, `.rb-cadence`, `.rb-hud-title`, Bootstrap's table) or `deck-build-op.css`'s.
  *
+ * The drawer has three parts (one-piece E8/5.1): the STATE (`[data-analysis]`: freshness, « Run the analysis », the
+ * refusal or « not analysed yet », the baseline), shown whatever the tab; the TAB BAR (`[data-analysis-tabs]`), one
+ * tab per family the server serves, then the mounted tabs; the PANELS (`[data-analysis-panels]`). A family panel is
+ * rewritten on each read; a mounted panel belongs to its module and is only moved in and out of sight. The hooks are
+ * `data-analysis-tab` / `data-analysis-panel`, never `data-tab` / `data-panel`, which `layout.js` reads on the whole
+ * builder for its Catalogue / Deck tabs.
+ *
  * A KPI is a `<details>`: closed, it costs one line; its table is written the first time it opens, since one KPI
  * (`seen_by_turn`) situates more than a thousand fields. The listener belongs to the node it is created with, so a
  * re-render, which recreates the nodes, never stacks one.
@@ -41,10 +48,66 @@ export function renderAnalysis(container, view, { running = false } = {}) {
         }
         container.append(baseline);
     }
-    view.families.forEach((family) => {
-        container.append(el('h4', 'rb-hud-title mt-3', family.label));
-        family.kpis.forEach((kpi) => container.append(kpiNode(kpi)));
+}
+
+/**
+ * The tab bar and the panels for `tabs` (`tabsView()`), `shown` in sight. `mountedPanels` maps a mounted tab's id to
+ * the panel its module owns; a mounted tab without one yet has its button and no panel.
+ */
+export function renderTabs(bar, panels, tabs, shown, mountedPanels = new Map()) {
+    clear(bar);
+    bar.hidden = tabs.length === 0;
+    panels.querySelectorAll('[data-analysis-family]').forEach((panel) => panel.remove());
+    tabs.forEach((tab, index) => {
+        bar.append(tabNode(tab, index));
+        const panel = tab.mounted ? mountedPanels.get(tab.id) : familyPanel(tab.family);
+        if (!panel) {
+            return;
+        }
+        panel.id = `op-analysis-panel-${index}`;
+        panel.dataset.analysisPanel = tab.id;
+        panel.setAttribute('role', 'tabpanel');
+        panel.setAttribute('aria-labelledby', `op-analysis-tab-${index}`);
+        if (!panel.isConnected) {
+            panels.append(panel);
+        }
     });
+    selectTab(bar, panels, shown);
+}
+
+/** Puts `id` in sight and every other panel out of it; nothing is redrawn, an opened KPI stays open. */
+export function selectTab(bar, panels, id) {
+    bar.querySelectorAll('[data-analysis-tab]').forEach((button) => {
+        const active = button.dataset.analysisTab === id;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-selected', active ? 'true' : 'false');
+        button.tabIndex = active ? 0 : -1;
+    });
+    panels.querySelectorAll('[data-analysis-panel]').forEach((panel) => {
+        panel.hidden = panel.dataset.analysisPanel !== id;
+    });
+}
+
+function tabNode(tab, index) {
+    const item = el('li', 'nav-item');
+    item.setAttribute('role', 'presentation');
+    const button = el('button', 'nav-link', tab.label);
+    button.type = 'button';
+    button.id = `op-analysis-tab-${index}`;
+    button.dataset.analysisTab = tab.id;
+    button.setAttribute('role', 'tab');
+    button.setAttribute('aria-controls', `op-analysis-panel-${index}`);
+    item.append(button);
+
+    return item;
+}
+
+function familyPanel(family) {
+    const panel = el('div', 'rb-op-analysis__panel');
+    panel.dataset.analysisFamily = family.label;
+    family.kpis.forEach((kpi) => panel.append(kpiNode(kpi)));
+
+    return panel;
 }
 
 function header(view, running) {

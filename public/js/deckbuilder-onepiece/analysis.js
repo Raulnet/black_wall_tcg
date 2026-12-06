@@ -9,29 +9,69 @@
  *   behind the writes so it analyses the deck they left. A `409` (the deck moved meanwhile) reads again; a `422`
  *   shows the refused view it carries.
  *
+ * - **Tabs** (one-piece E8/5.1, ADR 0608): one per family the server serves, then the MOUNTED tabs; the state part
+ *   (freshness, the re-run, the refusal, the baseline) sits above the bar and stays in sight whatever the tab. The tab
+ *   shown survives a re-read; a family that is no longer served gives way to the first tab.
+ * - **A mounted tab** reads its own route: `MOUNTED_TABS` lists them, each `{id, label, mount(panel, {api})}` whose
+ *   `mount` returns `{reload()}`. Its panel is created once and never redrawn by a re-read of the analysis; `mount`
+ *   runs the first time the tab is shown, `reload` each time it is shown again. The list is EMPTY here: « Interactions »
+ *   is the one-piece E8/5.2's.
+ *
  * On demand and not automatic, as on the deck analysis of this game: `app:deck:analyse` (the one gesture that runs it
  * so far, through `make db`) is asked for, and the stale mark of the drawer must stay readable between a mutation
  * and the re-run — the fiche E2/5.4 says why.
  */
 
 import { failure } from '../deckbuilder/toast.js';
-import { renderAnalysis, renderAnalysisHandle } from './analysisrender.js';
-import { analysisView } from './analysisview.js';
+import { renderAnalysis, renderAnalysisHandle, renderTabs, selectTab } from './analysisrender.js';
+import { analysisView, shownTab, tabsView } from './analysisview.js';
+import { nextTab } from './layout.js';
 
-export function installAnalysis(root, { api, afterWrites }) {
+/** The tabs that read their own route — none yet; the one-piece E8/5.2 adds « Interactions ». */
+export const MOUNTED_TABS = Object.freeze([]);
+
+export function installAnalysis(root, { api, afterWrites, mounts = MOUNTED_TABS }) {
     const container = root.querySelector('[data-analysis]');
     const handle = root.querySelector('[data-analysis-handle]');
-    if (!container || !handle) {
+    const bar = root.querySelector('[data-analysis-tabs]');
+    const panels = root.querySelector('[data-analysis-panels]');
+    if (!container || !handle || !bar || !panels) {
         return { refresh: () => Promise.resolve() };
     }
 
-    const screen = { payload: null, running: false, reads: 0 };
+    const screen = { payload: null, running: false, reads: 0, tabs: [], tab: null };
+    const mountedPanels = new Map(mounts.map((tab) => [tab.id, document.createElement('div')]));
+    const modules = new Map();
+
+    function enter(id) {
+        const entry = mounts.find((tab) => tab.id === id);
+        if (!entry) {
+            return;
+        }
+        if (modules.has(id)) {
+            modules.get(id).reload();
+        } else {
+            modules.set(id, entry.mount(mountedPanels.get(id), { api }));
+        }
+    }
+
+    function choose(id) {
+        screen.tab = id;
+        selectTab(bar, panels, id);
+        enter(id);
+    }
 
     function show(payload) {
         screen.payload = payload;
         const view = analysisView(payload);
         renderAnalysisHandle(handle, view);
         renderAnalysis(container, view, { running: screen.running });
+        screen.tabs = tabsView(view, mounts);
+        screen.tab = shownTab(screen.tabs, screen.tab);
+        renderTabs(bar, panels, screen.tabs, screen.tab, mountedPanels);
+        if (screen.tab !== null && !modules.has(screen.tab)) {
+            enter(screen.tab);
+        }
         root.dataset.analysisReady = String(screen.reads);
     }
 
@@ -72,6 +112,22 @@ export function installAnalysis(root, { api, afterWrites }) {
         const target = event.target.closest('[data-analysis-run]');
         if (target && !screen.running) {
             run();
+        }
+    });
+
+    bar.addEventListener('click', (event) => {
+        const target = event.target.closest('[data-analysis-tab]');
+        if (target) {
+            choose(target.dataset.analysisTab);
+        }
+    });
+    bar.addEventListener('keydown', (event) => {
+        const ids = screen.tabs.map((tab) => tab.id);
+        const next = nextTab(ids, screen.tab, event.key);
+        if (next !== screen.tab) {
+            event.preventDefault();
+            choose(next);
+            bar.querySelector(`[data-analysis-tab="${CSS.escape(next)}"]`)?.focus();
         }
     });
 

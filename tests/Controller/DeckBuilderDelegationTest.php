@@ -78,6 +78,9 @@ final class DeckBuilderDelegationTest extends WebTestCase
         // E2/5.4: the analysis drawer and its handle, filled by the module from `…/analysis` — no number in the HTML.
         self::assertCount(1, $screen->filter('#op-analysis [data-analysis]:empty'));
         self::assertCount(1, $screen->filter('[data-verdict] [data-analysis-handle][data-bs-target="#op-analysis"]'));
+        // E8/5.1: its tab bar and its panels, empty — the tabs are the module's, one per family the server serves.
+        self::assertCount(1, $screen->filter('#op-analysis ul[role="tablist"][data-analysis-tabs]:empty'));
+        self::assertCount(1, $screen->filter('#op-analysis [data-analysis-panels]:empty'));
 
         $list = $this->page(sprintf('/decks?game=%d', $this->game->getId()));
         self::assertCount(1, $list->filter(sprintf('a[href$="/decks/%d/build"]', $deck->getId())));

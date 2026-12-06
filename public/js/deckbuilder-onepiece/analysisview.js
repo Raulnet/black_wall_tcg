@@ -103,6 +103,26 @@ export function kpiView(kpi) {
     };
 }
 
+/**
+ * The tab bar of the drawer (one-piece E8/5.1, ADR 0608): one tab per family the server serves, in its order and
+ * under its label, then the tabs that read their own route (`mounted`, each `{id, label}`) — those stay in the bar
+ * whatever the state, a refused or never analysed deck having no family tab. Nothing is grouped nor reordered here.
+ */
+export function tabsView(view, mounted = []) {
+    const families = view.families.map((family) => ({ id: `family:${family.label}`, label: family.label, family }));
+
+    return [...families, ...mounted.map((tab) => ({ id: tab.id, label: tab.label, mounted: true }))];
+}
+
+/** The tab shown: the one asked for while it is still in the bar, else the first one; `null` for an empty bar. */
+export function shownTab(tabs, wanted) {
+    if (tabs.some((tab) => tab.id === wanted)) {
+        return wanted;
+    }
+
+    return tabs.length > 0 ? tabs[0].id : null;
+}
+
 /** The whole drawer: one of the three states, and only the analysed one carries numbers. */
 export function analysisView(payload) {
     const view = {

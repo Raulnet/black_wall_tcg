@@ -29,8 +29,9 @@ final class DeckBuilderHtmlUnchangedTest extends WebTestCase
     private const array EXPECTED = [
         'riftbound build' => '8f202ba2411076b9933c6cb37f2ae13fcd3a2f96c87ac1b784b7486ac729b09a',
         'riftbound show' => 'f8b0bac17c3241ab57e3be9cb56eb091bf14fa753a5a9f64ca0b0bac88fcedde',
-        // Re-measured at the merge: one-piece E2/5.4, merged in between, gave this page its analysis drawer.
-        'one_piece build' => 'd3cd6d111e66e4a3e10ed25f593fd3dd10c169e890da1090aea0b2ac6fcbd353',
+        // Re-measured at the merge: one-piece E2/5.4, merged in between, gave this page its analysis drawer; then
+        // one-piece E8/5.1 its tab bar and its panels (`d3cd6d11…` on `fe22c35f5`, before that task).
+        'one_piece build' => '2d2291a413a872df0b470cf16cdce51f548c633875e66d6815ce58afc353466a',
         'one_piece show' => '7b998037570724a3cebdfabfe6aeb30337dffa248e077b0a9bb5673715afdf8f',
     ];
 
