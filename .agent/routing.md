@@ -150,6 +150,7 @@ Retournent exclusivement du JSON. Utilisés par le JS pour les interactions dyna
 | `/api/cyberpunk/decks/{id}/catalog`   | GET     | Catalogue du constructeur pour ce deck (**écrite**) |
 | `/api/cyberpunk/decks/{id}/import`    | POST    | Revoir (`dryRun`), appliquer une liste (**écrite**) |
 | `/api/onepiece/decks/{id}/analysis`   | GET · POST | L'analyse stockée d'un deck One Piece située dans la ligne de base, la rejouer (**écrite**) |
+| `/api/onepiece/decks/{id}/interactions` | GET | Le graphe d'interaction d'un deck One Piece, recalculé à chaque lecture (**écrite**) |
 | `/api/cyberpunk/decks/{id}/analysis`  | GET · POST | L'analyse stockée d'un deck Cyberpunk, chaque KPI et ses positions dans la ligne de base, la rejouer (**écrite**) |
 | `/api/cyberpunk/decks/{id}/interactions` | GET | Le graphe d'interaction d'un deck Cyberpunk, recalculé à chaque lecture (**écrite**) |
 | `/api/deck/{id}/profile`              | GET     | Profil analysé d'un deck           |
@@ -261,6 +262,9 @@ de Riftbound : chaque écriture répond par l'état complet du deck (`DeckBuildS
 garde son statut et rend sa valeur en capitales pour code, un deck d'un autre jeu répond `404 UNKNOWN_DECK`, une
 écriture sans compte `401` JSON — la table des routes est dans
 [la fiche E2/4.2](../docs/tasks/one-piece/E2-construction-de-deck/4.2-l-api-du-constructeur-one-piece.md#mesures-e2-4-2).
+**Son graphe d'interaction est sous `/api/onepiece/decks/{id}/interactions`** : une lecture sans compte, rien stocké,
+`data.status` à `not_measured` sans les artefacts du compilateur, `422 INTERACTIONS_REFUSED` pour un deck illisible —
+[la fiche E8/4.1](../docs/tasks/one-piece/E8-graphe-d-interaction/4.1-l-api-du-graphe-d-interaction-one-piece.md#livree-one-piece-e8-4-1).
 
 **Le constructeur de Cyberpunk a son API sous `/api/cyberpunk/decks/{id}`**, de la forme de `/api/decks/{id}` sans en
 partager le code ([ADR 0564](../docs/adr/0564-le-constructeur-de-deck-a-une-base-commune-au-core-et-des-vues-assets-controleurs-et-services-dedies-par-jeu.md)) :
