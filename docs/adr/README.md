@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**528 ADR.**
+**529 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -534,3 +534,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0589](0589-l-analyse-cyberpunk-calcule-les-tours-1-a-10.md) | 2026-12-06 | acceptée | L'analyse Cyberpunk calcule les tours 1 à 10 |
 | [0590](0590-l-analyse-cyberpunk-compte-par-groupe-d-effets-et-par-verbe-et-mot-clef.md) | 2026-12-06 | acceptée | L'analyse Cyberpunk compte par groupe d'effets, et par verbe et mot-clef |
 | [0591](0591-l-analyse-cyberpunk-publie-les-deux-sieges-cote-a-cote.md) | 2026-12-06 | acceptée | L'analyse Cyberpunk publie les deux sièges côte à côte |
+| [0592](0592-le-sideboard-est-hors-de-l-analyse-cyberpunk.md) | 2026-12-06 | acceptée | Le sideboard est hors de l'analyse Cyberpunk |
