@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 62 503 |
+| Citations retenues | 62 505 |
 | — structurelles | 6 638 |
 | — documentaires | 39 115 |
-| — historiques | 16 750 |
+| — historiques | 16 752 |
 | Règles distinctes citées | 1 986 |
-| Fichiers citants | 1 798 |
+| Fichiers citants | 1 799 |
 | Citations vers un numéro **inexistant** | 2 957 |
-| Candidats que la grammaire ne classe pas | 19 633 |
+| Candidats que la grammaire ne classe pas | 19 674 |
 
 ## Par racine
 
@@ -23,22 +23,22 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 19 196 |
+| docs | 19 198 |
 | src/Plugin/Riftbound | 29 863 |
 | tests/Api | 1 757 |
 | tests/Plugin/Riftbound | 11 619 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 503.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 505.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 41 155 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 41 228 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 16 737 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 12 250 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 8 955 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 7 519 | une date `AAAA-MM-JJ` |
+| millier | 12 263 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 8 980 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 7 526 | une date `AAAA-MM-JJ` |
 | unite | 384 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 138 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 99 | un pourcentage |
@@ -282,7 +282,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 142.4.b | Lethal Damage | 185 | 13 | 126 | 46 | `tests/Plugin/Riftbound/Scenario/ReplayableScenarioTest.php`, `src/Plugin/Riftbound/Game/Cleanup/UnitMight.php`,… |
 | 142.4.c | — | 34 | 2 | 28 | 4 | `src/Plugin/Riftbound/Game/CardInstance.php`, `tests/Plugin/Riftbound/Service/GameSetup/UnleashedRemainderPlayAndDamageTest.php`,… |
 | 142.5 | Damage | 1 | 0 | 1 | 0 | `docs/rules-diff-2026-10-09.md` |
-| 143 | Units | 39 | 3 | 5 | 31 | `docs/tasks/task-146-la-doctrine-du-moteur-riftbound-demenage-dans-son-plugin.md`,… |
+| 143 | Units | 40 | 3 | 5 | 32 | `docs/tasks/task-146-la-doctrine-du-moteur-riftbound-demenage-dans-son-plugin.md`,… |
 | 143.1 | Tag | 17 | 3 | 10 | 4 | `tests/Api/GameSessionBattlefieldsTest.php`, `docs/tasks/task-23-layers-resolver-la-might-derivee.md`, `src/Plugin/Riftbound/.agent/routing.md` |
 | 143.2 | Might | 43 | 6 | 15 | 22 | `docs/tasks/phase-3/E3-evaluateur/1.2-les-lectures-par-lieu-statereading-scinde.md`, `src/Plugin/Riftbound/Game/Decision/Scoring/StateReading.php`,… |
 | 143.2.a | — | 5 | 0 | 3 | 2 | `docs/rules-diff-2026-10-09.md`, `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md`, `docs/tasks/task-217-accompagner-rup5.md` |
@@ -386,7 +386,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 170.11.a | Battlefields | 74 | 8 | 55 | 11 | `src/Plugin/Riftbound/Game/Play/PlayPermissions.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 170.11.b | Battlefields | 22 | 2 | 15 | 5 | `docs/tasks/task-214-rad-rangs-145-a-181-de-lady-of-clockwork-a-yone.md`, `src/Plugin/Riftbound/Game/Trigger/EventFact.php`,… |
 | 170.11.c | Battlefields | 65 | 10 | 42 | 13 | `src/Plugin/Riftbound/Game/Effect/Condition/AnOpenBattlefieldExists.php`, `tests/Plugin/Riftbound/Game/Combat/CombatProcessTest.php`,… |
-| 171 | Battlefields | 75 | 1 | 2 | 72 | `docs/tasks/task-187-unl-rangs-205-a-215-les-huit-battlefields-et-la-fin-du-set.md`,… |
+| 171 | Battlefields | 76 | 1 | 2 | 73 | `docs/tasks/task-187-unl-rangs-205-a-215-les-huit-battlefields-et-la-fin-du-set.md`,… |
 | 172 | — | 22 | 0 | 7 | 15 | `docs/tasks/task-173-designer-partout.md`, `docs/tasks/task-175-les-regles-partielles-d-ogs-et-d-ogn.md`,… |
 | 173 | Legends | 8 | 0 | 1 | 7 | `docs/tasks/task-172-le-panneau-des-reponses.md`, `docs/tasks/task-175-les-regles-partielles-d-ogs-et-d-ogn.md`,… |
 | 174 | Legends | 8 | 0 | 2 | 6 | `docs/tasks/task-172-le-panneau-des-reponses.md`, `docs/etude/fiches/06-bilan.md`,… |
@@ -5047,7 +5047,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 108 | 248 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
 | 154 | 235 | `docs/adr/0507-quatre-reponses-sur-le-corpus-cyberpunk-spend-nom-francais-absent-rarete-sets-beta.md` — La… |
 | 200 | 233 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
-| 117 | 226 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
+| 117 | 227 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
 | 100 | 219 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
 | 119 | 209 | `docs/adr/0030-schema-1-28-istoken-et-tokenscreated.md` — **Décideur** : tranché par les règles 180.1, 186.1… |
 | 101 | 208 | `docs/books/mathematics-of-winning-positions/document/MathematicsOfWinningPositions_en_EN.md` — <!-- p. 101… |
@@ -5064,7 +5064,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 490 | 147 | `docs/tasks/journal-plans-24-a-34.md` — \| HS \| tasks 45 → 47 règlement (index par numéro, ingestion PDF →… |
 | 144 | 144 | `.agent/mesures.md` — <a id="return-et-move-remesure"></a>**`#return-et-move-remesure`** (2026-08-31) →… |
 | 114 | 136 | `docs/adr/0125-cardast-2-174-la-population-dun-lieu-et-le-do-this.md` — **Décideur** : la task-199 (plan 30,… |
-| 106 | 133 | `docs/CLAUDE_CODE_HANDOFF.md` — une dans l'ordre. **9 sur 10 faites.** 131 → **117 diagnostics**, 106 → **94… |
+| 106 | 135 | `docs/CLAUDE_CODE_HANDOFF.md` — une dans l'ordre. **9 sur 10 faites.** 131 → **117 diagnostics**, 106 → **94… |
 
 ## Le `CLAUDE.md` racine ne doit citer aucun numéro
 
