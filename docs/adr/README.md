@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**569 ADR.**
+**570 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -575,3 +575,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0630](0630-la-colonne-de-la-fiche-d-un-deck-cyberpunk-montre-des-chiffres-comme-le-design.md) | 2026-12-06 | acceptée | La colonne de la fiche d'un deck Cyberpunk montre des chiffres, comme le design |
 | [0631](0631-one-piece-attend-son-propre-design-pour-l-analyse-sur-la-fiche-du-deck.md) | 2026-12-06 | acceptée | One Piece attend son propre design pour l'analyse sur la fiche du deck |
 | [0632](0632-un-jeu-fournit-des-morceaux-de-la-fiche-commune-d-un-deck-pas-toute-sa-fiche.md) | 2026-12-06 | acceptée | Un jeu fournit des morceaux de la fiche commune d'un deck, pas toute sa fiche |
+| [0633](0633-l-analyse-d-un-deck-cyberpunk-se-dessine-sur-le-serveur.md) | 2026-12-06 | acceptée | L'analyse d'un deck Cyberpunk se dessine sur le serveur |
