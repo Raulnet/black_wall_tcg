@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**554 ADR.**
+**555 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -560,3 +560,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0615](0615-les-demandes-sur-l-adversaire-forment-une-famille-a-part-dans-le-graphe-d-interaction-one-piece.md) | 2026-12-06 | acceptée | Les demandes sur l'adversaire forment une famille à part dans le graphe d'interaction One Piece |
 | [0616](0616-une-description-sans-cote-porte-une-marque-l-adversaire-peut-aussi-la-remplir-dans-le-graphe-one-piece.md) | 2026-12-06 | acceptée | Une description sans côté porte une marque « l'adversaire peut aussi la remplir » dans le graphe One Piece |
 | [0617](0617-le-graphe-d-interaction-one-piece-se-calcule-a-chaque-ouverture.md) | 2026-12-06 | acceptée | Le graphe d'interaction One Piece se calcule à chaque ouverture |
+| [0618](0618-l-index-d-interactions-one-piece-s-ecrit-par-clef-a-cote-du-kpi-effect-chains.md) | 2026-12-06 | acceptée | L'index d'interactions One Piece s'écrit par clef, à côté du KPI `effect_chains` |
