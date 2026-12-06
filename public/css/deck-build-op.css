@@ -182,3 +182,40 @@ button.rb-op-color:disabled { opacity: .4; cursor: not-allowed; }
 .rb-op-analysis__table td { word-break: break-word; }
 .rb-op-analysis__row.is-outside td:first-child { border-left: 2px dashed var(--rb-line-strong); }
 .rb-op-analysis-handle.is-stale { border-color: var(--rb-warning); }
+
+/* --- E8/5.2: the « Interactions » tab, an SVG written for the plugin ------------------------------------------------
+   The theme has no graph component: shapes, strokes and text take its tokens only, never a literal colour. A kind is
+   told by its shape AND its colour (interactionssvg.js); the drawing keeps its natural size and scrolls in the drawer
+   rather than shrinking its text. */
+.rb-op-graph__stage { overflow-x: auto; border: 1px solid var(--rb-line); background: var(--rb-surface-1); }
+.rb-op-graph__stage > svg { display: block; }
+.rb-op-graph__bg { fill: transparent; }
+.rb-op-graph__shape, .rb-op-graph__inner { fill: var(--rb-surface-2); stroke-width: 1.5; }
+.rb-op-graph__text { fill: var(--rb-text); font-family: var(--rb-font-data); font-size: 11px; pointer-events: none; }
+.rb-op-graph__node--card .rb-op-graph__shape { stroke: var(--rb-info); }
+/* The Leader: a double outline in the text colour, beside its « ◆ ». */
+.rb-op-graph__node--leader .rb-op-graph__shape,
+.rb-op-graph__node--leader .rb-op-graph__inner { stroke: var(--rb-text); }
+.rb-op-graph__node--leader .rb-op-graph__inner { fill: none; }
+.rb-op-graph__node--key .rb-op-graph__shape { stroke: var(--rb-primary); fill: var(--rb-surface-3); }
+.rb-op-graph__node--rule .rb-op-graph__shape { stroke: var(--rb-success); }
+.rb-op-graph__node--group .rb-op-graph__shape,
+.rb-op-graph__node--group .rb-op-graph__inner { stroke: var(--rb-warning); fill: none; }
+.rb-op-graph__node--group .rb-op-graph__shape { fill: var(--rb-surface-2); }
+.rb-op-graph__node--group { cursor: pointer; }
+/* The family against the opponent (ADR 0615) has its colour beside its « ⚔ »; a key the opponent can also fill
+   (ADR 0616) a dashed outline beside its « ⇄ ». */
+.rb-op-graph__node--opponent .rb-op-graph__shape { stroke: var(--rb-accent); }
+.rb-op-graph__node--mark .rb-op-graph__shape { stroke-dasharray: 4 3; }
+.rb-op-graph__edge { fill: none; stroke-width: 1.2; }
+.rb-op-graph__edge--provides { stroke: var(--rb-info); }
+.rb-op-graph__edge--demands { stroke: var(--rb-primary); stroke-dasharray: 5 3; }
+.rb-op-graph__edge--opponent { stroke: var(--rb-accent); }
+.rb-op-graph__edge--folded { stroke: var(--rb-warning); }
+.rb-op-graph__head--provides { fill: var(--rb-info); }
+.rb-op-graph__head--demands { fill: var(--rb-primary); }
+.rb-op-graph__head--opponent { fill: var(--rb-accent); }
+/* Isolating dims, it never hides: nothing moves. */
+.rb-op-graph__node.is-dim, .rb-op-graph__edge.is-dim { opacity: 0.15; }
+.rb-op-graph__listkey { padding-block: var(--rb-sp-1); border-bottom: 1px solid var(--rb-line); }
+.rb-op-graph__listkey > summary { cursor: pointer; }

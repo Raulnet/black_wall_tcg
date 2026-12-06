@@ -80,7 +80,8 @@ test('the builder shows the analysis, says it outdated after a mutation, and a r
             let drawer = await openAnalysis(page);
             await expect(drawer.locator('[data-analysis-refusal]')).toContainText('5.1.2');
             await expect(drawer.locator('[data-kpi]')).toHaveCount(0);
-            await expect(drawer.locator('[data-analysis-tabs]')).toBeHidden();
+            // No family tab: the bar holds only the tab that reads its own route (E8/5.2).
+            await expect(drawer.locator('[data-analysis-tabs] [role="tab"]')).toHaveText(['Interactions']);
             await closeAnalysis(page);
 
             const [placed] = await Promise.all([
@@ -98,9 +99,10 @@ test('the builder shows the analysis, says it outdated after a mutation, and a r
             await expect(drawer.locator('[data-kpi]')).toHaveCount(
                 first.data.families.reduce((n, family) => n + family.kpis.length, 0),
             );
-            // One tab per family the server serves, under its label and in its order; the first one is shown.
+            // One tab per family the server serves, under its label and in its order, then « Interactions »
+            // (E8/5.2); the first one is shown.
             const tabs = drawer.locator('[data-analysis-tabs] [role="tab"]');
-            await expect(tabs).toHaveText(first.data.families.map((family) => family.label));
+            await expect(tabs).toHaveText([...first.data.families.map((family) => family.label), 'Interactions']);
             await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
             const kpi = drawer.locator('[data-kpi="opening_hand"]');
             await kpi.locator('summary').click();

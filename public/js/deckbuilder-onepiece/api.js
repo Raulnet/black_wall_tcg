@@ -14,6 +14,9 @@
  *
  * The analysis (E2/5.4) is READ (`GET …/analysis`, the stored one, nothing computed) and RE-RUN on demand
  * (`POST …/analysis` with the revision it speaks of); a refused run keeps the refused view in `data`.
+ *
+ * The interaction graph (E8/4.1) is READ (`GET …/interactions`), computed by the server on the current list; a deck it
+ * cannot read is a `422 INTERACTIONS_REFUSED`, whose message the « Interactions » tab shows.
  */
 
 export class ApiError extends Error {
@@ -84,6 +87,7 @@ export function createApi(deckUrl) {
         importList: (text) => call('POST', '/import', { text }),
         analysis: () => call('GET', '/analysis'),
         runAnalysis: (revision) => call('POST', '/analysis', { revision }),
+        interactions: () => call('GET', '/interactions'),
         catalogue,
     };
 }
