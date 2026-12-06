@@ -150,6 +150,7 @@ Retournent exclusivement du JSON. Utilisés par le JS pour les interactions dyna
 | `/api/cyberpunk/decks/{id}/catalog`   | GET     | Catalogue du constructeur pour ce deck (**écrite**) |
 | `/api/cyberpunk/decks/{id}/import`    | POST    | Revoir (`dryRun`), appliquer une liste (**écrite**) |
 | `/api/onepiece/decks/{id}/analysis`   | GET · POST | L'analyse stockée d'un deck One Piece située dans la ligne de base, la rejouer (**écrite**) |
+| `/api/cyberpunk/decks/{id}/analysis`  | GET · POST | L'analyse stockée d'un deck Cyberpunk, chaque KPI et ses positions dans la ligne de base, la rejouer (**écrite**) |
 | `/api/deck/{id}/profile`              | GET     | Profil analysé d'un deck           |
 | `/api/replay/{snapshotId}`            | GET     | Charger un snapshot                |
 | `/api/replay/{snapshotId}/what-if`    | POST    | Simuler une décision alternative   |
@@ -266,6 +267,9 @@ l'état complet et son `ETag` à chaque réponse, `If-Match` comparé à cet `ET
 `Idempotency-Key`, l'import en `dryRun` par défaut puis `replace` ou `merge` nommé, un refus du plugin avec son statut et
 sa valeur en capitales, `404 UNKNOWN_DECK` pour un deck d'un autre jeu — la table des routes est dans
 [la fiche E4/4.2](../docs/tasks/cyberpunk/E4-construction-de-deck/4.2-l-api-du-constructeur-cyberpunk.md#routes).
+**Son analyse est sous `/api/cyberpunk/decks/{id}/analysis`** : `GET` relit l'analyse stockée (`data: null` sans analyse),
+`POST {revision}` la rejoue (`409 STALE_REVISION`, `422 ANALYSIS_REFUSED`), chaque position portant les clefs qui mènent
+à sa valeur — [la fiche E5/4.3](../docs/tasks/cyberpunk/E5-analyse-de-deck/4.3-l-api-d-analyse-du-constructeur-cyberpunk.md#livree-cyberpunk-e5-4-3).
 
 ## Format de réponse API
 
