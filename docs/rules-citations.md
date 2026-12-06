@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 985 |
 | Fichiers citants | 1 796 |
 | Citations vers un numéro **inexistant** | 2 957 |
-| Candidats que la grammaire ne classe pas | 19 466 |
+| Candidats que la grammaire ne classe pas | 19 470 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 40 557 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 15 802 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 12 137 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 8 918 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 7 346 | une date `AAAA-MM-JJ` |
+| carte | 40 562 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 15 834 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| millier | 12 148 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 8 925 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 7 347 | une date `AAAA-MM-JJ` |
 | unite | 359 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 131 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 97 | un pourcentage |
@@ -5041,7 +5041,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 |---|---|---|
 | 155 | 332 | `docs/tasks/journal-plans-24-a-34.md` — ## Plan 25 — CADRÉ le 2026-09-24 (commit du cadrage sur main) : la… |
 | 429 | 257 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
-| 150 | 251 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
+| 150 | 252 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
 | 108 | 248 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
 | 422 | 245 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 200 | 230 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
@@ -5049,7 +5049,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 100 | 216 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
 | 119 | 208 | `docs/adr/0030-schema-1-28-istoken-et-tokenscreated.md` — **Décideur** : tranché par les règles 180.1, 186.1… |
 | 101 | 208 | `docs/books/mathematics-of-winning-positions/document/MathematicsOfWinningPositions_en_EN.md` — <!-- p. 101… |
-| 154 | 202 | `docs/adr/0507-quatre-reponses-sur-le-corpus-cyberpunk-spend-nom-francais-absent-rarete-sets-beta.md` — La… |
+| 154 | 203 | `docs/adr/0507-quatre-reponses-sur-le-corpus-cyberpunk-spend-nom-francais-absent-rarete-sets-beta.md` — La… |
 | 107 | 201 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
 | 102 | 185 | `docs/CARDAST.md` — « here » **postnominal** (102 artefacts), et que le moteur lit depuis la task-40 tranche… |
 | 103 | 181 | `.agent/mesures.md` — <a id="cible-declenchee-remesure"></a>**`#cible-declenchee-remesure`** (2026-08-27) →… |
