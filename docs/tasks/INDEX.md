@@ -11,7 +11,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E2 | le texte de règle anglais de chaque carte de Cyberpunk TCG est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné, écrit pour ce jeu. | 16/16 | [README](cyberpunk/E2-compilateur/README.md) |
 | E3 | le designer dispose de la liste complète des gestes du plateau de Cyberpunk TCG à animer, avant qu'un plateau ne soit monté. | 1/1 | [README](cyberpunk/E3-plateau/README.md) |
 | E4 | un deck de Cyberpunk TCG se construit à l'écran ou s'importe d'une liste au format officiel, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format `standard`. | 18/18 | [README](cyberpunk/E4-construction-de-deck/README.md) |
-| E5 | un deck de Cyberpunk TCG s'analyse hors ligne : ses KPI, chacun fondé sur une règle du jeu, se calculent à l'import, se situent dans la ligne de base du corpus de decks et se lisent dans son constructeur. | 1/1 | [README](cyberpunk/E5-analyse-de-deck/README.md) |
+| E5 | un deck de Cyberpunk TCG s'analyse hors ligne : ses KPI, chacun fondé sur une règle du jeu, se calculent à l'import, se situent dans la ligne de base du corpus de decks et se lisent dans son constructeur. | 1/18 | [README](cyberpunk/E5-analyse-de-deck/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -79,6 +79,23 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 ### Cyberpunk — E5 : Analyse de deck
 
 - [x] [0.1](cyberpunk/E5-analyse-de-deck/0.1-ce-que-l-analyse-d-un-deck-cyberpunk-demande.md) — Ce que l'analyse d'un deck Cyberpunk demande · V0
+- [ ] [0.2](cyberpunk/E5-analyse-de-deck/0.2-ce-que-l-arbre-d-interaction-demande.md) — Ce que l'arbre d'interaction d'un deck Cyberpunk demande · V0
+- [ ] [1.1](cyberpunk/E5-analyse-de-deck/1.1-le-modele-de-jeu-de-l-analyse.md) — Le modèle de jeu de l'analyse · V1
+- [ ] [1.2](cyberpunk/E5-analyse-de-deck/1.2-cardcyberpunk-expose-son-sell-tag.md) — `CardCyberpunk` expose son Sell Tag · V1
+- [ ] [2.1](cyberpunk/E5-analyse-de-deck/2.1-cyberpunkdeckpopulation.md) — `CyberpunkDeckPopulation` · V2
+- [ ] [2.2](cyberpunk/E5-analyse-de-deck/2.2-cyberpunkturnmodel.md) — `CyberpunkTurnModel` · V2
+- [ ] [2.3](cyberpunk/E5-analyse-de-deck/2.3-cyberpunkdrawkpi.md) — `CyberpunkDrawKpi` · V2
+- [ ] [2.4](cyberpunk/E5-analyse-de-deck/2.4-cyberpunksellkpi.md) — `CyberpunkSellKpi` · V2
+- [ ] [2.5](cyberpunk/E5-analyse-de-deck/2.5-cyberpunkcostkpi.md) — `CyberpunkCostKpi` · V2
+- [ ] [2.6](cyberpunk/E5-analyse-de-deck/2.6-cyberpunklegendkpi-et-cyberpunkcompositionkpi.md) — `CyberpunkLegendKpi` et `CyberpunkCompositionKpi` · V2
+- [ ] [2.7](cyberpunk/E5-analyse-de-deck/2.7-les-kpi-qui-lisent-le-texte-compile.md) — Les KPI qui lisent le texte compilé · V2
+- [ ] [2.8](cyberpunk/E5-analyse-de-deck/2.8-cyberpunkgigkpi.md) — `CyberpunkGigKpi` · V2
+- [ ] [3.1](cyberpunk/E5-analyse-de-deck/3.1-cyberpunkdeckanalyse.md) — `CyberpunkDeckAnalyse` · V3
+- [ ] [4.1](cyberpunk/E5-analyse-de-deck/4.1-make-db-analyse-les-decks-cyberpunk.md) — `make db` analyse les decks Cyberpunk · V4
+- [ ] [4.2](cyberpunk/E5-analyse-de-deck/4.2-la-ligne-de-base-de-corpus-de-cyberpunk.md) — La ligne de base de corpus de Cyberpunk · V4
+- [ ] [4.3](cyberpunk/E5-analyse-de-deck/4.3-l-api-d-analyse-du-constructeur-cyberpunk.md) — L'API d'analyse du constructeur Cyberpunk · V4
+- [ ] [5.1](cyberpunk/E5-analyse-de-deck/5.1-le-tiroir-d-analyse-du-constructeur-cyberpunk.md) — Le tiroir d'analyse du constructeur Cyberpunk · V5
+- [ ] [5.2](cyberpunk/E5-analyse-de-deck/5.2-les-limites-et-la-verification-de-l-analyse.md) — Les limites et la vérification de l'analyse · V5
 
 ## ecrans
 

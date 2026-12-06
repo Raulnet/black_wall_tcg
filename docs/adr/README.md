@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**530 ADR.**
+**531 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -536,3 +536,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0591](0591-l-analyse-cyberpunk-publie-les-deux-sieges-cote-a-cote.md) | 2026-12-06 | acceptée | L'analyse Cyberpunk publie les deux sièges côte à côte |
 | [0592](0592-le-sideboard-est-hors-de-l-analyse-cyberpunk.md) | 2026-12-06 | acceptée | Le sideboard est hors de l'analyse Cyberpunk |
 | [0593](0593-le-premier-joueur-pioche-a-son-premier-tour.md) | 2026-12-06 | acceptée | Cyberpunk : le premier joueur pioche à son premier tour |
+| [0594](0594-cyberpunk-recoit-la-vue-avec-l-arbre-d-interaction-comme-riftbound.md) | 2026-12-06 | acceptée | Cyberpunk reçoit la vue avec l'arbre d'interaction, comme Riftbound |
