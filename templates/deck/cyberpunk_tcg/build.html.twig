@@ -33,6 +33,7 @@
           data-deck-writable="{{ deck.imported ? '0' : '1' }}"
           data-api-url="{{ path('api_cyberpunk_deck_show', { id: deck.id }) }}"
           data-card-url="{{ path('app_card_index') }}/__ID__"
+          data-card-preview-url="{{ path('app_card_preview', { id: 0 })|replace({ '/0/preview': '/__ID__/preview' }) }}"
           data-rules-url="{{ path('app_rule_index') }}/__RULE__?game={{ game.id }}">
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb">
@@ -213,6 +214,14 @@
         </div>
 
         {#
+            The card preview (cyberpunk E5/5.7, ADR 0607): the platform's modal, the one of the deck sheet and the other
+            builders, filled from `app_card_preview` by `card-modal.js`. A card name stays a real link to its page, so
+            Ctrl+click, a middle click or no JavaScript still land on it; outside the drawers, so that its Escape closes
+            the preview and nothing else.
+        #}
+        {{ include('card/_preview_modal.html.twig') }}
+
+        {#
             The templates the module clones: nothing the server sends is inserted as HTML (`dom.js`).
         #}
         <template data-template="entry">
@@ -320,5 +329,7 @@
 {% block javascripts %}
     {# The effect-group comfort of the filter bar, the same script as on `/cards` (cyberpunk E2/5.3). #}
     <script type="module" src="/js/card-filters-cyberpunk.js"></script>
+    {# Progressive enhancement: without it, a card link leads to its page. #}
+    <script src="/js/card-modal.js" defer></script>
     <script type="module" src="/js/deckbuilder-cyberpunk/index.js"></script>
 {% endblock %}

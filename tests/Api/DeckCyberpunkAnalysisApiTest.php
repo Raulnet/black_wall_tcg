@@ -237,6 +237,7 @@ final class DeckCyberpunkAnalysisApiTest extends WebTestCase
         foreach (array_keys($cited) as $source) {
             self::assertArrayHasKey($source, $cards, 'every card a payload cites is a card of the deck');
             self::assertMatchesRegularExpression('#^/cards/\d+$#', (string) $cards[$source]['path']);
+            self::assertSame($cards[$source]['path'].'/preview', $cards[$source]['preview']);
             self::assertNotSame('', $cards[$source]['name']);
         }
         foreach ($this->reference()->getDeckCards() as $line) {

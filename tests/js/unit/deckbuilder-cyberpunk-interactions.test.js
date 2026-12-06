@@ -20,6 +20,7 @@ import {
 import { layout, neighbourhood } from '../../../public/js/deckbuilder-cyberpunk/interactionslayout.js';
 import { asideView, listView } from '../../../public/js/deckbuilder-cyberpunk/interactionslist.js';
 import { shortLabel } from '../../../public/js/deckbuilder-cyberpunk/interactionssvg.js';
+import { installPreviewEscape, markPreview, previewOpen } from '../../../public/js/deckbuilder-cyberpunk/preview.js';
 
 const key = (id, family, providers, demanders, extra = {}) => ({
     id: `key:${id}`, kind: 'key', key: id, family, label: id, rival: false, unfed: false,
@@ -27,7 +28,7 @@ const key = (id, family, providers, demanders, extra = {}) => ({
     rules: [], ...extra,
 });
 const card = (n) => ({ id: `card:c${n}`, kind: 'card', card_id: `c${n}`, name: `Card ${n}`, copies: 2, type: 'Unit',
-    path: `/cards/${n}` });
+    path: `/cards/${n}`, preview: `/cards/${n}/preview` });
 const provides = (from, to, origins = ['text']) => ({ from, to: `key:${to}`, role: 'provides', origins, sides: [],
     forms: [] });
 const demands = (from, to) => ({ from: `key:${from}`, to, role: 'demands', origins: [], sides: ['own'], forms: [] });
@@ -140,7 +141,8 @@ test('the list keeps every card of every key, unfolded, with the served counts a
     const list = listView(graph(8));
     assert.deepEqual(list.map((entry) => entry.id), graph(8).keys.map((entry) => entry.id));
     assert.equal(list[0].providers.length, 8);
-    assert.deepEqual(list[0].providers[0], { id: 'card:c1', kind: 'card', name: 'Card 1', path: '/cards/1', copies: 2 });
+    assert.deepEqual(list[0].providers[0], { id: 'card:c1', kind: 'card', name: 'Card 1', path: '/cards/1',
+        preview: '/cards/1/preview', copies: 2 });
     assert.equal(list[0].counts, 'provided by 8 cards (16 copies) · demanded by 1 card (3 copies)');
     assert.deepEqual(list[1].providers.map((entry) => entry.name), ['Card 1', 'Card 9', 'rule 8.6.5']);
     assert.equal(list[1].providers[2].path, '/rules/8.6.5?game=2');
@@ -171,3 +173,68 @@ test('the tab is one registry entry, in the bar without an analysis; the graph i
         assert.equal(calls[0].init.method, 'GET');
         assert.equal(calls[0].init.headers['Idempotency-Key'], undefined);
     });
+
+test('a card carries the preview the server names, a rule none; a card without one stays a plain link (5.7)', () => {
+    const model = foldGraph(graph(4), new Set([GIG_GROUP]));
+    const node = (id) => model.nodes.find((entry) => entry.id === id);
+    assert.equal(node('card:c10').preview, '/cards/10/preview');
+    assert.equal(node('rule:8.6.5').preview, undefined);
+    const served = graph(4);
+    served.cards[9] = { ...served.cards[9], preview: null };
+    assert.equal(foldGraph(served, new Set()).nodes.find((entry) => entry.id === 'card:c10').preview, null);
+    assert.equal(listView(graph(8))[0].demanders[0].preview, '/cards/10/preview');
+
+    const link = { dataset: {} };
+    assert.equal(markPreview(link, '/cards/10/preview', 'Card 10'), link);
+    assert.deepEqual(link.dataset, { cardPreview: '/cards/10/preview', cardName: 'Card 10' });
+    const plain = { dataset: {} };
+    markPreview(plain, null, 'Card 10');
+    assert.deepEqual(plain.dataset, {}, 'no preview served: the link stays a link');
+});
+
+test('the preview is open only when the platform modal says so: its Escape comes first (5.7)', () => {
+    const saved = globalThis.rbCardPreview;
+    try {
+        delete globalThis.rbCardPreview;
+        assert.equal(previewOpen(), false, 'no modal on the page');
+        globalThis.rbCardPreview = { isOpen: () => true };
+        assert.equal(previewOpen(), true);
+        globalThis.rbCardPreview = { isOpen: () => false };
+        assert.equal(previewOpen(), false);
+    } finally {
+        globalThis.rbCardPreview = saved;
+    }
+});
+
+test('Escape closes an open preview and stops there; closed, it lets the key go on (5.7)', () => {
+    const saved = globalThis.rbCardPreview;
+    const listeners = [];
+    const target = { addEventListener: (type, listener, capture) => listeners.push({ type, listener, capture }) };
+    installPreviewEscape(target);
+    assert.equal(listeners.length, 1);
+    assert.equal(listeners[0].type, 'keydown');
+    assert.equal(listeners[0].capture, true, 'the capture phase, before the graph and the drawer');
+    const press = (key) => {
+        const event = { key, stopped: false, prevented: false };
+        event.preventDefault = () => { event.prevented = true; };
+        event.stopImmediatePropagation = () => { event.stopped = true; };
+        listeners[0].listener(event);
+
+        return event;
+    };
+    try {
+        let open = true;
+        let closed = 0;
+        globalThis.rbCardPreview = { isOpen: () => open, close: () => { closed += 1; open = false; } };
+        const first = press('Escape');
+        assert.equal(closed, 1);
+        assert.ok(first.stopped && first.prevented);
+        const second = press('Escape');
+        assert.equal(closed, 1, 'closed: the next Escape is the screen\'s');
+        assert.ok(!second.stopped);
+        open = true;
+        assert.ok(!press('Enter').stopped);
+    } finally {
+        globalThis.rbCardPreview = saved;
+    }
+});

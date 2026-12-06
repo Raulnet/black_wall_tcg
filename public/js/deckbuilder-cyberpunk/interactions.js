@@ -6,9 +6,11 @@
  *   like the analysis, there is no button. A `422 INTERACTIONS_REFUSED` is the server's words and rule.
  * - **Draw**: the fold of `interactionsfold.js`, the places of `interactionslayout.js`, the SVG of `interactionssvg.js`;
  *   under it the legend, the list without a drawing, then the demands kept outside the drawing, in clear.
- * - **Gestures** (those of the Riftbound graph view): a click on a card or a rule opens its page; a click on a group
- *   unfolds or folds it; a right-click isolates the paths through a node; Escape or a click on the background goes
- *   back. While isolated, Escape is taken before the drawer's own (Bootstrap closes the offcanvas on it).
+ * - **Gestures** (those of the Riftbound graph view): a click on a card opens its preview (cyberpunk E5/5.7,
+ *   `preview.js`; Ctrl+click or a middle click its page), a click on a rule its page; a click on a group unfolds or
+ *   folds it; a right-click isolates the paths through a node; Escape or a click on the background goes back. While
+ *   isolated, Escape is taken before the drawer's own (Bootstrap closes the offcanvas on it) — unless the preview is
+ *   open: the first Escape closes the preview, the next one goes back.
  *
  * It renders and it sends: no edge, no count is decided here.
  */
@@ -18,6 +20,7 @@ import { foldGraph } from './interactionsfold.js';
 import { GEOMETRY, layout, neighbourhood } from './interactionslayout.js';
 import { asideView, KEY_MARKS, listView } from './interactionslist.js';
 import { drawGraph, swatch } from './interactionssvg.js';
+import { markPreview, previewOpen } from './preview.js';
 
 const now = () => (globalThis.performance ? globalThis.performance.now() : Date.now());
 
@@ -32,8 +35,8 @@ export const LEGEND = Object.freeze([
     { edge: 'demands', label: '→ demanded by' },
 ]);
 
-export const GESTURES = 'Click a card or a rule: its page · click a group: unfold or fold · right-click a node: '
-    + 'isolate its paths · Escape or a click on the background: back.';
+export const GESTURES = 'Click a card: its preview · click a rule: its page · click a group: unfold or fold · '
+    + 'right-click a node: isolate its paths · Escape or a click on the background: back.';
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -67,6 +70,9 @@ function link(entry) {
     }
     const anchor = el('a', null, entry.name);
     anchor.href = entry.path;
+    if (entry.kind === 'card') {
+        markPreview(anchor, entry.preview, entry.name);
+    }
     if (entry.title) {
         anchor.title = entry.title;
     }
@@ -249,7 +255,7 @@ export function mountInteractions(panel, { api }) {
         }
     });
     globalThis.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && screen.isolated && !panel.hidden) {
+        if (event.key === 'Escape' && screen.isolated && !panel.hidden && !previewOpen()) {
             event.preventDefault();
             event.stopPropagation();
             isolate(null);

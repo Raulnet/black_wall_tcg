@@ -95,6 +95,17 @@ final class DeckCyberpunkBuildPageTest extends WebTestCase
         }
     }
 
+    /** The card preview (cyberpunk E5/5.7): the platform's modal and script, outside the drawers, the route named. */
+    public function test_the_card_preview_is_the_platform_modal(): void
+    {
+        $screen = $this->page(sprintf('/decks/%d/build', $this->persistDeck(true)));
+
+        self::assertSame('/cards/__ID__/preview', $screen->filter('#cp-deckbuilder')->attr('data-card-preview-url'));
+        self::assertCount(1, $screen->filter('#card-preview-modal [data-card-preview-body]'));
+        self::assertCount(0, $screen->filter('.offcanvas #card-preview-modal'), 'Its Escape closes it, not a drawer.');
+        self::assertCount(1, $screen->filter('script[src="/js/card-modal.js"]'));
+    }
+
     /** The filter bar of `/cards`, in its builder form: multiple selectors, no « Printings », a reset of the form. */
     public function test_the_filter_bar_is_the_catalogue_one_in_its_builder_form(): void
     {

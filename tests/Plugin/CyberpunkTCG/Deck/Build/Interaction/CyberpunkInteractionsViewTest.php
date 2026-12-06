@@ -58,6 +58,7 @@ final class CyberpunkInteractionsViewTest extends TestCase
             self::assertArrayHasKey('color', $card);
             self::assertNull($card['image']);
             self::assertNull($card['path']);
+            self::assertNull($card['preview']);
             $demands = array_values(array_filter($edges, static fn (array $e): bool => $e['to'] === $card['id']));
             $provides = array_values(array_filter($edges, static fn (array $e): bool => $e['from'] === $card['id']));
             self::assertSame(

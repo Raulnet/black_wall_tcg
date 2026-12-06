@@ -60,6 +60,7 @@ final class CyberpunkBuildInteractionsTest extends KernelTestCase
             self::assertSame($node['card_id'], $printing->getSourceCardId());
             self::assertSame($printing->getImgUrl(), $node['image']);
             self::assertSame('/cards/'.$printing->getId(), $node['path']);
+            self::assertSame('/cards/'.$printing->getId().'/preview', $node['preview']);
         }
         foreach ($view['rules'] as $rule) {
             self::assertSame(sprintf('/rules/%s?game=%d', $rule['rule'], $this->game->getId()), $rule['path']);

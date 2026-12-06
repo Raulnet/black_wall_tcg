@@ -92,6 +92,7 @@ final class DeckCyberpunkInteractionsApiTest extends WebTestCase
         self::assertSame('main', $cards['Riot Shield']['section']);
         self::assertContains(['key' => 'rival:keyword:go_solo', 'sides' => ['rival']], $cards['Riot Shield']['demands']);
         self::assertStringStartsWith('/cards/', (string) $cards['Riot Shield']['path']);
+        self::assertSame($cards['Riot Shield']['path'].'/preview', $cards['Riot Shield']['preview']);
         self::assertSame(
             \count($data['keys']) + \count($data['cards']) + \count($data['rules']),
             $data['counts']['nodes'],

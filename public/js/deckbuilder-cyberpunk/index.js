@@ -9,6 +9,9 @@
  *
  * Imported from the default builder: `dom.js`, `toast.js` and `confirm.js`, which name no game (ADR 0064). « Import a
  * list » (cyberpunk E4/5.3) is `importer.js`, handed the way to adopt the state an applied list answers with.
+ *
+ * A catalogue tile and a deck line's name open the card preview (cyberpunk E5/5.7, `preview.js`); adding or removing
+ * a copy stays on their buttons.
  */
 
 import { clear, cloneTemplate, debounce } from '../deckbuilder/dom.js';
@@ -21,6 +24,7 @@ import {
 } from './view.js';
 import { startImport } from './importer.js';
 import { installAnalysis } from './analysis.js';
+import { installPreviewEscape, markPreview } from './preview.js';
 
 const root = document.getElementById('cp-deckbuilder');
 
@@ -29,6 +33,7 @@ if (root) {
     const writable = root.dataset.deckWritable === '1';
     const rulesPattern = root.dataset.rulesUrl;
     const cardHref = (id) => root.dataset.cardUrl.replace('__ID__', String(id));
+    const previewHref = (id) => root.dataset.cardPreviewUrl.replace('__ID__', String(id));
     const form = root.querySelector('form#card-filters');
     const screen = { state: null, page: null, pageNumber: 1, analysis: null };
 
@@ -73,6 +78,7 @@ if (root) {
         const name = node.querySelector('[data-line-name]');
         name.textContent = view.name;
         name.href = cardHref(view.cardId);
+        markPreview(name, previewHref(view.cardId), view.name);
         node.querySelector('[data-line-meta]').textContent = view.meta;
         node.querySelector('[data-line-failing]').hidden = !view.failing;
         if (view.failing) {
@@ -144,6 +150,7 @@ if (root) {
         const link = node.querySelector('[data-entry-link]');
         link.href = cardHref(view.id);
         link.title = view.name;
+        markPreview(link, previewHref(view.id), view.name);
         const image = node.querySelector('img');
         if (view.image) {
             image.src = view.image;
@@ -314,6 +321,8 @@ if (root) {
         bindRename();
         bindClear();
         bindCatalogue();
+        // Before the drawer and its graph: Escape closes the card preview first (cyberpunk E5/5.7).
+        installPreviewEscape();
         // The analysis drawer (cyberpunk E5/5.1): a `409` on its run reloads the deck the builder shows.
         screen.analysis = installAnalysis(root, {
             api, rulesPattern, reloadState: async () => render(await api.state()),

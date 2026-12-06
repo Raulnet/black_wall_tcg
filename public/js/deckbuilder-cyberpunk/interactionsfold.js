@@ -100,8 +100,8 @@ function nodesOf(graph, groups, linked) {
     const keys = (graph.keys || []).map((key) => ({ id: key.id, kind: 'key', label: key.label, family: key.family,
         rival: Boolean(key.rival), unfed: Boolean(key.unfed), title: keyTitle(key) }));
     const cards = (graph.cards || []).filter((card) => linked.has(card.id)).map((card) => ({ id: card.id, kind: 'card',
-        label: card.name, path: card.path || null, title: `${card.name} ×${card.copies}${card.type ? ` · ${card.type}` : ''}`,
-        copies: card.copies }));
+        label: card.name, path: card.path || null, preview: card.preview || null,
+        title: `${card.name} ×${card.copies}${card.type ? ` · ${card.type}` : ''}`, copies: card.copies }));
     const rules = (graph.rules || []).map((rule) => ({ id: rule.id, kind: 'rule', label: rule.rule, path: rule.path,
         title: `rule ${rule.rule} — ${rule.label}` }));
     const groupNodes = groups.map((group) => ({ id: group.id, kind: 'group', label: group.label,

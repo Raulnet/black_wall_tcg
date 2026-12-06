@@ -6,8 +6,11 @@
  * `interactionslayout.js`, the shapes and colours from `deck-build-cp.css` (theme tokens only). A node's kind is told
  * by its SHAPE and its colour — card a rectangle, key a pill, rule an octagon, group a doubled rectangle; a key
  * against the opponent (ADR 0601) has its own colour, an unfed key a dashed outline and a « ∅ » — never by colour
- * alone. Everything served is written by `textContent`.
+ * alone. Everything served is written by `textContent`. A card is a link to its page that opens its preview on a
+ * plain click (cyberpunk E5/5.7, `preview.js`); a rule stays a link to its page.
  */
+
+import { markPreview } from './preview.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const LABEL_LENGTH = { card: 30, key: 32, rule: 12, group: 24 };
@@ -85,6 +88,9 @@ function drawNode(node, place, height) {
         const link = svg('a', { href: node.path, target: '_blank', rel: 'noopener' });
         link.append(group);
         link.dataset.nodeLink = node.id;
+        if (node.kind === 'card') {
+            markPreview(link, node.preview, node.label);
+        }
 
         return link;
     }

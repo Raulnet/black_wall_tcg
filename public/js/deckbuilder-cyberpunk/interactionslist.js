@@ -23,7 +23,7 @@ const UNREAD_REASONS = Object.freeze({
 export function listView(graph) {
     const names = new Map();
     (graph.cards || []).forEach((card) => names.set(card.id, { kind: 'card', name: card.name, path: card.path || null,
-        copies: card.copies }));
+        preview: card.preview || null, copies: card.copies }));
     (graph.rules || []).forEach((rule) => names.set(rule.id, { kind: 'rule', name: `rule ${rule.rule}`,
         path: rule.path || null, title: rule.label }));
     const entry = (id) => ({ id, ...(names.get(id) || { kind: 'unknown', name: id, path: null }) });

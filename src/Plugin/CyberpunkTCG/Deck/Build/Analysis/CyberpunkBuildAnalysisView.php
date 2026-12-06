@@ -72,9 +72,10 @@ final readonly class CyberpunkBuildAnalysisView
     }
 
     /**
-     * Each card of the deck by its source id: its name and the page of its default printing.
+     * Each card of the deck by its source id: its name, the page of its default printing and the preview fragment
+     * `card-modal.js` opens in the builder (cyberpunk E5/5.7).
      *
-     * @return array<string, array{name: string, path: string|null}>
+     * @return array<string, array{name: string, path: string|null, preview: string|null}>
      */
     private function cards(Deck $deck): array
     {
@@ -84,6 +85,7 @@ final readonly class CyberpunkBuildAnalysisView
             $cards[$source] = [
                 'name' => (string) $printing->getName(),
                 'path' => null === $id ? null : $this->urls->generate('app_card_show', ['id' => $id]),
+                'preview' => null === $id ? null : $this->urls->generate('app_card_preview', ['id' => $id]),
             ];
         }
         ksort($cards);

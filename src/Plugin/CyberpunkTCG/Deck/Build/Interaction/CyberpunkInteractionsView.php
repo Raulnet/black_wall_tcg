@@ -20,8 +20,9 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * family, `rival`, `unfed` and the cards and copies on each side; its edges with their role, sides and origins; its
  * counts) and resolves at the server what a screen cannot know:
  *
- * - each **card** node gets its color, the id, image and page of its default printing ({@see CyberpunkDefaultPrintings},
- *   as the builder serves them) and its demands and provisions summed up key by key, read from the graph's edges;
+ * - each **card** node gets its color, the id, image, page and preview fragment of its default printing
+ *   ({@see CyberpunkDefaultPrintings}, as the builder serves them; the preview is what `card-modal.js` opens, 5.7)
+ *   and its demands and provisions summed up key by key, read from the graph's edges;
  * - each **rule** node gets the link to its entry in `/rules`, as the checklist of legality does;
  * - each entry of `self_contained` and `unread` gets the card's name.
  *
@@ -89,6 +90,7 @@ final readonly class CyberpunkInteractionsView
             'printing_id' => $id,
             'image' => $printing?->getImgUrl(),
             'path' => null === $id ? null : $this->urls->generate('app_card_show', ['id' => $id]),
+            'preview' => null === $id ? null : $this->urls->generate('app_card_preview', ['id' => $id]),
             'demands' => $summary[$node->id()]['demands'] ?? [],
             'provides' => $summary[$node->id()]['provides'] ?? [],
         ];

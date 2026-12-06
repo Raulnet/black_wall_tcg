@@ -1,8 +1,11 @@
 /*
  * The analysis drawer's blocks drawn as DOM (cyberpunk E5/5.1). Everything the server sent is written by
  * `textContent`, never by `innerHTML` (`deckbuilder/dom.js`). A value is the served value; its rank over its
- * denominator sits beside it, the corpus range in its title — no colour says good or bad.
+ * denominator sits beside it, the corpus range in its title — no colour says good or bad. A card's name links to its
+ * page and opens its preview on a plain click (cyberpunk E5/5.7, `preview.js`).
  */
+
+import { markPreview } from './preview.js';
 
 const MARKS = Object.freeze({ pass: '✓', fail: '✕', open: '!' });
 
@@ -71,6 +74,7 @@ function cardName(cardId, name, ctx) {
     const link = el('a', null, name || entry.name);
     link.href = entry.path;
     link.dataset.cardLink = cardId;
+    markPreview(link, entry.preview, entry.name);
 
     return link;
 }
