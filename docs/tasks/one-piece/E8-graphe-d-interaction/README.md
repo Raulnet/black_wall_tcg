@@ -14,28 +14,37 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 > les decks de référence de One Piece ont chacun leur graphe d'interaction, lisible à l'écran.
 
-*Écrit par Fable ; l'écran qui le porte se tranche après le relevé de la 0.1.*
+*Écrit par Fable ; l'écran est le tiroir d'analyse du constructeur One Piece (ADR 0608).*
 
 ## Tasks
 
 | Task | Titre | Vague |
 |---|---|---|
 | [0.1](0.1-ce-que-le-graphe-d-interaction-d-un-deck-one-piece-demande.md) | Ce que le graphe d'interaction d'un deck One Piece demande | V0 |
+| [1.1](1.1-le-vocabulaire-des-clefs-d-interaction-one-piece.md) | Le vocabulaire des clefs d'interaction One Piece | V1 |
+| [2.1](2.1-onepieceinteractionindex.md) | `OnePieceInteractionIndex` | V2 |
+| [2.2](2.2-onepiece-interactions-report.md) | `onepiece:interactions:report` | V2 |
+| [2.3](2.3-onepiecedeckinteractions.md) | `OnePieceDeckInteractions` | V2 |
+| [3.1](3.1-le-service-du-graphe-d-interaction-one-piece.md) | Le service du graphe d'interaction One Piece | V3 |
+| [4.1](4.1-l-api-du-graphe-d-interaction-one-piece.md) | L'API du graphe d'interaction One Piece | V4 |
+| [5.1](5.1-les-onglets-du-tiroir-d-analyse-one-piece.md) | Les onglets du tiroir d'analyse du constructeur One Piece | V5 |
+| [5.2](5.2-l-onglet-interactions-du-tiroir-one-piece.md) | L'onglet « Interactions » du tiroir One Piece | V5 |
+| [5.3](5.3-les-limites-et-la-verification-du-graphe-one-piece.md) | Les limites et la vérification du graphe d'interaction One Piece | V5 |
 
-**Ordre de lancement** : 0.1 ; les fiches de code s'écrivent après les réponses de Raulnet à son relevé.
+**Ordre de lancement** : 0.1 ; puis 1.1 ‖ 5.1 ; puis 2.1 ; puis 2.2 ‖ 2.3 ; puis 3.1 ‖ 5.3 ; puis 4.1 ; puis 5.2.
 
 ## Vagues
 
 - **V0** questions ouvertes et décisions — 0.1
-- **V1** contrats — rien de cadré
-- **V2** logique — rien de cadré
-- **V3** métier — rien de cadré
-- **V4** exposants — rien de cadré
-- **V5** consommateurs — rien de cadré
+- **V1** contrats — 1.1
+- **V2** logique — 2.1, 2.2, 2.3
+- **V3** métier — 3.1
+- **V4** exposants — 4.1
+- **V5** consommateurs — 5.1, 5.2, 5.3
 
 ## ⚖️ à trancher au cadrage de l'étape
 
-Les questions sortent du relevé de la 0.1 et se posent à Raulnet une par une.
+Tranchées le 2026-12-06, les douze questions du relevé de la 0.1 (ADR 0608 à 0619) : le graphe dans le constructeur One Piece à côté de son analyse, servi par une route du plugin ; la règle, les caractéristiques imprimées et le Leader fournissent ; une clef par description complète ; les conditions de Leader au graphe ; une carte qui se nourrit elle-même reliée à la règle ; une famille « contre l'adversaire » ; une marque sur une description sans côté ; le graphe calculé à chaque ouverture ; un index par clef à côté de `effect_chains` ; retirer sa propre Vie fournit la clef « Vie basse ». Restent à confirmer sur l'écran : le dessin en SVG et le seuil de repli.
 
 ## Hors périmètre
 
