@@ -16,6 +16,7 @@ rien n'y est repris d'un autre plugin
 |---|---|
 | [`corpus-baseline.md`](corpus-baseline.md) | la ligne de base du corpus de decks : ce qu'elle distribue, ce qu'elle ne sait pas distribuer, le bruit nommé |
 | [`game-model.md`](game-model.md) | le modèle de jeu : population, RAM, sièges, mise en place, main de départ et mulligan, pioche, horizon, €$ et sa table par tour, appel, de-ramp, Lag, Gigs et Street Cred, vol, victoire et défaite, ce qui se lit du texte compilé |
+| [`interactions.md`](interactions.md) | le graphe d'interaction d'un deck : le vocabulaire fermé des clefs, leurs familles, les règles qui fournissent, ce que le graphe compte |
 | [`limits.md`](limits.md) | ce que l'analyse ne voit pas : une limite par ancre, sa cause et les KPI qu'elle borne |
 | [`verification.md`](verification.md) | comment chaque KPI se vérifie : sa valeur de contrôle, le test qui tient sa propriété, ce que rien ne tient |
 

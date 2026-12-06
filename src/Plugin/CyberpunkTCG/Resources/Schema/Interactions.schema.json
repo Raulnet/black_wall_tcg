@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cyberpunk/interactions.schema.json",
+  "title": "Cyberpunk TCG — le vocabulaire fermé des clefs d'interaction",
+  "description": "Les clefs du graphe d'interaction d'un deck (cyberpunk E5/1.3) : une carte DEMANDE une clef (un déclencheur, une condition, une cible, un compte) et une carte, une caractéristique imprimée ou une règle la FOURNIT ; le graphe ne relie jamais deux cartes directement. Une entrée par clef, ou par famille de clefs paramétrée (`tag:ARASAKA`, `color:blue`) dont les valeurs viennent d'un vocabulaire fermé nommé. Chaque entrée dit ce qui la demande et ce qui la fournit dans le CardAst, la règle qui la définit et une carte témoin par côté ; une règle qui nourrit une clef y est un fournisseur avec son numéro (ADR 0597).",
+  "$comment": "Version 1.0 (cyberpunk E5/1.3) : les formes du relevé 0.2 (`#mesures-formes`), découpées par les ADR 0597 à 0601.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "title", "source", "decisions", "families", "keys"],
+  "properties": {
+    "version": {"description": "La version de CE schéma que le fichier porte.", "const": "1.0"},
+    "title": {"description": "Ce que le fichier range, en une phrase.", "type": "string", "minLength": 1},
+    "source": {
+      "description": "Le règlement et le corpus contre lesquels chaque entrée se lit.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document", "revision", "corpus"],
+      "properties": {
+        "document": {"description": "Le fichier du règlement sous `document/`.", "type": "string", "minLength": 1},
+        "revision": {"description": "La révision que l'en-tête du document déclare.", "type": "string", "minLength": 1},
+        "corpus": {"description": "Le corpus suivi dont le texte anglais est compilé.", "type": "string", "minLength": 1}
+      }
+    },
+    "decisions": {"description": "Les ADR qui fondent le vocabulaire.", "type": "array", "items": {"$ref": "#/$defs/Adr"}},
+    "families": {
+      "description": "Les familles de clefs, dans l'ordre où le graphe les range.",
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/Family"}
+    },
+    "keys": {"description": "Les clefs, rangées par famille.", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Key"}}
+  },
+  "$defs": {
+    "Adr": {"type": "string", "pattern": "^[0-9]{4}$"},
+    "Slug": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+    "RuleNumber": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+)+$"},
+    "Identifier": {"type": "string", "pattern": "^[a-z]+(_[a-z]+)*$"},
+    "Family": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "rival", "decisions"],
+      "properties": {
+        "id": {"$ref": "#/$defs/Identifier"},
+        "label": {"description": "Le nom de la famille à l'écran, en anglais.", "type": "string", "minLength": 1},
+        "rival": {"description": "Vrai pour la famille « contre l'adversaire » : ses clefs n'ont aucun fournisseur (ADR 0601).", "type": "boolean"},
+        "decisions": {"type": "array", "items": {"$ref": "#/$defs/Adr"}}
+      }
+    },
+    "Key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "family", "label", "rule", "defined", "demand", "providers", "decisions"],
+      "properties": {
+        "id": {
+          "description": "L'identifiant de la clef ; pour une entrée paramétrée, le préfixe auquel la valeur s'ajoute après un deux-points.",
+          "type": "string",
+          "pattern": "^[a-z]+(_[a-z]+)*(:[a-z]+(_[a-z]+)*)*$"
+        },
+        "family": {"description": "L'identifiant d'une famille de `families`.", "$ref": "#/$defs/Identifier"},
+        "label": {"description": "Le nom de la clef à l'écran, en anglais ; `{value}` y est remplacé par la valeur d'une entrée paramétrée.", "type": "string", "minLength": 1},
+        "parameter": {
+          "description": "Le vocabulaire fermé dont une entrée paramétrée tire ses valeurs : `tag` (les classifications imprimées du corpus, en capitales, 3.13.1.2), `color` (les couleurs de `targets.json`), `keyword` (les mots-clefs d'effet de `keywords.json`).",
+          "enum": ["tag", "color", "keyword"]
+        },
+        "rule": {"description": "La règle ou le sous-titre numéroté qui définit ce que la clef lit ; null quand le règlement ne le définit pas.", "anyOf": [{"$ref": "#/$defs/RuleNumber"}, {"type": "null"}]},
+        "defined": {"description": "Vrai si et seulement si `rule` n'est pas null.", "type": "boolean"},
+        "demand": {"$ref": "#/$defs/Demand"},
+        "providers": {
+          "description": "Ce qui fournit la clef : un texte, une caractéristique imprimée, une règle. Vide pour la famille « contre l'adversaire ».",
+          "type": "array",
+          "items": {"$ref": "#/$defs/Provider"}
+        },
+        "decisions": {"type": "array", "items": {"$ref": "#/$defs/Adr"}}
+      }
+    },
+    "Demand": {
+      "description": "Ce qui demande la clef dans le CardAst, et une carte du corpus qui la demande.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reads", "card"],
+      "properties": {
+        "reads": {"description": "Les nœuds du CardAst qui portent la demande.", "type": "string", "minLength": 1},
+        "verbs": {"description": "Les verbes de `verbs.json` que la demande lit, quand elle lit un événement ou une instruction.", "type": "array", "items": {"$ref": "#/$defs/Identifier"}},
+        "card": {"description": "La carte témoin, son slug.", "$ref": "#/$defs/Slug"}
+      }
+    },
+    "Provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["by", "reads"],
+      "properties": {
+        "by": {"description": "`text` : une instruction ou une ligne du CardAst ; `characteristic` : une caractéristique imprimée (ADR 0598) ; `rule` : le règlement (ADR 0597, ADR 0600).", "enum": ["text", "characteristic", "rule"]},
+        "reads": {"description": "Ce que le fournisseur porte.", "type": "string", "minLength": 1},
+        "verbs": {"description": "Les verbes de `verbs.json` qu'un fournisseur par le texte lit.", "type": "array", "items": {"$ref": "#/$defs/Identifier"}},
+        "card": {"description": "La carte témoin d'un fournisseur par le texte ou par une caractéristique.", "$ref": "#/$defs/Slug"},
+        "rule": {"description": "Le numéro d'une règle qui fournit.", "$ref": "#/$defs/RuleNumber"},
+        "feeds": {"description": "Pour une règle : `every`, elle nourrit toute demande de la clef ; `self`, seulement une demande sur soi (ADR 0600).", "enum": ["every", "self"]},
+        "value": {"description": "Pour une règle d'une entrée paramétrée : la seule valeur dont elle nourrit la clef.", "type": "string", "minLength": 1},
+        "label": {"description": "Pour une règle : son nom à l'écran, en anglais.", "type": "string", "minLength": 1}
+      }
+    }
+  }
+}

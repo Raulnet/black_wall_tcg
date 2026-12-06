@@ -1,0 +1,357 @@
+{
+  "version": "1.0",
+  "title": "Les clefs du graphe d'interaction d'un deck : ce qu'une carte demande, et ce qu'une carte, une caractéristique imprimée ou une règle fournit",
+  "source": {
+    "document": "RULE_Cyberpunk_TCG_EN_2026.md",
+    "revision": "NOV 17, 2026",
+    "corpus": "Cards/cards.json"
+  },
+  "decisions": ["0584", "0592", "0596", "0597", "0598", "0599", "0600", "0601"],
+  "families": [
+    {"id": "keyword", "label": "Keywords", "rival": false, "decisions": []},
+    {"id": "characteristic", "label": "Printed characteristics", "rival": false, "decisions": ["0598"]},
+    {"id": "gig", "label": "Gig value", "rival": false, "decisions": ["0599"]},
+    {"id": "steal", "label": "Steal", "rival": false, "decisions": ["0597", "0600"]},
+    {"id": "call", "label": "Legend call", "rival": false, "decisions": ["0597"]},
+    {"id": "defeat", "label": "Defeat", "rival": false, "decisions": ["0597"]},
+    {"id": "trash", "label": "Trash", "rival": false, "decisions": ["0597"]},
+    {"id": "discard", "label": "Discard", "rival": false, "decisions": ["0600"]},
+    {"id": "rival", "label": "Against the rival", "rival": true, "decisions": ["0601"]}
+  ],
+  "keys": [
+    {
+      "id": "keyword",
+      "family": "keyword",
+      "label": "{value}",
+      "parameter": "keyword",
+      "rule": "11.26",
+      "defined": true,
+      "demand": {
+        "reads": "un mot-clef d'effet lu, jamais donné : l'événement `use` d'un mot-clef (« When a friendly Unit uses {Blocker} »), la condition `has`, l'instruction `use` (« may use {Go Solo} »), un filtre `keyword` d'une cible",
+        "verbs": ["use"],
+        "card": "goro-takemura-vengeful-bodyguard"
+      },
+      "providers": [
+        {"by": "text", "reads": "une ligne `keyword` qui imprime le mot-clef en tête, ou une instruction `give` / `have` qui le donne", "verbs": ["give", "have"], "card": "corpo-security"},
+        {"by": "rule", "reads": "un {Blocker} s'active comme réaction à l'attaque d'un Rival : nourrit « When this Unit uses {Blocker} »", "rule": "11.28.2", "feeds": "self", "value": "blocker", "label": "Blocker is activated"}
+      ],
+      "decisions": ["0600"]
+    },
+    {
+      "id": "tag",
+      "family": "characteristic",
+      "label": "{value}",
+      "parameter": "tag",
+      "rule": "3.13.1.1",
+      "defined": true,
+      "demand": {
+        "reads": "un nœud qui porte `tags` (un acteur, une cible, un compte, le sujet ou l'objet d'une condition `is`) ; les types qu'il nomme bornent les fournisseurs",
+        "card": "judy-a-lvarez-braindance-maestro"
+      },
+      "providers": [
+        {"by": "characteristic", "reads": "une classification imprimée de la carte, en capitales ; un Gear ne la donne pas à la carte qu'il équipe (FAQ Q32)", "card": "6th-street-recruits"}
+      ],
+      "decisions": ["0598"]
+    },
+    {
+      "id": "color",
+      "family": "characteristic",
+      "label": "{value} card",
+      "parameter": "color",
+      "rule": "3.20",
+      "defined": true,
+      "demand": {
+        "reads": "un nœud qui porte `colors` (« play a Blue Unit or Blue Gear ») ; les types qu'il nomme bornent les fournisseurs",
+        "card": "jackie-welles-pour-one-out-for-me"
+      },
+      "providers": [
+        {"by": "characteristic", "reads": "la couleur imprimée de la carte", "card": "chrome-reverie"}
+      ],
+      "decisions": ["0598"]
+    },
+    {
+      "id": "type:gear_equipped",
+      "family": "characteristic",
+      "label": "Equipped Gear",
+      "rule": "11.9.2",
+      "defined": true,
+      "demand": {
+        "reads": "un nœud qui porte l'état `equipped` (« a friendly equipped Unit », « 5 or more friendly Units are equipped »)",
+        "card": "river-ward-detective-on-the-hunt"
+      },
+      "providers": [
+        {"by": "characteristic", "reads": "le type Gear : un Gear joué s'équipe (4.10)", "card": "mandibular-upgrade"}
+      ],
+      "decisions": ["0598"]
+    },
+    {
+      "id": "type:program_played",
+      "family": "characteristic",
+      "label": "Program played",
+      "rule": "11.7",
+      "defined": true,
+      "demand": {
+        "reads": "un événement `play` dont la cible est un Program (« When you play a BRAINDANCE Program », « unless you played a Program this turn »)",
+        "verbs": ["play"],
+        "card": "jacked-in-voodoo-boy"
+      },
+      "providers": [
+        {"by": "characteristic", "reads": "le type Program", "card": "take-control"}
+      ],
+      "decisions": ["0598"]
+    },
+    {
+      "id": "type:unit_played",
+      "family": "characteristic",
+      "label": "Unit played",
+      "rule": "11.7",
+      "defined": true,
+      "demand": {
+        "reads": "un événement `play` dont la cible est une Unit",
+        "verbs": ["play"],
+        "card": "jackie-welles-pour-one-out-for-me"
+      },
+      "providers": [
+        {"by": "characteristic", "reads": "le type Unit", "card": "6th-street-recruits"}
+      ],
+      "decisions": ["0598"]
+    },
+    {
+      "id": "type:gear_played",
+      "family": "characteristic",
+      "label": "Gear played",
+      "rule": "11.7",
+      "defined": true,
+      "demand": {
+        "reads": "un événement `play` dont la cible est un Gear",
+        "verbs": ["play"],
+        "card": "jackie-welles-pour-one-out-for-me"
+      },
+      "providers": [
+        {"by": "characteristic", "reads": "le type Gear", "card": "mandibular-upgrade"}
+      ],
+      "decisions": ["0598"]
+    },
+    {
+      "id": "gig:street_cred",
+      "family": "gig",
+      "label": "Street Cred",
+      "rule": "11.2.1",
+      "defined": true,
+      "demand": {"reads": "une lecture `street_cred` de `CyberpunkGigReader` (seuil, parité, comparaison à un Rival)", "card": "field-operator"},
+      "providers": [
+        {"by": "text", "reads": "une instruction qui change la valeur d'un Gig, par genre (`CyberpunkGigChanges`)", "verbs": ["increase", "decrease", "adjust", "set", "swap", "reroll"], "card": "industrial-assembly"},
+        {"by": "rule", "reads": "un Gig entre à chaque Start Phase", "rule": "8.6.5", "feeds": "every", "label": "A Gig is rolled in each turn"}
+      ],
+      "decisions": ["0599"]
+    },
+    {
+      "id": "gig:value_pair",
+      "family": "gig",
+      "label": "Value-pair",
+      "rule": "6.6",
+      "defined": true,
+      "demand": {"reads": "une lecture `value_pair` de `CyberpunkGigReader`", "card": "peace-offering"},
+      "providers": [
+        {"by": "text", "reads": "une instruction qui change la valeur d'un Gig, par genre (`CyberpunkGigChanges`)", "verbs": ["increase", "decrease", "adjust", "set", "swap", "reroll"], "card": "peace-offering"},
+        {"by": "rule", "reads": "un Gig entre à chaque Start Phase", "rule": "8.6.5", "feeds": "every", "label": "A Gig is rolled in each turn"}
+      ],
+      "decisions": ["0599"]
+    },
+    {
+      "id": "gig:min_max",
+      "family": "gig",
+      "label": "Min or max Gig",
+      "rule": "6.3.1",
+      "defined": true,
+      "demand": {"reads": "une lecture `min_max` de `CyberpunkGigReader` (« a min Gig », « a friendly d4 is a min Gig »)", "card": "trust-no-one"},
+      "providers": [
+        {"by": "text", "reads": "une instruction qui change la valeur d'un Gig, par genre (`CyberpunkGigChanges`)", "verbs": ["increase", "decrease", "adjust", "set", "swap", "reroll"], "card": "trust-no-one"},
+        {"by": "rule", "reads": "un Gig entre à chaque Start Phase", "rule": "8.6.5", "feeds": "every", "label": "A Gig is rolled in each turn"}
+      ],
+      "decisions": ["0599"]
+    },
+    {
+      "id": "gig:parity",
+      "family": "gig",
+      "label": "Even or odd Gig",
+      "rule": "6.3",
+      "defined": true,
+      "demand": {"reads": "une lecture `parity` de `CyberpunkGigReader`, ou une exigence de parité d'une lecture `all`", "card": "bootleg-black-sapphire-show"},
+      "providers": [
+        {"by": "text", "reads": "une instruction qui change la valeur d'un Gig, par genre (`CyberpunkGigChanges`)", "verbs": ["increase", "decrease", "adjust", "set", "swap", "reroll"], "card": "afterparty-at-lizzie-s"},
+        {"by": "rule", "reads": "un Gig entre à chaque Start Phase", "rule": "8.6.5", "feeds": "every", "label": "A Gig is rolled in each turn"}
+      ],
+      "decisions": ["0599"]
+    },
+    {
+      "id": "gig:threshold",
+      "family": "gig",
+      "label": "Gig value threshold",
+      "rule": "6.3",
+      "defined": true,
+      "demand": {"reads": "une lecture `value_threshold` de `CyberpunkGigReader` (« a Gig with 8+ value »)", "card": "industrial-assembly"},
+      "providers": [
+        {"by": "text", "reads": "une instruction qui change la valeur d'un Gig, par genre (`CyberpunkGigChanges`)", "verbs": ["increase", "decrease", "adjust", "set", "swap", "reroll"], "card": "industrial-assembly"},
+        {"by": "rule", "reads": "un Gig entre à chaque Start Phase", "rule": "8.6.5", "feeds": "every", "label": "A Gig is rolled in each turn"}
+      ],
+      "decisions": ["0599"]
+    },
+    {
+      "id": "gig:different_values",
+      "family": "gig",
+      "label": "Different Gig values",
+      "rule": "6.3",
+      "defined": true,
+      "demand": {"reads": "une lecture `different_values` de `CyberpunkGigReader` (« 2 or more Gigs with different values »)", "card": "afterparty-at-lizzie-s"},
+      "providers": [
+        {"by": "text", "reads": "une instruction qui change la valeur d'un Gig, par genre (`CyberpunkGigChanges`)", "verbs": ["increase", "decrease", "adjust", "set", "swap", "reroll"], "card": "afterparty-at-lizzie-s"},
+        {"by": "rule", "reads": "un Gig entre à chaque Start Phase", "rule": "8.6.5", "feeds": "every", "label": "A Gig is rolled in each turn"}
+      ],
+      "decisions": ["0599"]
+    },
+    {
+      "id": "gig:card_characteristic",
+      "family": "gig",
+      "label": "Gig value against a card",
+      "rule": "6.3",
+      "defined": true,
+      "demand": {"reads": "une lecture `value_versus_card` ou `value_as_amount` de `CyberpunkGigReader` : une valeur comparée au coût ou à la puissance d'une carte, ou prise comme montant", "card": "heywood-ripperdoc"},
+      "providers": [
+        {"by": "text", "reads": "une instruction qui change la valeur d'un Gig, par genre (`CyberpunkGigChanges`)", "verbs": ["increase", "decrease", "adjust", "set", "swap", "reroll"], "card": "industrial-assembly"},
+        {"by": "rule", "reads": "un Gig entre à chaque Start Phase", "rule": "8.6.5", "feeds": "every", "label": "A Gig is rolled in each turn"}
+      ],
+      "decisions": ["0599"]
+    },
+    {
+      "id": "gig:die_event",
+      "family": "gig",
+      "label": "Die event",
+      "rule": "8.6.5",
+      "defined": true,
+      "demand": {"reads": "une lecture `rolled_min_max` ou `die` de `CyberpunkGigReader`, ou un événement `roll_in` d'un Gig (« When you roll in a Gig »)", "verbs": ["roll_in", "roll"], "card": "kerry-eurodyne-axe-attitude-audience"},
+      "providers": [
+        {"by": "text", "reads": "une instruction qui change la valeur d'un Gig, par genre (`CyberpunkGigChanges`)", "verbs": ["increase", "decrease", "adjust", "set", "swap", "reroll"], "card": "kerry-eurodyne-axe-attitude-audience"},
+        {"by": "rule", "reads": "un Gig entre à chaque Start Phase", "rule": "8.6.5", "feeds": "every", "label": "A Gig is rolled in each turn"}
+      ],
+      "decisions": ["0599"]
+    },
+    {
+      "id": "event:steal",
+      "family": "steal",
+      "label": "A Gig is stolen",
+      "rule": "11.5",
+      "defined": true,
+      "demand": {"reads": "un événement `steal` (« When a friendly Unit steals », « When this Unit steals a Gig », « if this Unit stole a Gig this turn »)", "verbs": ["steal"], "card": "6th-street-recruits"},
+      "providers": [
+        {"by": "text", "reads": "une instruction `steal` que fait un ami, ni interdite ni réduite (« it also steals a Gig ») ; un `swap` n'est pas un vol (FAQ Q114)", "verbs": ["steal"], "card": "gorilla-arms"},
+        {"by": "rule", "reads": "une Unit de puissance 1+ qui attaque une zone de Gigs vole", "rule": "9.20.1.2", "feeds": "every", "label": "An attacking Unit steals"}
+      ],
+      "decisions": ["0597", "0600"]
+    },
+    {
+      "id": "call:legend",
+      "family": "call",
+      "label": "A Legend is called",
+      "rule": "11.14",
+      "defined": true,
+      "demand": {"reads": "un déclencheur `{Call}` (11.22), ou une Legend amie face visible comptée, redressée ou exigée (`face_up`)", "card": "padre-man-of-the-cross"},
+      "providers": [
+        {"by": "text", "reads": "une instruction `call` (« Call a Legend for free »)", "verbs": ["call"], "card": "tyger-s-whisper"},
+        {"by": "rule", "reads": "l'action d'appel, une fois par tour", "rule": "11.14", "feeds": "every", "label": "Call a Legend, once per turn"}
+      ],
+      "decisions": ["0597"]
+    },
+    {
+      "id": "event:defeated",
+      "family": "defeat",
+      "label": "A friendly card is defeated",
+      "rule": "11.23",
+      "defined": true,
+      "demand": {"reads": "un déclencheur `{Defeated}`, ou un événement `defeat` subi par une carte amie (« When a friendly equipped Unit is defeated ») ; un remplacement `would` n'en est pas un", "verbs": ["defeat"], "card": "screw-lovelorn-fool"},
+      "providers": [
+        {"by": "text", "reads": "une instruction `defeat` dont la cible n'est pas seulement rivale (« defeat a friendly Gear », « Defeat all other Units »)", "verbs": ["defeat"], "card": "gilded-mato-n"},
+        {"by": "rule", "reads": "le perdant d'un combat est vaincu", "rule": "11.4.2.3", "feeds": "every", "label": "Fight losers are defeated"}
+      ],
+      "decisions": ["0597"]
+    },
+    {
+      "id": "zone:trash",
+      "family": "trash",
+      "label": "Cards in your trash",
+      "rule": "11.10.1",
+      "defined": true,
+      "demand": {"reads": "une instruction qui prend dans le trash (`from: trash`), ou un compte du trash (`zone: trash`)", "card": "trauma-team-operatives"},
+      "providers": [
+        {"by": "text", "reads": "une instruction `discard`, `defeat` ou `trash` qui met au trash une carte amie", "verbs": ["discard", "defeat", "trash"], "card": "all-is-lost"},
+        {"by": "rule", "reads": "un Program joué part au trash", "rule": "4.14", "feeds": "every", "label": "A played Program goes to the trash"},
+        {"by": "rule", "reads": "le perdant d'un combat est vaincu", "rule": "11.4.2.3", "feeds": "every", "label": "Fight losers are defeated"}
+      ],
+      "decisions": ["0597"]
+    },
+    {
+      "id": "event:discard",
+      "family": "discard",
+      "label": "The discarded card",
+      "rule": null,
+      "defined": false,
+      "demand": {"reads": "la carte défaussée lue (`{verb: discard}` hors instruction, « the discarded card », « the card ») ; lue par la capacité qui défausse, elle est sur soi et n'a aucune arête (ADR 0600)", "verbs": ["discard"], "card": "caliber-totentanz-s-top-dog"},
+      "providers": [
+        {"by": "text", "reads": "une instruction `discard` que fait un ami", "verbs": ["discard"], "card": "placide-voodoo-sentinel"}
+      ],
+      "decisions": ["0600"]
+    },
+    {
+      "id": "rival:keyword",
+      "family": "rival",
+      "label": "Rival's {value}",
+      "parameter": "keyword",
+      "rule": "11.26",
+      "defined": true,
+      "demand": {"reads": "un mot-clef lu sur une carte rivale (« Rivals must pay +2 €$ to use {Go Solo} »)", "verbs": ["use"], "card": "riot-shield"},
+      "providers": [],
+      "decisions": ["0601"]
+    },
+    {
+      "id": "rival:tag",
+      "family": "rival",
+      "label": "Rival's {value}",
+      "parameter": "tag",
+      "rule": "3.13.1.1",
+      "defined": true,
+      "demand": {"reads": "une classification lue sur une carte que le CardAst dit rivale ; la carte témoin n'est lue qu'une fois son renvoi résolu (`unread` aujourd'hui)", "card": "take-control"},
+      "providers": [],
+      "decisions": ["0601"]
+    },
+    {
+      "id": "rival:event:steal",
+      "family": "rival",
+      "label": "A rival steals",
+      "rule": "11.5",
+      "defined": true,
+      "demand": {"reads": "un événement `steal` dont l'acteur est rival (« When a rival Unit would steal a Gig »)", "verbs": ["steal"], "card": "alt-cunningham-mother-of-daemons"},
+      "providers": [],
+      "decisions": ["0601"]
+    },
+    {
+      "id": "rival:gig:value",
+      "family": "rival",
+      "label": "Rival's Gig value",
+      "rule": "6.3",
+      "defined": true,
+      "demand": {"reads": "une lecture `rival_gig` de `CyberpunkGigReader` (« a rival Gig with a value not shared by a friendly Gig »)", "card": "gorilla-arms"},
+      "providers": [],
+      "decisions": ["0601"]
+    },
+    {
+      "id": "rival:gig:change",
+      "family": "rival",
+      "label": "A rival changes your Gigs",
+      "rule": "6.4",
+      "defined": true,
+      "demand": {"reads": "un événement de changement de Gig dont l'acteur est rival (« When a Rival adjusts or swaps 1 or more friendly Gigs »)", "verbs": ["adjust", "swap"], "card": "meredith-stout-stone-cold-corpo"},
+      "providers": [],
+      "decisions": ["0601"]
+    }
+  ]
+}
