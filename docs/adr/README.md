@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**511 ADR.**
+**515 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -517,3 +517,7 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0572](0572-riot-shield-l-unit-equipee-obtient-blocker-et-l-effet-passif-sur-go-solo.md) | 2026-12-06 | acceptée | Riot Shield : l'Unit équipée obtient Blocker et l'effet passif sur Go Solo |
 | [0573](0573-reboot-optics-l-unit-rivale-est-choisie-a-la-resolution.md) | 2026-12-06 | acceptée | Reboot Optics : l'Unit rivale est choisie à la résolution |
 | [0574](0574-synapse-burnout-les-legends-sont-comptees-a-la-resolution.md) | 2026-12-06 | acceptée | Synapse Burnout : les Legends face visible sont comptées à la résolution |
+| [0575](0575-le-bouton-reset-des-filtres-de-cards-vaut-pour-tous-les-jeux.md) | 2026-12-06 | acceptée | Le bouton « Reset » des filtres de `/cards` vaut pour tous les jeux |
+| [0576](0576-la-protection-contre-le-vol-se-joue-apres-le-choix-de-tous-les-gigs.md) | 2026-12-06 | acceptée | La protection contre le vol se joue après le choix de tous les Gigs |
+| [0577](0577-un-effet-sur-un-mot-clef-se-filtre-par-mot-clef.md) | 2026-12-06 | acceptée | Un effet sur un mot-clef se filtre par mot-clef |
+| [0578](0578-les-dix-verbes-ranges-par-l-agent-restent-dans-leur-groupe-d-effets.md) | 2026-12-06 | acceptée | Les dix verbes rangés par l'agent restent dans leur groupe d'effets |

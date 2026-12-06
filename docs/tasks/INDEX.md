@@ -8,9 +8,9 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 |---|---|---|---|
 | E0 | le règlement officiel de Cyberpunk TCG est chargé en base par `cyberpunk:rules:import` (câblé dans `make db`), une ligne par numéro, et se consulte par `/rules` et par l'API comme celui de Riftbound et de One Piece. | 7/7 | [README](cyberpunk/E0-reglement/README.md) |
 | E1 | chaque carte de Cyberpunk TCG est une ligne `cards` et sa ligne de plugin (CTI), rattachée à son Set, avec son image, importée de façon idempotente par `make db`. | 6/6 | [README](cyberpunk/E1-corpus/README.md) |
-| E2 | le texte de règle anglais de chaque carte de Cyberpunk TCG est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné, écrit pour ce jeu. | 14/15 | [README](cyberpunk/E2-compilateur/README.md) |
+| E2 | le texte de règle anglais de chaque carte de Cyberpunk TCG est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné, écrit pour ce jeu. | 14/16 | [README](cyberpunk/E2-compilateur/README.md) |
 | E3 | le designer dispose de la liste complète des gestes du plateau de Cyberpunk TCG à animer, avant qu'un plateau ne soit monté. | 1/1 | [README](cyberpunk/E3-plateau/README.md) |
-| E4 | un deck de Cyberpunk TCG se construit à l'écran ou s'importe d'une liste au format officiel, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format `standard`. | 14/17 | [README](cyberpunk/E4-construction-de-deck/README.md) |
+| E4 | un deck de Cyberpunk TCG se construit à l'écran ou s'importe d'une liste au format officiel, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format `standard`. | 14/18 | [README](cyberpunk/E4-construction-de-deck/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -48,6 +48,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [5.1](cyberpunk/E2-compilateur/5.1-cards-filtre-le-corpus-cyberpunk.md) — `/cards` filtre le corpus Cyberpunk · V5
 - [x] [5.2](cyberpunk/E2-compilateur/5.2-un-bouton-remet-les-filtres-a-zero-sauf-le-jeu.md) — Un bouton remet les filtres à zéro, sauf le jeu · V5
 - [x] [5.3](cyberpunk/E2-compilateur/5.3-les-reponses-de-raulnet-sur-les-filtres.md) — Les réponses de Raulnet sur les filtres · V5
+- [ ] [5.4](cyberpunk/E2-compilateur/5.4-le-bouton-reset-dans-les-barres-de-filtres-des-autres-jeux.md) — Le bouton « Reset » dans les barres de filtres des autres jeux · V5
 
 ### Cyberpunk — E3 : Plateau
 
@@ -69,6 +70,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [ ] [3.7](cyberpunk/E4-construction-de-deck/3.7-les-regles-de-construction-decidees-le-2026-12-06.md) — Les règles de construction décidées le 2026-12-06 · V3
 - [x] [4.1](cyberpunk/E4-construction-de-deck/4.1-cyberpunk-decks-import.md) — `cyberpunk:decks:import` · V4
 - [x] [4.2](cyberpunk/E4-construction-de-deck/4.2-l-api-du-constructeur-cyberpunk.md) — L'API `/api/cyberpunk/decks/{id}` · V4
+- [ ] [4.3](cyberpunk/E4-construction-de-deck/4.3-le-pool-de-decks-de-reference.md) — Le pool de decks de référence · V4
 - [x] [5.1](cyberpunk/E4-construction-de-deck/5.1-decks-lit-un-deck-cyberpunk.md) — `/decks` lit un deck Cyberpunk · V5
 - [ ] [5.2](cyberpunk/E4-construction-de-deck/5.2-l-ecran-du-constructeur-cyberpunk.md) — L'écran du constructeur Cyberpunk · V5
 - [ ] [5.3](cyberpunk/E4-construction-de-deck/5.3-l-import-d-une-liste-a-l-ecran.md) — L'import d'une liste à l'écran · V5
@@ -89,7 +91,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 |---|---|---|---|
 | E0 | le règlement officiel de One Piece Card Game est dans `src/Plugin/OnePieceCardGame/document/`, chargé en base par `onepiece:rules:import` (câblé dans `make db`), indexé par numéro et découpé par chapitre, avec le `CLAUDE.md` du plugin qui dit comment le chercher. | 13/17 | [README](one-piece/E0-reglement/README.md) |
 | E1 | chaque carte de One Piece Card Game est une ligne `cards` + `cards_one_piece` (CTI), rattachée à son Set, importée de façon idempotente, navigable par `/cards`, et chaque mot-clef qu'elle imprime est déclaré dans un dictionnaire fermé du plugin. | 34/37 | [README](one-piece/E1-corpus-et-mots-clefs/README.md) |
-| E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 21/22 | [README](one-piece/E2-construction-de-deck/README.md) |
+| E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 22/22 | [README](one-piece/E2-construction-de-deck/README.md) |
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 16/16 | [README](one-piece/E3-analyse-de-deck/README.md) |
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 66/66 | [README](one-piece/E4-compilateur/README.md) |
 | E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 109/109 | [README](one-piece/E5-moteur/README.md) |
@@ -178,7 +180,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [5.2](one-piece/E2-construction-de-deck/5.2-l-ecran-du-constructeur-one-piece.md) — L'écran du constructeur One Piece · V5
 - [x] [5.2.1](one-piece/E2-construction-de-deck/5.2.1-les-listes-set-et-mot-clef-du-constructeur.md) — Les listes Set et mot-clef du constructeur · V5
 - [x] [5.3](one-piece/E2-construction-de-deck/5.3-l-import-d-une-liste-dans-le-constructeur.md) — L'import d'une liste dans le constructeur · V5
-- [ ] [5.4](one-piece/E2-construction-de-deck/5.4-le-constructeur-montre-l-analyse-du-deck.md) — Le constructeur montre l'analyse du deck · V5
+- [x] [5.4](one-piece/E2-construction-de-deck/5.4-le-constructeur-montre-l-analyse-du-deck.md) — Le constructeur montre l'analyse du deck · V5
 
 ### One Piece — E3 : Analyse de deck
 
