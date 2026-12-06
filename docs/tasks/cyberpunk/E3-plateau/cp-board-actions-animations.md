@@ -189,7 +189,7 @@ Le vol suit l'ordre de STEAL (11.5.1) : **tous** les Gigs sont choisis avant qu'
 | 4.4.1 | Les effets « while stealing », et ceux qui changent le vol, s'appliquent avant le choix | le power ou le nombre à voler change | tous | P2 | 11.5.1.3 |
 | 4.4.2 | Nombre de Gigs à voler selon le power : 1 à 9 → 1, 10 à 19 → 2, etc. ; 0 power → aucun | le nombre s'affiche sur l'attaquant | tous | P1 | 9.20.1, 9.20.1.1, 9.20.1.2 ; `(Units with power 0 don't steal Gigs.)` · 010 Japantown Jonin |
 | 4.4.3 | L'attaquant choisit tous les Gigs à voler, un à la fois, quelle que soit leur valeur ; aucun ne bouge encore | dés adverses surlignés, sélection qui s'accumule | tous | P1 | 11.5.1.4, 11.5.1.4.1, 11.5.1.4.2 |
-| 4.4.4 | Un Gig choisi est protégé (« would steal … isn't stolen ») : au moment où son dé bougerait, le défenseur peut défausser une carte de coût égal à sa valeur et annuler ce déplacement | le dé part puis revient à sa place (déplacement annulé) | tous | P2 | 11.5.1.5 ; `would` · 042 Alt Cunningham |
+| 4.4.4 | Un Gig choisi est protégé (« would steal … isn't stolen ») : une fois tous les Gigs choisis, avant le déplacement commun, le défenseur décide pour chacun s'il défausse une carte de coût égal à sa valeur et annule son déplacement (ADR 0576) | le dé protégé reste à sa place quand les autres partent (déplacement annulé) | tous | P2 | 11.5.1.5 ; `would` · 042 Alt Cunningham |
 | 4.4.5 | Le vol : les Gigs choisis passent ensemble dans le Gig area de l'attaquant, valeurs gardées | Gig area adverse → Gig area ami ; les deux Street Cred changent | tous | P1 | 11.5.1.6, 11.5.1.6.1, 11.5.1.2 |
 | 4.4.6 | Les effets « when … steals a Gig », une fois par Gig volé, après son déplacement | la carte s'illumine, puis son effet | tous | P1 | 11.5.1.7, 11.5.1.6.2, 10.16.3 ; `steal · conjugué` · 020 V |
 | 4.4.7 | Le Gig area visé est vide au Steal Step : rien n'est volé | — | tous | P3 | 9.19, 5.12.4.1 |
@@ -721,11 +721,11 @@ that Gig's value. If you do, the Gig isn't stolen. »
 
 | Pas | Geste | Ligne | Visibilité | Choix, refus, impossibilité |
 |---|---|---|---|---|
-| 0 | Pendant le vol de l'adversaire, tous les Gigs sont choisis ; au moment où le dé d'un Gig bougerait | 4.4.3, 4.4.4 | tous | — |
+| 0 | Pendant le vol de l'adversaire, tous les Gigs sont choisis ; avant que les dés ne bougent, pour chaque Gig choisi (ADR 0576) | 4.4.3, 4.4.4 | tous | — |
 | 1 | Invite chez le défenseur : « Défausser une carte de coût égal à la valeur de ce Gig ? » | 6.6, 6.13 | privé | refus, ou aucune carte de ce coût : le dé part (4.4.5) |
 | 2 | Choisir la carte et la défausser | 5.1.3 | tous | — |
-| 3 | Le dé part puis revient à sa place : ce Gig n'est pas volé | 4.4.4 | tous | — |
-| 4 | Les pas 1 à 3 se répètent pour chaque Gig choisi | 4.4.4 | tous | — |
+| 3 | Le dé reste à sa place quand les autres partent : ce Gig n'est pas volé | 4.4.4 | tous | — |
+| 4 | Les pas 1 et 2 se répètent pour chaque Gig choisi, puis le déplacement commun (4.4.5) et le pas 3 | 4.4.4 | tous | — |
 
 ### 9.25 — L'adversaire défausse, et encore une si le coût tombe juste · 044 Caliber
 
@@ -1191,8 +1191,8 @@ friendly Unit. »
 
 | Pas | Geste | Ligne | Visibilité | Choix, refus, impossibilité |
 |---|---|---|---|---|
-| 0 | Le Program est joué, souvent en réaction ; l'effet reste armé | 4.2.5, 5.8.4 | tous | badge armé jusqu'à la fin du tour |
-| 1 | Une Unit adverse combat | 4.3.2 | tous | aucun combat : le badge tombe en fin de tour (2.14) |
+| 0 | Le Program est joué, souvent en réaction ; à sa résolution, une Unit adverse est choisie (ADR 0573), et l'effet reste armé sur elle | 4.2.5, 5.8.4 | tous | badge armé sur l'Unit choisie jusqu'à la fin du tour |
+| 1 | L'Unit adverse choisie combat ; le combat d'une autre ne consomme rien | 4.3.2 | tous | aucun combat : le badge tombe en fin de tour (2.14) |
 | 2 | Si l'Unit amie perd, elle n'est pas vaincue : le coup rebondit | 5.2.21, 4.3.9 | tous | — |
 
 ### 9.64 — Chercher 3, en prendre 1, et plus par min Gig · 137 Three Mouths, One Desire

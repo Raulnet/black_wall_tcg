@@ -34,9 +34,10 @@ final class CardAstFaqFormsTest extends TestCase
             'el-sombrero-n-la-venganza-lenta', 'hanako-arasaka-daughter-of-the-emperor',
             'jackie-welles-ride-or-die-choom',
             'panam-palmer-strength-through-family', 'rogue-amendiares-queen-of-the-afterlife',
-            'sandayu-oda-hanako-s-guardian', 'sasha-yakovleva-won-t-let-you-down', 'three-mouths-one-desire',
+            'sandayu-oda-hanako-s-guardian', 'sasha-yakovleva-won-t-let-you-down', 'synapse-burnout',
+            'three-mouths-one-desire',
         ],
-        'chosenAt' => ['appetite-for-destruction', 'safety-override'],
+        'chosenAt' => ['appetite-for-destruction', 'reboot-optics', 'safety-override'],
         'checkedAt' => ['dying-night-v-s-pistol'],
         'whenNone' => ['goro-takemura-losing-his-way'],
     ];
@@ -97,10 +98,10 @@ final class CardAstFaqFormsTest extends TestCase
             'Legend', 'During your turn, this Legend has +2 power for each of its equipped Gear.',
             [self::E.'0.countedAt' => '∅ countedAt'],
         ];
-        yield 'a bonus « while fighting » is not settled by the FAQ (q8): no moment' => [
+        yield 'ADR 0574: a bonus « while fighting » is counted at resolution too' => [
             'Program',
             'A friendly Unit has +1 power for each friendly face-up Legend while fighting rival Units this turn.',
-            [self::E.'0.countedAt' => '∅ countedAt'],
+            [self::E.'0.countedAt' => 'resolution'],
         ];
         yield 'Q106: « all X are Y » is false when there is no X' => [
             'Unit', '{Attack} If all friendly Legends are face-up, this Unit has +5 power this turn.',
@@ -110,9 +111,9 @@ final class CardAstFaqFormsTest extends TestCase
             'Program', 'The next time a friendly Unit loses a fight this turn, defeat the opposing rival Unit.',
             [self::E.'0.trigger.event.actor.chosenAt' => 'resolution'],
         ];
-        yield 'a rival Unit is not settled by the FAQ (q7): no moment' => [
+        yield 'ADR 0573: « The next time a rival Unit … » of a Program waits for a Unit chosen at resolution' => [
             'Program', 'The next time a rival Unit fights this turn, it doesn\'t defeat the opposing friendly Unit.',
-            [self::E.'0.trigger.event.actor.chosenAt' => '∅ chosenAt'],
+            [self::E.'0.trigger.event.actor.chosenAt' => 'resolution'],
         ];
         yield 'Q87: the condition of a created trigger is checked when the effect resolves' => [
             'Unit', '{Attack} Decrease a Gig by up to 2. At the end of your turn, if this Unit is named "V", ready 2 '
@@ -172,8 +173,11 @@ final class CardAstFaqFormsTest extends TestCase
         }
     }
 
-    /** A doubt on WHEN part of a sentence reads (`about: resolution`): the sentence reads, the field is absent. */
-    public function testTheTwoQuestionsTheFaqLeavesOpenKeepTheirSentenceReadWithoutTheField(): void
+    /**
+     * The two doubts on WHEN part of a sentence reads (q7, q8) are settled by Raulnet (ADR 0573, ADR 0574): no
+     * question `about: resolution` remains, and both sentences carry their moment.
+     */
+    public function testTheTwoQuestionsTheFaqLeftOpenAreSettledAtResolution(): void
     {
         $path = self::ROOT.'/src/Plugin/CyberpunkTCG/Resources/Dictionary/questions.json';
         $questions = json_decode((string) file_get_contents($path), true, 512, \JSON_THROW_ON_ERROR)['questions'];
@@ -181,14 +185,15 @@ final class CardAstFaqFormsTest extends TestCase
             $questions,
             static fn (array $q): bool => ($q['about'] ?? null) === 'resolution',
         ), 'card', 'id');
-        self::assertSame(['q7' => 'reboot-optics', 'q8' => 'synapse-burnout'], $open);
+        self::assertSame([], $open);
 
         $reboot = $this->lines('reboot-optics')[0];
         self::assertSame('read', $reboot['status']);
-        self::assertSame('∅ chosenAt', self::at($reboot, 'ability.effects.0.trigger.event.actor.chosenAt'));
+        self::assertSame('rival', self::at($reboot, 'ability.effects.0.trigger.event.actor.allegiance'));
+        self::assertSame('resolution', self::at($reboot, 'ability.effects.0.trigger.event.actor.chosenAt'));
         $synapse = $this->lines('synapse-burnout')[0];
         self::assertSame('read', $synapse['status']);
-        self::assertSame('∅ countedAt', self::at($synapse, 'ability.effects.0.countedAt'));
+        self::assertSame('resolution', self::at($synapse, 'ability.effects.0.countedAt'));
         self::assertNotSame('∅ while', self::at($synapse, 'ability.effects.0.while'));
     }
 

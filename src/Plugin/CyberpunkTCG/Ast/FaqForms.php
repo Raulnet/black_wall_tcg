@@ -15,11 +15,12 @@ namespace App\Plugin\CyberpunkTCG\Ast;
  *   random order, `order: random` (Q250, Q283; 11.15.1);
  * - a count read by an instruction of a RESOLVED effect (triggered, activated, a Program's text) — `forEach`, an
  *   `equalTo` — is fixed when the instruction resolves: `countedAt: resolution` (Q41, Q86, Q90, Q130, Q131). Not on a
- *   persistent line, nor in `costChanges` (paid, never resolved), nor on an instruction bounded by `while`, which the
- *   FAQ does not settle (a recorded question);
+ *   persistent line, nor in `costChanges` (paid, never resolved). An instruction bounded by `while` is counted at
+ *   resolution too: the FAQ does not say it, Raulnet decided it on Synapse Burnout (ADR 0574);
  * - a condition « all X are Y » is false when there is no X: `whenNone: false` (Q106);
  * - « The next time a friendly Unit … this turn » in a Program's text waits for a friendly Unit CHOSEN when the
- *   Program resolves: the event's actor takes `chosenAt: resolution` (Q42, Q237);
+ *   Program resolves: the event's actor takes `chosenAt: resolution` (Q42, Q237); so does « a rival Unit »: the FAQ
+ *   does not say it, Raulnet decided it on Reboot Optics (ADR 0573);
  * - a condition that is not an event, inside a trigger an effect creates (`delayed`), is checked when that effect
  *   resolves, not when the created trigger plays: `checkedAt: resolution` (Q87). An event keeps `since: resolution`
  *   (ADR 0544): it can only happen later.
@@ -30,6 +31,9 @@ final class FaqForms
 
     /** The genres whose instructions resolve (10.16, 10.18, 4.14). */
     private const RESOLVED = ['triggered', 'activated', 'program_effect', 'choice_options'];
+
+    /** Whom « The next time a … Unit … this turn » waits for, chosen at resolution (Q42, Q237, ADR 0573). */
+    private const CHOSEN = ['friendly', 'rival'];
 
     /**
      * @param list<array<string, mixed>> $lines the compiled lines of the card
@@ -113,7 +117,7 @@ final class FaqForms
     /** @param array<string, mixed> $node an instruction */
     private static function counts(array $node): bool
     {
-        if (isset($node['while']) || isset($node['countedAt'])) {
+        if (isset($node['countedAt'])) {
             return false;
         }
         foreach (['amount', 'power', 'costChange'] as $field) {
@@ -134,7 +138,7 @@ final class FaqForms
     {
         $actor = $node['trigger']['event']['actor'] ?? null;
         if ($program && ($node['trigger']['timing'] ?? null) === 'next_time_this_turn' && \is_array($actor)
-            && ($actor['quantifier'] ?? null) === 'a' && ($actor['allegiance'] ?? null) === 'friendly') {
+            && ($actor['quantifier'] ?? null) === 'a' && \in_array($actor['allegiance'] ?? null, self::CHOSEN, true)) {
             $node['trigger']['event']['actor'] = self::before($actor, ['chosenAt' => self::RESOLUTION]);
         }
         if (\is_array($node['condition'] ?? null)) {

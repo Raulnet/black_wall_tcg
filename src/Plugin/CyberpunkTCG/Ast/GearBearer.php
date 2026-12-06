@@ -13,7 +13,9 @@ namespace App\Plugin\CyberpunkTCG\Ast;
  * - a line that says « this Unit » or « this Unit or Legend » is inherited by the equipped card (ADR 0556);
  * - a line that opens on a keyword ({Attack}, {Blocker}, {Quick}, {Spend}…) is inherited too: the Gear is attached
  *   to the Unit, so when the Unit acts the Gear's trigger plays (ADR 0558), and `{Spend}` spends the equipped card,
- *   with its Gear (ADR 0559);
+ *   with its Gear (ADR 0559) — Mandibular Upgrade's and Riot Shield's `{Blocker}` are the equipped Unit's (ADR 0572);
+ * - a persistent line (10.22) — a passive effect that applies while its source is there — is inherited too: Riot
+ *   Shield's « Rivals must pay +2 €$ to use {Go Solo}. » is a passive effect of the equipped Unit (ADR 0572);
  * - any other line is left unsaid — the artifact does not choose, and carries the recorded question when there is
  *   one (`questions.json`, `about: bearer`).
  *
@@ -76,6 +78,7 @@ final class GearBearer
             preg_match('/\bthis Gear\b/i', $printed) === 1 => 'this_gear',
             preg_match('/\bthis Unit\b/i', $printed) === 1 => 'this_unit',
             self::opensOnKeyword($line) => 'head_keyword',
+            ($line['genre'] ?? null) === 'persistent' => 'passive',
             default => null,
         };
         if ($because === null) {

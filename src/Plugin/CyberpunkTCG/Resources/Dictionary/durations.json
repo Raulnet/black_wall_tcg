@@ -101,7 +101,10 @@
       ],
       "rule": "11.4.2.1",
       "defined": true,
-      "decisions": []
+      "decisions": [
+        "0574"
+      ],
+      "note": "Un compte (`forEach`) lu par une instruction bornée par « while fighting » d'un effet résolu se fige à la résolution, `countedAt: resolution`, et ne se refait pas à chaque combat (ADR 0574)."
     },
     {
       "id": "when",
@@ -150,13 +153,14 @@
       "rule": null,
       "defined": false,
       "decisions": [
-        "0543"
+        "0543",
+        "0573"
       ],
       "faq": [
         "Q42",
         "Q237"
       ],
-      "note": "Dans le texte d'un Program, « The next time a friendly Unit … this turn » attend une Unit amie choisie à la résolution du Program, `chosenAt: resolution` (FAQ Q42, Q237)."
+      "note": "Dans le texte d'un Program, « The next time a friendly Unit … this turn » attend une Unit amie choisie à la résolution du Program, `chosenAt: resolution` (FAQ Q42, Q237) ; « The next time a rival Unit … this turn », une Unit rivale choisie de même (ADR 0573)."
     },
     {
       "id": "end_of_this_turn",

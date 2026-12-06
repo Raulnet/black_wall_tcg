@@ -9,6 +9,7 @@ Ce document est le **point d'entrée** de tout travail sur le compilateur du tex
 [2.4](../../../../../docs/tasks/cyberpunk/E2-compilateur/2.4-gunpoint-diplomacy-et-cyberpsychosis-se-compilent.md),
 [2.5](../../../../../docs/tasks/cyberpunk/E2-compilateur/2.5-le-texte-herite-d-un-gear.md),
 [2.6](../../../../../docs/tasks/cyberpunk/E2-compilateur/2.6-le-compilateur-suit-la-faq-officielle.md),
+[2.7](../../../../../docs/tasks/cyberpunk/E2-compilateur/2.7-riot-shield-reboot-optics-et-synapse-burnout.md),
 section `## Mesures`).
 
 Le compilateur lit le texte **anglais** de chaque **carte** (`official_rules_text_en` du corpus suivi
@@ -23,7 +24,7 @@ le code est générique, et l'appartenance d'une carte à un Set se lit de ses i
 <a id="artefact"></a>
 
 Un fichier JSON par carte, validé par [`Resources/Schema/CardAst.schema.json`](../../Resources/Schema/CardAst.schema.json)
-(version `1.4`) :
+(version `1.5`) :
 
 | champ | ce qu'il dit |
 |---|---|
@@ -103,11 +104,12 @@ forme, jamais une liste de cartes (`Ast/GearBearer.php`).
 | un rappel entre parenthèses, une ligne de décoration | aucun | ignorée, gardée mot pour mot ([ADR 0554](../../../../../docs/adr/0554-un-texte-entre-parentheses-peut-etre-ignore.md), [ADR 0557](../../../../../docs/adr/0557-un-texte-de-decoration-peut-etre-ignore.md)) ; une parenthèse dans une ligne ne compte pas pour la ranger |
 | nomme « this Gear » | `{by: gear, rule: 4.11.2, because: this_gear}` | portée par le Gear seul : la phrase de Zetatech Berserk est une condition de son coût, dans `costChanges` ([ADR 0555](../../../../../docs/adr/0555-zetatech-berserk-une-condition-de-cout-du-gear-le-texte-d-un-gear-est-herite-sauf-ce-qui-parle-du-gear.md)) |
 | dit « this Unit » ou « this Unit or Legend » | `{by: equipped_card, rule: 4.11.3, because: this_unit}` | héritée ; chaque cible « this Unit » / « this Unit or Legend » de la ligne porte `designates: equipped_card` : la carte équipée seule, jamais le Gear ([ADR 0556](../../../../../docs/adr/0556-l-unit-herite-du-texte-d-un-gear-quand-ce-texte-dit-this-unit.md)) |
-| s'ouvre sur un mot-clef (`{Attack}`, `{Defeated}`, `{Blocker}`, `{Quick}`, `{Spend}`) | `{by: equipped_card, rule: 4.11.3, because: head_keyword}` | héritée : quand la carte équipée agit, le déclencheur du Gear joue ([ADR 0558](../../../../../docs/adr/0558-le-declencheur-d-un-gear-joue-quand-l-unit-qui-le-porte-agit.md)) ; `{Spend}` dépense la carte équipée, avec son Gear — `cost.spends: equipped_card_and_gear` ([ADR 0559](../../../../../docs/adr/0559-overwatch-c-est-la-carte-equipee-qui-se-depense-pas-le-gear-seul.md)). Pour un `{Blocker}` seul, c'est la lecture de Fable, à confirmer |
-| aucune des trois | `{by: unsaid, rule: null, question}` | l'artefact ne choisit pas : la phrase est lue, son porteur reste non dit, et la question (`about: bearer` dans `questions.json`) porte ses deux lectures |
+| s'ouvre sur un mot-clef (`{Attack}`, `{Defeated}`, `{Blocker}`, `{Quick}`, `{Spend}`) | `{by: equipped_card, rule: 4.11.3, because: head_keyword}` | héritée : quand la carte équipée agit, le déclencheur du Gear joue ([ADR 0558](../../../../../docs/adr/0558-le-declencheur-d-un-gear-joue-quand-l-unit-qui-le-porte-agit.md)) ; `{Spend}` dépense la carte équipée, avec son Gear — `cost.spends: equipped_card_and_gear` ([ADR 0559](../../../../../docs/adr/0559-overwatch-c-est-la-carte-equipee-qui-se-depense-pas-le-gear-seul.md)) ; un `{Blocker}` seul est celui de l'Unit équipée ([ADR 0572](../../../../../docs/adr/0572-riot-shield-l-unit-equipee-obtient-blocker-et-l-effet-passif-sur-go-solo.md)) |
+| est un effet passif (genre `persistent`, 10.22) | `{by: equipped_card, rule: 4.11.3, because: passive}` | héritée : la carte équipée porte l'effet tant qu'elle est en jeu — « Rivals must pay +2 €$ to use {Go Solo}. » de Riot Shield vaut pour toute Unit rivale ([ADR 0572](../../../../../docs/adr/0572-riot-shield-l-unit-equipee-obtient-blocker-et-l-effet-passif-sur-go-solo.md)) |
+| aucune des quatre | `{by: unsaid, rule: null, question}` | l'artefact ne choisit pas : la phrase est lue, son porteur reste non dit, et la question (`about: bearer` dans `questions.json`) porte ses deux lectures |
 
-Les trois rangs se lisent dans cet ordre : « this Gear » l'emporte sur « this Unit » (aucune ligne du corpus ne dit les
-deux), qui l'emporte sur le mot-clef en tête ; « this Unit » d'un rappel ne compte pas. **The Relic** : son `{Defeated}` est celui de l'Unit équipée, et « bottom-deck this Unit » envoie l'Unit
+Les quatre rangs se lisent dans cet ordre : « this Gear » l'emporte sur « this Unit » (aucune ligne du corpus ne dit les
+deux), qui l'emporte sur le mot-clef en tête, puis sur l'effet passif ; « this Unit » d'un rappel ne compte pas. **The Relic** : son `{Defeated}` est celui de l'Unit équipée, et « bottom-deck this Unit » envoie l'Unit
 seule sous le deck ; The Relic, qui n'est plus équipé au trash (4.12.1), y reste
 ([ADR 0551](../../../../../docs/adr/0551-the-relic-l-effet-est-celui-de-l-unit-equipee-qui-part-sous-le-deck-avec-la-relic.md), amendé par
 l'[ADR 0561](../../../../../docs/adr/0561-the-relic-reste-au-trash-seule-l-unit-part-sous-le-deck-la-faq-le-dit.md)). Une carte d'un autre
@@ -132,8 +134,8 @@ relevé des 285 entrées de carte est [`faq-contre-cardast.md`](../../../../../d
 | « Rivals must pay +N €$ to use {K} » | `use` avec `costChange` et **sans** modalité : un surcoût, jamais une obligation d'utiliser | Q217 |
 | « even » (`comparisons.json`) | 0 n'est pas pair ; la valeur d'un Gig ne vaut jamais 0 (6.3.3) | Q95 |
 | une condition « all X are Y » (`subject.quantifier: all`) | `whenNone: false` : fausse quand il n'y a aucun X | Q106 |
-| « The next time a friendly Unit … this turn » dans le texte d'un Program | l'acteur de l'événement porte `chosenAt: resolution` : une Unit amie choisie à la résolution du Program, et elle seule | Q42, Q237 |
-| un compte (`forEach`, un `equalTo`) lu par une instruction d'un effet **résolu** (déclenché, activé, texte d'un Program) | `countedAt: resolution` : compté quand l'instruction se résout, il ne bouge plus. Ni une ligne `persistent`, ni `costChanges` (payé, jamais résolu), ni une instruction bornée par `while` (question q8) | Q41, Q86, Q90, Q130, Q131 |
+| « The next time a friendly Unit … this turn » dans le texte d'un Program | l'acteur de l'événement porte `chosenAt: resolution` : une Unit amie choisie à la résolution du Program, et elle seule ; « a rival Unit » de même, que la FAQ ne dit pas ([ADR 0573](../../../../../docs/adr/0573-reboot-optics-l-unit-rivale-est-choisie-a-la-resolution.md)) | Q42, Q237 |
+| un compte (`forEach`, un `equalTo`) lu par une instruction d'un effet **résolu** (déclenché, activé, texte d'un Program) | `countedAt: resolution` : compté quand l'instruction se résout, il ne bouge plus. Ni une ligne `persistent`, ni `costChanges` (payé, jamais résolu) ; une instruction bornée par `while` aussi, que la FAQ ne dit pas ([ADR 0574](../../../../../docs/adr/0574-synapse-burnout-les-legends-sont-comptees-a-la-resolution.md)) | Q41, Q86, Q90, Q130, Q131 |
 | « the first time … each turn » (`durations.json`) | la première fois **du tour** : une occurrence antérieure compte, même quand la carte n'était pas en jeu, et chaque exemplaire lit la même | Q127, Q227, Q228, Q229, Q299, Q303 |
 | une condition (pas un événement) dans un déclencheur qu'un effet crée (`delayed`) | `checkedAt: resolution` : vérifiée quand l'effet qui crée le déclencheur se résout ; un événement attendu garde `since: resolution` (ADR 0544) | Q87 |
 
@@ -166,6 +168,9 @@ qui en dépend les cite dans son champ `decisions`.
 | [0554](../../../../../docs/adr/0554-un-texte-entre-parentheses-peut-etre-ignore.md), [0557](../../../../../docs/adr/0557-un-texte-de-decoration-peut-etre-ignore.md) | un texte entre parenthèses et un texte de décoration ne sont pas compilés et ne portent pas de `bearer` |
 | [0555](../../../../../docs/adr/0555-zetatech-berserk-une-condition-de-cout-du-gear-le-texte-d-un-gear-est-herite-sauf-ce-qui-parle-du-gear.md), [0556](../../../../../docs/adr/0556-l-unit-herite-du-texte-d-un-gear-quand-ce-texte-dit-this-unit.md) | sur un Gear, « this Gear » est porté par le Gear, « this Unit » est hérité par la carte équipée (`bearer`, `designates`) |
 | [0558](../../../../../docs/adr/0558-le-declencheur-d-un-gear-joue-quand-l-unit-qui-le-porte-agit.md), [0559](../../../../../docs/adr/0559-overwatch-c-est-la-carte-equipee-qui-se-depense-pas-le-gear-seul.md) | une ligne d'un Gear qui s'ouvre sur un mot-clef est héritée ; `{Spend}` y dépense la carte équipée avec son Gear (`spends`) |
+| [0572](../../../../../docs/adr/0572-riot-shield-l-unit-equipee-obtient-blocker-et-l-effet-passif-sur-go-solo.md) | sur un Gear, `{Blocker}` seul et un effet passif (une ligne `persistent`) sont hérités par la carte équipée (`bearer.because: head_keyword`, `passive`) |
+| [0573](../../../../../docs/adr/0573-reboot-optics-l-unit-rivale-est-choisie-a-la-resolution.md) | « The next time a rival Unit … this turn » d'un Program attend une Unit rivale choisie à la résolution (`chosenAt`, `durations.json`, `next_time_this_turn`) |
+| [0574](../../../../../docs/adr/0574-synapse-burnout-les-legends-sont-comptees-a-la-resolution.md) | un compte lu par une instruction bornée par `while` d'un effet résolu se fige à la résolution (`countedAt`, `durations.json`, `while_fighting`) |
 | [0562](../../../../../docs/adr/0562-la-faq-officielle-fait-foi-pour-le-compilateur-cyberpunk.md) | la FAQ officielle fait foi : les formes qu'elle fixe sont lues ([ci-dessus](#faq)), et une entrée de vocabulaire qu'elle précise la cite dans `faq` |
 
 ## Ce qu'un artefact ne porte pas

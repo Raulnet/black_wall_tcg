@@ -15,9 +15,9 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * **Who bears each line of a Gear** (cyberpunk E2/2.5): the Gear (« this Gear », ADR 0555), the equipped card
- * (« this Unit », ADR 0556 ; a keyword at the head, ADR 0558, 0559), or no one said (the recorded question). One case
- * per rank on a text written here, then the 18 Gears read in the corpus, The Relic, Overwatch, Kiroshi Optics, Riot
- * Shield and Zetatech Berserk in detail, and no other card touched.
+ * (« this Unit », ADR 0556 ; a keyword at the head, ADR 0558, 0559 ; a passive effect, ADR 0572), or no one said (the
+ * recorded question). One case per rank on a text written here, then the 18 Gears read in the corpus, The Relic,
+ * Overwatch, Kiroshi Optics, Riot Shield and Zetatech Berserk in detail, and no other card touched.
  */
 final class CardAstGearBearerTest extends TestCase
 {
@@ -101,16 +101,25 @@ final class CardAstGearBearerTest extends TestCase
                 self::A.'effects' => [],
             ],
         ];
-        yield 'none of the three: unsaid, the line still read' => [
+        yield 'a passive effect: inherited, the equipped Unit bears it (ADR 0572)' => [
             'Gear', 'Rivals must pay +2 €$ to use {Go Solo}.',
             [
+                self::L.'genre' => 'persistent',
                 self::L.'status' => 'read',
-                self::L.'bearer' => ['by' => 'unsaid', 'rule' => null],
+                self::L.'bearer' => ['by' => 'equipped_card', 'rule' => '4.11.3', 'because' => 'passive'],
                 self::A.'effects.0.verb' => 'use',
             ],
         ];
+        yield 'none of the four: unsaid, the line still read' => [
+            'Gear', 'When a rival Unit attacks, draw 1.',
+            [
+                self::L.'genre' => 'triggered',
+                self::L.'status' => 'read',
+                self::L.'bearer' => ['by' => 'unsaid', 'rule' => null],
+            ],
+        ];
         yield 'a reminder saying « this Unit » does not make a line inherited' => [
-            'Gear', 'Draw 1. (This Unit can attack the turn it\'s played.)',
+            'Gear', 'When a rival Unit attacks, draw 1. (This Unit can attack the turn it\'s played.)',
             [self::L.'bearer' => ['by' => 'unsaid', 'rule' => null]],
         ];
         yield 'on a Unit, nothing is borne and « this Unit » is that Unit' => [
@@ -136,7 +145,7 @@ final class CardAstGearBearerTest extends TestCase
             'mantis-blades' => [null, null],
             'netwatch-netdriver' => [null, 'equipped_card'],
             'overwatch-panam-s-gift' => [null, 'equipped_card'],
-            'riot-shield' => [null, 'equipped_card', 'unsaid'],
+            'riot-shield' => [null, 'equipped_card', 'equipped_card'],
             'sandevistan' => [null, 'equipped_card'],
             'satori-sword-of-saburo' => [null, 'equipped_card'],
             'tetratronic-rippler' => [null, 'equipped_card'],
@@ -178,7 +187,7 @@ final class CardAstGearBearerTest extends TestCase
 
         $riot = $this->lines('riot-shield');
         self::assertSame('head_keyword', $riot[1]['bearer']['because']);
-        self::assertSame(['by' => 'unsaid', 'rule' => null, 'question' => 'q6'], $riot[2]['bearer']);
+        self::assertSame(['by' => 'equipped_card', 'rule' => '4.11.3', 'because' => 'passive'], $riot[2]['bearer']);
         self::assertSame('read', $riot[2]['status']);
 
         $berserk = $this->lines('zetatech-berserk')[0];
