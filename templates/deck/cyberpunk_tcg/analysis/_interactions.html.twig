@@ -1,11 +1,77 @@
 {#
-    The seventh family, « Interactions » (ADR 0638) — cyberpunk E6/3.2 gives it its place and this named template; its
-    content (the supply and demand table, the place of the graph) is cyberpunk E6/3.3. It reads the deck as it is now,
-    not the stored analysis, so it is drawn once, outside the seats.
+    The seventh family, « Interactions » (ADR 0638) — its place is cyberpunk E6/3.2, its content cyberpunk E6/3.3
+    (ADR 0637): the table of what the deck demands and of what it provides, prepared by `CyberpunkSupplyDemandTable`
+    from the interaction graph served for the deck, then the button that opens the graph and the named place where the
+    delivered graph (`public/js/deckbuilder-cyberpunk/interactions*.js`) is drawn. Nothing opens it yet: the button and
+    the module are wired by the screens' tasks. It reads the deck as it is now, not the stored analysis, so it is drawn
+    once, outside the seats.
+
+    **On the `style=""` of this file** (ADR 0633): only the width of a bar, computed in PHP.
 #}
+{% import _self as m %}
 <section class="rb-cp-anfam" id="{{ anchor }}" data-cp-family="{{ family.id }}">
     <h3 class="rb-hud-title">{{ family.name }}</h3>
     <p class="rb-cp-anfam__q">{{ family.question }}</p>
     <p class="rb-cp-block__note">{{ family.mention }}</p>
-    <div class="rb-cp-angrid"></div>
+    <div class="rb-cp-angrid">
+        {%- if family.table %}
+            {%- set table = family.table %}
+            <article class="rb-cp-block is-wide" data-cp-supply>
+                <div class="rb-cp-block__head"><h4 class="rb-cp-block__title">{{ table.title }}</h4><span class="rb-cp-block__key">{{ table.key }}</span></div>
+                <p class="rb-cp-block__q">{{ table.question }}</p>
+                <div class="rb-cp-supply rb-cp-supply__head"><span class="text-end">the deck provides</span><span class="text-center">key</span><span>the deck demands</span></div>
+                {%- for row in table.rows %}
+                    <div class="rb-cp-supply" data-cp-key="{{ row.key }}">
+                        <div class="rb-cp-supply__side rb-cp-supply__side--left">
+                            {%- if row.provides %}{{ m.side(row.provides) }}{% endif -%}
+                            {%- if row.none %}<span class="rb-cp-supply__none">{{ row.none }}</span>{% endif -%}
+                        </div>
+                        <span class="rb-cp-supply__key{{ row.flag ? ' rb-cp-supply__key--' ~ row.flag }}">{{ row.flag == 'unfed' ? '∅ ' }}{{ row.label }}</span>
+                        <div class="rb-cp-supply__side rb-cp-supply__side--right">
+                            {%- if row.demands %}{{ m.side(row.demands) }}{% endif -%}
+                        </div>
+                    </div>
+                {%- endfor %}
+                {%- for note in table.notes %}
+                    <p class="rb-cp-block__note">{{ note }}</p>
+                {%- endfor %}
+                <div><button type="button" class="btn btn-secondary btn-sm" data-cp-graph-open aria-controls="{{ anchor }}-graph" aria-expanded="false">{{ family.graph }}</button></div>
+            </article>
+        {%- else %}
+            <div><button type="button" class="btn btn-secondary btn-sm" data-cp-graph-open aria-controls="{{ anchor }}-graph" aria-expanded="false">{{ family.graph }}</button></div>
+        {%- endif %}
+    </div>
+    <div id="{{ anchor }}-graph" data-cp-graph hidden></div>
 </section>
+
+{#
+    One side of a row: the bar and the served copies (none for a side fed by rules alone), then who is on it — the
+    cards by their text or their demand, those that provide by a printed characteristic, the rules.
+#}
+{% macro side(side) %}
+    {%- import _self as m -%}
+    {%- if side.copies -%}
+        <span class="rb-cp-supply__bar" style="width:{{ side.width }}%"></span><span class="rb-cp-supply__n">{{ side.copies }}</span>
+    {%- endif -%}
+    <span class="rb-cp-supply__who" title="{{ side.title }}">
+        {%- for card in side.cards -%}
+            {{ loop.first ? '' : ', ' }}{{ m.card(card) }}
+        {%- endfor -%}
+        {%- if side.printed is not empty -%}
+            {{ side.cards is empty ? '' : ' · ' }}printed:
+            {%- for card in side.printed %} {{ m.card(card) }}{{ loop.last ? '' : ',' }}{% endfor -%}
+        {%- endif -%}
+        {%- for rule in side.rules -%}
+            {{ loop.first and side.cards is empty and side.printed is empty ? '' : (loop.first ? ' · ' : ', ') }}
+            {%- if rule.path %}<a href="{{ rule.path }}" title="{{ rule.label }}">rule {{ rule.rule }}</a>{% else %}rule {{ rule.rule }}{% endif -%}
+        {%- endfor -%}
+    </span>
+{% endmacro %}
+
+{% macro card(card) %}
+    {%- if card.path -%}
+        <a href="{{ card.path }}" data-card-id="{{ card.id }}">{{ card.text }}</a>
+    {%- else -%}
+        {{ card.text }}
+    {%- endif -%}
+{% endmacro %}
