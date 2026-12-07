@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**581 ADR.**
+**582 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -587,3 +587,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0642](0642-les-chiffres-servis-font-foi-le-gabarit-du-design-illustre-la-forme.md) | 2026-12-07 | acceptée | Les chiffres servis font foi, le gabarit du design illustre la forme |
 | [0643](0643-la-legalite-se-replie-sur-la-fiche-d-un-deck-cyberpunk-comme-le-design.md) | 2026-12-07 | acceptée | La légalité se replie sur la fiche d'un deck Cyberpunk, comme le design |
 | [0644](0644-le-graphe-d-interaction-en-svg-est-remplace-par-la-matrice-puis-le-sankey.md) | 2026-12-07 | acceptée | Le graphe d'interaction en SVG est remplacé par la matrice puis le Sankey |
+| [0645](0645-les-composants-d-ecran-communs-a-deux-jeux-vivent-dans-une-feuille-du-socle.md) | 2026-12-07 | acceptée | Les composants d'écran communs à deux jeux vivent dans une feuille du socle |
