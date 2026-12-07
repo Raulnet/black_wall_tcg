@@ -169,7 +169,11 @@
                         `/rules` pour un jeu qui en dépose un (cyberpunk E4/5.1), le numéro seul sinon — le
                         repli rend à l'octet ce que ce gabarit rendait en ligne, et `|trim` sans tiret garde les
                         blancs d'autour.
+
+                        Un jeu qui dépose sa légalité (`DeckSheetSlot::Legality`, ADR 0643) la rend à la place de ce
+                        cadre ; les deux balises à `~` qui l'entourent ne rendent rien sans lui.
                     #}
+                    {%~ if sheet.templates.legality is defined %}{{ include(sheet.templates.legality, sheet.context|merge({ deck: deck, game: game }), with_context = false) }}{% else %}
                     <div class="rb-frame mb-3">
                         <div class="rb-frame__body">
                             {#
@@ -204,6 +208,7 @@
                             {% endif %}
                         </div>
                     </div>
+                    {%~ endif %}
 
                     {#~ La colonne d'un jeu qui en dépose une remplace le cadre d'analyse commun, pas la checklist. #}
                     {% if sheet.templates.aside is defined %}

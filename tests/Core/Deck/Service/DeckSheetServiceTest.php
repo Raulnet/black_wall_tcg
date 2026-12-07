@@ -66,7 +66,7 @@ final class DeckSheetServiceTest extends TestCase
         $service = new DeckSheetService([$this->provider('tout', $all), $this->provider('faux', ['header' => 'x'])]);
 
         self::assertSame(
-            ['above_list', 'below_list', 'aside', 'stylesheets', 'javascripts'],
+            ['above_list', 'below_list', 'legality', 'aside', 'stylesheets', 'javascripts'],
             array_keys($service->pieces($this->deck('tout'))['templates'] ?? []),
         );
         $this->expectException(\LogicException::class);

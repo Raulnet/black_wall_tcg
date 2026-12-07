@@ -75,7 +75,7 @@ quoi répondre**. Ils suivent tous la même forme, celle de `DeckChainsInterface
 | `DeckLegalityInterface` | la checklist de construction d'un deck, chaque ligne avec sa règle ([ADR 0194](../docs/adr/0194-la-legalite-d-un-deck-est-un-contrat-optionnel-resolu-par-jeu.md)) | `DeckLegalityService` |
 | `GameSessionConcedeInterface` | la concession d'une partie en cours par un siège, à tout moment ([ADR 0425](../docs/adr/0425-la-concession-passe-par-une-route-du-core-utilisable-a-tout-moment.md)) | `GameSessionConcedeService` |
 | `DeckBuilderInterface` | le gabarit de l'écran de construction d'un deck et son contexte, Riftbound restant le chemin par défaut ([ADR 0197](../docs/adr/0197-le-constructeur-de-deck-d-un-jeu-est-un-contrat-optionnel.md)) | `DeckBuilderService` |
-| `DeckSheetInterface` | les morceaux d'un jeu dans la fiche commune d'un deck, un gabarit par emplacement fermé, la fiche restant inchangée sans fournisseur ([ADR 0634](../docs/adr/0634-la-fiche-commune-d-un-deck-recoit-les-morceaux-d-un-jeu-par-un-contrat-optionnel.md)) | `DeckSheetService` |
+| `DeckSheetInterface` | les morceaux d'un jeu dans la fiche commune d'un deck, un gabarit par emplacement fermé, dont la légalité qui remplace la checklist commune, la fiche restant inchangée sans fournisseur ([ADR 0634](../docs/adr/0634-la-fiche-commune-d-un-deck-recoit-les-morceaux-d-un-jeu-par-un-contrat-optionnel.md), [ADR 0643](../docs/adr/0643-la-legalite-se-replie-sur-la-fiche-d-un-deck-cyberpunk-comme-le-design.md)) | `DeckSheetService` |
 
 **Ne pas les implémenter est une réponse, jamais un manque** : Magic n'a ni corpus ni compilateur, Cyberpunk n'a
 ni moteur ni index d'interactions, donc ils n'ont ni chaînes ni backlog — et l'appelant demande `supports()` avant

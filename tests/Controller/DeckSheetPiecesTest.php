@@ -97,6 +97,37 @@ final class DeckSheetPiecesTest extends WebTestCase
         self::assertStringContainsString('No analysis for this game', $page->filter('.rb-deck-aside')->text());
     }
 
+    /**
+     * La légalité d'un jeu prend la place de la checklist commune, en tête de la colonne, isolée comme les autres
+     * morceaux (ADR 0643) ; le cadre d'analyse commun reste dessous.
+     */
+    public function test_a_legality_piece_replaces_the_common_checklist(): void
+    {
+        $deck = $this->deckOfOneCard();
+        $page = $this->show($deck, $this->provider($deck->getGame(), ['legality']));
+
+        $aside = $page->filter('.rb-deck-aside');
+        self::assertSame('legality', $aside->children()->first()->attr('data-piece'));
+        self::assertSame(
+            sprintf('legality from the provider of %s, isolated', $deck->getName()),
+            $aside->filter('[data-piece="legality"]')->text(),
+        );
+        self::assertCount(0, $aside->filter('.rb-legality'), 'La checklist commune ne se rend pas en plus.');
+        self::assertStringNotContainsString('Legality not checked', $aside->text());
+        self::assertStringContainsString('No analysis for this game', $aside->text());
+    }
+
+    /** Sans morceau de légalité, la checklist commune reste en tête de la colonne. */
+    public function test_without_a_legality_piece_the_common_checklist_stays(): void
+    {
+        $deck = $this->deckOfOneCard();
+        $page = $this->show($deck, $this->provider($deck->getGame(), ['aside']));
+
+        $aside = $page->filter('.rb-deck-aside');
+        self::assertCount(0, $aside->filter('[data-piece="legality"]'));
+        self::assertStringContainsString('Legality', $aside->children()->first()->text());
+    }
+
     private function show(Deck $deck, DeckSheetInterface $provider): Crawler
     {
         static::getContainer()->set(DeckSheetService::class, new DeckSheetService([$provider]));

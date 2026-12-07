@@ -9,8 +9,8 @@ namespace App\Core\Deck\Sheet;
  * morceau — une liste fermée, que {@see \App\Core\Contract\DeckSheetInterface} remplit et que
  * {@see \App\Core\Deck\Service\DeckSheetService::pieces()} vérifie (ADR 0632, ADR 0634).
  *
- * La fiche garde tout le reste : l'en-tête et ses actions, la bascule de vue, la liste des cartes, la checklist de
- * légalité et l'aperçu de carte. Un emplacement nomme une PLACE dans la page, jamais ce qu'on y met : ce que le
+ * La fiche garde tout le reste : l'en-tête et ses actions, la bascule de vue, la liste des cartes et l'aperçu de
+ * carte ; sa checklist de légalité, tant qu'un jeu ne remplit pas {@see self::Legality}. Un emplacement nomme une PLACE dans la page, jamais ce qu'on y met : ce que le
  * morceau dit appartient au jeu.
  */
 enum DeckSheetSlot: string
@@ -22,7 +22,13 @@ enum DeckSheetSlot: string
     case BelowList = 'below_list';
 
     /**
-     * La colonne collante, sous la checklist de légalité : il REMPLACE le cadre d'analyse commun (le résumé, « Never
+     * La légalité, en tête de la colonne collante : il REMPLACE le cadre de la checklist commune — le morceau du jeu
+     * dit lui-même ce qu'il montre de la légalité de son deck (ADR 0643). Sans lui, la checklist commune reste.
+     */
+    case Legality = 'legality';
+
+    /**
+     * La colonne collante, sous la légalité : il REMPLACE le cadre d'analyse commun (le résumé, « Never
      * analysed » ou « No analysis for this game »), la checklist restant celle de la fiche.
      */
     case Aside = 'aside';
