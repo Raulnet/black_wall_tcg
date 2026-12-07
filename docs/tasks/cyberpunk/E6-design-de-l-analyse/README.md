@@ -20,18 +20,19 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 |---|---|---|
 | [0.1](0.1-ce-que-le-design-de-l-analyse-demande.md) | Ce que le design de l'analyse demande | V0 |
 | [1.1](1.1-le-contrat-de-fiche-de-deck-au-core.md) | Le contrat de fiche de deck au Core | V1 |
+| [1.2](1.2-la-fiche-commune-laisse-un-jeu-fournir-sa-legalite.md) | La fiche commune laisse un jeu fournir sa légalité | V1 |
 | [2.1](2.1-la-selection-what-stands-out.md) | La sélection « What stands out » | V2 |
 | [2.2](2.2-la-checklist-de-legalite-en-anglais.md) | La checklist de légalité en anglais | V2 |
 | [3.1](3.1-la-couche-deck-analysis-cp-css-entre-dans-le-depot.md) | La couche `deck-analysis-cp.css` entre dans le dépôt | V3 |
 | [3.2](3.2-les-blocs-de-l-analyse-et-ses-sept-familles.md) | Les blocs de l'analyse et ses sept familles, dessinés au serveur | V3 |
 | [3.3](3.3-la-table-offre-demande-et-la-place-du-graphe.md) | La table offre / demande et la place du graphe | V3 |
 
-**Ordre de lancement** : 0.1 ; puis 1.1 ‖ 3.1 ; puis 2.1 ; puis 2.2 ‖ 3.2 ; puis 3.3 ; les fiches des vagues 4 et 5 (la route du fragment, le tiroir, la fiche) s'écrivent à la livraison de la 3.2.
+**Ordre de lancement** : 0.1 ; puis 1.1 ‖ 3.1 ; puis 2.1 ; puis 2.2 ‖ 3.2 ; puis 1.2 ‖ 3.3 ; les fiches des vagues 4 et 5 (la route du fragment, le tiroir, la fiche) s'écrivent à la livraison de la 3.2.
 
 ## Vagues
 
 - **V0** questions ouvertes et décisions — 0.1
-- **V1** contrats — 1.1
+- **V1** contrats — 1.1, 1.2
 - **V2** logique — 2.1, 2.2
 - **V3** métier — 3.1, 3.2, 3.3
 - **V4** exposants — rien de cadré
@@ -39,7 +40,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## ⚖️ à trancher au cadrage de l'étape
 
-Tranchées le 2026-12-06, les cinq premières questions du relevé de la 0.1 (ADR 0629 à 0633) : l'analyse dans la page de la fiche, la colonne de synthèse avec ses chiffres, One Piece qui attend son design, des morceaux de la fiche commune, le dessin au serveur. Tranchée le 2026-12-06 et le 2026-12-07, la question 6 (ADR 0635, 0636) : « What stands out » est une liste courte de faits, la liste arrêtée. Tranchées le 2026-12-07, les questions 7 à 11 (ADR 0637 à 0641) : la table offre / demande et un bouton qui ouvre le graphe, « Interactions » septième famille, le bloc « composition » retiré, « ＝ all 8 », la checklist en anglais. Tranchée le même jour, la question 12 (ADR 0642) : les chiffres servis font foi.
+Tranchées le 2026-12-06, les cinq premières questions du relevé de la 0.1 (ADR 0629 à 0633) : l'analyse dans la page de la fiche, la colonne de synthèse avec ses chiffres, One Piece qui attend son design, des morceaux de la fiche commune, le dessin au serveur. Tranchée le 2026-12-06 et le 2026-12-07, la question 6 (ADR 0635, 0636) : « What stands out » est une liste courte de faits, la liste arrêtée. Tranchées le 2026-12-07, les questions 7 à 11 (ADR 0637 à 0641) : la table offre / demande et un bouton qui ouvre le graphe, « Interactions » septième famille, le bloc « composition » retiré, « ＝ all 8 », la checklist en anglais. Tranchée le même jour, la question 12 (ADR 0642) : les chiffres servis font foi ; et la remontée de la 1.1 (ADR 0643) : la légalité se replie sur la fiche Cyberpunk, le contrat gagne un emplacement.
 
 ## Hors périmètre
 
