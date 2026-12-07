@@ -16,6 +16,8 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 *Écrit par Fable ; l'écran est le tiroir d'analyse du constructeur One Piece (ADR 0608).*
 
+**Étape fermée le 2026-12-07** : 10 tasks livrées sur 10. `make js-e2e-full` rejoué sur `main` à `7bcfe76a8`, après `make db-e2e` : 275 verts, 1 rouge en 1,4 h — `session-drag.spec.js:272` (Riftbound, « taper puis poser sur sa Base joue la carte »), le rouge connu, qui précède l'étape. Non rejoués sur `main` : `make test ARGS=tests/Api` en entier et la suite engine. Restent à Raulnet : le doute sur les descriptions sans propriétaire (Teach, ST27-005), le dessin en SVG et le seuil de repli à confirmer sur l'écran, l'aperçu de carte du constructeur, le regroupement des onglets du tiroir (ADR 0620).
+
 ## Tasks
 
 | Task | Titre | Vague |
