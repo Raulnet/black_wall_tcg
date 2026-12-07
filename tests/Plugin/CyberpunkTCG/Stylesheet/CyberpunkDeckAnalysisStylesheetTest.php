@@ -18,9 +18,9 @@ use PHPUnit\Framework\TestCase;
  *   them as a context, it does not define them). A state class (`.is-*`, `.has-*`, Bootstrap's `.active`) is
  *   admitted only in a selector that carries an `.rb-*` class.
  * - **Every `var(--rb-…)` and `var(--cp-…)` it reads is defined** in a sheet of `public/css/`.
- * - **It doubles `deck-build-cp.css` on the named selectors only**: the per-turn table's two selectors, which the
- *   common deck sheet needs and the constructor's sheet carries until the drawer task removes its copy. A selector
- *   that both sheets define and this list does not name is a new double.
+ * - **It doubles `deck-build-cp.css` on the named selectors only** — none since the drawer task (cyberpunk E6/5.1)
+ *   removed the constructor's copy of the per-turn table's two selectors. A selector that both sheets define and this
+ *   list does not name is a new double.
  *
  * The guards are first shown to bite on hand-written bad snippets, so a green run on the sheet means something.
  */
@@ -30,10 +30,8 @@ final class CyberpunkDeckAnalysisStylesheetTest extends TestCase
 
     private const BUILD_SHEET = '/public/css/deck-build-cp.css';
 
-    private const NAMED_DOUBLES = [
-        '[data-bs-theme="neon-rift"] .rb-cp-analysis__turns .rb-table > tbody > tr > td',
-        '[data-bs-theme="neon-rift"] .rb-cp-analysis__turns .rb-table > thead > tr > th',
-    ];
+    /** Empty since cyberpunk E6/5.1: the builder loads this sheet, so `.rb-cp-analysis__turns` lives here alone. */
+    private const NAMED_DOUBLES = [];
 
     private const NAMED_COLOURS = 'aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue '
         . 'blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan '

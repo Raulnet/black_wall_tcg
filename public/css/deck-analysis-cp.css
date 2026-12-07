@@ -21,12 +21,12 @@
 /* Versée dans le dépôt par cyberpunk E6/3.1 telle que déposée, à trois écarts près, chacun marqué « E6/3.1 » là où il
  * porte (la liste et leurs raisons : docs/tasks/cyberpunk/E6-design-de-l-analyse/3.1-…md, « Livrée ») :
  *   1. la largeur du tiroir n'est pas redéfinie ici : deck-build-cp.css la porte déjà, règle identique ;
- *   2. .rb-cp-analysis__turns est définie ici, copie de deck-build-cp.css : les deux écrans s'en servent et la fiche
- *      ne charge pas la feuille du constructeur ; la copie de deck-build-cp.css part avec la task du tiroir ;
+ *   2. .rb-cp-analysis__turns est définie ici : les deux écrans s'en servent et la fiche ne charge pas la feuille du
+ *      constructeur ; sa copie de deck-build-cp.css est partie avec la task du tiroir (E6/5.1) ;
  *   3. .rb-ruleref-like devient .rb-cp-legalsum__ref : une classe que la couche introduit porte le préfixe rb-cp-,
  *      et celle-ci n'existe pas au thème.
- * Chargée par aucun gabarit encore : la fiche la recevra par le contrat de la 1.1, le constructeur après
- * deck-build-cp.css à la task du tiroir. */
+ * Le constructeur la charge après deck-build-cp.css (E6/5.1) ; la fiche la recevra par le contrat de la 1.1. Les ajouts
+ * du tiroir sont marqués « E6/5.1 », en fin de feuille. */
 
 /* ---- la fiche : la navigation des familles reste sous la navbar pendant qu'on descend la liste puis l'analyse */
 .rb-cp-annav { position: sticky; top: 56px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: var(--rb-sp-1) var(--rb-sp-2);
@@ -244,6 +244,18 @@ a.rb-cp-signal:hover { background: var(--rb-surface-2); color: var(--rb-text); }
 .rb-cp-analysis .rb-cp-angrid { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); }
 .rb-cp-analysis .rb-cp-split { grid-template-columns: minmax(0, 1fr); gap: var(--rb-sp-3); }
 .rb-cp-drawersum { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--rb-sp-4); padding: var(--rb-sp-4); background: var(--rb-surface-2); border: 1px solid var(--rb-line); margin-bottom: var(--rb-sp-4); }
+
+/* E6/5.1 : la barre des familles est collante sous la navbar de la fiche (top 56px) ; dans le tiroir, elle défile
+   dans le corps de l'offcanvas, qui n'a pas de navbar au-dessus d'elle, et prend son fond. */
+.rb-cp-analysis .rb-cp-annav { top: 0; background: var(--rb-surface-1); }
+/* E6/5.1 : le graphe d'interaction ouvert par « Open the interaction graph » (ADR 0637), que le design ne dessine
+   pas — en grand, par-dessus l'écran (le tiroir compris), dans l'emplacement [data-cp-graph] que le serveur nomme.
+   Le thème n'a de panneau flottant que le modal et l'offcanvas, qui ne s'empilent pas sur un offcanvas ouvert
+   (l'aperçu de carte, un modal, doit encore s'ouvrir PAR-DESSUS le graphe). */
+.rb-cp-graphview { position: fixed; inset: var(--rb-sp-4); z-index: 10; overflow: auto; padding: var(--rb-sp-4);
+  background: var(--rb-surface-1); border: 1px solid var(--rb-line-strong); }
+.rb-cp-graphview__head { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-sp-3);
+  margin-bottom: var(--rb-sp-3); }
 
 @media (max-width: 991.98px) {
   .rb-cp-annav { position: static; }

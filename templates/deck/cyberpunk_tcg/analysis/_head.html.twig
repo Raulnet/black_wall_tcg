@@ -3,7 +3,7 @@
     corpus comes from. Neither the « Analyse again » button nor the seat switch: they belong to the screens' tasks.
 #}
 {% import 'deck/cyberpunk_tcg/analysis/_parts.html.twig' as m %}
-<div class="rb-cp-anhead" id="{{ anchor }}">
+<div class="rb-cp-anhead" id="{{ anchor }}" data-cp-head>
     <span class="rb-label">Reading</span>
     <div class="rb-params">
         {%- for param in head.params %}
@@ -24,4 +24,4 @@
         </span>
     </div>
 </div>
-<p class="rb-cp-prov mb-4">{{ head.provenance }}</p>
+<p class="rb-cp-prov mb-4" data-cp-head>{{ head.provenance }}</p>

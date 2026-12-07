@@ -4,7 +4,7 @@
     {%- for legend in part.legends %}
         <div>
             <div class="rb-cp-legend__name">
-                {%- if legend.path %}<a href="{{ legend.path }}">{{ legend.name }}</a>{% else %}{{ legend.name }}{% endif -%}
+                {%- if legend.path %}<a href="{{ legend.path }}"{% if legend.preview|default(null) %} data-card-preview="{{ legend.preview }}" data-card-name="{{ legend.name }}"{% endif %}>{{ legend.name }}</a>{% else %}{{ legend.name }}{% endif -%}
             </div>
             <div class="rb-cp-legend__meta">
                 {{ m.colour(legend.colour) }}<span class="rb-num">RAM {{ legend.ram }}</span><span>cost {{ legend.cost }}</span>

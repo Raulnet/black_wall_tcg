@@ -70,7 +70,7 @@
 
 {% macro card(card) %}
     {%- if card.path -%}
-        <a href="{{ card.path }}" data-card-id="{{ card.id }}">{{ card.text }}</a>
+        <a href="{{ card.path }}" data-card-id="{{ card.id }}"{% if card.preview|default(null) %} data-card-preview="{{ card.preview }}" data-card-name="{{ card.name }}"{% endif %}>{{ card.text }}</a>
     {%- else -%}
         {{ card.text }}
     {%- endif -%}

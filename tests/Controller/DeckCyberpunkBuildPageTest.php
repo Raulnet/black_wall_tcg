@@ -126,8 +126,10 @@ final class DeckCyberpunkBuildPageTest extends WebTestCase
     }
 
     /**
-     * The analysis drawer (cyberpunk E5/5.1): an empty shell the module fills, on a writable deck as on an imported
-     * one — reading needs no write. Its seat is a `select` (ADR 0591, ADR 0546), its tab bar is drawn by the module.
+     * The analysis drawer (cyberpunk E5/5.1, redrawn by E6/5.1): an empty shell the module fills with the drawing of
+     * `…/analysis/drawing`, on a writable deck as on an imported one — reading needs no write. Its seat is the theme's
+     * `.rb-viewswitch` (the design's), hidden until a drawing publishes seats; the builder loads the analysis layer
+     * after its own sheet.
      */
     public function test_the_analysis_drawer_is_an_empty_shell_on_every_deck(): void
     {
@@ -137,10 +139,16 @@ final class DeckCyberpunkBuildPageTest extends WebTestCase
             self::assertCount(1, $drawer);
             self::assertCount(1, $screen->filter('[data-analysis-open][data-bs-target="#cp-analysis"]'));
             self::assertCount(1, $drawer->filter('[data-analysis-run]'));
-            self::assertCount(2, $drawer->filter('select[data-analysis-seat] option'));
-            self::assertCount(0, $drawer->filter('input[type="checkbox"]'), 'ADR 0546: never checkboxes.');
-            self::assertCount(0, $drawer->filter('[data-analysis-tabs] li'), 'The tabs are the module\'s.');
+            self::assertCount(2, $drawer->filter('[data-analysis-seat][hidden] .rb-viewswitch button[data-seat]'));
+            self::assertCount(0, $drawer->filter('select, input[type="checkbox"]'), 'ADR 0546: never checkboxes.');
+            self::assertCount(1, $drawer->filter('[data-analysis-body]:empty'), 'The drawing is the module\'s.');
             self::assertCount(0, $drawer->filter('[style]'), 'No inline style.');
+            $sheets = $screen->filter('link[rel="stylesheet"]')->each(
+                static fn ($link): string => (string) $link->attr('href'),
+            );
+            $build = array_search('/css/deck-build-cp.css', $sheets, true);
+            self::assertIsInt($build);
+            self::assertSame($build + 1, array_search('/css/deck-analysis-cp.css', $sheets, true));
         }
     }
 

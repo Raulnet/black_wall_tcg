@@ -226,6 +226,7 @@ final readonly class CyberpunkSupplyDemandTable
             'copies' => $copies,
             'legend' => 'legends' === ($card['section'] ?? null),
             'path' => $card['path'] ?? null,
+            'preview' => $card['preview'] ?? null,
             'text' => $card['name'] . ' ×' . $copies,
         ];
     }

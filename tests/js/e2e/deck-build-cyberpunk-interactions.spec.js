@@ -1,17 +1,19 @@
 /*
- * THE « INTERACTIONS » TAB OF THE CYBERPUNK TCG BUILDER'S ANALYSIS DRAWER (cyberpunk E5/5.4) — against the real API.
+ * THE INTERACTION GRAPH OF THE CYBERPUNK TCG BUILDER'S ANALYSIS DRAWER (cyberpunk E5/5.4), OPENED BY ITS BUTTON SINCE
+ * cyberpunk E6/5.1 (ADR 0637) — against the real API.
  *
- * The parcours of the task: the reference list `gig control` pasted in a new deck; the drawer opens empty (no analysis
- * stored) and still offers « Interactions », which reads `GET …/interactions`; card, key, rule and group nodes are
- * drawn with their legend, the Street Cred key among them; the Gig group unfolds and folds on a click; a right-click
- * isolates a neighbourhood, Escape goes back without closing the drawer; the list says the same thing without a
- * drawing; a copy added, the tab reads the graph again on the next opening. Then two imported reference decks: one
- * whose demands are tags (OLA RRG), one whose colour is fed by more than six cards (IDEAL BLUE MONO, folded).
+ * The parcours: the reference list `gig control` pasted in a new deck; the drawer opens without an analysis and still
+ * offers the tab « Interactions », whose table is the server's; « Open the interaction graph » opens the graph in large
+ * over the drawer and reads `GET …/interactions`; card, key, rule and group nodes are drawn with their legend, the Street
+ * Cred key among them; the Gig group unfolds and folds on a click; a right-click isolates a neighbourhood, Escape goes
+ * back, a second Escape closes the graph and the drawer stays; the list says the same thing without a drawing; a copy
+ * added, the graph is read again on the next opening. Then two imported reference decks: one whose demands are tags
+ * (OLA RRG), one whose colour is fed by more than six cards (IDEAL BLUE MONO, folded).
  *
  * It does NOT freeze the list of unread demands nor a number of nodes or edges: the compiler learns forms in parallel
  * (ADR 0602), and each one it learns moves them. What is held is the kinds of node, stable keys and the gestures.
- * It MEASURES the time to read the graph and to draw it (`data-fetch-ms`, `data-render-ms`, printed). Captures go to
- * `docs/tasks/cyberpunk/E5-analyse-de-deck/5.4-captures/`.
+ * It MEASURES the time to read the graph and to draw it (`data-fetch-ms`, `data-render-ms`, printed). The graph opened
+ * is captured in `docs/tasks/cyberpunk/E6-design-de-l-analyse/5.1-captures/`.
  */
 
 import { readFileSync } from 'node:fs';
@@ -22,11 +24,11 @@ const REFERENCE = readFileSync(
     new URL('../../../src/Plugin/CyberpunkTCG/Resources/Decks/gig_control.txt', import.meta.url),
     'utf8',
 );
-const CAPTURES = '../../docs/tasks/cyberpunk/E5-analyse-de-deck/5.4-captures';
+const CAPTURES = '../../docs/tasks/cyberpunk/E6-design-de-l-analyse/5.1-captures';
 const HIDE_TOOLBAR = '.sf-toolbar, .sf-minitoolbar { display: none !important; }';
 const BUILDER = '#cp-deckbuilder';
 const DRAWER = '#cp-analysis';
-const PANEL = `${DRAWER} [data-panel="interactions"]`;
+const PANEL = `${DRAWER} [data-cp-graph]`;
 
 async function createReferenceDeck(page) {
     await page.goto('/decks');
@@ -47,23 +49,39 @@ async function createReferenceDeck(page) {
     await expect(zone).toBeHidden();
 }
 
-/** Opens the drawer on the Interactions tab and waits for the graph it reads. */
-async function openInteractions(page, viaTab = true) {
-    const answer = page.waitForResponse((r) => r.url().endsWith('/interactions') && r.request().method() === 'GET');
+/** Opens the drawer, the tab « Interactions », then the graph by its button; waits for the graph it reads. */
+async function openInteractions(page) {
     await Promise.all([
-        page.waitForResponse((r) => r.url().endsWith('/analysis') && r.request().method() === 'GET'),
+        page.waitForResponse((r) => r.url().endsWith('/analysis/drawing') && r.request().method() === 'GET'),
         page.locator('[data-analysis-open]').click(),
     ]);
     const drawer = page.locator(DRAWER);
     await expect(drawer).toBeVisible();
-    if (viaTab) {
-        await drawer.locator('[data-analysis-tabs] [data-tab="interactions"]').click();
-    }
-    expect((await answer).status()).toBe(200);
+    await drawer.locator('[data-cp-tabs] [data-goto="inter"]').click();
+    const button = drawer.locator('[data-cp-graph-open]');
+    await expect(button).toBeVisible();
+    await expect(drawer.locator('[data-cp-supply]')).toBeVisible();
+    const [answer] = await Promise.all([
+        page.waitForResponse((r) => r.url().endsWith('/interactions') && r.request().method() === 'GET'),
+        button.click(),
+    ]);
+    expect(answer.status()).toBe(200);
     const panel = page.locator(PANEL);
+    await expect(panel).toHaveClass(/rb-cp-graphview/);
+    await expect(panel).toBeVisible();
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
     await expect(panel).toHaveAttribute('data-state', 'ready');
 
     return panel;
+}
+
+/** Closes the graph by Escape: the drawer stays, the button gets the focus back. */
+async function closeGraph(page) {
+    await page.keyboard.press('Escape');
+    await expect(page.locator(PANEL)).toBeHidden();
+    await expect(page.locator(DRAWER)).toBeVisible();
+    await expect(page.locator(`${DRAWER} [data-cp-graph-open]`)).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator(`${DRAWER} [data-cp-graph-open]`)).toBeFocused();
 }
 
 async function openImported(page, name) {
@@ -79,7 +97,7 @@ const timing = async (panel) => ({
     nodes: Number(await panel.getAttribute('data-nodes')),
 });
 
-test('the Interactions tab: kinds of node, legend, a group unfolded, a neighbourhood isolated, the list, a reload',
+test('the graph opened by its button: kinds of node, legend, a group unfolded, a neighbourhood isolated, a reload',
     async ({ page }) => {
         test.setTimeout(180_000);
         await page.setViewportSize({ width: 1280, height: 900 });
@@ -97,21 +115,19 @@ test('the Interactions tab: kinds of node, legend, a group unfolded, a neighbour
             await expect(graph.locator('[data-node-link="rule:8.6.5"]')).toHaveAttribute('href', /\/rules\/8\.6\.5\?game=\d+/);
             await expect(graph.locator('[data-node-link^="card:"]').first()).toHaveAttribute('href', /^\/cards\/\d+$/);
             timings.gigControl = await timing(panel);
-            await page.screenshot({ path: `${CAPTURES}/1-gig-control.png`, style: HIDE_TOOLBAR });
+            await page.screenshot({ path: `${CAPTURES}/13-interaction-graph-gig-control.png`, style: HIDE_TOOLBAR });
 
             // The Gig group unfolds on a click, and folds again.
             const folded = await graph.locator('[data-kind="card"]').count();
             await graph.locator('[data-node="group:gig"]').click();
             await expect(graph.locator('[data-node="group:gig"]')).toHaveAttribute('data-expanded', '1');
             expect(await graph.locator('[data-kind="card"]').count()).toBeGreaterThan(folded);
-            await page.screenshot({ path: `${CAPTURES}/2-un-groupe-deplie.png`, style: HIDE_TOOLBAR });
 
             // A right-click isolates the paths through a key; Escape goes back, the drawer stays open.
             await graph.locator('[data-node="key:gig:street_cred"]').click({ button: 'right' });
             await expect(graph).toHaveAttribute('data-isolated', 'key:gig:street_cred');
             expect(await graph.locator('.is-dim').count()).toBeGreaterThan(0);
             await expect(graph.locator('[data-node="key:gig:street_cred"]')).not.toHaveClass(/is-dim/);
-            await page.screenshot({ path: `${CAPTURES}/3-un-voisinage-isole.png`, style: HIDE_TOOLBAR });
             await page.keyboard.press('Escape');
             await expect(graph).toHaveAttribute('data-isolated', '');
             await expect(page.locator(DRAWER)).toBeVisible();
@@ -130,10 +146,11 @@ test('the Interactions tab: kinds of node, legend, a group unfolded, a neighbour
             await expect(street).toContainText('Provided by');
             await expect(street.locator('a[href*="/rules/8.6.5"]')).toHaveCount(1);
             await street.scrollIntoViewIfNeeded();
-            await page.screenshot({ path: `${CAPTURES}/4-la-liste.png`, style: HIDE_TOOLBAR });
 
-            // A copy added: the tab reads the graph of the deck as it is now on the next opening.
-            const reads = Number(await panel.getAttribute('data-reads'));
+            // Escape closes the graph, never the drawer under it.
+            await closeGraph(page);
+
+            // A copy added: the graph of the deck as it is now is read on the next opening.
             await page.locator(`${DRAWER} .btn-close`).click();
             await expect(page.locator(DRAWER)).toBeHidden();
             const line = page.locator('[data-deck-section="main"] [data-line]').first();
@@ -141,8 +158,8 @@ test('the Interactions tab: kinds of node, legend, a group unfolded, a neighbour
                 page.waitForResponse((r) => r.url().endsWith('/cards') && r.request().method() === 'POST'),
                 line.locator('[data-step="1"]').click(),
             ]);
-            panel = await openInteractions(page, false);
-            await expect(panel).toHaveAttribute('data-reads', String(reads + 1));
+            panel = await openInteractions(page);
+            await expect(panel).toHaveAttribute('data-reads', '1');
             await expect(panel.locator('[data-interactions-graph] svg [data-node="key:gig:street_cred"]')).toHaveCount(1);
 
             // A deck whose demands are tags.
@@ -150,7 +167,6 @@ test('the Interactions tab: kinds of node, legend, a group unfolded, a neighbour
             panel = await openInteractions(page);
             expect(await panel.locator('[data-interactions-graph] [data-node^="key:tag:"]').count()).toBeGreaterThan(0);
             timings.olaRrg = await timing(panel);
-            await page.screenshot({ path: `${CAPTURES}/5-un-deck-a-tags.png`, style: HIDE_TOOLBAR });
 
             // A colour fed by more than six cards: folded into « N cards », unfolded on a click.
             await openImported(page, 'IDEAL BLUE MONO');
@@ -158,7 +174,6 @@ test('the Interactions tab: kinds of node, legend, a group unfolded, a neighbour
             const group = panel.locator('[data-interactions-graph] [data-node^="group:providers:"]').first();
             await expect(group.locator('text')).toHaveText(/^\d+ cards$/);
             timings.idealBlueMono = await timing(panel);
-            await page.screenshot({ path: `${CAPTURES}/6-ideal-blue-mono-replie.png`, style: HIDE_TOOLBAR });
             await group.click();
             await expect(panel.locator('[data-interactions-graph] [data-node^="group:providers:"]').first())
                 .toHaveAttribute('data-expanded', '1');

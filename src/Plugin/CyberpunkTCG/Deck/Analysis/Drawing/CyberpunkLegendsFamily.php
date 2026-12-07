@@ -94,6 +94,7 @@ final readonly class CyberpunkLegendsFamily implements CyberpunkAnalysisFamily
             $legends[] = [
                 'name' => (string) ($legend['name'] ?? ''),
                 'path' => $card['path'] ?? null,
+                'preview' => $card['preview'] ?? null,
                 'colour' => (string) ($legend['color'] ?? ''),
                 'ram' => $this->figures->write($legend['ram'] ?? null),
                 'cost' => $this->figures->write($legend['cost'] ?? null),

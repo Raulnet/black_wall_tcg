@@ -1,86 +1,55 @@
 /*
- * The tabs of the analysis drawer (cyberpunk E5/5.1): one per family of KPI, in the order of the drawer — pure, no DOM.
+ * The tabs of the analysis drawer (cyberpunk E6/5.1) — which part of the served drawing a tab shows. No tab is built
+ * here: the bar is the server's (`nav[data-cp-tabs]`, E6/4.1), one link per tab carrying `data-goto`.
  *
- * ADDING A TAB is one entry of `ANALYSIS_TABS`: its `id`, its `label`, and either the `kpis` it shows (each drawn by
- * `LAYOUTS` or by the generic walk), or a `sections(response, ctx)` of its own that returns the same sections. The
- * drawer builds its tab bar from this list and renders a tab only when it is opened.
+ * The drawing has three panels: `[data-cp-tab="summary"]`, `"families"` and `"legal"`. A family tab shows the families
+ * panel with THAT family alone, as the design's drawer does — in the seat shown, under the head of the stored analysis
+ * (its parameters, its date, how to read a gauge, its provenance: `[data-cp-head]`); « Interactions » reads the deck as
+ * it is now and is shown without that head. Nothing is redrawn: a tab only shows and hides what was served.
  *
- * A tab that reads its OWN route names a `mount` (a key of the drawer's `MOUNTS`) instead: it is installed once in its
- * panel and reloaded on each opening. `standalone` puts it in the bar even before any analysis is stored — the
- * « Interactions » tab (cyberpunk E5/5.4, ADR 0595) reads the deck as it is now, not the stored analysis.
- *
- * A KPI the server sends and no tab names lands in « Other », drawn by the generic walk: a new KPI is never hidden.
+ * Usable outside the drawer: it reads the drawing it is given, nothing of an offcanvas.
  */
 
-import { walk } from './analysisblocks.js';
-import {
-    budgetBlocks, hidingZero, keywordBlocks, legalityBlocks, readingsBlocks, streetCredBlocks,
-} from './analysisfamilies.js';
-import { groundsView, humanize, positionIndex } from './analysisview.js';
+const PANELS = Object.freeze(['summary', 'legal']);
 
-export const ANALYSIS_TABS = [
-    { id: 'draw', label: 'Draw',
-        kpis: ['opening_hand', 'mulligan_gain', 'seen_by_turn', 'redundancy', 'deck_exhaustion'] },
-    { id: 'sell', label: 'Sell', kpis: ['sell_supply', 'eddies_on_curve'] },
-    { id: 'eddies', label: '€$ and cost', kpis: ['budget_by_turn', 'cost_curve', 'playability', 'cost_changes'] },
-    { id: 'legends', label: 'Legends', kpis: ['legend_profile'] },
-    { id: 'composition', label: 'RAM and composition', kpis: ['ram_profile', 'composition'] },
-    { id: 'gigs', label: 'Gigs and Street Cred',
-        kpis: ['street_cred_by_turn', 'street_cred_conditions', 'gig_changes', 'gig_conditions'] },
-    { id: 'effects', label: 'Effects', kpis: ['effect_groups', 'verbs', 'keywords', 'ast_status'], hideZero: true },
-    { id: 'attack', label: 'Attack and reaction', kpis: ['attackers', 'steal_power', 'reactions'] },
-    { id: 'legality', label: 'Legality', kpis: ['legality'] },
-    { id: 'interactions', label: 'Interactions', mount: 'interactions', standalone: true },
-];
+/** What a tab shows: its panel, the family it keeps (`null` for « Summary » and « Legality »), and the head or not. */
+export function tabPlan(id) {
+    if (PANELS.includes(id)) {
+        return { panel: id, family: null, head: false };
+    }
 
-/** The KPI whose layout is not the generic walk. */
-export const LAYOUTS = Object.freeze({
-    budget_by_turn: budgetBlocks,
-    street_cred_by_turn: streetCredBlocks,
-    street_cred_conditions: readingsBlocks,
-    gig_conditions: readingsBlocks,
-    keywords: keywordBlocks,
-    legality: legalityBlocks,
-});
-
-/** The titles that are not the identifier in words. */
-const TITLES = Object.freeze({ budget_by_turn: '€$ by turn', ast_status: 'Compiled text status' });
-
-/** The tab bar: the registered tabs, then « Other » when the answer carries a KPI no tab names. */
-export function tabsOf(response, tabs = ANALYSIS_TABS) {
-    const named = new Set(tabs.flatMap((tab) => tab.kpis || []));
-    const others = ((response && response.kpis) || []).map((kpi) => kpi.id).filter((id) => !named.has(id));
-
-    return others.length ? [...tabs, { id: 'other', label: 'Other', kpis: others }] : tabs;
+    return { panel: 'families', family: id, head: id !== 'inter' };
 }
 
-/** One KPI as a section: its title, its grounds (rules and assumptions) and its blocks for the seat shown. */
-export function kpiSection(kpi, seat, rulesPattern, options = {}) {
-    const ctx = { seat, index: positionIndex(kpi), kpi: kpi.id };
-    const layout = LAYOUTS[kpi.id];
-    const blocks = layout ? layout(kpi.payload, ctx) : walk(kpi.payload, ctx);
-
-    return {
-        id: kpi.id,
-        title: TITLES[kpi.id] || humanize(kpi.id),
-        grounds: groundsView(kpi.payload, rulesPattern),
-        unsituated: kpi.unsituated || 0,
-        blocks: options.hideZero ? hidingZero(blocks) : blocks,
-    };
+/** The tabs of a drawing, in the served order. */
+export function tabIds(drawing) {
+    return [...drawing.querySelectorAll('[data-cp-tabs] [data-goto]')].map((link) => link.dataset.goto);
 }
 
-/** The sections of a tab, in the order the tab names its KPI; a KPI the answer lacks is said absent. */
-export function tabSections(tab, response, seat, rulesPattern) {
-    if (tab.mount) {
-        return [];
-    }
-    if (typeof tab.sections === 'function') {
-        return tab.sections(response, { seat, rulesPattern });
-    }
-    const byId = new Map(((response && response.kpis) || []).map((kpi) => [kpi.id, kpi]));
+/** Shows tab `id` of `drawing` — the served tab, or the first one when it does not serve `id`; returns the tab shown. */
+export function showTab(drawing, id) {
+    const ids = tabIds(drawing);
+    const shown = ids.includes(id) ? id : ids[0];
+    const plan = tabPlan(shown);
+    drawing.querySelectorAll('[data-cp-tabs] [data-goto]').forEach((link) => {
+        const active = link.dataset.goto === shown;
+        link.classList.toggle('active', active);
+        if (active) {
+            link.setAttribute('aria-current', 'true');
+        } else {
+            link.removeAttribute('aria-current');
+        }
+    });
+    drawing.querySelectorAll('[data-cp-tab]').forEach((panel) => {
+        panel.hidden = panel.dataset.cpTab !== plan.panel;
+    });
+    drawing.querySelectorAll('[data-cp-family]').forEach((family) => {
+        family.hidden = family.dataset.cpFamily !== plan.family;
+    });
+    drawing.querySelectorAll('[data-cp-head]').forEach((head) => {
+        head.hidden = !plan.head;
+    });
+    drawing.dataset.cpTabShown = shown;
 
-    return (tab.kpis || []).map((id) => (byId.has(id)
-        ? kpiSection(byId.get(id), seat, rulesPattern, { hideZero: tab.hideZero })
-        : { id, title: TITLES[id] || humanize(id), grounds: { rules: [], assumptions: [] }, unsituated: 0,
-            blocks: [{ kind: 'note', tone: 'muted', text: 'Not in this analysis.' }] }));
+    return shown;
 }

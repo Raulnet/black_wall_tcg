@@ -1,6 +1,7 @@
 /*
  * `public/js/deckbuilder-cyberpunk/interactions*.js` — the « Interactions » tab of the Cyberpunk TCG builder's analysis
- * drawer (cyberpunk E5/5.4), without a node of DOM (`make js-test`).
+ * drawer (cyberpunk E5/5.4), opened in large by its button since cyberpunk E6/5.1, without a node of DOM
+ * (`make js-test`).
  *
  * What is held is « the JS groups for the eye, it decides no edge and counts nothing »: a folded group carries the
  * served `providers.cards`, never a count of its own; every served edge is still drawn or stands behind a group; the
@@ -12,7 +13,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { ANALYSIS_TABS, tabSections, tabsOf } from '../../../public/js/deckbuilder-cyberpunk/analysistabs.js';
 import { createApi } from '../../../public/js/deckbuilder-cyberpunk/api.js';
 import {
     FOLD_THRESHOLD, GIG_GROUP, foldGraph, groupsOf, keyTitle,
@@ -155,12 +155,8 @@ test('the list keeps every card of every key, unfolded, with the served counts a
         'brand_new', 'an unknown reason is shown as served');
 });
 
-test('the tab is one registry entry, in the bar without an analysis; the graph is read without a write header',
+test('the graph is read without a write header; a card label is shortened for the drawing only',
     async () => {
-        const tab = ANALYSIS_TABS.find((entry) => entry.id === 'interactions');
-        assert.deepEqual([tab.label, tab.mount, tab.standalone], ['Interactions', 'interactions', true]);
-        assert.deepEqual(tabSections(tab, null, 'first', ''), []);
-        assert.deepEqual(tabsOf(null).filter((entry) => entry.standalone).map((entry) => entry.id), ['interactions']);
         assert.equal(shortLabel('Johnny Silverhand: Never Stop Fighting', 'card'), 'Johnny Silverhand: Never Stop…');
         const calls = [];
         const api = createApi('/api/cyberpunk/decks/7', async (url, init) => {

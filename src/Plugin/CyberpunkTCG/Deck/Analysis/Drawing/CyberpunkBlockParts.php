@@ -82,6 +82,7 @@ final readonly class CyberpunkBlockParts
                     'id' => $id,
                     'name' => (string) ($card['name'] ?? $known['name'] ?? $id),
                     'path' => $known['path'] ?? null,
+                    'preview' => $known['preview'] ?? null,
                     'copies' => \is_int($card['copies'] ?? null) && !$legend ? $card['copies'] : null,
                     'legend' => $legend,
                 ];

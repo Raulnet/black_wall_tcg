@@ -115,6 +115,24 @@ export function createApi(deckUrl, fetcher = (...args) => globalThis.fetch(...ar
         }
     }
 
+    /**
+     * The drawing of the analysis (cyberpunk E6/4.1): an HTML fragment on success, the project's JSON envelope on a
+     * refusal (`404 UNKNOWN_DECK`, `422 ANALYSIS_REFUSED`), which becomes the same `ApiError` as any other route.
+     */
+    async function drawing() {
+        let response;
+        try {
+            response = await fetcher(`${deckUrl}/analysis/drawing`, { method: 'GET', headers: { Accept: 'text/html' } });
+        } catch (error) {
+            throw new ApiError('NETWORK', 'The server could not be reached.', 0);
+        }
+        if (response.ok) {
+            return response.text();
+        }
+
+        return unwrap(response);
+    }
+
     return {
         state: () => call('GET', '', undefined, false),
         catalogue,
@@ -123,9 +141,9 @@ export function createApi(deckUrl, fetcher = (...args) => globalThis.fetch(...ar
         rename: (name) => call('PATCH', '', { name }),
         review: (text) => call('POST', '/import', { text, dryRun: true }, false),
         apply: (text, mode) => call('POST', '/import', { text, dryRun: false, mode }),
-        // The analysis (cyberpunk E5/4.3): read without an account; re-run with the revision the screen holds.
-        analysis: () => call('GET', '/analysis', undefined, false),
+        // The analysis (cyberpunk E5/4.3): re-run with the revision the screen holds; read as its drawing (E6/4.1).
         runAnalysis: (revision) => call('POST', '/analysis', { revision }, false),
+        drawing,
         // The interaction graph (cyberpunk E5/4.4): read without an account, recomputed on the deck as it is now.
         interactions: () => call('GET', '/interactions', undefined, false),
         etag: () => etag,

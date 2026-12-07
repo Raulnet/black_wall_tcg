@@ -21,30 +21,11 @@
    des tables par tour à dix colonnes, illisibles à 560 px. Seule la largeur
    change, plafonnée à la fenêtre. */
 [data-bs-theme="neon-rift"] .rb-kpi-drawer.rb-cp-analysis { --bs-offcanvas-width: min(960px, 100vw); }
+/* Le contenu du tiroir est le dessin du serveur depuis cyberpunk E6/5.1 : ses règles sont celles de
+   deck-analysis-cp.css, chargée après cette feuille ; les classes du rendu au navigateur (__kpi, __grounds,
+   __table, __rank, __label, __sub, __pair, __outside) sont parties avec lui, __turns a déménagé là-bas. */
 
-/* Un KPI par section, séparé du suivant comme les lignes du thème. */
-.rb-cp-analysis__kpi { border-bottom: 1px solid var(--rb-line); padding-block: var(--rb-sp-3); }
-.rb-cp-analysis__grounds { margin-bottom: var(--rb-sp-2); color: var(--rb-text-muted); }
-.rb-cp-analysis__table { margin-bottom: var(--rb-sp-2); }
-
-/* Le rang servi sous sa valeur, plus discret qu'elle : une lecture, jamais
-   une note — aucune couleur ne dépend de lui. */
-.rb-cp-analysis__rank { display: block; font-size: var(--rb-fs-label); color: var(--rb-text-dim); }
-.rb-cp-analysis__label { font-weight: 400; min-width: 9rem; }
-/* Une table par tour porte dix colonnes de six décimales : la marge des
-   cellules du thème (.rb-table) la ferait défiler à 960 px. Seul l'espacement
-   horizontal se resserre. */
-[data-bs-theme="neon-rift"] .rb-cp-analysis__turns .rb-table > tbody > tr > td,
-[data-bs-theme="neon-rift"] .rb-cp-analysis__turns .rb-table > thead > tr > th { padding-inline: var(--rb-sp-1); }
-.rb-cp-analysis__sub > th { padding-left: var(--rb-sp-4); color: var(--rb-text-muted); }
-
-/* Deux tables côte à côte (€$ : Legends gardées / une Legend partie ; Street
-   Cred : les deux ordres de dés), l'une sous l'autre quand la place manque.
-   Le thème n'a pas de composant « deux tables comparées ». */
-.rb-cp-analysis__pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: var(--rb-sp-3); }
-
-/* --- L'onglet « Interactions » du tiroir (cyberpunk E5/5.4) ---------------- */
+/* --- Le graphe d'interaction (cyberpunk E5/5.4), ouvert en grand depuis E6/5.1 -- */
 /* Le thème n'a aucun composant de graphe : `deck-graph.css` est celui de la vue
    de Riftbound (Cytoscape) et ce plugin n'en importe rien (ADR 0064). Le dessin
    est un SVG en trois colonnes ; chaque genre de nœud se dit par sa FORME (carte
@@ -85,6 +66,3 @@
    marge change, et seulement dans ce tiroir. */
 .rb-cp-analysis .rb-formbar { margin-top: 0; }
 .rb-cp-analysis .offcanvas-header { padding-bottom: var(--rb-sp-1); }
-/* Une valeur hors de la plage du corpus : une marque écrite, d'un ton neutre —
-   ni bonne ni mauvaise, elle dit seulement que le corpus ne l'a pas vue. */
-.rb-cp-analysis__outside { display: block; font-size: var(--rb-fs-label); color: var(--rb-info); }

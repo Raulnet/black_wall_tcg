@@ -35,7 +35,7 @@
                 {%- set title = chip.name ~ (chip.legend ? ' · Legend' : '') -%}
                 {%- set class = 'rb-cp-cardchip' ~ (chip.legend ? ' rb-cp-cardchip--legend') -%}
                 {%- if chip.path -%}
-                    <a class="{{ class }}" href="{{ chip.path }}" data-card-id="{{ chip.id }}" title="{{ title }}">
+                    <a class="{{ class }}" href="{{ chip.path }}" data-card-id="{{ chip.id }}"{% if chip.preview|default(null) %} data-card-preview="{{ chip.preview }}" data-card-name="{{ chip.name }}"{% endif %} title="{{ title }}">
                         {{- chip.name }}{% if chip.copies %} <span class="rb-cp-cardchip__n">×{{ chip.copies }}</span>{% endif -%}
                     </a>
                 {%- else -%}

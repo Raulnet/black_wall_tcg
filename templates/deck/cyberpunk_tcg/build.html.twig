@@ -22,6 +22,8 @@
 {% block stylesheets %}
     {{ parent() }}
     <link rel="stylesheet" href="/css/deck-build-cp.css">
+    {# The analysis layer (cyberpunk E6/3.1), after the builder's sheet, which keeps the drawer's width. #}
+    <link rel="stylesheet" href="/css/deck-analysis-cp.css">
 {% endblock %}
 
 {% block body %}
@@ -173,9 +175,11 @@
         {% endif %}
 
         {#
-            « Analysis » (cyberpunk E5/5.1, ADR 0586): the stored analysis of `CyberpunkDeckAnalyse`, each value situated
-            in the corpus baseline, from `/api/cyberpunk/decks/{id}/analysis`. The tab bar and the tabs are drawn by
-            `analysis.js` from its registry; nothing here is computed in the browser.
+            « Analysis » (cyberpunk E5/5.1, redrawn by cyberpunk E6/5.1 after the design, ADR 0628, ADR 0633): the
+            drawing of `/api/cyberpunk/decks/{id}/analysis/drawing` (E6/4.1) — its tab bar, « Summary », the seven
+            families, « Legality » — inserted as served into `data-analysis-body` by `analysis.js`. Around it, only the
+            gestures: « Analyse », the seat (the theme's `.rb-viewswitch`, hidden while the drawing publishes no seat),
+            the state of the stored analysis and what a refused run says. Nothing here is computed in the browser.
         #}
         <div class="offcanvas offcanvas-end rb-kpi-drawer rb-cp-analysis" tabindex="-1" id="cp-analysis"
              aria-labelledby="cp-analysis-title" data-analysis data-state="idle">
@@ -186,30 +190,26 @@
             <div class="offcanvas-body">
                 <div class="rb-formbar mb-3">
                     <button type="button" class="btn btn-primary btn-sm" data-analysis-run>Analyse</button>
-                    <label class="small text-body-secondary" for="cp-analysis-seat">Seat</label>
-                    <select class="form-select form-select-sm w-auto" id="cp-analysis-seat" data-analysis-seat>
-                        <option value="first">first</option>
-                        <option value="second">second</option>
-                    </select>
-                    <span class="small text-body-secondary" data-analysis-freshness></span>
+                    {# `hidden` on a wrapper of its own: `.d-flex` would win over it. #}
+                    <div data-analysis-seat hidden>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="rb-label">Seat</span>
+                            <div class="rb-viewswitch" role="group" aria-label="Seat">
+                                {%- for seat in ['first', 'second'] %}
+                                    <button type="button" class="rb-viewswitch__btn" data-seat="{{ seat }}"
+                                            aria-pressed="{{ loop.first ? 'true' : 'false' }}">{{ seat }}</button>
+                                {%- endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    <span class="small text-body-secondary ms-auto" role="status" data-analysis-freshness></span>
                 </div>
-                {% for part in ['message', 'stale', 'verdict'] %}
-                    <p class="rb-diag rb-diag--warning mb-2" role="status" data-analysis-{{ part }} hidden>
-                        <span class="rb-diag__id" aria-hidden="true">!</span>
-                        <span class="rb-diag__msg" data-diag-text></span>
-                        <a class="ms-2" data-diag-rule href="#" hidden></a>
-                    </p>
-                {% endfor %}
-                <div class="rb-empty" data-analysis-empty hidden>
-                    <p class="rb-empty__text">This deck has no stored analysis yet.</p>
-                    <button type="button" class="btn btn-secondary btn-sm" data-analysis-empty-run>Run the analysis</button>
-                </div>
-                <div data-analysis-body hidden>
-                    <ul class="nav nav-tabs mb-3" role="tablist" data-analysis-tabs></ul>
-                    <div data-analysis-panels></div>
-                    <p class="small text-body-secondary mt-3">Each value is followed by its rank in the baseline: how
-                        many decks are at or below it, over how many. Hover it for min · median · max.</p>
-                </div>
+                <p class="rb-diag rb-diag--warning mb-3" role="status" data-analysis-message hidden>
+                    <span class="rb-diag__id" aria-hidden="true">!</span>
+                    <span class="rb-diag__msg" data-diag-text></span>
+                    <a class="ms-2" data-diag-rule href="#" hidden></a>
+                </p>
+                <div data-analysis-body></div>
             </div>
         </div>
 

@@ -4,10 +4,11 @@
  * The parcours of the task: the reference list `gig control` pasted in a new deck; a plain click on a card opens the
  * platform's preview modal (`card-modal.js`, filled from `app_card_preview`) from each place a card is drawn — a
  * catalogue tile, a deck line's name, a card node of the interaction graph, a card of its list, a card linked in the
- * analysis drawer —, its title the card's name and its footer the card's page. What already did something else keeps
+ * analysis drawer, its interaction table included (drawn by the server since cyberpunk E6/5.1) —, its title the card's
+ * name and its footer the card's page. What already did something else keeps
  * doing it: « + Main » on a tile and the `+` of a line add a copy without opening anything; a rule of the graph still
- * leads to its page. In the graph, Escape closes the preview first, the isolated neighbourhood next, and the drawer
- * stays open. A Ctrl+click on a card still opens its page in a new tab.
+ * leads to its page. In the graph (opened in large by its button since E6/5.1), Escape closes the preview first, the
+ * isolated neighbourhood next, then the graph, and the drawer stays open. A Ctrl+click on a card still opens its page in a new tab.
  *
  * Captures go to `docs/tasks/cyberpunk/E5-analyse-de-deck/5.7-captures/`.
  */
@@ -90,13 +91,17 @@ test('the builder\'s card preview: catalogue, deck line, graph node, graph list,
         await createReferenceDeck(page);
 
         // The interaction graph: a card node opens the preview over the drawer; a rule stays a link to its page.
-        const answer = page.waitForResponse((r) => r.url().endsWith('/interactions') && r.request().method() === 'GET');
         await page.locator('[data-analysis-open]').click();
         const drawer = page.locator(DRAWER);
         await expect(drawer).toBeVisible();
-        await drawer.locator('[data-analysis-tabs] [data-tab="interactions"]').click();
+        await drawer.locator('[data-cp-tabs] [data-goto="inter"]').click();
+        // A card of the server's table (E6/3.3): the preview.
+        await preview(page, drawer.locator('[data-cp-supply] a[data-card-preview]').first());
+        await closePreview(page);
+        const answer = page.waitForResponse((r) => r.url().endsWith('/interactions') && r.request().method() === 'GET');
+        await drawer.locator('[data-cp-graph-open]').click();
         expect((await answer).status()).toBe(200);
-        const panel = drawer.locator('[data-panel="interactions"]');
+        const panel = drawer.locator('[data-cp-graph]');
         await expect(panel).toHaveAttribute('data-state', 'ready');
         const graph = panel.locator('[data-interactions-graph] svg');
         await expect(graph.locator('[data-node-link="rule:8.6.5"]')).not.toHaveAttribute('data-card-preview');
@@ -114,6 +119,7 @@ test('the builder\'s card preview: catalogue, deck line, graph node, graph list,
         await page.keyboard.press('Escape');
         await expect(graph).toHaveAttribute('data-isolated', '');
         await expect(drawer).toBeVisible();
+        await expect(panel).toBeVisible();
 
         // The list without a drawing: a card opens the preview, a rule stays a link.
         const list = panel.locator('[data-interactions-list]');
@@ -124,17 +130,19 @@ test('the builder\'s card preview: catalogue, deck line, graph node, graph list,
         await preview(page, street.locator('a[data-card-preview]').first());
         await closePreview(page);
         await expect(drawer).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(panel).toBeHidden();
+        await expect(drawer).toBeVisible();
 
-        // A card linked in the analysis drawer (5.6): the preview.
+        // A card linked in the drawing of the analysis (5.6, drawn by the server since E6/5.1): the preview.
         await Promise.all([
             page.waitForResponse((r) => r.url().endsWith('/analysis') && r.request().method() === 'POST'),
             drawer.locator('[data-analysis-run]').click(),
         ]);
-        await expect(drawer).toHaveAttribute('data-state', 'ready');
-        await drawer.locator('[data-analysis-tabs] [data-tab="effects"]').click();
-        const verbs = drawer.locator('[data-panel="effects"] [data-kpi="verbs"]');
-        await verbs.locator('tr[data-row="draw"] summary').click();
-        await preview(page, verbs.locator('tr[data-row="draw"] li a[data-card-link]').first());
+        await expect(drawer).toHaveAttribute('data-state', 'current');
+        await drawer.locator('[data-cp-tabs] [data-goto="legends"]').click();
+        const chip = drawer.locator('[data-cp-family="legends"]:visible a[data-card-preview]:visible').first();
+        await preview(page, chip);
         await page.screenshot({ path: `${CAPTURES}/4-depuis-le-tiroir-d-analyse.png`, style: HIDE_TOOLBAR });
         // Escape closes the preview, never the drawer under it.
         await page.keyboard.press('Escape');
