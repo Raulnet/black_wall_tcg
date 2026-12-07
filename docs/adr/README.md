@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**578 ADR.**
+**579 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -584,3 +584,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0639](0639-le-bloc-composition-de-l-analyse-cyberpunk-disparait-comme-le-design.md) | 2026-12-07 | acceptée | Le bloc « composition » de l'analyse Cyberpunk disparaît, comme le design |
 | [0640](0640-une-valeur-egale-sur-toutes-les-listes-du-corpus-s-ecrit-all-8-comme-le-design.md) | 2026-12-07 | acceptée | Une valeur égale sur toutes les listes du corpus s'écrit « ＝ all 8 », comme le design |
 | [0641](0641-la-checklist-de-legalite-d-un-deck-cyberpunk-passe-en-anglais.md) | 2026-12-07 | acceptée | La checklist de légalité d'un deck Cyberpunk passe en anglais |
+| [0642](0642-les-chiffres-servis-font-foi-le-gabarit-du-design-illustre-la-forme.md) | 2026-12-07 | acceptée | Les chiffres servis font foi, le gabarit du design illustre la forme |
