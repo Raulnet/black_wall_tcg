@@ -7,7 +7,7 @@
 
 ## Contexte
 
-Question 7 du relevé de la cyberpunk E6/0.1 : le design montre, dans l'onglet « Interactions », une table de ce que le deck demande et de ce qu'il fournit, et le graphe derrière un bouton « Open the interaction graph » ; l'onglet livré montre le graphe directement ([ADR 0595](0595-le-graphe-d-interaction-s-affiche-dans-un-onglet-du-tiroir-d-analyse-du-constructeur.md), [ADR 0626](0626-l-onglet-interactions-est-partout-ou-l-analyse-s-affiche.md)). Fable a proposé : A, la table, et un bouton qui ouvre le graphe ; B, la table au-dessus du graphe, sans bouton.
+Question 7 du relevé de la cyberpunk E6/0.1 : le design montre, dans l'onglet « Interactions », une table de ce que le deck demande et de ce qu'il fournit, et le graphe derrière un bouton « Open the interaction graph » ; l'onglet livré montre le graphe directement ([ADR 0595](0595-le-graphe-d-interaction-d-un-deck-cyberpunk-se-voit-dans-le-tiroir-d-analyse-de-son-constructeur.md), [ADR 0626](0626-l-onglet-interactions-est-partout-ou-l-analyse-se-voit.md)). Fable a proposé : A, la table, et un bouton qui ouvre le graphe ; B, la table au-dessus du graphe, sans bouton.
 
 ## Décision
 
