@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**583 ADR.**
+**584 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -589,3 +589,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0644](0644-le-graphe-d-interaction-en-svg-est-remplace-par-la-matrice-puis-le-sankey.md) | 2026-12-07 | acceptée | Le graphe d'interaction en SVG est remplacé par la matrice puis le Sankey |
 | [0645](0645-les-composants-d-ecran-communs-a-deux-jeux-vivent-dans-une-feuille-du-socle.md) | 2026-12-07 | acceptée | Les composants d'écran communs à deux jeux vivent dans une feuille du socle |
 | [0646](0646-d3-sankey-est-servi-en-local-le-sankey-se-dessine-au-navigateur.md) | 2026-12-07 | acceptée | `d3-sankey` est servi en local, le Sankey se dessine au navigateur |
+| [0647](0647-les-nouvelles-vues-des-interactions-commencent-par-cyberpunk.md) | 2026-12-07 | acceptée | Les nouvelles vues des interactions commencent par Cyberpunk |
