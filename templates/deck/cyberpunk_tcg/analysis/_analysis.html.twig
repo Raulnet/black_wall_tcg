@@ -14,7 +14,7 @@
 {% set prefix = prefix|default('') %}
 {% set rules_game = rules_game|default(null) %}
 <div data-cp-analysis>
-    {{ include('deck/cyberpunk_tcg/analysis/_head.html.twig', {head: drawing.head, anchor: prefix ~ 'analysis'}, with_context = false) }}
+    {{ include('deck/cyberpunk_tcg/analysis/_head.html.twig', {head: drawing.head, anchor: prefix ~ 'analysis', controls: controls|default(null)}, with_context = false) }}
     {%- for seat in drawing.seats %}
         <div data-cp-seat="{{ seat.id }}" aria-label="{{ seat.label }}"{% if not loop.first %} hidden{% endif %}>
             {%- for family in seat.families %}

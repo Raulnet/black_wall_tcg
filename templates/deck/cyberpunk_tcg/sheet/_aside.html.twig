@@ -1,0 +1,16 @@
+{#
+    The column of a Cyberpunk deck sheet under its legality — cyberpunk E6/5.2, the design's `ASIDE` synthesis
+    (ADR 0630), in the `aside` slot of the sheet contract (ADR 0634): `analysis/_synthesis.html.twig` in its `column`
+    layout, which says itself when no analysis is stored or when it is outdated. A deck the analysis cannot read has
+    no synthesis: the frame says why, without a figure.
+#}
+{% if state == 'unreadable' %}
+    <div class="rb-frame" data-cp-synthesis="unreadable">
+        <div class="rb-frame__body rb-cp-synth">
+            <div class="rb-hud-title mb-0">Analysis</div>
+            <p class="rb-cp-block__note mb-0" role="status">This deck cannot be analysed: {{ refusal.message }} No figure is shown.</p>
+        </div>
+    </div>
+{% else %}
+    {{ include('deck/cyberpunk_tcg/analysis/_synthesis.html.twig', {synthesis: synthesis, prefix: prefix, layout: layout}, with_context = false) }}
+{% endif %}

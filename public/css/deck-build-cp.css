@@ -25,39 +25,9 @@
    deck-analysis-cp.css, chargée après cette feuille ; les classes du rendu au navigateur (__kpi, __grounds,
    __table, __rank, __label, __sub, __pair, __outside) sont parties avec lui, __turns a déménagé là-bas. */
 
-/* --- Le graphe d'interaction (cyberpunk E5/5.4), ouvert en grand depuis E6/5.1 -- */
-/* Le thème n'a aucun composant de graphe : `deck-graph.css` est celui de la vue
-   de Riftbound (Cytoscape) et ce plugin n'en importe rien (ADR 0064). Le dessin
-   est un SVG en trois colonnes ; chaque genre de nœud se dit par sa FORME (carte
-   rectangle, clef pilule, règle octogone, groupe double cadre) ET par un token
-   du thème, jamais par la seule teinte ; aucune teinte ne dit « bon ». */
-.rb-cp-graph__stage { overflow-x: auto; border: 1px solid var(--rb-line); background: var(--rb-surface-1); }
-.rb-cp-graph__stage > svg { display: block; min-width: 720px; }
-.rb-cp-graph__bg { fill: transparent; }
-.rb-cp-graph__shape, .rb-cp-graph__inner { fill: var(--rb-surface-2); stroke-width: 1.5; }
-.rb-cp-graph__text { fill: var(--rb-text); font-family: var(--rb-font-data); font-size: 12px; pointer-events: none; }
-.rb-cp-graph__node--card .rb-cp-graph__shape { stroke: var(--rb-info); }
-.rb-cp-graph__node--key .rb-cp-graph__shape { stroke: var(--rb-primary); fill: var(--rb-surface-3); }
-.rb-cp-graph__node--rule .rb-cp-graph__shape { stroke: var(--rb-success); }
-.rb-cp-graph__node--group .rb-cp-graph__shape,
-.rb-cp-graph__node--group .rb-cp-graph__inner { stroke: var(--rb-warning); fill: none; }
-.rb-cp-graph__node--group .rb-cp-graph__shape { fill: var(--rb-surface-2); }
-.rb-cp-graph__node--group { cursor: pointer; }
-/* La famille « contre l'adversaire » a sa couleur (ADR 0601) ; une clef que le
-   deck ne nourrit pas a un contour pointillé, en plus du « ∅ » écrit. */
-.rb-cp-graph__node--rival .rb-cp-graph__shape { stroke: var(--rb-accent); }
-.rb-cp-graph__node--unfed .rb-cp-graph__shape { stroke-dasharray: 4 3; }
-.rb-cp-graph__edge { fill: none; stroke-width: 1.2; }
-.rb-cp-graph__edge--provides { stroke: var(--rb-info); }
-.rb-cp-graph__edge--demands { stroke: var(--rb-primary); stroke-dasharray: 5 3; }
-.rb-cp-graph__edge--rival { stroke: var(--rb-accent); }
-.rb-cp-graph__edge--folded { stroke: var(--rb-warning); }
-.rb-cp-graph__head--provides { fill: var(--rb-info); }
-.rb-cp-graph__head--demands { fill: var(--rb-primary); }
-.rb-cp-graph__head--rival { fill: var(--rb-accent); }
-/* L'isolement atténue, il ne masque pas : le dessin ne bouge pas. */
-.rb-cp-graph .is-dim { opacity: 0.15; }
-.rb-cp-graph__listkey { padding-block: var(--rb-sp-1); border-bottom: 1px solid var(--rb-line); }
+/* --- Le graphe d'interaction (cyberpunk E5/5.4) ---------------------------- */
+/* Son dessin (.rb-cp-graph__*) a déménagé dans deck-analysis-cp.css (cyberpunk E6/5.2) : la fiche d'un deck
+   ouvre le graphe et ne charge pas cette feuille. */
 
 /* --- La lisibilité du tiroir (cyberpunk E5/5.6) ----------------------------- */
 /* La bande vide sous le titre : la barre de formulaire du thème (.rb-formbar)

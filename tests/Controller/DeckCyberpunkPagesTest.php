@@ -132,7 +132,11 @@ final class DeckCyberpunkPagesTest extends WebTestCase
 
         self::assertStringNotContainsString('Analyse complète', $crawler->filter('.rb-deckhead__actions')->text());
         self::assertStringNotContainsString('Browse', $crawler->filter('.rb-deckhead__actions')->text());
-        self::assertStringContainsString('No analysis for this game', $crawler->filter('.rb-deck-aside')->text());
+        // Its analysis is on the sheet itself since cyberpunk E6/5.2 (ADR 0629): no page of its own to link to, and the
+        // column shows the synthesis — here the deck's state, `make db-test` analysing no list.
+        self::assertStringNotContainsString('No analysis for this game', $crawler->filter('.rb-deck-aside')->text());
+        self::assertSame('none', $crawler->filter('.rb-deck-aside [data-cp-synthesis]')->attr('data-cp-synthesis'));
+        self::assertSame('none', $crawler->filter('[data-cp-sheet]')->attr('data-cp-state'));
         self::assertCount(0, $crawler->filter('a[href$="/analyse"]'));
     }
 

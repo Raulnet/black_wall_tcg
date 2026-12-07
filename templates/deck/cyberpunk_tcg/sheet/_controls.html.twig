@@ -1,0 +1,36 @@
+{#
+    The two gestures of the head of the analysis on a Cyberpunk deck sheet — cyberpunk E6/5.2, where the design's
+    `ANHEAD` (`SEAT`) puts them. Macros only, imported by `analysis/_head.html.twig` and `_analysis.html.twig`.
+
+    - `seat(seats)`: the theme's `.rb-viewswitch`, one button per seat the analysis publishes (`data-seat`), the first
+      pressed; `analysisseat.js` shows the other seat's families, already drawn and `hidden`.
+    - `run(label, signedIn)`: « Analyse again » — anyone with an account, an imported deck included (ADR 0627);
+      without one the button is disabled and says why, and the server still refuses the `POST` (`401`). Its message
+      line, under it, is filled by the sheet's module with what a refused run says.
+#}
+{% macro seat(seats) %}
+    {%- if seats is not empty %}
+    <div data-cp-seat-switch>
+        <div class="d-flex align-items-center gap-2">
+            <span class="rb-label">Seat</span>
+            <div class="rb-viewswitch" role="group" aria-label="Seat">
+                {%- for seat in seats %}
+                    <button type="button" class="rb-viewswitch__btn" data-seat="{{ seat }}" aria-pressed="{{ loop.first ? 'true' : 'false' }}">{{ seat }}</button>
+                {%- endfor %}
+            </div>
+        </div>
+    </div>
+    {%- endif %}
+{% endmacro %}
+
+{% macro run(label, signedIn) %}
+    {%- if signedIn %}
+    <button type="button" class="btn btn-secondary btn-sm" data-cp-run>{{ label }}</button>
+    {%- else %}
+    <button type="button" class="btn btn-secondary btn-sm" data-cp-run disabled title="Run again — with an account">{{ label }}</button>
+    {%- endif %}
+    <p class="rb-diag rb-diag--warning w-100 mb-0" role="status" data-cp-message hidden>
+        <span class="rb-diag__id" aria-hidden="true">!</span>
+        <span class="rb-diag__msg" data-diag-text></span>
+    </p>
+{% endmacro %}

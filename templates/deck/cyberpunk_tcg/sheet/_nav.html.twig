@@ -1,0 +1,22 @@
+{#
+    The sticky bar of a Cyberpunk deck sheet — cyberpunk E6/5.2, the design's `ANNAV` (ADR 0629), in the `above_list`
+    slot of the sheet contract (ADR 0634). « Deck list », then « Analysis » and one link per family drawn, each with
+    its count of KPI; without a stored analysis only « Interactions » is drawn (it reads the deck as it is), and a deck
+    the analysis cannot read has the list alone.
+
+    A link is an anchor of the page (`#an-{family}`, the first seat's) and carries `data-goto`, the value of a line of
+    « What stands out »: the sheet's module leads it to the family of the seat shown. The anchor `#deck-list`, which the
+    common sheet does not have (remontée 2 of the 1.1), is set here, just above the list.
+#}
+{% set families = tabs|filter(tab => tab.id != 'summary' and tab.id != 'legal') %}
+<nav class="rb-cp-annav" aria-label="Sections of the deck sheet" data-annav>
+    <a class="rb-cp-annav__link active" href="#deck-list" data-goto="list">Deck list</a>
+    {%- if families is not empty %}
+        <span class="rb-cp-annav__sep"></span>
+        <span class="rb-label">Analysis</span>
+        {%- for tab in families %}
+            <a class="rb-cp-annav__link" href="#{{ tab.anchor }}" data-goto="{{ tab.id }}">{{ tab.name }}{% if tab.count is not null %}<span class="rb-cp-annav__n">{{ tab.count }}</span>{% endif %}</a>
+        {%- endfor %}
+    {%- endif %}
+</nav>
+<div id="deck-list" class="rb-cp-sheetlist"></div>

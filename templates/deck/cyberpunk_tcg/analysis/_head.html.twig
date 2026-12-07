@@ -1,8 +1,14 @@
 {#
     The head of the analysis — cyberpunk E6/3.2: its parameters, when it was computed, how to read a gauge, where the
     corpus comes from. Neither the « Analyse again » button nor the seat switch: they belong to the screens' tasks.
+
+    E6/5.2: `controls` (optional) puts them where the design's `ANHEAD` has them on the deck sheet — the seat switch
+    after the parameters, « Analyse again » and its message after the date (`sheet/_controls.html.twig`). The drawer
+    passes none, and its head is unchanged.
 #}
 {% import 'deck/cyberpunk_tcg/analysis/_parts.html.twig' as m %}
+{% import 'deck/cyberpunk_tcg/sheet/_controls.html.twig' as c %}
+{% set controls = controls|default(null) %}
 <div class="rb-cp-anhead" id="{{ anchor }}" data-cp-head>
     <span class="rb-label">Reading</span>
     <div class="rb-params">
@@ -10,7 +16,9 @@
             <span class="rb-param"><span class="rb-param__key">{{ param.key }}</span><span class="rb-param__val">{{ param.value }}</span></span>
         {%- endfor %}
     </div>
+    {%- if controls %}{{ c.seat(controls.seats) }}{% endif %}
     <span class="rb-cp-anhead__when ms-auto">{{ head.when }}</span>
+    {%- if controls %}{{ c.run('Analyse again', controls.signed_in) }}{% endif %}
     {%- if head.stale %}<p class="rb-cp-block__note w-100" role="status">{{ head.stale }}</p>{% endif %}
     <div class="rb-cp-anhead__read">
         <span>How to read a gauge</span>

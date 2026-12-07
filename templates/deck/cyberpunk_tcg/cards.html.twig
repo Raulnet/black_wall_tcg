@@ -10,6 +10,9 @@
     (`cyberpunk_ram_limits()`), puis le main deck par type de carte dans l'ordre de la liste officielle
     (`cyberpunk_main_groups()`), puis le sideboard s'il y en a un.
 
+    Chaque ligne de la vue Liste porte `data-cp-card`, l'identifiant de source de sa carte, celui que nomment les puces
+    de l'analyse (`data-card-id`) : le module de la fiche allume l'une quand on survole l'autre (cyberpunk E6/5.2).
+
     Une valeur que la carte n'imprime pas s'affiche `—`, jamais `0`. La vue Texte est le format de
     `Resources/Decks/*.txt` : `cyberpunk:decks:import` la relit telle quelle.
 #}
@@ -59,7 +62,8 @@
             <tbody>
                 {% for line in lines %}
                     {% set card = line.card %}
-                    <tr data-deck-line>
+                    {# `data-cp-card`: the card's source id, the one a chip of the analysis names (E6/5.2, `is-cited`). #}
+                    <tr data-deck-line data-cp-card="{{ card.sourceCardId }}">
                         <td class="rb-num fw-semibold">{{ line.quantity }}</td>
                         <th scope="row" class="fw-normal">
                             <a href="{{ path('app_card_show', { id: card.id }) }}"

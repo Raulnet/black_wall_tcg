@@ -1,0 +1,47 @@
+{#
+    The analysis of a Cyberpunk deck under its list — cyberpunk E6/5.2, the design's `ANHEAD` and `families()`
+    (ADR 0629), in the `below_list` slot of the sheet contract (ADR 0634). Drawn on the server from the context of
+    `CyberpunkDeckSheet` (`CyberpunkAnalysisDrawingContext`, no prefix, layout `column`): nothing is read on load.
+
+    The root carries what `public/js/deckbuilder-cyberpunk/sheet.js` reads: the deck, its revision, the state
+    (`none`, `stale`, `current`, `unreadable`), the seats published and the one shown, the deck's API.
+
+    - `current` and `stale`: the head (parameters, seat switch, date, « Analyse again », how to read a gauge), the
+      outdated sentence when it is, both seats' six families and « Interactions »;
+    - `none`: no figure — a head that says so, « Analyse », then « Interactions », which reads the deck as it is;
+    - `unreadable`: the refusal in the server's words and its rule, no figure and no gesture (the run is refused).
+#}
+{% import 'deck/cyberpunk_tcg/sheet/_controls.html.twig' as c %}
+{% set signed_in = app.user is not null %}
+<div class="rb-cp-sheet" data-cp-sheet data-cp-deck="{{ deck.id }}" data-cp-revision="{{ deck.revision }}" data-cp-state="{{ state }}"
+    {%- if seats is not empty %} data-cp-seats="{{ seats|join(' ') }}" data-cp-seat="{{ seats|first }}"{% endif %}
+    data-cp-api="{{ path('api_cyberpunk_deck_show', {id: deck.id}) }}">
+    {%- if state == 'unreadable' %}
+        <div class="rb-cp-anhead" id="analysis">
+            <span class="rb-label">Analysis</span>
+            <p class="rb-diag rb-diag--error w-100 mb-0" role="status" data-cp-refusal="{{ refusal.reason }}">
+                <span class="rb-diag__id" aria-hidden="true">✕</span>
+                <span class="rb-diag__msg">This deck cannot be analysed: {{ refusal.message }}</span>
+                {%- if rules_game %} <a class="ms-2" href="{{ path('app_rule_show', {index: refusal.rule, game: rules_game}) }}">rule {{ refusal.rule }}</a>{% endif %}
+            </p>
+        </div>
+    {%- elseif state == 'none' %}
+        <div class="rb-cp-anhead" id="analysis" data-cp-head>
+            <span class="rb-label">Analysis</span>
+            <span>No analysis is stored for this deck: no figure is shown.</span>
+            <span class="ms-auto"></span>
+            {{- c.run('Analyse', signed_in) }}
+        </div>
+        {{ include('deck/cyberpunk_tcg/analysis/_interactions.html.twig', {
+            family: drawing.interactions,
+            anchor: 'an-' ~ drawing.interactions.id,
+        }, with_context = false) }}
+    {%- else %}
+        {{ include('deck/cyberpunk_tcg/analysis/_analysis.html.twig', {
+            drawing: drawing,
+            rules_game: rules_game,
+            prefix: prefix,
+            controls: {seats: seats, signed_in: signed_in},
+        }, with_context = false) }}
+    {%- endif %}
+</div>

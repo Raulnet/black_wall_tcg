@@ -46,6 +46,8 @@ test('a Cyberpunk TCG deck: Legends, RAM Limits, main deck by type, a linked che
         await expect(page.locator('.rb-legality a.rb-legality__rule')).toHaveCount(7);
         await page.screenshot({ path: `${CAPTURES}/2-la-page-du-deck.png`, fullPage: true, style: HIDE_TOOLBAR });
 
+        // The checklist is folded in the column since cyberpunk E6/5.2 (ADR 0643): unfolded, a rule leads to its page.
+        await page.locator('details.rb-cp-legalsum > summary').click();
         await page.locator('.rb-legality a.rb-legality__rule', { hasText: '7.3.4' }).click();
         await expect(page).toHaveURL(/\/rules/);
         await expect(page.locator('main')).toContainText('RAM Limits');
