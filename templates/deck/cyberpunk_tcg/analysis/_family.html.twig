@@ -1,0 +1,10 @@
+{# One family of the analysis and its blocks, for one seat — cyberpunk E6/3.2 (ADR 0638). #}
+<section class="rb-cp-anfam" id="{{ anchor }}">
+    <h3 class="rb-hud-title">{{ family.name }} <span class="rb-cp-annav__n">{{ family.count }} KPI</span></h3>
+    <p class="rb-cp-anfam__q">{{ family.question }}</p>
+    <div class="rb-cp-angrid">
+        {%- for block in family.blocks %}
+            {{ include('deck/cyberpunk_tcg/analysis/_block.html.twig', {block: block, rules_game: rules_game}, with_context = false) }}
+        {%- endfor %}
+    </div>
+</section>

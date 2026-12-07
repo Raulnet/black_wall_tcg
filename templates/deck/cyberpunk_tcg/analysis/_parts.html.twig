@@ -1,0 +1,199 @@
+{#
+    The pieces of the analysis of a Cyberpunk deck — cyberpunk E6/3.2, drawn from what
+    `CyberpunkAnalysisDrawing` prepares (`src/Plugin/CyberpunkTCG/Deck/Analysis/Drawing/`). One macro per `kind` of
+    part, dispatched by `part()`; nothing is computed here.
+
+    **On the `style=""` of this file** (ADR 0633): only geometries carried by a value — the height or the width of a
+    bar, the position of a mark, the share of a segment — each computed in PHP. No colour, no appearance: those are the
+    classes of `public/css/deck-analysis-cp.css` and of the theme.
+#}
+
+{% macro rank(gauge, wide = false) %}
+    {%- if gauge -%}
+        {%- if gauge.flat -%}
+            <span class="rb-cp-rank rb-cp-rank--flat" title="{{ gauge.title }}"><span class="rb-cp-rank__n">{{ gauge.text }}</span></span>
+        {%- else -%}
+            <span class="rb-cp-rank{{ wide ? ' rb-cp-rank--wide' }}{{ gauge.outside ? ' rb-cp-rank--outside' }}" title="{{ gauge.title }}" role="img" aria-label="{{ gauge.title }}">
+                <span class="rb-cp-rank__track"><i class="rb-cp-rank__med" style="left:{{ gauge.median }}%"></i><i class="rb-cp-rank__at" style="left:{{ gauge.at }}%"></i></span>
+                <span class="rb-cp-rank__n">{{ gauge.text }}</span>
+            </span>
+        {%- endif -%}
+    {%- endif -%}
+{% endmacro %}
+
+{# The mark of a cell of a table: the rank alone, without its track; the bounds in its title. #}
+{% macro mark(gauge) %}
+    {%- if gauge -%}
+        <span class="rb-cp-rank{{ gauge.flat ? ' rb-cp-rank--flat' }}" title="{{ gauge.title }}"><span class="rb-cp-rank__n">{{ gauge.text }}</span></span>
+    {%- endif -%}
+{% endmacro %}
+
+{% macro chips(chips) %}
+    {%- if chips is not empty -%}
+        <span class="rb-cp-cards">
+            {%- for chip in chips -%}
+                {%- set title = chip.name ~ (chip.legend ? ' · Legend' : '') -%}
+                {%- set class = 'rb-cp-cardchip' ~ (chip.legend ? ' rb-cp-cardchip--legend') -%}
+                {%- if chip.path -%}
+                    <a class="{{ class }}" href="{{ chip.path }}" data-card-id="{{ chip.id }}" title="{{ title }}">
+                        {{- chip.name }}{% if chip.copies %} <span class="rb-cp-cardchip__n">×{{ chip.copies }}</span>{% endif -%}
+                    </a>
+                {%- else -%}
+                    <span class="{{ class }}" data-card-id="{{ chip.id }}" title="{{ title }}">
+                        {{- chip.name }}{% if chip.copies %} <span class="rb-cp-cardchip__n">×{{ chip.copies }}</span>{% endif -%}
+                    </span>
+                {%- endif -%}
+            {%- endfor -%}
+        </span>
+    {%- endif -%}
+{% endmacro %}
+
+{% macro grounds(grounds, rules_game) %}
+    {%- if grounds.summary -%}
+        <details class="rb-cp-grounds">
+            <summary>{{ grounds.summary }}</summary>
+            <div class="rb-cp-grounds__body">
+                {%- if grounds.rules is not empty -%}
+                    <div class="rb-cp-grounds__rules">
+                        {%- for rule in grounds.rules -%}
+                            <a class="rb-ruleref" href="{{ rules_game ? path('app_rule_show', {index: rule, game: rules_game}) : '#' }}">{{ rule }}</a>
+                        {%- endfor -%}
+                    </div>
+                {%- endif -%}
+                {%- if grounds.assumptions is not empty -%}
+                    <ul class="rb-cp-grounds__adr">
+                        {%- for assumption in grounds.assumptions -%}
+                            <li>{{ assumption.label }} <span class="rb-num">({{ assumption.id }})</span></li>
+                        {%- endfor -%}
+                    </ul>
+                {%- endif -%}
+            </div>
+        </details>
+    {%- endif -%}
+{% endmacro %}
+
+{% macro lines(chart) %}
+    <svg class="rb-cp-lines" viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img" aria-label="{{ chart.label }}">
+        {%- for line in chart.grid -%}
+            <line class="rb-cp-lines__{{ line.base ? 'base' : 'grid' }}" x1="{{ line.x1 }}" y1="{{ line.y }}" x2="{{ line.x2 }}" y2="{{ line.y }}"/>
+            <text class="rb-cp-lines__tick" x="{{ line.tx }}" y="{{ line.y + 4 }}" text-anchor="end">{{ line.text }}</text>
+        {%- endfor -%}
+        {%- for turn in chart.turns -%}
+            <text class="rb-cp-lines__tick" x="{{ turn.x }}" y="{{ turn.y }}" text-anchor="middle">{{ turn.text }}</text>
+        {%- endfor -%}
+        {%- for series in chart.series -%}
+            {%- if series.area -%}<polygon class="rb-cp-lines__area" points="{{ series.area }}"/>{%- endif -%}
+            <polyline class="rb-cp-lines__s rb-cp-lines__s--{{ series.k }}" points="{{ series.points }}"/>
+            <circle class="rb-cp-lines__dot--{{ series.k }}" cx="{{ series.dot.cx }}" cy="{{ series.dot.cy }}" r="3"/>
+            <text class="rb-cp-lines__lbl rb-cp-lines__lbl--{{ series.k }}" x="{{ series.end.x }}" y="{{ series.end.y }}">{{ series.end.text }}</text>
+        {%- endfor -%}
+    </svg>
+{% endmacro %}
+
+{% macro fact(fact) %}
+    {% import _self as m %}
+    <div class="rb-cp-fact">
+        <span class="rb-cp-fact__l">{{ fact.label }}</span>
+        <span class="rb-cp-fact__v">{{ fact.value }}{% if fact.unit %} <small>{{ fact.unit }}</small>{% endif %}</span>
+        {{- m.rank(fact.gauge) -}}
+    </div>
+{% endmacro %}
+
+{% macro hbar(bar) %}
+    {% import _self as m %}
+    <div class="rb-cp-hbar{{ bar.zero ? ' rb-cp-hbar--zero' }}">
+        <span class="rb-cp-hbar__l" title="{{ bar.label }}">
+            {%- if bar.keyword|default(false) %}<span class="rb-keyword">{{ bar.label }}</span>{% else %}{{ bar.label }}{% endif -%}
+            {%- if bar.sub %}<small>{{ bar.sub }}</small>{% endif -%}
+        </span>
+        <span class="rb-cp-hbar__track"><span class="rb-cp-hbar__fill d-block" style="width:{{ bar.width }}%"></span></span>
+        <span class="rb-cp-hbar__v">{{ bar.value }}</span>
+        {%- if bar.gauge %}{{ m.rank(bar.gauge) }}{% else %}<span></span>{% endif -%}
+    </div>
+{% endmacro %}
+
+{% macro hbars(part) %}
+    {% import _self as m %}
+    <div class="rb-cp-hbars">
+        {%- for bar in part.bars -%}
+            {%- if part.fold|default(false) and bar.chips is not empty -%}
+                <details class="rb-cp-more"><summary class="d-block text-reset">{{ m.hbar(bar) }}</summary><div class="ps-2 pb-2">{{ m.chips(bar.chips) }}</div></details>
+            {%- else -%}
+                {{ m.hbar(bar) }}
+                {%- if bar.chips is not empty and not part.fold|default(false) %}<div class="mb-2">{{ m.chips(bar.chips) }}</div>{% endif -%}
+            {%- endif -%}
+        {%- endfor -%}
+    </div>
+    {%- if part.more -%}
+        <details class="rb-cp-more"><summary>{{ part.more.summary }}</summary>
+            <div class="rb-cp-hbars">{% for bar in part.more.bars %}{{ m.hbar(bar) }}{% endfor %}</div>
+        </details>
+    {%- endif -%}
+{% endmacro %}
+
+{% macro numbers(part) %}
+    {% import _self as m %}
+    <details class="rb-cp-more">
+        <summary>Show the numbers</summary>
+        <div class="rb-table-wrap rb-table-wrap--auto rb-cp-analysis__turns">
+            <table class="table rb-table">
+                <thead><tr><th scope="col">{{ part.head }}</th>{% for column in part.columns %}<th scope="col" class="rb-num">{{ column }}</th>{% endfor %}</tr></thead>
+                <tbody>
+                    {%- for row in part.rows -%}
+                        <tr><th scope="row" class="fw-normal">{{ row.label }}</th>
+                            {%- for cell in row.cells %}<td class="rb-num">{{ cell.text }} {{ m.mark(cell.gauge) }}</td>{% endfor -%}
+                        </tr>
+                    {%- endfor -%}
+                </tbody>
+            </table>
+        </div>
+    </details>
+{% endmacro %}
+
+{% macro colour(colour) %}
+    <span class="rb-type rb-type--chip cp-colored cp-color--{{ colour|lower }}"><span class="cp-dot" aria-hidden="true"></span>{{ colour }}</span>
+{% endmacro %}
+
+{# A part of a block, by its `kind`; `split` and `pair` hold parts of their own. #}
+{% macro part(part) %}
+    {% import _self as m %}
+    {%- if part.kind == 'note' -%}
+        {%- if part.text %}<p class="rb-cp-block__note">{{ part.text }}</p>{% endif -%}
+    {%- elseif part.kind == 'facts' -%}
+        <div class="rb-cp-facts">{% for fact in part.facts %}{{ m.fact(fact) }}{% endfor %}</div>
+    {%- elseif part.kind == 'lines' -%}
+        {{ m.lines(part.chart) }}
+    {%- elseif part.kind == 'key' -%}
+        <div class="rb-cp-key">
+            {%- for item in part.items -%}
+                <span class="rb-cp-key__item"><span class="rb-cp-key__swatch{{ item.swatch != 1 ? ' rb-cp-key__swatch--' ~ item.swatch }}"></span>{{ item.text }}</span>
+            {%- endfor -%}
+        </div>
+    {%- elseif part.kind == 'numbers' -%}
+        {{ m.numbers(part) }}
+    {%- elseif part.kind == 'split' -%}
+        <div class="rb-cp-split">
+            <div class="d-grid gap-2">{% for inner in part.left %}{{ m.part(inner) }}{% endfor %}</div>
+            <div class="d-grid gap-3 align-content-start">{% for inner in part.right %}{{ m.part(inner) }}{% endfor %}</div>
+        </div>
+    {%- elseif part.kind == 'pair' -%}
+        <div class="row g-4">
+            {%- for item in part.items -%}
+                <div class="col-md-6 d-grid gap-2 align-content-start">
+                    <div class="rb-chart__title">{{ item.title }}</div>
+                    {%- for inner in item.parts %}{{ m.part(inner) }}{% endfor -%}
+                </div>
+            {%- endfor -%}
+        </div>
+    {%- elseif part.kind == 'marks' -%}
+        <div class="d-flex flex-wrap align-items-center gap-2 small text-body-secondary">
+            {%- for item in part.items %}<span class="text-nowrap{{ loop.first ? '' : ' ms-3' }}">{{ item.text }}</span>{{ m.rank(item.gauge) }}{% endfor -%}
+        </div>
+    {%- elseif part.kind == 'chips' -%}
+        <div class="d-grid gap-1">{% if part.label %}<span class="rb-label">{{ part.label }}</span>{% endif %}{{ m.chips(part.chips) }}</div>
+    {%- elseif part.kind == 'hbars' -%}
+        {{ m.hbars(part) }}
+    {%- else -%}
+        {{ include('deck/cyberpunk_tcg/analysis/parts/_' ~ part.kind ~ '.html.twig', {part: part}, with_context = false) }}
+    {%- endif -%}
+{% endmacro %}

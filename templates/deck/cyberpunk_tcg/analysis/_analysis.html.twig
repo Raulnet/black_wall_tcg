@@ -1,0 +1,33 @@
+{#
+    The analysis of a Cyberpunk deck, drawn on the server — cyberpunk E6/3.2 (ADR 0633, ADR 0638, ADR 0639, ADR 0640,
+    ADR 0642). Nothing wires it yet: the deck sheet and the builder's drawer include it in their own tasks.
+
+    - `drawing`: what `CyberpunkAnalysisDrawing::draw()` returns from `CyberpunkBuildAnalysisView::view()`;
+    - `rules_game`: the id of the Cyberpunk game, so that a rule of the grounds leads to `/rules/{number}?game=…`
+      (without it the rule is written without a link target);
+    - `prefix`: prepended to every anchor (`an-draw`, …), so that the sheet and the drawer can hold it twice.
+
+    BOTH seats are drawn, the first shown and the others `hidden`; the switch is the screens' task. A seat repeats the
+    anchors of the families with its id (`an-draw` for the first, `an-second-draw` after). « Interactions » reads the
+    deck as it is now and is drawn once, after the seats.
+#}
+{% set prefix = prefix|default('') %}
+{% set rules_game = rules_game|default(null) %}
+<div data-cp-analysis>
+    {{ include('deck/cyberpunk_tcg/analysis/_head.html.twig', {head: drawing.head, anchor: prefix ~ 'analysis'}, with_context = false) }}
+    {%- for seat in drawing.seats %}
+        <div data-cp-seat="{{ seat.id }}" aria-label="{{ seat.label }}"{% if not loop.first %} hidden{% endif %}>
+            {%- for family in seat.families %}
+                {{ include('deck/cyberpunk_tcg/analysis/_family.html.twig', {
+                    family: family,
+                    anchor: prefix ~ 'an-' ~ (loop.parent.loop.first ? '' : seat.id ~ '-') ~ family.id,
+                    rules_game: rules_game,
+                }, with_context = false) }}
+            {%- endfor %}
+        </div>
+    {%- endfor %}
+    {{ include('deck/cyberpunk_tcg/analysis/_interactions.html.twig', {
+        family: drawing.interactions,
+        anchor: prefix ~ 'an-' ~ drawing.interactions.id,
+    }, with_context = false) }}
+</div>

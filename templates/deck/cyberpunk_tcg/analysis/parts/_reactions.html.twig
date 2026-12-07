@@ -1,0 +1,10 @@
+{# The reactions, each with the stroke of its curve, its copies, its rank and its cards — cyberpunk E6/3.2. #}
+{% import 'deck/cyberpunk_tcg/analysis/_parts.html.twig' as m %}
+<div class="d-grid gap-2">
+    {%- for row in part.rows %}
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="rb-cp-key__swatch{{ row.swatch != 1 ? ' rb-cp-key__swatch--' ~ row.swatch }}"></span><span class="rb-keyword">{{ row.keyword }}</span>
+            <span class="rb-num">{{ row.copies }}</span>{{ m.rank(row.gauge) }}{{ m.chips(row.chips) }}
+        </div>
+    {%- endfor %}
+</div>

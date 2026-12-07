@@ -1,0 +1,8 @@
+{# One block of the analysis: its title, its KPI, its question, its parts, its grounds folded — cyberpunk E6/3.2. #}
+{% import 'deck/cyberpunk_tcg/analysis/_parts.html.twig' as m %}
+<article class="rb-cp-block{{ block.wide ? ' is-wide' }}">
+    <div class="rb-cp-block__head"><h4 class="rb-cp-block__title">{{ block.title }}</h4><span class="rb-cp-block__key">{{ block.key }}</span></div>
+    <p class="rb-cp-block__q">{{ block.question }}</p>
+    {%- for part in block.parts %}{{ m.part(part) }}{% endfor %}
+    {{ m.grounds(block.grounds, rules_game) }}
+</article>

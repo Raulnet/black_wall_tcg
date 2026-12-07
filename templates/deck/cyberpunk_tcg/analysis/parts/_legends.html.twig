@@ -1,0 +1,17 @@
+{# The Legends of the deck by their name — cyberpunk E6/3.2; the analysis serves no image of a Legend. #}
+{% import 'deck/cyberpunk_tcg/analysis/_parts.html.twig' as m %}
+<div class="rb-cp-legends">
+    {%- for legend in part.legends %}
+        <div>
+            <div class="rb-cp-legend__name">
+                {%- if legend.path %}<a href="{{ legend.path }}">{{ legend.name }}</a>{% else %}{{ legend.name }}{% endif -%}
+            </div>
+            <div class="rb-cp-legend__meta">
+                {{ m.colour(legend.colour) }}<span class="rb-num">RAM {{ legend.ram }}</span><span>cost {{ legend.cost }}</span>
+                {%- if legend.sellTag %}<span>Sell Tag</span>{% endif %}
+                {%- for keyword in legend.keywords %}<span class="rb-keyword">{{ keyword }}</span>{% else %}<span>no keyword</span>{% endfor %}
+                {%- if legend.joins %}<span>can join the field</span>{% endif %}
+            </div>
+        </div>
+    {%- endfor %}
+</div>

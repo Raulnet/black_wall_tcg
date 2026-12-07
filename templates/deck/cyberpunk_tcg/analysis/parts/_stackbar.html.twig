@@ -1,0 +1,8 @@
+{# A bar of segments, each its served share (`flex-basis`, the only `style=""`) — cyberpunk E6/3.2. #}
+{% if part.segments is not empty %}
+    <div class="rb-stackbar" role="img" aria-label="{{ part.label }}">
+        {%- for segment in part.segments %}
+            <div class="rb-stackbar__seg {{ segment.class }}" style="flex:0 0 {{ segment.share }}%">{{ segment.text }}</div>
+        {%- endfor %}
+    </div>
+{% endif %}

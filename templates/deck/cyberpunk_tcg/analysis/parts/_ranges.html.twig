@@ -1,0 +1,26 @@
+{# The opening hand and the mulligan of each type on one track — cyberpunk E6/3.2 (`CyberpunkDrawFamily`). #}
+{% import 'deck/cyberpunk_tcg/analysis/_parts.html.twig' as m %}
+<div class="d-grid gap-3">
+    {%- for row in part.rows %}
+        <div class="d-grid gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="rb-label">{{ row.type }}</span><span class="rb-num small">{{ row.copies }} copies</span>{{ m.rank(row.copiesGauge) }}
+                <span class="ms-auto rb-num text-nowrap">{{ row.opening }} → <b>{{ row.withMulligan }}</b></span>
+            </div>
+            <div class="rb-cp-range" role="img" aria-label="{{ row.type }}: {{ row.opening }} in the opening hand, {{ row.withMulligan }} with the mulligan">
+                <span class="rb-cp-range__gain" style="left:{{ row.left }}%;width:{{ row.width }}%"></span>
+                <span class="rb-cp-range__a" style="left:{{ row.left }}%"></span>
+                <span class="rb-cp-range__b" style="left:{{ row.right }}%"></span>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2 small text-body-secondary">
+                <span class="text-nowrap">○ opening</span>{{ m.rank(row.openingGauge) }}
+                <span class="text-nowrap ms-3">● with mulligan</span>{{ m.rank(row.withGauge) }}
+                {%- if row.gain is not null %}
+                    <span class="text-nowrap ms-3">gain +{{ row.gain }} pts</span>{{ m.rank(row.gainGauge) }}
+                {%- else %}
+                    <span class="ms-3">nothing to gain</span>
+                {%- endif %}
+            </div>
+        </div>
+    {%- endfor %}
+</div>

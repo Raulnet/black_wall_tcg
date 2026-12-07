@@ -1,0 +1,13 @@
+{# The kinds of cost change, each with its copies, its odds of being seen and its cards — cyberpunk E6/3.2. #}
+{% import 'deck/cyberpunk_tcg/analysis/_parts.html.twig' as m %}
+<div>
+    {%- for row in part.rows %}
+        <div class="d-grid gap-1 py-2 border-bottom">
+            <div class="d-flex flex-wrap align-items-baseline gap-2">
+                <span class="fw-semibold">{{ row.label }}</span><span class="rb-num small">{{ row.copies }} copies</span>{{ m.rank(row.gauge) }}
+                <span class="ms-auto rb-num small text-body-secondary">{{ row.seen }}</span>
+            </div>
+            {{ m.chips(row.chips) }}
+        </div>
+    {%- endfor %}
+</div>

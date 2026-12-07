@@ -124,6 +124,9 @@
 .rb-cp-key__swatch--at { width: 8px; height: 8px; border: 0; background: var(--rb-primary); transform: rotate(45deg); margin-inline: 2px; }
 .rb-cp-key__swatch--seg { width: 12px; height: 10px; border: 0; background: var(--rb-info); }
 .rb-cp-key__swatch--seg2 { width: 12px; height: 10px; border: 0; background: var(--rb-primary); }
+/* E6/3.2 : la médiane de la courbe de coût (.rb-cp-curve__med, un trait plein en --rb-text) ; la feuille déposée la
+   légendait par un style="border-top-color:…" en ligne, qu'un gabarit ne peut pas porter (ADR 0633). */
+.rb-cp-key__swatch--medline { border-top-color: var(--rb-text); }
 /* petits multiples : une lecture par vignette, la même échelle partout */
 .rb-cp-mults { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--rb-sp-3); }
 .rb-cp-mult { display: grid; gap: var(--rb-sp-2); padding: var(--rb-sp-3); background: var(--rb-surface-2); border: 1px solid var(--rb-line); align-content: start; }

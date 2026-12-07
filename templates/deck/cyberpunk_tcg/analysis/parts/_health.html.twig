@@ -1,0 +1,5 @@
+{# The compiled text status, one line per served status that holds cards — cyberpunk E6/3.2. #}
+{% import 'deck/cyberpunk_tcg/analysis/_parts.html.twig' as m %}
+{% for row in part.rows %}
+    <div class="rb-health{{ row.warn ? ' rb-health--warn' }}"><span class="rb-health__dot"></span> {{ row.label }}<span class="rb-health__value">{{ row.value }}</span>{{ m.rank(row.gauge) }}</div>
+{% endfor %}

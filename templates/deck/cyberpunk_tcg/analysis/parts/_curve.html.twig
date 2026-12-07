@@ -1,0 +1,12 @@
+{# The cost curve and the corpus median of each cost, then the rank of each count — cyberpunk E6/3.2. #}
+{% import 'deck/cyberpunk_tcg/analysis/_parts.html.twig' as m %}
+<div class="rb-cp-curve" role="img" aria-label="{{ part.label }}">
+    {%- for column in part.columns %}
+        <div class="rb-cp-curve__col" title="{{ column.title }}">
+            <div class="rb-cp-curve__bar{{ column.peak ? ' rb-cp-curve__bar--peak' }}" style="height:{{ column.height }}%"><span class="rb-cp-curve__v">{{ column.value }}</span></div>
+            {%- if column.median is not null %}<span class="rb-cp-curve__med" style="bottom:{{ column.median }}%"></span>{% endif %}
+        </div>
+    {%- endfor %}
+</div>
+<div class="rb-axis">{% for column in part.columns %}<span>{{ column.axis }}</span>{% endfor %}</div>
+<div class="rb-axis">{% for column in part.columns %}<span>{{ m.mark(column.gauge) }}</span>{% endfor %}</div>

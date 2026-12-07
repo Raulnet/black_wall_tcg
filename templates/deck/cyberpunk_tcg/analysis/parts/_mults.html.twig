@@ -1,0 +1,16 @@
+{# One small multiple per reading of a Gig or of Street Cred — cyberpunk E6/3.2 (`CyberpunkConditionsBlock`). #}
+{% import 'deck/cyberpunk_tcg/analysis/_parts.html.twig' as m %}
+<div class="rb-cp-mults">
+    {%- for item in part.items %}
+        <div class="rb-cp-mult">
+            <p class="rb-cp-mult__t">« {{ item.text }} »</p>
+            {{ m.chips(item.chips) }}
+            {%- if item.chart %}
+                {{ m.lines(item.chart) }}
+                <span class="rb-label">{{ item.form }}</span>
+            {%- else %}
+                <p class="rb-cp-mult__none">No probability: {{ item.none }}.</p>
+            {%- endif %}
+        </div>
+    {%- endfor %}
+</div>

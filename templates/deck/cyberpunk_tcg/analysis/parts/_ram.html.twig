@@ -1,0 +1,13 @@
+{# The RAM of each colour: its limit in cells, the highest RAM the main deck uses filled — cyberpunk E6/3.2. #}
+{% import 'deck/cyberpunk_tcg/analysis/_parts.html.twig' as m %}
+<div class="rb-cp-ram">
+    {%- for row in part.rows %}
+        <span>{{ m.colour(row.colour) }}</span>
+        <span class="rb-cp-ram__cells cp-color--{{ row.colour|lower }}" role="img" aria-label="{{ row.colour }}: {{ row.text }}">
+            {%- for used in row.cells %}<span class="rb-cp-ram__cell{{ used ? ' is-used' }}"></span>{% else %}<span class="rb-cp-ram__none">no limit — no card of this colour enters</span>{% endfor -%}
+        </span>
+        <span class="rb-num text-nowrap">{{ row.text }}
+            {%- for item in row.gauges %} <small class="text-body-secondary">{{ item.label }}</small> {{ m.rank(item.gauge) }}{% endfor -%}
+        </span>
+    {%- endfor %}
+</div>

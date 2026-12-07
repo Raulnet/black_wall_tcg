@@ -1,0 +1,12 @@
+{# Counts as chips, each with its rank; what is at zero folded and named — cyberpunk E6/3.2. #}
+{% import 'deck/cyberpunk_tcg/analysis/_parts.html.twig' as m %}
+{% if part.counts is not empty %}
+    <div class="rb-cp-chips">
+        {%- for count in part.counts %}
+            <span class="rb-cp-count{{ count.legend ? ' rb-cp-count--legend' }}"{% if count.title %} title="{{ count.title }}"{% endif %}>{{ count.label }} <b>{{ count.value }}</b>{{ m.mark(count.gauge) }}</span>
+        {%- endfor %}
+    </div>
+{% endif %}
+{% if part.more %}
+    <details class="rb-cp-more"><summary>{{ part.more.summary }}</summary><p class="rb-cp-block__note">{{ part.more.text }}</p></details>
+{% endif %}

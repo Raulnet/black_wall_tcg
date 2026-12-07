@@ -1,0 +1,13 @@
+{# The €$ ceiling of each turn, Eddies below and Legends above — cyberpunk E6/3.2 (`CyberpunkBudgetBlock`). #}
+<div class="rb-cp-curve" role="img" aria-label="{{ part.label }}">
+    {%- for column in part.columns %}
+        <div class="rb-cp-curve__col" title="{{ column.title }}">
+            <div class="rb-cp-stack" style="height:{{ column.height }}%">
+                <div class="rb-cp-stack__a" style="flex:{{ column.eddies }} 0 0"></div>
+                <div class="rb-cp-stack__b" style="flex:{{ column.legends }} 0 0"></div>
+            </div>
+            <span class="rb-cp-curve__v" style="top:auto;bottom:calc({{ column.height }}% + 2px)">{{ column.value }}</span>
+        </div>
+    {%- endfor %}
+</div>
+<div class="rb-axis">{% for column in part.columns %}<span>{{ column.turn }}</span>{% endfor %}</div>

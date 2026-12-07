@@ -1,0 +1,27 @@
+{#
+    The head of the analysis — cyberpunk E6/3.2: its parameters, when it was computed, how to read a gauge, where the
+    corpus comes from. Neither the « Analyse again » button nor the seat switch: they belong to the screens' tasks.
+#}
+{% import 'deck/cyberpunk_tcg/analysis/_parts.html.twig' as m %}
+<div class="rb-cp-anhead" id="{{ anchor }}">
+    <span class="rb-label">Reading</span>
+    <div class="rb-params">
+        {%- for param in head.params %}
+            <span class="rb-param"><span class="rb-param__key">{{ param.key }}</span><span class="rb-param__val">{{ param.value }}</span></span>
+        {%- endfor %}
+    </div>
+    <span class="rb-cp-anhead__when ms-auto">{{ head.when }}</span>
+    {%- if head.stale %}<p class="rb-cp-block__note w-100" role="status">{{ head.stale }}</p>{% endif %}
+    <div class="rb-cp-anhead__read">
+        <span>How to read a gauge</span>
+        {%- if head.example %}{{ m.rank(head.example, true) }}{% endif %}
+        <span class="rb-cp-key">
+            <span class="rb-cp-key__item"><span class="rb-cp-key__swatch rb-cp-key__swatch--at"></span>this deck</span>
+            <span class="rb-cp-key__item"><span class="rb-cp-key__swatch rb-cp-key__swatch--med"></span>median</span>
+            <span class="rb-cp-key__item">ends = min and max of the corpus</span>
+            {%- if head.example %}<span class="rb-cp-key__item">{{ head.example.text }} = lists at or below</span>{% endif %}
+            <span class="rb-cp-key__item"><span class="rb-cp-rank rb-cp-rank--flat"><span class="rb-cp-rank__n">all</span></span> = every list has the same value</span>
+        </span>
+    </div>
+</div>
+<p class="rb-cp-prov mb-4">{{ head.provenance }}</p>
