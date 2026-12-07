@@ -12,7 +12,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E3 | le designer dispose de la liste complète des gestes du plateau de Cyberpunk TCG à animer, avant qu'un plateau ne soit monté. | 1/1 | [README](cyberpunk/E3-plateau/README.md) |
 | E4 | un deck de Cyberpunk TCG se construit à l'écran ou s'importe d'une liste au format officiel, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format `standard`. | 18/18 | [README](cyberpunk/E4-construction-de-deck/README.md) |
 | E5 | un deck de Cyberpunk TCG s'analyse hors ligne : ses KPI, chacun fondé sur une règle du jeu, se calculent à l'import, se situent dans la ligne de base du corpus de decks et se lisent dans son constructeur. | 28/28 | [README](cyberpunk/E5-analyse-de-deck/README.md) |
-| E6 | l'analyse d'un deck Cyberpunk se lit, d'après le design déposé, sur la fiche du deck et dans le tiroir de son constructeur. | 8/12 | [README](cyberpunk/E6-design-de-l-analyse/README.md) |
+| E6 | l'analyse d'un deck Cyberpunk se lit, d'après le design déposé, sur la fiche du deck et dans le tiroir de son constructeur. | 9/12 | [README](cyberpunk/E6-design-de-l-analyse/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -119,8 +119,8 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [3.1](cyberpunk/E6-design-de-l-analyse/3.1-la-couche-deck-analysis-cp-css-entre-dans-le-depot.md) — La couche `deck-analysis-cp.css` entre dans le dépôt · V3
 - [x] [3.2](cyberpunk/E6-design-de-l-analyse/3.2-les-blocs-de-l-analyse-et-ses-sept-familles.md) — Les blocs de l'analyse et ses sept familles, dessinés au serveur · V3
 - [x] [3.3](cyberpunk/E6-design-de-l-analyse/3.3-la-table-offre-demande-et-la-place-du-graphe.md) — La table offre / demande et la place du graphe · V3
-- [ ] [3.4](cyberpunk/E6-design-de-l-analyse/3.4-la-colonne-de-synthese-et-le-resume-de-legalite.md) — La colonne de synthèse et le résumé de légalité · V3 *(en cours)*
-- [ ] [4.1](cyberpunk/E6-design-de-l-analyse/4.1-la-route-du-dessin-de-l-analyse.md) — La route du dessin de l'analyse · V4
+- [x] [3.4](cyberpunk/E6-design-de-l-analyse/3.4-la-colonne-de-synthese-et-le-resume-de-legalite.md) — La colonne de synthèse et le résumé de légalité · V3
+- [ ] [4.1](cyberpunk/E6-design-de-l-analyse/4.1-la-route-du-dessin-de-l-analyse.md) — La route du dessin de l'analyse · V4 *(en cours)*
 - [ ] [5.1](cyberpunk/E6-design-de-l-analyse/5.1-le-tiroir-du-constructeur-au-design.md) — Le tiroir du constructeur au design · V5
 - [ ] [5.2](cyberpunk/E6-design-de-l-analyse/5.2-la-fiche-d-un-deck-cyberpunk-au-design.md) — La fiche d'un deck Cyberpunk au design · V5
 
