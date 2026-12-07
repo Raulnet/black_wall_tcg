@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 62 614 |
+| Citations retenues | 62 615 |
 | — structurelles | 6 638 |
 | — documentaires | 39 115 |
-| — historiques | 16 861 |
+| — historiques | 16 862 |
 | Règles distinctes citées | 1 990 |
-| Fichiers citants | 1 803 |
+| Fichiers citants | 1 804 |
 | Citations vers un numéro **inexistant** | 2 957 |
-| Candidats que la grammaire ne classe pas | 19 813 |
+| Candidats que la grammaire ne classe pas | 19 826 |
 
 ## Par racine
 
@@ -23,24 +23,24 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 19 307 |
+| docs | 19 308 |
 | src/Plugin/Riftbound | 29 863 |
 | tests/Api | 1 757 |
 | tests/Plugin/Riftbound | 11 619 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 614.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 615.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 41 747 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 41 759 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 16 800 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 12 365 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 9 074 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 7 695 | une date `AAAA-MM-JJ` |
-| unite | 401 | une unité collée (`px`, `ms`, `Mo`…) |
-| code-http | 140 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
+| millier | 12 386 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 9 078 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 7 698 | une date `AAAA-MM-JJ` |
+| unite | 402 | une unité collée (`px`, `ms`, `Mo`…) |
+| code-http | 142 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 100 | un pourcentage |
 | url | 51 | une adresse |
 | flottant | 2 | un flottant PHP (`200.0`) — aucune règle ne porte un segment `0` |
@@ -1039,7 +1039,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 403.4 | — | 1 | 0 | 1 | 0 | `docs/rules-diff-2026-10-09.md` |
 | 403.4.a | — | 1 | 0 | 1 | 0 | `docs/rules-diff-2026-10-09.md` |
 | 403.4.b | — | 1 | 0 | 1 | 0 | `docs/rules-diff-2026-10-09.md` |
-| 404 | — | 29 | 0 | 22 | 7 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundActivationDiscountTest.php`, `docs/tasks/task-42-couts-additionnels.md`,… |
+| 404 | — | 30 | 0 | 22 | 8 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundActivationDiscountTest.php`, `docs/tasks/task-42-couts-additionnels.md`,… |
 | 404.1 | — | 1 | 0 | 1 | 0 | `docs/rules-diff-2026-10-09.md` |
 | 404.1.a | Activated Abilities | 26 | 0 | 26 | 0 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayCardAction.php`, `src/Plugin/Riftbound/Service/GameSetup/AdditionalCostShape.php`,… |
 | 404.1.b | Triggered Abilities | 4 | 0 | 4 | 0 | `docs/rules-diff-2026-10-09.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php` |
@@ -5045,11 +5045,11 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | Nombre | Occurrences | Un exemple |
 |---|---|---|
 | 155 | 332 | `docs/tasks/journal-plans-24-a-34.md` — ## Plan 25 — CADRÉ le 2026-09-24 (commit du cadrage sur main) : la… |
-| 422 | 268 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
+| 422 | 272 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 429 | 257 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
 | 150 | 252 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
 | 108 | 250 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
-| 200 | 238 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
+| 200 | 239 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
 | 154 | 235 | `docs/adr/0507-quatre-reponses-sur-le-corpus-cyberpunk-spend-nom-francais-absent-rarete-sets-beta.md` — La… |
 | 117 | 231 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
 | 100 | 219 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
@@ -5067,7 +5067,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 110 | 156 | `.agent/mesures.md` — <a id="empowered-ability-remesure"></a>**`#empowered-ability-remesure`** (2026-08-27) →… |
 | 490 | 147 | `docs/tasks/journal-plans-24-a-34.md` — \| HS \| tasks 45 → 47 règlement (index par numéro, ingestion PDF →… |
 | 144 | 144 | `.agent/mesures.md` — <a id="return-et-move-remesure"></a>**`#return-et-move-remesure`** (2026-08-31) →… |
-| 404 | 137 | `.agent/routing.md` — partie sans humain (`409` périmé, `404 NO_SNAPSHOT`, `409 ALREADY_AT_TARGET`). Aucun… |
+| 404 | 139 | `.agent/routing.md` — partie sans humain (`409` périmé, `404 NO_SNAPSHOT`, `409 ALREADY_AT_TARGET`). Aucun… |
 | 106 | 137 | `docs/CLAUDE_CODE_HANDOFF.md` — une dans l'ordre. **9 sur 10 faites.** 131 → **117 diagnostics**, 106 → **94… |
 
 ## Le `CLAUDE.md` racine ne doit citer aucun numéro
