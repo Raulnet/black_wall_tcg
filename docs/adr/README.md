@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**591 ADR.**
+**592 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -597,3 +597,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0652](0652-la-regle-et-les-caracteristiques-imprimees-qui-fournissent-se-dessinent-dans-la-matrice-et-le-sankey.md) | 2026-12-08 | acceptée | La règle et les caractéristiques imprimées qui fournissent se dessinent dans la matrice et le Sankey |
 | [0653](0653-les-clefs-sans-fournisseur-et-celles-qui-visent-l-adversaire-sont-dans-le-sankey.md) | 2026-12-08 | acceptée | Les clefs sans fournisseur et celles qui visent l'adversaire sont dans le Sankey |
 | [0654](0654-la-matrice-des-interactions-defile-a-l-horizontale-noms-et-en-tetes-colles.md) | 2026-12-08 | acceptée | La matrice des interactions défile à l'horizontale, noms et en-têtes collés |
+| [0655](0655-le-serveur-envoie-le-sankey-pret-le-navigateur-ne-fait-que-placer.md) | 2026-12-08 | acceptée | Le serveur envoie le Sankey prêt, le navigateur ne fait que placer |
