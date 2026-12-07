@@ -222,6 +222,18 @@ a.rb-cp-signal:hover { background: var(--rb-surface-2); color: var(--rb-text); }
 /* E6/3.1 : .rb-ruleref-like dans la feuille déposée. */
 .rb-cp-legalsum > summary .rb-cp-legalsum__ref { margin-left: auto; font-family: var(--rb-font-mono); font-size: var(--rb-fs-label); color: var(--rb-info); }
 .rb-cp-legalsum[open] > summary { margin-bottom: var(--rb-sp-2); padding-bottom: var(--rb-sp-2); border-bottom: 1px solid var(--rb-line); }
+/* E6/3.4 : les sortes fail et open de « What stands out » (cyberpunk E6/2.1), absentes de la feuille déposée ; leur
+   marque prend la teinte de la ligne de checklist du thème (.rb-legality__row--fail, --warn). */
+.rb-cp-signal--fail .rb-cp-signal__mark { color: var(--rb-danger-text); }
+.rb-cp-signal--open .rb-cp-signal__mark { color: var(--rb-warning); }
+/* E6/3.4 : la marque du résumé de légalité quand une ligne n'est pas tenue ou reste à vérifier, mêmes teintes. */
+.rb-cp-legalsum--fail > summary .rb-legality__mark { color: var(--rb-danger-text); }
+.rb-cp-legalsum--open > summary .rb-legality__mark { color: var(--rb-warning); }
+/* E6/3.4 : la petite courbe de coût, 84px au design par un style="height:84px" en ligne qu'un gabarit n'écrit pas. */
+.rb-cp-minicurve .rb-bars { height: 84px; }
+/* E6/3.4 : un segment de la barre Colours, teint par la classe cp-color--{couleur} ; le design l'écrivait en ligne
+   (style="background:var(--cp-color)"). */
+.rb-cp-colorseg { background: var(--cp-color, var(--rb-text-muted)); }
 
 /* ---- le tiroir du constructeur : les mêmes blocs, une colonne plus étroite */
 /* E6/3.1 : la largeur du tiroir, min(960px, 100vw), est celle de deck-build-cp.css, non redéfinie ici. */

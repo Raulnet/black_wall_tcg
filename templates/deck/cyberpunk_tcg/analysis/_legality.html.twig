@@ -1,0 +1,11 @@
+{#
+    The legality frame of a Cyberpunk deck sheet — cyberpunk E6/3.4, the design's frame above the synthesis (ADR 0643).
+    Made for the `legality` slot of the sheet contract (cyberpunk E6/1.2): included isolated, it reads only
+    `legality_summary`, which the provider puts in its context (`CyberpunkLegalitySummary::summary()`).
+#}
+<div class="rb-frame mb-3">
+    <div class="rb-frame__body">
+        <div class="rb-hud-title">Legality</div>
+        {{ include('deck/cyberpunk_tcg/analysis/_legality_summary.html.twig', {legality_summary: legality_summary}, with_context = false) }}
+    </div>
+</div>

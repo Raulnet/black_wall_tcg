@@ -1,0 +1,101 @@
+{#
+    The synthesis of a Cyberpunk deck's analysis, drawn on the server — cyberpunk E6/3.4 (ADR 0630, ADR 0636,
+    ADR 0639, ADR 0642): the design's `ASIDE` frame on the deck sheet, its « Summary » tab in the builder's drawer.
+    Nothing wires it yet: the sheet and the drawer include it in their own tasks.
+
+    - `synthesis`: what `CyberpunkSynthesis::synthesis()` returns;
+    - `prefix`: prepended to every anchor, as for `_analysis.html.twig` (a line of « What stands out » leads to
+      `#{prefix}an-{family}`, the full-analysis link to `#{prefix}analysis`);
+    - `layout`: `column` (the sheet's frame, the default) or `tab` (the drawer's « Summary »: the four figures in a
+      band, the charts and the list side by side, no frame title and no link to the full analysis).
+
+    Nothing is computed here; the only `style=""` are the geometries computed in PHP (a height, a share).
+#}
+{% import 'deck/cyberpunk_tcg/analysis/_parts.html.twig' as m %}
+{% set prefix = prefix|default('') %}
+{% set layout = layout|default('column') %}
+
+{% macro stat(stat) %}
+    {%- import 'deck/cyberpunk_tcg/analysis/_parts.html.twig' as m -%}
+    <div class="rb-stat"{% if stat.title %} title="{{ stat.title }}"{% endif %}>
+        <span class="rb-stat__label">{{ stat.label }}</span>
+        <span class="rb-stat__value">{{ stat.value }}{% if stat.unit %}<span class="rb-unit">{{ stat.unit }}</span>{% endif %}</span>
+        {%- if stat.ctx %}<span class="rb-stat__ctx">{{ stat.ctx }}</span>{% endif %}
+        {{- m.rank(stat.gauge) }}
+    </div>
+{% endmacro %}
+
+{% macro signals(synthesis, prefix) %}
+    <div>
+        <div class="rb-chart__title mb-1">What stands out</div>
+        {%- if synthesis.signals is empty %}
+            <p class="rb-cp-block__note mb-0">{{ synthesis.empty }}</p>
+        {%- else %}
+            <ul class="rb-cp-signals">
+                {%- for signal in synthesis.signals %}
+                    <li><a class="rb-cp-signal rb-cp-signal--{{ signal.kind }}" href="#{{ prefix }}an-{{ signal.family }}" data-goto="{{ signal.family }}"><span class="rb-cp-signal__mark" aria-hidden="true">{{ signal.mark }}</span><span>{{ signal.title }}<small>{{ signal.subtitle }}</small></span></a></li>
+                {%- endfor %}
+            </ul>
+        {%- endif %}
+    </div>
+{% endmacro %}
+
+{% macro charts(synthesis) %}
+    {%- if synthesis.curve %}
+        <div class="rb-chart rb-cp-minicurve">
+            <div class="rb-chart__title">{{ synthesis.curve.title }}</div>
+            <div class="rb-bars">
+                {%- for bar in synthesis.curve.bars %}
+                    <div class="rb-bar{{ bar.peak ? ' rb-bar--peak' }}" style="height:{{ bar.height }}%" title="{{ bar.title }}">{% if bar.peak %}<span class="rb-bar__value">{{ bar.value }}</span>{% endif %}</div>
+                {%- endfor %}
+            </div>
+            <div class="rb-axis">{% for bar in synthesis.curve.bars %}<span>{{ bar.cost }}</span>{% endfor %}</div>
+        </div>
+    {%- endif %}
+    {%- for bar in synthesis.bars %}
+        <div class="rb-chart">
+            <div class="rb-chart__title">{{ bar.title }}</div>
+            {%- if bar.segments is not empty %}
+                <div class="rb-stackbar" role="img" aria-label="{{ bar.label }}">
+                    {%- for segment in bar.segments %}
+                        <div class="{{ segment.class }}" style="flex:0 0 {{ segment.share }}%">{{ segment.text }}</div>
+                    {%- endfor %}
+                </div>
+            {%- endif %}
+            {%- if bar.zero is not empty or bar.medians %}
+                <div class="rb-stackbar__legend">
+                    {%- for zero in bar.zero %}<span>{{ zero }}</span>{% endfor %}
+                    {%- if bar.medians %}<span>{{ bar.medians }}</span>{% endif %}
+                </div>
+            {%- endif %}
+        </div>
+    {%- endfor %}
+{% endmacro %}
+
+{% if layout == 'tab' %}
+    <div class="rb-cp-synth" data-cp-synthesis="{{ synthesis.state }}">
+        {%- if synthesis.notice %}<p class="rb-cp-block__note mb-0" role="status">{{ synthesis.notice }}</p>{% endif %}
+        {%- if synthesis.stats is not empty %}
+            <div class="rb-cp-drawersum mb-0">{% for stat in synthesis.stats %}{{ _self.stat(stat) }}{% endfor %}</div>
+        {%- endif %}
+        <div class="row g-4">
+            <div class="col-md-6 d-grid gap-3 align-content-start">{{ _self.charts(synthesis) }}</div>
+            <div class="col-md-6">{{ _self.signals(synthesis, prefix) }}</div>
+        </div>
+        {%- if synthesis.provenance %}<p class="rb-cp-prov">{{ synthesis.provenance }}</p>{% endif %}
+    </div>
+{% else %}
+    <div class="rb-frame" data-cp-synthesis="{{ synthesis.state }}">
+        <div class="rb-frame__body rb-cp-synth">
+            <div class="rb-hud-title mb-0">{{ synthesis.title }}</div>
+            {%- if synthesis.notice %}<p class="rb-cp-block__note mb-0" role="status">{{ synthesis.notice }}</p>{% endif %}
+            {%- if synthesis.stats is not empty %}
+                <div class="row g-3">{% for stat in synthesis.stats %}<div class="col-6">{{ _self.stat(stat) }}</div>{% endfor %}</div>
+            {%- endif %}
+            {{ _self.signals(synthesis, prefix) }}
+            {{ _self.charts(synthesis) }}
+            {%- if synthesis.provenance %}<p class="rb-cp-prov">{{ synthesis.provenance }}</p>{% endif %}
+            {%- if synthesis.full %}<a class="btn btn-secondary btn-sm" href="#{{ prefix }}analysis">{{ synthesis.full }}</a>{% endif %}
+        </div>
+    </div>
+{% endif %}

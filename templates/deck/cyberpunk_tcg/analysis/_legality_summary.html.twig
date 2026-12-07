@@ -1,0 +1,19 @@
+{#
+    The legality of a Cyberpunk deck folded into one line — cyberpunk E6/3.4 (ADR 0643, ADR 0641): how many lines of
+    the checklist hold, are not met, are to be checked; unfolded, the lines with their rule linked to `/rules`.
+
+    It reads ONE variable, `legality_summary`, what `CyberpunkLegalitySummary::summary()` returns — the drawer includes
+    it alone, the sheet through `_legality.html.twig`.
+#}
+{% set summary = legality_summary %}
+<details class="rb-cp-legalsum{{ summary.state != 'pass' ? ' rb-cp-legalsum--' ~ summary.state }}" id="{{ summary.anchor }}">
+    <summary><span class="rb-legality__mark" aria-hidden="true">{{ summary.mark }}</span><span>{{ summary.text }}</span><span class="rb-cp-legalsum__ref">details</span></summary>
+    <div class="rb-legality">
+        {%- for line in summary.lines %}
+            <div class="rb-legality__row{{ line.class ? ' ' ~ line.class }}"><span class="rb-legality__mark" aria-hidden="true">{{ line.mark }}</span>{{ line.label }}
+                {%- if line.rule is not null and summary.rules_game is not null %}<a class="rb-legality__rule" href="{{ path('app_rule_show', {index: line.rule, game: summary.rules_game}) }}">{{ line.rule }}</a>
+                {%- elseif line.rule is not null %}<span class="rb-legality__rule">{{ line.rule }}</span>
+                {%- else %}<span class="rb-legality__rule">§20</span>{% endif %}</div>
+        {%- endfor %}
+    </div>
+</details>
