@@ -142,6 +142,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 |---|---|---|---|
 | E1 | Toutes les vues collection du site (`/cards`, `/sessions`, `/decks`) sont paginées de la même façon : pagination classique, pas de défilement infini, `N–M sur T` toujours affiché, les critères rejoués d'une page à l'autre. | 1/1 | [README](ecrans/E1-listes-paginees/README.md) |
 | E2 | depuis la fiche d'un deck, quel que soit son jeu, on lit son analyse, on la rejoue et on ouvre son constructeur. | 2/2 | [README](ecrans/E2-fiche-de-deck/README.md) |
+| E3 | un deck de One Piece Card Game ou de Cyberpunk TCG montre, comme un deck de Riftbound, les cartes de sa liste qui s'enchaînent. | 0/1 | [README](ecrans/E3-chaines-de-deck/README.md) |
 
 ### Écrans — E1 : Les vues collection paginées
 
@@ -151,6 +152,10 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 
 - [x] [0.1](ecrans/E2-fiche-de-deck/0.1-ce-que-l-analyse-dans-la-vue-du-deck-demande.md) — Ce que l'analyse dans la vue du deck demande · V0
 - [x] [5.1](ecrans/E2-fiche-de-deck/5.1-le-bouton-edit-de-la-fiche-d-un-deck.md) — Le bouton « Edit » de la fiche d'un deck · V5
+
+### Écrans — E3 : Chaînes de deck
+
+- [ ] [0.1](ecrans/E3-chaines-de-deck/0.1-ce-que-les-chaines-de-one-piece-et-de-cyberpunk-demandent.md) — Ce que les chaînes de One Piece et de Cyberpunk demandent · V0
 
 ## one-piece
 

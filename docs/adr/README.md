@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**594 ADR.**
+**595 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -600,3 +600,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0655](0655-le-serveur-envoie-le-sankey-pret-le-navigateur-ne-fait-que-placer.md) | 2026-12-08 | acceptée | Le serveur envoie le Sankey prêt, le navigateur ne fait que placer |
 | [0656](0656-le-sankey-n-a-pas-de-tableau-de-chiffres-la-table-et-la-matrice-en-tiennent-lieu.md) | 2026-12-08 | acceptée | Le Sankey n'a pas de tableau de chiffres, la table et la matrice en tiennent lieu |
 | [0657](0657-le-graphe-en-svg-quitte-l-ecran-des-la-matrice-livree.md) | 2026-12-08 | acceptée | Le graphe en SVG quitte l'écran dès la matrice livrée |
+| [0658](0658-un-releve-s-ouvre-pour-les-chaines-de-one-piece-et-de-cyberpunk.md) | 2026-12-08 | acceptée | Un relevé s'ouvre pour les chaînes de One Piece et de Cyberpunk |
