@@ -26,17 +26,21 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [3.1](3.1-la-couche-deck-analysis-cp-css-entre-dans-le-depot.md) | La couche `deck-analysis-cp.css` entre dans le dépôt | V3 |
 | [3.2](3.2-les-blocs-de-l-analyse-et-ses-sept-familles.md) | Les blocs de l'analyse et ses sept familles, dessinés au serveur | V3 |
 | [3.3](3.3-la-table-offre-demande-et-la-place-du-graphe.md) | La table offre / demande et la place du graphe | V3 |
+| [3.4](3.4-la-colonne-de-synthese-et-le-resume-de-legalite.md) | La colonne de synthèse et le résumé de légalité | V3 |
+| [4.1](4.1-la-route-du-dessin-de-l-analyse.md) | La route du dessin de l'analyse | V4 |
+| [5.1](5.1-le-tiroir-du-constructeur-au-design.md) | Le tiroir du constructeur au design | V5 |
+| [5.2](5.2-la-fiche-d-un-deck-cyberpunk-au-design.md) | La fiche d'un deck Cyberpunk au design | V5 |
 
-**Ordre de lancement** : 0.1 ; puis 1.1 ‖ 3.1 ; puis 2.1 ; puis 2.2 ‖ 3.2 ; puis 1.2 ‖ 3.3 ; les fiches des vagues 4 et 5 (la route du fragment, le tiroir, la fiche) s'écrivent à la livraison de la 3.2.
+**Ordre de lancement** : 0.1 ; puis 1.1 ‖ 3.1 ; puis 2.1 ; puis 2.2 ‖ 3.2 ; puis 3.3 ‖ 1.2 ; puis 3.4 ; puis 4.1 ; puis 5.1 ; puis 5.2.
 
 ## Vagues
 
 - **V0** questions ouvertes et décisions — 0.1
 - **V1** contrats — 1.1, 1.2
 - **V2** logique — 2.1, 2.2
-- **V3** métier — 3.1, 3.2, 3.3
-- **V4** exposants — rien de cadré
-- **V5** consommateurs — rien de cadré
+- **V3** métier — 3.1, 3.2, 3.3, 3.4
+- **V4** exposants — 4.1
+- **V5** consommateurs — 5.1, 5.2
 
 ## ⚖️ à trancher au cadrage de l'étape
 
