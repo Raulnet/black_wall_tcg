@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**574 ADR.**
+**575 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -580,3 +580,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0635](0635-what-stands-out-est-une-liste-courte-de-faits-choisie-une-fois-pour-toutes.md) | 2026-12-06 | acceptée | « What stands out » est une liste courte de faits, choisie une fois pour toutes |
 | [0636](0636-la-liste-des-faits-de-what-stands-out.md) | 2026-12-07 | acceptée | La liste des faits de « What stands out » |
 | [0637](0637-l-onglet-interactions-cyberpunk-montre-la-table-le-graphe-s-ouvre-par-un-bouton.md) | 2026-12-07 | acceptée | L'onglet « Interactions » de Cyberpunk montre la table, le graphe s'ouvre par un bouton |
+| [0638](0638-interactions-est-la-septieme-famille-de-l-analyse-d-un-deck-cyberpunk.md) | 2026-12-07 | acceptée | « Interactions » est la septième famille de l'analyse d'un deck Cyberpunk |
