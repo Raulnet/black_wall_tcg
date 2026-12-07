@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**587 ADR.**
+**588 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -593,3 +593,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0648](0648-la-matrice-et-le-sankey-ont-chacun-leur-bouton-et-s-ouvrent-seuls.md) | 2026-12-08 | acceptée | La matrice et le Sankey ont chacun leur bouton et s'ouvrent seuls |
 | [0649](0649-la-matrice-des-interactions-liste-les-cartes-reliees-les-clefs-a-la-suite.md) | 2026-12-08 | acceptée | La matrice des interactions liste les cartes reliées, les clefs à la suite |
 | [0650](0650-une-case-de-la-matrice-dit-le-sens-le-detail-se-lit-au-survol.md) | 2026-12-08 | acceptée | Une case de la matrice dit le sens, le détail se lit au survol |
+| [0651](0651-chaque-lien-du-sankey-a-la-meme-epaisseur-les-exemplaires-s-ecrivent.md) | 2026-12-08 | acceptée | Chaque lien du Sankey a la même épaisseur, les exemplaires s'écrivent |
