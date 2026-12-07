@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**572 ADR.**
+**573 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -578,3 +578,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0633](0633-l-analyse-d-un-deck-cyberpunk-se-dessine-sur-le-serveur.md) | 2026-12-06 | acceptée | L'analyse d'un deck Cyberpunk se dessine sur le serveur |
 | [0634](0634-la-fiche-commune-d-un-deck-recoit-les-morceaux-d-un-jeu-par-un-contrat-optionnel.md) | 2026-12-07 | acceptée | La fiche commune d'un deck reçoit les morceaux d'un jeu par un contrat optionnel |
 | [0635](0635-what-stands-out-est-une-liste-courte-de-faits-choisie-une-fois-pour-toutes.md) | 2026-12-06 | acceptée | « What stands out » est une liste courte de faits, choisie une fois pour toutes |
+| [0636](0636-la-liste-des-faits-de-what-stands-out.md) | 2026-12-07 | acceptée | La liste des faits de « What stands out » |
