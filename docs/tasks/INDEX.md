@@ -12,7 +12,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E3 | le designer dispose de la liste complète des gestes du plateau de Cyberpunk TCG à animer, avant qu'un plateau ne soit monté. | 1/1 | [README](cyberpunk/E3-plateau/README.md) |
 | E4 | un deck de Cyberpunk TCG se construit à l'écran ou s'importe d'une liste au format officiel, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format `standard`. | 18/18 | [README](cyberpunk/E4-construction-de-deck/README.md) |
 | E5 | un deck de Cyberpunk TCG s'analyse hors ligne : ses KPI, chacun fondé sur une règle du jeu, se calculent à l'import, se situent dans la ligne de base du corpus de decks et se lisent dans son constructeur. | 28/28 | [README](cyberpunk/E5-analyse-de-deck/README.md) |
-| E6 | l'analyse d'un deck Cyberpunk se lit, d'après le design déposé, sur la fiche du deck et dans le tiroir de son constructeur. | 4/4 | [README](cyberpunk/E6-design-de-l-analyse/README.md) |
+| E6 | l'analyse d'un deck Cyberpunk se lit, d'après le design déposé, sur la fiche du deck et dans le tiroir de son constructeur. | 4/5 | [README](cyberpunk/E6-design-de-l-analyse/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -114,6 +114,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [0.1](cyberpunk/E6-design-de-l-analyse/0.1-ce-que-le-design-de-l-analyse-demande.md) — Ce que le design de l'analyse demande · V0
 - [x] [1.1](cyberpunk/E6-design-de-l-analyse/1.1-le-contrat-de-fiche-de-deck-au-core.md) — Le contrat de fiche de deck au Core · V1
 - [x] [2.1](cyberpunk/E6-design-de-l-analyse/2.1-la-selection-what-stands-out.md) — La sélection « What stands out » · V2
+- [ ] [2.2](cyberpunk/E6-design-de-l-analyse/2.2-la-checklist-de-legalite-en-anglais.md) — La checklist de légalité en anglais · V2 *(en cours)*
 - [x] [3.1](cyberpunk/E6-design-de-l-analyse/3.1-la-couche-deck-analysis-cp-css-entre-dans-le-depot.md) — La couche `deck-analysis-cp.css` entre dans le dépôt · V3
 
 ## ecrans

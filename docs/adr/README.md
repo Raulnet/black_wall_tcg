@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**577 ADR.**
+**578 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -583,3 +583,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0638](0638-interactions-est-la-septieme-famille-de-l-analyse-d-un-deck-cyberpunk.md) | 2026-12-07 | acceptée | « Interactions » est la septième famille de l'analyse d'un deck Cyberpunk |
 | [0639](0639-le-bloc-composition-de-l-analyse-cyberpunk-disparait-comme-le-design.md) | 2026-12-07 | acceptée | Le bloc « composition » de l'analyse Cyberpunk disparaît, comme le design |
 | [0640](0640-une-valeur-egale-sur-toutes-les-listes-du-corpus-s-ecrit-all-8-comme-le-design.md) | 2026-12-07 | acceptée | Une valeur égale sur toutes les listes du corpus s'écrit « ＝ all 8 », comme le design |
+| [0641](0641-la-checklist-de-legalite-d-un-deck-cyberpunk-passe-en-anglais.md) | 2026-12-07 | acceptée | La checklist de légalité d'un deck Cyberpunk passe en anglais |
