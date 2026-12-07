@@ -84,7 +84,7 @@ final readonly class CyberpunkFormatCheck
     private function curated(CyberpunkDeckPiles $piles, FormatLegality $legality): array
     {
         $where = BannedCards::SOURCE_FLAG === $legality->banned->source
-            ? 'drapeau banned'
+            ? 'banned flag'
             : 'card_legality '.$legality->banned->format;
         $held = [];
         foreach ($piles->all() as $line) {
@@ -95,10 +95,10 @@ final readonly class CyberpunkFormatCheck
         foreach ($held as $id => ['card' => $card, 'copies' => $copies]) {
             $allowed = $legality->copiesAllowed($card);
             if ($legality->banned->isBanned($card)) {
-                $refused[$id] = sprintf('%s (interdite, %s)', $card->getName(), $where);
+                $refused[$id] = sprintf('%s (banned, %s)', $card->getName(), $where);
             } elseif (null !== $allowed && $copies > $allowed) {
                 $refused[$id] = sprintf(
-                    '%s (restreinte à %d, %d au deck, %s)',
+                    '%s (restricted to %d, %d in the deck, %s)',
                     $card->getName(),
                     $allowed,
                     $copies,
@@ -118,19 +118,19 @@ final readonly class CyberpunkFormatCheck
     {
         $what = [];
         if ([] !== $illegal) {
-            $what[] = 'non légale(s) selon la source du corpus : '.implode(', ', array_values(array_unique($illegal)));
+            $what[] = 'not legal according to the corpus source: '.implode(', ', array_values(array_unique($illegal)));
         }
         if ([] !== $curated) {
-            $what[] = 'refusée(s) par la liste saisie à la main : '.implode(', ', $curated);
+            $what[] = 'refused by the hand-curated list: '.implode(', ', $curated);
         }
         if ($unknown > 0) {
-            $what[] = sprintf('%d carte(s) dont la source ne dit pas la légalité dans ce format', $unknown);
+            $what[] = sprintf('%d card(s) whose legality in this format the source does not state', $unknown);
         }
 
         return sprintf(
-            'Format %s (source du corpus et liste saisie à la main) : %s',
+            'Format %s (corpus source and hand-curated list): %s',
             $format,
-            [] === $what ? 'aucune carte non légale' : implode(' ; ', $what),
+            [] === $what ? 'no card not legal' : implode('; ', $what),
         );
     }
 }

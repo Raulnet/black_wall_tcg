@@ -169,7 +169,7 @@ final class DeckCyberpunkPagesTest extends WebTestCase
         );
         self::assertCount(0, $crawler->filter('.rb-legality__row--warn'));
         $line = $crawler->filter('.rb-legality__row')->reduce(
-            static fn ($row): bool => str_contains($row->text(), 'Sideboard : 2 carte(s)'),
+            static fn ($row): bool => str_contains($row->text(), 'Sideboard: 2 card(s)'),
         );
         self::assertCount(1, $line);
         self::assertStringNotContainsString('rb-legality__row--fail', (string) $line->attr('class'));
@@ -204,7 +204,7 @@ final class DeckCyberpunkPagesTest extends WebTestCase
             self::assertCount(0, $sideboard->filter('.rb-deckgroup__count--bad'), $title);
             self::assertCount(8, $crawler->filter('.rb-legality .rb-legality__row'), $title);
             self::assertCount(0, $crawler->filter('.rb-legality__row--fail, .rb-legality__row--warn'), $title);
-            self::assertStringContainsString('Sideboard : 7 carte(s)', $crawler->filter('.rb-legality')->text(), $title);
+            self::assertStringContainsString('Sideboard: 7 card(s)', $crawler->filter('.rb-legality')->text(), $title);
         }
         self::assertGreaterThanOrEqual(7, $seen, 'The seven lists of the reference pool carry a sideboard.');
     }

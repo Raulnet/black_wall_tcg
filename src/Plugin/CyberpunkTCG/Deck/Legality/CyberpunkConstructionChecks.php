@@ -70,8 +70,8 @@ final readonly class CyberpunkConstructionChecks
         $count = $piles->size(CyberpunkDeckSection::Legends);
         $wrong = $this->ids($piles, CyberpunkDeckSection::Legends, false);
         $label = [] === $wrong
-            ? sprintf('Legends : %d (exactement %d)', $count, self::LEGENDS)
-            : sprintf('Legends : %d, dont %d carte(s) qui ne sont pas des Legends', $count, \count($wrong));
+            ? sprintf('Legends: %d (exactly %d)', $count, self::LEGENDS)
+            : sprintf('Legends: %d, including %d non-Legend card(s)', $count, \count($wrong));
 
         return new LegalityCheck(
             $label,
@@ -89,8 +89,8 @@ final readonly class CyberpunkConstructionChecks
     {
         $faults = $this->of($violations, CyberpunkCopyLimit::RULE_LEGEND_NAMES);
         $label = [] === $faults
-            ? 'Legends : aucun nom en double'
-            : 'Legends du même nom : '.implode(' ; ', array_map(
+            ? 'Legends: no two with the same name'
+            : 'Legends with the same name: '.implode('; ', array_map(
                 static fn (CyberpunkCopyViolation $v): string => sprintf('%s (%s)', $v->key, implode(', ', $v->cards)),
                 $faults,
             ));
@@ -111,7 +111,7 @@ final readonly class CyberpunkConstructionChecks
         $count = $piles->size(CyberpunkDeckSection::Main);
 
         return new LegalityCheck(
-            sprintf('Main deck : %d cartes (%d à %d)', $count, self::MAIN_MIN, self::MAIN_MAX),
+            sprintf('Main deck: %d cards (%d-%d)', $count, self::MAIN_MIN, self::MAIN_MAX),
             $count >= self::MAIN_MIN && $count <= self::MAIN_MAX ? LegalityCheck::PASS : LegalityCheck::FAIL,
             self::RULE_MAIN_SIZE,
             [],
@@ -127,8 +127,8 @@ final readonly class CyberpunkConstructionChecks
 
         return new LegalityCheck(
             [] === $legends
-                ? 'Main deck : aucune Legend'
-                : sprintf('Main deck : %d Legend(s), il ne porte que des non-Legends', \count($legends)),
+                ? 'Main deck: no Legend'
+                : sprintf('Main deck: %d Legend(s), it may hold only non-Legend cards', \count($legends)),
             [] === $legends ? LegalityCheck::PASS : LegalityCheck::FAIL,
             self::RULE_DECK,
             $legends,
@@ -143,8 +143,8 @@ final readonly class CyberpunkConstructionChecks
     {
         $faults = $this->of($violations, CyberpunkCopyLimit::RULE_COPIES);
         $label = [] === $faults
-            ? sprintf('Exemplaires : %d au plus par nom et sous-titre', CyberpunkCopyLimit::MAX_COPIES)
-            : 'Exemplaires au-delà de '.CyberpunkCopyLimit::MAX_COPIES.' : '.implode(' ; ', array_map(
+            ? sprintf('Copies: at most %d per name and subtitle combination', CyberpunkCopyLimit::MAX_COPIES)
+            : 'More than '.CyberpunkCopyLimit::MAX_COPIES.' copies: '.implode('; ', array_map(
                 static fn (CyberpunkCopyViolation $v): string => sprintf('%s ×%d', $v->key, $v->count),
                 $faults,
             ));
@@ -169,7 +169,7 @@ final readonly class CyberpunkConstructionChecks
         }
 
         return new LegalityCheck(
-            sprintf('Sideboard : %d carte(s) (0 à %d, ADR 0570)', $count, self::SIDEBOARD_MAX),
+            sprintf('Sideboard: %d card(s) (0-%d, ADR 0570)', $count, self::SIDEBOARD_MAX),
             $count <= self::SIDEBOARD_MAX ? LegalityCheck::PASS : LegalityCheck::FAIL,
             self::RULE_SIDEBOARD,
             [],

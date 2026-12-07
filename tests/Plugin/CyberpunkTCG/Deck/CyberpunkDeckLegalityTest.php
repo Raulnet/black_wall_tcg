@@ -102,11 +102,11 @@ final class CyberpunkDeckLegalityTest extends KernelTestCase
             ['formatLegality', 'pass', '7.3.6', 0, 0],
         ], $this->summary($checks));
         self::assertSame(
-            'Limites de RAM : Red 0, Green 4, Blue 0, Yellow 2 — aucune carte du main deck au-dessus',
+            'RAM Limits: Red 0, Green 4, Blue 0, Yellow 2 — no main deck card over them',
             $checks[5]->label,
         );
         self::assertSame(
-            'Format standard (source du corpus et liste saisie à la main) : aucune carte non légale',
+            'Format standard (corpus source and hand-curated list): no card not legal',
             $checks[6]->label,
         );
         foreach ($checks as $check) {
@@ -229,7 +229,7 @@ final class CyberpunkDeckLegalityTest extends KernelTestCase
         $checks = $this->checks(str_replace("3 Corpo Security\n", "2 Corpo Security\n1 Mantis Blades\n", $text));
 
         self::assertSame(
-            'Limites de RAM : Red 0, Green 4, Blue 0, Yellow 2 — au-dessus : Mantis Blades (Red 1 > 0)',
+            'RAM Limits: Red 0, Green 4, Blue 0, Yellow 2 — over: Mantis Blades (Red 1 > 0)',
             $this->bySubject($checks, 'ramLimits')->label,
         );
     }
@@ -244,8 +244,8 @@ final class CyberpunkDeckLegalityTest extends KernelTestCase
         $unknown = $this->bySubject($this->checks($rebecca, 'vintage'), 'formatLegality');
         self::assertSame(LegalityCheck::OPEN, $unknown->status);
         self::assertSame(
-            'Format vintage (source du corpus et liste saisie à la main) : '
-            .'44 carte(s) dont la source ne dit pas la légalité dans ce format',
+            'Format vintage (corpus source and hand-curated list): '
+            .'44 card(s) whose legality in this format the source does not state',
             $unknown->label,
         );
     }
@@ -262,7 +262,7 @@ final class CyberpunkDeckLegalityTest extends KernelTestCase
         self::assertSame('1.7.1', $sideboard->rule);
         self::assertSame(7, $sideboard->actual);
         self::assertSame('0-7', $sideboard->expected);
-        self::assertSame('Sideboard : 7 carte(s) (0 à 7, ADR 0570)', $sideboard->label);
+        self::assertSame('Sideboard: 7 card(s) (0-7, ADR 0570)', $sideboard->label);
         // the sideboard counts with the main deck for 7.3.3 (ADR 0569): Riot Shield ×4
         self::assertSame(LegalityCheck::FAIL, $this->bySubject($checks, 'copies')->status);
         self::assertSame(LegalityCheck::PASS, $this->bySubject($checks, 'mainSize')->status);
@@ -277,8 +277,8 @@ final class CyberpunkDeckLegalityTest extends KernelTestCase
         self::assertSame(LegalityCheck::FAIL, $ram->status);
         self::assertSame([(int) $this->card("Guts: Rebecca's Carnage")->getId()], $ram->cardIds);
         self::assertSame(
-            'Limites de RAM : Red 0, Green 4, Blue 0, Yellow 2 — aucune carte du main deck au-dessus ; '
-            ."sans RAM, carte(s) promo refusée(s) (ADR 0571) : Guts: Rebecca's Carnage",
+            'RAM Limits: Red 0, Green 4, Blue 0, Yellow 2 — no main deck card over them; '
+            ."no RAM, promo card(s) refused (ADR 0571): Guts: Rebecca's Carnage",
             $ram->label,
         );
     }
@@ -300,8 +300,8 @@ final class CyberpunkDeckLegalityTest extends KernelTestCase
         self::assertSame(LegalityCheck::FAIL, $format->status);
         self::assertSame([(int) $security->getId()], $format->cardIds);
         self::assertSame(
-            'Format standard (source du corpus et liste saisie à la main) : '
-            .'refusée(s) par la liste saisie à la main : Corpo Security (interdite, drapeau banned)',
+            'Format standard (corpus source and hand-curated list): '
+            .'refused by the hand-curated list: Corpo Security (banned, banned flag)',
             $format->label,
         );
     }
@@ -324,14 +324,17 @@ final class CyberpunkDeckLegalityTest extends KernelTestCase
         $this->entityManager->flush();
         $format = $this->bySubject($this->legality->checks($deck, $sections), 'formatLegality');
         self::assertSame(LegalityCheck::FAIL, $format->status);
-        self::assertStringContainsString('Corpo Security (restreinte à 2, 3 au deck, card_legality standard)', $format->label);
+        self::assertStringContainsString(
+            'Corpo Security (restricted to 2, 3 in the deck, card_legality standard)',
+            $format->label,
+        );
 
         // banned in the table; the flag is no longer read once the format has a row, and sealed falls back to it.
         $legality->setStatus(CardLegalityStatus::Banned)->setCopies(null)->setBanned(true);
         $this->entityManager->flush();
         $format = $this->bySubject($this->legality->checks($deck, $sections), 'formatLegality');
         self::assertSame([(int) $security->getId()], $format->cardIds);
-        self::assertStringContainsString('Corpo Security (interdite, card_legality standard)', $format->label);
+        self::assertStringContainsString('Corpo Security (banned, card_legality standard)', $format->label);
         self::assertSame(
             LegalityCheck::PASS,
             $this->bySubject($this->legality->checks($deck, $sections, 'sealed'), 'formatLegality')->status,

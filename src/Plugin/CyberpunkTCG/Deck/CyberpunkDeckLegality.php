@@ -55,7 +55,10 @@ final readonly class CyberpunkDeckLegality implements DeckLegalityInterface
         ];
         if ($piles->unread > 0) {
             $checks[] = new LegalityCheck(
-                sprintf('%d carte(s) hors des sections legends, main et sideboard, ou d\'un autre jeu', $piles->unread),
+                sprintf(
+                    '%d card(s) outside the legends, main and sideboard sections, or of another game',
+                    $piles->unread,
+                ),
                 LegalityCheck::OPEN,
                 null,
                 [],

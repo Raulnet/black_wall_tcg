@@ -190,8 +190,9 @@ pour ce format laisse la ligne OPEN (un format que la source ne connaît pas n'e
 par `CardLegalityResolver` du Core pour le jeu du deck et ce format : les lignes `card_legality` du format, ou le
 drapeau `Card::$banned` quand le format n'en a aucune. Une carte bannie rougit la ligne ; une carte restreinte la
 rougit quand le deck en porte plus d'exemplaires que la liste n'en permet, toutes sections comptées. La comparaison se
-fait sur la carte que le deck porte, son impression par défaut. Le libellé dit d'où vient chaque refus (« selon la
-source du corpus », « par la liste saisie à la main », et laquelle). Aucun importeur n'écrit cette liste.
+fait sur la carte que le deck porte, son impression par défaut. Le libellé, en anglais comme toute la checklist
+([ADR 0641](../../../../../docs/adr/0641-la-checklist-de-legalite-d-un-deck-cyberpunk-passe-en-anglais.md)), dit d'où
+vient chaque refus (« according to the corpus source », « by the hand-curated list », et laquelle). Aucun importeur n'écrit cette liste.
 
 ## La page d'un deck
 

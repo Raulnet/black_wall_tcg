@@ -48,11 +48,11 @@ final readonly class CyberpunkRamCheck
             array_keys($limits->toArray()),
             $limits->toArray(),
         ));
-        $label = sprintf('Limites de RAM : %s — %s', $shown, [] === $over
-            ? 'aucune carte du main deck au-dessus'
-            : 'au-dessus : '.implode(' ; ', $over));
+        $label = sprintf('RAM Limits: %s — %s', $shown, [] === $over
+            ? 'no main deck card over them'
+            : 'over: '.implode('; ', $over));
         if ([] !== $noRam) {
-            $label .= ' ; sans RAM, carte(s) promo refusée(s) (ADR 0571) : '.implode(', ', $noRam);
+            $label .= '; no RAM, promo card(s) refused (ADR 0571): '.implode(', ', $noRam);
         }
 
         return new LegalityCheck(

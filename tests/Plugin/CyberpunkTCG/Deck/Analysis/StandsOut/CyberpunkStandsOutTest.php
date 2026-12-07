@@ -92,7 +92,7 @@ final class CyberpunkStandsOutTest extends TestCase
     public function testAFailingOrOpenChecklistLineCarriesItsRuleAndAPassingOneNothing(): void
     {
         $lines = (new CyberpunkStandsOut())->lines([], null, [
-            new LegalityCheck('Main deck : 38 cartes', LegalityCheck::FAIL, '7.3.2', [], 'mainSize', 38, '40-50'),
+            new LegalityCheck('Main deck: 38 cards', LegalityCheck::FAIL, '7.3.2', [], 'mainSize', 38, '40-50'),
             new LegalityCheck('Trois Legends', LegalityCheck::PASS, '7.3', [], 'legends', 3, 3),
             new LegalityCheck('Format', LegalityCheck::OPEN, '7.3.6', [], 'formatLegality', 0, 0),
         ]);

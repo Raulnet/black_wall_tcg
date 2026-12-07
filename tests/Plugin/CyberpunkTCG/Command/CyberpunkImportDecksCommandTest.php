@@ -100,7 +100,7 @@ final class CyberpunkImportDecksCommandTest extends KernelTestCase
         $display = $this->display($first);
         self::assertStringContainsString('gig_control.txt gig control created 3 40 0 légal (7 lignes)', $display);
         self::assertStringContainsString('[pass] 7.3.6 — Format standard', $display);
-        self::assertStringContainsString('[pass] 7.3.4 — Limites de RAM : Red 0, Green 4, Blue 0, Yellow 2', $display);
+        self::assertStringContainsString('[pass] 7.3.4 — RAM Limits: Red 0, Green 4, Blue 0, Yellow 2', $display);
         $deck = $this->decks()->findOneBy(['game' => $this->game, 'name' => 'gig control', 'imported' => true]);
         self::assertInstanceOf(Deck::class, $deck);
         self::assertCount(18, $deck->getDeckCards());
@@ -146,7 +146,7 @@ final class CyberpunkImportDecksCommandTest extends KernelTestCase
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
         $display = $this->display($tester);
         self::assertStringContainsString('b_ok.txt court created 0 3 0 illégal : 7.3, 7.3.2', $display);
-        self::assertStringContainsString('[fail] 7.3.2 — Main deck : 3 cartes (40 à 50)', $display);
+        self::assertStringContainsString('[fail] 7.3.2 — Main deck: 3 cards (40-50)', $display);
     }
 
     public function testDryRunWritesNothingAndFileImportsOneList(): void
@@ -188,7 +188,7 @@ final class CyberpunkImportDecksCommandTest extends KernelTestCase
                 $display,
             );
         }
-        self::assertSame(7, substr_count($display, '[pass] 1.7.1 — Sideboard : 7 carte(s)'));
+        self::assertSame(7, substr_count($display, '[pass] 1.7.1 — Sideboard: 7 card(s)'));
     }
 
     /** @param array<string, mixed> $options */

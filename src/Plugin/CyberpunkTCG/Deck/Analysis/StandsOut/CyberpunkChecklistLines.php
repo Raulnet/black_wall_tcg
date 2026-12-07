@@ -11,9 +11,9 @@ use App\Core\Deck\Legality\LegalityCheck;
  * checklist (`CyberpunkDeckLegality::checks()`) that FAILS or is to be checked (`open`), with its rule number,
  * in the checklist's order. A line that passes gives none.
  *
- * The checklist's own labels are French sentences of the deck page; the title here is English, read from the line's
- * closed `subject` (the identifiers `CyberpunkConstructionChecks`, `CyberpunkRamCheck` and `CyberpunkFormatCheck`
- * write), and the subtitle carries the served rule, `actual` and `expected` as they are.
+ * The checklist's own labels are English sentences carrying the deck's values (ADR 0641); the title here is a fixed
+ * name read from the line's closed `subject` (the identifiers `CyberpunkConstructionChecks`, `CyberpunkRamCheck` and
+ * `CyberpunkFormatCheck` write), and the subtitle carries the served rule, `actual` and `expected` as they are.
  */
 final readonly class CyberpunkChecklistLines
 {

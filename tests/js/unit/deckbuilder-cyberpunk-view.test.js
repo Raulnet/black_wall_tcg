@@ -39,9 +39,9 @@ const STATE = {
     },
     ramLimits: { rule: '3.20.5.1', limits: { Red: 0, Green: 2, Blue: 0, Yellow: 0 } },
     checklist: [
-        { subject: 'legends', label: 'Legends : 1 (exactement 3)', status: 'fail', rule: '7.3', cardIds: [] },
-        { subject: 'mainSize', label: 'Main deck : 4 cartes (40 à 50)', status: 'fail', rule: '7.3.2', cardIds: [] },
-        { subject: 'ramLimits', label: 'Limites de RAM …', status: 'fail', rule: '7.3.4', cardIds: [3] },
+        { subject: 'legends', label: 'Legends: 1 (exactly 3)', status: 'fail', rule: '7.3', cardIds: [] },
+        { subject: 'mainSize', label: 'Main deck: 4 cards (40-50)', status: 'fail', rule: '7.3.2', cardIds: [] },
+        { subject: 'ramLimits', label: 'RAM Limits …', status: 'fail', rule: '7.3.4', cardIds: [3] },
         { subject: 'unread', label: '1 carte(s) hors des sections', status: 'open', rule: null, cardIds: [] },
     ],
     status: 'fail',
@@ -74,7 +74,7 @@ test('a section is red because a served checklist line of its own fails — neve
 
     // A sideboard line served failing turns its section red, whatever its count.
     const side = state();
-    side.checklist.push({ subject: 'sideboard', status: 'fail', label: 'Sideboard : 8', rule: '1.7.1' });
+    side.checklist.push({ subject: 'sideboard', status: 'fail', label: 'Sideboard: 8', rule: '1.7.1' });
     assert.equal(sectionsView(side)[2].bad, true);
 });
 
