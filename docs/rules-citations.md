@@ -8,12 +8,12 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 62 640 |
+| Citations retenues | 62 641 |
 | — structurelles | 6 638 |
 | — documentaires | 39 115 |
-| — historiques | 16 887 |
+| — historiques | 16 888 |
 | Règles distinctes citées | 1 990 |
-| Fichiers citants | 1 807 |
+| Fichiers citants | 1 808 |
 | Citations vers un numéro **inexistant** | 2 957 |
 | Candidats que la grammaire ne classe pas | 19 858 |
 
@@ -23,22 +23,22 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 19 333 |
+| docs | 19 334 |
 | src/Plugin/Riftbound | 29 863 |
 | tests/Api | 1 757 |
 | tests/Plugin/Riftbound | 11 619 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 640.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 641.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 41 820 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 41 822 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 16 872 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
 | millier | 12 396 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 9 092 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 7 727 | une date `AAAA-MM-JJ` |
+| pas-un-numero-du-reglement | 9 097 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 7 728 | une date `AAAA-MM-JJ` |
 | unite | 414 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 142 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 100 | un pourcentage |
@@ -401,7 +401,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 174.8 | — | 17 | 2 | 5 | 10 | `docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md`,… |
 | 175 | Legends | 12 | 0 | 0 | 12 | `docs/tasks/task-189-void-hatchling-regarder-avant-de-reveler.md`, `docs/tasks/task-89-les-passives-qui-retirent-un-droit.md`,… |
 | 176 | Legends | 7 | 0 | 1 | 6 | `docs/tasks/task-178-les-retours-du-test-en-live.md`,… |
-| 177 | — | 11 | 0 | 0 | 11 | `docs/tasks/journal-plans-24-a-34.md`, `docs/tasks/task-172-le-panneau-des-reponses.md`,… |
+| 177 | — | 12 | 0 | 0 | 12 | `docs/tasks/journal-plans-24-a-34.md`, `docs/tasks/cyberpunk/E6-design-de-l-analyse/README.md`, `docs/tasks/task-172-le-panneau-des-reponses.md` |
 | 178 | Game Objects | 5 | 0 | 1 | 4 | `docs/adr/0091-l-optimiseur-est-synchrone-et-joue-contre-le-defaut.md`,… |
 | 178.1.a.1 | — | 3 | 0 | 1 | 2 | `docs/tasks/task-230-les-refus-de-radiance-4-un-fait-note-avant-l-entree.md`, `tests/Plugin/Riftbound/Service/GameSetup/RadianceEntryFactsTest.php` |
 | 178.1.a.1.a | — | 1 | 0 | 1 | 0 | `docs/rules-diff-2026-10-09.md` |

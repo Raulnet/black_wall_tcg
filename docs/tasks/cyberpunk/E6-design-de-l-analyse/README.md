@@ -14,6 +14,8 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 > la fiche d'un deck Cyberpunk et le tiroir d'analyse de son constructeur rendent le design déposé avec les chiffres de l'analyse stockée ; Raulnet les a vus.
 
+**Étape fermée le 2026-12-08** : 12 tasks livrées sur 12. `make js-e2e-full` rejoué sur `main` à `e3fbd89b6`, après `make db-e2e` : 279 verts, 1 rouge en 1,4 h — `session-drag.spec.js:272` (Riftbound, « taper puis poser sur sa Base joue la carte »), le rouge connu, qui précède l'étape. Rejoués sur `main` au même commit : le plugin Cyberpunk (872), `tests/Controller` (177), `tests/Core/Deck` (81), `tests/Support`, `stan`, `cs-check`, `js-check`, `js-test` (835) ; `tests/Api` en entier (519) à la 4.1. Non rejouée : la suite engine. Restent à Raulnet, à l'écran : les lectures des agents listées dans les fiches (« ＝ all N », les faits lus à T3, la fenêtre du graphe, le rechargement après « Analyse again », `is-cited` dans la seule vue Liste). Le graphe en SVG que le bouton ouvre est remplacé à l'étape [E7](../E7-vues-des-interactions/README.md) ([ADR 0644](../../../adr/0644-le-graphe-d-interaction-en-svg-est-remplace-par-la-matrice-puis-le-sankey.md)).
+
 ## Tasks
 
 | Task | Titre | Vague |
