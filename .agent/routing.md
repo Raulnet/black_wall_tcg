@@ -153,6 +153,7 @@ Retournent exclusivement du JSON. Utilisés par le JS pour les interactions dyna
 | `/api/onepiece/decks/{id}/interactions` | GET | Le graphe d'interaction d'un deck One Piece, recalculé à chaque lecture (**écrite**) |
 | `/api/cyberpunk/decks/{id}/analysis`  | GET · POST | L'analyse stockée d'un deck Cyberpunk, chaque KPI et ses positions dans la ligne de base, la rejouer (**écrite**) |
 | `/api/cyberpunk/decks/{id}/interactions` | GET | Le graphe d'interaction d'un deck Cyberpunk, recalculé à chaque lecture (**écrite**) |
+| `/api/cyberpunk/decks/{id}/analysis/drawing` | GET | Le dessin de l'analyse d'un deck Cyberpunk pour le tiroir, en HTML (**écrite**) |
 | `/api/deck/{id}/profile`              | GET     | Profil analysé d'un deck           |
 | `/api/replay/{snapshotId}`            | GET     | Charger un snapshot                |
 | `/api/replay/{snapshotId}/what-if`    | POST    | Simuler une décision alternative   |
@@ -277,6 +278,9 @@ sa valeur en capitales, `404 UNKNOWN_DECK` pour un deck d'un autre jeu — la ta
 à sa valeur — [la fiche E5/4.3](../docs/tasks/cyberpunk/E5-analyse-de-deck/4.3-l-api-d-analyse-du-constructeur-cyberpunk.md#livree-cyberpunk-e5-4-3).
 **Son graphe d'interaction est sous `/api/cyberpunk/decks/{id}/interactions`** : une lecture sans compte, rien stocké,
 `422 INTERACTIONS_REFUSED` pour un deck illisible — [la fiche E5/4.4](../docs/tasks/cyberpunk/E5-analyse-de-deck/4.4-l-api-du-graphe-d-interaction-cyberpunk.md#livree-cyberpunk-e5-4-4).
+**Le dessin de son analyse est sous `/api/cyberpunk/decks/{id}/analysis/drawing`**, seule route de `/api/` qui réussit en
+`text/html` : un fragment pour le tiroir, ses refus restant l'enveloppe JSON (`404 UNKNOWN_DECK`, `422 ANALYSIS_REFUSED`) —
+[la fiche E6/4.1](../docs/tasks/cyberpunk/E6-design-de-l-analyse/4.1-la-route-du-dessin-de-l-analyse.md#livree-cyberpunk-e6-4-1).
 
 ## Format de réponse API
 

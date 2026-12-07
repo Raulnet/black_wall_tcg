@@ -9,6 +9,7 @@ use App\Plugin\CyberpunkTCG\Deck\Analysis\CyberpunkDeckPopulationBuilder;
 use App\Plugin\CyberpunkTCG\Deck\Analysis\CyberpunkDeckSections;
 use App\Plugin\CyberpunkTCG\Deck\Analysis\CyberpunkUnreadableDeck;
 use App\Plugin\CyberpunkTCG\Deck\Interaction\CyberpunkDeckInteractions;
+use App\Plugin\CyberpunkTCG\Deck\Interaction\Graph\CyberpunkInteractionGraph;
 
 /**
  * The interaction graph of a Cyberpunk deck in its builder — cyberpunk E5/3.2 (ADR 0595, ADR 0596), served by
@@ -44,11 +45,27 @@ final readonly class CyberpunkBuildInteractions
      */
     public function of(Deck $deck): array
     {
+        return $this->read($deck)['served'];
+    }
+
+    /**
+     * The graph AND what {@see of()} serves of it, from one population — cyberpunk E6/4.1: the drawing of the analysis
+     * reads both, the served table and the graph whose unfed keys « What stands out » names.
+     *
+     * @return array{graph: CyberpunkInteractionGraph, served: array<string, mixed>}
+     *
+     * @throws CyberpunkUnreadableDeck when the population refuses the deck
+     */
+    public function read(Deck $deck): array
+    {
         $population = $this->population->of(CyberpunkDeckSections::of($deck));
         $graph = $this->interactions->of($population);
 
         return [
-            'deck' => ['id' => $deck->getId(), 'name' => $deck->getName(), 'revision' => $deck->getRevision()],
-        ] + $this->view->view($graph, $population, $this->printings->of($deck), (int) $deck->getGame()?->getId());
+            'graph' => $graph,
+            'served' => [
+                'deck' => ['id' => $deck->getId(), 'name' => $deck->getName(), 'revision' => $deck->getRevision()],
+            ] + $this->view->view($graph, $population, $this->printings->of($deck), (int) $deck->getGame()?->getId()),
+        ];
     }
 }

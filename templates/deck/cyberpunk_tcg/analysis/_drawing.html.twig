@@ -1,0 +1,40 @@
+{#
+    The drawing of a Cyberpunk deck's analysis as ONE fragment — cyberpunk E6/4.1 (ADR 0633), what
+    `GET /api/cyberpunk/decks/{id}/analysis/drawing` answers for the builder's drawer. It reads the context
+    `CyberpunkAnalysisDrawingContext::context()` assembles, and nothing else.
+
+    - the root carries what the drawer's script reads without the JSON: the deck and its revision, the state of the
+      stored analysis (`none`, `stale`, `current`), the revision it was computed at and why it is outdated, the seats
+      it publishes and the one shown;
+    - `data-cp-tabs`: the tabs in the design's order, « Summary », the families drawn, « Legality », each leading to
+      its panel by its anchor and `data-goto` (the same value as a line of « What stands out »);
+    - three panels, `data-cp-tab="summary"`, `"families"` and `"legal"`. Without a stored analysis the families panel
+      holds « Interactions » alone: it reads the deck as it is, the six others read the stored analysis.
+#}
+{% set analysed = analysis is not null ? analysis.analysedRevision : null %}
+<div data-cp-drawing data-cp-deck="{{ deck.id }}" data-cp-revision="{{ deck.revision }}" data-cp-state="{{ state }}"
+    {%- if analysed is not null %} data-cp-analysed-revision="{{ analysed }}"{% endif %}
+    {%- if analysis is not null and analysis.staleBecause is not empty %} data-cp-stale-because="{{ analysis.staleBecause|join(' ') }}"{% endif %}
+    {%- if seats is not empty %} data-cp-seats="{{ seats|join(' ') }}" data-cp-seat="{{ seats|first }}"{% endif %}>
+    <nav class="rb-cp-annav" data-cp-tabs aria-label="Analysis">
+        {%- for tab in tabs %}
+            <a class="rb-cp-annav__link{{ loop.first ? ' active' }}" href="#{{ tab.anchor }}" data-goto="{{ tab.id }}">{{ tab.name }}{% if tab.count is not null %}<span class="rb-cp-annav__n">{{ tab.count }}</span>{% endif %}</a>
+        {%- endfor %}
+    </nav>
+    <section id="{{ prefix }}summary" data-cp-tab="summary">
+        {{ include('deck/cyberpunk_tcg/analysis/_synthesis.html.twig', {synthesis: synthesis, prefix: prefix, layout: layout}, with_context = false) }}
+    </section>
+    <section data-cp-tab="families">
+        {%- if state == 'none' %}
+            {{ include('deck/cyberpunk_tcg/analysis/_interactions.html.twig', {
+                family: drawing.interactions,
+                anchor: prefix ~ 'an-' ~ drawing.interactions.id,
+            }, with_context = false) }}
+        {%- else %}
+            {{ include('deck/cyberpunk_tcg/analysis/_analysis.html.twig', {drawing: drawing, rules_game: rules_game, prefix: prefix}, with_context = false) }}
+        {%- endif %}
+    </section>
+    <section data-cp-tab="legal">
+        {{ include('deck/cyberpunk_tcg/analysis/_legality_summary.html.twig', {legality_summary: legality_summary}, with_context = false) }}
+    </section>
+</div>
