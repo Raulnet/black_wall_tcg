@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cyberpunk_tcg/game-state.schema.json",
+  "title": "Cyberpunk TCG — l'état d'une partie",
+  "description": "Ce que `Game/State/GameState::toArray()` écrit, et donc ce qu'un snapshot `game_snapshots.state` porte, tel quel (ADR 0662). Le contrat clef par clef, avec la règle de chacune : `document/engine/state.md`.",
+  "$comment": "Version 1.0 (cyberpunk E8/1.3, ADR 0662, ADR 0666 : un dé a toujours une valeur, de 1 au nombre de ses faces). La version se lit dans `GameStateVersion::CURRENT`, écrite à côté du payload (`game_snapshots.schema_version`), jamais dedans. Ce schéma tient la FORME : les clefs, leurs types, les vocabulaires fermés du moteur, la valeur d'un dé selon sa forme. Ce qu'il ne tient pas est le travail de deux autres : les six dés d'un siège, un dé du Fixer à sa valeur maximale, une identité une fois, ready/spent seulement dans les trois zones orientées, le propriétaire du Fixer, du trash et de la pile retirée, la demande ouverte à son moment sont des invariants (`GameStateInvariants`) ; l'ordre des deux sièges et une clef écrite là où l'état n'écrit rien sont la relecture (`GameStateVersion::read()`).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["seed", "randomDraws", "turn", "firstPlayer", "activeSeat", "phase", "seats", "request"],
+  "properties": {
+    "seed": {"description": "La graine de la partie ; `null` pour une partie déclarée, dont les tirages sont déclarés (ADR 0665).", "type": ["integer", "null"]},
+    "randomDraws": {"description": "Le nombre de tirages déjà faits : le rang du prochain (ADR 0665).", "type": "integer", "minimum": 0},
+    "turn": {"description": "Le tour, 0 avant le premier, pendant la mise en place (7.4).", "type": "integer", "minimum": 0},
+    "firstPlayer": {"description": "Le siège qui joue en premier, `null` avant qu'il soit annoncé (7.5.2).", "$ref": "#/$defs/seatOrNull"},
+    "activeSeat": {"description": "Le siège dont c'est le tour, `null` avant le premier tour (8.2).", "$ref": "#/$defs/seatOrNull"},
+    "phase": {"description": "La phase du tour, `null` avant le premier tour (8.1).", "enum": ["start", "main", null]},
+    "seats": {"description": "Les deux sièges, 0 puis 1.", "type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#/$defs/seat"}},
+    "request": {"description": "La demande ouverte, une au plus, `null` sans demande (7.5.2, 7.9.2).", "anyOf": [{"type": "null"}, {"$ref": "#/$defs/request"}]}
+  },
+  "$defs": {
+    "seatIndex": {"type": "integer", "enum": [0, 1]},
+    "seatOrNull": {"enum": [0, 1, null]},
+    "seat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seat", "zones"],
+      "properties": {
+        "seat": {"$ref": "#/$defs/seatIndex"},
+        "zones": {
+          "description": "Les neuf zones du chapitre 05, chacune une liste ordonnée dont l'index 0 a un sens par zone.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["hand", "deck", "field", "legends", "eddies", "trash", "fixer", "gig", "removed"],
+          "properties": {
+            "hand": {"description": "5.4", "type": "array", "items": {"$ref": "#/$defs/card"}},
+            "deck": {"description": "5.5, le dessus en 0", "type": "array", "items": {"$ref": "#/$defs/card"}},
+            "field": {"description": "5.6", "type": "array", "items": {"$ref": "#/$defs/card"}},
+            "legends": {"description": "5.7, la plus à gauche en 0 (7.7.4)", "type": "array", "items": {"$ref": "#/$defs/card"}},
+            "eddies": {"description": "5.8", "type": "array", "items": {"$ref": "#/$defs/card"}},
+            "trash": {"description": "5.9, le dessus en 0", "type": "array", "items": {"$ref": "#/$defs/card"}},
+            "fixer": {"description": "5.10, le dessus en 0 (7.8.1)", "type": "array", "items": {"$ref": "#/$defs/die"}},
+            "gig": {"description": "5.11", "type": "array", "items": {"$ref": "#/$defs/die"}},
+            "removed": {"description": "5.13, le dessus en 0", "type": "array", "items": {"$ref": "#/$defs/card"}}
+          }
+        }
+      }
+    },
+    "card": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "card", "owner", "faceUp", "state"],
+      "properties": {
+        "id": {"description": "L'identité dans la partie, stable d'un état à l'autre.", "type": "string", "minLength": 1},
+        "card": {"description": "La carte du corpus, opaque à l'état (ADR 0563).", "type": "string", "minLength": 1},
+        "owner": {"description": "1.7.1, ne change jamais (1.7.3).", "$ref": "#/$defs/seatIndex"},
+        "faceUp": {"description": "Face visible ou cachée.", "type": "boolean"},
+        "state": {"description": "Ready ou spent dans le field, le Legends area et l'Eddies area (8.6.3), `null` ailleurs.", "enum": ["ready", "spent", null]}
+      }
+    },
+    "die": {
+      "description": "Un dé de Gig : sa valeur va de 1 au nombre de ses faces (6.3.3), selon sa forme (6.1.1).",
+      "anyOf": [
+        {"$ref": "#/$defs/d4"},
+        {"$ref": "#/$defs/d6"},
+        {"$ref": "#/$defs/d8"},
+        {"$ref": "#/$defs/d10"},
+        {"$ref": "#/$defs/d12"},
+        {"$ref": "#/$defs/d20"}
+      ]
+    },
+    "d4": {"type": "object", "additionalProperties": false, "required": ["owner", "shape", "value"], "properties": {"owner": {"$ref": "#/$defs/seatIndex"}, "shape": {"const": "d4"}, "value": {"type": "integer", "minimum": 1, "maximum": 4}}},
+    "d6": {"type": "object", "additionalProperties": false, "required": ["owner", "shape", "value"], "properties": {"owner": {"$ref": "#/$defs/seatIndex"}, "shape": {"const": "d6"}, "value": {"type": "integer", "minimum": 1, "maximum": 6}}},
+    "d8": {"type": "object", "additionalProperties": false, "required": ["owner", "shape", "value"], "properties": {"owner": {"$ref": "#/$defs/seatIndex"}, "shape": {"const": "d8"}, "value": {"type": "integer", "minimum": 1, "maximum": 8}}},
+    "d10": {"type": "object", "additionalProperties": false, "required": ["owner", "shape", "value"], "properties": {"owner": {"$ref": "#/$defs/seatIndex"}, "shape": {"const": "d10"}, "value": {"type": "integer", "minimum": 1, "maximum": 10}}},
+    "d12": {"type": "object", "additionalProperties": false, "required": ["owner", "shape", "value"], "properties": {"owner": {"$ref": "#/$defs/seatIndex"}, "shape": {"const": "d12"}, "value": {"type": "integer", "minimum": 1, "maximum": 12}}},
+    "d20": {"type": "object", "additionalProperties": false, "required": ["owner", "shape", "value"], "properties": {"owner": {"$ref": "#/$defs/seatIndex"}, "shape": {"const": "d20"}, "value": {"type": "integer", "minimum": 1, "maximum": 20}}},
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seat", "kind"],
+      "properties": {
+        "seat": {"description": "Le siège qui doit répondre.", "$ref": "#/$defs/seatIndex"},
+        "kind": {"description": "`first_or_second` (7.5.2), `mulligan` (7.9.2).", "enum": ["first_or_second", "mulligan"]}
+      }
+    }
+  }
+}

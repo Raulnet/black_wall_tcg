@@ -89,6 +89,8 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).
+- **L'état du moteur a un contrat versionné**, sa relecture levant sur une version inconnue — [le
+  contrat](document/engine/state.md), [ses versions](.agent/database.md#versions).
 - **`Cards/symbol-manifest.json` dessine les mots-clefs du texte** : `Service/CyberpunkKeywordMarkup` y cherche chaque
   terme entre accolades et pose son SVG tel quel, un terme inconnu restant une étiquette `.rb-keyword` ; il est la
   seule frontière d'échappement du texte de la fiche.

@@ -18,7 +18,7 @@ final class CyberpunkJsonSchema
 
     private const VALIDATED = [
         'type', 'const', 'enum', 'required', 'properties', 'additionalProperties', 'items', 'minItems', 'pattern',
-        'minLength', '$ref', 'anyOf',
+        'minLength', '$ref', 'anyOf', 'minimum', 'maximum', 'maxItems',
     ];
 
     /**
@@ -122,6 +122,9 @@ final class CyberpunkJsonSchema
         if (isset($schema['type']) && !$this->hasType($value, $schema['type'])) {
             return [\sprintf('%s : type attendu %s', $path, json_encode($schema['type']))];
         }
+        if (\is_int($value)) {
+            return $this->checkBounds($value, $schema, $path);
+        }
         if (\is_string($value)) {
             if (\is_int($schema['minLength'] ?? null) && mb_strlen($value) < $schema['minLength']) {
                 return [$path.' : trop court'];
@@ -129,6 +132,23 @@ final class CyberpunkJsonSchema
             if (\is_string($schema['pattern'] ?? null) && preg_match('/'.$schema['pattern'].'/u', $value) !== 1) {
                 return [\sprintf('%s : « %s » ne suit pas %s', $path, $value, $schema['pattern'])];
             }
+        }
+
+        return [];
+    }
+
+    /**
+     * @param array<string, mixed> $schema
+     *
+     * @return list<string>
+     */
+    private function checkBounds(int $value, array $schema, string $path): array
+    {
+        if (\is_int($schema['minimum'] ?? null) && $value < $schema['minimum']) {
+            return [\sprintf('%s : %d est sous le minimum %d', $path, $value, $schema['minimum'])];
+        }
+        if (\is_int($schema['maximum'] ?? null) && $value > $schema['maximum']) {
+            return [\sprintf('%s : %d dépasse le maximum %d', $path, $value, $schema['maximum'])];
         }
 
         return [];
@@ -144,6 +164,9 @@ final class CyberpunkJsonSchema
     {
         if (\is_int($schema['minItems'] ?? null) && \count($value) < $schema['minItems']) {
             return [$path.' : trop peu d\'éléments'];
+        }
+        if (\is_int($schema['maxItems'] ?? null) && \count($value) > $schema['maxItems']) {
+            return [$path.' : trop d\'éléments'];
         }
         $errors = [];
         if (\is_array($schema['items'] ?? null)) {

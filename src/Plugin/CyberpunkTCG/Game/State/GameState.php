@@ -33,7 +33,7 @@ use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
  * **Where the next fiches extend it, each by a version of the contract**: the overtime (1.11, which the current areas
  * do not re-derive), the « once per turn » of Sell for Turn
  * (8.11.1) and of Call a Legend (5.7.3), the effects in progress — and, on the card, what `CardInstance` names. The
- * JSON schema of this array is fiche 1.3.
+ * JSON schema of this array is `Resources/Schema/GameState.schema.json`, its version `GameStateVersion` (fiche 1.3).
  *
  * Every `with…` returns a new state. None checks a rule: `GameStateInvariants` is the verifier. No method holds a
  * preference (ADR 0065).

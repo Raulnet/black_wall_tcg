@@ -1,0 +1,112 @@
+# Le contrat d'état 1.0 — ce qu'un snapshot Cyberpunk porte
+
+<a id="contrat"></a>
+
+Un snapshot de partie porte **l'état du moteur tel quel** : `Game/State/GameState::toArray()`, sans rien y ajouter ni en
+retirer ([ADR 0662](../../../../../docs/adr/0662-le-moteur-cyberpunk-est-pur-et-sa-partie-est-en-base-des-le-palier-a.md)).
+Ce fichier dit chaque clef telle que le code l'écrit, et la règle qu'elle cite. La forme est tenue par
+[`Resources/Schema/GameState.schema.json`](../../Resources/Schema/GameState.schema.json), la relecture par
+[`Game/State/GameStateVersion.php`](../../Game/State/GameStateVersion.php). Le contrat est né avec la fiche
+[cyberpunk E8/1.3](../../../../../docs/tasks/cyberpunk/E8-moteur/1.3-le-contrat-d-etat-1-0.md) ; ses versions sont dans
+[`.agent/database.md`](../../.agent/database.md#versions).
+
+## La version
+
+<a id="version"></a>
+
+- **`1.0`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
+  jamais dedans ; le `$comment` du schéma nomme la même, et un test tient les deux ensemble.
+- **La relecture lève** (`GameStateVersion::read()`, `UnreadableState`) sur une version inconnue, et sur un payload
+  qu'elle ne réécrirait pas à l'identique : une clef manquante ou en trop, un type faux, une valeur hors d'un
+  vocabulaire fermé, un dé au-delà de ses faces. Les objets se comparent clefs triées, l'ordre d'une liste compte.
+- **La validation contre le schéma** est une seconde vérification, de la FORME seule : `Schema/GameStateSchema`, par le
+  contrat `JsonSchemaValidatorInterface` du Core, que `Schema/CyberpunkJsonSchemaValidator` implémente. Elle vit hors
+  de `Game/` parce que le moteur n'importe aucun contrat du Core
+  ([`GameStateSchema`](../../Schema/GameStateSchema.php#couche)).
+- **Toutes les clefs sont toujours écrites**, `null` compris : l'absence n'est jamais une valeur.
+- **Ce que ni le schéma ni la relecture ne tiennent** est le travail du vérificateur `GameStateInvariants` : six dés
+  par siège, un dé du Fixer à sa valeur maximale, une identité une fois, ready/spent dans les seules zones orientées,
+  le propriétaire du Fixer, du trash et de la pile retirée, la demande ouverte à son moment.
+
+## La racine
+
+<a id="racine"></a>
+
+| Clef | Ce qu'elle porte | Règle |
+|---|---|---|
+| `seed` | la graine de la partie, entière, ou `null` pour une partie déclarée dont les tirages sont déclarés | ADR 0665 |
+| `randomDraws` | le nombre de tirages déjà faits — le rang du prochain ([le hasard](README.md#le-hasard)) ; `≥ 0` | ADR 0665 |
+| `turn` | le tour, `0` pendant la mise en place ; `≥ 0` | `7.4`, `8.2` |
+| `firstPlayer` | le siège qui joue en premier, `0` ou `1`, `null` avant qu'il soit annoncé | `7.5.2` |
+| `activeSeat` | le siège dont c'est le tour, `null` avant le premier tour | `8.2` |
+| `phase` | `start` ou `main`, `null` avant le premier tour | `8.1` |
+| `seats` | les deux sièges, `0` puis `1` ([plus bas](#seats)) | ADR 0664 |
+| `request` | **la** demande ouverte, `null` sans demande ([plus bas](#request)) | `7.5.2`, `7.9.2` |
+
+Une partie : deux joueurs, une manche, sans side deck (ADR 0664) — l'état ne porte ni score de match ni side deck.
+
+## Un siège — `seats[i]`
+
+<a id="seats"></a>
+
+`{seat, zones}` : `seat` est l'index, `0` ou `1`, à sa place dans la liste ; `zones` porte **les neuf zones** du chapitre
+`05`, chacune une liste ordonnée, toujours écrite, vide comprise.
+
+| Zone | Tient | Index 0 | Règle |
+|---|---|---|---|
+| `hand` | des cartes | — | `5.4` |
+| `deck` | des cartes | le dessus | `5.5` |
+| `field` | des cartes | — | `5.6` |
+| `legends` | des cartes | la Legend la plus à gauche | `5.7`, `7.7.4` |
+| `eddies` | des cartes | — | `5.8` |
+| `trash` | des cartes | le dessus | `5.9` |
+| `fixer` | des dés | le dessus de la pile, le d4 en bas | `5.10`, `7.8.1` |
+| `gig` | des dés | — | `5.11` |
+| `removed` | des cartes | le dessus | `5.13` |
+
+**Rien de dérivé n'y est écrit** : ni Street Cred (`5.11.3`), ni nombre d'Eddies (`5.8.1.2`), ni compte de cartes, ni
+contrôleur (`1.7.2`) — ils se lisent des zones.
+
+## Une carte
+
+<a id="card"></a>
+
+| Clef | Ce qu'elle porte | Règle |
+|---|---|---|
+| `id` | l'identité dans la partie, stable d'un état à l'autre ; deux exemplaires sont deux identités | — |
+| `card` | la carte du corpus, **opaque** à l'état : l'identifiant que la fiche 2.2 lui donne | ADR 0563 |
+| `owner` | le siège qui l'a apportée, `0` ou `1` ; il ne change jamais | `1.7.1`, `1.7.3` |
+| `faceUp` | face visible ou cachée, écrite sur toute carte : le Legends area, l'Eddies area et le field portent les deux faces | `5.7.1`, `5.8.1.2`, `11.30.1.2`, ADR 0667 |
+| `state` | `ready` ou `spent` dans le field, le Legends area et l'Eddies area, `null` ailleurs | `8.6.3` |
+
+## Un dé de Gig
+
+<a id="die"></a>
+
+| Clef | Ce qu'elle porte | Règle |
+|---|---|---|
+| `owner` | le siège qui l'a apporté, `0` ou `1` ; son contrôleur est le siège dont le Gig area le liste | `1.7.1`, `6.1.2` |
+| `shape` | `d4`, `d6`, `d8`, `d10`, `d12` ou `d20` | `6.1.1`, `7.2` |
+| `value` | sa face du dessus, **toujours** un entier de `1` au nombre de ses faces ; au Fixer, sa valeur maximale | `6.3`, `6.3.3`, ADR 0666 |
+
+**Un dé n'a pas d'identifiant** : son propriétaire et sa forme suffisent, chaque joueur apportant un dé de chaque forme
+(`7.2`). **Sa zone n'est pas écrite sur lui** : c'est la liste qui le tient. Le schéma tient la valeur selon la forme
+(une branche par forme) ; qu'un dé du Fixer soit à son maximum est un invariant.
+
+## La demande ouverte — `request`
+
+<a id="request"></a>
+
+`{seat, kind}` ou `null` : le siège qui doit répondre et ce qu'on lui demande — `first_or_second` (`7.5.2`) ou
+`mulligan` (`7.9.2`). **Ses réponses ne sont pas écrites** : `LegalActions::offer()` les lit de l'état
+([les demandes](README.md#demandes)).
+
+## Ce que la 1.0 ne porte pas
+
+<a id="hors-1-0"></a>
+
+Chacun entre par une version du contrat, jamais comme une clef que personne n'écrit : sur la carte, le Lag (`5.6.4`),
+le Gear équipé (`4.10.2`), une Legend face cachée connue de son joueur (`5.7.4.2`), un effet en attente ; sur la
+partie, l'overtime (`1.11`), les « une fois par tour » (`8.11.1`, `5.7.3`), les effets en cours, la fin de partie ;
+sur la demande, la pièce qu'elle désigne. Une carte du trash ou de la pile retirée face cachée (`5.9.4.2`) serait aussi
+une montée de version (ADR 0668).

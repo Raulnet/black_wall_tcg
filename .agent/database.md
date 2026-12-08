@@ -348,3 +348,4 @@ ancienne reste une lecture exacte plutôt qu'un défaut. La table des versions d
 qu'un payload de chaque version précédente signifie, avec son ADR — est dans
 [`src/Plugin/Riftbound/.agent/database.md`](../src/Plugin/Riftbound/.agent/database.md).
 Celle de One Piece est dans [`src/Plugin/OnePieceCardGame/.agent/database.md`](../src/Plugin/OnePieceCardGame/.agent/database.md#versions).
+Celle de Cyberpunk TCG est dans [`src/Plugin/CyberpunkTCG/.agent/database.md`](../src/Plugin/CyberpunkTCG/.agent/database.md#versions).

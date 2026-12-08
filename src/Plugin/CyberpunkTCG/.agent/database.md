@@ -1,0 +1,22 @@
+# Base de données Cyberpunk TCG — les versions du contrat d'état
+
+> **Se consulte par ancre ou par titre, jamais entier**, et n'est `@`-importé par aucun `CLAUDE.md`.
+> `.agent/database.md` (racine) garde le CONTRAT du Core — `game_snapshots.state` est un JSON opaque que le plugin
+> possède et versionne — et un lien vers ce fichier.
+
+## Le contrat de Cyberpunk est versionné, et sa version se lit à côté du payload
+
+<a id="versions"></a>
+
+`GameStateVersion::CURRENT` est ce que `game_snapshots.schema_version` reçoit pour un snapshot Cyberpunk ; le payload
+est `GameState::toArray()` tel quel, décrit clef par clef dans
+[`document/engine/state.md`](../document/engine/state.md) et tenu par `Resources/Schema/GameState.schema.json`, que
+`Schema/GameStateSchema` applique par le contrat `JsonSchemaValidatorInterface` du Core. Les trois règles de la racine
+s'appliquent : une version dit ce qu'un payload peut PORTER ; on ne stocke que ce que rien ne redérive ; la relecture
+(`GameStateVersion::read()`) LÈVE `UnreadableState` sur une version, une clef ou une valeur inconnue.
+
+**La dernière est la 1.0.** Chaque ligne dit ce qu'un payload de la version PRÉCÉDENTE signifie.
+
+| Version | Date | Task | Ce qu'un payload de la version précédente signifie | ADR |
+|---|---|---|---|---|
+| **1.0** | 2026-12-08 | [E8/1.3](../../../../docs/tasks/cyberpunk/E8-moteur/1.3-le-contrat-d-etat-1-0.md) | aucune version ne la précède : l'état du palier A — les deux sièges et leurs neuf zones, la graine nullable et ses tirages, le tour, le premier joueur, la phase, la demande ouverte —, un dé ayant toujours une valeur | [0662](../../../../docs/adr/0662-le-moteur-cyberpunk-est-pur-et-sa-partie-est-en-base-des-le-palier-a.md), [0665](../../../../docs/adr/0665-les-tests-cyberpunk-suivent-la-forme-de-one-piece-parties-declarees-fixtures-enregistrees-plusieurs-workers.md), [0666](../../../../docs/adr/0666-un-de-de-gig-au-fixer-montre-sa-valeur-maximale.md) |

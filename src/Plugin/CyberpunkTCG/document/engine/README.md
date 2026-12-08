@@ -128,6 +128,17 @@ cartes, ou réduit au dessus d'un deck, se résout contre la liste mélangée en
 ([son point d'extension](../../Game/Chance/DeclaredOrder.php)), et la permutation reste vérifiée par
 `DeclaredChance`.
 
+<a id="le-contrat-d-etat"></a>
+## Le contrat d'état — `GameStateVersion`, `Schema/GameStateSchema`
+
+Ce qu'un snapshot porte est `GameState::toArray()` tel quel, décrit clef par clef avec sa règle dans
+[`state.md`](state.md). Sa version, `GameStateVersion::CURRENT`, s'écrit **à côté** du payload
+(`game_snapshots.schema_version`), et la relecture `GameStateVersion::read()` lève `UnreadableState` sur une version ou
+une valeur inconnue ; elle est pure, sous `Game/State/`. La forme est tenue par
+`Resources/Schema/GameState.schema.json`, appliqué **hors de `Game/`** par `Schema/GameStateSchema` à travers le contrat
+`JsonSchemaValidatorInterface` du Core ([la raison](../../Schema/GameStateSchema.php#couche)). Les versions du contrat
+sont dans [`.agent/database.md`](../../.agent/database.md#versions).
+
 ## Ce que le moteur ne fait pas encore
 
 Aucune règle ne change l'état ni ne pose de demande : la mise en place, le tour, l'attaque et les effets viennent par

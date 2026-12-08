@@ -56,6 +56,16 @@ services:
     # une partie mesurée doit pouvoir nommer les poids qui l'ont jouée, et un catalogue déclaré en
     # configuration serait exactement le pouvoir que `RiftboundSeatPolicyResolver::profile()` refuse
     # à `services.yaml`.
+    # Le contrat de validation JSON Schema du Core garde son défaut, qui ne valide rien : un alias
+    # EXPLICITE et non un autowiring, depuis qu'un plugin en a une seconde implémentation
+    # (cyberpunk E8/1.3). Celle de Cyberpunk n'est câblée que là où un schéma Cyberpunk se lit.
+    App\Core\Validation\JsonSchemaValidatorInterface:
+        alias: App\Core\Validation\NoopJsonSchemaValidator
+
+    App\Plugin\CyberpunkTCG\Schema\GameStateSchema:
+        arguments:
+            $validator: '@App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchemaValidator'
+
     App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeightsCatalog:
         alias: App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatWeights
 
