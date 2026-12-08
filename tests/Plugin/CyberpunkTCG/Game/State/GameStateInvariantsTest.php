@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\CyberpunkTCG\Game\State;
 
+use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
+use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\DieShape;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateInvariants;
@@ -22,6 +24,35 @@ final class GameStateInvariantsTest extends TestCase
     {
         self::assertSame([], GameStateInvariants::violations(States::placed()));
         self::assertSame([], GameStateInvariants::violations(States::midGame()));
+    }
+
+    public function test_the_two_requests_of_the_setup_hold_at_their_moment(): void
+    {
+        $choose = States::placed()->withRequest(new PendingRequest(1, RequestKind::FirstOrSecond));
+        $mulligan = States::placed()->withFirstPlayer(1)->withRequest(new PendingRequest(1, RequestKind::Mulligan));
+
+        self::assertSame([], GameStateInvariants::violations($choose));
+        self::assertSame([], GameStateInvariants::violations($mulligan));
+    }
+
+    public function test_a_request_out_of_its_moment_is_reported_with_its_rule(): void
+    {
+        $decided = States::placed()->withFirstPlayer(0)->withRequest(new PendingRequest(0, RequestKind::FirstOrSecond));
+        $early = States::placed()->withRequest(new PendingRequest(0, RequestKind::Mulligan));
+        $late = States::midGame()->withRequest(new PendingRequest(0, RequestKind::Mulligan));
+
+        self::assertSame(
+            ['Who goes first is asked while nobody has said it (7.5.2).'],
+            GameStateInvariants::violations($decided),
+        );
+        self::assertSame(
+            ['The mulligan is asked once the player going first is known (7.9.2).'],
+            GameStateInvariants::violations($early),
+        );
+        self::assertSame(
+            ['The `mulligan` request is asked during the pre-game setup only (7.4).'],
+            GameStateInvariants::violations($late),
+        );
     }
 
     public function test_the_cards_of_a_deck_spread_across_the_areas_are_conserved(): void

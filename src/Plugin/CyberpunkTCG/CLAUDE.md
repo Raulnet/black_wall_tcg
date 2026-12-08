@@ -82,8 +82,8 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
   fiche](../../../docs/tasks/cyberpunk/E5-analyse-de-deck/4.4-l-api-du-graphe-d-interaction-cyberpunk.md#livree-cyberpunk-e5-4-4).
   L'onglet « Interactions » du tiroir le dessine en SVG, sans bibliothèque, et replie pour l'œil ce que le serveur sert
   (`public/js/deckbuilder-cyberpunk/interactions*.js`) — [la fiche](../../../docs/tasks/cyberpunk/E5-analyse-de-deck/5.4-l-onglet-interactions-du-tiroir-d-analyse.md#livree-cyberpunk-e5-5-4).
-- **Le moteur a son état, et aucune règle ne le change encore** : `Game/` est pur, sans Doctrine, Symfony ni Core
-  (ADR 0662) — [son point d'entrée](document/engine/README.md).
+- **Le moteur a son état, ses demandes et ses faits, et aucune règle ne les produit encore** : `Game/` est pur, sans
+  Doctrine, Symfony ni Core (ADR 0662) — [son point d'entrée](document/engine/README.md).
 - **`Cards/symbol-manifest.json` dessine les mots-clefs du texte** : `Service/CyberpunkKeywordMarkup` y cherche chaque
   terme entre accolades et pose son SVG tel quel, un terme inconnu restant une étiquette `.rb-keyword` ; il est la
   seule frontière d'échappement du texte de la fiche.
@@ -97,9 +97,10 @@ Trois conséquences du règlement à connaître avant de chercher quoi que ce so
   `Service/RuleImport/CyberpunkRuleReferenceExtractor` : un renvoi vers un sous-titre sans numéro mène au titre de
   sommaire, ancré à l'écran par son chapitre et son titre (ADR 0535) —
   [la fiche](../../../docs/tasks/cyberpunk/E0-reglement/4.1-cyberpunk-rules-import-rebranche-dans-make-db.md) ;
-- **aucune règle n'est implémentée.** Le moteur n'a que son état : le CardAst décrit une carte, il
-  n'exécute rien. Le recensement LIT des numéros dans le règlement pour `document/ast/census.md`, et les
-  dictionnaires et le compilateur en citent, chacun tenu par un test qui le relit dans le document ;
+- **aucune règle n'est implémentée.** Le moteur n'a que son état et le vocabulaire de ses demandes : le CardAst
+  décrit une carte, il n'exécute rien. Le recensement LIT des numéros dans le règlement pour
+  `document/ast/census.md`, et les dictionnaires et le compilateur en citent, chacun tenu par un test qui le relit
+  dans le document ;
 - **les outils de Riftbound ne s'appliquent pas ici**, et c'est une règle et non un manque
   ([ADR 0064](../../../docs/adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md)) : un
   plugin ne partage aucun outil avec un autre, ce qui se partage vit au Core par une interface.

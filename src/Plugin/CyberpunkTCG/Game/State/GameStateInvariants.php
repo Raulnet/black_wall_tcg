@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\State;
 
+use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
+
 /**
  * What every state of a game must hold, whatever rule produced it — the verifier the tests of every later fiche call.
  *
@@ -13,7 +15,9 @@ namespace App\Plugin\CyberpunkTCG\Game\State;
  * fixer area owned by that seat and not rolled (5.10.1); every die of a Gig area showing a value (6.3). Across the
  * game: no card identity twice, and each seat owns its six Gig dice, one of each shape (6.1.1, 7.2), wherever they
  * are. And the turn fields agree: before the first turn nothing is active (7.4); from it on a phase, an active seat
- * and a first player exist, and the first turn is the first player's (7.5.2).
+ * and a first player exist, and the first turn is the first player's (7.5.2). And the request open is one the moment
+ * admits: the two requests of the setup only before the first turn (7.4), who goes first while nobody has said it
+ * (7.5.2), the mulligan once somebody has (7.9.2 names « the player going first »).
  *
  * `conservation()` compares TWO states of one game: the cards of each deck spread across the areas of both seats,
  * none lost, none added, each still the same card with the same owner (1.7.3). One state alone cannot say it —
@@ -38,7 +42,7 @@ final class GameStateInvariants
             }
         }
 
-        return [...$violations, ...self::sixDice($state), ...self::turn($state)];
+        return [...$violations, ...self::sixDice($state), ...self::turn($state), ...self::request($state)];
     }
 
     /**
@@ -183,6 +187,36 @@ final class GameStateInvariants
         }
         if (1 === $state->turn && null !== $state->firstPlayer && $state->activeSeat !== $state->firstPlayer) {
             $violations[] = 'The first turn is the first player\'s (7.5.2).';
+        }
+
+        return $violations;
+    }
+
+    /**
+     * The request open, against the moment of the game. The two requests of the setup are its only ones
+     * today: both belong before the first turn.
+     *
+     * @return list<string>
+     */
+    private static function request(GameState $state): array
+    {
+        $request = $state->request;
+        if (null === $request) {
+            return [];
+        }
+        $violations = [];
+        if (0 !== $state->turn) {
+            $violations[] = sprintf(
+                'The `%s` request is asked during the pre-game setup only (7.4).',
+                $request->kind->value,
+            );
+        }
+        $decided = null !== $state->firstPlayer;
+        if (RequestKind::FirstOrSecond === $request->kind && $decided) {
+            $violations[] = 'Who goes first is asked while nobody has said it (7.5.2).';
+        }
+        if (RequestKind::Mulligan === $request->kind && !$decided) {
+            $violations[] = 'The mulligan is asked once the player going first is known (7.9.2).';
         }
 
         return $violations;

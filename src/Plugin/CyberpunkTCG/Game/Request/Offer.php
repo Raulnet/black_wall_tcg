@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\CyberpunkTCG\Game\Request;
+
+/**
+ * What the engine says at a state at rest: THE request, the seat that answers it, and the COMPLETE list of its legal
+ * actions.
+ *
+ * <a id="l-ordre"></a>
+ * **The order is the byte order of the identifiers** (`strcmp`), never a preference (ADR 0065): the same state returns
+ * the same list in the same order, and a seeded policy draws from it reproducibly. A declining answer is not moved to
+ * the end.
+ *
+ * <a id="ce-qu-une-offre-refuse"></a>
+ * An offer is refused when it is empty (a request nobody can answer blocks the game), when two actions share an
+ * identifier, or when an action answers another request than the one open.
+ *
+ * Not part of the state: an offer is recomputed from the state on every read (`LegalActions::offer()`), never stored.
+ */
+final readonly class Offer
+{
+    /** @var list<LegalAction> */
+    public array $actions;
+
+    /** @param list<LegalAction> $actions */
+    public function __construct(
+        public PendingRequest $request,
+        array $actions,
+    ) {
+        $byId = [];
+        foreach ($actions as $action) {
+            if ($action->kind->request() !== $request->kind) {
+                throw new \LogicException(sprintf(
+                    'The action "%s" answers a `%s` request, not `%s`.',
+                    $action->id,
+                    $action->kind->request()->value,
+                    $request->kind->value,
+                ));
+            }
+            if (isset($byId[$action->id])) {
+                throw new \LogicException(sprintf('The action "%s" is offered twice.', $action->id));
+            }
+            $byId[$action->id] = $action;
+        }
+        if ([] === $byId) {
+            throw new \LogicException(sprintf('The `%s` request offers no action.', $request->kind->value));
+        }
+        ksort($byId, SORT_STRING);
+        $this->actions = array_values($byId);
+    }
+
+    /**
+     * Accepted only when the seat is the one asked and the identifier is in the offer — the only definition of legal.
+     * A refusal cites the rule of the request open: 7.5.2 gives the choice to the player chosen, 7.9.2 to the player
+     * going first before the second.
+     */
+    public function judge(int $seat, string $actionId): ActionVerdict
+    {
+        $rule = $this->request->kind->rule();
+        if ($seat !== $this->request->seat) {
+            return ActionVerdict::refuse($rule, sprintf(
+                'Seat %d is not asked: the `%s` request waits for seat %d.',
+                $seat,
+                $this->request->kind->value,
+                $this->request->seat,
+            ));
+        }
+        foreach ($this->actions as $action) {
+            if ($action->id === $actionId) {
+                return ActionVerdict::accept($action);
+            }
+        }
+
+        return ActionVerdict::refuse($rule, sprintf(
+            '"%s" is not a legal action of the `%s` request.',
+            $actionId,
+            $this->request->kind->value,
+        ));
+    }
+
+    /**
+     * The shape served to the seat that answers; what the other seat sees is the projection (fiche 4.3).
+     *
+     * @return array{request: array{seat: int, kind: string, label: string, rule: string},
+     *     legalActions: list<array<string, mixed>>}
+     */
+    public function toArray(): array
+    {
+        return [
+            'request' => [
+                'seat' => $this->request->seat,
+                'kind' => $this->request->kind->value,
+                'label' => $this->request->kind->label(),
+                'rule' => $this->request->kind->rule(),
+            ],
+            'legalActions' => array_map(static fn (LegalAction $action): array => $action->toArray(), $this->actions),
+        ];
+    }
+}

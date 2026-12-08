@@ -19,12 +19,13 @@ Une partie : deux joueurs, une manche, sans side deck ([ADR 0664](../../../../..
 
 | Objet | Ce qu'il porte | Règles |
 |---|---|---|
-| `GameState` | les deux sièges, le tour, le siège actif, la phase, le premier joueur, la graine et le compteur de hasard | 7.5.2, 8.1 |
+| `GameState` | les deux sièges, le tour, le siège actif, la phase, le premier joueur, la graine, le compteur de hasard et la demande ouverte | 7.5.2, 8.1 |
 | `SeatState` | les neuf zones d'un siège, sept de cartes et deux de dés, chacune une liste ordonnée | chapitre 05 |
 | `ZoneKind` | une zone : sa règle, publique ou cachée, de cartes ou de dés, contrôlée ou non, ready/spent ou non | 1.7.2, 5.3, 8.6.3 |
 | `CardInstance` | une carte de la partie : son identité, la carte du corpus, son propriétaire, ready ou spent, sa face | 1.7, 5.6 → 5.9 |
 | `GigDie` | un dé de Gig : son propriétaire, sa forme, sa valeur quand il est dans un Gig area | 6.1, 6.3 |
-| `GameStateInvariants` | le vérificateur : six dés par siège, une identité une fois, les cartes d'un deck conservées d'un état à l'autre | 6.1.1, 7.2, 1.7.3 |
+| `Request\PendingRequest` | la demande ouverte, une au plus : le siège qui doit répondre et ce qu'on lui demande | 7.5.2, 7.9.2 |
+| `GameStateInvariants` | le vérificateur : six dés par siège, une identité une fois, les cartes d'un deck conservées d'un état à l'autre, la demande ouverte à son moment | 6.1.1, 7.2, 1.7.3, 7.4 |
 
 **L'état ne stocke que ce que rien ne redérive** : ni Street Cred, ni nombre d'Eddies, ni compte de cartes, ni
 contrôleur — ils se lisent des zones ([`GameState`](../../Game/State/GameState.php)). L'index 0 d'une zone a un sens par
@@ -33,9 +34,38 @@ zone : le dessus d'une pile, la Legend la plus à gauche ([`ZoneKind`](../../Gam
 **La graine est nullable** : une partie déclarée n'en a pas, ses tirages sont déclarés
 ([ADR 0665](../../../../../docs/adr/0665-les-tests-cyberpunk-suivent-la-forme-de-one-piece-parties-declarees-fixtures-enregistrees-plusieurs-workers.md)).
 
+<a id="demandes"></a>
+## Les demandes et les actions légales — `Game/Request/`
+
+À tout état, le moteur rend **une demande au plus** — `GameState::$request`, nullable —, le siège qui doit y répondre
+et la **liste complète** de ses actions légales, lue de l'état et jamais stockée (`LegalActions::offer()`). Une action
+hors de la liste, ou d'un autre siège, est refusée avec la règle de la demande (`Offer::judge()`, `ActionVerdict`).
+
+| Demande (`RequestKind`) | Règle | Réponses (`ActionKind`) |
+|---|---|---|
+| `first_or_second` — « Premier ou second » | 7.5.2 | `go_first`, `go_second` (7.5.2) |
+| `mulligan` — « Mulligan ou garder » | 7.9.2 | `keep_hand` (7.9.2), `use_mulligan` (7.9.3) |
+
+Ce sont les deux demandes de la mise en place ; celles du tour, de l'attaque et des effets entrent avec leur palier.
+Une réponse nomme le geste fait, jamais « passer ».
+
+**L'identifiant d'une action est dérivé de son contenu** — son genre, puis ce qu'elle désigne (`go_first`,
+`attack:s0-m12,s1-m03`) : il ne dépend ni de la graine ni d'un ordre de construction, et l'offre se trie par lui
+([`LegalAction`](../../Game/Request/LegalAction.php)).
+
+<a id="faits"></a>
+## Les faits — `Game/Fact/`
+
+Une réponse acceptée laisse un **fait** : le siège, le genre de la demande, l'option choisie (le genre de l'action et
+ce qu'elle désigne) et l'identifiant de l'action. La partie se rejoue de son **origine et de ses faits** (`FactLog`),
+chaque fait appliqué par un `FactApplier` à l'état qu'a laissé le précédent ; le hasard revient de la graine de
+l'origine. Le fait ne porte ni ses conséquences ni les alternatives du siège : elles se relisent de l'état
+([`Fact`](../../Game/Fact/Fact.php)).
+
 ## Ce que le moteur ne fait pas encore
 
-Aucune règle ne change l'état : la mise en place, le tour, l'attaque et les effets viennent par les fiches de E8. Ce que
-l'état ne porte pas encore est nommé là où il entrera — sur la carte (Lag, Gear équipé, Legend connue, effet en attente :
-[`CardInstance`](../../Game/State/CardInstance.php)) et sur la partie (la demande ouverte, l'overtime, les « une fois
-par tour » : [`GameState`](../../Game/State/GameState.php)) —, chacun par une version du contrat d'état.
+Aucune règle ne change l'état ni ne pose de demande : la mise en place, le tour, l'attaque et les effets viennent par
+les fiches de E8, et aucun `FactApplier` n'existe encore. Ce que l'état ne porte pas encore est nommé là où il
+entrera — sur la carte (Lag, Gear équipé, Legend connue, effet en attente :
+[`CardInstance`](../../Game/State/CardInstance.php)) et sur la partie (l'overtime, les « une fois par tour » :
+[`GameState`](../../Game/State/GameState.php)) —, chacun par une version du contrat d'état.

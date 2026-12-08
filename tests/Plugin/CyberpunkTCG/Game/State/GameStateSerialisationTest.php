@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\CyberpunkTCG\Game\State;
 
+use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
+use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\GigDie;
@@ -56,12 +58,57 @@ final class GameStateSerialisationTest extends TestCase
         $keys = array_keys(States::midGame()->toArray());
         $seat = States::midGame()->seat(0)->toArray();
 
-        self::assertSame(['seed', 'randomDraws', 'turn', 'firstPlayer', 'activeSeat', 'phase', 'seats'], $keys);
+        self::assertSame(
+            ['seed', 'randomDraws', 'turn', 'firstPlayer', 'activeSeat', 'phase', 'seats', 'request'],
+            $keys,
+        );
         self::assertSame(['seat', 'zones'], array_keys($seat));
         self::assertSame(
             ['hand', 'deck', 'field', 'legends', 'eddies', 'trash', 'fixer', 'gig', 'removed'],
             array_keys($seat['zones']),
         );
+    }
+
+    public function test_the_open_request_reads_back_and_follows_every_change(): void
+    {
+        $request = new PendingRequest(1, RequestKind::FirstOrSecond);
+        $state = States::placed()->withRequest($request)->withRandomDraws(2)->withSeat(States::placed()->seat(0));
+
+        $data = $this->decode(json_encode($state->toArray(), JSON_THROW_ON_ERROR));
+        $read = GameState::fromArray($data);
+
+        self::assertSame(['seat' => 1, 'kind' => 'first_or_second'], $data['request']);
+        self::assertEquals($request, $read->request);
+        self::assertEquals($state, $read);
+        self::assertNull($read->withRequest(null)->request);
+        self::assertNull(States::placed()->toArray()['request'], 'no request open: null, never absent');
+    }
+
+    public function test_an_unknown_request_kind_or_an_extra_request_key_is_refused(): void
+    {
+        $data = States::placed()->withRequest(new PendingRequest(0, RequestKind::Mulligan))->toArray();
+        $unknown = $data;
+        $unknown['request'] = ['seat' => 0, 'kind' => 'cut_the_deck'];
+        $extra = $data;
+        $extra['request'] = ['seat' => 0, 'kind' => 'mulligan', 'actions' => ['keep_hand']];
+
+        foreach ([$unknown, $extra] as $payload) {
+            try {
+                GameState::fromArray($payload);
+                self::fail('A request the state cannot carry was read.');
+            } catch (\InvalidArgumentException|\ValueError) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function test_a_state_without_its_request_key_is_refused(): void
+    {
+        $data = States::placed()->toArray();
+        unset($data['request']);
+
+        $this->expectException(\InvalidArgumentException::class);
+        GameState::fromArray($data);
     }
 
     public function test_an_unknown_key_is_refused(): void
