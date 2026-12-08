@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**596 ADR.**
+**597 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -602,3 +602,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0657](0657-le-graphe-en-svg-quitte-l-ecran-des-la-matrice-livree.md) | 2026-12-08 | acceptée | Le graphe en SVG quitte l'écran dès la matrice livrée |
 | [0658](0658-un-releve-s-ouvre-pour-les-chaines-de-one-piece-et-de-cyberpunk.md) | 2026-12-08 | acceptée | Un relevé s'ouvre pour les chaînes de One Piece et de Cyberpunk |
 | [0659](0659-le-releve-du-design-de-l-analyse-one-piece-part-sans-attendre.md) | 2026-12-08 | acceptée | Le relevé du design de l'analyse One Piece part sans attendre |
+| [0660](0660-one-piece-reprend-le-design-de-l-analyse-cyberpunk-avec-ses-propres-kpi.md) | 2026-12-08 | acceptée | One Piece reprend le design de l'analyse Cyberpunk, avec ses propres KPI |
