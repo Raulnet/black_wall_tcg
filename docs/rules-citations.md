@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 990 |
 | Fichiers citants | 1 810 |
 | Citations vers un numéro **inexistant** | 2 957 |
-| Candidats que la grammaire ne classe pas | 19 949 |
+| Candidats que la grammaire ne classe pas | 19 952 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 42 248 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 42 251 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 17 008 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 12 466 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 9 164 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 7 839 | une date `AAAA-MM-JJ` |
+| millier | 12 480 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 9 168 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 7 841 | une date `AAAA-MM-JJ` |
 | unite | 428 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 142 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 100 | un pourcentage |
@@ -5047,7 +5047,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 155 | 332 | `docs/tasks/journal-plans-24-a-34.md` — ## Plan 25 — CADRÉ le 2026-09-24 (commit du cadrage sur main) : la… |
 | 422 | 282 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 429 | 257 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
-| 150 | 254 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
+| 150 | 255 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
 | 108 | 252 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
 | 200 | 243 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
 | 154 | 240 | `docs/adr/0507-quatre-reponses-sur-le-corpus-cyberpunk-spend-nom-francais-absent-rarete-sets-beta.md` — La… |
