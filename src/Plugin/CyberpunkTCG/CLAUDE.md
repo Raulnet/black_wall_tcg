@@ -93,6 +93,9 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
   partie](document/engine/README.md#le-deck).
 - **L'état du moteur a un contrat versionné**, sa relecture levant sur une version inconnue — [le
   contrat](document/engine/state.md), [ses versions](.agent/database.md#versions).
+- **Une position s'atteint par une partie déclarée** : une origine sans graine, ses tirages et les réponses de ses
+  sièges déclarés par ce qu'ils fixent, jamais par un rang (ADR 0665) — [la partie
+  déclarée](document/engine/README.md#la-partie-declaree).
 - **Un siège CPU répond par un comportement nommé** : `baseline`, le défaut, commence et garde sa main, en lisant
   l'offre et jamais l'état (ADR 0663, ADR 0065) — [ce qui répond](document/engine/README.md#politiques).
 - **`Cards/symbol-manifest.json` dessine les mots-clefs du texte** : `Service/CyberpunkKeywordMarkup` y cherche chaque

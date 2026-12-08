@@ -216,6 +216,56 @@ Legends de gauche y sont `spent` — la Start Phase du tour `1` (8.6.3) ne les r
 
 Une mise en place sans égalité ni mulligan prend six tirages ; chaque égalité en ajoute deux, chaque mulligan un.
 
+<a id="la-partie-declaree"></a>
+## La partie déclarée — `Game/Declared/`
+
+Une partie **écrite pour atteindre une position** ([ADR 0665](../../../../../docs/adr/0665-les-tests-cyberpunk-suivent-la-forme-de-one-piece-parties-declarees-fixtures-enregistrees-plusieurs-workers.md)) :
+une origine sans graine et une **déclaration** (`Declaration`) qui dit tout ce que le hasard et les sièges auraient
+décidé. Elle se lit d'un tableau et s'y réécrit à l'octet :
+
+```json
+{
+  "rolls":     [[11, 11], [4, 15]],
+  "decks":     [["corpo-security", "corpo-security", "sandevistan"], []],
+  "legends":   [["padre-man-of-the-cross", "s0-l2"], []],
+  "mulligans": [["maxtac-av", "take-control"], []],
+  "answers":   [["use_mulligan"], ["go_second", "keep_hand"]]
+}
+```
+
+Chaque clef par siège est une liste de deux entrées, le siège 0 puis le siège 1 ; seule `rolls` est obligatoire.
+
+| Clef | Ce qu'elle fixe | Règles |
+|---|---|---|
+| `rolls` | les **valeurs** des deux d20 de chaque lancer, `[siège 0, siège 1]`, relances comprises : tout lancer sauf le dernier est une égalité, le dernier n'en est pas une | 7.5.1, [ADR 0670](../../../../../docs/adr/0670-le-joueur-qui-choisit-se-tire-a-deux-d20-avec-relance-sur-egalite.md) |
+| `decks`, `legends` | l'ordre du main deck et des Legends d'un siège après leur mélange, dessus d'abord | 7.6.1, 7.7.1 |
+| `mulligans` | l'ordre du main deck d'un siège après son mulligan, la main revenue comprise | 7.9.3.2 |
+| `answers` | les identifiants d'action que chaque siège donne, dans l'ordre où il est interrogé — le CPU compris | 7.5.2, 7.9.2 |
+
+**Un ordre nomme des cartes** : une identité de l'origine (`s0-m12`, `s1-l2`), ou la clef d'une carte (son slug), qui
+prend le premier exemplaire de la liste qu'aucune entrée du même ordre n'a nommé. **Il peut ne fixer que le dessus** :
+le reste suit l'ordre de la liste, et une liste vide est l'ordre de la liste. On déclare les valeurs des d20 et non le
+siège qui choisit : le moteur les tire, le pas les montre, et une égalité fait partie de la position.
+
+**Une déclaration nomme ce qu'elle fixe, jamais un rang.** `DeclaredSetupDraws` la traduit pour `DeclaredChance` :
+les lancers d'abord (deux rangs chacun), puis quatre mélanges et jusqu'à deux mulligans, chacun **reconnu par ses
+cartes** ([`PileOrder`](../../Game/Declared/PileOrder.php#par-le-contenu)) — l'ordre des sièges entre eux n'est lu
+nulle part, et le changer ne casse aucune déclaration écrite.
+
+**`DeclaredGame::of($origin, $declaration)`** juge la déclaration contre les decks
+([`DeclaredTops`](../../Game/Declared/DeclaredTops.php#resolution)) et compose le `Referee` sur ses tirages ; une
+déclaration incohérente lève `DeclarationRefused` avec sa clef et sa raison (une clef inconnue, un lancer impossible,
+une carte que la liste n'a pas, plus d'exemplaires que la liste n'en tient, une carte nommée deux fois, une origine à
+graine). **`start()`** joue de l'origine, **`play($log, $snapshot)`** reprend d'un point : pas imposés, réponse
+déclarée du siège interrogé jugée par `Referee::answer()` comme celle d'un humain, fait — jusqu'à `Reached` (le premier
+tour), `Waiting` (un siège interrogé n'a plus de réponse déclarée : la position) ou `Refused` (la règle a refusé une
+réponse, l'état inchangé, sa règle et sa raison dans `DeclaredPlay::$refused`).
+
+**Les deux compteurs d'une reprise** : le rang du prochain tirage est `GameState::$randomDraws` ; celui de la prochaine
+réponse d'un siège est le nombre de ses faits dans le `FactLog` ([`DeclaredAnswers`](../../Game/Declared/DeclaredAnswers.php#le-rang)).
+Les réponses déclarées se branchent **à côté** du `Referee` : `Game/Policy/` n'en sait rien, et un appelant écrit
+`DeclaredAnswers::DECIDED_BY` (`declared`) là où il écrirait le nom d'une politique.
+
 ## Ce que le moteur ne fait pas encore
 
 La mise en place est la seule règle écrite : le tour, l'attaque et les effets viennent par les paliers B et C, chacun
