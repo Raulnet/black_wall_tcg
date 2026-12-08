@@ -8,6 +8,8 @@ use App\Core\Deck\Entity\Deck;
 use App\Plugin\CyberpunkTCG\Deck\Analysis\CyberpunkDeckSections;
 use App\Plugin\CyberpunkTCG\Deck\Analysis\CyberpunkUnreadableDeck;
 use App\Plugin\CyberpunkTCG\Deck\Analysis\Drawing\CyberpunkAnalysisDrawing;
+use App\Plugin\CyberpunkTCG\Deck\Analysis\Drawing\CyberpunkInteractionMatrix;
+use App\Plugin\CyberpunkTCG\Deck\Analysis\Drawing\CyberpunkInteractionSankey;
 use App\Plugin\CyberpunkTCG\Deck\Analysis\Drawing\CyberpunkLegalitySummary;
 use App\Plugin\CyberpunkTCG\Deck\Analysis\Drawing\CyberpunkSynthesis;
 use App\Plugin\CyberpunkTCG\Deck\Analysis\StandsOut\CyberpunkStandsOut;
@@ -23,6 +25,10 @@ use App\Plugin\CyberpunkTCG\Deck\CyberpunkDeckLegality;
  * ({@see CyberpunkBuildAnalysis::read()}, nothing computed, `null` without one) for the six families, the head and the
  * four figures; the deck AS IT IS for the interaction graph ({@see CyberpunkBuildInteractions}) and the checklist
  * ({@see CyberpunkDeckLegality}). Its state is the synthesis's: `none`, `stale` or `current`.
+ *
+ * The family « Interactions » also carries the matrix of cards × keys ({@see CyberpunkInteractionMatrix}) and the
+ * nodes and links of the Sankey ({@see CyberpunkInteractionSankey}) — cyberpunk E7/4.1 (ADR 0655): both are prepared
+ * from the SAME read of the deck as the table, under `drawing.interactions.matrix` and `drawing.interactions.sankey`.
  *
  * A deck the population cannot read (not its 3 Legends, no main deck) has no graph: {@see CyberpunkUnreadableDeck}
  * is thrown, the caller says it — the route answers it as the analysis's `POST` does.
@@ -41,6 +47,8 @@ final readonly class CyberpunkAnalysisDrawingContext
         private CyberpunkAnalysisDrawing $drawing,
         private CyberpunkSynthesis $synthesis,
         private CyberpunkLegalitySummary $legalitySummary,
+        private CyberpunkInteractionMatrix $matrix,
+        private CyberpunkInteractionSankey $sankey,
     ) {
     }
 
@@ -66,6 +74,8 @@ final readonly class CyberpunkAnalysisDrawingContext
         $kpis = \is_array($view['kpis'] ?? null) ? $view['kpis'] : [];
         $lines = $this->standsOut->lines($kpis, $interactions['graph'], $checks);
         $drawing = $this->drawing->draw($view ?? [], $interactions['served']);
+        $drawing['interactions']['matrix'] = $this->matrix->matrix($interactions['served']);
+        $drawing['interactions']['sankey'] = $this->sankey->sankey($interactions['served']);
         $synthesis = $this->synthesis->synthesis($view, $lines, $drawing['families']);
 
         return [

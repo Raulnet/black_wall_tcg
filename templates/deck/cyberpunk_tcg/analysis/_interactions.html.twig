@@ -6,6 +6,13 @@
     the module are wired by the screens' tasks. It reads the deck as it is now, not the stored analysis, so it is drawn
     once, outside the seats.
 
+    cyberpunk E7/4.1 (ADR 0655): when the drawing context serves them (`family.matrix`, `family.sankey`), two hidden
+    places follow the graph's, for the windows of E7/5.1 and E7/5.2 — `[data-cp-view="matrix"]` (id `{anchor}-matrix`)
+    holds the matrix drawn by `_matrix.html.twig`; `[data-cp-view="sankey"]` (id `{anchor}-sankey`) is empty, and the
+    nodes and links of the Sankey are in `<script type="application/json" data-cp-sankey>`, read without a request.
+    The JSON is encoded with `JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT`: no `<` nor `>` is written
+    raw, so no served name can close the script.
+
     **On the `style=""` of this file** (ADR 0633): only the width of a bar, computed in PHP.
 #}
 {% import _self as m %}
@@ -42,6 +49,16 @@
         {%- endif %}
     </div>
     <div id="{{ anchor }}-graph" data-cp-graph hidden></div>
+    {%- if family.matrix|default(null) is not null %}
+        <div id="{{ anchor }}-matrix" data-cp-view="matrix" hidden>
+            {{ include('deck/cyberpunk_tcg/analysis/_matrix.html.twig', {matrix: family.matrix}, with_context = false) }}
+        </div>
+    {%- endif %}
+    {%- if family.sankey|default(null) is not null %}
+        {%- set hex = constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT') b-or constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES') %}
+        <script type="application/json" data-cp-sankey>{{ family.sankey|json_encode(hex)|raw }}</script>
+        <div id="{{ anchor }}-sankey" data-cp-view="sankey" hidden></div>
+    {%- endif %}
 </section>
 
 {#

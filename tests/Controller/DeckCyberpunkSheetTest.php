@@ -8,7 +8,10 @@ use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Entity\DeckCard;
 use App\Core\Game\Entity\Game;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
+use App\Plugin\CyberpunkTCG\Deck\Analysis\Drawing\CyberpunkInteractionMatrix;
+use App\Plugin\CyberpunkTCG\Deck\Analysis\Drawing\CyberpunkInteractionSankey;
 use App\Plugin\CyberpunkTCG\Deck\Build\Analysis\CyberpunkBuildAnalysis;
+use App\Plugin\CyberpunkTCG\Deck\Build\Interaction\CyberpunkBuildInteractions;
 use App\Plugin\CyberpunkTCG\Deck\CyberpunkDeckSection;
 use App\Repository\UserRepository;
 use App\User\Entity\User;
@@ -17,6 +20,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Twig\Environment;
 
 /**
  * THE SHEET OF A CYBERPUNK DECK AFTER THE DESIGN (cyberpunk E6/5.2, ADR 0629, ADR 0630, ADR 0643) — `/decks/{id}`
@@ -27,6 +31,9 @@ use Symfony\Component\DomCrawler\Crawler;
  * date (both seats, « Analyse again » for an account, disabled without one), outdated (the stored figures under the
  * outdated sentence), unreadable (the refusal in the server's words, no figure, no gesture). Every analysis is
  * computed inside a rolled-back transaction: `make db-test` analyses no list.
+ *
+ * cyberpunk E7/4.1 (ADR 0655): « Interactions » carries, hidden, the matrix drawn and the Sankey's data, for the eight
+ * lists; the unreadable deck carries neither.
  */
 final class DeckCyberpunkSheetTest extends WebTestCase
 {
@@ -93,6 +100,8 @@ final class DeckCyberpunkSheetTest extends WebTestCase
             self::assertCount(1, $crawler->filter(sprintf('[data-annav] a[href="#an-%s"][data-goto]', $family)));
         }
         self::assertCount(1, $crawler->filter('#an-inter'));
+        self::assertCount(1, $crawler->filter('#an-inter [data-cp-view="matrix"][hidden] [data-cp-matrix]'));
+        self::assertCount(1, $crawler->filter('#an-inter script[data-cp-sankey] + [data-cp-view="sankey"][hidden]'));
         self::assertSame('Deck list', $this->navLinks($crawler)[0]);
         self::assertCount(8, $this->navLinks($crawler));
         self::assertCount(1, $crawler->filter('#deck-list'));
@@ -173,9 +182,43 @@ final class DeckCyberpunkSheetTest extends WebTestCase
         self::assertSame('legends', $crawler->filter('[data-cp-refusal]')->attr('data-cp-refusal'));
         self::assertStringContainsString('This deck cannot be analysed', $root->text());
         self::assertCount(0, $crawler->filter('[data-cp-run], .rb-stat__value, [data-cp-family]'));
+        self::assertCount(0, $crawler->filter('[data-cp-view], script[data-cp-sankey]'), 'no graph, no view');
         self::assertSame(['Deck list'], $this->navLinks($crawler));
         self::assertCount(1, $crawler->filter('.rb-deck-aside details.rb-cp-legalsum'), 'the legality stays');
         self::assertSame('unreadable', $crawler->filter('.rb-deck-aside [data-cp-synthesis]')->attr('data-cp-synthesis'));
+    }
+
+    public function test_the_eight_lists_carry_the_matrix_and_the_sankey_hidden_in_interactions(): void
+    {
+        $decks = $this->entityManager()->getRepository(Deck::class)
+            ->findBy(['game' => $this->game, 'imported' => true]);
+        self::assertCount(8, $decks);
+        $interactions = static::getContainer()->get(CyberpunkBuildInteractions::class);
+        $twig = static::getContainer()->get(Environment::class);
+        \assert($interactions instanceof CyberpunkBuildInteractions && $twig instanceof Environment);
+        foreach ($decks as $deck) {
+            $name = (string) $deck->getName();
+            $crawler = $this->sheet((int) $deck->getId());
+            $html = (string) $this->client->getResponse()->getContent();
+            $served = $interactions->of($deck);
+            $matrix = $twig->render('deck/cyberpunk_tcg/analysis/_matrix.html.twig', [
+                'matrix' => (new CyberpunkInteractionMatrix())->matrix($served),
+            ]);
+            $family = $crawler->filter('#an-inter[data-cp-family="inter"]');
+            $matrixPlace = '#an-inter-matrix[data-cp-view="matrix"][hidden] [data-cp-matrix]';
+            self::assertCount(1, $family->filter($matrixPlace), $name);
+            self::assertCount(1, $family->filter('#an-inter-sankey[data-cp-view="sankey"][hidden]'), $name);
+            self::assertStringContainsString($matrix, $html, $name . ': the matrix as its template draws it');
+            $script = $family->filter('script[type="application/json"][data-cp-sankey]');
+            self::assertCount(1, $script, $name);
+            self::assertSame(
+                (new CyberpunkInteractionSankey())->sankey($served),
+                json_decode($script->text(), true, flags: \JSON_THROW_ON_ERROR),
+                $name,
+            );
+            $opened = '#<script type="application/json" data-cp-sankey>[^<]*<(?!/script>)#';
+            self::assertDoesNotMatchRegularExpression($opened, $html, $name . ': nothing but the JSON in the script');
+        }
     }
 
     /** @return list<string> */
