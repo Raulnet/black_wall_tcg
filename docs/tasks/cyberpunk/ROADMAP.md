@@ -1,0 +1,163 @@
+# Cyberpunk TCG — feuille de route
+
+**Chantier :** `cyberpunk` · **Statut :** écrite le 2026-12-08, E0 → E6 fermées, E7 à une task de sa fermeture, E8 → E10 décrites et non cadrées
+([ADR 0661](../../adr/0661-cyberpunk-et-one-piece-recoivent-une-ia-cyberpunk-commence-par-son-moteur-et-le-demarrage-d-une-partie.md)) ·
+**Source :** demande Raulnet du 2026-12-08 (« *il va donc falloir prévoir une IA aussi pour cyberpunk et OnePiece* »,
+« *en premier il faut le moteur et démarer une partie* »), [`.agent/plugin.md`](../../../.agent/plugin.md)
+
+Ce fichier est la **feuille de route de Cyberpunk TCG**, distincte de `.agent/roadmap.md` (Riftbound et son IA) et de
+celle de [One Piece](../one-piece/ROADMAP.md). Jusqu'ici le chantier n'en avait pas : ses huit étapes se sont ouvertes
+une à une, sur demande. Elle suit [`.claude/DECOUPAGE.md`](../../../.claude/DECOUPAGE.md) — chaque étape est cadrée en
+tasks avec Raulnet **au moment de la démarrer**, jamais avant.
+
+<a id="principe"></a>
+## Le principe : une échelle, et chaque barreau est un état livrable
+
+| Étape | Nom | Ce que le plugin sait faire à la sortie | État |
+|---|---|---|---|
+| **E0** | [Règlement](E0-reglement/README.md) | citer une règle par numéro, en base et par `/rules`, et lire la FAQ officielle par carte | fermée (7/7) |
+| **E1** | [Corpus](E1-corpus/README.md) | lister, filtrer et afficher ses cartes, une ligne par impression | fermée (6/6) |
+| **E2** | [Compilateur](E2-compilateur/README.md) | compiler le texte anglais de chaque carte en CardAst, sa couverture suivie par Set | fermée (17/17) |
+| **E3** | [Plateau](E3-plateau/README.md) — la liste des gestes | donner au designer les gestes du plateau à animer ; **aucun plateau n'est monté** | fermée (1/1) |
+| **E4** | [Construction de deck](E4-construction-de-deck/README.md) | construire ou importer un deck et le dire légal | fermée (18/18) |
+| **E5** | [Analyse de deck](E5-analyse-de-deck/README.md) | mesurer un deck et le situer dans la ligne de base du corpus | fermée (28/28) |
+| **E6** | [Design de l'analyse](E6-design-de-l-analyse/README.md) | montrer l'analyse sur la fiche du deck et dans le tiroir du constructeur | fermée (12/12) |
+| **E7** | [Vues des interactions](E7-vues-des-interactions/README.md) | lire les interactions d'un deck en liste, en matrice et en Sankey | 7/8, reste la 5.3 |
+| **E8** | **Moteur** | **démarrer une partie**, puis la jouer CPU contre CPU jusqu'à la victoire | **la prochaine à cadrer** |
+| **E9** | Plateau | jouer une partie humain contre CPU dans le navigateur | non cadrée |
+| **E10** | IA | décider par la chaîne à quatre étages, avec les lectures, portes et plans du jeu | non cadrée |
+
+**L'ordre est celui de Raulnet** (2026-12-08) : le moteur d'abord, et dans le moteur, le démarrage d'une partie
+d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une partie que le moteur doit savoir jouer.
+
+<a id="etapes"></a>
+## Les étapes à venir
+
+### E8 — Moteur (la prochaine à cadrer)
+
+- **Objectif** : une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se
+  joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné.
+- **Critère de sortie** : `cyberpunk:game:init` et `cyberpunk:game:measure` existent ; la mesure CPU contre CPU est
+  reproductible par graine, jets de dés compris ; `MechanicsBacklogInterface` publie ce que le moteur ne sait pas
+  faire, par Set ; le comportement par défaut du plugin est un aveu nommé (une politique simple), jamais un seuil
+  choisi.
+- **Trois paliers, chacun un état utile seul** :
+
+  | Palier | Ce qu'il livre | Chapitres du règlement |
+  |---|---|---|
+  | **A — démarrer une partie** | le vocabulaire et le contrat d'état ; la mise en place jouée sur deux des huit listes de `Resources/Decks/` : qui commence, les decks mélangés, les trois Legends face cachée, les six dés au Fixer, la main de départ et son mulligan ; `cyberpunk:game:init` rend cet état | `05`, `06`, `07` |
+  | **B — jouer sans effet de carte** | le tour et ses deux phases, les actions de la phase principale, l'attaque et ses étapes, la victoire et la défaite, le traitement des règles ; une partie entière se termine | `01`, `08`, `09` |
+  | **C — les effets** | l'exécuteur d'effets nourri par le CardAst, les effets déclenchés, activés, persistants et de remplacement, les mots-clefs ; le backlog des mécaniques publié | `10`, `11` |
+
+- **Précédents à relire** : les tasks 01 → 09 de Riftbound et l'étape
+  [E5 de One Piece](../one-piece/E5-moteur/README.md), pour leur **ordre** (vocabulaire et état, mise en place, tour,
+  ressource, combat, effets, traitement des règles, décisions, projection). Aucune de leurs classes n'est reprise
+  ([ADR 0064](../../adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md)).
+- **Ce que le palier A ne demande pas** : ni compilateur (une carte y est un identifiant dans une zone), ni combat, ni
+  politique au-delà de deux décisions de mise en place — choisir de commencer ou non, et garder ou non sa main.
+- **Hors périmètre** : le match en plusieurs manches et le side deck ; tout format à plus de deux joueurs ; l'écran
+  (E9).
+
+### E9 — Plateau (non cadrée)
+
+- **Objectif** : un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core.
+- **Critère de sortie** : une `VALIDATION.md` du chantier cochée par Raulnet ; `make js-e2e-full` vert.
+- **Le design existe** : le plateau (thème Night City), ses zones, la liste des gestes et leurs animations sont
+  déposés — voir [§ Le design](#design). L'étape n'attend que le moteur.
+- **Contrainte héritée** : le JS rend et envoie, il ne décide rien ; l'état vient du contrat d'attente et d'actions
+  légales que le moteur sert, et une animation illustre un pas que le moteur a validé.
+
+### E10 — IA (non cadrée)
+
+- **Objectif** : un siège CPU de Cyberpunk TCG décide par la chaîne à quatre étages
+  ([ADR 0163](../../adr/0163-la-decision-du-cpu-est-une-chaine-a-quatre-etages-pas-un-arbre.md)), le plugin ne
+  fournissant que ses lectures, ses portes et ses plans.
+- **Critère de sortie** : `PlayGameInterface` et `AnalyseGameInterface` implémentées ; un profil d'IA importé avec sa
+  provenance ; la chaîne bat ou égale la politique d'aveu sur une paire de decks, écart publié.
+- **Ce qu'elle attend** : le moteur (E8), et que la chaîne de décision soit servie par le Core — elle vit aujourd'hui
+  dans le plugin Riftbound, et ce moment n'est pas tranché (ADR 0661).
+
+<a id="design"></a>
+## Le design : le plateau Night City et ses animations, déposés avant le moteur
+
+Raulnet a fait préparer le plateau de Cyberpunk TCG (2026-12-02 → 2026-12-05, déposé dans `.local/design/cyberpunk/`,
+hors dépôt comme Neon Rift et Ink Panel). **Rien n'en est câblé** : il a été écrit sans moteur, depuis le règlement et
+le texte des cartes.
+
+| Fichier | Ce qu'il porte |
+|---|---|
+| `cp-board-kit.html`, `theme-cp-night.css` | l'épreuve du plateau, thème **Night City**, et sa feuille |
+| `cp-board-kit-2077.html`, `theme-cp-2077.css` | la même épreuve dans un second thème, *Neo-militarism 2077* |
+| `cp-board-zones.md` | les neuf zones d'un joueur, leur visibilité, les états d'une carte, des Legends, des dés, la mise en place |
+| `cp-board-actions-animations.md` | la liste des gestes à animer, chacun avec sa règle ou sa carte, sa priorité et sa visibilité ; les effets composés carte par carte |
+| `getdesign-cyberpunk-animations.md` | le guide d'animation : vingt-cinq primitives, les séquences de la boucle de base, l'interruption, le câblage |
+| `cp-anim-kit.html`, `cp-anim.css`, `cp-anim.js`, `cp-play.js` | l'épreuve des animations, la couche, un pilote de **référence** et le menu d'actions avec le glisser-déposer |
+
+La liste des gestes est aussi dans le dépôt, livrée par [E3](E3-plateau/README.md)
+([ADR 0517](../../adr/0517-la-liste-des-actions-du-plateau-cyberpunk-a-animer-s-ecrit-pour-le-designer.md)). Le reste
+entre dans le dépôt avec le plateau, à l'étape E9.
+
+Ce que ce design demande aux étapes d'avant le plateau, à reprendre à leur cadrage :
+
+- **E8, palier A** — `cp-board-zones.md` est la liste des zones et des états que l'état d'une partie doit porter : la
+  visibilité de chaque zone, l'**ordre de gauche à droite** des Legends, une Legend face cachée que son joueur
+  connaît, l'empilement des dés au Fixer, le dé dans la couleur de son propriétaire même volé.
+- **E8, paliers B et C** — le guide pose que le moteur valide un pas et que le front le rejoue : le moteur doit donc
+  servir **la suite des pas** d'une action et l'offre d'actions **par carte**, que le menu d'actions lit. La section
+  des demandes faites au joueur est la cible de design des attentes ; leurs noms se tranchent dans le plugin.
+- **E9** — les hypothèses que le guide laisse ouvertes (glisser-déposer au-delà de la main, file d'effets à deux
+  joueurs, sélecteur de valeur d'un dé) et le choix entre les deux thèmes se tranchent au cadrage du plateau.
+
+<a id="ce-que-le-jeu-demande"></a>
+## Ce que ce jeu demande à un moteur
+
+Chaque point cite la règle qui le fonde, dans `src/Plugin/CyberpunkTCG/document/RULE_Cyberpunk_TCG_EN_2026.md`
+(révision « NOV 17, 2026 ») ; ce qui n'est pas cité ici se lit au cadrage de E8, pas avant.
+
+- **Deux joueurs, et la partie se vérifie elle-même** : une partie a deux joueurs (`1.4`), le jeu contrôle son état en
+  continu (`1.8`) et une règle peut interrompre une action ou un effet en cours (`1.9`).
+- **On gagne par les dés** : sept Gigs ou plus dans sa zone au **début** de son tour (`1.10`), vérifiés avant la
+  première étape de la phase de départ (`1.10.1`) ; en prolongation, à tout moment (`1.11`). On perd en devant piocher
+  dans un deck vide (`1.14`). Deux victoires ou deux défaites simultanées font une égalité (`1.13.1`, `1.17.1`).
+- **Les dés sont des pièces de jeu, avec une valeur** : un Gig est un dé (`6.1`) dont la valeur est sa face du dessus
+  (`6.3`) ; elle se règle ou se fixe (`6.4`, `6.5`). Un jet est un tirage (`6.2`) : c'est un hasard **en cours de
+  partie**, que l'état doit pouvoir rejouer.
+- **Un deck à deux parts** : trois Legends et un deck principal de 40 à 50 cartes (`7.3`), ce que la légalité de E4
+  vérifie déjà.
+- **La mise en place est une suite ordonnée** (`7.4`, de `7.5` à `7.9`) : un joueur tiré au sort **choisit** de
+  commencer ou non (`7.5.2`) ; les trois Legends sont mélangées et posées face cachée (`7.7.1`, `7.7.3`) ; celui qui
+  commence engage ses deux Legends de gauche, qui ne se redressent pas au premier tour (`7.7.4`) ; les six dés vont au
+  Fixer dans l'ordre d4 → d20 (`7.8.1`) ; chacun pioche six cartes (`7.9.1`) et dispose d'un mulligan, celui qui
+  commence se déclarant le premier (`7.9.2`).
+- **Un tour a deux phases** (`8.1`) : la phase de départ, dont les actions sont imposées dans l'ordre (`8.6`), puis la
+  phase principale, dont les actions se prennent dans l'ordre que le joueur veut (`8.10`) jusqu'à ce qu'il passe
+  (`8.9`). Le chapitre `09` découpe l'attaque en étapes (déclaration, réaction, combat, vol).
+
+<a id="arbitrages"></a>
+## ⚖️ du chantier — à trancher au cadrage de E8
+
+Chacun porte une recommandation de Fable ; aucun n'est tranché.
+
+**CP-1 — Un moteur en mémoire d'abord, ou une partie en base dès le palier A.** One Piece a commencé par un Draft en
+mémoire ([ADR 0250](../../adr/0250-e5-one-piece-s-ouvre-en-draft-un-moteur-en-memoire-sur-les-quatre-decks-en-place.md)) ;
+Riftbound enregistre la mise en place comme l'état 0 d'une `GameSession`. *Recommandation* : l'état 0 d'une
+`GameSession` dès le palier A, parce que « démarrer une partie » est le premier livrable demandé et qu'une partie
+démarrée qui ne s'enregistre pas ne se reprend pas.
+
+**CP-2 — Le hasard des dés.** *Recommandation* : chaque jet se tire de la graine de la partie, comme le mélange, pour
+que la même graine rende la même partie à l'octet.
+
+**CP-3 — Qui commence.** La règle `7.5.2` en fait un choix du joueur désigné. *Recommandation* : une décision de
+siège enregistrée, dont la politique par défaut est un aveu nommé (« commence toujours »), jamais une valeur choisie.
+
+**CP-4 — Le mulligan.** *Recommandation* : une décision de siège comme celle de Riftbound, politique par défaut
+« garde sa main » ; ce qu'une politique de mulligan vaut se mesure, il ne se décide pas ici.
+
+**CP-5 — Le périmètre de jeu.** *Recommandation* : deux joueurs, une manche, format `standard`, sans side deck — le
+périmètre des moteurs de Riftbound et de One Piece.
+
+## Hors périmètre du chantier, nommé
+
+- Toute modification de Riftbound ou de One Piece : un besoin qui y mène est une fuite du Core et se traite comme telle.
+- Le scripting Lua (`.agent/lua.md`) : la couche n'existe pour aucun jeu.
+- Le jeu en ligne, le classement, les collections et les prix.
