@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**598 ADR.**
+**601 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -604,3 +604,6 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0659](0659-le-releve-du-design-de-l-analyse-one-piece-part-sans-attendre.md) | 2026-12-08 | acceptée | Le relevé du design de l'analyse One Piece part sans attendre |
 | [0660](0660-one-piece-reprend-le-design-de-l-analyse-cyberpunk-avec-ses-propres-kpi.md) | 2026-12-08 | acceptée | One Piece reprend le design de l'analyse Cyberpunk, avec ses propres KPI |
 | [0661](0661-cyberpunk-et-one-piece-recoivent-une-ia-cyberpunk-commence-par-son-moteur-et-le-demarrage-d-une-partie.md) | 2026-12-08 | acceptée | Cyberpunk et One Piece reçoivent une IA ; Cyberpunk commence par son moteur et le démarrage d'une partie |
+| [0662](0662-le-moteur-cyberpunk-est-pur-et-sa-partie-est-en-base-des-le-palier-a.md) | 2026-12-08 | acceptée | Le moteur Cyberpunk est pur, et sa partie est en base dès le palier A |
+| [0663](0663-qui-commence-et-le-mulligan-cyberpunk-sont-deux-decisions-de-siege.md) | 2026-12-08 | acceptée | Qui commence et le mulligan, à Cyberpunk, sont deux décisions de siège |
+| [0664](0664-le-moteur-cyberpunk-joue-une-manche-a-deux-joueurs-sans-side-deck.md) | 2026-12-08 | acceptée | Le moteur Cyberpunk joue une manche à deux joueurs, sans side deck |

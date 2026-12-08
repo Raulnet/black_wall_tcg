@@ -1,6 +1,6 @@
 # Cyberpunk TCG — feuille de route
 
-**Chantier :** `cyberpunk` · **Statut :** écrite le 2026-12-08, E0 → E6 fermées, E7 à une task de sa fermeture, E8 → E10 décrites et non cadrées
+**Chantier :** `cyberpunk` · **Statut :** écrite le 2026-12-08, E0 → E6 fermées, E7 à une task de sa fermeture, E8 cadrée pour son palier A, E9 et E10 décrites et non cadrées
 ([ADR 0661](../../adr/0661-cyberpunk-et-one-piece-recoivent-une-ia-cyberpunk-commence-par-son-moteur-et-le-demarrage-d-une-partie.md)) ·
 **Source :** demande Raulnet du 2026-12-08 (« *il va donc falloir prévoir une IA aussi pour cyberpunk et OnePiece* »,
 « *en premier il faut le moteur et démarer une partie* »), [`.agent/plugin.md`](../../../.agent/plugin.md)
@@ -23,7 +23,7 @@ tasks avec Raulnet **au moment de la démarrer**, jamais avant.
 | **E5** | [Analyse de deck](E5-analyse-de-deck/README.md) | mesurer un deck et le situer dans la ligne de base du corpus | fermée (28/28) |
 | **E6** | [Design de l'analyse](E6-design-de-l-analyse/README.md) | montrer l'analyse sur la fiche du deck et dans le tiroir du constructeur | fermée (12/12) |
 | **E7** | [Vues des interactions](E7-vues-des-interactions/README.md) | lire les interactions d'un deck en liste, en matrice et en Sankey | 7/8, reste la 5.3 |
-| **E8** | **Moteur** | **démarrer une partie**, puis la jouer CPU contre CPU jusqu'à la victoire | **la prochaine à cadrer** |
+| **E8** | [**Moteur**](E8-moteur/README.md) | **démarrer une partie**, puis la jouer CPU contre CPU jusqu'à la victoire | **palier A cadré le 2026-12-08** (douze fiches — ADR 0662, 0663, 0664) |
 | **E9** | Plateau | jouer une partie humain contre CPU dans le navigateur | non cadrée |
 | **E10** | IA | décider par la chaîne à quatre étages, avec les lectures, portes et plans du jeu | non cadrée |
 
@@ -33,7 +33,7 @@ d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une 
 <a id="etapes"></a>
 ## Les étapes à venir
 
-### E8 — Moteur (la prochaine à cadrer)
+### E8 — Moteur (palier A cadré)
 
 - **Objectif** : une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se
   joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné.
@@ -134,9 +134,12 @@ Chaque point cite la règle qui le fonde, dans `src/Plugin/CyberpunkTCG/document
   (`8.9`). Le chapitre `09` découpe l'attaque en étapes (déclaration, réaction, combat, vol).
 
 <a id="arbitrages"></a>
-## ⚖️ du chantier — à trancher au cadrage de E8
+## ⚖️ du chantier — posés pour le cadrage de E8
 
-Chacun porte une recommandation de Fable ; aucun n'est tranché.
+Chacun porte une recommandation de Fable. **Tranchés par Raulnet le 2026-12-08, sur la recommandation** : `CP-1`
+([ADR 0662](../../adr/0662-le-moteur-cyberpunk-est-pur-et-sa-partie-est-en-base-des-le-palier-a.md)), `CP-3` et `CP-4`
+([ADR 0663](../../adr/0663-qui-commence-et-le-mulligan-cyberpunk-sont-deux-decisions-de-siege.md)), `CP-5`
+([ADR 0664](../../adr/0664-le-moteur-cyberpunk-joue-une-manche-a-deux-joueurs-sans-side-deck.md)). `CP-2` reste ouvert jusqu'au palier B.
 
 **CP-1 — Un moteur en mémoire d'abord, ou une partie en base dès le palier A.** One Piece a commencé par un Draft en
 mémoire ([ADR 0250](../../adr/0250-e5-one-piece-s-ouvre-en-draft-un-moteur-en-memoire-sur-les-quatre-decks-en-place.md)) ;
