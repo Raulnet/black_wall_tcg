@@ -1,14 +1,13 @@
 {#
     The seventh family, « Interactions » (ADR 0638) — its place is cyberpunk E6/3.2, its content cyberpunk E6/3.3
     (ADR 0637): the table of what the deck demands and of what it provides, prepared by `CyberpunkSupplyDemandTable`
-    from the interaction graph served for the deck, then the button that opens the graph and the named place where the
-    delivered graph (`public/js/deckbuilder-cyberpunk/interactions*.js`) is drawn. Nothing opens it yet: the button and
-    the module are wired by the screens' tasks. It reads the deck as it is now, not the stored analysis, so it is drawn
-    once, outside the seats.
+    from the interaction graph served for the deck, then the button that opens the matrix (cyberpunk E7/5.1, ADR 0657:
+    it replaced the button of the SVG graph, whose place is no longer drawn). It reads the deck as it is now, not the
+    stored analysis, so it is drawn once, outside the seats.
 
     cyberpunk E7/4.1 (ADR 0655): when the drawing context serves them (`family.matrix`, `family.sankey`), two hidden
-    places follow the graph's, for the windows of E7/5.1 and E7/5.2 — `[data-cp-view="matrix"]` (id `{anchor}-matrix`)
-    holds the matrix drawn by `_matrix.html.twig`; `[data-cp-view="sankey"]` (id `{anchor}-sankey`) is empty, and the
+    places follow the family's grid, for the window of E7/5.1 and E7/5.2 (`analysisviews.js`) —
+    `[data-cp-view="matrix"]` (id `{anchor}-matrix`) holds the matrix drawn by `_matrix.html.twig`; `[data-cp-view="sankey"]` (id `{anchor}-sankey`) is empty, and the
     nodes and links of the Sankey are in `<script type="application/json" data-cp-sankey>`, read without a request.
     The JSON is encoded with `JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT`: no `<` nor `>` is written
     raw, so no served name can close the script.
@@ -42,13 +41,12 @@
                 {%- for note in table.notes %}
                     <p class="rb-cp-block__note">{{ note }}</p>
                 {%- endfor %}
-                <div><button type="button" class="btn btn-secondary btn-sm" data-cp-graph-open aria-controls="{{ anchor }}-graph" aria-expanded="false">{{ family.graph }}</button></div>
+                {{ m.open(family, anchor) }}
             </article>
-        {%- else %}
-            <div><button type="button" class="btn btn-secondary btn-sm" data-cp-graph-open aria-controls="{{ anchor }}-graph" aria-expanded="false">{{ family.graph }}</button></div>
+        {%- elseif family.matrix|default(null) is not null %}
+            {{ m.open(family, anchor) }}
         {%- endif %}
     </div>
-    <div id="{{ anchor }}-graph" data-cp-graph hidden></div>
     {%- if family.matrix|default(null) is not null %}
         <div id="{{ anchor }}-matrix" data-cp-view="matrix" hidden>
             {{ include('deck/cyberpunk_tcg/analysis/_matrix.html.twig', {matrix: family.matrix}, with_context = false) }}
@@ -83,6 +81,17 @@
             {%- if rule.path %}<a href="{{ rule.path }}" title="{{ rule.label }}">rule {{ rule.rule }}</a>{% else %}rule {{ rule.rule }}{% endif -%}
         {%- endfor -%}
     </span>
+{% endmacro %}
+
+{#
+    cyberpunk E7/5.1 (ADR 0648, ADR 0657): the button of the matrix, in place of the graph's — drawn only when the
+    matrix is, its `aria-controls` the matrix's place, its `data-cp-view-title` the matrix's served title (the window's
+    title, `analysisviews.js`). The Sankey's button arrives with the Sankey (E7/5.2).
+#}
+{% macro open(family, anchor) %}
+    {%- if family.matrix|default(null) is not null -%}
+        <div><button type="button" class="btn btn-secondary btn-sm" data-cp-view-open="matrix" aria-controls="{{ anchor }}-matrix" aria-expanded="false" data-cp-view-title="{{ family.matrix.title }}">Open the matrix</button></div>
+    {%- endif -%}
 {% endmacro %}
 
 {% macro card(card) %}

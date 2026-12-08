@@ -10,8 +10,8 @@
  * - **« Analyse again »** (`analysisrun.js`): the `POST` with the revision the page was drawn at; on success, and on a
  *   `409` (the deck moved since), the PAGE IS RELOADED — the sheet shows the new drawing as the server draws it; a
  *   `422` and a `401` are said in the server's words under the button. Without an account the button is disabled;
- * - **the graph** (`analysisgraph.js`): « Open the interaction graph » opens it in large over the page, reading
- *   `GET …/interactions`; the card preview's Escape comes first (`preview.js`);
+ * - **the views** (`analysisviews.js`, cyberpunk E7/5.1): the matrix's button opens it in large over the page, as
+ *   the server drew it — nothing is read; the card preview's Escape comes first (`preview.js`);
  * - **`data-goto`** (`analysisgoto.js`): a link of the bar or a line of « What stands out » scrolls to its part in
  *   the seat shown (`legal` unfolds the legality); Ctrl+click keeps the anchor;
  * - **the bar follows the scroll**, and **a card lights up** (`is-cited`) in the list and in the blocks when one of
@@ -21,9 +21,9 @@
  */
 
 import { installGoto } from './analysisgoto.js';
-import { installGraph } from './analysisgraph.js';
 import { installRun } from './analysisrun.js';
 import { installSeatSwitch, showSeat } from './analysisseat.js';
+import { installViews } from './analysisviews.js';
 import { createApi } from './api.js';
 import { installPreviewEscape } from './preview.js';
 import { activeIndex, citedId, citedSelector, targetSelector } from './sheetnav.js';
@@ -98,7 +98,7 @@ export function installSheet(doc = document) {
 
         return selector ? doc.querySelector(selector) : null;
     };
-    const graph = installGraph(sheet, { load: () => api.interactions() });
+    const views = installViews(sheet);
     installGoto(scope, (part) => {
         const target = find(part);
         if (!target) {
@@ -127,7 +127,7 @@ export function installSheet(doc = document) {
         });
     }
 
-    return { graph };
+    return { views };
 }
 
 installSheet();

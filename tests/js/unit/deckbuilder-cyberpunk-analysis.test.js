@@ -6,7 +6,8 @@
  * What is held is « the JS renders and sends, it computes nothing »: the drawing is read as served HTML and a refusal
  * stays the project's envelope; the state line recopies the served state and causes; a refused, stale or
  * unauthenticated run says the server's answer; a tab only picks a served panel; the seat shown is one the drawing
- * publishes; « Analyse » posts the revision the screen holds and reads again; `data-goto` hands the served value over.
+ * publishes; « Analyse » posts the revision the screen holds and reads again; `data-goto` hands the served value over;
+ * a view's button opens only the place of its own view, titled by what the server wrote (cyberpunk E7/5.1).
  * The placement is held by `tests/js/e2e/deck-build-cyberpunk-analysis.spec.js`.
  */
 
@@ -18,6 +19,7 @@ import { installRun } from '../../../public/js/deckbuilder-cyberpunk/analysisrun
 import { seatToShow, seatsOf } from '../../../public/js/deckbuilder-cyberpunk/analysisseat.js';
 import { tabPlan } from '../../../public/js/deckbuilder-cyberpunk/analysistabs.js';
 import { failureView, stateView } from '../../../public/js/deckbuilder-cyberpunk/analysisview.js';
+import { viewOf, viewTitle } from '../../../public/js/deckbuilder-cyberpunk/analysisviews.js';
 import { ApiError, createApi } from '../../../public/js/deckbuilder-cyberpunk/api.js';
 
 /** A stand-in for a DOM node: its listeners, its text, its `disabled`. */
@@ -153,4 +155,16 @@ test('data-goto hands the served value over; a Ctrl+click keeps the link\'s anch
     scope.fire('click', { ...event({}), target: { closest: () => null } });
     assert.deepEqual(seen, ['inter']);
     assert.equal(prevented, 1);
+});
+
+test('a view\'s button opens only the place of its view, titled by the server (cyberpunk E7/5.1)', () => {
+    const matrix = { dataset: { cpView: 'matrix' } };
+    const sankey = { dataset: { cpView: 'sankey' } };
+    const opener = { dataset: { cpViewOpen: 'matrix', cpViewTitle: 'Cards × keys' }, textContent: ' Open the matrix ' };
+    assert.equal(viewOf(opener, matrix), 'matrix');
+    assert.equal(viewOf(opener, sankey), null, 'a button never opens another view\'s place');
+    assert.equal(viewOf(opener, null), null);
+    assert.equal(viewOf({ dataset: {} }, matrix), null);
+    assert.equal(viewTitle(opener), 'Cards × keys');
+    assert.equal(viewTitle({ dataset: {}, textContent: ' Open the matrix ' }), 'Open the matrix');
 });

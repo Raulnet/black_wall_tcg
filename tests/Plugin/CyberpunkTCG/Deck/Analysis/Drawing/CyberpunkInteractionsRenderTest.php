@@ -8,6 +8,7 @@ use App\Core\Deck\Entity\Deck;
 use App\Core\Game\Entity\Game;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
 use App\Plugin\CyberpunkTCG\Deck\Analysis\Drawing\CyberpunkAnalysisDrawing;
+use App\Plugin\CyberpunkTCG\Deck\Analysis\Drawing\CyberpunkInteractionMatrix;
 use App\Plugin\CyberpunkTCG\Deck\Build\Analysis\CyberpunkBuildAnalysis;
 use App\Plugin\CyberpunkTCG\Deck\Build\Interaction\CyberpunkBuildInteractions;
 use Doctrine\DBAL\Connection;
@@ -22,8 +23,9 @@ use Twig\Environment;
  * `CyberpunkAnalysisDrawing::draw()` and written by `_analysis.html.twig`.
  *
  * What it holds: one row per served key in the served order, the served copies and no other number, a key without a
- * provider marked, the mention, the button and the named place of the graph, only classes the layer, the theme or
- * Bootstrap define, no `style=""` but a width, no word that judges.
+ * provider marked, the mention, the button of the matrix (cyberpunk E7/5.1, ADR 0657: the matrix served beside the
+ * drawing, as the drawing context does) and no more of the graph, only classes the layer, the theme or Bootstrap
+ * define, no `style=""` but a width, no word that judges.
  */
 final class CyberpunkInteractionsRenderTest extends KernelTestCase
 {
@@ -98,14 +100,19 @@ final class CyberpunkInteractionsRenderTest extends KernelTestCase
         }
     }
 
-    public function test_the_mention_the_button_and_the_place_of_the_graph_are_drawn_once(): void
+    public function test_the_mention_and_the_button_of_the_matrix_are_drawn_once_the_graph_s_no_more(): void
     {
         foreach ($this->renders() as $name => [, $html]) {
             self::assertSame(1, substr_count($html, 'data-cp-family="inter"'), $name);
             self::assertSame(1, substr_count($html, 'Reads the deck as it is now, not the stored analysis.'), $name);
-            self::assertSame(1, substr_count($html, '>Open the interaction graph</button>'), $name);
-            self::assertSame(1, substr_count($html, 'data-cp-graph-open aria-controls="an-inter-graph"'), $name);
-            self::assertSame(1, substr_count($html, '<div id="an-inter-graph" data-cp-graph hidden></div>'), $name);
+            self::assertSame(1, substr_count($html, '>Open the matrix</button>'), $name);
+            $button = 'data-cp-view-open="matrix" aria-controls="an-inter-matrix"';
+            self::assertSame(1, substr_count($html, $button), $name);
+            self::assertSame(1, substr_count($html, 'data-cp-view-title="Cards × keys"'), $name);
+            self::assertSame(1, substr_count($html, '<div id="an-inter-matrix" data-cp-view="matrix" hidden>'), $name);
+            self::assertStringNotContainsString('data-cp-view-open="sankey"', $html, $name);
+            self::assertStringNotContainsString('data-cp-graph', $html, $name);
+            self::assertStringNotContainsString('Open the interaction graph', $html, $name);
             self::assertSame(2 * 21 + 1, substr_count($html, '<article class="rb-cp-block'), $name);
         }
     }
@@ -140,7 +147,7 @@ final class CyberpunkInteractionsRenderTest extends KernelTestCase
         }
     }
 
-    public function test_without_the_graph_the_family_keeps_its_place_and_draws_no_table(): void
+    public function test_without_the_graph_the_family_keeps_its_place_and_draws_neither_table_nor_button(): void
     {
         $deck = $this->entityManager()->getRepository(Deck::class)->findOneBy(['game' => $this->game]);
         self::assertInstanceOf(Deck::class, $deck);
@@ -152,7 +159,8 @@ final class CyberpunkInteractionsRenderTest extends KernelTestCase
         self::assertNull($drawn['interactions']['table']);
         $html = $this->twig()->render('deck/cyberpunk_tcg/analysis/_analysis.html.twig', ['drawing' => $drawn]);
         self::assertStringNotContainsString('rb-cp-supply', $html);
-        self::assertSame(1, substr_count($html, '>Open the interaction graph</button>'));
+        self::assertStringNotContainsString('data-cp-view-open', $html, 'without the matrix, no button opens it');
+        self::assertStringNotContainsString('data-cp-graph', $html);
     }
 
     /**
@@ -168,8 +176,10 @@ final class CyberpunkInteractionsRenderTest extends KernelTestCase
         $renders = [];
         foreach ($this->entityManager()->getRepository(Deck::class)->findBy(['game' => $this->game]) as $deck) {
             $served = $interactions->of($deck);
+            $drawn = $drawing->draw($analysis->run($deck), $served);
+            $drawn['interactions']['matrix'] = (new CyberpunkInteractionMatrix())->matrix($served);
             $html = $this->twig()->render('deck/cyberpunk_tcg/analysis/_analysis.html.twig', [
-                'drawing' => $drawing->draw($analysis->run($deck), $served),
+                'drawing' => $drawn,
                 'rules_game' => $this->game->getId(),
             ]);
             $renders[(string) $deck->getName()] = [$served, $html];
@@ -183,8 +193,10 @@ final class CyberpunkInteractionsRenderTest extends KernelTestCase
     {
         $start = strpos($html, '<section class="rb-cp-anfam" id="an-inter"');
         self::assertIsInt($start);
+        // The table alone: the matrix, served beside it since cyberpunk E7/4.1, has its own test.
+        $end = strpos($html, '<div id="an-inter-matrix"', $start);
 
-        return substr($html, $start);
+        return substr($html, $start, false === $end ? null : $end - $start);
     }
 
     private function twig(): Environment

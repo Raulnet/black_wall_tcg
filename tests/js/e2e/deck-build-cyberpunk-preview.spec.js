@@ -3,14 +3,16 @@
  *
  * The parcours of the task: the reference list `gig control` pasted in a new deck; a plain click on a card opens the
  * platform's preview modal (`card-modal.js`, filled from `app_card_preview`) from each place a card is drawn — a
- * catalogue tile, a deck line's name, a card node of the interaction graph, a card of its list, a card linked in the
+ * catalogue tile, a deck line's name, a card of the interaction matrix (cyberpunk E7/5.1), a card linked in the
  * analysis drawer, its interaction table included (drawn by the server since cyberpunk E6/5.1) —, its title the card's
  * name and its footer the card's page. What already did something else keeps
- * doing it: « + Main » on a tile and the `+` of a line add a copy without opening anything; a rule of the graph still
- * leads to its page. In the graph (opened in large by its button since E6/5.1), Escape closes the preview first, the
- * isolated neighbourhood next, then the graph, and the drawer stays open. A Ctrl+click on a card still opens its page in a new tab.
+ * doing it: « + Main » on a tile and the `+` of a line add a copy without opening anything; a rule of the matrix still
+ * leads to its page. In the matrix (opened in large by its button since cyberpunk E7/5.1, in place of the graph),
+ * Escape closes the preview first, then the window, and the drawer stays open. A Ctrl+click on a card still opens its
+ * page in a new tab.
  *
- * Captures go to `docs/tasks/cyberpunk/E5-analyse-de-deck/5.7-captures/`.
+ * Captures go to `docs/tasks/cyberpunk/E5-analyse-de-deck/5.7-captures/`, the one from the matrix to
+ * `docs/tasks/cyberpunk/E7-vues-des-interactions/5.1-captures/`.
  */
 
 import { readFileSync } from 'node:fs';
@@ -22,6 +24,7 @@ const REFERENCE = readFileSync(
     'utf8',
 );
 const CAPTURES = '../../docs/tasks/cyberpunk/E5-analyse-de-deck/5.7-captures';
+const MATRIX = '../../docs/tasks/cyberpunk/E7-vues-des-interactions/5.1-captures';
 const HIDE_TOOLBAR = '.sf-toolbar, .sf-minitoolbar { display: none !important; }';
 const BUILDER = '#cp-deckbuilder';
 const DRAWER = '#cp-analysis';
@@ -84,13 +87,12 @@ async function closePreview(page) {
     await expect(page.locator(MODAL)).toBeHidden();
 }
 
-test('the builder\'s card preview: catalogue, deck line, graph node, graph list, analysis; the other gestures kept',
+test('the builder\'s card preview: catalogue, deck line, matrix, analysis; the other gestures kept',
     async ({ page, context }) => {
         test.setTimeout(180_000);
         await page.setViewportSize({ width: 1280, height: 900 });
         await createReferenceDeck(page);
 
-        // The interaction graph: a card node opens the preview over the drawer; a rule stays a link to its page.
         await page.locator('[data-analysis-open]').click();
         const drawer = page.locator(DRAWER);
         await expect(drawer).toBeVisible();
@@ -98,37 +100,17 @@ test('the builder\'s card preview: catalogue, deck line, graph node, graph list,
         // A card of the server's table (E6/3.3): the preview.
         await preview(page, drawer.locator('[data-cp-supply] a[data-card-preview]').first());
         await closePreview(page);
-        const answer = page.waitForResponse((r) => r.url().endsWith('/interactions') && r.request().method() === 'GET');
-        await drawer.locator('[data-cp-graph-open]').click();
-        expect((await answer).status()).toBe(200);
-        const panel = drawer.locator('[data-cp-graph]');
-        await expect(panel).toHaveAttribute('data-state', 'ready');
-        const graph = panel.locator('[data-interactions-graph] svg');
-        await expect(graph.locator('[data-node-link="rule:8.6.5"]')).not.toHaveAttribute('data-card-preview');
-
-        // Isolated, then the preview: Escape closes the preview first, the isolation next; the drawer stays.
-        await graph.locator('[data-node="key:gig:street_cred"]').click({ button: 'right' });
-        await expect(graph).toHaveAttribute('data-isolated', 'key:gig:street_cred');
-        const node = graph.locator('[data-node-link^="card:"]').first();
-        await preview(page, node);
-        await page.screenshot({ path: `${CAPTURES}/3-depuis-le-graphe.png`, style: HIDE_TOOLBAR });
+        // The matrix (cyberpunk E7/5.1, in place of the graph): a card of a row opens the preview over the window; a
+        // rule stays a link to its page. Escape closes the preview first, then the window; the drawer stays.
+        await drawer.locator('[data-cp-view-open="matrix"]').click();
+        const panel = drawer.locator('[data-cp-view="matrix"]');
+        await expect(panel).toBeVisible();
+        await expect(panel.locator('th[scope="row"] a[href*="/rules/"]').first()).not.toHaveAttribute('data-card-preview');
+        await preview(page, panel.locator('th[scope="row"] a[data-card-preview]').first());
+        await page.screenshot({ path: `${MATRIX}/14-tiroir-apercu-depuis-la-matrice.png`, style: HIDE_TOOLBAR });
         await page.keyboard.press('Escape');
         await expect(page.locator(MODAL)).toBeHidden();
-        await expect(graph).toHaveAttribute('data-isolated', 'key:gig:street_cred');
-        await expect(drawer).toBeVisible();
-        await page.keyboard.press('Escape');
-        await expect(graph).toHaveAttribute('data-isolated', '');
-        await expect(drawer).toBeVisible();
         await expect(panel).toBeVisible();
-
-        // The list without a drawing: a card opens the preview, a rule stays a link.
-        const list = panel.locator('[data-interactions-list]');
-        await list.locator('> summary').click();
-        const street = list.locator('[data-key="key:gig:street_cred"]');
-        await street.locator('summary').click();
-        await expect(street.locator('a[href*="/rules/8.6.5"]')).not.toHaveAttribute('data-card-preview');
-        await preview(page, street.locator('a[data-card-preview]').first());
-        await closePreview(page);
         await expect(drawer).toBeVisible();
         await page.keyboard.press('Escape');
         await expect(panel).toBeHidden();

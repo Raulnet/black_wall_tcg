@@ -11,10 +11,11 @@
  * - **Tabs** (`analysistabs.js`) and **seat** (`analysisseat.js`): show and hide what was served.
  * - **Analyse** (`analysisrun.js`): the rules of E5 unchanged — the revision the builder holds, `409` reloads the deck
  *   and reads again, `422` and `401` said in the server's words — then the drawing is read again.
- * - **The graph** (`analysisgraph.js`): « Open the interaction graph » opens it in large over the drawer.
+ * - **The views** (`analysisviews.js`, cyberpunk E7/5.1): the matrix's button opens it in large over the drawer, as
+ *   drawn in the fragment — nothing more is read.
  * - **`data-goto`** (`analysisgoto.js`): a tab link or a line of « What stands out » shows its tab.
- * - **After a write of the deck** while the drawer is open: the drawing is read again (it becomes `stale`, and the
- *   family « Interactions » follows the deck).
+ * - **After a write of the deck** while the drawer is open: the window is closed and the drawing is read again (it
+ *   becomes `stale`, and the family « Interactions », its matrix included, follows the deck).
  *
  * THE ONE PLACE WHERE THE SERVER'S HTML IS INSERTED AS HTML (`../deckbuilder/dom.js` forbids it elsewhere): the
  * fragment is the drawing itself (ADR 0633), rendered by Twig with its escaping; a `<template>` parses it, so no script
@@ -22,11 +23,11 @@
  */
 
 import { installGoto } from './analysisgoto.js';
-import { installGraph } from './analysisgraph.js';
 import { installRun } from './analysisrun.js';
 import { installSeatSwitch, showSeat } from './analysisseat.js';
 import { showTab } from './analysistabs.js';
 import { stateView } from './analysisview.js';
+import { installViews } from './analysisviews.js';
 
 const now = () => (globalThis.performance ? globalThis.performance.now() : Date.now());
 
@@ -106,7 +107,7 @@ export function installAnalysis(root, { api, reloadState, rulesPattern }) {
         }
     }
 
-    const graph = installGraph(host, { load: () => api.interactions() });
+    const views = installViews(host);
     installGoto(host, (tab) => {
         if (drawing()) {
             screen.tab = showTab(drawing(), tab);
@@ -127,12 +128,12 @@ export function installAnalysis(root, { api, reloadState, rulesPattern }) {
         message(null);
         read();
     });
-    drawer.addEventListener('hide.bs.offcanvas', () => graph.close());
+    drawer.addEventListener('hide.bs.offcanvas', () => views.close());
 
     /** After a write of the deck: an open drawer reads the drawing again. */
     function deckChanged() {
         if (drawer.classList.contains('show')) {
-            graph.close();
+            views.close();
             read();
         }
     }

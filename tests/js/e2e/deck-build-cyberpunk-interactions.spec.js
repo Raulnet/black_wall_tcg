@@ -1,19 +1,17 @@
 /*
- * THE INTERACTION GRAPH OF THE CYBERPUNK TCG BUILDER'S ANALYSIS DRAWER (cyberpunk E5/5.4), OPENED BY ITS BUTTON SINCE
- * cyberpunk E6/5.1 (ADR 0637) — against the real API.
+ * THE MATRIX OF THE CYBERPUNK TCG BUILDER'S ANALYSIS DRAWER (cyberpunk E7/5.1, ADR 0648, ADR 0657) — against the real
+ * API. It took over this file from the interaction graph (cyberpunk E5/5.4, E6/5.1), which no button opens any more.
  *
- * The parcours: the reference list `gig control` pasted in a new deck; the drawer opens without an analysis and still
- * offers the tab « Interactions », whose table is the server's; « Open the interaction graph » opens the graph in large
- * over the drawer and reads `GET …/interactions`; card, key, rule and group nodes are drawn with their legend, the Street
- * Cred key among them; the Gig group unfolds and folds on a click; a right-click isolates a neighbourhood, Escape goes
- * back, a second Escape closes the graph and the drawer stays; the list says the same thing without a drawing; a copy
- * added, the graph is read again on the next opening. Then two imported reference decks: one whose demands are tags
- * (OLA RRG), one whose colour is fed by more than six cards (IDEAL BLUE MONO, folded).
+ * The parcours: the reference list `gig control` pasted in a new deck; the drawer, tab « Interactions »: under the
+ * table, « Open the matrix » opens the matrix in large over the drawer — the one the server drew in the fragment, no
+ * request made (`/interactions` is never read); « Close » and Escape close it, focus back on the button, the drawer
+ * staying; a card's preview opens over the window and Escape closes the preview, then the window, then the drawer; a
+ * copy added, the drawing is read again on the next opening and the matrix follows the deck (the card's `×N`). Then the
+ * largest list (RareTotem's YYR) and Hanako Control: the matrix scrolls in its frame with its header row and its column
+ * of names stuck, a cell's detail shows on hover and on focus by the keyboard.
  *
- * It does NOT freeze the list of unread demands nor a number of nodes or edges: the compiler learns forms in parallel
- * (ADR 0602), and each one it learns moves them. What is held is the kinds of node, stable keys and the gestures.
- * It MEASURES the time to read the graph and to draw it (`data-fetch-ms`, `data-render-ms`, printed). The graph opened
- * is captured in `docs/tasks/cyberpunk/E6-design-de-l-analyse/5.1-captures/`.
+ * It does NOT freeze a number of rows or columns: the compiler learns forms in parallel (ADR 0602). Captures in
+ * `docs/tasks/cyberpunk/E7-vues-des-interactions/5.1-captures/` (`1x-tiroir-…`).
  */
 
 import { readFileSync } from 'node:fs';
@@ -24,11 +22,13 @@ const REFERENCE = readFileSync(
     new URL('../../../src/Plugin/CyberpunkTCG/Resources/Decks/gig_control.txt', import.meta.url),
     'utf8',
 );
-const CAPTURES = '../../docs/tasks/cyberpunk/E6-design-de-l-analyse/5.1-captures';
+const CAPTURES = '../../docs/tasks/cyberpunk/E7-vues-des-interactions/5.1-captures';
 const HIDE_TOOLBAR = '.sf-toolbar, .sf-minitoolbar { display: none !important; }';
 const BUILDER = '#cp-deckbuilder';
 const DRAWER = '#cp-analysis';
-const PANEL = `${DRAWER} [data-cp-graph]`;
+const OPEN = `${DRAWER} [data-cp-view-open="matrix"]`;
+const WINDOW = `${DRAWER} [data-cp-view="matrix"]`;
+const MODAL = '#card-preview-modal';
 
 async function createReferenceDeck(page) {
     await page.goto('/decks');
@@ -49,41 +49,6 @@ async function createReferenceDeck(page) {
     await expect(zone).toBeHidden();
 }
 
-/** Opens the drawer, the tab « Interactions », then the graph by its button; waits for the graph it reads. */
-async function openInteractions(page) {
-    await Promise.all([
-        page.waitForResponse((r) => r.url().endsWith('/analysis/drawing') && r.request().method() === 'GET'),
-        page.locator('[data-analysis-open]').click(),
-    ]);
-    const drawer = page.locator(DRAWER);
-    await expect(drawer).toBeVisible();
-    await drawer.locator('[data-cp-tabs] [data-goto="inter"]').click();
-    const button = drawer.locator('[data-cp-graph-open]');
-    await expect(button).toBeVisible();
-    await expect(drawer.locator('[data-cp-supply]')).toBeVisible();
-    const [answer] = await Promise.all([
-        page.waitForResponse((r) => r.url().endsWith('/interactions') && r.request().method() === 'GET'),
-        button.click(),
-    ]);
-    expect(answer.status()).toBe(200);
-    const panel = page.locator(PANEL);
-    await expect(panel).toHaveClass(/rb-cp-graphview/);
-    await expect(panel).toBeVisible();
-    await expect(button).toHaveAttribute('aria-expanded', 'true');
-    await expect(panel).toHaveAttribute('data-state', 'ready');
-
-    return panel;
-}
-
-/** Closes the graph by Escape: the drawer stays, the button gets the focus back. */
-async function closeGraph(page) {
-    await page.keyboard.press('Escape');
-    await expect(page.locator(PANEL)).toBeHidden();
-    await expect(page.locator(DRAWER)).toBeVisible();
-    await expect(page.locator(`${DRAWER} [data-cp-graph-open]`)).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.locator(`${DRAWER} [data-cp-graph-open]`)).toBeFocused();
-}
-
 async function openImported(page, name) {
     await page.goto(`/decks?game=0&q=${encodeURIComponent(name)}`);
     const href = await page.locator('a.rb-cell-link', { hasText: name }).first().getAttribute('href');
@@ -91,98 +56,166 @@ async function openImported(page, name) {
     await expect(page.locator(`${BUILDER}[data-ready="1"]`)).toBeVisible();
 }
 
-const timing = async (panel) => ({
-    fetchMs: Number(await panel.getAttribute('data-fetch-ms')),
-    renderMs: Number(await panel.getAttribute('data-render-ms')),
-    nodes: Number(await panel.getAttribute('data-nodes')),
-});
+/** Opens the drawer on « Interactions », then the matrix by its button; returns the window, shown. */
+async function openMatrix(page) {
+    await Promise.all([
+        page.waitForResponse((r) => r.url().endsWith('/analysis/drawing') && r.request().method() === 'GET'),
+        page.locator('[data-analysis-open]').click(),
+    ]);
+    const drawer = page.locator(DRAWER);
+    await expect(drawer).toBeVisible();
+    await drawer.locator('[data-cp-tabs] [data-goto="inter"]').click();
+    await expect(drawer.locator('[data-cp-supply]')).toBeVisible();
+    const button = page.locator(OPEN);
+    await expect(button).toHaveText('Open the matrix');
+    await expect(drawer.locator('[data-cp-view-open]')).toHaveCount(1);
+    await expect(page.locator(WINDOW)).toBeHidden();
+    await button.click();
+    const view = page.locator(WINDOW);
+    await expect(view).toHaveClass(/rb-cp-graphview/);
+    await expect(view).toBeVisible();
+    await expect(view).toHaveAttribute('role', 'dialog');
+    await expect(view).toHaveAttribute('aria-label', 'Cards × keys');
+    await expect(view.locator('.rb-cp-graphview__head h3')).toHaveText('Cards × keys');
+    await expect(view.locator('[data-cp-view-close]')).toBeFocused();
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await expect(view.locator('[data-cp-matrix] table')).toBeVisible();
 
-test('the graph opened by its button: kinds of node, legend, a group unfolded, a neighbourhood isolated, a reload',
+    return view;
+}
+
+async function expectClosed(page) {
+    await expect(page.locator(WINDOW)).toBeHidden();
+    await expect(page.locator(DRAWER)).toBeVisible();
+    await expect(page.locator(OPEN)).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator(OPEN)).toBeFocused();
+}
+
+/** The frame scrolled: it scrolls, its corner and its column of names stay at its edge. */
+async function holdsStuck(view) {
+    const frame = view.locator('.rb-cp-matrix__frame');
+    const measure = await frame.evaluate((node) => {
+        node.scrollTo({ left: 420, top: 260 });
+        const box = node.getBoundingClientRect();
+        const corner = node.querySelector('.rb-cp-matrix__corner').getBoundingClientRect();
+        const name = node.querySelector('th[scope="row"]').getBoundingClientRect();
+
+        return { wide: node.scrollWidth > node.clientWidth, tall: node.scrollHeight > node.clientHeight,
+            left: node.scrollLeft, top: node.scrollTop, cornerX: corner.left - box.left,
+            cornerY: corner.top - box.top, nameX: name.left - box.left };
+    });
+    expect(measure.wide && measure.tall, JSON.stringify(measure)).toBe(true);
+    expect(measure.left).toBeGreaterThan(0);
+    expect(measure.top).toBeGreaterThan(0);
+    expect(Math.abs(measure.cornerX)).toBeLessThanOrEqual(2);
+    expect(Math.abs(measure.cornerY)).toBeLessThanOrEqual(2);
+    expect(Math.abs(measure.nameX)).toBeLessThanOrEqual(2);
+
+    return measure;
+}
+
+/** A cell's detail on hover, then on focus reached by the keyboard from the frame. */
+async function holdsDetail(page, view) {
+    const frame = view.locator('.rb-cp-matrix__frame');
+    await frame.evaluate((node) => node.scrollTo({ left: 0, top: 0 }));
+    const cell = view.locator('td.rb-cp-matrix__cell[tabindex="0"]').first();
+    await expect(cell.locator('.rb-cp-matrix__tip')).toBeHidden();
+    await cell.hover();
+    await expect(cell.locator('.rb-cp-matrix__tip')).toBeVisible();
+    expect((await cell.locator('.rb-cp-matrix__tip').textContent()).trim()).not.toBe('');
+    await page.mouse.move(0, 0);
+    await expect(cell.locator('.rb-cp-matrix__tip')).toBeHidden();
+
+    await frame.focus();
+    let reached = false;
+    for (let i = 0; i < 8 && !reached; i += 1) {
+        await page.keyboard.press('Tab');
+        reached = await page.evaluate(() => document.activeElement.matches('td.rb-cp-matrix__cell'));
+    }
+    expect(reached, 'a cell is reached by Tab from the frame').toBe(true);
+    const focused = view.locator('td.rb-cp-matrix__cell:focus');
+    await expect(focused.locator('.rb-cp-matrix__tip')).toBeVisible();
+    expect(await focused.getAttribute('aria-label')).not.toBe('');
+}
+
+test('the matrix opened by its button over the drawer: no request, the preview, Escape in order, a reload',
     async ({ page }) => {
         test.setTimeout(180_000);
         await page.setViewportSize({ width: 1280, height: 900 });
-        const timings = {};
+        const graphReads = [];
+        page.on('request', (request) => {
+            if (request.url().endsWith('/interactions')) {
+                graphReads.push(request.url());
+            }
+        });
         try {
             await createReferenceDeck(page);
-            let panel = await openInteractions(page);
-            const graph = panel.locator('[data-interactions-graph] svg');
-            for (const kind of ['card', 'key', 'rule', 'group']) {
-                expect(await graph.locator(`[data-kind="${kind}"]`).count(), kind).toBeGreaterThan(0);
-            }
-            await expect(graph.locator('[data-node="key:gig:street_cred"]')).toHaveCount(1);
-            await expect(graph.locator('[data-node="group:gig"] text')).toHaveText(/^changes a Gig \(\d+\)$/);
-            await expect(panel.locator('[data-interactions-legend]')).toContainText('against the opponent');
-            await expect(graph.locator('[data-node-link="rule:8.6.5"]')).toHaveAttribute('href', /\/rules\/8\.6\.5\?game=\d+/);
-            await expect(graph.locator('[data-node-link^="card:"]').first()).toHaveAttribute('href', /^\/cards\/\d+$/);
-            timings.gigControl = await timing(panel);
-            await page.screenshot({ path: `${CAPTURES}/13-interaction-graph-gig-control.png`, style: HIDE_TOOLBAR });
+            let view = await openMatrix(page);
 
-            // The Gig group unfolds on a click, and folds again.
-            const folded = await graph.locator('[data-kind="card"]').count();
-            await graph.locator('[data-node="group:gig"]').click();
-            await expect(graph.locator('[data-node="group:gig"]')).toHaveAttribute('data-expanded', '1');
-            expect(await graph.locator('[data-kind="card"]').count()).toBeGreaterThan(folded);
+            // « Close » closes it, focus back on the button.
+            await view.locator('[data-cp-view-close]').click();
+            await expectClosed(page);
 
-            // A right-click isolates the paths through a key; Escape goes back, the drawer stays open.
-            await graph.locator('[data-node="key:gig:street_cred"]').click({ button: 'right' });
-            await expect(graph).toHaveAttribute('data-isolated', 'key:gig:street_cred');
-            expect(await graph.locator('.is-dim').count()).toBeGreaterThan(0);
-            await expect(graph.locator('[data-node="key:gig:street_cred"]')).not.toHaveClass(/is-dim/);
+            // Opened again: a card's preview over the window; Escape: the preview, the window, then the drawer.
+            await page.locator(OPEN).click();
+            await expect(view).toBeVisible();
+            const card = view.locator('th[scope="row"] a[data-card-preview]').first();
+            await card.click();
+            await expect(page.locator(MODAL)).toBeVisible();
+            await expect(page.locator(`${MODAL} [data-card-preview-title]`))
+                .toHaveText(await card.getAttribute('data-card-name'));
+            await page.waitForTimeout(400);
             await page.keyboard.press('Escape');
-            await expect(graph).toHaveAttribute('data-isolated', '');
-            await expect(page.locator(DRAWER)).toBeVisible();
-            await graph.locator('[data-node="group:gig"]').click();
-            await expect(graph.locator('[data-node="group:gig"]')).toHaveAttribute('data-expanded', '0');
-            // A click on the background goes back too.
-            await graph.locator('[data-node="key:gig:street_cred"]').click({ button: 'right' });
-            await graph.locator('[data-graph-background]').click({ position: { x: 5, y: 5 } });
-            await expect(graph).toHaveAttribute('data-isolated', '');
-
-            // The same information, without a drawing.
-            const list = panel.locator('[data-interactions-list]');
-            await list.locator('> summary').click();
-            const street = list.locator('[data-key="key:gig:street_cred"]');
-            await street.locator('summary').click();
-            await expect(street).toContainText('Provided by');
-            await expect(street.locator('a[href*="/rules/8.6.5"]')).toHaveCount(1);
-            await street.scrollIntoViewIfNeeded();
-
-            // Escape closes the graph, never the drawer under it.
-            await closeGraph(page);
-
-            // A copy added: the graph of the deck as it is now is read on the next opening.
-            await page.locator(`${DRAWER} .btn-close`).click();
+            await expect(page.locator(MODAL)).toBeHidden();
+            await expect(view).toBeVisible();
+            await page.keyboard.press('Escape');
+            await expectClosed(page);
+            await page.keyboard.press('Escape');
             await expect(page.locator(DRAWER)).toBeHidden();
+
+            // A copy added: the drawing is read again on the next opening, and the matrix follows the deck.
             const line = page.locator('[data-deck-section="main"] [data-line]').first();
+            const name = (await line.locator('[data-line-name]').textContent()).trim();
+            view = await openMatrix(page);
+            const row = view.locator('th[scope="row"]').filter({ has: page.locator(`[data-card-name="${name}"]`) });
+            const before = (await row.count()) ? (await row.locator('.rb-cp-matrix__n').textContent()).trim() : null;
+            await page.evaluate((selector) => {
+                document.querySelector(selector).dataset.e2eOld = '1';
+            }, WINDOW);
+            await page.keyboard.press('Escape');
+            await page.keyboard.press('Escape');
+            await expect(page.locator(DRAWER)).toBeHidden();
             await Promise.all([
                 page.waitForResponse((r) => r.url().endsWith('/cards') && r.request().method() === 'POST'),
                 line.locator('[data-step="1"]').click(),
             ]);
-            panel = await openInteractions(page);
-            await expect(panel).toHaveAttribute('data-reads', '1');
-            await expect(panel.locator('[data-interactions-graph] svg [data-node="key:gig:street_cred"]')).toHaveCount(1);
+            view = await openMatrix(page);
+            await expect(view).not.toHaveAttribute('data-e2e-old', '1');
+            await expect(page.locator(DRAWER)).toHaveAttribute('data-state', 'none');
+            expect(before, `${name} has a row of the matrix`).toMatch(/^×\d+$/);
+            await expect(row.locator('.rb-cp-matrix__n')).toHaveText(`×${Number(before.slice(1)) + 1}`);
+            await page.keyboard.press('Escape');
+            await expectClosed(page);
 
-            // A deck whose demands are tags.
-            await openImported(page, 'OLA RRG');
-            panel = await openInteractions(page);
-            expect(await panel.locator('[data-interactions-graph] [data-node^="key:tag:"]').count()).toBeGreaterThan(0);
-            timings.olaRrg = await timing(panel);
+            // The largest list: it scrolls with its headers stuck; a cell's detail on hover and by the keyboard.
+            await openImported(page, 'RareTotem');
+            view = await openMatrix(page);
+            await page.screenshot({ path: `${CAPTURES}/11-tiroir-rare-totem.png`, style: HIDE_TOOLBAR });
+            const stuck = await holdsStuck(view);
+            await page.screenshot({ path: `${CAPTURES}/12-tiroir-rare-totem-defile.png`, style: HIDE_TOOLBAR });
+            await view.locator('.rb-cp-matrix__frame').evaluate((node) => node.scrollTo({ left: 0, top: 0 }));
+            await view.locator('td.rb-cp-matrix__cell[tabindex="0"]').nth(2).hover();
+            await page.screenshot({ path: `${CAPTURES}/13-tiroir-case-survolee.png`, style: HIDE_TOOLBAR });
+            await holdsDetail(page, view);
+            await page.keyboard.press('Escape');
+            await expectClosed(page);
 
-            // A colour fed by more than six cards: folded into « N cards », unfolded on a click.
-            await openImported(page, 'IDEAL BLUE MONO');
-            panel = await openInteractions(page);
-            const group = panel.locator('[data-interactions-graph] [data-node^="group:providers:"]').first();
-            await expect(group.locator('text')).toHaveText(/^\d+ cards$/);
-            timings.idealBlueMono = await timing(panel);
-            await group.click();
-            await expect(panel.locator('[data-interactions-graph] [data-node^="group:providers:"]').first())
-                .toHaveAttribute('data-expanded', '1');
+            await openImported(page, 'Hanako Control');
+            view = await openMatrix(page);
+            await page.screenshot({ path: `${CAPTURES}/10-tiroir-hanako.png`, style: HIDE_TOOLBAR });
 
-            await openImported(page, 'Relic Smasher');
-            panel = await openInteractions(page);
-            timings.relicSmasher = await timing(panel);
-
-            console.log(`interactions timings ${JSON.stringify(timings)}`);
+            expect(graphReads, 'the window reads nothing: the matrix is in the drawing').toEqual([]);
+            console.log(`matrix scroll ${JSON.stringify(stuck)}`);
         } finally {
             await page.goto('/decks?game=0');
         }

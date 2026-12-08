@@ -350,6 +350,13 @@ a.rb-cp-signal:hover { background: var(--rb-surface-2); color: var(--rb-text); }
 .rb-cp-matrix__legend { display: flex; flex-wrap: wrap; gap: var(--rb-sp-1) var(--rb-sp-4); margin: 0;
   color: var(--rb-text-muted); font-size: var(--rb-fs-label); }
 
+/* ---- E7/5.1 : la fenêtre des vues (la matrice, le Sankey en 5.2) reprend celle du graphe (.rb-cp-graphview). Sur la
+   fiche, son z-index de 10 la laissait SOUS la navbar collante du thème (z 1040) : le titre et « Close » y étaient
+   cachés (capture de la 5.1). 1045, le rang de l'offcanvas de Bootstrap : au-dessus de la navbar, sous le fond et le
+   modal de l'aperçu de carte (1050, 1055), qui s'ouvre donc encore par-dessus. Dans le tiroir, la fenêtre vit dans
+   l'offcanvas et ce rang ne joue qu'à l'intérieur. */
+.rb-cp-graphview { z-index: 1045; }
+
 @media (max-width: 991.98px) {
   .rb-cp-annav { position: static; }
   .rb-cp-legends { grid-template-columns: 1fr; }

@@ -16,8 +16,8 @@
  *    `docs/tasks/cyberpunk/E6-design-de-l-analyse/5.1-captures/`.
  *
  * It does not hold the numbers (the drawing's PHP tests, cyberpunk E6/3.2 to 3.4) nor a `401` or a `409` (the e2e
- * session is logged in, a race needs two tabs) — both held by `deckbuilder-cyberpunk-analysis.test.js`. The graph
- * opened by its button is `deck-build-cyberpunk-interactions.spec.js`.
+ * session is logged in, a race needs two tabs) — both held by `deckbuilder-cyberpunk-analysis.test.js`. The matrix
+ * opened by its button is `deck-build-cyberpunk-interactions.spec.js` (cyberpunk E7/5.1).
  */
 
 import { readFileSync } from 'node:fs';
@@ -213,13 +213,13 @@ test('Hanako Control: each tab alone, the seat switch, a line of « What stands 
         await drawer.locator('.offcanvas-body').evaluate((body) => body.scrollTo({ top: 0 }));
         await page.screenshot({ path: `${CAPTURES}/${names[id]}-hanako.png`, style: HIDE_TOOLBAR });
     }
-    // « Open the interaction graph »: the graph in large over the drawer (ADR 0637).
+    // « Open the matrix »: the matrix in large over the drawer (cyberpunk E7/5.1, in place of the graph, ADR 0657).
     await tab(page, 'inter');
-    await drawing.locator('[data-cp-graph-open]').click();
-    await expect(drawing.locator('[data-cp-graph].rb-cp-graphview')).toHaveAttribute('data-state', 'ready');
-    await page.screenshot({ path: `${CAPTURES}/12-interaction-graph-hanako.png`, style: HIDE_TOOLBAR });
+    await expect(drawing.locator('[data-cp-graph-open]')).toHaveCount(0);
+    await drawing.locator('[data-cp-view-open="matrix"]').click();
+    await expect(drawing.locator('[data-cp-view="matrix"].rb-cp-graphview [data-cp-matrix] table')).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(drawing.locator('[data-cp-graph]')).toBeHidden();
+    await expect(drawing.locator('[data-cp-view="matrix"]')).toBeHidden();
     await tab(page, 'legal');
     await drawing.locator('[data-cp-tab="legal"] summary').click();
     await expect(drawing.locator('[data-cp-tab="legal"] .rb-legality__rule').first()).toBeVisible();
