@@ -16,7 +16,8 @@ use Twig\Environment;
  * in `[data-cp-view="matrix"]` and the Sankey's data in `script[data-cp-sankey]` beside `[data-cp-view="sankey"]`,
  * when the family carries them; never without. A served name cannot close the script nor open a tag: the JSON is
  * written with every HTML-significant character as a `\u` escape, and still decodes to the served value. With the
- * matrix comes its button alone (cyberpunk E7/5.1, ADR 0657), and the graph's place is no longer drawn.
+ * matrix comes its button (cyberpunk E7/5.1, ADR 0657), and the graph's place is no longer drawn; with the Sankey
+ * comes its own, beside it (cyberpunk E7/5.2, ADR 0648).
  */
 final class CyberpunkInteractionViewsRenderTest extends KernelTestCase
 {
@@ -40,13 +41,21 @@ final class CyberpunkInteractionViewsRenderTest extends KernelTestCase
         self::assertContains(self::HOSTILE . ' ×2', array_column($sankey['nodes'], 'label'));
         self::assertCount(1, $family->filter('#an-inter-matrix[data-cp-view="matrix"][hidden] [data-cp-matrix]'));
         self::assertCount(1, $family->filter('#an-inter-sankey[data-cp-view="sankey"][hidden]'));
-        $open = $family->filter('button[data-cp-view-open]');
-        self::assertCount(1, $open, 'the matrix\'s button alone: the Sankey\'s arrives with E7/5.2');
+        $buttons = $family->filter('button[data-cp-view-open]');
+        self::assertCount(2, $buttons, 'one button per view, side by side (ADR 0648)');
+        $open = $buttons->eq(0);
         self::assertSame('matrix', $open->attr('data-cp-view-open'));
         self::assertSame('an-inter-matrix', $open->attr('aria-controls'));
         self::assertSame('false', $open->attr('aria-expanded'));
         self::assertSame('Cards × keys', $open->attr('data-cp-view-title'));
         self::assertSame('Open the matrix', $open->text());
+        $sankeyButton = $buttons->eq(1);
+        self::assertSame('sankey', $sankeyButton->attr('data-cp-view-open'));
+        self::assertSame('an-inter-sankey', $sankeyButton->attr('aria-controls'));
+        self::assertSame('false', $sankeyButton->attr('aria-expanded'));
+        self::assertSame('Cards → keys → cards', $sankeyButton->attr('data-cp-view-title'));
+        self::assertSame('Open the Sankey', $sankeyButton->text());
+        self::assertSame($open->ancestors()->first()->html(), $sankeyButton->ancestors()->first()->html());
         self::assertSame(
             self::HOSTILE,
             $family->filter('[data-cp-matrix] th[scope="row"] [data-card-name]')->attr('data-card-name'),
@@ -61,6 +70,24 @@ final class CyberpunkInteractionViewsRenderTest extends KernelTestCase
         self::assertStringNotContainsString('data-cp-sankey', $html);
         self::assertStringNotContainsString('data-cp-view-open', $html);
         self::assertStringNotContainsString('data-cp-graph', $html);
+    }
+
+    public function test_the_sankey_alone_draws_its_button_alone(): void
+    {
+        $served = $this->served();
+        $family = (new CyberpunkAnalysisDrawing())->draw([], $served)['interactions'];
+        $family['sankey'] = (new CyberpunkInteractionSankey())->sankey($served);
+        $twig = self::getContainer()->get(Environment::class);
+        \assert($twig instanceof Environment);
+        $html = $twig->render('deck/cyberpunk_tcg/analysis/_interactions.html.twig', [
+            'family' => $family,
+            'anchor' => 'an-inter',
+        ]);
+
+        $open = (new Crawler($html))->filter('button[data-cp-view-open]');
+        self::assertCount(1, $open);
+        self::assertSame('sankey', $open->attr('data-cp-view-open'));
+        self::assertStringNotContainsString('data-cp-view="matrix"', $html);
     }
 
     /**

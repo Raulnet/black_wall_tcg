@@ -9,6 +9,7 @@ use App\Core\Game\Entity\Game;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
 use App\Plugin\CyberpunkTCG\Deck\Analysis\Drawing\CyberpunkAnalysisDrawing;
 use App\Plugin\CyberpunkTCG\Deck\Analysis\Drawing\CyberpunkInteractionMatrix;
+use App\Plugin\CyberpunkTCG\Deck\Analysis\Drawing\CyberpunkInteractionSankey;
 use App\Plugin\CyberpunkTCG\Deck\Build\Analysis\CyberpunkBuildAnalysis;
 use App\Plugin\CyberpunkTCG\Deck\Build\Interaction\CyberpunkBuildInteractions;
 use Doctrine\DBAL\Connection;
@@ -100,7 +101,7 @@ final class CyberpunkInteractionsRenderTest extends KernelTestCase
         }
     }
 
-    public function test_the_mention_and_the_button_of_the_matrix_are_drawn_once_the_graph_s_no_more(): void
+    public function test_the_mention_and_the_buttons_of_the_two_views_are_drawn_once_the_graph_s_no_more(): void
     {
         foreach ($this->renders() as $name => [, $html]) {
             self::assertSame(1, substr_count($html, 'data-cp-family="inter"'), $name);
@@ -110,7 +111,9 @@ final class CyberpunkInteractionsRenderTest extends KernelTestCase
             self::assertSame(1, substr_count($html, $button), $name);
             self::assertSame(1, substr_count($html, 'data-cp-view-title="Cards × keys"'), $name);
             self::assertSame(1, substr_count($html, '<div id="an-inter-matrix" data-cp-view="matrix" hidden>'), $name);
-            self::assertStringNotContainsString('data-cp-view-open="sankey"', $html, $name);
+            $sankey = 'data-cp-view-open="sankey" aria-controls="an-inter-sankey"';
+            self::assertSame(1, substr_count($html, $sankey), $name);
+            self::assertSame(1, substr_count($html, '>Open the Sankey</button>'), $name);
             self::assertStringNotContainsString('data-cp-graph', $html, $name);
             self::assertStringNotContainsString('Open the interaction graph', $html, $name);
             self::assertSame(2 * 21 + 1, substr_count($html, '<article class="rb-cp-block'), $name);
@@ -178,6 +181,7 @@ final class CyberpunkInteractionsRenderTest extends KernelTestCase
             $served = $interactions->of($deck);
             $drawn = $drawing->draw($analysis->run($deck), $served);
             $drawn['interactions']['matrix'] = (new CyberpunkInteractionMatrix())->matrix($served);
+            $drawn['interactions']['sankey'] = (new CyberpunkInteractionSankey())->sankey($served);
             $html = $this->twig()->render('deck/cyberpunk_tcg/analysis/_analysis.html.twig', [
                 'drawing' => $drawn,
                 'rules_game' => $this->game->getId(),

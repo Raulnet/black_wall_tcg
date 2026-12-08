@@ -128,6 +128,22 @@ final class DeckCyberpunkSheetTest extends WebTestCase
 
         self::assertCount(1, $crawler->filter('link[href="/css/deck-analysis-cp.css"]'));
         self::assertCount(1, $crawler->filter('script[type="module"][src="/js/deckbuilder-cyberpunk/sheet.js"]'));
+        // cyberpunk E7/5.2 (ADR 0646): `d3-sankey` and its three dependencies, local, in their order, before the module.
+        $sources = $crawler->filter('script[src]')->each(static fn (Crawler $s): string => (string) $s->attr('src'));
+        $lib = array_values(array_filter($sources, static fn (string $src): bool => str_starts_with($src, '/lib/')));
+        self::assertSame([
+            '/lib/d3-sankey/d3-array.min.js',
+            '/lib/d3-sankey/d3-path.min.js',
+            '/lib/d3-sankey/d3-shape.min.js',
+            '/lib/d3-sankey/d3-sankey.min.js',
+        ], $lib);
+        self::assertLessThan(
+            array_search('/js/deckbuilder-cyberpunk/sheet.js', $sources, true),
+            array_search('/lib/d3-sankey/d3-sankey.min.js', $sources, true),
+        );
+        foreach ($lib as $src) {
+            self::assertFileExists(\dirname(__DIR__, 2) . '/public' . $src);
+        }
         $lines = $crawler->filter('[data-deck-line][data-cp-card]');
         self::assertGreaterThan(0, $lines->count());
         $chips = $crawler->filter('.rb-cp-cardchip[data-card-id]');
@@ -136,6 +152,26 @@ final class DeckCyberpunkSheetTest extends WebTestCase
         foreach ($chips->each(static fn (Crawler $chip): string => (string) $chip->attr('data-card-id')) as $id) {
             self::assertContains($id, $listed, 'a chip names a card of the list by the same id');
         }
+    }
+
+    /** `d3-sankey` is loaded by the Cyberpunk sheet and builder only (cyberpunk E7/5.2, ADR 0646). */
+    public function test_only_the_cyberpunk_sheet_and_builder_load_d3_sankey(): void
+    {
+        $root = \dirname(__DIR__, 2) . '/templates';
+        $loading = [];
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
+        foreach ($files as $file) {
+            \assert($file instanceof \SplFileInfo);
+            if (str_contains((string) file_get_contents($file->getPathname()), '/lib/d3-sankey/')) {
+                $loading[] = substr($file->getPathname(), \strlen($root) + 1);
+            }
+        }
+        sort($loading);
+
+        self::assertSame([
+            'deck/cyberpunk_tcg/build.html.twig',
+            'deck/cyberpunk_tcg/sheet/_javascripts.html.twig',
+        ], $loading);
     }
 
     public function test_without_an_account_the_run_is_disabled_and_the_analysis_stays_readable(): void

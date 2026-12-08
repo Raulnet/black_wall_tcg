@@ -223,6 +223,8 @@ final class DeckCyberpunkAnalysisDrawingApiTest extends WebTestCase
             $matrixPlace = '#dw-an-inter-matrix[data-cp-view="matrix"][hidden] [data-cp-matrix]';
             self::assertCount(1, $family->filter($matrixPlace), $name);
             self::assertCount(1, $family->filter('#dw-an-inter-sankey[data-cp-view="sankey"][hidden]'), $name);
+            $sankeyButton = 'button[data-cp-view-open="sankey"][aria-controls="dw-an-inter-sankey"]';
+            self::assertCount(1, $family->filter($sankeyButton), $name . ': the Sankey\'s button (E7/5.2)');
             self::assertStringContainsString($matrix, $html, $name . ': the matrix as its template draws it');
             $script = $family->filter('script[type="application/json"][data-cp-sankey]');
             self::assertCount(1, $script, $name);

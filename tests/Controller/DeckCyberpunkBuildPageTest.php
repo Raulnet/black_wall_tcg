@@ -73,6 +73,17 @@ final class DeckCyberpunkBuildPageTest extends WebTestCase
         self::assertSame(sprintf('/rules/__RULE__?game=%d', $this->game->getId()), $root->attr('data-rules-url'));
         self::assertCount(1, $screen->filter('script[type="module"][src="/js/deckbuilder-cyberpunk/index.js"]'));
         self::assertCount(1, $screen->filter('script[type="module"][src="/js/card-filters-cyberpunk.js"]'));
+        // cyberpunk E7/5.2 (ADR 0646): `d3-sankey` and its three dependencies, local, in their order, before the module.
+        $sources = $screen->filter('script[src]')->each(static fn (Crawler $s): string => (string) $s->attr('src'));
+        $lib = array_values(array_filter($sources, static fn (string $src): bool => str_starts_with($src, '/lib/')));
+        self::assertSame(['d3-array', 'd3-path', 'd3-shape', 'd3-sankey'], array_map(
+            static fn (string $src): string => basename($src, '.min.js'),
+            $lib,
+        ));
+        self::assertLessThan(
+            array_search('/js/deckbuilder-cyberpunk/index.js', $sources, true),
+            array_search('/lib/d3-sankey/d3-sankey.min.js', $sources, true),
+        );
         self::assertCount(0, $screen->filter('#deckbuilder, #op-deckbuilder'), 'Neither Riftbound\'s nor One Piece\'s.');
         self::assertCount(0, $screen->filter('script[src*="deckbuilder-onepiece"], link[href*="deck-build-op"]'));
         self::assertCount(0, $screen->filter('#cp-deckbuilder [style], #cp-deckbuilder[style]'), 'No inline style.');

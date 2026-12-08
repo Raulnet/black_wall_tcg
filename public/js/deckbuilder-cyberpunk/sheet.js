@@ -11,7 +11,8 @@
  *   `409` (the deck moved since), the PAGE IS RELOADED — the sheet shows the new drawing as the server draws it; a
  *   `422` and a `401` are said in the server's words under the button. Without an account the button is disabled;
  * - **the views** (`analysisviews.js`, cyberpunk E7/5.1): the matrix's button opens it in large over the page, as
- *   the server drew it — nothing is read; the card preview's Escape comes first (`preview.js`);
+ *   the server drew it — nothing is read; the Sankey's button opens the Sankey, placed and drawn from the block the
+ *   page serves (`analysissankey.js`, cyberpunk E7/5.2); the card preview's Escape comes first (`preview.js`);
  * - **`data-goto`** (`analysisgoto.js`): a link of the bar or a line of « What stands out » scrolls to its part in
  *   the seat shown (`legal` unfolds the legality); Ctrl+click keeps the anchor;
  * - **the bar follows the scroll**, and **a card lights up** (`is-cited`) in the list and in the blocks when one of
@@ -22,6 +23,7 @@
 
 import { installGoto } from './analysisgoto.js';
 import { installRun } from './analysisrun.js';
+import { mountSankey } from './analysissankey.js';
 import { installSeatSwitch, showSeat } from './analysisseat.js';
 import { installViews } from './analysisviews.js';
 import { createApi } from './api.js';
@@ -98,7 +100,7 @@ export function installSheet(doc = document) {
 
         return selector ? doc.querySelector(selector) : null;
     };
-    const views = installViews(sheet);
+    const views = installViews(sheet, { mount: { sankey: (place) => mountSankey(place) } });
     installGoto(scope, (part) => {
         const target = find(part);
         if (!target) {

@@ -350,12 +350,48 @@ a.rb-cp-signal:hover { background: var(--rb-surface-2); color: var(--rb-text); }
 .rb-cp-matrix__legend { display: flex; flex-wrap: wrap; gap: var(--rb-sp-1) var(--rb-sp-4); margin: 0;
   color: var(--rb-text-muted); font-size: var(--rb-fs-label); }
 
-/* ---- E7/5.1 : la fenêtre des vues (la matrice, le Sankey en 5.2) reprend celle du graphe (.rb-cp-graphview). Sur la
+/* ---- E7/5.1 : la fenêtre des vues (la matrice, et le Sankey depuis E7/5.2) reprend celle du graphe (.rb-cp-graphview). Sur la
    fiche, son z-index de 10 la laissait SOUS la navbar collante du thème (z 1040) : le titre et « Close » y étaient
    cachés (capture de la 5.1). 1045, le rang de l'offcanvas de Bootstrap : au-dessus de la navbar, sous le fond et le
    modal de l'aperçu de carte (1050, 1055), qui s'ouvre donc encore par-dessus. Dans le tiroir, la fenêtre vit dans
    l'offcanvas et ce rang ne joue qu'à l'intérieur. */
 .rb-cp-graphview { z-index: 1045; }
+
+/* ---- E7/5.2 : le Sankey des interactions (ADR 0646, 0651 à 0656), que le design ne dessine pas — un SVG placé par
+   `d3-sankey` au navigateur (analysissankey.js), ses géométries en attributs, ses couleurs ici, tokens du thème seuls.
+   Jamais la couleur seule : un lien `printed` est en tirets, un lien `rule` en points, et la légende les nomme ; une
+   clef sans fournisseur porte son « ∅ » et son mot, une clef contre l'adversaire son mot. La largeur est fixe : la
+   fenêtre (.rb-cp-graphview) défile si l'écran est plus étroit. */
+.rb-cp-sankey { display: grid; gap: var(--rb-sp-2); }
+.rb-cp-sankey__stage { overflow-x: auto; border: 1px solid var(--rb-line); background: var(--rb-surface-1); }
+.rb-cp-sankey__svg { display: block; }
+.rb-cp-sankey__head { fill: var(--rb-text-muted); font-family: var(--rb-font-data); font-size: 12px;
+  text-transform: uppercase; letter-spacing: 0.06em; }
+.rb-cp-sankey__rule { stroke: var(--rb-line); stroke-width: 1; }
+.rb-cp-sankey__link { fill: none; stroke: var(--rb-info); stroke-opacity: 0.35; }
+.rb-cp-sankey__link--printed { stroke-dasharray: 6 4; stroke-opacity: 0.5; }
+/* Un lien de règle en points : des tirets de longueur nulle aux bouts ronds, un rond par pas, quelle que soit
+   l'épaisseur commune des liens (10 à 12 px sur les huit listes). */
+.rb-cp-sankey__link--rule { stroke: var(--rb-success); stroke-dasharray: 0 16; stroke-linecap: round;
+  stroke-opacity: 0.6; }
+.rb-cp-sankey__legend .rb-cp-sankey__link--rule { stroke-dasharray: 0 8; }
+.rb-cp-sankey__legend .rb-cp-sankey__link { stroke-opacity: 0.9; }
+.rb-cp-sankey__bar { fill: var(--rb-surface-3); stroke: var(--rb-info); stroke-width: 1; }
+.rb-cp-sankey__node--rule .rb-cp-sankey__bar { stroke: var(--rb-success); }
+.rb-cp-sankey__node--key .rb-cp-sankey__bar { stroke: var(--rb-primary); }
+.rb-cp-sankey__node--unfed .rb-cp-sankey__bar { stroke-dasharray: 3 2; }
+.rb-cp-sankey__node--rival .rb-cp-sankey__bar { stroke: var(--rb-accent); }
+/* Le halo du fond sous une étiquette : celle d'une clef passe sur les liens qui en partent. */
+.rb-cp-sankey__label, .rb-cp-sankey__word { font-family: var(--rb-font-data); paint-order: stroke;
+  stroke: var(--rb-surface-1); stroke-width: 3px; stroke-linejoin: round; dominant-baseline: middle; }
+.rb-cp-sankey__label { fill: var(--rb-text); font-size: 12px; }
+.rb-cp-sankey__word { fill: var(--rb-text-muted); font-size: 10px; font-style: italic; }
+a.rb-cp-sankey__node:hover .rb-cp-sankey__label, a.rb-cp-sankey__node:focus .rb-cp-sankey__label {
+  fill: var(--rb-primary); text-decoration: underline; }
+a.rb-cp-sankey__node:focus-visible { outline: 2px solid var(--rb-primary); }
+.rb-cp-sankey__legend { display: flex; flex-wrap: wrap; gap: var(--rb-sp-1) var(--rb-sp-4); margin: 0; padding: 0;
+  list-style: none; color: var(--rb-text-muted); font-size: var(--rb-fs-label); }
+.rb-cp-sankey__legend > li { display: inline-flex; align-items: center; gap: var(--rb-sp-1); }
 
 @media (max-width: 991.98px) {
   .rb-cp-annav { position: static; }

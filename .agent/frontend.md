@@ -64,8 +64,8 @@ ni Vite, ni npm. `symfony/asset-mapper`, `symfony/asset`, `symfony/stimulus-bund
 
 Conséquences à respecter :
 
-- Tout le CSS/JS tiers est chargé par **CDN** dans `base.html.twig`, avec `integrity` +
-  `crossorigin`.
+- Le CSS/JS tiers est chargé par **CDN** dans `base.html.twig`, avec `integrity` + `crossorigin`, ou servi
+  **en local** sous `public/lib/`, avec sa version, sa licence et son empreinte ([ADR 0646](../docs/adr/0646-d3-sankey-est-servi-en-local-le-sankey-se-dessine-au-navigateur.md)).
 - Ne pas utiliser les fonctions Twig `asset()`, `importmap()`, `stimulus_controller()`
   ni les attributs `data-controller` — elles n'existent plus.
 - La protection CSRF est en mode **session (stateful)**, cf. `config/packages/csrf.yaml` :

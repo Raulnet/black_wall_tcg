@@ -1,2 +1,8 @@
 {# The module of a Cyberpunk deck sheet — cyberpunk E6/5.2, the `javascripts` slot, after `card-modal.js`. #}
+{# cyberpunk E7/5.2 (ADR 0646): `d3-sankey` and its three dependencies, served locally (`public/lib/d3-sankey/`), in
+   their order — they set the global `d3` that `analysissankey.js` reads; no request leaves the site. #}
+<script src="/lib/d3-sankey/d3-array.min.js"></script>
+<script src="/lib/d3-sankey/d3-path.min.js"></script>
+<script src="/lib/d3-sankey/d3-shape.min.js"></script>
+<script src="/lib/d3-sankey/d3-sankey.min.js"></script>
 <script type="module" src="/js/deckbuilder-cyberpunk/sheet.js"></script>

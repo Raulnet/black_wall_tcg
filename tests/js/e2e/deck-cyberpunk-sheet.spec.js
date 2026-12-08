@@ -16,6 +16,11 @@
  * 4. The matrix of the largest list (RareTotem's YYR, cyberpunk E7/5.1): opened by its button, nothing read; it
  *    scrolls in its frame with its header row and its column of names stuck; a cell's detail on hover and on focus by
  *    the keyboard; a card's preview over the window, Escape closing the preview then the window; « Close ».
+ * 5. The Sankey (cyberpunk E7/5.2, ADR 0646, ADR 0648): Hanako Control, then the largest list — opened by its own
+ *    button, the matrix closed when it opens; three columns as served, a card on both sides, a key nothing provides
+ *    in the middle with no link on its left, a `printed` link dashed, links of one width, the preview from a card
+ *    node, « Close » and Escape with the focus back; no console error, no request to another host nor to
+ *    `/interactions`. Captures in `docs/tasks/cyberpunk/E7-vues-des-interactions/5.2-captures/` (`3x-fiche-…`).
  * 3. Without an account: the analysis is read, « Analyse again » is disabled, and the server still refuses the run.
  *
  * It does not hold the figures (the PHP tests of the drawing, cyberpunk E6/3.2 to 3.4) nor a `409` (two tabs).
@@ -25,12 +30,15 @@ import { readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
+import { expectBothSidesAndUnfed, expectSankey, logged, readSankey, watchPage } from './_cyberpunk-sankey.js';
+
 const REFERENCE = readFileSync(
     new URL('../../../src/Plugin/CyberpunkTCG/Resources/Decks/gig_control.txt', import.meta.url),
     'utf8',
 );
 const CAPTURES = '../../docs/tasks/cyberpunk/E6-design-de-l-analyse/5.2-captures';
 const MATRIX = '../../docs/tasks/cyberpunk/E7-vues-des-interactions/5.1-captures';
+const SANKEY = '../../docs/tasks/cyberpunk/E7-vues-des-interactions/5.2-captures';
 const MODAL = '#card-preview-modal';
 const HIDE_TOOLBAR = '.sf-toolbar, .sf-minitoolbar { display: none !important; }';
 const SHEET = '[data-cp-sheet]';
@@ -77,6 +85,8 @@ async function runFromSheet(page) {
     expect(answer.status()).toBe(200);
     await expect(page.locator(SHEET)).toHaveAttribute('data-cp-state', 'current');
 }
+
+
 
 /** Opens a sheet and analyses it when the e2e base holds no current analysis of it. */
 async function analysedSheet(page, id) {
@@ -314,6 +324,84 @@ test('the matrix of the largest list: scrolled with its headers stuck, a cell\'s
             await expect(view).toBeHidden();
             await expect(open).toBeFocused();
             expect(graphReads, 'the window reads nothing: the matrix is in the page').toEqual([]);
+        } finally {
+            await page.goto('/decks?game=0');
+        }
+    });
+
+test('the Sankey: its own button, three columns, a card on both sides, a key nothing provides, the preview, the close',
+    async ({ page, baseURL }) => {
+        test.setTimeout(120_000);
+        await page.setViewportSize({ width: 1280, height: 1000 });
+        const seen = watchPage(page, baseURL);
+        try {
+            await page.goto(`/decks/${await importedId(page, 'Hanako Control')}`);
+            const sheet = page.locator(SHEET);
+            const matrix = sheet.locator('[data-cp-view-open="matrix"]');
+            const open = sheet.locator('[data-cp-view-open="sankey"]');
+            await expect(open).toHaveText('Open the Sankey');
+            await expect(open).toHaveAttribute('aria-controls', 'an-inter-sankey');
+            const view = sheet.locator('[data-cp-view="sankey"]');
+            await expect(view).toBeHidden();
+
+            // One view at a time: the matrix open, the Sankey's button (under the window) closes it.
+            await matrix.scrollIntoViewIfNeeded();
+            await matrix.click();
+            await expect(sheet.locator('[data-cp-view="matrix"]')).toBeVisible();
+            await open.evaluate((button) => button.click());
+            await expect(sheet.locator('[data-cp-view="matrix"]')).toBeHidden();
+            await expect(matrix).toHaveAttribute('aria-expanded', 'false');
+            await expect(view).toBeVisible();
+            await expect(view).toHaveClass(/rb-cp-graphview/);
+            await expect(view).toHaveAttribute('role', 'dialog');
+            await expect(view).toHaveAttribute('aria-label', 'Cards → keys → cards');
+            await expect(view.locator('[data-cp-view-close]')).toBeFocused();
+            await expect(open).toHaveAttribute('aria-expanded', 'true');
+
+            const measure = await readSankey(view);
+            console.log(`sheet sankey Hanako ${logged(measure)}`);
+            expectSankey(measure);
+            expectBothSidesAndUnfed(measure);
+            await page.screenshot({ path: `${SANKEY}/30-fiche-sankey-hanako.png`, style: HIDE_TOOLBAR });
+
+            // A card node opens the preview; Escape closes the preview, then the window.
+            const card = view.locator('a.rb-cp-sankey__node--card[data-card-preview]').first();
+            const name = await card.getAttribute('data-card-name');
+            await card.click();
+            await expect(page.locator(MODAL)).toBeVisible();
+            await expect(page.locator(`${MODAL} [data-card-preview-title]`)).toHaveText(name);
+            await page.waitForTimeout(400);
+            await page.screenshot({ path: `${SANKEY}/32-fiche-sankey-apercu.png`, style: HIDE_TOOLBAR });
+            await page.keyboard.press('Escape');
+            await expect(page.locator(MODAL)).toBeHidden();
+            await expect(view).toBeVisible();
+            await page.keyboard.press('Escape');
+            await expect(view).toBeHidden();
+            await expect(open).toBeFocused();
+            await expect(open).toHaveAttribute('aria-expanded', 'false');
+
+            // Opened again by the keyboard: drawn once; a rule is a link to `/rules`; « Close » closes it.
+            await open.press('Enter');
+            await expect(view).toBeVisible();
+            await expect(view.locator('svg[role="img"]')).toHaveCount(1);
+            await expect(view.locator('a.rb-cp-sankey__node--rule').first()).toHaveAttribute('href', /^\/rules/);
+            await view.locator('[data-cp-view-close]').click();
+            await expect(view).toBeHidden();
+            await expect(open).toBeFocused();
+
+            // The largest list.
+            await page.goto(`/decks/${await importedId(page, 'RareTotem')}`);
+            await sheet.locator('[data-cp-view-open="sankey"]').scrollIntoViewIfNeeded();
+            await sheet.locator('[data-cp-view-open="sankey"]').click();
+            await expect(view).toBeVisible();
+            const large = await readSankey(view);
+            console.log(`sheet sankey RareTotem ${logged(large)}`);
+            expectSankey(large);
+            await page.screenshot({ path: `${SANKEY}/31-fiche-sankey-rare-totem.png`, style: HIDE_TOOLBAR });
+
+            expect(seen.errors, 'no console error').toEqual([]);
+            expect(seen.foreign, 'no request leaves the site').toEqual([]);
+            expect(seen.graph, 'nothing reads /interactions').toEqual([]);
         } finally {
             await page.goto('/decks?game=0');
         }

@@ -10,6 +10,12 @@
  * largest list (RareTotem's YYR) and Hanako Control: the matrix scrolls in its frame with its header row and its column
  * of names stuck, a cell's detail shows on hover and on focus by the keyboard.
  *
+ * The Sankey (cyberpunk E7/5.2, ADR 0646, ADR 0648): its own button beside the matrix's, the window on the Sankey
+ * alone (opening one view closes the other), drawn once from the block the fragment serves — three columns as served,
+ * a card on both sides, a key nothing provides in the middle with no link on its left, a dashed `printed` link, one
+ * width; a card node's preview, Escape in order; a copy added, the drawing read again and the card's `×N` followed;
+ * no console error, no request to another host nor to `/interactions`. Captures in `5.2-captures/` (`2x-tiroir-…`).
+ *
  * It does NOT freeze a number of rows or columns: the compiler learns forms in parallel (ADR 0602). Captures in
  * `docs/tasks/cyberpunk/E7-vues-des-interactions/5.1-captures/` (`1x-tiroir-…`).
  */
@@ -17,6 +23,8 @@
 import { readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
+
+import { expectBothSidesAndUnfed, expectSankey, logged, readSankey, watchPage } from './_cyberpunk-sankey.js';
 
 const REFERENCE = readFileSync(
     new URL('../../../src/Plugin/CyberpunkTCG/Resources/Decks/gig_control.txt', import.meta.url),
@@ -29,6 +37,9 @@ const DRAWER = '#cp-analysis';
 const OPEN = `${DRAWER} [data-cp-view-open="matrix"]`;
 const WINDOW = `${DRAWER} [data-cp-view="matrix"]`;
 const MODAL = '#card-preview-modal';
+const SANKEY_OPEN = `${DRAWER} [data-cp-view-open="sankey"]`;
+const SANKEY_WINDOW = `${DRAWER} [data-cp-view="sankey"]`;
+const SANKEY_CAPTURES = '../../docs/tasks/cyberpunk/E7-vues-des-interactions/5.2-captures';
 
 async function createReferenceDeck(page) {
     await page.goto('/decks');
@@ -68,7 +79,7 @@ async function openMatrix(page) {
     await expect(drawer.locator('[data-cp-supply]')).toBeVisible();
     const button = page.locator(OPEN);
     await expect(button).toHaveText('Open the matrix');
-    await expect(drawer.locator('[data-cp-view-open]')).toHaveCount(1);
+    await expect(drawer.locator('[data-cp-view-open]')).toHaveCount(2);
     await expect(page.locator(WINDOW)).toBeHidden();
     await button.click();
     const view = page.locator(WINDOW);
@@ -216,6 +227,120 @@ test('the matrix opened by its button over the drawer: no request, the preview, 
 
             expect(graphReads, 'the window reads nothing: the matrix is in the drawing').toEqual([]);
             console.log(`matrix scroll ${JSON.stringify(stuck)}`);
+        } finally {
+            await page.goto('/decks?game=0');
+        }
+    });
+
+/** Opens the drawer on « Interactions », then the Sankey by its button; returns the window, shown. */
+async function openSankey(page) {
+    await Promise.all([
+        page.waitForResponse((r) => r.url().endsWith('/analysis/drawing') && r.request().method() === 'GET'),
+        page.locator('[data-analysis-open]').click(),
+    ]);
+    const drawer = page.locator(DRAWER);
+    await expect(drawer).toBeVisible();
+    await drawer.locator('[data-cp-tabs] [data-goto="inter"]').click();
+    const button = page.locator(SANKEY_OPEN);
+    await expect(button).toHaveText('Open the Sankey');
+    await expect(drawer.locator('[data-cp-view-open]')).toHaveCount(2);
+    await button.click();
+    const view = page.locator(SANKEY_WINDOW);
+    await expect(view).toHaveClass(/rb-cp-graphview/);
+    await expect(view).toBeVisible();
+    await expect(view).toHaveAttribute('role', 'dialog');
+    await expect(view).toHaveAttribute('aria-label', 'Cards → keys → cards');
+    await expect(view.locator('[data-cp-view-close]')).toBeFocused();
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await expect(view.locator('svg[role="img"]')).toHaveCount(1);
+
+    return view;
+}
+
+test('the Sankey opened by its button over the drawer: drawn from the fragment, the preview, Escape, a reload',
+    async ({ page, baseURL }) => {
+        test.setTimeout(180_000);
+        await page.setViewportSize({ width: 1280, height: 1000 });
+        const seen = watchPage(page, baseURL);
+        try {
+            await createReferenceDeck(page);
+            let view = await openSankey(page);
+            const measure = await readSankey(view);
+            console.log(`drawer sankey gig control ${logged(measure)}`);
+            expectSankey(measure);
+            expect(measure.both, 'gig control has a card that provides and demands').not.toBeNull();
+            expect([measure.both.left, measure.both.right]).toEqual([true, true]);
+
+            // One view at a time: the matrix's button (under the window) closes the Sankey.
+            await page.locator(OPEN).evaluate((button) => button.click());
+            await expect(view).toBeHidden();
+            await expect(page.locator(WINDOW)).toBeVisible();
+            await page.locator(SANKEY_OPEN).evaluate((button) => button.click());
+            await expect(page.locator(WINDOW)).toBeHidden();
+            await expect(view).toBeVisible();
+            await expect(view.locator('svg[role="img"]'), 'drawn once').toHaveCount(1);
+
+            // « Close »; then a card node's preview over the window, Escape: the preview, the window, the drawer.
+            await view.locator('[data-cp-view-close]').click();
+            await expect(view).toBeHidden();
+            await expect(page.locator(SANKEY_OPEN)).toBeFocused();
+            await page.locator(SANKEY_OPEN).click();
+            const card = view.locator('a.rb-cp-sankey__node--card[data-card-preview]').first();
+            const name = await card.getAttribute('data-card-name');
+            await card.click();
+            await expect(page.locator(MODAL)).toBeVisible();
+            await expect(page.locator(`${MODAL} [data-card-preview-title]`)).toHaveText(name);
+            await page.waitForTimeout(400);
+            await page.keyboard.press('Escape');
+            await expect(page.locator(MODAL)).toBeHidden();
+            await expect(view).toBeVisible();
+            await page.keyboard.press('Escape');
+            await expect(view).toBeHidden();
+            await expect(page.locator(SANKEY_OPEN)).toBeFocused();
+            await page.keyboard.press('Escape');
+            await expect(page.locator(DRAWER)).toBeHidden();
+
+            // A copy added: the drawing is read again, and the Sankey follows the deck (the card's `×N`).
+            const line = page.locator('[data-deck-section="main"] [data-line]').first();
+            const lineName = (await line.locator('[data-line-name]').textContent()).trim();
+            view = await openSankey(page);
+            const node = view.locator(`a.rb-cp-sankey__node--card[data-card-name="${lineName}"]`).first();
+            const before = (await node.locator('.rb-cp-sankey__label').textContent()).trim();
+            expect(before, `${lineName} is a node of the Sankey`).toMatch(/ ×\d+$/);
+            await page.keyboard.press('Escape');
+            await page.keyboard.press('Escape');
+            await expect(page.locator(DRAWER)).toBeHidden();
+            await Promise.all([
+                page.waitForResponse((r) => r.url().endsWith('/cards') && r.request().method() === 'POST'),
+                line.locator('[data-step="1"]').click(),
+            ]);
+            view = await openSankey(page);
+            const copies = Number(before.match(/×(\d+)$/)[1]);
+            await expect(view.locator(`a.rb-cp-sankey__node--card[data-card-name="${lineName}"]`).first()
+                .locator('.rb-cp-sankey__label')).toHaveText(`${lineName} ×${copies + 1}`);
+            await page.keyboard.press('Escape');
+            await expect(view).toBeHidden();
+
+            // Hanako Control, then the largest list.
+            await openImported(page, 'Hanako Control');
+            view = await openSankey(page);
+            const hanako = await readSankey(view);
+            console.log(`drawer sankey Hanako ${logged(hanako)}`);
+            expectSankey(hanako);
+            expectBothSidesAndUnfed(hanako);
+            await page.screenshot({ path: `${SANKEY_CAPTURES}/20-tiroir-sankey-hanako.png`, style: HIDE_TOOLBAR });
+            await page.keyboard.press('Escape');
+
+            await openImported(page, 'RareTotem');
+            view = await openSankey(page);
+            const large = await readSankey(view);
+            console.log(`drawer sankey RareTotem ${logged(large)}`);
+            expectSankey(large);
+            await page.screenshot({ path: `${SANKEY_CAPTURES}/21-tiroir-sankey-rare-totem.png`, style: HIDE_TOOLBAR });
+
+            expect(seen.errors, 'no console error').toEqual([]);
+            expect(seen.foreign, 'no request leaves the site').toEqual([]);
+            expect(seen.graph, 'nothing reads /interactions').toEqual([]);
         } finally {
             await page.goto('/decks?game=0');
         }

@@ -2,7 +2,8 @@
     The seventh family, « Interactions » (ADR 0638) — its place is cyberpunk E6/3.2, its content cyberpunk E6/3.3
     (ADR 0637): the table of what the deck demands and of what it provides, prepared by `CyberpunkSupplyDemandTable`
     from the interaction graph served for the deck, then the button that opens the matrix (cyberpunk E7/5.1, ADR 0657:
-    it replaced the button of the SVG graph, whose place is no longer drawn). It reads the deck as it is now, not the
+    it replaced the button of the SVG graph, whose place is no longer drawn) and the one that opens the Sankey
+    (cyberpunk E7/5.2, ADR 0648). It reads the deck as it is now, not the
     stored analysis, so it is drawn once, outside the seats.
 
     cyberpunk E7/4.1 (ADR 0655): when the drawing context serves them (`family.matrix`, `family.sankey`), two hidden
@@ -43,7 +44,7 @@
                 {%- endfor %}
                 {{ m.open(family, anchor) }}
             </article>
-        {%- elseif family.matrix|default(null) is not null %}
+        {%- elseif family.matrix|default(null) is not null or family.sankey|default(null) is not null %}
             {{ m.open(family, anchor) }}
         {%- endif %}
     </div>
@@ -86,11 +87,17 @@
 {#
     cyberpunk E7/5.1 (ADR 0648, ADR 0657): the button of the matrix, in place of the graph's — drawn only when the
     matrix is, its `aria-controls` the matrix's place, its `data-cp-view-title` the matrix's served title (the window's
-    title, `analysisviews.js`). The Sankey's button arrives with the Sankey (E7/5.2).
+    title, `analysisviews.js`). cyberpunk E7/5.2 (ADR 0648): beside it, the Sankey's — drawn only when the Sankey is
+    served, its `aria-controls` the Sankey's place; the window's title is written here, the Sankey serving none.
 #}
 {% macro open(family, anchor) %}
-    {%- if family.matrix|default(null) is not null -%}
-        <div><button type="button" class="btn btn-secondary btn-sm" data-cp-view-open="matrix" aria-controls="{{ anchor }}-matrix" aria-expanded="false" data-cp-view-title="{{ family.matrix.title }}">Open the matrix</button></div>
+    {%- set matrix = family.matrix|default(null) is not null -%}
+    {%- set sankey = family.sankey|default(null) is not null -%}
+    {%- if matrix or sankey -%}
+        <div class="d-flex flex-wrap gap-2">
+            {%- if matrix %}<button type="button" class="btn btn-secondary btn-sm" data-cp-view-open="matrix" aria-controls="{{ anchor }}-matrix" aria-expanded="false" data-cp-view-title="{{ family.matrix.title }}">Open the matrix</button>{% endif -%}
+            {%- if sankey %}<button type="button" class="btn btn-secondary btn-sm" data-cp-view-open="sankey" aria-controls="{{ anchor }}-sankey" aria-expanded="false" data-cp-view-title="Cards → keys → cards">Open the Sankey</button>{% endif -%}
+        </div>
     {%- endif -%}
 {% endmacro %}
 
