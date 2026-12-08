@@ -138,6 +138,26 @@ une valeur inconnue ; elle est pure, sous `Game/State/`. La forme est tenue par
 `Resources/Schema/GameState.schema.json`, appliqué **hors de `Game/`** par `Schema/GameStateSchema` à travers le contrat
 `JsonSchemaValidatorInterface` du Core ([la raison](../../Schema/GameStateSchema.php#couche)). Les versions du contrat
 sont dans [`.agent/database.md`](../../.agent/database.md#versions).
+<a id="politiques"></a>
+## Ce qui répond pour un siège CPU — `Game/Policy/`
+
+La décision est découplée de la mécanique ([ADR 0065](../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)) :
+une politique lit une **vue**, l'offre de `Game/Request/` (la demande et la liste de ses actions légales), jamais
+l'état, et rend l'identifiant d'une de ces actions avec le nom de ce qui a répondu (`PolicyAnswer`). Elle choisit par
+le **genre** de l'action, jamais par sa place dans la liste. Un test tient la frontière :
+`tests/Plugin/CyberpunkTCG/Game/Policy/PolicyReadsAViewTest.php`.
+
+| Objet | Ce qu'il fait | Règles |
+|---|---|---|
+| `CpuBehaviour` | la liste fermée des comportements d'un siège CPU, `baseline` seul et défaut ; un nom inconnu lève `UnknownCpuBehaviour` | — |
+| `SeatProfile` | le profil complet qu'un comportement désigne, une politique par genre de demande ([ADR 0087](../../../../../docs/adr/0087-un-behaviour-designe-un-profil-complet.md)) ; un genre sans politique lève `NoPolicyForRequest` avec son nom | — |
+| `PolicyName`, `GivesAnswer` | les deux aveux nommés de `baseline` : `go_first` et `keep_hand`, chacun du nom de la réponse qu'il donne | 7.5.2, 7.9.2 |
+| `PolicyAnswer` | l'action choisie et ce qui a répondu — le nom d'une politique, ou `only_legal_action` | — |
+
+**`baseline` choisit de commencer et garde sa main** ([ADR 0663](../../../../../docs/adr/0663-qui-commence-et-le-mulligan-cyberpunk-sont-deux-decisions-de-siege.md)) :
+aucun seuil, aucun nombre, aucune lecture de la main. **Une offre d'une seule action n'est pas une décision** : la
+réponse dit `only_legal_action` et la politique n'est pas consultée — après qu'elle a été trouvée, de sorte qu'un
+profil incomplet se dit dès la première demande ([`SeatProfile`](../../Game/Policy/SeatProfile.php#repondre)).
 
 ## Ce que le moteur ne fait pas encore
 

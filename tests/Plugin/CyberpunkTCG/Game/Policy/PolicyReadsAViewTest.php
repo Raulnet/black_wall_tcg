@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\CyberpunkTCG\Game\Policy;
+
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The frontier of ADR 0065, held by a test: a policy reads a VIEW — the offer of `Game/Request/` — and nothing of the
+ * engine's state, chance, decks or facts. It reads the TOKENS of `Game/Policy/`, so a docblock may still name them.
+ */
+final class PolicyReadsAViewTest extends TestCase
+{
+    private const string POLICY = __DIR__ . '/../../../../../src/Plugin/CyberpunkTCG/Game/Policy';
+
+    private const string ALLOWED = 'App\\Plugin\\CyberpunkTCG\\Game\\Request\\';
+
+    public function test_a_policy_names_nothing_of_the_engine_but_the_request(): void
+    {
+        $names = [];
+        foreach (glob(self::POLICY . '/*.php') ?: [] as $file) {
+            foreach (token_get_all((string) file_get_contents($file)) as $token) {
+                if (!\is_array($token) || !\in_array($token[0], [T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED], true)) {
+                    continue;
+                }
+                $name = ltrim($token[1], '\\');
+                if (str_starts_with($name, 'App\\') && !str_starts_with($name, self::ALLOWED)
+                    && 'App\\Plugin\\CyberpunkTCG\\Game\\Policy' !== $name) {
+                    $names[] = basename($file) . ' ' . $name;
+                }
+            }
+        }
+
+        self::assertSame([], $names);
+        self::assertNotSame([], glob(self::POLICY . '/*.php'));
+    }
+}

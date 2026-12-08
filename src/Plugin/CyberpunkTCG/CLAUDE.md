@@ -91,6 +91,8 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
   partie](document/engine/README.md#le-deck).
 - **L'état du moteur a un contrat versionné**, sa relecture levant sur une version inconnue — [le
   contrat](document/engine/state.md), [ses versions](.agent/database.md#versions).
+- **Un siège CPU répond par un comportement nommé** : `baseline`, le défaut, commence et garde sa main, en lisant
+  l'offre et jamais l'état (ADR 0663, ADR 0065) — [ce qui répond](document/engine/README.md#politiques).
 - **`Cards/symbol-manifest.json` dessine les mots-clefs du texte** : `Service/CyberpunkKeywordMarkup` y cherche chaque
   terme entre accolades et pose son SVG tel quel, un terme inconnu restant une étiquette `.rb-keyword` ; il est la
   seule frontière d'échappement du texte de la fiche.

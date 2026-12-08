@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\CyberpunkTCG\Game\Policy;
+
+/**
+ * The CLOSED list of the behaviours a CPU seat of this plugin may receive — the opaque `game_session_seats.behaviour`
+ * of the Core, owned here. A name outside it is refused ({@see fromName()}), never interpreted.
+ *
+ * <a id="baseline"></a>
+ * **`baseline` is the default** (ADR 0663): a complete profile (ADR 0087) whose two policies are `go_first` for the
+ * request `first_or_second` (7.5.2) and `keep_hand` for the request `mulligan` (7.9.2). Each palier adds the policies
+ * of its requests to it; a behaviour that reads a hand enters with its measure, under its own name.
+ *
+ * <a id="ce-que-la-4-1-lit"></a>
+ * What fiche 4.1 serves through the Core's `seatBehaviours()` and `defaultSeatBehaviour()`: `cases()` with their
+ * `value`, `label()` and `description()`, and `default()`. This enum does not implement the Core's contract — `Game/`
+ * imports no Core (ADR 0662).
+ */
+enum CpuBehaviour: string
+{
+    case Baseline = 'baseline';
+
+    /** The behaviour a CPU seat receives when none is named. */
+    public static function default(): self
+    {
+        return self::Baseline;
+    }
+
+    /** @throws UnknownCpuBehaviour */
+    public static function fromName(string $name): self
+    {
+        return self::tryFrom($name) ?? throw UnknownCpuBehaviour::named(
+            $name,
+            array_map(static fn (self $case): string => $case->value, self::cases()),
+        );
+    }
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Baseline => 'Baseline',
+        };
+    }
+
+    public function description(): string
+    {
+        return match ($this) {
+            self::Baseline => 'Choisit de jouer premier et garde sa main : un aveu nommé, qui ne lit pas la main.',
+        };
+    }
+
+    /** The complete profile this behaviour designates: one policy per request kind. */
+    public function profile(): SeatProfile
+    {
+        return match ($this) {
+            self::Baseline => new SeatProfile(
+                $this,
+                new GivesAnswer(PolicyName::GoFirst),
+                new GivesAnswer(PolicyName::KeepHand),
+            ),
+        };
+    }
+}
