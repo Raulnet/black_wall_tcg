@@ -142,7 +142,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 |---|---|---|---|
 | E1 | Toutes les vues collection du site (`/cards`, `/sessions`, `/decks`) sont paginées de la même façon : pagination classique, pas de défilement infini, `N–M sur T` toujours affiché, les critères rejoués d'une page à l'autre. | 1/1 | [README](ecrans/E1-listes-paginees/README.md) |
 | E2 | depuis la fiche d'un deck, quel que soit son jeu, on lit son analyse, on la rejoue et on ouvre son constructeur. | 2/2 | [README](ecrans/E2-fiche-de-deck/README.md) |
-| E3 | un deck de One Piece Card Game ou de Cyberpunk TCG montre, comme un deck de Riftbound, les cartes de sa liste qui s'enchaînent. | 0/1 | [README](ecrans/E3-chaines-de-deck/README.md) |
+| E3 | un deck de One Piece Card Game ou de Cyberpunk TCG montre, comme un deck de Riftbound, les cartes de sa liste qui s'enchaînent. | 1/1 | [README](ecrans/E3-chaines-de-deck/README.md) |
 
 ### Écrans — E1 : Les vues collection paginées
 
@@ -155,7 +155,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 
 ### Écrans — E3 : Chaînes de deck
 
-- [ ] [0.1](ecrans/E3-chaines-de-deck/0.1-ce-que-les-chaines-de-one-piece-et-de-cyberpunk-demandent.md) — Ce que les chaînes de One Piece et de Cyberpunk demandent · V0 *(en cours)*
+- [x] [0.1](ecrans/E3-chaines-de-deck/0.1-ce-que-les-chaines-de-one-piece-et-de-cyberpunk-demandent.md) — Ce que les chaînes de One Piece et de Cyberpunk demandent · V0
 
 ## one-piece
 
@@ -536,7 +536,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 
 ### One Piece — E9 : Design de l'analyse
 
-- [ ] [0.1](one-piece/E9-design-de-l-analyse/0.1-ce-que-le-design-de-l-analyse-one-piece-demande.md) — Ce que le design de l'analyse One Piece demande · V0
+- [ ] [0.1](one-piece/E9-design-de-l-analyse/0.1-ce-que-le-design-de-l-analyse-one-piece-demande.md) — Ce que le design de l'analyse One Piece demande · V0 *(en cours)*
 
 ## phase-3
 
