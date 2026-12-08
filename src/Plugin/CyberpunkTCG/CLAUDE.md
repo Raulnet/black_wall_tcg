@@ -86,6 +86,9 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
   Doctrine, Symfony ni Core (ADR 0662) — [son point d'entrée](document/engine/README.md).
 - **Le moteur tire tout son hasard d'un port à deux sources**, la graine ou une déclaration (ADR 0665) — [le
   hasard](document/engine/README.md#le-hasard).
+- **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
+  Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
+  partie](document/engine/README.md#le-deck).
 - **`Cards/symbol-manifest.json` dessine les mots-clefs du texte** : `Service/CyberpunkKeywordMarkup` y cherche chaque
   terme entre accolades et pose son SVG tel quel, un terme inconnu restant une étiquette `.rb-keyword` ; il est la
   seule frontière d'échappement du texte de la fiche.

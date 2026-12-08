@@ -43,6 +43,38 @@ la face d'une carte de l'Eddies area est libre, une carte vendue montrant sa fac
 **La graine est nullable** : une partie déclarée n'en a pas, ses tirages sont déclarés
 ([ADR 0665](../../../../../docs/adr/0665-les-tests-cyberpunk-suivent-la-forme-de-one-piece-parties-declarees-fixtures-enregistrees-plusieurs-workers.md)).
 
+<a id="le-deck"></a>
+## Le deck d'une partie et l'état d'origine — `Game/Card/`, `Game/Deck/`, `Game/Setup/`
+
+| Objet | Ce qu'il fait | Règles |
+|---|---|---|
+| `Card\PrintedCorpus` | le port du corpus imprimé : une carte par sa clef (`card()`) ou par `Nom: Sous-titre` (`named()`, casse ignorée) | — |
+| `Card\TrackedPrintedCorpus` | ce port servi par le corpus suivi `Cards/cards.json`, sans base ; un nom porté par deux cartes est refusé | — |
+| `Card\PrintedCard` | ce que le moteur lit d'une carte : sa clef, son nom, son sous-titre, son type, sa RAM et sa couleur | 3.9, 3.10, 3.20.1 |
+| `Deck\GameDeckReader` | une liste → un `GameDeck` (trois Legends, le main deck, un exemplaire par entrée, dans l'ordre de la liste), ou `DeckRefused` | 7.1, 7.3 |
+| `Deck\DeckRequirements` | les exigences de 7.3 sur un deck présenté, chaque `DeckFault` avec sa règle et ses lignes | 7.3 → 7.3.4 |
+| `Setup\GameOrigin` | l'état d'origine : deux decks lus et une graine nullable, avant la mise en place | 7.4 |
+
+**Une instance de carte porte la clef de la CARTE** — `PrintedCard::$slug`, aussi le nom de son artefact CardAst —,
+jamais une impression : une ligne de liste se résout par `Nom: Sous-titre` vers la carte, comme à l'import
+([ADR 0563](../../../../../docs/adr/0563-le-constructeur-de-deck-cyberpunk-l-ecran-tout-de-suite-standard-sideboard-la-carte-seule-le-constructeur-commun.md)).
+**La section `sideboard` est ignorée** : lue par le parseur, jamais résolue ni comptée
+([ADR 0664](../../../../../docs/adr/0664-le-moteur-cyberpunk-joue-une-manche-a-deux-joueurs-sans-side-deck.md)).
+Un refus porte toutes ses fautes ; une faute de la liste elle-même (ligne refusée par le parseur, titre absent, nom
+inconnu du corpus) n'a pas de règle, une faute de 7.3 a la sienne.
+
+**`Game/` reprend les services purs du plugin, pas la légalité du constructeur** : le parseur
+`Deck/CyberpunkDeckListParser`, `Deck/CyberpunkCopyLimit` (7.3.1, 7.3.3) et `Deck/CyberpunkRamLimits` (3.20) sont
+appelés tels quels ; `Deck/Legality/` lit des entités Doctrine et rend des lignes du Core, donc ses comptes sont
+réécrits sur le port ([`DeckRequirements`](../../Game/Deck/DeckRequirements.php#ce-qu-il-reprend)).
+
+**L'état d'origine est celui que les invariants acceptent** : rien n'est mélangé, pioché, lancé ni demandé — le main
+deck dans sa zone et les trois Legends dans la leur, face cachée et ready, dans l'ordre de la liste ; les six dés au
+Fixer, d20 en haut, chacun à sa valeur maximale ; le tour 0, aucune demande, aucun tirage fait sur la graine. Un dé ou
+une Legend « pas encore posés » ne se disent pas : l'état n'a pas de zone hors du tapis
+([`GameOrigin`](../../Game/Setup/GameOrigin.php#ce-que-l-etat-ne-sait-pas-dire)). Les identités sont `s{siège}-l{n}`
+et `s{siège}-m{nn}`, numérotées dans l'ordre de la liste.
+
 <a id="demandes"></a>
 ## Les demandes et les actions légales — `Game/Request/`
 
