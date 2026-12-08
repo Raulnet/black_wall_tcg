@@ -23,7 +23,7 @@ tasks avec Raulnet **au moment de la démarrer**, jamais avant.
 | **E5** | [Analyse de deck](E5-analyse-de-deck/README.md) | mesurer un deck et le situer dans la ligne de base du corpus | fermée (28/28) |
 | **E6** | [Design de l'analyse](E6-design-de-l-analyse/README.md) | montrer l'analyse sur la fiche du deck et dans le tiroir du constructeur | fermée (12/12) |
 | **E7** | [Vues des interactions](E7-vues-des-interactions/README.md) | lire les interactions d'un deck en liste, en matrice et en Sankey | 7/8, reste la 5.3 |
-| **E8** | [**Moteur**](E8-moteur/README.md) | **démarrer une partie**, puis la jouer CPU contre CPU jusqu'à la victoire | **palier A cadré le 2026-12-08** (quatorze fiches — ADR 0662 à 0665) |
+| **E8** | [**Moteur**](E8-moteur/README.md) | **démarrer une partie**, puis la jouer CPU contre CPU jusqu'à la victoire | **palier A cadré le 2026-12-08** (quinze fiches — ADR 0662 à 0668) |
 | **E9** | Plateau | jouer une partie humain contre CPU dans le navigateur | non cadrée |
 | **E10** | IA | décider par la chaîne à quatre étages, avec les lectures, portes et plans du jeu | non cadrée |
 

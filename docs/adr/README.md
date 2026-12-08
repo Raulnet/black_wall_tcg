@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**602 ADR.**
+**605 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -608,3 +608,6 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0663](0663-qui-commence-et-le-mulligan-cyberpunk-sont-deux-decisions-de-siege.md) | 2026-12-08 | acceptée | Qui commence et le mulligan, à Cyberpunk, sont deux décisions de siège |
 | [0664](0664-le-moteur-cyberpunk-joue-une-manche-a-deux-joueurs-sans-side-deck.md) | 2026-12-08 | acceptée | Le moteur Cyberpunk joue une manche à deux joueurs, sans side deck |
 | [0665](0665-les-tests-cyberpunk-suivent-la-forme-de-one-piece-parties-declarees-fixtures-enregistrees-plusieurs-workers.md) | 2026-12-08 | acceptée | Les tests de Cyberpunk suivent la forme de One Piece : parties déclarées, fixtures enregistrées, plusieurs workers |
+| [0666](0666-un-de-de-gig-au-fixer-montre-sa-valeur-maximale.md) | 2026-12-08 | acceptée | Un dé de Gig au Fixer montre sa valeur maximale |
+| [0667](0667-une-carte-vendue-reste-face-visible-jusqu-a-la-fin-du-tour-de-son-joueur.md) | 2026-12-08 | acceptée | Une carte vendue reste face visible jusqu'à la fin du tour de son joueur |
+| [0668](0668-trois-lectures-de-l-etat-cyberpunk-confirmees-fixer-trash-pile-retiree.md) | 2026-12-08 | acceptée | Trois lectures de l'état Cyberpunk confirmées : le Fixer, le trash, la pile retirée |

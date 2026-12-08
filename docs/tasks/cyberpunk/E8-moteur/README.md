@@ -19,13 +19,14 @@ palier A se ferme sur sa fiche `5.1` — une partie démarrée, enregistrée, ar
 
 ## Tasks
 
-Quatorze tasks cadrées par Fable le 2026-12-08 (douze, puis la 2.4 et la 4.5 le même jour — [ADR 0665](../../../adr/0665-les-tests-cyberpunk-suivent-la-forme-de-one-piece-parties-declarees-fixtures-enregistrees-plusieurs-workers.md)) : le **palier A, démarrer une partie** — le chapitre `07` du règlement,
+Quinze tasks cadrées par Fable le 2026-12-08 (douze, puis la 2.4 et la 4.5, puis la 1.1.1 sur les réponses de Raulnet aux doutes de la 1.1 — [ADR 0666](../../../adr/0666-un-de-de-gig-au-fixer-montre-sa-valeur-maximale.md), [ADR 0665](../../../adr/0665-les-tests-cyberpunk-suivent-la-forme-de-one-piece-parties-declarees-fixtures-enregistrees-plusieurs-workers.md)) : le **palier A, démarrer une partie** — le chapitre `07` du règlement,
 de deux decks importés au début du premier tour. Les paliers B (jouer sans effet de carte) et C (les effets) ne sont
 pas cadrés ; leurs tasks s'ajouteront à ces vagues sans rien renuméroter.
 
 | Task | Titre | Vague |
 |---|---|---|
 | [1.1](1.1-le-vocabulaire-et-l-etat.md) | Le vocabulaire et l'état | V1 |
+| [1.1.1](1.1.1-un-de-au-fixer-montre-sa-valeur-maximale.md) | Un dé au Fixer montre sa valeur maximale | V1 |
 | [1.2](1.2-les-demandes-et-les-actions-legales.md) | Les demandes et les actions légales | V1 |
 | [1.3](1.3-le-contrat-d-etat-1-0.md) | Le contrat d'état 1.0 | V1 |
 | [2.1](2.1-le-hasard-tire-de-la-graine.md) | Le hasard tiré de la graine | V2 |
@@ -40,7 +41,7 @@ pas cadrés ; leurs tasks s'ajouteront à ces vagues sans rien renuméroter.
 | [4.5](4.5-les-parties-de-fixture.md) | Les parties de fixture | V4 |
 | [5.1](5.1-la-mesure-du-palier-a.md) | La mesure du palier A | V5 |
 
-**Ordre de lancement** : 1.1 ; puis 1.2 ; puis 1.3 ‖ 2.1 ‖ 2.2 ‖ 3.1 (deux agents de front au plus) ; puis 2.3 ; puis
+**Ordre de lancement** : 1.1 ; puis 1.2 ; puis 1.1.1 ; puis 1.3 ‖ 2.1 ‖ 2.2 ‖ 3.1 (deux agents de front au plus) ; puis 2.3 ; puis
 2.4 ‖ 4.1 ; puis 4.2 ; puis 4.3 ‖ 4.4 ‖ 4.5 (deux de front au plus) ; puis 5.1.
 
 <a id="tests"></a>
@@ -61,7 +62,7 @@ n'en entre dans le dépôt avant E9.
 ## Vagues
 
 - **V0** questions ouvertes et décisions — aucune task : les ⚖️ du palier A sont tranchés au cadrage (ADR 0662 à 0664)
-- **V1** contrats — 1.1, 1.2, 1.3
+- **V1** contrats — 1.1, 1.1.1, 1.2, 1.3
 - **V2** logique — 2.1, 2.2, 2.3, 2.4
 - **V3** métier — 3.1
 - **V4** exposants — 4.1, 4.2, 4.3, 4.4, 4.5
