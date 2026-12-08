@@ -295,6 +295,61 @@ a.rb-cp-signal:hover { background: var(--rb-surface-2); color: var(--rb-text); }
    commune ; elle s'arrête sous la navbar et la barre collante, comme une famille (.rb-cp-anfam). */
 .rb-cp-sheetlist { scroll-margin-top: 110px; }
 
+/* ---- E7/3.1 : la matrice cartes × clefs (ADR 0649, 0650, 0652, 0654), que le design ne dessine pas — un tableau HTML
+   dans le cadre défilant du thème (.rb-table-wrap, 70vh, les deux sens) et sa table (.rb-table), dont le thead est
+   déjà collant. Ce que le thème n'a pas : la colonne des noms collée à gauche, des en-têtes de clef qui passent à la
+   ligne au lieu de s'étirer (le thème les veut sur une ligne), la case d'un sens et l'infobulle de son détail. */
+.rb-cp-matrix { display: grid; gap: var(--rb-sp-2); }
+.rb-cp-matrix__frame:focus-visible { outline: 2px solid var(--rb-primary); outline-offset: 2px; }
+[data-bs-theme="neon-rift"] .rb-cp-matrix__table { width: auto; min-width: 100%; }
+/* E7/3.1 : un libellé de clef va jusqu'à 25 caractères ; à l'horizontale (ADR 0654), il passe à la ligne dans une
+   colonne bornée plutôt que d'élargir chaque case. */
+[data-bs-theme="neon-rift"] .rb-cp-matrix__table > thead > tr > th.rb-cp-matrix__key {
+  white-space: normal; min-width: 6.5rem; max-width: 8.5rem; }
+.rb-cp-matrix__key--unfed { border-top: 1px dashed var(--rb-text-muted); }
+.rb-cp-matrix__key--rival { box-shadow: inset 0 2px 0 var(--rb-accent); }
+.rb-cp-matrix__flag { font-family: var(--rb-font-mono); color: var(--rb-text); }
+/* E7/3.1 : la colonne des noms, collée à gauche par-dessus les cases (z 1) ; le coin, collé dans les deux sens,
+   par-dessus le thead collant du thème (z 2). */
+[data-bs-theme="neon-rift"] .rb-cp-matrix__table > thead > tr > th.rb-cp-matrix__corner {
+  left: 0; z-index: 3; text-align: left; border-right: 1px solid var(--rb-line-strong); }
+[data-bs-theme="neon-rift"] .rb-cp-matrix__table > tbody > tr > th.rb-cp-matrix__name {
+  position: sticky; left: 0; z-index: 1; min-width: 11rem; max-width: 16rem; padding: 6px var(--rb-sp-3);
+  background: var(--rb-surface-1); border-bottom: 1px solid var(--rb-line);
+  border-right: 1px solid var(--rb-line-strong); font-weight: 500; text-align: left; vertical-align: middle; }
+[data-bs-theme="neon-rift"] .rb-cp-matrix__table > tbody > tr:hover > th.rb-cp-matrix__name {
+  background: var(--rb-surface-2); }
+.rb-cp-matrix__n { font-family: var(--rb-font-mono); color: var(--rb-text-muted); white-space: nowrap; }
+.rb-cp-matrix__sub { display: block; color: var(--rb-text-dim); font-size: var(--rb-fs-label); }
+/* E7/3.1 : les lignes de règle se rangent après les cartes (ADR 0652) ; un trait fort les sépare. */
+.rb-cp-matrix__row--card + .rb-cp-matrix__row--rule > * { border-top: 1px solid var(--rb-line-strong); }
+/* E7/3.1 : une case étroite — le signe ET le mot du sens, jamais la couleur seule (ADR 0650). */
+[data-bs-theme="neon-rift"] .rb-cp-matrix__table > tbody > tr > td.rb-cp-matrix__cell {
+  position: relative; padding: 4px var(--rb-sp-2); white-space: nowrap; }
+.rb-cp-matrix__cell:focus-visible { outline: 2px solid var(--rb-primary); outline-offset: -2px; }
+.rb-cp-matrix__mark { display: inline-flex; align-items: baseline; gap: var(--rb-sp-1); padding: 0 var(--rb-sp-1);
+  border: 1px solid transparent; font-size: var(--rb-fs-label); }
+.rb-cp-matrix__sign { font-family: var(--rb-font-mono); font-weight: 700; }
+.rb-cp-matrix__word { color: var(--rb-text-muted); }
+.rb-cp-matrix__mark--provides .rb-cp-matrix__sign { color: var(--rb-info); }
+.rb-cp-matrix__mark--demands .rb-cp-matrix__sign { color: var(--rb-primary); }
+.rb-cp-matrix__mark--both .rb-cp-matrix__sign { color: var(--rb-warning); }
+/* E7/3.1 : une fourniture par caractéristique imprimée — un cadre pointillé ET le mot « printed » (ADR 0652). */
+.rb-cp-matrix__mark--printed { border: 1px dashed var(--rb-info); }
+.rb-cp-matrix__printed { color: var(--rb-text-dim); font-style: italic; }
+/* E7/3.1 : le détail au survol ET au focus (ADR 0650), sous la case, en CSS seul — l'attribut title ne s'ouvre ni au
+   clavier ni au doigt ; l'étiquette accessible porte déjà le détail, l'infobulle est aria-hidden. Les trois
+   dernières colonnes l'alignent à droite pour qu'il reste dans le cadre. */
+.rb-cp-matrix__tip { display: none; position: absolute; top: 100%; left: 0; z-index: 4; width: max-content;
+  max-width: 18rem; padding: var(--rb-sp-1) var(--rb-sp-2); white-space: normal; background: var(--rb-surface-3);
+  border: 1px solid var(--rb-line-strong); color: var(--rb-text); font-size: var(--rb-fs-label); }
+.rb-cp-matrix__cell:nth-last-child(-n+3) > .rb-cp-matrix__tip { left: auto; right: 0; }
+.rb-cp-matrix__cell:hover, .rb-cp-matrix__cell:focus { z-index: 1; }
+.rb-cp-matrix__cell:hover > .rb-cp-matrix__tip, .rb-cp-matrix__cell:focus > .rb-cp-matrix__tip { display: block; }
+/* E7/3.1 : la légende des signes et des marques, sous le cadre. */
+.rb-cp-matrix__legend { display: flex; flex-wrap: wrap; gap: var(--rb-sp-1) var(--rb-sp-4); margin: 0;
+  color: var(--rb-text-muted); font-size: var(--rb-fs-label); }
+
 @media (max-width: 991.98px) {
   .rb-cp-annav { position: static; }
   .rb-cp-legends { grid-template-columns: 1fr; }

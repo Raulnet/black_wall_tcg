@@ -1,0 +1,87 @@
+{#
+    The matrix of the deck's cards × its interaction keys — cyberpunk E7/3.1 (ADR 0649, ADR 0650, ADR 0652, ADR 0654),
+    drawn from what `CyberpunkInteractionMatrix::matrix()` prepares (cyberpunk E7/2.1), passed as the single variable
+    `matrix`. Nothing is counted or decided here, and nothing wires it yet: the drawing context serves it at E7/4.1, the
+    window of the button opens it at E7/5.1.
+
+    - A plain HTML table in the theme's scrolling frame (`.rb-table-wrap`): the column headers are written
+      horizontally, the frame scrolls both ways, the header row and the column of names stay stuck (ADR 0654).
+    - A row per linked card, in the served order, linked to its page with the preview (`data-card-preview`), then a row
+      per rule, linked to `/rules` (ADR 0652). A column per key; a key nothing provides or about the opponent carries
+      its served mark and its served sentence (ADR 0649).
+    - A cell says the sense alone, by its sign AND its word, never by its colour; a provision by a printed
+      characteristic is also drawn with a dashed frame and the word « printed » (ADR 0652). A cell with a sense is
+      reachable by the keyboard, its accessible label is the served `label`, and its served `detail` shows on hover
+      and on focus in a tooltip written in CSS alone (ADR 0650) — no `title`, which neither the keyboard nor the
+      finger reaches.
+
+    **No `style=""` in this file**: no geometry is carried by a value here.
+#}
+{%- set marks = {} -%}
+{%- for column in matrix.columns -%}
+    {%- if column.mark -%}{%- set marks = marks|merge({(column.flag): column}) -%}{%- endif -%}
+{%- endfor -%}
+<div class="rb-cp-matrix" data-cp-matrix>
+    {%- if matrix.columns is empty or matrix.rows is empty %}
+        <p class="rb-cp-block__note">No interaction key is served for this deck.</p>
+    {%- else %}
+        <div class="rb-table-wrap rb-cp-matrix__frame" tabindex="0" role="region" aria-label="{{ matrix.title }}">
+            <table class="table rb-table rb-cp-matrix__table">
+                <caption>{{ matrix.title }}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col" class="rb-cp-matrix__corner">Card or rule</th>
+                        {%- for column in matrix.columns %}
+                            <th scope="col" class="rb-cp-matrix__key{{ column.flag ? ' rb-cp-matrix__key--' ~ column.flag }}" data-cp-key="{{ column.key }}">
+                                {%- if column.mark %}<span class="rb-cp-matrix__flag" aria-hidden="true">{{ column.mark }}</span> {% endif -%}
+                                {{- column.label -}}
+                                {%- if column.title %}<span class="visually-hidden"> — {{ column.title }}</span>{% endif -%}
+                            </th>
+                        {%- endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {%- for row in matrix.rows %}
+                        <tr class="rb-cp-matrix__row--{{ row.kind }}" data-cp-row="{{ row.id }}">
+                            <th scope="row" class="rb-cp-matrix__name">
+                                {%- if row.kind == 'rule' -%}
+                                    {%- if row.path %}<a class="rb-cell-link" href="{{ row.path }}" title="{{ row.label }}">{{ row.text }}</a>{% else %}{{ row.text }}{% endif -%}
+                                {%- else -%}
+                                    {%- if row.path -%}
+                                        <a class="rb-cell-link" href="{{ row.path }}" data-card-id="{{ row.printing_id }}"{% if row.preview %} data-card-preview="{{ row.preview }}" data-card-name="{{ row.name }}"{% endif %}>{{ row.name }}</a>
+                                    {%- else -%}
+                                        {{ row.name }}
+                                    {%- endif -%}
+                                    {{- ' ' }}<span class="rb-cp-matrix__n">×{{ row.copies }}</span>
+                                    {%- if row.legend %} <span class="rb-cp-matrix__sub">Legend</span>{% endif -%}
+                                {%- endif -%}
+                            </th>
+                            {%- for cell in row.cells %}
+                                {%- if cell %}
+                                    <td class="rb-cp-matrix__cell" tabindex="0" aria-label="{{ cell.label }}">
+                                        <span class="rb-cp-matrix__mark rb-cp-matrix__mark--{{ cell.sense }}{{ cell.printed ? ' rb-cp-matrix__mark--printed' }}">
+                                            <span class="rb-cp-matrix__sign">{{ cell.sign }}</span> <span class="rb-cp-matrix__word">{{ cell.word }}</span>
+                                            {%- if cell.printed %} <span class="rb-cp-matrix__printed">printed</span>{% endif -%}
+                                        </span>
+                                        <span class="rb-cp-matrix__tip" aria-hidden="true">{{ cell.detail }}</span>
+                                    </td>
+                                {%- else %}
+                                    <td class="rb-cp-matrix__cell"></td>
+                                {%- endif %}
+                            {%- endfor %}
+                        </tr>
+                    {%- endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="rb-cp-matrix__legend">
+            <span><span class="rb-cp-matrix__sign">+</span> provides</span>
+            <span><span class="rb-cp-matrix__sign">−</span> demands</span>
+            <span><span class="rb-cp-matrix__sign">±</span> both</span>
+            <span><span class="rb-cp-matrix__printed">printed</span> provided by a printed characteristic, not by a text</span>
+            {%- for column in marks %}
+                <span><span class="rb-cp-matrix__flag">{{ column.mark }}</span> {{ column.title|replace({(column.mark ~ ' '): ''}) }}</span>
+            {%- endfor %}
+        </p>
+    {%- endif %}
+</div>
