@@ -19,7 +19,7 @@ palier A se ferme sur sa fiche `5.1` — une partie démarrée, enregistrée, ar
 
 ## Tasks
 
-Douze tasks cadrées par Fable le 2026-12-08 : le **palier A, démarrer une partie** — le chapitre `07` du règlement,
+Quatorze tasks cadrées par Fable le 2026-12-08 (douze, puis la 2.4 et la 4.5 le même jour — [ADR 0665](../../../adr/0665-les-tests-cyberpunk-suivent-la-forme-de-one-piece-parties-declarees-fixtures-enregistrees-plusieurs-workers.md)) : le **palier A, démarrer une partie** — le chapitre `07` du règlement,
 de deux decks importés au début du premier tour. Les paliers B (jouer sans effet de carte) et C (les effets) ne sont
 pas cadrés ; leurs tasks s'ajouteront à ces vagues sans rien renuméroter.
 
@@ -31,15 +31,27 @@ pas cadrés ; leurs tasks s'ajouteront à ces vagues sans rien renuméroter.
 | [2.1](2.1-le-hasard-tire-de-la-graine.md) | Le hasard tiré de la graine | V2 |
 | [2.2](2.2-le-deck-d-une-partie.md) | Le deck d'une partie | V2 |
 | [2.3](2.3-la-mise-en-place.md) | La mise en place | V2 |
+| [2.4](2.4-la-partie-declaree.md) | La partie déclarée | V2 |
 | [3.1](3.1-la-politique-d-aveu-de-la-mise-en-place.md) | La politique d'aveu de la mise en place | V3 |
 | [4.1](4.1-creer-une-partie.md) | Créer une partie | V4 |
 | [4.2](4.2-avancer-et-repondre.md) | Avancer et répondre | V4 |
 | [4.3](4.3-la-projection-par-siege.md) | La projection par siège | V4 |
 | [4.4](4.4-cyberpunk-game-init.md) | `cyberpunk:game:init` | V4 |
+| [4.5](4.5-les-parties-de-fixture.md) | Les parties de fixture | V4 |
 | [5.1](5.1-la-mesure-du-palier-a.md) | La mesure du palier A | V5 |
 
 **Ordre de lancement** : 1.1 ; puis 1.2 ; puis 1.3 ‖ 2.1 ‖ 2.2 ‖ 3.1 (deux agents de front au plus) ; puis 2.3 ; puis
-4.1 ; puis 4.2 ; puis 4.3 ‖ 4.4 ; puis 5.1.
+2.4 ‖ 4.1 ; puis 4.2 ; puis 4.3 ‖ 4.4 ‖ 4.5 (deux de front au plus) ; puis 5.1.
+
+<a id="tests"></a>
+**Les tests** ([ADR 0665](../../../adr/0665-les-tests-cyberpunk-suivent-la-forme-de-one-piece-parties-declarees-fixtures-enregistrees-plusieurs-workers.md)) — Cyberpunk prend dès le départ la forme que One Piece n'a trouvée qu'après coup :
+
+- **le moteur pur se teste sans base** : c'est là que vit l'essentiel des tests, et c'est ce qui les garde courts ;
+- **une position s'atteint par une partie déclarée** (2.4), jamais en rejouant une partie à graine jusqu'à elle ;
+- **un seul test joue la mise en place entière par les routes** ; les autres tests fonctionnels partent d'un point ;
+- **une position utile à l'écran est une partie de fixture enregistrée** (4.5), recopiée une fois par worker ; chaque
+  palier enregistre les siennes au moment où il les rend atteignables ;
+- **la suite e2e de Cyberpunk se joue à plusieurs workers** dès son premier scénario (E9).
 
 **Deux couches** ([ADR 0662](../../../adr/0662-le-moteur-cyberpunk-est-pur-et-sa-partie-est-en-base-des-le-palier-a.md)) : `src/Plugin/CyberpunkTCG/Game/` est le moteur pur (vagues 1 à 3) ;
 `Service/GameSetup/` le branche sur le Core (vague 4). **Le design du plateau** déposé dans `.local/design/cyberpunk/`
@@ -50,9 +62,9 @@ n'en entre dans le dépôt avant E9.
 
 - **V0** questions ouvertes et décisions — aucune task : les ⚖️ du palier A sont tranchés au cadrage (ADR 0662 à 0664)
 - **V1** contrats — 1.1, 1.2, 1.3
-- **V2** logique — 2.1, 2.2, 2.3
+- **V2** logique — 2.1, 2.2, 2.3, 2.4
 - **V3** métier — 3.1
-- **V4** exposants — 4.1, 4.2, 4.3, 4.4
+- **V4** exposants — 4.1, 4.2, 4.3, 4.4, 4.5
 - **V5** consommateurs — 5.1
 
 ## ⚖️ à trancher au cadrage de l'étape
@@ -63,6 +75,8 @@ Tranchés par Raulnet le 2026-12-08, pour le palier A :
 - **CP-3, CP-4** — qui commence et le mulligan sont deux décisions de siège ; le CPU par défaut commence et garde sa
   main ([ADR 0663](../../../adr/0663-qui-commence-et-le-mulligan-cyberpunk-sont-deux-decisions-de-siege.md)).
 - **CP-5** — une manche à deux joueurs, sans side deck ([ADR 0664](../../../adr/0664-le-moteur-cyberpunk-joue-une-manche-a-deux-joueurs-sans-side-deck.md)).
+
+- **La forme des tests** — parties déclarées, fixtures enregistrées, plusieurs workers ([ADR 0665](../../../adr/0665-les-tests-cyberpunk-suivent-la-forme-de-one-piece-parties-declarees-fixtures-enregistrees-plusieurs-workers.md)).
 
 Reste ouvert, pour le palier B : **CP-2**, le hasard d'un jet de dé — *recommandation de Fable* : il se tire de la
 graine de la partie, par le service de la 2.1.

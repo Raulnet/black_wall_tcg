@@ -23,7 +23,7 @@ tasks avec Raulnet **au moment de la démarrer**, jamais avant.
 | **E5** | [Analyse de deck](E5-analyse-de-deck/README.md) | mesurer un deck et le situer dans la ligne de base du corpus | fermée (28/28) |
 | **E6** | [Design de l'analyse](E6-design-de-l-analyse/README.md) | montrer l'analyse sur la fiche du deck et dans le tiroir du constructeur | fermée (12/12) |
 | **E7** | [Vues des interactions](E7-vues-des-interactions/README.md) | lire les interactions d'un deck en liste, en matrice et en Sankey | 7/8, reste la 5.3 |
-| **E8** | [**Moteur**](E8-moteur/README.md) | **démarrer une partie**, puis la jouer CPU contre CPU jusqu'à la victoire | **palier A cadré le 2026-12-08** (douze fiches — ADR 0662, 0663, 0664) |
+| **E8** | [**Moteur**](E8-moteur/README.md) | **démarrer une partie**, puis la jouer CPU contre CPU jusqu'à la victoire | **palier A cadré le 2026-12-08** (quatorze fiches — ADR 0662 à 0665) |
 | **E9** | Plateau | jouer une partie humain contre CPU dans le navigateur | non cadrée |
 | **E10** | IA | décider par la chaîne à quatre étages, avec les lectures, portes et plans du jeu | non cadrée |
 
@@ -62,6 +62,9 @@ d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une 
 
 - **Objectif** : un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core.
 - **Critère de sortie** : une `VALIDATION.md` du chantier cochée par Raulnet ; `make js-e2e-full` vert.
+- **Ses tests, dès la première task** ([ADR 0665](../../adr/0665-les-tests-cyberpunk-suivent-la-forme-de-one-piece-parties-declarees-fixtures-enregistrees-plusieurs-workers.md)) : une cible e2e propre à Cyberpunk, à
+  plusieurs workers ; une seule partie jouée en entier ; tout autre scénario part d'un point d'une partie de fixture,
+  que le moteur (E8) a déjà enregistrée.
 - **Le design existe** : le plateau (thème Night City), ses zones, la liste des gestes et leurs animations sont
   déposés — voir [§ Le design](#design). L'étape n'attend que le moteur.
 - **Contrainte héritée** : le JS rend et envoie, il ne décide rien ; l'état vient du contrat d'attente et d'actions

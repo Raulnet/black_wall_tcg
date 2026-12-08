@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**601 ADR.**
+**602 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -607,3 +607,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0662](0662-le-moteur-cyberpunk-est-pur-et-sa-partie-est-en-base-des-le-palier-a.md) | 2026-12-08 | acceptée | Le moteur Cyberpunk est pur, et sa partie est en base dès le palier A |
 | [0663](0663-qui-commence-et-le-mulligan-cyberpunk-sont-deux-decisions-de-siege.md) | 2026-12-08 | acceptée | Qui commence et le mulligan, à Cyberpunk, sont deux décisions de siège |
 | [0664](0664-le-moteur-cyberpunk-joue-une-manche-a-deux-joueurs-sans-side-deck.md) | 2026-12-08 | acceptée | Le moteur Cyberpunk joue une manche à deux joueurs, sans side deck |
+| [0665](0665-les-tests-cyberpunk-suivent-la-forme-de-one-piece-parties-declarees-fixtures-enregistrees-plusieurs-workers.md) | 2026-12-08 | acceptée | Les tests de Cyberpunk suivent la forme de One Piece : parties déclarées, fixtures enregistrées, plusieurs workers |
