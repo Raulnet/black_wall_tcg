@@ -13,7 +13,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E4 | un deck de Cyberpunk TCG se construit à l'écran ou s'importe d'une liste au format officiel, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format `standard`. | 18/18 | [README](cyberpunk/E4-construction-de-deck/README.md) |
 | E5 | un deck de Cyberpunk TCG s'analyse hors ligne : ses KPI, chacun fondé sur une règle du jeu, se calculent à l'import, se situent dans la ligne de base du corpus de decks et se lisent dans son constructeur. | 28/28 | [README](cyberpunk/E5-analyse-de-deck/README.md) |
 | E6 | l'analyse d'un deck Cyberpunk se lit, d'après le design déposé, sur la fiche du deck et dans le tiroir de son constructeur. | 12/12 | [README](cyberpunk/E6-design-de-l-analyse/README.md) |
-| E7 | les interactions d'un deck Cyberpunk se lisent en trois vues : la liste offre / demande, une matrice cartes × clefs, un Sankey cartes → clef → cartes. | 3/8 | [README](cyberpunk/E7-vues-des-interactions/README.md) |
+| E7 | les interactions d'un deck Cyberpunk se lisent en trois vues : la liste offre / demande, une matrice cartes × clefs, un Sankey cartes → clef → cartes. | 4/8 | [README](cyberpunk/E7-vues-des-interactions/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -130,8 +130,8 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [0.1](cyberpunk/E7-vues-des-interactions/0.1-ce-que-la-matrice-et-le-sankey-demandent.md) — Ce que la matrice et le Sankey des interactions demandent · V0
 - [x] [2.1](cyberpunk/E7-vues-des-interactions/2.1-la-vue-de-la-matrice-cartes-clefs.md) — La vue de la matrice cartes × clefs · V2
 - [x] [2.2](cyberpunk/E7-vues-des-interactions/2.2-les-noeuds-et-les-liens-du-sankey.md) — Les nœuds et les liens du Sankey · V2
-- [ ] [3.1](cyberpunk/E7-vues-des-interactions/3.1-le-gabarit-et-la-feuille-de-la-matrice.md) — Le gabarit et la feuille de la matrice · V3 *(en cours)*
-- [ ] [4.1](cyberpunk/E7-vues-des-interactions/4.1-le-dessin-sert-la-matrice-et-le-sankey.md) — Le dessin sert la matrice et le Sankey · V4
+- [x] [3.1](cyberpunk/E7-vues-des-interactions/3.1-le-gabarit-et-la-feuille-de-la-matrice.md) — Le gabarit et la feuille de la matrice · V3
+- [ ] [4.1](cyberpunk/E7-vues-des-interactions/4.1-le-dessin-sert-la-matrice-et-le-sankey.md) — Le dessin sert la matrice et le Sankey · V4 *(en cours)*
 - [ ] [5.1](cyberpunk/E7-vues-des-interactions/5.1-le-bouton-et-la-fenetre-de-la-matrice.md) — Le bouton et la fenêtre de la matrice · V5
 - [ ] [5.2](cyberpunk/E7-vues-des-interactions/5.2-le-sankey-au-navigateur.md) — Le Sankey au navigateur · V5
 - [ ] [5.3](cyberpunk/E7-vues-des-interactions/5.3-le-retrait-du-graphe-en-svg.md) — Le retrait du graphe en SVG · V5
