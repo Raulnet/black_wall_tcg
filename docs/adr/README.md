@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**605 ADR.**
+**608 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -611,3 +611,6 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0666](0666-un-de-de-gig-au-fixer-montre-sa-valeur-maximale.md) | 2026-12-08 | acceptée | Un dé de Gig au Fixer montre sa valeur maximale |
 | [0667](0667-une-carte-vendue-reste-face-visible-jusqu-a-la-fin-du-tour-de-son-joueur.md) | 2026-12-08 | acceptée | Une carte vendue reste face visible jusqu'à la fin du tour de son joueur |
 | [0668](0668-trois-lectures-de-l-etat-cyberpunk-confirmees-fixer-trash-pile-retiree.md) | 2026-12-08 | acceptée | Trois lectures de l'état Cyberpunk confirmées : le Fixer, le trash, la pile retirée |
+| [0669](0669-le-snapshot-0-d-une-partie-cyberpunk-a-ses-pieces-deja-posees.md) | 2026-12-08 | acceptée | Le snapshot 0 d'une partie Cyberpunk a ses pièces déjà posées |
+| [0670](0670-le-joueur-qui-choisit-se-tire-a-deux-d20-avec-relance-sur-egalite.md) | 2026-12-08 | acceptée | Le joueur qui choisit se tire à deux d20, avec relance sur égalité |
+| [0671](0671-la-mise-en-place-cyberpunk-ne-propose-pas-la-coupe-de-l-adversaire.md) | 2026-12-08 | acceptée | La mise en place Cyberpunk ne propose pas la coupe de l'adversaire |

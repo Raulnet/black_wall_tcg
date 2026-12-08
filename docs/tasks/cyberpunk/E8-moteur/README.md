@@ -79,6 +79,8 @@ Tranchés par Raulnet le 2026-12-08, pour le palier A :
 
 - **La forme des tests** — parties déclarées, fixtures enregistrées, plusieurs workers ([ADR 0665](../../../adr/0665-les-tests-cyberpunk-suivent-la-forme-de-one-piece-parties-declarees-fixtures-enregistrees-plusieurs-workers.md)).
 
+- **La mise en place** — le snapshot 0 a ses pièces déjà posées ([ADR 0669](../../../adr/0669-le-snapshot-0-d-une-partie-cyberpunk-a-ses-pieces-deja-posees.md)) ; le joueur qui choisit se tire à deux d20 ([ADR 0670](../../../adr/0670-le-joueur-qui-choisit-se-tire-a-deux-d20-avec-relance-sur-egalite.md)) ; pas de coupe de l'adversaire ([ADR 0671](../../../adr/0671-la-mise-en-place-cyberpunk-ne-propose-pas-la-coupe-de-l-adversaire.md)).
+
 Reste ouvert, pour le palier B : **CP-2**, le hasard d'un jet de dé — *recommandation de Fable* : il se tire de la
 graine de la partie, par le service de la 2.1.
 
