@@ -17,7 +17,7 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * States built by hand for the tests of the state — never by a rule, which this fiche does not write.
  *
  * A seat brings three Legends and a main deck of `$main` cards (7.3), named `s{seat}-l{n}` and `s{seat}-m{n}`, and its
- * six Gig dice (7.2).
+ * six Gig dice (7.2), each at its highest value in the fixer area (ADR 0666).
  */
 final class States
 {
@@ -83,6 +83,6 @@ final class States
      */
     private static function fixer(int $seat, array $shapes): array
     {
-        return array_map(static fn (DieShape $shape): GigDie => new GigDie($seat, $shape), $shapes);
+        return array_map(static fn (DieShape $shape): GigDie => GigDie::atFixer($seat, $shape), $shapes);
     }
 }

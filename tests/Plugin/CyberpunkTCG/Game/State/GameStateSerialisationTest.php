@@ -7,6 +7,7 @@ namespace App\Tests\Plugin\CyberpunkTCG\Game\State;
 use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
+use App\Plugin\CyberpunkTCG\Game\State\DieShape;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\GigDie;
 use App\Plugin\CyberpunkTCG\Game\State\SeatState;
@@ -142,6 +143,31 @@ final class GameStateSerialisationTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
         GigDie::fromArray(['owner' => 0, 'shape' => 'd6', 'value' => 8]);
+    }
+
+    public function test_a_die_without_a_value_is_refused_on_reading(): void
+    {
+        foreach ([['value' => null], ['value' => 0], []] as $value) {
+            try {
+                GigDie::fromArray(['owner' => 0, 'shape' => 'd6', ...$value]);
+                self::fail('A die without a value was read.');
+            } catch (\InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function test_a_die_of_the_fixer_area_reads_back_at_its_highest_value(): void
+    {
+        $read = GameState::fromArray($this->decode(json_encode(States::placed()->toArray(), JSON_THROW_ON_ERROR)));
+
+        $values = array_map(static fn (GigDie $die): int => $die->value, $read->seat(0)->dice(ZoneKind::Fixer));
+
+        self::assertSame([20, 12, 10, 8, 6, 4], $values, 'ADR 0666: each die shows its highest value');
+        self::assertSame(
+            ['owner' => 1, 'shape' => 'd8', 'value' => 8],
+            GigDie::atFixer(1, DieShape::D8)->toArray(),
+        );
     }
 
     public function test_a_dice_area_does_not_hold_cards(): void

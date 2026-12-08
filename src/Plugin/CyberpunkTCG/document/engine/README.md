@@ -23,13 +23,22 @@ Une partie : deux joueurs, une manche, sans side deck ([ADR 0664](../../../../..
 | `SeatState` | les neuf zones d'un siège, sept de cartes et deux de dés, chacune une liste ordonnée | chapitre 05 |
 | `ZoneKind` | une zone : sa règle, publique ou cachée, de cartes ou de dés, contrôlée ou non, ready/spent ou non | 1.7.2, 5.3, 8.6.3 |
 | `CardInstance` | une carte de la partie : son identité, la carte du corpus, son propriétaire, ready ou spent, sa face | 1.7, 5.6 → 5.9 |
-| `GigDie` | un dé de Gig : son propriétaire, sa forme, sa valeur quand il est dans un Gig area | 6.1, 6.3 |
+| `GigDie` | un dé de Gig : son propriétaire, sa forme, sa valeur — toujours une, de 1 au nombre de ses faces | 6.1, 6.3 |
 | `Request\PendingRequest` | la demande ouverte, une au plus : le siège qui doit répondre et ce qu'on lui demande | 7.5.2, 7.9.2 |
-| `GameStateInvariants` | le vérificateur : six dés par siège, une identité une fois, les cartes d'un deck conservées d'un état à l'autre, la demande ouverte à son moment | 6.1.1, 7.2, 1.7.3, 7.4 |
+| `GameStateInvariants` | le vérificateur : six dés par siège, chaque dé du Fixer à sa valeur maximale, une identité une fois, les cartes d'un deck conservées d'un état à l'autre, la demande ouverte à son moment | 6.1.1, 7.2, 1.7.3, 7.4 |
 
 **L'état ne stocke que ce que rien ne redérive** : ni Street Cred, ni nombre d'Eddies, ni compte de cartes, ni
 contrôleur — ils se lisent des zones ([`GameState`](../../Game/State/GameState.php)). L'index 0 d'une zone a un sens par
 zone : le dessus d'une pile, la Legend la plus à gauche ([`ZoneKind`](../../Game/State/ZoneKind.php)).
+
+**Un dé a toujours une valeur** : au Fixer, sa valeur maximale — 4, 6, 8, 10, 12 ou 20 selon sa forme
+([ADR 0666](../../../../../docs/adr/0666-un-de-de-gig-au-fixer-montre-sa-valeur-maximale.md)) ; dans un Gig area, son
+jet, qui la remplace (8.6.5.2). Au Fixer il n'est pas un Gig en jeu : personne ne le contrôle, il ne compte pas au
+Street Cred (5.10.3) et aucun effet ne le lit sans nommer le Fixer (5.10.4). Le Fixer, le trash et la pile retirée d'un
+siège ne tiennent que ce qui lui appartient, les deux derniers face visible
+([ADR 0668](../../../../../docs/adr/0668-trois-lectures-de-l-etat-cyberpunk-confirmees-fixer-trash-pile-retiree.md)) ;
+la face d'une carte de l'Eddies area est libre, une carte vendue montrant sa face jusqu'à la fin du tour de son joueur
+([ADR 0667](../../../../../docs/adr/0667-une-carte-vendue-reste-face-visible-jusqu-a-la-fin-du-tour-de-son-joueur.md)).
 
 **La graine est nullable** : une partie déclarée n'en a pas, ses tirages sont déclarés
 ([ADR 0665](../../../../../docs/adr/0665-les-tests-cyberpunk-suivent-la-forme-de-one-piece-parties-declarees-fixtures-enregistrees-plusieurs-workers.md)).

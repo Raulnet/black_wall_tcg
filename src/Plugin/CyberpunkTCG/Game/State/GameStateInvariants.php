@@ -11,9 +11,10 @@ use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
  *
  * `violations()` reads ONE state. Per seat: a ready or spent state exactly on the cards of the field, the Legends area
  * and the Eddies area (8.6.3); the cards of the deck (5.5.3) and of the hand (5.3.2.1) face down; the cards of the
- * trash (5.9.3) and of the removed pile (5.13.2.1) face up and owned by that seat (5.9.4.1, 5.13.2.1); the dice of the
- * fixer area owned by that seat and not rolled (5.10.1); every die of a Gig area showing a value (6.3). Across the
- * game: no card identity twice, and each seat owns its six Gig dice, one of each shape (6.1.1, 7.2), wherever they
+ * trash (5.9.3) and of the removed pile (5.13.2.1) face up and owned by that seat (5.9.4.1, 5.13.2.1, ADR 0668); the
+ * dice of the fixer area owned by that seat (5.10.1, ADR 0668), each showing its highest value (ADR 0666). The face of
+ * a card of the Eddies area is free: a card sold shows its face until the end of its player's turn (ADR 0667). Across
+ * the game: no card identity twice, and each seat owns its six Gig dice, one of each shape (6.1.1, 7.2), wherever they
  * are. And the turn fields agree: before the first turn nothing is active (7.4); from it on a phase, an active seat
  * and a first player exist, and the first turn is the first player's (7.5.2). And the request open is one the moment
  * admits: the two requests of the setup only before the first turn (7.4), who goes first while nobody has said it
@@ -123,17 +124,11 @@ final class GameStateInvariants
             if ($die->owner !== $seat->seat) {
                 $violations[] = $where . ' is not its owner\'s (5.10.1).';
             }
-            if (null !== $die->value) {
-                $violations[] = $where . ' shows a value, but was never rolled in (5.10.1, 8.6.5).';
-            }
-        }
-        foreach ($seat->dice(ZoneKind::Gig) as $die) {
-            if (null === $die->value) {
-                $violations[] = sprintf(
-                    'The %s of seat %d in the Gig area of seat %d shows no value (6.3).',
-                    $die->shape->value,
-                    $die->owner,
-                    $seat->seat,
+            if (!$die->isMax()) {
+                $violations[] = $where . sprintf(
+                    ' shows %d, not its highest value %d (ADR 0666).',
+                    $die->value,
+                    $die->shape->sides(),
                 );
             }
         }

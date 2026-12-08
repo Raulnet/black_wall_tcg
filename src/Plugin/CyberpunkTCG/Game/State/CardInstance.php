@@ -18,7 +18,8 @@ namespace App\Plugin\CyberpunkTCG\Game\State;
  * - `$readiness` is set exactly when the card is in the field, the Legends area or the Eddies area (8.6.3), null
  *   elsewhere.
  * - `$faceUp` is stored for every card: the Legends area (5.7.1, 5.7.4.1), the Eddies area (5.8.1.2, 11.12.1.1) and the
- *   field (11.30.1.2 « while this card is face-up on the field ») each hold both faces.
+ *   field (11.30.1.2 « while this card is face-up on the field ») each hold both faces. A card sold shows its face in
+ *   the Eddies area until the end of its player's turn, then turns face down (ADR 0667).
  *
  * <a id="points-d-extension"></a>
  * **What the palier A does not produce, and so does not carry** — each enters by a version of the state contract,

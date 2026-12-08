@@ -117,24 +117,35 @@ final class GameStateInvariantsTest extends TestCase
         self::assertSame([], GameStateInvariants::violations($state));
     }
 
-    public function test_the_fixer_area_holds_its_owner_s_dice_unrolled_and_a_gig_shows_a_value(): void
+    public function test_a_die_of_the_fixer_area_shows_its_highest_value_and_a_gig_its_roll(): void
     {
         $state = States::placed();
         $zero = $state->seat(0);
         $dice = $zero->dice(ZoneKind::Fixer);
-        $rolled = $state->withSeat($zero
+        $lowered = $state->withSeat($zero
             ->withDice(ZoneKind::Fixer, [$dice[0]->withValue(4), ...array_slice($dice, 1)]));
-        $unrolled = $state->withSeat($zero->withDice(ZoneKind::Fixer, array_slice($dice, 1))
-            ->withDice(ZoneKind::Gig, [$dice[0]]));
+        $rolled = $state->withSeat($zero->withDice(ZoneKind::Fixer, array_slice($dice, 1))
+            ->withDice(ZoneKind::Gig, [$dice[0]->withValue(4)]));
 
         self::assertSame(
-            ['The d20 of seat 0 in the fixer area of seat 0 shows a value, but was never rolled in (5.10.1, 8.6.5).'],
-            GameStateInvariants::violations($rolled),
+            ['The d20 of seat 0 in the fixer area of seat 0 shows 4, not its highest value 20 (ADR 0666).'],
+            GameStateInvariants::violations($lowered),
         );
-        self::assertSame(
-            ['The d20 of seat 0 in the Gig area of seat 0 shows no value (6.3).'],
-            GameStateInvariants::violations($unrolled),
-        );
+        self::assertSame([], GameStateInvariants::violations($rolled), '8.6.5.2: the roll replaces the fixer value');
+        self::assertSame([], GameStateInvariants::violations($state));
+    }
+
+    public function test_a_die_without_a_value_is_not_built(): void
+    {
+        foreach ([0, 21] as $value) {
+            try {
+                new GigDie(0, DieShape::D20, $value);
+                self::fail(sprintf('A d20 showing %d was built.', $value));
+            } catch (\InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+        self::assertSame(20, GigDie::atFixer(0, DieShape::D20)->value);
     }
 
     public function test_ready_or_spent_lives_on_the_field_the_legends_and_the_eddies_only(): void
