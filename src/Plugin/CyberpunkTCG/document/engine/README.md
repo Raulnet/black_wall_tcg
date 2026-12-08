@@ -87,7 +87,8 @@ hors de la liste, ou d'un autre siège, est refusée avec la règle de la demand
 | `first_or_second` — « Premier ou second » | 7.5.2 | `go_first`, `go_second` (7.5.2) |
 | `mulligan` — « Mulligan ou garder » | 7.9.2 | `keep_hand` (7.9.2), `use_mulligan` (7.9.3) |
 
-Ce sont les deux demandes de la mise en place ; celles du tour, de l'attaque et des effets entrent avec leur palier.
+Ce sont les deux demandes de la mise en place, posées par ses pas et ses réponses ([plus bas](#la-mise-en-place)) ;
+celles du tour, de l'attaque et des effets entrent avec leur palier.
 Une réponse nomme le geste fait, jamais « passer ».
 
 **L'identifiant d'une action est dérivé de son contenu** — son genre, puis ce qu'elle désigne (`go_first`,
@@ -159,10 +160,66 @@ aucun seuil, aucun nombre, aucune lecture de la main. **Une offre d'une seule ac
 réponse dit `only_legal_action` et la politique n'est pas consultée — après qu'elle a été trouvée, de sorte qu'un
 profil incomplet se dit dès la première demande ([`SeatProfile`](../../Game/Policy/SeatProfile.php#repondre)).
 
+<a id="la-boucle"></a>
+## La boucle — `Game/Engine/Referee`
+
+Toute règle passe par la même boucle ([`Referee`](../../Game/Engine/Referee.php#la-boucle)) :
+
+1. **des pas imposés jusqu'au repos** — `advance()` en prend un, `settle()` les prend tous ; un état est **au repos**
+   quand une demande est ouverte ou que le premier tour a commencé ;
+2. **une réponse** — un siège répond par l'identifiant d'une action ; `answer()` la juge par `Offer::judge()`.
+   Refusée, l'état revient **inchangé** avec la règle et la raison (sans demande ouverte : `7.4` pendant la mise en
+   place, `8.1` après). Acceptée, elle devient un `Fact`, dont la conséquence est appliquée ;
+3. **des pas imposés** de nouveau, jusqu'à la demande suivante.
+
+`Referee` est aussi le `FactApplier` du rejeu : `apply()` règle l'état, juge le fait contre l'offre (un fait qui n'y est
+pas **lève**), l'applique et règle de nouveau. Jouer et rejouer traversent le même code, donc `FactLog::replay()` rend
+l'état au repos après le dernier fait, à l'octet ; sur aucun fait, il rend l'origine, qui n'est pas au repos.
+Le hasard est composé une fois, `Referee::for($origin, $declared)` par `ChanceSource::for()`.
+
+<a id="la-mise-en-place"></a>
+## La mise en place — `Game/Setup/`
+
+De l'état d'origine (les pièces déjà posées, [ADR 0669](../../../../../docs/adr/0669-le-snapshot-0-d-une-partie-cyberpunk-a-ses-pieces-deja-posees.md))
+au début du premier tour du premier joueur, **avant** toute action de sa Start Phase. Deux demandes seulement, sans
+coupe de l'adversaire ([ADR 0671](../../../../../docs/adr/0671-la-mise-en-place-cyberpunk-ne-propose-pas-la-coupe-de-l-adversaire.md)) :
+`first_or_second` au siège tiré, puis `mulligan` au premier joueur, puis au second.
+
+| Pas imposé (`SetupStep`) | Règles | Ce qu'il fait | Ce qu'il rend que l'état ne garde pas |
+|---|---|---|---|
+| `roll_for_chooser` | 7.5.1 | **un** lancer : un d20 au siège 0, un au siège 1 ; le plus haut reçoit `first_or_second`, une égalité ne demande rien et le pas suivant relance ([ADR 0670](../../../../../docs/adr/0670-le-joueur-qui-choisit-se-tire-a-deux-d20-avec-relance-sur-egalite.md)) | `rolls`, `chooser` (`null` sur égalité) |
+| `shuffle_and_place` | 7.6.1, 7.7.1, 7.7.4 | les deux decks, puis les deux jeux de Legends mélangés ; le premier joueur dépense ses deux Legends de gauche | — |
+| `draw_opening_hands` | 7.9.1 | six cartes du dessus, siège 0 puis siège 1 ; `mulligan` au premier joueur | — |
+| `mulligan_redraw` | 7.9.3.2, 7.9.3.3 | le deck du siège dont la main est revenue, mélangé ; six cartes ; `mulligan` au second si c'était le premier | — |
+| `begin_first_turn` | 8.2.1 | tour 1, le premier joueur actif, phase `start`, aucune de ses actions prise | — |
+
+Chaque pas rend un `StepTaken` : son nom, ses règles, le siège concerné, l'état laissé, ce qu'il a montré et les rangs
+des tirages qu'il a pris. **Le grain est le plus fin auquel l'état seul nomme le pas suivant**
+([`SetupStep`](../../Game/Setup/SetupStep.php#le-grain)) — un snapshot par pas se reprend sans rien d'autre : un mélange
+ne se voit pas, il partage donc son pas avec la dépense de 7.7.4, qui se voit. Les réponses
+([`SetupAnswers`](../../Game/Setup/SetupAnswers.php)) : `go_first`/`go_second` posent le premier joueur ;
+`keep_hand` du premier joueur interroge le second ; `use_mulligan` remet la main entière **sur** le deck, dans son
+ordre, et c'est cette main revenue qui désigne au pas `mulligan_redraw` le siège à servir. **Ni le siège tiré ni un
+marqueur de mulligan ne sont dans l'état** : la suite des demandes les porte.
+
+**Ce que 7.7.4 dit du premier tour se lit de l'état** : le tour `1` est toujours celui de `firstPlayer`, et ses deux
+Legends de gauche y sont `spent` — la Start Phase du tour `1` (8.6.3) ne les redresse pas.
+
+<a id="l-ordre-des-tirages"></a>
+**L'ordre des tirages fixe leurs rangs**, et une partie déclarée le suit
+([`SetupSteps`](../../Game/Setup/SetupSteps.php#l-ordre-des-tirages)) :
+
+1. par lancer, `between(1, 20)` pour le siège 0, puis pour le siège 1 — autant de lancers que d'égalités plus un ;
+2. `shuffle()` du deck du siège 0, du deck du siège 1, des Legends du siège 0, des Legends du siège 1 ;
+3. pour chaque mulligan utilisé, le premier joueur d'abord, `shuffle()` du deck de ce siège, la main revenue en tête
+   de la liste mélangée.
+
+Une mise en place sans égalité ni mulligan prend six tirages ; chaque égalité en ajoute deux, chaque mulligan un.
+
 ## Ce que le moteur ne fait pas encore
 
-Aucune règle ne change l'état ni ne pose de demande : la mise en place, le tour, l'attaque et les effets viennent par
-les fiches de E8, et aucun `FactApplier` n'existe encore. Ce que l'état ne porte pas encore est nommé là où il
+La mise en place est la seule règle écrite : le tour, l'attaque et les effets viennent par les paliers B et C, chacun
+par la [boucle](#la-boucle). Ce que l'état ne porte pas encore est nommé là où il
 entrera — sur la carte (Lag, Gear équipé, Legend connue, effet en attente :
 [`CardInstance`](../../Game/State/CardInstance.php)) et sur la partie (l'overtime, les « une fois par tour » :
 [`GameState`](../../Game/State/GameState.php)) —, chacun par une version du contrat d'état.

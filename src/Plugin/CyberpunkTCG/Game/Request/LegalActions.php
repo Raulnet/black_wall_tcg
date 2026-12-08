@@ -14,8 +14,8 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  * anything —, not a missing offer.
  *
  * <a id="ce-qu-il-ne-fait-pas"></a>
- * **It produces no request**: posing one (7.5.2 after the draw of 7.5.1, 7.9.2 after the opening hands) is the setup
- * of fiche 2.3. It only reads the one a state carries. For the two requests of the setup the answers do not depend on
+ * **It poses no request**: the setup does (`Setup\SetupSteps`, `Setup\SetupAnswers` — 7.5.2 after the throw of
+ * 7.5.1, 7.9.2 after the opening hands and after the first player's answer). It only reads the one a state carries. For the two requests of the setup the answers do not depend on
  * the rest of the state (`RequestKind::answers()`); the first request whose answers do — a target, a Gig — reads
  * them here from the state, by its own rule.
  */
