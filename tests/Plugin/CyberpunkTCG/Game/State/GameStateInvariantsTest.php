@@ -1,0 +1,174 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\CyberpunkTCG\Game\State;
+
+use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
+use App\Plugin\CyberpunkTCG\Game\State\DieShape;
+use App\Plugin\CyberpunkTCG\Game\State\GameStateInvariants;
+use App\Plugin\CyberpunkTCG\Game\State\GigDie;
+use App\Plugin\CyberpunkTCG\Game\State\Phase;
+use App\Plugin\CyberpunkTCG\Game\State\Readiness;
+use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The invariants of the state (cyberpunk E8/1.1): six dice per seat, the cards of a deck spread across the areas.
+ */
+final class GameStateInvariantsTest extends TestCase
+{
+    public function test_a_placed_game_and_a_game_in_progress_hold(): void
+    {
+        self::assertSame([], GameStateInvariants::violations(States::placed()));
+        self::assertSame([], GameStateInvariants::violations(States::midGame()));
+    }
+
+    public function test_the_cards_of_a_deck_spread_across_the_areas_are_conserved(): void
+    {
+        self::assertSame([], GameStateInvariants::conservation(States::placed(42), States::midGame()));
+    }
+
+    public function test_a_lost_card_breaks_conservation(): void
+    {
+        $state = States::midGame();
+        $seat = $state->seat(0);
+        $lost = $state->withSeat($seat->withCards(ZoneKind::Trash, []));
+
+        self::assertSame(['Card s0-m8 left the game\'s areas.'], GameStateInvariants::conservation($state, $lost));
+    }
+
+    public function test_a_card_from_nowhere_or_with_another_owner_breaks_conservation(): void
+    {
+        $state = States::placed();
+        $seat = $state->seat(1);
+        $hand = [new CardInstance('s1-m99', 'card-1', 1), $seat->cards(ZoneKind::Deck)[0]];
+        $changed = $state->withSeat($seat->withCards(ZoneKind::Hand, [new CardInstance('s1-m1', 'card-2', 0)])
+            ->withCards(ZoneKind::Deck, array_slice($seat->cards(ZoneKind::Deck), 1)));
+        $added = $state->withSeat($seat->withCards(ZoneKind::Hand, $hand)
+            ->withCards(ZoneKind::Deck, array_slice($seat->cards(ZoneKind::Deck), 1)));
+
+        self::assertSame(
+            ['Card s1-m1 changed its card or its owner (1.7.3).'],
+            GameStateInvariants::conservation($state, $changed),
+        );
+        self::assertSame(
+            ['Card s1-m99 entered the game from nowhere.'],
+            GameStateInvariants::conservation($state, $added),
+        );
+    }
+
+    public function test_a_card_twice_in_the_game_is_named(): void
+    {
+        $state = States::placed();
+        $seat = $state->seat(0);
+        $twice = $state->withSeat($seat->withCards(ZoneKind::Hand, [$seat->cards(ZoneKind::Deck)[0]]));
+
+        self::assertSame(['Identity s0-m1 appears twice in the game.'], GameStateInvariants::violations($twice));
+    }
+
+    public function test_each_seat_owns_six_dice_one_of_each_shape(): void
+    {
+        $state = States::placed();
+        $seat = $state->seat(0);
+        $five = $state->withSeat($seat->withDice(ZoneKind::Fixer, array_slice($seat->dice(ZoneKind::Fixer), 1)));
+        $seven = $state->withSeat($seat->withDice(ZoneKind::Gig, [new GigDie(0, DieShape::D4, 2)]));
+
+        self::assertSame(['Seat 0 owns 0 d20, not one (6.1.1, 7.2).'], GameStateInvariants::violations($five));
+        self::assertSame(['Seat 0 owns 2 d4, not one (6.1.1, 7.2).'], GameStateInvariants::violations($seven));
+    }
+
+    public function test_a_stolen_gig_still_counts_for_its_owner(): void
+    {
+        $state = States::midGame();
+
+        self::assertSame(1, $state->seat(0)->dice(ZoneKind::Gig)[1]->owner, 'the d6 of seat 1 is in seat 0\'s area');
+        self::assertSame([], GameStateInvariants::violations($state));
+    }
+
+    public function test_the_fixer_area_holds_its_owner_s_dice_unrolled_and_a_gig_shows_a_value(): void
+    {
+        $state = States::placed();
+        $zero = $state->seat(0);
+        $dice = $zero->dice(ZoneKind::Fixer);
+        $rolled = $state->withSeat($zero
+            ->withDice(ZoneKind::Fixer, [$dice[0]->withValue(4), ...array_slice($dice, 1)]));
+        $unrolled = $state->withSeat($zero->withDice(ZoneKind::Fixer, array_slice($dice, 1))
+            ->withDice(ZoneKind::Gig, [$dice[0]]));
+
+        self::assertSame(
+            ['The d20 of seat 0 in the fixer area of seat 0 shows a value, but was never rolled in (5.10.1, 8.6.5).'],
+            GameStateInvariants::violations($rolled),
+        );
+        self::assertSame(
+            ['The d20 of seat 0 in the Gig area of seat 0 shows no value (6.3).'],
+            GameStateInvariants::violations($unrolled),
+        );
+    }
+
+    public function test_ready_or_spent_lives_on_the_field_the_legends_and_the_eddies_only(): void
+    {
+        $state = States::placed();
+        $seat = $state->seat(0);
+        $deck = $seat->cards(ZoneKind::Deck);
+        $broken = $state->withSeat($seat
+            ->withCards(ZoneKind::Hand, [$deck[0]->withReadiness(Readiness::Ready)])
+            ->withCards(ZoneKind::Eddies, [$deck[1]])
+            ->withCards(ZoneKind::Deck, array_slice($deck, 2)));
+
+        self::assertSame([
+            'Card s0-m1 in the hand area of seat 0 is ready or spent (8.6.3).',
+            'Card s0-m2 in the eddies area of seat 0 is neither ready nor spent (8.6.3).',
+        ], GameStateInvariants::violations($broken));
+    }
+
+    public function test_the_faces_and_owners_of_the_piles(): void
+    {
+        $state = States::placed();
+        $zero = $state->seat(0);
+        $one = $state->seat(1);
+        $theirs = $one->cards(ZoneKind::Deck)[0];
+        $deck = $zero->cards(ZoneKind::Deck);
+        $broken = $state
+            ->withSeat($zero
+                ->withCards(ZoneKind::Deck, [$deck[0]->withFaceUp(true), ...array_slice($deck, 1)])
+                ->withCards(ZoneKind::Trash, [$theirs->withFaceUp(true)]))
+            ->withSeat($one->withCards(ZoneKind::Deck, array_slice($one->cards(ZoneKind::Deck), 1)));
+
+        self::assertSame([
+            'Card s0-m1 in the deck area of seat 0 is face up (5.5.3, 5.3.2.1).',
+            'Card s1-m1 in the trash area of seat 0 is owned by seat 1 (5.9.4.1).',
+        ], GameStateInvariants::violations($broken));
+    }
+
+    public function test_the_turn_fields_agree(): void
+    {
+        $state = States::placed();
+
+        self::assertSame(
+            ['Before the first turn no seat is active and no phase runs (7.4).'],
+            GameStateInvariants::violations($state->withTurn(0, 1, null)),
+        );
+        self::assertSame(
+            ['Turn 1 has a phase, an active seat and a first player (8.1, 7.5.2).'],
+            GameStateInvariants::violations($state->withTurn(1, 1, Phase::Start)),
+        );
+        self::assertSame(
+            ['The first turn is the first player\'s (7.5.2).'],
+            GameStateInvariants::violations($state->withFirstPlayer(0)->withTurn(1, 1, Phase::Start)),
+        );
+        self::assertSame([], GameStateInvariants::violations($state->withFirstPlayer(1)->withTurn(1, 1, Phase::Start)));
+    }
+
+    public function test_the_controller_is_read_from_the_area_never_stored(): void
+    {
+        $state = States::midGame();
+
+        self::assertSame(0, $state->controllerOf('s0-m5'), 'on the field (1.7.2)');
+        self::assertSame(0, $state->controllerOf('s0-l2'), 'in the Legends area (1.7.2)');
+        self::assertSame(0, $state->controllerOf('s0-m6'), 'in the Eddies area (1.7.2)');
+        self::assertNull($state->controllerOf('s0-m1'), 'in the hand: not in play');
+        self::assertNull($state->controllerOf('s0-m8'), 'in the trash');
+        self::assertNull($state->controllerOf('nowhere'));
+    }
+}

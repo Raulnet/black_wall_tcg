@@ -6,7 +6,7 @@ mécanisme : travailler sur Riftbound charge la guidance de Riftbound, jamais ce
 ## Ce que ce plugin EST — un règlement et un corpus de cartes
 
 Un `document/`, une commande d'import du règlement et son parseur, chargés par `make db`, et le **corpus de cartes** : aucune des quatre
-interfaces de plugin (`.agent/plugin.md`), ni moteur ; son texte anglais est compilé hors ligne.
+interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors ligne.
 
 - **Les cartes sont en base** : `make db` crée le jeu `cyberpunk_tcg` et importe, sans requête, le corpus suivi
   `Cards/cards.json` par `cyberpunk:game:create` — ses Sets (`card_set.origin_id` = le code de la source), et **une
@@ -82,6 +82,8 @@ interfaces de plugin (`.agent/plugin.md`), ni moteur ; son texte anglais est com
   fiche](../../../docs/tasks/cyberpunk/E5-analyse-de-deck/4.4-l-api-du-graphe-d-interaction-cyberpunk.md#livree-cyberpunk-e5-4-4).
   L'onglet « Interactions » du tiroir le dessine en SVG, sans bibliothèque, et replie pour l'œil ce que le serveur sert
   (`public/js/deckbuilder-cyberpunk/interactions*.js`) — [la fiche](../../../docs/tasks/cyberpunk/E5-analyse-de-deck/5.4-l-onglet-interactions-du-tiroir-d-analyse.md#livree-cyberpunk-e5-5-4).
+- **Le moteur a son état, et aucune règle ne le change encore** : `Game/` est pur, sans Doctrine, Symfony ni Core
+  (ADR 0662) — [son point d'entrée](document/engine/README.md).
 - **`Cards/symbol-manifest.json` dessine les mots-clefs du texte** : `Service/CyberpunkKeywordMarkup` y cherche chaque
   terme entre accolades et pose son SVG tel quel, un terme inconnu restant une étiquette `.rb-keyword` ; il est la
   seule frontière d'échappement du texte de la fiche.
@@ -95,7 +97,7 @@ Trois conséquences du règlement à connaître avant de chercher quoi que ce so
   `Service/RuleImport/CyberpunkRuleReferenceExtractor` : un renvoi vers un sous-titre sans numéro mène au titre de
   sommaire, ancré à l'écran par son chapitre et son titre (ADR 0535) —
   [la fiche](../../../docs/tasks/cyberpunk/E0-reglement/4.1-cyberpunk-rules-import-rebranche-dans-make-db.md) ;
-- **aucune règle n'est implémentée.** Il n'y a pas de moteur pour ce jeu : le CardAst décrit une carte, il
+- **aucune règle n'est implémentée.** Le moteur n'a que son état : le CardAst décrit une carte, il
   n'exécute rien. Le recensement LIT des numéros dans le règlement pour `document/ast/census.md`, et les
   dictionnaires et le compilateur en citent, chacun tenu par un test qui le relit dans le document ;
 - **les outils de Riftbound ne s'appliquent pas ici**, et c'est une règle et non un manque

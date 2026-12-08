@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\CyberpunkTCG\Game\State;
+
+use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
+use App\Plugin\CyberpunkTCG\Game\State\DieShape;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Game\State\GigDie;
+use App\Plugin\CyberpunkTCG\Game\State\Phase;
+use App\Plugin\CyberpunkTCG\Game\State\Readiness;
+use App\Plugin\CyberpunkTCG\Game\State\SeatState;
+use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
+
+/**
+ * States built by hand for the tests of the state — never by a rule, which this fiche does not write.
+ *
+ * A seat brings three Legends and a main deck of `$main` cards (7.3), named `s{seat}-l{n}` and `s{seat}-m{n}`, and its
+ * six Gig dice (7.2).
+ */
+final class States
+{
+    /** The pieces of both seats in place: Legends face down, decks stacked, dice in the fixer area (7.6 → 7.8). */
+    public static function placed(?int $seed = 7, int $main = 40): GameState
+    {
+        return new GameState($seed, [self::placedSeat(0, $main), self::placedSeat(1, $main)]);
+    }
+
+    /**
+     * A game in its third turn, every area of seat 0 holding something: a hand, a field, Eddies, a trash, a removed
+     * card, two Gigs rolled in — one of them the rival's d6, stolen (6.8) —, the rest still in the fixer area.
+     */
+    public static function midGame(): GameState
+    {
+        $state = self::placed(42);
+        $zero = $state->seat(0);
+        $deck = $zero->cards(ZoneKind::Deck);
+        $legends = $zero->cards(ZoneKind::Legends);
+        $zero = $zero
+            ->withCards(ZoneKind::Deck, array_slice($deck, 9))
+            ->withCards(ZoneKind::Hand, array_slice($deck, 0, 4))
+            ->withCards(ZoneKind::Field, [$deck[4]->withFaceUp(true)->withReadiness(Readiness::Ready), $legends[0]
+                ->withFaceUp(true)->withReadiness(Readiness::Spent)])
+            ->withCards(ZoneKind::Legends, [$legends[1]->withReadiness(Readiness::Spent), $legends[2]])
+            ->withCards(ZoneKind::Eddies, [$deck[5]->withReadiness(Readiness::Ready), $deck[6]
+                ->withReadiness(Readiness::Spent)])
+            ->withCards(ZoneKind::Trash, [$deck[7]->withFaceUp(true)])
+            ->withCards(ZoneKind::Removed, [$deck[8]->withFaceUp(true)])
+            ->withDice(ZoneKind::Fixer, self::fixer(0, [DieShape::D20, DieShape::D12, DieShape::D10, DieShape::D8]))
+            ->withDice(ZoneKind::Gig, [new GigDie(0, DieShape::D6, 6), new GigDie(1, DieShape::D6, 1)]);
+        $one = $state->seat(1);
+        $one = $one
+            ->withDice(ZoneKind::Fixer, self::fixer(1, [DieShape::D20, DieShape::D12, DieShape::D10, DieShape::D8]))
+            ->withDice(ZoneKind::Gig, [new GigDie(0, DieShape::D4, 3), new GigDie(1, DieShape::D4, 4)]);
+
+        return $state->withSeat($zero)->withSeat($one)->withFirstPlayer(0)->withTurn(3, 0, Phase::Main)
+            ->withRandomDraws(5);
+    }
+
+    private static function placedSeat(int $seat, int $main): SeatState
+    {
+        $legends = [];
+        foreach ([1, 2, 3] as $n) {
+            $id = sprintf('s%d-l%d', $seat, $n);
+            $legends[] = new CardInstance($id, 'legend-' . $n, $seat, false, Readiness::Ready);
+        }
+        $deck = [];
+        for ($n = 1; $n <= $main; ++$n) {
+            $deck[] = new CardInstance(sprintf('s%d-m%d', $seat, $n), 'card-' . (($n % 14) + 1), $seat);
+        }
+
+        return (new SeatState($seat))
+            ->withCards(ZoneKind::Legends, $legends)
+            ->withCards(ZoneKind::Deck, $deck)
+            ->withDice(ZoneKind::Fixer, self::fixer($seat, array_reverse(DieShape::cases())));
+    }
+
+    /**
+     * @param list<DieShape> $shapes top first
+     *
+     * @return list<GigDie>
+     */
+    private static function fixer(int $seat, array $shapes): array
+    {
+        return array_map(static fn (DieShape $shape): GigDie => new GigDie($seat, $shape), $shapes);
+    }
+}
