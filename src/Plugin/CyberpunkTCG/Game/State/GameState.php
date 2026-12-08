@@ -20,7 +20,7 @@ use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
  * <a id="le-hasard"></a>
  * **`seed` and `randomDraws` are the two halves of the game's chance** (ADR 0665): the seed the game was created
  * with — `null` for a declared game, whose order of decks and other draws are declared instead (fiche 2.4) — and the
- * number of draws already made, which a seeded game resumes from. What one draw is, and who counts it, is fiche 2.1.
+ * number of draws already made, which a game resumes from. A draw, and the counter it advances, is `Chance\Chance`.
  *
  * Before the first turn (7.4, the pre-game setup) `turn` is 0 and `phase`, `activeSeat` are null; `firstPlayer` is
  * null until the player chosen by 7.5.1 announces it (7.5.2). Seats are indexed 0 and 1.

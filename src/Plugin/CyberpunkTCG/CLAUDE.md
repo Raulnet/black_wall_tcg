@@ -84,6 +84,8 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
   (`public/js/deckbuilder-cyberpunk/interactions*.js`) — [la fiche](../../../docs/tasks/cyberpunk/E5-analyse-de-deck/5.4-l-onglet-interactions-du-tiroir-d-analyse.md#livree-cyberpunk-e5-5-4).
 - **Le moteur a son état, ses demandes et ses faits, et aucune règle ne les produit encore** : `Game/` est pur, sans
   Doctrine, Symfony ni Core (ADR 0662) — [son point d'entrée](document/engine/README.md).
+- **Le moteur tire tout son hasard d'un port à deux sources**, la graine ou une déclaration (ADR 0665) — [le
+  hasard](document/engine/README.md#le-hasard).
 - **`Cards/symbol-manifest.json` dessine les mots-clefs du texte** : `Service/CyberpunkKeywordMarkup` y cherche chaque
   terme entre accolades et pose son SVG tel quel, un terme inconnu restant une étiquette `.rb-keyword` ; il est la
   seule frontière d'échappement du texte de la fiche.

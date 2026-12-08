@@ -71,6 +71,31 @@ chaque fait appliqué par un `FactApplier` à l'état qu'a laissé le précéden
 l'origine. Le fait ne porte ni ses conséquences ni les alternatives du siège : elles se relisent de l'état
 ([`Fact`](../../Game/Fact/Fact.php)).
 
+<a id="le-hasard"></a>
+## Le hasard — `Game/Chance/`
+
+Le moteur ne tire son hasard que d'un port, `Chance` : **mélanger une liste** (7.6, 7.7.1, 7.9.3.2) et **tirer un
+entier dans un intervalle** (7.5.1, et le jet d'un dé de Gig le jour où le palier B l'écrit, 6.3, 8.6.5.2). Deux
+sources sont derrière, et une règle ne sait pas laquelle elle lit
+([ADR 0665](../../../../../docs/adr/0665-les-tests-cyberpunk-suivent-la-forme-de-one-piece-parties-declarees-fixtures-enregistrees-plusieurs-workers.md)) :
+
+| Source | Partie | Ce qu'elle rend |
+|---|---|---|
+| `SeededChance` | à graine | une fonction pure de `GameState::$seed` et du rang du tirage : un générateur neuf par tirage, tiré de `sha256("{graine}:{rang}")` |
+| `DeclaredChance` | sans graine | ce que la déclaration dit à ce rang (`DeclaredDraws`) ; lève `UndeclaredDraw` sur un rang non déclaré, `RefusedDraw` sur un ordre qui n'est pas une permutation de son entrée, un entier hors de l'intervalle ou un tirage de l'autre genre |
+
+**Le rang d'un tirage est `GameState::$randomDraws`.** Chaque tirage rend un `Drawn` : `$state`, l'état avec un
+tirage de plus, que l'appelant poursuit, et `$value`, ce qui a été tiré. Un état relu ou rembobiné retrouve donc les
+mêmes tirages ; un tirage dont l'état rendu est jeté n'a pas eu lieu. `ChanceSource::for()` choisit la source une
+fois, à la composition d'une partie : une graine tire d'elle-même, une partie sans graine de sa déclaration, et les
+deux ensemble ou aucune sont refusés.
+
+**Une déclaration dit un ordre par ses positions** (`DeclaredOrder`) : pour chaque place du nouvel ordre, dessus
+d'abord, l'index dans la liste mélangée de ce qui y va. `PositionOrder` les écrit d'avance ; un ordre nommé par
+cartes, ou réduit au dessus d'un deck, se résout contre la liste mélangée en implémentant `DeclaredOrder`
+([son point d'extension](../../Game/Chance/DeclaredOrder.php)), et la permutation reste vérifiée par
+`DeclaredChance`.
+
 ## Ce que le moteur ne fait pas encore
 
 Aucune règle ne change l'état ni ne pose de demande : la mise en place, le tour, l'attaque et les effets viennent par
