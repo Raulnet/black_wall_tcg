@@ -14,6 +14,7 @@ use App\Core\Session\Fixture\E2eFixtureFile;
 use App\Core\Session\SeatRequest;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
 use App\Plugin\CyberpunkTCG\Game\Declared\Declaration;
+use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
 use App\Plugin\CyberpunkTCG\Repository\CyberpunkDeclarationRowRepository;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkDeclaredGames;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkPointCopy;
@@ -103,8 +104,8 @@ final class GameSessionCyberpunkFixtureTest extends WebTestCase
                 $line->getActionId(), $line->getDecidedBy()], $this->lines($session)),
         );
         self::assertSame(
-            json_encode($this->point('first-turn')['state']),
-            json_encode($this->latest($session)->getState()),
+            $this->pointState('first-turn'),
+            $this->latestState($session),
         );
         self::assertSame('in_progress', $this->session($id)->getStatus()->value);
     }
@@ -122,8 +123,8 @@ final class GameSessionCyberpunkFixtureTest extends WebTestCase
         $waiting = $this->post(sprintf('/api/sessions/%d/advance', $id), ['seq' => 1])['data'];
         self::assertNull($waiting['step'], 'the human seat is asked');
         self::assertSame(
-            json_encode($this->point('first-or-second')['state']),
-            json_encode($this->latest($this->session($id))->getState()),
+            $this->pointState('first-or-second'),
+            $this->latestState($this->session($id)),
         );
     }
 
@@ -202,6 +203,25 @@ final class GameSessionCyberpunkFixtureTest extends WebTestCase
         \assert($repository instanceof SessionDecisionRepository);
 
         return $repository->journalOf($session);
+    }
+
+    /**
+     * A point of the fixture as the current contract reads it: a point recorded under an earlier version (1.0, the
+     * palier A's) reads exactly, each key a later one adds at « nothing yet » (E8/1.4).
+     */
+    private function pointState(string $name): string
+    {
+        $point = $this->point($name);
+
+        return (string) json_encode(GameStateVersion::read($point['schemaVersion'], $point['state'])->toArray());
+    }
+
+    private function latestState(GameSession $session): string
+    {
+        $latest = $this->latest($session);
+        $state = GameStateVersion::read($latest->getSchemaVersion(), $latest->getState());
+
+        return (string) json_encode($state->toArray());
     }
 
     private function latest(GameSession $session): GameSnapshot

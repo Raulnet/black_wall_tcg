@@ -1,4 +1,4 @@
-# Le contrat d'état 1.0 — ce qu'un snapshot Cyberpunk porte
+# Le contrat d'état 1.1 — ce qu'un snapshot Cyberpunk porte
 
 <a id="contrat"></a>
 
@@ -7,18 +7,25 @@ retirer ([ADR 0662](../../../../../docs/adr/0662-le-moteur-cyberpunk-est-pur-et-
 Ce fichier dit chaque clef telle que le code l'écrit, et la règle qu'elle cite. La forme est tenue par
 [`Resources/Schema/GameState.schema.json`](../../Resources/Schema/GameState.schema.json), la relecture par
 [`Game/State/GameStateVersion.php`](../../Game/State/GameStateVersion.php). Le contrat est né avec la fiche
-[cyberpunk E8/1.3](../../../../../docs/tasks/cyberpunk/E8-moteur/1.3-le-contrat-d-etat-1-0.md) ; ses versions sont dans
+[cyberpunk E8/1.3](../../../../../docs/tasks/cyberpunk/E8-moteur/1.3-le-contrat-d-etat-1-0.md) et porte le tour depuis
+la [E8/1.4](../../../../../docs/tasks/cyberpunk/E8-moteur/1.4-le-tour-dans-l-etat-et-le-contrat-1-1.md) ; ses versions sont dans
 [`.agent/database.md`](../../.agent/database.md#versions).
 
 ## La version
 
 <a id="version"></a>
 
-- **`1.0`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
+- **`1.1`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
   jamais dedans ; le `$comment` du schéma nomme la même, et un test tient les deux ensemble.
-- **La relecture lève** (`GameStateVersion::read()`, `UnreadableState`) sur une version inconnue, et sur un payload
-  qu'elle ne réécrirait pas à l'identique : une clef manquante ou en trop, un type faux, une valeur hors d'un
-  vocabulaire fermé, un dé au-delà de ses faces. Les objets se comparent clefs triées, l'ordre d'une liste compte.
+- **La relecture lit `1.0` et `1.1`, et lève** (`GameStateVersion::read()`, `UnreadableState`) sur une autre version,
+  et sur un payload qu'elle ne réécrirait pas à l'identique : une clef manquante ou en trop, un type faux, une valeur
+  hors d'un vocabulaire fermé, un dé au-delà de ses faces. Les objets se comparent clefs triées, l'ordre d'une liste
+  compte.
+- **Un payload `1.0` se relit exactement** : c'est un état de la mise en place, qu'aucun tour n'a touché, et chaque
+  clef de la 1.1 y prend la seule valeur qui le dit — aucune carte en Lag ni équipée, rien de vendu ni d'appelé, aucune
+  attaque, aucun tour commencé Fixers vides, pas d'overtime, pas de résultat. Un payload `1.0` qui porte déjà l'une de
+  ces clefs, ou la phase `end`, lève : ce n'est pas un payload `1.0`. Les parties de fixture enregistrées en `1.0`
+  (`tests/js/e2e/fixtures/cyberpunk-setup.json`) se relisent ainsi, sans réenregistrement.
 - **La validation contre le schéma** est une seconde vérification, de la FORME seule : `Schema/GameStateSchema`, par le
   contrat `JsonSchemaValidatorInterface` du Core, que `Schema/CyberpunkJsonSchemaValidator` implémente. Elle vit hors
   de `Game/` parce que le moteur n'importe aucun contrat du Core
@@ -26,7 +33,9 @@ Ce fichier dit chaque clef telle que le code l'écrit, et la règle qu'elle cite
 - **Toutes les clefs sont toujours écrites**, `null` compris : l'absence n'est jamais une valeur.
 - **Ce que ni le schéma ni la relecture ne tiennent** est le travail du vérificateur `GameStateInvariants` : six dés
   par siège, un dé du Fixer à sa valeur maximale, une identité une fois, ready/spent dans les seules zones orientées,
-  le propriétaire du Fixer, du trash et de la pile retirée, la demande ouverte à son moment.
+  le propriétaire du Fixer, du trash et de la pile retirée, la demande ouverte à son moment ; et, par
+  [`TurnInvariants`](../../Game/State/TurnInvariants.php), ce que la 1.1 ajoute — chaque clef nouvelle a le sien,
+  nommé plus bas.
 
 ## La racine
 
@@ -39,18 +48,39 @@ Ce fichier dit chaque clef telle que le code l'écrit, et la règle qu'elle cite
 | `turn` | le tour, `0` pendant la mise en place ; `≥ 0` | `7.4`, `8.2` |
 | `firstPlayer` | le siège qui joue en premier, `0` ou `1`, `null` avant qu'il soit annoncé | `7.5.2` |
 | `activeSeat` | le siège dont c'est le tour, `null` avant le premier tour | `8.2` |
-| `phase` | `start` ou `main`, `null` avant le premier tour | `8.1` |
+| `phase` | `start`, `main` ou `end` — le contrôle de fin de tour —, `null` avant le premier tour | `8.1`, `8.1.1` |
 | `seats` | les deux sièges, `0` puis `1` ([plus bas](#seats)) | ADR 0664 |
 | `request` | **la** demande ouverte, `null` sans demande ([plus bas](#request)) | `7.5.2`, `7.9.2` |
+| `attack` | **l'**attaque en cours, `null` hors d'une attaque ([plus bas](#attack)) — 1.1 | `9.4` |
+| `emptyFixerTurns` | le nombre de tours consécutifs commencés les deux Fixers vides, compté quand un tour commence ; `≥ 0` — 1.1 | `1.11.1` |
+| `overtime` | l'overtime a commencé — 1.1 | `1.11.1`, `8.17` |
+| `result` | la fin de la partie, `null` tant qu'elle continue ([plus bas](#result)) — 1.1 | `1.13`, `1.17` |
 
 Une partie : deux joueurs, une manche, sans side deck (ADR 0664) — l'état ne porte ni score de match ni side deck.
+
+**`end` est un moment, pas une phase de la règle** : `8.1` compte deux phases, `8.1.1` conclut le tour par un contrôle
+automatique ; ses pas (`8.16` → `8.18`) se prennent un à un et l'écran l'anime (`cp-anim-kit.html`, B10). **Invariants**
+— le tour 0 n'a ni phase ni siège actif ; `emptyFixerTurns` ne dépasse pas `turn` ; `overtime` suppose
+`emptyFixerTurns ≥ 2`.
+
+**`emptyFixerTurns` n'est pas dérivé** : au milieu d'un tour, aucune zone ne dit si les deux Fixers étaient vides quand
+il a commencé (un effet du palier C peut y remettre un dé), et aucune ne dit rien du tour d'avant ; l'overtime commence
+« *after two consecutive turns* » (`1.11.1`). **`overtime` non plus** : il commence à la fin d'un tour (`8.17`), donc
+`emptyFixerTurns ≥ 2` ne dit pas s'il a déjà commencé.
+
+<a id="legendes-7-7-4"></a>
+**Les deux Legends de `7.7.4` qui ne se redressent pas au premier tour n'ont pas de clef** : avant le Ready Step
+(`8.6.3`) du tour 1, rien d'autre que `7.7.4` ne dépense une carte, et le field et l'Eddies area sont vides. Les cartes
+`spent` du Legends area du premier joueur, quand `turn = 1` et `activeSeat = firstPlayer`, sont donc exactement ses deux
+Legends les plus à gauche, et aucune autre carte n'est dépensée — un test le vérifie sur une mise en place jouée
+(`SetupStatesSchemaTest`). Le Ready Step du tour 1 ne redresse rien du Legends area du premier joueur.
 
 ## Un siège — `seats[i]`
 
 <a id="seats"></a>
 
-`{seat, zones}` : `seat` est l'index, `0` ou `1`, à sa place dans la liste ; `zones` porte **les neuf zones** du chapitre
-`05`, chacune une liste ordonnée, toujours écrite, vide comprise.
+`{seat, zones, soldThisTurn, calledThisTurn}` : `seat` est l'index, `0` ou `1`, à sa place dans la liste ; `zones` porte
+**les neuf zones** du chapitre `05`, chacune une liste ordonnée, toujours écrite, vide comprise.
 
 | Zone | Tient | Index 0 | Règle |
 |---|---|---|---|
@@ -64,8 +94,24 @@ Une partie : deux joueurs, une manche, sans side deck (ADR 0664) — l'état ne 
 | `gig` | des dés | — | `5.11` |
 | `removed` | des cartes | le dessus | `5.13` |
 
-**Rien de dérivé n'y est écrit** : ni Street Cred (`5.11.3`), ni nombre d'Eddies (`5.8.1.2`), ni compte de cartes, ni
-contrôleur (`1.7.2`) — ils se lisent des zones.
+**Rien de dérivé n'y est écrit** : ni Street Cred (`5.11.3`), ni nombre d'Eddies (`5.8.1.1`, toute carte ready de
+l'Eddies area, quelle que soit sa face — ADR 0689), ni compte de Gigs, ni compte de cartes, ni contrôleur (`1.7.2`) —
+ils se lisent des zones.
+
+<a id="une-fois-par-tour"></a>
+**Les deux actions d'une fois par tour** — 1.1 :
+
+| Clef | Ce qu'elle porte | Règle |
+|---|---|---|
+| `soldThisTurn` | l'identité de la carte vendue par l'action « Sell for Turn » de ce siège ce tour, `null` sinon ; une vente par effet ne compte pas | `8.11.1`, `11.12.2.2`, ADR 0667, ADR 0689 |
+| `calledThisTurn` | l'identité de la Legend appelée par ce siège ce tour, en sa phase principale ou en React Step au tour adverse, `null` sinon | `8.12.1`, `8.12.2`, `11.14.2` |
+
+Une par siège, parce que les deux sièges peuvent appeler une Legend au même tour (`11.14.2.2`) ; les deux retombent à
+`null` à la fin de chaque tour. **Ni l'une ni l'autre ne se dérive** : une carte face visible de l'Eddies area ne dit
+plus que la vente a eu lieu une fois sortie de la zone, ni une Legend face visible qu'elle a été appelée ce tour.
+**Invariants** — rien avant le premier tour ; seul le siège actif vend, et sa propre carte ; une carte face visible
+de l'Eddies area est celle que son siège a vendue ce tour (ADR 0667, ADR 0690) ; la Legend appelée appartient à son
+siège (`11.14.1.1`).
 
 ## Une carte
 
@@ -77,7 +123,16 @@ contrôleur (`1.7.2`) — ils se lisent des zones.
 | `card` | la carte du corpus, **opaque** à l'état : l'identifiant que la fiche 2.2 lui donne | ADR 0563 |
 | `owner` | le siège qui l'a apportée, `0` ou `1` ; il ne change jamais | `1.7.1`, `1.7.3` |
 | `faceUp` | face visible ou cachée, écrite sur toute carte : le Legends area, l'Eddies area et le field portent les deux faces | `5.7.1`, `5.8.1.2`, `11.30.1.2`, ADR 0667 |
-| `state` | `ready` ou `spent` dans le field, le Legends area et l'Eddies area, `null` ailleurs | `8.6.3` |
+| `state` | `ready` ou `spent` dans le field, le Legends area et l'Eddies area, `null` ailleurs **et sur un Gear équipé** | `8.6.3`, `11.9.1` |
+| `lag` | la condition Lag, `false` partout sauf dans le field — 1.1 | `5.6.4`, `4.5.2`, `11.3` |
+| `equippedTo` | l'identité de l'Unit ou de la Legend face visible qui porte ce Gear, `null` pour toute carte qui n'est pas un Gear équipé — 1.1 | `4.10`, `11.9.1` |
+
+**Un Gear équipé est dans la liste de la zone de son porteur** (`11.9.1.3`), le field ou le Legends area ; il n'a pas
+d'orientation à lui — on ne le dépense ni ne le redresse, c'est son porteur — et jamais de Lag. **La Power n'est pas
+écrite** : celle d'une Unit équipée se lit de sa carte imprimée et de celles de ses Gears (`3.17.2`, ADR 0692).
+**Invariants** — le Lag seulement dans le field et à partir du tour 1, jamais sur un Gear ; un Gear équipé dans le field
+ou le Legends area (`4.10.2`), dans la même zone du même siège que son porteur (`11.9.1.3`), porteur qui n'est ni
+lui-même ni un Gear équipé, face visible dans le Legends area (`4.10.1`).
 
 ## Un dé de Gig
 
@@ -101,15 +156,44 @@ contrôleur (`1.7.2`) — ils se lisent des zones.
 `mulligan` (`7.9.2`). **Ses réponses ne sont pas écrites** : `LegalActions::offer()` les lit de l'état
 ([les demandes](README.md#demandes)).
 
-## Ce que la 1.0 ne porte pas
+## L'attaque en cours — `attack`
 
-<a id="hors-1-0"></a>
+<a id="attack"></a>
 
-Chacun entre par une version du contrat, jamais comme une clef que personne n'écrit : sur la carte, le Lag (`5.6.4`),
-le Gear équipé (`4.10.2`), une Legend face cachée connue de son joueur (`5.7.4.2`), un effet en attente ; sur la
-partie, l'overtime (`1.11`), les « une fois par tour » (`8.11.1`, `5.7.3`), les effets en cours, la fin de partie ;
-sur la demande, la pièce qu'elle désigne. Une carte du trash ou de la pile retirée face cachée (`5.9.4.2`) serait aussi
-une montée de version (ADR 0668).
+`{attacker, target, step, chosen}` ou `null` — 1.1 :
+
+| Clef | Ce qu'elle porte | Règle |
+|---|---|---|
+| `attacker` | l'identité de l'Unit qui attaque, dans le field du siège actif | `9.4.3` |
+| `target` | l'identité de l'Unit qui défend, ou **`null` pour le Gig area qui défend** — les deux seules cibles | `9.3`, `9.4.4`, `9.4.5` |
+| `step` | `declare`, `react`, `fight` ou `steal` | `9.3`, `9.7`, `9.16`, `9.20` |
+| `chosen` | les dés choisis pour le vol jusqu'ici, un à un, chacun `{owner, shape}`, aucun encore déplacé ; vide hors du Steal Step | `11.5.1.4`, `11.5.1.6.1` |
+
+Une attaque terminée (`9.21` → `9.24`) n'est plus une attaque : `attack` revient à `null`. **Ne s'écrivent pas** : le
+joueur qui attaque (le siège actif, `9.4.1`), celui qui défend (l'autre, `9.4.2`), la Power de l'attaquant et le nombre
+de dés qu'il vole (`9.20.1`). **Invariants** — une attaque en phase principale (`9.2`) ; l'attaquant dans le field du
+siège actif, la cible dans le field de l'autre (`9.13`) ; un Fight contre une Unit, un Steal contre le Gig area
+(`9.15`, `9.18`) ; des dés choisis au Steal Step seulement, chacun dans le Gig area qui défend, une fois (`11.5.1.4`).
+
+## La fin de la partie — `result`
+
+<a id="result"></a>
+
+`{winner, cause}` ou `null` — 1.1 : `winner` est le siège vainqueur, **`null` pour une égalité** (`1.13.1`,
+`1.17.1`) ; `cause` est `seven_gigs` (`1.10`), `overtime` (`1.11`, `1.11.2`), `empty_deck` (`1.14`) ou `concession`
+(`1.16`). La victoire et la défaite sont instantanées (`1.13`, `1.17`) : l'état final se fige tel qu'il est, une
+attaque en cours comprise. **Invariants** — aucune demande ouverte une fois la partie finie ; une victoire d'overtime
+en overtime ; une égalité seulement sur deux decks vides, la seule fin que deux joueurs atteignent ensemble sans effet
+de carte.
+
+## Ce que la 1.1 ne porte pas
+
+<a id="hors-1-1"></a>
+
+Chacun entre par une version du contrat, jamais comme une clef que personne n'écrit : sur la carte, une Legend face
+cachée connue de son joueur (`5.7.4.2`), un effet en attente, une permission ; sur la partie, les effets en cours et
+leurs durées (palier C), les fins d'un effet de carte (`1.12`, `1.15`) ; sur la demande, la pièce qu'elle désigne. Une
+carte du trash ou de la pile retirée face cachée (`5.9.4.2`) serait aussi une montée de version (ADR 0668).
 
 ## Ce qu'un siège en voit — la projection
 
@@ -129,6 +213,7 @@ nombre de cartes de chaque zone reste servi.
 |---|---|---|
 | `seed`, `randomDraws` | **rien** : avec eux, chaque mélange se recalcule | fiche 2.1 |
 | `turn`, `firstPlayer`, `activeSeat`, `phase` | tels quels | — |
+| `attack`, `emptyFixerTurns`, `overtime`, `result`, `seats[].soldThisTurn`, `seats[].calledThisTurn` | tels quels : la projection les sert à leur place sans les lire (ce qu'un siège doit en voir est la fiche 4.6) | — |
 | `request` | la demande ouverte telle quelle, quel que soit le siège interrogé : son genre et ce siège sont publics ([ADR 0681](../../../../../docs/adr/0681-la-nature-de-la-demande-posee-a-l-autre-siege-est-publique-ses-choix-restent-caches.md)) | `7.5.2`, `7.9.2`, `7.9.3.1` |
 | `seats[].zones.hand` | la sienne en clair, celle de l'adversaire cachée | `5.4.2`, `5.4.3`, `5.4.4` |
 | `seats[].zones.deck` | cachés, les deux decks, le sien compris | `5.5.2`, `5.5.4`, `5.5.5` |

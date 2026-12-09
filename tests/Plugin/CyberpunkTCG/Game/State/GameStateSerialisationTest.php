@@ -60,10 +60,15 @@ final class GameStateSerialisationTest extends TestCase
         $seat = States::midGame()->seat(0)->toArray();
 
         self::assertSame(
-            ['seed', 'randomDraws', 'turn', 'firstPlayer', 'activeSeat', 'phase', 'seats', 'request'],
+            ['seed', 'randomDraws', 'turn', 'firstPlayer', 'activeSeat', 'phase', 'seats', 'request', 'attack',
+                'emptyFixerTurns', 'overtime', 'result'],
             $keys,
         );
-        self::assertSame(['seat', 'zones'], array_keys($seat));
+        self::assertSame(['seat', 'zones', 'soldThisTurn', 'calledThisTurn'], array_keys($seat));
+        self::assertSame(
+            ['id', 'card', 'owner', 'faceUp', 'state', 'lag', 'equippedTo'],
+            array_keys(States::turning()->seat(0)->toArray()['zones']['field'][0]),
+        );
         self::assertSame(
             ['hand', 'deck', 'field', 'legends', 'eddies', 'trash', 'fixer', 'gig', 'removed'],
             array_keys($seat['zones']),

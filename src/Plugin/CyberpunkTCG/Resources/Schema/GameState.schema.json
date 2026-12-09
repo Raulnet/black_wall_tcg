@@ -3,19 +3,23 @@
   "$id": "cyberpunk_tcg/game-state.schema.json",
   "title": "Cyberpunk TCG — l'état d'une partie",
   "description": "Ce que `Game/State/GameState::toArray()` écrit, et donc ce qu'un snapshot `game_snapshots.state` porte, tel quel (ADR 0662). Le contrat clef par clef, avec la règle de chacune : `document/engine/state.md`.",
-  "$comment": "Version 1.0 (cyberpunk E8/1.3, ADR 0662, ADR 0666 : un dé a toujours une valeur, de 1 au nombre de ses faces). La version se lit dans `GameStateVersion::CURRENT`, écrite à côté du payload (`game_snapshots.schema_version`), jamais dedans. Ce schéma tient la FORME : les clefs, leurs types, les vocabulaires fermés du moteur, la valeur d'un dé selon sa forme. Ce qu'il ne tient pas est le travail de deux autres : les six dés d'un siège, un dé du Fixer à sa valeur maximale, une identité une fois, ready/spent seulement dans les trois zones orientées, le propriétaire du Fixer, du trash et de la pile retirée, la demande ouverte à son moment sont des invariants (`GameStateInvariants`) ; l'ordre des deux sièges et une clef écrite là où l'état n'écrit rien sont la relecture (`GameStateVersion::read()`).",
+  "$comment": "Version 1.1 (cyberpunk E8/1.4 : le tour — la phase `end`, le Lag et le Gear équipé d'une carte, la vente et l'appel du tour d'un siège, l'attaque en cours, l'overtime, le résultat ; 1.0 par E8/1.3, ADR 0662, ADR 0666 : un dé a toujours une valeur, de 1 au nombre de ses faces). Un payload 1.0 se relit par `GameStateVersion::read()`, chaque clef de 1.1 à sa valeur « rien encore » ; ce schéma ne valide que la 1.1. La version se lit dans `GameStateVersion::CURRENT`, écrite à côté du payload (`game_snapshots.schema_version`), jamais dedans. Ce schéma tient la FORME : les clefs, leurs types, les vocabulaires fermés du moteur, la valeur d'un dé selon sa forme. Ce qu'il ne tient pas est le travail de deux autres : les six dés d'un siège, un dé du Fixer à sa valeur maximale, une identité une fois, ready/spent seulement dans les trois zones orientées, le propriétaire du Fixer, du trash et de la pile retirée, la demande ouverte à son moment, le Lag dans le field, un Gear dans la zone de son porteur, la vente du tour au joueur du tour, l'attaquant et la cible dans leurs fields, l'overtime après deux tours, le résultat sans demande ouverte sont des invariants (`GameStateInvariants`, `TurnInvariants`) ; l'ordre des deux sièges et une clef écrite là où l'état n'écrit rien sont la relecture (`GameStateVersion::read()`).",
   "type": "object",
   "additionalProperties": false,
-  "required": ["seed", "randomDraws", "turn", "firstPlayer", "activeSeat", "phase", "seats", "request"],
+  "required": ["seed", "randomDraws", "turn", "firstPlayer", "activeSeat", "phase", "seats", "request", "attack", "emptyFixerTurns", "overtime", "result"],
   "properties": {
     "seed": {"description": "La graine de la partie ; `null` pour une partie déclarée, dont les tirages sont déclarés (ADR 0665).", "type": ["integer", "null"]},
     "randomDraws": {"description": "Le nombre de tirages déjà faits : le rang du prochain (ADR 0665).", "type": "integer", "minimum": 0},
     "turn": {"description": "Le tour, 0 avant le premier, pendant la mise en place (7.4).", "type": "integer", "minimum": 0},
     "firstPlayer": {"description": "Le siège qui joue en premier, `null` avant qu'il soit annoncé (7.5.2).", "$ref": "#/$defs/seatOrNull"},
     "activeSeat": {"description": "Le siège dont c'est le tour, `null` avant le premier tour (8.2).", "$ref": "#/$defs/seatOrNull"},
-    "phase": {"description": "La phase du tour, `null` avant le premier tour (8.1).", "enum": ["start", "main", null]},
+    "phase": {"description": "La phase du tour, `end` le contrôle de fin de tour (8.1.1), `null` avant le premier tour (8.1).", "enum": ["start", "main", "end", null]},
     "seats": {"description": "Les deux sièges, 0 puis 1.", "type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#/$defs/seat"}},
-    "request": {"description": "La demande ouverte, une au plus, `null` sans demande (7.5.2, 7.9.2).", "anyOf": [{"type": "null"}, {"$ref": "#/$defs/request"}]}
+    "request": {"description": "La demande ouverte, une au plus, `null` sans demande (7.5.2, 7.9.2).", "anyOf": [{"type": "null"}, {"$ref": "#/$defs/request"}]},
+    "attack": {"description": "L'attaque en cours, une au plus, `null` hors d'une attaque (9.4).", "anyOf": [{"type": "null"}, {"$ref": "#/$defs/attack"}]},
+    "emptyFixerTurns": {"description": "Le nombre de tours consécutifs commencés les deux fixer areas vides (1.11.1).", "type": "integer", "minimum": 0},
+    "overtime": {"description": "L'overtime a commencé (1.11.1, 8.17).", "type": "boolean"},
+    "result": {"description": "La fin de la partie, `null` tant qu'elle continue (1.13, 1.17).", "anyOf": [{"type": "null"}, {"$ref": "#/$defs/result"}]}
   },
   "$defs": {
     "seatIndex": {"type": "integer", "enum": [0, 1]},
@@ -23,9 +27,11 @@
     "seat": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["seat", "zones"],
+      "required": ["seat", "zones", "soldThisTurn", "calledThisTurn"],
       "properties": {
         "seat": {"$ref": "#/$defs/seatIndex"},
+        "soldThisTurn": {"description": "La carte vendue par l'action « Sell for Turn » ce tour, `null` sinon (8.11.1, ADR 0667).", "$ref": "#/$defs/identityOrNull"},
+        "calledThisTurn": {"description": "La Legend appelée par ce siège ce tour, `null` sinon (8.12.1, 11.14.2).", "$ref": "#/$defs/identityOrNull"},
         "zones": {
           "description": "Les neuf zones du chapitre 05, chacune une liste ordonnée dont l'index 0 a un sens par zone.",
           "type": "object",
@@ -48,13 +54,45 @@
     "card": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "card", "owner", "faceUp", "state"],
+      "required": ["id", "card", "owner", "faceUp", "state", "lag", "equippedTo"],
       "properties": {
         "id": {"description": "L'identité dans la partie, stable d'un état à l'autre.", "type": "string", "minLength": 1},
         "card": {"description": "La carte du corpus, opaque à l'état (ADR 0563).", "type": "string", "minLength": 1},
         "owner": {"description": "1.7.1, ne change jamais (1.7.3).", "$ref": "#/$defs/seatIndex"},
         "faceUp": {"description": "Face visible ou cachée.", "type": "boolean"},
-        "state": {"description": "Ready ou spent dans le field, le Legends area et l'Eddies area (8.6.3), `null` ailleurs.", "enum": ["ready", "spent", null]}
+        "state": {"description": "Ready ou spent dans le field, le Legends area et l'Eddies area (8.6.3), `null` ailleurs et sur un Gear équipé.", "enum": ["ready", "spent", null]},
+        "lag": {"description": "La condition Lag, dans le field seulement (5.6.4, 11.3).", "type": "boolean"},
+        "equippedTo": {"description": "L'identité de l'Unit ou de la Legend qui porte ce Gear, `null` sinon (11.9.1).", "$ref": "#/$defs/identityOrNull"}
+      }
+    },
+    "identityOrNull": {"anyOf": [{"type": "null"}, {"type": "string", "minLength": 1}]},
+    "attack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["attacker", "target", "step", "chosen"],
+      "properties": {
+        "attacker": {"description": "L'Unit qui attaque (9.4.3).", "type": "string", "minLength": 1},
+        "target": {"description": "L'Unit qui défend (9.4.4), `null` pour le Gig area qui défend (9.4.5).", "$ref": "#/$defs/identityOrNull"},
+        "step": {"description": "`declare` (9.3), `react` (9.7), `fight` (9.16), `steal` (9.20).", "enum": ["declare", "react", "fight", "steal"]},
+        "chosen": {"description": "Les dés choisis pour le vol, un à un, aucun encore déplacé (11.5.1.4).", "type": "array", "items": {"$ref": "#/$defs/dieIdentity"}}
+      }
+    },
+    "dieIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["owner", "shape"],
+      "properties": {
+        "owner": {"$ref": "#/$defs/seatIndex"},
+        "shape": {"enum": ["d4", "d6", "d8", "d10", "d12", "d20"]}
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["winner", "cause"],
+      "properties": {
+        "winner": {"description": "Le siège vainqueur, `null` pour une égalité (1.13.1, 1.17.1).", "$ref": "#/$defs/seatOrNull"},
+        "cause": {"description": "`seven_gigs` (1.10), `overtime` (1.11), `empty_deck` (1.14), `concession` (1.16).", "enum": ["seven_gigs", "overtime", "empty_deck", "concession"]}
       }
     },
     "die": {

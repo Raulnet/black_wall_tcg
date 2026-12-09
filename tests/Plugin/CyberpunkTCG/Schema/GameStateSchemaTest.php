@@ -7,7 +7,10 @@ namespace App\Tests\Plugin\CyberpunkTCG\Schema;
 use App\Core\Validation\JsonSchemaValidatorInterface;
 use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
+use App\Plugin\CyberpunkTCG\Game\State\AttackStep;
 use App\Plugin\CyberpunkTCG\Game\State\DieShape;
+use App\Plugin\CyberpunkTCG\Game\State\GameEnd;
+use App\Plugin\CyberpunkTCG\Game\State\GameResult;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
 use App\Plugin\CyberpunkTCG\Game\State\Phase;
@@ -67,6 +70,11 @@ final class GameStateSchemaTest extends TestCase
             States::placed()->withFirstPlayer(1)->withRequest(new PendingRequest(1, RequestKind::Mulligan)),
         ];
         yield 'a game in progress (the 1.1 serialised state)' => [States::midGame()];
+        yield 'a turn under way: lag, Gear, sale, call, steal (contract 1.1)' => [States::turning()];
+        yield 'a game over in overtime (contract 1.1)' => [States::over()];
+        yield 'a tie on two empty decks (contract 1.1)' => [
+            States::midGame()->withTurn(3, 0, Phase::End)->withResult(new GameResult(null, GameEnd::EmptyDeck)),
+        ];
     }
 
     #[DataProvider('states')]
@@ -82,8 +90,35 @@ final class GameStateSchemaTest extends TestCase
     /** @return iterable<string, array{\Closure(array<string, mixed>): array<string, mixed>, string}> */
     public static function refused(): iterable
     {
-        yield 'an unknown root key' => [static fn (array $p): array => [...$p, 'overtime' => false], '$.overtime'];
-        yield 'an unknown phase' => [static fn (array $p): array => [...$p, 'phase' => 'end'], '$.phase'];
+        yield 'an unknown root key' => [static fn (array $p): array => [...$p, 'sideDeck' => []], '$.sideDeck'];
+        yield 'an unknown phase' => [static fn (array $p): array => [...$p, 'phase' => 'night'], '$.phase'];
+        yield 'an overtime that is not a boolean' => [static fn (array $p): array => [...$p, 'overtime' => 1],
+            '$.overtime'];
+        yield 'a negative count of turns begun fixers empty' => [
+            static fn (array $p): array => [...$p, 'emptyFixerTurns' => -1],
+            '$.emptyFixerTurns',
+        ];
+        yield 'an unknown attack step' => [static fn (array $p): array => [...$p, 'attack' => [
+            'attacker' => 's0-m5', 'target' => null, 'step' => 'block', 'chosen' => [],
+        ]], '$.attack'];
+        yield 'an unknown cause of the end' => [static fn (array $p): array => [...$p, 'result' => [
+            'winner' => 0, 'cause' => 'alternate',
+        ]], '$.result'];
+        yield 'a card without its lag' => [static function (array $p): array {
+            unset($p['seats'][0]['zones']['field'][0]['lag']);
+
+            return $p;
+        }, '$.seats[0].zones.field[0].lag'];
+        yield 'a Gear equipped to an empty identity' => [static function (array $p): array {
+            $p['seats'][0]['zones']['field'][0]['equippedTo'] = '';
+
+            return $p;
+        }, '$.seats[0].zones.field[0].equippedTo'];
+        yield 'a seat without its call of the turn' => [static function (array $p): array {
+            unset($p['seats'][1]['calledThisTurn']);
+
+            return $p;
+        }, '$.seats[1].calledThisTurn'];
         yield 'a third seat' => [static fn (array $p): array => [...$p, 'seats' => [...$p['seats'], $p['seats'][0]]],
             '$.seats'];
         yield 'a seat 2' => [static fn (array $p): array => [...$p, 'firstPlayer' => 2], '$.firstPlayer'];
@@ -149,6 +184,9 @@ final class GameStateSchemaTest extends TestCase
             self::assertSame([1, $shape->sides()], [$die['value']['minimum'], $die['value']['maximum']]);
         }
         self::assertCount(count(DieShape::cases()), $defs['die']['anyOf']);
+        self::assertSame($values(DieShape::cases()), $defs['dieIdentity']['properties']['shape']['enum']);
+        self::assertSame($values(AttackStep::cases()), $defs['attack']['properties']['step']['enum']);
+        self::assertSame($values(GameEnd::cases()), $defs['result']['properties']['cause']['enum']);
     }
 
     /** A schema rejected by its own validator would make every check above vacuous. */

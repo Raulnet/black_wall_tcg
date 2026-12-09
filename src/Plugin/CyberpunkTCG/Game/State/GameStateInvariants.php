@@ -12,13 +12,15 @@ use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
  * `violations()` reads ONE state. Per seat: a ready or spent state exactly on the cards of the field, the Legends area
  * and the Eddies area (8.6.3); the cards of the deck (5.5.3) and of the hand (5.3.2.1) face down; the cards of the
  * trash (5.9.3) and of the removed pile (5.13.2.1) face up and owned by that seat (5.9.4.1, 5.13.2.1, ADR 0668); the
- * dice of the fixer area owned by that seat (5.10.1, ADR 0668), each showing its highest value (ADR 0666). The face of
- * a card of the Eddies area is free: a card sold shows its face until the end of its player's turn (ADR 0667). Across
+ * dice of the fixer area owned by that seat (5.10.1, ADR 0668), each showing its highest value (ADR 0666). A face-up
+ * card of the Eddies area is the one its seat sold this turn (ADR 0667, ADR 0690 — `TurnInvariants`). Across
  * the game: no card identity twice, and each seat owns its six Gig dice, one of each shape (6.1.1, 7.2), wherever they
  * are. And the turn fields agree: before the first turn nothing is active (7.4); from it on a phase, an active seat
  * and a first player exist, and the first turn is the first player's (7.5.2). And the request open is one the moment
  * admits: the two requests of the setup only before the first turn (7.4), who goes first while nobody has said it
- * (7.5.2), the mulligan once somebody has (7.9.2 names « the player going first »).
+ * (7.5.2), the mulligan once somebody has (7.9.2 names « the player going first »). And what contract 1.1 adds — the
+ * Lag, the Gears, the two actions once per turn, the attack, the overtime and the result — is held by
+ * [`TurnInvariants`](TurnInvariants.php), which `violations()` calls.
  *
  * `conservation()` compares TWO states of one game: the cards of each deck spread across the areas of both seats,
  * none lost, none added, each still the same card with the same owner (1.7.3). One state alone cannot say it —
@@ -43,7 +45,13 @@ final class GameStateInvariants
             }
         }
 
-        return [...$violations, ...self::sixDice($state), ...self::turn($state), ...self::request($state)];
+        return [
+            ...$violations,
+            ...self::sixDice($state),
+            ...self::turn($state),
+            ...self::request($state),
+            ...TurnInvariants::violations($state),
+        ];
     }
 
     /**
@@ -88,9 +96,10 @@ final class GameStateInvariants
     {
         $where = sprintf('Card %s in the %s area of seat %d', $card->id, $zone->value, $seat);
         $violations = [];
-        if ($zone->isOriented() !== (null !== $card->readiness)) {
-            $violations[] = $where . ($zone->isOriented() ? ' is neither ready nor spent' : ' is ready or spent')
-                . ' (8.6.3).';
+        $oriented = $zone->isOriented() && null === $card->equippedTo;
+        if ($oriented !== (null !== $card->readiness)) {
+            $violations[] = $where . ($oriented ? ' is neither ready nor spent' : ' is ready or spent')
+                . (null === $card->equippedTo ? ' (8.6.3).' : ': an equipped Gear follows its holder (11.9.1).');
         }
         if ($card->faceUp && in_array($zone, [ZoneKind::Deck, ZoneKind::Hand], true)) {
             $violations[] = $where . ' is face up (5.5.3, 5.3.2.1).';

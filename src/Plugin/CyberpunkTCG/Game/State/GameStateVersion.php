@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\State;
 
 /**
- * The version of the state contract (cyberpunk E8/1.3, ADR 0662), and the one re-read that knows it.
+ * The version of the state contract (cyberpunk E8/1.3, ADR 0662; 1.1 by E8/1.4), and the one re-read that knows it.
  *
  * <a id="version"></a>
  * **`CURRENT` is what `game_snapshots.schema_version` receives**, BESIDE the payload and never inside it: the payload
@@ -15,9 +15,14 @@ namespace App\Plugin\CyberpunkTCG\Game\State;
  * <a id="relecture"></a>
  * **`read()` THROWS `UnreadableState` on a version it does not know, and on a payload it would not write back
  * identically.** `GameState::fromArray()` already refuses a missing key, a key the state does not carry, a wrong type
- * and a value outside a closed vocabulary; the comparison of the state read with the payload is the second guard, the
- * one a later version's reading would need — maps compared key-sorted, a database storing an object's keys in any
- * order, and a list keeping its own.
+ * and a value outside a closed vocabulary; the comparison of the state read with the payload is the second guard —
+ * maps compared key-sorted, a database storing an object's keys in any order, and a list keeping its own.
+ *
+ * <a id="relecture-1-0"></a>
+ * **A 1.0 payload reads exactly** (`FIRST`): it is the state of the palier A, which no turn had touched, so each key
+ * 1.1 adds takes the one value that says so — no card lagging nor equipped, nothing sold nor called this turn, no
+ * attack, no turn begun with both fixer areas empty, no overtime, no result. A 1.0 payload that already carries one of
+ * those keys, or the `end` phase, is not a 1.0 payload and throws.
  *
  * It does NOT validate against the JSON schema — `Game/` imports no Core contract (ADR 0662): that is
  * `Schema/GameStateSchema`, through `JsonSchemaValidatorInterface` — and it does not check the invariants, which say
@@ -30,11 +35,24 @@ final class GameStateVersion
      * reading the same; a MAJOR one (2.0) removes a key or changes what one means.
      */
     public const int MAJOR = 1;
-    public const int MINOR = 0;
+    public const int MINOR = 1;
     public const string CURRENT = self::MAJOR . '.' . self::MINOR;
 
-    /** The versions this engine reads: the first, and only, one. */
-    public const array READ = [self::CURRENT];
+    /** The first contract, the palier A's (E8/1.3). */
+    public const string FIRST = self::MAJOR . '.0';
+
+    /** The versions this engine reads. */
+    public const array READ = [self::FIRST, self::CURRENT];
+
+    /** The keys 1.1 adds, with the value each takes in a 1.0 payload. */
+    private const array ROOT_SINCE_1_1 = [
+        'attack' => null,
+        'emptyFixerTurns' => 0,
+        'overtime' => false,
+        'result' => null,
+    ];
+    private const array SEAT_SINCE_1_1 = ['soldThisTurn' => null, 'calledThisTurn' => null];
+    private const array CARD_SINCE_1_1 = ['lag' => false, 'equippedTo' => null];
 
     /** @param array<mixed> $payload the stored state, decoded */
     public static function read(string $version, array $payload): GameState
@@ -46,14 +64,15 @@ final class GameStateVersion
                 implode(', ', self::READ),
             ));
         }
+        $read = self::FIRST === $version ? self::fromFirst($payload) : $payload;
         try {
-            $state = GameState::fromArray($payload);
+            $state = GameState::fromArray($read);
         } catch (\InvalidArgumentException|\ValueError $refusal) {
             $message = sprintf('Not a %s state payload: %s', $version, $refusal->getMessage());
 
             throw new UnreadableState($message, 0, $refusal);
         }
-        if (self::canonical($state->toArray()) !== self::canonical($payload)) {
+        if (self::canonical($state->toArray()) !== self::canonical($read)) {
             throw new UnreadableState(sprintf(
                 'A state payload carries a key or a value the state does not write: it is not a %s payload.',
                 $version,
@@ -61,6 +80,62 @@ final class GameStateVersion
         }
 
         return $state;
+    }
+
+    /**
+     * [A 1.0 payload](#relecture-1-0) with the keys of 1.1 added, each at the value that means « nothing yet ». A part
+     * that is not shaped as it should is left as it is, for `GameState::fromArray()` to refuse it by name.
+     *
+     * @param array<mixed> $payload
+     *
+     * @return array<mixed>
+     */
+    private static function fromFirst(array $payload): array
+    {
+        if ('end' === ($payload['phase'] ?? null)) {
+            throw new UnreadableState('A 1.0 payload has no `end` phase: the End of Turn check is named since 1.1.');
+        }
+        $payload = self::added($payload, self::ROOT_SINCE_1_1, 'game state');
+        if (!is_array($payload['seats'] ?? null)) {
+            return $payload;
+        }
+        foreach ($payload['seats'] as $index => $seat) {
+            if (!is_array($seat)) {
+                continue;
+            }
+            $seat = self::added($seat, self::SEAT_SINCE_1_1, 'seat');
+            foreach (is_array($seat['zones'] ?? null) ? $seat['zones'] : [] as $zone => $pieces) {
+                if (in_array($zone, ['fixer', 'gig'], true) || !is_array($pieces)) {
+                    continue;
+                }
+                $seat['zones'][$zone] = array_map(static fn (mixed $card): mixed => is_array($card)
+                    ? self::added($card, self::CARD_SINCE_1_1, 'card')
+                    : $card, $pieces);
+            }
+            $payload['seats'][$index] = $seat;
+        }
+
+        return $payload;
+    }
+
+    /**
+     * @param array<mixed>         $data
+     * @param array<string, mixed> $keys
+     *
+     * @return array<mixed>
+     */
+    private static function added(array $data, array $keys, string $what): array
+    {
+        $carried = array_intersect_key($data, $keys);
+        if ([] !== $carried) {
+            throw new UnreadableState(sprintf(
+                'A 1.0 %s carries no [%s]: those keys are 1.1\'s.',
+                $what,
+                implode(', ', array_keys($carried)),
+            ));
+        }
+
+        return [...$data, ...$keys];
     }
 
     private static function canonical(mixed $value): mixed

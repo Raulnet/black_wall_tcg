@@ -534,7 +534,7 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
         $session = $this->session($id);
         $this->entityManager()->refresh($session);
 
-        return $facts->of($session, GameStateVersion::read('1.0', $this->snapshots($id)[0]->getState()));
+        return $facts->of($session, GameStateVersion::read(GameStateVersion::CURRENT, $this->snapshots($id)[0]->getState()));
     }
 
     /** @return list<GameSnapshot> */

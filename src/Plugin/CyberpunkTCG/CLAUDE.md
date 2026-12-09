@@ -91,8 +91,9 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).
-- **L'état du moteur a un contrat versionné**, sa relecture levant sur une version inconnue — [le
-  contrat](document/engine/state.md), [ses versions](.agent/database.md#versions).
+- **L'état du moteur a un contrat versionné**, 1.1, qui porte le tour sans qu'aucun geste ne l'écrive encore, sa
+  relecture levant sur une version inconnue — [le contrat](document/engine/state.md), [ses
+  versions](.agent/database.md#versions).
 - **Une position s'atteint par une partie déclarée** : une origine sans graine, ses tirages et les réponses de ses
   sièges déclarés par ce qu'ils fixent, jamais par un rang (ADR 0665) — [la partie
   déclarée](document/engine/README.md#la-partie-declaree).

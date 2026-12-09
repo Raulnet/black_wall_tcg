@@ -99,7 +99,7 @@ final class GameSessionCyberpunkTest extends WebTestCase
         $schema = static::getContainer()->get(GameStateSchema::class);
         \assert($schema instanceof GameStateSchema);
         self::assertSame([], $schema->violations($state));
-        self::assertSame([], GameStateInvariants::violations(GameStateVersion::read('1.0', $state)));
+        self::assertSame([], GameStateInvariants::violations(GameStateVersion::read(GameStateVersion::CURRENT, $state)));
         self::assertSame([], $state['seats'][0]['zones']['hand']);
         self::assertNull($state['request']);
 

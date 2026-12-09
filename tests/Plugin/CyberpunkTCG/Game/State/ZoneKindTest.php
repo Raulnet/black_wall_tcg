@@ -77,10 +77,15 @@ final class ZoneKindTest extends TestCase
         self::assertStringContainsString('Legends area, Field, and Eddies area', $line);
     }
 
-    public function test_the_two_phases_of_a_turn(): void
+    /** The two phases of 8.1, then the End of Turn check 8.1.1 names, which the state calls `end` (E8/1.4). */
+    public function test_the_two_phases_of_a_turn_and_its_end_of_turn_check(): void
     {
-        $phases = array_map(static fn (Phase $phase): string => ucfirst($phase->value) . ' Phase', Phase::cases());
+        $phases = array_map(
+            static fn (Phase $phase): string => ucfirst($phase->value) . ' Phase',
+            [Phase::Start, Phase::Main],
+        );
         self::assertStringContainsString('in order: ' . implode(', ', $phases) . '.', $this->line('8.1'));
+        self::assertStringContainsString('“End of Turn” check after your Main Phase', $this->line('8.1.1'));
         foreach (Phase::cases() as $phase) {
             self::assertNotSame('', $this->line($phase->rule()));
         }

@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\CyberpunkTCG\Game\State;
 
+use App\Plugin\CyberpunkTCG\Game\State\Attack;
+use App\Plugin\CyberpunkTCG\Game\State\AttackStep;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
+use App\Plugin\CyberpunkTCG\Game\State\DieIdentity;
 use App\Plugin\CyberpunkTCG\Game\State\DieShape;
+use App\Plugin\CyberpunkTCG\Game\State\GameEnd;
+use App\Plugin\CyberpunkTCG\Game\State\GameResult;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\GigDie;
 use App\Plugin\CyberpunkTCG\Game\State\Phase;
@@ -56,6 +61,50 @@ final class States
 
         return $state->withSeat($zero)->withSeat($one)->withFirstPlayer(0)->withTurn(3, 0, Phase::Main)
             ->withRandomDraws(5);
+    }
+
+    /**
+     * Contract 1.1 (E8/1.4) — the same third turn, everything a turn writes in it: seat 0 played a Unit this turn (it
+     * lags), equipped a Gear to its Unit `s0-m5`, sold `s0-m4` for turn (face up in its Eddies area) and called its
+     * Legend `s0-l3`; seat 1 called its Legend `s1-l1` in a React Step and has a spent Unit in its field; and
+     * `s0-m5` is stealing from seat 1's Gig area, the d4 of seat 1 chosen so far.
+     */
+    public static function turning(): GameState
+    {
+        $state = self::midGame();
+        $zero = $state->seat(0);
+        [$m1, $m2, $m3, $m4] = $zero->cards(ZoneKind::Hand);
+        [$m5, $l1] = $zero->cards(ZoneKind::Field);
+        [$l2, $l3] = $zero->cards(ZoneKind::Legends);
+        $zero = $zero
+            ->withCards(ZoneKind::Hand, [$m1])
+            ->withCards(ZoneKind::Field, [
+                $m5->withReadiness(Readiness::Spent),
+                $l1,
+                $m2->withFaceUp(true)->withReadiness(Readiness::Ready)->withLag(true),
+                $m3->withFaceUp(true)->withEquippedTo($m5->id),
+            ])
+            ->withCards(ZoneKind::Legends, [$l2, $l3->withFaceUp(true)])
+            ->withCards(ZoneKind::Eddies, [...$zero->cards(ZoneKind::Eddies), $m4->withReadiness(Readiness::Ready)
+                ->withFaceUp(true)])
+            ->withTurnActions($m4->id, $l3->id);
+        $one = $state->seat(1);
+        $deck = $one->cards(ZoneKind::Deck);
+        [$k1, $k2, $k3] = $one->cards(ZoneKind::Legends);
+        $one = $one
+            ->withCards(ZoneKind::Deck, array_slice($deck, 1))
+            ->withCards(ZoneKind::Field, [$deck[0]->withFaceUp(true)->withReadiness(Readiness::Spent)])
+            ->withCards(ZoneKind::Legends, [$k1->withFaceUp(true), $k2, $k3])
+            ->withTurnActions(null, $k1->id);
+
+        return $state->withSeat($zero)->withSeat($one)
+            ->withAttack((new Attack($m5->id, null, AttackStep::Steal))->withChosen(new DieIdentity(1, DieShape::D4)));
+    }
+
+    /** Contract 1.1 — the third turn won by seat 0 in overtime, after two turns begun with both fixer areas empty. */
+    public static function over(): GameState
+    {
+        return self::midGame()->withOvertime(2, true)->withResult(new GameResult(0, GameEnd::Overtime));
     }
 
     private static function placedSeat(int $seat, int $main): SeatState

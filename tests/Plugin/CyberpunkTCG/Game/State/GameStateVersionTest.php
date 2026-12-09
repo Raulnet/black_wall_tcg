@@ -8,13 +8,15 @@ use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
+use App\Plugin\CyberpunkTCG\Game\State\Phase;
 use App\Plugin\CyberpunkTCG\Game\State\UnreadableState;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Cyberpunk E8/1.3 — the state contract 1.0: its version is written beside the payload, and the re-read THROWS on a
- * version or a value it does not know. Pure: no kernel, no database.
+ * Cyberpunk E8/1.3 — the state contract: its version is written beside the payload, and the re-read THROWS on a
+ * version or a value it does not know. E8/1.4 — contract 1.1: a 1.0 payload reads exactly, and one carrying what 1.1
+ * adds throws. Pure: no kernel, no database.
  */
 final class GameStateVersionTest extends TestCase
 {
@@ -25,6 +27,82 @@ final class GameStateVersionTest extends TestCase
         yield 'origin, declared' => [States::placed(null)];
         yield 'a request open' => [States::placed()->withRequest(new PendingRequest(1, RequestKind::FirstOrSecond))];
         yield 'mid game' => [States::midGame()];
+        yield 'a turn under way (1.1)' => [States::turning()];
+        yield 'a game over (1.1)' => [States::over()];
+        yield 'the end of turn check (1.1)' => [States::midGame()->withTurn(3, 0, Phase::End)];
+    }
+
+    /** @return iterable<string, array{GameState}> the states a 1.0 payload could carry: the palier A's */
+    public static function firstContractStates(): iterable
+    {
+        yield 'origin, seeded' => [States::placed()];
+        yield 'origin, declared' => [States::placed(null)];
+        yield 'a request open' => [States::placed()->withRequest(new PendingRequest(1, RequestKind::FirstOrSecond))];
+        yield 'mid game' => [States::midGame()];
+    }
+
+    #[DataProvider('firstContractStates')]
+    public function test_a_1_0_payload_reads_exactly_each_turn_key_at_nothing_yet(GameState $state): void
+    {
+        $first = self::firstContract(self::stored($state));
+
+        $read = GameStateVersion::read(GameStateVersion::FIRST, $first);
+
+        self::assertEquals($state, $read);
+        self::assertNull($read->attack);
+        self::assertNull($read->result);
+        self::assertSame([0, false], [$read->emptyFixerTurns, $read->overtime]);
+        self::assertSame([null, null], [$read->seat(0)->soldThisTurn, $read->seat(1)->calledThisTurn]);
+    }
+
+    /** @return iterable<string, array{\Closure(array<string, mixed>): array<string, mixed>, string}> */
+    public static function notFirstContract(): iterable
+    {
+        yield 'a 1.1 root key' => [static fn (array $p): array => [...$p, 'overtime' => false], 'overtime'];
+        yield 'a 1.1 seat key' => [static function (array $p): array {
+            $p['seats'][1]['soldThisTurn'] = null;
+
+            return $p;
+        }, 'soldThisTurn'];
+        yield 'a 1.1 card key' => [static function (array $p): array {
+            $p['seats'][0]['zones']['field'][0]['lag'] = false;
+
+            return $p;
+        }, 'lag'];
+        yield 'the end phase' => [static fn (array $p): array => [...$p, 'phase' => 'end'], '`end`'];
+    }
+
+    /** @param \Closure(array<string, mixed>): array<string, mixed> $corrupt */
+    #[DataProvider('notFirstContract')]
+    public function test_a_1_0_payload_carrying_what_1_1_adds_throws(\Closure $corrupt, string $named): void
+    {
+        $this->expectException(UnreadableState::class);
+        $this->expectExceptionMessage($named);
+
+        GameStateVersion::read(GameStateVersion::FIRST, $corrupt(self::firstContract(self::stored(States::midGame()))));
+    }
+
+    public function test_a_1_1_payload_does_not_read_as_1_0(): void
+    {
+        $this->expectException(UnreadableState::class);
+
+        GameStateVersion::read(GameStateVersion::FIRST, self::stored(States::placed()));
+    }
+
+    /** The fixture game recorded by the palier A, under 1.0, reads under 1.1 without being recorded again. */
+    public function test_the_recorded_fixture_points_of_the_palier_a_read_exactly(): void
+    {
+        $file = __DIR__ . '/../../../../js/e2e/fixtures/cyberpunk-setup.json';
+        $fixture = json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
+        self::assertIsArray($fixture);
+        $points = $fixture['record']['points'];
+        self::assertNotEmpty($points);
+
+        foreach ($points as $point) {
+            self::assertSame(GameStateVersion::FIRST, $point['schemaVersion'], $point['name']);
+            $read = GameStateVersion::read($point['schemaVersion'], $point['state']);
+            self::assertSame($point['state'], self::firstContract($read->toArray()), $point['name']);
+        }
     }
 
     #[DataProvider('states')]
@@ -49,7 +127,7 @@ final class GameStateVersionTest extends TestCase
     /** @return iterable<string, array{string}> */
     public static function unknownVersions(): iterable
     {
-        yield 'a later minor' => ['1.1'];
+        yield 'a later minor' => ['1.9'];
         yield 'a later major' => ['2.0'];
         yield 'no version' => [''];
         yield 'one piece current' => ['1.2'];
@@ -67,13 +145,42 @@ final class GameStateVersionTest extends TestCase
     /** @return iterable<string, array{\Closure(array<string, mixed>): array<string, mixed>}> */
     public static function unknownValues(): iterable
     {
-        yield 'an unknown root key' => [static fn (array $p): array => [...$p, 'overtime' => false]];
+        yield 'an unknown root key' => [static fn (array $p): array => [...$p, 'sideDeck' => []]];
         yield 'a missing root key' => [static function (array $p): array {
             unset($p['request']);
 
             return $p;
         }];
-        yield 'an unknown phase' => [static fn (array $p): array => [...$p, 'phase' => 'end']];
+        yield 'an unknown phase' => [static fn (array $p): array => [...$p, 'phase' => 'night']];
+        yield 'an unknown attack step' => [static function (array $p): array {
+            $p['attack']['step'] = 'block';
+
+            return $p;
+        }];
+        yield 'an unknown cause of the end' => [static fn (array $p): array => [...$p, 'result' => [
+            'winner' => 0,
+            'cause' => 'alternate',
+        ]]];
+        yield 'a key on an attack' => [static function (array $p): array {
+            $p['attack']['defender'] = 1;
+
+            return $p;
+        }];
+        yield 'a die chosen with its value' => [static function (array $p): array {
+            $p['attack']['chosen'][0]['value'] = 4;
+
+            return $p;
+        }];
+        yield 'a lag that is not a boolean' => [static function (array $p): array {
+            $p['seats'][0]['zones']['field'][2]['lag'] = 1;
+
+            return $p;
+        }];
+        yield 'a seat without its sale of the turn' => [static function (array $p): array {
+            unset($p['seats'][0]['soldThisTurn']);
+
+            return $p;
+        }];
         yield 'an unknown request kind' => [static fn (array $p): array => [...$p, 'request' => [
             'seat' => 0,
             'kind' => 'attack',
@@ -99,7 +206,7 @@ final class GameStateVersionTest extends TestCase
             return $p;
         }];
         yield 'a key on a card' => [static function (array $p): array {
-            $p['seats'][0]['zones']['field'][0]['lag'] = true;
+            $p['seats'][0]['zones']['field'][0]['power'] = 3;
 
             return $p;
         }];
@@ -112,7 +219,33 @@ final class GameStateVersionTest extends TestCase
     {
         $this->expectException(UnreadableState::class);
 
-        GameStateVersion::read(GameStateVersion::CURRENT, $corrupt(self::stored(States::midGame())));
+        GameStateVersion::read(GameStateVersion::CURRENT, $corrupt(self::stored(States::turning())));
+    }
+
+    /**
+     * A 1.1 payload as 1.0 wrote it: every key 1.1 adds taken out, on the root, each seat and each card.
+     *
+     * @param array<string, mixed> $payload
+     *
+     * @return array<string, mixed>
+     */
+    private static function firstContract(array $payload): array
+    {
+        unset($payload['attack'], $payload['emptyFixerTurns'], $payload['overtime'], $payload['result']);
+        foreach ($payload['seats'] as $s => $seat) {
+            unset($seat['soldThisTurn'], $seat['calledThisTurn']);
+            foreach ($seat['zones'] as $zone => $pieces) {
+                if (!in_array($zone, ['fixer', 'gig'], true)) {
+                    foreach ($pieces as $c => $card) {
+                        unset($card['lag'], $card['equippedTo']);
+                        $seat['zones'][$zone][$c] = $card;
+                    }
+                }
+            }
+            $payload['seats'][$s] = $seat;
+        }
+
+        return $payload;
     }
 
     /** @return array<string, mixed> the state as a database gives it back: JSON-encoded, then decoded */

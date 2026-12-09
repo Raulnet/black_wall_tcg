@@ -29,7 +29,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  *
  *   - every `tests/js/e2e/fixtures/*.json` of this game keeps the fingerprint of its record: changed by hand, it is
  *     refused here, naming the command that records it again;
- *   - every named point reads under the CURRENT state contract (`GameStateVersion::read()`, the JSON schema), and its
+ *   - every named point reads under the CURRENT state contract — `GameStateVersion::read()` under the version it was
+ *     recorded in (a 1.0 point reads exactly, E8/1.4), and the state read holds the current JSON schema —, and its
  *     declaration still passes through it from the origin rebuilt from its decks (`DeclaredGame::reach()`, which
  *     compares every state it goes through with the point, to the byte): the position recorded is the one the current
  *     engine plays;
@@ -80,7 +81,7 @@ final class CyberpunkE2eFixturesTest extends KernelTestCase
             foreach ($file->record()['points'] as $point) {
                 $where = sprintf('%s, point %s', $file->slug, $point['name']);
                 $state = GameStateVersion::read($point['schemaVersion'], $point['state']);
-                self::assertSame([], $schema->violations($point['state']), $where);
+                self::assertSame([], $schema->violationsOf($state), $where);
                 self::assertSame($point['turnNumber'], $state->turn, $where);
                 self::assertSame($origin->toArray(), $declared->reach($state)->origin->toArray(), $where);
             }

@@ -19,16 +19,18 @@ Une partie : deux joueurs, une manche, sans side deck ([ADR 0664](../../../../..
 
 | Objet | Ce qu'il porte | Règles |
 |---|---|---|
-| `GameState` | les deux sièges, le tour, le siège actif, la phase, le premier joueur, la graine, le compteur de hasard et la demande ouverte | 7.5.2, 8.1 |
-| `SeatState` | les neuf zones d'un siège, sept de cartes et deux de dés, chacune une liste ordonnée | chapitre 05 |
+| `GameState` | les deux sièges, le tour, le siège actif, la phase (`start`, `main`, `end`), le premier joueur, la graine, le compteur de hasard, la demande ouverte, l'attaque en cours, l'overtime et ce qui y mène, le résultat | 7.5.2, 8.1, 8.1.1, 9.4, 1.11.1, 1.13 |
+| `SeatState` | les neuf zones d'un siège, sept de cartes et deux de dés, chacune une liste ordonnée ; la carte vendue et la Legend appelée ce tour | chapitre 05, 8.11.1, 8.12.1 |
 | `ZoneKind` | une zone : sa règle, publique ou cachée, de cartes ou de dés, contrôlée ou non, ready/spent ou non | 1.7.2, 5.3, 8.6.3 |
-| `CardInstance` | une carte de la partie : son identité, la carte du corpus, son propriétaire, ready ou spent, sa face | 1.7, 5.6 → 5.9 |
-| `GigDie` | un dé de Gig : son propriétaire, sa forme, sa valeur — toujours une, de 1 au nombre de ses faces | 6.1, 6.3 |
+| `CardInstance` | une carte de la partie : son identité, la carte du corpus, son propriétaire, ready ou spent, sa face, le Lag, la carte qui la porte si c'est un Gear équipé | 1.7, 5.6 → 5.9, 11.3, 11.9 |
+| `GigDie`, `DieIdentity` | un dé de Gig : son propriétaire, sa forme, sa valeur — toujours une, de 1 au nombre de ses faces ; le dé sans sa valeur | 6.1, 6.3, 7.2 |
+| `Attack`, `AttackStep` | l'attaque en cours : l'attaquant, la cible (une Unit, ou `null` pour le Gig area), l'étape, les dés choisis pour le vol | 9.3, 9.4, 11.5.1.4 |
+| `GameResult`, `GameEnd` | la fin de la partie : le vainqueur, `null` pour une égalité, et la cause | 1.10 → 1.17 |
 | `Request\PendingRequest` | la demande ouverte, une au plus : le siège qui doit répondre et ce qu'on lui demande | 7.5.2, 7.9.2 |
-| `GameStateInvariants` | le vérificateur : six dés par siège, chaque dé du Fixer à sa valeur maximale, une identité une fois, les cartes d'un deck conservées d'un état à l'autre, la demande ouverte à son moment | 6.1.1, 7.2, 1.7.3, 7.4 |
+| `GameStateInvariants`, `TurnInvariants` | le vérificateur : six dés par siège, chaque dé du Fixer à sa valeur maximale, une identité une fois, les cartes d'un deck conservées d'un état à l'autre, la demande ouverte à son moment ; le Lag, les Gears, les deux actions d'une fois par tour, l'attaque, l'overtime et le résultat | 6.1.1, 7.2, 1.7.3, 7.4, [les autres](../../Game/State/TurnInvariants.php) |
 
 **L'état ne stocke que ce que rien ne redérive** : ni Street Cred, ni nombre d'Eddies, ni compte de cartes, ni
-contrôleur — ils se lisent des zones ([`GameState`](../../Game/State/GameState.php)). L'index 0 d'une zone a un sens par
+contrôleur, ni Power, ni compte de Gigs — ils se lisent des zones ([`GameState`](../../Game/State/GameState.php)). L'index 0 d'une zone a un sens par
 zone : le dessus d'une pile, la Legend la plus à gauche ([`ZoneKind`](../../Game/State/ZoneKind.php)).
 
 **Un dé a toujours une valeur** : au Fixer, sa valeur maximale — 4, 6, 8, 10, 12 ou 20 selon sa forme
@@ -37,8 +39,10 @@ jet, qui la remplace (8.6.5.2). Au Fixer il n'est pas un Gig en jeu : personne n
 Street Cred (5.10.3) et aucun effet ne le lit sans nommer le Fixer (5.10.4). Le Fixer, le trash et la pile retirée d'un
 siège ne tiennent que ce qui lui appartient, les deux derniers face visible
 ([ADR 0668](../../../../../docs/adr/0668-trois-lectures-de-l-etat-cyberpunk-confirmees-fixer-trash-pile-retiree.md)) ;
-la face d'une carte de l'Eddies area est libre, une carte vendue montrant sa face jusqu'à la fin du tour de son joueur
-([ADR 0667](../../../../../docs/adr/0667-une-carte-vendue-reste-face-visible-jusqu-a-la-fin-du-tour-de-son-joueur.md)).
+une carte face visible de l'Eddies area est celle que son siège a vendue ce tour, qui montre sa face jusqu'à la fin du
+tour de son joueur
+([ADR 0667](../../../../../docs/adr/0667-une-carte-vendue-reste-face-visible-jusqu-a-la-fin-du-tour-de-son-joueur.md),
+[ADR 0690](../../../../../docs/adr/0690-une-carte-mise-en-eddies-par-un-effet-entre-face-cachee.md)).
 
 **La graine est nullable** : une partie déclarée n'en a pas, ses tirages sont déclarés
 ([ADR 0665](../../../../../docs/adr/0665-les-tests-cyberpunk-suivent-la-forme-de-one-piece-parties-declarees-fixtures-enregistrees-plusieurs-workers.md)).
@@ -138,7 +142,9 @@ cartes, ou réduit au dessus d'un deck, se résout contre la liste mélangée en
 Ce qu'un snapshot porte est `GameState::toArray()` tel quel, décrit clef par clef avec sa règle dans
 [`state.md`](state.md). Sa version, `GameStateVersion::CURRENT`, s'écrit **à côté** du payload
 (`game_snapshots.schema_version`), et la relecture `GameStateVersion::read()` lève `UnreadableState` sur une version ou
-une valeur inconnue ; elle est pure, sous `Game/State/`. La forme est tenue par
+une valeur inconnue ; elle est pure, sous `Game/State/`. **La version courante est la 1.1**, qui porte le tour ; un
+payload 1.0 se relit exactement, chaque clef de la 1.1 à sa valeur « rien encore » ([la
+relecture](state.md#version)). La forme est tenue par
 `Resources/Schema/GameState.schema.json`, appliqué **hors de `Game/`** par `Schema/GameStateSchema` à travers le contrat
 `JsonSchemaValidatorInterface` du Core ([la raison](../../Schema/GameStateSchema.php#couche)). Les versions du contrat
 sont dans [`.agent/database.md`](../../.agent/database.md#versions).
@@ -279,7 +285,7 @@ ouvre une `GameSession` (mode `duel`, statut `setup`), ses deux sièges et le sn
 liste des comportements, `baseline` en défaut, et n'importe `Game/` que dans ce sens (ADR 0662).
 
 - **Le snapshot 0 est `GameOrigin::of()`** ([ADR 0669](../../../../../docs/adr/0669-le-snapshot-0-d-une-partie-cyberpunk-a-ses-pieces-deja-posees.md)) :
-  rien n'y est tiré ni mélangé, la graine du Core seule y est recopiée. Il est confronté au schéma 1.0 et aux
+  rien n'y est tiré ni mélangé, la graine du Core seule y est recopiée. Il est confronté au schéma courant et aux
   invariants avant d'être écrit ; une violation est un défaut du moteur et lève, jamais un refus. `meta.setup.next`
   dit `7.5.1`, le premier pas que `advance` écrira.
 - **Un deck en base se lit par le moteur lui-même** : `CyberpunkDeckText` le réécrit en liste (ses lignes dans l'ordre
@@ -417,7 +423,7 @@ réécrit. Le compte des snapshots d'une mise en place par les routes est celui 
 ## Ce que le moteur ne fait pas encore
 
 La mise en place est la seule règle écrite : le tour, l'attaque et les effets viennent par les paliers B et C, chacun
-par la [boucle](#la-boucle). Ce que l'état ne porte pas encore est nommé là où il
-entrera — sur la carte (Lag, Gear équipé, Legend connue, effet en attente :
-[`CardInstance`](../../Game/State/CardInstance.php)) et sur la partie (l'overtime, les « une fois par tour » :
+par la [boucle](#la-boucle). L'état porte déjà le tour (contrat 1.1), aucun geste ne l'écrit encore. Ce qu'il ne porte
+pas est nommé là où il entrera — sur la carte (Legend connue, effet en attente, permission :
+[`CardInstance`](../../Game/State/CardInstance.php)) et sur la partie (les effets en cours et leurs durées :
 [`GameState`](../../Game/State/GameState.php)) —, chacun par une version du contrat d'état.
