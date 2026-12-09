@@ -16,10 +16,14 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *
  * - `seed` and `randomDraws` are **removed**: with them every shuffle — both decks, both hands, the Legends — is
  *   recomputed (fiche 2.1);
- * - `request` is `null` when it asks the OTHER seat;
+ * - `request` is served as it is, whichever seat it asks: the kind of the request and the seat asked are public
+ *   (ADR 0681 — 7.5.2, 7.9.2, 7.9.3.1); what that seat is offered is not part of the state, and the projection serves
+ *   it to the seat asked only ([`CyberpunkProjection`](CyberpunkProjection.php));
  * - a card the seat does not see ([`CyberpunkHiddenCards`](CyberpunkHiddenCards.php#qui-voit)) is served
  *   `{id, hidden: true, state}` — its name by place, and whether it is ready or spent (a face-down Legend spent by
- *   7.7.4 is spent for both seats); the count of every area stays served (5.4.4, 5.5.5, 5.7.4, 5.8.3).
+ *   7.7.4 is spent for both seats); the count of every area stays served (5.4.4, 5.5.5, 5.7.4, 5.8.3). A face-down
+ *   Eddie is hidden to every seat, its seller included (ADR 0680), a face-down card of the field to both seats
+ *   (ADR 0682); the caller without a seat reads the state whole and never reaches this mask (ADR 0683).
  *
  * <a id="pas"></a>
  * **The step** ([`CyberpunkStepView`](CyberpunkStepView.php#forme)) loses `draws` and the `rank` of each pile
@@ -35,9 +39,6 @@ final class CyberpunkSeatMask
         $hidden = CyberpunkHiddenCards::for($state, $viewer);
         $data = $state->toArray();
         unset($data['seed'], $data['randomDraws']);
-        if (null !== $state->request && $state->request->seat !== $viewer) {
-            $data['request'] = null;
-        }
         foreach ($data['seats'] as $index => $seat) {
             foreach (ZoneKind::cardZones() as $zone) {
                 $seat['zones'][$zone->value] = array_map(

@@ -129,7 +129,7 @@ nombre de cartes de chaque zone reste servi.
 |---|---|---|
 | `seed`, `randomDraws` | **rien** : avec eux, chaque mélange se recalcule | fiche 2.1 |
 | `turn`, `firstPlayer`, `activeSeat`, `phase` | tels quels | — |
-| `request` | la demande **s'il est le siège interrogé**, `null` sinon | — |
+| `request` | la demande ouverte telle quelle, quel que soit le siège interrogé : son genre et ce siège sont publics ([ADR 0681](../../../../../docs/adr/0681-la-nature-de-la-demande-posee-a-l-autre-siege-est-publique-ses-choix-restent-caches.md)) | `7.5.2`, `7.9.2`, `7.9.3.1` |
 | `seats[].zones.hand` | la sienne en clair, celle de l'adversaire cachée | `5.4.2`, `5.4.3`, `5.4.4` |
 | `seats[].zones.deck` | cachés, les deux decks, le sien compris | `5.5.2`, `5.5.4`, `5.5.5` |
 | `seats[].zones.legends` | une Legend face cachée cachée aux deux sièges, la sienne comprise ; face visible, en clair | `5.7.4`, `5.7.4.1`, `7.7` |
@@ -138,7 +138,7 @@ nombre de cartes de chaque zone reste servi.
 | `seats[].zones.trash`, `removed` | tels quels | `5.9.2`, `5.13.1` |
 | `seats[].zones.fixer`, `gig` | tels quels, chaque dé et sa valeur | `5.10.2`, `5.11.2` |
 
-**À côté de l'état**, `awaiting` est la demande ouverte au seul siège interrogé (`null` pour l'autre), `legalActions`
-son offre, et `step` le pas qui a écrit le rang, masqué de même : ni `draws`, ni le rang d'un tas mélangé, une carte
+**À côté de l'état**, `awaiting` est la demande ouverte, servie aux deux sièges (son genre, son libellé, sa règle et le
+siège interrogé), `legalActions` son offre, servie au seul siège interrogé (vide pour l'autre), et `step` le pas qui a écrit le rang, masqué de même : ni `draws`, ni le rang d'un tas mélangé, une carte
 cachée par sa place (`spent`, `drawn` par l'état d'après, `returned` par l'état d'avant), les deux d20 et le siège qui
 choisit en clair (`7.5.1`).

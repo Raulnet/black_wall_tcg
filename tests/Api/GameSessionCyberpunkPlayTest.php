@@ -221,7 +221,14 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
         $answered = $this->act($id, 'use_mulligan')['data'];
         self::assertCount(6, $answered['step']['returned']);
         $projection = $this->advanceUntilRest($id, last: true, stopOn: 'mulligan_redraw');
-        self::assertNull($projection['awaiting'], 'the request of the other seat is not served (4.3)');
+        self::assertSame(
+            ['seat' => 1, 'kind' => 'mulligan', 'label' => 'Mulligan ou garder', 'rule' => '7.9.2'],
+            $projection['awaiting'],
+            'the nature of the request of the other seat is public (ADR 0681, 4.3.1)',
+        );
+        self::assertSame(['seat' => 1, 'kind' => 'mulligan'], $projection['state']['request']);
+        self::assertSame([], $projection['legalActions'], 'the offer of the other seat is never served');
+        self::assertDoesNotMatchRegularExpression('/s1-[lm]\d/', (string) json_encode($projection));
         self::assertSame(1, $this->latestState($id)->request?->seat);
         $refused = $this->act($id, 'keep_hand', 422);
         self::assertSame(['not_asked', '7.9.2'], [$refused['error']['code'], $refused['error']['rule']]);

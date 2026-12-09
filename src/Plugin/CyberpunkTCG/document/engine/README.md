@@ -335,7 +335,7 @@ réponse au moteur pur, sans rien décider.
   chaque ligne acceptée porte `detail.fact` ; seules comptent celles de la lignée du dernier snapshot, un rang
   recopié par `/rollback` renvoyant au rang qu'il copie.
 - **`project()` masque par siège** ([la projection](#la-projection-par-siege)) : l'état que ce siège voit, la
-  demande ouverte et l'offre s'il est le siège interrogé, le pas du rang lu.
+  demande ouverte, l'offre s'il est le siège interrogé, le pas du rang lu.
 - **Une session sans graine joue sa déclaration** ([le branchement](../../Service/GameSetup/CyberpunkSessionDeclarations.php#le-branchement)) :
   son hasard par `DeclaredGame::of()`, ses sièges CPU par `DeclaredAnswers` (`decided_by` `declared`), la déclaration
   lue de sa ligne `cyberpunk_declaration` ([les parties de fixture](#les-parties-de-fixture)). Une session sans graine
@@ -387,7 +387,10 @@ et à l'appelant sans siège (`forSeat: null`) l'état entier.
   d'une zone cachée à l'autre ([le nom de place](../../Service/GameSetup/CyberpunkHiddenCards.php#nom-de-place)).
 - **La graine et le compteur de tirages ne sont jamais servis à un siège**, ni les rangs des tirages d'un pas
   ([`CyberpunkSeatMask`](../../Service/GameSetup/CyberpunkSeatMask.php#pas)).
-- **La demande d'un autre siège n'est pas servie** : `awaiting` et `state.request` valent `null` pour lui.
+- **La nature de la demande ouverte est publique, ses choix restent cachés**
+  ([ADR 0681](../../../../../docs/adr/0681-la-nature-de-la-demande-posee-a-l-autre-siege-est-publique-ses-choix-restent-caches.md)) :
+  `awaiting` (genre, libellé, règle, siège interrogé) et `state.request` sont servis aux deux sièges, `legalActions` au
+  seul siège interrogé — l'autre lit « en attente de l'adversaire · mulligan » sans aucune action (`7.9.2`, `7.9.3.1`).
 - **Le `detail` d'un pas que rend `/advance` est masqué pour le siège humain de la partie**, celui qui appelle la
   route dès qu'il y en a un ([le masque](../../Service/GameSetup/CyberpunkSessionAdvance.php#masque)) : il est égal à
   l'octet au `projection.step` que `/state?sequence=N` lui sert.

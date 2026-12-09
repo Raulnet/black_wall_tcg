@@ -82,7 +82,8 @@ final class CyberpunkSeatMaskTest extends TestCase
         }
     }
 
-    public function test_the_request_of_the_other_seat_is_not_served(): void
+    /** ADR 0681: the kind of the request open and the seat asked are public — both seats read them (4.3.1). */
+    public function test_the_request_open_is_served_to_both_seats(): void
     {
         $asked = array_values(array_filter(
             $this->playedSetup()['states'],
@@ -92,7 +93,7 @@ final class CyberpunkSeatMaskTest extends TestCase
         foreach ($asked as $state) {
             $seat = (int) $state->request?->seat;
             self::assertSame($state->request?->toArray(), CyberpunkSeatMask::state($state, $seat)['request']);
-            self::assertNull(CyberpunkSeatMask::state($state, 1 - $seat)['request']);
+            self::assertSame($state->request?->toArray(), CyberpunkSeatMask::state($state, 1 - $seat)['request']);
         }
     }
 
