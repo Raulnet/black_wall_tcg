@@ -16,4 +16,6 @@ enum DeclaredStop: string
     case Waiting = 'waiting';
     /** A declared answer is not in the offer: the rule refused it, as it refuses a human's. */
     case Refused = 'refused';
+    /** The named point a caller asked for is reached (`DeclaredGame::to()`, cyberpunk E8/2.11). */
+    case Point = 'point';
 }

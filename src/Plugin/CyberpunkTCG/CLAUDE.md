@@ -98,8 +98,8 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
   demandes](document/engine/README.md#demandes) ; ces caractéristiques et la Power courante se lisent du corpus suivi
   — [les caractéristiques](document/engine/README.md#les-caracteristiques).
 - **Une position s'atteint par une partie déclarée** : une origine sans graine, ses tirages et les réponses de ses
-  sièges déclarés par ce qu'ils fixent, jamais par un rang (ADR 0665) — [la partie
-  déclarée](document/engine/README.md#la-partie-declaree).
+  sièges déclarés par ce qu'ils fixent, jamais par un rang, jouée jusqu'à un point nommé du tour (ADR 0665) — [la
+  partie déclarée](document/engine/README.md#la-partie-declaree).
 - **Un siège CPU répond par un comportement nommé** : `baseline`, le défaut, commence, garde sa main puis joue la
   première action légale dans un ordre écrit, en lisant l'offre et jamais l'état (ADR 0663, ADR 0693, ADR 0065) — [ce qui répond](document/engine/README.md#politiques).
 - **Une partie se crée par `POST /api/sessions`** (`Service/GameSetup/CyberpunkSessionSetup`), son snapshot 0 étant

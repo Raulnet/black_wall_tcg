@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\CyberpunkTCG\Game\Turn;
 
+use App\Plugin\CyberpunkTCG\Game\Declared\DeclaredGame;
+use App\Plugin\CyberpunkTCG\Game\Declared\DeclaredPoint;
 use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
+use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
@@ -17,49 +20,64 @@ use App\Plugin\CyberpunkTCG\Game\State\PhaseStep;
 use App\Plugin\CyberpunkTCG\Game\State\Readiness;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
+use App\Tests\Plugin\CyberpunkTCG\Game\Card\Corpus;
+use App\Tests\Plugin\CyberpunkTCG\Game\Declared\TurnDeclarations;
 use App\Tests\Plugin\CyberpunkTCG\Game\Request\SlugCharacteristics;
 use App\Tests\Plugin\CyberpunkTCG\Game\Request\TurnStates;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The Start Phase (8.6), step by step — cyberpunk E8/2.6, on the states of the turn declared by hand
- * (`TurnStates::main()`, its seat 0 put back at the start of its turn 3): check, effects, ready, draw, the roll in
- * asked and answered, the Main Phase opened, then nothing more played.
+ * The Start Phase (8.6), step by step — cyberpunk E8/2.6: check, effects, ready, draw, the roll in asked and answered,
+ * the Main Phase opened, then nothing more played. Its steps and 7.7.4 are played on a declared game (E8/2.11); the
+ * positions no short declaration reaches — seven Gigs or an empty deck at the start of a turn, an empty fixer area —
+ * stay written by hand on the state of `TurnStates::main()`, its seat 0 put back at the start of its turn 3.
  */
 final class StartPhaseTest extends TestCase
 {
+    /**
+     * Seat 0's turn 3 in the declared game of `TurnDeclarations` (cyberpunk E8/2.11): its sale and its Legends spent on
+     * turn 1, its Unit on the field.
+     */
     public function test_a_start_phase_takes_its_steps_one_by_one_asks_the_roll_in_and_opens_the_main_phase(): void
     {
-        $referee = Referee::for(self::start(), null, new SlugCharacteristics());
-        [$steps, $state] = self::advance($referee, self::start());
+        $game = DeclaredGame::of(TurnDeclarations::origin(), TurnDeclarations::declaration(), Corpus::tracked());
+        $start = $game->to(DeclaredPoint::phase(3, Phase::Start));
+        self::assertSame(
+            ['s0-l1:spent', 's0-l2:spent', 's0-l3:spent', 's0-m37:spent'],
+            self::readiness($start->state, 0, ZoneKind::Legends, ZoneKind::Eddies),
+        );
+        $top = $start->state->seat(0)->cards(ZoneKind::Deck)[0]->id;
 
-        self::assertSame(['check_seven_gigs', 'start_of_turn_effects', 'ready', 'draw'], $steps);
-        self::assertSame(['seat' => 0, 'kind' => 'roll_in'], $state->request?->toArray());
+        $asked = $game->to(DeclaredPoint::request(RequestKind::RollIn, 0, 3), $start->log, $start->state);
+        $state = $asked->state;
+
+        self::assertSame(['check_seven_gigs', 'start_of_turn_effects', 'ready', 'draw'], array_map(
+            static fn (StepTaken $step): string => $step->step->value,
+            $asked->steps,
+        ));
         self::assertSame(PhaseStep::Draw, $state->phaseStep);
         self::assertSame(
-            ['s0-m5:ready', 's0-m6:ready', 's0-m7:ready', 's0-m10:', 's0-m8:ready', 's0-m9:ready'],
-            self::readiness($state, 0, ZoneKind::Field, ZoneKind::Eddies),
-            '8.6.3: the spent cards of the field and the Eddies area are readied',
+            ['s0-l1:ready', 's0-l2:ready', 's0-l3:ready', 's0-m37:ready', 's0-m01:ready'],
+            self::readiness($state, 0, ZoneKind::Legends, ZoneKind::Eddies, ZoneKind::Field),
+            '8.6.3: the spent cards of the field, the Legends and the Eddies area are readied',
         );
-        self::assertSame(['s1-m1:spent', 's1-m2:ready'], self::readiness($state, 1, ZoneKind::Field));
-        self::assertSame('s0-m11', array_slice($state->seat(0)->cards(ZoneKind::Hand), -1)[0]->id, '8.6.4');
-        self::assertSame([], $state->seat(0)->cards(ZoneKind::Deck));
+        self::assertSame($top, array_slice($state->seat(0)->cards(ZoneKind::Hand), -1)[0]->id, '8.6.4');
 
-        $rolled = $referee->answer($state, 0, 'roll_gig:s0-d4');
+        $rolled = $game->referee->answer($state, 0, 'roll_gig:s0-d6');
         self::assertTrue($rolled->isAccepted());
-        $die = $rolled->state->seat(0)->dice(ZoneKind::Gig)[0];
-        self::assertSame([0, DieShape::D4], [$die->owner, $die->shape]);
-        self::assertTrue($die->value >= 1 && $die->value <= 4, '8.6.5.2: rolled on its own sides');
+        self::assertSame(['owner' => 0, 'shape' => 'd6', 'value' => 5], array_slice(
+            $rolled->state->seat(0)->dice(ZoneKind::Gig),
+            -1,
+        )[0]->toArray(), '8.6.5.2: the value declared (ADR 0688)');
         self::assertSame($state->randomDraws + 1, $rolled->state->randomDraws, 'the one draw of the phase');
-        self::assertCount(5, $rolled->state->seat(0)->dice(ZoneKind::Fixer));
-        $again = $referee->answer($state, 0, 'roll_gig:s0-d4')->state;
-        self::assertSame($rolled->state->toArray(), $again->toArray(), 'the same seed, the same roll');
+        $again = $game->referee->answer($state, 0, 'roll_gig:s0-d6')->state;
+        self::assertSame($rolled->state->toArray(), $again->toArray(), 'the same declaration, the same roll');
 
-        $open = $referee->advance($rolled->state);
+        $open = $game->referee->advance($rolled->state);
         self::assertSame(TurnStep::OpenMainPhase, $open?->step);
         self::assertSame([Phase::Main, null], [$open->state->phase, $open->state->phaseStep]);
         self::assertSame(['seat' => 0, 'kind' => 'main_phase'], $open->state->request?->toArray());
-        self::assertNull($referee->advance($open->state), 'the turn player is asked: no step until it answers');
+        self::assertNull($game->referee->advance($open->state), 'the turn player is asked: no step until it answers');
     }
 
     public function test_an_action_of_the_main_phase_from_the_other_seat_is_refused_with_its_rule(): void
@@ -135,25 +153,16 @@ final class StartPhaseTest extends TestCase
         self::assertSame(0, $open->emptyFixerTurns, 'seat 1 still has its fixer dice (1.11.1)');
     }
 
-    /** 7.7.4: on turn 1 the two Legends spent by the setup are not readied; from turn 2 on, they are. */
+    /** 7.7.4: on turn 1 the two Legends spent by the setup are not readied; from turn 2 on, they are (E8/2.11). */
     public function test_the_legends_spent_by_the_setup_stay_spent_on_turn_1_only(): void
     {
-        foreach ([1 => 'spent', 3 => 'ready'] as $turn => $expected) {
-            $state = self::start($turn);
-            $legends = $state->seat(0)->cards(ZoneKind::Legends);
-            $legends[0] = $legends[0]->withReadiness(Readiness::Spent);
-            $legends[1] = $legends[1]->withReadiness(Readiness::Spent);
-            $state = $state->withSeat($state->seat(0)->withCards(ZoneKind::Legends, $legends));
+        $game = DeclaredGame::of(TurnDeclarations::origin(), TurnDeclarations::declaration(), Corpus::tracked());
 
-            [, $ready] = self::advance(Referee::for($state), $state);
+        $first = $game->to(DeclaredPoint::step(1, PhaseStep::Ready))->state;
+        $third = $game->to(DeclaredPoint::step(3, PhaseStep::Ready))->state;
 
-            self::assertSame(
-                ['s0-l1:' . $expected, 's0-l2:' . $expected, 's0-l3:ready'],
-                self::readiness($ready, 0, ZoneKind::Legends),
-                'turn ' . $turn,
-            );
-            self::assertSame('s0-m7:ready', self::readiness($ready, 0, ZoneKind::Field)[2], 'the field is readied');
-        }
+        self::assertSame(['s0-l1:spent', 's0-l2:spent', 's0-l3:ready'], self::readiness($first, 0, ZoneKind::Legends));
+        self::assertSame(['s0-l1:ready', 's0-l2:ready', 's0-l3:ready'], self::readiness($third, 0, ZoneKind::Legends));
     }
 
     /** Seat 0 at the start of its turn `$turn`, nobody asked, no step of the phase taken. */

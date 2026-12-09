@@ -390,7 +390,8 @@ Chaque clef par siège est une liste de deux entrées, le siège 0 puis le sièg
 | `rolls` | les **valeurs** des deux d20 de chaque lancer, `[siège 0, siège 1]`, relances comprises : tout lancer sauf le dernier est une égalité, le dernier n'en est pas une | 7.5.1, [ADR 0670](../../../../../docs/adr/0670-le-joueur-qui-choisit-se-tire-a-deux-d20-avec-relance-sur-egalite.md) |
 | `decks`, `legends` | l'ordre du main deck et des Legends d'un siège après leur mélange, dessus d'abord | 7.6.1, 7.7.1 |
 | `mulligans` | l'ordre du main deck d'un siège après son mulligan, la main revenue comprise | 7.9.3.2 |
-| `answers` | les identifiants d'action que chaque siège donne, dans l'ordre où il est interrogé — le CPU compris | 7.5.2, 7.9.2 |
+| `answers` | les identifiants d'action que chaque siège donne, dans l'ordre où il est interrogé — le CPU compris, toute demande du tour aussi (`roll_in`, `main_phase`, `react`, `steal`) | 7.5.2, 7.9.2, 8.8 |
+| `gigs` | la valeur que montre chaque roll in d'un siège, dans l'ordre où il lance ses dés | 8.6.5.2, [ADR 0688](../../../../../docs/adr/0688-les-jets-de-des-cyberpunk-se-tirent-de-la-graine-de-la-partie.md) |
 
 **Un ordre nomme des cartes** : une identité de l'origine (`s0-m12`, `s1-l2`), ou la clef d'une carte (son slug), qui
 prend le premier exemplaire de la liste qu'aucune entrée du même ordre n'a nommé. **Il peut ne fixer que le dessus** :
@@ -407,9 +408,21 @@ nulle part, et le changer ne casse aucune déclaration écrite.
 déclaration incohérente lève `DeclarationRefused` avec sa clef et sa raison (une clef inconnue, un lancer impossible,
 une carte que la liste n'a pas, plus d'exemplaires que la liste n'en tient, une carte nommée deux fois, une origine à
 graine). **`start()`** joue de l'origine, **`play($log, $snapshot)`** reprend d'un point : pas imposés, réponse
-déclarée du siège interrogé jugée par `Referee::answer()` comme celle d'un humain, fait — jusqu'à `Reached` (le premier
-tour), `Waiting` (un siège interrogé n'a plus de réponse déclarée : la position) ou `Refused` (la règle a refusé une
-réponse, l'état inchangé, sa règle et sa raison dans `DeclaredPlay::$refused`).
+déclarée du siège interrogé jugée par `Referee::answer()` comme celle d'un humain, fait — jusqu'à `Reached` (une phase
+principale sans réponse déclarée, ou la partie finie), `Waiting` (un siège interrogé n'a plus de réponse déclarée : la
+position) ou `Refused` (la règle a refusé une réponse, l'état inchangé, sa règle et sa raison dans
+`DeclaredPlay::$refused`).
+
+<a id="jusqu-au-point"></a>
+**`to(DeclaredPoint $point)`** joue jusqu'à un **point nommé**, le premier état qui l'est, et y laisse les réponses
+déclarées au-delà ([`DeclaredPoint`](../../Game/Declared/DeclaredPoint.php#les-points)) : `phase(tour, phase)`,
+`step(tour, pas)`, `attack(tour, étape)`, `request(demande, siège, tour)`, `end()`. Le point n'entre pas dans la
+déclaration, dont la forme stockée ne bouge pas. Une partie qui s'arrête avant lève `DeclarationRefused` au rang qui
+l'arrête, avec sa règle : `answers.{siège}.{rang}` (rien de déclaré, ou une réponse que la règle refuse),
+`gigs.{siège}.{rang}` (un roll in sans valeur), `point` (personne n'est interrogé, ou la partie est finie). La partie
+de [`TurnDeclarations`](../../../../../tests/Plugin/CyberpunkTCG/Game/Declared/TurnDeclarations.php) va jusqu'à une
+fin de partie en treize tours ; les tests du tour la coupent où ils regardent
+([la 2.11](../../../../../docs/tasks/cyberpunk/E8-moteur/2.11-la-partie-declaree-joue-un-tour.md#livree-2-11)).
 
 **Les deux compteurs d'une reprise** : le rang du prochain tirage est `GameState::$randomDraws` ; celui de la prochaine
 réponse d'un siège est le nombre de ses faits dans le `FactLog` ([`DeclaredAnswers`](../../Game/Declared/DeclaredAnswers.php#le-rang)).

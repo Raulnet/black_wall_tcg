@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\CyberpunkTCG\Game\Declared;
+
+use App\Plugin\CyberpunkTCG\Game\Declared\Declaration;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Tests\Plugin\CyberpunkTCG\Game\Engine\Setups;
+
+/**
+ * The declarations of the turn — cyberpunk E8/2.11: `gig control` at seat 0, `Hanako Control` at seat 1, the lists of
+ * `Resources/Decks/` in their order, one game declared to its end and cut at the points the tests name.
+ *
+ * Seat 0 wins the d20 and goes first; both keep. Its deck puts `take-control` (a Sell Tag) second, so that its
+ * opening hand holds a card to sell and a Unit to play.
+ *
+ * - **turn 1** (seat 0): it rolls its d4 in, sells `s0-m37`, plays `s0-m01` (Corpo Security, cost 2, power 2) paid by
+ *   the card sold and its ready Legend, passes; its Unit loses the Lag at the end of the turn (11.3.2);
+ * - **turn 2** (seat 1): it rolls its d4 in, plays `s1-m01` (Jacked-In Voodoo Boy, cost 2, power 2), passes;
+ * - **turn 3** (seat 0): it rolls its d6 in, attacks seat 1's Gig area with `s0-m01`; seat 1 ends its React Step;
+ *   no defender, no fight; seat 0 steals seat 1's d4 (9.20, a power of 1 to 9) and passes;
+ * - **turn 4** (seat 1): it rolls its d6 in, attacks `s0-m01` (spent by its attack) with `s1-m01`; seat 0 ends its
+ *   React Step; the fight leaves both Units defeated (equal powers, 9.17); it passes;
+ * - **turns 5 to 12**: each seat rolls its next die in and passes;
+ * - **turn 13**: seat 0 begins it holding its six Gigs and the one stolen — seven (8.6.1, 1.10.1): it wins.
+ */
+final class TurnDeclarations
+{
+    public const array SEAT_0 = [
+        'go_first', 'keep_hand',
+        'roll_gig:s0-d4', 'sell_for_turn:s0-m37', 'play_unit:s0-m01', 'pass_turn',
+        'roll_gig:s0-d6', 'attack:s0-m01,s1-gig', 'steal_gig:s1-d4', 'pass_turn',
+        'end_react_step',
+        'roll_gig:s0-d8', 'pass_turn',
+        'roll_gig:s0-d10', 'pass_turn',
+        'roll_gig:s0-d12', 'pass_turn',
+        'roll_gig:s0-d20', 'pass_turn',
+    ];
+
+    public const array SEAT_1 = [
+        'keep_hand',
+        'roll_gig:s1-d4', 'play_unit:s1-m01', 'pass_turn',
+        'end_react_step',
+        'roll_gig:s1-d6', 'attack:s1-m01,s0-m01', 'pass_turn',
+        'roll_gig:s1-d8', 'pass_turn',
+        'roll_gig:s1-d10', 'pass_turn',
+        'roll_gig:s1-d12', 'pass_turn',
+        'roll_gig:s1-d20', 'pass_turn',
+    ];
+
+    public static function origin(): GameState
+    {
+        return Setups::origin('gig_control.txt', 'hanako_control.txt', null);
+    }
+
+    /**
+     * The whole game, or its answers replaced per seat.
+     *
+     * @param array{0?: list<string>, 1?: list<string>} $answers
+     *
+     * @return array<string, mixed>
+     */
+    public static function data(array $answers = []): array
+    {
+        return [
+            'rolls' => [[14, 9]],
+            'decks' => [['corpo-security', 'take-control'], []],
+            'answers' => [$answers[0] ?? self::SEAT_0, $answers[1] ?? self::SEAT_1],
+            'gigs' => [[3, 5, 7, 9, 11, 20], [2, 4, 6, 8, 10, 12]],
+        ];
+    }
+
+    /** @param array{0?: list<string>, 1?: list<string>} $answers */
+    public static function declaration(array $answers = []): Declaration
+    {
+        return Declaration::fromArray(self::data($answers));
+    }
+}

@@ -11,34 +11,35 @@ use App\Core\Session\Entity\DecisionOutcome;
 use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Entity\SessionDecision;
+use App\Core\Session\Fixture\E2eFixtureCopy;
+use App\Core\Session\SeatRequest;
 use App\Core\Session\Service\GameSessionRollback;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
-use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Card\TrackedPrintedCorpus;
 use App\Plugin\CyberpunkTCG\Game\Deck\GameDeck;
 use App\Plugin\CyberpunkTCG\Game\Deck\GameDeckReader;
+use App\Plugin\CyberpunkTCG\Game\Declared\DeclaredGame;
+use App\Plugin\CyberpunkTCG\Game\Declared\DeclaredPoint;
 use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
 use App\Plugin\CyberpunkTCG\Game\Fact\FactLog;
 use App\Plugin\CyberpunkTCG\Game\Measure\SetupMeasure;
 use App\Plugin\CyberpunkTCG\Game\Measure\SetupPlan;
 use App\Plugin\CyberpunkTCG\Game\Policy\CpuBehaviour;
-use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\Setup\GameOrigin;
-use App\Plugin\CyberpunkTCG\Game\State\Attack;
-use App\Plugin\CyberpunkTCG\Game\State\AttackStep;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
-use App\Plugin\CyberpunkTCG\Game\State\GameStateInvariants;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
-use App\Plugin\CyberpunkTCG\Game\State\GigDie;
 use App\Plugin\CyberpunkTCG\Game\State\Phase;
-use App\Plugin\CyberpunkTCG\Game\State\Readiness;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 use App\Plugin\CyberpunkTCG\Schema\GameStateSchema;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkFacts;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkPointCopy;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkSessionSetup;
 use App\Repository\SessionDecisionRepository;
 use App\Repository\UserRepository;
+use App\Tests\Plugin\CyberpunkTCG\Game\Declared\TurnDeclarations;
 use App\User\Entity\User;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -525,68 +526,41 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
 
     /**
      * E8/2.9 — the human attacks the CPU's Gig area by `/action`; `/advance` opens the React Step, the CPU closes it
-     * (`end_react_step`, `baseline`), opens the Steal Step and stops on the human's `steal`; the human chooses its Gig,
-     * `/advance` moves it and the Main Phase is open again. A position written by hand (ADR 0665 asks a declared game,
-     * which cannot reach turn 2 before fiche 2.10): a Unit of the human's hand put on its field without Lag, a Gig
-     * rolled in the CPU's Gig area.
+     * (`end_react_step`, declared), opens the Steal Step and stops on the human's `steal`; the human chooses its Gig,
+     * `/advance` moves it and the Main Phase is open again. The game is the declared one of `TurnDeclarations`, copied
+     * at the Main Phase of turn 3 (E8/2.11): its Unit played on turn 1 has lost its Lag, seat 1's d4 is in its Gig area.
      */
     public function test_a_human_attacks_the_gig_area_and_the_cpu_answers_the_react_step(): void
     {
-        $id = $this->humanAtTheMainPhase();
-        $state = $this->latestState($id);
-        $zero = $state->seat(0);
-        $hand = $zero->cards(ZoneKind::Hand);
-        $unit = self::unitIn($hand, 9);
-        $one = $state->seat(1);
-        $die = $one->dice(ZoneKind::Fixer)[0]->withValue(1);
-        $this->write($id, $state->withSeat($zero
-            ->withCards(ZoneKind::Hand, self::without($hand, $unit))
-            ->withCards(ZoneKind::Field, [...$zero->cards(ZoneKind::Field), $unit->withFaceUp(true)
-                ->withReadiness(Readiness::Ready)]))
-            ->withSeat($one->withDice(ZoneKind::Fixer, array_slice($one->dice(ZoneKind::Fixer), 1))
-                ->withDice(ZoneKind::Gig, [$die])));
+        $id = $this->declaredAt(DeclaredPoint::phase(3, Phase::Main));
 
-        $attack = $this->act($id, sprintf('attack:%s,s1-gig', $unit->id))['data']['step'];
-        self::assertSame(['attacker' => $unit->id, 'target' => 's1-gig'], $attack['attack']);
+        $attack = $this->act($id, 'attack:s0-m01,s1-gig')['data']['step'];
+        self::assertSame(['attacker' => 's0-m01', 'target' => 's1-gig'], $attack['attack']);
         $steps = $this->advanceUntilRest($id);
         self::assertSame(
             ['imposed:open_react_step', 'end_react_step', 'imposed:open_steal_step'],
             array_column($steps, 'actionId'),
         );
         self::assertSame('steal', $steps[1]['detail']['next']);
-        $chosen = sprintf('s1-%s', $die->shape->value);
-        $this->act($id, 'steal_gig:' . $chosen);
+        $this->act($id, 'steal_gig:s1-d4');
         $steal = $this->advanceUntilRest($id);
         self::assertSame(['imposed:steal'], array_column($steal, 'actionId'));
-        self::assertSame([['die' => $chosen, 'owner' => 1, 'value' => 1]], $steal[0]['detail']['revealed']['stolen']);
+        self::assertSame([['die' => 's1-d4', 'owner' => 1, 'value' => 2]], $steal[0]['detail']['revealed']['stolen']);
         $after = $this->latestState($id);
         self::assertSame(['seat' => 0, 'kind' => 'main_phase'], $after->request?->toArray());
-        self::assertCount(2, $after->seat(0)->dice(ZoneKind::Gig), 'its own Gig and the one stolen');
-        self::assertSame([['human', 'main_phase', 'accepted', null], ['cpu', 'react', 'accepted', 'end_react_step'],
-            ['human', 'steal', 'accepted', null]], array_slice($this->lines($id), -3));
+        self::assertCount(3, $after->seat(0)->dice(ZoneKind::Gig), 'its d4, its d6 and the one stolen');
+        self::assertSame([['human', 'main_phase', 'accepted', null], ['cpu', 'react', 'accepted', 'declared'],
+            ['human', 'steal', 'accepted', null]], $this->lines($id));
     }
 
     /**
-     * E8/2.9 — the human defends: the React Step is asked to it (a position written by hand, turn 2, the CPU's Unit
-     * attacking the human's), it calls a Legend by `/action` (9.8, once per turn), closes the React Step, and
-     * `/advance` takes the Fight; the CPU's Main Phase is open again, where the test rests.
+     * E8/2.9 — the human defends: the React Step is asked to it (the declared game copied there, turn 4, the CPU's
+     * Unit attacking the human's, spent by its own attack), it calls a Legend by `/action` (9.8, once per turn), closes
+     * the React Step, and `/advance` takes the Fight; the CPU's Main Phase is open again, where the test rests.
      */
     public function test_a_human_defends_calls_a_legend_in_the_react_step_and_the_fight_is_taken(): void
     {
-        $id = $this->humanAtTheMainPhase();
-        $state = $this->latestState($id);
-        $zero = $state->seat(0);
-        $one = $state->seat(1);
-        $defender = self::unitIn($zero->cards(ZoneKind::Hand), 99);
-        $attacker = self::unitIn($one->cards(ZoneKind::Hand), 99);
-        $this->write($id, $state->withTurn(2, 1, Phase::Main)
-            ->withSeat($zero->withTurnActions(null, null)
-                ->withCards(ZoneKind::Hand, self::without($zero->cards(ZoneKind::Hand), $defender))
-                ->withCards(ZoneKind::Field, [$defender->withFaceUp(true)->withReadiness(Readiness::Spent)]))
-            ->withSeat($one->withCards(ZoneKind::Hand, self::without($one->cards(ZoneKind::Hand), $attacker))
-                ->withCards(ZoneKind::Field, [$attacker->withFaceUp(true)->withReadiness(Readiness::Spent)]))
-            ->withAttack(new Attack($attacker->id, $defender->id, AttackStep::React))
-            ->withRequest(new PendingRequest(0, RequestKind::React)));
+        $id = $this->declaredAt(DeclaredPoint::request(RequestKind::React, 0));
 
         $projection = $this->advanceUntilRest($id, last: true);
         self::assertSame(['seat' => 0, 'kind' => 'react'], array_slice($projection['awaiting'], 0, 2, true));
@@ -596,101 +570,67 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
         $this->act($id, 'end_react_step');
         $fight = $this->advanceUntilRest($id);
         self::assertSame(['imposed:fight'], array_column($fight, 'actionId'));
-        self::assertArrayHasKey('powers', $fight[0]['detail']['revealed']);
+        self::assertSame(['attacker' => 2, 'defender' => 2], $fight[0]['detail']['revealed']['powers']);
         self::assertSame(['seat' => 1, 'kind' => 'main_phase'], $this->latestState($id)->request?->toArray());
-        self::assertSame([['human', 'react', 'accepted', null], ['human', 'react', 'accepted', null]], array_slice(
-            $this->lines($id),
-            -2,
+        self::assertSame([['human', 'react', 'accepted', null], ['human', 'react', 'accepted', null]], $this->lines(
+            $id,
         ));
     }
 
     /**
-     * E8/2.10 — the game ends at the start of the CPU's turn (1.10, B14; a position written by hand, the CPU holding its
-     * six Gigs and the human's): `/advance` takes `check_seven_gigs`, whose step serves `ended`, and the session is
-     * concluded, the CPU's seat its winner; nothing more is taken nor asked.
+     * E8/2.10 — the game ends at the start of a turn (1.10, B14): the declared game copied at the Start Phase of turn 13,
+     * the human holding its six Gigs and the CPU's d4 it stole on turn 3. `/advance` takes `check_seven_gigs`, whose
+     * step serves `ended`, and the session is concluded, the human's seat its winner; nothing more is taken nor asked.
      */
     public function test_seven_gigs_at_the_start_of_a_turn_conclude_the_session(): void
     {
-        $id = $this->humanAtTheMainPhase();
-        $state = $this->latestState($id);
-        $zero = $state->seat(0);
-        $one = $state->seat(1);
-        $dice = array_map(
-            static fn (GigDie $die): GigDie => $die->withValue(1),
-            [...$one->dice(ZoneKind::Fixer), ...$zero->dice(ZoneKind::Gig)],
-        );
-        $this->write($id, $state->withTurn(2, 1, Phase::Start)->withRequest(null)
-            ->withSeat($zero->withDice(ZoneKind::Gig, [])->withTurnActions(null, null))
-            ->withSeat($one->withDice(ZoneKind::Fixer, [])->withDice(ZoneKind::Gig, $dice)));
+        $id = $this->declaredAt(DeclaredPoint::phase(13, Phase::Start));
 
         $steps = $this->advanceUntilRest($id);
 
         self::assertSame(['imposed:check_seven_gigs'], array_column($steps, 'actionId'));
-        self::assertSame(['winner' => 1, 'cause' => 'seven_gigs'], $steps[0]['detail']['ended']);
+        self::assertSame(['winner' => 0, 'cause' => 'seven_gigs'], $steps[0]['detail']['ended']);
         $session = $this->session($id);
-        self::assertSame(['finished', 1], [$session->getStatus()->value, $session->getWinnerIndex()]);
+        self::assertSame(['finished', 0], [$session->getStatus()->value, $session->getWinnerIndex()]);
         $after = $this->post(sprintf('/api/sessions/%d/advance', $id), ['seq' => $this->latestSequence($id)]);
         self::assertNull($after['data']['step'], 'no step after the end (1.13)');
         self::assertNull($after['data']['projection']['awaiting']);
     }
 
     /**
-     * The first Unit of a hand whose printed power is 1 to `$most`.
-     *
-     * @param list<CardInstance> $hand
+     * The declared game of `TurnDeclarations` (cyberpunk E8/2.11) played to `$point` by the pure engine, on the origin
+     * the imported lists give, and copied there as a new session (`CyberpunkPointCopy`): the human at seat 0, the CPU
+     * at seat 1 answering what the declaration declares after the point.
      */
-    private static function unitIn(array $hand, int $most): CardInstance
+    private function declaredAt(DeclaredPoint $point): int
     {
-        $corpus = TrackedPrintedCorpus::fromFile(self::CORPUS);
-        foreach ($hand as $card) {
-            $read = $corpus->characteristics($card->card);
-            if (CardType::Unit === $read->type && ($read->power ?? 0) > 0 && $read->power <= $most) {
-                return $card;
-            }
-        }
+        $seats = [
+            SeatRequest::human(0, $this->deck('gig control'), 'human', $this->player),
+            SeatRequest::cpu(1, 'baseline', $this->deck('Hanako Control'), 'cpu'),
+        ];
+        $container = static::getContainer();
+        $setup = $container->get(CyberpunkSessionSetup::class);
+        $cards = $container->get(CyberpunkCards::class);
+        $writer = $container->get(CyberpunkPointCopy::class);
+        \assert($setup instanceof CyberpunkSessionSetup && $cards instanceof CyberpunkCards);
+        \assert($writer instanceof CyberpunkPointCopy);
+        $origin = $setup->origin($seats, null);
+        $state = DeclaredGame::of($origin, TurnDeclarations::declaration(), $cards->reader())->to($point)->state;
 
-        self::fail(sprintf('No Unit of power 1 to %d in hand.', $most));
+        return (int) $writer->write($this->game, $seats, new E2eFixtureCopy([
+            'name' => $point->name(),
+            'rank' => 0,
+            'schemaVersion' => GameStateVersion::CURRENT,
+            'turnNumber' => $state->turn,
+            'phase' => $state->phase?->value,
+            'state' => $state->toArray(),
+        ], TurnDeclarations::data()))->getId();
     }
 
-    /**
-     * @param list<CardInstance> $cards
-     *
-     * @return list<CardInstance>
-     */
-    private static function without(array $cards, CardInstance $gone): array
+    private function deck(string $name): Deck
     {
-        return array_values(array_filter($cards, static fn (CardInstance $card): bool => $card->id !== $gone->id));
-    }
-
-    /** The human goes first, keeps, rolls a Gig in: its `main_phase` is open, turn 1. */
-    private function humanAtTheMainPhase(): int
-    {
-        $id = $this->start('human', $this->seedWhereSeatChooses(0));
-        $this->advanceUntilRest($id);
-        $this->act($id, 'go_first');
-        $this->advanceUntilRest($id);
-        $this->act($id, 'keep_hand');
-        $projection = $this->advanceUntilRest($id, last: true);
-        $this->act($id, $projection['legalActions'][0]['id']);
-        $projection = $this->advanceUntilRest($id, last: true);
-        self::assertSame(['seat' => 0, 'kind' => 'main_phase'], array_slice($projection['awaiting'], 0, 2, true));
-
-        return $id;
-    }
-
-    /** A position written by hand as the next snapshot, after checking it holds every invariant. */
-    private function write(int $id, GameState $state): void
-    {
-        self::assertSame([], GameStateInvariants::violations($state));
-        $snapshot = (new GameSnapshot())
-            ->setSequence($this->latestSequence($id) + 1)
-            ->setState($state->toArray())
-            ->setSchemaVersion(GameStateVersion::CURRENT)
-            ->setTurnNumber($state->turn)
-            ->setPhase((string) $state->phase?->value);
-        $this->session($id)->addSnapshot($snapshot);
-        $this->entityManager()->persist($snapshot);
-        $this->entityManager()->flush();
+        return $this->entityManager()->getRepository(Deck::class)->findOneBy(['name' => $name, 'game' => $this->game])
+            ?? self::markTestSkipped(sprintf('The list « %s » is not imported (make db-test).', $name));
     }
 
     /**

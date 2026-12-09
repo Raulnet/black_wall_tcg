@@ -28,7 +28,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * turn, `in_progress` after); its seats are the ones resolved by the Core; **the point is its rank 0**
  * (`E2eFixtureCopy#un-point-une-session`) and no `session_decisions` line is written. **Its declaration is resumed at
  * the point**: the origin is rebuilt from the seats' decks (`CyberpunkSessionSetup::origin()`, the list order), the
- * declaration is followed from it to the point (`DeclaredGame::reach()`, every seat answering what it declares — the
+ * declaration is followed from it to the point (`DeclaredGame::reach()` with the reader of the cards, so that a point
+ * of the turn is reached through its Main Phase answers — E8/2.11 —, every seat answering what it declares — the
  * human's answers included), and the answers already given are taken off (`Declaration::resumedAfter()`). The line
  * keeps that origin beside the declaration, the snapshot 0 not being it ([la ligne](
  * ../../Entity/CyberpunkDeclarationRow.php#la-ligne)): the next draw is the point's `randomDraws`, a seat's next answer
@@ -40,6 +41,7 @@ final readonly class CyberpunkPointCopy
     public function __construct(
         private CyberpunkSessionSetup $setup,
         private EntityManagerInterface $entityManager,
+        private CyberpunkCards $cards,
     ) {
     }
 
@@ -50,7 +52,8 @@ final readonly class CyberpunkPointCopy
         $state = GameStateVersion::read($point['schemaVersion'], $point['state']);
         $origin = $this->setup->origin($seats, null);
         $declaration = Declaration::fromArray($copy->declaration);
-        $resumed = $declaration->resumedAfter(DeclaredGame::of($origin, $declaration)->reach($state));
+        $declared = DeclaredGame::of($origin, $declaration, $this->cards->reader());
+        $resumed = $declaration->resumedAfter($declared->reach($state));
         $storedOrigin = $origin->toArray() === $state->toArray() ? null : [
             'schemaVersion' => GameStateVersion::CURRENT,
             'state' => $origin->toArray(),
@@ -68,7 +71,8 @@ final readonly class CyberpunkPointCopy
                 ->setGame($game)
                 ->setMode(CyberpunkSessionSetup::MODE)
                 ->setRngSeed(null)
-                ->setStatus(self::status($state));
+                ->setStatus(self::status($state))
+                ->setWinnerIndex($state->result?->winner);
             foreach ($seats as $seat) {
                 $session->addSeat((new GameSessionSeat())
                     ->setPosition($seat->position)
@@ -97,9 +101,16 @@ final readonly class CyberpunkPointCopy
         });
     }
 
-    /** Before the first turn the game is in its setup; from turn 1 it is in progress (no turn ends a game yet). */
+    /**
+     * Before the first turn the game is in its setup; from turn 1 it is in progress, and finished once its state has a
+     * result (1.13, E8/2.10) — its winner the session's (`null` for a draw).
+     */
     private static function status(GameState $state): SessionStatus
     {
+        if (null !== $state->result) {
+            return SessionStatus::Finished;
+        }
+
         return 0 === $state->turn ? SessionStatus::Setup : SessionStatus::InProgress;
     }
 }
