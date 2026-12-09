@@ -18,11 +18,12 @@ use App\Plugin\CyberpunkTCG\Deck\CyberpunkRamLimits;
  *   `legends` section a Legend, no Legend in the main deck;
  * - 7.3.1 — no two Legends of one NAME (3.9.4), by the plugin's {@see CyberpunkCopyLimit};
  * - 7.3.2 — 40 to 50 cards in the main deck;
- * - 7.3.3 — three copies of one `Name: Subtitle` at most in the MAIN DECK, by {@see CyberpunkCopyLimit} fed the main
- *   deck only: the sideboard is ignored (ADR 0664), so ADR 0569 — which adds its copies for the builder — has nothing
- *   to add here;
+ * - 7.3.3 — three copies of one `Name: Subtitle` at most in the main deck AND the sideboard together, by
+ *   {@see CyberpunkCopyLimit} fed both (its `COUNTED_SECTIONS`): the builder's count (ADR 0569), held by the engine
+ *   too (ADR 0676); a fault accuses the lines of both sections;
  * - 7.3.4 — each main-deck card within the RAM Limit of its colour (3.20.5.2), by the plugin's
- *   {@see CyberpunkRamLimits}; a card that prints no RAM is refused wherever it is (ADR 0571).
+ *   {@see CyberpunkRamLimits}; a Legend or main-deck card that prints no RAM is refused (ADR 0571). The sideboard,
+ *   which no game plays (ADR 0664), is read for 7.3.3 alone.
  *
  * <a id="ce-qu-il-reprend"></a>
  * **What it reuses of the builder's legality, and why not the rest.** `CyberpunkCopyLimit` and `CyberpunkRamLimits`
@@ -45,7 +46,7 @@ final readonly class DeckRequirements
     }
 
     /**
-     * @param list<DeckLine> $lines the `legends` and `main` lines of a list, resolved
+     * @param list<DeckLine> $lines the lines of a list, resolved, the sideboard's included
      *
      * @return list<DeckFault> empty when the deck follows 7.3
      */
@@ -115,10 +116,11 @@ final readonly class DeckRequirements
         $faults = [];
         foreach ($this->copies->check($entries) as $violation) {
             $copies = CyberpunkCopyLimit::RULE_COPIES === $violation->rule;
-            $section = $copies ? CyberpunkDeckSection::Main : CyberpunkDeckSection::Legends;
+            $sections = $copies ? CyberpunkCopyLimit::COUNTED_SECTIONS : [CyberpunkDeckSection::Legends];
             $named = array_values(array_filter(
-                self::of($lines, $section),
-                static fn (DeckLine $l): bool => \in_array($l->card->displayName(), $violation->cards, true),
+                $lines,
+                static fn (DeckLine $l): bool => \in_array($l->section, $sections, true)
+                    && \in_array($l->card->displayName(), $violation->cards, true),
             ));
             $code = $copies ? 'copies' : 'legend_names';
             $faults[] = new DeckFault($violation->rule, $code, self::numbers($named), $violation->message());
@@ -152,7 +154,10 @@ final readonly class DeckRequirements
                 $over[] = $line;
             }
         }
-        $noRam = array_values(array_filter($lines, static fn (DeckLine $l): bool => null === $l->card->ram()));
+        $noRam = array_values(array_filter(
+            $lines,
+            static fn (DeckLine $l): bool => CyberpunkDeckSection::Sideboard !== $l->section && null === $l->card->ram(),
+        ));
         $faults = [];
         if ([] !== $over) {
             $faults[] = new DeckFault('7.3.4', 'ram_over', self::numbers($over), 'over the RAM Limit of its colour');

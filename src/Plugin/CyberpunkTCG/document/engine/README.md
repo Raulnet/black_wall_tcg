@@ -58,7 +58,10 @@ la face d'une carte de l'Eddies area est libre, une carte vendue montrant sa fac
 **Une instance de carte porte la clef de la CARTE** — `PrintedCard::$slug`, aussi le nom de son artefact CardAst —,
 jamais une impression : une ligne de liste se résout par `Nom: Sous-titre` vers la carte, comme à l'import
 ([ADR 0563](../../../../../docs/adr/0563-le-constructeur-de-deck-cyberpunk-l-ecran-tout-de-suite-standard-sideboard-la-carte-seule-le-constructeur-commun.md)).
-**La section `sideboard` est ignorée** : lue par le parseur, jamais résolue ni comptée
+**La section `sideboard` n'est lue que pour la limite d'exemplaires** : ses lignes se résolvent comme les autres et
+ses exemplaires s'ajoutent à ceux du main deck sous 7.3.3, comme la checklist du constructeur les compte
+([ADR 0676](../../../../../docs/adr/0676-la-limite-d-exemplaires-compte-le-deck-principal-et-le-sideboard-dans-le-moteur-comme-dans-le-constructeur.md)) ;
+aucune n'entre dans la partie
 ([ADR 0664](../../../../../docs/adr/0664-le-moteur-cyberpunk-joue-une-manche-a-deux-joueurs-sans-side-deck.md)).
 Un refus porte toutes ses fautes ; une faute de la liste elle-même (ligne refusée par le parseur, titre absent, nom
 inconnu du corpus) n'a pas de règle, une faute de 7.3 a la sienne.

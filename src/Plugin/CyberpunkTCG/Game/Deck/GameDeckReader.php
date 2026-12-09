@@ -13,12 +13,15 @@ use App\Plugin\CyberpunkTCG\Game\Card\PrintedCorpus;
  * A deck list read for a game — cyberpunk E8/2.2: its text, the printed corpus, and a {@see GameDeck} or a refusal.
  *
  * 7.1: « *you must bring […] a legal deck of Cyberpunk TCG cards* ». The text is read by the plugin's own parser
- * (`Deck/CyberpunkDeckListParser`, pure, the format of `document/deck/README.md`); each `legends` and `main` line
+ * (`Deck/CyberpunkDeckListParser`, pure, the format of `document/deck/README.md`); each line, of any section,
  * resolves by `Name: Subtitle`, case ignored, to ONE card of the corpus — the reading of the importer, never a
- * printing (ADR 0563); the deck is then held to 7.3 by {@see DeckRequirements}.
+ * printing (ADR 0563), a name no card carries refusing the list wherever it is; the deck is then held to 7.3 by
+ * {@see DeckRequirements}.
  *
- * **The `sideboard` section is ignored** (ADR 0664): its lines are read by the parser like any other, a malformed one
- * refusing the list like any other, but none is resolved nor counted — the engine plays no side deck.
+ * <a id="le-sideboard"></a>
+ * **The `sideboard` is read for the copy limit alone** (ADR 0676): its copies add to the main deck's under 7.3.3, as
+ * the builder's checklist counts them (ADR 0569), and nothing else — the engine plays no side deck (ADR 0664), so no
+ * sideboard card enters the {@see GameDeck}.
  *
  * A deck that does not follow is REFUSED with every fault, its rule and its lines ({@see DeckRefused}): the list
  * format first (no line of a list the parser refused is resolved), then the names, then 7.3.
@@ -49,9 +52,6 @@ final readonly class GameDeckReader
         }
         $lines = [];
         foreach ($list->lines as $line) {
-            if (CyberpunkDeckSection::Sideboard === $line->section) {
-                continue;
-            }
             $resolved = $this->resolve($line);
             if ($resolved instanceof DeckLine) {
                 $lines[] = $resolved;
@@ -88,7 +88,7 @@ final readonly class GameDeckReader
             for ($copy = 0; $copy < $line->quantity; ++$copy) {
                 if (CyberpunkDeckSection::Legends === $line->section) {
                     $legends[] = $line->card;
-                } else {
+                } elseif (CyberpunkDeckSection::Main === $line->section) {
                     $main[] = $line->card;
                 }
             }

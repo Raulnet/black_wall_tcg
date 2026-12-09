@@ -23,7 +23,8 @@ use App\Plugin\CyberpunkTCG\Deck\CyberpunkDeckSection;
  * **The order is the rows' id order**, which is the list's order for a deck imported once (the importer adds its rows
  * in list order); a deck edited in the builder keeps the order its rows were added in. The main deck is written under
  * ONE heading, `// Units`: the reader only reads the section a heading opens, and splitting by type would reorder
- * the rows. The sideboard is written too, and the reader skips it (ADR 0664).
+ * the rows. The sideboard is written too: the reader counts its copies under 7.3.3
+ * (ADR 0676) and plays none of them (ADR 0664).
  */
 final readonly class CyberpunkDeckText
 {
