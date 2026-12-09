@@ -1,0 +1,148 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\CyberpunkTCG\Game\Card;
+
+use App\Plugin\CyberpunkTCG\Game\Card\CardType;
+use App\Plugin\CyberpunkTCG\Game\Card\Characteristics;
+use App\Plugin\CyberpunkTCG\Game\Card\TrackedPrintedCorpus;
+use App\Plugin\CyberpunkTCG\Game\Deck\GameDeckReader;
+use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+/** What a turn reads of a card, served by the tracked corpus — cyberpunk E8/2.5, without a database. */
+final class CorpusCharacteristicsTest extends TestCase
+{
+    public function test_every_card_of_the_eight_lists_has_its_characteristics(): void
+    {
+        $corpus = Corpus::tracked();
+        $reader = new GameDeckReader($corpus);
+        $seen = [];
+        foreach (Corpus::lists() as $file) {
+            $deck = $reader->read(Corpus::list($file));
+            foreach ([...$deck->legends, ...$deck->main] as $card) {
+                $read = $corpus->characteristics($card->slug);
+                self::assertSame($card->type, $read->type->value, $card->slug);
+                $seen[$card->slug] = true;
+            }
+        }
+
+        self::assertCount(8, Corpus::lists());
+        self::assertGreaterThan(50, \count($seen));
+    }
+
+    public function test_every_card_of_the_corpus_is_read_from_its_card_fields(): void
+    {
+        $decoded = json_decode((string) file_get_contents(Corpus::CORPUS), true, 512, \JSON_THROW_ON_ERROR);
+        self::assertIsArray($decoded);
+        self::assertIsArray($decoded['cards']);
+        $corpus = TrackedPrintedCorpus::fromArray($decoded);
+
+        foreach ($decoded['cards'] as $entry) {
+            self::assertIsArray($entry);
+            $read = $corpus->characteristics((string) $entry['slug']);
+            self::assertSame(
+                [$entry['card_type'], $entry['cost'], $entry['is_eddiable'], $entry['power']],
+                [$read->type->value, $read->cost, $read->sellTag, $read->power],
+                (string) $entry['slug'],
+            );
+            self::assertSame('' !== trim((string) $entry['official_rules_text_en']), $read->effectText);
+        }
+    }
+
+    public function test_a_legend_of_null_cost_has_a_null_cost_and_no_power(): void
+    {
+        $alt = Corpus::tracked()->characteristics('alt-cunningham-soulkiller-architect');
+
+        self::assertSame([CardType::Legend, null, true, null, true], self::row($alt));
+        self::assertSame(
+            [CardType::Legend, 5, true, 6, true],
+            self::row(Corpus::tracked()->characteristics('v-streetkid')),
+            'a Legend of numeric cost prints a power, for {Go Solo} and 4.5',
+        );
+    }
+
+    public function test_a_gear_of_power_zero_and_a_program_without_power(): void
+    {
+        $corpus = Corpus::tracked();
+
+        self::assertSame([CardType::Gear, 1, true, 0, true], self::row($corpus->characteristics('mandibular-upgrade')));
+        $program = $corpus->characteristics('all-is-lost');
+        self::assertSame([CardType::Program, true, null], [$program->type, $program->sellTag, $program->power]);
+    }
+
+    public function test_a_card_without_sell_tag_and_the_one_unit_with_one(): void
+    {
+        $corpus = Corpus::tracked();
+
+        self::assertFalse($corpus->characteristics('6th-street-recruits')->sellTag);
+        self::assertFalse($corpus->characteristics('rebecca-having-a-moment')->sellTag, '27 Legends of 29 (5.7.2.2)');
+        self::assertTrue($corpus->characteristics('mt0d12-flathead')->sellTag);
+    }
+
+    public function test_a_card_that_prints_no_text_has_no_effect_to_skip(): void
+    {
+        $corpus = Corpus::tracked();
+
+        self::assertFalse($corpus->characteristics('guts-rebecca-s-carnage')->effectText);
+        self::assertFalse($corpus->characteristics('david-martinez-built-different')->effectText);
+        self::assertTrue($corpus->characteristics('gorilla-arms')->effectText);
+    }
+
+    public function test_a_legend_is_a_unit_on_the_field_only(): void
+    {
+        $corpus = Corpus::tracked();
+        $legend = $corpus->characteristics('v-streetkid');
+        $gear = $corpus->characteristics('gorilla-arms');
+
+        self::assertTrue($legend->isUnitIn(ZoneKind::Field));
+        self::assertFalse($legend->isUnitIn(ZoneKind::Legends));
+        self::assertTrue($corpus->characteristics('6th-street-recruits')->isUnitIn(ZoneKind::Hand));
+        self::assertFalse($gear->isUnitIn(ZoneKind::Field));
+    }
+
+    public function test_an_unknown_card_throws_with_its_key(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('no-such-card');
+        Corpus::tracked()->characteristics('no-such-card');
+    }
+
+    /** @return iterable<string, array{array<string, mixed>, string}> */
+    public static function undescribed(): iterable
+    {
+        yield 'a fifth type' => [['card_type' => 'Token', 'cost' => 1, 'power' => 1], '4.1'];
+        yield 'a Unit of null cost' => [['card_type' => 'Unit', 'cost' => null, 'power' => 2], '3.11.2'];
+        yield 'a Gear without power' => [['card_type' => 'Gear', 'cost' => 2, 'power' => null], '3.17.3.2'];
+        yield 'a Unit without power' => [['card_type' => 'Unit', 'cost' => 2, 'power' => null], '3.17.2'];
+        yield 'a negative cost' => [['card_type' => 'Unit', 'cost' => -1, 'power' => 2], 'not negative'];
+    }
+
+    /** @param array<string, mixed> $fields */
+    #[DataProvider('undescribed')]
+    public function test_a_card_the_corpus_cannot_describe_loads_and_throws_when_read(array $fields, string $why): void
+    {
+        $corpus = TrackedPrintedCorpus::fromArray(['cards' => [['slug' => 'odd', 'name' => 'Odd', ...$fields]]]);
+        self::assertSame('Odd', $corpus->card('odd')->name);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessageMatches('/the card odd: .*' . preg_quote($why, '/') . '/');
+        $corpus->characteristics('odd');
+    }
+
+    public function test_a_corpus_built_without_characteristics_names_the_card(): void
+    {
+        $corpus = new TrackedPrintedCorpus([]);
+
+        $this->expectExceptionMessage('No characteristics of the card s0-m1');
+        $corpus->characteristics('s0-m1');
+    }
+
+    /** @return array{CardType, ?int, bool, ?int, bool} */
+    private static function row(Characteristics $read): array
+    {
+        return [$read->type, $read->cost, $read->sellTag, $read->power, $read->effectText];
+    }
+}

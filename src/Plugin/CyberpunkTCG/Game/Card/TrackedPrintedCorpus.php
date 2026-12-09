@@ -7,7 +7,8 @@ namespace App\Plugin\CyberpunkTCG\Game\Card;
 use App\Plugin\CyberpunkTCG\Deck\CyberpunkColor;
 
 /**
- * The printed corpus served by the tracked `Cards/cards.json` — cyberpunk E8/2.2, the adapter of {@see PrintedCorpus}.
+ * The printed corpus served by the tracked `Cards/cards.json` — cyberpunk E8/2.2, the adapter of {@see PrintedCorpus},
+ * and since E8/2.5 of {@see CharacteristicsReader}: the corpus is read once for both ports.
  *
  * One {@see PrintedCard} per entry of `cards`, read from the CARD's fields (`slug`, `name`, `subname`, `card_type`,
  * `color`, `ram`) and never from a printing: every printing of a card carries the same name, type and RAM, and a deck
@@ -15,8 +16,11 @@ use App\Plugin\CyberpunkTCG\Deck\CyberpunkColor;
  *
  * A file that is not that corpus fails, and so does a corpus where two cards share a key or a displayed name: a deck
  * line must resolve to ONE card, as the importer requires.
+ *
+ * The characteristics of a card are read by {@see CorpusCharacteristics}; a card it cannot describe does not stop the
+ * corpus from loading — a deck may still be read — but throws, naming the card and the reason, when a turn reads it.
  */
-final readonly class TrackedPrintedCorpus implements PrintedCorpus
+final readonly class TrackedPrintedCorpus implements PrintedCorpus, CharacteristicsReader
 {
     /** @var array<string, PrintedCard> by slug */
     private array $bySlug;
@@ -24,8 +28,11 @@ final readonly class TrackedPrintedCorpus implements PrintedCorpus
     /** @var array<string, PrintedCard> by lower-cased displayed name */
     private array $byName;
 
-    /** @param list<PrintedCard> $cards */
-    public function __construct(array $cards)
+    /**
+     * @param list<PrintedCard>                       $cards
+     * @param array<string, Characteristics|string> $characteristics by slug: what a turn reads, or why it cannot
+     */
+    public function __construct(array $cards, private array $characteristics = [])
     {
         $bySlug = [];
         $byName = [];
@@ -63,13 +70,33 @@ final readonly class TrackedPrintedCorpus implements PrintedCorpus
             throw new \InvalidArgumentException('The corpus carries no list `cards`.');
         }
 
-        return new self(array_values(array_map(self::entry(...), $corpus['cards'])));
+        $cards = [];
+        $characteristics = [];
+        foreach ($corpus['cards'] as $entry) {
+            $card = self::entry($entry);
+            $cards[] = $card;
+            $characteristics[$card->slug] = CorpusCharacteristics::describe((array) $entry);
+        }
+
+        return new self($cards, $characteristics);
     }
 
     public function card(string $slug): PrintedCard
     {
         return $this->bySlug[$slug]
             ?? throw new \InvalidArgumentException(sprintf('No card %s in the corpus.', $slug));
+    }
+
+    /** The characteristics of this card; throws, naming it, when the corpus has none or cannot describe it. */
+    public function characteristics(string $card): Characteristics
+    {
+        $read = $this->characteristics[$card]
+            ?? throw new \InvalidArgumentException(sprintf('No characteristics of the card %s in the corpus.', $card));
+        if (\is_string($read)) {
+            throw new \InvalidArgumentException(sprintf('The corpus cannot describe the card %s: %s.', $card, $read));
+        }
+
+        return $read;
     }
 
     public function named(string $displayName): ?PrintedCard

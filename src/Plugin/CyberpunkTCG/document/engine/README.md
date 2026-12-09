@@ -53,8 +53,10 @@ tour de son joueur
 | Objet | Ce qu'il fait | Règles |
 |---|---|---|
 | `Card\PrintedCorpus` | le port du corpus imprimé : une carte par sa clef (`card()`) ou par `Nom: Sous-titre` (`named()`, casse ignorée) | — |
-| `Card\TrackedPrintedCorpus` | ce port servi par le corpus suivi `Cards/cards.json`, sans base ; un nom porté par deux cartes est refusé | — |
+| `Card\TrackedPrintedCorpus` | ce port, et celui des caractéristiques, servis par le corpus suivi `Cards/cards.json`, sans base ; un nom porté par deux cartes est refusé | — |
 | `Card\PrintedCard` | ce que le moteur lit d'une carte : sa clef, son nom, son sous-titre, son type, sa RAM et sa couleur | 3.9, 3.10, 3.20.1 |
+| `Card\Characteristics` | ce qu'un tour lit d'une carte ([plus bas](#les-caracteristiques)) | 3.11, 3.12, 3.17.4, 4.1, 4.2.1 |
+| `Card\CurrentPower` | la Power courante d'une Unit ou d'une Legend, dérivée de l'état à chaque lecture | 3.17.2, 2.10.1 |
 | `Deck\GameDeckReader` | une liste → un `GameDeck` (trois Legends, le main deck, un exemplaire par entrée, dans l'ordre de la liste), ou `DeckRefused` | 7.1, 7.3 |
 | `Deck\DeckRequirements` | les exigences de 7.3 sur un deck présenté, chaque `DeckFault` avec sa règle et ses lignes | 7.3 → 7.3.4 |
 | `Setup\GameOrigin` | l'état d'origine : deux decks lus et une graine nullable, avant la mise en place | 7.4 |
@@ -82,6 +84,19 @@ une Legend « pas encore posés » ne se disent pas : l'état n'a pas de zone ho
 ([`GameOrigin`](../../Game/Setup/GameOrigin.php#ce-que-l-etat-ne-sait-pas-dire)). Les identités sont `s{siège}-l{n}`
 et `s{siège}-m{nn}`, numérotées dans l'ordre de la liste.
 
+<a id="les-caracteristiques"></a>
+**Ce qu'un tour lit d'une carte** passe par le port `Card\CharacteristicsReader`, que `TrackedPrintedCorpus` sert sur
+les champs de la CARTE du corpus suivi (`Card\CorpusCharacteristics`) : son type (4.1), son coût (3.11 ; `null` pour
+le coût nul d'une Legend, 3.11.2, jamais 0), son Sell Tag (`is_eddiable`, 3.12), sa Power imprimée (3.17.4 ; `null`
+pour un Program ou une Legend de coût nul) et s'il imprime un texte d'effet — l'effet sauté et compté du palier B
+([ADR 0692](../../../../../docs/adr/0692-le-palier-b-joue-chaque-carte-son-effet-saute-et-compte.md)).
+`Characteristics::isUnitIn()` dit qu'une Legend est aussi une Unit sur le field (4.2.1). Une carte inconnue, ou que le
+corpus ne sait pas décrire (un cinquième type, un coût nul hors d'une Legend, une Unit ou un Gear sans Power), lève en
+la nommant quand un tour la lit ; le corpus se charge quand même, une liste restant lisible.
+**La Power courante n'est jamais stockée** : `CurrentPower::of($state, $id)` la dérive à chaque lecture, la Power
+imprimée plus celle de chaque Gear équipé à la carte dans la même zone (3.17.2, 11.9.1.3), un total négatif lu 0
+(2.10.1) ; elle lève pour un Gear, un Program ou une identité qu'aucune zone ne tient.
+
 <a id="demandes"></a>
 ## Les demandes et les actions légales — `Game/Request/`
 
@@ -105,8 +120,8 @@ seront par ceux des fiches 2.6 à 2.10 ; celles des effets entrent au palier C. 
 
 <a id="l-offre-du-tour"></a>
 **L'offre d'une demande du tour lit les cartes** : leur type, leur coût et leur Sell Tag, par le port
-`Card\CharacteristicsReader` que `LegalActions::offer($state, $cards)` reçoit — la fiche 2.5 l'implémente sur le
-corpus suivi. `Request\Turn\TurnOffer` croise ces caractéristiques avec les zones ; chaque famille d'actions est une
+`Card\CharacteristicsReader` que `LegalActions::offer($state, $cards)` reçoit, servi par le corpus suivi
+([les caractéristiques](#les-caracteristiques)). `Request\Turn\TurnOffer` croise ces caractéristiques avec les zones ; chaque famille d'actions est une
 classe (`RollInRules`, `SellRules`, `CallRules`, `PlayRules`, `AttackRules`, `GestureRules`, `StealRules`) dont **la même
 fonction** dit l'offre et le refus ([une seule définition](../../Game/Request/Turn/ActionRules.php#une-seule-definition)).
 Une action dont le coût ne se paie pas en entier n'est pas offerte (11.1.2) ; **le paiement n'est pas un choix du

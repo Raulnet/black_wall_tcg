@@ -95,7 +95,8 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
   relecture levant sur une version inconnue — [le contrat](document/engine/state.md), [ses
   versions](.agent/database.md#versions).
 - **Les demandes du tour ont leur offre**, lue de l'état et des caractéristiques des cartes, sans rien exécuter — [les
-  demandes](document/engine/README.md#demandes).
+  demandes](document/engine/README.md#demandes) ; ces caractéristiques et la Power courante se lisent du corpus suivi
+  — [les caractéristiques](document/engine/README.md#les-caracteristiques).
 - **Une position s'atteint par une partie déclarée** : une origine sans graine, ses tirages et les réponses de ses
   sièges déclarés par ce qu'ils fixent, jamais par un rang (ADR 0665) — [la partie
   déclarée](document/engine/README.md#la-partie-declaree).

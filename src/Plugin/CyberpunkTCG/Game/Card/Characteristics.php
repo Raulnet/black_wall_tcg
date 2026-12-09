@@ -4,16 +4,20 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Card;
 
+use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
+
 /**
- * What the offer of a turn reads of a card — cyberpunk E8/1.5, served by a {@see CharacteristicsReader}.
+ * What a turn reads of a card — cyberpunk E8/1.5 and E8/2.5, served by a {@see CharacteristicsReader}.
  *
- * - `$type` — its printed type (4.1);
+ * - `$type` — its printed type (4.1); a Legend on the field is also a Unit (4.2.1), which {@see isUnitIn()} says;
  * - `$cost` — its cost value (3.11.1), **`null` for the null cost ( – ) of a Legend** (3.11.2): a null cost is not 0,
  *   it cannot be paid (3.11.2.1) and a Legend that carries one cannot be played to the field (4.5.3);
  * - `$sellTag` — whether it prints a Sell Tag (3.12): a card of the hand sells only with one (3.12.1, 8.11), and a
- *   face-up Legend pays 1 €$ only with one (3.12.2, 5.7.2.2).
- *
- * Nothing else: the power (3.17) and the effect text enter with the rules that read them (fiche 2.5).
+ *   face-up Legend pays 1 €$ only with one (3.12.2, 5.7.2.2);
+ * - `$power` — its printed, « base » power (3.17.4), `null` for a card that prints none (a Program, a Legend of null
+ *   cost); never the current power, which {@see CurrentPower} derives from the state at each reading (3.17.2);
+ * - `$effectText` — whether it prints a rules text: at palier B every such text is an effect skipped and counted
+ *   (ADR 0692), never resolved.
  */
 final readonly class Characteristics
 {
@@ -21,9 +25,20 @@ final readonly class Characteristics
         public CardType $type,
         public ?int $cost,
         public bool $sellTag,
+        public ?int $power = null,
+        public bool $effectText = false,
     ) {
         if (null !== $cost && $cost < 0) {
             throw new \InvalidArgumentException(sprintf('A cost value is not negative, not %d.', $cost));
         }
+        if (null !== $power && $power < 0) {
+            throw new \InvalidArgumentException(sprintf('A printed power is not negative, not %d.', $power));
+        }
+    }
+
+    /** 4.2.1: « Legends on the field are both Units and Legends » — a Unit anywhere, a Legend on the field only. */
+    public function isUnitIn(ZoneKind $zone): bool
+    {
+        return CardType::Unit === $this->type || (CardType::Legend === $this->type && ZoneKind::Field === $zone);
     }
 }
