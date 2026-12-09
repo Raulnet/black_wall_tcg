@@ -191,6 +191,10 @@ make cyberpunk-cards-import
 php bin/console cyberpunk:decks:import --dry-run                  # --file=… for one list
 make cyberpunk-decks-import
 make deck-analyse GAME=cyberpunk_tcg                              # their analysis, one version per deck; `make db` runs it
+# Starts a game on two imported decks by the service of `POST /api/sessions`, without advancing it; a seat is `human`,
+# `cpu` or `cpu:BEHAVIOUR` (default `cpu`, the plugin's behaviour)
+php bin/console cyberpunk:game:init --deck1="gig control" --deck2="Hanako Control" --seed=7   # --seat1=human, --dry-run, --output=…
+make cyberpunk-game-init ARGS="--deck1='gig control' --deck2='Hanako Control' --seed=7"
 # Its English card text, counted family by family (cyberpunk E2/0.1): the tracked corpus and the rulebook read, no
 # database, no network; its output is `src/Plugin/CyberpunkTCG/document/ast/census.md`
 php bin/console cyberpunk:ast:census --family=verbs --limit=0     # --format=table|json|markdown, --output, --top
@@ -376,7 +380,7 @@ make game-measure
 make test
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (11 333 = 4981+509+936+4907)
+make test-suites-check         # chaque test dans exactement une suite (11 339 = 4981+509+936+4913)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — voir docs/tasks/task-17-conteneur-js-playwright.md
