@@ -285,6 +285,23 @@ liste des comportements, `baseline` en défaut, et n'importe `Game/` que dans ce
   chaque faute avec sa règle, son code et ses lignes de la liste réécrite ; un comportement hors de `CpuBehaviour`.
   Qui tient quel siège n'est pas refusé : le Core permet un humain au plus, à l'une ou l'autre place.
 
+<a id="cyberpunk-game-init"></a>
+## Démarrer une partie en ligne de commande — `cyberpunk:game:init`
+
+`Command/CyberpunkInitGameCommand` démarre une partie sur deux decks importés, nommés par `--deck1` et `--deck2`, par
+le même service que `POST /api/sessions` (`GameSessionService::start()`), et imprime la session, ses sièges et le
+résumé du snapshot 0 ; elle n'avance pas la partie.
+
+- **Les sièges** ([la raison](../../Command/CyberpunkInitGameCommand.php#les-sieges)) : `--seat1`, `--seat2` valent
+  `human`, `cpu` ou `cpu:COMPORTEMENT` ; un siège omis est `cpu`, et le défaut du plugin (`baseline`) est appliqué par
+  la commande, comme le contrôleur le fait pour la route. Un comportement hors de la liste et un second humain sont
+  refusés avec la même raison que la route, code de sortie non nul.
+- **`--dry-run`** ([la raison](../../Command/CyberpunkInitGameCommand.php#le-dry-run)) joue le même service dans une
+  transaction annulée : mêmes refus, même snapshot 0, aucune ligne gardée ; l'état est imprimé, ou écrit par
+  `--output`.
+- **Un deck inconnu** sort non nul avec les noms des decks importés ; **un deck refusé** avec ses fautes, leur règle et
+  leurs lignes ([les refus](../../Service/GameSetup/CyberpunkSessionSetup.php#les-refus)).
+
 ## Ce que le moteur ne fait pas encore
 
 La mise en place est la seule règle écrite : le tour, l'attaque et les effets viennent par les paliers B et C, chacun

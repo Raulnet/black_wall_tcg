@@ -100,6 +100,8 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
   l'offre et jamais l'état (ADR 0663, ADR 0065) — [ce qui répond](document/engine/README.md#politiques).
 - **Une partie se crée par `POST /api/sessions`** (`Service/GameSetup/CyberpunkSessionSetup`), son snapshot 0 étant
   l'état d'origine (ADR 0669) — [créer une partie](document/engine/README.md#creer-une-partie).
+- **Une partie se démarre aussi par `cyberpunk:game:init`**, par le même service que la route, sans avancer — [la
+  commande](document/engine/README.md#cyberpunk-game-init).
 - **`Cards/symbol-manifest.json` dessine les mots-clefs du texte** : `Service/CyberpunkKeywordMarkup` y cherche chaque
   terme entre accolades et pose son SVG tel quel, un terme inconnu restant une étiquette `.rb-keyword` ; il est la
   seule frontière d'échappement du texte de la fiche.
@@ -263,6 +265,7 @@ python3 tools/rules/cyberpunk/diff-rulebook.py ANCIEN.md NOUVEAU.md        # deu
 php bin/console cyberpunk:rules:import --dry-run   # 11 chapitres, 680 règles ; make db l'enchaîne
 php bin/console cyberpunk:decks:import --dry-run   # les listes de Resources/Decks et leur checklist ; --file=…
 make cyberpunk-decks-import                        # make db, db-test et db-e2e l'enchaînent
+make cyberpunk-game-init ARGS="--deck1='gig control' --deck2='Hanako Control' --seed=7"   # --seat1=human, --dry-run, --output=…
 
 make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/CyberpunkTCG/document/ast/census.md"
 php bin/console cyberpunk:ast:census --family=verbs --limit=0   # une famille ; --format=table|json|markdown
