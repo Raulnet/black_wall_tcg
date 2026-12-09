@@ -174,6 +174,46 @@ final class CyberpunkSeatMaskTest extends TestCase
         }
     }
 
+    /**
+     * E8/2.8 — a Legend played to the field (B3, B13): the step serves `paid` (masked by place), `played` — where it
+     * went, its orientation, its Lag, the Gear that followed — and `skipped`, its {PLAY}; the card played is public.
+     */
+    public function test_a_card_played_serves_where_it_went_what_paid_and_its_play_skipped(): void
+    {
+        $main = TurnStates::main();
+        $zero = $main->seat(0);
+        $legends = $zero->cards(ZoneKind::Legends);
+        $legends = [
+            ...array_slice($legends, 0, 2),
+            TurnStates::card('s0-l3', 'legend-2-play', 0, true, Readiness::Spent),
+            TurnStates::card('s0-m12', 'gear-1', 0, true, null)->withEquippedTo('s0-l3'),
+        ];
+        $main = $main->withSeat($zero->withCards(ZoneKind::Legends, $legends));
+        $answer = Referee::for($main, null, new SlugCharacteristics())->answer($main, 0, 'play_legend:s0-l3');
+        self::assertNotNull($answer->fact);
+        $view = CyberpunkStepView::answer($answer->fact, null, $main, $answer->state, $answer->paid, $answer->skipped);
+
+        self::assertSame(['s0-m8', 's0-l1'], $view['paid']);
+        self::assertSame([
+            'card' => 's0-l3',
+            'printed' => 'legend-2-play',
+            'zone' => 'field',
+            'state' => 'spent',
+            'lag' => true,
+            'holder' => null,
+            'gears' => ['s0-m12'],
+        ], $view['played']);
+        self::assertSame(
+            [['card' => 's0-l3', 'printed' => 'legend-2-play', 'genre' => 'play', 'rule' => '11.24.1']],
+            $view['skipped'],
+        );
+        foreach ([0, 1] as $viewer) {
+            $seen = CyberpunkSeatMask::step($view, $main, $answer->state, $viewer);
+            self::assertNotContains('s0-m8', $seen['paid'], 'a face-down Eddie is named by its place');
+            self::assertSame([$view['played'], $view['skipped']], [$seen['played'], $seen['skipped']]);
+        }
+    }
+
     public function test_no_identity_of_the_rival_s_hidden_cards_is_served(): void
     {
         $setup = $this->playedSetup();

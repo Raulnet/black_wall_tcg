@@ -18,8 +18,8 @@ use App\Core\Session\Service\DecisionJournal;
  * left to `/advance`), one line `accepted` with `decided_by` null. **Refused**: one line `refused` at the rank it was
  * tried from, `refused_reason` the engine's sentence word for word and `refused_code` its name
  * (`CyberpunkRefusal::ofAnswer()`), **no** snapshot — then a `422` carrying the rule. A legal action the engine does
- * not play yet (of the Main Phase, all but `sell_for_turn` and `call_legend` until fiches 2.8 to 2.10) is refused the
- * same way, `not_played_yet`.
+ * not play yet (of the Main Phase, `attack` and `pass_turn` until fiches 2.9 and 2.10) is refused the same way,
+ * `not_played_yet`.
  */
 final readonly class CyberpunkSessionAnswer
 {

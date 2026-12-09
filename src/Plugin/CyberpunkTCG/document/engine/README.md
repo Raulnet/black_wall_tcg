@@ -292,25 +292,31 @@ vide ne lance rien. Le tour 1 est une Start Phase entière
 ([ADR 0691](../../../../../docs/adr/0691-le-premier-joueur-fait-sa-start-phase-entiere-au-tour-1.md)).
 
 <a id="la-phase-principale"></a>
-**La phase principale joue deux réponses** ([ce qui se joue](../../Game/Turn/TurnAnswers.php#ce-qui-se-joue)), la
+**La phase principale joue six réponses** ([ce qui se joue](../../Game/Turn/TurnAnswers.php#ce-qui-se-joue)), la
 demande `main_phase` restant ouverte après chacune, son offre relue :
 
 | Réponse | Règles | Ce qu'elle fait | Ce que son pas rend |
 |---|---|---|---|
 | `sell_for_turn:carte` | 8.11, 11.12 | la carte de la main entre dans l'Eddies area **ready et face visible**, `soldThisTurn` la retient ; elle paie dès ce tour ([ADR 0667](../../../../../docs/adr/0667-une-carte-vendue-reste-face-visible-jusqu-a-la-fin-du-tour-de-son-joueur.md), [ADR 0689](../../../../../docs/adr/0689-une-carte-vendue-paie-des-le-tour-de-sa-vente.md)) | `sold` |
 | `call_legend:legend` | 8.12, 11.14 | 1 €$ payé, puis la Legend retournée dans l'orientation qu'elle a après le paiement — dépensée si elle a payé son propre appel ([ADR 0695](../../../../../docs/adr/0695-une-legend-appelee-peut-payer-son-propre-appel.md)) ; `calledThisTurn` la retient | `paid`, `called`, `skipped` |
+| `play_unit:carte` | 4.6, 4.7, 11.7 | révélée, payée, dernière du field, ready, avec Lag | `paid`, `played`, `skipped` |
+| `play_gear:gear,porteur` | 4.10, 11.9.1 | révélé, payé, dernier de la zone de son porteur, sans orientation, `equippedTo` le porteur ; sa Power est celle du porteur (11.9.5, `CurrentPower`) | `paid`, `played`, `skipped` |
+| `play_program:carte` | 4.14 | révélé, payé, puis sur le dessus du trash | `paid`, `played`, `skipped` |
+| `play_legend:legend` | 4.5, 5.7.5 | **face visible seulement** ([ADR 0694](../../../../../docs/adr/0694-une-legend-ne-se-joue-sur-le-field-que-face-visible.md)), payée sans elle-même, dernière du field avec Lag, dans l'orientation qu'elle avait (4.5.1, FAQ A24), ses Gears la suivant (4.12) | `paid`, `played`, `skipped` |
 
 **Payer est un geste commun** ([`Turn\Pay`](../../Game/Turn/Pay.php#payer)) : autant de cartes que le coût, prises
 dans l'ordre de [`Payment::payers()`](../../Game/Request/Turn/Payment.php#ordre) — les Eddies ready dans l'ordre de leur
 zone, puis les Legends ready qui paient, de gauche à droite (une Legend face visible sans Sell Tag ne paie pas,
-5.7.2.2) —, tout ou rien (11.1.2). La fiche 2.8 le reprend pour jouer une carte.
+5.7.2.2) —, tout ou rien (11.1.2) ; il paie l'appel et chaque carte jouée ([jouer une carte](../../Game/Turn/PlayACard.php#jouer-une-carte)).
 
 **Un effet sauté se dit dans le pas** ([`Turn\SkippedEffect`](../../Game/Turn/SkippedEffect.php#effet-saute)) : la
-carte (identité et carte du corpus) et son genre (`SkippedGenre`, avec sa règle) ; le `{CALL}` d'une Legend appelée
-qui en imprime un est le premier (11.14.1.4, [ADR 0692](../../../../../docs/adr/0692-le-palier-b-joue-chaque-carte-son-effet-saute-et-compte.md)).
+carte (identité et carte du corpus) et son genre (`SkippedGenre`, avec sa règle) : ce que le geste aurait résolu, et
+rien d'autre — le `{CALL}` d'une Legend appelée (11.14.1.4), le `{PLAY}` d'une carte jouée (11.24.1), le texte d'un
+Program (4.14), le texte du bas d'un Gear équipé (11.9.4) ([les genres](../../Game/Turn/SkippedGenre.php#les-genres),
+[ADR 0692](../../../../../docs/adr/0692-le-palier-b-joue-chaque-carte-son-effet-saute-et-compte.md)).
 Rien n'en est stocké : la réponse rejouée depuis l'état d'avant le redonne.
 
-**Ce que le tour ne joue pas encore** : les autres actions de la phase principale (jouer une carte, attaquer, passer),
+**Ce que le tour ne joue pas encore** : attaquer et passer,
 la React Step, le vol et la fin du tour — refusées `not_played_yet` ; le retournement face cachée de la carte vendue est
 à la fin du tour ([la fiche](../../../../../docs/tasks/cyberpunk/E8-moteur/2.7-payer-vendre-et-appeler-une-legend.md#pour-les-fiches-suivantes-2-7)).
 
@@ -416,7 +422,7 @@ résumé du snapshot 0 ; elle n'avance pas la partie.
 
 `CyberpunkSessionPlay` implémente `GameSessionPlayInterface` du Core et `CyberpunkSessionLifecycle`
 `GameSessionLifecycleInterface` : la mise en place et la Start Phase se jouent par `POST /api/sessions/{id}/advance`
-et `…/action`, jusqu'à la demande `main_phase` du tour 1, où un humain vend et appelle une Legend. C'est l'arbitre de l'ADR 0065 : il pose la question à la politique du siège et transmet sa
+et `…/action`, jusqu'à la demande `main_phase` du tour 1, où un humain vend, appelle une Legend et joue ses cartes. C'est l'arbitre de l'ADR 0065 : il pose la question à la politique du siège et transmet sa
 réponse au moteur pur, sans rien décider.
 
 - **`advance()` prend UN pas par appel** ([`CyberpunkSessionAdvance`](../../Service/GameSetup/CyberpunkSessionAdvance.php#un-pas)) :
@@ -429,7 +435,7 @@ réponse au moteur pur, sans rien décider.
 - **`apply()` est la réponse d'un humain** ([`CyberpunkSessionAnswer`](../../Service/GameSetup/CyberpunkSessionAnswer.php#une-reponse)) :
   acceptée, un fait, un snapshot, une ligne ; refusée, une ligne `refused` au rang d'où elle a été tentée, le message
   du moteur mot pour mot et son code (`CyberpunkRefusal`), **aucun** snapshot, puis un `422` — `not_played_yet` pour
-  une action offerte mais pas encore jouée ; la vente et l'appel d'une Legend se jouent.
+  une action offerte mais pas encore jouée (`attack`, `pass_turn`) ; la vente, l'appel et les cartes jouées se jouent.
 - **Chaque requête repart du dernier snapshot** relu par `GameStateVersion::read()`
   ([reprendre](../../Service/GameSetup/CyberpunkSessionState.php#reprendre)). La colonne `phase` vaut `setup`
   jusqu'au tour 1 ; le snapshot qui commence le tour 1 franchit `begin_play`, le statut passe de `setup` à
@@ -526,8 +532,8 @@ par `tests/Api/GameSessionCyberpunkPlayTest.php`.
 
 ## Ce que le moteur ne fait pas encore
 
-La mise en place, la Start Phase, la vente et l'appel d'une Legend sont écrits ([le tour](#le-tour)) : le reste de la
-phase principale, l'attaque, la fin du tour et les effets viennent par les paliers B et C, chacun par la
+La mise en place, la Start Phase, la vente, l'appel d'une Legend et les cartes jouées sont écrits ([le tour](#le-tour)) :
+l'attaque, le passage du tour, la fin du tour et les effets viennent par les paliers B et C, chacun par la
 [boucle](#la-boucle). Ce qu'il ne porte
 pas est nommé là où il entrera — sur la carte (Legend connue, effet en attente, permission :
 [`CardInstance`](../../Game/State/CardInstance.php)) et sur la partie (les effets en cours et leurs durées :

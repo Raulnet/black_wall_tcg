@@ -250,7 +250,8 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
                 ['human', 'first_or_second', 'accepted', null], ['human', 'mulligan', 'accepted', null],
                 ['human', 'mulligan', 'refused', null], ['cpu', 'mulligan', 'accepted', 'keep_hand'],
                 ['human', 'roll_in', 'accepted', null], ['human', 'main_phase', 'accepted', null],
-                ['human', 'main_phase', 'accepted', null], ['human', 'main_phase', 'refused', null]],
+                ['human', 'main_phase', 'accepted', null], ['human', 'main_phase', 'accepted', null],
+                ['human', 'main_phase', 'refused', null]],
             $this->lines($id),
         );
         self::assertSame(1, $this->latestState($id)->turn);
@@ -260,8 +261,8 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
 
     /**
      * E8/2.6 — turn 1 asks the human seat, first, its roll in (8.6.5): one Gig of the fixer area, rolled and placed;
-     * then the `main_phase` request is open; it sells and calls (E8/2.7), and `pass_turn` is refused `422`
-     * `not_played_yet`, no snapshot.
+     * then the `main_phase` request is open; it sells and calls (E8/2.7), plays a card (E8/2.8), and `pass_turn` is
+     * refused `422` `not_played_yet`, no snapshot.
      */
     private function assertTheHumanRollsInThenStopsAtTheMainPhase(int $id): void
     {
@@ -275,13 +276,18 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
         self::assertSame(['seat' => 0, 'kind' => 'main_phase'], array_slice($projection['awaiting'], 0, 2, true));
         self::assertNotEmpty($projection['legalActions']);
         $this->assertTheHumanSellsThenCalls($id, $projection);
+        $play = $this->assertTheHumanPlaysACard($id);
         $before = count($this->snapshots($id));
         $refused = $this->act($id, 'pass_turn', 422);
         self::assertSame(['not_played_yet', '8.10'], [$refused['error']['code'], $refused['error']['rule']]);
         self::assertCount($before, $this->snapshots($id), 'an action not played yet writes no snapshot');
         $state = $this->latestState($id);
         self::assertCount(1, $state->seat(0)->dice(ZoneKind::Gig));
-        self::assertCount(6, $state->seat(0)->cards(ZoneKind::Hand), 'the draw of 8.6.4, then the card sold');
+        self::assertCount(
+            str_starts_with($play, 'play_legend:') ? 6 : 5,
+            $state->seat(0)->cards(ZoneKind::Hand),
+            'the draw of 8.6.4, then the card sold and the card played',
+        );
     }
 
     /**
@@ -311,6 +317,27 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
         self::assertIsArray($called['step']['skipped']);
         self::assertSame(['seat' => 0, 'kind' => 'main_phase'], array_slice($called['awaiting'], 0, 2, true));
         self::assertCount($before + 2, $this->snapshots($id), 'one snapshot per answer');
+    }
+
+    /**
+     * E8/2.8 — the human plays the first card offered: one snapshot, the Main Phase asked again, the step serving
+     * `paid`, `played` (the card revealed, where it went) and `skipped`.
+     */
+    private function assertTheHumanPlaysACard(int $id): string
+    {
+        $projection = $this->advanceUntilRest($id, last: true);
+        $play = (string) self::firstOf($projection['legalActions'], 'play_');
+        $before = count($this->snapshots($id));
+        $played = $this->act($id, $play)['data'];
+        $card = explode(',', substr($play, (int) strpos($play, ':') + 1))[0];
+        self::assertSame($card, $played['step']['played']['card']);
+        self::assertContains($played['step']['played']['zone'], ['field', 'legends', 'trash']);
+        self::assertIsArray($played['step']['paid']);
+        self::assertIsArray($played['step']['skipped']);
+        self::assertSame(['seat' => 0, 'kind' => 'main_phase'], array_slice($played['awaiting'], 0, 2, true));
+        self::assertCount($before + 1, $this->snapshots($id), 'one snapshot for the card played');
+
+        return $play;
     }
 
     /** @param list<array{id: string}> $actions */
@@ -350,7 +377,12 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
         $turn = array_slice($ranks, $begun - 1, 2);
         self::assertSame([[0, false, $spent, $ready], [1, false, $spent, $ready]], $turn);
         foreach (array_slice($ranks, $begun + 1) as $rank => [, , $legends, $other]) {
-            self::assertSame([$spent, $ready], [$legends, $other], 'turn 1 readies none of them (7.7.4), ' . $rank);
+            // the third Legend may pay for a card played in the Main Phase (E8/2.8): only the two of 7.7.4 are read
+            self::assertSame(
+                [['spent', 'spent'], $ready],
+                [array_slice($legends, 0, 2), $other],
+                'turn 1 readies none of them (7.7.4), ' . $rank,
+            );
         }
         foreach (array_slice($ranks, 0, $begun - 1) as $rank => [, , $legends, $other]) {
             self::assertSame([$ready, $ready], [$legends, $other], 'rank ' . $rank);

@@ -8,6 +8,7 @@ use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Fact\Fact;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\Designation;
+use App\Plugin\CyberpunkTCG\Game\Request\Turn\Board;
 use App\Plugin\CyberpunkTCG\Game\Setup\SetupStep;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\DieIdentity;
@@ -52,6 +53,14 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * `called`, `{card, state}` — the Legend flipped and the orientation it kept (11.14.1.3, spent when it paid for itself,
  * ADR 0695) —, and `skipped`, the effects not resolved, each `{card, printed, genre, rule}` (`Turn\SkippedEffect`,
  * ADR 0692): its {CALL}, when it prints one.
+ *
+ * <a id="jouer-une-carte"></a>
+ * A card played (E8/2.8, B3, B5 — `play_unit`, `play_gear`, `play_program`, `play_legend`) serves `paid`, then
+ * `played` — `{card, printed, zone, state, lag, holder, gears}`: the card revealed, the area it went to (`field`, the
+ * holder's area for a Gear, `trash` for a Program), its orientation and Lag, the holder a Gear is equipped to, and
+ * the Gears that followed a Legend to the field (4.12) — and `skipped`: its {PLAY}, a Program's text, a Gear's bottom
+ * text ([`SkippedGenre`](../../Game/Turn/SkippedGenre.php#les-genres)). The card played is revealed (4.6, 4.10, 4.14),
+ * so `played` and `skipped` are seen by both seats; `paid` is masked by place like any payment.
  */
 final class CyberpunkStepView
 {
@@ -122,8 +131,41 @@ final class CyberpunkStepView
                 'called' => self::called($after, $fact->seat, $fact->action->designates[0]),
                 'skipped' => array_map(static fn (SkippedEffect $effect): array => $effect->toArray(), $skipped),
             ],
+            ActionKind::PlayUnit, ActionKind::PlayGear, ActionKind::PlayProgram, ActionKind::PlayLegend => [
+                ...$view,
+                'paid' => $paid,
+                'played' => self::played($after, $fact->seat, $fact->action->designates[0]),
+                'skipped' => array_map(static fn (SkippedEffect $effect): array => $effect->toArray(), $skipped),
+            ],
             default => $view,
         };
+    }
+
+    /**
+     * The card played, where the answer left it, and the Gears equipped to it there (a Legend's, which followed it).
+     *
+     * @return array{card: string, printed: ?string, zone: ?string, state: ?string, lag: bool, holder: ?string,
+     *     gears: list<string>}
+     */
+    private static function played(GameState $after, int $seat, string $id): array
+    {
+        $owner = $after->seat($seat);
+        $zone = $owner->zoneOf($id);
+        $area = null === $zone ? [] : $owner->cards($zone);
+        $card = null === $zone ? null : Board::card($owner, $zone, $id);
+
+        return [
+            'card' => $id,
+            'printed' => $card?->card,
+            'zone' => $zone?->value,
+            'state' => $card?->readiness?->value,
+            'lag' => $card->lag ?? false,
+            'holder' => $card?->equippedTo,
+            'gears' => self::ids(array_values(array_filter(
+                $area,
+                static fn (CardInstance $gear): bool => $gear->equippedTo === $id,
+            ))),
+        ];
     }
 
     /** @return array{card: string, state: string|null} the Legend called, flipped in the orientation it kept */

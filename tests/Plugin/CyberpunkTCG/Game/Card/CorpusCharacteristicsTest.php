@@ -74,6 +74,28 @@ final class CorpusCharacteristicsTest extends TestCase
         }
     }
 
+    /** E8/2.8: the {PLAY} trigger (11.24.1), read from the term — 26 Units and one Legend of the corpus. */
+    public function test_a_play_trigger_is_read_from_the_term_the_card_prints(): void
+    {
+        $corpus = Corpus::tracked();
+        $decoded = json_decode((string) file_get_contents(Corpus::CORPUS), true, 512, \JSON_THROW_ON_ERROR);
+        self::assertIsArray($decoded);
+        $types = [];
+        foreach ((array) $decoded['cards'] as $entry) {
+            $read = $corpus->characteristics((string) ((array) $entry)['slug']);
+            if ($read->play) {
+                $types[] = $read->type->value;
+                self::assertTrue($read->effectText);
+            }
+        }
+
+        $counts = array_count_values($types);
+        ksort($counts);
+        self::assertSame(['Legend' => 1, 'Unit' => 26], $counts);
+        self::assertTrue($corpus->characteristics('adam-smasher-ender-of-legends')->play);
+        self::assertFalse($corpus->characteristics('all-is-lost')->play, 'a Program resolves its text, not a {PLAY}');
+    }
+
     public function test_a_legend_of_null_cost_has_a_null_cost_and_no_power(): void
     {
         $alt = Corpus::tracked()->characteristics('alt-cunningham-soulkiller-architect');

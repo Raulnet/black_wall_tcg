@@ -244,5 +244,5 @@ nombre de cartes de chaque zone reste servi.
 **À côté de l'état**, `awaiting` est la demande ouverte, servie aux deux sièges (son genre, son libellé, sa règle et le
 siège interrogé), `legalActions` son offre, servie au seul siège interrogé (vide pour l'autre), et `step` le pas qui a écrit le rang, masqué de même : ni `draws`, ni le rang d'un tas mélangé, une carte
 cachée par sa place (`spent`, `drawn`, `paid` par l'état d'après, `returned` par l'état d'avant), les deux d20 et le
-siège qui choisit en clair (`7.5.1`) ; la carte `sold`, la Legend `called` et les cartes de `skipped` sont face visible
-après la réponse, donc servies telles quelles aux deux sièges (E8/2.7).
+siège qui choisit en clair (`7.5.1`) ; la carte `sold`, la Legend `called`, la carte `played` (révélée : 4.6, 4.10,
+4.14) et les cartes de `skipped` sont face visible après la réponse, donc servies telles quelles aux deux sièges.

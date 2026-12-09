@@ -120,7 +120,9 @@ final class MainPhaseOfferTest extends TestCase
     public function test_a_legend_is_played_to_the_field_by_a_cost_it_does_not_pay_itself(): void
     {
         $offer = $this->offer(TurnStates::main());
-        $this->assertRefused($offer, 'play_legend:s0-l1', '4.5.3');
+        $this->assertRefused($offer, 'play_legend:s0-l1', '5.7.4.1');
+        $faceUp = $this->withFace(TurnStates::main(), 's0-l1', true);
+        $this->assertRefused($this->offer($faceUp), 'play_legend:s0-l1', '4.5.3');
         $refusal = $offer->judge(0, 'play_legend:s0-l2');
         self::assertSame('11.1.2', $refusal->rule);
         self::assertStringContainsString('seat 0 has 2 €$ payable', (string) $refusal->reason);
@@ -128,6 +130,22 @@ final class MainPhaseOfferTest extends TestCase
 
         $spent = $this->withLegend(TurnStates::main(), 's0-l3', Readiness::Spent);
         self::assertContains('play_legend:s0-l3', $this->ids($spent), '4.5.1: a spent Legend enters spent');
+    }
+
+    public function test_a_face_down_legend_is_never_offered_to_the_field_and_its_refusal_tells_no_cost(): void
+    {
+        $state = TurnStates::main();
+        $zero = $state->seat(0);
+        $legends = $zero->cards(ZoneKind::Legends);
+        $legends[0] = TurnStates::card('s0-l1', 'legend-1-sell', 0, false, Readiness::Ready);
+        $hidden = $state->withSeat($zero->withCards(ZoneKind::Legends, $legends));
+
+        self::assertNotContains('play_legend:s0-l1', $this->ids($hidden), 'ADR 0694');
+        $refusal = $this->offer($hidden)->judge(0, 'play_legend:s0-l1');
+        self::assertSame('5.7.4.1', $refusal->rule);
+        self::assertStringNotContainsString('€$', (string) $refusal->reason, 'nothing of what it costs');
+        self::assertStringNotContainsString('cost', (string) $refusal->reason);
+        self::assertContains('play_legend:s0-l1', $this->ids($this->withFace($hidden, 's0-l1', true)), 'face up');
     }
 
     public function test_an_attack_needs_a_ready_unit_without_lag_and_a_valid_target(): void
@@ -212,6 +230,17 @@ final class MainPhaseOfferTest extends TestCase
             ...$zero->cards(ZoneKind::Eddies),
             TurnStates::card($id, 'unit-1-d', 0, false, Readiness::Ready),
         ]));
+    }
+
+    private function withFace(GameState $state, string $id, bool $faceUp): GameState
+    {
+        $zero = $state->seat(0);
+        $legends = array_map(
+            static fn ($card) => $card->id === $id ? $card->withFaceUp($faceUp) : $card,
+            $zero->cards(ZoneKind::Legends),
+        );
+
+        return $state->withSeat($zero->withCards(ZoneKind::Legends, $legends));
     }
 
     private function withLegend(GameState $state, string $id, Readiness $readiness): GameState

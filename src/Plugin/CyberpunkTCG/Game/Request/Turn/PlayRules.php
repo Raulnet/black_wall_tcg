@@ -21,11 +21,14 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * - `play_unit`, `play_program` — a Unit (4.6) or a Program (4.14) of the hand (11.7.2);
  * - `play_gear` — a Gear of the hand, equipped to a friendly Unit of the field or a friendly face-up Legend of the
  *   Legends area (4.10, 4.10.1, 4.10.2), any number on one holder (4.10.3);
- * - `play_legend` — a Legend of the Legends area to the field as a Unit (4.5), never one with a null cost (4.5.3),
- *   paid without itself ([`Payment`](Payment.php)), in either orientation (4.5.1, FAQ A24) and either face — the
- *   face is a doubt of rule, named in the fiche.
+ * - `play_legend` — a FACE-UP Legend of the Legends area to the field as a Unit (4.5), never one with a null cost
+ *   (4.5.3), paid without itself ([`Payment`](Payment.php)), in either orientation (4.5.1, FAQ A24). **A face-down
+ *   Legend is never offered** (ADR 0694, E8/2.8): its player may not look at it (5.7.4.1), so the offer would tell
+ *   him it has a cost he can pay. The refusal cites 5.7.4.1 and says nothing of its cost — a condition 4.5 does not
+ *   print, named as such.
  *
- * The effect of the card played is skipped and counted at palier B (ADR 0692): it opens nothing here.
+ * The consequence is [`Turn\PlayACard`](../../Turn/PlayACard.php#jouer-une-carte) (E8/2.8); the effect of the card
+ * played is skipped and counted at palier B (ADR 0692).
  */
 final readonly class PlayRules implements ActionRules
 {
@@ -157,6 +160,12 @@ final readonly class PlayRules implements ActionRules
                 '%s is not a Legend of the Legends area of seat %d.',
                 $id,
                 $seat->seat,
+            ));
+        }
+        if (!$legend->faceUp) {
+            return ActionVerdict::refuse('5.7.4.1', sprintf(
+                '%s is face down: a Legend is played to the field face up only, its player not knowing it (ADR 0694).',
+                $id,
             ));
         }
         $cost = $this->cards->characteristics($legend->card)->cost;

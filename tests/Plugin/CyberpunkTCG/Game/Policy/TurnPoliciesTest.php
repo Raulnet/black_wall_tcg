@@ -17,6 +17,8 @@ use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\DieShape;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Game\State\Readiness;
+use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 use App\Tests\Plugin\CyberpunkTCG\Game\Request\SlugCharacteristics;
 use App\Tests\Plugin\CyberpunkTCG\Game\Request\TurnStates;
 use PHPUnit\Framework\TestCase;
@@ -52,6 +54,25 @@ final class TurnPoliciesTest extends TestCase
         $answer = CpuBehaviour::Baseline->profile()->answer($this->engineOffer(TurnStates::main()));
 
         self::assertSame('sell_for_turn:s0-m3', $answer->actionId);
+        self::assertSame('sell_play_attack_pass', $answer->decidedBy);
+    }
+
+    /**
+     * E8/2.8, ADR 0694: the engine no longer offers a face-down Legend to the field, and `baseline` has nothing to
+     * change — it reads the offer. A face-down Legend of numeric cost would come first by identity (`s0-l1`); the
+     * first card it plays is the face-up `s0-l3`.
+     */
+    public function test_it_never_plays_a_face_down_legend_the_engine_no_longer_offers(): void
+    {
+        $main = TurnStates::main();
+        $zero = $main->seat(0);
+        $legends = $zero->cards(ZoneKind::Legends);
+        $legends[0] = TurnStates::card('s0-l1', 'legend-1-sell', 0, false, Readiness::Ready);
+        $sold = $main->withSeat($zero->withCards(ZoneKind::Legends, $legends)->withTurnActions('s0-m9', null));
+
+        $answer = CpuBehaviour::Baseline->profile()->answer($this->engineOffer($sold));
+
+        self::assertSame('play_legend:s0-l3', $answer->actionId);
         self::assertSame('sell_play_attack_pass', $answer->decidedBy);
     }
 
