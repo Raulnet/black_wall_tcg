@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 990 |
 | Fichiers citants | 1 810 |
 | Citations vers un numéro **inexistant** | 2 957 |
-| Candidats que la grammaire ne classe pas | 20 036 |
+| Candidats que la grammaire ne classe pas | 20 042 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 42 453 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 42 527 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 17 020 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 12 715 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 9 222 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 7 877 | une date `AAAA-MM-JJ` |
+| millier | 12 727 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 9 225 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 7 948 | une date `AAAA-MM-JJ` |
 | unite | 428 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 147 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 100 | un pourcentage |
@@ -2622,7 +2622,7 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 439.2.b.1 | documentaire | `docs/rules-diff-2026-10-09.md` | 516 | \| 439.2.b.1 \| — \| Permanents will be Created at any location on the Board… |
 | 439.2.b.2 | documentaire | `docs/rules-diff-2026-10-09.md` | 517 | \| 439.2.b.2 \| — \| Spells will be Created on the Chain. \| |
 | 103.2.d | documentaire | `docs/rules-diff-2026-10-09.md` | 740 | \| 133.7.b \| 103.2.d \| |
-| 408.2.b | historique | `docs/tasks/INDEX.md` | 703 | - [x]… |
+| 408.2.b | historique | `docs/tasks/INDEX.md` | 707 | - [x]… |
 | 619 | historique | `docs/tasks/cyberpunk/E0-reglement/2.1-cyberpunkrulebookparser.md` | 126 | `11`), 680 lignes de genre règle (619 règles et 61 sous-titres numérotés), la… |
 | 103.1.b | historique | `docs/tasks/cyberpunk/E4-construction-de-deck/0.1-ce-que-le-constructeur-commun-suppose-de-riftbound.md` | 61 | \| la place de l'identité de domaine dans l'en-tête, « dès qu'un Legend est… |
 | 237 | historique | `docs/tasks/ecrans/E1-listes-paginees/README.md` | 38 | Aucun ⚖️ d'étape : la source est une spec déjà tranchée. Les ⚖️ de la 237… |
@@ -5046,14 +5046,14 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 |---|---|---|
 | 155 | 332 | `docs/tasks/journal-plans-24-a-34.md` — ## Plan 25 — CADRÉ le 2026-09-24 (commit du cadrage sur main) : la… |
 | 422 | 302 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
-| 150 | 267 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
+| 150 | 268 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
 | 429 | 257 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
 | 108 | 252 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
 | 200 | 248 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
 | 154 | 242 | `docs/adr/0507-quatre-reponses-sur-le-corpus-cyberpunk-spend-nom-francais-absent-rarete-sets-beta.md` — La… |
 | 117 | 235 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
 | 100 | 224 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
-| 101 | 213 | `docs/books/mathematics-of-winning-positions/document/MathematicsOfWinningPositions_en_EN.md` — <!-- p. 101… |
+| 101 | 214 | `docs/books/mathematics-of-winning-positions/document/MathematicsOfWinningPositions_en_EN.md` — <!-- p. 101… |
 | 119 | 210 | `docs/adr/0030-schema-1-28-istoken-et-tokenscreated.md` — **Décideur** : tranché par les règles 180.1, 186.1… |
 | 107 | 202 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
 | 102 | 187 | `docs/CARDAST.md` — « here » **postnominal** (102 artefacts), et que le moteur lit depuis la task-40 tranche… |
@@ -5066,8 +5066,8 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 115 | 160 | `docs/getdesign.md` — \| 115 \| Ordre du tour \| **Aléatoire** \| Modale de révélation \| |
 | 110 | 157 | `.agent/mesures.md` — <a id="empowered-ability-remesure"></a>**`#empowered-ability-remesure`** (2026-08-27) →… |
 | 144 | 147 | `.agent/mesures.md` — <a id="return-et-move-remesure"></a>**`#return-et-move-remesure`** (2026-08-31) →… |
+| 404 | 147 | `.agent/routing.md` — partie sans humain (`409` périmé, `404 NO_SNAPSHOT`, `409 ALREADY_AT_TARGET`). Aucun… |
 | 490 | 147 | `docs/tasks/journal-plans-24-a-34.md` — \| HS \| tasks 45 → 47 règlement (index par numéro, ingestion PDF →… |
-| 404 | 145 | `.agent/routing.md` — partie sans humain (`409` périmé, `404 NO_SNAPSHOT`, `409 ALREADY_AT_TARGET`). Aucun… |
 | 114 | 141 | `docs/adr/0125-cardast-2-174-la-population-dun-lieu-et-le-do-this.md` — **Décideur** : la task-199 (plan 30,… |
 
 ## Le `CLAUDE.md` racine ne doit citer aucun numéro
@@ -5078,10 +5078,10 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 434 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 436 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 436 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 443 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 443 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 443 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 445 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
+| 439 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 441 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 441 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 448 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 448 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 448 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 450 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
