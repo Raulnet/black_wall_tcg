@@ -247,7 +247,8 @@ Le texte de la révision porte aussi des défauts que la conversion **garde** : 
 formule recollée à sa règle (« *X = (P / 10) + 1)* », 9.20.1.2), et deux règles qui se
 contredisent sans qu'aucune garde le voie (5.10.1 fait lancer les Gigs « *during you Main Phase* »,
 8.6.5 dans la Start Phase ; 4.5.1 fait entrer une Legend « *in the same orientation* », 5.6.2
-« *ready* »).
+« *ready* »). Chacune a sa lecture : 8.6.5 fait foi
+([ADR 0687](../../../docs/adr/0687-un-gig-se-lance-a-la-start-phase.md)), et 4.5.1 aussi (FAQ, A24).
 
 ## Ce que cet outillage n'a PAS
 

@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**624 ADR.**
+**630 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -630,3 +630,9 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0685](0685-le-rang-de-la-prochaine-reponse-declaree-se-rederive-des-faits-il-n-entre-pas-dans-l-etat.md) | 2026-12-09 | acceptée | Le rang de la prochaine réponse déclarée se redérive des faits, il n'entre pas dans l'état |
 | [0686](0686-new-game-est-masque-pour-cyberpunk-jusqu-a-son-plateau.md) | 2026-12-09 | acceptée | New game est masqué pour Cyberpunk jusqu'à son plateau |
 | [0687](0687-un-gig-se-lance-a-la-start-phase.md) | 2026-12-09 | acceptée | Un Gig se lance à la Start Phase |
+| [0688](0688-les-jets-de-des-cyberpunk-se-tirent-de-la-graine-de-la-partie.md) | 2026-12-09 | acceptée | Les jets de dés Cyberpunk se tirent de la graine de la partie |
+| [0689](0689-une-carte-vendue-paie-des-le-tour-de-sa-vente.md) | 2026-12-09 | acceptée | Une carte vendue paie dès le tour de sa vente |
+| [0690](0690-une-carte-mise-en-eddies-par-un-effet-entre-face-cachee.md) | 2026-12-09 | acceptée | Une carte mise en Eddies par un effet entre face cachée |
+| [0691](0691-le-premier-joueur-fait-sa-start-phase-entiere-au-tour-1.md) | 2026-12-09 | acceptée | Le premier joueur fait sa Start Phase entière au tour 1 |
+| [0692](0692-le-palier-b-joue-chaque-carte-son-effet-saute-et-compte.md) | 2026-12-09 | acceptée | Le palier B joue chaque carte, son effet sauté et compté |
+| [0693](0693-baseline-joue-la-premiere-action-legale-dans-un-ordre-ecrit.md) | 2026-12-09 | acceptée | baseline joue la première action légale dans un ordre écrit |
