@@ -159,7 +159,7 @@ final class GameSessionCyberpunkTest extends WebTestCase
     /**
      * What the Core's pages serve today for a Cyberpunk game: the creation screen and the list answer, the game page
      * answers with the COMMON board (`session/play.html.twig`, Riftbound's), and the state route serves the raw
-     * snapshot beside the projection of `GameSessionPlayInterface` (4.2), not masked yet (4.3).
+     * snapshot beside the projection of `GameSessionPlayInterface` (4.2), masked for the seat the player holds (4.3).
      */
     public function test_the_core_pages_answer_for_a_game_without_a_screen(): void
     {
@@ -180,7 +180,8 @@ final class GameSessionCyberpunkTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $state = json_decode((string) $this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame(json_encode($body['data']['state']), json_encode($state['data']['state']));
-        self::assertFalse($state['data']['projection']['masked']);
+        self::assertTrue($state['data']['projection']['masked']);
+        self::assertSame(0, $state['data']['projection']['viewer']);
         self::assertSame(['kind' => 'origin'], $state['data']['projection']['step']);
     }
 

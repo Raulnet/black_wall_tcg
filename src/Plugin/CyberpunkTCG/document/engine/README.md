@@ -330,8 +330,8 @@ réponse au moteur pur, sans rien décider.
 - **Les faits se relisent de `session_decisions`** ([`CyberpunkFacts`](../../Service/GameSetup/CyberpunkFacts.php#le-journal-des-faits)) :
   chaque ligne acceptée porte `detail.fact` ; seules comptent celles de la lignée du dernier snapshot, un rang
   recopié par `/rollback` renvoyant au rang qu'il copie.
-- **`project()` ne masque rien encore** (`masked: false`, la fiche 4.3 l'écrira) : l'état entier, la demande ouverte
-  (`awaiting`), l'offre au seul siège interrogé (`legalActions`) et le pas du rang lu.
+- **`project()` masque par siège** ([la projection](#la-projection-par-siege)) : l'état que ce siège voit, la
+  demande ouverte et l'offre s'il est le siège interrogé, le pas du rang lu.
 - **Une session sans graine joue sa déclaration** ([le branchement](../../Service/GameSetup/CyberpunkSessionDeclarations.php#le-branchement)) :
   son hasard par `DeclaredGame::of()`, ses sièges CPU par `DeclaredAnswers` (`decided_by` `declared`), la déclaration
   lue de sa ligne `cyberpunk_declaration` ([les parties de fixture](#les-parties-de-fixture)). Une session sans graine
@@ -367,6 +367,26 @@ dans le dépôt (`tests/js/e2e/fixtures/{slug}.json`) avec ses points nommés, p
   fixture, chaque point relu sous le contrat d'état courant et atteint par sa déclaration, les deux portes refusées
   hors de leur base et de leur environnement. Une fixture qui rougit s'enregistre de nouveau par
   `make e2e-fixtures SLUG=…`.
+
+<a id="la-projection-par-siege"></a>
+## La projection par siège — `Service/GameSetup/`
+
+`CyberpunkProjection` sert à un siège ce qu'il a le droit de voir ([la table, clef par clef](state.md#projection)),
+et à l'appelant sans siège (`forSeat: null`) l'état entier.
+
+- **Qui voit une carte se lit de sa zone et de sa face**
+  ([`CyberpunkHiddenCards`](../../Service/GameSetup/CyberpunkHiddenCards.php#qui-voit)) : une zone cachée ne se voit
+  pas, sauf sa propre main (`5.3.2.1`, `5.4.2`, `5.5.4`) ; une zone publique se voit face visible et ne se voit de
+  personne face cachée (`5.3.1.1`, `5.3.1.2`), une Legend face cachée comprise — au palier A aucune n'est connue de son
+  joueur (`5.7.4.1`, `7.7.1`).
+- **Une carte cachée est nommée par sa place** (`s1-hand-03`), jamais par son identité, pour qu'aucune ne se suive
+  d'une zone cachée à l'autre ([le nom de place](../../Service/GameSetup/CyberpunkHiddenCards.php#nom-de-place)).
+- **La graine et le compteur de tirages ne sont jamais servis à un siège**, ni les rangs des tirages d'un pas
+  ([`CyberpunkSeatMask`](../../Service/GameSetup/CyberpunkSeatMask.php#pas)).
+- **La demande d'un autre siège n'est pas servie** : `awaiting` et `state.request` valent `null` pour lui.
+- **Le `detail` d'un pas que rend `/advance` est masqué pour le siège humain de la partie**, celui qui appelle la
+  route dès qu'il y en a un ([le masque](../../Service/GameSetup/CyberpunkSessionAdvance.php#masque)) : il est égal à
+  l'octet au `projection.step` que `/state?sequence=N` lui sert.
 
 ## Ce que le moteur ne fait pas encore
 

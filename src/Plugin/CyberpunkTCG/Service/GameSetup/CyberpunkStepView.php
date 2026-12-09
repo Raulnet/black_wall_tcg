@@ -31,7 +31,7 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *
  * An answer names its seat, its request and rule, its action, who decided (`decidedBy`, `null` for a human) and, for
  * `use_mulligan`, the hand `returned` on the deck (7.9.3.1) — the first half of the mulligan, whose second half is
- * the step `mulligan_redraw`. Nothing here is masked (fiche 4.3).
+ * the step `mulligan_redraw`. Nothing here is masked: what a seat sees of it is `CyberpunkSeatMask::step()` (4.3).
  */
 final class CyberpunkStepView
 {

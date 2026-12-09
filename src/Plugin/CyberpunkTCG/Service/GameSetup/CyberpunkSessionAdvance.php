@@ -40,6 +40,12 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  *
  * A CPU answer its own offer refuses is a defect of the engine and throws; a declared answer the offer refuses is a
  * refused line and a `422` (`declaration_refused`).
+ *
+ * <a id="masque"></a>
+ * **The `detail` of a step is masked for the human seat of the session** (fiche 4.3,
+ * [`CyberpunkSeatMask::step()`](CyberpunkSeatMask.php#pas)): the Core serves it as it is to the caller of `/advance`,
+ * who holds that seat whenever the game has a human (`.agent/routing.md`), and the cards the CPU drew would otherwise
+ * be named there. A game without a human keeps it whole, as its projection without a seat does.
  */
 final readonly class CyberpunkSessionAdvance
 {
@@ -96,7 +102,7 @@ final readonly class CyberpunkSessionAdvance
             kind: 'imposed',
             rule: implode(', ', $step->step->rules()),
             seatIndex: $step->seat ?? $step->state->firstPlayer ?? 0,
-            detail: CyberpunkStepView::imposed($step, $state),
+            detail: self::seen($session, CyberpunkStepView::imposed($step, $state), $state, $step->state),
             endsTurn: $step->state->turn !== $state->turn,
         );
     }
@@ -128,8 +134,22 @@ final readonly class CyberpunkSessionAdvance
             rule: $fact->rule(),
             seatIndex: $index,
             decidedBy: $decidedBy,
-            detail: CyberpunkStepView::answer($fact, $decidedBy, $state),
+            detail: self::seen($session, CyberpunkStepView::answer($fact, $decidedBy, $state), $state, $answer->state),
         );
+    }
+
+    /**
+     * [The step as the human seat sees it](#masque), whole without one.
+     *
+     * @param array<string, mixed> $view
+     *
+     * @return array<string, mixed>
+     */
+    private static function seen(GameSession $session, array $view, GameState $before, GameState $after): array
+    {
+        $human = CyberpunkSeats::human($session);
+
+        return null === $human ? $view : CyberpunkSeatMask::step($view, $before, $after, $human);
     }
 
     /** @return array{0: string, 1: string}|null the action and who decided it, `null` when nothing is declared */

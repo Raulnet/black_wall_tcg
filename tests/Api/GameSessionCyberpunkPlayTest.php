@@ -209,7 +209,8 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
         $answered = $this->act($id, 'use_mulligan')['data'];
         self::assertCount(6, $answered['step']['returned']);
         $projection = $this->advanceUntilRest($id, last: true, stopOn: 'mulligan_redraw');
-        self::assertSame(1, $projection['awaiting']['seat']);
+        self::assertNull($projection['awaiting'], 'the request of the other seat is not served (4.3)');
+        self::assertSame(1, $this->latestState($id)->request?->seat);
         $refused = $this->act($id, 'keep_hand', 422);
         self::assertSame(['not_asked', '7.9.2'], [$refused['error']['code'], $refused['error']['rule']]);
         $this->advanceUntilRest($id);
@@ -243,6 +244,72 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
         );
         $state = $this->latestState($id);
         self::assertSame([1, 1, 1], [$state->turn, $state->firstPlayer, $state->activeSeat]);
+    }
+
+    /**
+     * The human seat reads every rank masked (cyberpunk E8/4.3): no seed, no draw counter, the rival's hand and both
+     * decks named by their place; what `/advance` returned of each step is what `/state?sequence=N` serves it again,
+     * and no identity of the CPU's cards reaches it.
+     */
+    public function test_a_human_seat_reads_every_rank_masked(): void
+    {
+        $id = $this->start('human', $this->seedWhereSeatChooses(0));
+        $steps = $this->advanceUntilRest($id);
+        $this->act($id, 'go_first');
+        $steps = [...$steps, ...$this->advanceUntilRest($id)];
+        $this->act($id, 'keep_hand');
+        $steps = [...$steps, ...$this->advanceUntilRest($id)];
+
+        $served = [];
+        foreach ($this->snapshots($id) as $snapshot) {
+            $this->client->request('GET', sprintf('/api/sessions/%d/state?sequence=%d', $id, $snapshot->getSequence()));
+            $projection = $this->json()['data']['projection'];
+            self::assertTrue($projection['masked']);
+            self::assertSame(0, $projection['viewer']);
+            self::assertArrayNotHasKey('seed', $projection['state']);
+            self::assertArrayNotHasKey('randomDraws', $projection['state']);
+            $served[$snapshot->getSequence()] = $projection;
+        }
+        foreach ($steps as $step) {
+            self::assertSame($step['detail'], $served[$step['sequence']]['step'], 'rank ' . $step['sequence']);
+        }
+        $last = end($served);
+        self::assertSame(
+            ['s1-hand-00', 's1-hand-01', 's1-hand-02', 's1-hand-03', 's1-hand-04', 's1-hand-05'],
+            array_column($last['state']['seats'][1]['zones']['hand'], 'id'),
+        );
+        self::assertSame('s0-deck-00', $last['state']['seats'][0]['zones']['deck'][0]['id']);
+        self::assertDoesNotMatchRegularExpression('/s1-[lm]\d/', (string) json_encode([$served, $steps]));
+    }
+
+    /**
+     * A `/rollback` then `/advance` replays the same answers of the CPU (cyberpunk E8/4.3): the CPU at seat 1 chooses,
+     * goes first and keeps; taken back to the rank before its first answer, the game gives the same steps again,
+     * masked for the human seat the same way, to the same state.
+     */
+    public function test_a_rollback_then_advance_replays_the_same_answers_of_the_cpu(): void
+    {
+        $id = $this->start('human', $this->seedWhereSeatChooses(1));
+        $steps = $this->advanceUntilRest($id);
+        $cpu = array_values(array_filter($steps, static fn (array $step): bool => null !== $step['decidedBy']));
+        self::assertSame(['go_first', 'keep_hand'], array_column($cpu, 'decidedBy'));
+        $reached = $this->latestState($id)->toArray();
+
+        $first = $cpu[0]['sequence'];
+        $back = $this->post(
+            sprintf('/api/sessions/%d/rollback', $id),
+            ['seq' => $this->latestSequence($id), 'target' => $first - 1],
+        );
+        self::assertTrue($back['success'], (string) json_encode($back));
+        $again = $this->advanceUntilRest($id);
+
+        $replayed = static fn (array $steps): array => array_map(
+            static fn (array $step): array => [$step['actionId'], $step['decidedBy'], $step['detail']],
+            $steps,
+        );
+        $from = (int) array_search($first, array_column($steps, 'sequence'), true);
+        self::assertSame($replayed(array_slice($steps, $from)), $replayed($again));
+        self::assertSame(json_encode($reached), json_encode($this->latestState($id)->toArray()));
     }
 
     /**

@@ -110,3 +110,35 @@ le Gear équipé (`4.10.2`), une Legend face cachée connue de son joueur (`5.7.
 partie, l'overtime (`1.11`), les « une fois par tour » (`8.11.1`, `5.7.3`), les effets en cours, la fin de partie ;
 sur la demande, la pièce qu'elle désigne. Une carte du trash ou de la pile retirée face cachée (`5.9.4.2`) serait aussi
 une montée de version (ADR 0668).
+
+## Ce qu'un siège en voit — la projection
+
+<a id="projection"></a>
+
+La projection n'est jamais stockée : `GameSessionPlayInterface::project(…, forSeat)` la calcule à chaque lecture
+(`Service/GameSetup/CyberpunkProjection`, `CyberpunkSeatMask`, `CyberpunkHiddenCards`,
+[fiche E8/4.3](../../../../../docs/tasks/cyberpunk/E8-moteur/4.3-la-projection-par-siege.md)). Pour un siège
+(`masked: true`), chaque clef de l'état reste à sa place, ce que le siège ne voit pas en moins ; sans siège
+(`forSeat: null`), l'état entier (`masked: false`).
+
+**Une carte cachée** est servie `{"id": "s1-hand-03", "hidden": true, "state": null}` : son nom est sa **place**
+(siège, zone, rang depuis l'index 0 de la zone), jamais son identité, et `state` dit si elle est prête ou dépensée. Le
+nombre de cartes de chaque zone reste servi.
+
+| Clef | Ce qu'un siège en voit | Règle |
+|---|---|---|
+| `seed`, `randomDraws` | **rien** : avec eux, chaque mélange se recalcule | fiche 2.1 |
+| `turn`, `firstPlayer`, `activeSeat`, `phase` | tels quels | — |
+| `request` | la demande **s'il est le siège interrogé**, `null` sinon | — |
+| `seats[].zones.hand` | la sienne en clair, celle de l'adversaire cachée | `5.4.2`, `5.4.3`, `5.4.4` |
+| `seats[].zones.deck` | cachés, les deux decks, le sien compris | `5.5.2`, `5.5.4`, `5.5.5` |
+| `seats[].zones.legends` | une Legend face cachée cachée aux deux sièges, la sienne comprise ; face visible, en clair | `5.7.4`, `5.7.4.1`, `7.7` |
+| `seats[].zones.eddies` | une carte face cachée cachée aux deux sièges ; face visible, en clair | `5.8.3`, `5.8.3.1` |
+| `seats[].zones.field` | en clair, une carte face cachée cachée aux deux sièges | `5.3.1.1`, `5.3.1.2`, `5.6.3` |
+| `seats[].zones.trash`, `removed` | tels quels | `5.9.2`, `5.13.1` |
+| `seats[].zones.fixer`, `gig` | tels quels, chaque dé et sa valeur | `5.10.2`, `5.11.2` |
+
+**À côté de l'état**, `awaiting` est la demande ouverte au seul siège interrogé (`null` pour l'autre), `legalActions`
+son offre, et `step` le pas qui a écrit le rang, masqué de même : ni `draws`, ni le rang d'un tas mélangé, une carte
+cachée par sa place (`spent`, `drawn` par l'état d'après, `returned` par l'état d'avant), les deux d20 et le siège qui
+choisit en clair (`7.5.1`).

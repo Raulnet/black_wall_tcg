@@ -1,0 +1,264 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\CyberpunkTCG\Service\GameSetup;
+
+use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
+use App\Plugin\CyberpunkTCG\Game\Request\LegalActions;
+use App\Plugin\CyberpunkTCG\Game\Setup\StepTaken;
+use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkSeatMask;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkStepView;
+use App\Tests\Plugin\CyberpunkTCG\Game\Engine\Setups;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * What one seat may read of a real setup — cyberpunk E8/4.3: one test per thing hidden, and the invariance (two states
+ * that differ only by what a seat does not see give it the same projection, byte for byte).
+ *
+ * The setup is `gig control` (seat 0) against `Hanako Control` (seat 1), played by the pure engine: the first player
+ * goes first, seat 0 takes its mulligan, seat 1 keeps — every imposed step and every answer of the setup is met.
+ */
+final class CyberpunkSeatMaskTest extends TestCase
+{
+    private const int SEED = 2026;
+
+    public function test_the_rival_s_hand_is_hidden_and_counted_the_own_hand_is_seen(): void
+    {
+        $state = $this->playedSetup()['state'];
+        $seen = CyberpunkSeatMask::state($state, 0);
+
+        $rival = $seen['seats'][1]['zones']['hand'];
+        self::assertSame(
+            array_map(static fn (int $rank): array => ['id' => sprintf('s1-hand-%02d', $rank), 'hidden' => true,
+                'state' => null], range(0, 5)),
+            $rival,
+        );
+        self::assertSame($state->toArray()['seats'][0]['zones']['hand'], $seen['seats'][0]['zones']['hand']);
+    }
+
+    public function test_both_decks_are_hidden_even_to_their_own_player_and_counted(): void
+    {
+        $state = $this->playedSetup()['state'];
+        foreach ([0, 1] as $viewer) {
+            foreach ([0, 1] as $seat) {
+                $deck = CyberpunkSeatMask::state($state, $viewer)['seats'][$seat]['zones']['deck'];
+                self::assertCount(count($state->seat($seat)->cards(ZoneKind::Deck)), $deck);
+                self::assertSame([true], array_values(array_unique(array_column($deck, 'hidden'))));
+                self::assertSame(sprintf('s%d-deck-00', $seat), $deck[0]['id']);
+            }
+        }
+    }
+
+    /** 5.7.4.1 and 7.7: the three Legends are face down and shuffled, unknown to both seats; spent or ready is seen. */
+    public function test_a_face_down_legend_is_hidden_to_both_seats_its_orientation_seen(): void
+    {
+        $state = $this->playedSetup()['state'];
+        $first = (int) $state->firstPlayer;
+        foreach ([0, 1] as $viewer) {
+            $legends = CyberpunkSeatMask::state($state, $viewer)['seats'][$first]['zones']['legends'];
+            self::assertSame(
+                [
+                    ['id' => sprintf('s%d-legends-00', $first), 'hidden' => true, 'state' => 'spent'],
+                    ['id' => sprintf('s%d-legends-01', $first), 'hidden' => true, 'state' => 'spent'],
+                    ['id' => sprintf('s%d-legends-02', $first), 'hidden' => true, 'state' => 'ready'],
+                ],
+                $legends,
+            );
+        }
+    }
+
+    public function test_the_seed_and_the_draw_counter_are_never_served_to_a_seat(): void
+    {
+        foreach ($this->playedSetup()['states'] as $state) {
+            foreach ([0, 1] as $viewer) {
+                $seen = CyberpunkSeatMask::state($state, $viewer);
+                self::assertArrayNotHasKey('seed', $seen);
+                self::assertArrayNotHasKey('randomDraws', $seen);
+            }
+        }
+    }
+
+    public function test_the_request_of_the_other_seat_is_not_served(): void
+    {
+        $asked = array_values(array_filter(
+            $this->playedSetup()['states'],
+            static fn (GameState $state): bool => null !== $state->request,
+        ));
+        self::assertNotEmpty($asked);
+        foreach ($asked as $state) {
+            $seat = (int) $state->request?->seat;
+            self::assertSame($state->request?->toArray(), CyberpunkSeatMask::state($state, $seat)['request']);
+            self::assertNull(CyberpunkSeatMask::state($state, 1 - $seat)['request']);
+        }
+    }
+
+    /** The dice of the fixer area (5.10.2), the turn, the first player: public, served as they are. */
+    public function test_what_is_public_is_served_whole(): void
+    {
+        $state = $this->playedSetup()['state'];
+        $whole = $state->toArray();
+        $seen = CyberpunkSeatMask::state($state, 1);
+        foreach ([0, 1] as $seat) {
+            self::assertSame($whole['seats'][$seat]['zones']['fixer'], $seen['seats'][$seat]['zones']['fixer']);
+            self::assertSame([], $seen['seats'][$seat]['zones']['trash']);
+        }
+        foreach (['turn', 'firstPlayer', 'activeSeat', 'phase'] as $key) {
+            self::assertSame($whole[$key], $seen[$key]);
+        }
+    }
+
+    /** A step names the rival's cards by their place, and serves neither the ranks of the draws nor their counter. */
+    public function test_a_step_names_what_the_seat_does_not_see_by_its_place(): void
+    {
+        $views = [];
+        foreach ($this->playedSetup()['steps'] as [$before, $view, $after]) {
+            $views[$view['step'] ?? $view['actionId']] = CyberpunkSeatMask::step($view, $before, $after, 1);
+        }
+
+        self::assertArrayNotHasKey('draws', $views['roll_for_chooser']);
+        self::assertCount(2, $views['roll_for_chooser']['revealed']['rolls']);
+        self::assertSame(
+            [['seat' => 0, 'zone' => 'deck'], ['seat' => 1, 'zone' => 'deck'], ['seat' => 0, 'zone' => 'legends'],
+                ['seat' => 1, 'zone' => 'legends']],
+            $views['shuffle_and_place']['shuffled'],
+        );
+        $first = $this->playedSetup()['state']->firstPlayer;
+        self::assertSame(
+            [sprintf('s%d-legends-00', $first), sprintf('s%d-legends-01', $first)],
+            $views['shuffle_and_place']['spent'],
+        );
+        $drawn = $views['draw_opening_hands']['drawn'];
+        self::assertSame(
+            ['s0-hand-00', 's0-hand-01', 's0-hand-02', 's0-hand-03', 's0-hand-04', 's0-hand-05'],
+            $drawn[0]['cards'],
+        );
+        self::assertStringStartsWith('s1-m', $drawn[1]['cards'][0], 'its own draw is seen by its identity');
+        self::assertSame(
+            ['s0-hand-00', 's0-hand-01', 's0-hand-02', 's0-hand-03', 's0-hand-04', 's0-hand-05'],
+            $views['use_mulligan']['returned'],
+        );
+        self::assertSame([['seat' => 0, 'zone' => 'deck']], $views['mulligan_redraw']['shuffled']);
+    }
+
+    /** No identity of the rival's cards is served to a seat, in any state or any step of the setup. */
+    public function test_no_identity_of_the_rival_s_hidden_cards_is_served(): void
+    {
+        $setup = $this->playedSetup();
+        $served = array_map(static fn (GameState $state): array => CyberpunkSeatMask::state($state, 0), $setup['states']);
+        foreach ($setup['steps'] as [$before, $view, $after]) {
+            $served[] = CyberpunkSeatMask::step($view, $before, $after, 0);
+        }
+
+        self::assertDoesNotMatchRegularExpression('/s1-[lm]\d/', (string) json_encode($served));
+        self::assertMatchesRegularExpression('/s1-[lm]\d/', (string) json_encode($setup['state']->toArray()));
+    }
+
+    /**
+     * The invariance: the identities of seat 1's cards permuted among themselves, another seed and another draw
+     * counter — what seat 0 does not see — give seat 0 the same states and the same steps, byte for byte.
+     */
+    public function test_two_states_differing_only_by_what_a_seat_does_not_see_project_the_same_for_it(): void
+    {
+        $setup = $this->playedSetup();
+        $other = static fn (GameState $state): GameState => self::permuted($state);
+        foreach ($setup['states'] as $rank => $state) {
+            self::assertNotSame(json_encode($state->toArray()), json_encode($other($state)->toArray()));
+            self::assertSame(
+                json_encode(CyberpunkSeatMask::state($state, 0)),
+                json_encode(CyberpunkSeatMask::state($other($state), 0)),
+                'state ' . $rank,
+            );
+        }
+        foreach ($setup['steps'] as $index => [$before, $view, $after, $step]) {
+            $twin = $step instanceof StepTaken
+                ? CyberpunkStepView::imposed(new StepTaken(
+                    $step->step,
+                    $step->seat,
+                    $other($after),
+                    $step->revealed,
+                    array_map(static fn (int $draw): int => $draw + 100, $step->draws),
+                ), $other($before))
+                : $view;
+            self::assertSame(
+                json_encode(CyberpunkSeatMask::step($view, $before, $after, 0)),
+                json_encode(CyberpunkSeatMask::step($twin, $other($before), $other($after), 0)),
+                'step ' . $index,
+            );
+        }
+    }
+
+    /**
+     * The setup, played: every state, every step with the state before and after it, and the state reached.
+     *
+     * @return array{state: GameState, states: list<GameState>,
+     *     steps: list<array{0: GameState, 1: array<string, mixed>, 2: GameState, 3: StepTaken|null}>}
+     */
+    private function playedSetup(): array
+    {
+        $state = Setups::origin('gig_control.txt', 'hanako_control.txt', self::SEED);
+        $referee = Referee::for($state);
+        $states = [$state];
+        $steps = [];
+        for ($guard = 0; $guard < 40; ++$guard) {
+            $step = $referee->advance($state);
+            if (null !== $step) {
+                $steps[] = [$state, CyberpunkStepView::imposed($step, $state), $step->state, $step];
+                $states[] = $state = $step->state;
+                continue;
+            }
+            $offer = LegalActions::offer($state);
+            if (null === $offer) {
+                return ['state' => $state, 'states' => $states, 'steps' => $steps];
+            }
+            $seat = $offer->request->seat;
+            $actionId = match ($offer->request->kind->value) {
+                'first_or_second' => 'go_first',
+                default => 0 === $seat ? 'use_mulligan' : 'keep_hand',
+            };
+            $answer = $referee->answer($state, $seat, $actionId);
+            \assert(null !== $answer->fact);
+            $steps[] = [$state, CyberpunkStepView::answer($answer->fact, null, $state), $answer->state, null];
+            $states[] = $state = $answer->state;
+        }
+
+        self::fail('The setup did not come to rest.');
+    }
+
+    /** Seat 1's cards trade their identities by one rank along a fixed order; another seed, another counter. */
+    private static function permuted(GameState $state): GameState
+    {
+        $ids = [];
+        foreach ($state->seat(1)->allCards() as $card) {
+            $ids[$card->id] = $card->card;
+        }
+        ksort($ids);
+        $keys = array_keys($ids);
+        $next = array_combine($keys, [...array_slice($keys, 1), $keys[0]]);
+        $seat = $state->seat(1);
+        foreach (ZoneKind::cardZones() as $zone) {
+            $seat = $seat->withCards($zone, array_map(static fn (CardInstance $card): CardInstance => new CardInstance(
+                $next[$card->id],
+                $ids[$next[$card->id]],
+                $card->owner,
+                $card->faceUp,
+                $card->readiness,
+            ), $seat->cards($zone)));
+        }
+        $twin = new GameState(
+            null === $state->seed ? 1 : $state->seed + 1,
+            [$state->seat(0), $seat],
+            $state->turn,
+            $state->firstPlayer,
+            $state->activeSeat,
+            $state->phase,
+            $state->randomDraws + 7,
+            $state->request,
+        );
+
+        return $twin;
+    }
+}

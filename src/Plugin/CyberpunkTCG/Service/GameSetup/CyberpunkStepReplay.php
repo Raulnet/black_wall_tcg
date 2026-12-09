@@ -28,6 +28,9 @@ use App\Repository\SessionDecisionRepository;
  * Rank 0 is `origin`, a rank copied by `/rollback` is `rollback` (a rank taken back moves nothing), a rank an accepted
  * line wrote is that `answer` (`CyberpunkStepView`), every other rank the imposed step that wrote it. `null` when
  * none of them leaves the state read — never a guess.
+ *
+ * **Read by a seat**, the step is masked by [`CyberpunkSeatMask::step()`](CyberpunkSeatMask.php#pas): what `/advance`
+ * returned to that seat, byte for byte (`CyberpunkSessionAdvance#masque`).
  */
 final readonly class CyberpunkStepReplay
 {
@@ -39,7 +42,7 @@ final readonly class CyberpunkStepReplay
     }
 
     /** @return array<string, mixed>|null */
-    public function of(GameSession $session, GameSnapshot $snapshot, GameState $state): ?array
+    public function of(GameSession $session, GameSnapshot $snapshot, GameState $state, ?int $forSeat): ?array
     {
         $sequence = $snapshot->getSequence();
         if (0 === $sequence) {
@@ -56,11 +59,15 @@ final readonly class CyberpunkStepReplay
         $row = $this->row($snapshot);
         if (null !== $row) {
             $fact = Fact::fromArray((array) $row->getDetail()['fact']);
-
-            return CyberpunkStepView::answer($fact, $row->getDecidedBy(), $before);
+            $view = CyberpunkStepView::answer($fact, $row->getDecidedBy(), $before);
+        } else {
+            $view = $this->imposed($session, $before, $state);
+        }
+        if (null === $view || null === $forSeat) {
+            return $view;
         }
 
-        return $this->imposed($session, $before, $state);
+        return CyberpunkSeatMask::step($view, $before, $state, $forSeat);
     }
 
     /** @return array<string, mixed>|null */
