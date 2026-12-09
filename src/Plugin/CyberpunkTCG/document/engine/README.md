@@ -316,9 +316,27 @@ Program (4.14), le texte du bas d'un Gear équipé (11.9.4) ([les genres](../../
 [ADR 0692](../../../../../docs/adr/0692-le-palier-b-joue-chaque-carte-son-effet-saute-et-compte.md)).
 Rien n'en est stocké : la réponse rejouée depuis l'état d'avant le redonne.
 
-**Ce que le tour ne joue pas encore** : attaquer et passer,
-la React Step, le vol et la fin du tour — refusées `not_played_yet` ; le retournement face cachée de la carte vendue est
-à la fin du tour ([la fiche](../../../../../docs/tasks/cyberpunk/E8-moteur/2.7-payer-vendre-et-appeler-une-legend.md#pour-les-fiches-suivantes-2-7)).
+<a id="l-attaque"></a>
+**L'attaque se joue de bout en bout** (`9`, kit B6, B7, B8) : la réponse `attack:attaquant,cible` dépense l'attaquant et
+pose `attack` à son étape `declare`, la demande `main_phase` fermée ; puis des pas imposés
+([`AttackSteps`](../../Game/Turn/AttackSteps.php)) et des réponses ([`AttackAnswers`](../../Game/Turn/AttackAnswers.php#les-reponses))
+alternent jusqu'à ce que la phase principale reprenne (`9.24`) :
+
+| Pas ou réponse | Règles | Ce qu'il fait | Ce que son pas rend |
+|---|---|---|---|
+| `attack:…` (réponse) | 9.3, 9.4 | l'attaquant dépensé, `attack` posée | `attack`, `skipped` |
+| `open_react_step` | 9.6, 9.7 | la demande `react` au défenseur, **à chaque attaque** | — |
+| `react_call_legend:…`, `end_react_step` (réponses) | 9.8, 11.14.2.2, 9.12, 9.14 | appeler une Legend, la demande restant ouverte ; clore : l'étape `fight` ou `steal` | `paid`, `called`, `skipped` ; `next` |
+| `fight` | 9.16, 11.4, 11.6, 9.24 | les Power courantes comparées ; le vaincu au trash de son propriétaire avec ses Gears, une Legend retirée du jeu (4.4.1) ; une Power 0 ne vainc pas (11.4.2.3.2) ; l'attaque finie | `revealed` : `powers`, `losers`, `defeated` ; `skipped` |
+| `open_steal_step` | 9.20, 9.20.1 | ⌊P / 10⌋ + 1 dés au plus ce que le Gig area tient, la demande `steal` à l'attaquant ; sauté quand il n'y a rien à choisir | `revealed` : `power`, `steals`, `toChoose` |
+| `steal_gig:…` (réponse) | 11.5.1.4.2 | un dé choisi, aucun ne bouge ; la demande reste ouverte tant qu'il en reste à choisir | `chosen` |
+| `steal` | 11.5.1.6, 9.24, 1.11, 1.13 | les dés choisis déplacés ensemble, valeur et propriétaire gardés ; en overtime, sept Gigs gagnent là ; l'attaque finie | `revealed.stolen`, `skipped` |
+
+Les effets qu'une attaque atteint sont sautés et nommés, lus sur la pièce et sur ses Gears (11.9.4) : `{ATTACK}`,
+« *this Unit wins / loses a fight* », `{DEFEATED}`, « *this Unit steals* » ([les genres](../../Game/Turn/SkippedGenre.php#les-genres)).
+
+**Ce que le tour ne joue pas encore** : passer et la fin du tour — `pass_turn` refusé `not_played_yet` ; le
+retournement face cachée de la carte vendue est à la fin du tour ([la fiche](../../../../../docs/tasks/cyberpunk/E8-moteur/2.7-payer-vendre-et-appeler-une-legend.md#pour-les-fiches-suivantes-2-7)).
 
 <a id="l-ordre-des-tirages"></a>
 **L'ordre des tirages fixe leurs rangs**, et une partie déclarée le suit
@@ -422,20 +440,21 @@ résumé du snapshot 0 ; elle n'avance pas la partie.
 
 `CyberpunkSessionPlay` implémente `GameSessionPlayInterface` du Core et `CyberpunkSessionLifecycle`
 `GameSessionLifecycleInterface` : la mise en place et la Start Phase se jouent par `POST /api/sessions/{id}/advance`
-et `…/action`, jusqu'à la demande `main_phase` du tour 1, où un humain vend, appelle une Legend et joue ses cartes. C'est l'arbitre de l'ADR 0065 : il pose la question à la politique du siège et transmet sa
+et `…/action`, jusqu'à la demande `main_phase` du tour 1, où un humain vend, appelle une Legend, joue ses cartes et attaque. C'est l'arbitre de l'ADR 0065 : il pose la question à la politique du siège et transmet sa
 réponse au moteur pur, sans rien décider.
 
 - **`advance()` prend UN pas par appel** ([`CyberpunkSessionAdvance`](../../Service/GameSetup/CyberpunkSessionAdvance.php#un-pas)) :
   un pas imposé (`Referee::advance()`) écrit un snapshot et **aucune** ligne `session_decisions` ; une demande ouverte
   à un siège CPU reçoit `CpuBehaviour::fromName($behaviour)->profile()->answer($offer)`, jugée par
   `Referee::answer()` — un fait, un snapshot, une ligne (`controller: cpu`, `decided_by` `go_first`, `keep_hand`,
-  `roll_smallest_gig` ou `only_legal_action`) ; une demande à un humain, une demande dont le moteur ne joue pas toutes
-  les réponses (`main_phase`), CPU compris — sa politique choisirait une action pas encore jouée —, ou la partie finie,
-  ne fait rien.
+  `roll_smallest_gig`, `end_react_step`, `steal_first_gig` ou `only_legal_action`) ; une demande à un humain, une
+  demande dont le moteur ne joue pas toutes les réponses (`main_phase`), CPU compris — sa politique choisirait une
+  action pas encore jouée —, ou la partie finie, ne fait rien.
 - **`apply()` est la réponse d'un humain** ([`CyberpunkSessionAnswer`](../../Service/GameSetup/CyberpunkSessionAnswer.php#une-reponse)) :
   acceptée, un fait, un snapshot, une ligne ; refusée, une ligne `refused` au rang d'où elle a été tentée, le message
   du moteur mot pour mot et son code (`CyberpunkRefusal`), **aucun** snapshot, puis un `422` — `not_played_yet` pour
-  une action offerte mais pas encore jouée (`attack`, `pass_turn`) ; la vente, l'appel et les cartes jouées se jouent.
+  une action offerte mais pas encore jouée (`pass_turn`) ; la vente, l'appel, les cartes jouées, l'attaque, la React
+  Step et le vol se jouent.
 - **Chaque requête repart du dernier snapshot** relu par `GameStateVersion::read()`
   ([reprendre](../../Service/GameSetup/CyberpunkSessionState.php#reprendre)). La colonne `phase` vaut `setup`
   jusqu'au tour 1 ; le snapshot qui commence le tour 1 franchit `begin_play`, le statut passe de `setup` à
@@ -532,8 +551,8 @@ par `tests/Api/GameSessionCyberpunkPlayTest.php`.
 
 ## Ce que le moteur ne fait pas encore
 
-La mise en place, la Start Phase, la vente, l'appel d'une Legend et les cartes jouées sont écrits ([le tour](#le-tour)) :
-l'attaque, le passage du tour, la fin du tour et les effets viennent par les paliers B et C, chacun par la
+La mise en place, la Start Phase, la vente, l'appel d'une Legend, les cartes jouées et l'attaque sont écrits
+([le tour](#le-tour)) : le passage du tour, la fin du tour et les effets viennent par les paliers B et C, chacun par la
 [boucle](#la-boucle). Ce qu'il ne porte
 pas est nommé là où il entrera — sur la carte (Legend connue, effet en attente, permission :
 [`CardInstance`](../../Game/State/CardInstance.php)) et sur la partie (les effets en cours et leurs durées :

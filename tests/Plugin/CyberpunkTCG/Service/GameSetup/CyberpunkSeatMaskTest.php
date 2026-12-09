@@ -214,6 +214,52 @@ final class CyberpunkSeatMaskTest extends TestCase
         }
     }
 
+    /**
+     * E8/2.9 — an attack on the Gig area (B6, B8): `attack` serves the attacker and the target, `end_react_step` the
+     * step the attack goes on to, `open_steal_step` the power and the count, `steal` the dice stolen with their value;
+     * all public, served to both seats as they are.
+     */
+    public function test_an_attack_serves_its_attacker_its_target_and_the_gigs_stolen_to_both_seats(): void
+    {
+        $main = TurnStates::main();
+        $zero = $main->seat(0);
+        $field = $zero->cards(ZoneKind::Field);
+        $field[0] = TurnStates::card('s0-m5', 'unit-3-p6', 0, true, Readiness::Ready);
+        $main = $main->withSeat($zero->withCards(ZoneKind::Field, $field));
+        $referee = Referee::for($main, null, new SlugCharacteristics());
+        $views = [];
+        $state = $main;
+        foreach ([[0, 'attack:s0-m5,s1-gig'], [1, 'end_react_step'], [0, 'steal_gig:s1-d4']] as [$seat, $action]) {
+            $answer = $referee->answer($state, $seat, $action);
+            self::assertNotNull($answer->fact, $action);
+            $views[$answer->fact->action->kind->value] = [
+                CyberpunkStepView::answer($answer->fact, null, $state, $answer->state, $answer->paid, $answer->skipped),
+                $state,
+                $answer->state,
+            ];
+            $state = $answer->state;
+            while (null !== $step = $referee->advance($state)) {
+                $views[$step->step->value] = [CyberpunkStepView::imposed($step, $state), $state, $step->state];
+                $state = $step->state;
+            }
+        }
+
+        self::assertSame(['attacker' => 's0-m5', 'target' => 's1-gig'], $views['attack'][0]['attack']);
+        self::assertSame([], $views['attack'][0]['skipped']);
+        self::assertSame('steal', $views['end_react_step'][0]['next']);
+        self::assertSame(['power' => 6, 'steals' => 1, 'toChoose' => 1], $views['open_steal_step'][0]['revealed']);
+        self::assertSame('s1-d4', $views['steal_gig'][0]['chosen']);
+        self::assertSame([['die' => 's1-d4', 'owner' => 1, 'value' => 3]], $views['steal'][0]['revealed']['stolen']);
+        self::assertSame([], $views['steal'][0]['skipped']);
+        foreach ($views as [$view, $before, $after]) {
+            foreach ([0, 1] as $viewer) {
+                $seen = CyberpunkSeatMask::step($view, $before, $after, $viewer);
+                unset($view['draws']);
+                self::assertSame($view, $seen, 'an attack hides nothing');
+            }
+        }
+    }
+
     public function test_no_identity_of_the_rival_s_hidden_cards_is_served(): void
     {
         $setup = $this->playedSetup();

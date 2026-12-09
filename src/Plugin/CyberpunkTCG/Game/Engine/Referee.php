@@ -59,7 +59,7 @@ final readonly class Referee implements FactApplier
     public function __construct(Chance $chance, private ?CharacteristicsReader $cards = null)
     {
         $this->setup = new SetupSteps($chance);
-        $this->turn = new TurnSteps();
+        $this->turn = new TurnSteps($cards);
         $this->answers = new TurnAnswers($chance, $cards);
     }
 

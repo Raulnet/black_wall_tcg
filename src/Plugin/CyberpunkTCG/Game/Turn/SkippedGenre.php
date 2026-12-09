@@ -17,7 +17,15 @@ namespace App\Plugin\CyberpunkTCG\Game\Turn;
  * - `play` (11.24.1) — the {PLAY} trigger of a card played, « When you play this card » (a Unit, a Legend played to
  *   the field, a Gear);
  * - `program` (4.14) — the effect(s) of a Program, resolved between its payment and its trash;
- * - `equip` (11.9.4) — the bottom text of a Gear equipped, which its holder inherits from then on.
+ * - `equip` (11.9.4) — the bottom text of a Gear equipped, which its holder inherits from then on;
+ * - `attack` (11.25.2) — the {ATTACK} trigger of the attacker, pending when it is spent to declare the attack (E8/2.9);
+ * - `fight` (11.4.2.2.1) — « when this Unit wins / loses a fight », of a Unit that fought and won or lost;
+ * - `defeated` (11.23.2) — the {DEFEATED} trigger of a Unit or Legend defeated in a fight;
+ * - `steal` (11.5.1.7) — « when this Unit steals », of an attacker that stole one Gig or more.
+ *
+ * The four of the attack are read on the piece AND on each Gear equipped to it at that moment: a Gear's bottom text
+ * is its holder's (11.9.4), so `{Attack}` printed on a Gear is its holder's {ATTACK}. The skipped effect names the card
+ * that prints it.
  *
  * The palier C resolves them, and a genre stops being skipped.
  */
@@ -27,6 +35,10 @@ enum SkippedGenre: string
     case Play = 'play';
     case Program = 'program';
     case Equip = 'equip';
+    case Attack = 'attack';
+    case Fight = 'fight';
+    case Defeated = 'defeated';
+    case Steal = 'steal';
 
     public function rule(): string
     {
@@ -35,6 +47,10 @@ enum SkippedGenre: string
             self::Play => '11.24.1',
             self::Program => '4.14',
             self::Equip => '11.9.4',
+            self::Attack => '11.25.2',
+            self::Fight => '11.4.2.2.1',
+            self::Defeated => '11.23.2',
+            self::Steal => '11.5.1.7',
         };
     }
 }

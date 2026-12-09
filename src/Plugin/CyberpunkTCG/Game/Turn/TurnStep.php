@@ -22,6 +22,17 @@ use App\Plugin\CyberpunkTCG\Game\State\PhaseStep;
  * - `open_main_phase` (8.8) — after the « roll in » answered (8.6.5.2, 8.6.5.3, `RollIn`) or an empty fixer area, the
  *   Main Phase begins and its request is open. B2 2.11.
  *
+ * The steps of an attack (E8/2.9, B6, B7, B8 — [`AttackSteps`](AttackSteps.php)), in the Main Phase, leaving no
+ * `phaseStep` (the attack's own step is `Attack::$step`):
+ *
+ * - `open_react_step` (9.6, 9.7) — the attack declared goes on to the React Step, the defending player asked. B6
+ *   « React Step ».
+ * - `fight` (9.16, 11.4, 11.6, 9.17, 9.24) — the powers compared, the losers defeated, the attack over. B6 « clash »,
+ *   « destroy ».
+ * - `open_steal_step` (9.20, 9.20.1) — the number of Gigs to steal read, the attacking player asked. B8 « Steal Step ».
+ * - `steal` (11.5.1.6, 9.20.2, 9.24, 1.11, 1.13) — the dice chosen moved together, the attack over, or the game won in
+ *   overtime. B8 « dieMove ».
+ *
  * The beginning of the turn itself is not one of them: turn 1 begins by `begin_first_turn` (8.2.1), the next turns
  * by the End of Turn check (8.18, fiche 2.10), both writing the turn, the active seat and the Start Phase with no step
  * taken ([`StartPhaseSteps`](StartPhaseSteps.php)).
@@ -33,6 +44,10 @@ enum TurnStep: string implements ImposedStep
     case Ready = 'ready';
     case Draw = 'draw';
     case OpenMainPhase = 'open_main_phase';
+    case OpenReactStep = 'open_react_step';
+    case Fight = 'fight';
+    case OpenStealStep = 'open_steal_step';
+    case Steal = 'steal';
 
     public function rules(): array
     {
@@ -42,6 +57,10 @@ enum TurnStep: string implements ImposedStep
             self::Ready => ['8.6.3', '7.7.4'],
             self::Draw => ['8.6.4', '8.6.4.1', '1.14'],
             self::OpenMainPhase => ['8.8'],
+            self::OpenReactStep => ['9.6', '9.7'],
+            self::Fight => ['9.16', '11.4', '11.6', '9.17', '9.24'],
+            self::OpenStealStep => ['9.20', '9.20.1'],
+            self::Steal => ['11.5.1.6', '9.20.2', '9.24', '1.11', '1.13'],
         };
     }
 

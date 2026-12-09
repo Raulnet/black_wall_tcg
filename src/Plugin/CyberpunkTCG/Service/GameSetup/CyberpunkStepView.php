@@ -61,6 +61,16 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * the Gears that followed a Legend to the field (4.12) — and `skipped`: its {PLAY}, a Program's text, a Gear's bottom
  * text ([`SkippedGenre`](../../Game/Turn/SkippedGenre.php#les-genres)). The card played is revealed (4.6, 4.10, 4.14),
  * so `played` and `skipped` are seen by both seats; `paid` is masked by place like any payment.
+ *
+ * <a id="l-attaque"></a>
+ * An attack (E8/2.9, B6, B7, B8): `attack` serves `attack` — `{attacker, target}`, the target a Unit or the Gig area
+ * `s{n}-gig` — and `skipped` (its {ATTACK}, and its Gears'); `react_call_legend` serves what `call_legend` serves;
+ * `end_react_step` serves `next`, the step the attack goes on to (`fight` or `steal`, 9.14); `steal_gig` serves
+ * `chosen`, the die chosen. The imposed steps serve their `revealed`: `open_react_step` nothing more than its name;
+ * `fight` serves `revealed.powers` (`attacker`, `defender`), `revealed.losers`, `revealed.defeated` (`{card, zone,
+ * gears}`) and `skipped` (the fight's triggers, the {DEFEATED}); `open_steal_step` `revealed.power`, `steals` and
+ * `toChoose`; `steal` `revealed.stolen` (`{die, owner, value}` each) and `skipped`. Everything there is public: the
+ * field, the trash, the removed pile and the Gig areas are seen by both seats (5.9, 5.11.2, 5.13.1).
  */
 final class CyberpunkStepView
 {
@@ -92,6 +102,7 @@ final class CyberpunkStepView
             SetupStep::SpendLegends => [...$view, 'spent' => self::spent($before, $after)],
             TurnStep::Ready => [...$view, 'readied' => self::readied($before, $after)],
             TurnStep::Draw => [...$view, 'drawn' => self::drawn($before, $after)],
+            TurnStep::Fight, TurnStep::Steal => [...$view, 'skipped' => self::skipped($step->skipped)],
             default => $view,
         };
     }
@@ -125,20 +136,44 @@ final class CyberpunkStepView
             ],
             ActionKind::RollGig => [...$view, 'rolled' => self::rolled($before, $after, $fact->seat)],
             ActionKind::SellForTurn => [...$view, 'sold' => $fact->action->designates[0]],
-            ActionKind::CallLegend => [
+            ActionKind::CallLegend, ActionKind::ReactCallLegend => [
                 ...$view,
                 'paid' => $paid,
                 'called' => self::called($after, $fact->seat, $fact->action->designates[0]),
-                'skipped' => array_map(static fn (SkippedEffect $effect): array => $effect->toArray(), $skipped),
+                'skipped' => self::skipped($skipped),
             ],
             ActionKind::PlayUnit, ActionKind::PlayGear, ActionKind::PlayProgram, ActionKind::PlayLegend => [
                 ...$view,
                 'paid' => $paid,
                 'played' => self::played($after, $fact->seat, $fact->action->designates[0]),
-                'skipped' => array_map(static fn (SkippedEffect $effect): array => $effect->toArray(), $skipped),
+                'skipped' => self::skipped($skipped),
             ],
+            ActionKind::Attack => [...$view, ...self::attack($after), 'skipped' => self::skipped($skipped)],
+            ActionKind::EndReactStep => [...$view, 'next' => $after->attack?->step->value],
+            ActionKind::StealGig => [...$view, 'chosen' => $fact->action->designates[0]],
             default => $view,
         };
+    }
+
+    /**
+     * @param list<SkippedEffect> $skipped
+     *
+     * @return list<array{card: string, printed: string, genre: string, rule: string}>
+     */
+    private static function skipped(array $skipped): array
+    {
+        return array_map(static fn (SkippedEffect $effect): array => $effect->toArray(), $skipped);
+    }
+
+    /** @return array{attack: array{attacker: string, target: string}} the attacker and its target as designated */
+    private static function attack(GameState $after): array
+    {
+        $attack = $after->attack;
+
+        return ['attack' => [
+            'attacker' => $attack->attacker ?? '',
+            'target' => $attack->target ?? Designation::gigArea(1 - (int) $after->activeSeat),
+        ]];
     }
 
     /**

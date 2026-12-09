@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Turn;
 
+use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\Phase;
@@ -19,20 +20,24 @@ use App\Plugin\CyberpunkTCG\Game\State\Phase;
  * | Phase | Its steps | Fiche |
  * |---|---|---|
  * | `start` | [`StartPhaseSteps`](StartPhaseSteps.php) | 2.6 |
- * | `main` | none yet: the steps of an attack (9.4 → 9.24) | 2.9 |
+ * | `main` | an attack in progress: [`AttackSteps`](AttackSteps.php) (9.4 → 9.24) | 2.9 |
  * | `end` | none yet: the End of Turn check (8.16 → 8.18) | 2.10 |
  *
  * **No step while a seat is asked, before the first turn, or once the game has ended** (1.13, 1.17). A family that
- * needs chance takes `Chance\Chance` in its constructor, as `Setup\SetupSteps` does; a seat's answer is not a step —
+ * needs chance takes `Chance\Chance` in its constructor, as `Setup\SetupSteps` does, and one that reads the
+ * cards the reader (`AttackSteps`); a seat's answer is not a step —
  * its consequence is [`TurnAnswers`](TurnAnswers.php).
  */
 final readonly class TurnSteps
 {
     private StartPhaseSteps $start;
 
-    public function __construct()
+    private ?AttackSteps $attack;
+
+    public function __construct(?CharacteristicsReader $cards = null)
     {
         $this->start = new StartPhaseSteps();
+        $this->attack = null === $cards ? null : new AttackSteps($cards);
     }
 
     public function next(GameState $state): ?StepTaken
@@ -43,6 +48,9 @@ final readonly class TurnSteps
 
         return match ($state->phase) {
             Phase::Start => $this->start->next($state),
+            Phase::Main => null === $state->attack ? null : ($this->attack ?? throw new \LogicException(
+                'The steps of an attack read power: this referee has no reader of the cards.',
+            ))->next($state),
             default => null,
         };
     }

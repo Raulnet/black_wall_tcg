@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\Engine;
 
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Game\Turn\SkippedEffect;
 
 /**
  * One imposed step, taken: its name — a step of the setup (`Setup\SetupStep`) or of the turn (`Turn\TurnStep`), both
@@ -17,12 +18,15 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  * (1.10). A shuffle shows nothing (7.6.1). `$draws`
  * are the ranks of the draws the step took from the game's chance, in order: what a declared game declares (fiche 2.4).
  * The fiche 4.2 writes one snapshot per step and serves this beside it; nothing here is needed to continue the game.
+ * `$skipped` are the effects the step reached and did not resolve (ADR 0692) — a fight's, a defeat's, a steal's
+ * (E8/2.9) —, in the form an answer gives them (`Answer::$skipped`); `toArray()` leaves them to the view of the step.
  */
 final readonly class StepTaken
 {
     /**
      * @param array<string, mixed> $revealed
      * @param list<int>            $draws
+     * @param list<SkippedEffect>  $skipped
      */
     public function __construct(
         public ImposedStep $step,
@@ -30,6 +34,7 @@ final readonly class StepTaken
         public GameState $state,
         public array $revealed = [],
         public array $draws = [],
+        public array $skipped = [],
     ) {
     }
 

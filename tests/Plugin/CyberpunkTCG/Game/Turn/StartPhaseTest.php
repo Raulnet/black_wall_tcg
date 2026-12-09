@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\CyberpunkTCG\Game\Turn;
 
 use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
+use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\DieShape;
@@ -67,8 +68,11 @@ final class StartPhaseTest extends TestCase
     {
         $main = TurnStates::main();
         $referee = Referee::for($main, null, new SlugCharacteristics());
-        $offered = $referee->offer($main)?->actions[0]->id;
-        self::assertNotNull($offered);
+        $offered = 'pass_turn';
+        self::assertContains($offered, array_map(
+            static fn (LegalAction $action): string => $action->id,
+            $referee->offer($main)->actions ?? [],
+        ), 'offered, and the one action of the Main Phase the engine does not play yet (E8/2.9)');
 
         $refused = $referee->answer($main, 0, $offered);
 

@@ -21,10 +21,13 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * - `$call` — whether it prints a {CALL} keyword effect (11.22.1), the one a « Call a Legend » activates (11.14.1.4):
  *   at palier B it is skipped and counted (`Turn\SkippedEffect`, E8/2.7);
  * - `$play` — whether it prints a {PLAY} trigger (11.24.1, « When you play this card »), the one playing it would
- *   resolve: at palier B it is skipped and counted (E8/2.8).
+ *   resolve: at palier B it is skipped and counted (E8/2.8);
+ * - `$triggers` — the triggers of an attack it prints ({@see Trigger}, E8/2.9), each skipped and counted at the step
+ *   of the attack that reaches it; {@see prints()} asks one.
  */
 final readonly class Characteristics
 {
+    /** @param list<Trigger> $triggers */
     public function __construct(
         public CardType $type,
         public ?int $cost,
@@ -33,6 +36,7 @@ final readonly class Characteristics
         public bool $effectText = false,
         public bool $call = false,
         public bool $play = false,
+        public array $triggers = [],
     ) {
         if (null !== $cost && $cost < 0) {
             throw new \InvalidArgumentException(sprintf('A cost value is not negative, not %d.', $cost));
@@ -40,6 +44,11 @@ final readonly class Characteristics
         if (null !== $power && $power < 0) {
             throw new \InvalidArgumentException(sprintf('A printed power is not negative, not %d.', $power));
         }
+    }
+
+    public function prints(Trigger $trigger): bool
+    {
+        return in_array($trigger, $this->triggers, true);
     }
 
     /** 4.2.1: « Legends on the field are both Units and Legends » — a Unit anywhere, a Legend on the field only. */

@@ -7,6 +7,7 @@ namespace App\Tests\Plugin\CyberpunkTCG\Game\Card;
 use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Card\Characteristics;
 use App\Plugin\CyberpunkTCG\Game\Card\TrackedPrintedCorpus;
+use App\Plugin\CyberpunkTCG\Game\Card\Trigger;
 use App\Plugin\CyberpunkTCG\Game\Deck\GameDeckReader;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -94,6 +95,35 @@ final class CorpusCharacteristicsTest extends TestCase
         self::assertSame(['Legend' => 1, 'Unit' => 26], $counts);
         self::assertTrue($corpus->characteristics('adam-smasher-ender-of-legends')->play);
         self::assertFalse($corpus->characteristics('all-is-lost')->play, 'a Program resolves its text, not a {PLAY}');
+    }
+
+    /**
+     * E8/2.9: the triggers an attack reaches — {ATTACK} 13, {DEFEATED} 7, « this Unit wins a fight » 2, « loses a
+     * fight » 1, « this Unit steals » 4 —, read on what the card says of itself only.
+     */
+    public function test_the_triggers_of_an_attack_are_read_from_the_text_the_card_prints(): void
+    {
+        $corpus = Corpus::tracked();
+        $decoded = json_decode((string) file_get_contents(Corpus::CORPUS), true, 512, \JSON_THROW_ON_ERROR);
+        self::assertIsArray($decoded);
+        $counts = array_fill_keys(array_map(static fn (Trigger $one): string => $one->value, Trigger::cases()), 0);
+        foreach ((array) $decoded['cards'] as $entry) {
+            foreach ($corpus->characteristics((string) ((array) $entry)['slug'])->triggers as $trigger) {
+                ++$counts[$trigger->value];
+            }
+        }
+
+        self::assertSame(
+            ['attack' => 13, 'defeated' => 7, 'fight_won' => 2, 'fight_lost' => 1, 'steals' => 4],
+            $counts,
+        );
+        self::assertTrue($corpus->characteristics('kiroshi-optics')->prints(Trigger::Attack), 'a Gear\'s {ATTACK}');
+        self::assertSame(
+            [Trigger::FightWon],
+            $corpus->characteristics('johnny-silverhand-never-stop-fighting')->triggers,
+            '« wins all fights » is static, not a trigger',
+        );
+        self::assertSame([], $corpus->characteristics('6th-street-recruits')->triggers, '« a friendly Unit steals »');
     }
 
     public function test_a_legend_of_null_cost_has_a_null_cost_and_no_power(): void

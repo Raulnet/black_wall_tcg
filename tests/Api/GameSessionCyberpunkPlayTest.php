@@ -13,6 +13,7 @@ use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Entity\SessionDecision;
 use App\Core\Session\Service\GameSessionRollback;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
+use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Card\TrackedPrintedCorpus;
 use App\Plugin\CyberpunkTCG\Game\Deck\GameDeck;
 use App\Plugin\CyberpunkTCG\Game\Deck\GameDeckReader;
@@ -21,9 +22,17 @@ use App\Plugin\CyberpunkTCG\Game\Fact\FactLog;
 use App\Plugin\CyberpunkTCG\Game\Measure\SetupMeasure;
 use App\Plugin\CyberpunkTCG\Game\Measure\SetupPlan;
 use App\Plugin\CyberpunkTCG\Game\Policy\CpuBehaviour;
+use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
+use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\Setup\GameOrigin;
+use App\Plugin\CyberpunkTCG\Game\State\Attack;
+use App\Plugin\CyberpunkTCG\Game\State\AttackStep;
+use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Game\State\GameStateInvariants;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
+use App\Plugin\CyberpunkTCG\Game\State\Phase;
+use App\Plugin\CyberpunkTCG\Game\State\Readiness;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 use App\Plugin\CyberpunkTCG\Schema\GameStateSchema;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkFacts;
@@ -496,6 +505,146 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
         $from = (int) array_search($first, array_column($steps, 'sequence'), true);
         self::assertSame($replayed(array_slice($steps, $from)), $replayed($again));
         self::assertSame(json_encode($reached), json_encode($this->latestState($id)->toArray()));
+    }
+
+    /**
+     * E8/2.9 — the human attacks the CPU's Gig area by `/action`; `/advance` opens the React Step, the CPU closes it
+     * (`end_react_step`, `baseline`), opens the Steal Step and stops on the human's `steal`; the human chooses its Gig,
+     * `/advance` moves it and the Main Phase is open again. A position written by hand (ADR 0665 asks a declared game,
+     * which cannot reach turn 2 before fiche 2.10): a Unit of the human's hand put on its field without Lag, a Gig
+     * rolled in the CPU's Gig area.
+     */
+    public function test_a_human_attacks_the_gig_area_and_the_cpu_answers_the_react_step(): void
+    {
+        $id = $this->humanAtTheMainPhase();
+        $state = $this->latestState($id);
+        $zero = $state->seat(0);
+        $hand = $zero->cards(ZoneKind::Hand);
+        $unit = self::unitIn($hand, 9);
+        $one = $state->seat(1);
+        $die = $one->dice(ZoneKind::Fixer)[0]->withValue(1);
+        $this->write($id, $state->withSeat($zero
+            ->withCards(ZoneKind::Hand, self::without($hand, $unit))
+            ->withCards(ZoneKind::Field, [...$zero->cards(ZoneKind::Field), $unit->withFaceUp(true)
+                ->withReadiness(Readiness::Ready)]))
+            ->withSeat($one->withDice(ZoneKind::Fixer, array_slice($one->dice(ZoneKind::Fixer), 1))
+                ->withDice(ZoneKind::Gig, [$die])));
+
+        $attack = $this->act($id, sprintf('attack:%s,s1-gig', $unit->id))['data']['step'];
+        self::assertSame(['attacker' => $unit->id, 'target' => 's1-gig'], $attack['attack']);
+        $steps = $this->advanceUntilRest($id);
+        self::assertSame(
+            ['imposed:open_react_step', 'end_react_step', 'imposed:open_steal_step'],
+            array_column($steps, 'actionId'),
+        );
+        self::assertSame('steal', $steps[1]['detail']['next']);
+        $chosen = sprintf('s1-%s', $die->shape->value);
+        $this->act($id, 'steal_gig:' . $chosen);
+        $steal = $this->advanceUntilRest($id);
+        self::assertSame(['imposed:steal'], array_column($steal, 'actionId'));
+        self::assertSame([['die' => $chosen, 'owner' => 1, 'value' => 1]], $steal[0]['detail']['revealed']['stolen']);
+        $after = $this->latestState($id);
+        self::assertSame(['seat' => 0, 'kind' => 'main_phase'], $after->request?->toArray());
+        self::assertCount(2, $after->seat(0)->dice(ZoneKind::Gig), 'its own Gig and the one stolen');
+        self::assertSame([['human', 'main_phase', 'accepted', null], ['cpu', 'react', 'accepted', 'end_react_step'],
+            ['human', 'steal', 'accepted', null]], array_slice($this->lines($id), -3));
+    }
+
+    /**
+     * E8/2.9 — the human defends: the React Step is asked to it (a position written by hand, turn 2, the CPU's Unit
+     * attacking the human's), it calls a Legend by `/action` (9.8, once per turn), closes the React Step, and
+     * `/advance` takes the Fight; the CPU's Main Phase is open again, and `/advance` does not ask it (fiche 2.10).
+     */
+    public function test_a_human_defends_calls_a_legend_in_the_react_step_and_the_fight_is_taken(): void
+    {
+        $id = $this->humanAtTheMainPhase();
+        $state = $this->latestState($id);
+        $zero = $state->seat(0);
+        $one = $state->seat(1);
+        $defender = self::unitIn($zero->cards(ZoneKind::Hand), 99);
+        $attacker = self::unitIn($one->cards(ZoneKind::Hand), 99);
+        $this->write($id, $state->withTurn(2, 1, Phase::Main)
+            ->withSeat($zero->withTurnActions(null, null)
+                ->withCards(ZoneKind::Hand, self::without($zero->cards(ZoneKind::Hand), $defender))
+                ->withCards(ZoneKind::Field, [$defender->withFaceUp(true)->withReadiness(Readiness::Spent)]))
+            ->withSeat($one->withCards(ZoneKind::Hand, self::without($one->cards(ZoneKind::Hand), $attacker))
+                ->withCards(ZoneKind::Field, [$attacker->withFaceUp(true)->withReadiness(Readiness::Spent)]))
+            ->withAttack(new Attack($attacker->id, $defender->id, AttackStep::React))
+            ->withRequest(new PendingRequest(0, RequestKind::React)));
+
+        $projection = $this->advanceUntilRest($id, last: true);
+        self::assertSame(['seat' => 0, 'kind' => 'react'], array_slice($projection['awaiting'], 0, 2, true));
+        $call = self::firstOf($projection['legalActions'], 'react_call_legend:');
+        $called = $this->act($id, (string) $call)['data']['step'];
+        self::assertSame(substr((string) $call, strlen('react_call_legend:')), $called['called']['card']);
+        $this->act($id, 'end_react_step');
+        $fight = $this->advanceUntilRest($id);
+        self::assertSame(['imposed:fight'], array_column($fight, 'actionId'));
+        self::assertArrayHasKey('powers', $fight[0]['detail']['revealed']);
+        self::assertSame(['seat' => 1, 'kind' => 'main_phase'], $this->latestState($id)->request?->toArray());
+        self::assertSame([['human', 'react', 'accepted', null], ['human', 'react', 'accepted', null]], array_slice(
+            $this->lines($id),
+            -2,
+        ));
+    }
+
+    /**
+     * The first Unit of a hand whose printed power is 1 to `$most`.
+     *
+     * @param list<CardInstance> $hand
+     */
+    private static function unitIn(array $hand, int $most): CardInstance
+    {
+        $corpus = TrackedPrintedCorpus::fromFile(self::CORPUS);
+        foreach ($hand as $card) {
+            $read = $corpus->characteristics($card->card);
+            if (CardType::Unit === $read->type && ($read->power ?? 0) > 0 && $read->power <= $most) {
+                return $card;
+            }
+        }
+
+        self::fail(sprintf('No Unit of power 1 to %d in hand.', $most));
+    }
+
+    /**
+     * @param list<CardInstance> $cards
+     *
+     * @return list<CardInstance>
+     */
+    private static function without(array $cards, CardInstance $gone): array
+    {
+        return array_values(array_filter($cards, static fn (CardInstance $card): bool => $card->id !== $gone->id));
+    }
+
+    /** The human goes first, keeps, rolls a Gig in: its `main_phase` is open, turn 1. */
+    private function humanAtTheMainPhase(): int
+    {
+        $id = $this->start('human', $this->seedWhereSeatChooses(0));
+        $this->advanceUntilRest($id);
+        $this->act($id, 'go_first');
+        $this->advanceUntilRest($id);
+        $this->act($id, 'keep_hand');
+        $projection = $this->advanceUntilRest($id, last: true);
+        $this->act($id, $projection['legalActions'][0]['id']);
+        $projection = $this->advanceUntilRest($id, last: true);
+        self::assertSame(['seat' => 0, 'kind' => 'main_phase'], array_slice($projection['awaiting'], 0, 2, true));
+
+        return $id;
+    }
+
+    /** A position written by hand as the next snapshot, after checking it holds every invariant. */
+    private function write(int $id, GameState $state): void
+    {
+        self::assertSame([], GameStateInvariants::violations($state));
+        $snapshot = (new GameSnapshot())
+            ->setSequence($this->latestSequence($id) + 1)
+            ->setState($state->toArray())
+            ->setSchemaVersion(GameStateVersion::CURRENT)
+            ->setTurnNumber($state->turn)
+            ->setPhase((string) $state->phase?->value);
+        $this->session($id)->addSnapshot($snapshot);
+        $this->entityManager()->persist($snapshot);
+        $this->entityManager()->flush();
     }
 
     /**
