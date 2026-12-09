@@ -385,7 +385,7 @@ make game-measure
 make test
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (11 517 = 4997+509+936+5075)
+make test-suites-check         # chaque test dans exactement une suite (11 525 = 4997+509+936+5083)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — voir docs/tasks/task-17-conteneur-js-playwright.md
