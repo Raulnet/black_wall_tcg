@@ -98,6 +98,8 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
   déclarée](document/engine/README.md#la-partie-declaree).
 - **Un siège CPU répond par un comportement nommé** : `baseline`, le défaut, commence et garde sa main, en lisant
   l'offre et jamais l'état (ADR 0663, ADR 0065) — [ce qui répond](document/engine/README.md#politiques).
+- **Une partie se crée par `POST /api/sessions`** (`Service/GameSetup/CyberpunkSessionSetup`), son snapshot 0 étant
+  l'état d'origine (ADR 0669) — [créer une partie](document/engine/README.md#creer-une-partie).
 - **`Cards/symbol-manifest.json` dessine les mots-clefs du texte** : `Service/CyberpunkKeywordMarkup` y cherche chaque
   terme entre accolades et pose son SVG tel quel, un terme inconnu restant une étiquette `.rb-keyword` ; il est la
   seule frontière d'échappement du texte de la fiche.

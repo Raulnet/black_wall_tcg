@@ -9,7 +9,7 @@ mesures, celui-ci ne garde que l'état courant.
 `Game/` est le moteur **pur** : des objets immuables, testables sans base, qui n'importent ni Doctrine, ni Symfony, ni
 le Core, ni un autre plugin ([ADR 0662](../../../../../docs/adr/0662-le-moteur-cyberpunk-est-pur-et-sa-partie-est-en-base-des-le-palier-a.md),
 [ADR 0064](../../../../../docs/adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md)). Le branchement sur les
-sessions du Core vivra sous `Service/GameSetup/` et importera `Game/`, jamais l'inverse. Le garde est un test,
+sessions du Core vit sous `Service/GameSetup/` et importe `Game/`, jamais l'inverse. Le garde est un test,
 `tests/Plugin/CyberpunkTCG/Game/GameLayerGuardTest.php`, qui lit les jetons de chaque fichier de `Game/`.
 
 Une partie : deux joueurs, une manche, sans side deck ([ADR 0664](../../../../../docs/adr/0664-le-moteur-cyberpunk-joue-une-manche-a-deux-joueurs-sans-side-deck.md)).
@@ -265,6 +265,25 @@ réponse, l'état inchangé, sa règle et sa raison dans `DeclaredPlay::$refused
 réponse d'un siège est le nombre de ses faits dans le `FactLog` ([`DeclaredAnswers`](../../Game/Declared/DeclaredAnswers.php#le-rang)).
 Les réponses déclarées se branchent **à côté** du `Referee` : `Game/Policy/` n'en sait rien, et un appelant écrit
 `DeclaredAnswers::DECIDED_BY` (`declared`) là où il écrirait le nom d'une politique.
+
+<a id="creer-une-partie"></a>
+## Créer une partie — `Service/GameSetup/`
+
+`CyberpunkSessionSetup` implémente `GameSessionSetupInterface` du Core : `POST /api/sessions` sur deux decks Cyberpunk
+ouvre une `GameSession` (mode `duel`, statut `setup`), ses deux sièges et le snapshot 0, sa version
+`GameStateVersion::CURRENT` écrite dans `schema_version` et sa colonne `phase` à `setup`. Il sert `CpuBehaviour` comme
+liste des comportements, `baseline` en défaut, et n'importe `Game/` que dans ce sens (ADR 0662).
+
+- **Le snapshot 0 est `GameOrigin::of()`** ([ADR 0669](../../../../../docs/adr/0669-le-snapshot-0-d-une-partie-cyberpunk-a-ses-pieces-deja-posees.md)) :
+  rien n'y est tiré ni mélangé, la graine du Core seule y est recopiée. Il est confronté au schéma 1.0 et aux
+  invariants avant d'être écrit ; une violation est un défaut du moteur et lève, jamais un refus. `meta.setup.next`
+  dit `7.5.1`, le premier pas que `advance` écrira.
+- **Un deck en base se lit par le moteur lui-même** : `CyberpunkDeckText` le réécrit en liste (ses lignes dans l'ordre
+  de leurs identifiants, le main deck sous un seul titre) et `GameDeckReader` la lit, tenue à 7.3 — une seule lecture
+  d'un deck pour le moteur ([la raison](../../Service/GameSetup/CyberpunkDeckText.php#le-pont)).
+- **Deux refus, en `422`** ([les refus](../../Service/GameSetup/CyberpunkSessionSetup.php#les-refus)) : un deck refusé,
+  chaque faute avec sa règle, son code et ses lignes de la liste réécrite ; un comportement hors de `CpuBehaviour`.
+  Qui tient quel siège n'est pas refusé : le Core permet un humain au plus, à l'une ou l'autre place.
 
 ## Ce que le moteur ne fait pas encore
 
