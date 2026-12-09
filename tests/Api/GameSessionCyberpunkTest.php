@@ -157,19 +157,22 @@ final class GameSessionCyberpunkTest extends WebTestCase
     }
 
     /**
-     * What the Core's pages serve today for a Cyberpunk game: the creation screen and the list answer, the game page
-     * answers with the COMMON board (`session/play.html.twig`, Riftbound's), and the state route serves the raw
-     * snapshot beside the projection of `GameSessionPlayInterface` (4.2), masked for the seat the player holds (4.3).
+     * What the Core's pages serve today for a Cyberpunk game: the creation screen answers `404` since E8/4.1.1
+     * (ADR 0686, `GameSessionScreenlessInterface`) while `POST /api/sessions` above still creates the game, the list
+     * answers, the game page answers with the COMMON board (`session/play.html.twig`, Riftbound's) — left as it is
+     * until E9 —, and the state route serves the raw snapshot beside the projection of `GameSessionPlayInterface`
+     * (4.2), masked for the seat the player holds (4.3).
      */
     public function test_the_core_pages_answer_for_a_game_without_a_screen(): void
     {
         $body = $this->post([['deck' => $this->copy('gig control')], [
             'deck' => $this->copy('Hanako Control'), 'controller' => 'cpu',
         ]], 7);
+        self::assertResponseStatusCodeSame(201);
         $id = $body['data']['sessionId'];
 
         $this->client->request('GET', sprintf('/games/%d/sessions/new', (int) $this->game->getId()));
-        self::assertResponseIsSuccessful();
+        self::assertResponseStatusCodeSame(404);
         $this->client->request('GET', '/sessions?game=' . (int) $this->game->getId());
         self::assertResponseIsSuccessful();
         $list = (string) $this->client->getResponse()->getContent();

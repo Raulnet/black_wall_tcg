@@ -9,6 +9,7 @@ use App\Core\Game\Entity\Game;
 use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Query\SessionListFilter;
 use App\Core\Session\SeatBehaviour;
+use App\Core\Session\Service\GameSessionScreenService;
 use App\Core\Session\Service\GameSessionService;
 use App\Core\Session\Service\PlayableDecks;
 use App\Repository\DeckRepository;
@@ -58,6 +59,7 @@ final class SessionController extends AbstractController
         private readonly GameSessionService $sessions,
         private readonly PlayableDecks $playable,
         private readonly Environment $twig,
+        private readonly GameSessionScreenService $screens,
     ) {
     }
 
@@ -112,6 +114,8 @@ final class SessionController extends AbstractController
             // Null sur une liste inter-jeux — un état que cette page a légitimement, et celui que
             // le sélecteur rend en « All games ».
             'game' => $game,
+            // « New game » s'offre sauf pour un jeu dont les parties n'ont pas encore d'écran (ADR 0686).
+            'canCreate' => $game === null || $this->screens->hasScreen($game),
             'behaviourLabels' => $this->behaviourLabelsOf($page->items),
         ]);
     }
@@ -161,6 +165,10 @@ final class SessionController extends AbstractController
      * la seule à réellement écrire — celui-ci évite seulement de faire remplir un formulaire qui
      * sera refusé à l'envoi.
      *
+     * **Un jeu dont les parties n'ont pas encore d'écran** (`GameSessionScreenlessInterface`, ADR 0686) répond aussi
+     * `404`, avec un message qui le dit : il sait démarrer une partie, par sa commande ou par `POST /api/sessions`,
+     * mais aucune page ne la montrerait.
+     *
      * L'`IsGranted` qui le refuse est désormais celui de la CLASSE (voir
      * « [tout derrière le compte](#tout-derriere-le-compte) ») : cette route était la première à le
      * porter, elle est maintenant la troisième à en dépendre, et le dupliquer ici laisserait croire
@@ -172,6 +180,12 @@ final class SessionController extends AbstractController
         if (!$this->sessions->supports($game)) {
             throw new NotFoundHttpException(sprintf(
                 '%s has a rulebook but no game engine yet — no session can be started.',
+                (string) $game->getName(),
+            ));
+        }
+        if (!$this->screens->hasScreen($game)) {
+            throw new NotFoundHttpException(sprintf(
+                '%s games have no game screen yet — start one with its game:init command or POST /api/sessions.',
                 (string) $game->getName(),
             ));
         }

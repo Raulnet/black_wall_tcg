@@ -24,7 +24,7 @@ Le HTML rendu utilise Bootstrap 5.3 comme unique librairie de design — voir
 | `GET /rules/{index}` | RuleController   | Fiche d'une règle (`103.3.b`)  |
 | `GET /deck`        | DeckController     | Shell du deck builder          |
 | `GET /sessions`    | SessionController  | Liste des parties (**écrite**, **auth**) |
-| `GET /games/{id}/sessions/new` | SessionController | Créer une partie (**auth**) |
+| `GET /games/{id}/sessions/new` | SessionController | Créer une partie (**auth**) ; `404` pour un jeu sans moteur ou sans écran de partie (`GameSessionScreenlessInterface`, [ADR 0686](../docs/adr/0686-new-game-est-masque-pour-cyberpunk-jusqu-a-son-plateau.md)) |
 | `GET /sessions/{id}` | SessionController | Shell de la partie (**écrit**, **auth**) |
 | `GET /replay/{id}` | ReplayController   | Shell d'analyse de partie      |
 

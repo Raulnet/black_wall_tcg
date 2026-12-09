@@ -34,12 +34,15 @@
                 le `{% else %}` ne pouvait plus être atteint. Un lien de connexion sur un écran
                 qu'un anonyme ne voit jamais se lit comme une porte qui existe encore.
             #}
-            <div class="rb-pagehead__actions">
-                <a class="btn btn-primary btn-sm"
-                   href="{{ game ? path('app_session_new', { id: game.id }) : path('app_game_index') }}">
-                    New game
-                </a>
-            </div>
+            {# Absent pour un jeu dont les parties n'ont pas encore d'écran (`canCreate`, ADR 0686). #}
+            {% if canCreate %}
+                <div class="rb-pagehead__actions">
+                    <a class="btn btn-primary btn-sm"
+                       href="{{ game ? path('app_session_new', { id: game.id }) : path('app_game_index') }}">
+                        New game
+                    </a>
+                </div>
+            {% endif %}
         </div>
 
         {#
