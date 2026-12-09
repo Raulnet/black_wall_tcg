@@ -176,10 +176,10 @@ cartes, ou réduit au dessus d'un deck, se résout contre la liste mélangée en
 Ce qu'un snapshot porte est `GameState::toArray()` tel quel, décrit clef par clef avec sa règle dans
 [`state.md`](state.md). Sa version, `GameStateVersion::CURRENT`, s'écrit **à côté** du payload
 (`game_snapshots.schema_version`), et la relecture `GameStateVersion::read()` lève `UnreadableState` sur une version ou
-une valeur inconnue ; elle est pure, sous `Game/State/`. **La version courante est la 1.3**, qui porte le tour, ses
-demandes et le pas pris dans la Start Phase (`phaseStep`) ; un payload 1.0 se relit exactement, chaque clef de la 1.1
-et de la 1.3 à sa valeur « rien encore », un payload 1.1 ou 1.2 avec `phaseStep: null`
-([la relecture](state.md#version)). La forme est tenue par
+une valeur inconnue ; elle est pure, sous `Game/State/`. **La version courante est la 1.4**, qui porte le tour, ses
+demandes et le pas pris dans la Start Phase ou le contrôle de fin de tour (`phaseStep`) ; un payload 1.0 se relit
+exactement, chaque clef de la 1.1 et de la 1.3 à sa valeur « rien encore », un payload 1.1 ou 1.2 avec
+`phaseStep: null`, un payload 1.3 tel quel ([la relecture](state.md#version)). La forme est tenue par
 `Resources/Schema/GameState.schema.json`, appliqué **hors de `Game/`** par `Schema/GameStateSchema` à travers le contrat
 `JsonSchemaValidatorInterface` du Core ([la raison](../../Schema/GameStateSchema.php#couche)). Les versions du contrat
 sont dans [`.agent/database.md`](../../.agent/database.md#versions).
@@ -233,9 +233,10 @@ pas **lève**), l'applique et règle de nouveau. Jouer et rejouer traversent le 
 l'état au repos après le dernier fait, à l'octet ; sur aucun fait, il rend l'origine, qui n'est pas au repos.
 Le hasard est composé une fois, `Referee::for($origin, $declared, $cards)` par `ChanceSource::for()` ; le lecteur
 des caractéristiques sert l'offre des demandes qui lisent les cartes (`Referee::offer()`).
-**Une réponse que le moteur ne joue pas encore** — une action de la phase principale, avant les fiches 2.7 à 2.10 — est
-refusée avec la règle de sa demande et l'état inchangé : `Referee::plays()` le dit
-([ce qui se joue](../../Game/Turn/TurnAnswers.php#ce-qui-se-joue)).
+**Toute réponse légale se joue** ([ce qui se joue](../../Game/Turn/TurnAnswers.php#ce-qui-se-joue)) : une demande
+ouverte est une demande qu'un siège CPU reçoit. **La partie finie** (`GameState::$result`, 1.13, 1.17), `advance()` ne
+prend plus aucun pas et rien n'est demandé ; **la concession** (1.16) n'est pas une réponse mais un acte à tout moment,
+[`Engine\Concession`](../../Game/Engine/Concession.php#conceder).
 
 <a id="la-mise-en-place"></a>
 ## La mise en place — `Game/Setup/`
@@ -335,8 +336,24 @@ alternent jusqu'à ce que la phase principale reprenne (`9.24`) :
 Les effets qu'une attaque atteint sont sautés et nommés, lus sur la pièce et sur ses Gears (11.9.4) : `{ATTACK}`,
 « *this Unit wins / loses a fight* », `{DEFEATED}`, « *this Unit steals* » ([les genres](../../Game/Turn/SkippedGenre.php#les-genres)).
 
-**Ce que le tour ne joue pas encore** : passer et la fin du tour — `pass_turn` refusé `not_played_yet` ; le
-retournement face cachée de la carte vendue est à la fin du tour ([la fiche](../../../../../docs/tasks/cyberpunk/E8-moteur/2.7-payer-vendre-et-appeler-une-legend.md#pour-les-fiches-suivantes-2-7)).
+<a id="la-fin-du-tour"></a>
+**Passer et la fin du tour** (8.9, 8.16 → 8.18, kit B10) : la réponse `pass_turn` ferme la phase principale et ouvre la
+phase `end`, puis des pas imposés ([`EndOfTurnSteps`](../../Game/Turn/EndOfTurnSteps.php#la-fin-du-tour)), chacun
+retenu par `phaseStep` :
+
+| Pas imposé | Règles | Ce qu'il fait | Ce que son pas rend |
+|---|---|---|---|
+| `end_of_turn_effects` | 8.16, 8.16.1, 8.16.2 | rien au palier B : nommé, sans effet | — |
+| `lose_lag` | 11.3.2 | toutes les Units des **deux** fields perdent le Lag | `unlagged` |
+| `reset_turn_actions` | 8.11.1, 11.12.1.1, 11.14.2 | la carte vendue ce tour retournée face cachée ([ADR 0667](../../../../../docs/adr/0667-une-carte-vendue-reste-face-visible-jusqu-a-la-fin-du-tour-de-son-joueur.md)), puis `soldThisTurn` et `calledThisTurn` des **deux** sièges à `null` | `flipped` |
+| `begin_overtime` | 8.17, 1.11.1, 1.11.2 | seulement quand deux tours de suite ont commencé Fixers vides et que l'overtime n'a pas commencé ; sept Gigs déjà là gagnent | `revealed.gigs` |
+| `begin_turn` | 8.18 | le tour suivant, au Rival, dans sa Start Phase sans pas pris | — |
+
+<a id="la-fin-de-partie"></a>
+**La fin de partie est instantanée** (1.13, 1.17, kit B14) : sept Gigs au début du tour (`check_seven_gigs`), un deck
+vide (`draw`), sept Gigs en overtime (`steal`, `begin_overtime`) ou la concession (1.16) écrivent `result` — le
+vainqueur, `null` pour une égalité (1.13.1, 1.17.1), et la cause —, ferment la demande ouverte, et plus aucun pas ne se
+prend ; le pas qui finit la partie sert `ended`.
 
 <a id="l-ordre-des-tirages"></a>
 **L'ordre des tirages fixe leurs rangs**, et une partie déclarée le suit
@@ -440,26 +457,26 @@ résumé du snapshot 0 ; elle n'avance pas la partie.
 
 `CyberpunkSessionPlay` implémente `GameSessionPlayInterface` du Core et `CyberpunkSessionLifecycle`
 `GameSessionLifecycleInterface` : la mise en place et la Start Phase se jouent par `POST /api/sessions/{id}/advance`
-et `…/action`, jusqu'à la demande `main_phase` du tour 1, où un humain vend, appelle une Legend, joue ses cartes et attaque. C'est l'arbitre de l'ADR 0065 : il pose la question à la politique du siège et transmet sa
+et `…/action`, puis le tour entier — vendre, appeler une Legend, jouer ses cartes, attaquer, passer — jusqu'à la fin de
+la partie. C'est l'arbitre de l'ADR 0065 : il pose la question à la politique du siège et transmet sa
 réponse au moteur pur, sans rien décider.
 
 - **`advance()` prend UN pas par appel** ([`CyberpunkSessionAdvance`](../../Service/GameSetup/CyberpunkSessionAdvance.php#un-pas)) :
   un pas imposé (`Referee::advance()`) écrit un snapshot et **aucune** ligne `session_decisions` ; une demande ouverte
   à un siège CPU reçoit `CpuBehaviour::fromName($behaviour)->profile()->answer($offer)`, jugée par
   `Referee::answer()` — un fait, un snapshot, une ligne (`controller: cpu`, `decided_by` `go_first`, `keep_hand`,
-  `roll_smallest_gig`, `end_react_step`, `steal_first_gig` ou `only_legal_action`) ; une demande à un humain, une
-  demande dont le moteur ne joue pas toutes les réponses (`main_phase`), CPU compris — sa politique choisirait une
-  action pas encore jouée —, ou la partie finie, ne fait rien.
+  `roll_smallest_gig`, `sell_play_attack_pass`, `end_react_step`, `steal_first_gig` ou `only_legal_action`) — un siège
+  CPU joue ainsi son tour, une réponse par appel, `pass_turn` en dernier ; une demande à un humain, ou la partie
+  finie, ne fait rien.
 - **`apply()` est la réponse d'un humain** ([`CyberpunkSessionAnswer`](../../Service/GameSetup/CyberpunkSessionAnswer.php#une-reponse)) :
   acceptée, un fait, un snapshot, une ligne ; refusée, une ligne `refused` au rang d'où elle a été tentée, le message
-  du moteur mot pour mot et son code (`CyberpunkRefusal`), **aucun** snapshot, puis un `422` — `not_played_yet` pour
-  une action offerte mais pas encore jouée (`pass_turn`) ; la vente, l'appel, les cartes jouées, l'attaque, la React
-  Step et le vol se jouent.
+  du moteur mot pour mot et son code (`CyberpunkRefusal`), **aucun** snapshot, puis un `422` ; toute action offerte
+  se joue.
 - **Chaque requête repart du dernier snapshot** relu par `GameStateVersion::read()`
   ([reprendre](../../Service/GameSetup/CyberpunkSessionState.php#reprendre)). La colonne `phase` vaut `setup`
   jusqu'au tour 1 ; le snapshot qui commence le tour 1 franchit `begin_play`, le statut passe de `setup` à
-  `in_progress` ; ensuite elle vaut la phase de l'état. `conclude` reste bloqué : aucune phase principale n'est
-  jouée.
+  `in_progress` ; ensuite elle vaut la phase de l'état. Le snapshot dont l'état porte `result` franchit `conclude` :
+  le statut `finished`, `winner_index` le siège vainqueur, `null` pour une égalité.
 - **Ce que l'état ne garde pas se redérive, il ne se stocke pas** ([`CyberpunkStepReplay`](../../Service/GameSetup/CyberpunkStepReplay.php#rederive)) :
   le `detail` d'un pas rendu par `/advance` (les deux d20, le siège qui choisit, les rangs des tirages, les tas
   mélangés dans l'ordre, les Legends dépensées, les cartes piochées, la main rendue d'un mulligan —
@@ -551,9 +568,9 @@ par `tests/Api/GameSessionCyberpunkPlayTest.php`.
 
 ## Ce que le moteur ne fait pas encore
 
-La mise en place, la Start Phase, la vente, l'appel d'une Legend, les cartes jouées et l'attaque sont écrits
-([le tour](#le-tour)) : le passage du tour, la fin du tour et les effets viennent par les paliers B et C, chacun par la
-[boucle](#la-boucle). Ce qu'il ne porte
+Une partie entière se joue sans effet de carte ([le tour](#le-tour), [la fin de partie](#la-fin-de-partie)) : les
+effets, leurs durées et les mots-clefs viennent par le palier C, chacun par la [boucle](#la-boucle) ; la concession
+n'est pas encore branchée sur `GameSessionConcedeInterface` (fiche 4.6). Ce qu'il ne porte
 pas est nommé là où il entrera — sur la carte (Legend connue, effet en attente, permission :
 [`CardInstance`](../../Game/State/CardInstance.php)) et sur la partie (les effets en cours et leurs durées :
 [`GameState`](../../Game/State/GameState.php)) —, chacun par une version du contrat d'état.

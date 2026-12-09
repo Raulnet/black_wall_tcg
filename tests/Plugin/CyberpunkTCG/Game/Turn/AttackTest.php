@@ -157,7 +157,6 @@ final class AttackTest extends TestCase
         $declared = $referee->answer($main, 0, 'attack:s0-m5,s1-m1');
         $react = $referee->settle($declared->state)->state;
         self::assertSame(['seat' => 1, 'kind' => 'react'], $react->request?->toArray(), '9.7.1');
-        self::assertTrue($referee->plays($react), 'a CPU defender is asked: every answer of the React Step is played');
 
         $called = $referee->answer($react, 1, 'react_call_legend:s1-l1');
 

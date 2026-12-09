@@ -25,7 +25,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * **One step, one snapshot** (`write()`), its phase column `setup` until the first turn
  * (`CyberpunkSessionSetup::BEFORE_THE_FIRST_TURN`). `commit()` flushes, then — the first turn begun — crosses the
  * Core's `begin_play` transition, whose guard asks `CyberpunkSessionLifecycle` again: the status is `setup` during the
- * setup and `in_progress` from the snapshot that begins turn 1.
+ * setup and `in_progress` from the snapshot that begins turn 1. **The game ended** (`GameState::$result`, E8/2.10),
+ * it crosses `conclude` the same way, `winner_index` the winner's seat — `null` for a tie (1.13.1, 1.17.1).
  */
 final readonly class CyberpunkSessionState
 {
@@ -81,6 +82,9 @@ final readonly class CyberpunkSessionState
         $this->entityManager->flush();
         if (0 < $state->turn && $this->lifecycle->canBeginPlay($session)) {
             $this->lifecycle->beginPlay($session);
+        }
+        if (null !== $state->result && $this->lifecycle->canConclude($session)) {
+            $this->lifecycle->conclude($session, $state->result->winner);
         }
     }
 

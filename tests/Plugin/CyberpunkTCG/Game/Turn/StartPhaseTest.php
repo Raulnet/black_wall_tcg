@@ -16,7 +16,6 @@ use App\Plugin\CyberpunkTCG\Game\State\Phase;
 use App\Plugin\CyberpunkTCG\Game\State\PhaseStep;
 use App\Plugin\CyberpunkTCG\Game\State\Readiness;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
-use App\Plugin\CyberpunkTCG\Game\Turn\TurnAnswers;
 use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
 use App\Tests\Plugin\CyberpunkTCG\Game\Request\SlugCharacteristics;
 use App\Tests\Plugin\CyberpunkTCG\Game\Request\TurnStates;
@@ -60,24 +59,21 @@ final class StartPhaseTest extends TestCase
         self::assertSame(TurnStep::OpenMainPhase, $open?->step);
         self::assertSame([Phase::Main, null], [$open->state->phase, $open->state->phaseStep]);
         self::assertSame(['seat' => 0, 'kind' => 'main_phase'], $open->state->request?->toArray());
-        self::assertNull($referee->advance($open->state), 'the Main Phase is not played yet');
-        self::assertFalse($referee->plays($open->state));
+        self::assertNull($referee->advance($open->state), 'the turn player is asked: no step until it answers');
     }
 
-    public function test_an_action_of_the_main_phase_is_refused_with_its_rule_and_the_state_unchanged(): void
+    public function test_an_action_of_the_main_phase_from_the_other_seat_is_refused_with_its_rule(): void
     {
         $main = TurnStates::main();
         $referee = Referee::for($main, null, new SlugCharacteristics());
-        $offered = 'pass_turn';
-        self::assertContains($offered, array_map(
+        self::assertContains('pass_turn', array_map(
             static fn (LegalAction $action): string => $action->id,
             $referee->offer($main)->actions ?? [],
-        ), 'offered, and the one action of the Main Phase the engine does not play yet (E8/2.9)');
+        ), '8.9: offered to the turn player');
 
-        $refused = $referee->answer($main, 0, $offered);
+        $refused = $referee->answer($main, 1, 'pass_turn');
 
         self::assertSame([false, '8.10', null], [$refused->isAccepted(), $refused->verdict->rule, $refused->fact]);
-        self::assertSame(TurnAnswers::notPlayedYet($offered), $refused->verdict->reason);
         self::assertSame($main, $refused->state);
     }
 

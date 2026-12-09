@@ -17,9 +17,8 @@ use App\Core\Session\Service\DecisionJournal;
  * definition of legal). **Accepted**: the fact, one snapshot (the state just after the answer, the steps that follow
  * left to `/advance`), one line `accepted` with `decided_by` null. **Refused**: one line `refused` at the rank it was
  * tried from, `refused_reason` the engine's sentence word for word and `refused_code` its name
- * (`CyberpunkRefusal::ofAnswer()`), **no** snapshot — then a `422` carrying the rule. A legal action the engine does
- * not play yet (of the Main Phase, `attack` and `pass_turn` until fiches 2.9 and 2.10) is refused the same way,
- * `not_played_yet`.
+ * (`CyberpunkRefusal::ofAnswer()`), **no** snapshot — then a `422` carrying the rule. Every legal action is played
+ * since E8/2.10: a refusal is an identifier off the offer, a seat not asked, or nothing asked (the game ended).
  */
 final readonly class CyberpunkSessionAnswer
 {
@@ -40,9 +39,7 @@ final readonly class CyberpunkSessionAnswer
         if (null === $answer->fact || null === $offer) {
             $rule = (string) $answer->verdict->rule;
             $reason = (string) $answer->verdict->reason;
-            $code = (true === $offer?->judge($bySeat, $actionId)->isAccepted()
-                ? CyberpunkRefusal::NotPlayedYet
-                : CyberpunkRefusal::ofAnswer($offer?->request->seat, $bySeat))->value;
+            $code = CyberpunkRefusal::ofAnswer($offer?->request->seat, $bySeat)->value;
             $row = CyberpunkDecisionRow::refused($bySeat, $controller, $offer, $actionId, $rule);
             $this->journal->refuse($session, $latest->getSequence(), $row, $reason, $code);
             $this->states->flush();

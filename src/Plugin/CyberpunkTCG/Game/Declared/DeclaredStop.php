@@ -8,9 +8,8 @@ namespace App\Plugin\CyberpunkTCG\Game\Declared;
 enum DeclaredStop: string
 {
     /**
-     * Nothing is imposed and no answer the engine plays is asked: the Main Phase is open (8.8) and nothing more is
-     * declared for it — only some of its actions are played (E8/2.7, `Turn\TurnAnswers::playsAny()`) —, or the game is
-     * over.
+     * Nothing is imposed and nothing more is declared at a resting point: the Main Phase is open (8.8) — the turn
+     * player's free choice, where a declaration naturally ends —, or the game is over (1.13, 1.17).
      */
     case Reached = 'reached';
     /** A seat is asked and its declared answers are spent: the POSITION a declaration writes when it stops early. */

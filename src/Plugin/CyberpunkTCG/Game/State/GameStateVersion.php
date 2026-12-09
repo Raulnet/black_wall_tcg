@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\State;
 
 /**
- * The version of the state contract (cyberpunk E8/1.3, ADR 0662; 1.1 by E8/1.4; 1.2 by E8/1.5; 1.3 by E8/2.6), and
- * the one re-read
- * that knows it.
+ * The version of the state contract (cyberpunk E8/1.3, ADR 0662; 1.1 by E8/1.4; 1.2 by E8/1.5; 1.3 by E8/2.6; 1.4 by
+ * E8/2.10), and the one re-read that knows it.
  *
  * <a id="version"></a>
  * **`CURRENT` is what `game_snapshots.schema_version` receives**, BESIDE the payload and never inside it: the payload
@@ -36,6 +35,11 @@ namespace App\Plugin\CyberpunkTCG\Game\State;
  * way, which no state before it had taken — `null`, « no step taken yet ». A payload before 1.3 that already carries
  * the key is not of its version and throws.
  *
+ * <a id="relecture-1-3"></a>
+ * **A 1.3 payload reads exactly too**: 1.4 adds no key, only the four steps of the End of Turn check to the values of
+ * `phaseStep` (`end_of_turn_effects`, `lose_lag`, `reset_turn_actions`, `begin_overtime` — E8/2.10). A payload before
+ * 1.4 that carries one of them is not of its version and throws.
+ *
  * It does NOT validate against the JSON schema — `Game/` imports no Core contract (ADR 0662): that is
  * `Schema/GameStateSchema`, through `JsonSchemaValidatorInterface` — and it does not check the invariants, which say
  * whether the rules allow a state and not whether it reads (`GameStateInvariants`).
@@ -47,7 +51,7 @@ final class GameStateVersion
      * reading the same; a MAJOR one (2.0) removes a key or changes what one means.
      */
     public const int MAJOR = 1;
-    public const int MINOR = 3;
+    public const int MINOR = 4;
     public const string CURRENT = self::MAJOR . '.' . self::MINOR;
 
     /** The first contract, the palier A's (E8/1.3). */
@@ -59,8 +63,19 @@ final class GameStateVersion
     /** The contract of the requests of the turn (E8/1.5), before the step of the phase. */
     public const string REQUESTS = self::MAJOR . '.2';
 
+    /** The contract of the step of the phase (E8/2.6), before the steps of the End of Turn check. */
+    public const string PHASE_STEP = self::MAJOR . '.3';
+
     /** The versions this engine reads. */
-    public const array READ = [self::FIRST, self::TURN, self::REQUESTS, self::CURRENT];
+    public const array READ = [self::FIRST, self::TURN, self::REQUESTS, self::PHASE_STEP, self::CURRENT];
+
+    /** The values of `phaseStep` 1.4 adds: the steps of the End of Turn check (E8/2.10). */
+    private const array PHASE_STEPS_SINCE_1_4 = [
+        'end_of_turn_effects',
+        'lose_lag',
+        'reset_turn_actions',
+        'begin_overtime',
+    ];
 
     /** The values of `request.kind` 1.2 adds: the requests of the turn (E8/1.5). */
     private const array REQUESTS_SINCE_1_2 = ['roll_in', 'main_phase', 'react', 'steal'];
@@ -87,8 +102,16 @@ final class GameStateVersion
         }
         self::turnRequestSince12($version, $payload);
         $read = self::FIRST === $version ? self::fromFirst($payload) : $payload;
-        if (self::CURRENT !== $version) {
+        if (!in_array($version, [self::PHASE_STEP, self::CURRENT], true)) {
             $read = self::added($read, ['phaseStep' => null], 'game state', '1.3');
+        }
+        $step = $read['phaseStep'] ?? null;
+        if (self::CURRENT !== $version && in_array($step, self::PHASE_STEPS_SINCE_1_4, true)) {
+            throw new UnreadableState(sprintf(
+                'A %s payload takes no step of the End of Turn check: `%s` is taken since 1.4.',
+                $version,
+                (string) $step,
+            ));
         }
         try {
             $state = GameState::fromArray($read);

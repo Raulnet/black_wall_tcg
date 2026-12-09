@@ -33,9 +33,20 @@ use App\Plugin\CyberpunkTCG\Game\State\PhaseStep;
  * - `steal` (11.5.1.6, 9.20.2, 9.24, 1.11, 1.13) — the dice chosen moved together, the attack over, or the game won in
  *   overtime. B8 « dieMove ».
  *
- * The beginning of the turn itself is not one of them: turn 1 begins by `begin_first_turn` (8.2.1), the next turns
- * by the End of Turn check (8.18, fiche 2.10), both writing the turn, the active seat and the Start Phase with no step
- * taken ([`StartPhaseSteps`](StartPhaseSteps.php)).
+ * The steps of the End of Turn check (8.1.1, E8/2.10, B10 — [`EndOfTurnSteps`](EndOfTurnSteps.php#la-fin-du-tour)),
+ * after `pass_turn` (8.9):
+ *
+ * - `end_of_turn_effects` (8.16, 8.16.1, 8.16.2) — no effect resolves nor ends at the palier B (ADR 0692): a step
+ *   without effect, named. B10 2.13, 2.14.
+ * - `lose_lag` (11.3.2) — every Unit of both fields loses the Lag. B10 2.15.
+ * - `reset_turn_actions` (8.11.1, 11.12.1.1, 11.14.2) — the card sold this turn turned face down (ADR 0667), the sale
+ *   and the call of both seats available again.
+ * - `begin_overtime` (8.17, 1.11.1, 1.11.2) — only when two turns in a row began with both fixer areas empty and
+ *   overtime has not begun: it begins, and seven Gigs already there win.
+ * - `begin_turn` (8.18) — the Rival's turn begins, in its Start Phase with no step taken. B10 2.17.
+ *
+ * Turn 1 begins by `begin_first_turn` (8.2.1), every later turn by `begin_turn`, both writing the turn, the active seat
+ * and the Start Phase with no step taken ([`StartPhaseSteps`](StartPhaseSteps.php)).
  */
 enum TurnStep: string implements ImposedStep
 {
@@ -48,6 +59,11 @@ enum TurnStep: string implements ImposedStep
     case Fight = 'fight';
     case OpenStealStep = 'open_steal_step';
     case Steal = 'steal';
+    case EndOfTurnEffects = 'end_of_turn_effects';
+    case LoseLag = 'lose_lag';
+    case ResetTurnActions = 'reset_turn_actions';
+    case BeginOvertime = 'begin_overtime';
+    case BeginTurn = 'begin_turn';
 
     public function rules(): array
     {
@@ -61,6 +77,11 @@ enum TurnStep: string implements ImposedStep
             self::Fight => ['9.16', '11.4', '11.6', '9.17', '9.24'],
             self::OpenStealStep => ['9.20', '9.20.1'],
             self::Steal => ['11.5.1.6', '9.20.2', '9.24', '1.11', '1.13'],
+            self::EndOfTurnEffects => ['8.16', '8.16.1', '8.16.2'],
+            self::LoseLag => ['11.3.2'],
+            self::ResetTurnActions => ['8.11.1', '11.12.1.1', '11.14.2'],
+            self::BeginOvertime => ['8.17', '1.11.1', '1.11.2'],
+            self::BeginTurn => ['8.18'],
         };
     }
 

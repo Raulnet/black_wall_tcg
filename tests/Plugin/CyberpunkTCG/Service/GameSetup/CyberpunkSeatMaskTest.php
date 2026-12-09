@@ -6,6 +6,7 @@ namespace App\Tests\Plugin\CyberpunkTCG\Service\GameSetup;
 
 use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
+use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\Readiness;
@@ -325,7 +326,7 @@ final class CyberpunkSeatMaskTest extends TestCase
                 $states[] = $state = $step->state;
                 continue;
             }
-            $offer = $referee->plays($state) ? $referee->offer($state) : null;
+            $offer = RequestKind::MainPhase === $state->request?->kind ? null : $referee->offer($state);
             if (null === $offer) {
                 return ['state' => $state, 'states' => $states, 'steps' => $steps];
             }

@@ -21,7 +21,7 @@ use App\Plugin\CyberpunkTCG\Game\State\Phase;
  * |---|---|---|
  * | `start` | [`StartPhaseSteps`](StartPhaseSteps.php) | 2.6 |
  * | `main` | an attack in progress: [`AttackSteps`](AttackSteps.php) (9.4 → 9.24) | 2.9 |
- * | `end` | none yet: the End of Turn check (8.16 → 8.18) | 2.10 |
+ * | `end` | the End of Turn check: [`EndOfTurnSteps`](EndOfTurnSteps.php#la-fin-du-tour) (8.16 → 8.18) | 2.10 |
  *
  * **No step while a seat is asked, before the first turn, or once the game has ended** (1.13, 1.17). A family that
  * needs chance takes `Chance\Chance` in its constructor, as `Setup\SetupSteps` does, and one that reads the
@@ -34,9 +34,12 @@ final readonly class TurnSteps
 
     private ?AttackSteps $attack;
 
+    private EndOfTurnSteps $end;
+
     public function __construct(?CharacteristicsReader $cards = null)
     {
         $this->start = new StartPhaseSteps();
+        $this->end = new EndOfTurnSteps();
         $this->attack = null === $cards ? null : new AttackSteps($cards);
     }
 
@@ -51,7 +54,8 @@ final readonly class TurnSteps
             Phase::Main => null === $state->attack ? null : ($this->attack ?? throw new \LogicException(
                 'The steps of an attack read power: this referee has no reader of the cards.',
             ))->next($state),
-            default => null,
+            Phase::End => $this->end->next($state),
+            null => null,
         };
     }
 }

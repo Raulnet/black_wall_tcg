@@ -170,8 +170,6 @@ final class MainPhasePlayTest extends TestCase
             $played->state->toArray(),
             (new FactLog($main))->append($played->fact)->replay($referee)->toArray(),
         );
-        self::assertFalse($referee->plays($main), '`attack` and `pass_turn` are not played yet: no CPU is asked');
-        self::assertFalse($referee->answer($main, 0, 'pass_turn')->isAccepted());
     }
 
     private static function referee(): Referee

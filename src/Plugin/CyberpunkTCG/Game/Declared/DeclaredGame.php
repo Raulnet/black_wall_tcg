@@ -7,6 +7,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Declared;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
 use App\Plugin\CyberpunkTCG\Game\Fact\FactLog;
+use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 
 /**
@@ -95,7 +96,7 @@ final readonly class DeclaredGame
                 $state = $step->state;
                 continue;
             }
-            $seat = $this->referee->playsAny($state) ? $state->request?->seat : null;
+            $seat = $state->request?->seat;
             $actionId = null === $seat ? null : $this->answers->next($log, $seat);
             $answer = null === $seat || null === $actionId ? null : $this->referee->answer($state, $seat, $actionId);
             if (null === $answer?->fact) {
@@ -129,13 +130,15 @@ final readonly class DeclaredGame
                 $steps[] = $step;
                 $state = $step->state;
             }
-            $seat = $this->referee->playsAny($state) ? $state->request?->seat : null;
+            $seat = $state->request?->seat;
             if (null === $seat) {
                 return new DeclaredPlay($state, $log, $steps, DeclaredStop::Reached);
             }
             $actionId = $this->answers->next($log, $seat);
             if (null === $actionId) {
-                $stop = $this->referee->plays($state) ? DeclaredStop::Waiting : DeclaredStop::Reached;
+                $stop = RequestKind::MainPhase === $state->request->kind
+                    ? DeclaredStop::Reached
+                    : DeclaredStop::Waiting;
 
                 return new DeclaredPlay($state, $log, $steps, $stop);
             }

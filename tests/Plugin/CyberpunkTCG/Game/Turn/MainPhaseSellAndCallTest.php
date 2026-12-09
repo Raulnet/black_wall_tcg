@@ -14,7 +14,6 @@ use App\Plugin\CyberpunkTCG\Game\State\GameStateInvariants;
 use App\Plugin\CyberpunkTCG\Game\State\Readiness;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 use App\Plugin\CyberpunkTCG\Game\Turn\Pay;
-use App\Plugin\CyberpunkTCG\Game\Turn\TurnAnswers;
 use App\Tests\Plugin\CyberpunkTCG\Game\Request\SlugCharacteristics;
 use App\Tests\Plugin\CyberpunkTCG\Game\Request\TurnStates;
 use PHPUnit\Framework\TestCase;
@@ -158,19 +157,10 @@ final class MainPhaseSellAndCallTest extends TestCase
         );
     }
 
-    public function test_the_other_actions_of_the_main_phase_are_still_refused_and_a_sale_replays(): void
+    public function test_a_sale_replays_from_its_fact(): void
     {
         $main = TurnStates::main();
         $referee = self::referee($main);
-
-        $pass = $referee->answer($main, 0, 'pass_turn');
-        self::assertSame([false, '8.10', TurnAnswers::notPlayedYet('pass_turn')], [
-            $pass->isAccepted(),
-            $pass->verdict->rule,
-            $pass->verdict->reason,
-        ]);
-        self::assertFalse($referee->plays($main), 'a CPU is not asked the Main Phase');
-        self::assertTrue($referee->playsAny($main), 'a seat that names its answer is');
 
         $sold = self::answered($referee->answer($main, 0, 'sell_for_turn:s0-m4'));
         $log = (new FactLog($main))->append($sold[0]);

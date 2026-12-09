@@ -111,7 +111,6 @@ final class StealTest extends TestCase
         $main = AttackTest::named(self::powered(6), 0, 's0-m5', 'unit-3-p6-stl');
         $referee = AttackTest::referee($main);
         $open = $referee->settle(self::closed($main)->state)->state;
-        self::assertTrue($referee->plays($open), 'a CPU attacker is asked: every answer of the Steal Step is played');
         $policy = CpuBehaviour::Baseline->profile();
         $choice = $policy->policyFor(($open->request ?? self::fail('no request'))->kind)->choose($referee->offer($open)
             ?? self::fail('no offer'));

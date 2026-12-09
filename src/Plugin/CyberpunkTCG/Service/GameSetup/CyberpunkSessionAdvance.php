@@ -35,10 +35,10 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  *    `CpuBehaviour::fromName($behaviour)->profile()->answer($offer)` — judged by `Referee::answer()` like any
  *    gesture:
  *    a fact, one snapshot, one line (`controller: cpu`, `decided_by` the policy, the offer as alternatives);
- * 3. **a request open to a human seat, a request whose answers the engine does not play ALL of (the Main Phase,
- *    whose sale and call only are played since E8/2.7 —
- *    [ce qui se joue](../../Game/Turn/TurnAnswers.php#ce-qui-se-joue)), or the game ended**: nothing, `null` — `project()` says which. The game stops there for a CPU seat too, its
- *    policy never asked: it may pick an action the engine does not play yet (`Referee::plays()`).
+ * 3. **a request open to a human seat, or the game ended** (1.13, 1.17): nothing, `null` — `project()` says which.
+ *    Every request of the turn is played since E8/2.10
+ *    ([ce qui se joue](../../Game/Turn/TurnAnswers.php#ce-qui-se-joue)): a CPU seat is asked the Main Phase too, and
+ *    `baseline` plays its turn one answer per call, `pass_turn` last.
  *
  * A CPU answer its own offer refuses is a defect of the engine and throws; a declared answer the offer refuses is a
  * refused line and a `422` (`declaration_refused`).
@@ -81,7 +81,7 @@ final readonly class CyberpunkSessionAdvance
             return $this->imposed($session, $state, $step);
         }
         $offer = $referee->offer($state);
-        if (null === $offer || !$referee->plays($state)) {
+        if (null === $offer) {
             return 0 < $state->turn ? null : throw new SessionActionRefusedException(
                 'No request is open, no step is to take, and the first turn has not begun.',
                 '7.4',

@@ -51,6 +51,10 @@ final class StartPhaseSteps
                 $state->withTurn($state->turn, $seat, Phase::Main)
                     ->withRequest(new PendingRequest($seat, RequestKind::MainPhase)),
             ),
+            default => throw new \LogicException(sprintf(
+                'The step `%s` is not one of the Start Phase (8.6).',
+                $state->phaseStep->value,
+            )),
         };
     }
 

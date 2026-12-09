@@ -1,4 +1,4 @@
-# Le contrat d'état 1.3 — ce qu'un snapshot Cyberpunk porte
+# Le contrat d'état 1.4 — ce qu'un snapshot Cyberpunk porte
 
 <a id="contrat"></a>
 
@@ -10,16 +10,17 @@ Ce fichier dit chaque clef telle que le code l'écrit, et la règle qu'elle cite
 [cyberpunk E8/1.3](../../../../../docs/tasks/cyberpunk/E8-moteur/1.3-le-contrat-d-etat-1-0.md) et porte le tour depuis
 la [E8/1.4](../../../../../docs/tasks/cyberpunk/E8-moteur/1.4-le-tour-dans-l-etat-et-le-contrat-1-1.md), ses demandes depuis la
 [E8/1.5](../../../../../docs/tasks/cyberpunk/E8-moteur/1.5-les-demandes-et-les-actions-du-tour.md), le pas de la phase
-depuis la [E8/2.6](../../../../../docs/tasks/cyberpunk/E8-moteur/2.6-la-start-phase.md) ; ses versions sont dans
+depuis la [E8/2.6](../../../../../docs/tasks/cyberpunk/E8-moteur/2.6-la-start-phase.md), les pas de la fin du tour depuis la
+[E8/2.10](../../../../../docs/tasks/cyberpunk/E8-moteur/2.10-la-fin-du-tour-l-overtime-et-la-fin-de-partie.md) ; ses versions sont dans
 [`.agent/database.md`](../../.agent/database.md#versions).
 
 ## La version
 
 <a id="version"></a>
 
-- **`1.3`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
+- **`1.4`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
   jamais dedans ; le `$comment` du schéma nomme la même, et un test tient les deux ensemble.
-- **La relecture lit `1.0`, `1.1`, `1.2` et `1.3`, et lève** (`GameStateVersion::read()`, `UnreadableState`) sur une autre version,
+- **La relecture lit `1.0`, `1.1`, `1.2`, `1.3` et `1.4`, et lève** (`GameStateVersion::read()`, `UnreadableState`) sur une autre version,
   et sur un payload qu'elle ne réécrirait pas à l'identique : une clef manquante ou en trop, un type faux, une valeur
   hors d'un vocabulaire fermé, un dé au-delà de ses faces. Les objets se comparent clefs triées, l'ordre d'une liste
   compte.
@@ -32,6 +33,8 @@ depuis la [E8/2.6](../../../../../docs/tasks/cyberpunk/E8-moteur/2.6-la-start-ph
   de `request.kind`. Un payload `1.0` ou `1.1` qui pose l'une d'elles lève.
 - **Un payload `1.0`, `1.1` ou `1.2` se relit avec `phaseStep: null`** : aucun pas imposé du tour ne s'y prenait, et
   aucun ne s'arrêtait dans la Start Phase. Un tel payload qui porte déjà `phaseStep` lève.
+- **Un payload `1.3` se relit tel quel** : la 1.4 n'ajoute aucune clef, seulement les quatre pas du contrôle de fin de
+  tour aux valeurs de `phaseStep`. Un payload d'avant la 1.4 qui en porte un lève.
 - **La validation contre le schéma** est une seconde vérification, de la FORME seule : `Schema/GameStateSchema`, par le
   contrat `JsonSchemaValidatorInterface` du Core, que `Schema/CyberpunkJsonSchemaValidator` implémente. Elle vit hors
   de `Game/` parce que le moteur n'importe aucun contrat du Core
@@ -61,7 +64,7 @@ depuis la [E8/2.6](../../../../../docs/tasks/cyberpunk/E8-moteur/2.6-la-start-ph
 | `emptyFixerTurns` | le nombre de tours consécutifs commencés les deux Fixers vides, compté quand un tour commence ; `≥ 0` — 1.1 | `1.11.1` |
 | `overtime` | l'overtime a commencé — 1.1 | `1.11.1`, `8.17` |
 | `result` | la fin de la partie, `null` tant qu'elle continue ([plus bas](#result)) — 1.1 | `1.13`, `1.17` |
-| `phaseStep` | le dernier pas imposé pris dans la phase en cours ([plus bas](#le-pas-de-la-phase)) — 1.3 | `8.4.1`, `8.6` |
+| `phaseStep` | le dernier pas imposé pris dans la phase en cours ([plus bas](#le-pas-de-la-phase)) — 1.3, 1.4 | `8.4.1`, `8.6`, `8.16` → `8.18` |
 
 Une partie : deux joueurs, une manche, sans side deck (ADR 0664) — l'état ne porte ni score de match ni side deck.
 
@@ -78,9 +81,12 @@ il a commencé (un effet du palier C peut y remettre un dé), et aucune ne dit r
 <a id="le-pas-de-la-phase"></a>
 **`phaseStep` n'est pas dérivé** : après le contrôle des 7 Gigs (`8.6.1`), les effets de début de tour (`8.6.2`) et
 le Ready Step (`8.6.3`), aucune zone ne dit lequel vient d'être pris — un Ready Step qui ne redresse rien laisse les
-zones telles quelles. Ses valeurs : `check_seven_gigs`, `start_of_turn_effects`, `ready`, `draw`, `null` avant le
-premier pas et hors de la Start Phase, que `open_main_phase` remet à `null`. **Invariant** — une valeur seulement
-dans la phase `start` ; une demande `roll_in` seulement après `draw` (`8.6.4`, `8.6.5`).
+zones telles quelles. Ses valeurs : `check_seven_gigs`, `start_of_turn_effects`, `ready`, `draw` dans la Start
+Phase ; `end_of_turn_effects` (`8.16`), `lose_lag` (`11.3.2`), `reset_turn_actions` (ADR 0667, `8.11.1`, `11.14.2`),
+`begin_overtime` (`8.17`) dans le contrôle de fin de tour — 1.4, les effets de fin de tour ne laissant, eux non plus,
+aucune trace au palier B ; `null` avant le premier pas d'une phase et dans la Main Phase, que `open_main_phase` et
+`begin_turn` remettent à `null`. **Invariant** — une valeur seulement dans la phase à laquelle elle appartient
+(`start` ou `end`) ; une demande `roll_in` seulement après `draw` (`8.6.4`, `8.6.5`).
 
 <a id="legendes-7-7-4"></a>
 **Les deux Legends de `7.7.4` qui ne se redressent pas au premier tour n'ont pas de clef** : avant le Ready Step
@@ -121,7 +127,8 @@ ils se lisent des zones.
 | `calledThisTurn` | l'identité de la Legend appelée par ce siège ce tour, en sa phase principale ou en React Step au tour adverse, `null` sinon | `8.12.1`, `8.12.2`, `11.14.2` |
 
 Une par siège, parce que les deux sièges peuvent appeler une Legend au même tour (`11.14.2.2`) ; les deux retombent à
-`null` à la fin de chaque tour. **Ni l'une ni l'autre ne se dérive** : une carte face visible de l'Eddies area ne dit
+`null` **sur les deux sièges** à la fin de chaque tour (`reset_turn_actions`), la carte vendue retournée face cachée
+juste avant. **Ni l'une ni l'autre ne se dérive** : une carte face visible de l'Eddies area ne dit
 plus que la vente a eu lieu une fois sortie de la zone, ni une Legend face visible qu'elle a été appelée ce tour.
 **Invariants** — rien avant le premier tour ; seul le siège actif vend, et sa propre carte ; une carte face visible
 de l'Eddies area est celle que son siège a vendue ce tour (ADR 0667, ADR 0690) ; la Legend appelée appartient à son
@@ -204,7 +211,7 @@ attaque en cours comprise. **Invariants** — aucune demande ouverte une fois la
 en overtime ; une égalité seulement sur deux decks vides, la seule fin que deux joueurs atteignent ensemble sans effet
 de carte.
 
-## Ce que la 1.3 ne porte pas
+## Ce que la 1.4 ne porte pas
 
 <a id="hors-1-1"></a>
 
@@ -243,7 +250,8 @@ nombre de cartes de chaque zone reste servi.
 
 **À côté de l'état**, `awaiting` est la demande ouverte, servie aux deux sièges (son genre, son libellé, sa règle et le
 siège interrogé), `legalActions` son offre, servie au seul siège interrogé (vide pour l'autre), et `step` le pas qui a écrit le rang, masqué de même : ni `draws`, ni le rang d'un tas mélangé, une carte
-cachée par sa place (`spent`, `drawn`, `paid` par l'état d'après, `returned` par l'état d'avant), les deux d20 et le
+cachée par sa place (`spent`, `drawn`, `paid`, `unlagged`, `flipped` par l'état d'après, `returned` par l'état
+d'avant ; la carte vendue retournée en fin de tour est cachée à tous, ADR 0680), les deux d20 et le
 siège qui choisit en clair (`7.5.1`) ; la carte `sold`, la Legend `called`, la carte `played` (révélée : 4.6, 4.10,
 4.14) et les cartes de `skipped` sont face visible après la réponse, donc servies telles quelles aux deux sièges. Les
 pas d'une attaque (E8/2.9) ne cachent rien : le field, le trash, le removed pile et les Gig areas sont publics.

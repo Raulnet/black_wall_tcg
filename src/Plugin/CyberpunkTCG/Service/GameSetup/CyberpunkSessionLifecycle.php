@@ -8,6 +8,7 @@ use App\Core\Contract\GameSessionLifecycleInterface;
 use App\Core\Game\Entity\Game;
 use App\Core\Session\Entity\GameSession;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
 use App\Repository\GameSnapshotRepository;
 
@@ -16,9 +17,9 @@ use App\Repository\GameSnapshotRepository;
  *
  * <a id="les-gardes"></a>
  * **`begin_play`** is blocked while the latest state is at turn 0: the setup ends when the first turn begins (8.2.1),
- * which `advance()` writes, then crosses. **`conclude`** is always blocked: the engine plays the Start Phase and stops
- * at the Main Phase it does not play yet (E8/2.6), where no player can have won. Both read the latest snapshot and
- * write nothing.
+ * which `advance()` writes, then crosses. **`conclude`** is blocked while the latest state has no `result`: the game
+ * ends at once (1.13, 1.17) on seven Gigs, an overtime win, an empty deck or a concession (E8/2.10). Both read the
+ * latest snapshot and write nothing.
  */
 final readonly class CyberpunkSessionLifecycle implements GameSessionLifecycleInterface
 {
@@ -33,17 +34,28 @@ final readonly class CyberpunkSessionLifecycle implements GameSessionLifecycleIn
 
     public function blockersToBeginPlay(GameSession $session): array
     {
-        $snapshot = $this->snapshots->findLatest($session);
-        if (null === $snapshot) {
+        $state = $this->latest($session);
+        if (null === $state) {
             return ['This session has no state.'];
         }
-        $state = GameStateVersion::read($snapshot->getSchemaVersion(), $snapshot->getState());
 
         return 0 === $state->turn ? ['The setup is not over: the first turn has not begun (8.2.1).'] : [];
     }
 
     public function blockersToConclude(GameSession $session): array
     {
-        return ['The game is not over: the engine plays no Main Phase yet, nobody can win (cyberpunk E8/2.6).'];
+        $state = $this->latest($session);
+        if (null === $state) {
+            return ['This session has no state.'];
+        }
+
+        return null === $state->result ? ['The game is not over: no player has won nor lost (1.13, 1.17).'] : [];
+    }
+
+    private function latest(GameSession $session): ?GameState
+    {
+        $snapshot = $this->snapshots->findLatest($session);
+
+        return null === $snapshot ? null : GameStateVersion::read($snapshot->getSchemaVersion(), $snapshot->getState());
     }
 }

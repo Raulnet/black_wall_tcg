@@ -71,6 +71,14 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * gears}`) and `skipped` (the fight's triggers, the {DEFEATED}); `open_steal_step` `revealed.power`, `steals` and
  * `toChoose`; `steal` `revealed.stolen` (`{die, owner, value}` each) and `skipped`. Everything there is public: the
  * field, the trash, the removed pile and the Gig areas are seen by both seats (5.9, 5.11.2, 5.13.1).
+ *
+ * <a id="la-fin-du-tour"></a>
+ * The end of the turn (E8/2.10, B10): `pass_turn` serves nothing more than its name; `end_of_turn_effects` and
+ * `begin_turn` neither; `lose_lag` serves `unlagged`, the cards of both fields that lost the Lag (11.3.2);
+ * `reset_turn_actions` serves `flipped`, the card sold this turn now face down (ADR 0667), named by its place for a
+ * seat, as it is hidden to all once turned (ADR 0680); `begin_overtime` serves `revealed.gigs`, the count of each
+ * Gig area (1.11.2). **A step that ends the game** (B14) serves `ended`, `{winner, cause}` — the winner's seat, `null`
+ * for a tie — whatever the step: `check_seven_gigs`, `draw`, `steal`, `begin_overtime`.
  */
 final class CyberpunkStepView
 {
@@ -87,6 +95,9 @@ final class CyberpunkStepView
     {
         $after = $step->state;
         $view = ['kind' => 'imposed', ...$step->toArray()];
+        if (null === $before->result && null !== $after->result) {
+            $view['ended'] = $after->result->toArray();
+        }
 
         return match ($step->step) {
             SetupStep::ShuffleAndDraw => [
@@ -103,6 +114,16 @@ final class CyberpunkStepView
             TurnStep::Ready => [...$view, 'readied' => self::readied($before, $after)],
             TurnStep::Draw => [...$view, 'drawn' => self::drawn($before, $after)],
             TurnStep::Fight, TurnStep::Steal => [...$view, 'skipped' => self::skipped($step->skipped)],
+            TurnStep::LoseLag => [...$view, 'unlagged' => self::turned(
+                $before,
+                $after,
+                static fn (CardInstance $was, CardInstance $is): bool => $was->lag && !$is->lag,
+            )],
+            TurnStep::ResetTurnActions => [...$view, 'flipped' => self::turned(
+                $before,
+                $after,
+                static fn (CardInstance $was, CardInstance $is): bool => $was->faceUp && !$is->faceUp,
+            )],
             default => $view,
         };
     }
@@ -226,6 +247,29 @@ final class CyberpunkStepView
             'value' => $placed?->value,
             'rank' => $before->randomDraws,
         ];
+    }
+
+    /**
+     * @param \Closure(CardInstance, CardInstance): bool $changed the card as it was, as it is
+     *
+     * @return list<string> the cards of both seats the step changed so, [the end of the turn](#la-fin-du-tour)
+     */
+    private static function turned(GameState $before, GameState $after, \Closure $changed): array
+    {
+        $turned = [];
+        foreach ([0, 1] as $seat) {
+            $was = [];
+            foreach ($before->seat($seat)->allCards() as $card) {
+                $was[$card->id] = $card;
+            }
+            foreach ($after->seat($seat)->allCards() as $card) {
+                if (isset($was[$card->id]) && $changed($was[$card->id], $card)) {
+                    $turned[] = $card->id;
+                }
+            }
+        }
+
+        return $turned;
     }
 
     /** @return list<string> the cards of the turn player's oriented areas that went from spent to ready (8.6.3) */

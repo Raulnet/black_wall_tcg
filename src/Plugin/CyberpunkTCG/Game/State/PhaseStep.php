@@ -18,8 +18,16 @@ namespace App\Plugin\CyberpunkTCG\Game\State;
  * - `ready` — 8.6.3, but the two Legends of 7.7.4 on turn 1;
  * - `draw` — 8.6.4; the « roll in » of 8.6.5 is the seat's answer that follows, and leaves this value as it is.
  *
- * `null` before the first step of a phase, and in a phase that takes no imposed step (the Main Phase). The End of
- * Turn check (fiche 2.10) adds its own values here.
+ * The End of Turn check (8.1.1, 8.16 → 8.18) — contract 1.4, cyberpunk E8/2.10 (`Turn\EndOfTurnSteps`):
+ *
+ * - `end_of_turn_effects` — 8.16, a step without effect at the palier B, named;
+ * - `lose_lag` — 11.3.2, every Unit of both fields loses the Lag;
+ * - `reset_turn_actions` — the card sold this turn turned face down (ADR 0667), « Sell for Turn » and « Call a Legend »
+ *   available again (8.11.1, 11.14.2);
+ * - `begin_overtime` — 8.17, 1.11.1, 1.11.2, taken only on the turn whose end begins overtime.
+ *
+ * `null` before the first step of a phase, and in a phase that takes no imposed step (the Main Phase). The step that
+ * begins the next turn (8.18) leaves none: it writes the Start Phase of the Rival, `null` again.
  */
 enum PhaseStep: string
 {
@@ -27,10 +35,17 @@ enum PhaseStep: string
     case StartOfTurnEffects = 'start_of_turn_effects';
     case Ready = 'ready';
     case Draw = 'draw';
+    case EndOfTurnEffects = 'end_of_turn_effects';
+    case LoseLag = 'lose_lag';
+    case ResetTurnActions = 'reset_turn_actions';
+    case BeginOvertime = 'begin_overtime';
 
     /** The phase this step belongs to. */
     public function phase(): Phase
     {
-        return Phase::Start;
+        return match ($this) {
+            self::CheckSevenGigs, self::StartOfTurnEffects, self::Ready, self::Draw => Phase::Start,
+            default => Phase::End,
+        };
     }
 }

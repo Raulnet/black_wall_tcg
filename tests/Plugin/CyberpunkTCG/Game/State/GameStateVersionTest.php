@@ -111,6 +111,35 @@ final class GameStateVersionTest extends TestCase
         GameStateVersion::read(GameStateVersion::REQUESTS, self::stored(States::midGame()));
     }
 
+    /** 1.4 (E8/2.10) adds no key, only the four steps of the End of Turn check: a 1.3 payload reads exactly. */
+    #[DataProvider('states')]
+    public function test_a_1_3_payload_reads_exactly(GameState $state): void
+    {
+        self::assertEquals($state, GameStateVersion::read(GameStateVersion::PHASE_STEP, self::stored($state)));
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function endSteps(): iterable
+    {
+        foreach (['end_of_turn_effects', 'lose_lag', 'reset_turn_actions', 'begin_overtime'] as $step) {
+            yield $step . ' under 1.3' => [GameStateVersion::PHASE_STEP, $step];
+        }
+    }
+
+    #[DataProvider('endSteps')]
+    public function test_a_payload_before_1_4_taking_a_step_of_the_end_of_turn_throws(string $version, string $step): void
+    {
+        $stored = self::stored(States::midGame());
+        $stored['phase'] = 'end';
+        $stored['request'] = null;
+        $stored['phaseStep'] = $step;
+        $read = GameStateVersion::read(GameStateVersion::CURRENT, $stored);
+        self::assertSame($step, $read->phaseStep?->value, 'read under 1.4');
+
+        $this->expectException(UnreadableState::class);
+        GameStateVersion::read($version, $stored);
+    }
+
     /** @return iterable<string, array{string, string}> */
     public static function turnRequests(): iterable
     {
@@ -180,7 +209,7 @@ final class GameStateVersionTest extends TestCase
         yield 'a later minor' => ['1.9'];
         yield 'a later major' => ['2.0'];
         yield 'no version' => [''];
-        yield 'the next minor' => ['1.4'];
+        yield 'the next minor' => ['1.5'];
     }
 
     #[DataProvider('unknownVersions')]

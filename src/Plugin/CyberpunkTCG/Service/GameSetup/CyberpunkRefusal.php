@@ -19,12 +19,6 @@ enum CyberpunkRefusal: string
     /** No request is open: an imposed step comes first (7.4, through `/advance`), or the game is over. */
     case NothingAsked = 'nothing_asked';
 
-    /**
-     * A legal action the engine does not play yet — of the Main Phase, all but the sale and the call until fiches
-     * E8/2.8 to 2.10 (`Turn\TurnAnswers::playsAction()`): the game stops at it.
-     */
-    case NotPlayedYet = 'not_played_yet';
-
     /** A CPU seat whose behaviour is not one of `CpuBehaviour`. */
     case UnknownBehaviour = 'unknown_behaviour';
 
