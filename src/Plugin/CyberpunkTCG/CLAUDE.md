@@ -102,6 +102,8 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
   l'état d'origine (ADR 0669) — [créer une partie](document/engine/README.md#creer-une-partie).
 - **Une partie se démarre aussi par `cyberpunk:game:init`**, par le même service que la route, sans avancer — [la
   commande](document/engine/README.md#cyberpunk-game-init).
+- **La mise en place se joue par `/advance` et `/action`**, un pas imposé ou une réponse par snapshot, jusqu'au tour 1
+  — [avancer et répondre](document/engine/README.md#jouer-une-partie).
 - **`Cards/symbol-manifest.json` dessine les mots-clefs du texte** : `Service/CyberpunkKeywordMarkup` y cherche chaque
   terme entre accolades et pose son SVG tel quel, un terme inconnu restant une étiquette `.rb-keyword` ; il est la
   seule frontière d'échappement du texte de la fiche.

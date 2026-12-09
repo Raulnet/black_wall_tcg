@@ -302,6 +302,40 @@ résumé du snapshot 0 ; elle n'avance pas la partie.
 - **Un deck inconnu** sort non nul avec les noms des decks importés ; **un deck refusé** avec ses fautes, leur règle et
   leurs lignes ([les refus](../../Service/GameSetup/CyberpunkSessionSetup.php#les-refus)).
 
+<a id="jouer-une-partie"></a>
+## Avancer et répondre — `Service/GameSetup/`
+
+`CyberpunkSessionPlay` implémente `GameSessionPlayInterface` du Core et `CyberpunkSessionLifecycle`
+`GameSessionLifecycleInterface` : la mise en place se joue par `POST /api/sessions/{id}/advance` et `…/action`,
+jusqu'au début du tour 1. C'est l'arbitre de l'ADR 0065 : il pose la question à la politique du siège et transmet sa
+réponse au moteur pur, sans rien décider.
+
+- **`advance()` prend UN pas par appel** ([`CyberpunkSessionAdvance`](../../Service/GameSetup/CyberpunkSessionAdvance.php#un-pas)) :
+  un pas imposé (`Referee::advance()`) écrit un snapshot et **aucune** ligne `session_decisions` ; une demande ouverte
+  à un siège CPU reçoit `CpuBehaviour::fromName($behaviour)->profile()->answer($offer)`, jugée par
+  `Referee::answer()` — un fait, un snapshot, une ligne (`controller: cpu`, `decided_by` `go_first`, `keep_hand` ou
+  `only_legal_action`) ; une demande à un humain, ou le tour 1 commencé, ne fait rien.
+- **`apply()` est la réponse d'un humain** ([`CyberpunkSessionAnswer`](../../Service/GameSetup/CyberpunkSessionAnswer.php#une-reponse)) :
+  acceptée, un fait, un snapshot, une ligne ; refusée, une ligne `refused` au rang d'où elle a été tentée, le message
+  du moteur mot pour mot et son code (`CyberpunkRefusal`), **aucun** snapshot, puis un `422`.
+- **Chaque requête repart du dernier snapshot** relu par `GameStateVersion::read()`
+  ([reprendre](../../Service/GameSetup/CyberpunkSessionState.php#reprendre)). La colonne `phase` vaut `setup`
+  jusqu'au tour 1 ; le snapshot qui commence le tour 1 franchit `begin_play`, le statut passe de `setup` à
+  `in_progress`. `conclude` reste bloqué : aucun tour n'est joué.
+- **Ce que l'état ne garde pas se redérive, il ne se stocke pas** ([`CyberpunkStepReplay`](../../Service/GameSetup/CyberpunkStepReplay.php#rederive)) :
+  le `detail` d'un pas rendu par `/advance` (les deux d20, le siège qui choisit, les rangs des tirages, les tas
+  mélangés dans l'ordre, les Legends dépensées, les cartes piochées, la main rendue d'un mulligan —
+  [la forme](../../Service/GameSetup/CyberpunkStepView.php#forme)) est aussi le `projection.step` de
+  `GET /state?sequence=N`, recalculé en reprenant le pas du rang précédent.
+- **Les faits se relisent de `session_decisions`** ([`CyberpunkFacts`](../../Service/GameSetup/CyberpunkFacts.php#le-journal-des-faits)) :
+  chaque ligne acceptée porte `detail.fact` ; seules comptent celles de la lignée du dernier snapshot, un rang
+  recopié par `/rollback` renvoyant au rang qu'il copie.
+- **`project()` ne masque rien encore** (`masked: false`, la fiche 4.3 l'écrira) : l'état entier, la demande ouverte
+  (`awaiting`), l'offre au seul siège interrogé (`legalActions`) et le pas du rang lu.
+- **Une session sans graine joue sa déclaration** ([le branchement](../../Service/GameSetup/CyberpunkSessionDeclarations.php#le-branchement)) :
+  son hasard par `DeclaredGame::of()`, ses sièges CPU par `DeclaredAnswers` (`decided_by` `declared`). Aucune
+  déclaration n'est encore stockée : une telle session est refusée (`undeclared`).
+
 ## Ce que le moteur ne fait pas encore
 
 La mise en place est la seule règle écrite : le tour, l'attaque et les effets viennent par les paliers B et C, chacun

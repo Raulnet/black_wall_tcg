@@ -1,0 +1,191 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
+
+use App\Core\Session\AdvancedStep;
+use App\Core\Session\Entity\GameSession;
+use App\Core\Session\Entity\GameSessionSeat;
+use App\Core\Session\Entity\SeatController;
+use App\Core\Session\Exception\SessionActionRefusedException;
+use App\Core\Session\Service\DecisionJournal;
+use App\Plugin\CyberpunkTCG\Game\Chance\RefusedDraw;
+use App\Plugin\CyberpunkTCG\Game\Chance\UndeclaredDraw;
+use App\Plugin\CyberpunkTCG\Game\Declared\DeclaredAnswers;
+use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
+use App\Plugin\CyberpunkTCG\Game\Policy\CpuBehaviour;
+use App\Plugin\CyberpunkTCG\Game\Policy\NoPolicyForRequest;
+use App\Plugin\CyberpunkTCG\Game\Policy\UnknownCpuBehaviour;
+use App\Plugin\CyberpunkTCG\Game\Request\ActionVerdict;
+use App\Plugin\CyberpunkTCG\Game\Request\LegalActions;
+use App\Plugin\CyberpunkTCG\Game\Request\Offer;
+use App\Plugin\CyberpunkTCG\Game\Setup\StepTaken;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
+
+/**
+ * `advance()` of a Cyberpunk session — ONE step per call (`GameSessionPlayInterface` `#un-pas`), cyberpunk E8/4.2.
+ *
+ * <a id="un-pas"></a>
+ * From the latest snapshot ([`CyberpunkSessionState`](CyberpunkSessionState.php#reprendre)), in this order:
+ *
+ * 1. **an imposed step** (`Referee::advance()`, not `settle()`): one snapshot, **no** `session_decisions` line,
+ *    `decidedBy` null; its `detail` is what the state forgets ([`CyberpunkStepView`](CyberpunkStepView.php#forme));
+ * 2. **a request open to a CPU seat**: its answer — the declared one for a seedless session
+ *    ([the branching point](CyberpunkSessionDeclarations.php#le-branchement), `declared`), otherwise
+ *    `CpuBehaviour::fromName($behaviour)->profile()->answer($offer)` — judged by `Referee::answer()` like any
+ *    gesture:
+ *    a fact, one snapshot, one line (`controller: cpu`, `decided_by` the policy, the offer as alternatives);
+ * 3. **a request open to a human seat, or the first turn begun**: nothing, `null` — `project()` says which.
+ *
+ * A CPU answer its own offer refuses is a defect of the engine and throws; a declared answer the offer refuses is a
+ * refused line and a `422` (`declaration_refused`).
+ */
+final readonly class CyberpunkSessionAdvance
+{
+    public function __construct(
+        private CyberpunkSessionState $states,
+        private CyberpunkSessionEngine $engine,
+        private CyberpunkFacts $facts,
+        private DecisionJournal $journal,
+    ) {
+    }
+
+    public function advance(GameSession $session): ?AdvancedStep
+    {
+        try {
+            return $this->advanced($session);
+        } catch (UndeclaredDraw|RefusedDraw $draw) {
+            throw new SessionActionRefusedException(
+                $draw->getMessage(),
+                'ADR 0665',
+                CyberpunkRefusal::Undeclared->value,
+            );
+        }
+    }
+
+    private function advanced(GameSession $session): ?AdvancedStep
+    {
+        [, $state] = $this->states->latest($session);
+        $referee = $this->engine->referee($session, $state);
+        $step = $referee->advance($state);
+        if (null !== $step) {
+            return $this->imposed($session, $state, $step);
+        }
+        $offer = LegalActions::offer($state);
+        if (null === $offer) {
+            return 0 < $state->turn ? null : throw new SessionActionRefusedException(
+                'No request is open, no step is to take, and the first turn has not begun.',
+                '7.4',
+                CyberpunkRefusal::EngineDefect->value,
+            );
+        }
+        $seat = CyberpunkSeats::at($session, $offer->request->seat);
+
+        return $seat->isHuman() ? null : $this->cpu($session, $referee, $state, $offer, $seat);
+    }
+
+    private function imposed(GameSession $session, GameState $state, StepTaken $step): AdvancedStep
+    {
+        $snapshot = $this->states->write($session, $step->state);
+        $this->states->commit($session, $step->state);
+
+        return new AdvancedStep(
+            snapshot: $snapshot,
+            actionId: 'imposed:' . $step->step->value,
+            kind: 'imposed',
+            rule: implode(', ', $step->step->rules()),
+            seatIndex: $step->seat ?? $step->state->firstPlayer ?? 0,
+            detail: CyberpunkStepView::imposed($step, $state),
+            endsTurn: $step->state->turn !== $state->turn,
+        );
+    }
+
+    private function cpu(
+        GameSession $session,
+        Referee $referee,
+        GameState $state,
+        Offer $offer,
+        GameSessionSeat $seat,
+    ): ?AdvancedStep {
+        $choice = $this->choose($session, $state, $offer, $seat);
+        if (null === $choice) {
+            return null; // a declared game that declares no more answer for this seat: the position is reached
+        }
+        [$actionId, $decidedBy] = $choice;
+        $index = $seat->getPosition();
+        $answer = $referee->answer($state, $index, $actionId);
+        $fact = $answer->fact ?? $this->refused($session, $offer, $actionId, $decidedBy, $answer->verdict);
+        $snapshot = $this->states->write($session, $answer->state);
+        $row = CyberpunkDecisionRow::of($fact, $offer, SeatController::Cpu, $decidedBy);
+        $this->journal->record($session, $snapshot, $row);
+        $this->states->commit($session, $answer->state);
+
+        return new AdvancedStep(
+            snapshot: $snapshot,
+            actionId: $actionId,
+            kind: $fact->kind->value,
+            rule: $fact->rule(),
+            seatIndex: $index,
+            decidedBy: $decidedBy,
+            detail: CyberpunkStepView::answer($fact, $decidedBy, $state),
+        );
+    }
+
+    /** @return array{0: string, 1: string}|null the action and who decided it, `null` when nothing is declared */
+    private function choose(GameSession $session, GameState $state, Offer $offer, GameSessionSeat $seat): ?array
+    {
+        $declared = $this->engine->declaredAnswers($session, $state);
+        if (null !== $declared) {
+            $log = $this->facts->of($session, $this->engine->origin($session));
+            $actionId = $declared->next($log, $seat->getPosition());
+
+            return null === $actionId ? null : [$actionId, DeclaredAnswers::DECIDED_BY];
+        }
+        try {
+            $answer = CpuBehaviour::fromName((string) $seat->getBehaviour())->profile()->answer($offer);
+        } catch (UnknownCpuBehaviour $unknown) {
+            throw new SessionActionRefusedException(
+                sprintf('The CPU at seat %d: %s', $seat->getPosition(), $unknown->getMessage()),
+                'ADR 0663',
+                CyberpunkRefusal::UnknownBehaviour->value,
+            );
+        } catch (NoPolicyForRequest $none) {
+            throw new SessionActionRefusedException(
+                $none->getMessage(),
+                $offer->request->kind->rule(),
+                CyberpunkRefusal::NoPolicy->value,
+            );
+        }
+
+        return [$answer->actionId, $answer->decidedBy];
+    }
+
+    /** A declared answer the offer refuses: its line, then a `422`. A policy's: a defect of the engine. */
+    private function refused(
+        GameSession $session,
+        Offer $offer,
+        string $actionId,
+        string $decidedBy,
+        ActionVerdict $verdict,
+    ): never {
+        $reason = (string) $verdict->reason;
+        if (DeclaredAnswers::DECIDED_BY !== $decidedBy) {
+            throw new \LogicException(sprintf('The CPU policy `%s` answered off its offer: %s', $decidedBy, $reason));
+        }
+        [$latest] = $this->states->latest($session);
+        $row = CyberpunkDecisionRow::refused(
+            $offer->request->seat,
+            SeatController::Cpu,
+            $offer,
+            $actionId,
+            (string) $verdict->rule,
+            $decidedBy,
+        );
+        $code = CyberpunkRefusal::DeclarationRefused->value;
+        $this->journal->refuse($session, $latest->getSequence(), $row, $reason, $code);
+        $this->states->flush();
+
+        throw new SessionActionRefusedException($reason, (string) $verdict->rule, $code);
+    }
+}

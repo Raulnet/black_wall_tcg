@@ -1,0 +1,466 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Api;
+
+use App\Core\Deck\Entity\Deck;
+use App\Core\Deck\Entity\DeckCard;
+use App\Core\Game\Entity\Game;
+use App\Core\Session\Entity\DecisionOutcome;
+use App\Core\Session\Entity\GameSession;
+use App\Core\Session\Entity\GameSnapshot;
+use App\Core\Session\Entity\SessionDecision;
+use App\Core\Session\Service\GameSessionRollback;
+use App\Plugin\CyberpunkTCG\CyberpunkGame;
+use App\Plugin\CyberpunkTCG\Game\Card\TrackedPrintedCorpus;
+use App\Plugin\CyberpunkTCG\Game\Deck\GameDeck;
+use App\Plugin\CyberpunkTCG\Game\Deck\GameDeckReader;
+use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
+use App\Plugin\CyberpunkTCG\Game\Fact\FactLog;
+use App\Plugin\CyberpunkTCG\Game\Policy\CpuBehaviour;
+use App\Plugin\CyberpunkTCG\Game\Request\LegalActions;
+use App\Plugin\CyberpunkTCG\Game\Setup\GameOrigin;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
+use App\Plugin\CyberpunkTCG\Schema\GameStateSchema;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkFacts;
+use App\Repository\SessionDecisionRepository;
+use App\Repository\UserRepository;
+use App\User\Entity\User;
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+/**
+ * Playing the setup of a Cyberpunk game through the Core's session routes — cyberpunk E8/4.2: `/advance` takes ONE
+ * step per call (an imposed step writes a snapshot and no line, a CPU seat's answer a snapshot and a line), `/action`
+ * a human seat's answer (accepted: a snapshot and a line; refused: a line and no snapshot, `422`), until the first
+ * turn begins. The state reached is the pure engine's (fiche 2.3), byte for byte.
+ *
+ * The decks are copies of the lists `make db-test` imports, written inside one transaction rolled back after each test.
+ */
+final class GameSessionCyberpunkPlayTest extends WebTestCase
+{
+    private const string DECKS = __DIR__ . '/../../src/Plugin/CyberpunkTCG/Resources/Decks/';
+    private const string CORPUS = __DIR__ . '/../../src/Plugin/CyberpunkTCG/Cards/cards.json';
+    private const array LISTS = ['gig control' => 'gig_control', 'Hanako Control' => 'hanako_control'];
+    private const int MAX_STEPS = 40;
+
+    private KernelBrowser $client;
+
+    private Connection $connection;
+
+    private Game $game;
+
+    private User $player;
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        $this->client->disableReboot();
+        $game = $this->entityManager()->getRepository(Game::class)->findOneBy(['slug' => CyberpunkGame::SLUG]);
+        if (!$game instanceof Game) {
+            self::markTestSkipped('The Cyberpunk corpus is not in the test database (make db-test).');
+        }
+        $this->game = $game;
+        $users = static::getContainer()->get(UserRepository::class);
+        \assert($users instanceof UserRepository);
+        $this->player = $users->findOneBy(['username' => 'player'])
+            ?? self::markTestSkipped('Fixtures absentes — `make db-test`.');
+        $this->connection = $this->entityManager()->getConnection();
+        $this->connection->beginTransaction();
+    }
+
+    protected function tearDown(): void
+    {
+        if (isset($this->connection) && $this->connection->isTransactionActive()) {
+            $this->connection->rollBack();
+        }
+
+        parent::tearDown();
+    }
+
+    public function test_cpu_against_cpu_plays_the_setup_one_step_per_call_to_the_pure_engine_s_state(): void
+    {
+        $id = $this->start('cpu', 2026);
+        $steps = $this->advanceUntilRest($id);
+
+        $snapshots = $this->snapshots($id);
+        self::assertCount(count($steps) + 1, $snapshots, 'one snapshot per step, the snapshot 0 aside');
+        self::assertSame(json_encode($this->pure(2026)->toArray()), json_encode(end($snapshots)->getState()));
+        $schema = static::getContainer()->get(GameStateSchema::class);
+        \assert($schema instanceof GameStateSchema);
+        foreach ($snapshots as $snapshot) {
+            self::assertSame([], $schema->violations($snapshot->getState()), 'rank ' . $snapshot->getSequence());
+            $expected = 0 === $snapshot->getTurnNumber() ? 'setup' : 'start';
+            self::assertSame($expected, $snapshot->getPhase());
+        }
+
+        $imposed = array_values(array_filter($steps, static fn (array $step): bool => 'imposed' === $step['kind']));
+        $answers = array_values(array_filter($steps, static fn (array $step): bool => 'imposed' !== $step['kind']));
+        self::assertSame([null], array_values(array_unique(array_column($imposed, 'decidedBy'))));
+        self::assertSame(
+            ['imposed:shuffle_and_place', 'imposed:draw_opening_hands', 'imposed:begin_first_turn'],
+            array_slice(array_values(array_unique(array_column($imposed, 'actionId'))), -3),
+        );
+        $rows = $this->decisions($id);
+        self::assertSame(['go_first', 'keep_hand', 'keep_hand'], array_column($answers, 'decidedBy'));
+        self::assertSame(
+            [['cpu', 'first_or_second', '7.5.2', 'go_first', 'go_first', 2], ['cpu', 'mulligan', '7.9.2', 'keep_hand',
+                'keep_hand', 2], ['cpu', 'mulligan', '7.9.2', 'keep_hand', 'keep_hand', 2]],
+            array_map(static fn (SessionDecision $row): array => [$row->getController()->value, $row->getKind(),
+                $row->getRule(), $row->getActionId(), $row->getDecidedBy(), count($row->getAlternatives())], $rows),
+        );
+        self::assertSame('in_progress', $this->session($id)->getStatus()->value);
+    }
+
+    /** What `/advance` returned of a step is served again by `GET /state?sequence=N`: the screen can play it again. */
+    public function test_every_step_is_served_again_by_the_state_of_its_rank(): void
+    {
+        $id = $this->start('cpu', 2026);
+        $steps = $this->advanceUntilRest($id);
+
+        foreach ($steps as $step) {
+            $this->client->request('GET', sprintf('/api/sessions/%d/state?sequence=%d', $id, $step['sequence']));
+            $read = $this->json();
+            self::assertSame($step['detail'], $read['data']['projection']['step'], 'rank ' . $step['sequence']);
+            self::assertFalse($read['data']['projection']['masked']);
+        }
+        $roll = $steps[0]['detail'];
+        self::assertSame(['7.5.1'], $roll['rules']);
+        self::assertCount(2, $roll['revealed']['rolls']);
+        $shuffle = array_values(array_filter($steps, static fn (array $step): bool
+            => 'imposed:shuffle_and_place' === $step['actionId']))[0]['detail'];
+        self::assertSame(
+            [[0, 'deck'], [1, 'deck'], [0, 'legends'], [1, 'legends']],
+            array_map(static fn (array $pile): array => [$pile['seat'], $pile['zone']], $shuffle['shuffled']),
+        );
+        self::assertCount(2, $shuffle['spent']);
+    }
+
+    public function test_the_same_seed_gives_the_same_snapshots_to_the_byte(): void
+    {
+        $one = $this->start('cpu', 42);
+        $this->advanceUntilRest($one);
+        $two = $this->start('cpu', 42);
+        $this->advanceUntilRest($two);
+
+        $states = static fn (array $snapshots): string => (string) json_encode(array_map(
+            static fn (GameSnapshot $snapshot): array => $snapshot->getState(),
+            $snapshots,
+        ));
+        self::assertSame($states($this->snapshots($one)), $states($this->snapshots($two)));
+    }
+
+    /**
+     * Each step starts from the base (the unit of work cleared before every call); the facts read back from
+     * `session_decisions` replay to the state reached, and after a `/rollback` the facts of the abandoned ranks are not
+     * facts any more: the game goes on from the rank copied to the same state, with three facts and not six.
+     */
+    public function test_a_game_resumes_from_the_base_at_every_step_and_after_a_rollback(): void
+    {
+        $id = $this->start('cpu', 7);
+        $this->advanceUntilRest($id, clear: true);
+        $final = $this->latestState($id);
+        self::assertCount(3, $this->facts($id)->facts);
+        self::assertSame(json_encode($final->toArray()), json_encode($this->facts($id)->replay(Referee::for($final))
+            ->toArray()));
+
+        $first = $this->decisions($id)[0]->getSequence();
+        $rollback = static::getContainer()->get(GameSessionRollback::class);
+        \assert($rollback instanceof GameSessionRollback);
+        $session = $this->session($id);
+        $target = $this->entityManager()->getRepository(GameSnapshot::class)
+            ->findOneBy(['session' => $session, 'sequence' => $first]);
+        \assert($target instanceof GameSnapshot);
+        $rollback->rollback($session, $target);
+        self::assertCount(1, $this->facts($id)->facts);
+        self::assertSame('setup', $this->session($id)->getStatus()->value);
+
+        $this->advanceUntilRest($id, clear: true);
+        self::assertCount(3, $this->facts($id)->facts);
+        self::assertSame(json_encode($final->toArray()), json_encode($this->latestState($id)->toArray()));
+        self::assertSame('in_progress', $this->session($id)->getStatus()->value);
+    }
+
+    /** The human seat chooses to go first and takes its mulligan; the CPU keeps; three refusals leave their lines. */
+    public function test_a_human_goes_first_and_takes_a_mulligan_against_a_cpu(): void
+    {
+        $id = $this->start('human', $this->seedWhereSeatChooses(0));
+
+        $refused = $this->act($id, 'go_first', 422);
+        self::assertSame(['nothing_asked', '7.4'], [$refused['error']['code'], $refused['error']['rule']]);
+        $projection = $this->advanceUntilRest($id, last: true);
+        self::assertSame(
+            ['seat' => 0, 'kind' => 'first_or_second', 'label' => 'Premier ou second', 'rule' => '7.5.2'],
+            $projection['awaiting'],
+        );
+        self::assertSame(['go_first', 'go_second'], array_column($projection['legalActions'], 'id'));
+        $before = count($this->snapshots($id));
+        $refused = $this->act($id, 'keep_hand', 422);
+        self::assertSame(['not_offered', '7.5.2'], [$refused['error']['code'], $refused['error']['rule']]);
+        self::assertCount($before, $this->snapshots($id), 'a refused answer writes no snapshot');
+
+        self::assertSame(0, $this->act($id, 'go_first')['data']['firstPlayer']);
+        $projection = $this->advanceUntilRest($id, last: true);
+        self::assertSame(['seat' => 0, 'kind' => 'mulligan'], array_slice($projection['awaiting'], 0, 2, true));
+        $answered = $this->act($id, 'use_mulligan')['data'];
+        self::assertCount(6, $answered['step']['returned']);
+        $projection = $this->advanceUntilRest($id, last: true, stopOn: 'mulligan_redraw');
+        self::assertSame(1, $projection['awaiting']['seat']);
+        $refused = $this->act($id, 'keep_hand', 422);
+        self::assertSame(['not_asked', '7.9.2'], [$refused['error']['code'], $refused['error']['rule']]);
+        $this->advanceUntilRest($id);
+
+        self::assertSame(
+            [['human', 'none', 'refused', null], ['human', 'first_or_second', 'refused', null],
+                ['human', 'first_or_second', 'accepted', null], ['human', 'mulligan', 'accepted', null],
+                ['human', 'mulligan', 'refused', null], ['cpu', 'mulligan', 'accepted', 'keep_hand']],
+            $this->lines($id),
+        );
+        self::assertSame(1, $this->latestState($id)->turn);
+        self::assertSame('in_progress', $this->session($id)->getStatus()->value);
+    }
+
+    /** The human seat chooses to go second: the CPU, first, keeps first; the human keeps after it. */
+    public function test_a_human_goes_second_and_keeps_against_a_cpu(): void
+    {
+        $id = $this->start('human', $this->seedWhereSeatChooses(0));
+
+        $this->advanceUntilRest($id);
+        self::assertSame(1, $this->act($id, 'go_second')['data']['firstPlayer']);
+        $projection = $this->advanceUntilRest($id, last: true);
+        self::assertSame(['seat' => 0, 'kind' => 'mulligan'], array_slice($projection['awaiting'], 0, 2, true));
+        $this->act($id, 'keep_hand');
+        $this->advanceUntilRest($id);
+
+        self::assertSame(
+            [['human', 'first_or_second', 'accepted', null], ['cpu', 'mulligan', 'accepted', 'keep_hand'],
+                ['human', 'mulligan', 'accepted', null]],
+            $this->lines($id),
+        );
+        $state = $this->latestState($id);
+        self::assertSame([1, 1, 1], [$state->turn, $state->firstPlayer, $state->activeSeat]);
+    }
+
+    /**
+     * `/advance` until a call takes no step, one step per call; every call checks the step the response names.
+     *
+     * @return list<array<string, mixed>>|array<string, mixed> the steps, or the last projection with `$last`
+     */
+    private function advanceUntilRest(int $id, bool $clear = false, bool $last = false, ?string $stopOn = null): array
+    {
+        $steps = [];
+        for ($calls = 0; $calls < self::MAX_STEPS; ++$calls) {
+            if ($clear) {
+                $this->entityManager()->clear();
+            }
+            $body = $this->post(sprintf('/api/sessions/%d/advance', $id), ['seq' => $this->latestSequence($id)]);
+            self::assertTrue($body['success'], (string) json_encode($body));
+            $step = $body['data']['step'];
+            if (null === $step || 'imposed:' . $stopOn === $step['actionId']) {
+                return $last ? $body['data']['projection'] : $steps;
+            }
+            self::assertSame($step['sequence'], $body['data']['projection']['sequence']);
+            $steps[] = $step;
+        }
+
+        self::fail('The setup did not come to rest.');
+    }
+
+    /** @return array<string, mixed> */
+    private function act(int $id, string $actionId, int $status = 200): array
+    {
+        $body = $this->post(
+            sprintf('/api/sessions/%d/action', $id),
+            ['seq' => $this->latestSequence($id), 'actionId' => $actionId],
+        );
+        self::assertResponseStatusCodeSame($status);
+
+        return $body;
+    }
+
+    /** The pure engine of fiche 2.3 on the two tracked lists, both seats answering as `baseline`. */
+    private function pure(int $seed): GameState
+    {
+        $state = $this->origin($seed);
+        $referee = Referee::for($state);
+        for ($guard = 0; $guard < self::MAX_STEPS; ++$guard) {
+            $step = $referee->advance($state);
+            if (null !== $step) {
+                $state = $step->state;
+                continue;
+            }
+            $offer = LegalActions::offer($state);
+            if (null === $offer) {
+                return $state;
+            }
+            $answer = CpuBehaviour::Baseline->profile()->answer($offer);
+            $state = $referee->answer($state, $offer->request->seat, $answer->actionId)->state;
+        }
+
+        self::fail('The pure setup did not come to rest.');
+    }
+
+    /** The first seed from which seat `$seat` wins the d20 (ADR 0670), found by the pure engine. */
+    private function seedWhereSeatChooses(int $seat): int
+    {
+        for ($seed = 1; $seed < 100; ++$seed) {
+            $state = $this->origin($seed);
+            $referee = Referee::for($state);
+            while (null === $state->request && null !== $step = $referee->advance($state)) {
+                $state = $step->state;
+            }
+            if ($seat === $state->request?->seat) {
+                return $seed;
+            }
+        }
+
+        self::fail('No seed below 100 gives the choice to seat ' . $seat);
+    }
+
+    private function origin(int $seed): GameState
+    {
+        $reader = new GameDeckReader(TrackedPrintedCorpus::fromFile(self::CORPUS));
+        $decks = array_map(
+            static fn (string $file): GameDeck
+                => $reader->read((string) file_get_contents(self::DECKS . $file . '.txt')),
+            array_values(self::LISTS),
+        );
+
+        return GameOrigin::of($decks[0], $decks[1], $seed);
+    }
+
+    /** A game, `gig control` at seat 0 played by `$seat0`, `Hanako Control` at seat 1 played by the CPU. */
+    private function start(string $seat0, int $seed): int
+    {
+        $body = $this->post('/api/sessions', ['seed' => $seed, 'seats' => [
+            ['deck' => $this->copy('gig control'), 'controller' => $seat0],
+            ['deck' => $this->copy('Hanako Control'), 'controller' => 'cpu'],
+        ]]);
+        self::assertResponseStatusCodeSame(201);
+
+        return (int) $body['data']['sessionId'];
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     *
+     * @return array<string, mixed>
+     */
+    private function post(string $uri, array $payload): array
+    {
+        $this->client->loginUser($this->player);
+        $this->client->request(
+            'POST',
+            $uri,
+            server: ['CONTENT_TYPE' => 'application/json'],
+            content: json_encode($payload, JSON_THROW_ON_ERROR),
+        );
+
+        return $this->json();
+    }
+
+    /** @return array<string, mixed> */
+    private function json(): array
+    {
+        $content = (string) $this->client->getResponse()->getContent();
+
+        return (array) json_decode($content, true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    /** @return list<array{0: string, 1: string, 2: string, 3: string|null}> controller, kind, outcome, decided_by */
+    private function lines(int $id): array
+    {
+        return array_map(static fn (SessionDecision $row): array => [
+            $row->getController()->value,
+            $row->getKind(),
+            $row->getOutcome()->value,
+            $row->getDecidedBy(),
+        ], $this->decisions($id, all: true));
+    }
+
+    /** @return list<SessionDecision> the accepted lines, or every line with `$all`, in their order */
+    private function decisions(int $id, bool $all = false): array
+    {
+        $repository = static::getContainer()->get(SessionDecisionRepository::class);
+        \assert($repository instanceof SessionDecisionRepository);
+
+        return array_values(array_filter(
+            $repository->journalOf($this->session($id)),
+            static fn (SessionDecision $row): bool => $all || DecisionOutcome::Accepted === $row->getOutcome(),
+        ));
+    }
+
+    private function facts(int $id): FactLog
+    {
+        $facts = static::getContainer()->get(CyberpunkFacts::class);
+        \assert($facts instanceof CyberpunkFacts);
+        $session = $this->session($id);
+        $this->entityManager()->refresh($session);
+
+        return $facts->of($session, GameStateVersion::read('1.0', $this->snapshots($id)[0]->getState()));
+    }
+
+    /** @return list<GameSnapshot> */
+    private function snapshots(int $id): array
+    {
+        return $this->entityManager()->getRepository(GameSnapshot::class)
+            ->findBy(['session' => $id], ['sequence' => 'ASC']);
+    }
+
+    private function latestSequence(int $id): int
+    {
+        $snapshots = $this->snapshots($id);
+
+        return end($snapshots) instanceof GameSnapshot ? end($snapshots)->getSequence() : 0;
+    }
+
+    private function latestState(int $id): GameState
+    {
+        $snapshots = $this->snapshots($id);
+        $latest = end($snapshots);
+        \assert($latest instanceof GameSnapshot);
+
+        return GameStateVersion::read($latest->getSchemaVersion(), $latest->getState());
+    }
+
+    private function session(int $id): GameSession
+    {
+        $session = $this->entityManager()->find(GameSession::class, $id);
+        \assert($session instanceof GameSession);
+
+        return $session;
+    }
+
+    /** A copy of an imported list, rows in the same order. */
+    private function copy(string $name): int
+    {
+        $entityManager = $this->entityManager();
+        $game = $entityManager->find(Game::class, $this->game->getId()); // the unit of work may have been cleared
+        $reference = $entityManager->getRepository(Deck::class)->findOneBy(['name' => $name, 'game' => $game])
+            ?? self::markTestSkipped(sprintf('The list « %s » is not imported (make db-test).', $name));
+        $rows = $reference->getDeckCards()->toArray();
+        usort($rows, static fn (DeckCard $a, DeckCard $b): int => ($a->getId() ?? 0) <=> ($b->getId() ?? 0));
+        $copy = (new Deck())->setName('E8 4.2 ' . $name)->setGame($game)
+            ->setOwner($entityManager->find(User::class, $this->player->getId()));
+        foreach ($rows as $row) {
+            $copy->addDeckCard((new DeckCard())->setCard($row->getCard())->setQuantity($row->getQuantity())
+                ->setSection((string) $row->getSection()));
+        }
+        $entityManager->persist($copy);
+        $entityManager->flush();
+
+        return (int) $copy->getId();
+    }
+
+    private function entityManager(): EntityManagerInterface
+    {
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        \assert($entityManager instanceof EntityManagerInterface);
+
+        return $entityManager;
+    }
+}
