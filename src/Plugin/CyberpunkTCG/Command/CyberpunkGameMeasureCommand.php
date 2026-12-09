@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Command;
 
+use App\Plugin\CyberpunkTCG\Game\Measure\GameReport;
+use App\Plugin\CyberpunkTCG\Game\Measure\GameRun;
 use App\Plugin\CyberpunkTCG\Game\Measure\SetupCampaign;
 use App\Plugin\CyberpunkTCG\Game\Measure\SetupPlan;
 use App\Plugin\CyberpunkTCG\Game\Measure\SetupReport;
@@ -16,8 +18,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * `php bin/console cyberpunk:game:measure` — the setup of a Cyberpunk game measured CPU against CPU on every ordered
- * pair of the tracked lists, and replayed to the byte (cyberpunk E8/5.1).
+ * `php bin/console cyberpunk:game:measure` — a Cyberpunk game measured CPU against CPU on every ordered pair of the
+ * tracked lists, and replayed to the byte: its setup (cyberpunk E8/5.1), then the whole game to its end (E8/5.2).
  *
  * ```bash
  * php bin/console cyberpunk:game:measure                    # the summary, and how long it took
@@ -29,12 +31,12 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  *
  * No database and no network: the engine of `Game/` alone, on `Cards/cards.json` and `Resources/Decks/*.txt`. Both
  * seats answer as `baseline`; eight scripted plans cross the mulligan besides (`SetupPlan`). **It exits non-zero when a
- * setup does not replay to the byte**, whatever the options, and with `--check` when the tracked report differs.
- * The palier A has no turn: this measures the setup, from the origin to the start of the first turn.
+ * setup or a game does not replay to the byte**, whatever the options, and with `--check` when the tracked report
+ * differs; a game that does not end within its bound throws, naming its pair and its seed (`GameMeasure`).
  */
 #[AsCommand(
     name: 'cyberpunk:game:measure',
-    description: 'Measures the Cyberpunk TCG setup, CPU against CPU, on every ordered pair of the tracked lists',
+    description: 'Measures Cyberpunk TCG games, CPU against CPU, on every ordered pair of the tracked lists',
 )]
 final class CyberpunkGameMeasureCommand extends Command
 {
@@ -69,52 +71,79 @@ final class CyberpunkGameMeasureCommand extends Command
         $baseline = $campaign->run(SetupPlan::baseline());
         $measured = hrtime(true);
         $plans = $campaign->run(...SetupPlan::all());
+        $planned = hrtime(true);
+        $games = $campaign->games();
         $report = new SetupReport($campaign->lists(), $baseline, $plans);
-        $this->print($output, $format, $report, $baseline, $plans);
+        $runs = ['baseline' => $baseline, 'plans' => $plans, 'games' => $games];
+        $this->print($output, $format, [$report, new GameReport($games)], $runs);
         if ('table' === $format) {
             $io->writeln(sprintf(
                 'Durée : lecture du corpus et des listes %.1f ms ; %d mises en place baseline %.1f ms ; %d des plans '
-                    . '%.1f ms (chacune jouée deux fois et rejouée de ses faits).',
+                    . '%.1f ms (chacune jouée deux fois et rejouée de ses faits) ; %d parties entières %.1f ms '
+                    . '(chacune jouée deux fois et rejouée de ses faits).',
                 ($read - $started) / 1e6,
                 count($baseline),
                 ($measured - $read) / 1e6,
                 count($plans),
-                (hrtime(true) - $measured) / 1e6,
+                ($planned - $measured) / 1e6,
+                count($games),
+                (hrtime(true) - $planned) / 1e6,
             ));
         }
 
-        return $this->conclude($io, $input, $report);
+        return $this->conclude($io, $input, $report, new GameReport($games));
     }
 
     /**
-     * @param list<SetupRun> $baseline
-     * @param list<SetupRun> $plans
+     * @param array{0: SetupReport, 1: GameReport}                                       $reports
+     * @param array{baseline: list<SetupRun>, plans: list<SetupRun>, games: list<GameRun>} $runs
      */
-    private function print(
-        OutputInterface $output,
-        string $format,
-        SetupReport $report,
-        array $baseline,
-        array $plans,
-    ): void {
+    private function print(OutputInterface $output, string $format, array $reports, array $runs): void
+    {
         if ('json' === $format) {
-            $output->writeln(json_encode([
-                'baseline' => array_map(static fn (SetupRun $run): array => $run->toArray(), $baseline),
-                'plans' => array_map(static fn (SetupRun $run): array => $run->toArray(), $plans),
-            ], self::FLAGS));
+            $output->writeln(json_encode(array_map(
+                static fn (array $list): array => array_map(
+                    static fn (SetupRun|GameRun $run): array => $run->toArray(),
+                    $list,
+                ),
+                $runs,
+            ), self::FLAGS));
 
             return;
         }
-        $markdown = $report->markdown();
         if ('table' === $format) {
-            $markdown = substr($markdown, 0, (int) strpos($markdown, '<a id="paires"></a>'));
+            $output->write(self::upTo($reports[0]->markdown(), '<a id="paires"></a>'));
+            $output->write(self::upTo($reports[1]->markdown(), '<a id="effets-sautes-par-carte"></a>'));
+
+            return;
         }
-        $output->write($markdown);
+        $output->write(self::markdown(...$reports));
     }
 
-    private function conclude(SymfonyStyle $io, InputInterface $input, SetupReport $report): int
+    /** The tracked report: the setup's section, then the whole game's. */
+    private static function markdown(SetupReport $setup, GameReport $games): string
+    {
+        return $setup->markdown() . "\n" . $games->markdown();
+    }
+
+    private static function upTo(string $markdown, string $anchor): string
+    {
+        return substr($markdown, 0, (int) strpos($markdown, $anchor));
+    }
+
+    private function conclude(SymfonyStyle $io, InputInterface $input, SetupReport $report, GameReport $games): int
     {
         $status = Command::SUCCESS;
+        foreach ($games->failures() as $run) {
+            $io->error(sprintf(
+                '%s contre %s, graine %d, partie entière : %s.',
+                $run->first,
+                $run->second,
+                $run->seed,
+                $run->failure,
+            ));
+            $status = Command::FAILURE;
+        }
         foreach ($report->failures() as $run) {
             $io->error(sprintf(
                 '%s contre %s, graine %d, plan %s : %s.',
@@ -127,8 +156,9 @@ final class CyberpunkGameMeasureCommand extends Command
             $status = Command::FAILURE;
         }
         $file = $this->pluginDir() . '/' . SetupReport::PATH;
+        $markdown = self::markdown($report, $games);
         if (true === $input->getOption('check')) {
-            if (!is_file($file) || file_get_contents($file) !== $report->markdown()) {
+            if (!is_file($file) || file_get_contents($file) !== $markdown) {
                 $io->error('La mesure diffère du rapport suivi ' . SetupReport::PATH . ' : le régénérer par '
                     . '`make cyberpunk-game-measure ARGS=--write` et commiter le diff avec le changement qui l\'a '
                     . 'produit.');
@@ -137,7 +167,7 @@ final class CyberpunkGameMeasureCommand extends Command
             }
             $io->success('Le rapport suivi est celui du moteur.');
         } elseif (true === $input->getOption('write') && Command::SUCCESS === $status) {
-            file_put_contents($file, $report->markdown());
+            file_put_contents($file, $markdown);
             $io->writeln('Écrit : ' . SetupReport::PATH);
         }
 

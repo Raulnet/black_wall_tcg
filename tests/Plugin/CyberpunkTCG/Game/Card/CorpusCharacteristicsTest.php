@@ -114,7 +114,7 @@ final class CorpusCharacteristicsTest extends TestCase
         }
 
         self::assertSame(
-            ['attack' => 13, 'defeated' => 7, 'fight_won' => 2, 'fight_lost' => 1, 'steals' => 4],
+            ['attack' => 13, 'defeated' => 7, 'fight_won' => 2, 'fight_lost' => 1, 'steals' => 1, 'steals_a_gig' => 3],
             $counts,
         );
         self::assertTrue($corpus->characteristics('kiroshi-optics')->prints(Trigger::Attack), 'a Gear\'s {ATTACK}');

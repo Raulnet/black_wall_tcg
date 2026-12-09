@@ -579,6 +579,17 @@ de la commande) rougit quand le moteur ne l'écrit plus à l'identique, `make cy
 réécrit. Le compte des snapshots de la mise en place d'une partie par les routes est celui de la mesure, vérifié
 par `tests/Api/GameSessionCyberpunkPlayTest.php`.
 
+<a id="le-palier-b"></a>
+## Le palier B : une partie entière mesurée — `cyberpunk:game:measure`
+
+La même commande joue ensuite, sur les mêmes paires et les mêmes graines, **une partie entière** `baseline` contre
+`baseline` jusqu'à sa fin ([les parties](../../Game/Measure/SetupCampaign.php#les-parties)) : l'issue (vainqueur,
+cause, tour), le compte des pas et des réponses par genre, les Gigs volés, et **les effets sautés par genre et par
+carte**, le backlog du palier C ([les mesures](../../Game/Measure/GameRun.php#les-mesures)). Chaque partie se rejoue à
+l'octet de sa graine, jets compris, et de ses faits ; une partie sans fin sous la borne de tours lève en nommant sa
+paire et sa graine ([le rejeu, la borne](../../Game/Measure/GameMeasure.php#le-rejeu)). Sa section suit celle de la
+mise en place dans [`measure.md`](measure.md#partie-entiere), sous le même garde.
+
 ## Ce que le moteur ne fait pas encore
 
 Une partie entière se joue sans effet de carte ([le tour](#le-tour), [la fin de partie](#la-fin-de-partie)) : les

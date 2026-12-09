@@ -28,7 +28,8 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * - `steal` (11.5.1.6, 11.5.1.6.1): the dice chosen move together from the defending Gig area to the end of the
  *   attacker's, in the order chosen, each keeping its value (11.5.1.2) and its owner (1.7.3: the controller changes,
  *   never the owner); then the attack ends (9.20.2, 9.21 → 9.24). `revealed.stolen`: `{die, owner, value}` each.
- *   « When this Unit steals » of the attacker and its Gears is skipped when one Gig or more moved (`steal`, 11.5.1.7).
+ *   « this Unit steals 1 or more Gigs » of the attacker and its Gears is skipped once, « when this Unit steals a
+ *   Gig » once per Gig moved (`steal`, 11.5.1.7, [une fois par Gig](#une-fois-par-gig)).
  *
  * <a id="victoire-d-overtime"></a>
  * **A win in overtime falls here** (1.11, 1.13: « *instantly, even in the middle of a game action* »): in overtime,
@@ -79,13 +80,17 @@ final readonly class Steal
             $area,
             static fn (GigDie $die): bool => !in_array($die, $moved, true),
         ));
-        $skipped = [] === $moved ? [] : $this->reading->skipped(
+        $reached = fn (Trigger $trigger): array => $this->reading->skipped(
             $attacking,
             ZoneKind::Field,
             $attack->attacker,
-            Trigger::Steals,
+            $trigger,
             SkippedGenre::Steal,
         );
+        $skipped = [] === $moved ? [] : [
+            ...$reached(Trigger::Steals),
+            ...self::perGig(count($moved), $reached(Trigger::StealsAGig)),
+        ];
         $attacking = $attacking->withDice(ZoneKind::Gig, [...$attacking->dice(ZoneKind::Gig), ...$moved]);
         $after = $state->withSeat($defending->withDice(ZoneKind::Gig, $kept))->withSeat($attacking);
         $after = $after->overtime && count($attacking->dice(ZoneKind::Gig)) >= self::WINNING_GIGS
@@ -98,6 +103,27 @@ final readonly class Steal
         ], $moved);
 
         return new StepTaken(TurnStep::Steal, $active, $after, ['stolen' => $stolen], [], $skipped);
+    }
+
+    /**
+     * <a id="une-fois-par-gig"></a>
+     * 11.5.1.6.2: « *If multiple Gigs are stolen at the same time, each Gig is considered a separate stolen Gig* », and
+     * 11.5.1.7 makes an effect pending after EACH stolen Gig is moved — the FAQ says so of « when this Unit steals a
+     * Gig » (A162, Maelstrom Goons: « *Yes* », one trigger per Gig; A26 likewise for a friendly Unit's). So such an
+     * effect is skipped once per Gig moved (cyberpunk E8/5.2); « steals 1 or more Gigs » (Gorilla Arms) once.
+     *
+     * @param list<SkippedEffect> $effects
+     *
+     * @return list<SkippedEffect>
+     */
+    private static function perGig(int $gigs, array $effects): array
+    {
+        $skipped = [];
+        for ($gig = 0; $gig < $gigs; ++$gig) {
+            array_push($skipped, ...$effects);
+        }
+
+        return $skipped;
     }
 
     /** @param list<GigDie> $area */

@@ -125,6 +125,28 @@ final class StealTest extends TestCase
     }
 
     /**
+     * 11.5.1.6.2, 11.5.1.7 and the FAQ (A162, A26): each Gig stolen is a separate stolen Gig, so « when this Unit
+     * steals a Gig » triggers once per Gig; « steals 1 or more Gigs » (Gorilla Arms) once per steal.
+     */
+    public function test_steals_a_gig_is_skipped_once_per_gig_and_steals_one_or_more_once(): void
+    {
+        $perGig = AttackTest::named(self::withD6(self::powered(12)), 0, 's0-m5', 'unit-3-p12-sag');
+        $once = AttackTest::named(self::withD6(self::powered(12)), 0, 's0-m5', 'unit-3-p12-stl');
+
+        [$open, , $twice] = self::steal($perGig, ['s1-d6', 's1-d4']);
+        [, , $single] = self::steal($once, ['s1-d6', 's1-d4']);
+
+        self::assertSame(2, $open->revealed['toChoose']);
+        $effect = ['card' => 's0-m5', 'printed' => 'unit-3-p12-sag', 'genre' => 'steal', 'rule' => '11.5.1.7'];
+        self::assertSame(
+            [$effect, $effect],
+            array_map(static fn ($effect): array => $effect->toArray(), $twice->skipped),
+            'two Gigs stolen, two triggers skipped',
+        );
+        self::assertCount(1, $single->skipped, 'one steal of two Gigs, one trigger skipped');
+    }
+
+    /**
      * @param list<string> $dice the dice chosen, in order
      *
      * @return array{0: StepTaken, 1: list<Answer>, 2: StepTaken} `open_steal_step`, the choices, `steal`

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Measure;
 
+use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Card\TrackedPrintedCorpus;
 use App\Plugin\CyberpunkTCG\Game\Deck\GameDeck;
 use App\Plugin\CyberpunkTCG\Game\Deck\GameDeckReader;
@@ -18,6 +19,12 @@ use App\Plugin\CyberpunkTCG\Game\Setup\GameOrigin;
  * against itself included (seat 0 is the first of the pair). **The seed of the pair `(i, j)` is `n·i + j`**, `n` the
  * number of lists — fixed, so that the measure replays; the same seed serves the nine plans of a pair, which
  * therefore throw the same d20.
+ *
+ * <a id="les-parties"></a>
+ * **The same pairs and the same seeds serve the whole games** of the palier B (`games()`, cyberpunk E8/5.2): the setup
+ * of a game is the setup measured here, then both seats play on as `baseline`, the cards read from the same corpus.
+ * A seed per pair matters: two pairs at one seed whose seat has a main deck of the same size shuffle it into the same
+ * POSITIONS (`SeededChance` permutes positions, never cards), which a whole game can show (fiche 5.2, the diagnostic).
  */
 final readonly class SetupCampaign
 {
@@ -25,14 +32,15 @@ final readonly class SetupCampaign
     public const string DECKS = 'Resources/Decks';
 
     /** @param array<string, GameDeck> $decks by list slug, in the order of their file names */
-    public function __construct(private array $decks)
+    public function __construct(private array $decks, private ?CharacteristicsReader $cards = null)
     {
     }
 
     /** The tracked corpus and lists of the plugin directory given. */
     public static function fromPluginDir(string $pluginDir): self
     {
-        $reader = new GameDeckReader(TrackedPrintedCorpus::fromFile($pluginDir . '/' . self::CORPUS));
+        $corpus = TrackedPrintedCorpus::fromFile($pluginDir . '/' . self::CORPUS);
+        $reader = new GameDeckReader($corpus);
         $files = glob($pluginDir . '/' . self::DECKS . '/*.txt') ?: [];
         sort($files);
         $decks = [];
@@ -40,7 +48,7 @@ final readonly class SetupCampaign
             $decks[basename($file, '.txt')] = $reader->read((string) file_get_contents($file));
         }
 
-        return new self($decks);
+        return new self($decks, $corpus);
     }
 
     /** @return list<string> the list slugs, in their order */
@@ -53,18 +61,44 @@ final readonly class SetupCampaign
     public function run(SetupPlan ...$plans): array
     {
         $measure = new SetupMeasure();
-        $slugs = $this->lists();
         $runs = [];
-        foreach ($slugs as $i => $first) {
-            foreach ($slugs as $j => $second) {
-                $seed = count($slugs) * $i + $j;
-                foreach ($plans as $plan) {
-                    $origin = GameOrigin::of($this->decks[$first], $this->decks[$second], $seed);
-                    $runs[] = $measure->measure($first, $second, $origin, $plan);
-                }
+        foreach ($this->pairs() as [$first, $second, $seed]) {
+            foreach ($plans as $plan) {
+                $origin = GameOrigin::of($this->decks[$first], $this->decks[$second], $seed);
+                $runs[] = $measure->measure($first, $second, $origin, $plan);
             }
         }
 
         return $runs;
+    }
+
+    /** @return list<GameRun> one whole game per ordered pair, `baseline` against `baseline`, in the order of the pairs */
+    public function games(): array
+    {
+        $measure = new GameMeasure($this->cards ?? throw new \LogicException('No reader of the cards: no game.'));
+        $runs = [];
+        foreach ($this->pairs() as [$first, $second, $seed]) {
+            $runs[] = $measure->measure(
+                $first,
+                $second,
+                GameOrigin::of($this->decks[$first], $this->decks[$second], $seed),
+            );
+        }
+
+        return $runs;
+    }
+
+    /** @return list<array{0: string, 1: string, 2: int}> every ordered pair and its seed `n·i + j` */
+    private function pairs(): array
+    {
+        $slugs = $this->lists();
+        $pairs = [];
+        foreach ($slugs as $i => $first) {
+            foreach ($slugs as $j => $second) {
+                $pairs[] = [$first, $second, count($slugs) * $i + $j];
+            }
+        }
+
+        return $pairs;
     }
 }

@@ -10,8 +10,8 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
- * `cyberpunk:game:measure` (cyberpunk E8/5.1) on the tracked corpus and lists: every ordered pair replays to the byte,
- * and the tracked report `document/engine/measure.md` is the one the engine writes today — the guard of
+ * `cyberpunk:game:measure` (cyberpunk E8/5.1, E8/5.2) on the tracked corpus and lists: every ordered pair replays to
+ * the byte, its setup and its whole game, every game ends, and the tracked report `document/engine/measure.md` is the one the engine writes today — the guard of
  * `make cyberpunk-game-measure-check`, run by `make test` too. No database, no kernel.
  */
 final class CyberpunkGameMeasureCommandTest extends TestCase
@@ -35,6 +35,9 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
             'failure',
         ))));
         self::assertSame([3], array_values(array_unique(array_column($runs['baseline'], 'facts'))));
+        self::assertCount(64, $runs['games']);
+        self::assertSame([null], array_values(array_unique(array_column($runs['games'], 'failure'))));
+        self::assertNotContains(null, array_column($runs['games'], 'cause'), 'every game has ended');
     }
 
     public function test_an_unknown_format_is_refused(): void

@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\CyberpunkTCG\Game\Measure;
+
+/**
+ * One whole game measured — cyberpunk E8/5.2: two lists, a seed, `baseline` on both seats, and what playing it to its
+ * end did.
+ *
+ * <a id="les-mesures"></a>
+ * - the issue: `winner` (the seat, `null` for a tie), `cause` (`GameEnd`), `turn` the turn it ended on, and
+ *   `firstPlayer` the seat that went first (7.5.2);
+ * - `steps` the imposed steps by name (`check_seven_gigs`, `fight`, `steal`, `begin_overtime`…), `actions` the answers
+ *   accepted by `ActionKind` — the setup's included —, `facts` their total, `stolen` the Gigs moved by the steals;
+ * - `skipped` the effects not resolved (ADR 0692), by printed card then by genre (`SkippedGenre`): the backlog of the
+ *   palier C, read from every answer (`Answer::$skipped`) and every step (`StepTaken::$skipped`);
+ * - `endBytes` and `factsBytes` the sizes, in bytes of `json_encode()`, of the state at the end and of the facts;
+ * - `fingerprint` the SHA-256 of the whole trace (every state, every step with what it showed, every fact);
+ * - `failure` names what did not replay to the byte, `null` when everything did.
+ */
+final readonly class GameRun
+{
+    /**
+     * @param array<string, int>                $steps
+     * @param array<string, int>                $actions
+     * @param array<string, array<string, int>> $skipped
+     */
+    public function __construct(
+        public string $first,
+        public string $second,
+        public int $seed,
+        public ?int $winner,
+        public string $cause,
+        public int $turn,
+        public ?int $firstPlayer,
+        public array $steps,
+        public array $actions,
+        public int $facts,
+        public int $stolen,
+        public array $skipped,
+        public int $endBytes,
+        public int $factsBytes,
+        public string $fingerprint,
+        public ?string $failure,
+    ) {
+    }
+
+    /** The effects skipped in this game, all genres and cards together. */
+    public function skippedCount(): int
+    {
+        return array_sum(array_map(static fn (array $genres): int => array_sum($genres), $this->skipped));
+    }
+
+    /** @return array<string, mixed> */
+    public function toArray(): array
+    {
+        return get_object_vars($this);
+    }
+}

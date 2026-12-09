@@ -21,7 +21,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Turn;
  * - `attack` (11.25.2) — the {ATTACK} trigger of the attacker, pending when it is spent to declare the attack (E8/2.9);
  * - `fight` (11.4.2.2.1) — « when this Unit wins / loses a fight », of a Unit that fought and won or lost;
  * - `defeated` (11.23.2) — the {DEFEATED} trigger of a Unit or Legend defeated in a fight;
- * - `steal` (11.5.1.7) — « when this Unit steals », of an attacker that stole one Gig or more.
+ * - `steal` (11.5.1.7) — « this Unit steals », once per steal, or once per Gig for « steals a Gig » (A162).
  *
  * The four of the attack are read on the piece AND on each Gear equipped to it at that moment: a Gear's bottom text
  * is its holder's (11.9.4), so `{Attack}` printed on a Gear is its holder's {ATTACK}. The skipped effect names the card
