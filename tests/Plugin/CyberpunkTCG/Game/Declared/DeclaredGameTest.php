@@ -8,12 +8,13 @@ use App\Plugin\CyberpunkTCG\Game\Declared\Declaration;
 use App\Plugin\CyberpunkTCG\Game\Declared\DeclaredGame;
 use App\Plugin\CyberpunkTCG\Game\Declared\DeclaredStop;
 use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
+use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Fact\FactLog;
 use App\Plugin\CyberpunkTCG\Game\Setup\SetupStep;
-use App\Plugin\CyberpunkTCG\Game\Setup\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateInvariants;
+use App\Plugin\CyberpunkTCG\Game\State\GigDie;
 use App\Plugin\CyberpunkTCG\Game\State\Phase;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 use App\Tests\Plugin\CyberpunkTCG\Game\Engine\Setups;
@@ -39,13 +40,23 @@ final class DeclaredGameTest extends TestCase
             ['mulligan_redraw', 0, [], [8]],
             ['spend_legends', 0, [], []],
             ['begin_first_turn', 0, [], []],
+            ['check_seven_gigs', 0, ['gigs' => 0], []],
+            ['start_of_turn_effects', 0, [], []],
+            ['ready', 0, [], []],
+            ['draw', 0, [], []],
+            ['open_main_phase', 0, [], []],
         ], array_map(static fn (StepTaken $step): array => [
             $step->step->value, $step->seat, $step->revealed, $step->draws,
         ], $played->steps));
-        self::assertSame([1, 0, 0, Phase::Start, 9], [
+        self::assertSame([1, 0, 0, Phase::Main, 10], [
             $state->turn, $state->firstPlayer, $state->activeSeat, $state->phase, $state->randomDraws,
         ]);
-        $hand = ['s0-m09', 's0-m37', 's0-m01', 's0-m02', 's0-m03', 's0-m04'];
+        self::assertSame(['seat' => 0, 'kind' => 'main_phase'], $state->request?->toArray());
+        self::assertSame([['owner' => 0, 'shape' => 'd6', 'value' => 4]], array_map(
+            static fn (GigDie $die): array => $die->toArray(),
+            $state->seat(0)->dice(ZoneKind::Gig),
+        ));
+        $hand = ['s0-m09', 's0-m37', 's0-m01', 's0-m02', 's0-m03', 's0-m04', 's0-m05'];
         self::assertSame($hand, self::ids($state, 0, ZoneKind::Hand));
         self::assertSame(['maxtac-av', 'take-control', 'corpo-security'], array_map(
             static fn (CardInstance $card): string => $card->card,
@@ -106,10 +117,11 @@ final class DeclaredGameTest extends TestCase
         $firstFact = new FactLog(self::origin(), [$whole->log->facts[0]]);
         $fromFacts = $game->play($firstFact);
         self::assertSame(Setups::json($whole->state), Setups::json($fromFacts->state));
-        self::assertSame(['mulligan_redraw', 'spend_legends', 'begin_first_turn'], array_map(
-            static fn (StepTaken $step): string => $step->step->value,
-            $fromFacts->steps,
-        ));
+        self::assertSame(['mulligan_redraw', 'spend_legends', 'begin_first_turn', 'check_seven_gigs',
+            'start_of_turn_effects', 'ready', 'draw', 'open_main_phase'], array_map(
+                static fn (StepTaken $step): string => $step->step->value,
+                $fromFacts->steps,
+            ));
     }
 
     public function test_the_engine_cannot_tell_a_declared_game_from_a_seeded_one(): void
@@ -121,12 +133,14 @@ final class DeclaredGameTest extends TestCase
         $declared = DeclaredGame::of(Setups::origin('gig_control.txt', 'ideal_blue_mono.txt', null), $declaration)
             ->start();
 
-        self::assertSame(DeclaredStop::Reached, $declared->stop);
-        $expected = $played['state']->toArray();
+        self::assertSame(DeclaredStop::Waiting, $declared->stop, 'the roll in of turn 1 is not declared (E8/2.6)');
+        $settled = Referee::for($seeded)->settle($played['state']);
+        $expected = $settled->state->toArray();
         $expected['seed'] = null;
         self::assertSame($expected, $declared->state->toArray());
         $view = static fn (StepTaken $step): array => [$step->step, $step->seat, $step->revealed, $step->draws];
-        self::assertSame(array_map($view, $played['steps']), array_map($view, $declared->steps));
+        $steps = [...$played['steps'], ...$settled->steps];
+        self::assertSame(array_map($view, $steps), array_map($view, $declared->steps));
         $facts = static fn (FactLog $log): string => (string) json_encode($log->toArray()['facts']);
         self::assertSame($facts($played['log']), $facts($declared->log));
     }
@@ -164,7 +178,8 @@ final class DeclaredGameTest extends TestCase
             'decks' => [['corpo-security', 'corpo-security', 'sandevistan'], []],
             'legends' => [['padre-man-of-the-cross', 's0-l2'], []],
             'mulligans' => [['maxtac-av', 'take-control'], []],
-            'answers' => [['use_mulligan'], ['go_second', 'keep_hand']],
+            'answers' => [['use_mulligan', 'roll_gig:s0-d6'], ['go_second', 'keep_hand']],
+            'gigs' => [[4], []],
         ]);
     }
 

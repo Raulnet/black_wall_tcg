@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Declared;
 
+use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
 use App\Plugin\CyberpunkTCG\Game\Fact\FactLog;
-use App\Plugin\CyberpunkTCG\Game\Request\LegalActions;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 
 /**
@@ -21,7 +21,9 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  *
  * <a id="jouer"></a>
  * `play()` does what any caller does: imposed steps until a seat is asked, the seat's declared answer judged by
- * `Referee::answer()`, a fact, again — until the setup is over (`Reached`), a seat has no declared answer left
+ * `Referee::answer()`, a fact, again — until the game goes no further than the engine plays (`Reached`: nobody
+ * asked, or a request whose answers the engine does not play yet — the Main Phase since E8/2.6), a seat has no
+ * declared answer left
  * (`Waiting`, the position), or the rule refuses one (`Refused`, the state left unchanged). Given a log, it RESUMES:
  * from the state of that log (or the snapshot given with it), the next draw at `GameState::$randomDraws` and each
  * seat's next answer at the count of its facts — the same draws and the same answers as if never stopped.
@@ -39,9 +41,17 @@ final readonly class DeclaredGame
     ) {
     }
 
-    /** @throws DeclarationRefused when the origin has a seed, or the declaration names what its decks do not hold */
-    public static function of(GameState $origin, Declaration $declaration): self
-    {
+    /**
+     * The reader of the cards serves the offers of the turn that read them (`Referee::offer()`); without one, the game
+     * plays the setup and the Start Phase.
+     *
+     * @throws DeclarationRefused when the origin has a seed, or the declaration names what its decks do not hold
+     */
+    public static function of(
+        GameState $origin,
+        Declaration $declaration,
+        ?CharacteristicsReader $cards = null,
+    ): self {
         if (null !== $origin->seed) {
             throw new DeclarationRefused('seed', sprintf(
                 'the game has the seed %d and draws from it; a declared game has none (ADR 0665).',
@@ -50,7 +60,9 @@ final readonly class DeclaredGame
         }
         $draws = new DeclaredSetupDraws($declaration, new DeclaredTops($declaration, $origin));
 
-        return new self($origin, $declaration, Referee::for($origin, $draws), new DeclaredAnswers($declaration));
+        $referee = Referee::for($origin, $draws, $cards);
+
+        return new self($origin, $declaration, $referee, new DeclaredAnswers($declaration));
     }
 
     /** From the origin, as far as the declaration goes. */
@@ -82,7 +94,7 @@ final readonly class DeclaredGame
                 $state = $step->state;
                 continue;
             }
-            $seat = LegalActions::offer($state)?->request->seat;
+            $seat = $this->referee->plays($state) ? $state->request?->seat : null;
             $actionId = null === $seat ? null : $this->answers->next($log, $seat);
             $answer = null === $seat || null === $actionId ? null : $this->referee->answer($state, $seat, $actionId);
             if (null === $answer?->fact) {
@@ -116,7 +128,7 @@ final readonly class DeclaredGame
                 $steps[] = $step;
                 $state = $step->state;
             }
-            $offer = LegalActions::offer($state);
+            $offer = $this->referee->plays($state) ? $this->referee->offer($state) : null;
             if (null === $offer) {
                 return new DeclaredPlay($state, $log, $steps, DeclaredStop::Reached);
             }

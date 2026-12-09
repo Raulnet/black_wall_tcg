@@ -20,10 +20,13 @@ use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
  * 1. the setup is played twice from the same origin — the second time with every state written to JSON and read back
  *    by `GameStateVersion::read()` before the next step, the way the routes resume from the last snapshot —, and both
  *    traces must be the same bytes;
- * 2. the facts replay from the origin (`FactLog::replay()`) to the same arrival;
+ * 2. the facts replay from the origin (`FactLog::replay()`) to the same arrival, carried on to rest — since E8/2.6 a
+ *    replay settles into the Start Phase of turn 1, which the arrival does once its steps are taken;
  * 3. the arrival read back from its JSON is the same arrival.
  *
- * One step per `Referee::advance()`, one answer per request, as `/advance` and `/action` take them (fiche 4.2).
+ * One step per `Referee::advance()`, one answer per request, as `/advance` and `/action` take them (fiche 4.2). **It
+ * stops when the setup is over** — the first turn begun (8.2.1) —, before the first step of the Start Phase (E8/2.6):
+ * this is the measure of the palier A, and its report does not move with the turn.
  */
 final class SetupMeasure
 {
@@ -36,7 +39,8 @@ final class SetupMeasure
         $arrival = $played['state'];
         $failure = match (true) {
             self::json($played['trace']) !== self::json($again['trace']) => 'the trace resumed from JSON differs',
-            self::json($played['log']->replay(Referee::for($origin))->toArray()) !== self::json($arrival->toArray())
+            self::json($played['log']->replay(Referee::for($origin))->toArray())
+                !== self::json(Referee::for($origin)->settle($arrival)->state->toArray())
                 => 'the facts do not replay to the arrival',
             self::json(self::reread($arrival)->toArray()) !== self::json($arrival->toArray())
                 => 'the arrival does not read back to the byte',
@@ -75,6 +79,9 @@ final class SetupMeasure
             'steps' => 0, 'throws' => 0, 'requests' => 0];
         for ($guard = 0; $guard < self::GUARD; ++$guard) {
             $state = $played['state'];
+            if ($state->turn > 0) {
+                return $played;
+            }
             $step = $referee->advance($state);
             if (null !== $step) {
                 ++$played['steps'];

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Chance;
 
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
+
 /** [Declared draws](DeclaredDraws.php) as a list by rank: the first entry is draw 0, the next draw 1, and so on. */
 final readonly class DrawList implements DeclaredDraws
 {
@@ -12,8 +14,8 @@ final readonly class DrawList implements DeclaredDraws
     {
     }
 
-    public function at(int $rank): DeclaredOrder|int|null
+    public function at(GameState $state): DeclaredOrder|int|null
     {
-        return $this->draws[$rank] ?? null;
+        return $this->draws[$state->randomDraws] ?? null;
     }
 }

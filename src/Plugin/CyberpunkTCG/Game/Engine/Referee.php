@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Engine;
 
+use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Chance\Chance;
 use App\Plugin\CyberpunkTCG\Game\Chance\ChanceSource;
 use App\Plugin\CyberpunkTCG\Game\Chance\DeclaredDraws;
@@ -11,23 +12,27 @@ use App\Plugin\CyberpunkTCG\Game\Fact\Fact;
 use App\Plugin\CyberpunkTCG\Game\Fact\FactApplier;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionVerdict;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalActions;
+use App\Plugin\CyberpunkTCG\Game\Request\Offer;
 use App\Plugin\CyberpunkTCG\Game\Setup\SetupAnswers;
 use App\Plugin\CyberpunkTCG\Game\Setup\SetupSteps;
-use App\Plugin\CyberpunkTCG\Game\Setup\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Game\Turn\TurnAnswers;
+use App\Plugin\CyberpunkTCG\Game\Turn\TurnSteps;
 
 /**
  * The loop of the engine — cyberpunk E8/2.3: imposed steps until a seat is asked, an answer judged by the offer, a
  * fact, then imposed steps again. Every later rule passes through it.
  *
  * <a id="la-boucle"></a>
- * - `advance()` takes ONE imposed step (`SetupSteps`), or none when the state rests: a request open, or the first
- *   turn begun. `settle()` takes them all.
+ * - `advance()` takes ONE imposed step — the setup's (`SetupSteps`) until the first turn has begun, then the turn's
+ *   (`Turn\TurnSteps`, E8/2.6) —, or none when the state rests: a request open, or the game ended. `settle()` takes
+ *   them all.
  * - `answer()` judges a seat's action identifier against `LegalActions::offer()` of the state (`Offer::judge()`, the
  *   one definition of legal). Refused, the state comes back unchanged with the rule and the reason; with no request
  *   open, the refusal cites 7.4 during the setup (its steps come in their listed order) and 8.1 after it. Accepted,
- *   the answer becomes a `Fact` and its consequence is applied (`SetupAnswers`); the steps that follow are not
- *   taken.
+ *   the answer becomes a `Fact` and its consequence is applied (`SetupAnswers`, `Turn\TurnAnswers`); the steps that
+ *   follow are not taken. A legal action of a request the engine does not play yet (`plays()`) is refused with the
+ *   rule of its request and the reason, its offer intact ([ce qui se joue](../Turn/TurnAnswers.php#ce-qui-se-joue)).
  * - `apply()` is the `FactApplier` the replay uses (`FactLog::replay()`): settle, judge the fact against the offer —
  *   a fact that is not legal there THROWS, a log that does not replay is not a game —, apply it, settle. Playing and
  *   replaying therefore cross the same code, and the state after the last fact is the same, to the byte.
@@ -38,31 +43,54 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  * after.
  *
  * Its chance is composed once (`for()`, `ChanceSource::for()`), from the seed of the origin or the declaration of a
- * declared game (ADR 0665); every draw goes on with the state it returns.
+ * declared game (ADR 0665); every draw goes on with the state it returns. Its reader of the cards
+ * (`Card\CharacteristicsReader`) serves the offers of the turn that read them (`offer()`): a referee composed without
+ * one plays the setup and the Start Phase, and raises on the offer of the Main Phase.
  */
 final readonly class Referee implements FactApplier
 {
-    private SetupSteps $steps;
+    private SetupSteps $setup;
 
-    public function __construct(Chance $chance)
+    private TurnSteps $turn;
+
+    private TurnAnswers $answers;
+
+    public function __construct(Chance $chance, private ?CharacteristicsReader $cards = null)
     {
-        $this->steps = new SetupSteps($chance);
+        $this->setup = new SetupSteps($chance);
+        $this->turn = new TurnSteps();
+        $this->answers = new TurnAnswers($chance);
     }
 
-    public static function for(GameState $origin, ?DeclaredDraws $declared = null): self
-    {
-        return new self(ChanceSource::for($origin->seed, $declared));
+    public static function for(
+        GameState $origin,
+        ?DeclaredDraws $declared = null,
+        ?CharacteristicsReader $cards = null,
+    ): self {
+        return new self(ChanceSource::for($origin->seed, $declared), $cards);
     }
 
     public function advance(GameState $state): ?StepTaken
     {
-        return $this->steps->next($state);
+        return $this->setup->next($state) ?? $this->turn->next($state);
+    }
+
+    /** The offer of the request open, read with this referee's reader of the cards; `null` when nobody is asked. */
+    public function offer(GameState $state): ?Offer
+    {
+        return LegalActions::offer($state, $this->cards);
+    }
+
+    /** Whether the request open is one whose answers the engine plays; false when nobody is asked. */
+    public function plays(GameState $state): bool
+    {
+        return null !== $state->request && TurnAnswers::plays($state->request->kind);
     }
 
     public function settle(GameState $state): Settled
     {
         $steps = [];
-        while (null !== $step = $this->steps->next($state)) {
+        while (null !== $step = $this->advance($state)) {
             $steps[] = $step;
             $state = $step->state;
         }
@@ -72,7 +100,7 @@ final readonly class Referee implements FactApplier
 
     public function answer(GameState $state, int $seat, string $actionId): Answer
     {
-        $offer = LegalActions::offer($state);
+        $offer = $this->offer($state);
         if (null === $offer) {
             return new Answer(ActionVerdict::refuse(0 === $state->turn ? '7.4' : '8.1', sprintf(
                 'No seat is asked anything: "%s" from seat %d answers nothing.',
@@ -84,9 +112,16 @@ final readonly class Referee implements FactApplier
         if (null === $verdict->action) {
             return new Answer($verdict, null, $state);
         }
-        $fact = new Fact($seat, $offer->request->kind, $verdict->action);
+        $kind = $offer->request->kind;
+        if (!TurnAnswers::plays($kind)) {
+            return new Answer(ActionVerdict::refuse($kind->rule(), TurnAnswers::notPlayedYet($actionId)), null, $state);
+        }
+        $fact = new Fact($seat, $kind, $verdict->action);
+        $after = $kind->isSetup()
+            ? SetupAnswers::consequence($state, $fact)
+            : $this->answers->consequence($state, $fact);
 
-        return new Answer($verdict, $fact, SetupAnswers::consequence($state, $fact));
+        return new Answer($verdict, $fact, $after);
     }
 
     public function apply(GameState $state, Fact $fact): GameState

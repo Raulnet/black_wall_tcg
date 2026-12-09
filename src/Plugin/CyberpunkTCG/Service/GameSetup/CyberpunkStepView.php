@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 
+use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Fact\Fact;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
+use App\Plugin\CyberpunkTCG\Game\Request\Designation;
 use App\Plugin\CyberpunkTCG\Game\Setup\SetupStep;
-use App\Plugin\CyberpunkTCG\Game\Setup\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
+use App\Plugin\CyberpunkTCG\Game\State\DieIdentity;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\Readiness;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
+use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
 
 /**
  * What one rank of a Cyberpunk session did, in the form the screen plays it — cyberpunk E8/4.2. It is the `detail` of
@@ -31,9 +34,16 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *
  * `shuffle_and_draw` serves `shuffled` then `drawn`, `mulligan_redraw` the same for one deck, `spend_legends` `spent`.
  *
+ * <a id="le-debut-du-tour"></a>
+ * The Start Phase (E8/2.6, B2): `check_seven_gigs` serves `revealed.gigs`, the count of the turn player's Gig area
+ * (the result, when it wins, is in the state); `ready` serves `readied`, the identities readied (8.6.3); `draw` serves
+ * `drawn`, the card drawn (8.6.4); `start_of_turn_effects` and `open_main_phase` nothing more than their name.
+ *
  * An answer names its seat, its request and rule, its action, who decided (`decidedBy`, `null` for a human) and, for
  * `use_mulligan`, the hand `returned` on the deck (7.9.3.1) — the first half of the mulligan, whose second half is
- * the step `mulligan_redraw`. Nothing here is masked: what a seat sees of it is `CyberpunkSeatMask::step()` (4.3).
+ * the step `mulligan_redraw` —, and for `roll_gig` the Gig `rolled`: `{die, value, rank}`, the value it shows in the
+ * Gig area and the rank of its draw (8.6.5.2, 8.6.5.3). Nothing here is masked: what a seat sees of it is
+ * `CyberpunkSeatMask::step()` (4.3).
  */
 final class CyberpunkStepView
 {
@@ -63,12 +73,14 @@ final class CyberpunkStepView
                 'drawn' => self::drawn($before, $after),
             ],
             SetupStep::SpendLegends => [...$view, 'spent' => self::spent($before, $after)],
+            TurnStep::Ready => [...$view, 'readied' => self::readied($before, $after)],
+            TurnStep::Draw => [...$view, 'drawn' => self::drawn($before, $after)],
             default => $view,
         };
     }
 
     /** @return array<string, mixed> */
-    public static function answer(Fact $fact, ?string $decidedBy, GameState $before): array
+    public static function answer(Fact $fact, ?string $decidedBy, GameState $before, GameState $after): array
     {
         $view = [
             'kind' => 'answer',
@@ -78,11 +90,46 @@ final class CyberpunkStepView
             'actionId' => $fact->action->id,
             'decidedBy' => $decidedBy,
         ];
-        if (ActionKind::UseMulligan !== $fact->action->kind) {
-            return $view;
+        return match ($fact->action->kind) {
+            ActionKind::UseMulligan => [
+                ...$view,
+                'returned' => self::ids($before->seat($fact->seat)->cards(ZoneKind::Hand)),
+            ],
+            ActionKind::RollGig => [...$view, 'rolled' => self::rolled($before, $after, $fact->seat)],
+            default => $view,
+        };
+    }
+
+    /** @return array{die: string, value: int|null, rank: int} the last die of the Gig area, the one placed */
+    private static function rolled(GameState $before, GameState $after, int $seat): array
+    {
+        $gigs = $after->seat($seat)->dice(ZoneKind::Gig);
+        $placed = [] === $gigs ? null : $gigs[count($gigs) - 1];
+
+        return [
+            'die' => null === $placed ? '' : Designation::die(new DieIdentity($placed->owner, $placed->shape)),
+            'value' => $placed?->value,
+            'rank' => $before->randomDraws,
+        ];
+    }
+
+    /** @return list<string> the cards of the turn player's oriented areas that went from spent to ready (8.6.3) */
+    private static function readied(GameState $before, GameState $after): array
+    {
+        $readied = [];
+        foreach ([0, 1] as $seat) {
+            $was = [];
+            foreach ($before->seat($seat)->allCards() as $card) {
+                $was[$card->id] = $card->readiness;
+            }
+            foreach ($after->seat($seat)->allCards() as $card) {
+                if (Readiness::Ready === $card->readiness && Readiness::Spent === ($was[$card->id] ?? null)) {
+                    $readied[] = $card->id;
+                }
+            }
         }
 
-        return [...$view, 'returned' => self::ids($before->seat($fact->seat)->cards(ZoneKind::Hand))];
+        return $readied;
     }
 
     /**

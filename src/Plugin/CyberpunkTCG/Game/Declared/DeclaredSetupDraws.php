@@ -6,6 +6,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Declared;
 
 use App\Plugin\CyberpunkTCG\Game\Chance\DeclaredDraws;
 use App\Plugin\CyberpunkTCG\Game\Chance\DeclaredOrder;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
 
 /**
  * A declaration translated into ranks — cyberpunk E8/2.4, read by `DeclaredChance` (fiche 2.1) at
@@ -19,7 +20,9 @@ use App\Plugin\CyberpunkTCG\Game\Chance\DeclaredOrder;
  * - **then up to two mulligans** (7.9.2: one per player at most), each recognised by its cards too — which seat goes
  *   first is not read either.
  *
- * Past that, nothing is declared (`null`): the setup draws nothing more, and `DeclaredChance` would throw.
+ * Past that, nothing more of the setup is declared (`null`), and `DeclaredChance` would throw. **A draw of the turn**
+ * (the state at turn 1 or later) is a « roll in », read by [`DeclaredGigRolls`](DeclaredGigRolls.php#le-jet) from the
+ * state and not from its rank (E8/2.6).
  */
 final readonly class DeclaredSetupDraws implements DeclaredDraws
 {
@@ -33,6 +36,8 @@ final readonly class DeclaredSetupDraws implements DeclaredDraws
 
     private PileOrder $mulligan;
 
+    private DeclaredGigRolls $gigs;
+
     public function __construct(Declaration $declaration, DeclaredTops $tops)
     {
         $rolls = [];
@@ -43,10 +48,15 @@ final readonly class DeclaredSetupDraws implements DeclaredDraws
         $this->rolls = $rolls;
         $this->setup = new PileOrder($tops, false);
         $this->mulligan = new PileOrder($tops, true);
+        $this->gigs = new DeclaredGigRolls($declaration->gigs);
     }
 
-    public function at(int $rank): DeclaredOrder|int|null
+    public function at(GameState $state): DeclaredOrder|int|null
     {
+        if ($state->turn > 0) {
+            return $this->gigs->at($state);
+        }
+        $rank = $state->randomDraws;
         $shuffle = $rank - count($this->rolls);
 
         return match (true) {

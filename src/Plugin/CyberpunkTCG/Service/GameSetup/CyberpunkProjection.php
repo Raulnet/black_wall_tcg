@@ -27,7 +27,7 @@ use App\Plugin\CyberpunkTCG\Game\Request\LegalActions;
  */
 final readonly class CyberpunkProjection
 {
-    public function __construct(private CyberpunkStepReplay $steps)
+    public function __construct(private CyberpunkStepReplay $steps, private CyberpunkCards $cards)
     {
     }
 
@@ -35,7 +35,7 @@ final readonly class CyberpunkProjection
     public function project(GameSession $session, GameSnapshot $snapshot, ?int $forSeat): array
     {
         $state = CyberpunkSessionState::read($snapshot);
-        $offer = LegalActions::offer($state)?->toArray();
+        $offer = LegalActions::offer($state, $this->cards->reader())?->toArray();
         $asked = null !== $offer && $forSeat === $offer['request']['seat'];
 
         return [

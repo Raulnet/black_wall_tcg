@@ -7,19 +7,20 @@ namespace App\Tests\Plugin\CyberpunkTCG\Game\Engine;
 use App\Plugin\CyberpunkTCG\Game\Chance\DrawList;
 use App\Plugin\CyberpunkTCG\Game\Chance\PositionOrder;
 use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
+use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Fact\Fact;
 use App\Plugin\CyberpunkTCG\Game\Fact\FactLog;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\Setup\SetupStep;
-use App\Plugin\CyberpunkTCG\Game\Setup\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateInvariants;
 use App\Plugin\CyberpunkTCG\Game\State\Phase;
 use App\Plugin\CyberpunkTCG\Game\State\Readiness;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
+use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
 use App\Tests\Plugin\CyberpunkTCG\Game\Card\Corpus;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -176,7 +177,8 @@ final class RefereeTest extends TestCase
 
         self::assertSame(Setups::json($one['state']), Setups::json($two['state']));
         $log = FactLog::fromArray(json_decode((string) json_encode($one['log']->toArray()), true));
-        self::assertSame(Setups::json($one['state']), Setups::json($log->replay(Referee::for($log->origin))));
+        $settled = Referee::for($origin)->settle($one['state'])->state;
+        self::assertSame(Setups::json($settled), Setups::json($log->replay(Referee::for($log->origin))));
         self::assertSame(Setups::json($origin), Setups::json((new FactLog($origin))->replay(Referee::for($origin))));
         $other = Setups::origin('hanako_control.txt', 'rare_totem_s_yyr.txt', 78);
         $three = Setups::play(Referee::for($other), $other, $answers);
@@ -202,7 +204,8 @@ final class RefereeTest extends TestCase
         }
         $ended = Setups::play($referee, $origin, ['go_first', 'keep_hand', 'keep_hand'])['state'];
         self::assertSame('8.1', $referee->answer($ended, 1, 'keep_hand')->verdict->rule);
-        self::assertNull($referee->advance($ended), 'the engine stops at the first turn, before its Start Phase');
+        $next = $referee->advance($ended)?->step;
+        self::assertSame(TurnStep::CheckSevenGigs, $next, 'the Start Phase follows (E8/2.6)');
 
         $this->expectException(\LogicException::class);
         $referee->apply($origin, new Fact(0, RequestKind::FirstOrSecond, new LegalAction(ActionKind::GoFirst)));

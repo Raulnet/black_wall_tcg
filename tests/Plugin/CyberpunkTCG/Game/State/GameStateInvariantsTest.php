@@ -12,6 +12,7 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateInvariants;
 use App\Plugin\CyberpunkTCG\Game\State\GigDie;
 use App\Plugin\CyberpunkTCG\Game\State\Phase;
+use App\Plugin\CyberpunkTCG\Game\State\PhaseStep;
 use App\Plugin\CyberpunkTCG\Game\State\Readiness;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -69,6 +70,7 @@ final class GameStateInvariantsTest extends TestCase
             [
                 'The `roll_in` request is asked in the start phase only (8.6.5).',
                 'The `roll_in` request is asked to the turn player (8.6.5).',
+                'A Gig is rolled in after the draw of the Start Phase (8.6, 8.6.4, 8.6.5).',
             ],
         ];
         yield 'a Main Phase during an attack' => [
@@ -113,7 +115,7 @@ final class GameStateInvariantsTest extends TestCase
     {
         $steal = States::turning()->withRequest(new PendingRequest(0, RequestKind::Steal));
         $main = States::midGame()->withRequest(new PendingRequest(0, RequestKind::MainPhase));
-        $roll = States::midGame()->withTurn(3, 0, Phase::Start)
+        $roll = States::midGame()->withTurn(3, 0, Phase::Start)->withPhaseStep(PhaseStep::Draw)
             ->withRequest(new PendingRequest(0, RequestKind::RollIn));
 
         self::assertSame([], GameStateInvariants::violations($steal));

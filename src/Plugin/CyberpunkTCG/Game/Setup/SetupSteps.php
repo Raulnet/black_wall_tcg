@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\Setup;
 
 use App\Plugin\CyberpunkTCG\Game\Chance\Chance;
+use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;

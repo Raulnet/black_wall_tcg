@@ -89,13 +89,26 @@ final class GameStateVersionTest extends TestCase
         GameStateVersion::read(GameStateVersion::FIRST, self::stored(States::placed()));
     }
 
-    /** 1.2 (E8/1.5) adds no key: a 1.1 payload reads exactly, whatever the state. */
+    /**
+     * 1.2 (E8/1.5) adds no key and 1.3 (E8/2.6) adds `phaseStep`: a 1.1 or 1.2 payload, which does not carry it, reads
+     * exactly, the step of the phase at nothing yet; carrying it, it throws.
+     */
     #[DataProvider('states')]
     public function test_a_1_1_payload_reads_exactly(GameState $state): void
     {
         $stored = self::stored($state);
+        unset($stored['phaseStep']);
 
         self::assertEquals($state, GameStateVersion::read(GameStateVersion::TURN, $stored));
+        self::assertEquals($state, GameStateVersion::read(GameStateVersion::REQUESTS, $stored));
+    }
+
+    public function test_a_1_2_payload_carrying_the_step_of_the_phase_throws(): void
+    {
+        $this->expectException(UnreadableState::class);
+        $this->expectExceptionMessage('A game state payload before 1.3 carries no [phaseStep]');
+
+        GameStateVersion::read(GameStateVersion::REQUESTS, self::stored(States::midGame()));
     }
 
     /** @return iterable<string, array{string, string}> */
@@ -167,7 +180,7 @@ final class GameStateVersionTest extends TestCase
         yield 'a later minor' => ['1.9'];
         yield 'a later major' => ['2.0'];
         yield 'no version' => [''];
-        yield 'the next minor' => ['1.3'];
+        yield 'the next minor' => ['1.4'];
     }
 
     #[DataProvider('unknownVersions')]
@@ -269,6 +282,7 @@ final class GameStateVersionTest extends TestCase
     private static function firstContract(array $payload): array
     {
         unset($payload['attack'], $payload['emptyFixerTurns'], $payload['overtime'], $payload['result']);
+        unset($payload['phaseStep']);
         foreach ($payload['seats'] as $s => $seat) {
             unset($seat['soldThisTurn'], $seat['calledThisTurn']);
             foreach ($seat['zones'] as $zone => $pieces) {

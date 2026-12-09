@@ -14,8 +14,8 @@ use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
  * - **the setup**: its two requests only before the first turn (7.4), who goes first while nobody has said it (7.5.2),
  *   the mulligan once somebody has (7.9.2 names « the player going first »);
  * - **the turn**: its four requests only from the first turn on (8.1), asked to the seat the rule names —
- *   `roll_in` to the turn player in its Start Phase, its fixer area holding a Gig (8.6.5, 8.6.5.1); `main_phase` to the
- *   turn player in its Main Phase, outside an attack (8.9, 8.10, 9.24); `react` to the defending player in the React
+ *   `roll_in` to the turn player in its Start Phase once it has drawn, its fixer area holding a Gig (8.6.5,
+ *   8.6.5.1); `main_phase` to the turn player in its Main Phase, outside an attack (8.9, 8.10, 9.24); `react` to the defending player in the React
  *   Step of the attack (9.7, 9.7.1); `steal` to the attacker in the Steal Step, a Gig left to choose (11.5.1.4).
  *
  * How many Gigs a steal takes (9.20.1) reads the power of the attacker, a card: the state alone cannot say when the
@@ -72,6 +72,9 @@ final class RequestInvariants
         $violations = self::turnPlayer($state, $request, Phase::Start, '8.6.5');
         if ([] === $state->seat($request->seat)->dice(ZoneKind::Fixer)) {
             $violations[] = sprintf('Seat %d is asked to roll in from an empty fixer area (8.6.5.1).', $request->seat);
+        }
+        if (PhaseStep::Draw !== $state->phaseStep) {
+            $violations[] = 'A Gig is rolled in after the draw of the Start Phase (8.6, 8.6.4, 8.6.5).';
         }
 
         return $violations;

@@ -14,13 +14,12 @@ use App\Plugin\CyberpunkTCG\Game\Chance\RefusedDraw;
 use App\Plugin\CyberpunkTCG\Game\Chance\UndeclaredDraw;
 use App\Plugin\CyberpunkTCG\Game\Declared\DeclaredAnswers;
 use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
+use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Policy\CpuBehaviour;
 use App\Plugin\CyberpunkTCG\Game\Policy\NoPolicyForRequest;
 use App\Plugin\CyberpunkTCG\Game\Policy\UnknownCpuBehaviour;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionVerdict;
-use App\Plugin\CyberpunkTCG\Game\Request\LegalActions;
 use App\Plugin\CyberpunkTCG\Game\Request\Offer;
-use App\Plugin\CyberpunkTCG\Game\Setup\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 
 /**
@@ -36,7 +35,9 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  *    `CpuBehaviour::fromName($behaviour)->profile()->answer($offer)` — judged by `Referee::answer()` like any
  *    gesture:
  *    a fact, one snapshot, one line (`controller: cpu`, `decided_by` the policy, the offer as alternatives);
- * 3. **a request open to a human seat, or the first turn begun**: nothing, `null` — `project()` says which.
+ * 3. **a request open to a human seat, a request whose answers the engine does not play yet (the Main Phase, until
+ *    fiches 2.7 to 2.10 — [ce qui se joue](../../Game/Turn/TurnAnswers.php#ce-qui-se-joue)), or the game ended**:
+ *    nothing, `null` — `project()` says which. The game stops there for a CPU seat too, its policy never asked.
  *
  * A CPU answer its own offer refuses is a defect of the engine and throws; a declared answer the offer refuses is a
  * refused line and a `422` (`declaration_refused`).
@@ -78,8 +79,8 @@ final readonly class CyberpunkSessionAdvance
         if (null !== $step) {
             return $this->imposed($session, $state, $step);
         }
-        $offer = LegalActions::offer($state);
-        if (null === $offer) {
+        $offer = $referee->offer($state);
+        if (null === $offer || !$referee->plays($state)) {
             return 0 < $state->turn ? null : throw new SessionActionRefusedException(
                 'No request is open, no step is to take, and the first turn has not begun.',
                 '7.4',
@@ -134,7 +135,12 @@ final readonly class CyberpunkSessionAdvance
             rule: $fact->rule(),
             seatIndex: $index,
             decidedBy: $decidedBy,
-            detail: self::seen($session, CyberpunkStepView::answer($fact, $decidedBy, $state), $state, $answer->state),
+            detail: self::seen(
+                $session,
+                CyberpunkStepView::answer($fact, $decidedBy, $state, $answer->state),
+                $state,
+                $answer->state,
+            ),
         );
     }
 

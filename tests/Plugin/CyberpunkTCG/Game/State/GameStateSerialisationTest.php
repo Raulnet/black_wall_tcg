@@ -61,7 +61,7 @@ final class GameStateSerialisationTest extends TestCase
 
         self::assertSame(
             ['seed', 'randomDraws', 'turn', 'firstPlayer', 'activeSeat', 'phase', 'seats', 'request', 'attack',
-                'emptyFixerTurns', 'overtime', 'result'],
+                'emptyFixerTurns', 'overtime', 'result', 'phaseStep'],
             $keys,
         );
         self::assertSame(['seat', 'zones', 'soldThisTurn', 'calledThisTurn'], array_keys($seat));

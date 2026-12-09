@@ -16,8 +16,9 @@ use App\Repository\GameSnapshotRepository;
  *
  * <a id="les-gardes"></a>
  * **`begin_play`** is blocked while the latest state is at turn 0: the setup ends when the first turn begins (8.2.1),
- * which `advance()` writes, then crosses. **`conclude`** is always blocked: the engine stops at the beginning of turn
- * 1 (palier A), no player can win yet. Both read the latest snapshot and write nothing.
+ * which `advance()` writes, then crosses. **`conclude`** is always blocked: the engine plays the Start Phase and stops
+ * at the Main Phase it does not play yet (E8/2.6), where no player can have won. Both read the latest snapshot and
+ * write nothing.
  */
 final readonly class CyberpunkSessionLifecycle implements GameSessionLifecycleInterface
 {
@@ -43,6 +44,6 @@ final readonly class CyberpunkSessionLifecycle implements GameSessionLifecycleIn
 
     public function blockersToConclude(GameSession $session): array
     {
-        return ['The game is not over: the engine plays no turn yet, nobody can win (palier A of cyberpunk E8).'];
+        return ['The game is not over: the engine plays no Main Phase yet, nobody can win (cyberpunk E8/2.6).'];
     }
 }

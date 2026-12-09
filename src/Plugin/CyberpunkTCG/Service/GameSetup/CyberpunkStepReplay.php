@@ -59,7 +59,7 @@ final readonly class CyberpunkStepReplay
         $row = $this->row($snapshot);
         if (null !== $row) {
             $fact = Fact::fromArray((array) $row->getDetail()['fact']);
-            $view = CyberpunkStepView::answer($fact, $row->getDecidedBy(), $before);
+            $view = CyberpunkStepView::answer($fact, $row->getDecidedBy(), $before, $state);
         } else {
             $view = $this->imposed($session, $before, $state);
         }

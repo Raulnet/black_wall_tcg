@@ -114,7 +114,7 @@ final class DeclarationTest extends TestCase
         self::assertSame([], $declaration->order(DeclaredPile::Deck, 0));
         self::assertSame(0, $declaration->chooser());
         $json = '{"rolls":[[5,5],[2,1]],"decks":[[],["s1-m07"]],"legends":[[],[]],"mulligans":[[],[]],'
-            . '"answers":[[],[]]}';
+            . '"answers":[[],[]],"gigs":[[],[]]}';
         self::assertSame($json, json_encode($declaration->toArray()));
     }
 }

@@ -21,7 +21,8 @@ namespace App\Plugin\CyberpunkTCG\Game\State;
  * - **the overtime**: no turn begun before the first, no more turns counted than played, overtime after two (1.11.1);
  * - **the result**: no request open once the game has ended (1.13, 1.17), an overtime win in overtime (1.11), a tie
  *   only when both players draw from an empty deck (1.17.1) — the one end two players can reach at once without a card
- *   effect.
+ *   effect;
+ * - **the step of the phase** (contract 1.3, E8/2.6) only in the phase it belongs to (8.4.1, 8.6).
  */
 final class TurnInvariants
 {
@@ -33,7 +34,13 @@ final class TurnInvariants
             array_push($violations, ...self::cards($state, $seat), ...self::turnActions($state, $seat));
         }
 
-        return [...$violations, ...self::attack($state), ...self::overtime($state), ...self::result($state)];
+        return [
+            ...$violations,
+            ...self::attack($state),
+            ...self::overtime($state),
+            ...self::result($state),
+            ...self::phaseStep($state),
+        ];
     }
 
     /** @return list<string> */
@@ -194,6 +201,22 @@ final class TurnInvariants
         }
 
         return $violations;
+    }
+
+    /** @return list<string> */
+    private static function phaseStep(GameState $state): array
+    {
+        $step = $state->phaseStep;
+        if (null === $step || $step->phase() === $state->phase) {
+            return [];
+        }
+
+        return [sprintf(
+            'The step `%s` is taken in the %s phase, not in %s (8.4.1).',
+            $step->value,
+            $step->phase()->value,
+            $state->phase->value ?? 'the pre-game setup',
+        )];
     }
 
     private static function owns(GameState $state, int $seat, string $cardId): bool

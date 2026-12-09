@@ -91,8 +91,8 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).
-- **L'état du moteur a un contrat versionné**, 1.2, qui porte le tour sans qu'aucun geste ne l'écrive encore, sa
-  relecture levant sur une version inconnue — [le contrat](document/engine/state.md), [ses
+- **L'état du moteur a un contrat versionné**, 1.3, qui porte le tour et le pas de sa phase, sa relecture levant sur
+  une version inconnue — [le contrat](document/engine/state.md), [ses
   versions](.agent/database.md#versions).
 - **Les demandes du tour ont leur offre**, lue de l'état et des caractéristiques des cartes, sans rien exécuter — [les
   demandes](document/engine/README.md#demandes) ; ces caractéristiques et la Power courante se lisent du corpus suivi
@@ -108,6 +108,8 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
   commande](document/engine/README.md#cyberpunk-game-init).
 - **La mise en place se joue par `/advance` et `/action`**, un pas imposé ou une réponse par snapshot, jusqu'au tour 1
   — [avancer et répondre](document/engine/README.md#jouer-une-partie).
+- **La Start Phase se joue pas par pas** (`Game/Turn/`) jusqu'à la demande `main_phase`, dont aucune action ne
+  s'exécute encore — [le tour](document/engine/README.md#le-tour).
 - **Une partie déclarée a sa déclaration en base** (`cyberpunk_declaration`), se crée en `test` seulement, et ses
   points nommés s'enregistrent en parties de fixture que `make db-e2e` recopie une fois par worker — [les parties de
   fixture](document/engine/README.md#les-parties-de-fixture).
@@ -128,7 +130,7 @@ Trois conséquences du règlement à connaître avant de chercher quoi que ce so
   `Service/RuleImport/CyberpunkRuleReferenceExtractor` : un renvoi vers un sous-titre sans numéro mène au titre de
   sommaire, ancré à l'écran par son chapitre et son titre (ADR 0535) —
   [la fiche](../../../docs/tasks/cyberpunk/E0-reglement/4.1-cyberpunk-rules-import-rebranche-dans-make-db.md) ;
-- **seule la mise en place est implémentée** (le chapitre `07`) : le CardAst décrit une carte, il n'exécute rien.
+- **la mise en place et la Start Phase sont implémentées** (`07`, `8.6`) : le CardAst décrit une carte, il n'exécute rien.
   Le recensement LIT des numéros dans le règlement pour `document/ast/census.md`, et les dictionnaires et le compilateur en citent, chacun tenu par un test qui le relit
   dans le document ;
 - **les outils de Riftbound ne s'appliquent pas ici**, et c'est une règle et non un manque

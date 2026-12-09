@@ -27,7 +27,7 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  *
  * The palier A draws here for its shuffles — the main deck (7.6), the three Legends (7.7.1), the deck after a
  * mulligan (7.9.3.2) — and for the player who chooses first or second (7.5.1). The roll of a Gig die (6.3, 8.6.5.2) is
- * an integer in `[1, sides]`: `between()` serves it the day palier B writes it (`CP-2`).
+ * an integer in `[1, sides]`, served by `between()` to the « roll in » of the Start Phase (`Turn\RollIn`, E8/2.6).
  */
 interface Chance
 {

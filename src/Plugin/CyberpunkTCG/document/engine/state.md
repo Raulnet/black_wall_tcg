@@ -1,4 +1,4 @@
-# Le contrat d'état 1.2 — ce qu'un snapshot Cyberpunk porte
+# Le contrat d'état 1.3 — ce qu'un snapshot Cyberpunk porte
 
 <a id="contrat"></a>
 
@@ -9,16 +9,17 @@ Ce fichier dit chaque clef telle que le code l'écrit, et la règle qu'elle cite
 [`Game/State/GameStateVersion.php`](../../Game/State/GameStateVersion.php). Le contrat est né avec la fiche
 [cyberpunk E8/1.3](../../../../../docs/tasks/cyberpunk/E8-moteur/1.3-le-contrat-d-etat-1-0.md) et porte le tour depuis
 la [E8/1.4](../../../../../docs/tasks/cyberpunk/E8-moteur/1.4-le-tour-dans-l-etat-et-le-contrat-1-1.md), ses demandes depuis la
-[E8/1.5](../../../../../docs/tasks/cyberpunk/E8-moteur/1.5-les-demandes-et-les-actions-du-tour.md) ; ses versions sont dans
+[E8/1.5](../../../../../docs/tasks/cyberpunk/E8-moteur/1.5-les-demandes-et-les-actions-du-tour.md), le pas de la phase
+depuis la [E8/2.6](../../../../../docs/tasks/cyberpunk/E8-moteur/2.6-la-start-phase.md) ; ses versions sont dans
 [`.agent/database.md`](../../.agent/database.md#versions).
 
 ## La version
 
 <a id="version"></a>
 
-- **`1.2`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
+- **`1.3`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
   jamais dedans ; le `$comment` du schéma nomme la même, et un test tient les deux ensemble.
-- **La relecture lit `1.0`, `1.1` et `1.2`, et lève** (`GameStateVersion::read()`, `UnreadableState`) sur une autre version,
+- **La relecture lit `1.0`, `1.1`, `1.2` et `1.3`, et lève** (`GameStateVersion::read()`, `UnreadableState`) sur une autre version,
   et sur un payload qu'elle ne réécrirait pas à l'identique : une clef manquante ou en trop, un type faux, une valeur
   hors d'un vocabulaire fermé, un dé au-delà de ses faces. Les objets se comparent clefs triées, l'ordre d'une liste
   compte.
@@ -29,6 +30,8 @@ la [E8/1.4](../../../../../docs/tasks/cyberpunk/E8-moteur/1.4-le-tour-dans-l-eta
   (`tests/js/e2e/fixtures/cyberpunk-setup.json`) se relisent ainsi, sans réenregistrement.
 - **Un payload `1.1` se relit tel quel** : la 1.2 n'ajoute aucune clef, seulement les quatre demandes du tour aux valeurs
   de `request.kind`. Un payload `1.0` ou `1.1` qui pose l'une d'elles lève.
+- **Un payload `1.0`, `1.1` ou `1.2` se relit avec `phaseStep: null`** : aucun pas imposé du tour ne s'y prenait, et
+  aucun ne s'arrêtait dans la Start Phase. Un tel payload qui porte déjà `phaseStep` lève.
 - **La validation contre le schéma** est une seconde vérification, de la FORME seule : `Schema/GameStateSchema`, par le
   contrat `JsonSchemaValidatorInterface` du Core, que `Schema/CyberpunkJsonSchemaValidator` implémente. Elle vit hors
   de `Game/` parce que le moteur n'importe aucun contrat du Core
@@ -58,6 +61,7 @@ la [E8/1.4](../../../../../docs/tasks/cyberpunk/E8-moteur/1.4-le-tour-dans-l-eta
 | `emptyFixerTurns` | le nombre de tours consécutifs commencés les deux Fixers vides, compté quand un tour commence ; `≥ 0` — 1.1 | `1.11.1` |
 | `overtime` | l'overtime a commencé — 1.1 | `1.11.1`, `8.17` |
 | `result` | la fin de la partie, `null` tant qu'elle continue ([plus bas](#result)) — 1.1 | `1.13`, `1.17` |
+| `phaseStep` | le dernier pas imposé pris dans la phase en cours ([plus bas](#le-pas-de-la-phase)) — 1.3 | `8.4.1`, `8.6` |
 
 Une partie : deux joueurs, une manche, sans side deck (ADR 0664) — l'état ne porte ni score de match ni side deck.
 
@@ -70,6 +74,13 @@ automatique ; ses pas (`8.16` → `8.18`) se prennent un à un et l'écran l'ani
 il a commencé (un effet du palier C peut y remettre un dé), et aucune ne dit rien du tour d'avant ; l'overtime commence
 « *after two consecutive turns* » (`1.11.1`). **`overtime` non plus** : il commence à la fin d'un tour (`8.17`), donc
 `emptyFixerTurns ≥ 2` ne dit pas s'il a déjà commencé.
+
+<a id="le-pas-de-la-phase"></a>
+**`phaseStep` n'est pas dérivé** : après le contrôle des 7 Gigs (`8.6.1`), les effets de début de tour (`8.6.2`) et
+le Ready Step (`8.6.3`), aucune zone ne dit lequel vient d'être pris — un Ready Step qui ne redresse rien laisse les
+zones telles quelles. Ses valeurs : `check_seven_gigs`, `start_of_turn_effects`, `ready`, `draw`, `null` avant le
+premier pas et hors de la Start Phase, que `open_main_phase` remet à `null`. **Invariant** — une valeur seulement
+dans la phase `start` ; une demande `roll_in` seulement après `draw` (`8.6.4`, `8.6.5`).
 
 <a id="legendes-7-7-4"></a>
 **Les deux Legends de `7.7.4` qui ne se redressent pas au premier tour n'ont pas de clef** : avant le Ready Step
@@ -193,7 +204,7 @@ attaque en cours comprise. **Invariants** — aucune demande ouverte une fois la
 en overtime ; une égalité seulement sur deux decks vides, la seule fin que deux joueurs atteignent ensemble sans effet
 de carte.
 
-## Ce que la 1.2 ne porte pas
+## Ce que la 1.3 ne porte pas
 
 <a id="hors-1-1"></a>
 

@@ -76,7 +76,8 @@ final class GameSessionCyberpunkFixtureTest extends WebTestCase
     /**
      * From the point « before the mulligan » of the human seat: the human keeps, the CPU answers its declared
      * `keep_hand`, the Legends are spent, the first turn begins — on the state the fixture recorded at
-     * « first turn », to the byte.
+     * « first turn », to the byte —, then its Start Phase is taken step by step (E8/2.6) up to the roll in of the
+     * first player.
      */
     public function test_a_game_copied_before_the_mulligan_is_answered_without_playing_what_precedes_it(): void
     {
@@ -96,16 +97,22 @@ final class GameSessionCyberpunkFixtureTest extends WebTestCase
         self::assertSame('imposed:spend_legends', $spent['actionId'], '7.7.4 after the mulligans, ADR 0674');
         $turn = $this->post(sprintf('/api/sessions/%d/advance', $id), ['seq' => 3])['data']['step'];
         self::assertSame('imposed:begin_first_turn', $turn['actionId']);
-        self::assertNull($this->post(sprintf('/api/sessions/%d/advance', $id), ['seq' => 4])['data']['step']);
+        self::assertSame($this->pointState('first-turn'), $this->latestState($session));
+        $start = [];
+        for ($seq = 4; null !== $step = $this->post(sprintf('/api/sessions/%d/advance', $id), ['seq' => $seq])['data']
+            ['step']; ++$seq) {
+            $start[] = $step['actionId'];
+        }
+        self::assertSame(
+            ['imposed:check_seven_gigs', 'imposed:start_of_turn_effects', 'imposed:ready', 'imposed:draw'],
+            $start,
+        );
+        self::assertSame('roll_in', $this->latest($session)->getState()['request']['kind'] ?? null);
 
         self::assertSame(
             [['human', 'mulligan', 'keep_hand', null], ['cpu', 'mulligan', 'keep_hand', 'declared']],
             array_map(static fn (SessionDecision $line): array => [$line->getController()->value, $line->getKind(),
                 $line->getActionId(), $line->getDecidedBy()], $this->lines($session)),
-        );
-        self::assertSame(
-            $this->pointState('first-turn'),
-            $this->latestState($session),
         );
         self::assertSame('in_progress', $this->session($id)->getStatus()->value);
     }

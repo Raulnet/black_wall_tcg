@@ -16,8 +16,14 @@ enum CyberpunkRefusal: string
     /** The identifier is not an action of the offer of the request open (`Offer::judge()`). */
     case NotOffered = 'not_offered';
 
-    /** No request is open: an imposed step comes first (7.4, through `/advance`), or the setup is over (8.1). */
+    /** No request is open: an imposed step comes first (7.4, through `/advance`), or the game is over. */
     case NothingAsked = 'nothing_asked';
+
+    /**
+     * A legal action of a request whose answers the engine does not play yet — the Main Phase until fiches E8/2.7 to
+     * 2.10 (`Turn\TurnAnswers::plays()`): the game stops at it.
+     */
+    case NotPlayedYet = 'not_played_yet';
 
     /** A CPU seat whose behaviour is not one of `CpuBehaviour`. */
     case UnknownBehaviour = 'unknown_behaviour';

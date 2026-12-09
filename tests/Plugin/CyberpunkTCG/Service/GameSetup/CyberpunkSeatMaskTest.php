@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\CyberpunkTCG\Service\GameSetup;
 
 use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
-use App\Plugin\CyberpunkTCG\Game\Request\LegalActions;
-use App\Plugin\CyberpunkTCG\Game\Setup\StepTaken;
+use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
@@ -212,18 +211,20 @@ final class CyberpunkSeatMaskTest extends TestCase
                 $states[] = $state = $step->state;
                 continue;
             }
-            $offer = LegalActions::offer($state);
+            $offer = $referee->plays($state) ? $referee->offer($state) : null;
             if (null === $offer) {
                 return ['state' => $state, 'states' => $states, 'steps' => $steps];
             }
             $seat = $offer->request->seat;
             $actionId = match ($offer->request->kind->value) {
                 'first_or_second' => 'go_first',
+                'roll_in' => $offer->actions[0]->id,
                 default => 0 === $seat ? 'use_mulligan' : 'keep_hand',
             };
             $answer = $referee->answer($state, $seat, $actionId);
             \assert(null !== $answer->fact);
-            $steps[] = [$state, CyberpunkStepView::answer($answer->fact, null, $state), $answer->state, null];
+            $view = CyberpunkStepView::answer($answer->fact, null, $state, $answer->state);
+            $steps[] = [$state, $view, $answer->state, null];
             $states[] = $state = $answer->state;
         }
 
@@ -259,6 +260,7 @@ final class CyberpunkSeatMaskTest extends TestCase
             $state->phase,
             $state->randomDraws + 7,
             $state->request,
+            phaseStep: $state->phaseStep,
         );
 
         return $twin;

@@ -23,19 +23,23 @@ use App\Repository\GameSnapshotRepository;
  * `DeclaredGame::of($origin, $declaration)`, the origin read from snapshot 0, gives the `Referee` and the declared
  * answers. A game copied at a point keeps its origin beside its declaration
  * ([la ligne](../../Entity/CyberpunkDeclarationRow.php#la-ligne)). A seedless session with no declaration stored is
- * refused (`undeclared`), never played from a guess.
+ * refused (`undeclared`), never played from a guess. Either way the referee reads the cards of the tracked corpus
+ * ([`CyberpunkCards`](CyberpunkCards.php)) for the offers of the turn (E8/2.6).
  */
 final readonly class CyberpunkSessionEngine
 {
     public function __construct(
         private GameSnapshotRepository $snapshots,
         private CyberpunkSessionDeclarations $declarations,
+        private CyberpunkCards $cards,
     ) {
     }
 
     public function referee(GameSession $session, GameState $state): Referee
     {
-        return null !== $state->seed ? Referee::for($state) : $this->declared($session)->referee;
+        return null !== $state->seed
+            ? Referee::for($state, null, $this->cards->reader())
+            : $this->declared($session)->referee;
     }
 
     /** The declared answers of a seedless session; `null` with a seed, whose CPU seats answer by a policy. */
@@ -71,7 +75,7 @@ final readonly class CyberpunkSessionEngine
             CyberpunkRefusal::Undeclared->value,
         );
         try {
-            return DeclaredGame::of($this->origin($session), $declaration);
+            return DeclaredGame::of($this->origin($session), $declaration, $this->cards->reader());
         } catch (DeclarationRefused $refused) {
             throw new SessionActionRefusedException(
                 $refused->getMessage(),

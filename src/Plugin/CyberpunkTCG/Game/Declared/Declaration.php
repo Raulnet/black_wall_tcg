@@ -11,7 +11,7 @@ use App\Plugin\CyberpunkTCG\Game\Fact\FactLog;
  * ADR 0665. A value object, read from an array and written back to the same array.
  *
  * <a id="forme"></a>
- * `{rolls, decks, legends, mulligans, answers}`, every per-seat key a list of two entries, seat 0 then seat 1:
+ * `{rolls, decks, legends, mulligans, answers, gigs}`, every per-seat key a list of two entries, seat 0 then seat 1:
  *
  * - **`rolls`** — the throws of 7.5.1 (ADR 0670), each `[d20 of seat 0, d20 of seat 1]`, re-throws included: every
  *   throw but the last a tie, the last not. The VALUES are declared and not the seat that chooses: the engine draws
@@ -21,7 +21,10 @@ use App\Plugin\CyberpunkTCG\Game\Fact\FactLog;
  *   a card (its slug), which takes the first copy of the list not named yet. An order may fix only the TOP of a pile:
  *   the rest follows the order of the list (`GameOrigin`, ancre `identites`); an empty list is the list order;
  * - **`answers`** — the action identifiers each seat gives, in the order it is asked, the CPU's included: a position
- *   that depended on a policy would not be declared.
+ *   that depended on a policy would not be declared;
+ * - **`gigs`** — the value each seat's « roll in » shows (8.6.5.2, ADR 0688), in the order that seat rolls its Gigs
+ *   in, whatever die it chooses: the first entry of a seat is its first roll (E8/2.6, [`DeclaredGigRolls`](
+ *   DeclaredGigRolls.php)). A roll not declared is not drawn: the game stops on `UndeclaredDraw`.
  *
  * A declaration says WHAT it fixes, never at which rank: the engine translates it ([`DeclaredSetupDraws`](
  * DeclaredSetupDraws.php)). What only the origin can judge (a card the list does not have, a wrong number of copies)
@@ -30,18 +33,20 @@ use App\Plugin\CyberpunkTCG\Game\Fact\FactLog;
  */
 final readonly class Declaration
 {
-    private const array KEYS = ['rolls', 'decks', 'legends', 'mulligans', 'answers'];
+    private const array KEYS = ['rolls', 'decks', 'legends', 'mulligans', 'answers', 'gigs'];
     private const int D20 = 20;
 
     /**
      * @param list<array{int, int}>                     $rolls
      * @param array{list<string>, list<string>}         $answers
      * @param array<string, array{list<string>, list<string>}> $orders by `DeclaredPile` value
+     * @param array{list<int>, list<int>}               $gigs
      */
     private function __construct(
         public array $rolls,
         public array $answers,
         private array $orders,
+        public array $gigs = [[], []],
     ) {
     }
 
@@ -51,6 +56,7 @@ final readonly class Declaration
      * @param array{0?: list<string>, 1?: list<string>} $decks
      * @param array{0?: list<string>, 1?: list<string>} $legends
      * @param array{0?: list<string>, 1?: list<string>} $mulligans
+     * @param array{0?: list<int>, 1?: list<int>}       $gigs
      */
     public static function of(
         array $rolls,
@@ -58,6 +64,7 @@ final readonly class Declaration
         array $decks = [],
         array $legends = [],
         array $mulligans = [],
+        array $gigs = [],
     ): self {
         return self::fromArray([
             'rolls' => $rolls,
@@ -65,6 +72,7 @@ final readonly class Declaration
             'legends' => $legends,
             'mulligans' => $mulligans,
             'answers' => $answers,
+            'gigs' => $gigs,
         ]);
     }
 
@@ -83,7 +91,12 @@ final readonly class Declaration
             $orders[$pile->value] = self::perSeat($data, $pile->value);
         }
 
-        return new self(self::rolls($data['rolls'] ?? null), self::perSeat($data, 'answers'), $orders);
+        return new self(
+            self::rolls($data['rolls'] ?? null),
+            self::perSeat($data, 'answers'),
+            $orders,
+            self::gigs($data['gigs'] ?? []),
+        );
     }
 
     /**
@@ -118,13 +131,13 @@ final readonly class Declaration
             array_slice($this->answers[1], DeclaredAnswers::rank($log, 1)),
         ];
 
-        return new self($this->rolls, $answers, $this->orders);
+        return new self($this->rolls, $answers, $this->orders, $this->gigs);
     }
 
     /**
      * @return array{rolls: list<array{int, int}>, decks: array{list<string>, list<string>},
      *     legends: array{list<string>, list<string>}, mulligans: array{list<string>, list<string>},
-     *     answers: array{list<string>, list<string>}}
+     *     answers: array{list<string>, list<string>}, gigs: array{list<int>, list<int>}}
      */
     public function toArray(): array
     {
@@ -134,7 +147,39 @@ final readonly class Declaration
             'legends' => $this->orders[DeclaredPile::Legends->value],
             'mulligans' => $this->orders[DeclaredPile::Mulligan->value],
             'answers' => $this->answers,
+            'gigs' => $this->gigs,
         ];
+    }
+
+    /**
+     * 8.6.5.2, 6.3.3: per seat, the values its rolls in show — each from 1 to 20; whether it fits the die chosen is the
+     * draw's to judge (`DeclaredChance`), the die being an answer.
+     *
+     * @return array{list<int>, list<int>}
+     */
+    private static function gigs(mixed $value): array
+    {
+        if (!is_array($value) || array_diff(array_keys($value), [0, 1]) !== []) {
+            throw new DeclarationRefused('gigs', 'a list per seat, seat 0 then seat 1, is expected.');
+        }
+        $read = [[], []];
+        foreach ([0, 1] as $seat) {
+            $values = $value[$seat] ?? [];
+            if (!is_array($values) || !array_is_list($values)) {
+                throw new DeclarationRefused(sprintf('gigs.%d', $seat), 'a list of values is expected.');
+            }
+            foreach ($values as $roll) {
+                if (!is_int($roll) || $roll < 1 || $roll > self::D20) {
+                    throw new DeclarationRefused(
+                        sprintf('gigs.%d', $seat),
+                        'a Gig shows a value from 1 to 20 (6.3.3).',
+                    );
+                }
+                $read[$seat][] = $roll;
+            }
+        }
+
+        return $read;
     }
 
     /**

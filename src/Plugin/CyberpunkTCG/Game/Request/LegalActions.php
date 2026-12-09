@@ -17,14 +17,15 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  *
  * <a id="ce-qu-il-ne-fait-pas"></a>
  * **It poses no request**: the setup does (`Setup\SetupSteps`, `Setup\SetupAnswers` — 7.5.2 after the throw of
- * 7.5.1, 7.9.2 after the opening hands and after the first player's answer), and the turn's steps will (fiches 2.6 to
- * 2.10). It only reads the one a state carries.
+ * 7.5.1, 7.9.2 after the opening hands and after the first player's answer), and the turn's steps (`Turn\TurnSteps`,
+ * `roll_in` and `main_phase` since E8/2.6). It only reads the one a state carries.
  *
  * <a id="les-deux-lectures"></a>
  * **Two readings.** For the two requests of the setup the answers do not depend on the rest of the state
- * (`RequestKind::answers()`). For the four of the turn they do, and they read the cards: their type, cost and Sell Tag
- * (`Card\CharacteristicsReader`), which `Turn\TurnOffer` crosses with the areas. A request of the turn asked without
- * a reader is a defect of the caller, and raises.
+ * (`RequestKind::answers()`). For the four of the turn they do: `roll_in` and `steal` read the dice only, `main_phase`
+ * and `react` read the cards too — their type, cost and Sell Tag (`Card\CharacteristicsReader`), which
+ * `Turn\TurnOffer` crosses with the areas. One of those two asked without a reader is a defect of the caller, and
+ * raises (E8/2.6: the Start Phase is played by every referee, a reader or not).
  */
 final class LegalActions
 {
@@ -40,13 +41,6 @@ final class LegalActions
                 $request->kind->answers(),
             ));
         }
-        if (null === $cards) {
-            throw new \LogicException(sprintf(
-                'The offer of the `%s` request reads the cards: give it a CharacteristicsReader (fiche E8/1.5).',
-                $request->kind->value,
-            ));
-        }
-
         return (new TurnOffer($cards))->offer($state, $request);
     }
 }

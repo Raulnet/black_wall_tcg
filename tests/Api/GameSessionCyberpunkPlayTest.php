@@ -21,10 +21,10 @@ use App\Plugin\CyberpunkTCG\Game\Fact\FactLog;
 use App\Plugin\CyberpunkTCG\Game\Measure\SetupMeasure;
 use App\Plugin\CyberpunkTCG\Game\Measure\SetupPlan;
 use App\Plugin\CyberpunkTCG\Game\Policy\CpuBehaviour;
-use App\Plugin\CyberpunkTCG\Game\Request\LegalActions;
 use App\Plugin\CyberpunkTCG\Game\Setup\GameOrigin;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
+use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 use App\Plugin\CyberpunkTCG\Schema\GameStateSchema;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkFacts;
 use App\Repository\SessionDecisionRepository;
@@ -38,8 +38,9 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 /**
  * Playing the setup of a Cyberpunk game through the Core's session routes — cyberpunk E8/4.2: `/advance` takes ONE
  * step per call (an imposed step writes a snapshot and no line, a CPU seat's answer a snapshot and a line), `/action`
- * a human seat's answer (accepted: a snapshot and a line; refused: a line and no snapshot, `422`), until the first
- * turn begins. The state reached is the pure engine's (fiche 2.3), byte for byte.
+ * a human seat's answer (accepted: a snapshot and a line; refused: a line and no snapshot, `422`), through the Start
+ * Phase of turn 1 (E8/2.6) to the `main_phase` request, whose actions the engine does not play yet: refused `422`
+ * `not_played_yet`. The state reached is the pure engine's (fiche 2.3), byte for byte.
  *
  * The decks are copies of the lists `make db-test` imports, written inside one transaction rolled back after each test.
  */
@@ -96,32 +97,42 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
         \assert($schema instanceof GameStateSchema);
         foreach ($snapshots as $snapshot) {
             self::assertSame([], $schema->violations($snapshot->getState()), 'rank ' . $snapshot->getSequence());
-            $expected = 0 === $snapshot->getTurnNumber() ? 'setup' : 'start';
+            $expected = 0 === $snapshot->getTurnNumber() ? 'setup' : $snapshot->getState()['phase'];
             self::assertSame($expected, $snapshot->getPhase());
         }
 
         $imposed = array_values(array_filter($steps, static fn (array $step): bool => 'imposed' === $step['kind']));
         $answers = array_values(array_filter($steps, static fn (array $step): bool => 'imposed' !== $step['kind']));
         self::assertSame([null], array_values(array_unique(array_column($imposed, 'decidedBy'))));
+        $ids = array_column($imposed, 'actionId');
+        $turn = (int) array_search('imposed:begin_first_turn', $ids, true);
         self::assertSame(
             ['imposed:shuffle_and_draw', 'imposed:spend_legends', 'imposed:begin_first_turn'],
-            array_slice(array_values(array_unique(array_column($imposed, 'actionId'))), -3),
+            array_slice(array_values(array_unique(array_slice($ids, 0, $turn + 1))), -3),
         );
+        self::assertSame(['imposed:check_seven_gigs', 'imposed:start_of_turn_effects', 'imposed:ready', 'imposed:draw',
+            'imposed:open_main_phase'], array_slice($ids, $turn + 1), 'the Start Phase, one step each (B2)');
         $rows = $this->decisions($id);
-        self::assertSame(['go_first', 'keep_hand', 'keep_hand'], array_column($answers, 'decidedBy'));
+        self::assertSame(
+            ['go_first', 'keep_hand', 'keep_hand', 'roll_smallest_gig'],
+            array_column($answers, 'decidedBy'),
+        );
         self::assertSame(
             [['cpu', 'first_or_second', '7.5.2', 'go_first', 'go_first', 2], ['cpu', 'mulligan', '7.9.2', 'keep_hand',
-                'keep_hand', 2], ['cpu', 'mulligan', '7.9.2', 'keep_hand', 'keep_hand', 2]],
+                'keep_hand', 2], ['cpu', 'mulligan', '7.9.2', 'keep_hand', 'keep_hand', 2],
+                ['cpu', 'roll_in', '8.6.5.1', 'roll_gig:s0-d4', 'roll_smallest_gig', 5]],
             array_map(static fn (SessionDecision $row): array => [$row->getController()->value, $row->getKind(),
                 $row->getRule(), $row->getActionId(), $row->getDecidedBy(), count($row->getAlternatives())], $rows),
         );
         self::assertSame('in_progress', $this->session($id)->getStatus()->value);
+        self::assertSame(['seat' => 0, 'kind' => 'main_phase'], $this->latestState($id)->request?->toArray());
 
         $measured = (new SetupMeasure())
             ->measure('gig_control', 'hanako_control', $this->origin(2026), SetupPlan::baseline());
-        self::assertCount($measured->states, $snapshots, 'the snapshots `cyberpunk:game:measure` counts (5.1)');
-        self::assertCount($measured->facts, $rows, 'one line per fact');
-        self::assertCount($measured->steps, $imposed);
+        $setup = array_filter($snapshots, static fn (GameSnapshot $snapshot): bool => 0 === $snapshot->getTurnNumber());
+        self::assertSame($measured->states, count($setup) + 1, 'the setup `cyberpunk:game:measure` counts (5.1)');
+        self::assertCount($measured->facts + 1, $rows, 'one line per fact, the roll in after the setup');
+        self::assertSame($measured->steps, $turn + 1);
     }
 
     /** What `/advance` returned of a step is served again by `GET /state?sequence=N`: the screen can play it again. */
@@ -176,7 +187,7 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
         $id = $this->start('cpu', 7);
         $this->advanceUntilRest($id, clear: true);
         $final = $this->latestState($id);
-        self::assertCount(3, $this->facts($id)->facts);
+        self::assertCount(4, $this->facts($id)->facts, 'three of the setup, the roll in of turn 1');
         self::assertSame(json_encode($final->toArray()), json_encode($this->facts($id)->replay(Referee::for($final))
             ->toArray()));
 
@@ -192,7 +203,7 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
         self::assertSame('setup', $this->session($id)->getStatus()->value);
 
         $this->advanceUntilRest($id, clear: true);
-        self::assertCount(3, $this->facts($id)->facts);
+        self::assertCount(4, $this->facts($id)->facts);
         self::assertSame(json_encode($final->toArray()), json_encode($this->latestState($id)->toArray()));
         self::assertSame('in_progress', $this->session($id)->getStatus()->value);
     }
@@ -232,17 +243,42 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
         self::assertSame(1, $this->latestState($id)->request?->seat);
         $refused = $this->act($id, 'keep_hand', 422);
         self::assertSame(['not_asked', '7.9.2'], [$refused['error']['code'], $refused['error']['rule']]);
-        $this->advanceUntilRest($id);
+        $this->assertTheHumanRollsInThenStopsAtTheMainPhase($id);
 
         self::assertSame(
             [['human', 'none', 'refused', null], ['human', 'first_or_second', 'refused', null],
                 ['human', 'first_or_second', 'accepted', null], ['human', 'mulligan', 'accepted', null],
-                ['human', 'mulligan', 'refused', null], ['cpu', 'mulligan', 'accepted', 'keep_hand']],
+                ['human', 'mulligan', 'refused', null], ['cpu', 'mulligan', 'accepted', 'keep_hand'],
+                ['human', 'roll_in', 'accepted', null], ['human', 'main_phase', 'refused', null]],
             $this->lines($id),
         );
         self::assertSame(1, $this->latestState($id)->turn);
         self::assertSame('in_progress', $this->session($id)->getStatus()->value);
         $this->assertLegendsSpentAfterTheLastMulligan($id, 0);
+    }
+
+    /**
+     * E8/2.6 — turn 1 asks the human seat, first, its roll in (8.6.5): one Gig of the fixer area, rolled and placed;
+     * then the `main_phase` request is open, and an action it offers is refused `422` `not_played_yet`, no snapshot.
+     */
+    private function assertTheHumanRollsInThenStopsAtTheMainPhase(int $id): void
+    {
+        $projection = $this->advanceUntilRest($id, last: true);
+        self::assertSame(['seat' => 0, 'kind' => 'roll_in'], array_slice($projection['awaiting'], 0, 2, true));
+        $roll = $projection['legalActions'][0]['id'];
+        $rolled = $this->act($id, $roll)['data']['step']['rolled'];
+        self::assertSame(substr($roll, strlen('roll_gig:')), $rolled['die']);
+        self::assertArrayNotHasKey('rank', $rolled, 'the rank of the draw is the chance of the game');
+        $projection = $this->advanceUntilRest($id, last: true);
+        self::assertSame(['seat' => 0, 'kind' => 'main_phase'], array_slice($projection['awaiting'], 0, 2, true));
+        self::assertNotEmpty($projection['legalActions']);
+        $before = count($this->snapshots($id));
+        $refused = $this->act($id, $projection['legalActions'][0]['id'], 422);
+        self::assertSame(['not_played_yet', '8.10'], [$refused['error']['code'], $refused['error']['rule']]);
+        self::assertCount($before, $this->snapshots($id), 'a main phase action writes no snapshot');
+        $state = $this->latestState($id);
+        self::assertCount(1, $state->seat(0)->dice(ZoneKind::Gig));
+        self::assertCount(7, $state->seat(0)->cards(ZoneKind::Hand), 'the draw of 8.6.4');
     }
 
     /**
@@ -263,9 +299,13 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
         }
         $ready = ['ready', 'ready', 'ready'];
         $spent = ['spent', 'spent', 'ready'];
-        $turn = array_slice($ranks, -2);
+        $begun = (int) array_search(1, array_column($ranks, 0), true);
+        $turn = array_slice($ranks, $begun - 1, 2);
         self::assertSame([[0, false, $spent, $ready], [1, false, $spent, $ready]], $turn);
-        foreach (array_slice($ranks, 0, -2) as $rank => [, , $legends, $other]) {
+        foreach (array_slice($ranks, $begun + 1) as $rank => [, , $legends, $other]) {
+            self::assertSame([$spent, $ready], [$legends, $other], 'turn 1 readies none of them (7.7.4), ' . $rank);
+        }
+        foreach (array_slice($ranks, 0, $begun - 1) as $rank => [, , $legends, $other]) {
             self::assertSame([$ready, $ready], [$legends, $other], 'rank ' . $rank);
         }
         $spend = array_values(array_filter($this->advanceSteps($id), static fn (array $detail): bool
@@ -305,11 +345,12 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
 
         self::assertSame(
             [['human', 'first_or_second', 'accepted', null], ['cpu', 'mulligan', 'accepted', 'keep_hand'],
-                ['human', 'mulligan', 'accepted', null]],
+                ['human', 'mulligan', 'accepted', null], ['cpu', 'roll_in', 'accepted', 'roll_smallest_gig']],
             $this->lines($id),
         );
         $state = $this->latestState($id);
         self::assertSame([1, 1, 1], [$state->turn, $state->firstPlayer, $state->activeSeat]);
+        self::assertSame(['seat' => 1, 'kind' => 'main_phase'], $state->request?->toArray(), 'the CPU stops there too');
     }
 
     /**
@@ -426,7 +467,7 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
                 $state = $step->state;
                 continue;
             }
-            $offer = LegalActions::offer($state);
+            $offer = $referee->plays($state) ? $referee->offer($state) : null;
             if (null === $offer) {
                 return $state;
             }

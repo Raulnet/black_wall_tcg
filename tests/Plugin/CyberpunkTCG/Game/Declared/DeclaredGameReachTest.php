@@ -49,7 +49,7 @@ final class DeclaredGameReachTest extends TestCase
         self::assertSame('keep_hand', (new DeclaredAnswers($resumed))->next($empty, 0));
         $whole = DeclaredGame::of(self::origin(), self::declaration())->start();
         $fromPoint = DeclaredGame::of(self::origin(), $resumed)->play($empty, $point);
-        self::assertSame(DeclaredStop::Reached, $fromPoint->stop);
+        self::assertSame(DeclaredStop::Waiting, $fromPoint->stop, 'the roll in of turn 1 is not declared (E8/2.6)');
         self::assertSame(Setups::json($whole->state), Setups::json($fromPoint->state));
     }
 

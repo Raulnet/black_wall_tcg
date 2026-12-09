@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\Declared;
 
 use App\Plugin\CyberpunkTCG\Game\Engine\Answer;
+use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Fact\FactLog;
-use App\Plugin\CyberpunkTCG\Game\Setup\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 
 /**

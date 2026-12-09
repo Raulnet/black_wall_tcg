@@ -14,6 +14,7 @@ use App\Plugin\CyberpunkTCG\Game\State\DieShape;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\GigDie;
 use App\Plugin\CyberpunkTCG\Game\State\Phase;
+use App\Plugin\CyberpunkTCG\Game\State\PhaseStep;
 use App\Plugin\CyberpunkTCG\Game\State\Readiness;
 use App\Plugin\CyberpunkTCG\Game\State\SeatState;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
@@ -54,7 +55,9 @@ final class TurnStates
                 $gig,
             )));
 
-        return self::game($zero, self::one(), 3, Phase::Start)->withRequest(new PendingRequest(0, RequestKind::RollIn));
+        return self::game($zero, self::one(), 3, Phase::Start)
+            ->withPhaseStep(PhaseStep::Draw)
+            ->withRequest(new PendingRequest(0, RequestKind::RollIn));
     }
 
     /** `s0-m5` attacks seat 1's Gig area, in the React Step: seat 1 is asked. */

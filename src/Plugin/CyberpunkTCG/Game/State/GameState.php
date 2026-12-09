@@ -41,6 +41,11 @@ use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
  *   (1.11);
  * - `result` — [how the game ended](GameResult.php), `null` while it goes on.
  *
+ * <a id="le-pas-de-la-phase"></a>
+ * **The step of the phase, contract 1.3** (fiche 2.6): `phaseStep`, the [last imposed step taken](PhaseStep.php) in the
+ * phase under way — the Start Phase takes four with nobody asked, most of which change nothing the state shows.
+ * `withTurn()` resets it: a phase begins with no step taken.
+ *
  * The two Legends of 7.7.4 that do not ready on the first player's starting turn need no key: before that turn's
  * Ready Step (8.6.3) nothing but 7.7.4 spends a card of the first player's Legends area, so on turn 1 its spent
  * Legends are exactly those two (`document/engine/state.md#legendes-7-7-4`).
@@ -51,7 +56,7 @@ use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
  * `Resources/Schema/GameState.schema.json`, its version `GameStateVersion` (fiche 1.3).
  *
  * Every `with…` returns a new state. None checks a rule: `GameStateInvariants` is the verifier. No method holds a
- * preference (ADR 0065). **Twelve public methods**, two over the bar of `.agent/conventions.md`: one `with…` per
+ * preference (ADR 0065). **Thirteen public methods**, three over the bar of `.agent/conventions.md`: one `with…` per
  * thing a step changes is the shape of this value object, and grouping them would hide which one moved.
  */
 final readonly class GameState
@@ -69,6 +74,7 @@ final readonly class GameState
         'emptyFixerTurns',
         'overtime',
         'result',
+        'phaseStep',
     ];
 
     /** @var array{0: SeatState, 1: SeatState} */
@@ -88,6 +94,7 @@ final readonly class GameState
         public int $emptyFixerTurns = 0,
         public bool $overtime = false,
         public ?GameResult $result = null,
+        public ?PhaseStep $phaseStep = null,
     ) {
         if ($randomDraws < 0 || $turn < 0 || $emptyFixerTurns < 0) {
             throw new \InvalidArgumentException('The turn, the draws and the empty fixer turns are not negative.');
@@ -117,10 +124,19 @@ final readonly class GameState
         return $this->copy(seats: 0 === $seat->seat ? [$seat, $this->seats[1]] : [$this->seats[0], $seat]);
     }
 
-    /** The turn counter, the active seat and the phase move together: a turn begins in its Start Phase (8.1, 8.2). */
+    /**
+     * The turn counter, the active seat and the phase move together: a turn begins in its Start Phase (8.1, 8.2), and
+     * a phase begins with [no step taken](#le-pas-de-la-phase).
+     */
     public function withTurn(int $turn, ?int $activeSeat, ?Phase $phase): self
     {
-        return $this->copy(turn: $turn, activeSeat: $activeSeat, phase: $phase);
+        return $this->copy(turn: $turn, activeSeat: $activeSeat, phase: $phase, phaseStep: null);
+    }
+
+    /** [The last imposed step taken](#le-pas-de-la-phase) in the phase under way. */
+    public function withPhaseStep(?PhaseStep $step): self
+    {
+        return $this->copy(phaseStep: $step);
     }
 
     /** 7.5.2: the player the random method chose says who goes first. */
@@ -191,6 +207,7 @@ final readonly class GameState
             'emptyFixerTurns' => $this->emptyFixerTurns,
             'overtime' => $this->overtime,
             'result' => $this->result?->toArray(),
+            'phaseStep' => $this->phaseStep?->value,
         ];
     }
 
@@ -203,6 +220,7 @@ final readonly class GameState
             throw new \InvalidArgumentException('A game state carries exactly two seats.');
         }
         $phase = StateReader::nullableString($data, 'phase');
+        $step = StateReader::nullableString($data, 'phaseStep');
 
         return new self(
             StateReader::nullableInt($data, 'seed'),
@@ -217,6 +235,7 @@ final readonly class GameState
             StateReader::int($data, 'emptyFixerTurns'),
             StateReader::bool($data, 'overtime'),
             null === $data['result'] ? null : GameResult::fromArray(StateReader::array($data, 'result')),
+            null === $step ? null : PhaseStep::from($step),
         );
     }
 
@@ -238,6 +257,7 @@ final readonly class GameState
         int|false $emptyFixerTurns = false,
         ?bool $overtime = null,
         GameResult|false|null $result = false,
+        PhaseStep|false|null $phaseStep = false,
     ): self {
         return new self(
             $this->seed,
@@ -252,6 +272,7 @@ final readonly class GameState
             false === $emptyFixerTurns ? $this->emptyFixerTurns : $emptyFixerTurns,
             $overtime ?? $this->overtime,
             false === $result ? $this->result : $result,
+            false === $phaseStep ? $this->phaseStep : $phaseStep,
         );
     }
 }

@@ -19,7 +19,7 @@ Une partie : deux joueurs, une manche, sans side deck ([ADR 0664](../../../../..
 
 | Objet | Ce qu'il porte | Règles |
 |---|---|---|
-| `GameState` | les deux sièges, le tour, le siège actif, la phase (`start`, `main`, `end`), le premier joueur, la graine, le compteur de hasard, la demande ouverte, l'attaque en cours, l'overtime et ce qui y mène, le résultat | 7.5.2, 8.1, 8.1.1, 9.4, 1.11.1, 1.13 |
+| `GameState` | les deux sièges, le tour, le siège actif, la phase (`start`, `main`, `end`) et le dernier pas imposé qu'elle a pris, le premier joueur, la graine, le compteur de hasard, la demande ouverte, l'attaque en cours, l'overtime et ce qui y mène, le résultat | 7.5.2, 8.1, 8.1.1, 8.4.1, 8.6, 9.4, 1.11.1, 1.13 |
 | `SeatState` | les neuf zones d'un siège, sept de cartes et deux de dés, chacune une liste ordonnée ; la carte vendue et la Legend appelée ce tour | chapitre 05, 8.11.1, 8.12.1 |
 | `ZoneKind` | une zone : sa règle, publique ou cachée, de cartes ou de dés, contrôlée ou non, ready/spent ou non | 1.7.2, 5.3, 8.6.3 |
 | `CardInstance` | une carte de la partie : son identité, la carte du corpus, son propriétaire, ready ou spent, sa face, le Lag, la carte qui la porte si c'est un Gear équipé | 1.7, 5.6 → 5.9, 11.3, 11.9 |
@@ -175,9 +175,10 @@ cartes, ou réduit au dessus d'un deck, se résout contre la liste mélangée en
 Ce qu'un snapshot porte est `GameState::toArray()` tel quel, décrit clef par clef avec sa règle dans
 [`state.md`](state.md). Sa version, `GameStateVersion::CURRENT`, s'écrit **à côté** du payload
 (`game_snapshots.schema_version`), et la relecture `GameStateVersion::read()` lève `UnreadableState` sur une version ou
-une valeur inconnue ; elle est pure, sous `Game/State/`. **La version courante est la 1.2**, qui porte le tour et ses
-demandes ; un payload 1.0 se relit exactement, chaque clef de la 1.1 à sa valeur « rien encore », un payload 1.1 tel
-quel ([la relecture](state.md#version)). La forme est tenue par
+une valeur inconnue ; elle est pure, sous `Game/State/`. **La version courante est la 1.3**, qui porte le tour, ses
+demandes et le pas pris dans la Start Phase (`phaseStep`) ; un payload 1.0 se relit exactement, chaque clef de la 1.1
+et de la 1.3 à sa valeur « rien encore », un payload 1.1 ou 1.2 avec `phaseStep: null`
+([la relecture](state.md#version)). La forme est tenue par
 `Resources/Schema/GameState.schema.json`, appliqué **hors de `Game/`** par `Schema/GameStateSchema` à travers le contrat
 `JsonSchemaValidatorInterface` du Core ([la raison](../../Schema/GameStateSchema.php#couche)). Les versions du contrat
 sont dans [`.agent/database.md`](../../.agent/database.md#versions).
@@ -218,8 +219,9 @@ profil incomplet se dit dès la première demande ([`SeatProfile`](../../Game/Po
 
 Toute règle passe par la même boucle ([`Referee`](../../Game/Engine/Referee.php#la-boucle)) :
 
-1. **des pas imposés jusqu'au repos** — `advance()` en prend un, `settle()` les prend tous ; un état est **au repos**
-   quand une demande est ouverte ou que le premier tour a commencé ;
+1. **des pas imposés jusqu'au repos** — `advance()` en prend un, ceux de la mise en place puis ceux du tour
+   ([le tour](#le-tour)), `settle()` les prend tous ; un état est **au repos** quand une demande est ouverte ou que la
+   partie est finie ;
 2. **une réponse** — un siège répond par l'identifiant d'une action ; `answer()` la juge par `Offer::judge()`.
    Refusée, l'état revient **inchangé** avec la règle et la raison (sans demande ouverte : `7.4` pendant la mise en
    place, `8.1` après). Acceptée, elle devient un `Fact`, dont la conséquence est appliquée ;
@@ -228,7 +230,11 @@ Toute règle passe par la même boucle ([`Referee`](../../Game/Engine/Referee.ph
 `Referee` est aussi le `FactApplier` du rejeu : `apply()` règle l'état, juge le fait contre l'offre (un fait qui n'y est
 pas **lève**), l'applique et règle de nouveau. Jouer et rejouer traversent le même code, donc `FactLog::replay()` rend
 l'état au repos après le dernier fait, à l'octet ; sur aucun fait, il rend l'origine, qui n'est pas au repos.
-Le hasard est composé une fois, `Referee::for($origin, $declared)` par `ChanceSource::for()`.
+Le hasard est composé une fois, `Referee::for($origin, $declared, $cards)` par `ChanceSource::for()` ; le lecteur
+des caractéristiques sert l'offre des demandes qui lisent les cartes (`Referee::offer()`).
+**Une réponse que le moteur ne joue pas encore** — une action de la phase principale, avant les fiches 2.7 à 2.10 — est
+refusée avec la règle de sa demande et l'état inchangé : `Referee::plays()` le dit
+([ce qui se joue](../../Game/Turn/TurnAnswers.php#ce-qui-se-joue)).
 
 <a id="la-mise-en-place"></a>
 ## La mise en place — `Game/Setup/`
@@ -258,6 +264,34 @@ marqueur de mulligan ne sont dans l'état** : la suite des demandes les porte.
 
 **Ce que 7.7.4 dit du premier tour se lit de l'état** : le tour `1` est toujours celui de `firstPlayer`, et ses deux
 Legends de gauche y sont `spent` — la Start Phase du tour `1` (8.6.3) ne les redresse pas.
+
+<a id="le-tour"></a>
+## Le tour — `Game/Turn/`
+
+Un tour se joue dans la même boucle que la mise en place : `Turn\TurnSteps` prend le pas imposé suivant dès que la
+mise en place n'en a plus, et `Turn\TurnAnswers` applique les réponses du tour ([l'accueil](../../Game/Turn/TurnSteps.php#l-accueil)).
+**L'état seul nomme le pas suivant** : `phaseStep`, le dernier pas pris dans la phase, et la demande ouverte. Un pas
+imposé est un `Engine\StepTaken` dont le nom est un `Engine\ImposedStep` — `SetupStep` ou `TurnStep` —, un pas par
+chose que l'écran anime (`cp-anim-kit.html`, B2).
+
+| Pas imposé (`TurnStep`) | Règles | Ce qu'il fait | Ce qu'il rend |
+|---|---|---|---|
+| `check_seven_gigs` | 1.11.1, 8.6.1, 1.10, 1.10.1 | le compte des tours commencés Fixers vides ; sept Gigs ou plus au Gig area du joueur du tour : il gagne, rien d'autre de la phase | `gigs` |
+| `start_of_turn_effects` | 8.6.2 | rien au palier B : nommé, sans effet ([ADR 0692](../../../../../docs/adr/0692-le-palier-b-joue-chaque-carte-son-effet-saute-et-compte.md)) | — |
+| `ready` | 8.6.3, 7.7.4 | les cartes spent du Legends area, du field et de l'Eddies area du joueur du tour redressées — le Legends area excepté au tour 1 | `readied` |
+| `draw` | 8.6.4, 8.6.4.1, 1.14 | la carte du dessus en main ; un deck vide perd ; un Gig au Fixer, la demande `roll_in` | `drawn` |
+| `open_main_phase` | 8.8 | la phase `main`, la demande `main_phase` au joueur du tour | — |
+
+**Le « roll in » est une réponse** (`roll_gig:…`, 8.6.5.1) dont la conséquence lance le dé et le pose
+(`Turn\RollIn`, 8.6.5.2, 8.6.5.3) : une action pour la règle, un geste pour l'écran (« Lancer le d10 »), et l'état n'a
+jamais de dé choisi et pas encore lancé. Le jet est le seul tirage de la phase, `between(1, faces)`
+([ADR 0688](../../../../../docs/adr/0688-les-jets-de-des-cyberpunk-se-tirent-de-la-graine-de-la-partie.md)) ; une
+partie déclarée le déclare par siège dans `gigs` ([le jet](../../Game/Declared/DeclaredGigRolls.php#le-jet)). Un Fixer
+vide ne lance rien. Le tour 1 est une Start Phase entière
+([ADR 0691](../../../../../docs/adr/0691-le-premier-joueur-fait-sa-start-phase-entiere-au-tour-1.md)).
+
+**Ce que le tour ne joue pas encore** : la phase principale s'ouvre, sa demande et son offre sont posées, et aucune de
+ses actions ne s'exécute — ni l'attaque, ni la fin du tour ([la fiche](../../../../../docs/tasks/cyberpunk/E8-moteur/2.6-la-start-phase.md#pour-les-fiches-suivantes-2-6)).
 
 <a id="l-ordre-des-tirages"></a>
 **L'ordre des tirages fixe leurs rangs**, et une partie déclarée le suit
@@ -360,22 +394,25 @@ résumé du snapshot 0 ; elle n'avance pas la partie.
 ## Avancer et répondre — `Service/GameSetup/`
 
 `CyberpunkSessionPlay` implémente `GameSessionPlayInterface` du Core et `CyberpunkSessionLifecycle`
-`GameSessionLifecycleInterface` : la mise en place se joue par `POST /api/sessions/{id}/advance` et `…/action`,
-jusqu'au début du tour 1. C'est l'arbitre de l'ADR 0065 : il pose la question à la politique du siège et transmet sa
+`GameSessionLifecycleInterface` : la mise en place et la Start Phase se jouent par `POST /api/sessions/{id}/advance`
+et `…/action`, jusqu'à la demande `main_phase` du tour 1. C'est l'arbitre de l'ADR 0065 : il pose la question à la politique du siège et transmet sa
 réponse au moteur pur, sans rien décider.
 
 - **`advance()` prend UN pas par appel** ([`CyberpunkSessionAdvance`](../../Service/GameSetup/CyberpunkSessionAdvance.php#un-pas)) :
   un pas imposé (`Referee::advance()`) écrit un snapshot et **aucune** ligne `session_decisions` ; une demande ouverte
   à un siège CPU reçoit `CpuBehaviour::fromName($behaviour)->profile()->answer($offer)`, jugée par
-  `Referee::answer()` — un fait, un snapshot, une ligne (`controller: cpu`, `decided_by` `go_first`, `keep_hand` ou
-  `only_legal_action`) ; une demande à un humain, ou le tour 1 commencé, ne fait rien.
+  `Referee::answer()` — un fait, un snapshot, une ligne (`controller: cpu`, `decided_by` `go_first`, `keep_hand`,
+  `roll_smallest_gig` ou `only_legal_action`) ; une demande à un humain, une demande que le moteur ne joue pas encore
+  (`main_phase`), CPU compris, ou la partie finie, ne fait rien.
 - **`apply()` est la réponse d'un humain** ([`CyberpunkSessionAnswer`](../../Service/GameSetup/CyberpunkSessionAnswer.php#une-reponse)) :
   acceptée, un fait, un snapshot, une ligne ; refusée, une ligne `refused` au rang d'où elle a été tentée, le message
-  du moteur mot pour mot et son code (`CyberpunkRefusal`), **aucun** snapshot, puis un `422`.
+  du moteur mot pour mot et son code (`CyberpunkRefusal`), **aucun** snapshot, puis un `422` — `not_played_yet` pour
+  une action de la phase principale offerte mais pas encore jouée.
 - **Chaque requête repart du dernier snapshot** relu par `GameStateVersion::read()`
   ([reprendre](../../Service/GameSetup/CyberpunkSessionState.php#reprendre)). La colonne `phase` vaut `setup`
   jusqu'au tour 1 ; le snapshot qui commence le tour 1 franchit `begin_play`, le statut passe de `setup` à
-  `in_progress`. `conclude` reste bloqué : aucun tour n'est joué.
+  `in_progress` ; ensuite elle vaut la phase de l'état. `conclude` reste bloqué : aucune phase principale n'est
+  jouée.
 - **Ce que l'état ne garde pas se redérive, il ne se stocke pas** ([`CyberpunkStepReplay`](../../Service/GameSetup/CyberpunkStepReplay.php#rederive)) :
   le `detail` d'un pas rendu par `/advance` (les deux d20, le siège qui choisit, les rangs des tirages, les tas
   mélangés dans l'ordre, les Legends dépensées, les cartes piochées, la main rendue d'un mulligan —
@@ -449,7 +486,8 @@ et à l'appelant sans siège (`forSeat: null`) l'état entier.
 ## Le palier A : une partie démarrée et mesurée — `cyberpunk:game:measure`
 
 Le moteur démarre une partie : de deux listes à l'état d'origine, puis la mise en place jusqu'au début du premier tour,
-jouée par les routes, par `cyberpunk:game:init` puis `/advance`, ou par une partie déclarée. `Command/CyberpunkGameMeasureCommand`
+jouée par les routes, par `cyberpunk:game:init` puis `/advance`, ou par une partie déclarée. **La mesure s'arrête au
+début du tour 1**, avant sa Start Phase, comme au palier A : son rapport ne bouge pas avec le tour. `Command/CyberpunkGameMeasureCommand`
 la **mesure** par le moteur pur seul (`Game/Measure/`), sans base ni réseau : toutes les paires ordonnées des listes de
 `Resources/Decks/`, une graine fixe par paire ([la campagne](../../Game/Measure/SetupCampaign.php#la-campagne)), les deux
 sièges `baseline` puis huit plans de réponses écrits qui traversent le mulligan
@@ -461,14 +499,14 @@ chaque état relu de son JSON, rejeu de ses faits, relecture de l'arrivée
 
 Son rapport est suivi, [`measure.md`](measure.md), sans aucune durée : `make cyberpunk-game-measure-check` (et le test
 de la commande) rougit quand le moteur ne l'écrit plus à l'identique, `make cyberpunk-game-measure ARGS=--write` le
-réécrit. Le compte des snapshots d'une mise en place par les routes est celui de la mesure, vérifié par
-`tests/Api/GameSessionCyberpunkPlayTest.php`.
+réécrit. Le compte des snapshots de la mise en place d'une partie par les routes est celui de la mesure, vérifié
+par `tests/Api/GameSessionCyberpunkPlayTest.php`.
 
 ## Ce que le moteur ne fait pas encore
 
-La mise en place est la seule règle écrite : le tour, l'attaque et les effets viennent par les paliers B et C, chacun
-par la [boucle](#la-boucle). L'état porte déjà le tour (contrat 1.2) et ses demandes ont leur offre
-([les demandes](#demandes)), mais aucun pas ne les pose ni n'exécute une action du tour. Ce qu'il ne porte
+La mise en place et la Start Phase sont écrites ([le tour](#le-tour)) : la phase principale, l'attaque, la fin du
+tour et les effets viennent par les paliers B et C, chacun par la [boucle](#la-boucle). La demande `main_phase` est
+posée et offerte ([les demandes](#demandes)), aucune de ses actions ne s'exécute. Ce qu'il ne porte
 pas est nommé là où il entrera — sur la carte (Legend connue, effet en attente, permission :
 [`CardInstance`](../../Game/State/CardInstance.php)) et sur la partie (les effets en cours et leurs durées :
 [`GameState`](../../Game/State/GameState.php)) —, chacun par une version du contrat d'état.

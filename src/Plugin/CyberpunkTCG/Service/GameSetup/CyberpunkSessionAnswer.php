@@ -8,7 +8,6 @@ use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Core\Session\Service\DecisionJournal;
-use App\Plugin\CyberpunkTCG\Game\Request\LegalActions;
 
 /**
  * `apply()` of a Cyberpunk session — a human seat's answer, cyberpunk E8/4.2.
@@ -18,7 +17,8 @@ use App\Plugin\CyberpunkTCG\Game\Request\LegalActions;
  * definition of legal). **Accepted**: the fact, one snapshot (the state just after the answer, the steps that follow
  * left to `/advance`), one line `accepted` with `decided_by` null. **Refused**: one line `refused` at the rank it was
  * tried from, `refused_reason` the engine's sentence word for word and `refused_code` its name
- * (`CyberpunkRefusal::ofAnswer()`), **no** snapshot — then a `422` carrying the rule.
+ * (`CyberpunkRefusal::ofAnswer()`), **no** snapshot — then a `422` carrying the rule. A legal action the engine does
+ * not play yet (the Main Phase until fiches 2.7 to 2.10) is refused the same way, `not_played_yet`.
  */
 final readonly class CyberpunkSessionAnswer
 {
@@ -32,13 +32,16 @@ final readonly class CyberpunkSessionAnswer
     public function apply(GameSession $session, string $actionId, int $bySeat): GameSnapshot
     {
         [$latest, $state] = $this->states->latest($session);
-        $offer = LegalActions::offer($state);
+        $referee = $this->engine->referee($session, $state);
+        $offer = $referee->offer($state);
         $controller = CyberpunkSeats::at($session, $bySeat)->getController();
-        $answer = $this->engine->referee($session, $state)->answer($state, $bySeat, $actionId);
+        $answer = $referee->answer($state, $bySeat, $actionId);
         if (null === $answer->fact || null === $offer) {
             $rule = (string) $answer->verdict->rule;
             $reason = (string) $answer->verdict->reason;
-            $code = CyberpunkRefusal::ofAnswer($offer?->request->seat, $bySeat)->value;
+            $code = (true === $offer?->judge($bySeat, $actionId)->isAccepted()
+                ? CyberpunkRefusal::NotPlayedYet
+                : CyberpunkRefusal::ofAnswer($offer?->request->seat, $bySeat))->value;
             $row = CyberpunkDecisionRow::refused($bySeat, $controller, $offer, $actionId, $rule);
             $this->journal->refuse($session, $latest->getSequence(), $row, $reason, $code);
             $this->states->flush();

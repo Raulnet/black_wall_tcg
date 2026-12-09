@@ -67,7 +67,7 @@ final readonly class DeclaredChance implements Chance
             ));
         }
 
-        return $this->draws->at($state->randomDraws) ?? throw UndeclaredDraw::rank($state->randomDraws);
+        return $this->draws->at($state) ?? throw UndeclaredDraw::rank($state->randomDraws);
     }
 
     /** @param list<int> $positions */

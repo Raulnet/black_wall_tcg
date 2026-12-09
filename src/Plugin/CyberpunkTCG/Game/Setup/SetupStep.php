@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Setup;
 
+use App\Plugin\CyberpunkTCG\Game\Engine\ImposedStep;
+
 /**
  * The imposed steps of the pre-game setup (7.4) — what the engine does with nobody asked, each named after what it
  * does and citing the rules it applies.
@@ -26,10 +28,11 @@ namespace App\Plugin\CyberpunkTCG\Game\Setup;
  *   second player is asked next if this was the first player's. Design line 1.12 (the hand returned by the answer).
  * - `spend_legends` (7.7.4, ADR 0674) — both players kept a hand: the player going first spends their two left-most
  *   Legends. Design line 1.9, which the kit plays before the opening hands: the ADR prevails.
- * - `begin_first_turn` (8.2.1) — the first player's first turn begins, BEFORE any action of its Start Phase (8.6).
+ * - `begin_first_turn` (8.2.1) — the first player's first turn begins, BEFORE any action of its Start Phase (8.6),
+ *   whose steps follow (`Turn\TurnStep`, E8/2.6).
  *   Design line 1.14.
  */
-enum SetupStep: string
+enum SetupStep: string implements ImposedStep
 {
     case RollForChooser = 'roll_for_chooser';
     case ShuffleAndDraw = 'shuffle_and_draw';

@@ -29,7 +29,7 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  */
 final readonly class TurnOffer
 {
-    public function __construct(private CharacteristicsReader $cards)
+    public function __construct(private ?CharacteristicsReader $cards)
     {
     }
 
@@ -64,14 +64,26 @@ final readonly class TurnOffer
     /** @return list<ActionRules> */
     private function rules(RequestKind $kind): array
     {
-        $payment = new Payment($this->cards);
-
         return match ($kind) {
             RequestKind::RollIn => [new RollInRules()],
+            RequestKind::Steal => [new StealRules()],
+            default => $this->readingCards($kind, $this->cards ?? throw new \LogicException(sprintf(
+                'The offer of the `%s` request reads the cards: give it a CharacteristicsReader (fiche E8/1.5).',
+                $kind->value,
+            ))),
+        };
+    }
+
+    /** @return list<ActionRules> */
+    private function readingCards(RequestKind $kind, CharacteristicsReader $cards): array
+    {
+        $payment = new Payment($cards);
+
+        return match ($kind) {
             RequestKind::MainPhase => [
-                new SellRules($this->cards),
+                new SellRules($cards),
                 new CallRules($payment, ActionKind::CallLegend),
-                new PlayRules($this->cards, $payment),
+                new PlayRules($cards, $payment),
                 new AttackRules(),
                 new GestureRules(ActionKind::PassTurn),
             ],
@@ -79,8 +91,7 @@ final readonly class TurnOffer
                 new CallRules($payment, ActionKind::ReactCallLegend),
                 new GestureRules(ActionKind::EndReactStep),
             ],
-            RequestKind::Steal => [new StealRules()],
-            RequestKind::FirstOrSecond, RequestKind::Mulligan => throw new \LogicException(sprintf(
+            default => throw new \LogicException(sprintf(
                 'The `%s` request belongs to the setup: its answers do not read the state.',
                 $kind->value,
             )),

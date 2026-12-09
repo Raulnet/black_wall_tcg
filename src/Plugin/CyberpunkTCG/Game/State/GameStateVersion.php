@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\State;
 
 /**
- * The version of the state contract (cyberpunk E8/1.3, ADR 0662; 1.1 by E8/1.4; 1.2 by E8/1.5), and the one re-read
+ * The version of the state contract (cyberpunk E8/1.3, ADR 0662; 1.1 by E8/1.4; 1.2 by E8/1.5; 1.3 by E8/2.6), and
+ * the one re-read
  * that knows it.
  *
  * <a id="version"></a>
@@ -30,6 +31,11 @@ namespace App\Plugin\CyberpunkTCG\Game\State;
  * `request.kind` (`roll_in`, `main_phase`, `react`, `steal` — E8/1.5). A 1.0 or 1.1 payload that carries one of them
  * is not of its version and throws.
  *
+ * <a id="relecture-1-2"></a>
+ * **A payload before 1.3 reads exactly too**: 1.3 adds `phaseStep` (E8/2.6), the last imposed step of the phase under
+ * way, which no state before it had taken — `null`, « no step taken yet ». A payload before 1.3 that already carries
+ * the key is not of its version and throws.
+ *
  * It does NOT validate against the JSON schema — `Game/` imports no Core contract (ADR 0662): that is
  * `Schema/GameStateSchema`, through `JsonSchemaValidatorInterface` — and it does not check the invariants, which say
  * whether the rules allow a state and not whether it reads (`GameStateInvariants`).
@@ -41,7 +47,7 @@ final class GameStateVersion
      * reading the same; a MAJOR one (2.0) removes a key or changes what one means.
      */
     public const int MAJOR = 1;
-    public const int MINOR = 2;
+    public const int MINOR = 3;
     public const string CURRENT = self::MAJOR . '.' . self::MINOR;
 
     /** The first contract, the palier A's (E8/1.3). */
@@ -50,8 +56,11 @@ final class GameStateVersion
     /** The contract of the turn's keys (E8/1.4), before the requests of the turn. */
     public const string TURN = self::MAJOR . '.1';
 
+    /** The contract of the requests of the turn (E8/1.5), before the step of the phase. */
+    public const string REQUESTS = self::MAJOR . '.2';
+
     /** The versions this engine reads. */
-    public const array READ = [self::FIRST, self::TURN, self::CURRENT];
+    public const array READ = [self::FIRST, self::TURN, self::REQUESTS, self::CURRENT];
 
     /** The values of `request.kind` 1.2 adds: the requests of the turn (E8/1.5). */
     private const array REQUESTS_SINCE_1_2 = ['roll_in', 'main_phase', 'react', 'steal'];
@@ -78,6 +87,9 @@ final class GameStateVersion
         }
         self::turnRequestSince12($version, $payload);
         $read = self::FIRST === $version ? self::fromFirst($payload) : $payload;
+        if (self::CURRENT !== $version) {
+            $read = self::added($read, ['phaseStep' => null], 'game state', '1.3');
+        }
         try {
             $state = GameState::fromArray($read);
         } catch (\InvalidArgumentException|\ValueError $refusal) {
@@ -108,7 +120,7 @@ final class GameStateVersion
         if ('end' === ($payload['phase'] ?? null)) {
             throw new UnreadableState('A 1.0 payload has no `end` phase: the End of Turn check is named since 1.1.');
         }
-        $payload = self::added($payload, self::ROOT_SINCE_1_1, 'game state');
+        $payload = self::added($payload, self::ROOT_SINCE_1_1, 'game state', '1.1');
         if (!is_array($payload['seats'] ?? null)) {
             return $payload;
         }
@@ -116,13 +128,13 @@ final class GameStateVersion
             if (!is_array($seat)) {
                 continue;
             }
-            $seat = self::added($seat, self::SEAT_SINCE_1_1, 'seat');
+            $seat = self::added($seat, self::SEAT_SINCE_1_1, 'seat', '1.1');
             foreach (is_array($seat['zones'] ?? null) ? $seat['zones'] : [] as $zone => $pieces) {
                 if (in_array($zone, ['fixer', 'gig'], true) || !is_array($pieces)) {
                     continue;
                 }
                 $seat['zones'][$zone] = array_map(static fn (mixed $card): mixed => is_array($card)
-                    ? self::added($card, self::CARD_SINCE_1_1, 'card')
+                    ? self::added($card, self::CARD_SINCE_1_1, 'card', '1.1')
                     : $card, $pieces);
             }
             $payload['seats'][$index] = $seat;
@@ -140,7 +152,8 @@ final class GameStateVersion
     {
         $request = $payload['request'] ?? null;
         $kind = is_array($request) ? ($request['kind'] ?? null) : null;
-        if (self::CURRENT !== $version && is_string($kind) && in_array($kind, self::REQUESTS_SINCE_1_2, true)) {
+        $before12 = in_array($version, [self::FIRST, self::TURN], true);
+        if ($before12 && is_string($kind) && in_array($kind, self::REQUESTS_SINCE_1_2, true)) {
             throw new UnreadableState(sprintf(
                 'A %s payload asks no request of the turn: `%s` is asked since 1.2.',
                 $version,
@@ -155,14 +168,16 @@ final class GameStateVersion
      *
      * @return array<mixed>
      */
-    private static function added(array $data, array $keys, string $what): array
+    private static function added(array $data, array $keys, string $what, string $since): array
     {
         $carried = array_intersect_key($data, $keys);
         if ([] !== $carried) {
             throw new UnreadableState(sprintf(
-                'A 1.0 %s carries no [%s]: those keys are 1.1\'s.',
+                'A %s payload before %s carries no [%s]: those keys are %s\'s.',
                 $what,
+                $since,
                 implode(', ', array_keys($carried)),
+                $since,
             ));
         }
 
