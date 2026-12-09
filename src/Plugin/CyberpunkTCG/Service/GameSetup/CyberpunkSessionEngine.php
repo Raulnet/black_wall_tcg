@@ -21,7 +21,9 @@ use App\Repository\GameSnapshotRepository;
  * session without a seed** draws from its declaration
  * ([the branching point](CyberpunkSessionDeclarations.php#le-branchement)):
  * `DeclaredGame::of($origin, $declaration)`, the origin read from snapshot 0, gives the `Referee` and the declared
- * answers. A seedless session with no declaration stored is refused (`undeclared`), never played from a guess.
+ * answers. A game copied at a point keeps its origin beside its declaration
+ * ([la ligne](../../Entity/CyberpunkDeclarationRow.php#la-ligne)). A seedless session with no declaration stored is
+ * refused (`undeclared`), never played from a guess.
  */
 final readonly class CyberpunkSessionEngine
 {
@@ -42,9 +44,16 @@ final readonly class CyberpunkSessionEngine
         return null !== $state->seed ? null : $this->declared($session)->answers;
     }
 
-    /** The origin of the session: its snapshot 0 (ADR 0669). */
+    /**
+     * The origin of the session: its snapshot 0 (ADR 0669) — or, for a game copied at a point (cyberpunk E8/4.5), the
+     * origin stored with its declaration, the snapshot 0 being the point.
+     */
     public function origin(GameSession $session): GameState
     {
+        $stored = $this->declarations->originOf($session);
+        if (null !== $stored) {
+            return $stored;
+        }
         $snapshot = $this->snapshots->findOneBySequence($session, 0) ?? throw new SessionActionRefusedException(
             'This session has no snapshot 0.',
             'ADR 0669',

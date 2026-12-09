@@ -28,6 +28,9 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  */
 final readonly class DeclaredGame
 {
+    /** More steps and answers than any setup takes: past it, the point is out of reach (`reach()`). */
+    private const int BOUND = 200;
+
     private function __construct(
         public GameState $origin,
         public Declaration $declaration,
@@ -54,6 +57,47 @@ final readonly class DeclaredGame
     public function start(): DeclaredPlay
     {
         return $this->play(new FactLog($this->origin));
+    }
+
+    /**
+     * <a id="atteindre"></a>
+     * The facts accepted from the origin up to the state `$point`, every seat answering what the declaration declares
+     * for it — a human's answers included (cyberpunk E8/4.5): what a game copied at that point has already answered,
+     * which `Declaration::resumedAfter()` takes off. Nothing is stored and nothing is drawn from chance: the draws are
+     * the declaration's. A point the declaration does not pass through is refused.
+     *
+     * @throws DeclarationRefused when the declaration stops, or is refused, before the point
+     */
+    public function reach(GameState $point): FactLog
+    {
+        $target = $point->toArray();
+        $log = new FactLog($this->origin);
+        $state = $this->origin;
+        for ($moves = 0; $moves < self::BOUND; ++$moves) {
+            if ($state->toArray() === $target) {
+                return $log;
+            }
+            $step = $this->referee->advance($state);
+            if (null !== $step) {
+                $state = $step->state;
+                continue;
+            }
+            $seat = LegalActions::offer($state)?->request->seat;
+            $actionId = null === $seat ? null : $this->answers->next($log, $seat);
+            $answer = null === $seat || null === $actionId ? null : $this->referee->answer($state, $seat, $actionId);
+            if (null === $answer?->fact) {
+                break;
+            }
+            $log = $log->append($answer->fact);
+            $state = $answer->state;
+        }
+
+        throw new DeclarationRefused('answers', sprintf(
+            'the declaration does not pass through this point: it stops after %d fact(s), turn %d, %d draw(s).',
+            $log->count(),
+            $state->turn,
+            $state->randomDraws,
+        ));
     }
 
     /**

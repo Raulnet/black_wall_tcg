@@ -4,6 +4,14 @@
 > `.agent/database.md` (racine) garde le CONTRAT du Core — `game_snapshots.state` est un JSON opaque que le plugin
 > possède et versionne — et un lien vers ce fichier.
 
+## Les tables du plugin
+
+<a id="tables"></a>
+
+| Table | Rattachée à | Ce qu'elle porte |
+|---|---|---|
+| `cyberpunk_declaration` | `game_sessions.id` (unique, supprimée avec la partie) | la déclaration d'une partie sans graine (`Declaration::toArray()`, reprise à son snapshot 0) et, pour une partie copiée à un point, son origine — [la ligne](../Entity/CyberpunkDeclarationRow.php#la-ligne), [E8/4.5](../../../../docs/tasks/cyberpunk/E8-moteur/4.5-les-parties-de-fixture.md) |
+
 ## Le contrat de Cyberpunk est versionné, et sa version se lit à côté du payload
 
 <a id="versions"></a>

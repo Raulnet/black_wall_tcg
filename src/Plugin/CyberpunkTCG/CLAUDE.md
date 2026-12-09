@@ -104,6 +104,9 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
   commande](document/engine/README.md#cyberpunk-game-init).
 - **La mise en place se joue par `/advance` et `/action`**, un pas imposé ou une réponse par snapshot, jusqu'au tour 1
   — [avancer et répondre](document/engine/README.md#jouer-une-partie).
+- **Une partie déclarée a sa déclaration en base** (`cyberpunk_declaration`), se crée en `test` seulement, et ses
+  points nommés s'enregistrent en parties de fixture que `make db-e2e` recopie une fois par worker — [les parties de
+  fixture](document/engine/README.md#les-parties-de-fixture).
 - **`Cards/symbol-manifest.json` dessine les mots-clefs du texte** : `Service/CyberpunkKeywordMarkup` y cherche chaque
   terme entre accolades et pose son SVG tel quel, un terme inconnu restant une étiquette `.rb-keyword` ; il est la
   seule frontière d'échappement du texte de la fiche.

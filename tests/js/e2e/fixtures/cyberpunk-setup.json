@@ -1,0 +1,2272 @@
+{
+    "game": "cyberpunk_tcg",
+    "decks": [
+        "gig control",
+        "Hanako Control"
+    ],
+    "seats": [
+        {
+            "controller": "human",
+            "user": "player",
+            "name": "e2e:cp-setup human"
+        },
+        {
+            "controller": "cpu",
+            "behaviour": "baseline",
+            "name": "e2e:cp-setup cpu"
+        }
+    ],
+    "declaration": {
+        "rolls": [
+            [
+                14,
+                9
+            ]
+        ],
+        "decks": [
+            [
+                "corpo-security",
+                "augmented-negotiators",
+                "maxtac-av",
+                "riot-shield",
+                "synapse-burnout",
+                "take-control"
+            ],
+            []
+        ],
+        "legends": [
+            [],
+            []
+        ],
+        "mulligans": [
+            [],
+            []
+        ],
+        "answers": [
+            [
+                "go_first",
+                "keep_hand"
+            ],
+            [
+                "keep_hand"
+            ]
+        ]
+    },
+    "acts": [
+        [
+            0,
+            "go_first"
+        ],
+        [
+            0,
+            "keep_hand"
+        ]
+    ],
+    "points": [
+        {
+            "name": "first-or-second",
+            "rank": 1,
+            "seat": 0,
+            "expect": {
+                "turn": 0,
+                "firstPlayer": null,
+                "awaiting.kind": "first_or_second",
+                "awaiting.seat": 0
+            }
+        },
+        {
+            "name": "mulligan",
+            "rank": 4,
+            "seat": 0,
+            "expect": {
+                "turn": 0,
+                "firstPlayer": 0,
+                "awaiting.kind": "mulligan",
+                "awaiting.seat": 0
+            }
+        },
+        {
+            "name": "first-turn",
+            "rank": 7,
+            "seat": 0,
+            "expect": {
+                "turn": 1,
+                "firstPlayer": 0,
+                "activeSeat": 0,
+                "phase": "start",
+                "awaiting": null
+            }
+        }
+    ],
+    "harvestedFrom": "le design B1 · mise en place (cp-anim-kit) : le siège humain gagne le d20 14 contre 9, joue premier, six cartes distinctes en main, garde sa main ; le CPU garde la sienne",
+    "record": {
+        "provenance": {
+            "revision": "744d198e5",
+            "date": "2026-12-09",
+            "schemaVersions": [
+                "1.0"
+            ],
+            "lastRank": 7,
+            "end": "the last gesture played, nothing pending for a CPU"
+        },
+        "sizes": {
+            "points": 91661,
+            "allRanks": 269698
+        },
+        "points": [
+            {
+                "name": "first-or-second",
+                "rank": 1,
+                "schemaVersion": "1.0",
+                "turnNumber": 0,
+                "phase": "setup",
+                "state": {
+                    "seed": null,
+                    "randomDraws": 2,
+                    "turn": 0,
+                    "firstPlayer": null,
+                    "activeSeat": null,
+                    "phase": null,
+                    "seats": [
+                        {
+                            "seat": 0,
+                            "zones": {
+                                "hand": [],
+                                "deck": [
+                                    {
+                                        "id": "s0-m01",
+                                        "card": "corpo-security",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m02",
+                                        "card": "corpo-security",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m03",
+                                        "card": "corpo-security",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m04",
+                                        "card": "augmented-negotiators",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m05",
+                                        "card": "augmented-negotiators",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m06",
+                                        "card": "augmented-negotiators",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m07",
+                                        "card": "maxtac-squadron",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m08",
+                                        "card": "maxtac-squadron",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m09",
+                                        "card": "maxtac-av",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m10",
+                                        "card": "maxtac-av",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m11",
+                                        "card": "maxtac-av",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m12",
+                                        "card": "maxtac-suppression-team",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m13",
+                                        "card": "maxtac-suppression-team",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m14",
+                                        "card": "sandayu-oda-hanako-s-guardian",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m15",
+                                        "card": "sandayu-oda-hanako-s-guardian",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m16",
+                                        "card": "mandibular-upgrade",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m17",
+                                        "card": "mandibular-upgrade",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m18",
+                                        "card": "mandibular-upgrade",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m19",
+                                        "card": "riot-shield",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m20",
+                                        "card": "riot-shield",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m21",
+                                        "card": "riot-shield",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m22",
+                                        "card": "zetatech-faceplate",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m23",
+                                        "card": "zetatech-faceplate",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m24",
+                                        "card": "zetatech-faceplate",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m25",
+                                        "card": "sandevistan",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m26",
+                                        "card": "sandevistan",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m27",
+                                        "card": "sandevistan",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m28",
+                                        "card": "afterparty-at-lizzie-s",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m29",
+                                        "card": "afterparty-at-lizzie-s",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m30",
+                                        "card": "afterparty-at-lizzie-s",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m31",
+                                        "card": "peace-offering",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m32",
+                                        "card": "peace-offering",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m33",
+                                        "card": "peace-offering",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m34",
+                                        "card": "synapse-burnout",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m35",
+                                        "card": "synapse-burnout",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m36",
+                                        "card": "synapse-burnout",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m37",
+                                        "card": "take-control",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m38",
+                                        "card": "take-control",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m39",
+                                        "card": "memory-relapse",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m40",
+                                        "card": "memory-relapse",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    }
+                                ],
+                                "field": [],
+                                "legends": [
+                                    {
+                                        "id": "s0-l1",
+                                        "card": "hanako-arasaka-daughter-of-the-emperor",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": "ready"
+                                    },
+                                    {
+                                        "id": "s0-l2",
+                                        "card": "kerry-eurodyne-axe-attitude-audience",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": "ready"
+                                    },
+                                    {
+                                        "id": "s0-l3",
+                                        "card": "padre-man-of-the-cross",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": "ready"
+                                    }
+                                ],
+                                "eddies": [],
+                                "trash": [],
+                                "fixer": [
+                                    {
+                                        "owner": 0,
+                                        "shape": "d20",
+                                        "value": 20
+                                    },
+                                    {
+                                        "owner": 0,
+                                        "shape": "d12",
+                                        "value": 12
+                                    },
+                                    {
+                                        "owner": 0,
+                                        "shape": "d10",
+                                        "value": 10
+                                    },
+                                    {
+                                        "owner": 0,
+                                        "shape": "d8",
+                                        "value": 8
+                                    },
+                                    {
+                                        "owner": 0,
+                                        "shape": "d6",
+                                        "value": 6
+                                    },
+                                    {
+                                        "owner": 0,
+                                        "shape": "d4",
+                                        "value": 4
+                                    }
+                                ],
+                                "gig": [],
+                                "removed": []
+                            }
+                        },
+                        {
+                            "seat": 1,
+                            "zones": {
+                                "hand": [],
+                                "deck": [
+                                    {
+                                        "id": "s1-m01",
+                                        "card": "jacked-in-voodoo-boy",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m02",
+                                        "card": "jacked-in-voodoo-boy",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m03",
+                                        "card": "jacked-in-voodoo-boy",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m04",
+                                        "card": "pepe-najarro-working-doubles",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m05",
+                                        "card": "pepe-najarro-working-doubles",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m06",
+                                        "card": "pepe-najarro-working-doubles",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m07",
+                                        "card": "lizzy-wizzy-delicate-weapon",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m08",
+                                        "card": "lizzy-wizzy-delicate-weapon",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m09",
+                                        "card": "maman-brigitte-spirit-of-death",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m10",
+                                        "card": "maman-brigitte-spirit-of-death",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m11",
+                                        "card": "maman-brigitte-spirit-of-death",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m12",
+                                        "card": "floor-it",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m13",
+                                        "card": "floor-it",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m14",
+                                        "card": "peace-offering",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m15",
+                                        "card": "peace-offering",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m16",
+                                        "card": "peace-offering",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m17",
+                                        "card": "trust-no-one",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m18",
+                                        "card": "trust-no-one",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m19",
+                                        "card": "trust-no-one",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m20",
+                                        "card": "take-control",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m21",
+                                        "card": "take-control",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m22",
+                                        "card": "three-mouths-one-desire",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m23",
+                                        "card": "three-mouths-one-desire",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m24",
+                                        "card": "three-mouths-one-desire",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m25",
+                                        "card": "chrome-reverie",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m26",
+                                        "card": "chrome-reverie",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m27",
+                                        "card": "chrome-reverie",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m28",
+                                        "card": "nocturne-op55-n1",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m29",
+                                        "card": "nocturne-op55-n1",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m30",
+                                        "card": "nocturne-op55-n1",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m31",
+                                        "card": "pyramid-song",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m32",
+                                        "card": "pyramid-song",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m33",
+                                        "card": "pyramid-song",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m34",
+                                        "card": "memory-relapse",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m35",
+                                        "card": "memory-relapse",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m36",
+                                        "card": "les-e-le-mens",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m37",
+                                        "card": "les-e-le-mens",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m38",
+                                        "card": "les-e-le-mens",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m39",
+                                        "card": "towerfall",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m40",
+                                        "card": "towerfall",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    }
+                                ],
+                                "field": [],
+                                "legends": [
+                                    {
+                                        "id": "s1-l1",
+                                        "card": "alt-cunningham-soulkiller-architect",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": "ready"
+                                    },
+                                    {
+                                        "id": "s1-l2",
+                                        "card": "hanako-arasaka-daughter-of-the-emperor",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": "ready"
+                                    },
+                                    {
+                                        "id": "s1-l3",
+                                        "card": "jackie-welles-pour-one-out-for-me",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": "ready"
+                                    }
+                                ],
+                                "eddies": [],
+                                "trash": [],
+                                "fixer": [
+                                    {
+                                        "owner": 1,
+                                        "shape": "d20",
+                                        "value": 20
+                                    },
+                                    {
+                                        "owner": 1,
+                                        "shape": "d12",
+                                        "value": 12
+                                    },
+                                    {
+                                        "owner": 1,
+                                        "shape": "d10",
+                                        "value": 10
+                                    },
+                                    {
+                                        "owner": 1,
+                                        "shape": "d8",
+                                        "value": 8
+                                    },
+                                    {
+                                        "owner": 1,
+                                        "shape": "d6",
+                                        "value": 6
+                                    },
+                                    {
+                                        "owner": 1,
+                                        "shape": "d4",
+                                        "value": 4
+                                    }
+                                ],
+                                "gig": [],
+                                "removed": []
+                            }
+                        }
+                    ],
+                    "request": {
+                        "seat": 0,
+                        "kind": "first_or_second"
+                    }
+                }
+            },
+            {
+                "name": "mulligan",
+                "rank": 4,
+                "schemaVersion": "1.0",
+                "turnNumber": 0,
+                "phase": "setup",
+                "state": {
+                    "seed": null,
+                    "randomDraws": 6,
+                    "turn": 0,
+                    "firstPlayer": 0,
+                    "activeSeat": null,
+                    "phase": null,
+                    "seats": [
+                        {
+                            "seat": 0,
+                            "zones": {
+                                "hand": [
+                                    {
+                                        "id": "s0-m01",
+                                        "card": "corpo-security",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m04",
+                                        "card": "augmented-negotiators",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m09",
+                                        "card": "maxtac-av",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m19",
+                                        "card": "riot-shield",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m34",
+                                        "card": "synapse-burnout",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m37",
+                                        "card": "take-control",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    }
+                                ],
+                                "deck": [
+                                    {
+                                        "id": "s0-m02",
+                                        "card": "corpo-security",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m03",
+                                        "card": "corpo-security",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m05",
+                                        "card": "augmented-negotiators",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m06",
+                                        "card": "augmented-negotiators",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m07",
+                                        "card": "maxtac-squadron",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m08",
+                                        "card": "maxtac-squadron",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m10",
+                                        "card": "maxtac-av",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m11",
+                                        "card": "maxtac-av",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m12",
+                                        "card": "maxtac-suppression-team",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m13",
+                                        "card": "maxtac-suppression-team",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m14",
+                                        "card": "sandayu-oda-hanako-s-guardian",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m15",
+                                        "card": "sandayu-oda-hanako-s-guardian",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m16",
+                                        "card": "mandibular-upgrade",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m17",
+                                        "card": "mandibular-upgrade",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m18",
+                                        "card": "mandibular-upgrade",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m20",
+                                        "card": "riot-shield",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m21",
+                                        "card": "riot-shield",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m22",
+                                        "card": "zetatech-faceplate",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m23",
+                                        "card": "zetatech-faceplate",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m24",
+                                        "card": "zetatech-faceplate",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m25",
+                                        "card": "sandevistan",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m26",
+                                        "card": "sandevistan",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m27",
+                                        "card": "sandevistan",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m28",
+                                        "card": "afterparty-at-lizzie-s",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m29",
+                                        "card": "afterparty-at-lizzie-s",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m30",
+                                        "card": "afterparty-at-lizzie-s",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m31",
+                                        "card": "peace-offering",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m32",
+                                        "card": "peace-offering",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m33",
+                                        "card": "peace-offering",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m35",
+                                        "card": "synapse-burnout",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m36",
+                                        "card": "synapse-burnout",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m38",
+                                        "card": "take-control",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m39",
+                                        "card": "memory-relapse",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m40",
+                                        "card": "memory-relapse",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    }
+                                ],
+                                "field": [],
+                                "legends": [
+                                    {
+                                        "id": "s0-l1",
+                                        "card": "hanako-arasaka-daughter-of-the-emperor",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": "spent"
+                                    },
+                                    {
+                                        "id": "s0-l2",
+                                        "card": "kerry-eurodyne-axe-attitude-audience",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": "spent"
+                                    },
+                                    {
+                                        "id": "s0-l3",
+                                        "card": "padre-man-of-the-cross",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": "ready"
+                                    }
+                                ],
+                                "eddies": [],
+                                "trash": [],
+                                "fixer": [
+                                    {
+                                        "owner": 0,
+                                        "shape": "d20",
+                                        "value": 20
+                                    },
+                                    {
+                                        "owner": 0,
+                                        "shape": "d12",
+                                        "value": 12
+                                    },
+                                    {
+                                        "owner": 0,
+                                        "shape": "d10",
+                                        "value": 10
+                                    },
+                                    {
+                                        "owner": 0,
+                                        "shape": "d8",
+                                        "value": 8
+                                    },
+                                    {
+                                        "owner": 0,
+                                        "shape": "d6",
+                                        "value": 6
+                                    },
+                                    {
+                                        "owner": 0,
+                                        "shape": "d4",
+                                        "value": 4
+                                    }
+                                ],
+                                "gig": [],
+                                "removed": []
+                            }
+                        },
+                        {
+                            "seat": 1,
+                            "zones": {
+                                "hand": [
+                                    {
+                                        "id": "s1-m01",
+                                        "card": "jacked-in-voodoo-boy",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m02",
+                                        "card": "jacked-in-voodoo-boy",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m03",
+                                        "card": "jacked-in-voodoo-boy",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m04",
+                                        "card": "pepe-najarro-working-doubles",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m05",
+                                        "card": "pepe-najarro-working-doubles",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m06",
+                                        "card": "pepe-najarro-working-doubles",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    }
+                                ],
+                                "deck": [
+                                    {
+                                        "id": "s1-m07",
+                                        "card": "lizzy-wizzy-delicate-weapon",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m08",
+                                        "card": "lizzy-wizzy-delicate-weapon",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m09",
+                                        "card": "maman-brigitte-spirit-of-death",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m10",
+                                        "card": "maman-brigitte-spirit-of-death",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m11",
+                                        "card": "maman-brigitte-spirit-of-death",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m12",
+                                        "card": "floor-it",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m13",
+                                        "card": "floor-it",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m14",
+                                        "card": "peace-offering",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m15",
+                                        "card": "peace-offering",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m16",
+                                        "card": "peace-offering",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m17",
+                                        "card": "trust-no-one",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m18",
+                                        "card": "trust-no-one",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m19",
+                                        "card": "trust-no-one",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m20",
+                                        "card": "take-control",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m21",
+                                        "card": "take-control",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m22",
+                                        "card": "three-mouths-one-desire",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m23",
+                                        "card": "three-mouths-one-desire",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m24",
+                                        "card": "three-mouths-one-desire",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m25",
+                                        "card": "chrome-reverie",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m26",
+                                        "card": "chrome-reverie",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m27",
+                                        "card": "chrome-reverie",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m28",
+                                        "card": "nocturne-op55-n1",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m29",
+                                        "card": "nocturne-op55-n1",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m30",
+                                        "card": "nocturne-op55-n1",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m31",
+                                        "card": "pyramid-song",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m32",
+                                        "card": "pyramid-song",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m33",
+                                        "card": "pyramid-song",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m34",
+                                        "card": "memory-relapse",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m35",
+                                        "card": "memory-relapse",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m36",
+                                        "card": "les-e-le-mens",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m37",
+                                        "card": "les-e-le-mens",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m38",
+                                        "card": "les-e-le-mens",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m39",
+                                        "card": "towerfall",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m40",
+                                        "card": "towerfall",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    }
+                                ],
+                                "field": [],
+                                "legends": [
+                                    {
+                                        "id": "s1-l1",
+                                        "card": "alt-cunningham-soulkiller-architect",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": "ready"
+                                    },
+                                    {
+                                        "id": "s1-l2",
+                                        "card": "hanako-arasaka-daughter-of-the-emperor",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": "ready"
+                                    },
+                                    {
+                                        "id": "s1-l3",
+                                        "card": "jackie-welles-pour-one-out-for-me",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": "ready"
+                                    }
+                                ],
+                                "eddies": [],
+                                "trash": [],
+                                "fixer": [
+                                    {
+                                        "owner": 1,
+                                        "shape": "d20",
+                                        "value": 20
+                                    },
+                                    {
+                                        "owner": 1,
+                                        "shape": "d12",
+                                        "value": 12
+                                    },
+                                    {
+                                        "owner": 1,
+                                        "shape": "d10",
+                                        "value": 10
+                                    },
+                                    {
+                                        "owner": 1,
+                                        "shape": "d8",
+                                        "value": 8
+                                    },
+                                    {
+                                        "owner": 1,
+                                        "shape": "d6",
+                                        "value": 6
+                                    },
+                                    {
+                                        "owner": 1,
+                                        "shape": "d4",
+                                        "value": 4
+                                    }
+                                ],
+                                "gig": [],
+                                "removed": []
+                            }
+                        }
+                    ],
+                    "request": {
+                        "seat": 0,
+                        "kind": "mulligan"
+                    }
+                }
+            },
+            {
+                "name": "first-turn",
+                "rank": 7,
+                "schemaVersion": "1.0",
+                "turnNumber": 1,
+                "phase": "start",
+                "state": {
+                    "seed": null,
+                    "randomDraws": 6,
+                    "turn": 1,
+                    "firstPlayer": 0,
+                    "activeSeat": 0,
+                    "phase": "start",
+                    "seats": [
+                        {
+                            "seat": 0,
+                            "zones": {
+                                "hand": [
+                                    {
+                                        "id": "s0-m01",
+                                        "card": "corpo-security",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m04",
+                                        "card": "augmented-negotiators",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m09",
+                                        "card": "maxtac-av",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m19",
+                                        "card": "riot-shield",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m34",
+                                        "card": "synapse-burnout",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m37",
+                                        "card": "take-control",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    }
+                                ],
+                                "deck": [
+                                    {
+                                        "id": "s0-m02",
+                                        "card": "corpo-security",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m03",
+                                        "card": "corpo-security",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m05",
+                                        "card": "augmented-negotiators",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m06",
+                                        "card": "augmented-negotiators",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m07",
+                                        "card": "maxtac-squadron",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m08",
+                                        "card": "maxtac-squadron",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m10",
+                                        "card": "maxtac-av",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m11",
+                                        "card": "maxtac-av",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m12",
+                                        "card": "maxtac-suppression-team",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m13",
+                                        "card": "maxtac-suppression-team",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m14",
+                                        "card": "sandayu-oda-hanako-s-guardian",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m15",
+                                        "card": "sandayu-oda-hanako-s-guardian",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m16",
+                                        "card": "mandibular-upgrade",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m17",
+                                        "card": "mandibular-upgrade",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m18",
+                                        "card": "mandibular-upgrade",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m20",
+                                        "card": "riot-shield",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m21",
+                                        "card": "riot-shield",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m22",
+                                        "card": "zetatech-faceplate",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m23",
+                                        "card": "zetatech-faceplate",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m24",
+                                        "card": "zetatech-faceplate",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m25",
+                                        "card": "sandevistan",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m26",
+                                        "card": "sandevistan",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m27",
+                                        "card": "sandevistan",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m28",
+                                        "card": "afterparty-at-lizzie-s",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m29",
+                                        "card": "afterparty-at-lizzie-s",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m30",
+                                        "card": "afterparty-at-lizzie-s",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m31",
+                                        "card": "peace-offering",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m32",
+                                        "card": "peace-offering",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m33",
+                                        "card": "peace-offering",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m35",
+                                        "card": "synapse-burnout",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m36",
+                                        "card": "synapse-burnout",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m38",
+                                        "card": "take-control",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m39",
+                                        "card": "memory-relapse",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s0-m40",
+                                        "card": "memory-relapse",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": null
+                                    }
+                                ],
+                                "field": [],
+                                "legends": [
+                                    {
+                                        "id": "s0-l1",
+                                        "card": "hanako-arasaka-daughter-of-the-emperor",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": "spent"
+                                    },
+                                    {
+                                        "id": "s0-l2",
+                                        "card": "kerry-eurodyne-axe-attitude-audience",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": "spent"
+                                    },
+                                    {
+                                        "id": "s0-l3",
+                                        "card": "padre-man-of-the-cross",
+                                        "owner": 0,
+                                        "faceUp": false,
+                                        "state": "ready"
+                                    }
+                                ],
+                                "eddies": [],
+                                "trash": [],
+                                "fixer": [
+                                    {
+                                        "owner": 0,
+                                        "shape": "d20",
+                                        "value": 20
+                                    },
+                                    {
+                                        "owner": 0,
+                                        "shape": "d12",
+                                        "value": 12
+                                    },
+                                    {
+                                        "owner": 0,
+                                        "shape": "d10",
+                                        "value": 10
+                                    },
+                                    {
+                                        "owner": 0,
+                                        "shape": "d8",
+                                        "value": 8
+                                    },
+                                    {
+                                        "owner": 0,
+                                        "shape": "d6",
+                                        "value": 6
+                                    },
+                                    {
+                                        "owner": 0,
+                                        "shape": "d4",
+                                        "value": 4
+                                    }
+                                ],
+                                "gig": [],
+                                "removed": []
+                            }
+                        },
+                        {
+                            "seat": 1,
+                            "zones": {
+                                "hand": [
+                                    {
+                                        "id": "s1-m01",
+                                        "card": "jacked-in-voodoo-boy",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m02",
+                                        "card": "jacked-in-voodoo-boy",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m03",
+                                        "card": "jacked-in-voodoo-boy",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m04",
+                                        "card": "pepe-najarro-working-doubles",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m05",
+                                        "card": "pepe-najarro-working-doubles",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m06",
+                                        "card": "pepe-najarro-working-doubles",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    }
+                                ],
+                                "deck": [
+                                    {
+                                        "id": "s1-m07",
+                                        "card": "lizzy-wizzy-delicate-weapon",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m08",
+                                        "card": "lizzy-wizzy-delicate-weapon",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m09",
+                                        "card": "maman-brigitte-spirit-of-death",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m10",
+                                        "card": "maman-brigitte-spirit-of-death",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m11",
+                                        "card": "maman-brigitte-spirit-of-death",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m12",
+                                        "card": "floor-it",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m13",
+                                        "card": "floor-it",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m14",
+                                        "card": "peace-offering",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m15",
+                                        "card": "peace-offering",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m16",
+                                        "card": "peace-offering",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m17",
+                                        "card": "trust-no-one",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m18",
+                                        "card": "trust-no-one",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m19",
+                                        "card": "trust-no-one",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m20",
+                                        "card": "take-control",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m21",
+                                        "card": "take-control",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m22",
+                                        "card": "three-mouths-one-desire",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m23",
+                                        "card": "three-mouths-one-desire",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m24",
+                                        "card": "three-mouths-one-desire",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m25",
+                                        "card": "chrome-reverie",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m26",
+                                        "card": "chrome-reverie",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m27",
+                                        "card": "chrome-reverie",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m28",
+                                        "card": "nocturne-op55-n1",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m29",
+                                        "card": "nocturne-op55-n1",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m30",
+                                        "card": "nocturne-op55-n1",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m31",
+                                        "card": "pyramid-song",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m32",
+                                        "card": "pyramid-song",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m33",
+                                        "card": "pyramid-song",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m34",
+                                        "card": "memory-relapse",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m35",
+                                        "card": "memory-relapse",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m36",
+                                        "card": "les-e-le-mens",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m37",
+                                        "card": "les-e-le-mens",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m38",
+                                        "card": "les-e-le-mens",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m39",
+                                        "card": "towerfall",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    },
+                                    {
+                                        "id": "s1-m40",
+                                        "card": "towerfall",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null
+                                    }
+                                ],
+                                "field": [],
+                                "legends": [
+                                    {
+                                        "id": "s1-l1",
+                                        "card": "alt-cunningham-soulkiller-architect",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": "ready"
+                                    },
+                                    {
+                                        "id": "s1-l2",
+                                        "card": "hanako-arasaka-daughter-of-the-emperor",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": "ready"
+                                    },
+                                    {
+                                        "id": "s1-l3",
+                                        "card": "jackie-welles-pour-one-out-for-me",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": "ready"
+                                    }
+                                ],
+                                "eddies": [],
+                                "trash": [],
+                                "fixer": [
+                                    {
+                                        "owner": 1,
+                                        "shape": "d20",
+                                        "value": 20
+                                    },
+                                    {
+                                        "owner": 1,
+                                        "shape": "d12",
+                                        "value": 12
+                                    },
+                                    {
+                                        "owner": 1,
+                                        "shape": "d10",
+                                        "value": 10
+                                    },
+                                    {
+                                        "owner": 1,
+                                        "shape": "d8",
+                                        "value": 8
+                                    },
+                                    {
+                                        "owner": 1,
+                                        "shape": "d6",
+                                        "value": 6
+                                    },
+                                    {
+                                        "owner": 1,
+                                        "shape": "d4",
+                                        "value": 4
+                                    }
+                                ],
+                                "gig": [],
+                                "removed": []
+                            }
+                        }
+                    ],
+                    "request": null
+                }
+            }
+        ]
+    },
+    "fingerprint": "7baf9eb5e9bebf1985d55627c43ae1a18d9851fe96e5160ea72e68c462bafdf1"
+}

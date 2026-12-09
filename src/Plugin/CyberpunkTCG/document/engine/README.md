@@ -333,8 +333,40 @@ réponse au moteur pur, sans rien décider.
 - **`project()` ne masque rien encore** (`masked: false`, la fiche 4.3 l'écrira) : l'état entier, la demande ouverte
   (`awaiting`), l'offre au seul siège interrogé (`legalActions`) et le pas du rang lu.
 - **Une session sans graine joue sa déclaration** ([le branchement](../../Service/GameSetup/CyberpunkSessionDeclarations.php#le-branchement)) :
-  son hasard par `DeclaredGame::of()`, ses sièges CPU par `DeclaredAnswers` (`decided_by` `declared`). Aucune
-  déclaration n'est encore stockée : une telle session est refusée (`undeclared`).
+  son hasard par `DeclaredGame::of()`, ses sièges CPU par `DeclaredAnswers` (`decided_by` `declared`), la déclaration
+  lue de sa ligne `cyberpunk_declaration` ([les parties de fixture](#les-parties-de-fixture)). Une session sans graine
+  ni ligne est refusée (`undeclared`).
+
+<a id="les-parties-de-fixture"></a>
+## Les parties déclarées en base et les parties de fixture — `Service/GameSetup/`
+
+Une partie déclarée en base est une session sans graine et **sa déclaration écrite à côté**, une ligne de la table du
+plugin `cyberpunk_declaration` ([la ligne](../../Entity/CyberpunkDeclarationRow.php#la-ligne)) que
+`CyberpunkStoredDeclarations` relit dans tout environnement. Une partie de fixture est une telle partie enregistrée
+dans le dépôt (`tests/js/e2e/fixtures/{slug}.json`) avec ses points nommés, par le contrat
+`E2eFixtureGameInterface` du Core et ses deux commandes ([ADR 0665](../../../../../docs/adr/0665-les-tests-cyberpunk-suivent-la-forme-de-one-piece-parties-declarees-fixtures-enregistrees-plusieurs-workers.md)).
+
+- **`CyberpunkDeclaredGames::start()` crée une partie déclarée, en `test` seulement** ([la porte](../../Service/GameSetup/CyberpunkDeclaredGames.php#test-seul)) :
+  `CyberpunkSessionSetup::start()` sans graine, la déclaration jugée contre l'origine puis écrite entière, dans la même
+  transaction. `make e2e-fixtures SLUG=…` (`app:e2e:fixture:record`, sous `APP_ENV=test`) la joue par les services
+  des routes et enregistre ses points.
+- **`CyberpunkE2eFixtures::copy()` est la porte de copie** ([la porte](../../Service/GameSetup/CyberpunkE2eFixtures.php#porte-de-copie)),
+  réservée à une base dont le nom finit par `_e2e` : `make db-e2e` (`app:e2e:fixture:load`) y recopie chaque point,
+  une copie par worker, et `var/e2e-fixtures.json` les attribue.
+- **Une copie reprend sa déclaration au point** ([la reprise](../../Service/GameSetup/CyberpunkPointCopy.php#reprise-au-point)) :
+  le point est le rang 0 d'une session neuve, sans ligne `session_decisions` ; l'origine est reconstruite des decks des
+  sièges, la déclaration suivie jusqu'au point (`DeclaredGame::reach()`), et les réponses déjà données retirées
+  (`Declaration::resumedAfter()`) ; la ligne garde l'origine, le snapshot 0 n'en étant pas une. **Une fixture déclare
+  donc aussi les réponses du siège humain**, les mêmes que ses gestes (`acts`) : sans elles, la copie ne saurait pas
+  combien de réponses le CPU a déjà données au point.
+- **La fixture de la mise en place, `cyberpunk-setup`**, joue le temps B1 du design : humain (`gig control`) contre
+  CPU (`Hanako Control`), le d20 14 contre 9, l'humain premier, six cartes distinctes en main, les deux sièges gardant
+  leur main. Ses points : `first-or-second` (rang 1, la demande 7.5.2 au siège humain), `mulligan` (rang 4, la demande
+  7.9.2 au siège humain), `first-turn` (rang 7, le tour 1 commencé).
+- **Le garde** est `tests/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkE2eFixturesTest.php` : l'empreinte de chaque
+  fixture, chaque point relu sous le contrat d'état courant et atteint par sa déclaration, les deux portes refusées
+  hors de leur base et de leur environnement. Une fixture qui rougit s'enregistre de nouveau par
+  `make e2e-fixtures SLUG=…`.
 
 ## Ce que le moteur ne fait pas encore
 

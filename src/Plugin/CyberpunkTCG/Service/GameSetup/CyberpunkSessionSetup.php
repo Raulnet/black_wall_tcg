@@ -102,10 +102,7 @@ final readonly class CyberpunkSessionSetup implements GameSessionSetupInterface
 
     public function start(Game $game, array $seats, ?int $seed, string $matchId): StartedSession
     {
-        [$deck0, $deck1] = $this->requireSeats($seats);
-        $reader = new GameDeckReader(TrackedPrintedCorpus::fromFile(self::CORPUS));
-        $origin = GameOrigin::of($this->read($reader, $deck0), $this->read($reader, $deck1), $seed);
-        $this->assertValid($origin);
+        $origin = $this->origin($seats, $seed);
 
         $session = (new GameSession())
             ->setGame($game)
@@ -137,6 +134,23 @@ final readonly class CyberpunkSessionSetup implements GameSessionSetupInterface
         $this->entityManager->flush();
 
         return new StartedSession($session, $snapshot, ['next' => '7.5.1']);
+    }
+
+    /**
+     * The origin of a game on these seats' decks (ADR 0669), checked, nothing written — what `start()` writes as its
+     * snapshot 0, and what the copy door of the e2e rebuilds a fixture's origin from (cyberpunk E8/4.5). A `null` seed
+     * is a declared game (ADR 0665).
+     *
+     * @param array<int, SeatRequest> $seats
+     */
+    public function origin(array $seats, ?int $seed): GameState
+    {
+        [$deck0, $deck1] = $this->requireSeats($seats);
+        $reader = new GameDeckReader(TrackedPrintedCorpus::fromFile(self::CORPUS));
+        $origin = GameOrigin::of($this->read($reader, $deck0), $this->read($reader, $deck1), $seed);
+        $this->assertValid($origin);
+
+        return $origin;
     }
 
     /** 7.3 — the deck written back as its list and read by the engine itself (`GameDeckReader`). */

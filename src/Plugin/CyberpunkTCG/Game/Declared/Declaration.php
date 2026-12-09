@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Declared;
 
+use App\Plugin\CyberpunkTCG\Game\Fact\FactLog;
+
 /**
  * Everything chance and the seats would have decided in a game written to reach a position — cyberpunk E8/2.4,
  * ADR 0665. A value object, read from an array and written back to the same array.
@@ -100,6 +102,23 @@ final readonly class Declaration
         $last = $this->rolls[count($this->rolls) - 1];
 
         return $last[0] > $last[1] ? 0 : 1;
+    }
+
+    /**
+     * <a id="reprise-au-point"></a>
+     * The same declaration, resumed after the answers a log already holds (cyberpunk E8/4.5): each seat's answers
+     * lose the first ones it gave — its facts in the log ([the rank](DeclaredAnswers.php#le-rang)). Draws and orders
+     * are kept whole, their rank being the state's `randomDraws` and not a count of answers. A game copied at a point,
+     * whose log is empty there, answers next what this declaration declares first.
+     */
+    public function resumedAfter(FactLog $log): self
+    {
+        $answers = [
+            array_slice($this->answers[0], DeclaredAnswers::rank($log, 0)),
+            array_slice($this->answers[1], DeclaredAnswers::rank($log, 1)),
+        ];
+
+        return new self($this->rolls, $answers, $this->orders);
     }
 
     /**

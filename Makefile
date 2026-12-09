@@ -827,6 +827,9 @@ e2e-fixtures: ## Record the e2e fixture games (SLUG=one-slug), on their own test
 	docker compose exec -T -e APP_ENV=test -e DATABASE_URL="$(E2E_FIXTURE_DATABASE_URL)" php php bin/console hautelook:fixtures:load --no-interaction -q
 	docker compose exec -T -e APP_ENV=test -e DATABASE_URL="$(E2E_FIXTURE_DATABASE_URL)" php php bin/console onepiece:game:create
 	docker compose exec -T -e APP_ENV=test -e DATABASE_URL="$(E2E_FIXTURE_DATABASE_URL)" php php bin/console onepiece:decks:import
+# Le corpus et les listes de Cyberpunk (cyberpunk E8/4.5), sans requête : ses fixtures se jouent sur `gig control`.
+	docker compose exec -T -e APP_ENV=test -e DATABASE_URL="$(E2E_FIXTURE_DATABASE_URL)" php php bin/console cyberpunk:game:create
+	docker compose exec -T -e APP_ENV=test -e DATABASE_URL="$(E2E_FIXTURE_DATABASE_URL)" php php bin/console cyberpunk:decks:import
 	docker compose exec -T -e APP_ENV=test -e DATABASE_URL="$(E2E_FIXTURE_DATABASE_URL)" php php -d memory_limit=1G bin/console app:e2e:fixture:record --no-debug --revision=$(shell git rev-parse --short HEAD) $(if $(SLUG),--fixture=$(SLUG))
 
 ## test: Run the PHPUnit suite

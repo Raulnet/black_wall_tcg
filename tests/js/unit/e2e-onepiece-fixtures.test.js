@@ -29,7 +29,8 @@ test('aucun plateau pré-monté One Piece ne reste', () => {
 });
 
 test('chaque partie de fixture est enregistrée, a des points, et un scénario la nomme', () => {
-    const fixtures = readdirSync(FIXTURES).filter((file) => file.endsWith('.json'));
+    // Les fixtures d'un autre jeu ont leur propre garde (Cyberpunk : PHP, cyberpunk E8/4.5 ; ses scénarios naissent en E9).
+    const fixtures = readdirSync(FIXTURES).filter((file) => file.startsWith('onepiece-') && file.endsWith('.json'));
     assert.ok(fixtures.length >= 1);
     const sources = specs().map(({ source }) => source).join('\n');
     for (const file of fixtures) {
