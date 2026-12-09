@@ -195,6 +195,11 @@ make deck-analyse GAME=cyberpunk_tcg                              # their analys
 # `cpu` or `cpu:BEHAVIOUR` (default `cpu`, the plugin's behaviour)
 php bin/console cyberpunk:game:init --deck1="gig control" --deck2="Hanako Control" --seed=7   # --seat1=human, --dry-run, --output=…
 make cyberpunk-game-init ARGS="--deck1='gig control' --deck2='Hanako Control' --seed=7"
+# Its Setup measured on the eight lists, every ordered pair, replayed to the byte: no database, no network; its tracked
+# output is `src/Plugin/CyberpunkTCG/document/engine/measure.md`, and a replay that differs exits non-zero
+php bin/console cyberpunk:game:measure --format=table              # --write rewrites the report, --check is its guard
+make cyberpunk-game-measure ARGS="--format=table"
+make cyberpunk-game-measure-check
 # Its English card text, counted family by family (cyberpunk E2/0.1): the tracked corpus and the rulebook read, no
 # database, no network; its output is `src/Plugin/CyberpunkTCG/document/ast/census.md`
 php bin/console cyberpunk:ast:census --family=verbs --limit=0     # --format=table|json|markdown, --output, --top
@@ -380,7 +385,7 @@ make game-measure
 make test
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (11 367 = 4991+509+936+4931)
+make test-suites-check         # chaque test dans exactement une suite (11 373 = 4991+509+936+4937)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — voir docs/tasks/task-17-conteneur-js-playwright.md

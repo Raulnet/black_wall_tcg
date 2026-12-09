@@ -14,7 +14,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E5 | un deck de Cyberpunk TCG s'analyse hors ligne : ses KPI, chacun fondé sur une règle du jeu, se calculent à l'import, se situent dans la ligne de base du corpus de decks et se lisent dans son constructeur. | 28/28 | [README](cyberpunk/E5-analyse-de-deck/README.md) |
 | E6 | l'analyse d'un deck Cyberpunk se lit, d'après le design déposé, sur la fiche du deck et dans le tiroir de son constructeur. | 12/12 | [README](cyberpunk/E6-design-de-l-analyse/README.md) |
 | E7 | les interactions d'un deck Cyberpunk se lisent en trois vues : la liste offre / demande, une matrice cartes × clefs, un Sankey cartes → clef → cartes. | 7/8 | [README](cyberpunk/E7-vues-des-interactions/README.md) |
-| E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 14/15 | [README](cyberpunk/E8-moteur/README.md) |
+| E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 15/15 | [README](cyberpunk/E8-moteur/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -153,7 +153,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.3](cyberpunk/E8-moteur/4.3-la-projection-par-siege.md) — La projection par siège · V4
 - [x] [4.4](cyberpunk/E8-moteur/4.4-cyberpunk-game-init.md) — `cyberpunk:game:init` · V4
 - [x] [4.5](cyberpunk/E8-moteur/4.5-les-parties-de-fixture.md) — Les parties de fixture · V4
-- [ ] [5.1](cyberpunk/E8-moteur/5.1-la-mesure-du-palier-a.md) — La mesure du palier A · V5
+- [x] [5.1](cyberpunk/E8-moteur/5.1-la-mesure-du-palier-a.md) — La mesure du palier A · V5
 
 ## ecrans
 
