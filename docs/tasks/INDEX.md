@@ -14,7 +14,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E5 | un deck de Cyberpunk TCG s'analyse hors ligne : ses KPI, chacun fondé sur une règle du jeu, se calculent à l'import, se situent dans la ligne de base du corpus de decks et se lisent dans son constructeur. | 28/28 | [README](cyberpunk/E5-analyse-de-deck/README.md) |
 | E6 | l'analyse d'un deck Cyberpunk se lit, d'après le design déposé, sur la fiche du deck et dans le tiroir de son constructeur. | 12/12 | [README](cyberpunk/E6-design-de-l-analyse/README.md) |
 | E7 | les interactions d'un deck Cyberpunk se lisent en trois vues : la liste offre / demande, une matrice cartes × clefs, un Sankey cartes → clef → cartes. | 7/8 | [README](cyberpunk/E7-vues-des-interactions/README.md) |
-| E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 25/32 | [README](cyberpunk/E8-moteur/README.md) |
+| E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 26/32 | [README](cyberpunk/E8-moteur/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -154,7 +154,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [2.5](cyberpunk/E8-moteur/2.5-les-caracteristiques-d-une-carte-en-partie.md) — Les caractéristiques d'une carte en partie · V2
 - [x] [2.6](cyberpunk/E8-moteur/2.6-la-start-phase.md) — La Start Phase · V2
 - [x] [2.7](cyberpunk/E8-moteur/2.7-payer-vendre-et-appeler-une-legend.md) — Payer, vendre et appeler une Legend · V2
-- [ ] [2.8](cyberpunk/E8-moteur/2.8-jouer-une-carte.md) — Jouer une carte · V2
+- [x] [2.8](cyberpunk/E8-moteur/2.8-jouer-une-carte.md) — Jouer une carte · V2
 - [ ] [2.9](cyberpunk/E8-moteur/2.9-l-attaque.md) — L'attaque · V2
 - [ ] [2.10](cyberpunk/E8-moteur/2.10-la-fin-du-tour-l-overtime-et-la-fin-de-partie.md) — La fin du tour, l'overtime et la fin de partie · V2
 - [ ] [2.11](cyberpunk/E8-moteur/2.11-la-partie-declaree-joue-un-tour.md) — La partie déclarée joue un tour · V2
