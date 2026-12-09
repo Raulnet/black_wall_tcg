@@ -1,0 +1,30 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\CyberpunkTCG\Game\Request;
+
+use App\Plugin\CyberpunkTCG\Game\Card\CardType;
+use App\Plugin\CyberpunkTCG\Game\Card\Characteristics;
+use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
+
+/**
+ * A reader for the tests of the offer, before fiche 2.5 serves the corpus: a card key SAYS its characteristics —
+ * `{type}-{cost}[-sell]`, the cost `x` for a null cost — so a state built by hand reads without any table.
+ * `unit-2`, `gear-1-sell`, `legend-x-sell`.
+ */
+final class SlugCharacteristics implements CharacteristicsReader
+{
+    public function characteristics(string $card): Characteristics
+    {
+        if (1 !== preg_match('/^(legend|unit|gear|program)-(x|\d+)(-sell)?(-\w+)?$/', $card, $match)) {
+            throw new \InvalidArgumentException(sprintf('No card %s for this reader.', $card));
+        }
+
+        return new Characteristics(
+            CardType::from(ucfirst($match[1])),
+            'x' === $match[2] ? null : (int) $match[2],
+            '-sell' === ($match[3] ?? ''),
+        );
+    }
+}

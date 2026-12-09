@@ -8,11 +8,13 @@ use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\DieShape;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateInvariants;
 use App\Plugin\CyberpunkTCG\Game\State\GigDie;
 use App\Plugin\CyberpunkTCG\Game\State\Phase;
 use App\Plugin\CyberpunkTCG\Game\State\Readiness;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -53,6 +55,70 @@ final class GameStateInvariantsTest extends TestCase
             ['The `mulligan` request is asked during the pre-game setup only (7.4).'],
             GameStateInvariants::violations($late),
         );
+    }
+
+    /** @return iterable<string, array{\Closure(): GameState, list<string>}> */
+    public static function turnRequestsOutOfTheirMoment(): iterable
+    {
+        yield 'before the first turn' => [
+            static fn (): GameState => States::placed()->withRequest(new PendingRequest(0, RequestKind::RollIn)),
+            ['The `roll_in` request is asked during a turn only (8.1).'],
+        ];
+        yield 'a roll in in the Main Phase, to the other seat' => [
+            static fn (): GameState => States::midGame()->withRequest(new PendingRequest(1, RequestKind::RollIn)),
+            [
+                'The `roll_in` request is asked in the start phase only (8.6.5).',
+                'The `roll_in` request is asked to the turn player (8.6.5).',
+            ],
+        ];
+        yield 'a Main Phase during an attack' => [
+            static fn (): GameState => States::turning()->withRequest(new PendingRequest(0, RequestKind::MainPhase)),
+            ['The Main Phase is open only once the attack has ended (8.9, 9.24).'],
+        ];
+        yield 'a Main Phase in the Start Phase' => [
+            static fn (): GameState => States::midGame()->withTurn(3, 0, Phase::Start)
+                ->withRequest(new PendingRequest(0, RequestKind::MainPhase)),
+            ['The `main_phase` request is asked in the main phase only (8.10).'],
+        ];
+        yield 'a React Step without an attack, to the attacker' => [
+            static fn (): GameState => States::midGame()->withRequest(new PendingRequest(0, RequestKind::React)),
+            [
+                'The `react` request is asked in the React Step of an attack only (9.7).',
+                'The `react` request is asked to the defending player (9.7.1).',
+            ],
+        ];
+        yield 'a steal outside the Steal Step' => [
+            static fn (): GameState => States::midGame()->withRequest(new PendingRequest(0, RequestKind::Steal)),
+            ['The `steal` request is asked in the Steal Step of an attack only (11.5.1.4).'],
+        ];
+        yield 'a steal to the defender' => [
+            static fn (): GameState => States::turning()->withRequest(new PendingRequest(1, RequestKind::Steal)),
+            ['The `steal` request is asked to the attacking player (11.5.1.1.1).'],
+        ];
+    }
+
+    /**
+     * @param \Closure(): GameState $state
+     * @param list<string>          $expected
+     */
+    #[DataProvider('turnRequestsOutOfTheirMoment')]
+    public function test_a_request_of_the_turn_out_of_its_moment_is_reported_with_its_rule(
+        \Closure $state,
+        array $expected,
+    ): void {
+        self::assertSame($expected, GameStateInvariants::violations($state()));
+    }
+
+    public function test_a_request_of_the_turn_holds_at_its_moment(): void
+    {
+        $steal = States::turning()->withRequest(new PendingRequest(0, RequestKind::Steal));
+        $main = States::midGame()->withRequest(new PendingRequest(0, RequestKind::MainPhase));
+        $roll = States::midGame()->withTurn(3, 0, Phase::Start)
+            ->withRequest(new PendingRequest(0, RequestKind::RollIn));
+
+        self::assertSame([], GameStateInvariants::violations($steal));
+        self::assertSame([], GameStateInvariants::violations($main));
+        self::assertSame([], GameStateInvariants::violations($roll));
     }
 
     public function test_the_cards_of_a_deck_spread_across_the_areas_are_conserved(): void

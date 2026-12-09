@@ -26,8 +26,8 @@ Une partie : deux joueurs, une manche, sans side deck ([ADR 0664](../../../../..
 | `GigDie`, `DieIdentity` | un dé de Gig : son propriétaire, sa forme, sa valeur — toujours une, de 1 au nombre de ses faces ; le dé sans sa valeur | 6.1, 6.3, 7.2 |
 | `Attack`, `AttackStep` | l'attaque en cours : l'attaquant, la cible (une Unit, ou `null` pour le Gig area), l'étape, les dés choisis pour le vol | 9.3, 9.4, 11.5.1.4 |
 | `GameResult`, `GameEnd` | la fin de la partie : le vainqueur, `null` pour une égalité, et la cause | 1.10 → 1.17 |
-| `Request\PendingRequest` | la demande ouverte, une au plus : le siège qui doit répondre et ce qu'on lui demande | 7.5.2, 7.9.2 |
-| `GameStateInvariants`, `TurnInvariants` | le vérificateur : six dés par siège, chaque dé du Fixer à sa valeur maximale, une identité une fois, les cartes d'un deck conservées d'un état à l'autre, la demande ouverte à son moment ; le Lag, les Gears, les deux actions d'une fois par tour, l'attaque, l'overtime et le résultat | 6.1.1, 7.2, 1.7.3, 7.4, [les autres](../../Game/State/TurnInvariants.php) |
+| `Request\PendingRequest` | la demande ouverte, une au plus : le siège qui doit répondre et ce qu'on lui demande | 7.5.2, 7.9.2, 8.6.5.1, 8.10, 9.7, 11.5.1.4 |
+| `GameStateInvariants`, `TurnInvariants`, `RequestInvariants` | le vérificateur : six dés par siège, chaque dé du Fixer à sa valeur maximale, une identité une fois, les cartes d'un deck conservées d'un état à l'autre, la demande ouverte à son moment ; le Lag, les Gears, les deux actions d'une fois par tour, l'attaque, l'overtime et le résultat | 6.1.1, 7.2, 1.7.3, 7.4, [les autres](../../Game/State/TurnInvariants.php) |
 
 **L'état ne stocke que ce que rien ne redérive** : ni Street Cred, ni nombre d'Eddies, ni compte de cartes, ni
 contrôleur, ni Power, ni compte de Gigs — ils se lisent des zones ([`GameState`](../../Game/State/GameState.php)). L'index 0 d'une zone a un sens par
@@ -87,16 +87,34 @@ et `s{siège}-m{nn}`, numérotées dans l'ordre de la liste.
 
 À tout état, le moteur rend **une demande au plus** — `GameState::$request`, nullable —, le siège qui doit y répondre
 et la **liste complète** de ses actions légales, lue de l'état et jamais stockée (`LegalActions::offer()`). Une action
-hors de la liste, ou d'un autre siège, est refusée avec la règle de la demande (`Offer::judge()`, `ActionVerdict`).
+d'un autre siège est refusée avec la règle de la demande ; une action hors de la liste, avec la première condition qui
+la refuse et sa règle (`Offer::judge()`, `ActionVerdict` — le refus de la séquence B9 du kit).
 
 | Demande (`RequestKind`) | Règle | Réponses (`ActionKind`) |
 |---|---|---|
 | `first_or_second` — « Premier ou second » | 7.5.2 | `go_first`, `go_second` (7.5.2) |
 | `mulligan` — « Mulligan ou garder » | 7.9.2 | `keep_hand` (7.9.2), `use_mulligan` (7.9.3) |
+| `roll_in` — « Roll in : choisissez un dé » | 8.6.5.1 | `roll_gig` (8.6.5.1, le d20 seulement s'il est seul — 8.6.5.1.1) |
+| `main_phase` — « Main Phase · à vous » | 8.10 | `sell_for_turn` (8.11.1), `call_legend` (11.14.2.1), `play_unit` (4.6), `play_gear` (4.10), `play_program` (4.14), `play_legend` (4.5), `attack` (9.3), `pass_turn` (8.9) |
+| `react` — « React Step » | 9.7 | `react_call_legend` (11.14.2.2), `end_react_step` (9.12) |
+| `steal` — « Choisissez les Gigs à voler » | 11.5.1.4 | `steal_gig` (11.5.1.4.2), un dé à la fois |
 
-Ce sont les deux demandes de la mise en place, posées par ses pas et ses réponses ([plus bas](#la-mise-en-place)) ;
-celles du tour, de l'attaque et des effets entrent avec leur palier.
-Une réponse nomme le geste fait, jamais « passer ».
+Les deux premières sont posées par les pas de la mise en place ([plus bas](#la-mise-en-place)), les quatre du tour le
+seront par ceux des fiches 2.6 à 2.10 ; celles des effets entrent au palier C. Une réponse nomme le geste fait, jamais
+« passer » — sauf `pass_turn`, le mot de 8.9.
+
+<a id="l-offre-du-tour"></a>
+**L'offre d'une demande du tour lit les cartes** : leur type, leur coût et leur Sell Tag, par le port
+`Card\CharacteristicsReader` que `LegalActions::offer($state, $cards)` reçoit — la fiche 2.5 l'implémente sur le
+corpus suivi. `Request\Turn\TurnOffer` croise ces caractéristiques avec les zones ; chaque famille d'actions est une
+classe (`RollInRules`, `SellRules`, `CallRules`, `PlayRules`, `AttackRules`, `GestureRules`, `StealRules`) dont **la même
+fonction** dit l'offre et le refus ([une seule définition](../../Game/Request/Turn/ActionRules.php#une-seule-definition)).
+Une action dont le coût ne se paie pas en entier n'est pas offerte (11.1.2) ; **le paiement n'est pas un choix du
+siège** : le kit le fait automatique, Eddies d'abord puis Legends (B4, B9, `pay()`), donc l'offre compte les €$
+payables sans demander qui paie ([`Payment`](../../Game/Request/Turn/Payment.php#payable)). Aucun effet ni mot-clef
+n'ouvre d'action ([ADR 0692](../../../../../docs/adr/0692-le-palier-b-joue-chaque-carte-son-effet-saute-et-compte.md)) :
+ni `{BLOCKER}`, ni `{QUICK}`, ni effet activé. Un dé se désigne `s0-d6`, le Gig area d'un siège `s1-gig`
+([`Designation`](../../Game/Request/Designation.php)).
 
 **L'identifiant d'une action est dérivé de son contenu** — son genre, puis ce qu'elle désigne (`go_first`,
 `attack:s0-m12,s1-m03`) : il ne dépend ni de la graine ni d'un ordre de construction, et l'offre se trie par lui
@@ -142,9 +160,9 @@ cartes, ou réduit au dessus d'un deck, se résout contre la liste mélangée en
 Ce qu'un snapshot porte est `GameState::toArray()` tel quel, décrit clef par clef avec sa règle dans
 [`state.md`](state.md). Sa version, `GameStateVersion::CURRENT`, s'écrit **à côté** du payload
 (`game_snapshots.schema_version`), et la relecture `GameStateVersion::read()` lève `UnreadableState` sur une version ou
-une valeur inconnue ; elle est pure, sous `Game/State/`. **La version courante est la 1.1**, qui porte le tour ; un
-payload 1.0 se relit exactement, chaque clef de la 1.1 à sa valeur « rien encore » ([la
-relecture](state.md#version)). La forme est tenue par
+une valeur inconnue ; elle est pure, sous `Game/State/`. **La version courante est la 1.2**, qui porte le tour et ses
+demandes ; un payload 1.0 se relit exactement, chaque clef de la 1.1 à sa valeur « rien encore », un payload 1.1 tel
+quel ([la relecture](state.md#version)). La forme est tenue par
 `Resources/Schema/GameState.schema.json`, appliqué **hors de `Game/`** par `Schema/GameStateSchema` à travers le contrat
 `JsonSchemaValidatorInterface` du Core ([la raison](../../Schema/GameStateSchema.php#couche)). Les versions du contrat
 sont dans [`.agent/database.md`](../../.agent/database.md#versions).
@@ -423,7 +441,8 @@ réécrit. Le compte des snapshots d'une mise en place par les routes est celui 
 ## Ce que le moteur ne fait pas encore
 
 La mise en place est la seule règle écrite : le tour, l'attaque et les effets viennent par les paliers B et C, chacun
-par la [boucle](#la-boucle). L'état porte déjà le tour (contrat 1.1), aucun geste ne l'écrit encore. Ce qu'il ne porte
+par la [boucle](#la-boucle). L'état porte déjà le tour (contrat 1.2) et ses demandes ont leur offre
+([les demandes](#demandes)), mais aucun pas ne les pose ni n'exécute une action du tour. Ce qu'il ne porte
 pas est nommé là où il entrera — sur la carte (Legend connue, effet en attente, permission :
 [`CardInstance`](../../Game/State/CardInstance.php)) et sur la partie (les effets en cours et leurs durées :
 [`GameState`](../../Game/State/GameState.php)) —, chacun par une version du contrat d'état.

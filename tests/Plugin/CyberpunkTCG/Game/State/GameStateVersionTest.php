@@ -89,7 +89,44 @@ final class GameStateVersionTest extends TestCase
         GameStateVersion::read(GameStateVersion::FIRST, self::stored(States::placed()));
     }
 
-    /** The fixture game recorded by the palier A, under 1.0, reads under 1.1 without being recorded again. */
+    /** 1.2 (E8/1.5) adds no key: a 1.1 payload reads exactly, whatever the state. */
+    #[DataProvider('states')]
+    public function test_a_1_1_payload_reads_exactly(GameState $state): void
+    {
+        $stored = self::stored($state);
+
+        self::assertEquals($state, GameStateVersion::read(GameStateVersion::TURN, $stored));
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function turnRequests(): iterable
+    {
+        foreach (['roll_in', 'main_phase', 'react', 'steal'] as $kind) {
+            yield $kind . ' under 1.0' => [GameStateVersion::FIRST, $kind];
+            yield $kind . ' under 1.1' => [GameStateVersion::TURN, $kind];
+        }
+    }
+
+    #[DataProvider('turnRequests')]
+    public function test_a_payload_before_1_2_asking_a_request_of_the_turn_throws(string $version, string $kind): void
+    {
+        $payload = self::stored(States::placed());
+        $payload['request'] = ['seat' => 0, 'kind' => $kind];
+
+        $this->expectException(UnreadableState::class);
+        $this->expectExceptionMessage(sprintf('A %s payload asks no request of the turn: `%s`', $version, $kind));
+
+        GameStateVersion::read($version, $payload);
+    }
+
+    public function test_a_1_2_payload_asking_a_request_of_the_turn_reads(): void
+    {
+        $state = States::midGame()->withRequest(new PendingRequest(0, RequestKind::MainPhase));
+
+        self::assertEquals($state, GameStateVersion::read(GameStateVersion::CURRENT, self::stored($state)));
+    }
+
+    /** The fixture game recorded by the palier A, under 1.0, reads under the current contract, never recorded again. */
     public function test_the_recorded_fixture_points_of_the_palier_a_read_exactly(): void
     {
         $file = __DIR__ . '/../../../../js/e2e/fixtures/cyberpunk-setup.json';
@@ -130,7 +167,7 @@ final class GameStateVersionTest extends TestCase
         yield 'a later minor' => ['1.9'];
         yield 'a later major' => ['2.0'];
         yield 'no version' => [''];
-        yield 'one piece current' => ['1.2'];
+        yield 'the next minor' => ['1.3'];
     }
 
     #[DataProvider('unknownVersions')]

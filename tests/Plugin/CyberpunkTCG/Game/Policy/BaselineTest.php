@@ -116,7 +116,25 @@ final class BaselineTest extends TestCase
         self::assertSame(PolicyName::GoFirst, $profile->policyFor(RequestKind::FirstOrSecond)->name());
         self::assertSame(PolicyName::KeepHand, $profile->policyFor(RequestKind::Mulligan)->name());
         foreach (RequestKind::cases() as $kind) {
-            self::assertSame($kind, $profile->policyFor($kind)->name()->answers());
+            if ($kind->isSetup()) {
+                self::assertSame($kind, $profile->policyFor($kind)->name()->answers());
+            }
+        }
+    }
+
+    /** The requests of the turn (E8/1.5) have no policy until fiche 3.2 writes them: asking one says so by its name. */
+    public function test_baseline_has_no_policy_for_the_requests_of_the_turn_yet(): void
+    {
+        $profile = CpuBehaviour::Baseline->profile();
+        foreach (RequestKind::cases() as $kind) {
+            if (!$kind->isSetup()) {
+                try {
+                    $profile->policyFor($kind);
+                    self::fail(sprintf('`baseline` answers `%s` before fiche 3.2.', $kind->value));
+                } catch (NoPolicyForRequest $missing) {
+                    self::assertStringContainsString($kind->value, $missing->getMessage());
+                }
+            }
         }
     }
 

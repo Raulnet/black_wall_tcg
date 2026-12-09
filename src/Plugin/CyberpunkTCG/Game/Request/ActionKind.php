@@ -6,11 +6,29 @@ namespace App\Plugin\CyberpunkTCG\Game\Request;
 
 /**
  * What an answer does — the closed list of the answers of this plugin, each with its rule and the one request it
- * answers.
+ * answers. The cases are grouped by request, in the order of `RequestKind`.
  *
  * **An answer names the gesture made, never « pass »**: declining the mulligan is `keep_hand`, the answer 7.9.2 calls
- * declaring « not » to mulligan. `go_first` and `keep_hand` are also the names of the two policies of the default CPU
- * behaviour `baseline` (ADR 0663) — the policy is named after the answer it gives.
+ * declaring « not » to mulligan; ending the React Step is `end_react_step` (9.12). The one exception is the rule's own
+ * word: 8.9 lets the turn player « pass your turn », and `pass_turn` is that gesture. `go_first` and `keep_hand` are
+ * also the names of the two policies of the default CPU behaviour `baseline` (ADR 0663).
+ *
+ * <a id="designations"></a>
+ * **What each action of the turn designates** (`LegalAction::$designates`), in that order:
+ *
+ * - `roll_gig` — the die rolled in (`Designation::die()`, `s0-d6`);
+ * - `sell_for_turn`, `call_legend`, `react_call_legend`, `play_unit`, `play_program`, `play_legend` — the card;
+ * - `play_gear` — the Gear, then the Unit or face-up Legend it is equipped to (4.10);
+ * - `attack` — the attacking Unit, then its target: a rival Unit, or the rival Gig area (`Designation::gigArea()`,
+ *   `s1-gig`) — 9.3 knows these two targets only;
+ * - `steal_gig` — the die chosen (11.5.1.4.2);
+ * - `pass_turn`, `end_react_step` — nothing.
+ *
+ * Calling a Legend is two answers and not one, because it answers two requests under two rules: an action of the
+ * Main Phase (11.14.2.1) and a reaction of the React Step (11.14.2.2, 9.8) — one answer, one request.
+ *
+ * No effect and no keyword opens an action at palier B (ADR 0692): no {BLOCKER} (9.9), no {QUICK} (9.10), no
+ * activated effect (8.14).
  */
 enum ActionKind: string
 {
@@ -18,17 +36,38 @@ enum ActionKind: string
     case GoSecond = 'go_second';
     case KeepHand = 'keep_hand';
     case UseMulligan = 'use_mulligan';
+    case RollGig = 'roll_gig';
+    case SellForTurn = 'sell_for_turn';
+    case CallLegend = 'call_legend';
+    case PlayUnit = 'play_unit';
+    case PlayGear = 'play_gear';
+    case PlayProgram = 'play_program';
+    case PlayLegend = 'play_legend';
+    case Attack = 'attack';
+    case PassTurn = 'pass_turn';
+    case ReactCallLegend = 'react_call_legend';
+    case EndReactStep = 'end_react_step';
+    case StealGig = 'steal_gig';
 
-    /**
-     * The rule that founds this answer: 7.5.2 for both answers of who goes first; 7.9.2 for keeping, the declaration
-     * « whether or not they will mulligan »; 7.9.3 for the mulligan used, whose steps it lists.
-     */
+    /** The rule that founds this answer — the one its refusal cites when no narrower condition does. */
     public function rule(): string
     {
         return match ($this) {
             self::GoFirst, self::GoSecond => '7.5.2',
             self::KeepHand => '7.9.2',
             self::UseMulligan => '7.9.3',
+            self::RollGig => '8.6.5.1',
+            self::SellForTurn => '8.11.1',
+            self::CallLegend => '11.14.2.1',
+            self::PlayUnit => '4.6',
+            self::PlayGear => '4.10',
+            self::PlayProgram => '4.14',
+            self::PlayLegend => '4.5',
+            self::Attack => '9.3',
+            self::PassTurn => '8.9',
+            self::ReactCallLegend => '11.14.2.2',
+            self::EndReactStep => '9.12',
+            self::StealGig => '11.5.1.4.2',
         };
     }
 
@@ -38,10 +77,19 @@ enum ActionKind: string
         return match ($this) {
             self::GoFirst, self::GoSecond => RequestKind::FirstOrSecond,
             self::KeepHand, self::UseMulligan => RequestKind::Mulligan,
+            self::RollGig => RequestKind::RollIn,
+            self::SellForTurn, self::CallLegend, self::PlayUnit, self::PlayGear, self::PlayProgram,
+            self::PlayLegend, self::Attack, self::PassTurn => RequestKind::MainPhase,
+            self::ReactCallLegend, self::EndReactStep => RequestKind::React,
+            self::StealGig => RequestKind::Steal,
         };
     }
 
-    /** The words of the design target (§ 1, lines 1.3, 1.12, 1.13), as a button says them. */
+    /**
+     * The words a button says: the design target's § 1 for the setup (lines 1.3, 1.12, 1.13), `cp-anim-kit.html` for
+     * the turn (B2, B4, B7, B8 and the card menu `offerFor()`); `play_legend` has no button in the kit, its words are
+     * this fiche's.
+     */
     public function label(): string
     {
         return match ($this) {
@@ -49,6 +97,17 @@ enum ActionKind: string
             self::GoSecond => 'Jouer second',
             self::KeepHand => 'Garder sa main',
             self::UseMulligan => 'Mulligan',
+            self::RollGig => 'Lancer ce dé',
+            self::SellForTurn => 'Sell for Turn',
+            self::CallLegend, self::ReactCallLegend => 'Call a Legend',
+            self::PlayUnit => 'Jouer sur le field',
+            self::PlayGear => 'Équiper',
+            self::PlayProgram => 'Jouer',
+            self::PlayLegend => 'Jouer la Legend au field',
+            self::Attack => 'Attaquer',
+            self::PassTurn => 'Passer le tour',
+            self::EndReactStep => 'Clore le React Step',
+            self::StealGig => 'Voler',
         };
     }
 }

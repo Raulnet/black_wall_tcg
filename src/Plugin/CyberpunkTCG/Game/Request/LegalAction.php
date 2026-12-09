@@ -44,6 +44,24 @@ final readonly class LegalAction
     }
 
     /**
+     * The action an identifier names, read back — `null` when it names none: an unknown kind, or a designation that is
+     * not an identity. It says nothing of legality: only the offer does (`Offer::judge()`).
+     */
+    public static function parse(string $id): ?self
+    {
+        $parts = explode(':', $id, 2);
+        $kind = ActionKind::tryFrom($parts[0]);
+        if (null === $kind) {
+            return null;
+        }
+        try {
+            return new self($kind, isset($parts[1]) ? explode(',', $parts[1]) : []);
+        } catch (\InvalidArgumentException) {
+            return null;
+        }
+    }
+
+    /**
      * The shape served to the seat that answers — every key always present.
      *
      * @return array{id: string, kind: string, label: string, rule: string, designates: list<string>}

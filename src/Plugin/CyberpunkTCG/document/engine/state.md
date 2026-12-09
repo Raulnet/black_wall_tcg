@@ -1,4 +1,4 @@
-# Le contrat d'état 1.1 — ce qu'un snapshot Cyberpunk porte
+# Le contrat d'état 1.2 — ce qu'un snapshot Cyberpunk porte
 
 <a id="contrat"></a>
 
@@ -8,16 +8,17 @@ Ce fichier dit chaque clef telle que le code l'écrit, et la règle qu'elle cite
 [`Resources/Schema/GameState.schema.json`](../../Resources/Schema/GameState.schema.json), la relecture par
 [`Game/State/GameStateVersion.php`](../../Game/State/GameStateVersion.php). Le contrat est né avec la fiche
 [cyberpunk E8/1.3](../../../../../docs/tasks/cyberpunk/E8-moteur/1.3-le-contrat-d-etat-1-0.md) et porte le tour depuis
-la [E8/1.4](../../../../../docs/tasks/cyberpunk/E8-moteur/1.4-le-tour-dans-l-etat-et-le-contrat-1-1.md) ; ses versions sont dans
+la [E8/1.4](../../../../../docs/tasks/cyberpunk/E8-moteur/1.4-le-tour-dans-l-etat-et-le-contrat-1-1.md), ses demandes depuis la
+[E8/1.5](../../../../../docs/tasks/cyberpunk/E8-moteur/1.5-les-demandes-et-les-actions-du-tour.md) ; ses versions sont dans
 [`.agent/database.md`](../../.agent/database.md#versions).
 
 ## La version
 
 <a id="version"></a>
 
-- **`1.1`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
+- **`1.2`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
   jamais dedans ; le `$comment` du schéma nomme la même, et un test tient les deux ensemble.
-- **La relecture lit `1.0` et `1.1`, et lève** (`GameStateVersion::read()`, `UnreadableState`) sur une autre version,
+- **La relecture lit `1.0`, `1.1` et `1.2`, et lève** (`GameStateVersion::read()`, `UnreadableState`) sur une autre version,
   et sur un payload qu'elle ne réécrirait pas à l'identique : une clef manquante ou en trop, un type faux, une valeur
   hors d'un vocabulaire fermé, un dé au-delà de ses faces. Les objets se comparent clefs triées, l'ordre d'une liste
   compte.
@@ -26,6 +27,8 @@ la [E8/1.4](../../../../../docs/tasks/cyberpunk/E8-moteur/1.4-le-tour-dans-l-eta
   attaque, aucun tour commencé Fixers vides, pas d'overtime, pas de résultat. Un payload `1.0` qui porte déjà l'une de
   ces clefs, ou la phase `end`, lève : ce n'est pas un payload `1.0`. Les parties de fixture enregistrées en `1.0`
   (`tests/js/e2e/fixtures/cyberpunk-setup.json`) se relisent ainsi, sans réenregistrement.
+- **Un payload `1.1` se relit tel quel** : la 1.2 n'ajoute aucune clef, seulement les quatre demandes du tour aux valeurs
+  de `request.kind`. Un payload `1.0` ou `1.1` qui pose l'une d'elles lève.
 - **La validation contre le schéma** est une seconde vérification, de la FORME seule : `Schema/GameStateSchema`, par le
   contrat `JsonSchemaValidatorInterface` du Core, que `Schema/CyberpunkJsonSchemaValidator` implémente. Elle vit hors
   de `Game/` parce que le moteur n'importe aucun contrat du Core
@@ -152,9 +155,13 @@ lui-même ni un Gear équipé, face visible dans le Legends area (`4.10.1`).
 
 <a id="request"></a>
 
-`{seat, kind}` ou `null` : le siège qui doit répondre et ce qu'on lui demande — `first_or_second` (`7.5.2`) ou
-`mulligan` (`7.9.2`). **Ses réponses ne sont pas écrites** : `LegalActions::offer()` les lit de l'état
-([les demandes](README.md#demandes)).
+`{seat, kind}` ou `null` : le siège qui doit répondre et ce qu'on lui demande — à la mise en place `first_or_second`
+(`7.5.2`) ou `mulligan` (`7.9.2`) ; depuis la 1.2, pendant un tour, `roll_in` (`8.6.5.1`), `main_phase` (`8.10`),
+`react` (`9.7`) ou `steal` (`11.5.1.4`). **Ses réponses ne sont pas écrites** : `LegalActions::offer()` les lit de
+l'état ([les demandes](README.md#demandes)). Chaque demande a son moment, tenu par
+[`RequestInvariants`](../../Game/State/RequestInvariants.php) : `roll_in` au joueur du tour dans sa Start Phase, un dé
+restant dans son Fixer ; `main_phase` au joueur du tour dans sa Main Phase, hors d'une attaque ; `react` au défenseur
+dans la React Step ; `steal` à l'attaquant dans la Steal Step, un dé restant à choisir.
 
 ## L'attaque en cours — `attack`
 
@@ -186,7 +193,7 @@ attaque en cours comprise. **Invariants** — aucune demande ouverte une fois la
 en overtime ; une égalité seulement sur deux decks vides, la seule fin que deux joueurs atteignent ensemble sans effet
 de carte.
 
-## Ce que la 1.1 ne porte pas
+## Ce que la 1.2 ne porte pas
 
 <a id="hors-1-1"></a>
 

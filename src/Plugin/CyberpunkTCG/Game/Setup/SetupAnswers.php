@@ -34,6 +34,10 @@ final class SetupAnswers
                 $seat === $state->firstPlayer ? new PendingRequest(1 - $seat, RequestKind::Mulligan) : null,
             ),
             ActionKind::UseMulligan => self::handBack($state, $seat)->withRequest(null),
+            default => throw new \LogicException(sprintf(
+                '`%s` answers no request of the setup.',
+                $fact->action->kind->value,
+            )),
         };
     }
 

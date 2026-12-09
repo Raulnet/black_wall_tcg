@@ -18,17 +18,31 @@ namespace App\Plugin\CyberpunkTCG\Game\Request;
  * identifier, or when an action answers another request than the one open.
  *
  * Not part of the state: an offer is recomputed from the state on every read (`LegalActions::offer()`), never stored.
+ *
+ * <a id="le-refus"></a>
+ * **A refusal says why** (`cp-anim-kit.html`, B9: « Il manque 2 €$ … Un coût se paie en entier. 11.1.2 »): an offer of
+ * the turn carries the reading of its rules (`$refusal`), which names, for an action it does not offer, the first
+ * condition that fails and its rule. Without one — the two requests of the setup — or for an identifier that names no
+ * action of this request, the refusal cites the rule of the request.
  */
 final readonly class Offer
 {
     /** @var list<LegalAction> */
     public array $actions;
 
-    /** @param list<LegalAction> $actions */
+    /** @var (\Closure(LegalAction): ?ActionVerdict)|null */
+    private ?\Closure $refusal;
+
+    /**
+     * @param list<LegalAction>                           $actions
+     * @param (\Closure(LegalAction): ?ActionVerdict)|null $refusal why an action of this request is not offered
+     */
     public function __construct(
         public PendingRequest $request,
         array $actions,
+        ?\Closure $refusal = null,
     ) {
+        $this->refusal = $refusal;
         $byId = [];
         foreach ($actions as $action) {
             if ($action->kind->request() !== $request->kind) {
@@ -73,11 +87,25 @@ final readonly class Offer
             }
         }
 
+        $action = LegalAction::parse($actionId);
+        if (null !== $action && null !== $this->refusal && $action->kind->request() === $this->request->kind) {
+            $verdict = ($this->refusal)($action);
+            if (null !== $verdict) {
+                return $verdict;
+            }
+        }
+
         return ActionVerdict::refuse($rule, sprintf(
             '"%s" is not a legal action of the `%s` request.',
             $actionId,
             $this->request->kind->value,
         ));
+    }
+
+    /** The one legal action when the request admits no other — the seat is asked, nothing is chosen; else null. */
+    public function single(): ?LegalAction
+    {
+        return 1 === count($this->actions) ? $this->actions[0] : null;
     }
 
     /**
