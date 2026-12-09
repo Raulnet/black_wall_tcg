@@ -76,7 +76,7 @@
         },
         {
             "name": "mulligan",
-            "rank": 4,
+            "rank": 3,
             "seat": 0,
             "expect": {
                 "turn": 0,
@@ -101,7 +101,7 @@
     "harvestedFrom": "le design B1 · mise en place (cp-anim-kit) : le siège humain gagne le d20 14 contre 9, joue premier, six cartes distinctes en main, garde sa main ; le CPU garde la sienne",
     "record": {
         "provenance": {
-            "revision": "744d198e5",
+            "revision": "6e2b0a96a",
             "date": "2026-12-09",
             "schemaVersions": [
                 "1.0"
@@ -111,7 +111,7 @@
         },
         "sizes": {
             "points": 91661,
-            "allRanks": 269698
+            "allRanks": 269754
         },
         "points": [
             {
@@ -833,7 +833,7 @@
             },
             {
                 "name": "mulligan",
-                "rank": 4,
+                "rank": 3,
                 "schemaVersion": "1.0",
                 "turnNumber": 0,
                 "phase": "setup",
@@ -1139,14 +1139,14 @@
                                         "card": "hanako-arasaka-daughter-of-the-emperor",
                                         "owner": 0,
                                         "faceUp": false,
-                                        "state": "spent"
+                                        "state": "ready"
                                     },
                                     {
                                         "id": "s0-l2",
                                         "card": "kerry-eurodyne-axe-attitude-audience",
                                         "owner": 0,
                                         "faceUp": false,
-                                        "state": "spent"
+                                        "state": "ready"
                                     },
                                     {
                                         "id": "s0-l3",
@@ -2268,5 +2268,5 @@
             }
         ]
     },
-    "fingerprint": "7baf9eb5e9bebf1985d55627c43ae1a18d9851fe96e5160ea72e68c462bafdf1"
+    "fingerprint": "159a397245d210c7e33f9a5b267a2dbd0e3bae25afbcc5db40f4eadd67022423"
 }

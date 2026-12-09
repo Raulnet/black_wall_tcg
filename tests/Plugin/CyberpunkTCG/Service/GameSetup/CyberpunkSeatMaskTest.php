@@ -124,14 +124,15 @@ final class CyberpunkSeatMaskTest extends TestCase
         self::assertSame(
             [['seat' => 0, 'zone' => 'deck'], ['seat' => 1, 'zone' => 'deck'], ['seat' => 0, 'zone' => 'legends'],
                 ['seat' => 1, 'zone' => 'legends']],
-            $views['shuffle_and_place']['shuffled'],
+            $views['shuffle_and_draw']['shuffled'],
         );
         $first = $this->playedSetup()['state']->firstPlayer;
         self::assertSame(
             [sprintf('s%d-legends-00', $first), sprintf('s%d-legends-01', $first)],
-            $views['shuffle_and_place']['spent'],
+            $views['spend_legends']['spent'],
         );
-        $drawn = $views['draw_opening_hands']['drawn'];
+        self::assertArrayNotHasKey('spent', $views['shuffle_and_draw'], '7.7.4 comes after the mulligans (ADR 0674)');
+        $drawn = $views['shuffle_and_draw']['drawn'];
         self::assertSame(
             ['s0-hand-00', 's0-hand-01', 's0-hand-02', 's0-hand-03', 's0-hand-04', 's0-hand-05'],
             $drawn[0]['cards'],

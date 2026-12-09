@@ -191,15 +191,16 @@ coupe de l'adversaire ([ADR 0671](../../../../../docs/adr/0671-la-mise-en-place-
 | Pas imposé (`SetupStep`) | Règles | Ce qu'il fait | Ce qu'il rend que l'état ne garde pas |
 |---|---|---|---|
 | `roll_for_chooser` | 7.5.1 | **un** lancer : un d20 au siège 0, un au siège 1 ; le plus haut reçoit `first_or_second`, une égalité ne demande rien et le pas suivant relance ([ADR 0670](../../../../../docs/adr/0670-le-joueur-qui-choisit-se-tire-a-deux-d20-avec-relance-sur-egalite.md)) | `rolls`, `chooser` (`null` sur égalité) |
-| `shuffle_and_place` | 7.6.1, 7.7.1, 7.7.4 | les deux decks, puis les deux jeux de Legends mélangés ; le premier joueur dépense ses deux Legends de gauche | — |
-| `draw_opening_hands` | 7.9.1 | six cartes du dessus, siège 0 puis siège 1 ; `mulligan` au premier joueur | — |
+| `shuffle_and_draw` | 7.6.1, 7.7.1, 7.9.1 | les deux decks, puis les deux jeux de Legends mélangés ; six cartes du dessus, siège 0 puis siège 1 ; `mulligan` au premier joueur | — |
 | `mulligan_redraw` | 7.9.3.2, 7.9.3.3 | le deck du siège dont la main est revenue, mélangé ; six cartes ; `mulligan` au second si c'était le premier | — |
+| `spend_legends` | 7.7.4 | les deux mains gardées, le premier joueur dépense ses deux Legends de gauche ([ADR 0674](../../../../../docs/adr/0674-le-premier-joueur-depense-ses-deux-legends-apres-les-mulligans.md)) | — |
 | `begin_first_turn` | 8.2.1 | tour 1, le premier joueur actif, phase `start`, aucune de ses actions prise | — |
 
 Chaque pas rend un `StepTaken` : son nom, ses règles, le siège concerné, l'état laissé, ce qu'il a montré et les rangs
 des tirages qu'il a pris. **Le grain est le plus fin auquel l'état seul nomme le pas suivant**
 ([`SetupStep`](../../Game/Setup/SetupStep.php#le-grain)) — un snapshot par pas se reprend sans rien d'autre : un mélange
-ne se voit pas, il partage donc son pas avec la dépense de 7.7.4, qui se voit. Les réponses
+ne se voit pas, il partage donc son pas avec la main de départ, qui se voit ; la dépense de 7.7.4 vient après le
+dernier mulligan, dans son pas, et ses Legends disent si elle est faite. Les réponses
 ([`SetupAnswers`](../../Game/Setup/SetupAnswers.php)) : `go_first`/`go_second` posent le premier joueur ;
 `keep_hand` du premier joueur interroge le second ; `use_mulligan` remet la main entière **sur** le deck, dans son
 ordre, et c'est cette main revenue qui désigne au pas `mulligan_redraw` le siège à servir. **Ni le siège tiré ni un
@@ -364,7 +365,7 @@ dans le dépôt (`tests/js/e2e/fixtures/{slug}.json`) avec ses points nommés, p
   combien de réponses le CPU a déjà données au point.
 - **La fixture de la mise en place, `cyberpunk-setup`**, joue le temps B1 du design : humain (`gig control`) contre
   CPU (`Hanako Control`), le d20 14 contre 9, l'humain premier, six cartes distinctes en main, les deux sièges gardant
-  leur main. Ses points : `first-or-second` (rang 1, la demande 7.5.2 au siège humain), `mulligan` (rang 4, la demande
+  leur main. Ses points : `first-or-second` (rang 1, la demande 7.5.2 au siège humain), `mulligan` (rang 3, la demande
   7.9.2 au siège humain), `first-turn` (rang 7, le tour 1 commencé).
 - **Le garde** est `tests/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkE2eFixturesTest.php` : l'empreinte de chaque
   fixture, chaque point relu sous le contrat d'état courant et atteint par sa déclaration, les deux portes refusées

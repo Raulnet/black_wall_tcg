@@ -26,8 +26,10 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * - `shuffled`: each pile shuffled with the rank of its draw, in
  *   [the order of the draws](../../document/engine/README.md#l-ordre-des-tirages)
  *   — decks, then Legends, seat 0 then seat 1 (7.6.1, 7.7.1); a mulligan's deck (7.9.3.2);
- * - `spent`: the two leftmost Legends of the first player (7.7.4);
- * - `drawn`: `{seat, cards}` for each seat whose hand grew, the identities that entered the hand (7.9.1, 7.9.3.3).
+ * - `drawn`: `{seat, cards}` for each seat whose hand grew, the identities that entered the hand (7.9.1, 7.9.3.3);
+ * - `spent`: the two leftmost Legends of the first player, after the last mulligan (7.7.4, ADR 0674).
+ *
+ * `shuffle_and_draw` serves `shuffled` then `drawn`, `mulligan_redraw` the same for one deck, `spend_legends` `spent`.
  *
  * An answer names its seat, its request and rule, its action, who decided (`decidedBy`, `null` for a human) and, for
  * `use_mulligan`, the hand `returned` on the deck (7.9.3.1) — the first half of the mulligan, whose second half is
@@ -35,7 +37,7 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  */
 final class CyberpunkStepView
 {
-    /** The piles a `shuffle_and_place` shuffles, in the order `SetupSteps` draws them. */
+    /** The piles a `shuffle_and_draw` shuffles, in the order `SetupSteps` draws them. */
     private const array PILES = [
         [ZoneKind::Deck, 0],
         [ZoneKind::Deck, 1],
@@ -50,17 +52,17 @@ final class CyberpunkStepView
         $view = ['kind' => 'imposed', ...$step->toArray()];
 
         return match ($step->step) {
-            SetupStep::ShuffleAndPlace => [
+            SetupStep::ShuffleAndDraw => [
                 ...$view,
                 'shuffled' => self::shuffled(self::PILES, $step->draws),
-                'spent' => self::spent($before, $after),
+                'drawn' => self::drawn($before, $after),
             ],
-            SetupStep::DrawOpeningHands => [...$view, 'drawn' => self::drawn($before, $after)],
             SetupStep::MulliganRedraw => [
                 ...$view,
                 'shuffled' => self::shuffled([[ZoneKind::Deck, (int) $step->seat]], $step->draws),
                 'drawn' => self::drawn($before, $after),
             ],
+            SetupStep::SpendLegends => [...$view, 'spent' => self::spent($before, $after)],
             default => $view,
         };
     }

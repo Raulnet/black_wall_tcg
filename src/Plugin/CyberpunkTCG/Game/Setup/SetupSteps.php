@@ -18,9 +18,10 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *
  * <a id="le-pas-suivant"></a>
  * **The state alone names the next step** ([the grain](SetupStep.php#le-grain)): no step while a request is open or
- * once the first turn has begun; nobody chosen yet → a throw of the d20; the first player known and their
- * left-most Legend still ready → the shuffles and 7.7.4; both hands empty → the opening hands; one hand empty → its
- * mulligan redraw (the answer `use_mulligan` sent it back, 7.9.3.2); both hands full, nobody asked → turn 1.
+ * once the first turn has begun; nobody chosen yet → a throw of the d20; the first player known and both hands
+ * empty → the shuffles and the opening hands; one hand empty → its mulligan redraw (the answer `use_mulligan` sent it
+ * back, 7.9.3.2); both hands full, nobody asked, the first player's left-most Legend still ready → 7.7.4, after the
+ * last mulligan (ADR 0674); spent → turn 1.
  *
  * <a id="l-ordre-des-tirages"></a>
  * **The order of the draws, which fixes their ranks** (`GameState::$randomDraws`, fiche 2.1) and which a declared
@@ -46,18 +47,17 @@ final readonly class SetupSteps
         if (null === $first) {
             return $this->rollForChooser($state);
         }
-        if (Readiness::Ready === $state->seat($first)->cards(ZoneKind::Legends)[0]->readiness) {
-            return $this->shuffleAndPlace($state, $first);
-        }
         $empty = array_keys(array_filter(
             [0 => $state->seats[0], 1 => $state->seats[1]],
             static fn ($seat): bool => [] === $seat->cards(ZoneKind::Hand),
         ));
 
         return match (count($empty)) {
-            2 => $this->drawOpeningHands($state, $first),
+            2 => $this->shuffleAndDraw($state, $first),
             1 => $this->mulliganRedraw($state, $empty[0], $first),
-            default => new StepTaken(SetupStep::BeginFirstTurn, $first, $state->withTurn(1, $first, Phase::Start)),
+            default => Readiness::Ready === $state->seat($first)->cards(ZoneKind::Legends)[0]->readiness
+                ? $this->spendLegends($state, $first)
+                : new StepTaken(SetupStep::BeginFirstTurn, $first, $state->withTurn(1, $first, Phase::Start)),
         };
     }
 
@@ -81,8 +81,11 @@ final readonly class SetupSteps
         );
     }
 
-    /** 7.6, 7.7.1: every main deck, then every set of Legends; 7.7.4: the first player spends their two left-most. */
-    private function shuffleAndPlace(GameState $state, int $first): StepTaken
+    /**
+     * 7.6, 7.7.1: every main deck, then every set of Legends; 7.9.1: six cards from the top, seat 0 then seat 1;
+     * 7.9.2: the player going first declares first.
+     */
+    private function shuffleAndDraw(GameState $state, int $first): StepTaken
     {
         $ranks = [];
         foreach ([ZoneKind::Deck, ZoneKind::Legends] as $zone) {
@@ -91,24 +94,29 @@ final readonly class SetupSteps
                 $state = $this->shuffle($state, $seat, $zone);
             }
         }
+        $state = $this->draw($this->draw($state, 0), 1);
+
+        return new StepTaken(
+            SetupStep::ShuffleAndDraw,
+            null,
+            $state->withRequest(new PendingRequest($first, RequestKind::Mulligan)),
+            [],
+            $ranks,
+        );
+    }
+
+    /** 7.7.4, ADR 0674: after the last mulligan, the player going first spends their two left-most Legends. */
+    private function spendLegends(GameState $state, int $first): StepTaken
+    {
         $legends = $state->seat($first)->cards(ZoneKind::Legends);
         foreach ([0, 1] as $left) {
             $legends[$left] = $legends[$left]->withReadiness(Readiness::Spent);
         }
-        $state = $state->withSeat($state->seat($first)->withCards(ZoneKind::Legends, $legends));
-
-        return new StepTaken(SetupStep::ShuffleAndPlace, null, $state, [], $ranks);
-    }
-
-    /** 7.9.1: six cards from the top, seat 0 then seat 1; 7.9.2: the player going first declares first. */
-    private function drawOpeningHands(GameState $state, int $first): StepTaken
-    {
-        $state = $this->draw($this->draw($state, 0), 1);
 
         return new StepTaken(
-            SetupStep::DrawOpeningHands,
-            null,
-            $state->withRequest(new PendingRequest($first, RequestKind::Mulligan)),
+            SetupStep::SpendLegends,
+            $first,
+            $state->withSeat($state->seat($first)->withCards(ZoneKind::Legends, $legends)),
         );
     }
 

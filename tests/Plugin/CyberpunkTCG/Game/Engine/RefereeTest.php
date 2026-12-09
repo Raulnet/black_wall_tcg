@@ -39,7 +39,7 @@ final class RefereeTest extends TestCase
         $state = $played['state'];
 
         self::assertSame(['first_or_second@0', 'mulligan@1', 'mulligan@0'], $played['asked']);
-        self::assertSame(['roll_for_chooser', 'shuffle_and_place', 'draw_opening_hands', 'begin_first_turn'], array_map(
+        self::assertSame(['roll_for_chooser', 'shuffle_and_draw', 'spend_legends', 'begin_first_turn'], array_map(
             static fn (StepTaken $step): string => $step->step->value,
             $played['steps'],
         ));
@@ -104,7 +104,7 @@ final class RefereeTest extends TestCase
         self::assertSame($hand, self::ids(array_slice($back, 0, 6)));
         self::assertCount($size, $back);
 
-        $redraw = $played['steps'][3];
+        $redraw = $played['steps'][2];
         self::assertSame([SetupStep::MulliganRedraw, 0, [6]], [$redraw->step, $redraw->seat, $redraw->draws]);
         self::assertSame(['seat' => 1, 'kind' => 'mulligan'], $redraw->state->request?->toArray());
         $expected = array_map(static fn (int $n): string => sprintf('s0-m%02d', $n), range($size, $size - 5));

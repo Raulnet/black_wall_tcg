@@ -20,10 +20,10 @@ final class SetupStepTest extends TestCase
         '7.5.1' => 'randomly choose a player',
         '7.6.1' => 'You may shuffle',
         '7.7.1' => 'Shuffle and randomize your 3 Legend cards',
-        '7.7.4' => 'spends their 2 left-most Legends',
         '7.9.1' => 'Draw 6 cards from the top of your deck',
         '7.9.3.2' => 'Return your full opening hand to your deck, then shuffle',
         '7.9.3.3' => 'Draw 6 cards',
+        '7.7.4' => 'spends their 2 left-most Legends',
         '8.2.1' => 'begin your turn after both players have completed Pre-Game Setup',
     ];
 

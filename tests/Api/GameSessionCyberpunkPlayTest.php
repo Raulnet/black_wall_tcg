@@ -104,7 +104,7 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
         $answers = array_values(array_filter($steps, static fn (array $step): bool => 'imposed' !== $step['kind']));
         self::assertSame([null], array_values(array_unique(array_column($imposed, 'decidedBy'))));
         self::assertSame(
-            ['imposed:shuffle_and_place', 'imposed:draw_opening_hands', 'imposed:begin_first_turn'],
+            ['imposed:shuffle_and_draw', 'imposed:spend_legends', 'imposed:begin_first_turn'],
             array_slice(array_values(array_unique(array_column($imposed, 'actionId'))), -3),
         );
         $rows = $this->decisions($id);
@@ -140,12 +140,16 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
         self::assertSame(['7.5.1'], $roll['rules']);
         self::assertCount(2, $roll['revealed']['rolls']);
         $shuffle = array_values(array_filter($steps, static fn (array $step): bool
-            => 'imposed:shuffle_and_place' === $step['actionId']))[0]['detail'];
+            => 'imposed:shuffle_and_draw' === $step['actionId']))[0]['detail'];
         self::assertSame(
             [[0, 'deck'], [1, 'deck'], [0, 'legends'], [1, 'legends']],
             array_map(static fn (array $pile): array => [$pile['seat'], $pile['zone']], $shuffle['shuffled']),
         );
-        self::assertCount(2, $shuffle['spent']);
+        self::assertSame([0, 1], array_column($shuffle['drawn'], 'seat'));
+        self::assertArrayNotHasKey('spent', $shuffle);
+        $spend = array_values(array_filter($steps, static fn (array $step): bool
+            => 'imposed:spend_legends' === $step['actionId']))[0]['detail'];
+        self::assertCount(2, $spend['spent']);
     }
 
     public function test_the_same_seed_gives_the_same_snapshots_to_the_byte(): void
@@ -231,6 +235,53 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
         );
         self::assertSame(1, $this->latestState($id)->turn);
         self::assertSame('in_progress', $this->session($id)->getStatus()->value);
+        $this->assertLegendsSpentAfterTheLastMulligan($id, 0);
+    }
+
+    /**
+     * 7.7.4, ADR 0674 — rank by rank: no Legend is spent before the last mulligan; the step `spend_legends` spends the
+     * two left-most of the first player, both hands kept, and the next rank begins turn 1 with them spent.
+     */
+    private function assertLegendsSpentAfterTheLastMulligan(int $id, int $first): void
+    {
+        $ranks = [];
+        foreach ($this->snapshots($id) as $snapshot) {
+            $state = $snapshot->getState();
+            $ranks[] = [
+                $state['turn'],
+                null !== $state['request'],
+                array_column($state['seats'][$first]['zones']['legends'], 'state'),
+                array_column($state['seats'][1 - $first]['zones']['legends'], 'state'),
+            ];
+        }
+        $ready = ['ready', 'ready', 'ready'];
+        $spent = ['spent', 'spent', 'ready'];
+        $turn = array_slice($ranks, -2);
+        self::assertSame([[0, false, $spent, $ready], [1, false, $spent, $ready]], $turn);
+        foreach (array_slice($ranks, 0, -2) as $rank => [, , $legends, $other]) {
+            self::assertSame([$ready, $ready], [$legends, $other], 'rank ' . $rank);
+        }
+        $spend = array_values(array_filter($this->advanceSteps($id), static fn (array $detail): bool
+            => 'spend_legends' === ($detail['step'] ?? null)));
+        self::assertCount(1, $spend);
+        self::assertSame([$first, ['7.7.4']], [$spend[0]['seat'], $spend[0]['rules']]);
+        self::assertCount(2, $spend[0]['spent']);
+    }
+
+    /**
+     * The step of every rank, as `GET /state?sequence=N` serves it to the caller without a seat.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function advanceSteps(int $id): array
+    {
+        $details = [];
+        foreach ($this->snapshots($id) as $snapshot) {
+            $this->client->request('GET', sprintf('/api/sessions/%d/state?sequence=%d', $id, $snapshot->getSequence()));
+            $details[] = (array) ($this->json()['data']['projection']['step'] ?? []);
+        }
+
+        return $details;
     }
 
     /** The human seat chooses to go second: the CPU, first, keeps first; the human keeps after it. */

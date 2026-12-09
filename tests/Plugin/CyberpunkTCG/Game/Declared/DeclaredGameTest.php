@@ -35,9 +35,9 @@ final class DeclaredGameTest extends TestCase
         self::assertSame([
             ['roll_for_chooser', null, ['rolls' => [11, 11], 'chooser' => null], [0, 1]],
             ['roll_for_chooser', 1, ['rolls' => [4, 15], 'chooser' => 1], [2, 3]],
-            ['shuffle_and_place', null, [], [4, 5, 6, 7]],
-            ['draw_opening_hands', null, [], []],
+            ['shuffle_and_draw', null, [], [4, 5, 6, 7]],
             ['mulligan_redraw', 0, [], [8]],
+            ['spend_legends', 0, [], []],
             ['begin_first_turn', 0, [], []],
         ], array_map(static fn (StepTaken $step): array => [
             $step->step->value, $step->seat, $step->revealed, $step->draws,
@@ -106,7 +106,7 @@ final class DeclaredGameTest extends TestCase
         $firstFact = new FactLog(self::origin(), [$whole->log->facts[0]]);
         $fromFacts = $game->play($firstFact);
         self::assertSame(Setups::json($whole->state), Setups::json($fromFacts->state));
-        self::assertSame(['mulligan_redraw', 'begin_first_turn'], array_map(
+        self::assertSame(['mulligan_redraw', 'spend_legends', 'begin_first_turn'], array_map(
             static fn (StepTaken $step): string => $step->step->value,
             $fromFacts->steps,
         ));
@@ -182,8 +182,8 @@ final class DeclaredGameTest extends TestCase
             $state = $step->state;
             match ($step->step) {
                 SetupStep::RollForChooser => $data['rolls'][] = $step->revealed['rolls'],
-                SetupStep::ShuffleAndPlace => [$data['decks'], $data['legends']] = [
-                    [self::ids($state, 0, ZoneKind::Deck), self::ids($state, 1, ZoneKind::Deck)],
+                SetupStep::ShuffleAndDraw => [$data['decks'], $data['legends']] = [
+                    [self::pile($state, 0), self::pile($state, 1)],
                     [self::ids($state, 0, ZoneKind::Legends), self::ids($state, 1, ZoneKind::Legends)],
                 ],
                 SetupStep::MulliganRedraw => $data['mulligans'][(int) $step->seat] = [
@@ -209,6 +209,16 @@ final class DeclaredGameTest extends TestCase
     private static function ids(GameState $state, int $seat, ZoneKind $zone): array
     {
         return array_map(static fn (CardInstance $card): string => $card->id, $state->seat($seat)->cards($zone));
+    }
+
+    /**
+     * The order the shuffle of 7.6 left a deck in, read after `shuffle_and_draw`: the opening hand came off its top.
+     *
+     * @return list<string>
+     */
+    private static function pile(GameState $state, int $seat): array
+    {
+        return [...self::ids($state, $seat, ZoneKind::Hand), ...self::ids($state, $seat, ZoneKind::Deck)];
     }
 
     /** @return list<string> */

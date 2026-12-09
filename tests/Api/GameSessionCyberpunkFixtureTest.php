@@ -74,7 +74,8 @@ final class GameSessionCyberpunkFixtureTest extends WebTestCase
 
     /**
      * From the point « before the mulligan » of the human seat: the human keeps, the CPU answers its declared
-     * `keep_hand`, the first turn begins — on the state the fixture recorded at « first turn », to the byte.
+     * `keep_hand`, the Legends are spent, the first turn begins — on the state the fixture recorded at
+     * « first turn », to the byte.
      */
     public function test_a_game_copied_before_the_mulligan_is_answered_without_playing_what_precedes_it(): void
     {
@@ -90,9 +91,11 @@ final class GameSessionCyberpunkFixtureTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $cpu = $this->post(sprintf('/api/sessions/%d/advance', $id), ['seq' => 1])['data']['step'];
         self::assertSame(['keep_hand', 'declared'], [$cpu['actionId'], $cpu['decidedBy']]);
-        $turn = $this->post(sprintf('/api/sessions/%d/advance', $id), ['seq' => 2])['data']['step'];
+        $spent = $this->post(sprintf('/api/sessions/%d/advance', $id), ['seq' => 2])['data']['step'];
+        self::assertSame('imposed:spend_legends', $spent['actionId'], '7.7.4 after the mulligans, ADR 0674');
+        $turn = $this->post(sprintf('/api/sessions/%d/advance', $id), ['seq' => 3])['data']['step'];
         self::assertSame('imposed:begin_first_turn', $turn['actionId']);
-        self::assertNull($this->post(sprintf('/api/sessions/%d/advance', $id), ['seq' => 3])['data']['step']);
+        self::assertNull($this->post(sprintf('/api/sessions/%d/advance', $id), ['seq' => 4])['data']['step']);
 
         self::assertSame(
             [['human', 'mulligan', 'keep_hand', null], ['cpu', 'mulligan', 'keep_hand', 'declared']],
