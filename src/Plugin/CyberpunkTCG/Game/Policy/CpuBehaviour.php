@@ -9,9 +9,10 @@ namespace App\Plugin\CyberpunkTCG\Game\Policy;
  * of the Core, owned here. A name outside it is refused ({@see fromName()}), never interpreted.
  *
  * <a id="baseline"></a>
- * **`baseline` is the default** (ADR 0663): a complete profile (ADR 0087) whose two policies are `go_first` for the
- * request `first_or_second` (7.5.2) and `keep_hand` for the request `mulligan` (7.9.2). Each palier adds the policies
- * of its requests to it; a behaviour that reads a hand enters with its measure, under its own name.
+ * **`baseline` is the default** (ADR 0663, ADR 0693): a complete profile (ADR 0087), one named admission per request
+ * — `go_first` (7.5.2), `keep_hand` (7.9.2), `roll_smallest_gig` (8.6.5.1), `sell_play_attack_pass` (8.10),
+ * `end_react_step` (9.12) and `steal_first_gig` (11.5.1.4.2) (`PolicyName#aveux`). Each palier adds the policies of
+ * its requests to it; a behaviour that reads a hand enters with its measure, under its own name.
  *
  * <a id="ce-que-la-4-1-lit"></a>
  * What fiche 4.1 serves through the Core's `seatBehaviours()` and `defaultSeatBehaviour()`: `cases()` with their
@@ -47,7 +48,8 @@ enum CpuBehaviour: string
     public function description(): string
     {
         return match ($this) {
-            self::Baseline => 'Choisit de jouer premier et garde sa main : un aveu nommé, qui ne lit pas la main.',
+            self::Baseline => 'Joue premier, garde sa main, puis joue la première action légale dans un ordre écrit : un aveu nommé, '
+                . 'sans score ni seuil.',
         };
     }
 
@@ -59,6 +61,10 @@ enum CpuBehaviour: string
                 $this,
                 new GivesAnswer(PolicyName::GoFirst),
                 new GivesAnswer(PolicyName::KeepHand),
+                new FirstDie(PolicyName::RollSmallestGig),
+                new SellPlayAttackPass(),
+                new GivesAnswer(PolicyName::EndReactStep),
+                new FirstDie(PolicyName::StealFirstGig),
             ),
         };
     }

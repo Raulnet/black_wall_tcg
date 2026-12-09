@@ -179,11 +179,22 @@ le **genre** de l'action, jamais par sa place dans la liste. Un test tient la fr
 |---|---|---|
 | `CpuBehaviour` | la liste fermée des comportements d'un siège CPU, `baseline` seul et défaut ; un nom inconnu lève `UnknownCpuBehaviour` | — |
 | `SeatProfile` | le profil complet qu'un comportement désigne, une politique par genre de demande ([ADR 0087](../../../../../docs/adr/0087-un-behaviour-designe-un-profil-complet.md)) ; un genre sans politique lève `NoPolicyForRequest` avec son nom | — |
-| `PolicyName`, `GivesAnswer` | les deux aveux nommés de `baseline` : `go_first` et `keep_hand`, chacun du nom de la réponse qu'il donne | 7.5.2, 7.9.2 |
+| `PolicyName` | les six aveux nommés de `baseline`, un par genre de demande | — |
+| `GivesAnswer` | l'aveu qui donne toujours la réponse de son nom : `go_first`, `keep_hand`, `end_react_step` | 7.5.2, 7.9.2, 9.12 |
+| `FirstDie` | le premier dé dans l'ordre des dés (le moins de faces d'abord, puis le siège du propriétaire) : `roll_smallest_gig`, `steal_first_gig` | 6.1.1, 8.6.5.1, 11.5.1.4.2 |
+| `SellPlayAttackPass` | `sell_play_attack_pass`, la Main Phase dans l'ordre écrit : vendre, sinon jouer une carte payable, sinon attaquer (le Gig area d'abord), sinon passer | 8.10, 8.11.1, 9.3.2, 8.9 |
+| `OrderedPolicy` | ce que partagent les politiques à ordre : l'offre de leur demande, et le dernier départage par identifiant | — |
 | `PolicyAnswer` | l'action choisie et ce qui a répondu — le nom d'une politique, ou `only_legal_action` | — |
 
-**`baseline` choisit de commencer et garde sa main** ([ADR 0663](../../../../../docs/adr/0663-qui-commence-et-le-mulligan-cyberpunk-sont-deux-decisions-de-siege.md)) :
-aucun seuil, aucun nombre, aucune lecture de la main. **Une offre d'une seule action n'est pas une décision** : la
+**`baseline` commence, garde sa main, puis joue la première action légale dans un ordre écrit dans chaque politique**
+([ADR 0663](../../../../../docs/adr/0663-qui-commence-et-le-mulligan-cyberpunk-sont-deux-decisions-de-siege.md),
+[ADR 0693](../../../../../docs/adr/0693-baseline-joue-la-premiere-action-legale-dans-un-ordre-ecrit.md)) : aucun
+seuil, aucun nombre, aucune lecture de la main. « Premier » ne dépend jamais de la place d'une action dans l'offre :
+une carte, une Unit ou un porteur se rangent par l'ordre des octets de leur identité, un dé par son nombre de faces.
+**`baseline` n'appelle jamais une Legend** (l'ADR 0693 ne la met pas dans l'ordre), et **son tour se termine
+toujours** : chaque action de la Main Phase avant `pass_turn` consomme ce que la Main Phase ne rend pas au palier B —
+la vente du tour, une carte qui quitte la main ou le Legends area, une Unit ready dépensée par son attaque
+([`SellPlayAttackPass`](../../Game/Policy/SellPlayAttackPass.php#terminaison)). **Une offre d'une seule action n'est pas une décision** : la
 réponse dit `only_legal_action` et la politique n'est pas consultée — après qu'elle a été trouvée, de sorte qu'un
 profil incomplet se dit dès la première demande ([`SeatProfile`](../../Game/Policy/SeatProfile.php#repondre)).
 

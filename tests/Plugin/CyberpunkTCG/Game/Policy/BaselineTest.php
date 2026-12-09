@@ -22,7 +22,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The default CPU behaviour `baseline` answers the two requests of the setup (cyberpunk E8/3.1, ADR 0663): it goes
- * first (7.5.2) and keeps its hand (7.9.2), choosing by the kind of the action, never by its place.
+ * first (7.5.2) and keeps its hand (7.9.2), choosing by the kind of the action, never by its place. Its policies of
+ * the turn (E8/3.2) are tested in {@see TurnPoliciesTest}; here, only that every request kind has one.
  */
 final class BaselineTest extends TestCase
 {
@@ -116,25 +117,7 @@ final class BaselineTest extends TestCase
         self::assertSame(PolicyName::GoFirst, $profile->policyFor(RequestKind::FirstOrSecond)->name());
         self::assertSame(PolicyName::KeepHand, $profile->policyFor(RequestKind::Mulligan)->name());
         foreach (RequestKind::cases() as $kind) {
-            if ($kind->isSetup()) {
-                self::assertSame($kind, $profile->policyFor($kind)->name()->answers());
-            }
-        }
-    }
-
-    /** The requests of the turn (E8/1.5) have no policy until fiche 3.2 writes them: asking one says so by its name. */
-    public function test_baseline_has_no_policy_for_the_requests_of_the_turn_yet(): void
-    {
-        $profile = CpuBehaviour::Baseline->profile();
-        foreach (RequestKind::cases() as $kind) {
-            if (!$kind->isSetup()) {
-                try {
-                    $profile->policyFor($kind);
-                    self::fail(sprintf('`baseline` answers `%s` before fiche 3.2.', $kind->value));
-                } catch (NoPolicyForRequest $missing) {
-                    self::assertStringContainsString($kind->value, $missing->getMessage());
-                }
-            }
+            self::assertSame($kind, $profile->policyFor($kind)->name()->answers());
         }
     }
 
@@ -156,9 +139,16 @@ final class BaselineTest extends TestCase
 
     public function test_each_policy_is_named_after_the_answer_it_gives(): void
     {
+        $admissions = 0;
         foreach (PolicyName::cases() as $policy) {
-            self::assertSame($policy->value, $policy->gives()->value);
+            $gives = $policy->gives();
+            if (null !== $gives) {
+                self::assertSame($policy->value, $gives->value);
+                self::assertSame($policy->answers(), $gives->request());
+                ++$admissions;
+            }
         }
+        self::assertSame(3, $admissions);
     }
 
     private function engineOffer(int $seat, RequestKind $kind): Offer
