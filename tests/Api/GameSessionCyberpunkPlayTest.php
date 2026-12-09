@@ -249,7 +249,8 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
             [['human', 'none', 'refused', null], ['human', 'first_or_second', 'refused', null],
                 ['human', 'first_or_second', 'accepted', null], ['human', 'mulligan', 'accepted', null],
                 ['human', 'mulligan', 'refused', null], ['cpu', 'mulligan', 'accepted', 'keep_hand'],
-                ['human', 'roll_in', 'accepted', null], ['human', 'main_phase', 'refused', null]],
+                ['human', 'roll_in', 'accepted', null], ['human', 'main_phase', 'accepted', null],
+                ['human', 'main_phase', 'accepted', null], ['human', 'main_phase', 'refused', null]],
             $this->lines($id),
         );
         self::assertSame(1, $this->latestState($id)->turn);
@@ -259,7 +260,8 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
 
     /**
      * E8/2.6 — turn 1 asks the human seat, first, its roll in (8.6.5): one Gig of the fixer area, rolled and placed;
-     * then the `main_phase` request is open, and an action it offers is refused `422` `not_played_yet`, no snapshot.
+     * then the `main_phase` request is open; it sells and calls (E8/2.7), and `pass_turn` is refused `422`
+     * `not_played_yet`, no snapshot.
      */
     private function assertTheHumanRollsInThenStopsAtTheMainPhase(int $id): void
     {
@@ -272,13 +274,58 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
         $projection = $this->advanceUntilRest($id, last: true);
         self::assertSame(['seat' => 0, 'kind' => 'main_phase'], array_slice($projection['awaiting'], 0, 2, true));
         self::assertNotEmpty($projection['legalActions']);
+        $this->assertTheHumanSellsThenCalls($id, $projection);
         $before = count($this->snapshots($id));
-        $refused = $this->act($id, $projection['legalActions'][0]['id'], 422);
+        $refused = $this->act($id, 'pass_turn', 422);
         self::assertSame(['not_played_yet', '8.10'], [$refused['error']['code'], $refused['error']['rule']]);
-        self::assertCount($before, $this->snapshots($id), 'a main phase action writes no snapshot');
+        self::assertCount($before, $this->snapshots($id), 'an action not played yet writes no snapshot');
         $state = $this->latestState($id);
         self::assertCount(1, $state->seat(0)->dice(ZoneKind::Gig));
-        self::assertCount(7, $state->seat(0)->cards(ZoneKind::Hand), 'the draw of 8.6.4');
+        self::assertCount(6, $state->seat(0)->cards(ZoneKind::Hand), 'the draw of 8.6.4, then the card sold');
+    }
+
+    /**
+     * E8/2.7 — the human sells, then calls a Legend: one snapshot each, the Main Phase asked again after both, the step
+     * serving `sold`, then `paid` (the card sold, ADR 0689), `called` (its orientation kept, 11.14.1.3) and `skipped`.
+     *
+     * @param array<mixed> $projection
+     */
+    private function assertTheHumanSellsThenCalls(int $id, array $projection): void
+    {
+        $sell = (string) self::firstOf($projection['legalActions'], 'sell_for_turn:');
+        $before = count($this->snapshots($id));
+        $sold = $this->act($id, $sell)['data'];
+        self::assertSame(substr($sell, strlen('sell_for_turn:')), $sold['step']['sold']);
+        self::assertSame(['seat' => 0, 'kind' => 'main_phase'], array_slice($sold['awaiting'], 0, 2, true));
+        self::assertNull(self::firstOf($sold['legalActions'], 'sell_for_turn:', false), '8.11.1');
+        $call = (string) self::firstOf($sold['legalActions'], 'call_legend:');
+        $called = $this->act($id, $call)['data'];
+        self::assertSame([$sold['step']['sold']], $called['step']['paid'], 'Eddies first: the card sold pays');
+        $legend = substr($call, strlen('call_legend:'));
+        $kept = array_values(array_filter(
+            $this->latestState($id)->seat(0)->cards(ZoneKind::Legends),
+            static fn ($card): bool => $card->id === $legend,
+        ))[0];
+        self::assertSame(['card' => $legend, 'state' => $kept->readiness?->value], $called['step']['called']);
+        self::assertTrue($kept->faceUp, '11.14.1');
+        self::assertIsArray($called['step']['skipped']);
+        self::assertSame(['seat' => 0, 'kind' => 'main_phase'], array_slice($called['awaiting'], 0, 2, true));
+        self::assertCount($before + 2, $this->snapshots($id), 'one snapshot per answer');
+    }
+
+    /** @param list<array{id: string}> $actions */
+    private static function firstOf(array $actions, string $prefix, bool $required = true): ?string
+    {
+        foreach ($actions as $action) {
+            if (str_starts_with($action['id'], $prefix)) {
+                return $action['id'];
+            }
+        }
+        if ($required) {
+            self::fail(sprintf('No action %s… is offered.', $prefix));
+        }
+
+        return null;
     }
 
     /**

@@ -17,6 +17,7 @@ use App\Plugin\CyberpunkTCG\Game\State\GameStateInvariants;
 use App\Plugin\CyberpunkTCG\Game\State\GigDie;
 use App\Plugin\CyberpunkTCG\Game\State\Phase;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
+use App\Tests\Plugin\CyberpunkTCG\Game\Card\Corpus;
 use App\Tests\Plugin\CyberpunkTCG\Game\Engine\Setups;
 use PHPUnit\Framework\TestCase;
 
@@ -72,6 +73,36 @@ final class DeclaredGameTest extends TestCase
         $again = DeclaredGame::of(self::origin(), self::declaration())->start();
         self::assertSame(Setups::json($state), Setups::json($again->state));
         self::assertSame(json_encode($played->log->toArray()), json_encode($again->log->toArray()));
+    }
+
+    /**
+     * E8/2.7 — a declared game plays the Main Phase answers it declares: a sale, then the call of the spent Legend of
+     * 7.7.4, paid by the card just sold (ADR 0689) and flipped spent (11.14.1.3); its {CALL} skipped (ADR 0692).
+     */
+    public function test_a_declared_game_sells_then_calls_a_spent_legend_paid_by_the_card_sold(): void
+    {
+        $answers = ['use_mulligan', 'roll_gig:s0-d6', 'sell_for_turn:s0-m37', 'call_legend:s0-l3'];
+        $declaration = self::declaration(['answers' => [$answers, ['go_second', 'keep_hand']]]);
+
+        $played = DeclaredGame::of(self::origin(), $declaration, Corpus::tracked())->start();
+        $state = $played->state;
+        $seat = $state->seat(0);
+
+        self::assertSame(DeclaredStop::Reached, $played->stop, (string) $played->refused?->verdict->reason);
+        self::assertSame(['s0-m37', 's0-l3'], [$seat->soldThisTurn, $seat->calledThisTurn]);
+        self::assertSame(['s0-m37:1:spent'], array_map(
+            static fn (CardInstance $card): string
+                => $card->id . ':' . (int) $card->faceUp . ':' . $card->readiness?->value,
+            $seat->cards(ZoneKind::Eddies),
+        ));
+        self::assertSame(['s0-l3:spent', 's0-l2:spent', 's0-l1:ready'], self::legends($state, 0));
+        self::assertSame(
+            ['padre-man-of-the-cross', true],
+            [$seat->cards(ZoneKind::Legends)[0]->card, $seat->cards(ZoneKind::Legends)[0]->faceUp],
+        );
+        self::assertSame(['seat' => 0, 'kind' => 'main_phase'], $state->request?->toArray());
+        self::assertSame([], GameStateInvariants::violations($state));
+        self::assertSame([], GameStateInvariants::conservation(self::origin(), $state));
     }
 
     public function test_a_declaration_whose_answers_stop_early_is_a_position(): void

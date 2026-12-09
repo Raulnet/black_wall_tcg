@@ -17,7 +17,9 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * - `$power` — its printed, « base » power (3.17.4), `null` for a card that prints none (a Program, a Legend of null
  *   cost); never the current power, which {@see CurrentPower} derives from the state at each reading (3.17.2);
  * - `$effectText` — whether it prints a rules text: at palier B every such text is an effect skipped and counted
- *   (ADR 0692), never resolved.
+ *   (ADR 0692), never resolved;
+ * - `$call` — whether it prints a {CALL} keyword effect (11.22.1), the one a « Call a Legend » activates (11.14.1.4):
+ *   at palier B it is skipped and counted (`Turn\SkippedEffect`, E8/2.7).
  */
 final readonly class Characteristics
 {
@@ -27,6 +29,7 @@ final readonly class Characteristics
         public bool $sellTag,
         public ?int $power = null,
         public bool $effectText = false,
+        public bool $call = false,
     ) {
         if (null !== $cost && $cost < 0) {
             throw new \InvalidArgumentException(sprintf('A cost value is not negative, not %d.', $cost));

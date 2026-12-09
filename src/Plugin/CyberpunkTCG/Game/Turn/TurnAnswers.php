@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Turn;
 
+use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Chance\Chance;
 use App\Plugin\CyberpunkTCG\Game\Fact\Fact;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
+use App\Plugin\CyberpunkTCG\Game\Request\Turn\Payment;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 
 /**
@@ -15,19 +17,30 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  * consequence of the gesture, and nothing more; the imposed steps that follow are `TurnSteps`'.
  *
  * <a id="ce-qui-se-joue"></a>
- * **The requests the engine plays** (`plays()`): `roll_in` (8.6.5, [`RollIn`](RollIn.php)). The other three —
- * `main_phase`, `react`, `steal` — have their offer (fiche 1.5) but no consequence yet: fiches 2.7 to 2.10 write
- * them, each adding its family here, one class per family of answers. Until then the game stops on them:
- * `Engine\Referee::answer()` refuses an action it does not play (`notPlayedYet()`), its offer intact, and the callers
- * that advance a game (`/advance`, a declared game) stop at the request.
+ * **The actions the engine plays** (`playsAction()`): `roll_gig` (8.6.5, [`RollIn`](RollIn.php)), and in the Main
+ * Phase `sell_for_turn` (8.11, [`SellForTurn`](SellForTurn.php)) and `call_legend` (11.14, [`CallALegend`](
+ * CallALegend.php)) — E8/2.7, the Main Phase request staying open after each. The other actions of the Main Phase,
+ * the React Step and the Steal Step have their offer (fiche 1.5) but no consequence yet: fiches 2.8 to 2.10 write
+ * them, one class per family. Until then `Engine\Referee::answer()` refuses such an action (`notPlayedYet()`), its
+ * offer intact.
+ *
+ * Two questions, kept apart: `plays()` — the engine plays EVERY answer of the request, so a CPU can be asked it (its
+ * policy may pick any); `playsAny()` — it plays SOME, so a seat that names its answer (a human, a declared game) can
+ * be asked it. `main_phase` is the second and not the first since E8/2.7.
  */
 final readonly class TurnAnswers
 {
+    /** The actions of the turn the engine plays, by [`ce qui se joue`](#ce-qui-se-joue). */
+    private const array PLAYED = [ActionKind::RollGig, ActionKind::SellForTurn, ActionKind::CallLegend];
+
     private RollIn $rollIn;
 
-    public function __construct(Chance $chance)
+    private ?CallALegend $call;
+
+    public function __construct(Chance $chance, ?CharacteristicsReader $cards = null)
     {
         $this->rollIn = new RollIn($chance);
+        $this->call = null === $cards ? null : new CallALegend(new Pay(new Payment($cards)), $cards);
     }
 
     public static function plays(RequestKind $kind): bool
@@ -35,21 +48,37 @@ final readonly class TurnAnswers
         return $kind->isSetup() || RequestKind::RollIn === $kind;
     }
 
-    /** The fact is legal and its request one the engine [plays](#ce-qui-se-joue). */
-    public function consequence(GameState $state, Fact $fact): GameState
+    public static function playsAny(RequestKind $kind): bool
     {
+        return self::plays($kind) || RequestKind::MainPhase === $kind;
+    }
+
+    public static function playsAction(ActionKind $kind): bool
+    {
+        return $kind->request()->isSetup() || in_array($kind, self::PLAYED, true);
+    }
+
+    /** The fact is legal and its action one the engine [plays](#ce-qui-se-joue). */
+    public function consequence(GameState $state, Fact $fact): Played
+    {
+        $designated = $fact->action->designates[0] ?? '';
+
         return match ($fact->action->kind) {
-            ActionKind::RollGig => $this->rollIn->consequence($state, $fact->seat, $fact->action->designates[0]),
+            ActionKind::RollGig => new Played($this->rollIn->consequence($state, $fact->seat, $designated)),
+            ActionKind::SellForTurn => SellForTurn::consequence($state, $fact->seat, $designated),
+            ActionKind::CallLegend => ($this->call ?? throw new \LogicException(
+                'A call of a Legend pays and reads its card: this referee has no reader of the cards.',
+            ))->consequence($state, $fact->seat, $designated),
             default => throw new \LogicException(self::notPlayedYet($fact->action->id)),
         };
     }
 
-    /** Why a legal action of a request the engine does not play yet is refused. */
+    /** Why a legal action the engine does not play yet is refused. */
     public static function notPlayedYet(string $actionId): string
     {
         return sprintf(
-            '"%s" is legal here, but the engine does not play the actions of the Main Phase, the React Step nor the '
-            . 'Steal Step yet (cyberpunk E8/2.7 to 2.10): the game stops at this request.',
+            '"%s" is legal here, but the engine does not play it yet: of the Main Phase it plays « Sell for Turn » and '
+            . '« Call a Legend » only, and nothing of the React Step nor the Steal Step (cyberpunk E8/2.8 to 2.10).',
             $actionId,
         );
     }

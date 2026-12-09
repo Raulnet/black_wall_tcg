@@ -35,9 +35,10 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  *    `CpuBehaviour::fromName($behaviour)->profile()->answer($offer)` — judged by `Referee::answer()` like any
  *    gesture:
  *    a fact, one snapshot, one line (`controller: cpu`, `decided_by` the policy, the offer as alternatives);
- * 3. **a request open to a human seat, a request whose answers the engine does not play yet (the Main Phase, until
- *    fiches 2.7 to 2.10 — [ce qui se joue](../../Game/Turn/TurnAnswers.php#ce-qui-se-joue)), or the game ended**:
- *    nothing, `null` — `project()` says which. The game stops there for a CPU seat too, its policy never asked.
+ * 3. **a request open to a human seat, a request whose answers the engine does not play ALL of (the Main Phase,
+ *    whose sale and call only are played since E8/2.7 —
+ *    [ce qui se joue](../../Game/Turn/TurnAnswers.php#ce-qui-se-joue)), or the game ended**: nothing, `null` — `project()` says which. The game stops there for a CPU seat too, its
+ *    policy never asked: it may pick an action the engine does not play yet (`Referee::plays()`).
  *
  * A CPU answer its own offer refuses is a defect of the engine and throws; a declared answer the offer refuses is a
  * refused line and a `422` (`declaration_refused`).
@@ -137,7 +138,7 @@ final readonly class CyberpunkSessionAdvance
             decidedBy: $decidedBy,
             detail: self::seen(
                 $session,
-                CyberpunkStepView::answer($fact, $decidedBy, $state, $answer->state),
+                CyberpunkStepView::answer($fact, $decidedBy, $state, $answer->state, $answer->paid, $answer->skipped),
                 $state,
                 $answer->state,
             ),

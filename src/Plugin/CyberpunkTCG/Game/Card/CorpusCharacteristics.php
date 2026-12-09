@@ -9,7 +9,8 @@ namespace App\Plugin\CyberpunkTCG\Game\Card;
  * {@see TrackedPrintedCorpus}.
  *
  * The fields of the CARD, never of a printing: `card_type` (4.1), `cost` (3.11, `null` the null cost of 3.11.2),
- * `is_eddiable` (the Sell Tag, 3.12), `power` (3.17.4) and `official_rules_text_en` (an effect text when not blank).
+ * `is_eddiable` (the Sell Tag, 3.12), `power` (3.17.4) and `official_rules_text_en` (an effect text when not blank,
+ * a {CALL} effect when it prints the term, 11.22.1).
  *
  * What it refuses, as a reason and not an exception — the corpus still loads, and only the card it cannot describe
  * throws, naming itself, when a turn reads it: a type that is none of the four (4.1), a null cost on anything but a
@@ -44,6 +45,7 @@ final class CorpusCharacteristics
             true === ($card['is_eddiable'] ?? null),
             $power,
             \is_string($text) && '' !== trim($text),
+            \is_string($text) && false !== stripos($text, '{call}'),
         );
     }
 

@@ -22,8 +22,9 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  * <a id="jouer"></a>
  * `play()` does what any caller does: imposed steps until a seat is asked, the seat's declared answer judged by
  * `Referee::answer()`, a fact, again — until the game goes no further than the engine plays (`Reached`: nobody
- * asked, or a request whose answers the engine does not play yet — the Main Phase since E8/2.6), a seat has no
- * declared answer left
+ * asked, a request whose answers the engine does not play yet, or the Main Phase with no answer declared — its sale
+ * and its call are played since E8/2.7, when declared and the game composed with a reader of the cards), a seat has
+ * no declared answer left
  * (`Waiting`, the position), or the rule refuses one (`Refused`, the state left unchanged). Given a log, it RESUMES:
  * from the state of that log (or the snapshot given with it), the next draw at `GameState::$randomDraws` and each
  * seat's next answer at the count of its facts — the same draws and the same answers as if never stopped.
@@ -94,7 +95,7 @@ final readonly class DeclaredGame
                 $state = $step->state;
                 continue;
             }
-            $seat = $this->referee->plays($state) ? $state->request?->seat : null;
+            $seat = $this->referee->playsAny($state) ? $state->request?->seat : null;
             $actionId = null === $seat ? null : $this->answers->next($log, $seat);
             $answer = null === $seat || null === $actionId ? null : $this->referee->answer($state, $seat, $actionId);
             if (null === $answer?->fact) {
@@ -128,15 +129,17 @@ final readonly class DeclaredGame
                 $steps[] = $step;
                 $state = $step->state;
             }
-            $offer = $this->referee->plays($state) ? $this->referee->offer($state) : null;
-            if (null === $offer) {
+            $seat = $this->referee->playsAny($state) ? $state->request?->seat : null;
+            if (null === $seat) {
                 return new DeclaredPlay($state, $log, $steps, DeclaredStop::Reached);
             }
-            $actionId = $this->answers->next($log, $offer->request->seat);
+            $actionId = $this->answers->next($log, $seat);
             if (null === $actionId) {
-                return new DeclaredPlay($state, $log, $steps, DeclaredStop::Waiting);
+                $stop = $this->referee->plays($state) ? DeclaredStop::Waiting : DeclaredStop::Reached;
+
+                return new DeclaredPlay($state, $log, $steps, $stop);
             }
-            $answer = $this->referee->answer($state, $offer->request->seat, $actionId);
+            $answer = $this->referee->answer($state, $seat, $actionId);
             if (null === $answer->fact) {
                 return new DeclaredPlay($state, $log, $steps, DeclaredStop::Refused, $answer);
             }

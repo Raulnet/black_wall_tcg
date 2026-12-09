@@ -14,6 +14,7 @@ use App\Plugin\CyberpunkTCG\Game\State\DieIdentity;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\Readiness;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
+use App\Plugin\CyberpunkTCG\Game\Turn\SkippedEffect;
 use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
 
 /**
@@ -44,6 +45,13 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * the step `mulligan_redraw` —, and for `roll_gig` the Gig `rolled`: `{die, value, rank}`, the value it shows in the
  * Gig area and the rank of its draw (8.6.5.2, 8.6.5.3). Nothing here is masked: what a seat sees of it is
  * `CyberpunkSeatMask::step()` (4.3).
+ *
+ * <a id="la-phase-principale"></a>
+ * The Main Phase (E8/2.7, B4): `sell_for_turn` serves `sold`, the card now face up and ready in the Eddies area
+ * (ADR 0667); `call_legend` serves `paid`, the cards spent in the order they paid (Eddies first, `Turn\Pay`),
+ * `called`, `{card, state}` — the Legend flipped and the orientation it kept (11.14.1.3, spent when it paid for itself,
+ * ADR 0695) —, and `skipped`, the effects not resolved, each `{card, printed, genre, rule}` (`Turn\SkippedEffect`,
+ * ADR 0692): its {CALL}, when it prints one.
  */
 final class CyberpunkStepView
 {
@@ -79,9 +87,20 @@ final class CyberpunkStepView
         };
     }
 
-    /** @return array<string, mixed> */
-    public static function answer(Fact $fact, ?string $decidedBy, GameState $before, GameState $after): array
-    {
+    /**
+     * @param list<string>        $paid    `Engine\Answer::$paid`, the cards spent in the order they paid
+     * @param list<SkippedEffect> $skipped `Engine\Answer::$skipped`
+     *
+     * @return array<string, mixed>
+     */
+    public static function answer(
+        Fact $fact,
+        ?string $decidedBy,
+        GameState $before,
+        GameState $after,
+        array $paid = [],
+        array $skipped = [],
+    ): array {
         $view = [
             'kind' => 'answer',
             'seat' => $fact->seat,
@@ -96,8 +115,27 @@ final class CyberpunkStepView
                 'returned' => self::ids($before->seat($fact->seat)->cards(ZoneKind::Hand)),
             ],
             ActionKind::RollGig => [...$view, 'rolled' => self::rolled($before, $after, $fact->seat)],
+            ActionKind::SellForTurn => [...$view, 'sold' => $fact->action->designates[0]],
+            ActionKind::CallLegend => [
+                ...$view,
+                'paid' => $paid,
+                'called' => self::called($after, $fact->seat, $fact->action->designates[0]),
+                'skipped' => array_map(static fn (SkippedEffect $effect): array => $effect->toArray(), $skipped),
+            ],
             default => $view,
         };
+    }
+
+    /** @return array{card: string, state: string|null} the Legend called, flipped in the orientation it kept */
+    private static function called(GameState $after, int $seat, string $legend): array
+    {
+        foreach ($after->seat($seat)->cards(ZoneKind::Legends) as $card) {
+            if ($card->id === $legend) {
+                return ['card' => $legend, 'state' => $card->readiness?->value];
+            }
+        }
+
+        return ['card' => $legend, 'state' => null];
     }
 
     /** @return array{die: string, value: int|null, rank: int} the last die of the Gig area, the one placed */

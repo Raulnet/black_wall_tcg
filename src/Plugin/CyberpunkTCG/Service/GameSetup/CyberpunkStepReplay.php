@@ -58,8 +58,7 @@ final readonly class CyberpunkStepReplay
         $before = CyberpunkSessionState::read($previous);
         $row = $this->row($snapshot);
         if (null !== $row) {
-            $fact = Fact::fromArray((array) $row->getDetail()['fact']);
-            $view = CyberpunkStepView::answer($fact, $row->getDecidedBy(), $before, $state);
+            $view = $this->answer($session, $row, $before, $state);
         } else {
             $view = $this->imposed($session, $before, $state);
         }
@@ -68,6 +67,27 @@ final readonly class CyberpunkStepReplay
         }
 
         return CyberpunkSeatMask::step($view, $before, $state, $forSeat);
+    }
+
+    /**
+     * The answer of the line, played again from the state before it (`Referee::answer()`): what it paid and the
+     * effects it skipped are not stored either (E8/2.7). Served only when it leaves exactly the state read.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function answer(GameSession $session, SessionDecision $row, GameState $before, GameState $state): ?array
+    {
+        $fact = Fact::fromArray((array) $row->getDetail()['fact']);
+        try {
+            $again = $this->engine->referee($session, $before)->answer($before, $fact->seat, $fact->action->id);
+        } catch (SessionActionRefusedException) {
+            return null;
+        }
+        if (null === $again->fact || $again->state->toArray() !== $state->toArray()) {
+            return null;
+        }
+
+        return CyberpunkStepView::answer($fact, $row->getDecidedBy(), $before, $state, $again->paid, $again->skipped);
     }
 
     /** @return array<string, mixed>|null */

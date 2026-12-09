@@ -31,8 +31,9 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnSteps;
  *   one definition of legal). Refused, the state comes back unchanged with the rule and the reason; with no request
  *   open, the refusal cites 7.4 during the setup (its steps come in their listed order) and 8.1 after it. Accepted,
  *   the answer becomes a `Fact` and its consequence is applied (`SetupAnswers`, `Turn\TurnAnswers`); the steps that
- *   follow are not taken. A legal action of a request the engine does not play yet (`plays()`) is refused with the
- *   rule of its request and the reason, its offer intact ([ce qui se joue](../Turn/TurnAnswers.php#ce-qui-se-joue)).
+ *   follow are not taken; the answer carries what was paid and the effects skipped (E8/2.7). A legal action the
+ *   engine does not play yet (`TurnAnswers::playsAction()`) is refused with the rule of its request and the reason,
+ *   its offer intact ([ce qui se joue](../Turn/TurnAnswers.php#ce-qui-se-joue)).
  * - `apply()` is the `FactApplier` the replay uses (`FactLog::replay()`): settle, judge the fact against the offer —
  *   a fact that is not legal there THROWS, a log that does not replay is not a game —, apply it, settle. Playing and
  *   replaying therefore cross the same code, and the state after the last fact is the same, to the byte.
@@ -59,7 +60,7 @@ final readonly class Referee implements FactApplier
     {
         $this->setup = new SetupSteps($chance);
         $this->turn = new TurnSteps();
-        $this->answers = new TurnAnswers($chance);
+        $this->answers = new TurnAnswers($chance, $cards);
     }
 
     public static function for(
@@ -81,10 +82,16 @@ final readonly class Referee implements FactApplier
         return LegalActions::offer($state, $this->cards);
     }
 
-    /** Whether the request open is one whose answers the engine plays; false when nobody is asked. */
+    /** Whether the engine plays EVERY answer of the request open — a CPU is asked it; false when nobody is asked. */
     public function plays(GameState $state): bool
     {
         return null !== $state->request && TurnAnswers::plays($state->request->kind);
+    }
+
+    /** Whether it plays SOME answer of it — a seat naming its answer is asked it (`main_phase` since E8/2.7). */
+    public function playsAny(GameState $state): bool
+    {
+        return null !== $state->request && TurnAnswers::playsAny($state->request->kind);
     }
 
     public function settle(GameState $state): Settled
@@ -113,15 +120,16 @@ final readonly class Referee implements FactApplier
             return new Answer($verdict, null, $state);
         }
         $kind = $offer->request->kind;
-        if (!TurnAnswers::plays($kind)) {
+        if (!TurnAnswers::playsAction($verdict->action->kind)) {
             return new Answer(ActionVerdict::refuse($kind->rule(), TurnAnswers::notPlayedYet($actionId)), null, $state);
         }
         $fact = new Fact($seat, $kind, $verdict->action);
-        $after = $kind->isSetup()
-            ? SetupAnswers::consequence($state, $fact)
-            : $this->answers->consequence($state, $fact);
+        if ($kind->isSetup()) {
+            return new Answer($verdict, $fact, SetupAnswers::consequence($state, $fact));
+        }
+        $played = $this->answers->consequence($state, $fact);
 
-        return new Answer($verdict, $fact, $after);
+        return new Answer($verdict, $fact, $played->state, $played->paid, $played->skipped);
     }
 
     public function apply(GameState $state, Fact $fact): GameState

@@ -20,8 +20,8 @@ enum CyberpunkRefusal: string
     case NothingAsked = 'nothing_asked';
 
     /**
-     * A legal action of a request whose answers the engine does not play yet — the Main Phase until fiches E8/2.7 to
-     * 2.10 (`Turn\TurnAnswers::plays()`): the game stops at it.
+     * A legal action the engine does not play yet — of the Main Phase, all but the sale and the call until fiches
+     * E8/2.8 to 2.10 (`Turn\TurnAnswers::playsAction()`): the game stops at it.
      */
     case NotPlayedYet = 'not_played_yet';
 

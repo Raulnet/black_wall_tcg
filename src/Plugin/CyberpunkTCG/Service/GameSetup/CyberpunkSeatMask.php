@@ -28,8 +28,10 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * <a id="pas"></a>
  * **The step** ([`CyberpunkStepView`](CyberpunkStepView.php#forme)) loses `draws` and the `rank` of each pile
  * shuffled or of the Gig rolled — the game's chance, like `randomDraws` —, and names a hidden card by its place:
- * `spent`, `readied` and `drawn` by the state the step left, `returned` by the state before the answer. The two d20
- * and the seat who chooses (7.5.1) stay: they are thrown in sight of both players.
+ * `spent`, `readied`, `drawn` and `paid` by the state the step left, `returned` by the state before the answer. The
+ * two d20 and the seat who chooses (7.5.1) stay: they are thrown in sight of both players. A card that paid face down
+ * — an Eddie, a Legend — is named by its place (ADR 0680); the card `sold`, the Legend `called` and the cards of
+ * `skipped` are face up once the answer is played, seen by both seats, and stay as they are.
  */
 final class CyberpunkSeatMask
 {
@@ -71,7 +73,7 @@ final class CyberpunkSeatMask
         }
         unset($step['rolled']['rank']);
         $left = CyberpunkHiddenCards::for($after, $viewer);
-        foreach (['spent', 'readied'] as $named) {
+        foreach (['spent', 'readied', 'paid'] as $named) {
             if (isset($step[$named])) {
                 $step[$named] = array_map($left->name(...), $step[$named]);
             }

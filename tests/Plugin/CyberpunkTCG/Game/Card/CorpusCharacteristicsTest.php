@@ -52,6 +52,28 @@ final class CorpusCharacteristicsTest extends TestCase
         }
     }
 
+    /** E8/2.7 — 11.14.1.4, 11.22.1: the 8 Legends of the corpus that print {CALL}, and none else. */
+    public function test_a_call_effect_is_read_from_the_term_the_card_prints(): void
+    {
+        $corpus = Corpus::tracked();
+        $decoded = json_decode((string) file_get_contents(Corpus::CORPUS), true, 512, \JSON_THROW_ON_ERROR);
+        self::assertIsArray($decoded);
+        $calls = [];
+        foreach ((array) $decoded['cards'] as $entry) {
+            $slug = (string) ((array) $entry)['slug'];
+            if ($corpus->characteristics($slug)->call) {
+                $calls[] = $slug;
+            }
+        }
+
+        self::assertCount(8, $calls);
+        self::assertContains('padre-man-of-the-cross', $calls);
+        self::assertNotContains('alt-cunningham-soulkiller-architect', $calls, 'a text without {CALL}');
+        foreach ($calls as $slug) {
+            self::assertSame(CardType::Legend, $corpus->characteristics($slug)->type, $slug);
+        }
+    }
+
     public function test_a_legend_of_null_cost_has_a_null_cost_and_no_power(): void
     {
         $alt = Corpus::tracked()->characteristics('alt-cunningham-soulkiller-architect');

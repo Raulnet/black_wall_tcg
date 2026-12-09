@@ -8,10 +8,13 @@ use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Game\State\Readiness;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkSeatMask;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkStepView;
 use App\Tests\Plugin\CyberpunkTCG\Game\Engine\Setups;
+use App\Tests\Plugin\CyberpunkTCG\Game\Request\SlugCharacteristics;
+use App\Tests\Plugin\CyberpunkTCG\Game\Request\TurnStates;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -146,6 +149,31 @@ final class CyberpunkSeatMaskTest extends TestCase
     }
 
     /** No identity of the rival's cards is served to a seat, in any state or any step of the setup. */
+    /**
+     * E8/2.7 — a call paid by a face-down Eddie: the Eddie that paid is named by its place for both seats (ADR 0680),
+     * the Legend called is face up and served as it is, with its {CALL} skipped.
+     */
+    public function test_a_call_names_the_face_down_eddie_that_paid_by_its_place_and_serves_the_legend(): void
+    {
+        $main = TurnStates::main();
+        $legends = $main->seat(0)->cards(ZoneKind::Legends);
+        $legends[0] = TurnStates::card('s0-l1', 'legend-x-sell-call', 0, false, Readiness::Ready);
+        $main = $main->withSeat($main->seat(0)->withCards(ZoneKind::Legends, $legends));
+        $answer = Referee::for($main, null, new SlugCharacteristics())->answer($main, 0, 'call_legend:s0-l1');
+        self::assertNotNull($answer->fact);
+        $view = CyberpunkStepView::answer($answer->fact, null, $main, $answer->state, $answer->paid, $answer->skipped);
+
+        self::assertSame(['s0-m8'], $view['paid']);
+        self::assertSame(['card' => 's0-l1', 'state' => 'ready'], $view['called']);
+        self::assertSame('call', $view['skipped'][0]['genre']);
+        foreach ([0, 1] as $viewer) {
+            $seen = CyberpunkSeatMask::step($view, $main, $answer->state, $viewer);
+            self::assertNotSame(['s0-m8'], $seen['paid'], 'a face-down Eddie is hidden to every seat');
+            self::assertCount(1, $seen['paid']);
+            self::assertSame([$view['called'], $view['skipped']], [$seen['called'], $seen['skipped']]);
+        }
+    }
+
     public function test_no_identity_of_the_rival_s_hidden_cards_is_served(): void
     {
         $setup = $this->playedSetup();

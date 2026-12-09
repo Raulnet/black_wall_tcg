@@ -88,8 +88,9 @@ et `s{siège}-m{nn}`, numérotées dans l'ordre de la liste.
 **Ce qu'un tour lit d'une carte** passe par le port `Card\CharacteristicsReader`, que `TrackedPrintedCorpus` sert sur
 les champs de la CARTE du corpus suivi (`Card\CorpusCharacteristics`) : son type (4.1), son coût (3.11 ; `null` pour
 le coût nul d'une Legend, 3.11.2, jamais 0), son Sell Tag (`is_eddiable`, 3.12), sa Power imprimée (3.17.4 ; `null`
-pour un Program ou une Legend de coût nul) et s'il imprime un texte d'effet — l'effet sauté et compté du palier B
-([ADR 0692](../../../../../docs/adr/0692-le-palier-b-joue-chaque-carte-son-effet-saute-et-compte.md)).
+pour un Program ou une Legend de coût nul), s'il imprime un texte d'effet — l'effet sauté et compté du palier B
+([ADR 0692](../../../../../docs/adr/0692-le-palier-b-joue-chaque-carte-son-effet-saute-et-compte.md)) — et s'il
+imprime un effet `{CALL}` (11.22.1, lu du terme dans le texte : 8 Legends du corpus).
 `Characteristics::isUnitIn()` dit qu'une Legend est aussi une Unit sur le field (4.2.1). Une carte inconnue, ou que le
 corpus ne sait pas décrire (un cinquième type, un coût nul hors d'une Legend, une Unit ou un Gear sans Power), lève en
 la nommant quand un tour la lit ; le corpus se charge quand même, une liste restant lisible.
@@ -290,8 +291,28 @@ partie déclarée le déclare par siège dans `gigs` ([le jet](../../Game/Declar
 vide ne lance rien. Le tour 1 est une Start Phase entière
 ([ADR 0691](../../../../../docs/adr/0691-le-premier-joueur-fait-sa-start-phase-entiere-au-tour-1.md)).
 
-**Ce que le tour ne joue pas encore** : la phase principale s'ouvre, sa demande et son offre sont posées, et aucune de
-ses actions ne s'exécute — ni l'attaque, ni la fin du tour ([la fiche](../../../../../docs/tasks/cyberpunk/E8-moteur/2.6-la-start-phase.md#pour-les-fiches-suivantes-2-6)).
+<a id="la-phase-principale"></a>
+**La phase principale joue deux réponses** ([ce qui se joue](../../Game/Turn/TurnAnswers.php#ce-qui-se-joue)), la
+demande `main_phase` restant ouverte après chacune, son offre relue :
+
+| Réponse | Règles | Ce qu'elle fait | Ce que son pas rend |
+|---|---|---|---|
+| `sell_for_turn:carte` | 8.11, 11.12 | la carte de la main entre dans l'Eddies area **ready et face visible**, `soldThisTurn` la retient ; elle paie dès ce tour ([ADR 0667](../../../../../docs/adr/0667-une-carte-vendue-reste-face-visible-jusqu-a-la-fin-du-tour-de-son-joueur.md), [ADR 0689](../../../../../docs/adr/0689-une-carte-vendue-paie-des-le-tour-de-sa-vente.md)) | `sold` |
+| `call_legend:legend` | 8.12, 11.14 | 1 €$ payé, puis la Legend retournée dans l'orientation qu'elle a après le paiement — dépensée si elle a payé son propre appel ([ADR 0695](../../../../../docs/adr/0695-une-legend-appelee-peut-payer-son-propre-appel.md)) ; `calledThisTurn` la retient | `paid`, `called`, `skipped` |
+
+**Payer est un geste commun** ([`Turn\Pay`](../../Game/Turn/Pay.php#payer)) : autant de cartes que le coût, prises
+dans l'ordre de [`Payment::payers()`](../../Game/Request/Turn/Payment.php#ordre) — les Eddies ready dans l'ordre de leur
+zone, puis les Legends ready qui paient, de gauche à droite (une Legend face visible sans Sell Tag ne paie pas,
+5.7.2.2) —, tout ou rien (11.1.2). La fiche 2.8 le reprend pour jouer une carte.
+
+**Un effet sauté se dit dans le pas** ([`Turn\SkippedEffect`](../../Game/Turn/SkippedEffect.php#effet-saute)) : la
+carte (identité et carte du corpus) et son genre (`SkippedGenre`, avec sa règle) ; le `{CALL}` d'une Legend appelée
+qui en imprime un est le premier (11.14.1.4, [ADR 0692](../../../../../docs/adr/0692-le-palier-b-joue-chaque-carte-son-effet-saute-et-compte.md)).
+Rien n'en est stocké : la réponse rejouée depuis l'état d'avant le redonne.
+
+**Ce que le tour ne joue pas encore** : les autres actions de la phase principale (jouer une carte, attaquer, passer),
+la React Step, le vol et la fin du tour — refusées `not_played_yet` ; le retournement face cachée de la carte vendue est
+à la fin du tour ([la fiche](../../../../../docs/tasks/cyberpunk/E8-moteur/2.7-payer-vendre-et-appeler-une-legend.md#pour-les-fiches-suivantes-2-7)).
 
 <a id="l-ordre-des-tirages"></a>
 **L'ordre des tirages fixe leurs rangs**, et une partie déclarée le suit
@@ -395,19 +416,20 @@ résumé du snapshot 0 ; elle n'avance pas la partie.
 
 `CyberpunkSessionPlay` implémente `GameSessionPlayInterface` du Core et `CyberpunkSessionLifecycle`
 `GameSessionLifecycleInterface` : la mise en place et la Start Phase se jouent par `POST /api/sessions/{id}/advance`
-et `…/action`, jusqu'à la demande `main_phase` du tour 1. C'est l'arbitre de l'ADR 0065 : il pose la question à la politique du siège et transmet sa
+et `…/action`, jusqu'à la demande `main_phase` du tour 1, où un humain vend et appelle une Legend. C'est l'arbitre de l'ADR 0065 : il pose la question à la politique du siège et transmet sa
 réponse au moteur pur, sans rien décider.
 
 - **`advance()` prend UN pas par appel** ([`CyberpunkSessionAdvance`](../../Service/GameSetup/CyberpunkSessionAdvance.php#un-pas)) :
   un pas imposé (`Referee::advance()`) écrit un snapshot et **aucune** ligne `session_decisions` ; une demande ouverte
   à un siège CPU reçoit `CpuBehaviour::fromName($behaviour)->profile()->answer($offer)`, jugée par
   `Referee::answer()` — un fait, un snapshot, une ligne (`controller: cpu`, `decided_by` `go_first`, `keep_hand`,
-  `roll_smallest_gig` ou `only_legal_action`) ; une demande à un humain, une demande que le moteur ne joue pas encore
-  (`main_phase`), CPU compris, ou la partie finie, ne fait rien.
+  `roll_smallest_gig` ou `only_legal_action`) ; une demande à un humain, une demande dont le moteur ne joue pas toutes
+  les réponses (`main_phase`), CPU compris — sa politique choisirait une action pas encore jouée —, ou la partie finie,
+  ne fait rien.
 - **`apply()` est la réponse d'un humain** ([`CyberpunkSessionAnswer`](../../Service/GameSetup/CyberpunkSessionAnswer.php#une-reponse)) :
   acceptée, un fait, un snapshot, une ligne ; refusée, une ligne `refused` au rang d'où elle a été tentée, le message
   du moteur mot pour mot et son code (`CyberpunkRefusal`), **aucun** snapshot, puis un `422` — `not_played_yet` pour
-  une action de la phase principale offerte mais pas encore jouée.
+  une action offerte mais pas encore jouée ; la vente et l'appel d'une Legend se jouent.
 - **Chaque requête repart du dernier snapshot** relu par `GameStateVersion::read()`
   ([reprendre](../../Service/GameSetup/CyberpunkSessionState.php#reprendre)). La colonne `phase` vaut `setup`
   jusqu'au tour 1 ; le snapshot qui commence le tour 1 franchit `begin_play`, le statut passe de `setup` à
@@ -504,9 +526,9 @@ par `tests/Api/GameSessionCyberpunkPlayTest.php`.
 
 ## Ce que le moteur ne fait pas encore
 
-La mise en place et la Start Phase sont écrites ([le tour](#le-tour)) : la phase principale, l'attaque, la fin du
-tour et les effets viennent par les paliers B et C, chacun par la [boucle](#la-boucle). La demande `main_phase` est
-posée et offerte ([les demandes](#demandes)), aucune de ses actions ne s'exécute. Ce qu'il ne porte
+La mise en place, la Start Phase, la vente et l'appel d'une Legend sont écrits ([le tour](#le-tour)) : le reste de la
+phase principale, l'attaque, la fin du tour et les effets viennent par les paliers B et C, chacun par la
+[boucle](#la-boucle). Ce qu'il ne porte
 pas est nommé là où il entrera — sur la carte (Legend connue, effet en attente, permission :
 [`CardInstance`](../../Game/State/CardInstance.php)) et sur la partie (les effets en cours et leurs durées :
 [`GameState`](../../Game/State/GameState.php)) —, chacun par une version du contrat d'état.

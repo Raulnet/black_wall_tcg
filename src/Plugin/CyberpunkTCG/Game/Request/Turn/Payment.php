@@ -23,7 +23,7 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * <a id="automatique"></a>
  * **Paying is not a choice of the seat**: `cp-anim-kit.html` pays by itself (B4, B9, `pay()`), Eddies first, then
  * Legends — a reading of the kit, the rules naming no order. So the offer counts, it never asks which card pays; the
- * step that pays (fiche 2.7) spends them in that order.
+ * step that pays ([`Turn\Pay`](../../Turn/Pay.php), fiche 2.7) spends them in [that order](#ordre).
  *
  * **A Legend played to the field does not pay for itself** (`$except`): the kit leaves it out of its own payment
  * (B13, `pay(6, 'p1', royce)`), and it leaves the Legends area as it is played (4.5.1).
@@ -36,6 +36,18 @@ final readonly class Payment
 
     public function payable(SeatState $seat, ?string $except = null): int
     {
+        return count($this->payers($seat, $except));
+    }
+
+    /**
+     * <a id="ordre"></a>
+     * The cards that pay, in the order they are spent (fiche E8/2.7, `Turn\Pay`): the ready Eddies in the order of
+     * the Eddies area, then the ready Legends that pay, left to right (7.7.4) — the kit's `pay()`, Eddies first.
+     *
+     * @return list<CardInstance>
+     */
+    public function payers(SeatState $seat, ?string $except = null): array
+    {
         $eddies = array_filter(
             $seat->cards(ZoneKind::Eddies),
             static fn (CardInstance $card): bool => Readiness::Ready === $card->readiness,
@@ -46,7 +58,7 @@ final readonly class Payment
                 && (!$card->faceUp || $this->cards->characteristics($card->card)->sellTag),
         );
 
-        return count($eddies) + count($legends);
+        return [...array_values($eddies), ...array_values($legends)];
     }
 
     /** 11.1.2: null when `$seat` pays `$cost` in full, else the refusal with what is missing (kit B9). */
