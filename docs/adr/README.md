@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**630 ADR.**
+**632 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -636,3 +636,5 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0691](0691-le-premier-joueur-fait-sa-start-phase-entiere-au-tour-1.md) | 2026-12-09 | acceptée | Le premier joueur fait sa Start Phase entière au tour 1 |
 | [0692](0692-le-palier-b-joue-chaque-carte-son-effet-saute-et-compte.md) | 2026-12-09 | acceptée | Le palier B joue chaque carte, son effet sauté et compté |
 | [0693](0693-baseline-joue-la-premiere-action-legale-dans-un-ordre-ecrit.md) | 2026-12-09 | acceptée | baseline joue la première action légale dans un ordre écrit |
+| [0694](0694-une-legend-ne-se-joue-sur-le-field-que-face-visible.md) | 2026-12-09 | acceptée | Une Legend ne se joue sur le field que face visible |
+| [0695](0695-une-legend-appelee-peut-payer-son-propre-appel.md) | 2026-12-09 | acceptée | Une Legend appelée peut payer son propre appel |
