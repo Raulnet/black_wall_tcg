@@ -109,6 +109,8 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
   fixture](document/engine/README.md#les-parties-de-fixture).
 - **Un siège lit une projection masquée** : sa main, les comptes des zones cachées et ce qui est public, chaque carte
   cachée nommée par sa place, jamais la graine — [la projection](document/engine/README.md#la-projection-par-siege).
+- **Le moteur démarre une partie jusqu'au premier tour, et `cyberpunk:game:measure` le mesure** sans base sur toutes les
+  paires de listes, rejoué à l'octet, son rapport suivi — [le palier A](document/engine/README.md#le-palier-a).
 - **`Cards/symbol-manifest.json` dessine les mots-clefs du texte** : `Service/CyberpunkKeywordMarkup` y cherche chaque
   terme entre accolades et pose son SVG tel quel, un terme inconnu restant une étiquette `.rb-keyword` ; il est la
   seule frontière d'échappement du texte de la fiche.

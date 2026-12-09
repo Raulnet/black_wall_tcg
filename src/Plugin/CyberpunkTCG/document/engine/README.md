@@ -388,6 +388,25 @@ et à l'appelant sans siège (`forSeat: null`) l'état entier.
   route dès qu'il y en a un ([le masque](../../Service/GameSetup/CyberpunkSessionAdvance.php#masque)) : il est égal à
   l'octet au `projection.step` que `/state?sequence=N` lui sert.
 
+<a id="le-palier-a"></a>
+## Le palier A : une partie démarrée et mesurée — `cyberpunk:game:measure`
+
+Le moteur démarre une partie : de deux listes à l'état d'origine, puis la mise en place jusqu'au début du premier tour,
+jouée par les routes, par `cyberpunk:game:init` puis `/advance`, ou par une partie déclarée. `Command/CyberpunkGameMeasureCommand`
+la **mesure** par le moteur pur seul (`Game/Measure/`), sans base ni réseau : toutes les paires ordonnées des listes de
+`Resources/Decks/`, une graine fixe par paire ([la campagne](../../Game/Measure/SetupCampaign.php#la-campagne)), les deux
+sièges `baseline` puis huit plans de réponses écrits qui traversent le mulligan
+([les plans](../../Game/Measure/SetupPlan.php#deux-sortes)). Chaque mise en place compte ses pas, ses demandes, ses
+faits, ses tirages, les états qu'une partie par les routes écrit et leurs tailles
+([les mesures](../../Game/Measure/SetupRun.php#les-mesures)), et **se rejoue à l'octet** de trois façons — reprise de
+chaque état relu de son JSON, rejeu de ses faits, relecture de l'arrivée
+([le rejeu](../../Game/Measure/SetupMeasure.php#le-rejeu)) ; la commande sort non nul sinon.
+
+Son rapport est suivi, [`measure.md`](measure.md), sans aucune durée : `make cyberpunk-game-measure-check` (et le test
+de la commande) rougit quand le moteur ne l'écrit plus à l'identique, `make cyberpunk-game-measure ARGS=--write` le
+réécrit. Le compte des snapshots d'une mise en place par les routes est celui de la mesure, vérifié par
+`tests/Api/GameSessionCyberpunkPlayTest.php`.
+
 ## Ce que le moteur ne fait pas encore
 
 La mise en place est la seule règle écrite : le tour, l'attaque et les effets viennent par les paliers B et C, chacun

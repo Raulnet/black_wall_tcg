@@ -18,6 +18,8 @@ use App\Plugin\CyberpunkTCG\Game\Deck\GameDeck;
 use App\Plugin\CyberpunkTCG\Game\Deck\GameDeckReader;
 use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
 use App\Plugin\CyberpunkTCG\Game\Fact\FactLog;
+use App\Plugin\CyberpunkTCG\Game\Measure\SetupMeasure;
+use App\Plugin\CyberpunkTCG\Game\Measure\SetupPlan;
 use App\Plugin\CyberpunkTCG\Game\Policy\CpuBehaviour;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalActions;
 use App\Plugin\CyberpunkTCG\Game\Setup\GameOrigin;
@@ -114,6 +116,12 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
                 $row->getRule(), $row->getActionId(), $row->getDecidedBy(), count($row->getAlternatives())], $rows),
         );
         self::assertSame('in_progress', $this->session($id)->getStatus()->value);
+
+        $measured = (new SetupMeasure())
+            ->measure('gig_control', 'hanako_control', $this->origin(2026), SetupPlan::baseline());
+        self::assertCount($measured->states, $snapshots, 'the snapshots `cyberpunk:game:measure` counts (5.1)');
+        self::assertCount($measured->facts, $rows, 'one line per fact');
+        self::assertCount($measured->steps, $imposed);
     }
 
     /** What `/advance` returned of a step is served again by `GET /state?sequence=N`: the screen can play it again. */
