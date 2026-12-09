@@ -14,7 +14,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E5 | un deck de Cyberpunk TCG s'analyse hors ligne : ses KPI, chacun fondé sur une règle du jeu, se calculent à l'import, se situent dans la ligne de base du corpus de decks et se lisent dans son constructeur. | 28/28 | [README](cyberpunk/E5-analyse-de-deck/README.md) |
 | E6 | l'analyse d'un deck Cyberpunk se lit, d'après le design déposé, sur la fiche du deck et dans le tiroir de son constructeur. | 12/12 | [README](cyberpunk/E6-design-de-l-analyse/README.md) |
 | E7 | les interactions d'un deck Cyberpunk se lisent en trois vues : la liste offre / demande, une matrice cartes × clefs, un Sankey cartes → clef → cartes. | 7/8 | [README](cyberpunk/E7-vues-des-interactions/README.md) |
-| E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 16/19 | [README](cyberpunk/E8-moteur/README.md) |
+| E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 17/19 | [README](cyberpunk/E8-moteur/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -147,7 +147,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [2.2](cyberpunk/E8-moteur/2.2-le-deck-d-une-partie.md) — Le deck d'une partie · V2
 - [x] [2.2.1](cyberpunk/E8-moteur/2.2.1-la-limite-d-exemplaires-compte-le-sideboard.md) — La limite d'exemplaires compte le sideboard · V2
 - [x] [2.3](cyberpunk/E8-moteur/2.3-la-mise-en-place.md) — La mise en place · V2
-- [ ] [2.3.1](cyberpunk/E8-moteur/2.3.1-les-legends-se-depensent-apres-les-mulligans.md) — Les Legends se dépensent après les mulligans · V2
+- [x] [2.3.1](cyberpunk/E8-moteur/2.3.1-les-legends-se-depensent-apres-les-mulligans.md) — Les Legends se dépensent après les mulligans · V2
 - [x] [2.4](cyberpunk/E8-moteur/2.4-la-partie-declaree.md) — La partie déclarée · V2
 - [x] [3.1](cyberpunk/E8-moteur/3.1-la-politique-d-aveu-de-la-mise-en-place.md) — La politique d'aveu de la mise en place · V3
 - [x] [4.1](cyberpunk/E8-moteur/4.1-creer-une-partie.md) — Créer une partie · V4
