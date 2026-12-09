@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**608 ADR.**
+**624 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -614,3 +614,19 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0669](0669-le-snapshot-0-d-une-partie-cyberpunk-a-ses-pieces-deja-posees.md) | 2026-12-08 | acceptée | Le snapshot 0 d'une partie Cyberpunk a ses pièces déjà posées |
 | [0670](0670-le-joueur-qui-choisit-se-tire-a-deux-d20-avec-relance-sur-egalite.md) | 2026-12-08 | acceptée | Le joueur qui choisit se tire à deux d20, avec relance sur égalité |
 | [0671](0671-la-mise-en-place-cyberpunk-ne-propose-pas-la-coupe-de-l-adversaire.md) | 2026-12-08 | acceptée | La mise en place Cyberpunk ne propose pas la coupe de l'adversaire |
+| [0672](0672-la-mise-en-place-cyberpunk-s-arrete-au-tour-1-phase-de-debut-le-joueur-designe-actif.md) | 2026-12-09 | acceptée | La mise en place Cyberpunk s'arrête au tour 1, phase de début, le joueur désigné actif |
+| [0673](0673-les-deux-joueurs-melangent-en-meme-temps-l-ordre-du-moteur-est-technique.md) | 2026-12-09 | acceptée | Les deux joueurs mélangent en même temps, l'ordre du moteur est technique |
+| [0674](0674-le-premier-joueur-depense-ses-deux-legends-apres-les-mulligans.md) | 2026-12-09 | acceptée | Le premier joueur dépense ses deux Legends après les mulligans |
+| [0675](0675-les-deux-joueurs-declarent-leur-mulligan-le-premier-joueur-d-abord.md) | 2026-12-09 | acceptée | Les deux joueurs déclarent leur mulligan, le premier joueur d'abord |
+| [0676](0676-la-limite-d-exemplaires-compte-le-deck-principal-et-le-sideboard-dans-le-moteur-comme-dans-le-constructeur.md) | 2026-12-09 | acceptée | La limite d'exemplaires compte le deck principal et le sideboard, dans le moteur comme dans le constructeur |
+| [0677](0677-le-comportement-cpu-par-defaut-de-cyberpunk-garde-le-nom-baseline.md) | 2026-12-09 | acceptée | Le comportement CPU par défaut de Cyberpunk garde le nom baseline |
+| [0678](0678-un-siege-omis-de-cyberpunk-game-init-est-un-cpu-baseline.md) | 2026-12-09 | acceptée | Un siège omis de cyberpunk:game:init est un CPU baseline |
+| [0679](0679-le-dry-run-de-cyberpunk-game-init-passe-par-une-transaction-annulee.md) | 2026-12-09 | acceptée | Le dry-run de cyberpunk:game:init passe par une transaction annulée |
+| [0680](0680-une-carte-face-cachee-de-l-eddies-area-est-cachee-a-tous-son-vendeur-compris.md) | 2026-12-09 | acceptée | Une carte face cachée de l'Eddies area est cachée à tous, son vendeur compris |
+| [0681](0681-la-nature-de-la-demande-posee-a-l-autre-siege-est-publique-ses-choix-restent-caches.md) | 2026-12-09 | acceptée | La nature de la demande posée à l'autre siège est publique, ses choix restent cachés |
+| [0682](0682-une-carte-face-cachee-du-field-est-cachee-aux-deux-sieges.md) | 2026-12-09 | acceptée | Une carte face cachée du field est cachée aux deux sièges |
+| [0683](0683-un-appelant-sans-siege-recoit-l-etat-entier-d-une-partie-cyberpunk.md) | 2026-12-09 | acceptée | Un appelant sans siège reçoit l'état entier d'une partie Cyberpunk |
+| [0684](0684-la-declaration-d-une-fixture-cyberpunk-repete-les-reponses-du-siege-humain.md) | 2026-12-09 | acceptée | La déclaration d'une fixture Cyberpunk répète les réponses du siège humain |
+| [0685](0685-le-rang-de-la-prochaine-reponse-declaree-se-rederive-des-faits-il-n-entre-pas-dans-l-etat.md) | 2026-12-09 | acceptée | Le rang de la prochaine réponse déclarée se redérive des faits, il n'entre pas dans l'état |
+| [0686](0686-new-game-est-masque-pour-cyberpunk-jusqu-a-son-plateau.md) | 2026-12-09 | acceptée | New game est masqué pour Cyberpunk jusqu'à son plateau |
+| [0687](0687-un-gig-se-lance-a-la-start-phase.md) | 2026-12-09 | acceptée | Un Gig se lance à la Start Phase |

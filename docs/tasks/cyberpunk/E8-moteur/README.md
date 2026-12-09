@@ -31,18 +31,23 @@ pas cadrés ; leurs tasks s'ajouteront à ces vagues sans rien renuméroter.
 | [1.3](1.3-le-contrat-d-etat-1-0.md) | Le contrat d'état 1.0 | V1 |
 | [2.1](2.1-le-hasard-tire-de-la-graine.md) | Le hasard tiré de la graine | V2 |
 | [2.2](2.2-le-deck-d-une-partie.md) | Le deck d'une partie | V2 |
+| [2.2.1](2.2.1-la-limite-d-exemplaires-compte-le-sideboard.md) | La limite d'exemplaires compte le sideboard | V2 |
 | [2.3](2.3-la-mise-en-place.md) | La mise en place | V2 |
+| [2.3.1](2.3.1-les-legends-se-depensent-apres-les-mulligans.md) | Les Legends se dépensent après les mulligans | V2 |
 | [2.4](2.4-la-partie-declaree.md) | La partie déclarée | V2 |
 | [3.1](3.1-la-politique-d-aveu-de-la-mise-en-place.md) | La politique d'aveu de la mise en place | V3 |
 | [4.1](4.1-creer-une-partie.md) | Créer une partie | V4 |
+| [4.1.1](4.1.1-new-game-est-masque-pour-cyberpunk.md) | « New game » est masqué pour Cyberpunk | V4 |
 | [4.2](4.2-avancer-et-repondre.md) | Avancer et répondre | V4 |
 | [4.3](4.3-la-projection-par-siege.md) | La projection par siège | V4 |
+| [4.3.1](4.3.1-la-nature-de-la-demande-de-l-autre-siege-est-publique.md) | La nature de la demande de l'autre siège est publique | V4 |
 | [4.4](4.4-cyberpunk-game-init.md) | `cyberpunk:game:init` | V4 |
 | [4.5](4.5-les-parties-de-fixture.md) | Les parties de fixture | V4 |
 | [5.1](5.1-la-mesure-du-palier-a.md) | La mesure du palier A | V5 |
 
 **Ordre de lancement** : 1.1 ; puis 1.2 ; puis 1.1.1 ; puis 1.3 ‖ 2.1 ‖ 2.2 ‖ 3.1 (deux agents de front au plus) ; puis 2.3 ; puis
-2.4 ‖ 4.1 ; puis 4.2 ; puis 4.3 ‖ 4.4 ‖ 4.5 (deux de front au plus) ; puis 5.1.
+2.4 ‖ 4.1 ; puis 4.2 ; puis 4.3 ‖ 4.4 ‖ 4.5 (deux de front au plus) ; puis 5.1. Puis, sur les réponses de Raulnet du 2026-12-09 aux doutes de la 5.1
+(ADR 0672 à 0687) : 2.2.1 ‖ 2.3.1 ; puis 4.1.1 ‖ 4.3.1.
 
 <a id="tests"></a>
 **Les tests** ([ADR 0665](../../../adr/0665-les-tests-cyberpunk-suivent-la-forme-de-one-piece-parties-declarees-fixtures-enregistrees-plusieurs-workers.md)) — Cyberpunk prend dès le départ la forme que One Piece n'a trouvée qu'après coup :
@@ -63,9 +68,9 @@ n'en entre dans le dépôt avant E9.
 
 - **V0** questions ouvertes et décisions — aucune task : les ⚖️ du palier A sont tranchés au cadrage (ADR 0662 à 0664)
 - **V1** contrats — 1.1, 1.1.1, 1.2, 1.3
-- **V2** logique — 2.1, 2.2, 2.3, 2.4
+- **V2** logique — 2.1, 2.2, 2.2.1, 2.3, 2.3.1, 2.4
 - **V3** métier — 3.1
-- **V4** exposants — 4.1, 4.2, 4.3, 4.4, 4.5
+- **V4** exposants — 4.1, 4.1.1, 4.2, 4.3, 4.3.1, 4.4, 4.5
 - **V5** consommateurs — 5.1
 
 ## ⚖️ à trancher au cadrage de l'étape
