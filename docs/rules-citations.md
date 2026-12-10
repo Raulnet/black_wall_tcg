@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 62 743 |
+| Citations retenues | 62 744 |
 | — structurelles | 6 638 |
 | — documentaires | 39 115 |
-| — historiques | 16 990 |
+| — historiques | 16 991 |
 | Règles distinctes citées | 1 990 |
-| Fichiers citants | 1 811 |
+| Fichiers citants | 1 812 |
 | Citations vers un numéro **inexistant** | 2 957 |
-| Candidats que la grammaire ne classe pas | 20 181 |
+| Candidats que la grammaire ne classe pas | 20 184 |
 
 ## Par racine
 
@@ -23,22 +23,22 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 19 436 |
+| docs | 19 437 |
 | src/Plugin/Riftbound | 29 863 |
 | tests/Api | 1 757 |
 | tests/Plugin/Riftbound | 11 619 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 743.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 744.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 43 129 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 17 104 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| carte | 43 139 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 17 229 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
 | millier | 13 017 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 9 338 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 8 067 | une date `AAAA-MM-JJ` |
+| pas-un-numero-du-reglement | 9 339 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 8 069 | une date `AAAA-MM-JJ` |
 | unite | 444 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 100 | un pourcentage |
@@ -505,7 +505,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 199 | — | 27 | 0 | 1 | 26 | `docs/tasks/task-198-ven-rangs-99-a-113-de-tornado-warrior-a-kennen.md`, `docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md`,… |
 | 199.1 | — | 58 | 2 | 45 | 11 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `docs/tasks/task-159-les-neuf-battlefields-dogn.md`,… |
 | 200 | Locations | 33 | 0 | 0 | 33 | `docs/tasks/task-199-ven-rangs-114-a-132-de-kharox-a-fallen-feline.md`, `docs/tasks/journal-plans-24-a-34.md`,… |
-| 201 | Costs | 29 | 0 | 4 | 25 | `docs/tasks/task-202-endless-riches-le-passage-oblige-vers-le-trash.md`, `docs/tasks/task-206-les-couts-offerts-hors-de-la-carte-jouee.md`,… |
+| 201 | Costs | 30 | 0 | 4 | 26 | `docs/tasks/task-202-endless-riches-le-passage-oblige-vers-le-trash.md`, `docs/tasks/task-206-les-couts-offerts-hors-de-la-carte-jouee.md`,… |
 | 202 | — | 8 | 0 | 0 | 8 | `docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md`,… |
 | 203 | Costs | 11 | 1 | 3 | 7 | `docs/tasks/task-204-nommer-ou-choisir-en-resolution-memorise-sur-l-instance.md`, `src/Plugin/Riftbound/Game/Decision/Chain/LineCostDimension.php`,… |
 | 203.3 | — | 9 | 1 | 4 | 4 | `docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md`,… |
@@ -5050,7 +5050,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 200 | 258 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
 | 429 | 257 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
 | 108 | 252 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
-| 154 | 248 | `docs/adr/0507-quatre-reponses-sur-le-corpus-cyberpunk-spend-nom-francais-absent-rarete-sets-beta.md` — La… |
+| 154 | 250 | `docs/adr/0507-quatre-reponses-sur-le-corpus-cyberpunk-spend-nom-francais-absent-rarete-sets-beta.md` — La… |
 | 117 | 236 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
 | 100 | 224 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
 | 101 | 224 | `docs/books/mathematics-of-winning-positions/document/MathematicsOfWinningPositions_en_EN.md` — <!-- p. 101… |
@@ -5078,10 +5078,10 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 439 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 441 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 441 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 448 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 448 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 448 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 450 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
+| 440 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 442 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 442 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 449 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 449 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 449 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 451 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
