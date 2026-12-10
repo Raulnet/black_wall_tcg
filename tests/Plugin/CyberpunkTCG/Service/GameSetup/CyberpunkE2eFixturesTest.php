@@ -16,6 +16,7 @@ use App\Plugin\CyberpunkTCG\Game\Declared\DeclaredGame;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
 use App\Plugin\CyberpunkTCG\Repository\CyberpunkDeclarationRowRepository;
 use App\Plugin\CyberpunkTCG\Schema\GameStateSchema;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkDeclaredGames;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkE2eFixtures;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkSessionSetup;
@@ -32,8 +33,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  *   - every named point reads under the CURRENT state contract — `GameStateVersion::read()` under the version it was
  *     recorded in (a 1.0 point reads exactly, E8/1.4), and the state read holds the current JSON schema —, and its
  *     declaration still passes through it from the origin rebuilt from its decks (`DeclaredGame::reach()`, which
- *     compares every state it goes through with the point, to the byte): the position recorded is the one the current
- *     engine plays;
+ *     compares every state it goes through with the point, to the byte, the cards read for the offers of the turn —
+ *     cyberpunk E8/4.7): the position recorded is the one the current engine plays;
  *   - the copy door refuses any database but the e2e one, and the factory of a declared game any environment but
  *     `test`.
  *
@@ -77,7 +78,11 @@ final class CyberpunkE2eFixturesTest extends KernelTestCase
         $setup = self::service(CyberpunkSessionSetup::class);
         foreach (self::fixtures() as $file) {
             $origin = $setup->origin(self::seats($file), null);
-            $declared = DeclaredGame::of($origin, Declaration::fromArray((array) $file->data['declaration']));
+            $declared = DeclaredGame::of(
+                $origin,
+                Declaration::fromArray((array) $file->data['declaration']),
+                self::service(CyberpunkCards::class)->reader(),
+            );
             foreach ($file->record()['points'] as $point) {
                 $where = sprintf('%s, point %s', $file->slug, $point['name']);
                 $state = GameStateVersion::read($point['schemaVersion'], $point['state']);

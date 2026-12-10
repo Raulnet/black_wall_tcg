@@ -112,7 +112,8 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
   Legend, cartes jouées, attaque, passer —, la fin du tour et l'overtime, jusqu'à une fin instantanée qui conclut la
   session, un effet sauté nommé dans son pas — [le tour](document/engine/README.md#le-tour).
 - **Une partie déclarée a sa déclaration en base** (`cyberpunk_declaration`), se crée en `test` seulement, et ses
-  points nommés s'enregistrent en parties de fixture que `make db-e2e` recopie une fois par worker — [les parties de
+  points nommés — la mise en place, le tour, l'overtime — s'enregistrent en parties de fixture que `make db-e2e`
+  recopie une fois par worker — [les parties de
   fixture](document/engine/README.md#les-parties-de-fixture).
 - **Un siège lit une projection masquée** : sa main, les comptes des zones cachées et ce qui est public, chaque carte
   cachée nommée par sa place, offre comprise, jamais la graine, et le plateau que l'écran peint (Power courante, Street

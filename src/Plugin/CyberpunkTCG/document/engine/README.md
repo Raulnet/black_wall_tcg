@@ -538,10 +538,17 @@ dans le dépôt (`tests/js/e2e/fixtures/{slug}.json`) avec ses points nommés, p
   CPU (`Hanako Control`), le d20 14 contre 9, l'humain premier, six cartes distinctes en main, les deux sièges gardant
   leur main. Ses points : `first-or-second` (rang 1, la demande 7.5.2 au siège humain), `mulligan` (rang 3, la demande
   7.9.2 au siège humain), `first-turn` (rang 7, le tour 1 commencé).
+- **Les fixtures du tour** ([la 4.7](../../../../../docs/tasks/cyberpunk/E8-moteur/4.7-les-parties-de-fixture-du-tour.md#livree-4-7)),
+  les mêmes sièges : **`cyberpunk-turn`**, la partie de `TurnDeclarations` jusqu'à sa victoire par sept Gigs —
+  `roll-in` (11), `end-of-turn` (16), `main-phase` (38 : vente, Unit, Legend et attaque offertes ensemble), `steal`
+  (42), `react` (57, posée à l'humain), `seven-gigs` (152), `game-over` (153) ; **`cyberpunk-overtime`**, une partie
+  sans vol jusqu'à l'overtime — `overtime-begins` (160), `overtime-steal` (171, six Gigs au choix, le septième gagne,
+  1.11), `overtime-won` (173).
 - **Le garde** est `tests/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkE2eFixturesTest.php` : l'empreinte de chaque
   fixture, chaque point relu sous le contrat d'état courant et atteint par sa déclaration, les deux portes refusées
-  hors de leur base et de leur environnement. Une fixture qui rougit s'enregistre de nouveau par
-  `make e2e-fixtures SLUG=…`.
+  hors de leur base et de leur environnement. `tests/Api/GameSessionCyberpunkFixturePointsTest.php` ouvre chaque point
+  par les routes, masqué pour chaque siège, y joue un coup, et réenregistre chaque fixture à l'octet. Une fixture qui
+  rougit s'enregistre de nouveau par `make e2e-fixtures SLUG=…`.
 
 <a id="la-projection-par-siege"></a>
 ## La projection par siège — `Service/GameSetup/`

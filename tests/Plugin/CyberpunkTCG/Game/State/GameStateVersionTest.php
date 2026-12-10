@@ -168,7 +168,11 @@ final class GameStateVersionTest extends TestCase
         self::assertEquals($state, GameStateVersion::read(GameStateVersion::CURRENT, self::stored($state)));
     }
 
-    /** The fixture game recorded by the palier A, under 1.0, reads under the current contract, never recorded again. */
+    /**
+     * The fixture game of the palier A, recorded under 1.0 until cyberpunk E8/4.7 and since under the current contract:
+     * each of its points, brought back to the 1.0 payload it was recorded as (the 4.7 compared both files key by key),
+     * reads under 1.0 to the current state it is recorded as now, to the byte.
+     */
     public function test_the_recorded_fixture_points_of_the_palier_a_read_exactly(): void
     {
         $file = __DIR__ . '/../../../../js/e2e/fixtures/cyberpunk-setup.json';
@@ -178,9 +182,9 @@ final class GameStateVersionTest extends TestCase
         self::assertNotEmpty($points);
 
         foreach ($points as $point) {
-            self::assertSame(GameStateVersion::FIRST, $point['schemaVersion'], $point['name']);
-            $read = GameStateVersion::read($point['schemaVersion'], $point['state']);
-            self::assertSame($point['state'], self::firstContract($read->toArray()), $point['name']);
+            self::assertSame(GameStateVersion::CURRENT, $point['schemaVersion'], $point['name']);
+            $read = GameStateVersion::read(GameStateVersion::FIRST, self::firstContract($point['state']));
+            self::assertSame($point['state'], $read->toArray(), $point['name']);
         }
     }
 
