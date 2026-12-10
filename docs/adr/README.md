@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**632 ADR.**
+**633 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -638,3 +638,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0693](0693-baseline-joue-la-premiere-action-legale-dans-un-ordre-ecrit.md) | 2026-12-09 | acceptée | baseline joue la première action légale dans un ordre écrit |
 | [0694](0694-une-legend-ne-se-joue-sur-le-field-que-face-visible.md) | 2026-12-09 | acceptée | Une Legend ne se joue sur le field que face visible |
 | [0695](0695-une-legend-appelee-peut-payer-son-propre-appel.md) | 2026-12-09 | acceptée | Une Legend appelée peut payer son propre appel |
+| [0696](0696-la-concession-cyberpunk-est-refusee-pendant-la-mise-en-place.md) | 2026-12-10 | acceptée | La concession Cyberpunk est refusée pendant la mise en place |
