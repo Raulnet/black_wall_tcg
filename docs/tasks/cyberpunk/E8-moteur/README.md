@@ -22,7 +22,8 @@ palier A se ferme sur sa fiche `5.1` — une partie démarrée, enregistrée, ar
 Quinze tasks cadrées par Fable le 2026-12-08 (douze, puis la 2.4 et la 4.5, puis la 1.1.1 sur les réponses de Raulnet aux doutes de la 1.1 — [ADR 0666](../../../adr/0666-un-de-de-gig-au-fixer-montre-sa-valeur-maximale.md), [ADR 0665](../../../adr/0665-les-tests-cyberpunk-suivent-la-forme-de-one-piece-parties-declarees-fixtures-enregistrees-plusieurs-workers.md)) : le **palier A, démarrer une partie** — le chapitre `07` du règlement,
 de deux decks importés au début du premier tour. **Le palier B, jouer sans effet de carte** — les chapitres `01`,
 `08` et `09` —, est cadré le 2026-12-09 en treize tasks ajoutées à ces vagues sans rien renuméroter (ADR 0688 à 0693).
-Le palier C (les effets) n'est pas cadré.
+**Le palier C, exécuter les effets de carte** — le chapitre `10` et les mots-clefs du `11` —, est cadré le 2026-12-10
+en vingt tasks, sur tout le corpus, Set par Set (ADR 0697 à 0699).
 
 | Task | Titre | Vague |
 |---|---|---|
@@ -32,6 +33,9 @@ Le palier C (les effets) n'est pas cadré.
 | [1.3](1.3-le-contrat-d-etat-1-0.md) | Le contrat d'état 1.0 | V1 |
 | [1.4](1.4-le-tour-dans-l-etat-et-le-contrat-1-1.md) | Le tour dans l'état, et le contrat 1.1 | V1 |
 | [1.5](1.5-les-demandes-et-les-actions-du-tour.md) | Les demandes et les actions du tour | V1 |
+| [1.6](1.6-le-cardast-en-partie-et-le-registre-du-moteur.md) | Le CardAst en partie et le registre du moteur | V1 |
+| [1.7](1.7-les-effets-dans-l-etat-et-le-contrat-1-5.md) | Les effets dans l'état, et le contrat 1.5 | V1 |
+| [1.8](1.8-les-demandes-d-effet.md) | Les demandes d'effet | V1 |
 | [2.1](2.1-le-hasard-tire-de-la-graine.md) | Le hasard tiré de la graine | V2 |
 | [2.2](2.2-le-deck-d-une-partie.md) | Le deck d'une partie | V2 |
 | [2.2.1](2.2.1-la-limite-d-exemplaires-compte-le-sideboard.md) | La limite d'exemplaires compte le sideboard | V2 |
@@ -45,8 +49,21 @@ Le palier C (les effets) n'est pas cadré.
 | [2.9](2.9-l-attaque.md) | L'attaque | V2 |
 | [2.10](2.10-la-fin-du-tour-l-overtime-et-la-fin-de-partie.md) | La fin du tour, l'overtime et la fin de partie | V2 |
 | [2.11](2.11-la-partie-declaree-joue-un-tour.md) | La partie déclarée joue un tour | V2 |
+| [2.12](2.12-la-file-des-effets-en-attente-et-l-executeur.md) | La file des effets en attente et l'exécuteur | V2 |
+| [2.13](2.13-les-declencheurs-a-mot-clef.md) | Les déclencheurs à mot-clef | V2 |
+| [2.14](2.14-les-verbes-de-la-main-et-du-deck.md) | Les verbes de la main et du deck | V2 |
+| [2.15](2.15-la-power-derivee-les-effets-a-duree-et-les-verbes-du-terrain.md) | La Power dérivée, les effets à durée et les verbes du terrain | V2 |
+| [2.16](2.16-les-verbes-des-gigs.md) | Les verbes des Gigs | V2 |
+| [2.17](2.17-les-textes-de-program-et-les-choix.md) | Les textes de Program et les choix | V2 |
+| [2.18](2.18-les-declencheurs-ecrits-en-clair.md) | Les déclencheurs écrits en clair | V2 |
+| [2.19](2.19-les-effets-actives-et-leurs-couts.md) | Les effets activés et leurs coûts | V2 |
+| [2.20](2.20-les-effets-persistants.md) | Les effets persistants | V2 |
+| [2.21](2.21-les-remplacements.md) | Les remplacements | V2 |
+| [2.22](2.22-les-mots-clefs-d-effet.md) | Les mots-clefs d'effet | V2 |
+| [2.23](2.23-le-corpus-entier.md) | Le corpus entier | V2 |
 | [3.1](3.1-la-politique-d-aveu-de-la-mise-en-place.md) | La politique d'aveu de la mise en place | V3 |
 | [3.2](3.2-la-politique-d-aveu-du-tour.md) | La politique d'aveu du tour | V3 |
+| [3.3](3.3-baseline-devant-les-effets.md) | `baseline` devant les effets | V3 |
 | [4.1](4.1-creer-une-partie.md) | Créer une partie | V4 |
 | [4.1.1](4.1.1-new-game-est-masque-pour-cyberpunk.md) | « New game » est masqué pour Cyberpunk | V4 |
 | [4.2](4.2-avancer-et-repondre.md) | Avancer et répondre | V4 |
@@ -56,13 +73,18 @@ Le palier C (les effets) n'est pas cadré.
 | [4.5](4.5-les-parties-de-fixture.md) | Les parties de fixture | V4 |
 | [4.6](4.6-avancer-repondre-et-projeter-un-tour.md) | Avancer, répondre et projeter un tour | V4 |
 | [4.7](4.7-les-parties-de-fixture-du-tour.md) | Les parties de fixture du tour | V4 |
+| [4.8](4.8-les-demandes-d-effet-par-les-routes.md) | Les demandes d'effet par les routes | V4 |
+| [4.9](4.9-les-parties-de-fixture-des-effets.md) | Les parties de fixture des effets | V4 |
+| [4.10](4.10-le-backlog-des-mecaniques-par-set.md) | Le backlog des mécaniques, par Set | V4 |
 | [5.1](5.1-la-mesure-du-palier-a.md) | La mesure du palier A | V5 |
 | [5.2](5.2-la-mesure-d-une-partie-entiere.md) | La mesure d'une partie entière | V5 |
+| [5.3](5.3-la-mesure-de-cloture.md) | La mesure de clôture | V5 |
 
 **Ordre de lancement** : 1.1 ; puis 1.2 ; puis 1.1.1 ; puis 1.3 ‖ 2.1 ‖ 2.2 ‖ 3.1 (deux agents de front au plus) ; puis 2.3 ; puis
 2.4 ‖ 4.1 ; puis 4.2 ; puis 4.3 ‖ 4.4 ‖ 4.5 (deux de front au plus) ; puis 5.1. Puis, sur les réponses de Raulnet du 2026-12-09 aux doutes de la 5.1
 (ADR 0672 à 0687) : 2.2.1 ‖ 2.3.1 ; puis 4.1.1 ‖ 4.3.1. **Palier B** : 1.4 ; puis 1.5 ; puis 2.5 ‖ 3.2 ; puis 2.6 ; 2.7 ; 2.8 ;
-2.9 ; 2.10, une à la fois (chacune écrit dans le même moteur) ; puis 2.11 ‖ 5.2 ; puis 4.6 ; puis 4.7.
+2.9 ; 2.10, une à la fois (chacune écrit dans le même moteur) ; puis 2.11 ‖ 5.2 ; puis 4.6 ; puis 4.7. **Palier C** : 1.6 ; 1.7 ;
+1.8 ; 3.3 ; puis 2.12 à 2.23, une à la fois (chacune écrit dans le même exécuteur) ; puis 4.8 ‖ 4.10 ; puis 4.9 ; puis 5.3.
 
 <a id="tests"></a>
 **Les tests** ([ADR 0665](../../../adr/0665-les-tests-cyberpunk-suivent-la-forme-de-one-piece-parties-declarees-fixtures-enregistrees-plusieurs-workers.md)) — Cyberpunk prend dès le départ la forme que One Piece n'a trouvée qu'après coup :
@@ -82,11 +104,11 @@ n'en entre dans le dépôt avant E9.
 ## Vagues
 
 - **V0** questions ouvertes et décisions — aucune task : les ⚖️ du palier A sont tranchés au cadrage (ADR 0662 à 0664)
-- **V1** contrats — 1.1, 1.1.1, 1.2, 1.3, 1.4, 1.5
-- **V2** logique — 2.1, 2.2, 2.2.1, 2.3, 2.3.1, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.11
-- **V3** métier — 3.1, 3.2
-- **V4** exposants — 4.1, 4.1.1, 4.2, 4.3, 4.3.1, 4.4, 4.5, 4.6, 4.7
-- **V5** consommateurs — 5.1, 5.2
+- **V1** contrats — 1.1, 1.1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8
+- **V2** logique — 2.1, 2.2, 2.2.1, 2.3, 2.3.1, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.11, 2.12, 2.13, 2.14, 2.15, 2.16, 2.17, 2.18, 2.19, 2.20, 2.21, 2.22, 2.23
+- **V3** métier — 3.1, 3.2, 3.3
+- **V4** exposants — 4.1, 4.1.1, 4.2, 4.3, 4.3.1, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 4.10
+- **V5** consommateurs — 5.1, 5.2, 5.3
 
 ## ⚖️ à trancher au cadrage de l'étape
 
@@ -112,8 +134,16 @@ Tranchés par Raulnet le 2026-12-09, pour le palier B :
 Lus sans question : une Legend jouée sur le field garde son orientation (FAQ A24) ; le paiement est automatique,
 Eddies d'abord puis Legends, et la React Step s'ouvre à chaque attaque (`cp-anim-kit.html`, B6, B7, B9).
 
+Tranchés par Raulnet le 2026-12-10, pour le palier C :
+
+- **Le périmètre** — tout le corpus, Set par Set, « Welcome to Night City — Retail » d'abord ([ADR 0697](../../../adr/0697-le-palier-c-cyberpunk-execute-tout-le-corpus-set-par-set.md)).
+- **Le CPU par défaut devant un effet** — `baseline` applique tout effet facultatif et prend le premier choix ([ADR 0698](../../../adr/0698-baseline-applique-tout-effet-facultatif-et-prend-le-premier-choix.md)) ; il appelle une Legend et active un effet ([ADR 0699](../../../adr/0699-baseline-appelle-une-legend-et-active-un-effet.md)).
+- **La concession** — refusée pendant la mise en place ([ADR 0696](../../../adr/0696-la-concession-cyberpunk-est-refusee-pendant-la-mise-en-place.md)).
+
+Les doutes de règle du palier B restent ouverts dans la [5.2](5.2-la-mesure-d-une-partie-entiere.md#doutes-ouverts) : chacun se lit dans la fiche du
+palier C dont il relève, et se pose à Raulnet à son retour.
+
 ## Hors périmètre
 
-- Les effets de cartes, les mots-clefs et `MechanicsBacklogInterface` (palier C).
 - L'écran de partie, ses animations et tout JS (E9) ; l'IA (E10).
 - Toute modification de `src/Core/`, de Riftbound ou de One Piece.

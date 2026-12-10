@@ -14,7 +14,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E5 | un deck de Cyberpunk TCG s'analyse hors ligne : ses KPI, chacun fondé sur une règle du jeu, se calculent à l'import, se situent dans la ligne de base du corpus de decks et se lisent dans son constructeur. | 28/28 | [README](cyberpunk/E5-analyse-de-deck/README.md) |
 | E6 | l'analyse d'un deck Cyberpunk se lit, d'après le design déposé, sur la fiche du deck et dans le tiroir de son constructeur. | 12/12 | [README](cyberpunk/E6-design-de-l-analyse/README.md) |
 | E7 | les interactions d'un deck Cyberpunk se lisent en trois vues : la liste offre / demande, une matrice cartes × clefs, un Sankey cartes → clef → cartes. | 7/8 | [README](cyberpunk/E7-vues-des-interactions/README.md) |
-| E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 32/32 | [README](cyberpunk/E8-moteur/README.md) |
+| E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 32/52 | [README](cyberpunk/E8-moteur/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -145,6 +145,9 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [1.3](cyberpunk/E8-moteur/1.3-le-contrat-d-etat-1-0.md) — Le contrat d'état 1.0 · V1
 - [x] [1.4](cyberpunk/E8-moteur/1.4-le-tour-dans-l-etat-et-le-contrat-1-1.md) — Le tour dans l'état, et le contrat 1.1 · V1
 - [x] [1.5](cyberpunk/E8-moteur/1.5-les-demandes-et-les-actions-du-tour.md) — Les demandes et les actions du tour · V1
+- [ ] [1.6](cyberpunk/E8-moteur/1.6-le-cardast-en-partie-et-le-registre-du-moteur.md) — Le CardAst en partie et le registre du moteur · V1
+- [ ] [1.7](cyberpunk/E8-moteur/1.7-les-effets-dans-l-etat-et-le-contrat-1-5.md) — Les effets dans l'état, et le contrat 1.5 · V1
+- [ ] [1.8](cyberpunk/E8-moteur/1.8-les-demandes-d-effet.md) — Les demandes d'effet · V1
 - [x] [2.1](cyberpunk/E8-moteur/2.1-le-hasard-tire-de-la-graine.md) — Le hasard tiré de la graine · V2
 - [x] [2.2](cyberpunk/E8-moteur/2.2-le-deck-d-une-partie.md) — Le deck d'une partie · V2
 - [x] [2.2.1](cyberpunk/E8-moteur/2.2.1-la-limite-d-exemplaires-compte-le-sideboard.md) — La limite d'exemplaires compte le sideboard · V2
@@ -158,8 +161,21 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [2.9](cyberpunk/E8-moteur/2.9-l-attaque.md) — L'attaque · V2
 - [x] [2.10](cyberpunk/E8-moteur/2.10-la-fin-du-tour-l-overtime-et-la-fin-de-partie.md) — La fin du tour, l'overtime et la fin de partie · V2
 - [x] [2.11](cyberpunk/E8-moteur/2.11-la-partie-declaree-joue-un-tour.md) — La partie déclarée joue un tour · V2
+- [ ] [2.12](cyberpunk/E8-moteur/2.12-la-file-des-effets-en-attente-et-l-executeur.md) — La file des effets en attente et l'exécuteur · V2
+- [ ] [2.13](cyberpunk/E8-moteur/2.13-les-declencheurs-a-mot-clef.md) — Les déclencheurs à mot-clef · V2
+- [ ] [2.14](cyberpunk/E8-moteur/2.14-les-verbes-de-la-main-et-du-deck.md) — Les verbes de la main et du deck · V2
+- [ ] [2.15](cyberpunk/E8-moteur/2.15-la-power-derivee-les-effets-a-duree-et-les-verbes-du-terrain.md) — La Power dérivée, les effets à durée et les verbes du terrain · V2
+- [ ] [2.16](cyberpunk/E8-moteur/2.16-les-verbes-des-gigs.md) — Les verbes des Gigs · V2
+- [ ] [2.17](cyberpunk/E8-moteur/2.17-les-textes-de-program-et-les-choix.md) — Les textes de Program et les choix · V2
+- [ ] [2.18](cyberpunk/E8-moteur/2.18-les-declencheurs-ecrits-en-clair.md) — Les déclencheurs écrits en clair · V2
+- [ ] [2.19](cyberpunk/E8-moteur/2.19-les-effets-actives-et-leurs-couts.md) — Les effets activés et leurs coûts · V2
+- [ ] [2.20](cyberpunk/E8-moteur/2.20-les-effets-persistants.md) — Les effets persistants · V2
+- [ ] [2.21](cyberpunk/E8-moteur/2.21-les-remplacements.md) — Les remplacements · V2
+- [ ] [2.22](cyberpunk/E8-moteur/2.22-les-mots-clefs-d-effet.md) — Les mots-clefs d'effet · V2
+- [ ] [2.23](cyberpunk/E8-moteur/2.23-le-corpus-entier.md) — Le corpus entier · V2
 - [x] [3.1](cyberpunk/E8-moteur/3.1-la-politique-d-aveu-de-la-mise-en-place.md) — La politique d'aveu de la mise en place · V3
 - [x] [3.2](cyberpunk/E8-moteur/3.2-la-politique-d-aveu-du-tour.md) — La politique d'aveu du tour · V3
+- [ ] [3.3](cyberpunk/E8-moteur/3.3-baseline-devant-les-effets.md) — `baseline` devant les effets · V3
 - [x] [4.1](cyberpunk/E8-moteur/4.1-creer-une-partie.md) — Créer une partie · V4
 - [x] [4.1.1](cyberpunk/E8-moteur/4.1.1-new-game-est-masque-pour-cyberpunk.md) — « New game » est masqué pour Cyberpunk · V4
 - [x] [4.2](cyberpunk/E8-moteur/4.2-avancer-et-repondre.md) — Avancer et répondre · V4
@@ -169,8 +185,12 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.5](cyberpunk/E8-moteur/4.5-les-parties-de-fixture.md) — Les parties de fixture · V4
 - [x] [4.6](cyberpunk/E8-moteur/4.6-avancer-repondre-et-projeter-un-tour.md) — Avancer, répondre et projeter un tour · V4
 - [x] [4.7](cyberpunk/E8-moteur/4.7-les-parties-de-fixture-du-tour.md) — Les parties de fixture du tour · V4
+- [ ] [4.8](cyberpunk/E8-moteur/4.8-les-demandes-d-effet-par-les-routes.md) — Les demandes d'effet par les routes · V4
+- [ ] [4.9](cyberpunk/E8-moteur/4.9-les-parties-de-fixture-des-effets.md) — Les parties de fixture des effets · V4
+- [ ] [4.10](cyberpunk/E8-moteur/4.10-le-backlog-des-mecaniques-par-set.md) — Le backlog des mécaniques, par Set · V4
 - [x] [5.1](cyberpunk/E8-moteur/5.1-la-mesure-du-palier-a.md) — La mesure du palier A · V5
 - [x] [5.2](cyberpunk/E8-moteur/5.2-la-mesure-d-une-partie-entiere.md) — La mesure d'une partie entière · V5
+- [ ] [5.3](cyberpunk/E8-moteur/5.3-la-mesure-de-cloture.md) — La mesure de clôture · V5
 
 ## ecrans
 

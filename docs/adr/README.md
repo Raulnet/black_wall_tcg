@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**633 ADR.**
+**636 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -639,3 +639,6 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0694](0694-une-legend-ne-se-joue-sur-le-field-que-face-visible.md) | 2026-12-09 | acceptée | Une Legend ne se joue sur le field que face visible |
 | [0695](0695-une-legend-appelee-peut-payer-son-propre-appel.md) | 2026-12-09 | acceptée | Une Legend appelée peut payer son propre appel |
 | [0696](0696-la-concession-cyberpunk-est-refusee-pendant-la-mise-en-place.md) | 2026-12-10 | acceptée | La concession Cyberpunk est refusée pendant la mise en place |
+| [0697](0697-le-palier-c-cyberpunk-execute-tout-le-corpus-set-par-set.md) | 2026-12-10 | acceptée | Le palier C Cyberpunk exécute tout le corpus, Set par Set |
+| [0698](0698-baseline-applique-tout-effet-facultatif-et-prend-le-premier-choix.md) | 2026-12-10 | acceptée | `baseline` applique tout effet facultatif et prend le premier choix |
+| [0699](0699-baseline-appelle-une-legend-et-active-un-effet.md) | 2026-12-10 | acceptée | `baseline` appelle une Legend et active un effet |
