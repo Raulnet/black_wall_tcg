@@ -9,6 +9,7 @@ use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Entity\SessionDecision;
 use App\Core\Session\Exception\SessionActionRefusedException;
+use App\Plugin\CyberpunkTCG\Game\Engine\Concession;
 use App\Plugin\CyberpunkTCG\Game\Fact\Fact;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Repository\GameSnapshotRepository;
@@ -26,7 +27,8 @@ use App\Repository\SessionDecisionRepository;
  * served only when it leaves exactly that state.
  *
  * Rank 0 is `origin`, a rank copied by `/rollback` is `rollback` (a rank taken back moves nothing), a rank an accepted
- * line wrote is that `answer` (`CyberpunkStepView`), every other rank the imposed step that wrote it. `null` when
+ * line wrote is that `answer` (`CyberpunkStepView`) or, for the line of a concession, `concession` (E8/4.6), every
+ * other rank the imposed step that wrote it. `null` when
  * none of them leaves the state read — never a guess.
  *
  * **Read by a seat**, the step is masked by [`CyberpunkSeatMask::step()`](CyberpunkSeatMask.php#pas): what `/advance`
@@ -38,6 +40,7 @@ final readonly class CyberpunkStepReplay
         private GameSnapshotRepository $snapshots,
         private SessionDecisionRepository $decisions,
         private CyberpunkSessionEngine $engine,
+        private CyberpunkCards $cards,
     ) {
     }
 
@@ -57,7 +60,9 @@ final readonly class CyberpunkStepReplay
         }
         $before = CyberpunkSessionState::read($previous);
         $row = $this->row($snapshot);
-        if (null !== $row) {
+        if (CyberpunkDecisionRow::CONCESSION === $row?->getKind()) {
+            $view = self::conceded($row, $before, $state);
+        } elseif (null !== $row) {
             $view = $this->answer($session, $row, $before, $state);
         } else {
             $view = $this->imposed($session, $before, $state);
@@ -87,7 +92,30 @@ final readonly class CyberpunkStepReplay
             return null;
         }
 
-        return CyberpunkStepView::answer($fact, $row->getDecidedBy(), $before, $state, $again->paid, $again->skipped);
+        return CyberpunkStepPowers::add(
+            CyberpunkStepView::answer($fact, $row->getDecidedBy(), $before, $state, $again->paid, $again->skipped),
+            $state,
+            $this->cards->reader(),
+        );
+    }
+
+    /**
+     * A rank a concession wrote ([`CyberpunkSessionConcede`](CyberpunkSessionConcede.php#concession)): the act taken
+     * again from the state before it (`Engine\Concession::of()`), served only when it leaves exactly the state read.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function conceded(SessionDecision $row, GameState $before, GameState $state): ?array
+    {
+        try {
+            $again = Concession::of($before, $row->getSeatIndex());
+        } catch (\LogicException) {
+            return null;
+        }
+
+        return $again->toArray() === $state->toArray()
+            ? CyberpunkStepView::conceded($row->getSeatIndex(), $state)
+            : null;
     }
 
     /** @return array<string, mixed>|null */

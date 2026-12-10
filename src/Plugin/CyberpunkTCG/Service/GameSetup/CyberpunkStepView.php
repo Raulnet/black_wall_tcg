@@ -79,9 +79,18 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * seat, as it is hidden to all once turned (ADR 0680); `begin_overtime` serves `revealed.gigs`, the count of each
  * Gig area (1.11.2). **A step that ends the game** (B14) serves `ended`, `{winner, cause}` — the winner's seat, `null`
  * for a tie — whatever the step: `check_seven_gigs`, `draw`, `steal`, `begin_overtime`.
+ *
+ * <a id="la-concession"></a>
+ * **A concession** (1.16, E8/4.6) is no answer and no imposed step: its rank is `{kind: concession, seat, rule,
+ * actionId: concede, ended}` — the seat that conceded, `1.16`, and the end it wrote (the Rival the winner, 1.16.1).
+ * The powers a card played or an attack shows are added by
+ * [`CyberpunkStepPowers`](CyberpunkStepPowers.php#les-powers), which reads the cards.
  */
 final class CyberpunkStepView
 {
+    /** The action identifier a concession is recorded and served under: no offer holds it (1.16). */
+    public const string CONCEDE = 'concede';
+
     /** The piles a `shuffle_and_draw` shuffles, in the order `SetupSteps` draws them. */
     private const array PILES = [
         [ZoneKind::Deck, 0],
@@ -126,6 +135,18 @@ final class CyberpunkStepView
             )],
             default => $view,
         };
+    }
+
+    /** @return array{kind: string, seat: int, rule: string, actionId: string, ended: array<string, mixed>|null} */
+    public static function conceded(int $seat, GameState $after): array
+    {
+        return [
+            'kind' => 'concession',
+            'seat' => $seat,
+            'rule' => '1.16',
+            'actionId' => self::CONCEDE,
+            'ended' => $after->result?->toArray(),
+        ];
     }
 
     /**

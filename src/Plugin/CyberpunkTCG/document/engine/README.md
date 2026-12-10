@@ -484,7 +484,8 @@ réponse au moteur pur, sans rien décider.
 - **`apply()` est la réponse d'un humain** ([`CyberpunkSessionAnswer`](../../Service/GameSetup/CyberpunkSessionAnswer.php#une-reponse)) :
   acceptée, un fait, un snapshot, une ligne ; refusée, une ligne `refused` au rang d'où elle a été tentée, le message
   du moteur mot pour mot et son code (`CyberpunkRefusal`), **aucun** snapshot, puis un `422` ; toute action offerte
-  se joue.
+  se joue. La partie finie, toute réponse est refusée `game_over`, la règle de sa fin citée ; l'identifiant peut
+  nommer une carte par la place sous laquelle l'offre l'a servie, relue en identité avant d'être jugée.
 - **Chaque requête repart du dernier snapshot** relu par `GameStateVersion::read()`
   ([reprendre](../../Service/GameSetup/CyberpunkSessionState.php#reprendre)). La colonne `phase` vaut `setup`
   jusqu'au tour 1 ; le snapshot qui commence le tour 1 franchit `begin_play`, le statut passe de `setup` à
@@ -499,7 +500,13 @@ réponse au moteur pur, sans rien décider.
   chaque ligne acceptée porte `detail.fact` ; seules comptent celles de la lignée du dernier snapshot, un rang
   recopié par `/rollback` renvoyant au rang qu'il copie.
 - **`project()` masque par siège** ([la projection](#la-projection-par-siege)) : l'état que ce siège voit, la
-  demande ouverte, l'offre s'il est le siège interrogé, le pas du rang lu.
+  demande ouverte, l'offre s'il est le siège interrogé, le pas du rang lu et le plateau dérivé (`board`).
+- **Un siège humain concède à tout moment** ([`CyberpunkSessionConcede`](../../Service/GameSetup/CyberpunkSessionConcede.php#concession),
+  `GameSessionConcedeInterface`, `POST /api/sessions/{id}/concede`, ADR 0425) : l'acte du moteur pur
+  (`Engine\Concession`, `1.16`), un snapshot, une ligne `concede` sans fait, la session conclue, l'adversaire vainqueur.
+  **La concession n'est pas un fait** : `CyberpunkFacts` laisse sa ligne de côté et le pas de son rang se redérive en
+  reprenant l'acte (`kind: concession`). Refusée `game_over` sur une partie finie, `game_not_started` (`8.2.1`) pendant
+  la mise en place : le Core ne conclut qu'une session en cours.
 - **Une session sans graine joue sa déclaration** ([le branchement](../../Service/GameSetup/CyberpunkSessionDeclarations.php#le-branchement)) :
   son hasard par `DeclaredGame::of()`, ses sièges CPU par `DeclaredAnswers` (`decided_by` `declared`), la déclaration
   lue de sa ligne `cyberpunk_declaration` ([les parties de fixture](#les-parties-de-fixture)). Une session sans graine
@@ -555,6 +562,14 @@ et à l'appelant sans siège (`forSeat: null`) l'état entier.
   ([ADR 0681](../../../../../docs/adr/0681-la-nature-de-la-demande-posee-a-l-autre-siege-est-publique-ses-choix-restent-caches.md)) :
   `awaiting` (genre, libellé, règle, siège interrogé) et `state.request` sont servis aux deux sièges, `legalActions` au
   seul siège interrogé — l'autre lit « en attente de l'adversaire · mulligan » sans aucune action (`7.9.2`, `7.9.3.1`).
+- **L'offre nomme ce que le siège interrogé ne voit pas par sa place** ([l'offre](../../Service/GameSetup/CyberpunkSeatMask.php#offre)) :
+  une Legend face cachée que désigne `call_legend` ou `react_call_legend` est `s0-legends-02`, la liste triée sur
+  l'identifiant servi ; `/action` relit la place en identité.
+- **`board` porte ce que l'écran peint et que l'état n'écrit pas** ([la forme](../../Service/GameSetup/CyberpunkBoard.php#forme)) :
+  le compte de chaque zone, les €$ payables, le nombre de Gigs et la Street Cred (`null` sans Gig), et pour chaque Unit
+  ou Legend face visible sa Power courante (`CurrentPower`, Gears compris), son orientation, son Lag et ses Gears ;
+  pendant une attaque, la Power de l'attaquant et de la cible. Il ne lit aucune carte cachée : le même pour les deux
+  sièges. Un pas `played` ou `attack` porte de même ses `powers` ([les powers](../../Service/GameSetup/CyberpunkStepPowers.php#les-powers)).
 - **Le `detail` d'un pas que rend `/advance` est masqué pour le siège humain de la partie**, celui qui appelle la
   route dès qu'il y en a un ([le masque](../../Service/GameSetup/CyberpunkSessionAdvance.php#masque)) : il est égal à
   l'octet au `projection.step` que `/state?sequence=N` lui sert.
@@ -593,8 +608,8 @@ mise en place dans [`measure.md`](measure.md#partie-entiere), sous le même gard
 ## Ce que le moteur ne fait pas encore
 
 Une partie entière se joue sans effet de carte ([le tour](#le-tour), [la fin de partie](#la-fin-de-partie)) : les
-effets, leurs durées et les mots-clefs viennent par le palier C, chacun par la [boucle](#la-boucle) ; la concession
-n'est pas encore branchée sur `GameSessionConcedeInterface` (fiche 4.6). Ce qu'il ne porte
+effets, leurs durées et les mots-clefs viennent par le palier C, chacun par la [boucle](#la-boucle) ; une concession
+pendant la mise en place est refusée, le Core n'ayant aucune transition de `setup` à `finished`. Ce qu'il ne porte
 pas est nommé là où il entrera — sur la carte (Legend connue, effet en attente, permission :
 [`CardInstance`](../../Game/State/CardInstance.php)) et sur la partie (les effets en cours et leurs durées :
 [`GameState`](../../Game/State/GameState.php)) —, chacun par une version du contrat d'état.

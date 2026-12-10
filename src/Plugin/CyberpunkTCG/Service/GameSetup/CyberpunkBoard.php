@@ -1,0 +1,131 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
+
+use App\Plugin\CyberpunkTCG\Game\Card\CardType;
+use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
+use App\Plugin\CyberpunkTCG\Game\Card\CurrentPower;
+use App\Plugin\CyberpunkTCG\Game\Request\Turn\Payment;
+use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Game\State\SeatState;
+use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
+
+/**
+ * `projection.board` — what the screen paints and the state does not write, derived at each reading and never stored
+ * (cyberpunk E8/4.6, `state.md#projection`). The state stays served beside it as it is (masked for a seat): the dice of
+ * each Gig and Fixer area with their value and owner, the attack in progress, the overtime, the result are there.
+ *
+ * <a id="forme"></a>
+ * `{seats: [two], attack}`. A seat is `{seat, counts, payable, gigs, streetCred, bodies}`:
+ *
+ * - `counts` — the number of cards of each of its seven card areas (5.4.4, 5.5.5, 5.7.4, 5.8.3, 5.9, 5.13), public
+ *   whatever the seat reading;
+ * - `payable` — the €$ it can pay now (11.11.1, `Payment::payable()`: its ready Eddies whatever their face, ADR 0689,
+ *   and its ready Legends that pay, 5.7.2), read from orientations and faces, both public;
+ * - `gigs` and `streetCred` — the count of its Gig area and the sum of their values (5.11.3), `null` without a Gig: the
+ *   kit's « Null », distinct from 0 (`cp-anim-kit.html`, primitive 20);
+ * - `bodies` — each face-up Unit and Legend of its field and Legends area, in area order: `{id, zone, power, state,
+ *   lag, gears}` — its current power (3.17.2, [`CurrentPower`](../../Game/Card/CurrentPower.php), its Gears' power
+ *   included), its orientation, its Lag, the identities of the Gears equipped to it (11.9.1.3). A face-down card is
+ *   no body here: nobody sees it (5.3.1.2, 5.7.4.1), and its place stays in the state.
+ *
+ * `attack` is `null` out of an attack, otherwise `{attacker, target}`: the current power of the attacking Unit and of
+ * the defending one, `null` for the Gig area (9.4.4, 9.4.5) — what the kit writes at the declaration, « V (10) attaque
+ * Screw (7) » (B6). Nothing here depends on a card a seat does not see: the same board for both seats.
+ */
+final class CyberpunkBoard
+{
+    private const array COUNTED = [
+        ZoneKind::Hand,
+        ZoneKind::Deck,
+        ZoneKind::Field,
+        ZoneKind::Legends,
+        ZoneKind::Eddies,
+        ZoneKind::Trash,
+        ZoneKind::Removed,
+    ];
+
+    /** @return array{seats: list<array<string, mixed>>, attack: array{attacker: int, target: int|null}|null} */
+    public static function of(GameState $state, CharacteristicsReader $cards): array
+    {
+        $power = new CurrentPower($cards);
+        $attack = $state->attack;
+
+        return [
+            'seats' => array_map(
+                static fn (SeatState $seat): array => self::seat($state, $seat, $cards, $power),
+                $state->seats,
+            ),
+            'attack' => null === $attack ? null : [
+                'attacker' => $power->of($state, $attack->attacker),
+                'target' => null === $attack->target ? null : $power->of($state, $attack->target),
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private static function seat(
+        GameState $state,
+        SeatState $seat,
+        CharacteristicsReader $cards,
+        CurrentPower $power,
+    ): array {
+        $counts = [];
+        foreach (self::COUNTED as $zone) {
+            $counts[$zone->value] = count($seat->cards($zone));
+        }
+        $gigs = $seat->dice(ZoneKind::Gig);
+
+        return [
+            'seat' => $seat->seat,
+            'counts' => $counts,
+            'payable' => (new Payment($cards))->payable($seat),
+            'gigs' => count($gigs),
+            'streetCred' => [] === $gigs ? null : array_sum(array_map(static fn ($die): int => $die->value, $gigs)),
+            'bodies' => [
+                ...self::bodies($state, $seat, ZoneKind::Field, $cards, $power),
+                ...self::bodies($state, $seat, ZoneKind::Legends, $cards, $power),
+            ],
+        ];
+    }
+
+    /** @return list<array{id: string, zone: string, power: int, state: string|null, lag: bool, gears: list<string>}> */
+    private static function bodies(
+        GameState $state,
+        SeatState $seat,
+        ZoneKind $zone,
+        CharacteristicsReader $cards,
+        CurrentPower $power,
+    ): array {
+        $area = $seat->cards($zone);
+        $bodies = [];
+        foreach ($area as $card) {
+            if (!$card->faceUp || null !== $card->equippedTo || !self::isBody($card, $cards)) {
+                continue;
+            }
+            $bodies[] = [
+                'id' => $card->id,
+                'zone' => $zone->value,
+                'power' => $power->of($state, $card->id),
+                'state' => $card->readiness?->value,
+                'lag' => $card->lag,
+                'gears' => array_values(array_map(
+                    static fn (CardInstance $gear): string => $gear->id,
+                    array_filter($area, static fn (CardInstance $gear): bool => $gear->equippedTo === $card->id),
+                )),
+            ];
+        }
+
+        return $bodies;
+    }
+
+    private static function isBody(CardInstance $card, CharacteristicsReader $cards): bool
+    {
+        $type = $cards->characteristics($card->card)->type;
+
+        return CardType::Unit === $type || CardType::Legend === $type;
+    }
+}

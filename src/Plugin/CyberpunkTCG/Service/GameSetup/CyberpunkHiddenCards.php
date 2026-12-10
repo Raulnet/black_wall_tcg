@@ -70,4 +70,15 @@ final readonly class CyberpunkHiddenCards
     {
         return $this->names[$id] ?? $id;
     }
+
+    /**
+     * The identity of the hidden card a name by place names, the name itself otherwise — what a seat composes from
+     * a designation it was served masked ([`CyberpunkSeatMask::actions()`](CyberpunkSeatMask.php#offre)).
+     */
+    public function identity(string $name): string
+    {
+        $identity = array_search($name, $this->names, true);
+
+        return false === $identity ? $name : (string) $identity;
+    }
 }

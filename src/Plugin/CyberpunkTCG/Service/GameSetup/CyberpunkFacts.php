@@ -20,7 +20,8 @@ use App\Repository\SessionDecisionRepository;
  * throws when its identifier and its option disagree). The facts of a session are its accepted lines **on the line of
  * the latest snapshot**, in their order: walking down from the latest rank, a snapshot copied by `/rollback`
  * (`rolled_back_from`) jumps to the rank it copies, so the lines of the ranks it abandoned are not facts any more.
- * Refused lines are never facts. The rank of a seat's next declared answer is the count of its facts in this log
+ * Refused lines are never facts, nor [the line of a concession](CyberpunkDecisionRow.php#concession) (E8/2.10).
+ * The rank of a seat's next declared answer is the count of its facts in this log
  * (fiche 2.4, gap 1).
  */
 final readonly class CyberpunkFacts
@@ -34,7 +35,8 @@ final readonly class CyberpunkFacts
         $live = self::liveSequences($session);
         $facts = [];
         foreach ($this->decisions->journalOf($session) as $row) {
-            if (DecisionOutcome::Accepted !== $row->getOutcome() || !isset($live[$row->getSequence()])) {
+            if (DecisionOutcome::Accepted !== $row->getOutcome() || !isset($live[$row->getSequence()])
+                || CyberpunkDecisionRow::CONCESSION === $row->getKind()) {
                 continue;
             }
             $facts[] = self::fact($row);

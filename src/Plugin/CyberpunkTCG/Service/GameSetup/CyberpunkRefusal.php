@@ -19,6 +19,12 @@ enum CyberpunkRefusal: string
     /** No request is open: an imposed step comes first (7.4, through `/advance`), or the game is over. */
     case NothingAsked = 'nothing_asked';
 
+    /** The game has ended (1.13, 1.17): nothing is answered nor conceded any more; the rule cited is its end's. */
+    case GameOver = 'game_over';
+
+    /** A concession during the setup: the session concludes only once its first turn has begun (8.2.1, E8/4.6). */
+    case GameNotStarted = 'game_not_started';
+
     /** A CPU seat whose behaviour is not one of `CpuBehaviour`. */
     case UnknownBehaviour = 'unknown_behaviour';
 

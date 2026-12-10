@@ -238,7 +238,7 @@ nombre de cartes de chaque zone reste servi.
 |---|---|---|
 | `seed`, `randomDraws` | **rien** : avec eux, chaque mélange se recalcule | fiche 2.1 |
 | `turn`, `firstPlayer`, `activeSeat`, `phase` | tels quels | — |
-| `attack`, `emptyFixerTurns`, `overtime`, `result`, `seats[].soldThisTurn`, `seats[].calledThisTurn` | tels quels : la projection les sert à leur place sans les lire (ce qu'un siège doit en voir est la fiche 4.6) | — |
+| `attack`, `emptyFixerTurns`, `overtime`, `result`, `seats[].soldThisTurn`, `seats[].calledThisTurn` | tels quels : tous publics ; la carte vendue, face visible jusqu'à la fin du tour, se nomme par identité, puis par sa place une fois retournée | `9.4`, `1.11`, `1.13`, ADR 0667, ADR 0680 |
 | `request` | la demande ouverte telle quelle, quel que soit le siège interrogé : son genre et ce siège sont publics ([ADR 0681](../../../../../docs/adr/0681-la-nature-de-la-demande-posee-a-l-autre-siege-est-publique-ses-choix-restent-caches.md)) | `7.5.2`, `7.9.2`, `7.9.3.1` |
 | `seats[].zones.hand` | la sienne en clair, celle de l'adversaire cachée | `5.4.2`, `5.4.3`, `5.4.4` |
 | `seats[].zones.deck` | cachés, les deux decks, le sien compris | `5.5.2`, `5.5.4`, `5.5.5` |
@@ -249,7 +249,10 @@ nombre de cartes de chaque zone reste servi.
 | `seats[].zones.fixer`, `gig` | tels quels, chaque dé et sa valeur | `5.10.2`, `5.11.2` |
 
 **À côté de l'état**, `awaiting` est la demande ouverte, servie aux deux sièges (son genre, son libellé, sa règle et le
-siège interrogé), `legalActions` son offre, servie au seul siège interrogé (vide pour l'autre), et `step` le pas qui a écrit le rang, masqué de même : ni `draws`, ni le rang d'un tas mélangé, une carte
+siège interrogé), `legalActions` son offre, servie au seul siège interrogé (vide pour l'autre), une carte qu'il ne voit
+pas désignée par sa place (une Legend face cachée de `call_legend`), `board` ce que l'écran peint sans le calculer
+(comptes, €$ payables, Street Cred, Power courante, orientation, Lag et Gears de chaque corps face visible, Powers de
+l'attaque — [la forme](../../Service/GameSetup/CyberpunkBoard.php#forme)), et `step` le pas qui a écrit le rang, masqué de même : ni `draws`, ni le rang d'un tas mélangé, une carte
 cachée par sa place (`spent`, `drawn`, `paid`, `unlagged`, `flipped` par l'état d'après, `returned` par l'état
 d'avant ; la carte vendue retournée en fin de tour est cachée à tous, ADR 0680), les deux d20 et le
 siège qui choisit en clair (`7.5.1`) ; la carte `sold`, la Legend `called`, la carte `played` (révélée : 4.6, 4.10,

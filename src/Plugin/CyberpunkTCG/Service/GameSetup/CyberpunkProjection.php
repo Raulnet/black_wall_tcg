@@ -17,9 +17,14 @@ use App\Plugin\CyberpunkTCG\Game\Request\LegalActions;
  * ([`CyberpunkSeatMask`](CyberpunkSeatMask.php#etat): no seed, no draw counter, the cards it does not see named by
  * their place), `awaiting` the request open **whichever seat it asks** — its kind, label, rule and the seat asked,
  * public (ADR 0681: 7.5.2 has the choice told to the Rival, 7.9.2 and 7.9.3.1 have a mulligan declared to it) —,
- * `legalActions` the offer (`Offer::toArray()`) **only to the seat asked**, empty for the other, and `step`, what
+ * `legalActions` the offer (`Offer::toArray()`) **only to the seat asked**, empty for the other — a card it does not see
+ * designated by its place ([`CyberpunkSeatMask::actions()`](CyberpunkSeatMask.php#offre), E8/4.6) —, and `step`, what
  * wrote this rank ([rederived](CyberpunkStepReplay.php#rederive)), masked the same way
  * ([`CyberpunkSeatMask`](CyberpunkSeatMask.php#pas)).
+ *
+ * **`board`** is what the screen paints and the state does not write — the counts of every area, the €$ payable, the
+ * Street Cred, each face-up body's current power, orientation, Lag and Gears, the powers of the attack in progress
+ * ([`CyberpunkBoard`](CyberpunkBoard.php#forme), E8/4.6) —, the same for every caller: it reads no hidden card.
  *
  * **Without a seat** (`forSeat: null` — an internal caller, a test, and the Core's routes for an account that holds
  * no seat or a game without a human), the state whole (`masked: false`), the request open whoever it asks, no offer,
@@ -35,8 +40,9 @@ final readonly class CyberpunkProjection
     public function project(GameSession $session, GameSnapshot $snapshot, ?int $forSeat): array
     {
         $state = CyberpunkSessionState::read($snapshot);
-        $offer = LegalActions::offer($state, $this->cards->reader())?->toArray();
-        $asked = null !== $offer && $forSeat === $offer['request']['seat'];
+        $legal = LegalActions::offer($state, $this->cards->reader());
+        $offer = $legal?->toArray();
+        $asked = null !== $legal && null !== $forSeat && $forSeat === $legal->request->seat;
 
         return [
             'game' => CyberpunkGame::SLUG,
@@ -48,8 +54,9 @@ final readonly class CyberpunkProjection
             'firstPlayer' => $state->firstPlayer,
             'activeSeat' => $state->activeSeat,
             'awaiting' => $offer['request'] ?? null,
-            'legalActions' => $asked ? $offer['legalActions'] : [],
+            'legalActions' => $asked ? CyberpunkSeatMask::actions($legal, $state, $forSeat) : [],
             'step' => $this->steps->of($session, $snapshot, $state, $forSeat),
+            'board' => CyberpunkBoard::of($state, $this->cards->reader()),
             'state' => null === $forSeat ? $state->toArray() : CyberpunkSeatMask::state($state, $forSeat),
         ];
     }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 
+use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
+use App\Plugin\CyberpunkTCG\Game\Request\Offer;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 
@@ -33,6 +35,13 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * — an Eddie, a Legend — is named by its place (ADR 0680); the card `sold`, the Legend `called`, the card `played`
  * (revealed, 4.6, 4.10, 4.14, E8/2.8) and the cards of `skipped` are face up once the answer is played, seen by both
  * seats, and stay as they are.
+ *
+ * <a id="offre"></a>
+ * **The offer** served to the seat asked names its pieces the same way (E8/4.6): a designation of a card that seat
+ * does not see — a face-down Legend of its own a `call_legend` or a `react_call_legend` designates (5.7.4.1) — is its
+ * name by place, the identifier recomposed from it (`call_legend:s0-legends-02`) and the list sorted again by that
+ * identifier, since the order of the identities would tell which place holds which. `unmask()` reads such an
+ * identifier back to the identities the engine judges; an identifier naming the cards by identity reads as it is.
  */
 final class CyberpunkSeatMask
 {
@@ -55,6 +64,36 @@ final class CyberpunkSeatMask
         }
 
         return $data;
+    }
+
+    /**
+     * [The offer as the seat asked sees it](#offre): `Offer::toArray()['legalActions']`, its pieces named for it.
+     *
+     * @return list<array{id: string, kind: string, label: string, rule: string, designates: list<string>}>
+     */
+    public static function actions(Offer $offer, GameState $state, int $viewer): array
+    {
+        $hidden = CyberpunkHiddenCards::for($state, $viewer);
+        $served = [];
+        foreach ($offer->actions as $action) {
+            $named = new LegalAction($action->kind, array_map($hidden->name(...), $action->designates));
+            $served[$named->id] = $named->toArray();
+        }
+        ksort($served, SORT_STRING);
+
+        return array_values($served);
+    }
+
+    /** The identifier a seat composed from [its masked offer](#offre), its places read back to identities. */
+    public static function unmask(string $actionId, GameState $state, int $seat): string
+    {
+        $action = LegalAction::parse($actionId);
+        if (null === $action || [] === $action->designates) {
+            return $actionId;
+        }
+        $hidden = CyberpunkHiddenCards::for($state, $seat);
+
+        return (new LegalAction($action->kind, array_map($hidden->identity(...), $action->designates)))->id;
     }
 
     /**

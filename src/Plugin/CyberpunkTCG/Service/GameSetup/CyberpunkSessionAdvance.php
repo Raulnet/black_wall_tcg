@@ -35,7 +35,8 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  *    `CpuBehaviour::fromName($behaviour)->profile()->answer($offer)` — judged by `Referee::answer()` like any
  *    gesture:
  *    a fact, one snapshot, one line (`controller: cpu`, `decided_by` the policy, the offer as alternatives);
- * 3. **a request open to a human seat, or the game ended** (1.13, 1.17): nothing, `null` — `project()` says which.
+ * 3. **a request open to a human seat, or the game ended** (1.13, 1.17, a concession during the setup included):
+ *    nothing, `null` — `project()` says which.
  *    Every request of the turn is played since E8/2.10
  *    ([ce qui se joue](../../Game/Turn/TurnAnswers.php#ce-qui-se-joue)): a CPU seat is asked the Main Phase too, and
  *    `baseline` plays its turn one answer per call, `pass_turn` last.
@@ -56,6 +57,7 @@ final readonly class CyberpunkSessionAdvance
         private CyberpunkSessionEngine $engine,
         private CyberpunkFacts $facts,
         private DecisionJournal $journal,
+        private CyberpunkCards $cards,
     ) {
     }
 
@@ -82,7 +84,7 @@ final readonly class CyberpunkSessionAdvance
         }
         $offer = $referee->offer($state);
         if (null === $offer) {
-            return 0 < $state->turn ? null : throw new SessionActionRefusedException(
+            return 0 < $state->turn || null !== $state->result ? null : throw new SessionActionRefusedException(
                 'No request is open, no step is to take, and the first turn has not begun.',
                 '7.4',
                 CyberpunkRefusal::EngineDefect->value,
@@ -138,7 +140,14 @@ final readonly class CyberpunkSessionAdvance
             decidedBy: $decidedBy,
             detail: self::seen(
                 $session,
-                CyberpunkStepView::answer($fact, $decidedBy, $state, $answer->state, $answer->paid, $answer->skipped),
+                CyberpunkStepPowers::add(CyberpunkStepView::answer(
+                    $fact,
+                    $decidedBy,
+                    $state,
+                    $answer->state,
+                    $answer->paid,
+                    $answer->skipped,
+                ), $answer->state, $this->cards->reader()),
                 $state,
                 $answer->state,
             ),

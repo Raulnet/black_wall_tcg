@@ -115,7 +115,9 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
   points nommés s'enregistrent en parties de fixture que `make db-e2e` recopie une fois par worker — [les parties de
   fixture](document/engine/README.md#les-parties-de-fixture).
 - **Un siège lit une projection masquée** : sa main, les comptes des zones cachées et ce qui est public, chaque carte
-  cachée nommée par sa place, jamais la graine — [la projection](document/engine/README.md#la-projection-par-siege).
+  cachée nommée par sa place, offre comprise, jamais la graine, et le plateau que l'écran peint (Power courante, Street
+  Cred) — [la projection](document/engine/README.md#la-projection-par-siege) ; un humain concède à tout moment du tour
+  — [la concession](document/engine/README.md#jouer-une-partie).
 - **`cyberpunk:game:measure` mesure la mise en place puis la partie entière** sans base sur toutes les paires de
   listes, rejouées à l'octet, effets sautés comptés par carte, son rapport suivi — [le palier
   A](document/engine/README.md#le-palier-a), [le palier B](document/engine/README.md#le-palier-b).

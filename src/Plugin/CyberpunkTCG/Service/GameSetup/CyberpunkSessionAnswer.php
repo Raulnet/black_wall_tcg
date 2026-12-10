@@ -8,6 +8,8 @@ use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Core\Session\Service\DecisionJournal;
+use App\Plugin\CyberpunkTCG\Game\Request\ActionVerdict;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
 
 /**
  * `apply()` of a Cyberpunk session — a human seat's answer, cyberpunk E8/4.2.
@@ -18,7 +20,9 @@ use App\Core\Session\Service\DecisionJournal;
  * left to `/advance`), one line `accepted` with `decided_by` null. **Refused**: one line `refused` at the rank it was
  * tried from, `refused_reason` the engine's sentence word for word and `refused_code` its name
  * (`CyberpunkRefusal::ofAnswer()`), **no** snapshot — then a `422` carrying the rule. Every legal action is played
- * since E8/2.10: a refusal is an identifier off the offer, a seat not asked, or nothing asked (the game ended).
+ * since E8/2.10: a refusal is an identifier off the offer, a seat not asked, nothing asked, or the game over
+ * (`game_over`, the rule of its end — E8/4.6). The identifier may name a card by the place the seat was served
+ * ([its masked offer](CyberpunkSeatMask.php#offre)): it is read back to identities before it is judged.
  */
 final readonly class CyberpunkSessionAnswer
 {
@@ -35,11 +39,9 @@ final readonly class CyberpunkSessionAnswer
         $referee = $this->engine->referee($session, $state);
         $offer = $referee->offer($state);
         $controller = CyberpunkSeats::at($session, $bySeat)->getController();
-        $answer = $referee->answer($state, $bySeat, $actionId);
+        $answer = $referee->answer($state, $bySeat, CyberpunkSeatMask::unmask($actionId, $state, $bySeat));
         if (null === $answer->fact || null === $offer) {
-            $rule = (string) $answer->verdict->rule;
-            $reason = (string) $answer->verdict->reason;
-            $code = CyberpunkRefusal::ofAnswer($offer?->request->seat, $bySeat)->value;
+            [$rule, $reason, $code] = self::refusal($state, $answer->verdict, $offer?->request->seat, $bySeat);
             $row = CyberpunkDecisionRow::refused($bySeat, $controller, $offer, $actionId, $rule);
             $this->journal->refuse($session, $latest->getSequence(), $row, $reason, $code);
             $this->states->flush();
@@ -51,5 +53,25 @@ final readonly class CyberpunkSessionAnswer
         $this->states->commit($session, $answer->state);
 
         return $snapshot;
+    }
+
+    /** @return array{0: string, 1: string, 2: string} the rule, the reason and the code of a refused answer */
+    private static function refusal(GameState $state, ActionVerdict $verdict, ?int $asked, int $bySeat): array
+    {
+        $result = $state->result;
+        if (null !== $result) {
+            return [$result->cause->rule(), sprintf(
+                'The game is over (%s, %s): seat %d answers nothing any more (1.13, 1.17).',
+                $result->cause->value,
+                null === $result->winner ? 'a tie' : 'seat ' . $result->winner . ' won',
+                $bySeat,
+            ), CyberpunkRefusal::GameOver->value];
+        }
+
+        return [
+            (string) $verdict->rule,
+            (string) $verdict->reason,
+            CyberpunkRefusal::ofAnswer($asked, $bySeat)->value,
+        ];
     }
 }

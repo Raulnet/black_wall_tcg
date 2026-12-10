@@ -333,7 +333,9 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
         $call = (string) self::firstOf($sold['legalActions'], 'call_legend:');
         $called = $this->act($id, $call)['data'];
         self::assertSame([$sold['step']['sold']], $called['step']['paid'], 'Eddies first: the card sold pays');
-        $legend = substr($call, strlen('call_legend:'));
+        self::assertMatchesRegularExpression('/^call_legend:s0-legends-\d\d$/', $call, 'by its place (E8/4.6)');
+        $legend = (string) $called['step']['called']['card'];
+        self::assertMatchesRegularExpression('/^s0-l\d$/', $legend, 'face up once called, by its identity');
         $kept = array_values(array_filter(
             $this->latestState($id)->seat(0)->cards(ZoneKind::Legends),
             static fn ($card): bool => $card->id === $legend,
@@ -565,8 +567,9 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
         $projection = $this->advanceUntilRest($id, last: true);
         self::assertSame(['seat' => 0, 'kind' => 'react'], array_slice($projection['awaiting'], 0, 2, true));
         $call = self::firstOf($projection['legalActions'], 'react_call_legend:');
+        self::assertMatchesRegularExpression('/^react_call_legend:s0-legends-\d\d$/', (string) $call, 'by its place (4.6)');
         $called = $this->act($id, (string) $call)['data']['step'];
-        self::assertSame(substr((string) $call, strlen('react_call_legend:')), $called['called']['card']);
+        self::assertMatchesRegularExpression('/^s0-l\d$/', $called['called']['card'], 'face up, by its identity');
         $this->act($id, 'end_react_step');
         $fight = $this->advanceUntilRest($id);
         self::assertSame(['imposed:fight'], array_column($fight, 'actionId'));
