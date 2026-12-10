@@ -13,6 +13,12 @@ namespace App\Plugin\CyberpunkTCG\Game\Request;
  * the same list in the same order, and a seeded policy draws from it reproducibly. A declining answer is not moved to
  * the end.
  *
+ * <a id="l-ordre-servi"></a>
+ * **An effect request (`RequestKind::isEffect()`, fiche 1.8) keeps the order its rules serve**, never sorted:
+ * that order is written by the engine, each request saying its own and its reason (`Effect\EffectOffer`), and
+ * `baseline` takes the first (ADR 0698). Its offer also says what it is about, `$ask` ([`EffectAsk`](Effect/EffectAsk.php)): which
+ * effect of which card, the place asked, the specific rule.
+ *
  * <a id="ce-qu-une-offre-refuse"></a>
  * An offer is refused when it is empty (a request nobody can answer blocks the game), when two actions share an
  * identifier, or when an action answers another request than the one open.
@@ -33,6 +39,9 @@ final readonly class Offer
     /** @var (\Closure(LegalAction): ?ActionVerdict)|null */
     private ?\Closure $refusal;
 
+    /** Whether the actions keep the order served — an effect request — rather than the byte order. */
+    public bool $served;
+
     /**
      * @param list<LegalAction>                           $actions
      * @param (\Closure(LegalAction): ?ActionVerdict)|null $refusal why an action of this request is not offered
@@ -41,8 +50,10 @@ final readonly class Offer
         public PendingRequest $request,
         array $actions,
         ?\Closure $refusal = null,
+        public ?Effect\EffectAsk $ask = null,
     ) {
         $this->refusal = $refusal;
+        $this->served = $request->kind->isEffect();
         $byId = [];
         foreach ($actions as $action) {
             if ($action->kind->request() !== $request->kind) {
@@ -61,7 +72,9 @@ final readonly class Offer
         if ([] === $byId) {
             throw new \LogicException(sprintf('The `%s` request offers no action.', $request->kind->value));
         }
-        ksort($byId, SORT_STRING);
+        if (!$this->served) {
+            ksort($byId, SORT_STRING);
+        }
         $this->actions = array_values($byId);
     }
 
@@ -111,18 +124,25 @@ final readonly class Offer
     /**
      * The shape served to the seat that answers; what the other seat sees is the projection (fiche 4.3).
      *
-     * @return array{request: array{seat: int, kind: string, label: string, rule: string},
-     *     legalActions: list<array<string, mixed>>}
+     * The request of an effect also carries `effect`, [what it is about](Effect/EffectAsk.php) (`null` for
+     * `order_effects`, whose actions name the effects).
+     *
+     * @return array{request: array<string, mixed>, legalActions: list<array<string, mixed>>}
      */
     public function toArray(): array
     {
+        $request = [
+            'seat' => $this->request->seat,
+            'kind' => $this->request->kind->value,
+            'label' => $this->request->kind->label(),
+            'rule' => $this->request->kind->rule(),
+        ];
+        if ($this->served) {
+            $request['effect'] = $this->ask?->toArray();
+        }
+
         return [
-            'request' => [
-                'seat' => $this->request->seat,
-                'kind' => $this->request->kind->value,
-                'label' => $this->request->kind->label(),
-                'rule' => $this->request->kind->rule(),
-            ],
+            'request' => $request,
             'legalActions' => array_map(static fn (LegalAction $action): array => $action->toArray(), $this->actions),
         ];
     }

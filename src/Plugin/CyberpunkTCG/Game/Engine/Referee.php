@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Engine;
 
+use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Chance\Chance;
 use App\Plugin\CyberpunkTCG\Game\Chance\ChanceSource;
@@ -49,6 +50,9 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnSteps;
  * declared game (ADR 0665); every draw goes on with the state it returns. Its reader of the cards
  * (`Card\CharacteristicsReader`) serves the offers of the turn that read them (`offer()`): a referee composed without
  * one plays the setup and the Start Phase, and raises on the offer of the Main Phase.
+ * Its reader of the CardAst (`Ability\Abilities`, E8/1.8) serves the requests of the effects and `activate`; no
+ * caller composes it yet — the executor does (E8/2.12), and `activate` is left out without it while no activated
+ * line executes.
  */
 final readonly class Referee implements FactApplier
 {
@@ -58,8 +62,11 @@ final readonly class Referee implements FactApplier
 
     private TurnAnswers $answers;
 
-    public function __construct(Chance $chance, private ?CharacteristicsReader $cards = null)
-    {
+    public function __construct(
+        Chance $chance,
+        private ?CharacteristicsReader $cards = null,
+        private ?Abilities $abilities = null,
+    ) {
         $this->setup = new SetupSteps($chance);
         $this->turn = new TurnSteps($cards);
         $this->answers = new TurnAnswers($chance, $cards);
@@ -69,8 +76,9 @@ final readonly class Referee implements FactApplier
         GameState $origin,
         ?DeclaredDraws $declared = null,
         ?CharacteristicsReader $cards = null,
+        ?Abilities $abilities = null,
     ): self {
-        return new self(ChanceSource::for($origin->seed, $declared), $cards);
+        return new self(ChanceSource::for($origin->seed, $declared), $cards, $abilities);
     }
 
     public function advance(GameState $state): ?StepTaken
@@ -85,7 +93,7 @@ final readonly class Referee implements FactApplier
     /** The offer of the request open, read with this referee's reader of the cards; `null` when nobody is asked. */
     public function offer(GameState $state): ?Offer
     {
-        return LegalActions::offer($state, $this->cards);
+        return LegalActions::offer($state, $this->cards, $this->abilities);
     }
 
     public function settle(GameState $state): Settled

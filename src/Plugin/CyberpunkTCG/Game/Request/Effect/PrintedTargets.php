@@ -1,0 +1,212 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\CyberpunkTCG\Game\Request\Effect;
+
+use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Game\State\Visibility;
+use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
+
+/**
+ * <a id="ce-qu-il-lit"></a>
+ * The {@see Targets} of the engine — cyberpunk E8/1.8: the candidates of a target node of the CardAst, in
+ * [the order written](Targets.php#ordre).
+ *
+ * **Where the pieces lie**, first match: the pieces an earlier instruction of the line met (`source`, ADR 0537: the
+ * cards searched — the binding that instruction wrote at its own place); the areas the instruction names (`from`) or
+ * the target names (`zone`), the player's own (`owner: rival` the rival's); the hand of the one who discards
+ * (`discard`); else the areas of its type — a Unit the field (4.2.1: a Legend there too), a Legend the Legends area
+ * then the field, a Gear the field then the Legends area (an equipped Gear lies in its holder's area, 11.9.1.3), a Gig
+ * the Gig areas (6.1).
+ *
+ * **What it keeps** ([`PieceFilter`](PieceFilter.php)): `types`, `allegiance`, `owner`, `states`, `filters` (`cost`,
+ * `power`, `value` against a number), `dice`, `other`. Any other key of the node, an area for a type it does not
+ * place, or a filter it does not compare throws {@see UnreadTarget}.
+ */
+final readonly class PrintedTargets implements Targets
+{
+    /** The keys of a target node read here — any other is a form to read first. */
+    private const array READ = [
+        'text', 'quantifier', 'count', 'types', 'allegiance', 'owner', 'states', 'filters', 'other', 'zone', 'dice',
+    ];
+
+    private const array ZONES = [
+        'hand' => ZoneKind::Hand,
+        'deck' => ZoneKind::Deck,
+        'trash' => ZoneKind::Trash,
+        'field' => ZoneKind::Field,
+        'legends_area' => ZoneKind::Legends,
+        'fixer_area' => ZoneKind::Fixer,
+        'gig_area' => ZoneKind::Gig,
+    ];
+
+    private PieceFilter $filter;
+
+    public function __construct(CharacteristicsReader $cards)
+    {
+        $this->filter = new PieceFilter($cards);
+    }
+
+    public function candidates(GameState $state, Asked $asked, string $role): Candidates
+    {
+        $target = $asked->role($role) ?? throw UnreadTarget::of($asked, $role, 'the instruction has no such node');
+        foreach (array_keys($target) as $key) {
+            if (!in_array($key, self::READ, true)) {
+                throw UnreadTarget::of($asked, $role, sprintf('its key `%s`', $key));
+            }
+        }
+        $pieces = $this->pieces($state, $asked, $role, $target);
+        $kept = $this->filter->keep($state, $asked, $role, $target, $pieces);
+        $hidden = [] !== array_filter(
+            $pieces,
+            static fn (Piece $p): bool => Visibility::Hidden === $p->zone->visibility(),
+        );
+
+        return new Candidates(
+            array_map(static fn (Piece $piece): string => $piece->designation(), $kept),
+            $hidden && PieceFilter::hasCriterion($target),
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $target
+     *
+     * @return list<Piece>
+     */
+    private function pieces(GameState $state, Asked $asked, string $role, array $target): array
+    {
+        $source = $asked->node->fields['source'] ?? null;
+        if (\is_array($source)) {
+            return $this->met($state, $asked, $role, $source);
+        }
+        $controller = $asked->effect->controller;
+        $zones = $this->named($asked, $role, $target);
+        if (null !== $zones) {
+            $holder = $this->holder($state, $asked, $target);
+
+            return $this->inAreas($state, [$holder], $zones);
+        }
+
+        return $this->inAreas($state, [$controller, 1 - $controller], $this->ofType($asked, $role, $target));
+    }
+
+    /**
+     * The areas the text names, null when it names none.
+     *
+     * @param array<string, mixed> $target
+     *
+     * @return list<ZoneKind>|null
+     */
+    private function named(Asked $asked, string $role, array $target): ?array
+    {
+        $names = $asked->node->fields['from'] ?? (isset($target['zone']) ? [$target['zone']] : null);
+        if (null === $names && 'discard' === $asked->node->verb) {
+            return [ZoneKind::Hand];
+        }
+        if (null === $names) {
+            return null;
+        }
+
+        return array_map(
+            fn (mixed $name): ZoneKind => self::ZONES[$name] ?? throw UnreadTarget::of($asked, $role, 'its area'),
+            array_values((array) $names),
+        );
+    }
+
+    /** @param array<string, mixed> $target */
+    private function holder(GameState $state, Asked $asked, array $target): int
+    {
+        $controller = $asked->effect->controller;
+        if ('discard' === $asked->node->verb) {
+            return Chooser::seats($asked->role('actor'), $controller, $state->activeSeat ?? $controller)[0];
+        }
+
+        return 'rival' === ($target['owner'] ?? null) ? 1 - $controller : $controller;
+    }
+
+    /**
+     * @param array<string, mixed> $target
+     *
+     * @return list<ZoneKind>
+     */
+    private function ofType(Asked $asked, string $role, array $target): array
+    {
+        $types = (array) ($target['types'] ?? ['card']);
+
+        return match (true) {
+            ['gig'] === $types => [ZoneKind::Gig],
+            ['unit'] === $types => [ZoneKind::Field],
+            ['legend'] === $types => [ZoneKind::Legends, ZoneKind::Field],
+            ['gear'] === $types, ['unit', 'legend'] === $types => [ZoneKind::Field, ZoneKind::Legends],
+            default => throw UnreadTarget::of($asked, $role, sprintf('the areas of [%s]', implode(', ', $types))),
+        };
+    }
+
+    /**
+     * @param list<int>      $seats
+     * @param list<ZoneKind> $zones
+     *
+     * @return list<Piece>
+     */
+    private function inAreas(GameState $state, array $seats, array $zones): array
+    {
+        $pieces = [];
+        foreach ($seats as $seat) {
+            foreach ($zones as $zone) {
+                if ($zone->holdsDice()) {
+                    foreach ($state->seat($seat)->dice($zone) as $die) {
+                        $pieces[] = new Piece($seat, $zone, die: $die);
+                    }
+                    continue;
+                }
+                foreach ($state->seat($seat)->cards($zone) as $card) {
+                    $pieces[] = new Piece($seat, $zone, $card);
+                }
+            }
+        }
+
+        return $pieces;
+    }
+
+    /**
+     * The cards an earlier instruction met — the one whose own target is this `source` — where they lie now.
+     *
+     * @param array<mixed> $source
+     *
+     * @return list<Piece>
+     */
+    private function met(GameState $state, Asked $asked, string $role, array $source): array
+    {
+        foreach ($asked->ability->effects as $index => $effect) {
+            if (($effect->fields['target'] ?? null) == $source) {
+                $cards = $asked->bound('effects.' . $index)->cards ?? [];
+
+                return array_values(array_filter(array_map(
+                    static fn (string $id): ?Piece => self::located($state, $id),
+                    $cards,
+                )));
+            }
+        }
+
+        throw UnreadTarget::of($asked, $role, 'its `source` names no earlier instruction of the line');
+    }
+
+    private static function located(GameState $state, string $id): ?Piece
+    {
+        foreach ($state->seats as $seat) {
+            $zone = $seat->zoneOf($id);
+            if (null === $zone) {
+                continue;
+            }
+            foreach ($seat->cards($zone) as $card) {
+                if ($card->id === $id) {
+                    return new Piece($seat->seat, $zone, $card);
+                }
+            }
+        }
+
+        return null;
+    }
+}

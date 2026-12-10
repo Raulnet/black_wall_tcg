@@ -27,8 +27,18 @@ namespace App\Plugin\CyberpunkTCG\Game\Request;
  * Calling a Legend is two answers and not one, because it answers two requests under two rules: an action of the
  * Main Phase (11.14.2.1) and a reaction of the React Step (11.14.2.2, 9.8) — one answer, one request.
  *
- * No effect and no keyword opens an action at palier B (ADR 0692): no {BLOCKER} (9.9), no {QUICK} (9.10), no
- * activated effect (8.14).
+ * No keyword opens an action yet: no {BLOCKER} (9.9), no {QUICK} (9.10) — fiche 2.22.
+ *
+ * **The answers of the effects** (fiche 1.8, `Effect\EffectOffer`), each designating:
+ *
+ * - `apply_effect`, `decline_effect` (2.1.1) — nothing: the instruction asked about is `effects.resolving.next`;
+ * - `choose_targets` (10.31.2) — the pieces chosen, in the order served: a card by its identity, a die
+ *   `s0-d6`; `choose_no_target` (2.8, 11.17.4.1) — nothing, the « up to » or the search that finds nothing;
+ * - `choose_option` (10.31) — the option, `o0` (`Designation::option()`), or a card type, `unit`;
+ * - `choose_number` (10.31.3) — the number, `n3`, signed for an adjustment, `n-1` (6.4);
+ * - `resolve_effect` (10.12) — the pending effect, `e4` (`Designation::effect()`);
+ * - `activate` (10.18, 8.14), an action of the Main Phase — the card whose CardAst carries the line, then the line,
+ *   `activate:s0-m05,l2` (`Designation::line()`).
  */
 enum ActionKind: string
 {
@@ -45,9 +55,17 @@ enum ActionKind: string
     case PlayLegend = 'play_legend';
     case Attack = 'attack';
     case PassTurn = 'pass_turn';
+    case Activate = 'activate';
     case ReactCallLegend = 'react_call_legend';
     case EndReactStep = 'end_react_step';
     case StealGig = 'steal_gig';
+    case ApplyEffect = 'apply_effect';
+    case DeclineEffect = 'decline_effect';
+    case ChooseTargets = 'choose_targets';
+    case ChooseNoTarget = 'choose_no_target';
+    case ChooseOption = 'choose_option';
+    case ChooseNumber = 'choose_number';
+    case ResolveEffect = 'resolve_effect';
 
     /** The rule that founds this answer — the one its refusal cites when no narrower condition does. */
     public function rule(): string
@@ -68,6 +86,13 @@ enum ActionKind: string
             self::ReactCallLegend => '11.14.2.2',
             self::EndReactStep => '9.12',
             self::StealGig => '11.5.1.4.2',
+            self::Activate => '10.18',
+            self::ApplyEffect, self::DeclineEffect => '2.1.1',
+            self::ChooseTargets => '10.31.2',
+            self::ChooseNoTarget => '2.8',
+            self::ChooseOption => '10.31',
+            self::ChooseNumber => '10.31.3',
+            self::ResolveEffect => '10.12',
         };
     }
 
@@ -79,9 +104,14 @@ enum ActionKind: string
             self::KeepHand, self::UseMulligan => RequestKind::Mulligan,
             self::RollGig => RequestKind::RollIn,
             self::SellForTurn, self::CallLegend, self::PlayUnit, self::PlayGear, self::PlayProgram,
-            self::PlayLegend, self::Attack, self::PassTurn => RequestKind::MainPhase,
+            self::PlayLegend, self::Attack, self::PassTurn, self::Activate => RequestKind::MainPhase,
             self::ReactCallLegend, self::EndReactStep => RequestKind::React,
             self::StealGig => RequestKind::Steal,
+            self::ApplyEffect, self::DeclineEffect => RequestKind::OptionalEffect,
+            self::ChooseTargets, self::ChooseNoTarget => RequestKind::ChooseTargets,
+            self::ChooseOption => RequestKind::ChooseOption,
+            self::ChooseNumber => RequestKind::ChooseNumber,
+            self::ResolveEffect => RequestKind::OrderEffects,
         };
     }
 
@@ -108,6 +138,14 @@ enum ActionKind: string
             self::PassTurn => 'Passer le tour',
             self::EndReactStep => 'Clore le React Step',
             self::StealGig => 'Voler',
+            self::Activate => 'Activer',
+            self::ApplyEffect => 'Appliquer',
+            self::DeclineEffect => 'Ne pas appliquer',
+            self::ChooseTargets => 'Choisir',
+            self::ChooseNoTarget => 'Ne choisir aucune cible',
+            self::ChooseOption => 'Choisir cet effet',
+            self::ChooseNumber => 'Choisir ce nombre',
+            self::ResolveEffect => 'Résoudre cet effet',
         };
     }
 }

@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Each request and each answer cites a rule that exists, read in the rulebook by the plugin's own parser, and the
- * rule says the choice it is cited for (cyberpunk E8/1.2; the turn's by E8/1.5).
+ * rule says the choice it is cited for (cyberpunk E8/1.2; the turn's by E8/1.5; the effects' by E8/1.8).
  */
 final class RequestVocabularyTest extends TestCase
 {
@@ -43,6 +43,16 @@ final class RequestVocabularyTest extends TestCase
         'react_call_legend' => 'Call a Legend as a reaction',
         'end_react_step' => 'choose to end the React Step',
         'steal_gig' => 'choose the Gigs one at a time',
+        'activate' => 'as an action during your Main Phase',
+        'optional_effect' => 'you may choose not to resolve that part of the effect',
+        'apply_effect' => 'you may choose not to resolve that part of the effect',
+        'decline_effect' => 'you may choose not to resolve that part of the effect',
+        'choose_targets' => 'you must choose that number of targets',
+        'choose_no_target' => 'you can choose none or 0',
+        'choose_option' => 'or otherwise make a choice',
+        'choose_number' => 'must choose a non-negative whole number',
+        'order_effects' => 'you may resolve them in any order',
+        'resolve_effect' => 'you may resolve them in any order',
     ];
 
     /** @var array<string, string>|null */
@@ -62,11 +72,13 @@ final class RequestVocabularyTest extends TestCase
         }
     }
 
-    public function test_the_requests_of_the_setup_belong_to_it_and_the_others_to_the_turn(): void
+    public function test_the_requests_of_the_setup_belong_to_it_the_effects_to_theirs_and_the_others_to_the_turn(): void
     {
         foreach (RequestKind::cases() as $kind) {
             if ($kind->isSetup()) {
                 self::assertStringStartsWith('7.', $kind->rule(), '7.4: the pre-game setup is 7.5 → 7.9');
+            } elseif ($kind->isEffect()) {
+                self::assertMatchesRegularExpression('/^(2|10)\./', $kind->rule(), 'the golden rules, the effects');
             } else {
                 self::assertMatchesRegularExpression('/^(8|9|11)\./', $kind->rule(), 'the turn: 8, 9 and 11');
             }

@@ -114,12 +114,17 @@ la refuse et sa règle (`Offer::judge()`, `ActionVerdict` — le refus de la sé
 | `first_or_second` — « Premier ou second » | 7.5.2 | `go_first`, `go_second` (7.5.2) |
 | `mulligan` — « Mulligan ou garder » | 7.9.2 | `keep_hand` (7.9.2), `use_mulligan` (7.9.3) |
 | `roll_in` — « Roll in : choisissez un dé » | 8.6.5.1 | `roll_gig` (8.6.5.1, le d20 seulement s'il est seul — 8.6.5.1.1) |
-| `main_phase` — « Main Phase · à vous » | 8.10 | `sell_for_turn` (8.11.1), `call_legend` (11.14.2.1), `play_unit` (4.6), `play_gear` (4.10), `play_program` (4.14), `play_legend` (4.5), `attack` (9.3), `pass_turn` (8.9) |
+| `main_phase` — « Main Phase · à vous » | 8.10 | `sell_for_turn` (8.11.1), `call_legend` (11.14.2.1), `play_unit` (4.6), `play_gear` (4.10), `play_program` (4.14), `play_legend` (4.5), `activate` (10.18, [plus bas](#les-demandes-des-effets)), `attack` (9.3), `pass_turn` (8.9) |
 | `react` — « React Step » | 9.7 | `react_call_legend` (11.14.2.2), `end_react_step` (9.12) |
 | `steal` — « Choisissez les Gigs à voler » | 11.5.1.4 | `steal_gig` (11.5.1.4.2), un dé à la fois |
+| `optional_effect` — « Appliquer l'effet ? » | 2.1.1 | `apply_effect`, `decline_effect` (2.1.1 ; 2.7 un coût, 10.26 un remplacement) |
+| `choose_targets` — « Choisissez les cibles » | 10.31.2 | `choose_targets` (une sélection entière), `choose_no_target` (2.8) |
+| `choose_option` — « Choisissez un effet » | 10.31 | `choose_option` (une option, ou un type de carte) |
+| `choose_number` — « Choisissez un nombre » | 10.31.3 | `choose_number` (de N à 0, signé pour un ajustement) |
+| `order_effects` — « Choisissez l'effet à résoudre » | 10.12 | `resolve_effect`, seulement entre deux effets en attente ou plus |
 
 Les deux premières sont posées par les pas de la mise en place ([plus bas](#la-mise-en-place)), les quatre du tour le
-seront par ceux des fiches 2.6 à 2.10 ; celles des effets entrent au palier C. Une réponse nomme le geste fait, jamais
+seront par ceux des fiches 2.6 à 2.10 ; celles des effets seront posées par la 2.12. Une réponse nomme le geste fait, jamais
 « passer » — sauf `pass_turn`, le mot de 8.9.
 
 <a id="l-offre-du-tour"></a>
@@ -132,12 +137,20 @@ Une action dont le coût ne se paie pas en entier n'est pas offerte (11.1.2) ; *
 siège** : le kit le fait automatique, Eddies d'abord puis Legends (B4, B9, `pay()`), donc l'offre compte les €$
 payables sans demander qui paie ([`Payment`](../../Game/Request/Turn/Payment.php#payable)). Aucun effet ni mot-clef
 n'ouvre d'action ([ADR 0692](../../../../../docs/adr/0692-le-palier-b-joue-chaque-carte-son-effet-saute-et-compte.md)) :
-ni `{BLOCKER}`, ni `{QUICK}`, ni effet activé. Un dé se désigne `s0-d6`, le Gig area d'un siège `s1-gig`
+ni `{BLOCKER}`, ni `{QUICK}` ; un effet activé n'est offert que s'il s'exécute. Un dé se désigne `s0-d6`, le Gig area d'un siège `s1-gig`
 ([`Designation`](../../Game/Request/Designation.php)).
 
 **L'identifiant d'une action est dérivé de son contenu** — son genre, puis ce qu'elle désigne (`go_first`,
 `attack:s0-m12,s1-m03`) : il ne dépend ni de la graine ni d'un ordre de construction, et l'offre se trie par lui
 ([`LegalAction`](../../Game/Request/LegalAction.php)).
+
+<a id="les-demandes-des-effets"></a>
+**L'offre d'une demande d'effet lit aussi le CardAst** de la source de l'effet en cours (`Effect\EffectOffer`,
+`LegalActions::offer($state, $cards, $abilities)`) : elle sert ses réponses dans un ordre écrit, jamais trié, la
+première étant celle que prend `baseline` (ADR 0698), et dit sur quoi elle porte (`request.effect`) ; aucune option
+légale, aucune demande (10.7). `activate` (`Turn\ActivateRules`) n'est offert que pour une ligne que le registre
+exécute ([les capacités](#les-capacites)) — aucune aujourd'hui. Les formes, les ordres et les refus :
+[cyberpunk E8/1.8](../../../../../docs/tasks/cyberpunk/E8-moteur/1.8-les-demandes-d-effet.md#livree).
 
 <a id="faits"></a>
 ## Les faits — `Game/Fact/`
@@ -179,8 +192,8 @@ cartes, ou réduit au dessus d'un deck, se résout contre la liste mélangée en
 Ce qu'un snapshot porte est `GameState::toArray()` tel quel, décrit clef par clef avec sa règle dans
 [`state.md`](state.md). Sa version, `GameStateVersion::CURRENT`, s'écrit **à côté** du payload
 (`game_snapshots.schema_version`), et la relecture `GameStateVersion::read()` lève `UnreadableState` sur une version ou
-une valeur inconnue ; elle est pure, sous `Game/State/`. **La version courante est la 1.5**, qui porte le tour, ses
-demandes, le pas pris dans la Start Phase ou le contrôle de fin de tour (`phaseStep`) et les effets (`effects`) ; un
+une valeur inconnue ; elle est pure, sous `Game/State/`. **La version courante est la 1.6**, qui porte le tour, ses
+demandes et celles des effets, le pas pris dans la Start Phase ou le contrôle de fin de tour (`phaseStep`) et les effets (`effects`) ; un
 payload d'une version précédente se relit exactement, chaque clef qu'il ne porte pas à sa valeur « rien encore »
 ([la relecture](state.md#version)). La forme est tenue par
 `Resources/Schema/GameState.schema.json`, appliqué **hors de `Game/`** par `Schema/GameStateSchema` à travers le contrat

@@ -117,7 +117,26 @@ final class BaselineTest extends TestCase
         self::assertSame(PolicyName::GoFirst, $profile->policyFor(RequestKind::FirstOrSecond)->name());
         self::assertSame(PolicyName::KeepHand, $profile->policyFor(RequestKind::Mulligan)->name());
         foreach (RequestKind::cases() as $kind) {
-            self::assertSame($kind, $profile->policyFor($kind)->name()->answers());
+            if (!$kind->isEffect()) {
+                self::assertSame($kind, $profile->policyFor($kind)->name()->answers());
+            }
+        }
+    }
+
+    /** The requests of the effects (E8/1.8) have their policies by fiche 3.3: until then, asking one names it. */
+    public function test_baseline_has_no_policy_for_the_requests_of_the_effects_yet(): void
+    {
+        $profile = CpuBehaviour::Baseline->profile();
+        foreach (RequestKind::cases() as $kind) {
+            if (!$kind->isEffect()) {
+                continue;
+            }
+            try {
+                $profile->policyFor($kind);
+                self::fail($kind->value);
+            } catch (NoPolicyForRequest $refusal) {
+                self::assertStringContainsString($kind->value, $refusal->getMessage());
+            }
         }
     }
 

@@ -222,7 +222,7 @@ final class GameStateVersionTest extends TestCase
         yield 'a later minor' => ['1.9'];
         yield 'a later major' => ['2.0'];
         yield 'no version' => [''];
-        yield 'the next minor' => ['1.6'];
+        yield 'the next minor' => ['1.7'];
     }
 
     #[DataProvider('unknownVersions')]

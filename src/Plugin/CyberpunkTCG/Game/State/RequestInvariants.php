@@ -18,6 +18,12 @@ use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
  *   8.6.5.1); `main_phase` to the turn player in its Main Phase, outside an attack (8.9, 8.10, 9.24); `react` to the defending player in the React
  *   Step of the attack (9.7, 9.7.1); `steal` to the attacker in the Steal Step, a Gig left to choose (11.5.1.4).
  *
+ * - **the effects** (fiche 1.8): `order_effects` while no effect resolves, to a seat with two pending effects or more
+ *   (10.2.3, 10.12); the four others while an effect resolves (10.31: a choice is made when the effect instructs
+ *   it). They are not actions of the turn: `EffectInvariants` keeps the four of the turn away while an effect waits
+ *   or resolves (10.11.1) and lets these through. Who may choose reads the CardAst (10.1.6, 10.2.2): the offer checks
+ *   it, not the state.
+ *
  * How many Gigs a steal takes (9.20.1) reads the power of the attacker, a card: the state alone cannot say when the
  * steal is over — the step that asks again says it (fiche 2.9).
  */
@@ -41,7 +47,8 @@ final class RequestInvariants
             RequestKind::RollIn => self::rollIn($state, $request),
             RequestKind::MainPhase => self::mainPhase($state, $request),
             RequestKind::React => self::react($state, $request),
-            default => self::steal($state, $request),
+            RequestKind::Steal => self::steal($state, $request),
+            default => self::effect($state, $request),
         };
     }
 
@@ -118,6 +125,30 @@ final class RequestInvariants
         $left = count($state->seat(1 - $request->seat)->dice(ZoneKind::Gig)) - count($attack->chosen);
         if ($left <= 0) {
             $violations[] = 'The `steal` request is asked while a Gig is left to choose (9.20.1.3).';
+        }
+
+        return $violations;
+    }
+
+    /** @return list<string> */
+    private static function effect(GameState $state, PendingRequest $request): array
+    {
+        $effects = $state->effects;
+        if (RequestKind::OrderEffects !== $request->kind) {
+            return null === $effects->resolving
+                ? [sprintf('The `%s` request is asked while an effect resolves (10.31).', $request->kind->value)]
+                : [];
+        }
+        $own = array_filter(
+            $effects->pending,
+            static fn (Effect\EffectInstance $e): bool => $e->controller === $request->seat,
+        );
+        $violations = null === $effects->resolving ? [] : ['No pending effect is chosen while one resolves (10.2.3).'];
+        if (count($own) < 2) {
+            $violations[] = sprintf(
+                'Seat %d chooses among its pending effects only when it has several (10.12).',
+                $request->seat,
+            );
         }
 
         return $violations;

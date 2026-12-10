@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Request\Turn;
 
+use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
+use App\Plugin\CyberpunkTCG\Game\Ability\Capability;
+use App\Plugin\CyberpunkTCG\Game\Ability\Dimension;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
+use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCapabilities;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionVerdict;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
@@ -20,16 +24,21 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  * | Request | Its rules |
  * |---|---|
  * | `roll_in` (8.6.5.1) | `roll_gig` |
- * | `main_phase` (8.10) | `sell_for_turn`, `call_legend`, the four plays, `attack`, `pass_turn` |
+ * | `main_phase` (8.10) | `sell_for_turn`, `call_legend`, the four plays, `activate`, `attack`, `pass_turn` |
  * | `react` (9.7) | `react_call_legend`, `end_react_step` |
  * | `steal` (11.5.1.4) | `steal_gig` |
  *
  * It reads the request open and trusts the moment it is asked at (`State\RequestInvariants` checks it): who answers,
  * in which phase, during which step of an attack.
+ *
+ * <a id="activer"></a>
+ * **`activate` (E8/1.8) reads the CardAst** (`Ability\Abilities`): composed without that reader, the offer leaves it
+ * out while the engine executes no activated line (`EngineCapabilities` declares no `genre:activated`) — today's
+ * games read no CardAst for it — and throws once it does, rather than hiding an action in silence.
  */
 final readonly class TurnOffer
 {
-    public function __construct(private ?CharacteristicsReader $cards)
+    public function __construct(private ?CharacteristicsReader $cards, private ?Abilities $abilities = null)
     {
     }
 
@@ -84,6 +93,7 @@ final readonly class TurnOffer
                 new SellRules($cards),
                 new CallRules($payment, ActionKind::CallLegend),
                 new PlayRules($cards, $payment),
+                ...$this->activation($cards, $payment),
                 new AttackRules(),
                 new GestureRules(ActionKind::PassTurn),
             ],
@@ -96,5 +106,20 @@ final readonly class TurnOffer
                 $kind->value,
             )),
         };
+    }
+
+    /** @return list<ActionRules> [`activate`](#activer), when it reads the CardAst or no activated line executes */
+    private function activation(CharacteristicsReader $cards, Payment $payment): array
+    {
+        if (null !== $this->abilities) {
+            return [new ActivateRules($this->abilities, $cards, $payment)];
+        }
+        if (EngineCapabilities::declared()->executes(Capability::of(Dimension::Genre->value . ':activated'))) {
+            throw new \LogicException(
+                'The offer of the Main Phase reads the CardAst for `activate`: give it an Abilities.',
+            );
+        }
+
+        return [];
     }
 }

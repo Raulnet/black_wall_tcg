@@ -109,10 +109,11 @@ final class TurnRequestsTest extends TestCase
         self::assertNull(LegalAction::parse('attack:s0-m5,'));
     }
 
-    public function test_no_action_is_opened_by_an_effect_or_a_keyword(): void
+    /** No keyword opens an action yet (fiche 2.22); `activate` (8.14) and the answers of the effects (E8/1.8) do. */
+    public function test_no_action_is_opened_by_a_keyword(): void
     {
         foreach (ActionKind::cases() as $kind) {
-            self::assertDoesNotMatchRegularExpression('/blocker|quick|effect|activate|solo/i', $kind->value);
+            self::assertDoesNotMatchRegularExpression('/blocker|quick|solo/i', $kind->value);
         }
     }
 

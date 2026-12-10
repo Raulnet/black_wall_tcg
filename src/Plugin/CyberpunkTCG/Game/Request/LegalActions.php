@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Request;
 
+use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
+use App\Plugin\CyberpunkTCG\Game\Request\Effect\EffectOffer;
 use App\Plugin\CyberpunkTCG\Game\Request\Turn\TurnOffer;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 
@@ -26,11 +28,20 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  * and `react` read the cards too — their type, cost and Sell Tag (`Card\CharacteristicsReader`), which
  * `Turn\TurnOffer` crosses with the areas. One of those two asked without a reader is a defect of the caller, and
  * raises (E8/2.6: the Start Phase is played by every referee, a reader or not).
+ *
+ * <a id="les-effets"></a>
+ * **The five requests of the effects** (E8/1.8) read the CardAst of the effect's source too (`Ability\Abilities`):
+ * `Effect\EffectOffer`, its options in the order it serves them. One of those open without both readers raises; one
+ * open with no legal option (10.7) raises too — the executor asks the offer before opening it. The CardAst also
+ * gives the Main Phase its `activate` ([`Turn\TurnOffer`](Turn/TurnOffer.php#activer)).
  */
 final class LegalActions
 {
-    public static function offer(GameState $state, ?CharacteristicsReader $cards = null): ?Offer
-    {
+    public static function offer(
+        GameState $state,
+        ?CharacteristicsReader $cards = null,
+        ?Abilities $abilities = null,
+    ): ?Offer {
         $request = $state->request;
         if (null === $request) {
             return null;
@@ -41,6 +52,29 @@ final class LegalActions
                 $request->kind->answers(),
             ));
         }
-        return (new TurnOffer($cards))->offer($state, $request);
+        if ($request->kind->isEffect()) {
+            return self::effect($state, $request, $cards, $abilities);
+        }
+
+        return (new TurnOffer($cards, $abilities))->offer($state, $request);
+    }
+
+    private static function effect(
+        GameState $state,
+        PendingRequest $request,
+        ?CharacteristicsReader $cards,
+        ?Abilities $abilities,
+    ): Offer {
+        if (null === $cards || null === $abilities) {
+            throw new \LogicException(sprintf(
+                'The offer of the `%s` request reads the cards and their CardAst: give it both readers (E8/1.8).',
+                $request->kind->value,
+            ));
+        }
+
+        return (new EffectOffer($cards, $abilities))->offer($state, $request) ?? throw new \LogicException(sprintf(
+            'The `%s` request is open with no legal option: 10.7 asks nothing.',
+            $request->kind->value,
+        ));
     }
 }

@@ -23,7 +23,16 @@ namespace App\Plugin\CyberpunkTCG\Game\Request;
  * - `react` (9.7) — the defending player's React Step, at every attack (B6, B7, B8);
  * - `steal` (11.5.1.4) — the attacker chooses the next Gig it steals, one at a time (11.5.1.4.2, B8).
  *
- * The requests of the effects (palier C) enter this enum with the fiche that produces them.
+ * **The five of the effects** (palier C, fiche 1.8), asked while an effect resolves or waits (10.2, 10.11) —
+ * their offer is `Effect\EffectOffer`, served in a WRITTEN order (ADR 0698), never sorted:
+ *
+ * - `optional_effect` (2.1.1) — apply or not a « you may » instruction, an optional replacement (10.26), an optional
+ *   cost (2.7);
+ * - `choose_targets` (10.31.2) — the pieces an instruction acts on, exactly the number asked or as many as possible,
+ *   « up to N » from 0 (2.8);
+ * - `choose_option` (10.31) — an option of « Choose one effect », « chooses whether », or a card type;
+ * - `choose_number` (10.31.3) — the number of « by up to N », « draw up to N »;
+ * - `order_effects` (10.12) — which of its pending effects a player resolves next, asked only when it has several.
  */
 enum RequestKind: string
 {
@@ -33,6 +42,11 @@ enum RequestKind: string
     case MainPhase = 'main_phase';
     case React = 'react';
     case Steal = 'steal';
+    case OptionalEffect = 'optional_effect';
+    case ChooseTargets = 'choose_targets';
+    case ChooseOption = 'choose_option';
+    case ChooseNumber = 'choose_number';
+    case OrderEffects = 'order_effects';
 
     /** The rule that gives the choice — the one a refusal of this request cites when no action rule says more. */
     public function rule(): string
@@ -44,6 +58,11 @@ enum RequestKind: string
             self::MainPhase => '8.10',
             self::React => '9.7',
             self::Steal => '11.5.1.4',
+            self::OptionalEffect => '2.1.1',
+            self::ChooseTargets => '10.31.2',
+            self::ChooseOption => '10.31',
+            self::ChooseNumber => '10.31.3',
+            self::OrderEffects => '10.12',
         };
     }
 
@@ -60,6 +79,11 @@ enum RequestKind: string
             self::MainPhase => 'Main Phase · à vous',
             self::React => 'React Step',
             self::Steal => 'Choisissez les Gigs à voler',
+            self::OptionalEffect => 'Appliquer l\'effet ?',
+            self::ChooseTargets => 'Choisissez les cibles',
+            self::ChooseOption => 'Choisissez un effet',
+            self::ChooseNumber => 'Choisissez un nombre',
+            self::OrderEffects => 'Choisissez l\'effet à résoudre',
         };
     }
 
@@ -67,6 +91,18 @@ enum RequestKind: string
     public function isSetup(): bool
     {
         return self::FirstOrSecond === $this || self::Mulligan === $this;
+    }
+
+    /** 10.2, 10.11: the five asked while an effect resolves or waits — their options are served in a written order. */
+    public function isEffect(): bool
+    {
+        return in_array($this, [
+            self::OptionalEffect,
+            self::ChooseTargets,
+            self::ChooseOption,
+            self::ChooseNumber,
+            self::OrderEffects,
+        ], true);
     }
 
     /**

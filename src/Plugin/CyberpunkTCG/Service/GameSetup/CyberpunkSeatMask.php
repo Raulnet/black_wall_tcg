@@ -105,7 +105,9 @@ final class CyberpunkSeatMask
             $named = new LegalAction($action->kind, array_map($hidden->name(...), $action->designates));
             $served[$named->id] = $named->toArray();
         }
-        ksort($served, SORT_STRING);
+        if (!$offer->served) {
+            ksort($served, SORT_STRING); // an effect request keeps its written order (E8/1.8, ADR 0698)
+        }
 
         return array_values($served);
     }

@@ -1,0 +1,247 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\CyberpunkTCG\Game\Request\Effect;
+
+use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
+use App\Plugin\CyberpunkTCG\Game\Ability\EffectKind;
+use App\Plugin\CyberpunkTCG\Game\Ability\LineGenre;
+use App\Plugin\CyberpunkTCG\Game\Card\CardType;
+use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
+use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
+use App\Plugin\CyberpunkTCG\Game\Request\ActionVerdict;
+use App\Plugin\CyberpunkTCG\Game\Request\Designation;
+use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
+use App\Plugin\CyberpunkTCG\Game\Request\Offer;
+use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
+use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
+use App\Plugin\CyberpunkTCG\Game\Request\Turn\Payment;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectInstance;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
+
+/**
+ * <a id="l-offre"></a>
+ * The offer of an effect request — cyberpunk E8/1.8: read from the state (`effects.resolving`, `effects.pending`),
+ * the CardAst of the effect's source ({@see Asked}) and the request open, never stored.
+ *
+ * **`null` is 10.7**: a choice with no legal option is not asked — no piece to target, an optional instruction that
+ * cannot happen at all (10.6.1, 10.27), a choice that is no choice (`choose both`, one pending effect). The executor
+ * (E8/2.12) asks `offer()` BEFORE it opens a request, and opens it only when an offer comes back. An offer that
+ * comes back has at least one answer; a request open on a state where it is null, or asked to a seat the text does not
+ * let choose, is the executor's defect and throws.
+ *
+ * Each request, what it asks about (`EffectAsk::$at`), its answers in the order served (ADR 0698: `baseline` takes the
+ * first) and why that order:
+ *
+ * - `optional_effect`, `next.modality`: `apply_effect`, `decline_effect` — applying is what the text prints;
+ * - `choose_targets`, the first unchosen of `next.actor` / `.target` / `.object`: [the largest selections
+ *   first](TargetRules.php#ordre), `choose_no_target` last — 10.31.2;
+ * - `choose_option`, `next` (a choice) or `next.target` (a card type): `o0`, `o1`… in printed order, the card types in
+ *   `CardType` order — the card's own order;
+ * - `choose_number`, `next.amount`: `n{N}` down to `n1` (an adjustment `n{N}`, `n-{N}`…), then `n0` — « up to N »;
+ * - `order_effects`: `e{id}` in order of arrival (10.11).
+ */
+final readonly class EffectOffer
+{
+    private Targets $targets;
+
+    private Payment $payment;
+
+    public function __construct(CharacteristicsReader $cards, private Abilities $abilities, ?Targets $targets = null)
+    {
+        $this->targets = $targets ?? new PrintedTargets($cards);
+        $this->payment = new Payment($cards);
+    }
+
+    public function offer(GameState $state, PendingRequest $request): ?Offer
+    {
+        $choice = match ($request->kind) {
+            RequestKind::OrderEffects => $this->order($state, $request->seat),
+            RequestKind::OptionalEffect => $this->optional($state, Asked::of($state, $this->abilities)),
+            RequestKind::ChooseTargets => $this->choose($state, Asked::of($state, $this->abilities)),
+            RequestKind::ChooseOption => $this->option($state, Asked::of($state, $this->abilities)),
+            RequestKind::ChooseNumber => $this->number($state, Asked::of($state, $this->abilities)),
+            default => throw new \LogicException(sprintf('`%s` is not an effect request.', $request->kind->value)),
+        };
+        if (null === $choice) {
+            return null;
+        }
+        if (!in_array($request->seat, $choice->seats, true)) {
+            throw new \LogicException(sprintf(
+                'The `%s` request is asked to seat %d: the text lets seat(s) %s choose (10.1.6, 10.2.2).',
+                $request->kind->value,
+                $request->seat,
+                implode(', ', $choice->seats),
+            ));
+        }
+
+        return self::assembled($state, $request, $choice);
+    }
+
+    private static function assembled(GameState $state, PendingRequest $request, EffectChoice $choice): ?Offer
+    {
+        $rules = $choice->rules;
+        $legal = array_values(array_filter(
+            $rules->candidates($state, $request->seat),
+            static fn (LegalAction $a): bool => null === $rules->refusal($state, $request->seat, $a),
+        ));
+        if ([] === $legal) {
+            return null;
+        }
+
+        return new Offer(
+            $request,
+            $legal,
+            static fn (LegalAction $action): ?ActionVerdict => $rules->refusal($state, $request->seat, $action),
+            $choice->ask,
+        );
+    }
+
+    /** 10.12: which of its pending effects the seat resolves next — asked only when it has several. */
+    private function order(GameState $state, int $seat): ?EffectChoice
+    {
+        if (null !== $state->effects->resolving) {
+            throw new \LogicException('10.2.3: no pending effect is resolved while another resolves.');
+        }
+        $own = array_values(array_filter(
+            $state->effects->pending,
+            static fn (EffectInstance $effect): bool => $effect->controller === $seat,
+        ));
+        if (count($own) < 2) {
+            return null;
+        }
+        $listed = array_map(
+            static fn (EffectInstance $e): LegalAction => new LegalAction(
+                ActionKind::ResolveEffect,
+                [Designation::effect($e->id)],
+            ),
+            $own,
+        );
+
+        return new EffectChoice(new ListedRules($listed, '10.12'), null, [$seat]);
+    }
+
+    /** 2.1.1, 2.7, 10.26: apply or not — asked only when the instruction can happen at all (10.6.1, 10.27). */
+    private function optional(GameState $state, Asked $asked): ?EffectChoice
+    {
+        if ('may' !== $asked->node->modality || null !== $asked->bound($asked->place('modality'))) {
+            throw new \LogicException(sprintf('« %s » asks no « may » to answer.', $asked->node->text));
+        }
+        $seats = $this->actors($state, $asked);
+        if (!$this->possible($state, $asked, $seats[0])) {
+            return null;
+        }
+        $rule = match (true) {
+            LineGenre::Replacement === $asked->line->genre => '10.26',
+            'pay' === $asked->node->verb => '2.7',
+            default => '2.1.1',
+        };
+        $listed = [new LegalAction(ActionKind::ApplyEffect), new LegalAction(ActionKind::DeclineEffect)];
+
+        return new EffectChoice(new ListedRules($listed, $rule), $asked->ask($asked->place('modality'), $rule), $seats);
+    }
+
+    /** Whether some of the instruction can happen: a cost paid in full (11.1.2), a piece for each role to choose. */
+    private function possible(GameState $state, Asked $asked, int $seat): bool
+    {
+        $amount = $asked->node->fields['amount']['value'] ?? null;
+        if ('pay' === $asked->node->verb && \is_int($amount)) {
+            return null === $this->payment->shortfall($state->seat($seat), $amount, 'the cost');
+        }
+        foreach (['actor', 'target', 'object'] as $role) {
+            $span = TargetSpan::of($asked->role($role));
+            if (null !== $span && [] === $this->targets->candidates($state, $asked, $role)->designations) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** 10.31.2: the pieces of the first role of the instruction still to choose, in the order written (10.32). */
+    private function choose(GameState $state, Asked $asked): ?EffectChoice
+    {
+        foreach (['actor', 'target', 'object'] as $role) {
+            $span = TargetSpan::of($asked->role($role));
+            if (null === $span || null !== $asked->bound($asked->place($role))) {
+                continue;
+            }
+            $candidates = $this->targets->candidates($state, $asked, $role);
+            $bounded = $span->bounded($candidates);
+            if (0 === $bounded->max) {
+                return null;
+            }
+            $ask = $asked->ask($asked->place($role), '10.31.2', $bounded->min, $bounded->max);
+            $seats = 'actor' === $role ? [$asked->effect->controller] : $this->actors($state, $asked);
+
+            return new EffectChoice(new TargetRules($candidates, $bounded), $ask, $seats);
+        }
+
+        throw new \LogicException(sprintf('« %s » has no target left to choose.', $asked->node->text));
+    }
+
+    /** 10.31: an option of a choice (A79: each is offered, valid or not), or a card type (« choose a card type »). */
+    private function option(GameState $state, Asked $asked): ?EffectChoice
+    {
+        $node = $asked->node;
+        $turn = $state->activeSeat ?? $asked->effect->controller;
+        if (EffectKind::Choice === $node->kind) {
+            if ('both' === ($node->fields['mode'] ?? null)) {
+                return null;
+            }
+            $chooser = \is_array($node->fields['chooser'] ?? null) ? $node->fields['chooser'] : null;
+            $listed = array_map(
+                static fn (int $i): LegalAction => new LegalAction(ActionKind::ChooseOption, [Designation::option($i)]),
+                array_keys($node->options),
+            );
+            $seats = Chooser::seats($chooser, $asked->effect->controller, $turn);
+
+            return new EffectChoice(new ListedRules($listed, '10.31'), $asked->ask($asked->next, '10.31'), $seats);
+        }
+        if ('choose' === $node->verb && ['card_type'] === ($asked->role('target')['types'] ?? null)) {
+            $listed = array_map(
+                static fn (CardType $t): LegalAction => new LegalAction(
+                    ActionKind::ChooseOption,
+                    [strtolower($t->value)],
+                ),
+                CardType::cases(),
+            );
+            $ask = $asked->ask($asked->place('target'), '10.31');
+
+            return new EffectChoice(new ListedRules($listed, '10.31'), $ask, $this->actors($state, $asked));
+        }
+
+        throw new \LogicException(sprintf('« %s » offers no option to choose.', $node->text));
+    }
+
+    /** 10.31.3, 2.8: « by up to N », « draw up to N » — a non-negative number, signed for an adjustment (6.4). */
+    private function number(GameState $state, Asked $asked): EffectChoice
+    {
+        $amount = $asked->node->fields['amount'] ?? null;
+        if (!\is_array($amount) || true !== ($amount['upTo'] ?? null) || !\is_int($amount['value'] ?? null)) {
+            throw new \LogicException(sprintf('« %s » asks no number.', $asked->node->text));
+        }
+        $top = $amount['value'];
+        $numbers = [];
+        for ($n = $top; $n >= 1; --$n) {
+            $numbers = [...$numbers, $n, ...('adjust' === $asked->node->verb ? [-$n] : [])];
+        }
+        $numbers[] = 0;
+        $listed = array_map(
+            static fn (int $n): LegalAction => new LegalAction(ActionKind::ChooseNumber, [Designation::number($n)]),
+            $numbers,
+        );
+        $ask = $asked->ask($asked->place('amount'), '10.31.3', 'adjust' === $asked->node->verb ? -$top : 0, $top);
+
+        return new EffectChoice(new ListedRules($listed, '10.31.3'), $ask, $this->actors($state, $asked));
+    }
+
+    /** @return list<int> who acts in the instruction asked about, and so chooses for it (10.1.6, 10.2.2) */
+    private function actors(GameState $state, Asked $asked): array
+    {
+        $controller = $asked->effect->controller;
+
+        return Chooser::seats($asked->role('actor'), $controller, $state->activeSeat ?? $controller);
+    }
+}

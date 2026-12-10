@@ -173,9 +173,17 @@ Le premier joueur (7.5.2) gagne **31 parties sur 64** ; le siège 0 joue premier
 | `play_legend` | 0 | 0 | 0 | 0 |
 | `attack` | 4 | 24 | 42 | 1 506 |
 | `pass_turn` | 8 | 12 | 14 | 777 |
+| `activate` | 0 | 0 | 0 | 0 |
 | `react_call_legend` | 0 | 0 | 0 | 0 |
 | `end_react_step` | 4 | 24 | 42 | 1 506 |
 | `steal_gig` | 3 | 21,5 | 40 | 1 414 |
+| `apply_effect` | 0 | 0 | 0 | 0 |
+| `decline_effect` | 0 | 0 | 0 | 0 |
+| `choose_targets` | 0 | 0 | 0 | 0 |
+| `choose_no_target` | 0 | 0 | 0 | 0 |
+| `choose_option` | 0 | 0 | 0 | 0 |
+| `choose_number` | 0 | 0 | 0 | 0 |
+| `resolve_effect` | 0 | 0 | 0 | 0 |
 | pas `open_react_step` | 4 | 24 | 42 | 1 506 |
 | pas `fight` | 0 | 0 | 3 | 17 |
 | pas `open_steal_step` | 3 | 20 | 40 | 1 370 |
