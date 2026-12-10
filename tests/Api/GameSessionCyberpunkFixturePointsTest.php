@@ -80,6 +80,7 @@ final class GameSessionCyberpunkFixturePointsTest extends WebTestCase
         }
 
         parent::tearDown();
+        gc_collect_cycles(); // what this class leaves dead is not the next class's to carry
     }
 
     public function test_every_point_opens_by_the_routes_masked_for_each_seat_and_goes_on(): void
@@ -321,10 +322,14 @@ final class GameSessionCyberpunkFixturePointsTest extends WebTestCase
         return $service;
     }
 
-    /** The unit of work emptied between two games, the game and the player read again. */
+    /**
+     * The unit of work emptied between two games, the game and the player read again; the cycles the game left dead
+     * collected now rather than when PHP's root buffer fills (cyberpunk E8/4.6, the correction).
+     */
     private function forget(): void
     {
         $this->entityManager()->clear();
+        gc_collect_cycles();
         $this->game = $this->entityManager()->find(Game::class, $this->game->getId()) ?? self::fail('game');
         $this->player = $this->entityManager()->find(User::class, $this->player->getId()) ?? self::fail('player');
     }

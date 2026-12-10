@@ -83,6 +83,7 @@ final class GameSessionCyberpunkTurnTest extends WebTestCase
         }
 
         parent::tearDown();
+        gc_collect_cycles(); // what this class leaves dead is not the next class's to carry
     }
 
     /**
@@ -100,6 +101,7 @@ final class GameSessionCyberpunkTurnTest extends WebTestCase
             self::assertLessThan(self::MAX_CALLS, ++$calls, 'the game did not end');
             self::assertLessThanOrEqual(self::MAX_TURN, $projection['turn'], 'the game did not end');
             $this->assertNothingHiddenIsServed($id, $projection);
+            $this->forgetTheCall();
             $asked = $projection['awaiting'];
             if (0 === ($asked['seat'] ?? null)) {
                 $projection = $this->act($id, self::baseline($asked, $projection['legalActions']))['data'];
@@ -404,11 +406,28 @@ final class GameSessionCyberpunkTurnTest extends WebTestCase
             ->findBy(['session' => $id], ['sequence' => 'ASC']);
     }
 
+    /** The rank alone: hydrating every snapshot of a game of 351 ranks to read the last one cost one per call. */
     private function latestSequence(int $id): int
     {
-        $snapshots = $this->snapshots($id);
+        return (int) $this->entityManager()->createQueryBuilder()
+            ->select('MAX(s.sequence)')
+            ->from(GameSnapshot::class, 's')
+            ->where('IDENTITY(s.session) = :session')
+            ->setParameter('session', $id)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
 
-        return end($snapshots) instanceof GameSnapshot ? end($snapshots)->getSequence() : 0;
+    /**
+     * Each call leaves its kernel's graph dead in cycles — the unit of work reset, the request, its response; PHP
+     * collects them only when its root buffer fills, and raises that threshold each time a collection frees little. A
+     * game of 349 calls run after hundreds of tests piled them past 512 MB though its live memory stays flat
+     * (cyberpunk E8/4.6, the correction): they are collected here, one call at a time.
+     */
+    private function forgetTheCall(): void
+    {
+        $this->entityManager()->clear();
+        gc_collect_cycles();
     }
 
     private function session(int $id): GameSession
