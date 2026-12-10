@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Measure;
 
+use App\Plugin\CyberpunkTCG\Game\Card\AbilityCharacteristics;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
-use App\Plugin\CyberpunkTCG\Game\Card\TrackedPrintedCorpus;
 use App\Plugin\CyberpunkTCG\Game\Deck\GameDeck;
 use App\Plugin\CyberpunkTCG\Game\Deck\GameDeckReader;
 use App\Plugin\CyberpunkTCG\Game\Setup\GameOrigin;
@@ -15,8 +15,8 @@ use App\Plugin\CyberpunkTCG\Game\Setup\GameOrigin;
  *
  * <a id="la-campagne"></a>
  * The lists are those of `Resources/Decks/*.txt`, in the order of their file names, read by the engine's own reader
- * against the tracked corpus `Cards/cards.json`: no database, no network. Every ordered pair is played, a list
- * against itself included (seat 0 is the first of the pair). **The seed of the pair `(i, j)` is `n·i + j`**, `n` the
+ * against the tracked corpus `Cards/cards.json`, the cards read with their CardAst artifacts (E8/1.6): no database,
+ * no network. Every ordered pair is played, a list against itself included (seat 0 is the first of the pair). **The seed of the pair `(i, j)` is `n·i + j`**, `n` the
  * number of lists — fixed, so that the measure replays; the same seed serves the nine plans of a pair, which
  * therefore throw the same d20.
  *
@@ -39,8 +39,8 @@ final readonly class SetupCampaign
     /** The tracked corpus and lists of the plugin directory given. */
     public static function fromPluginDir(string $pluginDir): self
     {
-        $corpus = TrackedPrintedCorpus::fromFile($pluginDir . '/' . self::CORPUS);
-        $reader = new GameDeckReader($corpus);
+        $cards = AbilityCharacteristics::inPlugin($pluginDir, self::CORPUS);
+        $reader = new GameDeckReader($cards->corpus());
         $files = glob($pluginDir . '/' . self::DECKS . '/*.txt') ?: [];
         sort($files);
         $decks = [];
@@ -48,7 +48,7 @@ final readonly class SetupCampaign
             $decks[basename($file, '.txt')] = $reader->read((string) file_get_contents($file));
         }
 
-        return new self($decks, $corpus);
+        return new self($decks, $cards);
     }
 
     /** @return list<string> the list slugs, in their order */

@@ -78,7 +78,7 @@ final class GameMeasureTest extends TestCase
         self::assertNotSame(array_values($handOfGig), array_values($handOfHanako), 'other cards in them');
         $units = static fn (array $hand): array => array_keys(array_filter(
             $hand,
-            static fn (string $card): bool => CardType::Unit === Corpus::tracked()->characteristics($card)->type,
+            static fn (string $card): bool => CardType::Unit === Corpus::cards()->characteristics($card)->type,
         ));
         self::assertSame($units($handOfGig), $units($handOfHanako), 'the Units at the same positions');
     }
@@ -87,7 +87,7 @@ final class GameMeasureTest extends TestCase
     {
         $origin = Setups::origin($first . '.txt', $second . '.txt', self::SEED);
 
-        return (new GameMeasure(Corpus::tracked(), $maxTurns))->measure($first, $second, $origin);
+        return (new GameMeasure(Corpus::cards(), $maxTurns))->measure($first, $second, $origin);
     }
 
     /** @return array<string, string> seat 1's opening hand, card by identity, after a `baseline` setup */

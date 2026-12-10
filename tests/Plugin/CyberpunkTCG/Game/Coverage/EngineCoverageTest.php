@@ -1,0 +1,131 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\CyberpunkTCG\Game\Coverage;
+
+use App\Plugin\CyberpunkTCG\Game\Ability\AbilityLine;
+use App\Plugin\CyberpunkTCG\Game\Ability\Bearer;
+use App\Plugin\CyberpunkTCG\Game\Ability\Capability;
+use App\Plugin\CyberpunkTCG\Game\Ability\LineGenre;
+use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCapabilities;
+use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCoverage;
+use App\Plugin\CyberpunkTCG\Game\Coverage\LineVerdict;
+use App\Plugin\CyberpunkTCG\Game\Coverage\SkipCause;
+use App\Tests\Plugin\CyberpunkTCG\Game\Ability\HandAbilities;
+use App\Tests\Plugin\CyberpunkTCG\Game\Card\Corpus;
+use PHPUnit\Framework\TestCase;
+
+/** The register of the engine (cyberpunk E8/1.6): derived from what a line carries and what the code executes. */
+final class EngineCoverageTest extends TestCase
+{
+    public function test_a_line_is_executed_only_when_everything_it_carries_is(): void
+    {
+        $line = HandAbilities::line(0, LineGenre::Triggered, ['play'], ['verb:draw']);
+        $some = new EngineCoverage(new EngineCapabilities(['genre' => ['triggered'], 'trigger' => ['play']]));
+        $all = new EngineCoverage(new EngineCapabilities([
+            'genre' => ['triggered'], 'trigger' => ['play'], 'verb' => ['draw'],
+        ]));
+
+        self::assertSame(
+            ['index' => 0, 'genre' => 'triggered', 'state' => 'skipped', 'cause' => 'verb', 'missing' => ['verb:draw']],
+            $some->verdict($line)->toArray(),
+        );
+        self::assertSame(['index' => 0, 'genre' => 'triggered', 'state' => 'executed'], $all->verdict($line)->toArray());
+    }
+
+    public function test_the_cause_is_the_first_of_its_order_and_everything_missing_is_listed(): void
+    {
+        $line = HandAbilities::line(0, LineGenre::Activated, ['call'], ['verb:draw', 'condition:control']);
+        $verdict = (new EngineCoverage(new EngineCapabilities([])))->verdict($line);
+
+        self::assertSame(SkipCause::Genre, $verdict->cause);
+        self::assertSame(['genre:activated', 'trigger:call', 'verb:draw', 'condition:control'], $verdict->missing);
+    }
+
+    public function test_an_unparsed_node_or_an_unsaid_bearer_skips_whatever_is_declared(): void
+    {
+        $everything = new EngineCoverage(new EngineCapabilities(['genre' => ['triggered']]));
+        $unparsed = new AbilityLine(
+            0,
+            'x',
+            LineGenre::Triggered,
+            '10.16',
+            carries: [Capability::of('genre:triggered')],
+            unparsed: true,
+        );
+        $unsaid = new AbilityLine(
+            1,
+            'y',
+            LineGenre::Triggered,
+            '10.16',
+            bearer: new Bearer('unsaid', null),
+            carries: [Capability::of('genre:triggered')],
+        );
+
+        self::assertSame(SkipCause::Unparsed, $everything->verdict($unparsed)->cause);
+        self::assertSame(SkipCause::BearerUnsaid, $everything->verdict($unsaid)->cause);
+    }
+
+    public function test_a_line_that_is_not_an_ability_is_said_and_not_counted(): void
+    {
+        $card = HandAbilities::card('hand', [
+            HandAbilities::line(0, LineGenre::EquipReminder),
+            HandAbilities::line(1, LineGenre::Keyword, carries: ['keyword:blocker']),
+        ], 'Gear', 'set-b');
+        $register = (new EngineCoverage(new EngineCapabilities([])))->register([$card]);
+
+        self::assertSame(['index' => 0, 'genre' => 'equip_reminder', 'state' => 'not_ability'], $register['cards'][0]['lines'][0]);
+        self::assertSame([1, 0, 1, 0, 1, 1], [
+            $register['total']['cards'], $register['total']['cardsExecuted'], $register['total']['lines'],
+            $register['total']['executed'], $register['total']['skipped'], $register['total']['notAbility'],
+        ]);
+        self::assertSame(['set-b'], array_keys($register['sets']));
+        self::assertSame(1, $register['sets']['set-b']['byCause']['genre']);
+    }
+
+    public function test_a_cause_or_a_state_outside_the_vocabulary_throws(): void
+    {
+        try {
+            LineVerdict::fromArray(['index' => 0, 'genre' => 'triggered', 'state' => 'skipped', 'cause' => 'hard']);
+            self::fail('a cause outside the vocabulary is read');
+        } catch (\InvalidArgumentException $refused) {
+            self::assertStringContainsString('« hard » is not a cause of the register', $refused->getMessage());
+        }
+        $this->expectExceptionMessage('« partial » is not a state of the register');
+        EngineCoverage::verify(['cards' => [['lines' => [['index' => 0, 'genre' => 'x', 'state' => 'partial']]]]]);
+    }
+
+    public function test_a_declaration_outside_the_dimensions_or_the_genres_throws(): void
+    {
+        try {
+            new EngineCapabilities(['verbs' => ['draw']]);
+            self::fail('an unknown dimension is declared');
+        } catch (\InvalidArgumentException $refused) {
+            self::assertStringContainsString('« verbs:draw »', $refused->getMessage());
+        }
+        $this->expectExceptionMessage('« static » is not a genre of a line');
+        new EngineCapabilities(['genre' => ['static']]);
+    }
+
+    public function test_the_tracked_register_covers_the_corpus_and_starts_all_skipped(): void
+    {
+        $register = json_decode(
+            (string) file_get_contents(Corpus::ROOT . '/' . EngineCoverage::PATH),
+            true,
+            512,
+            \JSON_THROW_ON_ERROR,
+        );
+        self::assertIsArray($register);
+        EngineCoverage::verify($register);
+        $total = $register['total'];
+
+        // 8 cards without a line of ability: 3 print no text, 5 only an ambiance line or a reminder (mantis-blades)
+        self::assertSame([154, 201, 0, 201, 29, 8], [
+            $total['cards'], $total['lines'], $total['executed'], $total['skipped'], $total['notAbility'],
+            $total['cardsWithoutAbility'],
+        ]);
+        self::assertSame([], EngineCapabilities::declared()->names(), 'E8/1.6 executes nothing');
+        self::assertArrayHasKey('welcometonightcityretail', $register['sets']);
+    }
+}

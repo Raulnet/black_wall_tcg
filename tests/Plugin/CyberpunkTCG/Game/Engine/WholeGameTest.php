@@ -32,7 +32,7 @@ final class WholeGameTest extends TestCase
     public function test_baseline_against_baseline_plays_a_whole_game_to_an_end_and_replays_it_to_the_byte(): void
     {
         $origin = Setups::origin('gig_control.txt', 'hanako_control.txt', self::SEED);
-        $referee = Referee::for($origin, null, Corpus::tracked());
+        $referee = Referee::for($origin, null, Corpus::cards());
 
         [$end, $log, $answers] = self::play($referee, $origin, 'gig_control against hanako_control');
 

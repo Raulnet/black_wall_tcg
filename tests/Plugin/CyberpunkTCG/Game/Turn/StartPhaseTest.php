@@ -40,7 +40,7 @@ final class StartPhaseTest extends TestCase
      */
     public function test_a_start_phase_takes_its_steps_one_by_one_asks_the_roll_in_and_opens_the_main_phase(): void
     {
-        $game = DeclaredGame::of(TurnDeclarations::origin(), TurnDeclarations::declaration(), Corpus::tracked());
+        $game = DeclaredGame::of(TurnDeclarations::origin(), TurnDeclarations::declaration(), Corpus::cards());
         $start = $game->to(DeclaredPoint::phase(3, Phase::Start));
         self::assertSame(
             ['s0-l1:spent', 's0-l2:spent', 's0-l3:spent', 's0-m37:spent'],
@@ -156,7 +156,7 @@ final class StartPhaseTest extends TestCase
     /** 7.7.4: on turn 1 the two Legends spent by the setup are not readied; from turn 2 on, they are (E8/2.11). */
     public function test_the_legends_spent_by_the_setup_stay_spent_on_turn_1_only(): void
     {
-        $game = DeclaredGame::of(TurnDeclarations::origin(), TurnDeclarations::declaration(), Corpus::tracked());
+        $game = DeclaredGame::of(TurnDeclarations::origin(), TurnDeclarations::declaration(), Corpus::cards());
 
         $first = $game->to(DeclaredPoint::step(1, PhaseStep::Ready))->state;
         $third = $game->to(DeclaredPoint::step(3, PhaseStep::Ready))->state;

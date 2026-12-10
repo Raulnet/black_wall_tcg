@@ -84,7 +84,7 @@ final class DeclaredGameTest extends TestCase
         $answers = ['use_mulligan', 'roll_gig:s0-d6', 'sell_for_turn:s0-m37', 'call_legend:s0-l3'];
         $declaration = self::declaration(['answers' => [$answers, ['go_second', 'keep_hand']]]);
 
-        $played = DeclaredGame::of(self::origin(), $declaration, Corpus::tracked())->start();
+        $played = DeclaredGame::of(self::origin(), $declaration, Corpus::cards())->start();
         $state = $played->state;
         $seat = $state->seat(0);
 

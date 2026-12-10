@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Card;
 
+use App\Plugin\CyberpunkTCG\Game\Ability\AbilityTrigger;
+
 /**
- * A trigger a card prints that an attack reaches — cyberpunk E8/2.9, read by `CorpusCharacteristics` from the English
- * rules text, so that a step of the attack can name the effect it skips (ADR 0692, `Turn\SkippedEffect`).
+ * A trigger a card prints that an attack reaches — cyberpunk E8/2.9, read since E8/1.6 from the triggers of its CardAst
+ * (`Ability\AbilityTrigger`, by {@see AbilityCharacteristics}), so that a step of the attack can name the effect it
+ * skips (ADR 0692, `Turn\SkippedEffect`).
  *
  * - `attack` — the {ATTACK} trigger (11.25.1, « When this Unit attacks »), pending when the Unit is spent to declare
  *   the attack (11.25.2);
@@ -18,8 +21,9 @@ namespace App\Plugin\CyberpunkTCG\Game\Card;
  * - `steals_a_gig` — « when this Unit steals a Gig »: once per Gig stolen, each a separate stolen Gig (11.5.1.6.2;
  *   FAQ A162, cyberpunk E8/5.2).
  *
- * Only what the card says of ITSELF (« this Unit ») is read: a trigger on another card of the area (« when a friendly
- * Unit steals ») or a static effect (« wins all fights », « +2 power while attacking ») is not one of them.
+ * Only what the card says of ITSELF (« this Unit », `actor.ref: this`) is read: a trigger on another card of the area
+ * (« when a friendly Unit steals ») or a static effect (« wins all fights », « +2 power while attacking ») is not
+ * one of them.
  */
 enum Trigger: string
 {
@@ -30,24 +34,44 @@ enum Trigger: string
     case Steals = 'steals';
     case StealsAGig = 'steals_a_gig';
 
-    /** @return list<self> the triggers this rules text prints, in the order of the cases */
-    public static function printedIn(string $text): array
+    /**
+     * The triggers of an attack among those of a card's abilities, in the order of the cases: the keyword triggers
+     * `attack` and `defeated`, and the triggers in words whose event the card does itself — `win_fight`, `lose_fight`,
+     * `steal` (« a Gig », `target.quantifier: a`, or « 1 or more »).
+     *
+     * @param list<AbilityTrigger> $triggers
+     *
+     * @return list<self>
+     */
+    public static function among(array $triggers): array
     {
-        return array_values(array_filter(
-            self::cases(),
-            static fn (self $trigger): bool => 1 === preg_match($trigger->pattern(), $text),
-        ));
+        $found = [];
+        foreach ($triggers as $trigger) {
+            $one = self::of($trigger);
+            if (null !== $one) {
+                $found[$one->value] = true;
+            }
+        }
+
+        return array_values(array_filter(self::cases(), static fn (self $one): bool => isset($found[$one->value])));
     }
 
-    private function pattern(): string
+    private static function of(AbilityTrigger $trigger): ?self
     {
-        return match ($this) {
-            self::Attack => '/\{attack\}/i',
-            self::Defeated => '/\{defeated\}/i',
-            self::FightWon => '/this unit wins a fight/i',
-            self::FightLost => '/this unit loses a fight/i',
-            self::Steals => '/this unit steals (?!a gig)/i',
-            self::StealsAGig => '/this unit steals a gig/i',
+        if (null !== $trigger->keyword) {
+            return \in_array($trigger->keyword, ['attack', 'defeated'], true) ? self::from($trigger->keyword) : null;
+        }
+        if (!$trigger->byItself()) {
+            return null;
+        }
+        $target = $trigger->event['target'] ?? null;
+        $aGig = \is_array($target) && 'a' === ($target['quantifier'] ?? null);
+
+        return match ($trigger->eventVerbs()) {
+            ['win_fight'] => self::FightWon,
+            ['lose_fight'] => self::FightLost,
+            ['steal'] => $aGig ? self::StealsAGig : self::Steals,
+            default => null,
         };
     }
 }

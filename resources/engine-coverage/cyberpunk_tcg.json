@@ -1,0 +1,4830 @@
+{
+    "game": "cyberpunk_tcg",
+    "cardAst": [
+        "1.6"
+    ],
+    "causes": [
+        "unparsed",
+        "bearer_unsaid",
+        "genre",
+        "trigger",
+        "event",
+        "keyword",
+        "node",
+        "condition",
+        "verb",
+        "duration"
+    ],
+    "executes": [],
+    "total": {
+        "cards": 154,
+        "cardsExecuted": 0,
+        "cardsWithoutAbility": 8,
+        "lines": 201,
+        "executed": 0,
+        "skipped": 201,
+        "notAbility": 29,
+        "byCause": {
+            "unparsed": 0,
+            "bearer_unsaid": 0,
+            "genre": 201,
+            "trigger": 0,
+            "event": 0,
+            "keyword": 0,
+            "node": 0,
+            "condition": 0,
+            "verb": 0,
+            "duration": 0
+        }
+    },
+    "sets": {
+        "PRM01": {
+            "cards": 6,
+            "cardsExecuted": 0,
+            "cardsWithoutAbility": 2,
+            "lines": 7,
+            "executed": 0,
+            "skipped": 7,
+            "notAbility": 1,
+            "byCause": {
+                "unparsed": 0,
+                "bearer_unsaid": 0,
+                "genre": 7,
+                "trigger": 0,
+                "event": 0,
+                "keyword": 0,
+                "node": 0,
+                "condition": 0,
+                "verb": 0,
+                "duration": 0
+            }
+        },
+        "arasakademodeck": {
+            "cards": 14,
+            "cardsExecuted": 0,
+            "cardsWithoutAbility": 2,
+            "lines": 14,
+            "executed": 0,
+            "skipped": 14,
+            "notAbility": 5,
+            "byCause": {
+                "unparsed": 0,
+                "bearer_unsaid": 0,
+                "genre": 14,
+                "trigger": 0,
+                "event": 0,
+                "keyword": 0,
+                "node": 0,
+                "condition": 0,
+                "verb": 0,
+                "duration": 0
+            }
+        },
+        "boxtoppersbeta": {
+            "cards": 6,
+            "cardsExecuted": 0,
+            "cardsWithoutAbility": 0,
+            "lines": 7,
+            "executed": 0,
+            "skipped": 7,
+            "notAbility": 1,
+            "byCause": {
+                "unparsed": 0,
+                "bearer_unsaid": 0,
+                "genre": 7,
+                "trigger": 0,
+                "event": 0,
+                "keyword": 0,
+                "node": 0,
+                "condition": 0,
+                "verb": 0,
+                "duration": 0
+            }
+        },
+        "boxtoppersretail": {
+            "cards": 6,
+            "cardsExecuted": 0,
+            "cardsWithoutAbility": 0,
+            "lines": 7,
+            "executed": 0,
+            "skipped": 7,
+            "notAbility": 1,
+            "byCause": {
+                "unparsed": 0,
+                "bearer_unsaid": 0,
+                "genre": 7,
+                "trigger": 0,
+                "event": 0,
+                "keyword": 0,
+                "node": 0,
+                "condition": 0,
+                "verb": 0,
+                "duration": 0
+            }
+        },
+        "boxtoppersretail-fr": {
+            "cards": 6,
+            "cardsExecuted": 0,
+            "cardsWithoutAbility": 0,
+            "lines": 7,
+            "executed": 0,
+            "skipped": 7,
+            "notAbility": 1,
+            "byCause": {
+                "unparsed": 0,
+                "bearer_unsaid": 0,
+                "genre": 7,
+                "trigger": 0,
+                "event": 0,
+                "keyword": 0,
+                "node": 0,
+                "condition": 0,
+                "verb": 0,
+                "duration": 0
+            }
+        },
+        "edgerunneropens1": {
+            "cards": 35,
+            "cardsExecuted": 0,
+            "cardsWithoutAbility": 1,
+            "lines": 59,
+            "executed": 0,
+            "skipped": 59,
+            "notAbility": 1,
+            "byCause": {
+                "unparsed": 0,
+                "bearer_unsaid": 0,
+                "genre": 59,
+                "trigger": 0,
+                "event": 0,
+                "keyword": 0,
+                "node": 0,
+                "condition": 0,
+                "verb": 0,
+                "duration": 0
+            }
+        },
+        "embracingpowerbetastarterdeck": {
+            "cards": 20,
+            "cardsExecuted": 0,
+            "cardsWithoutAbility": 2,
+            "lines": 21,
+            "executed": 0,
+            "skipped": 21,
+            "notAbility": 7,
+            "byCause": {
+                "unparsed": 0,
+                "bearer_unsaid": 0,
+                "genre": 21,
+                "trigger": 0,
+                "event": 0,
+                "keyword": 0,
+                "node": 0,
+                "condition": 0,
+                "verb": 0,
+                "duration": 0
+            }
+        },
+        "embracingpowerretailstarterde-fr": {
+            "cards": 20,
+            "cardsExecuted": 0,
+            "cardsWithoutAbility": 2,
+            "lines": 21,
+            "executed": 0,
+            "skipped": 21,
+            "notAbility": 7,
+            "byCause": {
+                "unparsed": 0,
+                "bearer_unsaid": 0,
+                "genre": 21,
+                "trigger": 0,
+                "event": 0,
+                "keyword": 0,
+                "node": 0,
+                "condition": 0,
+                "verb": 0,
+                "duration": 0
+            }
+        },
+        "embracingpowerretailstarterdeck": {
+            "cards": 20,
+            "cardsExecuted": 0,
+            "cardsWithoutAbility": 2,
+            "lines": 21,
+            "executed": 0,
+            "skipped": 21,
+            "notAbility": 7,
+            "byCause": {
+                "unparsed": 0,
+                "bearer_unsaid": 0,
+                "genre": 21,
+                "trigger": 0,
+                "event": 0,
+                "keyword": 0,
+                "node": 0,
+                "condition": 0,
+                "verb": 0,
+                "duration": 0
+            }
+        },
+        "judgepromos": {
+            "cards": 3,
+            "cardsExecuted": 0,
+            "cardsWithoutAbility": 0,
+            "lines": 3,
+            "executed": 0,
+            "skipped": 3,
+            "notAbility": 2,
+            "byCause": {
+                "unparsed": 0,
+                "bearer_unsaid": 0,
+                "genre": 3,
+                "trigger": 0,
+                "event": 0,
+                "keyword": 0,
+                "node": 0,
+                "condition": 0,
+                "verb": 0,
+                "duration": 0
+            }
+        },
+        "mercdemodeck": {
+            "cards": 15,
+            "cardsExecuted": 0,
+            "cardsWithoutAbility": 1,
+            "lines": 15,
+            "executed": 0,
+            "skipped": 15,
+            "notAbility": 6,
+            "byCause": {
+                "unparsed": 0,
+                "bearer_unsaid": 0,
+                "genre": 15,
+                "trigger": 0,
+                "event": 0,
+                "keyword": 0,
+                "node": 0,
+                "condition": 0,
+                "verb": 0,
+                "duration": 0
+            }
+        },
+        "nightcitybrawls1": {
+            "cards": 18,
+            "cardsExecuted": 0,
+            "cardsWithoutAbility": 0,
+            "lines": 22,
+            "executed": 0,
+            "skipped": 22,
+            "notAbility": 5,
+            "byCause": {
+                "unparsed": 0,
+                "bearer_unsaid": 0,
+                "genre": 22,
+                "trigger": 0,
+                "event": 0,
+                "keyword": 0,
+                "node": 0,
+                "condition": 0,
+                "verb": 0,
+                "duration": 0
+            }
+        },
+        "nightcitybrawls1-FR": {
+            "cards": 18,
+            "cardsExecuted": 0,
+            "cardsWithoutAbility": 0,
+            "lines": 22,
+            "executed": 0,
+            "skipped": 22,
+            "notAbility": 5,
+            "byCause": {
+                "unparsed": 0,
+                "bearer_unsaid": 0,
+                "genre": 22,
+                "trigger": 0,
+                "event": 0,
+                "keyword": 0,
+                "node": 0,
+                "condition": 0,
+                "verb": 0,
+                "duration": 0
+            }
+        },
+        "nightcityshowdowns1": {
+            "cards": 2,
+            "cardsExecuted": 0,
+            "cardsWithoutAbility": 0,
+            "lines": 2,
+            "executed": 0,
+            "skipped": 2,
+            "notAbility": 1,
+            "byCause": {
+                "unparsed": 0,
+                "bearer_unsaid": 0,
+                "genre": 2,
+                "trigger": 0,
+                "event": 0,
+                "keyword": 0,
+                "node": 0,
+                "condition": 0,
+                "verb": 0,
+                "duration": 0
+            }
+        },
+        "nightcityshowdowns1-FR": {
+            "cards": 2,
+            "cardsExecuted": 0,
+            "cardsWithoutAbility": 0,
+            "lines": 2,
+            "executed": 0,
+            "skipped": 2,
+            "notAbility": 1,
+            "byCause": {
+                "unparsed": 0,
+                "bearer_unsaid": 0,
+                "genre": 2,
+                "trigger": 0,
+                "event": 0,
+                "keyword": 0,
+                "node": 0,
+                "condition": 0,
+                "verb": 0,
+                "duration": 0
+            }
+        },
+        "prereleasebeta": {
+            "cards": 11,
+            "cardsExecuted": 0,
+            "cardsWithoutAbility": 1,
+            "lines": 20,
+            "executed": 0,
+            "skipped": 20,
+            "notAbility": 2,
+            "byCause": {
+                "unparsed": 0,
+                "bearer_unsaid": 0,
+                "genre": 20,
+                "trigger": 0,
+                "event": 0,
+                "keyword": 0,
+                "node": 0,
+                "condition": 0,
+                "verb": 0,
+                "duration": 0
+            }
+        },
+        "prereleaseretail": {
+            "cards": 11,
+            "cardsExecuted": 0,
+            "cardsWithoutAbility": 0,
+            "lines": 25,
+            "executed": 0,
+            "skipped": 25,
+            "notAbility": 1,
+            "byCause": {
+                "unparsed": 0,
+                "bearer_unsaid": 0,
+                "genre": 25,
+                "trigger": 0,
+                "event": 0,
+                "keyword": 0,
+                "node": 0,
+                "condition": 0,
+                "verb": 0,
+                "duration": 0
+            }
+        },
+        "prereleaseretail-FR": {
+            "cards": 11,
+            "cardsExecuted": 0,
+            "cardsWithoutAbility": 0,
+            "lines": 25,
+            "executed": 0,
+            "skipped": 25,
+            "notAbility": 1,
+            "byCause": {
+                "unparsed": 0,
+                "bearer_unsaid": 0,
+                "genre": 25,
+                "trigger": 0,
+                "event": 0,
+                "keyword": 0,
+                "node": 0,
+                "condition": 0,
+                "verb": 0,
+                "duration": 0
+            }
+        },
+        "theheistbetastarterdeck": {
+            "cards": 20,
+            "cardsExecuted": 0,
+            "cardsWithoutAbility": 1,
+            "lines": 20,
+            "executed": 0,
+            "skipped": 20,
+            "notAbility": 8,
+            "byCause": {
+                "unparsed": 0,
+                "bearer_unsaid": 0,
+                "genre": 20,
+                "trigger": 0,
+                "event": 0,
+                "keyword": 0,
+                "node": 0,
+                "condition": 0,
+                "verb": 0,
+                "duration": 0
+            }
+        },
+        "theheistretailstarterdeck": {
+            "cards": 20,
+            "cardsExecuted": 0,
+            "cardsWithoutAbility": 1,
+            "lines": 20,
+            "executed": 0,
+            "skipped": 20,
+            "notAbility": 8,
+            "byCause": {
+                "unparsed": 0,
+                "bearer_unsaid": 0,
+                "genre": 20,
+                "trigger": 0,
+                "event": 0,
+                "keyword": 0,
+                "node": 0,
+                "condition": 0,
+                "verb": 0,
+                "duration": 0
+            }
+        },
+        "theheistretailstarterdeck-fr": {
+            "cards": 20,
+            "cardsExecuted": 0,
+            "cardsWithoutAbility": 1,
+            "lines": 20,
+            "executed": 0,
+            "skipped": 20,
+            "notAbility": 8,
+            "byCause": {
+                "unparsed": 0,
+                "bearer_unsaid": 0,
+                "genre": 20,
+                "trigger": 0,
+                "event": 0,
+                "keyword": 0,
+                "node": 0,
+                "condition": 0,
+                "verb": 0,
+                "duration": 0
+            }
+        },
+        "welcometonightcitybeta": {
+            "cards": 140,
+            "cardsExecuted": 0,
+            "cardsWithoutAbility": 5,
+            "lines": 188,
+            "executed": 0,
+            "skipped": 188,
+            "notAbility": 28,
+            "byCause": {
+                "unparsed": 0,
+                "bearer_unsaid": 0,
+                "genre": 188,
+                "trigger": 0,
+                "event": 0,
+                "keyword": 0,
+                "node": 0,
+                "condition": 0,
+                "verb": 0,
+                "duration": 0
+            }
+        },
+        "welcometonightcityretail": {
+            "cards": 140,
+            "cardsExecuted": 0,
+            "cardsWithoutAbility": 5,
+            "lines": 188,
+            "executed": 0,
+            "skipped": 188,
+            "notAbility": 28,
+            "byCause": {
+                "unparsed": 0,
+                "bearer_unsaid": 0,
+                "genre": 188,
+                "trigger": 0,
+                "event": 0,
+                "keyword": 0,
+                "node": 0,
+                "condition": 0,
+                "verb": 0,
+                "duration": 0
+            }
+        },
+        "welcometonightcityretail-fr": {
+            "cards": 140,
+            "cardsExecuted": 0,
+            "cardsWithoutAbility": 5,
+            "lines": 188,
+            "executed": 0,
+            "skipped": 188,
+            "notAbility": 28,
+            "byCause": {
+                "unparsed": 0,
+                "bearer_unsaid": 0,
+                "genre": 188,
+                "trigger": 0,
+                "event": 0,
+                "keyword": 0,
+                "node": 0,
+                "condition": 0,
+                "verb": 0,
+                "duration": 0
+            }
+        }
+    },
+    "cards": [
+        {
+            "card": "6th-street-recruits",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "event:steal",
+                        "genre:triggered",
+                        "trigger:when",
+                        "verb:increase"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "adam-smasher-ender-of-legends",
+            "sets": [
+                "PRM01",
+                "edgerunneropens1",
+                "prereleasebeta",
+                "prereleaseretail",
+                "prereleaseretail-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "keyword",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:keyword",
+                        "keyword:go_solo"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:play",
+                        "verb:defeat"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "adam-smasher-metal-over-meat",
+            "sets": [
+                "nightcityshowdowns1",
+                "nightcityshowdowns1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:play",
+                        "verb:defeat"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "adrenaline-converter",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "equip_reminder",
+                    "state": "not_ability"
+                },
+                {
+                    "index": 1,
+                    "genre": "persistent",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:control_more",
+                        "genre:persistent",
+                        "keyword:adrenaline",
+                        "verb:have"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "afterparty-at-lizzie-s",
+            "sets": [
+                "edgerunneropens1",
+                "mercdemodeck",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:control",
+                        "genre:program_effect",
+                        "verb:adjust",
+                        "verb:draw"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "all-is-lost",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:program_effect",
+                        "verb:add",
+                        "verb:trash"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "alt-cunningham-mother-of-daemons",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "event:spend",
+                        "genre:triggered",
+                        "trigger:when",
+                        "verb:draw"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "replacement",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "event:steal",
+                        "genre:replacement",
+                        "trigger:when",
+                        "verb:discard",
+                        "verb:steal"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "alt-cunningham-soulkiller-architect",
+            "sets": [
+                "edgerunneropens1",
+                "prereleasebeta",
+                "prereleaseretail",
+                "prereleaseretail-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "activated",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "duration:this_turn",
+                        "genre:activated",
+                        "verb:play"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "activated",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:activated",
+                        "verb:bottom_deck",
+                        "verb:play"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "animals-wrecker",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "flavour",
+                    "state": "not_ability"
+                }
+            ]
+        },
+        {
+            "card": "appetite-for-destruction",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "event:win_fight",
+                        "genre:program_effect",
+                        "node:delayed",
+                        "trigger:next_time_this_turn",
+                        "verb:steal"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "arasaka-emergency-radioport",
+            "sets": [
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "equip_reminder",
+                    "state": "not_ability"
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:any",
+                        "condition:has",
+                        "condition:is",
+                        "event:spend",
+                        "genre:triggered",
+                        "trigger:when",
+                        "verb:call",
+                        "verb:look_at"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "augmented-negotiators",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "keyword",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:keyword",
+                        "keyword:blocker"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "event:use",
+                        "genre:triggered",
+                        "keyword:blocker",
+                        "trigger:when",
+                        "verb:discard"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "bonnie-and-clyde",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:control_more",
+                        "genre:program_effect",
+                        "verb:defeat"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "bootleg-black-sapphire-show",
+            "sets": [
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:program_effect",
+                        "verb:sell"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:all",
+                        "condition:control",
+                        "genre:program_effect",
+                        "verb:draw"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "caliber-totentanz-s-top-dog",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:play",
+                        "verb:defeat"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:compare",
+                        "genre:triggered",
+                        "trigger:defeated",
+                        "verb:discard"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "carnage-at-the-colosseum",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "persistent",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:persistent",
+                        "verb:play"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:program_effect",
+                        "verb:defeat"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "chrome-fang",
+            "sets": [
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "duration:until_your_next_turn",
+                        "genre:triggered",
+                        "trigger:play",
+                        "verb:steal"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "chrome-reverie",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:control",
+                        "duration:until_your_next_turn",
+                        "genre:program_effect",
+                        "verb:attack",
+                        "verb:call"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "corpo-security",
+            "sets": [
+                "arasakademodeck",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "persistent",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:persistent",
+                        "verb:attack"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "keyword",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:keyword",
+                        "keyword:blocker"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "corporate-surveillance",
+            "sets": [
+                "arasakademodeck",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:program_effect",
+                        "verb:spend"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "cyberpsychosis",
+            "sets": [
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:event",
+                        "duration:this_turn",
+                        "event:fight",
+                        "event:steal",
+                        "genre:program_effect",
+                        "keyword:quick",
+                        "node:delayed",
+                        "trigger:end_of_this_turn",
+                        "verb:defeat",
+                        "verb:give"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "david-martinez-built-different",
+            "sets": [
+                "PRM01"
+            ],
+            "lines": []
+        },
+        {
+            "card": "deadman-transmitter",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "equip_reminder",
+                    "state": "not_ability"
+                },
+                {
+                    "index": 1,
+                    "genre": "replacement",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:event",
+                        "event:defeat",
+                        "genre:replacement",
+                        "verb:defeat"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "delamain-cab",
+            "sets": [
+                "mercdemodeck",
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:event",
+                        "duration:this_turn",
+                        "event:steal",
+                        "genre:triggered",
+                        "trigger:end_of_your_turn",
+                        "verb:ready"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "delamain-rideshare-ai",
+            "sets": [
+                "judgepromos",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:play",
+                        "verb:draw"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "rules_reminder",
+                    "state": "not_ability"
+                }
+            ]
+        },
+        {
+            "card": "detonate",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:program_effect",
+                        "keyword:quick",
+                        "verb:defeat"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "dexter-deshawn-off-the-grid",
+            "sets": [
+                "edgerunneropens1",
+                "prereleaseretail",
+                "prereleaseretail-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "duration:this_turn",
+                        "genre:triggered",
+                        "node:choice",
+                        "trigger:call",
+                        "verb:draw",
+                        "verb:give"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "choice_options",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:choice_options"
+                    ]
+                },
+                {
+                    "index": 2,
+                    "genre": "activated",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:activated",
+                        "verb:increase"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "dexter-deshawn-one-last-chance",
+            "sets": [
+                "mercdemodeck",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:attack",
+                        "trigger:play",
+                        "verb:adjust"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:compare",
+                        "genre:triggered",
+                        "trigger:defeated",
+                        "verb:draw"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "don-t-fear-the-reaper",
+            "sets": [
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:program_effect",
+                        "verb:defeat",
+                        "verb:spend"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "dum-dum-maelstrom-triggerman",
+            "sets": [
+                "edgerunneropens1",
+                "prereleasebeta",
+                "prereleaseretail",
+                "prereleaseretail-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:call",
+                        "verb:defeat",
+                        "verb:draw"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "activated",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "duration:this_turn",
+                        "genre:activated",
+                        "keyword:quick",
+                        "verb:give"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "dying-night-v-s-pistol",
+            "sets": [
+                "mercdemodeck",
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "equip_reminder",
+                    "state": "not_ability"
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:named",
+                        "genre:triggered",
+                        "node:delayed",
+                        "trigger:attack",
+                        "trigger:end_of_your_turn",
+                        "verb:decrease",
+                        "verb:ready"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "el-sombrero-n-la-venganza-lenta",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "duration:this_turn",
+                        "genre:triggered",
+                        "trigger:attack",
+                        "verb:gain_power",
+                        "verb:pay"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "emergency-atlus",
+            "sets": [
+                "arasakademodeck",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "flavour",
+                    "state": "not_ability"
+                }
+            ]
+        },
+        {
+            "card": "evelyn-parker-beautiful-enigma",
+            "sets": [
+                "edgerunneropens1",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "event:steal",
+                        "genre:triggered",
+                        "trigger:when",
+                        "verb:ready"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "activated",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "duration:next_turn",
+                        "genre:activated",
+                        "verb:attack"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "evelyn-parker-scheming-siren",
+            "sets": [
+                "mercdemodeck",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:compare",
+                        "genre:triggered",
+                        "trigger:attack",
+                        "verb:discard",
+                        "verb:draw"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "rules_reminder",
+                    "state": "not_ability"
+                }
+            ]
+        },
+        {
+            "card": "field-operator",
+            "sets": [
+                "arasakademodeck",
+                "edgerunneropens1",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:compare",
+                        "genre:triggered",
+                        "trigger:play",
+                        "verb:draw"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "floor-it",
+            "sets": [
+                "mercdemodeck",
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "duration:this_turn",
+                        "genre:program_effect",
+                        "keyword:quick",
+                        "verb:draw",
+                        "verb:give"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "fool-on-the-hill",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:event",
+                        "event:trash",
+                        "genre:program_effect",
+                        "node:choice",
+                        "verb:add",
+                        "verb:draw",
+                        "verb:reveal",
+                        "verb:trash"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "gilded-mato-n",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:play",
+                        "verb:defeat"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "gorilla-arms",
+            "sets": [
+                "prereleaseretail",
+                "prereleaseretail-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "equip_reminder",
+                    "state": "not_ability"
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "event:steal",
+                        "genre:triggered",
+                        "trigger:first_time_each_turn",
+                        "verb:steal"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "goro-takemura-hands-unclean",
+            "sets": [
+                "arasakademodeck",
+                "boxtoppersbeta",
+                "boxtoppersretail",
+                "boxtoppersretail-fr",
+                "edgerunneropens1",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "keyword",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:keyword",
+                        "keyword:go_solo"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "keyword",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:keyword",
+                        "keyword:blocker"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "goro-takemura-losing-his-way",
+            "sets": [
+                "arasakademodeck",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:is",
+                        "duration:this_turn",
+                        "genre:triggered",
+                        "trigger:attack",
+                        "verb:have"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "goro-takemura-vengeful-bodyguard",
+            "sets": [
+                "edgerunneropens1",
+                "prereleasebeta",
+                "prereleaseretail",
+                "prereleaseretail-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "activated",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:control",
+                        "duration:this_turn",
+                        "genre:activated",
+                        "keyword:blocker",
+                        "keyword:quick",
+                        "verb:give"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "event:use",
+                        "genre:triggered",
+                        "keyword:blocker",
+                        "trigger:when",
+                        "verb:discard",
+                        "verb:draw"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "gunpoint-diplomacy",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:compare",
+                        "duration:this_turn",
+                        "event:attack",
+                        "genre:program_effect",
+                        "node:choice",
+                        "verb:attack",
+                        "verb:give"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "choice_options",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:choice_options"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "guts-rebecca-s-carnage",
+            "sets": [
+                "edgerunneropens1"
+            ],
+            "lines": []
+        },
+        {
+            "card": "hacked-corpo",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:play",
+                        "verb:add",
+                        "verb:trash"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "hanako-arasaka-daughter-of-the-emperor",
+            "sets": [
+                "edgerunneropens1",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "activated",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:activated",
+                        "verb:swap"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:start_of_your_turn",
+                        "verb:draw"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "hanako-arasaka-in-a-gilded-cage",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:play",
+                        "verb:add",
+                        "verb:bottom_deck",
+                        "verb:reveal",
+                        "verb:search"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "heywood-ripperdoc",
+            "sets": [
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:compare",
+                        "genre:triggered",
+                        "trigger:play",
+                        "verb:defeat",
+                        "verb:draw"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "industrial-assembly",
+            "sets": [
+                "arasakademodeck",
+                "edgerunneropens1",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:control",
+                        "genre:program_effect",
+                        "verb:draw",
+                        "verb:increase"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "jacked-in-voodoo-boy",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "persistent",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:event",
+                        "duration:this_turn",
+                        "event:play",
+                        "genre:persistent",
+                        "verb:attack"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "jackie-welles-mama-s-favorite",
+            "sets": [
+                "edgerunneropens1",
+                "prereleasebeta",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "keyword",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:keyword",
+                        "keyword:go_solo"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "replacement",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:event",
+                        "event:defeat",
+                        "genre:replacement",
+                        "verb:defeat",
+                        "verb:pay"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "jackie-welles-pour-one-out-for-me",
+            "sets": [
+                "boxtoppersbeta",
+                "boxtoppersretail",
+                "boxtoppersretail-fr",
+                "edgerunneropens1",
+                "mercdemodeck",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:becomes",
+                        "event:play",
+                        "genre:triggered",
+                        "trigger:first_time_each_turn",
+                        "verb:decrease",
+                        "verb:draw"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "jackie-welles-ride-or-die-choom",
+            "sets": [
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "duration:this_turn",
+                        "genre:triggered",
+                        "trigger:attack",
+                        "verb:give"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:defeated",
+                        "verb:draw"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "japantown-jonin",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "duration:this_turn",
+                        "genre:triggered",
+                        "trigger:play",
+                        "verb:give"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "rules_reminder",
+                    "state": "not_ability"
+                }
+            ]
+        },
+        {
+            "card": "johnny-silverhand-never-stop-fighting",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "event:win_fight",
+                        "genre:triggered",
+                        "trigger:first_time_each_turn",
+                        "verb:ready"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "persistent",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:persistent",
+                        "verb:win_fight"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "johnny-silverhand-rocking-renegade",
+            "sets": [
+                "edgerunneropens1",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "activated",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:is",
+                        "duration:this_turn",
+                        "duration:turn_played",
+                        "genre:activated",
+                        "verb:attack",
+                        "verb:cost",
+                        "verb:give"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "judy-a-lvarez-braindance-maestro",
+            "sets": [
+                "edgerunneropens1",
+                "prereleasebeta",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "duration:this_turn",
+                        "event:play",
+                        "genre:triggered",
+                        "trigger:when",
+                        "verb:give"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "activated",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:is",
+                        "genre:activated",
+                        "verb:add",
+                        "verb:trash"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "judy-a-lvarez-nothing-to-doubt",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "activated",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:activated",
+                        "verb:add",
+                        "verb:play",
+                        "verb:reveal"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "kerry-eurodyne-axe-attitude-audience",
+            "sets": [
+                "edgerunneropens1",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "event:roll_in",
+                        "genre:triggered",
+                        "trigger:when",
+                        "verb:ignore",
+                        "verb:reroll"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:is",
+                        "event:roll",
+                        "genre:triggered",
+                        "trigger:when",
+                        "verb:draw"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "kerry-eurodyne-the-last-rockerboy",
+            "sets": [
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "activated",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:control",
+                        "genre:activated",
+                        "verb:draw"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "kiroshi-optics",
+            "sets": [
+                "mercdemodeck",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "equip_reminder",
+                    "state": "not_ability"
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:attack",
+                        "verb:look_at"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "la-llorona-ghost-of-the-past",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "keyword",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:keyword",
+                        "keyword:blocker"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "event:use",
+                        "genre:triggered",
+                        "keyword:blocker",
+                        "trigger:when",
+                        "verb:increase"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "les-e-le-mens",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:program_effect",
+                        "verb:bottom_deck"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "live-with-the-aftermath",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:program_effect",
+                        "verb:defeat"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "lizzy-wizzy-delicate-weapon",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:play",
+                        "verb:bottom_deck",
+                        "verb:play"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "keyword",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:keyword",
+                        "keyword:blocker"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "lucyna-kushinada-fresh-beginnings",
+            "sets": [
+                "PRM01",
+                "edgerunneropens1"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:control",
+                        "genre:triggered",
+                        "trigger:call",
+                        "verb:draw"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "maelstrom-goons",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:is",
+                        "event:steal",
+                        "genre:triggered",
+                        "trigger:when",
+                        "verb:discard"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "maelstrom-zealots",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "event:lose_fight",
+                        "genre:triggered",
+                        "trigger:when",
+                        "verb:defeat"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "rules_reminder",
+                    "state": "not_ability"
+                }
+            ]
+        },
+        {
+            "card": "maman-brigitte-spirit-of-death",
+            "sets": [
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:play",
+                        "verb:bottom_deck",
+                        "verb:discard"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "mandibular-upgrade",
+            "sets": [
+                "mercdemodeck",
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "equip_reminder",
+                    "state": "not_ability"
+                },
+                {
+                    "index": 1,
+                    "genre": "keyword",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:keyword",
+                        "keyword:blocker"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "mantis-blades",
+            "sets": [
+                "arasakademodeck",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "prereleasebeta",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "equip_reminder",
+                    "state": "not_ability"
+                },
+                {
+                    "index": 1,
+                    "genre": "flavour",
+                    "state": "not_ability"
+                }
+            ]
+        },
+        {
+            "card": "maxtac-av",
+            "sets": [
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:play",
+                        "verb:swap"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "maxtac-heavy",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "persistent",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:persistent",
+                        "verb:play"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "maxtac-squadron",
+            "sets": [
+                "judgepromos",
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:is",
+                        "genre:triggered",
+                        "trigger:end_of_your_turn",
+                        "verb:ready"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "maxtac-suppression-team",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "persistent",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "duration:turn_played",
+                        "genre:persistent",
+                        "verb:attack"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "memory-relapse",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:compare",
+                        "duration:until_your_next_turn",
+                        "genre:program_effect",
+                        "verb:draw",
+                        "verb:ready",
+                        "verb:spend"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "meredith-stout-stone-cold-corpo",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "keyword",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:keyword",
+                        "keyword:blocker"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "persistent",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "duration:while_fighting",
+                        "genre:persistent",
+                        "verb:have"
+                    ]
+                },
+                {
+                    "index": 2,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "event:adjust",
+                        "event:swap",
+                        "genre:triggered",
+                        "trigger:when",
+                        "verb:add"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "minotaur",
+            "sets": [
+                "arasakademodeck",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:compare",
+                        "genre:triggered",
+                        "trigger:play",
+                        "verb:defeat"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "misty-olszewski-mender-of-broken-spirits",
+            "sets": [
+                "PRM01",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "persistent",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:persistent",
+                        "verb:attack"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:is",
+                        "genre:triggered",
+                        "trigger:end_of_your_turn",
+                        "verb:add",
+                        "verb:choose",
+                        "verb:ready",
+                        "verb:reveal",
+                        "verb:trash"
+                    ]
+                },
+                {
+                    "index": 2,
+                    "genre": "rules_reminder",
+                    "state": "not_ability"
+                }
+            ]
+        },
+        {
+            "card": "modded-kusanagi",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "keyword",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:keyword",
+                        "keyword:adrenaline"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:end_of_your_turn",
+                        "verb:return"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "modded-muramasa",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:compare",
+                        "genre:triggered",
+                        "trigger:end_of_your_turn",
+                        "verb:ready"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "mox-inciters",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "duration:next_turn",
+                        "genre:triggered",
+                        "trigger:play",
+                        "verb:attack"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "keyword",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:keyword",
+                        "keyword:blocker"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "mt0d12-flathead",
+            "sets": [
+                "mercdemodeck",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "persistent",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:compare",
+                        "genre:persistent",
+                        "verb:block"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "muamar-reyes-el-capita-n",
+            "sets": [
+                "edgerunneropens1",
+                "prereleaseretail",
+                "prereleaseretail-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "duration:this_turn",
+                        "genre:triggered",
+                        "node:choice",
+                        "trigger:call",
+                        "verb:defeat",
+                        "verb:draw"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "choice_options",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:choice_options"
+                    ]
+                },
+                {
+                    "index": 2,
+                    "genre": "activated",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:activated",
+                        "verb:adjust"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "nadia-fighting-through-grief",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "persistent",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:control_more",
+                        "duration:turn_played",
+                        "genre:persistent",
+                        "verb:attack"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "netwatch-netdriver",
+            "sets": [
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "equip_reminder",
+                    "state": "not_ability"
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "event:spend",
+                        "genre:triggered",
+                        "trigger:when",
+                        "verb:draw"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "nocturne-op55-n1",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:empty",
+                        "duration:this_turn",
+                        "duration:until_your_next_turn",
+                        "genre:program_effect",
+                        "keyword:go_solo",
+                        "node:choice",
+                        "verb:attack",
+                        "verb:draw",
+                        "verb:play",
+                        "verb:use"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "choice_options",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:choice_options"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "octant",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "persistent",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:persistent",
+                        "verb:play"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "offduty-malfini",
+            "sets": [
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:play",
+                        "verb:spend"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "over-the-edge",
+            "sets": [
+                "arasakademodeck",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:program_effect",
+                        "verb:defeat"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "overwatch-panam-s-gift",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "equip_reminder",
+                    "state": "not_ability"
+                },
+                {
+                    "index": 1,
+                    "genre": "activated",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:activated",
+                        "keyword:quick",
+                        "verb:defeat",
+                        "verb:discard"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "pacifica-netrunner",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:compare",
+                        "duration:until_your_next_turn",
+                        "genre:triggered",
+                        "trigger:play",
+                        "verb:ready"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "padre-man-of-the-cross",
+            "sets": [
+                "edgerunneropens1",
+                "prereleaseretail",
+                "prereleaseretail-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "node:choice",
+                        "trigger:call",
+                        "verb:draw",
+                        "verb:spend"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "choice_options",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:choice_options"
+                    ]
+                },
+                {
+                    "index": 2,
+                    "genre": "activated",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:activated",
+                        "verb:set"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "panam-palmer-nomad-cavalry",
+            "sets": [
+                "edgerunneropens1",
+                "prereleasebeta",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "activated",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:activated",
+                        "verb:move",
+                        "verb:ready"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:is",
+                        "genre:triggered",
+                        "trigger:end_of_your_turn",
+                        "verb:ready"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "panam-palmer-strength-through-family",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "persistent",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "duration:during_your_turn",
+                        "genre:persistent",
+                        "verb:call"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:attack",
+                        "verb:discard",
+                        "verb:draw"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "peace-offering",
+            "sets": [
+                "edgerunneropens1",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:control",
+                        "genre:program_effect",
+                        "verb:draw",
+                        "verb:set"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "pepe-najarro-working-doubles",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:control",
+                        "genre:triggered",
+                        "trigger:attack",
+                        "verb:ready"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "placide-voodoo-sentinel",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:attack",
+                        "trigger:play",
+                        "verb:bottom_deck",
+                        "verb:discard"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "psycho-squad",
+            "sets": [
+                "mercdemodeck",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "flavour",
+                    "state": "not_ability"
+                }
+            ]
+        },
+        {
+            "card": "pyramid-song",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:is",
+                        "duration:this_turn",
+                        "genre:program_effect",
+                        "node:choice",
+                        "verb:bottom_deck",
+                        "verb:give"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "choice_options",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:choice_options"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "rebecca-having-a-moment",
+            "sets": [
+                "PRM01"
+            ],
+            "lines": []
+        },
+        {
+            "card": "reboot-optics",
+            "sets": [
+                "mercdemodeck",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "event:fight",
+                        "genre:program_effect",
+                        "keyword:quick",
+                        "node:delayed",
+                        "trigger:next_time_this_turn",
+                        "verb:defeat"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "riding-nomad",
+            "sets": [
+                "edgerunneropens1",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "keyword",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:keyword",
+                        "keyword:adrenaline"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "riot-shield",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "equip_reminder",
+                    "state": "not_ability"
+                },
+                {
+                    "index": 1,
+                    "genre": "keyword",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:keyword",
+                        "keyword:blocker"
+                    ]
+                },
+                {
+                    "index": 2,
+                    "genre": "persistent",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:persistent",
+                        "keyword:go_solo",
+                        "verb:use"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "rita-wheeler-no-stupid-questions",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "keyword",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:keyword",
+                        "keyword:blocker"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "event:spend",
+                        "genre:triggered",
+                        "trigger:first_time_each_turn",
+                        "verb:discard",
+                        "verb:draw"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "river-ward-detective-on-the-hunt",
+            "sets": [
+                "edgerunneropens1",
+                "prereleasebeta",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "activated",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:activated",
+                        "keyword:quick",
+                        "verb:play"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "event:defeat",
+                        "genre:triggered",
+                        "trigger:when",
+                        "verb:search",
+                        "verb:trash"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "rockn-rockerboy",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "flavour",
+                    "state": "not_ability"
+                }
+            ]
+        },
+        {
+            "card": "rogue-amendiares-preem-solo",
+            "sets": [
+                "edgerunneropens1",
+                "prereleasebeta",
+                "prereleaseretail",
+                "prereleaseretail-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "keyword",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:keyword",
+                        "keyword:go_solo"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:compare",
+                        "event:steal",
+                        "genre:triggered",
+                        "trigger:when",
+                        "verb:discard",
+                        "verb:draw"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "rogue-amendiares-queen-of-the-afterlife",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "event:steal",
+                        "genre:triggered",
+                        "trigger:first_time_each_turn",
+                        "verb:ready"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "activated",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "duration:this_turn",
+                        "genre:activated",
+                        "keyword:quick",
+                        "verb:lose_power"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "royce-don-t-call-me-simon",
+            "sets": [
+                "edgerunneropens1",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:compare",
+                        "genre:triggered",
+                        "trigger:play",
+                        "verb:defeat"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "royce-psycho-on-the-edge",
+            "sets": [
+                "edgerunneropens1",
+                "prereleasebeta",
+                "prereleaseretail",
+                "prereleaseretail-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "keyword",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:keyword",
+                        "keyword:go_solo"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "persistent",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "duration:during_your_turn",
+                        "genre:persistent",
+                        "verb:have"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "ruthless-lowlife",
+            "sets": [
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "persistent",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:persistent",
+                        "verb:attack"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "saburo-arasaka-stubborn-patriarch",
+            "sets": [
+                "arasakademodeck",
+                "boxtoppersbeta",
+                "boxtoppersretail",
+                "boxtoppersretail-fr",
+                "edgerunneropens1",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "persistent",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "duration:while_attacking",
+                        "genre:persistent",
+                        "verb:have"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "rules_reminder",
+                    "state": "not_ability"
+                }
+            ]
+        },
+        {
+            "card": "safety-override",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "event:lose_fight",
+                        "genre:program_effect",
+                        "keyword:quick",
+                        "node:delayed",
+                        "trigger:next_time_this_turn",
+                        "verb:defeat"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "sandayu-oda-hanako-s-guardian",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:play",
+                        "verb:spend"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "persistent",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "duration:turn_played",
+                        "genre:persistent",
+                        "verb:attack"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "sandevistan",
+            "sets": [
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "nightcityshowdowns1",
+                "nightcityshowdowns1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "equip_reminder",
+                    "state": "not_ability"
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:end_of_your_turn",
+                        "verb:ready"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "sasha-yakovleva-won-t-let-you-down",
+            "sets": [
+                "edgerunneropens1",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "keyword",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:keyword",
+                        "keyword:go_solo"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "duration:this_turn",
+                        "genre:triggered",
+                        "trigger:attack",
+                        "verb:add",
+                        "verb:gain_power",
+                        "verb:reveal"
+                    ]
+                },
+                {
+                    "index": 2,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:defeated",
+                        "verb:discard"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "satori-sword-of-saburo",
+            "sets": [
+                "arasakademodeck",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "equip_reminder",
+                    "state": "not_ability"
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "event:win_fight",
+                        "genre:triggered",
+                        "trigger:when",
+                        "verb:draw"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "saul-bright-stormrider",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "persistent",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "duration:while_attacking",
+                        "genre:persistent",
+                        "verb:have"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:end_of_your_turn",
+                        "verb:ready"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "screw-lovelorn-fool",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:defeated",
+                        "verb:add"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "secondhand-bombus",
+            "sets": [
+                "judgepromos",
+                "mercdemodeck",
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "keyword",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:keyword",
+                        "keyword:blocker"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "rules_reminder",
+                    "state": "not_ability"
+                }
+            ]
+        },
+        {
+            "card": "shattered-memories",
+            "sets": [
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:program_effect",
+                        "verb:discard",
+                        "verb:draw"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:compare",
+                        "genre:program_effect",
+                        "verb:draw"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "sketchy-ripper",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:attack",
+                        "verb:add",
+                        "verb:bottom_deck",
+                        "verb:reveal",
+                        "verb:search"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "rules_reminder",
+                    "state": "not_ability"
+                }
+            ]
+        },
+        {
+            "card": "swordwise-huscle",
+            "sets": [
+                "arasakademodeck",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:compare",
+                        "genre:triggered",
+                        "trigger:attack",
+                        "verb:draw"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "synapse-burnout",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "duration:this_turn",
+                        "duration:while_fighting",
+                        "genre:program_effect",
+                        "keyword:quick",
+                        "verb:have"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "t-bug-amateur-philosopher",
+            "sets": [
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:defeated",
+                        "verb:call",
+                        "verb:look_at"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "take-control",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:is",
+                        "duration:this_turn",
+                        "genre:program_effect",
+                        "keyword:quick",
+                        "verb:draw",
+                        "verb:steal"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "tetratronic-rippler",
+            "sets": [
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "equip_reminder",
+                    "state": "not_ability"
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "event:spend",
+                        "genre:triggered",
+                        "trigger:when",
+                        "verb:search",
+                        "verb:trash"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "the-heist",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:compare",
+                        "genre:program_effect",
+                        "verb:add",
+                        "verb:play",
+                        "verb:trash"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "the-relic-experimental-biochip",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:defeated",
+                        "verb:bottom_deck",
+                        "verb:play"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "three-mouths-one-desire",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:program_effect",
+                        "verb:add",
+                        "verb:bottom_deck",
+                        "verb:search"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "towerfall",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:compare",
+                        "duration:this_turn",
+                        "genre:program_effect",
+                        "node:choice",
+                        "verb:bottom_deck",
+                        "verb:give"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "choice_options",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:choice_options"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "trauma-team-operatives",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "persistent",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:persistent",
+                        "verb:play"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "trust-no-one",
+            "sets": [
+                "edgerunneropens1",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:control",
+                        "genre:program_effect",
+                        "verb:decrease",
+                        "verb:draw"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "tyger-s-whisper",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:play",
+                        "verb:call"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "rules_reminder",
+                    "state": "not_ability"
+                }
+            ]
+        },
+        {
+            "card": "unlikely-bond",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:program_effect",
+                        "verb:bottom_deck"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "v-corporate-exile",
+            "sets": [
+                "boxtoppersbeta",
+                "boxtoppersretail",
+                "boxtoppersretail-fr",
+                "edgerunneropens1",
+                "mercdemodeck",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "keyword",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:keyword",
+                        "keyword:go_solo"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "v-roamer-of-the-badlands",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "event:steal",
+                        "genre:triggered",
+                        "trigger:when",
+                        "verb:increase"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:control",
+                        "genre:triggered",
+                        "trigger:end_of_your_turn",
+                        "verb:draw"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "v-streetkid",
+            "sets": [
+                "PRM01",
+                "edgerunneropens1",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:call",
+                        "verb:add",
+                        "verb:trash"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "keyword",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:keyword",
+                        "keyword:go_solo"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "valentino-guerrera",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "persistent",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:compare",
+                        "genre:persistent",
+                        "verb:attack"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "valentino-street-racer",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "duration:this_turn",
+                        "genre:triggered",
+                        "keyword:adrenaline",
+                        "trigger:play",
+                        "verb:give"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "viktor-vektor-drop-your-illusions",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "persistent",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:persistent",
+                        "verb:play"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "viktor-vektor-sit-down-and-relax",
+            "sets": [
+                "boxtoppersbeta",
+                "boxtoppersretail",
+                "boxtoppersretail-fr",
+                "edgerunneropens1",
+                "mercdemodeck",
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:call",
+                        "verb:add",
+                        "verb:bottom_deck",
+                        "verb:reveal",
+                        "verb:search"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "viktor-vektor-you-might-feel-a-little-pinch",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:triggered",
+                        "trigger:play",
+                        "verb:equip",
+                        "verb:play"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "wakako-okada-peace-and-harmony",
+            "sets": [
+                "edgerunneropens1",
+                "prereleaseretail",
+                "prereleaseretail-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "duration:this_turn",
+                        "genre:triggered",
+                        "node:choice",
+                        "trigger:call",
+                        "verb:draw",
+                        "verb:give"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "choice_options",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:choice_options"
+                    ]
+                },
+                {
+                    "index": 2,
+                    "genre": "activated",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:activated",
+                        "verb:decrease"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "we-gotta-live-together",
+            "sets": [
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "persistent",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:control_more",
+                        "genre:persistent",
+                        "verb:play"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:program_effect",
+                        "verb:play"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "westbrook-netrunner",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "duration:until_your_next_turn",
+                        "genre:triggered",
+                        "trigger:play",
+                        "verb:steal"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "wild-in-the-streets",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "program_effect",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:program_effect",
+                        "verb:defeat"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "wraith-marauders",
+            "sets": [
+                "nightcitybrawls1",
+                "nightcitybrawls1-FR",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "event:steal",
+                        "genre:triggered",
+                        "trigger:when",
+                        "verb:ready"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "yorinobu-arasaka-embracing-destruction",
+            "sets": [
+                "arasakademodeck",
+                "boxtoppersbeta",
+                "boxtoppersretail",
+                "boxtoppersretail-fr",
+                "edgerunneropens1",
+                "embracingpowerbetastarterdeck",
+                "embracingpowerretailstarterde-fr",
+                "embracingpowerretailstarterdeck"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:compare",
+                        "event:attack",
+                        "genre:triggered",
+                        "trigger:first_time_each_turn",
+                        "verb:discard",
+                        "verb:draw"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "yorinobu-arasaka-steel-dragon",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "duration:this_turn",
+                        "genre:triggered",
+                        "trigger:play",
+                        "verb:attack",
+                        "verb:play"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "event:defeat",
+                        "genre:triggered",
+                        "trigger:first_time_each_turn",
+                        "verb:draw"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "zetatech-berserk",
+            "sets": [
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "persistent",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "genre:persistent",
+                        "verb:play"
+                    ]
+                }
+            ]
+        },
+        {
+            "card": "zetatech-faceplate",
+            "sets": [
+                "theheistbetastarterdeck",
+                "theheistretailstarterdeck",
+                "theheistretailstarterdeck-fr",
+                "welcometonightcitybeta",
+                "welcometonightcityretail",
+                "welcometonightcityretail-fr"
+            ],
+            "lines": [
+                {
+                    "index": 0,
+                    "genre": "equip_reminder",
+                    "state": "not_ability"
+                },
+                {
+                    "index": 1,
+                    "genre": "triggered",
+                    "state": "skipped",
+                    "cause": "genre",
+                    "missing": [
+                        "condition:control",
+                        "event:spend",
+                        "genre:triggered",
+                        "trigger:when",
+                        "verb:adjust",
+                        "verb:draw"
+                    ]
+                }
+            ]
+        }
+    ]
+}

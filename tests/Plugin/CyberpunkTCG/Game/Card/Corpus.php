@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\CyberpunkTCG\Game\Card;
 
+use App\Plugin\CyberpunkTCG\Game\Card\AbilityCharacteristics;
 use App\Plugin\CyberpunkTCG\Game\Card\TrackedPrintedCorpus;
 
 /**
@@ -19,6 +20,15 @@ final class Corpus
     public static function tracked(): TrackedPrintedCorpus
     {
         return TrackedPrintedCorpus::fromFile(self::CORPUS);
+    }
+
+    /**
+     * What a game reads of the cards (E8/1.6): the tracked corpus and the CardAst artifacts on disk, which
+     * `make cyberpunk-ast-generate` (and `make db-test`) writes — an absent one throws, naming the card.
+     */
+    public static function cards(): AbilityCharacteristics
+    {
+        return AbilityCharacteristics::inPlugin(self::ROOT . '/src/Plugin/CyberpunkTCG');
     }
 
     public static function list(string $file): string

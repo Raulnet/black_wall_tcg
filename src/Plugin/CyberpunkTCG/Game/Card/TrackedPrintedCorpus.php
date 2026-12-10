@@ -8,7 +8,9 @@ use App\Plugin\CyberpunkTCG\Deck\CyberpunkColor;
 
 /**
  * The printed corpus served by the tracked `Cards/cards.json` — cyberpunk E8/2.2, the adapter of {@see PrintedCorpus},
- * and since E8/2.5 of {@see CharacteristicsReader}: the corpus is read once for both ports.
+ * and since E8/2.5 the printed fields of a card's characteristics ({@see printed()}). Since E8/1.6 it is no longer a
+ * {@see CharacteristicsReader} by itself: a game reads {@see AbilityCharacteristics}, these fields plus what the
+ * card's CardAst says of its text — a corpus alone would answer « no effect » in silence.
  *
  * One {@see PrintedCard} per entry of `cards`, read from the CARD's fields (`slug`, `name`, `subname`, `card_type`,
  * `color`, `ram`) and never from a printing: every printing of a card carries the same name, type and RAM, and a deck
@@ -20,7 +22,7 @@ use App\Plugin\CyberpunkTCG\Deck\CyberpunkColor;
  * The characteristics of a card are read by {@see CorpusCharacteristics}; a card it cannot describe does not stop the
  * corpus from loading — a deck may still be read — but throws, naming the card and the reason, when a turn reads it.
  */
-final readonly class TrackedPrintedCorpus implements PrintedCorpus, CharacteristicsReader
+final readonly class TrackedPrintedCorpus implements PrintedCorpus
 {
     /** @var array<string, PrintedCard> by slug */
     private array $bySlug;
@@ -87,8 +89,11 @@ final readonly class TrackedPrintedCorpus implements PrintedCorpus, Characterist
             ?? throw new \InvalidArgumentException(sprintf('No card %s in the corpus.', $slug));
     }
 
-    /** The characteristics of this card; throws, naming it, when the corpus has none or cannot describe it. */
-    public function characteristics(string $card): Characteristics
+    /**
+     * The printed fields of this card — type, cost, Sell Tag, Power —, nothing of its text; throws, naming it, when the
+     * corpus has none or cannot describe it.
+     */
+    public function printed(string $card): Characteristics
     {
         $read = $this->characteristics[$card]
             ?? throw new \InvalidArgumentException(sprintf('No characteristics of the card %s in the corpus.', $card));

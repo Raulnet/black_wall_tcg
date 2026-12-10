@@ -50,7 +50,7 @@ final class DeclaredTurnTest extends TestCase
 
         $data = TurnDeclarations::data();
         $data['decks'][0][] = 'take-control';
-        $both = DeclaredGame::of(TurnDeclarations::origin(), Declaration::fromArray($data), Corpus::tracked());
+        $both = DeclaredGame::of(TurnDeclarations::origin(), Declaration::fromArray($data), Corpus::cards());
         $third = $both->to(DeclaredPoint::phase(3, Phase::Main))->state;
         $offered = array_map(
             static fn (LegalAction $action): string => $action->id,
@@ -159,7 +159,7 @@ final class DeclaredTurnTest extends TestCase
         $game = DeclaredGame::of(
             TurnDeclarations::origin(),
             Declaration::fromArray($data),
-            Corpus::tracked(),
+            Corpus::cards(),
         );
         try {
             $game->to($point ?? DeclaredPoint::end());
@@ -176,7 +176,7 @@ final class DeclaredTurnTest extends TestCase
         return DeclaredGame::of(
             TurnDeclarations::origin(),
             TurnDeclarations::declaration($answers),
-            Corpus::tracked(),
+            Corpus::cards(),
         );
     }
 

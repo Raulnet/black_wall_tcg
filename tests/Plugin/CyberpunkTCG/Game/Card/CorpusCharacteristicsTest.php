@@ -18,8 +18,8 @@ final class CorpusCharacteristicsTest extends TestCase
 {
     public function test_every_card_of_the_eight_lists_has_its_characteristics(): void
     {
-        $corpus = Corpus::tracked();
-        $reader = new GameDeckReader($corpus);
+        $corpus = Corpus::cards();
+        $reader = new GameDeckReader($corpus->corpus());
         $seen = [];
         foreach (Corpus::lists() as $file) {
             $deck = $reader->read(Corpus::list($file));
@@ -40,14 +40,24 @@ final class CorpusCharacteristicsTest extends TestCase
         self::assertIsArray($decoded);
         self::assertIsArray($decoded['cards']);
         $corpus = TrackedPrintedCorpus::fromArray($decoded);
+        $cards = Corpus::cards();
 
         foreach ($decoded['cards'] as $entry) {
             self::assertIsArray($entry);
-            $read = $corpus->characteristics((string) $entry['slug']);
+            $slug = (string) $entry['slug'];
+            $printed = $corpus->printed($slug);
             self::assertSame(
                 [$entry['card_type'], $entry['cost'], $entry['is_eddiable'], $entry['power']],
-                [$read->type->value, $read->cost, $read->sellTag, $read->power],
-                (string) $entry['slug'],
+                [$printed->type->value, $printed->cost, $printed->sellTag, $printed->power],
+                $slug,
+            );
+            self::assertSame([false, false, false, []], [$printed->effectText, $printed->call, $printed->play,
+                $printed->triggers], 'E8/1.6: the corpus reads nothing of the text');
+            $read = $cards->characteristics($slug);
+            self::assertSame(
+                [$printed->type, $printed->cost, $printed->sellTag, $printed->power],
+                [$read->type, $read->cost, $read->sellTag, $read->power],
+                $slug,
             );
             self::assertSame('' !== trim((string) $entry['official_rules_text_en']), $read->effectText);
         }
@@ -56,7 +66,7 @@ final class CorpusCharacteristicsTest extends TestCase
     /** E8/2.7 — 11.14.1.4, 11.22.1: the 8 Legends of the corpus that print {CALL}, and none else. */
     public function test_a_call_effect_is_read_from_the_term_the_card_prints(): void
     {
-        $corpus = Corpus::tracked();
+        $corpus = Corpus::cards();
         $decoded = json_decode((string) file_get_contents(Corpus::CORPUS), true, 512, \JSON_THROW_ON_ERROR);
         self::assertIsArray($decoded);
         $calls = [];
@@ -78,7 +88,7 @@ final class CorpusCharacteristicsTest extends TestCase
     /** E8/2.8: the {PLAY} trigger (11.24.1), read from the term — 26 Units and one Legend of the corpus. */
     public function test_a_play_trigger_is_read_from_the_term_the_card_prints(): void
     {
-        $corpus = Corpus::tracked();
+        $corpus = Corpus::cards();
         $decoded = json_decode((string) file_get_contents(Corpus::CORPUS), true, 512, \JSON_THROW_ON_ERROR);
         self::assertIsArray($decoded);
         $types = [];
@@ -103,7 +113,7 @@ final class CorpusCharacteristicsTest extends TestCase
      */
     public function test_the_triggers_of_an_attack_are_read_from_the_text_the_card_prints(): void
     {
-        $corpus = Corpus::tracked();
+        $corpus = Corpus::cards();
         $decoded = json_decode((string) file_get_contents(Corpus::CORPUS), true, 512, \JSON_THROW_ON_ERROR);
         self::assertIsArray($decoded);
         $counts = array_fill_keys(array_map(static fn (Trigger $one): string => $one->value, Trigger::cases()), 0);
@@ -128,19 +138,19 @@ final class CorpusCharacteristicsTest extends TestCase
 
     public function test_a_legend_of_null_cost_has_a_null_cost_and_no_power(): void
     {
-        $alt = Corpus::tracked()->characteristics('alt-cunningham-soulkiller-architect');
+        $alt = Corpus::cards()->characteristics('alt-cunningham-soulkiller-architect');
 
         self::assertSame([CardType::Legend, null, true, null, true], self::row($alt));
         self::assertSame(
             [CardType::Legend, 5, true, 6, true],
-            self::row(Corpus::tracked()->characteristics('v-streetkid')),
+            self::row(Corpus::cards()->characteristics('v-streetkid')),
             'a Legend of numeric cost prints a power, for {Go Solo} and 4.5',
         );
     }
 
     public function test_a_gear_of_power_zero_and_a_program_without_power(): void
     {
-        $corpus = Corpus::tracked();
+        $corpus = Corpus::cards();
 
         self::assertSame([CardType::Gear, 1, true, 0, true], self::row($corpus->characteristics('mandibular-upgrade')));
         $program = $corpus->characteristics('all-is-lost');
@@ -149,7 +159,7 @@ final class CorpusCharacteristicsTest extends TestCase
 
     public function test_a_card_without_sell_tag_and_the_one_unit_with_one(): void
     {
-        $corpus = Corpus::tracked();
+        $corpus = Corpus::cards();
 
         self::assertFalse($corpus->characteristics('6th-street-recruits')->sellTag);
         self::assertFalse($corpus->characteristics('rebecca-having-a-moment')->sellTag, '27 Legends of 29 (5.7.2.2)');
@@ -158,7 +168,7 @@ final class CorpusCharacteristicsTest extends TestCase
 
     public function test_a_card_that_prints_no_text_has_no_effect_to_skip(): void
     {
-        $corpus = Corpus::tracked();
+        $corpus = Corpus::cards();
 
         self::assertFalse($corpus->characteristics('guts-rebecca-s-carnage')->effectText);
         self::assertFalse($corpus->characteristics('david-martinez-built-different')->effectText);
@@ -167,7 +177,7 @@ final class CorpusCharacteristicsTest extends TestCase
 
     public function test_a_legend_is_a_unit_on_the_field_only(): void
     {
-        $corpus = Corpus::tracked();
+        $corpus = Corpus::cards();
         $legend = $corpus->characteristics('v-streetkid');
         $gear = $corpus->characteristics('gorilla-arms');
 
@@ -181,7 +191,7 @@ final class CorpusCharacteristicsTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('no-such-card');
-        Corpus::tracked()->characteristics('no-such-card');
+        Corpus::cards()->characteristics('no-such-card');
     }
 
     /** @return iterable<string, array{array<string, mixed>, string}> */
@@ -203,7 +213,7 @@ final class CorpusCharacteristicsTest extends TestCase
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessageMatches('/the card odd: .*' . preg_quote($why, '/') . '/');
-        $corpus->characteristics('odd');
+        $corpus->printed('odd');
     }
 
     public function test_a_corpus_built_without_characteristics_names_the_card(): void
@@ -211,7 +221,7 @@ final class CorpusCharacteristicsTest extends TestCase
         $corpus = new TrackedPrintedCorpus([]);
 
         $this->expectExceptionMessage('No characteristics of the card s0-m1');
-        $corpus->characteristics('s0-m1');
+        $corpus->printed('s0-m1');
     }
 
     /** @return array{CardType, ?int, bool, ?int, bool} */

@@ -85,12 +85,14 @@ une Legend « pas encore posés » ne se disent pas : l'état n'a pas de zone ho
 et `s{siège}-m{nn}`, numérotées dans l'ordre de la liste.
 
 <a id="les-caracteristiques"></a>
-**Ce qu'un tour lit d'une carte** passe par le port `Card\CharacteristicsReader`, que `TrackedPrintedCorpus` sert sur
-les champs de la CARTE du corpus suivi (`Card\CorpusCharacteristics`) : son type (4.1), son coût (3.11 ; `null` pour
-le coût nul d'une Legend, 3.11.2, jamais 0), son Sell Tag (`is_eddiable`, 3.12), sa Power imprimée (3.17.4 ; `null`
-pour un Program ou une Legend de coût nul), s'il imprime un texte d'effet — l'effet sauté et compté du palier B
-([ADR 0692](../../../../../docs/adr/0692-le-palier-b-joue-chaque-carte-son-effet-saute-et-compte.md)) — et s'il
-imprime un effet `{CALL}` (11.22.1, lu du terme dans le texte : 8 Legends du corpus).
+**Ce qu'un tour lit d'une carte** passe par le port `Card\CharacteristicsReader`, que `Card\AbilityCharacteristics`
+sert de deux sources ([les deux sources](../../Game/Card/AbilityCharacteristics.php#deux-sources)) : les champs de la
+CARTE du corpus suivi (`TrackedPrintedCorpus::printed()`, `Card\CorpusCharacteristics`) — son type (4.1), son coût
+(3.11 ; `null` pour le coût nul d'une Legend, 3.11.2, jamais 0), son Sell Tag (`is_eddiable`, 3.12), sa Power imprimée
+(3.17.4 ; `null` pour un Program ou une Legend de coût nul) — et son CardAst ([les capacités](#les-capacites)) : s'il
+imprime un texte, l'effet sauté et compté du palier B
+([ADR 0692](../../../../../docs/adr/0692-le-palier-b-joue-chaque-carte-son-effet-saute-et-compte.md)), un `{CALL}`
+(11.22.1), un `{PLAY}` (11.24.1) et les déclencheurs d'une attaque (`Card\Trigger`).
 `Characteristics::isUnitIn()` dit qu'une Legend est aussi une Unit sur le field (4.2.1). Une carte inconnue, ou que le
 corpus ne sait pas décrire (un cinquième type, un coût nul hors d'une Legend, une Unit ou un Gear sans Power), lève en
 la nommant quand un tour la lit ; le corpus se charge quand même, une liste restant lisible.
@@ -611,6 +613,31 @@ carte**, le backlog du palier C ([les mesures](../../Game/Measure/GameRun.php#le
 l'octet de sa graine, jets compris, et de ses faits ; une partie sans fin sous la borne de tours lève en nommant sa
 paire et sa graine ([le rejeu, la borne](../../Game/Measure/GameMeasure.php#le-rejeu)). Sa section suit celle de la
 mise en place dans [`measure.md`](measure.md#partie-entiere), sous le même garde.
+
+<a id="les-capacites"></a>
+## Les capacités d'une carte et le registre du moteur — `Game/Ability/`, `Game/Coverage/`
+
+**Le moteur lit les capacités d'une carte de son CardAst**, jamais de son texte, par le port
+[`Ability\Abilities`](../../Game/Ability/Abilities.php#le-lecteur) : une carte rend ses lignes dans l'ordre imprimé
+(`Ability\AbilityLine` — genre, règle, mots-clefs, porteur d'un Gear, capacité : déclencheurs, `{Quick}`, coût,
+modifications de coût, condition, effets), chaque nœud d'effet typé par son genre, son verbe, sa modalité et son lien,
+le reste du nœud gardé tel quel ([la lecture](../../Game/Ability/ArtifactReader.php#la-lecture)).
+`Ability\KnowledgeAbilities` lit les artefacts de `Resources/Knowledge/CardAst/` (ignorés par git) et **ne recompile
+jamais** : un artefact absent, d'un autre schéma que `1.6` ou d'une valeur hors vocabulaire lève en nommant la carte.
+`cyberpunk:ast:generate` les écrit : `make db`, `make db-test` et `make db-e2e` le lancent ; la mesure
+(`cyberpunk:game:measure`) et les tests les lisent sur disque, un worktree neuf lance `make cyberpunk-ast-generate`.
+Un test écrit ses cartes à la main (`tests/…/Game/Ability/HandAbilities`).
+
+<a id="le-registre"></a>
+**Le registre du moteur** est suivi, `resources/engine-coverage/cyberpunk_tcg.json` : chaque carte, chaque ligne
+`executed`, `skipped` ou `not_ability` (ambiance, rappels), un total par Set ([le registre](../../Game/Coverage/EngineCoverage.php#le-registre)).
+Il est **dérivé** : de ce qu'une ligne porte ([une capacité par dimension](../../Game/Ability/Dimension.php#dimensions) —
+genre, déclencheur, événement, mot-clef, nœud, condition, verbe, durée) et de ce que le code
+**déclare exécuter** ([`Coverage\EngineCapabilities`](../../Game/Coverage/EngineCapabilities.php#declarer)) ; une ligne
+n'est `executed` que si tout ce qu'elle porte l'est, sinon elle nomme une cause d'un vocabulaire fermé
+([les causes](../../Game/Coverage/SkipCause.php#les-causes)). `make cyberpunk-engine-coverage` le réécrit du corpus
+compilé en mémoire, `make cyberpunk-engine-coverage-check` rougit quand il n'est plus celui que le code donne ; sans
+base ni réseau, `--set=` et `--format=table|json|markdown` ne règlent que ce qui s'affiche.
 
 ## Ce que le moteur ne fait pas encore
 

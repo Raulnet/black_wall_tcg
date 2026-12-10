@@ -25,7 +25,7 @@ final class CurrentPowerTest extends TestCase
 {
     public function test_a_unit_adds_the_power_of_every_gear_equipped_to_it(): void
     {
-        $power = new CurrentPower(Corpus::tracked());
+        $power = new CurrentPower(Corpus::cards());
         $state = self::state();
 
         self::assertSame(11, $power->of($state, 's0-m1'));
@@ -36,7 +36,7 @@ final class CurrentPowerTest extends TestCase
 
     public function test_a_legend_on_the_field_and_a_face_up_legend_with_their_gears(): void
     {
-        $power = new CurrentPower(Corpus::tracked());
+        $power = new CurrentPower(Corpus::cards());
         $state = self::state();
 
         self::assertSame(6, $power->of($state, 's0-l1'), 'a Gear of power 0 adds 0');
@@ -45,7 +45,7 @@ final class CurrentPowerTest extends TestCase
 
     public function test_the_power_is_read_again_from_the_state_never_stored(): void
     {
-        $power = new CurrentPower(Corpus::tracked());
+        $power = new CurrentPower(Corpus::cards());
         $state = self::state();
         $field = array_values(array_filter(
             $state->seat(0)->cards(ZoneKind::Field),
@@ -68,7 +68,7 @@ final class CurrentPowerTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage($message);
-        (new CurrentPower(Corpus::tracked()))->of(self::state(), $id);
+        (new CurrentPower(Corpus::cards()))->of(self::state(), $id);
     }
 
     private static function state(): GameState

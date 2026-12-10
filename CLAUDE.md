@@ -200,6 +200,7 @@ make cyberpunk-game-init ARGS="--deck1='gig control' --deck2='Hanako Control' --
 php bin/console cyberpunk:game:measure --format=table              # --write rewrites the report, --check is its guard
 make cyberpunk-game-measure ARGS="--format=table"
 make cyberpunk-game-measure-check
+make cyberpunk-engine-coverage    # its engine register, per card line and per Set (resources/engine-coverage/), -check
 # Its English card text, counted family by family (cyberpunk E2/0.1): the tracked corpus and the rulebook read, no
 # database, no network; its output is `src/Plugin/CyberpunkTCG/document/ast/census.md`
 php bin/console cyberpunk:ast:census --family=verbs --limit=0     # --format=table|json|markdown, --output, --top

@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-decks-import cyberpunk-game-init cyberpunk-game-measure cyberpunk-game-measure-check cyberpunk-cards-fetch cyberpunk-cards-import cyberpunk-ast-census cyberpunk-keywords-discover cyberpunk-ast-generate cyberpunk-ast-report cyberpunk-ast-coverage cyberpunk-ast-coverage-check rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-interactions-report onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece e2e-server e2e-server-stop onepiece-human-closure
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-decks-import cyberpunk-game-init cyberpunk-game-measure cyberpunk-game-measure-check cyberpunk-cards-fetch cyberpunk-cards-import cyberpunk-ast-census cyberpunk-keywords-discover cyberpunk-ast-generate cyberpunk-ast-report cyberpunk-ast-coverage cyberpunk-ast-coverage-check cyberpunk-engine-coverage cyberpunk-engine-coverage-check rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-interactions-report onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece e2e-server e2e-server-stop onepiece-human-closure
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -52,6 +52,7 @@ db: ## Drop, recreate the database, run all Doctrine migrations and load fixture
 	$(MAKE) rules-import GAME=onepiece
 	$(MAKE) cyberpunk-game-create
 	$(MAKE) cyberpunk-decks-import
+	$(MAKE) cyberpunk-ast-generate
 	$(MAKE) deck-analyse GAME=cyberpunk_tcg
 	$(MAKE) rules-import GAME=cyberpunk
 	$(MAKE) rules-import-all
@@ -390,6 +391,16 @@ cyberpunk-ast-coverage: ## Write the tracked Cyberpunk compiler coverage (resour
 cyberpunk-ast-coverage-check: ## Fail when the tracked Cyberpunk coverage no longer matches a fresh compilation
 	docker compose exec php php bin/console cyberpunk:ast:coverage --check
 
+## cyberpunk-engine-coverage: Réécrit le registre SUIVI du moteur Cyberpunk, carte par carte et ligne par ligne (E8/1.6)
+# `resources/engine-coverage/cyberpunk_tcg.json`, dérivé du corpus compilé en mémoire et de ce que le code déclare
+# exécuter (`Game/Coverage/EngineCapabilities`) ; sans base ni réseau. ARGS="--set=… --format=markdown".
+cyberpunk-engine-coverage: ## Write the tracked Cyberpunk engine register (resources/engine-coverage/cyberpunk_tcg.json)
+	docker compose exec php php bin/console cyberpunk:engine:coverage $(ARGS)
+
+## cyberpunk-engine-coverage-check: le garde — échoue quand le registre suivi n'est plus celui que le code donne (E8/1.6)
+cyberpunk-engine-coverage-check: ## Fail when the tracked Cyberpunk engine register no longer matches the code
+	docker compose exec php php bin/console cyberpunk:engine:coverage --check
+
 ## onepiece-ast-census: Le recensement des formes du texte anglais One Piece, famille par famille (one-piece E4/0.2)
 # Une MESURE en lecture seule : la liste anglaise entière, relue de son cache (`var/onepiece/onepiece-cardlist-cache-en`,
 # rempli par `onepiece:cards:fetch --fetch-en-all`), sans réseau ni base. Ce que publie
@@ -711,6 +722,8 @@ db-test: ## Rebuild the test database (schema + fixtures + cards + rules)
 	docker compose exec -e APP_ENV=test php php bin/console cyberpunk:game:create
 # Ses listes de decks (cyberpunk E4/4.1), après les cartes qu'elles nomment : le deck de référence et sa checklist.
 	docker compose exec -e APP_ENV=test php php bin/console cyberpunk:decks:import
+# Ses CardAst (cyberpunk E8/1.6) : une partie lit les capacités d'une carte de son artefact, jamais recompilé en partie.
+	docker compose exec -e APP_ENV=test php php bin/console cyberpunk:ast:generate
 # Son règlement (cyberpunk E0/4.1), après le jeu auquel ses règles se rattachent.
 	docker compose exec -e APP_ENV=test php php bin/console cyberpunk:rules:import
 
@@ -783,6 +796,8 @@ db-e2e: ## Rebuild the e2e database (schema + fixtures + cards + rules + DECK LI
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console cyberpunk:game:create
 # Ses listes de decks (cyberpunk E4/4.1), après les cartes qu'elles nomment.
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console cyberpunk:decks:import
+# Ses CardAst (cyberpunk E8/1.6), que ses parties et ses parties de fixture lisent : sans base, fichiers ignorés.
+	docker compose exec -T php php bin/console cyberpunk:ast:generate
 # Son règlement (cyberpunk E0/4.1) : `/rules` le sert par le chemin commun.
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console cyberpunk:rules:import
 # Une HUITIÈME étape, et la seule qui joue une partie : les plateaux pré-montés de la task-22.

@@ -4,22 +4,23 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 
+use App\Plugin\CyberpunkTCG\Game\Card\AbilityCharacteristics;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
-use App\Plugin\CyberpunkTCG\Game\Card\TrackedPrintedCorpus;
 
 /**
  * The reader of the cards a session plays with — cyberpunk E8/2.6: the tracked corpus `Cards/cards.json`, the same
- * that reads the lists (`CyberpunkSessionSetup`), read once per request at its first use and never between two
+ * that reads the lists (`CyberpunkSessionSetup`), and since E8/1.6 the CardAst artifacts `cyberpunk:ast:generate`
+ * writes (`make db`, `db-test` and `db-e2e` run it), read once per request at their first use and never between two
  * (`NoStaticDataTest`). It serves the offers of the turn that read the cards (`Referee::offer()`, fiche E8/1.5).
  */
 final class CyberpunkCards
 {
-    private const string CORPUS = __DIR__ . '/../../Cards/cards.json';
+    private const string PLUGIN = __DIR__ . '/../..';
 
-    private ?TrackedPrintedCorpus $corpus = null;
+    private ?AbilityCharacteristics $cards = null;
 
     public function reader(): CharacteristicsReader
     {
-        return $this->corpus ??= TrackedPrintedCorpus::fromFile(self::CORPUS);
+        return $this->cards ??= AbilityCharacteristics::inPlugin(self::PLUGIN);
     }
 }

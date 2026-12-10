@@ -7,7 +7,8 @@ namespace App\Plugin\CyberpunkTCG\Game\Card;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 
 /**
- * What a turn reads of a card — cyberpunk E8/1.5 and E8/2.5, served by a {@see CharacteristicsReader}.
+ * What a turn reads of a card — cyberpunk E8/1.5 and E8/2.5, served by a {@see CharacteristicsReader}; the last four
+ * are read from the card's CardAst since E8/1.6 ({@see AbilityCharacteristics}).
  *
  * - `$type` — its printed type (4.1); a Legend on the field is also a Unit (4.2.1), which {@see isUnitIn()} says;
  * - `$cost` — its cost value (3.11.1), **`null` for the null cost ( – ) of a Legend** (3.11.2): a null cost is not 0,

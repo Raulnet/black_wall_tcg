@@ -95,8 +95,11 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
   une version inconnue — [le contrat](document/engine/state.md), [ses
   versions](.agent/database.md#versions).
 - **Les demandes du tour ont leur offre**, lue de l'état et des caractéristiques des cartes, sans rien exécuter — [les
-  demandes](document/engine/README.md#demandes) ; ces caractéristiques et la Power courante se lisent du corpus suivi
+  demandes](document/engine/README.md#demandes) ; ces caractéristiques se lisent du corpus suivi et du CardAst
   — [les caractéristiques](document/engine/README.md#les-caracteristiques).
+- **Le moteur lit les capacités d'une carte de son CardAst**, jamais recompilé en partie, et son registre suivi
+  (`resources/engine-coverage/cyberpunk_tcg.json`) dit, ligne par ligne et par Set, ce qu'il exécute — [les
+  capacités](document/engine/README.md#les-capacites).
 - **Une position s'atteint par une partie déclarée** : une origine sans graine, ses tirages et les réponses de ses
   sièges déclarés par ce qu'ils fixent, jamais par un rang, jouée jusqu'à un point nommé du tour (ADR 0665) — [la
   partie déclarée](document/engine/README.md#la-partie-declaree).
