@@ -108,7 +108,7 @@ final class EngineCoverageTest extends TestCase
         new EngineCapabilities(['genre' => ['static']]);
     }
 
-    public function test_the_tracked_register_covers_the_corpus_and_starts_all_skipped(): void
+    public function test_the_tracked_register_covers_the_corpus_and_executes_what_the_handlers_do(): void
     {
         $register = json_decode(
             (string) file_get_contents(Corpus::ROOT . '/' . EngineCoverage::PATH),
@@ -121,11 +121,16 @@ final class EngineCoverageTest extends TestCase
         $total = $register['total'];
 
         // 8 cards without a line of ability: 3 print no text, 5 only an ambiance line or a reminder (mantis-blades)
-        self::assertSame([154, 201, 0, 201, 29, 8], [
+        // E8/2.12: two lines executed, a Unit's {PLAY} that draws (delamain-rideshare-ai, field-operator)
+        self::assertSame([154, 201, 2, 199, 29, 8], [
             $total['cards'], $total['lines'], $total['executed'], $total['skipped'], $total['notAbility'],
             $total['cardsWithoutAbility'],
         ]);
-        self::assertSame([], EngineCapabilities::declared()->names(), 'E8/1.6 executes nothing');
+        self::assertSame(
+            ['condition:compare', 'genre:triggered', 'trigger:play', 'verb:draw'],
+            EngineCapabilities::declared()->names(),
+            'what the handlers of E8/2.12 execute',
+        );
         self::assertArrayHasKey('welcometonightcityretail', $register['sets']);
     }
 }

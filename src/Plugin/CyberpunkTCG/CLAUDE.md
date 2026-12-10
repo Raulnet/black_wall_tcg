@@ -101,6 +101,8 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
 - **Le moteur lit les capacités d'une carte de son CardAst**, jamais recompilé en partie, et son registre suivi
   (`resources/engine-coverage/cyberpunk_tcg.json`) dit, ligne par ligne et par Set, ce qu'il exécute — [les
   capacités](document/engine/README.md#les-capacites).
+- **Un effet en attente se résout par la file et l'exécuteur** (`Game/Effect/`), une instruction par pas imposé, ce
+  qu'il exécute étant ce que ses gestionnaires enregistrent — [les effets](document/engine/README.md#les-effets).
 - **Une position s'atteint par une partie déclarée** : une origine sans graine, ses tirages et les réponses de ses
   sièges déclarés par ce qu'ils fixent, jamais par un rang, jouée jusqu'à un point nommé du tour (ADR 0665) — [la
   partie déclarée](document/engine/README.md#la-partie-declaree).
@@ -140,7 +142,7 @@ Trois conséquences du règlement à connaître avant de chercher quoi que ce so
   `Service/RuleImport/CyberpunkRuleReferenceExtractor` : un renvoi vers un sous-titre sans numéro mène au titre de
   sommaire, ancré à l'écran par son chapitre et son titre (ADR 0535) —
   [la fiche](../../../docs/tasks/cyberpunk/E0-reglement/4.1-cyberpunk-rules-import-rebranche-dans-make-db.md) ;
-- **la mise en place, le tour entier et la fin de partie sont implémentés, sans effet de carte** (`01`, `07`, `08`, `09`) : le CardAst décrit une carte, il n'exécute rien.
+- **la mise en place, le tour entier et la fin de partie sont implémentés** (`01`, `07`, `08`, `09`), et des effets (`10`) ceux que ses gestionnaires lisent : le CardAst décrit une carte, il n'exécute rien.
   Le recensement LIT des numéros dans le règlement pour `document/ast/census.md`, et les dictionnaires et le compilateur en citent, chacun tenu par un test qui le relit
   dans le document ;
 - **les outils de Riftbound ne s'appliquent pas ici**, et c'est une règle et non un manque

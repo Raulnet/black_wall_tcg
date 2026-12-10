@@ -335,7 +335,8 @@ zone, puis les Legends ready qui paient, de gauche à droite (une Legend face vi
 
 **Un effet sauté se dit dans le pas** ([`Turn\SkippedEffect`](../../Game/Turn/SkippedEffect.php#effet-saute)) : la
 carte (identité et carte du corpus) et son genre (`SkippedGenre`, avec sa règle) : ce que le geste aurait résolu, et
-rien d'autre — le `{CALL}` d'une Legend appelée (11.14.1.4), le `{PLAY}` d'une carte jouée (11.24.1), le texte d'un
+rien d'autre — le `{CALL}` d'une Legend appelée (11.14.1.4), le `{PLAY}` d'une carte jouée (11.24.1) que le moteur
+n'exécute pas ([les effets](#les-effets)), le texte d'un
 Program (4.14), le texte du bas d'un Gear équipé (11.9.4) ([les genres](../../Game/Turn/SkippedGenre.php#les-genres),
 [ADR 0692](../../../../../docs/adr/0692-le-palier-b-joue-chaque-carte-son-effet-saute-et-compte.md)).
 Rien n'en est stocké : la réponse rejouée depuis l'état d'avant le redonne.
@@ -633,8 +634,8 @@ par `tests/Api/GameSessionCyberpunkPlayTest.php`.
 
 La même commande joue ensuite, sur les mêmes paires et les mêmes graines, **une partie entière** `baseline` contre
 `baseline` jusqu'à sa fin ([les parties](../../Game/Measure/SetupCampaign.php#les-parties)) : l'issue (vainqueur,
-cause, tour), le compte des pas et des réponses par genre, les Gigs volés, et **les effets sautés par genre et par
-carte**, le backlog du palier C ([les mesures](../../Game/Measure/GameRun.php#les-mesures)). Chaque partie se rejoue à
+cause, tour), le compte des pas et des réponses par genre, les Gigs volés, **les effets sautés par genre et par
+carte**, le backlog du palier C, et les effets exécutés par carte ([les effets](#les-effets)) ([les mesures](../../Game/Measure/GameRun.php#les-mesures)). Chaque partie se rejoue à
 l'octet de sa graine, jets compris, et de ses faits ; une partie sans fin sous la borne de tours lève en nommant sa
 paire et sa graine ([le rejeu, la borne](../../Game/Measure/GameMeasure.php#le-rejeu)). Sa section suit celle de la
 mise en place dans [`measure.md`](measure.md#partie-entiere), sous le même garde.
@@ -664,10 +665,44 @@ n'est `executed` que si tout ce qu'elle porte l'est, sinon elle nomme une cause 
 compilé en mémoire, `make cyberpunk-engine-coverage-check` rougit quand il n'est plus celui que le code donne ; sans
 base ni réseau, `--set=` et `--format=table|json|markdown` ne règlent que ce qui s'affiche.
 
+<a id="les-effets"></a>
+## Les effets — `Game/Effect/`
+
+**Un déclencheur rempli rend une ligne en attente**, et seulement une ligne que le moteur exécute : ses capacités
+déclarées (le registre) et chacun de ses nœuds lu par un gestionnaire ([devenir en
+attente](../../Game/Effect/Triggered.php#devenir-en-attente)). Aujourd'hui, le `{PLAY}` d'une Unit (11.24.2,
+`Turn\PlayACard`) : la demande `main_phase` se ferme (10.11.1) et les pas des effets passent avant ceux de la phase
+([le moteur des effets](../../Game/Effect/EffectEngine.php#le-moteur-des-effets)). Une ligne qu'un gestionnaire ne
+lit pas reste sautée et comptée, entière (ADR 0692).
+
+| Pas imposé (`EffectStep`) | Règles | Ce qu'il fait | Ce qu'il rend |
+|---|---|---|---|
+| `ask_effect_order` | 10.12, 10.13 | le siège servi a plusieurs effets en attente : `order_effects` | `effects` |
+| `open_effect` | 10.11.3, 10.2, 10.16.1.1 | son seul effet en attente se résout ; sa condition de tête lue maintenant, fausse il ne fait rien | `effect`, `card`, `printed`, `line`, `condition` |
+| `ask_choice` | 2.1.1, 10.31, 10.31.2, 10.31.3 | l'instruction suivante demande d'abord `optional_effect`, `choose_number` ou `choose_targets` | `effect`, `at`, `request` |
+| `resolve_instruction` | 10.2, 10.2.1, 10.3.3, 10.6, 10.7 | l'instruction faite par son gestionnaire, ou passée (lien, condition, aucun choix légal) | `effect`, `at`, `verb` et `done`, ou `passed` |
+| `finish_effect` | 10.11.3, 10.2.5 | plus d'instruction : l'effet cesse de se résoudre | `effect`, `card`, `printed` |
+| `resume_main_phase` | 10.11.1, 8.10 | plus rien en attente en phase principale : la demande `main_phase` rouverte | — |
+
+**La file** ([la file](../../Game/Effect/EffectQueue.php#la-file)) sert le joueur du tour tant qu'il a un effet en
+attente, puis son Rival (10.13) ; un effet en attente pendant une résolution attend sa fin (10.14). **L'exécuteur**
+([l'exécuteur](../../Game/Effect/Executor.php#l-executeur)) prend une instruction par pas, à la place
+`effects.resolving.next` ([les places](../../Game/Effect/Paths.php#les-places)) : une place passé la dernière
+instruction dit qu'il ne reste rien. Une réponse à une demande d'effet écrit sa liaison et ferme la demande, le pas
+suivant reprenant l'instruction ([les réponses](../../Game/Effect/EffectAnswers.php#les-reponses)). **Ce qui s'exécute
+est ce qui est enregistré** ([les gestionnaires](../../Game/Effect/Handlers.php#le-registre-des-gestionnaires)) : un
+gestionnaire par verbe ([`draw`](../../Game/Effect/Handler/DrawHandler.php#draw)), par condition
+([`compare`](../../Game/Effect/Handler/CompareCondition.php#compare)), par déclencheur
+([`{PLAY}`](../../Game/Effect/Handler/PlayTrigger.php#play)), et `Coverage\EngineCapabilities::declared()` en est
+dérivé. Le pas a sa vue ([les effets](../../Service/GameSetup/CyberpunkStepView.php#les-effets)) ; la mesure compte
+les effets exécutés à côté des sautés ([`measure.md`](measure.md#effets-executes)) ; la livraison et ses doutes :
+[cyberpunk E8/2.12](../../../../../docs/tasks/cyberpunk/E8-moteur/2.12-la-file-des-effets-en-attente-et-l-executeur.md#livree).
+
 ## Ce que le moteur ne fait pas encore
 
-Une partie entière se joue sans effet de carte ([le tour](#le-tour), [la fin de partie](#la-fin-de-partie)) : l'état
-porte les effets ([1.5](state.md#effects)) mais aucun pas ne les produit encore ; leur exécution et les mots-clefs
-viennent par le palier C, chacun par la [boucle](#la-boucle) ; une concession pendant la mise en place est refusée, le
-Core n'ayant aucune transition de `setup` à `finished`. Ce que l'état ne porte pas est nommé là où il entrera — sur la
-carte (Legend connue : [`CardInstance`](../../Game/State/CardInstance.php)) —, par une version du contrat d'état.
+Une partie entière se joue avec les seuls effets que les gestionnaires lisent ([les effets](#les-effets)) — le
+`{PLAY}` d'une Unit qui pioche ; tous les autres sont sautés et comptés. Les autres déclencheurs, verbes, conditions,
+genres de ligne et les mots-clefs viennent par le palier C, chacun par la [boucle](#la-boucle) ; une concession
+pendant la mise en place est refusée, le Core n'ayant aucune transition de `setup` à `finished`. Ce que l'état ne
+porte pas est nommé là où il entrera — sur la carte (Legend connue : [`CardInstance`](../../Game/State/CardInstance.php)) —,
+par une version du contrat d'état.

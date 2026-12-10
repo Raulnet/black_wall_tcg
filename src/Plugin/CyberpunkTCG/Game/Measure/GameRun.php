@@ -14,7 +14,8 @@ namespace App\Plugin\CyberpunkTCG\Game\Measure;
  * - `steps` the imposed steps by name (`check_seven_gigs`, `fight`, `steal`, `begin_overtime`…), `actions` the answers
  *   accepted by `ActionKind` — the setup's included —, `facts` their total, `stolen` the Gigs moved by the steals;
  * - `skipped` the effects not resolved (ADR 0692), by printed card then by genre (`SkippedGenre`): the backlog of the
- *   palier C, read from every answer (`Answer::$skipped`) and every step (`StepTaken::$skipped`);
+ *   palier C, read from every answer (`Answer::$skipped`) and every step (`StepTaken::$skipped`); `executed` the
+ *   effects resolved to their end (E8/2.12, the step `finish_effect`), by printed card;
  * - `endBytes` and `factsBytes` the sizes, in bytes of `json_encode()`, of the state at the end and of the facts;
  * - `fingerprint` the SHA-256 of the whole trace (every state, every step with what it showed, every fact);
  * - `failure` names what did not replay to the byte, `null` when everything did.
@@ -25,6 +26,7 @@ final readonly class GameRun
      * @param array<string, int>                $steps
      * @param array<string, int>                $actions
      * @param array<string, array<string, int>> $skipped
+     * @param array<string, int>                $executed
      */
     public function __construct(
         public string $first,
@@ -39,6 +41,7 @@ final readonly class GameRun
         public int $facts,
         public int $stolen,
         public array $skipped,
+        public array $executed,
         public int $endBytes,
         public int $factsBytes,
         public string $fingerprint,
@@ -50,6 +53,12 @@ final readonly class GameRun
     public function skippedCount(): int
     {
         return array_sum(array_map(static fn (array $genres): int => array_sum($genres), $this->skipped));
+    }
+
+    /** The effects resolved to their end in this game (`finish_effect`), all cards together. */
+    public function executedCount(): int
+    {
+        return array_sum($this->executed);
     }
 
     /** @return array<string, mixed> */

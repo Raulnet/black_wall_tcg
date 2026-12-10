@@ -126,7 +126,7 @@ Les réponses écrites d'avance, pour traverser le mulligan et le second joueur 
 <a id="partie-entiere"></a>
 # La partie entière mesurée — palier B
 
-Les mêmes paires et les mêmes graines que la mise en place ([`SetupCampaign`](../../Game/Measure/SetupCampaign.php#les-parties)), puis `baseline` contre `baseline` jusqu'à une fin, sans effet de carte (ADR 0692). Ce que chaque colonne compte : [`GameRun`](../../Game/Measure/GameRun.php#les-mesures) ; le rejeu à l'octet et la borne de 200 tours : [`GameMeasure`](../../Game/Measure/GameMeasure.php#le-rejeu).
+Les mêmes paires et les mêmes graines que la mise en place ([`SetupCampaign`](../../Game/Measure/SetupCampaign.php#les-parties)), puis `baseline` contre `baseline` jusqu'à une fin, les effets que le moteur exécute résolus, les autres sautés (ADR 0692). Ce que chaque colonne compte : [`GameRun`](../../Game/Measure/GameRun.php#les-mesures) ; le rejeu à l'octet et la borne de 200 tours : [`GameMeasure`](../../Game/Measure/GameMeasure.php#le-rejeu).
 
 **Parties : 64, toutes finies. Rejeu à l'octet : 64 sur 64.** Empreinte : `d452ec994f2ee2243feb831240e869e50f93b77d7e9579cd965e4ccdff844d66`.
 
@@ -152,6 +152,7 @@ Le premier joueur (7.5.2) gagne **29 parties sur 64** ; le siège 0 joue premier
 | pas imposés | 86 | 175 | 242 | 10 822 |
 | Gigs volés | 3 | 17 | 36 | 1 066 |
 | effets sautés | 4 | 10 | 21 | 689 |
+| effets exécutés | 0 | 0 | 0 | 0 |
 | état final (octets) | 10 698 | 11 064 | 11 765 | 710 950 |
 | suite des faits (octets) | 4 828 | 11 853,5 | 17 561 | 735 159 |
 
@@ -270,6 +271,14 @@ Toutes les cartes dont un effet a été sauté, de la plus sautée à la moins s
 | `dying-night-v-s-pistol` | 1 | `equip` 1 |
 | `sandevistan` | 1 | `equip` 1 |
 | `tetratronic-rippler` | 1 | `equip` 1 |
+
+<a id="effets-executes"></a>
+## Les effets exécutés, par carte
+
+Les effets résolus jusqu'au bout (E8/2.12, le pas `finish_effect`) : **0**, contre **689** sautés.
+
+| Carte | Effets exécutés |
+|---|---:|
 
 <a id="parties"></a>
 ## Partie par partie

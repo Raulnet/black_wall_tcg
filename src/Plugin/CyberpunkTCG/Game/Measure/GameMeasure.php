@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Measure;
 
+use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
+use App\Plugin\CyberpunkTCG\Game\Effect\EffectStep;
 use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Fact\Fact;
@@ -38,8 +40,11 @@ final readonly class GameMeasure
 {
     public const int MAX_TURNS = 200;
 
-    public function __construct(private CharacteristicsReader $cards, private int $maxTurns = self::MAX_TURNS)
-    {
+    public function __construct(
+        private CharacteristicsReader $cards,
+        private int $maxTurns = self::MAX_TURNS,
+        private ?Abilities $abilities = null,
+    ) {
     }
 
     public function measure(string $first, string $second, GameState $origin): GameRun
@@ -50,7 +55,7 @@ final readonly class GameMeasure
         $end = $played['state'];
         $failure = match (true) {
             $played['fingerprint'] !== $again['fingerprint'] => 'the game resumed from JSON differs',
-            self::json($played['log']->replay(Referee::for($origin, null, $this->cards))->toArray())
+            self::json($played['log']->replay(Referee::for($origin, null, $this->cards, $this->abilities))->toArray())
                 !== self::json($end->toArray()) => 'the facts do not replay to the end',
             self::json(self::reread($end)->toArray()) !== self::json($end->toArray())
                 => 'the end does not read back to the byte',
@@ -71,6 +76,7 @@ final readonly class GameMeasure
             $played['log']->count(),
             $played['stolen'],
             self::byCard($played['skipped']),
+            $played['executed'],
             strlen(self::json($end->toArray())),
             strlen(self::json(array_map(static fn (Fact $fact): array => $fact->toArray(), $played['log']->facts))),
             $played['fingerprint'],
@@ -80,15 +86,15 @@ final readonly class GameMeasure
 
     /**
      * @return array{state: GameState, log: FactLog, fingerprint: string, steps: array<string, int>,
-     *     actions: array<string, int>, stolen: int, skipped: list<SkippedEffect>}
+     *     actions: array<string, int>, stolen: int, skipped: list<SkippedEffect>, executed: array<string, int>}
      */
     private function play(GameState $origin, bool $reread, string $pair): array
     {
-        $referee = Referee::for($origin, null, $this->cards);
+        $referee = Referee::for($origin, null, $this->cards, $this->abilities);
         $hash = hash_init('sha256');
         hash_update($hash, self::json($origin->toArray()));
         $played = ['state' => $origin, 'log' => new FactLog($origin), 'fingerprint' => '', 'steps' => [],
-            'actions' => [], 'stolen' => 0, 'skipped' => []];
+            'actions' => [], 'stolen' => 0, 'skipped' => [], 'executed' => []];
         while (!$played['state']->result instanceof GameResult) {
             if ($played['state']->turn > $this->maxTurns) {
                 throw new \LogicException(sprintf('%s : aucune fin après %d tours.', $pair, $this->maxTurns));
@@ -106,10 +112,12 @@ final readonly class GameMeasure
 
     /**
      * @param array{state: GameState, log: FactLog, fingerprint: string, steps: array<string, int>,
-     *     actions: array<string, int>, stolen: int, skipped: list<SkippedEffect>} $played
+     *     actions: array<string, int>, stolen: int, skipped: list<SkippedEffect>,
+     *     executed: array<string, int>} $played
      *
      * @return array{played: array{state: GameState, log: FactLog, fingerprint: string, steps: array<string, int>,
-     *     actions: array<string, int>, stolen: int, skipped: list<SkippedEffect>}, trace: array<string, mixed>}
+     *     actions: array<string, int>, stolen: int, skipped: list<SkippedEffect>, executed: array<string, int>},
+     *     trace: array<string, mixed>}
      */
     private static function step(array $played, StepTaken $step): array
     {
@@ -117,6 +125,11 @@ final readonly class GameMeasure
         $played['steps'][$name] = ($played['steps'][$name] ?? 0) + 1;
         if (TurnStep::Steal === $step->step) {
             $played['stolen'] += count((array) ($step->revealed['stolen'] ?? []));
+        }
+        if (EffectStep::FinishEffect === $step->step) {
+            $printed = (string) ($step->revealed['printed'] ?? '');
+            $played['executed'][$printed] = ($played['executed'][$printed] ?? 0) + 1;
+            ksort($played['executed']);
         }
         $played['skipped'] = [...$played['skipped'], ...$step->skipped];
         $played['state'] = $step->state;
@@ -126,10 +139,12 @@ final readonly class GameMeasure
 
     /**
      * @param array{state: GameState, log: FactLog, fingerprint: string, steps: array<string, int>,
-     *     actions: array<string, int>, stolen: int, skipped: list<SkippedEffect>} $played
+     *     actions: array<string, int>, stolen: int, skipped: list<SkippedEffect>,
+     *     executed: array<string, int>} $played
      *
      * @return array{played: array{state: GameState, log: FactLog, fingerprint: string, steps: array<string, int>,
-     *     actions: array<string, int>, stolen: int, skipped: list<SkippedEffect>}, trace: array<string, mixed>}
+     *     actions: array<string, int>, stolen: int, skipped: list<SkippedEffect>, executed: array<string, int>},
+     *     trace: array<string, mixed>}
      */
     private static function answer(array $played, Referee $referee, string $pair): array
     {

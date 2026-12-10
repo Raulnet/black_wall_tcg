@@ -251,7 +251,10 @@ cartes par identité, dés par `{owner, shape}`, joueurs par siège, un nombre c
 choisie (`10.31`). Une instruction qui a eu lieu écrit une liaison à sa propre place ; « *if you do* » lit sa présence.
 
 **L'effet en cours** est `{effect, next, done}` : `next` la place de la prochaine instruction (celle qui attend une
-réponse quand une demande est ouverte), `done` ce que chaque instruction a déjà choisi ou fait. **Un effet à durée**
+réponse quand une demande est ouverte), **passé la dernière de sa liste quand il ne reste rien** (`effects.1` d'une
+ligne à une instruction : son pas suivant le termine), `done` ce que chaque instruction a déjà choisi ou fait — une
+réponse à sa place (`effects.0.modality` pour « *you may* », `effects.0.amount` pour « *up to* », le rôle choisi, vide
+pour « aucune cible »), puis l'instruction faite à la sienne ([l'exécuteur](../../Game/Effect/Executor.php#l-executeur)). **Un effet à durée**
 est `{source, controller, line, at, cards, amount, duration, while, turn}` : `at` l'instruction qui le donne — ce qui
 est donné (Power, permission, interdiction) se relit du nœud —, les cartes qui le reçoivent, le montant **figé** à la
 résolution (signé), la durée (`this_turn`, `until_your_next_turn`, `turn_played`, `during_your_turn`, `next_turn` de

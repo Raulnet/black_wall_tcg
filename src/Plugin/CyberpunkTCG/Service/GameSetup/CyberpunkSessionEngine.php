@@ -38,7 +38,7 @@ final readonly class CyberpunkSessionEngine
     public function referee(GameSession $session, GameState $state): Referee
     {
         return null !== $state->seed
-            ? Referee::for($state, null, $this->cards->reader())
+            ? Referee::for($state, null, $this->cards->reader(), $this->cards->abilities())
             : $this->declared($session)->referee;
     }
 
@@ -75,7 +75,12 @@ final readonly class CyberpunkSessionEngine
             CyberpunkRefusal::Undeclared->value,
         );
         try {
-            return DeclaredGame::of($this->origin($session), $declaration, $this->cards->reader());
+            return DeclaredGame::of(
+                $this->origin($session),
+                $declaration,
+                $this->cards->reader(),
+                $this->cards->abilities(),
+            );
         } catch (DeclarationRefused $refused) {
             throw new SessionActionRefusedException(
                 $refused->getMessage(),

@@ -1,0 +1,126 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\CyberpunkTCG\Game\Effect;
+
+use App\Plugin\CyberpunkTCG\Game\Card\CardType;
+use App\Plugin\CyberpunkTCG\Game\Fact\Fact;
+use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
+use App\Plugin\CyberpunkTCG\Game\Request\Designation;
+use App\Plugin\CyberpunkTCG\Game\Request\Effect\EffectAsk;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectInstance;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\Resolution;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
+
+/**
+ * <a id="les-reponses"></a>
+ * What an accepted answer to an effect request does — cyberpunk E8/2.12, the twin of `Turn\TurnAnswers`: the request
+ * closed, and the answer kept where the executor reads it; the instruction itself resumes at the next step.
+ *
+ * - `resolve_effect` `e{id}` (10.12): that pending effect opens (`EffectQueue::open()`, its head condition read);
+ * - `apply_effect` (2.1.1): a binding at `{next}.modality` — « applied »; `decline_effect`: `next` moved past the
+ *   instruction, which did nothing (an `if_you_do` after it is passed over);
+ * - `choose_targets`: a binding at the role (`EffectAsk::$at`), the cards, the dice and the Gig areas (by their seat)
+ *   chosen; `choose_no_target` (10.31.1): an EMPTY binding at the role — the choice made, of nothing, so it is not
+ *   asked again;
+ * - `choose_option` `o{i}`: the option at `EffectAsk::$at`; a card type by its rank in `CardType`;
+ * - `choose_number` `n{N}`: the amount at `{next}.amount`. **A negative number throws**: no executed instruction
+ *   adjusts yet (6.4), and its reading is the fiche 2.16's.
+ */
+final readonly class EffectAnswers
+{
+    public function __construct(private EffectQueue $queue)
+    {
+    }
+
+    public function consequence(GameState $state, Fact $fact, ?EffectAsk $ask): GameState
+    {
+        $state = $state->withRequest(null);
+        $action = $fact->action;
+        if (ActionKind::ResolveEffect === $action->kind) {
+            return $this->queue->open($state, $this->pending($state, $action->designates[0] ?? ''))[0];
+        }
+        $resolution = $state->effects->resolving ?? throw new \LogicException(sprintf(
+            '« %s » answers an instruction: no effect resolves (10.2).',
+            $action->id,
+        ));
+        $at = ($ask ?? throw new \LogicException('An answer to an instruction has what it asks about.'))->at;
+        $binding = match ($action->kind) {
+            ActionKind::ApplyEffect, ActionKind::ChooseNoTarget => new Binding($at),
+            ActionKind::DeclineEffect => null,
+            ActionKind::ChooseTargets => self::chosen($at, $action->designates),
+            ActionKind::ChooseOption => new Binding($at, option: self::option($action->designates[0] ?? '')),
+            ActionKind::ChooseNumber => new Binding($at, amount: self::number($action->designates[0] ?? '')),
+            default => throw new \LogicException(sprintf('« %s » answers no effect request.', $action->id)),
+        };
+        $next = null === $binding ? Paths::after($resolution->next) : $resolution->next;
+        $done = null === $binding ? $resolution->done : [...$resolution->done, $binding];
+
+        return $state->withEffects($state->effects->queued(
+            $state->effects->pending,
+            new Resolution($resolution->effect, $next, $done),
+        ));
+    }
+
+    private function pending(GameState $state, string $designation): EffectInstance
+    {
+        $id = Designation::indexOf('e', $designation);
+        foreach ($state->effects->pending as $effect) {
+            if ($effect->id === $id) {
+                return $effect;
+            }
+        }
+
+        throw new \LogicException(sprintf('« %s » names no pending effect (10.12).', $designation));
+    }
+
+    /** @param list<string> $designations */
+    private static function chosen(string $at, array $designations): Binding
+    {
+        $cards = [];
+        $dice = [];
+        $seats = [];
+        foreach ($designations as $designation) {
+            $die = Designation::dieOf($designation);
+            $area = Designation::gigAreaOf($designation);
+            match (true) {
+                null !== $die => $dice[] = $die,
+                null !== $area => $seats[] = $area,
+                default => $cards[] = $designation,
+            };
+        }
+
+        return new Binding($at, $cards, $dice, $seats);
+    }
+
+    private static function option(string $designation): int
+    {
+        $index = Designation::indexOf('o', $designation);
+        if (null !== $index) {
+            return $index;
+        }
+        foreach (CardType::cases() as $rank => $type) {
+            if (strtolower($type->value) === $designation) {
+                return $rank;
+            }
+        }
+
+        throw new \LogicException(sprintf('« %s » names no option (10.31).', $designation));
+    }
+
+    private static function number(string $designation): int
+    {
+        $number = Designation::indexOf('n', $designation)
+            ?? throw new \LogicException(sprintf('« %s » names no number.', $designation));
+        if ($number < 0) {
+            throw new \LogicException(sprintf(
+                '« %s »: a negative adjustment (6.4) is read by the fiche 2.16, no executed instruction asks one.',
+                $designation,
+            ));
+        }
+
+        return $number;
+    }
+}

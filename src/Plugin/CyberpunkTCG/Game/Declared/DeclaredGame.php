@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Declared;
 
+use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Chance\UndeclaredDraw;
 use App\Plugin\CyberpunkTCG\Game\Engine\Answer;
@@ -53,7 +54,8 @@ final readonly class DeclaredGame
 
     /**
      * The reader of the cards serves the offers of the turn that read them (`Referee::offer()`); without one, the game
-     * plays the setup and the Start Phase.
+     * plays the setup and the Start Phase. With the reader of the CardAst too, the effects the engine executes are
+     * resolved (E8/2.12) and a seat answers their requests as it declares them, `resolve_effect:e1` like any other.
      *
      * @throws DeclarationRefused when the origin has a seed, or the declaration names what its decks do not hold
      */
@@ -61,6 +63,7 @@ final readonly class DeclaredGame
         GameState $origin,
         Declaration $declaration,
         ?CharacteristicsReader $cards = null,
+        ?Abilities $abilities = null,
     ): self {
         if (null !== $origin->seed) {
             throw new DeclarationRefused('seed', sprintf(
@@ -70,7 +73,7 @@ final readonly class DeclaredGame
         }
         $draws = new DeclaredSetupDraws($declaration, new DeclaredTops($declaration, $origin));
 
-        $referee = Referee::for($origin, $draws, $cards);
+        $referee = Referee::for($origin, $draws, $cards, $abilities);
 
         return new self($origin, $declaration, $referee, new DeclaredAnswers($declaration));
     }

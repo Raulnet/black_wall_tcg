@@ -6,6 +6,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Turn;
 
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Chance\Chance;
+use App\Plugin\CyberpunkTCG\Game\Effect\EffectEngine;
 use App\Plugin\CyberpunkTCG\Game\Fact\Fact;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\Turn\Payment;
@@ -35,7 +36,7 @@ final readonly class TurnAnswers
 
     private ?AttackAnswers $attack;
 
-    public function __construct(Chance $chance, ?CharacteristicsReader $cards = null)
+    public function __construct(Chance $chance, ?CharacteristicsReader $cards = null, ?EffectEngine $effects = null)
     {
         $this->rollIn = new RollIn($chance);
         if (null === $cards) {
@@ -47,7 +48,7 @@ final readonly class TurnAnswers
         }
         $pay = new Pay(new Payment($cards));
         $this->call = new CallALegend($pay, $cards);
-        $this->play = new PlayACard($pay, $cards);
+        $this->play = new PlayACard($pay, $cards, $effects);
         $this->attack = new AttackAnswers(new AttackReading($cards));
     }
 

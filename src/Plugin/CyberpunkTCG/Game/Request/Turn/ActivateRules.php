@@ -34,8 +34,9 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * <a id="refus"></a>
  * **Its refusals**, the first that fails: not a friendly face-up card of those areas (8.14); not an activated line
  * (10.18); **a line the engine does not execute yet** (8.14, the register's cause, `Coverage\EngineCoverage`) — what
- * keeps today's games unchanged: while `EngineCapabilities::EXECUTED` declares nothing, no line is offered; `{Spend}`
- * on a spent card (10.19.2) or on a lagging Unit (8.14.1, 11.3.1.2); `N €$` not paid in full by what is left once the
+ * keeps today's games unchanged: while `EngineCapabilities::declared()` has no `genre:activated`, no line is
+ * offered; `{Spend}` on a spent card (10.19.2) or on a lagging Unit (8.14.1, 11.3.1.2); `N €$` not paid in full by
+ * what is left once the
  * card spent for `{Spend}` is set aside (11.1.2, 10.19.2, the example of 11.20.1.1). A line that changes its own cost
  * (`costChanges`) throws: its reading is fiche 2.19's. No corpus cost asks a choice or a target (10.8: the CardAst's
  * `cost` is `eddies` and `spend` only), and no line prints an activation condition (10.9).

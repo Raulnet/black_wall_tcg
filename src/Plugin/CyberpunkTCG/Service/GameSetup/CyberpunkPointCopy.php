@@ -52,7 +52,7 @@ final readonly class CyberpunkPointCopy
         $state = GameStateVersion::read($point['schemaVersion'], $point['state']);
         $origin = $this->setup->origin($seats, null);
         $declaration = Declaration::fromArray($copy->declaration);
-        $declared = DeclaredGame::of($origin, $declaration, $this->cards->reader());
+        $declared = DeclaredGame::of($origin, $declaration, $this->cards->reader(), $this->cards->abilities());
         $resumed = $declaration->resumedAfter($declared->reach($state));
         $storedOrigin = $origin->toArray() === $state->toArray() ? null : [
             'schemaVersion' => GameStateVersion::CURRENT,

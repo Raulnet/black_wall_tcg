@@ -1,0 +1,98 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\CyberpunkTCG\Game\Effect;
+
+use App\Plugin\CyberpunkTCG\Game\Ability\AbilityLine;
+use App\Plugin\CyberpunkTCG\Game\Ability\KnowledgeAbilities;
+use App\Plugin\CyberpunkTCG\Game\Card\CardType;
+use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCapabilities;
+use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCoverage;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\CompareCondition;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\PlayTrigger;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handlers;
+use App\Tests\Plugin\CyberpunkTCG\Game\Card\Corpus;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The register of the handlers — cyberpunk E8/2.12: what it declares is what the register of the engine declares, and
+ * a line the register calls executed is one the handlers read whole.
+ */
+final class HandlersTest extends TestCase
+{
+    public function test_the_engine_declares_what_its_handlers_execute(): void
+    {
+        self::assertSame(
+            ['condition:compare', 'genre:triggered', 'trigger:play', 'verb:draw'],
+            EngineCapabilities::declared()->names(),
+        );
+        self::assertSame(
+            ['genre' => ['triggered'], 'trigger' => ['play']],
+            Handlers::of([], [], [new PlayTrigger()])->capabilities(),
+        );
+        self::assertSame(['condition' => ['compare']], Handlers::of([], [new CompareCondition()], [])->capabilities());
+    }
+
+    /**
+     * The guard: the register's verdict and the handlers never part — every line `executed` in the tracked register
+     * is read whole by the handlers, and a `{PLAY}` it executes is a Unit's.
+     */
+    public function test_every_executed_line_of_the_corpus_is_read_whole_and_a_play_is_a_unit_s(): void
+    {
+        $register = json_decode(
+            (string) file_get_contents(Corpus::ROOT . '/' . EngineCoverage::PATH),
+            true,
+            512,
+            \JSON_THROW_ON_ERROR,
+        );
+        self::assertIsArray($register);
+        $abilities = KnowledgeAbilities::inPlugin(Corpus::ROOT . '/src/Plugin/CyberpunkTCG');
+        $corpus = Corpus::tracked();
+        $handlers = Handlers::standard();
+        $executed = [];
+        foreach ($register['cards'] as $card) {
+            foreach ($abilities->abilities($card['card'])->lines as $line) {
+                $verdict = (new EngineCoverage(EngineCapabilities::declared()))->verdict($line);
+                if ('executed' !== $verdict->state) {
+                    continue;
+                }
+                self::assertNull($handlers->unread($line), $card['card'] . ' line ' . $line->index);
+                if (true === $line->ability?->triggersOn('play')) {
+                    self::assertSame(CardType::Unit, $corpus->printed($card['card'])->type, $card['card']);
+                }
+                $executed[] = $card['card'] . '#' . $line->index;
+            }
+        }
+
+        self::assertSame(['delamain-rideshare-ai#0', 'field-operator#0'], $executed);
+    }
+
+    public function test_a_form_no_handler_reads_is_named(): void
+    {
+        $handlers = Handlers::standard();
+
+        self::assertNull($handlers->unread(self::line([LineAbilities::draw(2)])));
+        $actor = self::line([LineAbilities::draw(1, ['actor' => ['x']])]);
+        self::assertSame('draw: « actor »', $handlers->unread($actor));
+        self::assertSame('the verb « defeat »', $handlers->unread(self::line([
+            ['kind' => 'instruction', 'verb' => 'defeat', 'text' => 'd'],
+        ])));
+        self::assertSame('compare: its left side', $handlers->unread(self::line([LineAbilities::draw(1)], [
+            'kind' => 'condition', 'test' => 'compare', 'comparison' => 'eq', 'value' => 2,
+            'left' => ['property' => 'cost', 'of' => ['ref' => 'its']],
+        ])));
+        self::assertStringContainsString('its link or its modality', (string) $handlers->unread(self::line([
+            LineAbilities::draw(1, ['link' => 'after']),
+        ])));
+    }
+
+    /**
+     * @param list<array<string, mixed>> $effects
+     * @param array<string, mixed>|null  $condition
+     */
+    private static function line(array $effects, ?array $condition = null): AbilityLine
+    {
+        return (new LineAbilities(['c' => [LineAbilities::play(0, $effects, $condition)]]))->abilities('c')->lines[0];
+    }
+}

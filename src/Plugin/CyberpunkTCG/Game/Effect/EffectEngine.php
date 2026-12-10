@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\CyberpunkTCG\Game\Effect;
+
+use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
+use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
+use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
+use App\Plugin\CyberpunkTCG\Game\Fact\Fact;
+use App\Plugin\CyberpunkTCG\Game\Request\Effect\EffectAsk;
+use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
+use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Game\State\Phase;
+
+/**
+ * <a id="le-moteur-des-effets"></a>
+ * The effects of the engine — cyberpunk E8/2.12, composed by `Engine\Referee` when it has both readers (the cards and
+ * the CardAst): what a gesture asks when a trigger is met (`pend()`), the imposed steps while an effect is pending or
+ * resolving (`next()`), and the consequence of an answer to an effect request (`answer()`).
+ *
+ * `next()` comes BEFORE the steps of the phase (10.11.1): [the queue](EffectQueue.php#la-file) with nothing resolving,
+ * [the executor](Executor.php#l-executeur) with an effect resolving, and `resume_main_phase` once nothing is left in
+ * a Main Phase with no attack — the request the gesture closed open again.
+ */
+final readonly class EffectEngine
+{
+    private Triggered $triggered;
+    private EffectQueue $queue;
+    private Executor $executor;
+    private EffectAnswers $answers;
+
+    public function __construct(CharacteristicsReader $cards, Abilities $abilities, ?Handlers $handlers = null)
+    {
+        $handlers ??= Handlers::standard();
+        $this->triggered = new Triggered($abilities, $cards, $handlers);
+        $this->queue = new EffectQueue($abilities, $cards, $handlers);
+        $this->executor = new Executor($abilities, $cards, $handlers);
+        $this->answers = new EffectAnswers($this->queue);
+    }
+
+    public function pend(GameState $state, string $keyword, string $cardId): Pended
+    {
+        return $this->triggered->pend($state, $keyword, $cardId);
+    }
+
+    /** `null` when no effect is pending nor resolving and no Main Phase waits to resume. */
+    public function next(GameState $state): ?StepTaken
+    {
+        if (null !== $state->effects->resolving) {
+            return $this->executor->next($state);
+        }
+        if ([] !== $state->effects->pending) {
+            return $this->queue->next($state);
+        }
+        if (Phase::Main !== $state->phase || null !== $state->attack || null === $state->activeSeat) {
+            return null;
+        }
+        $seat = $state->activeSeat;
+
+        return new StepTaken(
+            EffectStep::ResumeMainPhase,
+            $seat,
+            $state->withRequest(new PendingRequest($seat, RequestKind::MainPhase)),
+        );
+    }
+
+    public function answer(GameState $state, Fact $fact, ?EffectAsk $ask): GameState
+    {
+        return $this->answers->consequence($state, $fact, $ask);
+    }
+}

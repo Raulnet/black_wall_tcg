@@ -55,6 +55,24 @@ final readonly class Effects
         return new self();
     }
 
+    /**
+     * The queue rewritten (E8/2.12): the effects pending in their order of arrival, `$sequence` the rank of the last
+     * one, and the effect resolving — the rest kept.
+     *
+     * @param list<EffectInstance> $pending
+     */
+    public function queued(array $pending, ?Resolution $resolving, ?int $sequence = null): self
+    {
+        return new self(
+            $sequence ?? $this->sequence,
+            $pending,
+            $resolving,
+            $this->lasting,
+            $this->delayed,
+            $this->oncePerTurn,
+        );
+    }
+
     /** 10.11.1, 10.18.1: an effect is pending or resolving — no game action may be taken. */
     public function busy(): bool
     {

@@ -38,7 +38,8 @@ final readonly class GameReport
             '',
             'Les mêmes paires et les mêmes graines que la mise en place ([`SetupCampaign`]'
                 . '(../../Game/Measure/SetupCampaign.php#les-parties)), puis `baseline` contre `baseline` jusqu\'à une fin, '
-                . 'sans effet de carte (ADR 0692). Ce que chaque colonne compte : [`GameRun`]'
+                . 'les effets que le moteur exécute résolus, les autres sautés (ADR 0692). '
+                . 'Ce que chaque colonne compte : [`GameRun`]'
                 . '(../../Game/Measure/GameRun.php#les-mesures) ; le rejeu à l\'octet et la borne de '
                 . GameMeasure::MAX_TURNS . ' tours : [`GameMeasure`](../../Game/Measure/GameMeasure.php#le-rejeu).',
             '',
@@ -59,6 +60,8 @@ final readonly class GameReport
             ...$this->skippedByGenre(),
             '',
             ...$this->skippedByCard(),
+            '',
+            ...$this->executedByCard(),
             '',
             ...$this->pairs(),
         ];
@@ -133,6 +136,36 @@ final readonly class GameReport
                 $genres,
             ));
             $lines[] = sprintf('| `%s` | %d | %s |', $card, array_sum($genres), $detail);
+        }
+
+        return $lines;
+    }
+
+    /** @return list<string> */
+    private function executedByCard(): array
+    {
+        $cards = [];
+        foreach ($this->runs as $run) {
+            foreach ($run->executed as $card => $count) {
+                $cards[$card] = ($cards[$card] ?? 0) + $count;
+            }
+        }
+        ksort($cards);
+        $lines = [
+            '<a id="effets-executes"></a>',
+            '## Les effets exécutés, par carte',
+            '',
+            sprintf(
+                'Les effets résolus jusqu\'au bout (E8/2.12, le pas `finish_effect`) : **%d**, contre **%d** sautés.',
+                array_sum($cards),
+                array_sum(array_map(static fn (GameRun $run): int => $run->skippedCount(), $this->runs)),
+            ),
+            '',
+            '| Carte | Effets exécutés |',
+            '|---|---:|',
+        ];
+        foreach ($cards as $card => $count) {
+            $lines[] = sprintf('| `%s` | %d |', $card, $count);
         }
 
         return $lines;

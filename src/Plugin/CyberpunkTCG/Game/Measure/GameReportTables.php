@@ -79,6 +79,7 @@ final class GameReportTables
             self::spread('pas imposés', array_map(static fn (GameRun $run): int => array_sum($run->steps), $runs)),
             self::spread('Gigs volés', array_map(static fn (GameRun $run): int => $run->stolen, $runs)),
             self::spread('effets sautés', array_map(static fn (GameRun $run): int => $run->skippedCount(), $runs)),
+            self::spread('effets exécutés', array_map(static fn (GameRun $run): int => $run->executedCount(), $runs)),
             self::spread('état final (octets)', array_map(static fn (GameRun $run): int => $run->endBytes, $runs)),
             self::spread('suite des faits (octets)', array_map(
                 static fn (GameRun $run): int => $run->factsBytes,

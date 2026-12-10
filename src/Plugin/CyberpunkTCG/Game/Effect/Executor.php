@@ -1,0 +1,160 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\CyberpunkTCG\Game\Effect;
+
+use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
+use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
+use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
+use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
+use App\Plugin\CyberpunkTCG\Game\Request\Effect\EffectOffer;
+use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
+use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
+
+/**
+ * <a id="l-executeur"></a>
+ * The executor — cyberpunk E8/2.12, 10.1 to 10.10: the effect resolving (`effects.resolving`), one instruction per
+ * step, **in the order they appear** (10.2), `next` the place of the one to do.
+ *
+ * For the instruction at `next`, first match:
+ *
+ * 1. **no instruction left** — `finish_effect`: the effect stops resolving (10.11.3); the rule processing of 10.2.5
+ *    has nothing to do yet, the only consequence the executed verbs reach — an empty deck — ending the game at once;
+ * 2. **passed over** — `resolve_instruction` with nothing done, `next` moved on: `if_you_do` when the instruction
+ *    before did nothing, `otherwise` when it did (a binding at its place is « it did »), the instruction followed by
+ *    an `instead` whose condition holds, its own condition false (10.3.3);
+ * 3. **a choice first** — `ask_choice`: `may` not answered at `{next}.modality` asks `optional_effect`; an « up to »
+ *    amount not chosen at `{next}.amount` asks `choose_number`; a role its handler chooses (`VerbHandler::roles()`)
+ *    not bound at `{next}.{role}` asks `choose_targets`. Each is asked only when `EffectOffer` serves an offer: none is
+ *    10.7, and the instruction is passed over (10.6.1, 10.31.1). The answer writes its binding and the next step
+ *    resumes here (`EffectAnswers`);
+ * 4. **done** — `resolve_instruction`: the verb's handler, as much as it can (10.2.1, 10.10), its binding at `{next}`.
+ */
+final readonly class Executor
+{
+    private EffectOffer $offers;
+
+    public function __construct(
+        private Abilities $abilities,
+        private CharacteristicsReader $cards,
+        private Handlers $handlers,
+    ) {
+        $this->offers = new EffectOffer($cards, $abilities);
+    }
+
+    public function next(GameState $state): StepTaken
+    {
+        $context = Resolving::of($state, $this->abilities, $this->cards);
+        $at = $context->resolution->next;
+        $node = Paths::node($context->ability, $at);
+        $effect = $context->effect();
+        if (null === $node) {
+            return new StepTaken(
+                EffectStep::FinishEffect,
+                $effect->controller,
+                $state->withEffects($state->effects->queued($state->effects->pending, null)),
+                ['effect' => $effect->id, 'card' => $effect->source->id, 'printed' => $effect->source->card],
+            );
+        }
+        $why = $this->passed($context, $node, $at);
+        if (null !== $why) {
+            return $this->taken($context->moved($state, Paths::after($at)), $context, $at, ['passed' => $why]);
+        }
+        $asked = $this->asked($context, $node, $at);
+        if (null !== $asked) {
+            return $asked;
+        }
+        $resolved = $this->handlers->verb((string) $node->verb)->resolve($context, $node, $at);
+        $moved = $context->moved($resolved->state, Paths::after($at), $resolved->binding);
+
+        return $this->taken($moved, $context, $at, [
+            'verb' => $node->verb,
+            'done' => null !== $resolved->binding,
+            ...$resolved->revealed,
+        ]);
+    }
+
+    /** Why the instruction is passed over, `null` when it is not. */
+    private function passed(Resolving $context, Effect $node, string $at): ?string
+    {
+        $before = Paths::before($at);
+        $did = null !== $before && null !== $context->bound($before);
+        $following = Paths::node($context->ability, Paths::after($at));
+
+        return match (true) {
+            'if_you_do' === $node->link && !$did => 'if_you_do',
+            'otherwise' === $node->link && $did => 'otherwise',
+            'instead' === $following?->link && $this->holds($context, $following) => 'instead',
+            !$this->holds($context, $node) => 'condition',
+            default => null,
+        };
+    }
+
+    /** 10.3.3: its own condition, read now — none holds. */
+    private function holds(Resolving $context, Effect $node): bool
+    {
+        $condition = $node->fields['condition'] ?? null;
+        if (!\is_array($condition)) {
+            return true;
+        }
+        /** @var array<string, mixed> $condition */
+        return $this->handlers->condition((string) ($condition['test'] ?? ''))->holds($context, $condition);
+    }
+
+    private function asked(Resolving $context, Effect $node, string $at): ?StepTaken
+    {
+        $kind = match (true) {
+            'may' === $node->modality && null === $context->bound($at . '.modality') => RequestKind::OptionalEffect,
+            true === ($node->fields['amount']['upTo'] ?? null) && null === $context->bound($at . '.amount')
+                => RequestKind::ChooseNumber,
+            $this->unchosen($context, $node, $at) => RequestKind::ChooseTargets,
+            default => null,
+        };
+        if (null === $kind) {
+            return null;
+        }
+        $seat = $context->effect()->controller;
+        $asking = $context->state->withRequest(new PendingRequest($seat, $kind));
+        $offer = $this->offers->offer($asking, new PendingRequest($seat, $kind));
+        if (null === $offer) {
+            return $this->taken($context->moved($context->state, Paths::after($at)), $context, $at, [
+                'passed' => 'no_choice',
+            ]);
+        }
+
+        return new StepTaken(EffectStep::AskChoice, $seat, $asking, [
+            'effect' => $context->effect()->id,
+            'at' => $offer->ask->at ?? $at,
+            'request' => $kind->value,
+        ]);
+    }
+
+    private function unchosen(Resolving $context, Effect $node, string $at): bool
+    {
+        foreach ($this->handlers->verb((string) $node->verb)->roles($node) as $role) {
+            if (!$context->bound($at . '.' . $role) instanceof Binding) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @param array<string, mixed> $revealed */
+    private function taken(
+        GameState $state,
+        Resolving $context,
+        string $at,
+        array $revealed,
+    ): StepTaken {
+        return new StepTaken(
+            EffectStep::ResolveInstruction,
+            $context->effect()->controller,
+            $state,
+            ['effect' => $context->effect()->id, 'at' => $at, ...$revealed],
+        );
+    }
+}

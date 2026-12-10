@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 
+use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Card\AbilityCharacteristics;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 
@@ -20,6 +21,17 @@ final class CyberpunkCards
     private ?AbilityCharacteristics $cards = null;
 
     public function reader(): CharacteristicsReader
+    {
+        return $this->read();
+    }
+
+    /** The CardAst of the cards, which the executor reads the lines of (E8/2.12). */
+    public function abilities(): Abilities
+    {
+        return $this->read()->abilities();
+    }
+
+    private function read(): AbilityCharacteristics
     {
         return $this->cards ??= AbilityCharacteristics::inPlugin(self::PLUGIN);
     }

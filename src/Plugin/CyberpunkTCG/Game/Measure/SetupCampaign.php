@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Measure;
 
+use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Card\AbilityCharacteristics;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Deck\GameDeck;
@@ -32,8 +33,11 @@ final readonly class SetupCampaign
     public const string DECKS = 'Resources/Decks';
 
     /** @param array<string, GameDeck> $decks by list slug, in the order of their file names */
-    public function __construct(private array $decks, private ?CharacteristicsReader $cards = null)
-    {
+    public function __construct(
+        private array $decks,
+        private ?CharacteristicsReader $cards = null,
+        private ?Abilities $abilities = null,
+    ) {
     }
 
     /** The tracked corpus and lists of the plugin directory given. */
@@ -48,7 +52,7 @@ final readonly class SetupCampaign
             $decks[basename($file, '.txt')] = $reader->read((string) file_get_contents($file));
         }
 
-        return new self($decks, $cards);
+        return new self($decks, $cards, $cards->abilities());
     }
 
     /** @return list<string> the list slugs, in their order */
@@ -75,7 +79,11 @@ final readonly class SetupCampaign
     /** @return list<GameRun> one whole game per ordered pair, `baseline` against `baseline`, in the order of the pairs */
     public function games(): array
     {
-        $measure = new GameMeasure($this->cards ?? throw new \LogicException('No reader of the cards: no game.'));
+        $measure = new GameMeasure(
+            $this->cards ?? throw new \LogicException('No reader of the cards: no game.'),
+            GameMeasure::MAX_TURNS,
+            $this->abilities,
+        );
         $runs = [];
         foreach ($this->pairs() as [$first, $second, $seed]) {
             $runs[] = $measure->measure(

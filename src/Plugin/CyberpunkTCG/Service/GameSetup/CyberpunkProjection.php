@@ -40,7 +40,7 @@ final readonly class CyberpunkProjection
     public function project(GameSession $session, GameSnapshot $snapshot, ?int $forSeat): array
     {
         $state = CyberpunkSessionState::read($snapshot);
-        $legal = LegalActions::offer($state, $this->cards->reader());
+        $legal = LegalActions::offer($state, $this->cards->reader(), $this->cards->abilities());
         $offer = $legal?->toArray();
         $asked = null !== $legal && null !== $forSeat && $forSeat === $legal->request->seat;
 

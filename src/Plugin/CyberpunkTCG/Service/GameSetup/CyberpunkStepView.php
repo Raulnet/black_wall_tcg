@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 
+use App\Plugin\CyberpunkTCG\Game\Effect\EffectStep;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Fact\Fact;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
@@ -12,6 +13,7 @@ use App\Plugin\CyberpunkTCG\Game\Request\Turn\Board;
 use App\Plugin\CyberpunkTCG\Game\Setup\SetupStep;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\DieIdentity;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectInstance;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\Readiness;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
@@ -59,8 +61,18 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * `played` — `{card, printed, zone, state, lag, holder, gears}`: the card revealed, the area it went to (`field`, the
  * holder's area for a Gear, `trash` for a Program), its orientation and Lag, the holder a Gear is equipped to, and
  * the Gears that followed a Legend to the field (4.12) — and `skipped`: its {PLAY}, a Program's text, a Gear's bottom
- * text ([`SkippedGenre`](../../Game/Turn/SkippedGenre.php#les-genres)). The card played is revealed (4.6, 4.10, 4.14),
- * so `played` and `skipped` are seen by both seats; `paid` is masked by place like any payment.
+ * text ([`SkippedGenre`](../../Game/Turn/SkippedGenre.php#les-genres)) — and `pending`, the effects it made pending
+ * (E8/2.12, a Unit's {PLAY}), each `{effect, card, printed, line}`. The card played is revealed (4.6, 4.10, 4.14),
+ * so `played`, `skipped` and `pending` are seen by both seats; `paid` is masked by place like any payment.
+ *
+ * <a id="les-effets"></a>
+ * The effects (E8/2.12, B6 `A.pending()` then `A.resolvePending()`): the imposed steps of
+ * [`EffectStep`](../../Game/Effect/EffectStep.php#les-pas) serve their `revealed` — `ask_effect_order` the `effects`
+ * asked about; `open_effect` `{effect, card, printed, line, condition}`, `condition` its head condition read (`null`
+ * when it has none); `ask_choice` `{effect, at, request}`; `resolve_instruction` `{effect, at}` and either `passed`
+ * (`if_you_do`, `otherwise`, `instead`, `condition`, `no_choice`) or `verb` and `done`, plus `drawn` like the draw of
+ * the turn — the cards drawn, named by their place for the Rival; `finish_effect` `{effect, card, printed}`;
+ * `resume_main_phase` nothing more than its name. An answer to an effect request serves its name and its action.
  *
  * <a id="l-attaque"></a>
  * An attack (E8/2.9, B6, B7, B8): `attack` serves `attack` — `{attacker, target}`, the target a Unit or the Gig area
@@ -121,7 +133,7 @@ final class CyberpunkStepView
             ],
             SetupStep::SpendLegends => [...$view, 'spent' => self::spent($before, $after)],
             TurnStep::Ready => [...$view, 'readied' => self::readied($before, $after)],
-            TurnStep::Draw => [...$view, 'drawn' => self::drawn($before, $after)],
+            TurnStep::Draw, EffectStep::ResolveInstruction => [...$view, 'drawn' => self::drawn($before, $after)],
             TurnStep::Fight, TurnStep::Steal => [...$view, 'skipped' => self::skipped($step->skipped)],
             TurnStep::LoseLag => [...$view, 'unlagged' => self::turned(
                 $before,
@@ -189,6 +201,7 @@ final class CyberpunkStepView
                 'paid' => $paid,
                 'played' => self::played($after, $fact->seat, $fact->action->designates[0]),
                 'skipped' => self::skipped($skipped),
+                'pending' => self::pending($before, $after),
             ],
             ActionKind::Attack => [...$view, ...self::attack($after), 'skipped' => self::skipped($skipped)],
             ActionKind::EndReactStep => [...$view, 'next' => $after->attack?->step->value],
@@ -348,6 +361,29 @@ final class CyberpunkStepView
         }
 
         return $spent;
+    }
+
+    /**
+     * The effects the answer made pending (E8/2.12, 11.24.2), in their order of arrival.
+     *
+     * @return list<array{effect: int, card: string, printed: string, line: int}>
+     */
+    private static function pending(GameState $before, GameState $after): array
+    {
+        $had = array_map(static fn (EffectInstance $one): int => $one->id, $before->effects->instances());
+        $pending = [];
+        foreach ($after->effects->pending as $effect) {
+            if (!\in_array($effect->id, $had, true)) {
+                $pending[] = [
+                    'effect' => $effect->id,
+                    'card' => $effect->source->id,
+                    'printed' => $effect->source->card,
+                    'line' => $effect->line,
+                ];
+            }
+        }
+
+        return $pending;
     }
 
     /** @return list<array{seat: int, cards: list<string>}> */

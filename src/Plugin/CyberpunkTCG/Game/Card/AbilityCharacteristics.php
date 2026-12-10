@@ -43,6 +43,12 @@ final class AbilityCharacteristics implements CharacteristicsReader
         return $this->corpus;
     }
 
+    /** The reader of the CardAst it reads the text from — what the executor reads the lines of (E8/2.12). */
+    public function abilities(): Abilities
+    {
+        return $this->abilities;
+    }
+
     public function characteristics(string $card): Characteristics
     {
         return $this->read[$card] ??= $this->read($card);

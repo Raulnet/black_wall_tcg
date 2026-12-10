@@ -15,25 +15,30 @@
         "verb",
         "duration"
     ],
-    "executes": [],
+    "executes": [
+        "condition:compare",
+        "genre:triggered",
+        "trigger:play",
+        "verb:draw"
+    ],
     "total": {
         "cards": 154,
-        "cardsExecuted": 0,
+        "cardsExecuted": 2,
         "cardsWithoutAbility": 8,
         "lines": 201,
-        "executed": 0,
-        "skipped": 201,
+        "executed": 2,
+        "skipped": 199,
         "notAbility": 29,
         "byCause": {
             "unparsed": 0,
             "bearer_unsaid": 0,
-            "genre": 201,
-            "trigger": 0,
+            "genre": 110,
+            "trigger": 66,
             "event": 0,
-            "keyword": 0,
+            "keyword": 1,
             "node": 0,
             "condition": 0,
-            "verb": 0,
+            "verb": 22,
             "duration": 0
         }
     },
@@ -49,34 +54,34 @@
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 7,
-                "trigger": 0,
+                "genre": 3,
+                "trigger": 3,
                 "event": 0,
                 "keyword": 0,
                 "node": 0,
                 "condition": 0,
-                "verb": 0,
+                "verb": 1,
                 "duration": 0
             }
         },
         "arasakademodeck": {
             "cards": 14,
-            "cardsExecuted": 0,
+            "cardsExecuted": 1,
             "cardsWithoutAbility": 2,
             "lines": 14,
-            "executed": 0,
-            "skipped": 14,
+            "executed": 1,
+            "skipped": 13,
             "notAbility": 5,
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 14,
-                "trigger": 0,
+                "genre": 8,
+                "trigger": 4,
                 "event": 0,
                 "keyword": 0,
                 "node": 0,
                 "condition": 0,
-                "verb": 0,
+                "verb": 1,
                 "duration": 0
             }
         },
@@ -91,8 +96,8 @@
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 7,
-                "trigger": 0,
+                "genre": 4,
+                "trigger": 3,
                 "event": 0,
                 "keyword": 0,
                 "node": 0,
@@ -112,8 +117,8 @@
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 7,
-                "trigger": 0,
+                "genre": 4,
+                "trigger": 3,
                 "event": 0,
                 "keyword": 0,
                 "node": 0,
@@ -133,8 +138,8 @@
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 7,
-                "trigger": 0,
+                "genre": 4,
+                "trigger": 3,
                 "event": 0,
                 "keyword": 0,
                 "node": 0,
@@ -145,101 +150,101 @@
         },
         "edgerunneropens1": {
             "cards": 35,
-            "cardsExecuted": 0,
+            "cardsExecuted": 1,
             "cardsWithoutAbility": 1,
             "lines": 59,
-            "executed": 0,
-            "skipped": 59,
+            "executed": 1,
+            "skipped": 58,
             "notAbility": 1,
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 59,
-                "trigger": 0,
+                "genre": 35,
+                "trigger": 21,
                 "event": 0,
                 "keyword": 0,
                 "node": 0,
                 "condition": 0,
-                "verb": 0,
+                "verb": 2,
                 "duration": 0
             }
         },
         "embracingpowerbetastarterdeck": {
             "cards": 20,
-            "cardsExecuted": 0,
+            "cardsExecuted": 1,
             "cardsWithoutAbility": 2,
             "lines": 21,
-            "executed": 0,
-            "skipped": 21,
+            "executed": 1,
+            "skipped": 20,
             "notAbility": 7,
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 21,
-                "trigger": 0,
+                "genre": 11,
+                "trigger": 6,
                 "event": 0,
                 "keyword": 0,
                 "node": 0,
                 "condition": 0,
-                "verb": 0,
+                "verb": 3,
                 "duration": 0
             }
         },
         "embracingpowerretailstarterde-fr": {
             "cards": 20,
-            "cardsExecuted": 0,
+            "cardsExecuted": 1,
             "cardsWithoutAbility": 2,
             "lines": 21,
-            "executed": 0,
-            "skipped": 21,
+            "executed": 1,
+            "skipped": 20,
             "notAbility": 7,
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 21,
-                "trigger": 0,
+                "genre": 11,
+                "trigger": 6,
                 "event": 0,
                 "keyword": 0,
                 "node": 0,
                 "condition": 0,
-                "verb": 0,
+                "verb": 3,
                 "duration": 0
             }
         },
         "embracingpowerretailstarterdeck": {
             "cards": 20,
-            "cardsExecuted": 0,
+            "cardsExecuted": 1,
             "cardsWithoutAbility": 2,
             "lines": 21,
-            "executed": 0,
-            "skipped": 21,
+            "executed": 1,
+            "skipped": 20,
             "notAbility": 7,
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 21,
-                "trigger": 0,
+                "genre": 11,
+                "trigger": 6,
                 "event": 0,
                 "keyword": 0,
                 "node": 0,
                 "condition": 0,
-                "verb": 0,
+                "verb": 3,
                 "duration": 0
             }
         },
         "judgepromos": {
             "cards": 3,
-            "cardsExecuted": 0,
+            "cardsExecuted": 1,
             "cardsWithoutAbility": 0,
             "lines": 3,
-            "executed": 0,
-            "skipped": 3,
+            "executed": 1,
+            "skipped": 2,
             "notAbility": 2,
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 3,
-                "trigger": 0,
+                "genre": 1,
+                "trigger": 1,
                 "event": 0,
                 "keyword": 0,
                 "node": 0,
@@ -259,8 +264,8 @@
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 15,
-                "trigger": 0,
+                "genre": 7,
+                "trigger": 8,
                 "event": 0,
                 "keyword": 0,
                 "node": 0,
@@ -280,13 +285,13 @@
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 22,
-                "trigger": 0,
+                "genre": 12,
+                "trigger": 8,
                 "event": 0,
                 "keyword": 0,
                 "node": 0,
                 "condition": 0,
-                "verb": 0,
+                "verb": 2,
                 "duration": 0
             }
         },
@@ -301,13 +306,13 @@
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 22,
-                "trigger": 0,
+                "genre": 12,
+                "trigger": 8,
                 "event": 0,
                 "keyword": 0,
                 "node": 0,
                 "condition": 0,
-                "verb": 0,
+                "verb": 2,
                 "duration": 0
             }
         },
@@ -322,13 +327,13 @@
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 2,
-                "trigger": 0,
+                "genre": 0,
+                "trigger": 1,
                 "event": 0,
                 "keyword": 0,
                 "node": 0,
                 "condition": 0,
-                "verb": 0,
+                "verb": 1,
                 "duration": 0
             }
         },
@@ -343,13 +348,13 @@
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 2,
-                "trigger": 0,
+                "genre": 0,
+                "trigger": 1,
                 "event": 0,
                 "keyword": 0,
                 "node": 0,
                 "condition": 0,
-                "verb": 0,
+                "verb": 1,
                 "duration": 0
             }
         },
@@ -364,13 +369,13 @@
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 20,
-                "trigger": 0,
+                "genre": 13,
+                "trigger": 6,
                 "event": 0,
                 "keyword": 0,
                 "node": 0,
                 "condition": 0,
-                "verb": 0,
+                "verb": 1,
                 "duration": 0
             }
         },
@@ -385,13 +390,13 @@
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 25,
-                "trigger": 0,
+                "genre": 16,
+                "trigger": 8,
                 "event": 0,
                 "keyword": 0,
                 "node": 0,
                 "condition": 0,
-                "verb": 0,
+                "verb": 1,
                 "duration": 0
             }
         },
@@ -406,13 +411,13 @@
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 25,
-                "trigger": 0,
+                "genre": 16,
+                "trigger": 8,
                 "event": 0,
                 "keyword": 0,
                 "node": 0,
                 "condition": 0,
-                "verb": 0,
+                "verb": 1,
                 "duration": 0
             }
         },
@@ -427,13 +432,13 @@
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 20,
-                "trigger": 0,
+                "genre": 7,
+                "trigger": 11,
                 "event": 0,
                 "keyword": 0,
                 "node": 0,
                 "condition": 0,
-                "verb": 0,
+                "verb": 2,
                 "duration": 0
             }
         },
@@ -448,13 +453,13 @@
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 20,
-                "trigger": 0,
+                "genre": 7,
+                "trigger": 11,
                 "event": 0,
                 "keyword": 0,
                 "node": 0,
                 "condition": 0,
-                "verb": 0,
+                "verb": 2,
                 "duration": 0
             }
         },
@@ -469,76 +474,76 @@
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 20,
-                "trigger": 0,
+                "genre": 7,
+                "trigger": 11,
                 "event": 0,
                 "keyword": 0,
                 "node": 0,
                 "condition": 0,
-                "verb": 0,
+                "verb": 2,
                 "duration": 0
             }
         },
         "welcometonightcitybeta": {
             "cards": 140,
-            "cardsExecuted": 0,
+            "cardsExecuted": 2,
             "cardsWithoutAbility": 5,
             "lines": 188,
-            "executed": 0,
-            "skipped": 188,
+            "executed": 2,
+            "skipped": 186,
             "notAbility": 28,
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 188,
-                "trigger": 0,
+                "genre": 105,
+                "trigger": 59,
                 "event": 0,
-                "keyword": 0,
+                "keyword": 1,
                 "node": 0,
                 "condition": 0,
-                "verb": 0,
+                "verb": 21,
                 "duration": 0
             }
         },
         "welcometonightcityretail": {
             "cards": 140,
-            "cardsExecuted": 0,
+            "cardsExecuted": 2,
             "cardsWithoutAbility": 5,
             "lines": 188,
-            "executed": 0,
-            "skipped": 188,
+            "executed": 2,
+            "skipped": 186,
             "notAbility": 28,
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 188,
-                "trigger": 0,
+                "genre": 105,
+                "trigger": 59,
                 "event": 0,
-                "keyword": 0,
+                "keyword": 1,
                 "node": 0,
                 "condition": 0,
-                "verb": 0,
+                "verb": 21,
                 "duration": 0
             }
         },
         "welcometonightcityretail-fr": {
             "cards": 140,
-            "cardsExecuted": 0,
+            "cardsExecuted": 2,
             "cardsWithoutAbility": 5,
             "lines": 188,
-            "executed": 0,
-            "skipped": 188,
+            "executed": 2,
+            "skipped": 186,
             "notAbility": 28,
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 188,
-                "trigger": 0,
+                "genre": 105,
+                "trigger": 59,
                 "event": 0,
-                "keyword": 0,
+                "keyword": 1,
                 "node": 0,
                 "condition": 0,
-                "verb": 0,
+                "verb": 21,
                 "duration": 0
             }
         }
@@ -556,10 +561,9 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "event:steal",
-                        "genre:triggered",
                         "trigger:when",
                         "verb:increase"
                     ]
@@ -593,10 +597,8 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "verb",
                     "missing": [
-                        "genre:triggered",
-                        "trigger:play",
                         "verb:defeat"
                     ]
                 }
@@ -616,10 +618,8 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "verb",
                     "missing": [
-                        "genre:triggered",
-                        "trigger:play",
                         "verb:defeat"
                     ]
                 }
@@ -673,8 +673,7 @@
                     "missing": [
                         "condition:control",
                         "genre:program_effect",
-                        "verb:adjust",
-                        "verb:draw"
+                        "verb:adjust"
                     ]
                 }
             ]
@@ -712,12 +711,10 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "event:spend",
-                        "genre:triggered",
-                        "trigger:when",
-                        "verb:draw"
+                        "trigger:when"
                     ]
                 },
                 {
@@ -829,13 +826,12 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "condition:any",
                         "condition:has",
                         "condition:is",
                         "event:spend",
-                        "genre:triggered",
                         "trigger:when",
                         "verb:call",
                         "verb:look_at"
@@ -865,10 +861,9 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "event:use",
-                        "genre:triggered",
                         "keyword:blocker",
                         "trigger:when",
                         "verb:discard"
@@ -925,8 +920,7 @@
                     "missing": [
                         "condition:all",
                         "condition:control",
-                        "genre:program_effect",
-                        "verb:draw"
+                        "genre:program_effect"
                     ]
                 }
             ]
@@ -943,10 +937,8 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "verb",
                     "missing": [
-                        "genre:triggered",
-                        "trigger:play",
                         "verb:defeat"
                     ]
                 },
@@ -954,10 +946,8 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
-                        "condition:compare",
-                        "genre:triggered",
                         "trigger:defeated",
                         "verb:discard"
                     ]
@@ -1009,11 +999,9 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "verb",
                     "missing": [
                         "duration:until_your_next_turn",
-                        "genre:triggered",
-                        "trigger:play",
                         "verb:steal"
                     ]
                 }
@@ -1184,12 +1172,11 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "condition:event",
                         "duration:this_turn",
                         "event:steal",
-                        "genre:triggered",
                         "trigger:end_of_your_turn",
                         "verb:ready"
                     ]
@@ -1208,13 +1195,7 @@
                 {
                     "index": 0,
                     "genre": "triggered",
-                    "state": "skipped",
-                    "cause": "genre",
-                    "missing": [
-                        "genre:triggered",
-                        "trigger:play",
-                        "verb:draw"
-                    ]
+                    "state": "executed"
                 },
                 {
                     "index": 1,
@@ -1259,13 +1240,11 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "duration:this_turn",
-                        "genre:triggered",
                         "node:choice",
                         "trigger:call",
-                        "verb:draw",
                         "verb:give"
                     ]
                 },
@@ -1303,11 +1282,9 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
-                        "genre:triggered",
                         "trigger:attack",
-                        "trigger:play",
                         "verb:adjust"
                     ]
                 },
@@ -1315,12 +1292,9 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
-                        "condition:compare",
-                        "genre:triggered",
-                        "trigger:defeated",
-                        "verb:draw"
+                        "trigger:defeated"
                     ]
                 }
             ]
@@ -1364,12 +1338,10 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
-                        "genre:triggered",
                         "trigger:call",
-                        "verb:defeat",
-                        "verb:draw"
+                        "verb:defeat"
                     ]
                 },
                 {
@@ -1409,10 +1381,9 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "condition:named",
-                        "genre:triggered",
                         "node:delayed",
                         "trigger:attack",
                         "trigger:end_of_your_turn",
@@ -1434,10 +1405,9 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "duration:this_turn",
-                        "genre:triggered",
                         "trigger:attack",
                         "verb:gain_power",
                         "verb:pay"
@@ -1477,10 +1447,9 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "event:steal",
-                        "genre:triggered",
                         "trigger:when",
                         "verb:ready"
                     ]
@@ -1514,13 +1483,10 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
-                        "condition:compare",
-                        "genre:triggered",
                         "trigger:attack",
-                        "verb:discard",
-                        "verb:draw"
+                        "verb:discard"
                     ]
                 },
                 {
@@ -1546,14 +1512,7 @@
                 {
                     "index": 0,
                     "genre": "triggered",
-                    "state": "skipped",
-                    "cause": "genre",
-                    "missing": [
-                        "condition:compare",
-                        "genre:triggered",
-                        "trigger:play",
-                        "verb:draw"
-                    ]
+                    "state": "executed"
                 }
             ]
         },
@@ -1580,7 +1539,6 @@
                         "duration:this_turn",
                         "genre:program_effect",
                         "keyword:quick",
-                        "verb:draw",
                         "verb:give"
                     ]
                 }
@@ -1605,7 +1563,6 @@
                         "genre:program_effect",
                         "node:choice",
                         "verb:add",
-                        "verb:draw",
                         "verb:reveal",
                         "verb:trash"
                     ]
@@ -1624,10 +1581,8 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "verb",
                     "missing": [
-                        "genre:triggered",
-                        "trigger:play",
                         "verb:defeat"
                     ]
                 }
@@ -1652,10 +1607,9 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "event:steal",
-                        "genre:triggered",
                         "trigger:first_time_each_turn",
                         "verb:steal"
                     ]
@@ -1710,11 +1664,10 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "condition:is",
                         "duration:this_turn",
-                        "genre:triggered",
                         "trigger:attack",
                         "verb:have"
                     ]
@@ -1751,14 +1704,12 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "event:use",
-                        "genre:triggered",
                         "keyword:blocker",
                         "trigger:when",
-                        "verb:discard",
-                        "verb:draw"
+                        "verb:discard"
                     ]
                 }
             ]
@@ -1777,7 +1728,6 @@
                     "state": "skipped",
                     "cause": "genre",
                     "missing": [
-                        "condition:compare",
                         "duration:this_turn",
                         "event:attack",
                         "genre:program_effect",
@@ -1816,10 +1766,8 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "verb",
                     "missing": [
-                        "genre:triggered",
-                        "trigger:play",
                         "verb:add",
                         "verb:trash"
                     ]
@@ -1849,11 +1797,9 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
-                        "genre:triggered",
-                        "trigger:start_of_your_turn",
-                        "verb:draw"
+                        "trigger:start_of_your_turn"
                     ]
                 }
             ]
@@ -1870,10 +1816,8 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "verb",
                     "missing": [
-                        "genre:triggered",
-                        "trigger:play",
                         "verb:add",
                         "verb:bottom_deck",
                         "verb:reveal",
@@ -1897,13 +1841,9 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "verb",
                     "missing": [
-                        "condition:compare",
-                        "genre:triggered",
-                        "trigger:play",
-                        "verb:defeat",
-                        "verb:draw"
+                        "verb:defeat"
                     ]
                 }
             ]
@@ -1929,7 +1869,6 @@
                     "missing": [
                         "condition:control",
                         "genre:program_effect",
-                        "verb:draw",
                         "verb:increase"
                     ]
                 }
@@ -2010,14 +1949,12 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "condition:becomes",
                         "event:play",
-                        "genre:triggered",
                         "trigger:first_time_each_turn",
-                        "verb:decrease",
-                        "verb:draw"
+                        "verb:decrease"
                     ]
                 }
             ]
@@ -2036,10 +1973,9 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "duration:this_turn",
-                        "genre:triggered",
                         "trigger:attack",
                         "verb:give"
                     ]
@@ -2048,11 +1984,9 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
-                        "genre:triggered",
-                        "trigger:defeated",
-                        "verb:draw"
+                        "trigger:defeated"
                     ]
                 }
             ]
@@ -2069,11 +2003,9 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "verb",
                     "missing": [
                         "duration:this_turn",
-                        "genre:triggered",
-                        "trigger:play",
                         "verb:give"
                     ]
                 },
@@ -2096,10 +2028,9 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "event:win_fight",
-                        "genre:triggered",
                         "trigger:first_time_each_turn",
                         "verb:ready"
                     ]
@@ -2156,11 +2087,10 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "duration:this_turn",
                         "event:play",
-                        "genre:triggered",
                         "trigger:when",
                         "verb:give"
                     ]
@@ -2214,10 +2144,9 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "event:roll_in",
-                        "genre:triggered",
                         "trigger:when",
                         "verb:ignore",
                         "verb:reroll"
@@ -2227,13 +2156,11 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "condition:is",
                         "event:roll",
-                        "genre:triggered",
-                        "trigger:when",
-                        "verb:draw"
+                        "trigger:when"
                     ]
                 }
             ]
@@ -2255,8 +2182,7 @@
                     "cause": "genre",
                     "missing": [
                         "condition:control",
-                        "genre:activated",
-                        "verb:draw"
+                        "genre:activated"
                     ]
                 }
             ]
@@ -2282,9 +2208,8 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
-                        "genre:triggered",
                         "trigger:attack",
                         "verb:look_at"
                     ]
@@ -2313,10 +2238,9 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "event:use",
-                        "genre:triggered",
                         "keyword:blocker",
                         "trigger:when",
                         "verb:increase"
@@ -2376,10 +2300,8 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "verb",
                     "missing": [
-                        "genre:triggered",
-                        "trigger:play",
                         "verb:bottom_deck",
                         "verb:play"
                     ]
@@ -2407,12 +2329,10 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "condition:control",
-                        "genre:triggered",
-                        "trigger:call",
-                        "verb:draw"
+                        "trigger:call"
                     ]
                 }
             ]
@@ -2429,11 +2349,10 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "condition:is",
                         "event:steal",
-                        "genre:triggered",
                         "trigger:when",
                         "verb:discard"
                     ]
@@ -2452,10 +2371,9 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "event:lose_fight",
-                        "genre:triggered",
                         "trigger:when",
                         "verb:defeat"
                     ]
@@ -2481,10 +2399,8 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "verb",
                     "missing": [
-                        "genre:triggered",
-                        "trigger:play",
                         "verb:bottom_deck",
                         "verb:discard"
                     ]
@@ -2562,10 +2478,8 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "verb",
                     "missing": [
-                        "genre:triggered",
-                        "trigger:play",
                         "verb:swap"
                     ]
                 }
@@ -2606,10 +2520,9 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "condition:is",
-                        "genre:triggered",
                         "trigger:end_of_your_turn",
                         "verb:ready"
                     ]
@@ -2651,10 +2564,8 @@
                     "state": "skipped",
                     "cause": "genre",
                     "missing": [
-                        "condition:compare",
                         "duration:until_your_next_turn",
                         "genre:program_effect",
-                        "verb:draw",
                         "verb:ready",
                         "verb:spend"
                     ]
@@ -2694,11 +2605,10 @@
                     "index": 2,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "event:adjust",
                         "event:swap",
-                        "genre:triggered",
                         "trigger:when",
                         "verb:add"
                     ]
@@ -2720,11 +2630,8 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "verb",
                     "missing": [
-                        "condition:compare",
-                        "genre:triggered",
-                        "trigger:play",
                         "verb:defeat"
                     ]
                 }
@@ -2753,10 +2660,9 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "condition:is",
-                        "genre:triggered",
                         "trigger:end_of_your_turn",
                         "verb:add",
                         "verb:choose",
@@ -2794,9 +2700,8 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
-                        "genre:triggered",
                         "trigger:end_of_your_turn",
                         "verb:return"
                     ]
@@ -2815,10 +2720,8 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
-                        "condition:compare",
-                        "genre:triggered",
                         "trigger:end_of_your_turn",
                         "verb:ready"
                     ]
@@ -2837,11 +2740,9 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "verb",
                     "missing": [
                         "duration:next_turn",
-                        "genre:triggered",
-                        "trigger:play",
                         "verb:attack"
                     ]
                 },
@@ -2872,7 +2773,6 @@
                     "state": "skipped",
                     "cause": "genre",
                     "missing": [
-                        "condition:compare",
                         "genre:persistent",
                         "verb:block"
                     ]
@@ -2894,14 +2794,12 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "duration:this_turn",
-                        "genre:triggered",
                         "node:choice",
                         "trigger:call",
-                        "verb:defeat",
-                        "verb:draw"
+                        "verb:defeat"
                     ]
                 },
                 {
@@ -2966,12 +2864,10 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "event:spend",
-                        "genre:triggered",
-                        "trigger:when",
-                        "verb:draw"
+                        "trigger:when"
                     ]
                 }
             ]
@@ -2997,7 +2893,6 @@
                         "keyword:go_solo",
                         "node:choice",
                         "verb:attack",
-                        "verb:draw",
                         "verb:play",
                         "verb:use"
                     ]
@@ -3048,10 +2943,8 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "verb",
                     "missing": [
-                        "genre:triggered",
-                        "trigger:play",
                         "verb:spend"
                     ]
                 }
@@ -3120,12 +3013,9 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "verb",
                     "missing": [
-                        "condition:compare",
                         "duration:until_your_next_turn",
-                        "genre:triggered",
-                        "trigger:play",
                         "verb:ready"
                     ]
                 }
@@ -3146,12 +3036,10 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
-                        "genre:triggered",
                         "node:choice",
                         "trigger:call",
-                        "verb:draw",
                         "verb:spend"
                     ]
                 },
@@ -3201,10 +3089,9 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "condition:is",
-                        "genre:triggered",
                         "trigger:end_of_your_turn",
                         "verb:ready"
                     ]
@@ -3234,12 +3121,10 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
-                        "genre:triggered",
                         "trigger:attack",
-                        "verb:discard",
-                        "verb:draw"
+                        "verb:discard"
                     ]
                 }
             ]
@@ -3261,7 +3146,6 @@
                     "missing": [
                         "condition:control",
                         "genre:program_effect",
-                        "verb:draw",
                         "verb:set"
                     ]
                 }
@@ -3279,10 +3163,9 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "condition:control",
-                        "genre:triggered",
                         "trigger:attack",
                         "verb:ready"
                     ]
@@ -3301,11 +3184,9 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
-                        "genre:triggered",
                         "trigger:attack",
-                        "trigger:play",
                         "verb:bottom_deck",
                         "verb:discard"
                     ]
@@ -3478,13 +3359,11 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "event:spend",
-                        "genre:triggered",
                         "trigger:first_time_each_turn",
-                        "verb:discard",
-                        "verb:draw"
+                        "verb:discard"
                     ]
                 }
             ]
@@ -3514,10 +3393,9 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "event:defeat",
-                        "genre:triggered",
                         "trigger:when",
                         "verb:search",
                         "verb:trash"
@@ -3566,14 +3444,11 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
-                        "condition:compare",
                         "event:steal",
-                        "genre:triggered",
                         "trigger:when",
-                        "verb:discard",
-                        "verb:draw"
+                        "verb:discard"
                     ]
                 }
             ]
@@ -3590,10 +3465,9 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "event:steal",
-                        "genre:triggered",
                         "trigger:first_time_each_turn",
                         "verb:ready"
                     ]
@@ -3625,11 +3499,8 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "verb",
                     "missing": [
-                        "condition:compare",
-                        "genre:triggered",
-                        "trigger:play",
                         "verb:defeat"
                     ]
                 }
@@ -3760,10 +3631,8 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "verb",
                     "missing": [
-                        "genre:triggered",
-                        "trigger:play",
                         "verb:spend"
                     ]
                 },
@@ -3802,9 +3671,8 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
-                        "genre:triggered",
                         "trigger:end_of_your_turn",
                         "verb:ready"
                     ]
@@ -3834,10 +3702,9 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "duration:this_turn",
-                        "genre:triggered",
                         "trigger:attack",
                         "verb:add",
                         "verb:gain_power",
@@ -3848,9 +3715,8 @@
                     "index": 2,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
-                        "genre:triggered",
                         "trigger:defeated",
                         "verb:discard"
                     ]
@@ -3880,12 +3746,10 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "event:win_fight",
-                        "genre:triggered",
-                        "trigger:when",
-                        "verb:draw"
+                        "trigger:when"
                     ]
                 }
             ]
@@ -3913,9 +3777,8 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
-                        "genre:triggered",
                         "trigger:end_of_your_turn",
                         "verb:ready"
                     ]
@@ -3934,9 +3797,8 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
-                        "genre:triggered",
                         "trigger:defeated",
                         "verb:add"
                     ]
@@ -3993,8 +3855,7 @@
                     "cause": "genre",
                     "missing": [
                         "genre:program_effect",
-                        "verb:discard",
-                        "verb:draw"
+                        "verb:discard"
                     ]
                 },
                 {
@@ -4003,9 +3864,7 @@
                     "state": "skipped",
                     "cause": "genre",
                     "missing": [
-                        "condition:compare",
-                        "genre:program_effect",
-                        "verb:draw"
+                        "genre:program_effect"
                     ]
                 }
             ]
@@ -4022,9 +3881,8 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
-                        "genre:triggered",
                         "trigger:attack",
                         "verb:add",
                         "verb:bottom_deck",
@@ -4055,12 +3913,9 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
-                        "condition:compare",
-                        "genre:triggered",
-                        "trigger:attack",
-                        "verb:draw"
+                        "trigger:attack"
                     ]
                 }
             ]
@@ -4103,9 +3958,8 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
-                        "genre:triggered",
                         "trigger:defeated",
                         "verb:call",
                         "verb:look_at"
@@ -4131,7 +3985,6 @@
                         "duration:this_turn",
                         "genre:program_effect",
                         "keyword:quick",
-                        "verb:draw",
                         "verb:steal"
                     ]
                 }
@@ -4157,10 +4010,9 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "event:spend",
-                        "genre:triggered",
                         "trigger:when",
                         "verb:search",
                         "verb:trash"
@@ -4182,7 +4034,6 @@
                     "state": "skipped",
                     "cause": "genre",
                     "missing": [
-                        "condition:compare",
                         "genre:program_effect",
                         "verb:add",
                         "verb:play",
@@ -4203,9 +4054,8 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
-                        "genre:triggered",
                         "trigger:defeated",
                         "verb:bottom_deck",
                         "verb:play"
@@ -4249,7 +4099,6 @@
                     "state": "skipped",
                     "cause": "genre",
                     "missing": [
-                        "condition:compare",
                         "duration:this_turn",
                         "genre:program_effect",
                         "node:choice",
@@ -4305,8 +4154,7 @@
                     "missing": [
                         "condition:control",
                         "genre:program_effect",
-                        "verb:decrease",
-                        "verb:draw"
+                        "verb:decrease"
                     ]
                 }
             ]
@@ -4323,10 +4171,8 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "verb",
                     "missing": [
-                        "genre:triggered",
-                        "trigger:play",
                         "verb:call"
                     ]
                 },
@@ -4394,10 +4240,9 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "event:steal",
-                        "genre:triggered",
                         "trigger:when",
                         "verb:increase"
                     ]
@@ -4406,12 +4251,10 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "condition:control",
-                        "genre:triggered",
-                        "trigger:end_of_your_turn",
-                        "verb:draw"
+                        "trigger:end_of_your_turn"
                     ]
                 }
             ]
@@ -4430,9 +4273,8 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
-                        "genre:triggered",
                         "trigger:call",
                         "verb:add",
                         "verb:trash"
@@ -4464,7 +4306,6 @@
                     "state": "skipped",
                     "cause": "genre",
                     "missing": [
-                        "condition:compare",
                         "genre:persistent",
                         "verb:attack"
                     ]
@@ -4483,12 +4324,10 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "keyword",
                     "missing": [
                         "duration:this_turn",
-                        "genre:triggered",
                         "keyword:adrenaline",
-                        "trigger:play",
                         "verb:give"
                     ]
                 }
@@ -4531,9 +4370,8 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
-                        "genre:triggered",
                         "trigger:call",
                         "verb:add",
                         "verb:bottom_deck",
@@ -4555,10 +4393,8 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "verb",
                     "missing": [
-                        "genre:triggered",
-                        "trigger:play",
                         "verb:equip",
                         "verb:play"
                     ]
@@ -4580,13 +4416,11 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "duration:this_turn",
-                        "genre:triggered",
                         "node:choice",
                         "trigger:call",
-                        "verb:draw",
                         "verb:give"
                     ]
                 },
@@ -4656,11 +4490,9 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "verb",
                     "missing": [
                         "duration:until_your_next_turn",
-                        "genre:triggered",
-                        "trigger:play",
                         "verb:steal"
                     ]
                 }
@@ -4700,10 +4532,9 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "event:steal",
-                        "genre:triggered",
                         "trigger:when",
                         "verb:ready"
                     ]
@@ -4727,14 +4558,11 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
-                        "condition:compare",
                         "event:attack",
-                        "genre:triggered",
                         "trigger:first_time_each_turn",
-                        "verb:discard",
-                        "verb:draw"
+                        "verb:discard"
                     ]
                 }
             ]
@@ -4751,11 +4579,9 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "verb",
                     "missing": [
                         "duration:this_turn",
-                        "genre:triggered",
-                        "trigger:play",
                         "verb:attack",
                         "verb:play"
                     ]
@@ -4764,12 +4590,10 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "event:defeat",
-                        "genre:triggered",
-                        "trigger:first_time_each_turn",
-                        "verb:draw"
+                        "trigger:first_time_each_turn"
                     ]
                 }
             ]
@@ -4814,14 +4638,12 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "trigger",
                     "missing": [
                         "condition:control",
                         "event:spend",
-                        "genre:triggered",
                         "trigger:when",
-                        "verb:adjust",
-                        "verb:draw"
+                        "verb:adjust"
                     ]
                 }
             ]

@@ -7,24 +7,21 @@ namespace App\Plugin\CyberpunkTCG\Game\Coverage;
 use App\Plugin\CyberpunkTCG\Game\Ability\Capability;
 use App\Plugin\CyberpunkTCG\Game\Ability\Dimension;
 use App\Plugin\CyberpunkTCG\Game\Ability\LineGenre;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handlers;
 
 /**
  * <a id="declarer"></a>
  * What the engine EXECUTES, declared by the code that executes it — cyberpunk E8/1.6, read by the register
  * ({@see EngineCoverage}) and nowhere typed by hand in it.
  *
- * `EXECUTED` lists, per {@see Dimension}, the values the engine knows how to execute: a fiche of the palier C that
- * makes a genre, a trigger, a verb (or an event, a keyword, a node, a condition, a duration) executable adds its
- * value here in the same commit as the code that executes it, and the register moves with it (`make
- * cyberpunk-engine-coverage`, whose guard reddens until the tracked file is rewritten). At E8/1.6 nothing is executed.
+ `declared()` is DERIVED from the handlers the executor registers (`Effect\Handlers::standard()`, E8/2.12): a fiche
+ * of the palier C that makes a trigger, a verb or a condition executable registers its handler, and the register
+ * moves with it (`make cyberpunk-engine-coverage`, whose guard reddens until the tracked file is rewritten).
  *
  * A dimension that is not one of {@see Dimension}, or a genre outside {@see LineGenre}, throws.
  */
 final readonly class EngineCapabilities
 {
-    /** @var array<string, list<string>> by dimension: what the engine executes */
-    public const array EXECUTED = [];
-
     /** @var array<string, true> by capability name */
     private array $executed;
 
@@ -44,10 +41,10 @@ final readonly class EngineCapabilities
         $this->executed = $names;
     }
 
-    /** What the engine's code declares today. */
+    /** What the engine's code declares today: what its handlers execute. */
     public static function declared(): self
     {
-        return new self(self::EXECUTED);
+        return new self(Handlers::standard()->capabilities());
     }
 
     public function executes(Capability $capability): bool

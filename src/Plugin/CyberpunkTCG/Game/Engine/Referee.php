@@ -9,6 +9,7 @@ use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Chance\Chance;
 use App\Plugin\CyberpunkTCG\Game\Chance\ChanceSource;
 use App\Plugin\CyberpunkTCG\Game\Chance\DeclaredDraws;
+use App\Plugin\CyberpunkTCG\Game\Effect\EffectEngine;
 use App\Plugin\CyberpunkTCG\Game\Fact\Fact;
 use App\Plugin\CyberpunkTCG\Game\Fact\FactApplier;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionVerdict;
@@ -50,9 +51,10 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnSteps;
  * declared game (ADR 0665); every draw goes on with the state it returns. Its reader of the cards
  * (`Card\CharacteristicsReader`) serves the offers of the turn that read them (`offer()`): a referee composed without
  * one plays the setup and the Start Phase, and raises on the offer of the Main Phase.
- * Its reader of the CardAst (`Ability\Abilities`, E8/1.8) serves the requests of the effects and `activate`; no
- * caller composes it yet — the executor does (E8/2.12), and `activate` is left out without it while no activated
- * line executes.
+ * Its reader of the CardAst (`Ability\Abilities`, E8/1.8) serves the requests of the effects and `activate`; with
+ * both readers it composes [the effects](../Effect/EffectEngine.php#le-moteur-des-effets) (E8/2.12): a trigger met
+ * makes a line pending, its steps come before the phase's, and an answer to an effect request is theirs. Without the
+ * CardAst, no effect is pending and every {PLAY} stays skipped, as at the palier B.
  */
 final readonly class Referee implements FactApplier
 {
@@ -61,6 +63,7 @@ final readonly class Referee implements FactApplier
     private TurnSteps $turn;
 
     private TurnAnswers $answers;
+    private ?EffectEngine $effects;
 
     public function __construct(
         Chance $chance,
@@ -68,8 +71,9 @@ final readonly class Referee implements FactApplier
         private ?Abilities $abilities = null,
     ) {
         $this->setup = new SetupSteps($chance);
-        $this->turn = new TurnSteps($cards);
-        $this->answers = new TurnAnswers($chance, $cards);
+        $this->effects = null === $cards || null === $abilities ? null : new EffectEngine($cards, $abilities);
+        $this->turn = new TurnSteps($cards, $this->effects);
+        $this->answers = new TurnAnswers($chance, $cards, $this->effects);
     }
 
     public static function for(
@@ -125,6 +129,11 @@ final readonly class Referee implements FactApplier
         $fact = new Fact($seat, $kind, $verdict->action);
         if ($kind->isSetup()) {
             return new Answer($verdict, $fact, SetupAnswers::consequence($state, $fact));
+        }
+        if ($kind->isEffect()) {
+            $effects = $this->effects ?? throw new \LogicException('An effect request is answered by the executor.');
+
+            return new Answer($verdict, $fact, $effects->answer($state, $fact, $offer->ask));
         }
         $played = $this->answers->consequence($state, $fact);
 
