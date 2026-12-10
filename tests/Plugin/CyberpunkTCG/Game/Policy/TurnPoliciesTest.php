@@ -9,7 +9,8 @@ use App\Plugin\CyberpunkTCG\Game\Policy\FirstDie;
 use App\Plugin\CyberpunkTCG\Game\Policy\GivesAnswer;
 use App\Plugin\CyberpunkTCG\Game\Policy\PolicyAnswer;
 use App\Plugin\CyberpunkTCG\Game\Policy\PolicyName;
-use App\Plugin\CyberpunkTCG\Game\Policy\SellPlayAttackPass;
+use App\Plugin\CyberpunkTCG\Game\Policy\SellCallPlayActivateAttackPass;
+use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalActions;
 use App\Plugin\CyberpunkTCG\Game\Request\Offer;
@@ -54,7 +55,18 @@ final class TurnPoliciesTest extends TestCase
         $answer = CpuBehaviour::Baseline->profile()->answer($this->engineOffer(TurnStates::main()));
 
         self::assertSame('sell_for_turn:s0-m3', $answer->actionId);
-        self::assertSame('sell_play_attack_pass', $answer->decidedBy);
+        self::assertSame('sell_call_play_activate_attack_pass', $answer->decidedBy);
+    }
+
+    /** E8/3.3, ADR 0699: once the sale of the turn is made, `baseline` calls a Legend before it plays a card. */
+    public function test_it_calls_a_legend_once_it_has_sold(): void
+    {
+        $main = TurnStates::main();
+        $sold = $main->withSeat($main->seat(0)->withTurnActions('s0-m9', null));
+        $answer = CpuBehaviour::Baseline->profile()->answer($this->engineOffer($sold));
+
+        self::assertSame('call_legend:s0-l1', $answer->actionId);
+        self::assertSame('sell_call_play_activate_attack_pass', $answer->decidedBy);
     }
 
     /**
@@ -68,12 +80,12 @@ final class TurnPoliciesTest extends TestCase
         $zero = $main->seat(0);
         $legends = $zero->cards(ZoneKind::Legends);
         $legends[0] = TurnStates::card('s0-l1', 'legend-1-sell', 0, false, Readiness::Ready);
-        $sold = $main->withSeat($zero->withCards(ZoneKind::Legends, $legends)->withTurnActions('s0-m9', null));
+        $sold = $main->withSeat($zero->withCards(ZoneKind::Legends, $legends)->withTurnActions('s0-m9', 's0-l2'));
 
         $answer = CpuBehaviour::Baseline->profile()->answer($this->engineOffer($sold));
 
         self::assertSame('play_legend:s0-l3', $answer->actionId);
-        self::assertSame('sell_play_attack_pass', $answer->decidedBy);
+        self::assertSame('sell_call_play_activate_attack_pass', $answer->decidedBy);
     }
 
     public function test_it_does_not_react(): void
@@ -104,7 +116,14 @@ final class TurnPoliciesTest extends TestCase
             'the Gig area first' => [['attack:s0-m2,s1-m1', 'attack:s0-m5,s1-gig', 'attack:s0-m2,s1-gig',
                 'pass_turn'], 'attack:s0-m2,s1-gig'],
             'a spent Unit else' => [['attack:s0-m5,s1-m1', 'attack:s0-m2,s1-m4', 'pass_turn'], 'attack:s0-m2,s1-m4'],
-            'never call a Legend' => [['call_legend:s0-l1', 'pass_turn'], 'pass_turn'],
+            'call before play' => [['play_unit:s0-m1', 'call_legend:s0-l2', 'call_legend:s0-l1', 'pass_turn'],
+                'call_legend:s0-l1'],
+            'sell before call' => [['call_legend:s0-l1', 'sell_for_turn:s0-m9', 'pass_turn'], 'sell_for_turn:s0-m9'],
+            'activate after play' => [['activate:s0-m2,l0', 'play_program:s0-m7', 'pass_turn'], 'play_program:s0-m7'],
+            'activate before attack' => [['attack:s0-m2,s1-gig', 'activate:s0-m4,l1', 'pass_turn'],
+                'activate:s0-m4,l1'],
+            'the first line by index' => [['activate:s0-m4,l10', 'activate:s0-m4,l2', 'activate:s0-m5,l0',
+                'pass_turn'], 'activate:s0-m4,l2'],
         ];
         $profile = CpuBehaviour::Baseline->profile();
         foreach ($cases as $case => [$ids, $expected]) {
@@ -134,24 +153,38 @@ final class TurnPoliciesTest extends TestCase
     public function test_an_ordered_policy_refuses_the_offer_of_another_request(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('The policy `sell_play_attack_pass` answers a `main_phase` request, not `react`.');
-
-        (new SellPlayAttackPass())->choose($this->engineOffer(TurnStates::react()));
-    }
-
-    public function test_a_main_phase_offer_without_the_gestures_of_the_order_raises(): void
-    {
-        $this->expectException(\LogicException::class);
         $this->expectExceptionMessage(
-            'The policy `sell_play_attack_pass` finds no action of its order in the `main_phase` offer.',
+            'The policy `sell_call_play_activate_attack_pass` answers a `main_phase` request, not `react`.',
         );
 
-        (new SellPlayAttackPass())->choose($this->offer(0, RequestKind::MainPhase, ['call_legend:s0-l1']));
+        (new SellCallPlayActivateAttackPass())->choose($this->engineOffer(TurnStates::react()));
+    }
+
+    /** Every answer of `main_phase` has its step: an offer of the engine always holds one, `pass_turn` at least. */
+    public function test_every_answer_of_the_main_phase_has_a_step_of_the_order(): void
+    {
+        $policy = new SellCallPlayActivateAttackPass();
+        foreach (RequestKind::MainPhase->answers() as $kind) {
+            $id = match ($kind) {
+                ActionKind::PassTurn => 'pass_turn',
+                ActionKind::PlayGear, ActionKind::Attack => $kind->value . ':s0-m1,s1-gig',
+                ActionKind::Activate => 'activate:s0-m1,l0',
+                default => $kind->value . ':s0-m1',
+            };
+            $ids = array_values(array_unique([$id, 'pass_turn']));
+            $answer = $policy->choose($this->offer(0, RequestKind::MainPhase, $ids));
+            self::assertSame($id, $answer->actionId, $kind->value);
+        }
     }
 
     public function test_a_policy_that_follows_an_order_is_not_an_admission_of_one_answer(): void
     {
-        foreach ([PolicyName::RollSmallestGig, PolicyName::SellPlayAttackPass, PolicyName::StealFirstGig] as $name) {
+        $ordered = [
+            PolicyName::RollSmallestGig, PolicyName::SellCallPlayActivateAttackPass, PolicyName::StealFirstGig,
+            PolicyName::FirstTargets, PolicyName::FirstOption, PolicyName::HighestNumber,
+            PolicyName::FirstArrivedEffect,
+        ];
+        foreach ($ordered as $name) {
             try {
                 new GivesAnswer($name);
                 self::fail(sprintf('`%s` gives one answer.', $name->value));

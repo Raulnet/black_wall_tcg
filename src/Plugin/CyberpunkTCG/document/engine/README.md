@@ -212,10 +212,12 @@ le **genre** de l'action, jamais par sa place dans la liste. Un test tient la fr
 |---|---|---|
 | `CpuBehaviour` | la liste fermée des comportements d'un siège CPU, `baseline` seul et défaut ; un nom inconnu lève `UnknownCpuBehaviour` | — |
 | `SeatProfile` | le profil complet qu'un comportement désigne, une politique par genre de demande ([ADR 0087](../../../../../docs/adr/0087-un-behaviour-designe-un-profil-complet.md)) ; un genre sans politique lève `NoPolicyForRequest` avec son nom | — |
-| `PolicyName` | les six aveux nommés de `baseline`, un par genre de demande | — |
-| `GivesAnswer` | l'aveu qui donne toujours la réponse de son nom : `go_first`, `keep_hand`, `end_react_step` | 7.5.2, 7.9.2, 9.12 |
+| `PolicyName` | les onze aveux nommés de `baseline`, un par genre de demande | — |
+| `GivesAnswer` | l'aveu qui donne toujours la réponse de son nom : `go_first`, `keep_hand`, `end_react_step`, `apply_effect` | 7.5.2, 7.9.2, 9.12, 2.1.1 |
 | `FirstDie` | le premier dé dans l'ordre des dés (le moins de faces d'abord, puis le siège du propriétaire) : `roll_smallest_gig`, `steal_first_gig` | 6.1.1, 8.6.5.1, 11.5.1.4.2 |
-| `SellPlayAttackPass` | `sell_play_attack_pass`, la Main Phase dans l'ordre écrit : vendre, sinon jouer une carte payable, sinon attaquer (le Gig area d'abord), sinon passer | 8.10, 8.11.1, 9.3.2, 8.9 |
+| `SellCallPlayActivateAttackPass` | `sell_call_play_activate_attack_pass`, la Main Phase dans l'ordre écrit : vendre, sinon appeler une Legend, sinon jouer une carte payable, sinon activer un effet, sinon attaquer (le Gig area d'abord), sinon passer | 8.10, 8.11.1, 11.14.2.1, 10.18, 9.3.2, 8.9 |
+| `FirstServed` | la première action dans l'ordre que le moteur sert à une demande d'effet : `first_targets`, `first_option`, `first_arrived_effect` | 10.31.2, 10.31, 10.12 |
+| `HighestNumber` | `highest_number`, le plus haut nombre offert, lu de sa désignation : « up to N » à N | 10.31.3 |
 | `OrderedPolicy` | ce que partagent les politiques à ordre : l'offre de leur demande, et le dernier départage par identifiant | — |
 | `PolicyAnswer` | l'action choisie et ce qui a répondu — le nom d'une politique, ou `only_legal_action` | — |
 
@@ -224,10 +226,15 @@ le **genre** de l'action, jamais par sa place dans la liste. Un test tient la fr
 [ADR 0693](../../../../../docs/adr/0693-baseline-joue-la-premiere-action-legale-dans-un-ordre-ecrit.md)) : aucun
 seuil, aucun nombre, aucune lecture de la main. « Premier » ne dépend jamais de la place d'une action dans l'offre :
 une carte, une Unit ou un porteur se rangent par l'ordre des octets de leur identité, un dé par son nombre de faces.
-**`baseline` n'appelle jamais une Legend** (l'ADR 0693 ne la met pas dans l'ordre), et **son tour se termine
-toujours** : chaque action de la Main Phase avant `pass_turn` consomme ce que la Main Phase ne rend pas au palier B —
-la vente du tour, une carte qui quitte la main ou le Legends area, une Unit ready dépensée par son attaque
-([`SellPlayAttackPass`](../../Game/Policy/SellPlayAttackPass.php#terminaison)). **Une offre d'une seule action n'est pas une décision** : la
+**`baseline` appelle une Legend et activera un effet**
+([ADR 0699](../../../../../docs/adr/0699-baseline-appelle-une-legend-et-active-un-effet.md)), **applique tout effet
+facultatif et prend le premier choix servi**
+([ADR 0698](../../../../../docs/adr/0698-baseline-applique-tout-effet-facultatif-et-prend-le-premier-choix.md)) ; une
+demande d'effet est la seule où la place dans l'offre est l'ordre ([`FirstServed`](../../Game/Policy/FirstServed.php#l-ordre-servi)).
+**Son tour se termine tant qu'aucun effet ne s'exécute** : chaque action de la Main Phase avant `pass_turn` consomme
+ce qu'elle ne rend pas — la vente du tour, l'appel du tour, une carte qui quitte la main ou le Legends area, une Unit
+ready dépensée par son attaque
+([`SellCallPlayActivateAttackPass`](../../Game/Policy/SellCallPlayActivateAttackPass.php#terminaison)). **Une offre d'une seule action n'est pas une décision** : la
 réponse dit `only_legal_action` et la politique n'est pas consultée — après qu'elle a été trouvée, de sorte qu'un
 profil incomplet se dit dès la première demande ([`SeatProfile`](../../Game/Policy/SeatProfile.php#repondre)).
 
@@ -494,7 +501,8 @@ réponse au moteur pur, sans rien décider.
   un pas imposé (`Referee::advance()`) écrit un snapshot et **aucune** ligne `session_decisions` ; une demande ouverte
   à un siège CPU reçoit `CpuBehaviour::fromName($behaviour)->profile()->answer($offer)`, jugée par
   `Referee::answer()` — un fait, un snapshot, une ligne (`controller: cpu`, `decided_by` `go_first`, `keep_hand`,
-  `roll_smallest_gig`, `sell_play_attack_pass`, `end_react_step`, `steal_first_gig` ou `only_legal_action`) — un siège
+  `roll_smallest_gig`, `sell_call_play_activate_attack_pass`, `end_react_step`, `steal_first_gig`, une politique des
+  effets ou `only_legal_action`) — un siège
   CPU joue ainsi son tour, une réponse par appel, `pass_turn` en dernier ; une demande à un humain, ou la partie
   finie, ne fait rien.
 - **`apply()` est la réponse d'un humain** ([`CyberpunkSessionAnswer`](../../Service/GameSetup/CyberpunkSessionAnswer.php#une-reponse)) :

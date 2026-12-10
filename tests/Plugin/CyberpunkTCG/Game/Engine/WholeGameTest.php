@@ -37,8 +37,8 @@ final class WholeGameTest extends TestCase
         [$end, $log, $answers] = self::play($referee, $origin, 'gig_control against hanako_control');
 
         self::assertSame(['winner' => 1, 'cause' => 'seven_gigs'], $end->result?->toArray());
-        self::assertSame(14, $end->turn, 'the turn the game ended on');
-        self::assertSame(140, $answers, 'the answers of both seats, the setup included');
+        self::assertSame(12, $end->turn, 'the turn the game ended on');
+        self::assertSame(108, $answers, 'the answers of both seats, the setup included');
         self::assertNull($referee->advance($end), 'no step after the end');
         self::assertNull($referee->offer($end), 'nothing asked after the end');
         self::assertSame(

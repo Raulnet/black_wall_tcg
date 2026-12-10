@@ -28,16 +28,22 @@ final class GameMeasureTest extends TestCase
         $run = self::measure('gig_control', 'hanako_control');
 
         self::assertNull($run->failure);
-        self::assertSame([1, 'seven_gigs', 14, 0], [$run->winner, $run->cause, $run->turn, $run->firstPlayer]);
-        self::assertSame(140, $run->facts);
+        self::assertSame([1, 'seven_gigs', 12, 0], [$run->winner, $run->cause, $run->turn, $run->firstPlayer]);
+        self::assertSame(108, $run->facts);
+        self::assertSame(6, $run->actions['call_legend'], 'baseline calls a Legend (ADR 0699)');
         self::assertSame($run->facts, array_sum($run->actions), 'every answer counted by its kind');
         self::assertSame($run->actions['attack'], $run->steps['open_react_step'], 'a React Step at each attack');
         self::assertSame($run->actions['steal_gig'], $run->stolen, 'each Gig chosen is a Gig moved');
         self::assertSame(1, $run->steps['check_seven_gigs'] - $run->steps['begin_turn'], 'the first turn has no begin');
         self::assertSame(
             ['program' => 1],
-            $run->skipped['three-mouths-one-desire'] ?? null,
+            $run->skipped['memory-relapse'] ?? null,
             'a Program played skips its effect (4.14), named by its card',
+        );
+        self::assertSame(
+            ['call' => 1],
+            $run->skipped['padre-man-of-the-cross'] ?? null,
+            'a Legend called skips its {CALL} (11.14.1.4), named by its card',
         );
         self::assertSame(64, strlen($run->fingerprint));
     }
@@ -57,6 +63,9 @@ final class GameMeasureTest extends TestCase
      * POSITIONS — and the identities `s1-mNN` follow the order of the list, Units first in both, so the same positions
      * are Units in both hands. `baseline` attacks the Gig area first and every Unit there has a Power under 10, so
      * each attack steals one Gig whatever its Power (9.20.1.2): the shape of the game depends on where the Units are.
+     *
+     * Since `baseline` calls a Legend (E8/3.3, ADR 0699) the shape is the same but for ONE sale: the seat 1 of
+     * `hanako_control` sells once more (10 `sell_for_turn` against 9), every other count equal.
      */
     public function test_two_pairs_at_one_seed_play_the_same_shape_of_game_with_other_cards(): void
     {
@@ -67,9 +76,17 @@ final class GameMeasureTest extends TestCase
         self::assertNotSame($itself->skipped, $hanako->skipped, 'other cards played');
         self::assertSame($itself->steps, $hanako->steps, 'the same steps');
         self::assertSame(
-            [$itself->winner, $itself->cause, $itself->turn, $itself->facts, $itself->stolen],
-            [$hanako->winner, $hanako->cause, $hanako->turn, $hanako->facts, $hanako->stolen],
+            [$itself->winner, $itself->cause, $itself->turn, $itself->stolen],
+            [$hanako->winner, $hanako->cause, $hanako->turn, $hanako->stolen],
         );
+        $more = [];
+        foreach ($hanako->actions as $kind => $count) {
+            if ($count !== ($itself->actions[$kind] ?? 0)) {
+                $more[$kind] = $count - ($itself->actions[$kind] ?? 0);
+            }
+        }
+        self::assertSame(['sell_for_turn' => 1], $more, 'one sale more, nothing else');
+        self::assertSame($itself->facts + 1, $hanako->facts);
         self::assertSame(0, $hanako->steps['fight'] ?? 0, 'never a fight: the Gig area first (ADR 0693)');
 
         $handOfGig = self::secondHand('gig_control');

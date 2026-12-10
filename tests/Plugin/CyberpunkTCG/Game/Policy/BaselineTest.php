@@ -23,7 +23,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * The default CPU behaviour `baseline` answers the two requests of the setup (cyberpunk E8/3.1, ADR 0663): it goes
  * first (7.5.2) and keeps its hand (7.9.2), choosing by the kind of the action, never by its place. Its policies of
- * the turn (E8/3.2) are tested in {@see TurnPoliciesTest}; here, only that every request kind has one.
+ * the turn (E8/3.2) are tested in {@see TurnPoliciesTest}, those of the effects (E8/3.3) in {@see EffectPoliciesTest};
+ * here, only that every request kind has one.
  */
 final class BaselineTest extends TestCase
 {
@@ -117,26 +118,7 @@ final class BaselineTest extends TestCase
         self::assertSame(PolicyName::GoFirst, $profile->policyFor(RequestKind::FirstOrSecond)->name());
         self::assertSame(PolicyName::KeepHand, $profile->policyFor(RequestKind::Mulligan)->name());
         foreach (RequestKind::cases() as $kind) {
-            if (!$kind->isEffect()) {
-                self::assertSame($kind, $profile->policyFor($kind)->name()->answers());
-            }
-        }
-    }
-
-    /** The requests of the effects (E8/1.8) have their policies by fiche 3.3: until then, asking one names it. */
-    public function test_baseline_has_no_policy_for_the_requests_of_the_effects_yet(): void
-    {
-        $profile = CpuBehaviour::Baseline->profile();
-        foreach (RequestKind::cases() as $kind) {
-            if (!$kind->isEffect()) {
-                continue;
-            }
-            try {
-                $profile->policyFor($kind);
-                self::fail($kind->value);
-            } catch (NoPolicyForRequest $refusal) {
-                self::assertStringContainsString($kind->value, $refusal->getMessage());
-            }
+            self::assertSame($kind, $profile->policyFor($kind)->name()->answers());
         }
     }
 
@@ -167,7 +149,7 @@ final class BaselineTest extends TestCase
                 ++$admissions;
             }
         }
-        self::assertSame(3, $admissions);
+        self::assertSame(4, $admissions);
     }
 
     private function engineOffer(int $seat, RequestKind $kind): Offer

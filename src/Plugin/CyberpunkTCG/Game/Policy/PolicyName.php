@@ -16,10 +16,14 @@ use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
  * forms:
  *
  * - **the admission that always gives the same answer**, named after it ({@see gives()}, `GivesAnswer`):
- *   `go_first` (7.5.2), `keep_hand` (7.9.2), `end_react_step` (9.12 — `baseline` never reacts);
+ *   `go_first` (7.5.2), `keep_hand` (7.9.2), `end_react_step` (9.12 — `baseline` never reacts), `apply_effect`;
  * - **the first legal action in an order written in the policy** (ADR 0693), named after that order since it gives
  *   more than one answer: `roll_smallest_gig` (8.6.5.1, `FirstDie`), `steal_first_gig` (11.5.1.4.2, `FirstDie`) and
- *   `sell_play_attack_pass` (8.10, `SellPlayAttackPass`).
+ *   `sell_call_play_activate_attack_pass` (8.10, `SellCallPlayActivateAttackPass`), `highest_number` (10.31.3,
+ *   `HighestNumber`) and, in the order the engine serves an effect request (ADR 0698, `FirstServed`),
+ *   `first_targets` (10.31.2), `first_option` (10.31) and `first_arrived_effect` (10.12).
+ *
+ * `apply_effect` (2.1.1) is an admission of the first form: `baseline` applies every optional effect (ADR 0698).
  *
  * What a policy is worth is MEASURED, never decided here: a policy that reads a hand enters with its measure, under
  * its own name.
@@ -29,9 +33,14 @@ enum PolicyName: string
     case GoFirst = 'go_first';
     case KeepHand = 'keep_hand';
     case RollSmallestGig = 'roll_smallest_gig';
-    case SellPlayAttackPass = 'sell_play_attack_pass';
+    case SellCallPlayActivateAttackPass = 'sell_call_play_activate_attack_pass';
     case EndReactStep = 'end_react_step';
     case StealFirstGig = 'steal_first_gig';
+    case ApplyEffect = 'apply_effect';
+    case FirstTargets = 'first_targets';
+    case FirstOption = 'first_option';
+    case HighestNumber = 'highest_number';
+    case FirstArrivedEffect = 'first_arrived_effect';
 
     /** The one answer this policy gives whatever the offer, `null` for a policy that follows an order. */
     public function gives(): ?ActionKind
@@ -40,7 +49,9 @@ enum PolicyName: string
             self::GoFirst => ActionKind::GoFirst,
             self::KeepHand => ActionKind::KeepHand,
             self::EndReactStep => ActionKind::EndReactStep,
-            self::RollSmallestGig, self::SellPlayAttackPass, self::StealFirstGig => null,
+            self::ApplyEffect => ActionKind::ApplyEffect,
+            self::RollSmallestGig, self::SellCallPlayActivateAttackPass, self::StealFirstGig, self::FirstTargets,
+            self::FirstOption, self::HighestNumber, self::FirstArrivedEffect => null,
         };
     }
 
@@ -51,9 +62,14 @@ enum PolicyName: string
             self::GoFirst => RequestKind::FirstOrSecond,
             self::KeepHand => RequestKind::Mulligan,
             self::RollSmallestGig => RequestKind::RollIn,
-            self::SellPlayAttackPass => RequestKind::MainPhase,
+            self::SellCallPlayActivateAttackPass => RequestKind::MainPhase,
             self::EndReactStep => RequestKind::React,
             self::StealFirstGig => RequestKind::Steal,
+            self::ApplyEffect => RequestKind::OptionalEffect,
+            self::FirstTargets => RequestKind::ChooseTargets,
+            self::FirstOption => RequestKind::ChooseOption,
+            self::HighestNumber => RequestKind::ChooseNumber,
+            self::FirstArrivedEffect => RequestKind::OrderEffects,
         };
     }
 }

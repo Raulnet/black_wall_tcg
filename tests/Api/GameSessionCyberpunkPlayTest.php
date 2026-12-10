@@ -264,7 +264,7 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
                 ['human', 'roll_in', 'accepted', null], ['human', 'main_phase', 'accepted', null],
                 ['human', 'main_phase', 'accepted', null], ['human', 'main_phase', 'accepted', null],
                 ['human', 'main_phase', 'accepted', null], ['cpu', 'roll_in', 'accepted', 'roll_smallest_gig'],
-                ['cpu', 'main_phase', 'accepted', 'sell_play_attack_pass']],
+                ['cpu', 'main_phase', 'accepted', 'sell_call_play_activate_attack_pass']],
             $this->lines($id),
         );
         self::assertSame(2, $this->latestState($id)->turn);
@@ -313,7 +313,11 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
             static fn (CardInstance $card): bool => $card->faceUp,
         ), 'every Eddie face down again');
         $cpu = $this->post(sprintf('/api/sessions/%d/advance', $id), ['seq' => $this->latestSequence($id)])['data'];
-        self::assertSame('sell_play_attack_pass', $cpu['step']['decidedBy'], 'the CPU is asked its Main Phase');
+        self::assertSame(
+            'sell_call_play_activate_attack_pass',
+            $cpu['step']['decidedBy'],
+            'the CPU is asked its Main Phase',
+        );
     }
 
     /**

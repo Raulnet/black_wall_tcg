@@ -104,8 +104,9 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
 - **Une position s'atteint par une partie déclarée** : une origine sans graine, ses tirages et les réponses de ses
   sièges déclarés par ce qu'ils fixent, jamais par un rang, jouée jusqu'à un point nommé du tour (ADR 0665) — [la
   partie déclarée](document/engine/README.md#la-partie-declaree).
-- **Un siège CPU répond par un comportement nommé** : `baseline`, le défaut, commence, garde sa main puis joue la
-  première action légale dans un ordre écrit, en lisant l'offre et jamais l'état (ADR 0663, ADR 0693, ADR 0065) — [ce qui répond](document/engine/README.md#politiques).
+- **Un siège CPU répond par un comportement nommé** : `baseline`, le défaut, commence, garde sa main, joue la
+  première action légale dans un ordre écrit, appel d'une Legend compris, et prend le premier choix servi d'un effet,
+  en lisant l'offre et jamais l'état (ADR 0663, ADR 0693, ADR 0698, ADR 0699, ADR 0065) — [ce qui répond](document/engine/README.md#politiques).
 - **Une partie se crée par `POST /api/sessions`** (`Service/GameSetup/CyberpunkSessionSetup`), son snapshot 0 étant
   l'état d'origine (ADR 0669) — [créer une partie](document/engine/README.md#creer-une-partie).
 - **Une partie se démarre aussi par `cyberpunk:game:init`**, par le même service que la route, sans avancer — [la

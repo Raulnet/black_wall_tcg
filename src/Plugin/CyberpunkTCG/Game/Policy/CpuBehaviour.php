@@ -10,8 +10,10 @@ namespace App\Plugin\CyberpunkTCG\Game\Policy;
  *
  * <a id="baseline"></a>
  * **`baseline` is the default** (ADR 0663, ADR 0693): a complete profile (ADR 0087), one named admission per request
- * — `go_first` (7.5.2), `keep_hand` (7.9.2), `roll_smallest_gig` (8.6.5.1), `sell_play_attack_pass` (8.10),
- * `end_react_step` (9.12) and `steal_first_gig` (11.5.1.4.2) (`PolicyName#aveux`). Each palier adds the policies of
+ * — `go_first` (7.5.2), `keep_hand` (7.9.2), `roll_smallest_gig` (8.6.5.1), `sell_call_play_activate_attack_pass`
+ * (8.10), `end_react_step` (9.12), `steal_first_gig` (11.5.1.4.2), and to the effects (ADR 0698) `apply_effect`
+ * (2.1.1), `first_targets` (10.31.2), `first_option` (10.31), `highest_number` (10.31.3) and `first_arrived_effect`
+ * (10.12) (`PolicyName#aveux`). Each palier adds the policies of
  * its requests to it; a behaviour that reads a hand enters with its measure, under its own name.
  *
  * <a id="ce-que-la-4-1-lit"></a>
@@ -48,8 +50,8 @@ enum CpuBehaviour: string
     public function description(): string
     {
         return match ($this) {
-            self::Baseline => 'Joue premier, garde sa main, puis joue la première action légale dans un ordre écrit : un aveu nommé, '
-                . 'sans score ni seuil.',
+            self::Baseline => 'Joue premier, garde sa main, puis joue la première action légale dans un ordre écrit, '
+                . 'applique tout effet et prend le premier choix servi : un aveu nommé, sans score ni seuil.',
         };
     }
 
@@ -62,9 +64,14 @@ enum CpuBehaviour: string
                 new GivesAnswer(PolicyName::GoFirst),
                 new GivesAnswer(PolicyName::KeepHand),
                 new FirstDie(PolicyName::RollSmallestGig),
-                new SellPlayAttackPass(),
+                new SellCallPlayActivateAttackPass(),
                 new GivesAnswer(PolicyName::EndReactStep),
                 new FirstDie(PolicyName::StealFirstGig),
+                new GivesAnswer(PolicyName::ApplyEffect),
+                new FirstServed(PolicyName::FirstTargets),
+                new FirstServed(PolicyName::FirstOption),
+                new HighestNumber(),
+                new FirstServed(PolicyName::FirstArrivedEffect),
             ),
         };
     }
