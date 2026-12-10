@@ -1,4 +1,4 @@
-# Le contrat d'état 1.4 — ce qu'un snapshot Cyberpunk porte
+# Le contrat d'état 1.5 — ce qu'un snapshot Cyberpunk porte
 
 <a id="contrat"></a>
 
@@ -11,16 +11,17 @@ Ce fichier dit chaque clef telle que le code l'écrit, et la règle qu'elle cite
 la [E8/1.4](../../../../../docs/tasks/cyberpunk/E8-moteur/1.4-le-tour-dans-l-etat-et-le-contrat-1-1.md), ses demandes depuis la
 [E8/1.5](../../../../../docs/tasks/cyberpunk/E8-moteur/1.5-les-demandes-et-les-actions-du-tour.md), le pas de la phase
 depuis la [E8/2.6](../../../../../docs/tasks/cyberpunk/E8-moteur/2.6-la-start-phase.md), les pas de la fin du tour depuis la
-[E8/2.10](../../../../../docs/tasks/cyberpunk/E8-moteur/2.10-la-fin-du-tour-l-overtime-et-la-fin-de-partie.md) ; ses versions sont dans
+[E8/2.10](../../../../../docs/tasks/cyberpunk/E8-moteur/2.10-la-fin-du-tour-l-overtime-et-la-fin-de-partie.md), les effets depuis la
+[E8/1.7](../../../../../docs/tasks/cyberpunk/E8-moteur/1.7-les-effets-dans-l-etat-et-le-contrat-1-5.md) ; ses versions sont dans
 [`.agent/database.md`](../../.agent/database.md#versions).
 
 ## La version
 
 <a id="version"></a>
 
-- **`1.4`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
+- **`1.5`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
   jamais dedans ; le `$comment` du schéma nomme la même, et un test tient les deux ensemble.
-- **La relecture lit `1.0`, `1.1`, `1.2`, `1.3` et `1.4`, et lève** (`GameStateVersion::read()`, `UnreadableState`) sur une autre version,
+- **La relecture lit `1.0` à `1.5`, et lève** (`GameStateVersion::read()`, `UnreadableState`) sur une autre version,
   et sur un payload qu'elle ne réécrirait pas à l'identique : une clef manquante ou en trop, un type faux, une valeur
   hors d'un vocabulaire fermé, un dé au-delà de ses faces. Les objets se comparent clefs triées, l'ordre d'une liste
   compte.
@@ -35,6 +36,9 @@ depuis la [E8/2.6](../../../../../docs/tasks/cyberpunk/E8-moteur/2.6-la-start-ph
   aucun ne s'arrêtait dans la Start Phase. Un tel payload qui porte déjà `phaseStep` lève.
 - **Un payload `1.3` se relit tel quel** : la 1.4 n'ajoute aucune clef, seulement les quatre pas du contrôle de fin de
   tour aux valeurs de `phaseStep`. Un payload d'avant la 1.4 qui en porte un lève.
+- **Un payload d'avant la `1.5` se relit sans effet** (`Effects::none()`) : le palier B n'exécute aucun effet de carte
+  (ADR 0692). Un tel payload qui porte déjà `effects`, même vide, lève. Les trois parties de fixture enregistrées en
+  `1.4` se relisent ainsi.
 - **La validation contre le schéma** est une seconde vérification, de la FORME seule : `Schema/GameStateSchema`, par le
   contrat `JsonSchemaValidatorInterface` du Core, que `Schema/CyberpunkJsonSchemaValidator` implémente. Elle vit hors
   de `Game/` parce que le moteur n'importe aucun contrat du Core
@@ -65,6 +69,7 @@ depuis la [E8/2.6](../../../../../docs/tasks/cyberpunk/E8-moteur/2.6-la-start-ph
 | `overtime` | l'overtime a commencé — 1.1 | `1.11.1`, `8.17` |
 | `result` | la fin de la partie, `null` tant qu'elle continue ([plus bas](#result)) — 1.1 | `1.13`, `1.17` |
 | `phaseStep` | le dernier pas imposé pris dans la phase en cours ([plus bas](#le-pas-de-la-phase)) — 1.3, 1.4 | `8.4.1`, `8.6`, `8.16` → `8.18` |
+| `effects` | les effets de la partie ([plus bas](#effects)) — 1.5 | chapitre `10` |
 
 Une partie : deux joueurs, une manche, sans side deck (ADR 0664) — l'état ne porte ni score de match ni side deck.
 
@@ -211,13 +216,62 @@ attaque en cours comprise. **Invariants** — aucune demande ouverte une fois la
 en overtime ; une égalité seulement sur deux decks vides, la seule fin que deux joueurs atteignent ensemble sans effet
 de carte.
 
-## Ce que la 1.4 ne porte pas
+## Les effets — `effects`
+
+<a id="effects"></a>
+
+`{sequence, pending, resolving, lasting, delayed, oncePerTurn}` — 1.5 ([`Effect\Effects`](../../Game/State/Effect/Effects.php)).
+**Aucun pas ne les écrit encore** : le palier C les produira (E8/2.12 et suivantes).
+
+| Clef | Ce qu'elle porte | Règle |
+|---|---|---|
+| `sequence` | le nombre d'effets devenus en attente ou activés dans la partie, le rang du dernier ; `≥ 0` | — |
+| `pending` | les effets en attente, **dans leur ordre d'arrivée** | `10.11` → `10.14` |
+| `resolving` | l'effet en cours de résolution et où il en est, `null` sinon | `10.2`, `10.2.3`, `10.3.3` |
+| `lasting` | les effets à durée qui s'appliquent encore, dans l'ordre où ils ont commencé | `10.23` |
+| `delayed` | les déclencheurs qu'un effet a créés, en attente de leur moment | `10.16`, `8.16.1` |
+| `oncePerTurn` | les « first time … each turn » déjà passées ce tour | FAQ Q127, Q227 → Q229, Q299, Q303 |
+
+**Un effet** (`pending[i]`, `resolving.effect`) est `{id, controller, source, line, trigger, node, bound}` : son rang
+d'arrivée (à partir de `1`, ce qu'une demande désigne), le siège qui le contrôle et le résout (`10.1.6`), sa source, la
+ligne de son CardAst (`AbilityLine::$index`), l'index du déclencheur rempli (`10.17.1`) ou `null`, la place du nœud
+`delayed` dont il résout les effets ou `null`, et ce que l'événement déclencheur a lié. **Une source** est
+`{id, card, owner, seat, zone, faceUp, power}` : la carte **telle que connue en dernier** dans la zone où l'effet l'a
+vue (`10.10.1`) — `seat`/`zone` à `null` pour une carte hors de toute zone, `power` à `null` sans Power. **Une
+liaison** (`bound`, `done`) est `{at, cards, dice, seats, amount, option}` : une place de la capacité écrite comme
+l'`antecedent.at` du CardAst (`triggers.0.event.target`, `effects.0.target`, `effects.0`), et ce qu'elle désigne —
+cartes par identité, dés par `{owner, shape}`, joueurs par siège, un nombre choisi ou compté (`10.31.3`), l'option
+choisie (`10.31`). Une instruction qui a eu lieu écrit une liaison à sa propre place ; « *if you do* » lit sa présence.
+
+**L'effet en cours** est `{effect, next, done}` : `next` la place de la prochaine instruction (celle qui attend une
+réponse quand une demande est ouverte), `done` ce que chaque instruction a déjà choisi ou fait. **Un effet à durée**
+est `{source, controller, line, at, cards, amount, duration, while, turn}` : `at` l'instruction qui le donne — ce qui
+est donné (Power, permission, interdiction) se relit du nœud —, les cartes qui le reçoivent, le montant **figé** à la
+résolution (signé), la durée (`this_turn`, `until_your_next_turn`, `turn_played`, `during_your_turn`, `next_turn` de
+`durations.json`, et `next_time_this_turn` pour une permission `bound`), `while` (`while_attacking`,
+`while_fighting`) et le tour où il a commencé. **Un déclencheur créé** est
+`{source, controller, line, at, timing, turn, bound}` : `at` le nœud `delayed`, `timing` `next_time_this_turn`,
+`end_of_this_turn` ou `end_of_your_turn`. **Une première fois passée** est `{card, line, seat, about, turn}` : la
+carte du corpus et non un exemplaire (chaque exemplaire lit la même première fois), le siège pour qui l'événement se
+lit, la pièce que « *this Unit* » désigne ou `null`, le tour.
+
+**Ne s'écrivent pas** : un effet persistant sans durée (`10.22`, relu de sa source), la validité d'un effet (`10.5`,
+`10.10`), une condition (`10.16.1.1`, lue à la résolution), le texte d'un effet (relu du CardAst), la fin d'une durée
+(lue de `duration`, `turn` et `controller`), l'ordre qu'un joueur choisit pour ses effets en attente (`10.12`, demandé).
+**Invariants** ([`EffectInvariants`](../../Game/State/EffectInvariants.php)) — aucun effet avant le premier tour ; la
+file dans son ordre d'arrivée, chaque rang au plus `sequence`, l'effet en cours hors de la file ; une source est cette
+carte de ce propriétaire dans la partie (`1.7.3`), toute carte nommée est dans la partie ; aucune action du tour
+(`roll_in`, `main_phase`, `react`, `steal`) demandée tant qu'un effet attend ou se résout (`10.11.1`) ; une durée dans
+sa borne (`this_turn`, `turn_played`, `next_time_this_turn` le tour même, `next_turn` un tour de plus,
+`until_your_next_turn` deux), un déclencheur créé dans son échéance ; une première fois passée du tour courant, une
+fois par carte, ligne, siège et pièce.
+
+## Ce que la 1.5 ne porte pas
 
 <a id="hors-1-1"></a>
 
 Chacun entre par une version du contrat, jamais comme une clef que personne n'écrit : sur la carte, une Legend face
-cachée connue de son joueur (`5.7.4.2`), un effet en attente, une permission ; sur la partie, les effets en cours et
-leurs durées (palier C), les fins d'un effet de carte (`1.12`, `1.15`) ; sur la demande, la pièce qu'elle désigne. Une
+cachée connue de son joueur (`5.7.4.2`) ; sur la partie, les fins d'un effet de carte (`1.12`, `1.15`) ; sur la demande, la pièce qu'elle désigne. Une
 carte du trash ou de la pile retirée face cachée (`5.9.4.2`) serait aussi une montée de version (ADR 0668).
 
 ## Ce qu'un siège en voit — la projection
@@ -240,6 +294,7 @@ nombre de cartes de chaque zone reste servi.
 | `turn`, `firstPlayer`, `activeSeat`, `phase` | tels quels | — |
 | `attack`, `emptyFixerTurns`, `overtime`, `result`, `seats[].soldThisTurn`, `seats[].calledThisTurn` | tels quels : tous publics ; la carte vendue, face visible jusqu'à la fin du tour, se nomme par identité, puis par sa place une fois retournée | `9.4`, `1.11`, `1.13`, ADR 0667, ADR 0680 |
 | `request` | la demande ouverte telle quelle, quel que soit le siège interrogé : son genre et ce siège sont publics ([ADR 0681](../../../../../docs/adr/0681-la-nature-de-la-demande-posee-a-l-autre-siege-est-publique-ses-choix-restent-caches.md)) | `7.5.2`, `7.9.2`, `7.9.3.1` |
+| `effects` | une source qu'il ne voit pas `{id, hidden: true}` par sa place, toute carte nommée qu'il ne voit pas par sa place, une première fois passée seulement pour une carte dont il voit un exemplaire ([le plancher](../../Service/GameSetup/CyberpunkEffectsMask.php#effets)) | `5.3.2.1`, `5.3.1.2` |
 | `seats[].zones.hand` | la sienne en clair, celle de l'adversaire cachée | `5.4.2`, `5.4.3`, `5.4.4` |
 | `seats[].zones.deck` | cachés, les deux decks, le sien compris | `5.5.2`, `5.5.4`, `5.5.5` |
 | `seats[].zones.legends` | une Legend face cachée cachée aux deux sièges, la sienne comprise ; face visible, en clair | `5.7.4`, `5.7.4.1`, `7.7` |

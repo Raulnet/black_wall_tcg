@@ -9,6 +9,9 @@ use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\AttackStep;
 use App\Plugin\CyberpunkTCG\Game\State\DieShape;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\DelayedTiming;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectDuration;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectWhile;
 use App\Plugin\CyberpunkTCG\Game\State\GameEnd;
 use App\Plugin\CyberpunkTCG\Game\State\GameResult;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
@@ -72,6 +75,7 @@ final class GameStateSchemaTest extends TestCase
         yield 'a game in progress (the 1.1 serialised state)' => [States::midGame()];
         yield 'a turn under way: lag, Gear, sale, call, steal (contract 1.1)' => [States::turning()];
         yield 'a game over in overtime (contract 1.1)' => [States::over()];
+        yield 'every effect key holding something (contract 1.5)' => [States::effects()];
         yield 'a tie on two empty decks (contract 1.1)' => [
             States::midGame()->withTurn(3, 0, Phase::End)->withResult(new GameResult(null, GameEnd::EmptyDeck)),
         ];
@@ -187,6 +191,68 @@ final class GameStateSchemaTest extends TestCase
         self::assertSame($values(DieShape::cases()), $defs['dieIdentity']['properties']['shape']['enum']);
         self::assertSame($values(AttackStep::cases()), $defs['attack']['properties']['step']['enum']);
         self::assertSame($values(GameEnd::cases()), $defs['result']['properties']['cause']['enum']);
+        self::assertSame($values(EffectDuration::cases()), $defs['lastingEffect']['properties']['duration']['enum']);
+        self::assertSame([...$values(EffectWhile::cases()), null], $defs['lastingEffect']['properties']['while']['enum']);
+        self::assertSame($values(DelayedTiming::cases()), $defs['delayedTrigger']['properties']['timing']['enum']);
+        self::assertSame(
+            [...$values(ZoneKind::cardZones()), null],
+            $defs['effectSource']['properties']['zone']['enum'],
+        );
+    }
+
+    /**
+     * Contract 1.5 (E8/1.7): the durations, the moments within one and the moments of a created trigger are ids of
+     * `Resources/Dictionary/durations.json` — `next_time_this_turn` a duration as the occurrence a permission is bound to.
+     */
+    public function test_the_vocabularies_of_the_effects_are_the_dictionary_s(): void
+    {
+        $file = __DIR__ . '/../../../../src/Plugin/CyberpunkTCG/Resources/Dictionary/durations.json';
+        $dictionary = json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
+        self::assertIsArray($dictionary);
+        $ids = [];
+        foreach ($dictionary['entries'] as $entry) {
+            $ids[$entry['category']][] = $entry['id'];
+        }
+        $values = static fn (array $cases): array => array_map(
+            static fn (\BackedEnum $case): string => (string) $case->value,
+            $cases,
+        );
+
+        self::assertSame([...$ids['duration'], 'next_time_this_turn'], $values(EffectDuration::cases()));
+        self::assertSame($ids['while'], $values(EffectWhile::cases()));
+        self::assertSame([], array_diff($values(DelayedTiming::cases()), $ids['timing']));
+    }
+
+    /** @return iterable<string, array{\Closure(array<string, mixed>): array<string, mixed>, string}> */
+    public static function refusedEffects(): iterable
+    {
+        yield 'a path that is no place' => [static function (array $p): array {
+            $p['effects']['resolving']['next'] = '1.effects';
+
+            return $p;
+        }, '$.effects.resolving'];
+        yield 'a lasting effect begun on turn 0' => [static function (array $p): array {
+            $p['effects']['lasting'][0]['turn'] = 0;
+
+            return $p;
+        }, '$.effects.lasting[0].turn'];
+        yield 'an effect without its controller' => [static function (array $p): array {
+            unset($p['effects']['pending'][0]['controller']);
+
+            return $p;
+        }, '$.effects.pending[0]'];
+    }
+
+    /** @param \Closure(array<string, mixed>): array<string, mixed> $corrupt */
+    #[DataProvider('refusedEffects')]
+    public function test_an_effect_the_state_never_writes_is_refused(\Closure $corrupt, string $path): void
+    {
+        $violations = (new GameStateSchema())->violations(
+            $corrupt(States::effects()->toArray()),
+        );
+
+        self::assertNotSame([], $violations);
+        self::assertTrue(str_starts_with($violations[0]['path'], $path), $violations[0]['path']);
     }
 
     /** A schema rejected by its own validator would make every check above vacuous. */

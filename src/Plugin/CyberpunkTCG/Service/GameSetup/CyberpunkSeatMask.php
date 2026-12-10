@@ -18,6 +18,8 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *
  * - `seed` and `randomDraws` are **removed**: with them every shuffle — both decks, both hands, the Legends — is
  *   recomputed (fiche 2.1);
+ * - `effects` (contract 1.5) passes [`CyberpunkEffectsMask`](CyberpunkEffectsMask.php#effets): no card the seat
+ *   does not see is named in it by its identity nor its corpus card;
  * - `request` is served as it is, whichever seat it asks: the kind of the request and the seat asked are public
  *   (ADR 0681 — 7.5.2, 7.9.2, 7.9.3.1); what that seat is offered is not part of the state, and the projection serves
  *   it to the seat asked only ([`CyberpunkProjection`](CyberpunkProjection.php));
@@ -62,8 +64,32 @@ final class CyberpunkSeatMask
             }
             $data['seats'][$index] = $seat;
         }
+        $data['effects'] = CyberpunkEffectsMask::of($data['effects'], $hidden, self::seen($data['seats']));
 
         return $data;
+    }
+
+    /**
+     * The corpus cards of the cards a seat sees, read from its masked seats: a hidden card is served without one.
+     *
+     * @param list<array<string, mixed>> $seats
+     *
+     * @return list<string>
+     */
+    private static function seen(array $seats): array
+    {
+        $cards = [];
+        foreach ($seats as $seat) {
+            foreach (ZoneKind::cardZones() as $zone) {
+                foreach ($seat['zones'][$zone->value] as $card) {
+                    if (isset($card['card'])) {
+                        $cards[$card['card']] = true;
+                    }
+                }
+            }
+        }
+
+        return array_map('strval', array_keys($cards));
     }
 
     /**

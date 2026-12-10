@@ -8,6 +8,10 @@ use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectInstance;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\Effects;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectSource;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\TurnMark;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\Readiness;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
@@ -16,6 +20,7 @@ use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkStepView;
 use App\Tests\Plugin\CyberpunkTCG\Game\Engine\Setups;
 use App\Tests\Plugin\CyberpunkTCG\Game\Request\SlugCharacteristics;
 use App\Tests\Plugin\CyberpunkTCG\Game\Request\TurnStates;
+use App\Tests\Plugin\CyberpunkTCG\Game\State\States;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -277,6 +282,32 @@ final class CyberpunkSeatMaskTest extends TestCase
      * The invariance: the identities of seat 1's cards permuted among themselves, another seed and another draw
      * counter — what seat 0 does not see — give seat 0 the same states and the same steps, byte for byte.
      */
+    /**
+     * Contract 1.5 (E8/1.7): no card a seat does not see passes through the effects — a source by its place, a binding
+     * by its place, a first time past only for a card the seat sees a copy of. The cards it sees stay as they are.
+     */
+    public function test_the_effects_name_no_hidden_card_to_a_seat(): void
+    {
+        $state = States::effects();
+        $rival = CyberpunkSeatMask::state($state, 1)['effects'];
+        $own = CyberpunkSeatMask::state($state, 0)['effects'];
+
+        self::assertSame(['s0-hand-00'], $rival['resolving']['done'][0]['cards'], 'the card drawn, in a hidden hand');
+        self::assertSame(['s0-m1'], $own['resolving']['done'][0]['cards'], 'its own hand, seen');
+        self::assertSame($state->effects->toArray()['pending'], $rival['pending'], 'a field is public');
+        self::assertStringNotContainsString('"s0-m1"', json_encode($rival, JSON_THROW_ON_ERROR));
+
+        $hidden = States::effects()->withEffects(new Effects(1, [new EffectInstance(
+            1,
+            0,
+            new EffectSource('s0-m1', 'card-2', 0, 0, ZoneKind::Hand, false),
+            0,
+        )], null, [], [], [new TurnMark('card-14', 0, 0, null, 3)]));
+        $served = CyberpunkSeatMask::state($hidden, 1)['effects'];
+        self::assertSame(['id' => 's0-hand-00', 'hidden' => true], $served['pending'][0]['source']);
+        self::assertSame([], $served['oncePerTurn'], 'no copy of card-14 is seen by seat 1');
+    }
+
     public function test_two_states_differing_only_by_what_a_seat_does_not_see_project_the_same_for_it(): void
     {
         $setup = $this->playedSetup();

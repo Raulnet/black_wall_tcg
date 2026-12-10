@@ -17,7 +17,8 @@ namespace App\Plugin\CyberpunkTCG\Game\State;
  * and a first player exist, and the first turn is the first player's (7.5.2). And the request open is one the moment
  * admits ([`RequestInvariants`](RequestInvariants.php)). And what contract 1.1 adds — the
  * Lag, the Gears, the two actions once per turn, the attack, the overtime and the result — is held by
- * [`TurnInvariants`](TurnInvariants.php), which `violations()` calls.
+ * [`TurnInvariants`](TurnInvariants.php), which `violations()` calls; what contract 1.5 adds — the effects — by
+ * [`EffectInvariants`](EffectInvariants.php).
  *
  * `conservation()` compares TWO states of one game: the cards of each deck spread across the areas of both seats,
  * none lost, none added, each still the same card with the same owner (1.7.3). One state alone cannot say it —
@@ -48,6 +49,7 @@ final class GameStateInvariants
             ...self::turn($state),
             ...RequestInvariants::violations($state),
             ...TurnInvariants::violations($state),
+            ...EffectInvariants::violations($state),
         ];
     }
 

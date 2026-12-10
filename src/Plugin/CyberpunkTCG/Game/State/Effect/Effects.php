@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\CyberpunkTCG\Game\State\Effect;
+
+use App\Plugin\CyberpunkTCG\Game\State\StateReader;
+
+/**
+ * The effects of a game, contract 1.5 (cyberpunk E8/1.7, chapter 10): the root key `effects`, and only what nothing
+ * re-derives.
+ *
+ * - `sequence` — how many effects have become pending or been activated in the game: the `id` of the last one
+ *   ([`EffectInstance`](EffectInstance.php)). Each effect ranks itself by it, never reused;
+ * - `pending` — the effects waiting to resolve (10.11), **in their order of arrival**, ids increasing: who resolves
+ *   which first is read from the turn player (10.13, 10.14.1) and asked when a player has several (10.12, E8/1.8);
+ * - `resolving` — [the effect under resolution](Resolution.php) and where it stands, `null` when none (10.2.3);
+ * - `lasting` — [the effects with a duration still applying](LastingEffect.php) (10.23), in the order they began;
+ * - `delayed` — [the triggers an effect created](DelayedTrigger.php), waiting for their moment, in that order;
+ * - `oncePerTurn` — [the « first time … each turn » already past](TurnMark.php) this turn.
+ *
+ * Not stored, because it is read: a persistent effect (10.22, from its source's CardAst), the validity of an effect
+ * (10.5, 10.10), a condition (10.3.3, 10.16.1.1), a Power (3.17.2), the order a player resolves its pending effects
+ * in (asked, not kept), the open request of an effect (`GameState::$request`).
+ *
+ * Contract 1.4 and before carry no `effects`: such a payload reads with [`none()`](#none) — the palier B executes no
+ * card effect (ADR 0692).
+ */
+final readonly class Effects
+{
+    private const array KEYS = ['sequence', 'pending', 'resolving', 'lasting', 'delayed', 'oncePerTurn'];
+
+    /**
+     * @param list<EffectInstance> $pending
+     * @param list<LastingEffect>  $lasting
+     * @param list<DelayedTrigger> $delayed
+     * @param list<TurnMark>       $oncePerTurn
+     */
+    public function __construct(
+        public int $sequence = 0,
+        public array $pending = [],
+        public ?Resolution $resolving = null,
+        public array $lasting = [],
+        public array $delayed = [],
+        public array $oncePerTurn = [],
+    ) {
+        if ($sequence < 0) {
+            throw new \InvalidArgumentException(sprintf('Effects are counted from 0, not %d.', $sequence));
+        }
+    }
+
+    /** <a id="none"></a> No effect, as every state of the palier B: what a payload before 1.5 means. */
+    public static function none(): self
+    {
+        return new self();
+    }
+
+    /** 10.11.1, 10.18.1: an effect is pending or resolving — no game action may be taken. */
+    public function busy(): bool
+    {
+        return [] !== $this->pending || null !== $this->resolving;
+    }
+
+    /**
+     * The pending effects in their order of arrival, then the one resolving.
+     *
+     * @return list<EffectInstance>
+     */
+    public function instances(): array
+    {
+        return [...$this->pending, ...(null === $this->resolving ? [] : [$this->resolving->effect])];
+    }
+
+    /** @return array<string, mixed> */
+    public function toArray(): array
+    {
+        return [
+            'sequence' => $this->sequence,
+            'pending' => array_map(static fn (EffectInstance $effect): array => $effect->toArray(), $this->pending),
+            'resolving' => $this->resolving?->toArray(),
+            'lasting' => array_map(static fn (LastingEffect $effect): array => $effect->toArray(), $this->lasting),
+            'delayed' => array_map(static fn (DelayedTrigger $trigger): array => $trigger->toArray(), $this->delayed),
+            'oncePerTurn' => array_map(static fn (TurnMark $mark): array => $mark->toArray(), $this->oncePerTurn),
+        ];
+    }
+
+    /** @param array<mixed> $data */
+    public static function fromArray(array $data): self
+    {
+        StateReader::exactKeys($data, self::KEYS, 'effects');
+
+        return new self(
+            StateReader::int($data, 'sequence'),
+            array_map(EffectInstance::fromArray(...), StateReader::listOfArrays($data, 'pending')),
+            null === $data['resolving'] ? null : Resolution::fromArray(StateReader::array($data, 'resolving')),
+            array_map(LastingEffect::fromArray(...), StateReader::listOfArrays($data, 'lasting')),
+            array_map(DelayedTrigger::fromArray(...), StateReader::listOfArrays($data, 'delayed')),
+            array_map(TurnMark::fromArray(...), StateReader::listOfArrays($data, 'oncePerTurn')),
+        );
+    }
+}

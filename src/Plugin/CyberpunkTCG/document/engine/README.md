@@ -27,7 +27,8 @@ Une partie : deux joueurs, une manche, sans side deck ([ADR 0664](../../../../..
 | `Attack`, `AttackStep` | l'attaque en cours : l'attaquant, la cible (une Unit, ou `null` pour le Gig area), l'étape, les dés choisis pour le vol | 9.3, 9.4, 11.5.1.4 |
 | `GameResult`, `GameEnd` | la fin de la partie : le vainqueur, `null` pour une égalité, et la cause | 1.10 → 1.17 |
 | `Request\PendingRequest` | la demande ouverte, une au plus : le siège qui doit répondre et ce qu'on lui demande | 7.5.2, 7.9.2, 8.6.5.1, 8.10, 9.7, 11.5.1.4 |
-| `GameStateInvariants`, `TurnInvariants`, `RequestInvariants` | le vérificateur : six dés par siège, chaque dé du Fixer à sa valeur maximale, une identité une fois, les cartes d'un deck conservées d'un état à l'autre, la demande ouverte à son moment ; le Lag, les Gears, les deux actions d'une fois par tour, l'attaque, l'overtime et le résultat | 6.1.1, 7.2, 1.7.3, 7.4, [les autres](../../Game/State/TurnInvariants.php) |
+| `Effect\Effects` | les effets de la partie (1.5) : la file des effets en attente dans leur ordre d'arrivée, l'effet en cours de résolution et où il en est, les effets à durée, les déclencheurs créés par un effet, les premières fois du tour passées ([la forme](state.md#effects)) | 10.11, 10.2, 10.10.1, 10.23 |
+| `GameStateInvariants`, `TurnInvariants`, `RequestInvariants`, `EffectInvariants` | le vérificateur : six dés par siège, chaque dé du Fixer à sa valeur maximale, une identité une fois, les cartes d'un deck conservées d'un état à l'autre, la demande ouverte à son moment ; le Lag, les Gears, les deux actions d'une fois par tour, l'attaque, l'overtime et le résultat ; les effets | 6.1.1, 7.2, 1.7.3, 7.4, [les autres](../../Game/State/TurnInvariants.php), [ceux des effets](../../Game/State/EffectInvariants.php) |
 
 **L'état ne stocke que ce que rien ne redérive** : ni Street Cred, ni nombre d'Eddies, ni compte de cartes, ni
 contrôleur, ni Power, ni compte de Gigs — ils se lisent des zones ([`GameState`](../../Game/State/GameState.php)). L'index 0 d'une zone a un sens par
@@ -178,10 +179,10 @@ cartes, ou réduit au dessus d'un deck, se résout contre la liste mélangée en
 Ce qu'un snapshot porte est `GameState::toArray()` tel quel, décrit clef par clef avec sa règle dans
 [`state.md`](state.md). Sa version, `GameStateVersion::CURRENT`, s'écrit **à côté** du payload
 (`game_snapshots.schema_version`), et la relecture `GameStateVersion::read()` lève `UnreadableState` sur une version ou
-une valeur inconnue ; elle est pure, sous `Game/State/`. **La version courante est la 1.4**, qui porte le tour, ses
-demandes et le pas pris dans la Start Phase ou le contrôle de fin de tour (`phaseStep`) ; un payload 1.0 se relit
-exactement, chaque clef de la 1.1 et de la 1.3 à sa valeur « rien encore », un payload 1.1 ou 1.2 avec
-`phaseStep: null`, un payload 1.3 tel quel ([la relecture](state.md#version)). La forme est tenue par
+une valeur inconnue ; elle est pure, sous `Game/State/`. **La version courante est la 1.5**, qui porte le tour, ses
+demandes, le pas pris dans la Start Phase ou le contrôle de fin de tour (`phaseStep`) et les effets (`effects`) ; un
+payload d'une version précédente se relit exactement, chaque clef qu'il ne porte pas à sa valeur « rien encore »
+([la relecture](state.md#version)). La forme est tenue par
 `Resources/Schema/GameState.schema.json`, appliqué **hors de `Game/`** par `Schema/GameStateSchema` à travers le contrat
 `JsonSchemaValidatorInterface` du Core ([la raison](../../Schema/GameStateSchema.php#couche)). Les versions du contrat
 sont dans [`.agent/database.md`](../../.agent/database.md#versions).
@@ -582,6 +583,9 @@ et à l'appelant sans siège (`forSeat: null`) l'état entier.
 - **Le `detail` d'un pas que rend `/advance` est masqué pour le siège humain de la partie**, celui qui appelle la
   route dès qu'il y en a un ([le masque](../../Service/GameSetup/CyberpunkSessionAdvance.php#masque)) : il est égal à
   l'octet au `projection.step` que `/state?sequence=N` lui sert.
+- **Les effets ne nomment aucune carte que le siège ne voit pas** ([le plancher](../../Service/GameSetup/CyberpunkEffectsMask.php#effets)) :
+  une source, une carte liée par un effet par sa place ; une première fois passée seulement pour une carte dont le
+  siège voit un exemplaire.
 
 <a id="le-palier-a"></a>
 ## Le palier A : une partie démarrée et mesurée — `cyberpunk:game:measure`
@@ -641,9 +645,8 @@ base ni réseau, `--set=` et `--format=table|json|markdown` ne règlent que ce q
 
 ## Ce que le moteur ne fait pas encore
 
-Une partie entière se joue sans effet de carte ([le tour](#le-tour), [la fin de partie](#la-fin-de-partie)) : les
-effets, leurs durées et les mots-clefs viennent par le palier C, chacun par la [boucle](#la-boucle) ; une concession
-pendant la mise en place est refusée, le Core n'ayant aucune transition de `setup` à `finished`. Ce qu'il ne porte
-pas est nommé là où il entrera — sur la carte (Legend connue, effet en attente, permission :
-[`CardInstance`](../../Game/State/CardInstance.php)) et sur la partie (les effets en cours et leurs durées :
-[`GameState`](../../Game/State/GameState.php)) —, chacun par une version du contrat d'état.
+Une partie entière se joue sans effet de carte ([le tour](#le-tour), [la fin de partie](#la-fin-de-partie)) : l'état
+porte les effets ([1.5](state.md#effects)) mais aucun pas ne les produit encore ; leur exécution et les mots-clefs
+viennent par le palier C, chacun par la [boucle](#la-boucle) ; une concession pendant la mise en place est refusée, le
+Core n'ayant aucune transition de `setup` à `finished`. Ce que l'état ne porte pas est nommé là où il entrera — sur la
+carte (Legend connue : [`CardInstance`](../../Game/State/CardInstance.php)) —, par une version du contrat d'état.

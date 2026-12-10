@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\State;
 
 use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\Effects;
 
 /**
  * The state of a game of Cyberpunk TCG: immutable, complete, and serialisable to a stable JSON array.
@@ -50,13 +51,18 @@ use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
  * Ready Step (8.6.3) nothing but 7.7.4 spends a card of the first player's Legends area, so on turn 1 its spent
  * Legends are exactly those two (`document/engine/state.md#legendes-7-7-4`).
  *
+ * <a id="les-effets"></a>
+ * **The effects, contract 1.5** (fiche 1.7, chapter 10): `effects`, [one key](Effect/Effects.php) holding the pending
+ * effects in their order of arrival, the effect under resolution and where it stands, the effects with a duration, the
+ * triggers an effect created and the « first time … each turn » past. A persistent effect is read, never stored.
+ *
  * <a id="points-d-extension"></a>
- * **Where the next fiches extend it, each by a version of the contract**: the effects in progress and their durations
- * (palier C) — and, on the card, what `CardInstance` names. The JSON schema of this array is
+ * **Where the next fiches extend it, each by a version of the contract**: on the card, what `CardInstance` names. The
+ * JSON schema of this array is
  * `Resources/Schema/GameState.schema.json`, its version `GameStateVersion` (fiche 1.3).
  *
  * Every `with…` returns a new state. None checks a rule: `GameStateInvariants` is the verifier. No method holds a
- * preference (ADR 0065). **Thirteen public methods**, three over the bar of `.agent/conventions.md`: one `with…` per
+ * preference (ADR 0065). **Fourteen public methods**, four over the bar of `.agent/conventions.md`: one `with…` per
  * thing a step changes is the shape of this value object, and grouping them would hide which one moved.
  */
 final readonly class GameState
@@ -75,6 +81,7 @@ final readonly class GameState
         'overtime',
         'result',
         'phaseStep',
+        'effects',
     ];
 
     /** @var array{0: SeatState, 1: SeatState} */
@@ -95,6 +102,7 @@ final readonly class GameState
         public bool $overtime = false,
         public ?GameResult $result = null,
         public ?PhaseStep $phaseStep = null,
+        public Effects $effects = new Effects(),
     ) {
         if ($randomDraws < 0 || $turn < 0 || $emptyFixerTurns < 0) {
             throw new \InvalidArgumentException('The turn, the draws and the empty fixer turns are not negative.');
@@ -137,6 +145,12 @@ final readonly class GameState
     public function withPhaseStep(?PhaseStep $step): self
     {
         return $this->copy(phaseStep: $step);
+    }
+
+    /** [The effects](#les-effets): pending, resolving, with a duration, created triggers, first times past. */
+    public function withEffects(Effects $effects): self
+    {
+        return $this->copy(effects: $effects);
     }
 
     /** 7.5.2: the player the random method chose says who goes first. */
@@ -208,6 +222,7 @@ final readonly class GameState
             'overtime' => $this->overtime,
             'result' => $this->result?->toArray(),
             'phaseStep' => $this->phaseStep?->value,
+            'effects' => $this->effects->toArray(),
         ];
     }
 
@@ -236,12 +251,13 @@ final readonly class GameState
             StateReader::bool($data, 'overtime'),
             null === $data['result'] ? null : GameResult::fromArray(StateReader::array($data, 'result')),
             null === $step ? null : PhaseStep::from($step),
+            Effects::fromArray(StateReader::array($data, 'effects')),
         );
     }
 
     /**
-     * This state with the keys named changed, every other one as it is: `false` (`null` for `seats` and `overtime`,
-     * which are never null) means « unchanged », since `null` is a value most keys take.
+     * This state with the keys named changed, every other one as it is: `false` (`null` for `seats`, `overtime` and
+     * `effects`, which are never null) means « unchanged », since `null` is a value most keys take.
      *
      * @param array{0: SeatState, 1: SeatState}|null $seats
      */
@@ -258,6 +274,7 @@ final readonly class GameState
         ?bool $overtime = null,
         GameResult|false|null $result = false,
         PhaseStep|false|null $phaseStep = false,
+        ?Effects $effects = null,
     ): self {
         return new self(
             $this->seed,
@@ -273,6 +290,7 @@ final readonly class GameState
             $overtime ?? $this->overtime,
             false === $result ? $this->result : $result,
             false === $phaseStep ? $this->phaseStep : $phaseStep,
+            $effects ?? $this->effects,
         );
     }
 }

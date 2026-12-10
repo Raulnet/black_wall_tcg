@@ -9,6 +9,17 @@ use App\Plugin\CyberpunkTCG\Game\State\AttackStep;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\DieIdentity;
 use App\Plugin\CyberpunkTCG\Game\State\DieShape;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\DelayedTiming;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\DelayedTrigger;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectDuration;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectInstance;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\Effects;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectSource;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectWhile;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\LastingEffect;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\Resolution;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\TurnMark;
 use App\Plugin\CyberpunkTCG\Game\State\GameEnd;
 use App\Plugin\CyberpunkTCG\Game\State\GameResult;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
@@ -105,6 +116,47 @@ final class States
     public static function over(): GameState
     {
         return self::midGame()->withOvertime(2, true)->withResult(new GameResult(0, GameEnd::Overtime));
+    }
+
+    /**
+     * Contract 1.5 (E8/1.7) — the turn of `turning()`, every effect key holding something: the `{ATTACK}` of `s0-m5`
+     * pending, the Gig it stole bound; the effect of line 1 of `s0-m2` resolving, its first instruction having drawn
+     * `s0-m1` (in the hand: hidden to seat 1); `s0-m5` given +3 power this turn by `s0-m2`; seat 1's Unit `s1-m1`
+     * forbidding until its next turn (begun turn 2); `s0-m3` defeating `s0-m5` at the end of this turn; and the first
+     * time of line 1 of `card-6` past for seat 0, about `s0-m5`.
+     */
+    public static function effects(): GameState
+    {
+        $m5 = new EffectSource('s0-m5', 'card-6', 0, 0, ZoneKind::Field, true, 3);
+        $m2 = new EffectSource('s0-m2', 'card-3', 0, 0, ZoneKind::Field, true, 2);
+        $m3 = new EffectSource('s0-m3', 'card-4', 0, 0, ZoneKind::Field, true);
+        $rival = new EffectSource('s1-m1', 'card-2', 1, 1, ZoneKind::Field, true, 4);
+        $stolen = new Binding('triggers.0.event.target', dice: [new DieIdentity(1, DieShape::D4)]);
+        $effects = new Effects(
+            5,
+            [new EffectInstance(4, 0, $m5, 0, 0, null, [$stolen])],
+            new Resolution(new EffectInstance(5, 0, $m2, 1), 'effects.1', [new Binding('effects.0', ['s0-m1'])]),
+            [
+                new LastingEffect($m2, 0, 0, 'effects.0', ['s0-m5'], 3, EffectDuration::ThisTurn, null, 3),
+                new LastingEffect(
+                    $rival,
+                    1,
+                    0,
+                    'effects.0',
+                    [],
+                    null,
+                    EffectDuration::UntilYourNextTurn,
+                    EffectWhile::WhileAttacking,
+                    2,
+                ),
+            ],
+            [new DelayedTrigger($m3, 0, 1, 'effects.1', DelayedTiming::EndOfThisTurn, 3, [
+                new Binding('effects.0.target', ['s0-m5']),
+            ])],
+            [new TurnMark('card-6', 1, 0, 's0-m5', 3)],
+        );
+
+        return self::turning()->withEffects($effects);
     }
 
     private static function placedSeat(int $seat, int $main): SeatState

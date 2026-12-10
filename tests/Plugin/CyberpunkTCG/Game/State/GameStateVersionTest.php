@@ -6,6 +6,7 @@ namespace App\Tests\Plugin\CyberpunkTCG\Game\State;
 
 use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\Effects;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
 use App\Plugin\CyberpunkTCG\Game\State\Phase;
@@ -97,7 +98,7 @@ final class GameStateVersionTest extends TestCase
     public function test_a_1_1_payload_reads_exactly(GameState $state): void
     {
         $stored = self::stored($state);
-        unset($stored['phaseStep']);
+        unset($stored['phaseStep'], $stored['effects']);
 
         self::assertEquals($state, GameStateVersion::read(GameStateVersion::TURN, $stored));
         self::assertEquals($state, GameStateVersion::read(GameStateVersion::REQUESTS, $stored));
@@ -108,14 +109,20 @@ final class GameStateVersionTest extends TestCase
         $this->expectException(UnreadableState::class);
         $this->expectExceptionMessage('A game state payload before 1.3 carries no [phaseStep]');
 
-        GameStateVersion::read(GameStateVersion::REQUESTS, self::stored(States::midGame()));
+        $stored = self::stored(States::midGame());
+        unset($stored['effects']);
+
+        GameStateVersion::read(GameStateVersion::REQUESTS, $stored);
     }
 
     /** 1.4 (E8/2.10) adds no key, only the four steps of the End of Turn check: a 1.3 payload reads exactly. */
     #[DataProvider('states')]
     public function test_a_1_3_payload_reads_exactly(GameState $state): void
     {
-        self::assertEquals($state, GameStateVersion::read(GameStateVersion::PHASE_STEP, self::stored($state)));
+        $stored = self::stored($state);
+        unset($stored['effects']);
+
+        self::assertEquals($state, GameStateVersion::read(GameStateVersion::PHASE_STEP, $stored));
     }
 
     /** @return iterable<string, array{string, string}> */
@@ -133,7 +140,8 @@ final class GameStateVersionTest extends TestCase
         $stored['phase'] = 'end';
         $stored['request'] = null;
         $stored['phaseStep'] = $step;
-        $read = GameStateVersion::read(GameStateVersion::CURRENT, $stored);
+        unset($stored['effects']);
+        $read = GameStateVersion::read(GameStateVersion::END_OF_TURN, $stored);
         self::assertSame($step, $read->phaseStep?->value, 'read under 1.4');
 
         $this->expectException(UnreadableState::class);
@@ -153,6 +161,7 @@ final class GameStateVersionTest extends TestCase
     public function test_a_payload_before_1_2_asking_a_request_of_the_turn_throws(string $version, string $kind): void
     {
         $payload = self::stored(States::placed());
+        unset($payload['effects']);
         $payload['request'] = ['seat' => 0, 'kind' => $kind];
 
         $this->expectException(UnreadableState::class);
@@ -182,9 +191,9 @@ final class GameStateVersionTest extends TestCase
         self::assertNotEmpty($points);
 
         foreach ($points as $point) {
-            self::assertSame(GameStateVersion::CURRENT, $point['schemaVersion'], $point['name']);
+            self::assertSame(GameStateVersion::END_OF_TURN, $point['schemaVersion'], $point['name']);
             $read = GameStateVersion::read(GameStateVersion::FIRST, self::firstContract($point['state']));
-            self::assertSame($point['state'], $read->toArray(), $point['name']);
+            self::assertSame([...$point['state'], 'effects' => Effects::none()->toArray()], $read->toArray());
         }
     }
 
@@ -213,7 +222,7 @@ final class GameStateVersionTest extends TestCase
         yield 'a later minor' => ['1.9'];
         yield 'a later major' => ['2.0'];
         yield 'no version' => [''];
-        yield 'the next minor' => ['1.5'];
+        yield 'the next minor' => ['1.6'];
     }
 
     #[DataProvider('unknownVersions')]
@@ -315,7 +324,7 @@ final class GameStateVersionTest extends TestCase
     private static function firstContract(array $payload): array
     {
         unset($payload['attack'], $payload['emptyFixerTurns'], $payload['overtime'], $payload['result']);
-        unset($payload['phaseStep']);
+        unset($payload['phaseStep'], $payload['effects']);
         foreach ($payload['seats'] as $s => $seat) {
             unset($seat['soldThisTurn'], $seat['calledThisTurn']);
             foreach ($seat['zones'] as $zone => $pieces) {
