@@ -23,7 +23,7 @@ est `GameState::toArray()` tel quel, décrit clef par clef dans
 s'appliquent : une version dit ce qu'un payload peut PORTER ; on ne stocke que ce que rien ne redérive ; la relecture
 (`GameStateVersion::read()`) LÈVE `UnreadableState` sur une version, une clef ou une valeur inconnue.
 
-**La dernière est la 1.6.** Chaque ligne dit ce qu'un payload de la version PRÉCÉDENTE signifie.
+**La dernière est la 1.7.** Chaque ligne dit ce qu'un payload de la version PRÉCÉDENTE signifie.
 
 | Version | Date | Task | Ce qu'un payload de la version précédente signifie | ADR |
 |---|---|---|---|---|
@@ -34,3 +34,4 @@ s'appliquent : une version dit ce qu'un payload peut PORTER ; on ne stocke que c
 | **1.4** | 2026-12-09 | [E8/2.10](../../../../docs/tasks/cyberpunk/E8-moteur/2.10-la-fin-du-tour-l-overtime-et-la-fin-de-partie.md) | un payload 1.3 se relit tel quel : la 1.4 n'ajoute aucune clef, seulement les quatre pas du contrôle de fin de tour (`end_of_turn_effects`, `lose_lag`, `reset_turn_actions`, `begin_overtime`) aux valeurs de `phaseStep` ; un payload d'avant la 1.4 qui en porte un lève | [0667](../../../../docs/adr/0667-une-carte-vendue-reste-face-visible-jusqu-a-la-fin-du-tour-de-son-joueur.md), [0692](../../../../docs/adr/0692-le-palier-b-joue-chaque-carte-son-effet-saute-et-compte.md) |
 | **1.5** | 2026-12-10 | [E8/1.7](../../../../docs/tasks/cyberpunk/E8-moteur/1.7-les-effets-dans-l-etat-et-le-contrat-1-5.md) | un payload 1.4 se relit exactement, sans effet : la 1.5 ajoute `effects` (la file des effets en attente, l'effet en cours de résolution, les effets à durée, les déclencheurs créés par un effet, les premières fois du tour), que le palier B n'a jamais écrit — `Effects::none()` ; un payload d'avant la 1.5 qui porte la clef lève | [0692](../../../../docs/adr/0692-le-palier-b-joue-chaque-carte-son-effet-saute-et-compte.md), [0697](../../../../docs/adr/0697-le-palier-c-cyberpunk-execute-tout-le-corpus-set-par-set.md) |
 | **1.6** | 2026-12-10 | [E8/1.8](../../../../docs/tasks/cyberpunk/E8-moteur/1.8-les-demandes-d-effet.md) | un payload 1.5 se relit tel quel : la 1.6 n'ajoute aucune clef, seulement les cinq demandes des effets (`optional_effect`, `choose_targets`, `choose_option`, `choose_number`, `order_effects`) aux valeurs de `request.kind` ; un payload d'avant la 1.6 qui pose l'une d'elles lève | [0698](../../../../docs/adr/0698-baseline-applique-tout-effet-facultatif-et-prend-le-premier-choix.md) |
+| **1.7** | 2026-12-11 | [E8/2.13](../../../../docs/tasks/cyberpunk/E8-moteur/2.13-les-declencheurs-a-mot-clef.md) | un payload 1.5 ou 1.6 se relit avec `effects.resolver: null` : personne ne résout, la file sert le joueur du tour (10.13) ; un tel payload qui porte déjà `resolver` lève | — |

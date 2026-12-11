@@ -13,7 +13,8 @@ use App\Plugin\CyberpunkTCG\Game\Ability\KnowledgeAbilities;
  * Tag, Power) from the tracked corpus ({@see TrackedPrintedCorpus::printed()}), and what the card's TEXT prints from
  * its CardAst ({@see Abilities}), never from the text itself:
  *
- * - `effectText` — the card has at least one printed line (the palier B skips its text, ADR 0692);
+ * - `effectText` — the card has at least one line of ability (the palier B skips its text, ADR 0692): a reminder
+ *   or a line of ambiance alone is no text to resolve (E8/2.13, `mantis-blades`);
  * - `call`, `play` — one of its abilities is triggered by the keyword `call` (11.22.1) or `play` (11.24.1);
  * - `triggers` — the triggers of an attack ({@see Trigger::among()}).
  *
@@ -64,7 +65,7 @@ final class AbilityCharacteristics implements CharacteristicsReader
             $printed->cost,
             $printed->sellTag,
             $printed->power,
-            [] !== $abilities->lines,
+            [] !== $abilities->abilityLines(),
             $abilities->triggersOn('call'),
             $abilities->triggersOn('play'),
             Trigger::among($abilities->triggers()),

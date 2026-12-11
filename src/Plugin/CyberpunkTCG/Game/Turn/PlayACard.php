@@ -8,7 +8,6 @@ use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Card\Characteristics;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Effect\EffectEngine;
-use App\Plugin\CyberpunkTCG\Game\Effect\Pended;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
 use App\Plugin\CyberpunkTCG\Game\Request\Turn\Board;
@@ -36,18 +35,22 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *
  * The offer judged the action first (`Request\Turn\PlayRules`): the card is payable in full and its type, holder and
  * face are legal, so the rewind of 11.7.1.2 never happens through it. What the card would have resolved by entering
- * is [skipped and named](SkippedGenre.php#les-genres) (ADR 0692): its {PLAY}, a Program's text, a Gear's bottom text
- * — but **a Unit's {PLAY} the engine executes** (E8/2.12, 11.24.2): once the Unit is on the field, its line becomes
- * pending ([`Effect\Triggered`](../Effect/Triggered.php#devenir-en-attente)) and the Main Phase request is closed
- * until the effects are resolved (10.11.1), `resume_main_phase` opening it again.
+ * is [skipped and named](SkippedGenre.php#les-genres) (ADR 0692): a Program's text, a Gear's bottom text — and its
+ * {PLAY} unless the engine executes it (E8/2.12, E8/2.13, 11.24.2): once a Unit is on the field, a Gear equipped or a
+ * Legend on the field, [its {PLAY}](Triggering.php#les-declencheurs) becomes pending and the Main Phase request is
+ * closed until the effects are resolved (10.11.1), `resume_main_phase` opening it again. A Program's text is not a
+ * {PLAY} (4.14).
  */
 final readonly class PlayACard
 {
+    private Triggering $triggering;
+
     public function __construct(
         private Pay $pay,
         private CharacteristicsReader $cards,
-        private ?EffectEngine $effects = null,
+        ?EffectEngine $effects = null,
     ) {
+        $this->triggering = new Triggering($cards, $effects);
     }
 
     public function consequence(GameState $state, int $seat, LegalAction $action): Played
@@ -86,15 +89,13 @@ final readonly class PlayACard
             ]),
         };
 
-        $state = $state->withSeat($owner);
-        $pended = ActionKind::PlayUnit === $action->kind && $printed->play
-            ? $this->effects?->pend($state, 'play', $id)
-            : null;
-        if (null !== $pended && $pended->count > 0) {
-            $state = $pended->state->withRequest(null); // 10.11.1: no game action until the effects are resolved
-        }
+        $reached = $this->triggering->reach(
+            $state->withSeat($owner),
+            SkippedGenre::Play,
+            ActionKind::PlayProgram === $action->kind ? [] : [$revealed],
+        );
 
-        return new Played($state, $paid, self::skipped($revealed, $printed, $pended));
+        return new Played($reached->closed(), $paid, [...$reached->skipped, ...self::skipped($revealed, $printed)]);
     }
 
     /** 4.10, 11.9.1.3: the Gear last of its holder's area, no orientation, no Lag. */
@@ -135,21 +136,20 @@ final readonly class PlayACard
             )))
             ->withCards(ZoneKind::Field, [...$owner->cards(ZoneKind::Field), ...$entering]);
 
-        return new Played($state->withSeat($owner), $paid, self::skipped($legend, $printed));
+        $reached = $this->triggering->reach($state->withSeat($owner), SkippedGenre::Play, [$legend]);
+
+        return new Played($reached->closed(), $paid, $reached->skipped);
     }
 
     /**
-     * [What entering would have resolved](SkippedGenre.php#les-genres): its {PLAY} (11.24.1), the text of a Program
-     * (4.14), the bottom text of a Gear (11.9.4).
+     * [What entering would have resolved](SkippedGenre.php#les-genres) besides its {PLAY}: the text of a Program
+     * (4.14), the bottom text of a Gear (11.9.4) — a card with a line of ability (`Characteristics::$effectText`).
      *
      * @return list<SkippedEffect>
      */
-    private static function skipped(CardInstance $card, Characteristics $printed, ?Pended $pended = null): array
+    private static function skipped(CardInstance $card, Characteristics $printed): array
     {
         $genres = [];
-        if ($printed->play && (null === $pended || $pended->left)) {
-            $genres[] = SkippedGenre::Play;
-        }
         if ($printed->effectText && CardType::Program === $printed->type) {
             $genres[] = SkippedGenre::Program;
         }

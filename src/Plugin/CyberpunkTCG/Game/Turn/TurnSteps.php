@@ -45,7 +45,7 @@ final readonly class TurnSteps
     {
         $this->start = new StartPhaseSteps();
         $this->end = new EndOfTurnSteps();
-        $this->attack = null === $cards ? null : new AttackSteps($cards);
+        $this->attack = null === $cards ? null : new AttackSteps($cards, $effects);
     }
 
     public function next(GameState $state): ?StepTaken

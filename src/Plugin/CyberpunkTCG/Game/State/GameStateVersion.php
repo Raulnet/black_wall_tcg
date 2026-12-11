@@ -8,7 +8,8 @@ use App\Plugin\CyberpunkTCG\Game\State\Effect\Effects;
 
 /**
  * The version of the state contract (cyberpunk E8/1.3, ADR 0662; 1.1 by E8/1.4; 1.2 by E8/1.5; 1.3 by E8/2.6; 1.4 by
- * E8/2.10; 1.5 by E8/1.7; 1.6 by E8/1.8), and the one re-read that knows it.
+ * E8/2.10; 1.5 by E8/1.7; 1.6 by E8/1.8;
+ * 1.7 by E8/2.13), and the one re-read that knows it.
  *
  * <a id="version"></a>
  * **`CURRENT` is what `game_snapshots.schema_version` receives**, BESIDE the payload and never inside it: the payload
@@ -53,6 +54,11 @@ use App\Plugin\CyberpunkTCG\Game\State\Effect\Effects;
  * `request.kind` (`optional_effect`, `choose_targets`, `choose_option`, `choose_number`, `order_effects` — E8/1.8). A
  * payload before 1.6 that carries one of them is not of its version and throws.
  *
+ * <a id="relecture-1-6"></a>
+ * **A 1.5 or 1.6 payload reads exactly too**: 1.7 adds `effects.resolver` (E8/2.13, 10.14.1), the seat resolving its
+ * pending effects — `null`, « the turn player first » (10.13), which is what 1.5 and 1.6 did. A payload of either
+ * that already carries the key is not of its version and throws.
+ *
  * It does NOT validate against the JSON schema — `Game/` imports no Core contract (ADR 0662): that is
  * `Schema/GameStateSchema`, through `JsonSchemaValidatorInterface` — and it does not check the invariants, which say
  * whether the rules allow a state and not whether it reads (`GameStateInvariants`).
@@ -64,7 +70,7 @@ final class GameStateVersion
      * reading the same; a MAJOR one (2.0) removes a key or changes what one means.
      */
     public const int MAJOR = 1;
-    public const int MINOR = 6;
+    public const int MINOR = 7;
     public const string CURRENT = self::MAJOR . '.' . self::MINOR;
 
     /** The first contract, the palier A's (E8/1.3). */
@@ -85,6 +91,9 @@ final class GameStateVersion
     /** The contract of the effects (E8/1.7), before the requests of the effects. */
     public const string EFFECTS = self::MAJOR . '.5';
 
+    /** The contract of the requests of the effects (E8/1.8), before the seat resolving its effects. */
+    public const string EFFECT_REQUESTS = self::MAJOR . '.6';
+
     /** The versions this engine reads. */
     public const array READ = [
         self::FIRST,
@@ -93,6 +102,7 @@ final class GameStateVersion
         self::PHASE_STEP,
         self::END_OF_TURN,
         self::EFFECTS,
+        self::EFFECT_REQUESTS,
         self::CURRENT,
     ];
 
@@ -138,14 +148,17 @@ final class GameStateVersion
         }
         self::turnRequestSince12($version, $payload);
         $read = self::FIRST === $version ? self::fromFirst($payload) : $payload;
-        if (!in_array($version, [self::PHASE_STEP, self::END_OF_TURN, self::EFFECTS, self::CURRENT], true)) {
+        $since15 = [self::EFFECTS, self::EFFECT_REQUESTS, self::CURRENT];
+        if (!in_array($version, [self::PHASE_STEP, self::END_OF_TURN, ...$since15], true)) {
             $read = self::added($read, ['phaseStep' => null], 'game state', '1.3');
         }
-        if (!in_array($version, [self::EFFECTS, self::CURRENT], true)) {
+        if (!in_array($version, $since15, true)) {
             $read = self::added($read, ['effects' => Effects::none()->toArray()], 'game state', '1.5');
+        } elseif (self::CURRENT !== $version && is_array($read['effects'] ?? null)) {
+            $read['effects'] = self::added($read['effects'], ['resolver' => null], 'effects', '1.7');
         }
         $step = $read['phaseStep'] ?? null;
-        $endSteps = in_array($version, [self::END_OF_TURN, self::EFFECTS, self::CURRENT], true);
+        $endSteps = in_array($version, [self::END_OF_TURN, ...$since15], true);
         if (!$endSteps && in_array($step, self::PHASE_STEPS_SINCE_1_4, true)) {
             throw new UnreadableState(sprintf(
                 'A %s payload takes no step of the End of Turn check: `%s` is taken since 1.4.',
@@ -224,7 +237,8 @@ final class GameStateVersion
                 $kind,
             ));
         }
-        if (self::CURRENT !== $version && is_string($kind) && in_array($kind, self::REQUESTS_SINCE_1_6, true)) {
+        $since16 = in_array($version, [self::EFFECT_REQUESTS, self::CURRENT], true);
+        if (!$since16 && is_string($kind) && in_array($kind, self::REQUESTS_SINCE_1_6, true)) {
             throw new UnreadableState(sprintf(
                 'A %s payload asks no request of an effect: `%s` is asked since 1.6.',
                 $version,

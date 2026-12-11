@@ -1,4 +1,4 @@
-# Le contrat d'état 1.6 — ce qu'un snapshot Cyberpunk porte
+# Le contrat d'état 1.7 — ce qu'un snapshot Cyberpunk porte
 
 <a id="contrat"></a>
 
@@ -20,9 +20,9 @@ depuis la [E8/2.6](../../../../../docs/tasks/cyberpunk/E8-moteur/2.6-la-start-ph
 
 <a id="version"></a>
 
-- **`1.6`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
+- **`1.7`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
   jamais dedans ; le `$comment` du schéma nomme la même, et un test tient les deux ensemble.
-- **La relecture lit `1.0` à `1.6`, et lève** (`GameStateVersion::read()`, `UnreadableState`) sur une autre version,
+- **La relecture lit `1.0` à `1.7`, et lève** (`GameStateVersion::read()`, `UnreadableState`) sur une autre version,
   et sur un payload qu'elle ne réécrirait pas à l'identique : une clef manquante ou en trop, un type faux, une valeur
   hors d'un vocabulaire fermé, un dé au-delà de ses faces. Les objets se comparent clefs triées, l'ordre d'une liste
   compte.
@@ -42,6 +42,8 @@ depuis la [E8/2.6](../../../../../docs/tasks/cyberpunk/E8-moteur/2.6-la-start-ph
   `1.4` se relisent ainsi.
 - **Un payload `1.5` se relit tel quel** : la 1.6 n'ajoute aucune clef, seulement les cinq demandes des effets aux
   valeurs de `request.kind`. Un payload d'avant la 1.6 qui pose l'une d'elles lève.
+- **Un payload `1.5` ou `1.6` se relit avec `effects.resolver: null`** : personne ne résout, et la file sert alors le
+  joueur du tour (10.13), ce que ces versions faisaient. Un tel payload qui porte déjà `resolver` lève.
 - **La validation contre le schéma** est une seconde vérification, de la FORME seule : `Schema/GameStateSchema`, par le
   contrat `JsonSchemaValidatorInterface` du Core, que `Schema/CyberpunkJsonSchemaValidator` implémente. Elle vit hors
   de `Game/` parce que le moteur n'importe aucun contrat du Core
@@ -227,8 +229,10 @@ de carte.
 
 <a id="effects"></a>
 
-`{sequence, pending, resolving, lasting, delayed, oncePerTurn}` — 1.5 ([`Effect\Effects`](../../Game/State/Effect/Effects.php)).
-**Aucun pas ne les écrit encore** : le palier C les produira (E8/2.12 et suivantes).
+`{sequence, pending, resolving, lasting, delayed, oncePerTurn, resolver}` — 1.5, `resolver` depuis la 1.7
+([`Effect\Effects`](../../Game/State/Effect/Effects.php)). Les déclencheurs à mot-clef et l'exécuteur les écrivent
+([les effets](README.md#les-effets)) ; les effets à durée, les déclencheurs créés et les premières fois attendent leurs
+fiches du palier C.
 
 | Clef | Ce qu'elle porte | Règle |
 |---|---|---|
@@ -238,6 +242,7 @@ de carte.
 | `lasting` | les effets à durée qui s'appliquent encore, dans l'ordre où ils ont commencé | `10.23` |
 | `delayed` | les déclencheurs qu'un effet a créés, en attente de leur moment | `10.16`, `8.16.1` |
 | `oncePerTurn` | les « first time … each turn » déjà passées ce tour | FAQ Q127, Q227 → Q229, Q299, Q303 |
+| `resolver` | le siège qui résout ses effets en attente, `null` quand rien n'attend ni ne se résout : il les finit tous, nouveaux compris, avant son Rival | `10.14.1` |
 
 **Un effet** (`pending[i]`, `resolving.effect`) est `{id, controller, source, line, trigger, node, bound}` : son rang
 d'arrivée (à partir de `1`, ce qu'une demande désigne), le siège qui le contrôle et le résout (`10.1.6`), sa source, la
@@ -274,9 +279,9 @@ carte de ce propriétaire dans la partie (`1.7.3`), toute carte nommée est dans
 (`roll_in`, `main_phase`, `react`, `steal`) demandée tant qu'un effet attend ou se résout (`10.11.1`) ; une durée dans
 sa borne (`this_turn`, `turn_played`, `next_time_this_turn` le tour même, `next_turn` un tour de plus,
 `until_your_next_turn` deux), un déclencheur créé dans son échéance ; une première fois passée du tour courant, une
-fois par carte, ligne, siège et pièce.
+fois par carte, ligne, siège et pièce ; personne ne résout quand rien n'attend ni ne se résout (`10.14.1`).
 
-## Ce que la 1.5 ne porte pas
+## Ce que la 1.7 ne porte pas
 
 <a id="hors-1-1"></a>
 

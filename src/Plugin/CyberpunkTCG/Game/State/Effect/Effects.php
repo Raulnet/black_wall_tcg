@@ -17,7 +17,10 @@ use App\Plugin\CyberpunkTCG\Game\State\StateReader;
  * - `resolving` — [the effect under resolution](Resolution.php) and where it stands, `null` when none (10.2.3);
  * - `lasting` — [the effects with a duration still applying](LastingEffect.php) (10.23), in the order they began;
  * - `delayed` — [the triggers an effect created](DelayedTrigger.php), waiting for their moment, in that order;
- * - `oncePerTurn` — [the « first time … each turn » already past](TurnMark.php) this turn.
+ * - `oncePerTurn` — [the « first time … each turn » already past](TurnMark.php) this turn;
+ * - `resolver` — the seat currently resolving its pending effects (10.14.1, contract 1.7, E8/2.13): set when one of its
+ *   effects opens, kept while it has one pending — the new ones included — and `null` once nothing is pending any
+ *   more. `null`, the turn player is served first (10.13).
  *
  * Not stored, because it is read: a persistent effect (10.22, from its source's CardAst), the validity of an effect
  * (10.5, 10.10), a condition (10.3.3, 10.16.1.1), a Power (3.17.2), the order a player resolves its pending effects
@@ -28,7 +31,7 @@ use App\Plugin\CyberpunkTCG\Game\State\StateReader;
  */
 final readonly class Effects
 {
-    private const array KEYS = ['sequence', 'pending', 'resolving', 'lasting', 'delayed', 'oncePerTurn'];
+    private const array KEYS = ['sequence', 'pending', 'resolving', 'lasting', 'delayed', 'oncePerTurn', 'resolver'];
 
     /**
      * @param list<EffectInstance> $pending
@@ -43,9 +46,13 @@ final readonly class Effects
         public array $lasting = [],
         public array $delayed = [],
         public array $oncePerTurn = [],
+        public ?int $resolver = null,
     ) {
         if ($sequence < 0) {
             throw new \InvalidArgumentException(sprintf('Effects are counted from 0, not %d.', $sequence));
+        }
+        if (null !== $resolver) {
+            AbilityPath::seat($resolver, 'seat resolving its pending effects');
         }
     }
 
@@ -70,6 +77,21 @@ final readonly class Effects
             $this->lasting,
             $this->delayed,
             $this->oncePerTurn,
+            $this->resolver,
+        );
+    }
+
+    /** 10.14.1: the seat now resolving its pending effects, `null` once none is pending (E8/2.13). */
+    public function resolvedBy(?int $seat): self
+    {
+        return new self(
+            $this->sequence,
+            $this->pending,
+            $this->resolving,
+            $this->lasting,
+            $this->delayed,
+            $this->oncePerTurn,
+            $seat,
         );
     }
 
@@ -99,6 +121,7 @@ final readonly class Effects
             'lasting' => array_map(static fn (LastingEffect $effect): array => $effect->toArray(), $this->lasting),
             'delayed' => array_map(static fn (DelayedTrigger $trigger): array => $trigger->toArray(), $this->delayed),
             'oncePerTurn' => array_map(static fn (TurnMark $mark): array => $mark->toArray(), $this->oncePerTurn),
+            'resolver' => $this->resolver,
         ];
     }
 
@@ -114,6 +137,7 @@ final readonly class Effects
             array_map(LastingEffect::fromArray(...), StateReader::listOfArrays($data, 'lasting')),
             array_map(DelayedTrigger::fromArray(...), StateReader::listOfArrays($data, 'delayed')),
             array_map(TurnMark::fromArray(...), StateReader::listOfArrays($data, 'oncePerTurn')),
+            StateReader::nullableInt($data, 'resolver'),
         );
     }
 }

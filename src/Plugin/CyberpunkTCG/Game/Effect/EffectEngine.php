@@ -11,6 +11,7 @@ use App\Plugin\CyberpunkTCG\Game\Fact\Fact;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\EffectAsk;
 use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
+use App\Plugin\CyberpunkTCG\Game\State\AttackStep;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\Phase;
 
@@ -22,7 +23,8 @@ use App\Plugin\CyberpunkTCG\Game\State\Phase;
  *
  * `next()` comes BEFORE the steps of the phase (10.11.1): [the queue](EffectQueue.php#la-file) with nothing resolving,
  * [the executor](Executor.php#l-executeur) with an effect resolving, and `resume_main_phase` once nothing is left in
- * a Main Phase with no attack — the request the gesture closed open again.
+ * a Main Phase with no attack — the request the gesture closed open again —, or `resume_react_step` once nothing is
+ * left in a React Step (9.11: a reaction's effects resolved, the defending player may react again, E8/2.13).
  */
 final readonly class EffectEngine
 {
@@ -40,9 +42,15 @@ final readonly class EffectEngine
         $this->answers = new EffectAnswers($this->queue);
     }
 
-    public function pend(GameState $state, string $keyword, string $cardId): Pended
-    {
-        return $this->triggered->pend($state, $keyword, $cardId);
+    /** {@see Triggered::pend()}: `$controller` and `$power` what the piece was, when it has just left its area. */
+    public function pend(
+        GameState $state,
+        string $keyword,
+        string $cardId,
+        ?int $controller = null,
+        ?int $power = null,
+    ): Pended {
+        return $this->triggered->pend($state, $keyword, $cardId, $controller, $power);
     }
 
     /** `null` when no effect is pending nor resolving and no Main Phase waits to resume. */
@@ -54,10 +62,17 @@ final readonly class EffectEngine
         if ([] !== $state->effects->pending) {
             return $this->queue->next($state);
         }
-        if (Phase::Main !== $state->phase || null !== $state->attack || null === $state->activeSeat) {
+        if (Phase::Main !== $state->phase || null === $state->activeSeat) {
             return null;
         }
         $seat = $state->activeSeat;
+        if (null !== $state->attack) {
+            return AttackStep::React === $state->attack->step ? new StepTaken(
+                EffectStep::ResumeReactStep,
+                1 - $seat,
+                $state->withRequest(new PendingRequest(1 - $seat, RequestKind::React)),
+            ) : null; // 9.6, 9.17: the attack goes on, or ends, by its own steps
+        }
 
         return new StepTaken(
             EffectStep::ResumeMainPhase,

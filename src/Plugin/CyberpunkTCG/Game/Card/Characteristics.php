@@ -17,8 +17,8 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *   face-up Legend pays 1 €$ only with one (3.12.2, 5.7.2.2);
  * - `$power` — its printed, « base » power (3.17.4), `null` for a card that prints none (a Program, a Legend of null
  *   cost); never the current power, which {@see CurrentPower} derives from the state at each reading (3.17.2);
- * - `$effectText` — whether it prints a rules text: at palier B every such text is an effect skipped and counted
- *   (ADR 0692), never resolved;
+ * - `$effectText` — whether it prints a line of ability (E8/2.13: a reminder alone is none): at palier B every such
+ *   text is an effect skipped and counted (ADR 0692), never resolved;
  * - `$call` — whether it prints a {CALL} keyword effect (11.22.1), the one a « Call a Legend » activates (11.14.1.4):
  *   at palier B it is skipped and counted (`Turn\SkippedEffect`, E8/2.7);
  * - `$play` — whether it prints a {PLAY} trigger (11.24.1, « When you play this card »), the one playing it would

@@ -8,6 +8,7 @@ use App\Plugin\CyberpunkTCG\Game\Card\CurrentPower;
 use App\Plugin\CyberpunkTCG\Game\Effect\ConditionHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolving;
 use App\Plugin\CyberpunkTCG\Game\Effect\StreetCred;
+use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 
 /**
  * <a id="compare"></a>
@@ -16,7 +17,8 @@ use App\Plugin\CyberpunkTCG\Game\Effect\StreetCred;
  *
  * **What it reads**, the forms the corpus prints that need no antecedent: on the left, the Street Cred of « you »
  * (`street_cred` of `ref: you`, 11.2) or the Power of « this » (`power` of `ref: this`, 10.1.4: the source — its
- * Power as `EffectSource::$power` kept it once it has left its area); on the right, a printed `value`, the Street Cred
+ * current Power while it stands in the field or the Legends area it was seen in, else the Power `EffectSource::$power`
+ * kept, 10.10.1, 11.23.3 — a {DEFEATED} source's is the field's); on the right, a printed `value`, the Street Cred
  * of « a Rival », or nothing for `even` and `odd`. **A Null Street Cred is no number** (11.2.3, 2.10.2): every comparison with it is
  * false, `even` and `odd` included. Any other form — a cost, a value or a count of an antecedent, `difference` — is
  * named unread, and its line stays skipped.
@@ -107,8 +109,10 @@ final readonly class CompareCondition implements ConditionHandler
         if ('this' !== $side) {
             return StreetCred::of($context->state, $context->effect()->controller);
         }
-        if (null === $context->state->controllerOf($source->id)) {
-            return $source->power; // the Power the source had when it left its area (`EffectSource::$power`)
+        $board = ZoneKind::Field === $source->zone || ZoneKind::Legends === $source->zone;
+        $there = null !== $source->seat && $source->zone === $context->state->seat($source->seat)->zoneOf($source->id);
+        if (!$board || !$there) {
+            return $source->power; // 10.10.1, 11.23.3: the Power it had when it was last there (`EffectSource::$power`)
         }
 
         return (new CurrentPower($context->cards))->of($context->state, $source->id);

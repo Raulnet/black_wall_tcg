@@ -23,6 +23,10 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  * `order_effects` (10.12, FAQ A19, A20), whose answer opens the one named (`EffectAnswers`). An effect that becomes
  * pending while another resolves (10.14, 10.2.4) only joins `effects.pending`, and waits until that one is finished.
  *
+ * **The seat resolving finishes its own first, the new ones included** (10.14.1, E8/2.13): opening an effect writes
+ * its controller to `effects.resolver`, served before the turn player while it has one pending; the executor clears it
+ * once nothing is pending any more.
+ *
  * **Opening reads the head condition** (`Ability::$condition`, 10.16.1.1: checked when it resolves, not when it
  * triggers; 10.15.1): false, the effect resolves with nothing done — its next place is past its last instruction.
  */
@@ -42,10 +46,8 @@ final readonly class EffectQueue
         if ([] === $pending) {
             return null;
         }
-        $turn = $state->activeSeat ?? $pending[0]->controller;
-        $own = self::of($pending, $turn);
-        $seat = [] === $own ? 1 - $turn : $turn;
-        $own = [] === $own ? self::of($pending, $seat) : $own;
+        $seat = self::served($state, $pending);
+        $own = self::of($pending, $seat);
         if (\count($own) >= 2) {
             return new StepTaken(
                 EffectStep::AskEffectOrder,
@@ -72,7 +74,8 @@ final readonly class EffectQueue
             static fn (EffectInstance $one): bool => $one->id !== $effect->id,
         ));
         $first = Paths::first($effect);
-        $state = $state->withEffects($state->effects->queued($pending, new Resolution($effect, $first)));
+        $queued = $state->effects->queued($pending, new Resolution($effect, $first));
+        $state = $state->withEffects($queued->resolvedBy($effect->controller)); // 10.14.1: its seat resolves now
         $context = Resolving::of($state, $this->abilities, $this->cards);
         $condition = $context->ability->condition;
         $holds = null === $condition
@@ -89,6 +92,23 @@ final readonly class EffectQueue
             'line' => $effect->line,
             'condition' => $holds,
         ]];
+    }
+
+    /**
+     * The seat whose pending effects come next: the seat resolving its own while it has one pending, the new ones
+     * included (10.14.1); else the turn player while they have one (10.13); else their Rival.
+     *
+     * @param non-empty-list<EffectInstance> $pending
+     */
+    private static function served(GameState $state, array $pending): int
+    {
+        $resolver = $state->effects->resolver;
+        if (null !== $resolver && [] !== self::of($pending, $resolver)) {
+            return $resolver;
+        }
+        $turn = $state->activeSeat ?? $pending[0]->controller;
+
+        return [] === self::of($pending, $turn) ? 1 - $turn : $turn;
     }
 
     /**

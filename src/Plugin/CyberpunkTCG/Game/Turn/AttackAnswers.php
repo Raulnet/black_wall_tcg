@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Turn;
 
-use App\Plugin\CyberpunkTCG\Game\Card\Trigger;
 use App\Plugin\CyberpunkTCG\Game\Request\Designation;
 use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
@@ -23,10 +22,11 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * <a id="les-reponses"></a>
  * - `attack` (9.3, Main Phase): the attacker spent (9.3.3), the attack declared against its target — a Unit, or the
  *   Gig area (`target: null`) — at its step `declare` (9.4), and the Main Phase request closed: the turn player takes
- *   an action (8.9). Its {ATTACK} and that of its Gears are skipped (11.25.2), the one effect the declaration reaches.
+ *   an action (8.9). Its {ATTACK} and that of its Gears [become pending](Triggering.php#les-declencheurs) (11.25.2,
+ *   E8/2.13), resolved before the React Step opens (11.25.2.2, 9.6); a line the engine does not execute is skipped.
  * - `react_call_legend` (9.8, 11.14.2.2, React Step): the defending player calls a Legend — the same consequence as in
  *   the Main Phase ([`CallALegend`](CallALegend.php)), the `react` request staying open (9.7: « as many reactions as
- *   they want »).
+ *   they want ») — closed while its {CALL} resolves, then open again (`resume_react_step`, 9.11, E8/2.13).
  * - `end_react_step` (9.12): the React Step ends and the attack continues (9.14): to the Fight Step against a Unit,
  *   the Steal Step against the Gig area; nobody is asked.
  * - `steal_gig` (11.5.1.4.2, Steal Step): one Gig chosen, none moved (11.5.1.4); the `steal` request stays open while
@@ -34,7 +34,7 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  */
 final readonly class AttackAnswers
 {
-    public function __construct(private AttackReading $reading)
+    public function __construct(private AttackReading $reading, private Triggering $triggering)
     {
     }
 
@@ -51,9 +51,12 @@ final readonly class AttackAnswers
         $declared = $state->withSeat($owner)
             ->withAttack(new Attack($attacker, $aimed, AttackStep::Declare))
             ->withRequest(null);
-        $skipped = $this->reading->skipped($owner, ZoneKind::Field, $attacker, Trigger::Attack, SkippedGenre::Attack);
+        $reached = $this->triggering->reach($declared, SkippedGenre::Attack, AttackReading::piece(
+            $owner->cards(ZoneKind::Field),
+            $attacker,
+        ));
 
-        return new Played($declared, [], $skipped);
+        return new Played($reached->state, [], $reached->skipped);
     }
 
     public static function endReactStep(GameState $state): Played

@@ -31,6 +31,15 @@ final class AbilityCharacteristicsTest extends TestCase
         'steals_a_gig' => '/this unit steals a gig/i',
     ];
 
+    /**
+     * The eight cards whose text is only reminders or ambiance (`equip_reminder`, `flavour`…): no line of ability, so
+     * no text to skip — `effectText` false since E8/2.13 (`mantis-blades`, whose equip reminder was counted `equip`).
+     */
+    public const array WITHOUT_ABILITY = [
+        'animals-wrecker', 'david-martinez-built-different', 'emergency-atlus', 'guts-rebecca-s-carnage',
+        'mantis-blades', 'psycho-squad', 'rebecca-having-a-moment', 'rockn-rockerboy',
+    ];
+
     public function test_the_cardast_reads_on_every_card_what_the_text_read(): void
     {
         $cards = Corpus::cards();
@@ -43,7 +52,7 @@ final class AbilityCharacteristicsTest extends TestCase
             $oracle = array_map(static fn (string $pattern): bool => 1 === preg_match($pattern, $text), self::ORACLE);
             $triggers = array_map(static fn (Trigger $one): string => $one->value, $read->triggers);
             self::assertSame(
-                ['' !== trim($text), $oracle['call'], $oracle['play'], array_keys(array_filter(
+                ['' !== trim($text) && !\in_array($entry['slug'], self::WITHOUT_ABILITY, true), $oracle['call'], $oracle['play'], array_keys(array_filter(
                     array_slice($oracle, 2),
                 ))],
                 [$read->effectText, $read->call, $read->play, $triggers],

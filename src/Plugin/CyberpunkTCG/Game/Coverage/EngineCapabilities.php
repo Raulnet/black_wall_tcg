@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Coverage;
 
+use App\Plugin\CyberpunkTCG\Game\Ability\AbilityLine;
 use App\Plugin\CyberpunkTCG\Game\Ability\Capability;
 use App\Plugin\CyberpunkTCG\Game\Ability\Dimension;
 use App\Plugin\CyberpunkTCG\Game\Ability\LineGenre;
@@ -18,6 +19,9 @@ use App\Plugin\CyberpunkTCG\Game\Effect\Handlers;
  * of the palier C that makes a trigger, a verb or a condition executable registers its handler, and the register
  * moves with it (`make cyberpunk-engine-coverage`, whose guard reddens until the tracked file is rewritten).
  *
+ * **A form the handlers do not read** is theirs to name (`unread()`, E8/2.13): with the handlers given, a line whose
+ * capabilities are all declared but one form of which no handler reads stays skipped, its cause `form`.
+ *
  * A dimension that is not one of {@see Dimension}, or a genre outside {@see LineGenre}, throws.
  */
 final readonly class EngineCapabilities
@@ -26,7 +30,7 @@ final readonly class EngineCapabilities
     private array $executed;
 
     /** @param array<string, list<string>> $executed by dimension */
-    public function __construct(array $executed)
+    public function __construct(array $executed, private ?Handlers $reader = null)
     {
         $names = [];
         foreach ($executed as $dimension => $values) {
@@ -44,7 +48,15 @@ final readonly class EngineCapabilities
     /** What the engine's code declares today: what its handlers execute. */
     public static function declared(): self
     {
-        return new self(Handlers::standard()->capabilities());
+        $handlers = Handlers::standard();
+
+        return new self($handlers->capabilities(), $handlers);
+    }
+
+    /** What of the line no handler reads, `null` when every form is read — or when no handlers are given. */
+    public function unread(AbilityLine $line): ?string
+    {
+        return $this->reader?->unread($line);
     }
 
     public function executes(Capability $capability): bool

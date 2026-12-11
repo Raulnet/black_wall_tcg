@@ -12,6 +12,7 @@ use App\Plugin\CyberpunkTCG\Game\Request\Effect\EffectOffer;
 use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\Effects;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 
 /**
@@ -55,7 +56,7 @@ final readonly class Executor
             return new StepTaken(
                 EffectStep::FinishEffect,
                 $effect->controller,
-                $state->withEffects($state->effects->queued($state->effects->pending, null)),
+                $state->withEffects(self::finished($state)),
                 ['effect' => $effect->id, 'card' => $effect->source->id, 'printed' => $effect->source->card],
             );
         }
@@ -156,5 +157,13 @@ final readonly class Executor
             $state,
             ['effect' => $context->effect()->id, 'at' => $at, ...$revealed],
         );
+    }
+
+    /** 10.11.3: nothing resolves any more; 10.14.1: nobody is resolving pending effects once none is left. */
+    private static function finished(GameState $state): Effects
+    {
+        $effects = $state->effects->queued($state->effects->pending, null);
+
+        return [] === $effects->pending ? $effects->resolvedBy(null) : $effects;
     }
 }

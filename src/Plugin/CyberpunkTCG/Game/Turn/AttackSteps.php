@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\Turn;
 
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
+use App\Plugin\CyberpunkTCG\Game\Effect\EffectEngine;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
@@ -31,10 +32,10 @@ final readonly class AttackSteps
 
     private Steal $steal;
 
-    public function __construct(CharacteristicsReader $cards)
+    public function __construct(CharacteristicsReader $cards, ?EffectEngine $effects = null)
     {
         $reading = new AttackReading($cards);
-        $this->fight = new Fight($reading, new Defeat($cards));
+        $this->fight = new Fight($reading, new Defeat($cards), new Triggering($cards, $effects));
         $this->steal = new Steal($reading);
     }
 
@@ -48,7 +49,11 @@ final readonly class AttackSteps
         };
     }
 
-    /** 9.6, 9.7: no effect pending at palier B, the attack goes on — the defending player is asked to react. */
+    /**
+     * 9.6, 9.7: the {ATTACK} effects resolved (the steps of the effects come first, 10.11.1, 11.25.2.2), the attack
+     * goes on — the defending player is asked to react. 9.6's « the attacker or the defending Unit is no longer in the
+     * field » cannot hold yet: no effect executed moves a piece (E8/2.13; the verbs of the field are E8/2.15's).
+     */
     private static function openReactStep(GameState $state): StepTaken
     {
         $defending = 1 - (int) $state->activeSeat;

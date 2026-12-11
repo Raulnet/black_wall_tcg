@@ -72,6 +72,9 @@ final class EffectInvariants
         if ([] !== $ids && max($ids) > $effects->sequence) {
             $violations[] = sprintf('An effect is ranked beyond the %d counted.', $effects->sequence);
         }
+        if (null !== $effects->resolver && !$effects->busy()) {
+            $violations[] = 'A seat resolves its pending effects while none is pending nor resolving (10.14.1).';
+        }
 
         return $violations;
     }

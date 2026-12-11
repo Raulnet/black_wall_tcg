@@ -123,7 +123,7 @@ final class States
      * pending, the Gig it stole bound; the effect of line 1 of `s0-m2` resolving, its first instruction having drawn
      * `s0-m1` (in the hand: hidden to seat 1); `s0-m5` given +3 power this turn by `s0-m2`; seat 1's Unit `s1-m1`
      * forbidding until its next turn (begun turn 2); `s0-m3` defeating `s0-m5` at the end of this turn; and the first
-     * time of line 1 of `card-6` past for seat 0, about `s0-m5`.
+     * time of line 1 of `card-6` past for seat 0, about `s0-m5`; seat 0 resolving (10.14.1).
      */
     public static function effects(): GameState
     {
@@ -156,7 +156,7 @@ final class States
             [new TurnMark('card-6', 1, 0, 's0-m5', 3)],
         );
 
-        return self::turning()->withEffects($effects);
+        return self::turning()->withEffects($effects->resolvedBy(0));
     }
 
     private static function placedSeat(int $seat, int $main): SeatState

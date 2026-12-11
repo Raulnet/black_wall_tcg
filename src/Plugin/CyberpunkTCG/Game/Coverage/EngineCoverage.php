@@ -15,7 +15,8 @@ use App\Plugin\CyberpunkTCG\Game\Ability\CardAbilities;
  * of its printings, as the coverage of the compiler.
  *
  * It is DERIVED: from the lines the CardAst carries ({@see AbilityLine::$carries}) and from what the code declares it
- * executes ({@see EngineCapabilities}); a line is `executed` only when everything it carries is. Nothing in it is
+ * executes ({@see EngineCapabilities}); a line is `executed` only when everything it carries is, in every form its
+ * handlers read (cause `form` otherwise, E8/2.13). Nothing in it is
  * typed by hand, and its guard (`cyberpunk:engine:coverage --check`) reddens when the file no longer is what the code
  * gives.
  */
@@ -45,6 +46,10 @@ final class EngineCoverage
                 $causes[] = SkipCause::of($capability->dimension);
                 $missing[] = $capability->name();
             }
+        }
+        $form = [] === $causes ? $this->capabilities->unread($line) : null;
+        if (null !== $form) {
+            return new LineVerdict($line->index, $line->genre->value, 'skipped', SkipCause::Form, [$form]);
         }
         if ([] === $causes) {
             return new LineVerdict($line->index, $line->genre->value, 'executed');

@@ -121,15 +121,19 @@ final class EngineCoverageTest extends TestCase
         $total = $register['total'];
 
         // 8 cards without a line of ability: 3 print no text, 5 only an ambiance line or a reminder (mantis-blades)
-        // E8/2.12: two lines executed, a Unit's {PLAY} that draws (delamain-rideshare-ai, field-operator)
-        self::assertSame([154, 201, 2, 199, 29, 8], [
+        // E8/2.12: two lines executed, a Unit's {PLAY} that draws (delamain-rideshare-ai, field-operator); E8/2.13: a
+        // third, swordwise-huscle's {ATTACK}, and two lines skipped by a form no handler reads (cause `form`)
+        self::assertSame([154, 201, 3, 198, 29, 8, 2], [
             $total['cards'], $total['lines'], $total['executed'], $total['skipped'], $total['notAbility'],
-            $total['cardsWithoutAbility'],
+            $total['cardsWithoutAbility'], $total['byCause']['form'],
         ]);
         self::assertSame(
-            ['condition:compare', 'genre:triggered', 'trigger:play', 'verb:draw'],
+            [
+                'condition:compare', 'genre:triggered', 'trigger:attack', 'trigger:call', 'trigger:defeated',
+                'trigger:play', 'verb:draw',
+            ],
             EngineCapabilities::declared()->names(),
-            'what the handlers of E8/2.12 execute',
+            'what the handlers of E8/2.13 execute',
         );
         self::assertArrayHasKey('welcometonightcityretail', $register['sets']);
     }

@@ -96,6 +96,25 @@ final class EffectsVersionTest extends TestCase
         GameStateVersion::read(GameStateVersion::END_OF_TURN, self::stored(States::effects()));
     }
 
+    /** E8/2.13 — contract 1.7 adds `effects.resolver` (10.14.1): a 1.5 or 1.6 payload reads with nobody resolving. */
+    public function test_a_1_5_or_1_6_payload_reads_with_nobody_resolving_and_throws_carrying_the_resolver(): void
+    {
+        $state = States::effects()->withEffects(States::effects()->effects->resolvedBy(null));
+        foreach ([GameStateVersion::EFFECTS, GameStateVersion::EFFECT_REQUESTS] as $version) {
+            $stored = self::stored($state);
+            unset($stored['effects']['resolver']);
+            self::assertEquals($state, GameStateVersion::read($version, $stored), $version);
+
+            $stored['effects']['resolver'] = null;
+            try {
+                GameStateVersion::read($version, $stored);
+                self::fail($version . ': the resolver is 1.7\'s');
+            } catch (UnreadableState $refused) {
+                self::assertStringContainsString('resolver', $refused->getMessage());
+            }
+        }
+    }
+
     /** @return iterable<string, array{string}> */
     public static function fixtures(): iterable
     {

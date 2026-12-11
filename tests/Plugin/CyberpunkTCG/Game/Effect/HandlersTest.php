@@ -24,7 +24,10 @@ final class HandlersTest extends TestCase
     public function test_the_engine_declares_what_its_handlers_execute(): void
     {
         self::assertSame(
-            ['condition:compare', 'genre:triggered', 'trigger:play', 'verb:draw'],
+            [
+                'condition:compare', 'genre:triggered', 'trigger:attack', 'trigger:call', 'trigger:defeated',
+                'trigger:play', 'verb:draw',
+            ],
             EngineCapabilities::declared()->names(),
         );
         self::assertSame(
@@ -65,7 +68,7 @@ final class HandlersTest extends TestCase
             }
         }
 
-        self::assertSame(['delamain-rideshare-ai#0', 'field-operator#0'], $executed);
+        self::assertSame(['delamain-rideshare-ai#0', 'field-operator#0', 'swordwise-huscle#0'], $executed);
     }
 
     public function test_a_form_no_handler_reads_is_named(): void

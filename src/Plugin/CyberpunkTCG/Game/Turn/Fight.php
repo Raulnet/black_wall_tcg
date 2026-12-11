@@ -18,18 +18,24 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * 0 both lose and stay. Then the attack ends (9.17, 9.21 → 9.24), in this same step: a defending Unit gone from the
  * field leaves no attack behind (9.13), and the Main Phase request is open again.
  *
- * No « while fighting » effect applies (11.4.2.1, palier C). What the fight reaches is skipped (ADR 0692): « when this
- * Unit wins / loses a fight » of each fighter and its Gears (`fight`, 11.4.2.2.1), then the {DEFEATED} of each Unit
- * defeated and its Gears (`defeated`, 11.23.2), read before anything moves (11.23.3).
+ * No « while fighting » effect applies (11.4.2.1, palier C). « When this Unit wins / loses a fight » of each fighter
+ * and its Gears is skipped (`fight`, 11.4.2.2.1, ADR 0692: a trigger in words, E8/2.18's). **The {DEFEATED} of each
+ * piece defeated and of its Gears [becomes pending](Triggering.php#les-declencheurs)** once it has moved (11.23.2,
+ * E8/2.13), controlled by the seat whose field held it, its Power that of the field (11.23.3, 10.10.1) — the piece
+ * itself in the trash (11.6.2). A loser defeated leaves the field, so the attack ends in this step (9.13); with an
+ * effect pending, the Main Phase request stays closed until it is resolved (9.23, 9.24, 10.11.1), `resume_main_phase`
+ * opening it.
  *
  * `revealed` serves what the screen animates (B6 « clash », then « destroy »): `powers` (`attacker`, `defender`),
  * `losers` and `defeated` — each `{card, zone, gears}`, the area it went to and the Gears that followed it.
+ * The effects it made pending are served by the view of the step (`pending`).
  */
 final readonly class Fight
 {
     public function __construct(
         private AttackReading $reading,
         private Defeat $defeat,
+        private Triggering $triggering,
     ) {
     }
 
@@ -54,9 +60,10 @@ final readonly class Fight
                 $losers[] = [$seat, $id, $sides[1 - $side][2] > 0];
             }
         }
-        [$after, $defeated, $onDefeat] = $this->defeatAll($state, $losers);
+        [$after, $defeated, $onDefeat, $pending] = $this->defeatAll($state, $losers);
+        $ended = AttackReading::ended($after);
 
-        return new StepTaken(TurnStep::Fight, $active, AttackReading::ended($after), [
+        return new StepTaken(TurnStep::Fight, $active, $pending > 0 ? $ended->withRequest(null) : $ended, [
             'powers' => ['attacker' => $sides[0][2], 'defender' => $sides[1][2]],
             'losers' => array_map(static fn (array $loser): string => $loser[1], $losers),
             'defeated' => $defeated,
@@ -67,28 +74,27 @@ final readonly class Fight
      * @param list<array{0: int, 1: string, 2: bool}> $losers seat, identity, defeated by the opposing Unit
      *
      * @return array{0: GameState, 1: list<array{card: string, zone: string, gears: list<string>}>,
-     *     2: list<SkippedEffect>}
+     *     2: list<SkippedEffect>, 3: int} the state, the pieces defeated, the effects skipped, how many pending
      */
     private function defeatAll(GameState $state, array $losers): array
     {
         $defeated = [];
         $skipped = [];
+        $pending = 0;
         foreach ($losers as [$seat, $id, $defeatedBy]) {
             if (!$defeatedBy) {
                 continue;
             }
-            $field = $state->seat($seat);
-            array_push($skipped, ...$this->reading->skipped(
-                $field,
-                ZoneKind::Field,
-                $id,
-                Trigger::Defeated,
-                SkippedGenre::Defeated,
-            ));
+            $piece = AttackReading::piece($state->seat($seat)->cards(ZoneKind::Field), $id);
+            $power = $this->reading->power($state, $id);
             [$state, $zone, $gears] = $this->defeat->of($state, $seat, $id);
+            $reached = $this->triggering->reach($state, SkippedGenre::Defeated, $piece, $seat, [$id => $power]);
+            $state = $reached->state;
+            $pending += $reached->count;
+            array_push($skipped, ...$reached->skipped);
             $defeated[] = ['card' => $id, 'zone' => $zone->value, 'gears' => $gears];
         }
 
-        return [$state, $defeated, $skipped];
+        return [$state, $defeated, $skipped, $pending];
     }
 }

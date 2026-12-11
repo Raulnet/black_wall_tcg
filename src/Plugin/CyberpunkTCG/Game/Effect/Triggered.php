@@ -15,6 +15,7 @@ use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectInstance;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectSource;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 
 /**
  * <a id="devenir-en-attente"></a>
@@ -35,30 +36,36 @@ final readonly class Triggered
         private CharacteristicsReader $cards,
         private Handlers $handlers,
     ) {
-        $this->coverage = new EngineCoverage(new EngineCapabilities($handlers->capabilities()));
+        $this->coverage = new EngineCoverage(new EngineCapabilities($handlers->capabilities(), $handlers));
     }
 
-    public function pend(GameState $state, string $keyword, string $cardId): Pended
-    {
-        $seat = $state->controllerOf($cardId);
-        if (null === $seat) {
-            throw new \LogicException(sprintf('%s is in no area: its trigger has no controller (10.1.6).', $cardId));
-        }
-        $zone = $state->seat($seat)->zoneOf($cardId);
-        $card = array_values(array_filter(
-            $state->seat($seat)->cards($zone ?? throw new \LogicException('A card controlled lies in an area.')),
-            static fn (CardInstance $one): bool => $one->id === $cardId,
-        ))[0];
+    /**
+     * The lines of `$cardId` on this trigger keyword, made pending where the card stands now.
+     *
+     * `$controller` and `$power` say what the piece WAS when it has just left the area that gave them (10.10.1,
+     * 11.23.3: a {DEFEATED} piece is in its owner's trash, controlled by the seat whose field held it, its Power that
+     * of the field); `null`, they are read from where it stands — its controller there (10.1.6), its current Power.
+     */
+    public function pend(
+        GameState $state,
+        string $keyword,
+        string $cardId,
+        ?int $controller = null,
+        ?int $power = null,
+    ): Pended {
+        [$holder, $zone, $card] = self::located($state, $cardId);
+        $seat = $controller ?? $state->controllerOf($cardId)
+            ?? throw new \LogicException(sprintf('%s is in no area: its trigger has no controller (10.1.6).', $cardId));
         $handler = $this->handlers->trigger($keyword);
         $fires = null !== $handler && $handler->fires($this->cards->characteristics($card->card)->type);
         $source = new EffectSource(
             $card->id,
             $card->card,
             $card->owner,
-            $seat,
+            $holder,
             $zone,
             $card->faceUp,
-            $this->power($state, $card->id, $card->card),
+            $power ?? $this->power($state, $card->id, $card->card, $zone),
         );
         $pending = $state->effects->pending;
         $sequence = $state->effects->sequence;
@@ -82,9 +89,27 @@ final readonly class Triggered
         );
     }
 
+    /** @return array{int, ZoneKind, CardInstance} the seat whose area holds the card, that area, the card */
+    private static function located(GameState $state, string $cardId): array
+    {
+        foreach ($state->seats as $seat) {
+            $zone = $seat->zoneOf($cardId);
+            if (null === $zone) {
+                continue;
+            }
+            foreach ($seat->cards($zone) as $card) {
+                if ($card->id === $cardId) {
+                    return [$seat->seat, $zone, $card];
+                }
+            }
+        }
+
+        throw new \LogicException(sprintf('%s is in no area of either seat: nothing of it can trigger.', $cardId));
+    }
+
     private function executes(AbilityLine $line): bool
     {
-        return 'executed' === $this->coverage->verdict($line)->state && null === $this->handlers->unread($line);
+        return 'executed' === $this->coverage->verdict($line)->state; // its forms included: cause `form` (E8/2.13)
     }
 
     /** The index of the trigger of this line that is this keyword, `null` when none is (10.17.1). */
@@ -99,11 +124,12 @@ final readonly class Triggered
         return null;
     }
 
-    private function power(GameState $state, string $id, string $card): ?int
+    private function power(GameState $state, string $id, string $card, ZoneKind $zone): ?int
     {
         $type = $this->cards->characteristics($card)->type;
+        $board = ZoneKind::Field === $zone || ZoneKind::Legends === $zone;
 
-        return CardType::Unit === $type || CardType::Legend === $type
+        return $board && (CardType::Unit === $type || CardType::Legend === $type)
             ? (new CurrentPower($this->cards))->of($state, $id)
             : null;
     }

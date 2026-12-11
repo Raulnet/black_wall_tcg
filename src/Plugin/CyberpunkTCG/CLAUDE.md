@@ -91,8 +91,8 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).
-- **L'état du moteur a un contrat versionné**, 1.6, qui porte le tour, le pas de sa phase, les effets et leurs
-  demandes, sa relecture levant sur une version inconnue — [le contrat](document/engine/state.md), [ses
+- **L'état du moteur a un contrat versionné**, 1.7, qui porte le tour, le pas de sa phase, les effets, leurs
+  demandes et le siège qui les résout, sa relecture levant sur une version inconnue — [le contrat](document/engine/state.md), [ses
   versions](.agent/database.md#versions).
 - **Les demandes du tour et des effets ont leur offre**, lue de l'état, des caractéristiques des cartes et du CardAst,
   sans rien exécuter, celle d'un effet dans un ordre écrit — [les

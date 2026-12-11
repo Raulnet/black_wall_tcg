@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\CyberpunkTCG\Service\GameSetup;
 
+use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
+use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
+use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkSeatMask;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkStepView;
 use App\Tests\Plugin\CyberpunkTCG\Game\Effect\EffectGames;
 use App\Tests\Plugin\CyberpunkTCG\Game\Effect\LineAbilities;
+use App\Tests\Plugin\CyberpunkTCG\Game\Request\SlugCharacteristics;
+use App\Tests\Plugin\CyberpunkTCG\Game\Request\TurnStates;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -45,5 +50,30 @@ final class CyberpunkEffectStepViewTest extends TestCase
         $rival = CyberpunkSeatMask::step($view, $open->state, $draw->state, 1);
         self::assertNotContains('s0-m21', $rival['drawn'][0]['cards'], 'a card drawn is hidden to the Rival');
         self::assertSame($view['drawn'], CyberpunkSeatMask::step($view, $open->state, $draw->state, 0)['drawn']);
+    }
+
+    /** E8/2.13: the call of a Legend serves the {CALL} it makes pending, as a played Unit serves its {PLAY}. */
+    public function test_a_call_serves_the_effect_it_makes_pending(): void
+    {
+        $main = TurnStates::main();
+        $zero = $main->seat(0);
+        $state = $main->withSeat($zero->withCards(ZoneKind::Legends, array_map(
+            static fn (CardInstance $one): CardInstance => 's0-l1' === $one->id
+                ? new CardInstance('s0-l1', 'legend-x-sell-call', 0, false, $one->readiness)
+                : $one,
+            $zero->cards(ZoneKind::Legends),
+        )));
+        $referee = Referee::for($state, null, new SlugCharacteristics(), new LineAbilities([
+            'legend-x-sell-call' => [LineAbilities::play(0, [LineAbilities::draw(1)], null, 'call')],
+        ]));
+
+        $called = $referee->answer($state, 0, 'call_legend:s0-l1');
+        self::assertNotNull($called->fact);
+        $answer = CyberpunkStepView::answer($called->fact, null, $state, $called->state, $called->paid, $called->skipped);
+
+        self::assertSame(
+            [['effect' => 1, 'card' => 's0-l1', 'printed' => 'legend-x-sell-call', 'line' => 0]],
+            $answer['pending'],
+        );
     }
 }

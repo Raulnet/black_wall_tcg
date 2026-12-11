@@ -22,6 +22,8 @@ use App\Plugin\CyberpunkTCG\Game\Engine\ImposedStep;
  *   false, its link unmet, no legal choice.
  * - `finish_effect` (10.11.3, 10.2.5) — no instruction left: the effect stops resolving.
  * - `resume_main_phase` (10.11.1, 8.10) — nothing pending any more in the Main Phase: its request is open again.
+ * - `resume_react_step` (9.11, 9.7) — nothing pending any more in a React Step (a {CALL} of a Legend called as a
+ *   reaction, E8/2.13): the defending player's `react` is open again.
  */
 enum EffectStep: string implements ImposedStep
 {
@@ -31,6 +33,7 @@ enum EffectStep: string implements ImposedStep
     case ResolveInstruction = 'resolve_instruction';
     case FinishEffect = 'finish_effect';
     case ResumeMainPhase = 'resume_main_phase';
+    case ResumeReactStep = 'resume_react_step';
 
     public function rules(): array
     {
@@ -41,6 +44,7 @@ enum EffectStep: string implements ImposedStep
             self::ResolveInstruction => ['10.2', '10.2.1', '10.3.3', '10.6', '10.7'],
             self::FinishEffect => ['10.11.3', '10.2.5'],
             self::ResumeMainPhase => ['10.11.1', '8.10'],
+            self::ResumeReactStep => ['9.11', '9.7'],
         };
     }
 }

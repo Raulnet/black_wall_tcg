@@ -54,7 +54,8 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * (ADR 0667); `call_legend` serves `paid`, the cards spent in the order they paid (Eddies first, `Turn\Pay`),
  * `called`, `{card, state}` — the Legend flipped and the orientation it kept (11.14.1.3, spent when it paid for itself,
  * ADR 0695) —, and `skipped`, the effects not resolved, each `{card, printed, genre, rule}` (`Turn\SkippedEffect`,
- * ADR 0692): its {CALL}, when it prints one.
+ * ADR 0692): its {CALL}, when it prints one the engine does not execute — and `pending`, the effects it made pending
+ * (E8/2.13, its {CALL}), each `{effect, card, printed, line}` as for a card played.
  *
  * <a id="jouer-une-carte"></a>
  * A card played (E8/2.8, B3, B5 — `play_unit`, `play_gear`, `play_program`, `play_legend`) serves `paid`, then
@@ -72,15 +73,16 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * when it has none); `ask_choice` `{effect, at, request}`; `resolve_instruction` `{effect, at}` and either `passed`
  * (`if_you_do`, `otherwise`, `instead`, `condition`, `no_choice`) or `verb` and `done`, plus `drawn` like the draw of
  * the turn — the cards drawn, named by their place for the Rival; `finish_effect` `{effect, card, printed}`;
- * `resume_main_phase` nothing more than its name. An answer to an effect request serves its name and its action.
+ * `resume_main_phase` and `resume_react_step` (E8/2.13) nothing more than their name. An answer to an effect request serves its name and its action.
  *
  * <a id="l-attaque"></a>
  * An attack (E8/2.9, B6, B7, B8): `attack` serves `attack` — `{attacker, target}`, the target a Unit or the Gig area
- * `s{n}-gig` — and `skipped` (its {ATTACK}, and its Gears'); `react_call_legend` serves what `call_legend` serves;
+ * `s{n}-gig` —, `skipped` (its {ATTACK}, and its Gears', not executed) and `pending` (those made pending, E8/2.13); `react_call_legend` serves what `call_legend` serves;
  * `end_react_step` serves `next`, the step the attack goes on to (`fight` or `steal`, 9.14); `steal_gig` serves
  * `chosen`, the die chosen. The imposed steps serve their `revealed`: `open_react_step` nothing more than its name;
  * `fight` serves `revealed.powers` (`attacker`, `defender`), `revealed.losers`, `revealed.defeated` (`{card, zone,
- * gears}`) and `skipped` (the fight's triggers, the {DEFEATED}); `open_steal_step` `revealed.power`, `steals` and
+ * gears}`), `skipped` (the fight's triggers, a {DEFEATED} not executed) and `pending` (the {DEFEATED} made pending,
+ * E8/2.13, B6 `A.pending()` after `A.destroy()`); `open_steal_step` `revealed.power`, `steals` and
  * `toChoose`; `steal` `revealed.stolen` (`{die, owner, value}` each) and `skipped`. Everything there is public: the
  * field, the trash, the removed pile and the Gig areas are seen by both seats (5.9, 5.11.2, 5.13.1).
  *
@@ -134,7 +136,12 @@ final class CyberpunkStepView
             SetupStep::SpendLegends => [...$view, 'spent' => self::spent($before, $after)],
             TurnStep::Ready => [...$view, 'readied' => self::readied($before, $after)],
             TurnStep::Draw, EffectStep::ResolveInstruction => [...$view, 'drawn' => self::drawn($before, $after)],
-            TurnStep::Fight, TurnStep::Steal => [...$view, 'skipped' => self::skipped($step->skipped)],
+            TurnStep::Fight => [
+                ...$view,
+                'skipped' => self::skipped($step->skipped),
+                'pending' => self::pending($before, $after),
+            ],
+            TurnStep::Steal => [...$view, 'skipped' => self::skipped($step->skipped)],
             TurnStep::LoseLag => [...$view, 'unlagged' => self::turned(
                 $before,
                 $after,
@@ -195,6 +202,7 @@ final class CyberpunkStepView
                 'paid' => $paid,
                 'called' => self::called($after, $fact->seat, $fact->action->designates[0]),
                 'skipped' => self::skipped($skipped),
+                'pending' => self::pending($before, $after),
             ],
             ActionKind::PlayUnit, ActionKind::PlayGear, ActionKind::PlayProgram, ActionKind::PlayLegend => [
                 ...$view,
@@ -203,7 +211,12 @@ final class CyberpunkStepView
                 'skipped' => self::skipped($skipped),
                 'pending' => self::pending($before, $after),
             ],
-            ActionKind::Attack => [...$view, ...self::attack($after), 'skipped' => self::skipped($skipped)],
+            ActionKind::Attack => [
+                ...$view,
+                ...self::attack($after),
+                'skipped' => self::skipped($skipped),
+                'pending' => self::pending($before, $after),
+            ],
             ActionKind::EndReactStep => [...$view, 'next' => $after->attack?->step->value],
             ActionKind::StealGig => [...$view, 'chosen' => $fact->action->designates[0]],
             default => $view,

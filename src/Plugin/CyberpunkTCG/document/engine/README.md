@@ -662,7 +662,9 @@ genre, déclencheur, événement, mot-clef, nœud, condition, verbe, durée) et 
 **déclare exécuter** ([`Coverage\EngineCapabilities`](../../Game/Coverage/EngineCapabilities.php#declarer)) ; une ligne
 n'est `executed` que si tout ce qu'elle porte l'est, sinon elle nomme une cause d'un vocabulaire fermé
 ([les causes](../../Game/Coverage/SkipCause.php#les-causes)). `make cyberpunk-engine-coverage` le réécrit du corpus
-compilé en mémoire, `make cyberpunk-engine-coverage-check` rougit quand il n'est plus celui que le code donne ; sans
+compilé en mémoire ; une ligne dont toutes les capacités sont déclarées mais qu'un gestionnaire ne lit pas dans sa
+forme (un champ du nœud, `difference`, `forEach`) est sautée par la cause `form`, le champ nommé.
+`make cyberpunk-engine-coverage-check` rougit quand il n'est plus celui que le code donne ; sans
 base ni réseau, `--set=` et `--format=table|json|markdown` ne règlent que ce qui s'affiche.
 
 <a id="les-effets"></a>
@@ -670,10 +672,15 @@ base ni réseau, `--set=` et `--format=table|json|markdown` ne règlent que ce q
 
 **Un déclencheur rempli rend une ligne en attente**, et seulement une ligne que le moteur exécute : ses capacités
 déclarées (le registre) et chacun de ses nœuds lu par un gestionnaire ([devenir en
-attente](../../Game/Effect/Triggered.php#devenir-en-attente)). Aujourd'hui, le `{PLAY}` d'une Unit (11.24.2,
-`Turn\PlayACard`) : la demande `main_phase` se ferme (10.11.1) et les pas des effets passent avant ceux de la phase
-([le moteur des effets](../../Game/Effect/EffectEngine.php#le-moteur-des-effets)). Une ligne qu'un gestionnaire ne
-lit pas reste sautée et comptée, entière (ADR 0692).
+attente](../../Game/Effect/Triggered.php#devenir-en-attente)), par [`Turn\Triggering`](../../Game/Turn/Triggering.php)
+au moment du mot-clef : `{PLAY}` d'une Unit, d'un Gear ou d'une Legend jouée au field (`Turn\PlayACard`, 11.24.2 —
+une Legend appelée ne le déclenche pas, FAQ A27) ; `{CALL}` à l'appel, en phase principale comme en réaction
+(`Turn\CallALegend`, 11.22.2) ; `{ATTACK}` à la déclaration (`Turn\AttackAnswers`, 11.25.2.2), résolu avant la React
+Step ; `{DEFEATED}` d'une pièce vaincue au combat et des Gears qu'elle porte (`Turn\Fight`, 11.23.2), lu de la
+carte au trash avec la Power du field (10.10.1, 11.23.3). Une ligne à deux mots-clefs se déclenche à chacun (10.17.1).
+La demande ouverte se ferme (10.11.1) et les pas des effets passent avant ceux du tour ([le moteur des
+effets](../../Game/Effect/EffectEngine.php#le-moteur-des-effets)). Une ligne qu'un gestionnaire ne lit pas reste
+sautée et comptée, entière (ADR 0692).
 
 | Pas imposé (`EffectStep`) | Règles | Ce qu'il fait | Ce qu'il rend |
 |---|---|---|---|
@@ -683,9 +690,11 @@ lit pas reste sautée et comptée, entière (ADR 0692).
 | `resolve_instruction` | 10.2, 10.2.1, 10.3.3, 10.6, 10.7 | l'instruction faite par son gestionnaire, ou passée (lien, condition, aucun choix légal) | `effect`, `at`, `verb` et `done`, ou `passed` |
 | `finish_effect` | 10.11.3, 10.2.5 | plus d'instruction : l'effet cesse de se résoudre | `effect`, `card`, `printed` |
 | `resume_main_phase` | 10.11.1, 8.10 | plus rien en attente en phase principale : la demande `main_phase` rouverte | — |
+| `resume_react_step` | 9.11, 9.7 | plus rien en attente pendant la React Step d'une attaque : la demande `react` rouverte au défenseur | — |
 
-**La file** ([la file](../../Game/Effect/EffectQueue.php#la-file)) sert le joueur du tour tant qu'il a un effet en
-attente, puis son Rival (10.13) ; un effet en attente pendant une résolution attend sa fin (10.14). **L'exécuteur**
+**La file** ([la file](../../Game/Effect/EffectQueue.php#la-file)) sert le siège qui résout (`effects.resolver`)
+tant qu'il a un effet en attente, nouveaux compris (10.14.1), sinon le joueur du tour, puis son Rival (10.13) ; un
+effet en attente pendant une résolution attend sa fin (10.14). **L'exécuteur**
 ([l'exécuteur](../../Game/Effect/Executor.php#l-executeur)) prend une instruction par pas, à la place
 `effects.resolving.next` ([les places](../../Game/Effect/Paths.php#les-places)) : une place passé la dernière
 instruction dit qu'il ne reste rien. Une réponse à une demande d'effet écrit sa liaison et ferme la demande, le pas
@@ -693,15 +702,16 @@ suivant reprenant l'instruction ([les réponses](../../Game/Effect/EffectAnswers
 est ce qui est enregistré** ([les gestionnaires](../../Game/Effect/Handlers.php#le-registre-des-gestionnaires)) : un
 gestionnaire par verbe ([`draw`](../../Game/Effect/Handler/DrawHandler.php#draw)), par condition
 ([`compare`](../../Game/Effect/Handler/CompareCondition.php#compare)), par déclencheur
-([`{PLAY}`](../../Game/Effect/Handler/PlayTrigger.php#play)), et `Coverage\EngineCapabilities::declared()` en est
+([`{PLAY}`](../../Game/Effect/Handler/PlayTrigger.php#play), `{CALL}`, `{ATTACK}`, `{DEFEATED}`), et `Coverage\EngineCapabilities::declared()` en est
 dérivé. Le pas a sa vue ([les effets](../../Service/GameSetup/CyberpunkStepView.php#les-effets)) ; la mesure compte
 les effets exécutés à côté des sautés ([`measure.md`](measure.md#effets-executes)) ; la livraison et ses doutes :
-[cyberpunk E8/2.12](../../../../../docs/tasks/cyberpunk/E8-moteur/2.12-la-file-des-effets-en-attente-et-l-executeur.md#livree).
+[cyberpunk E8/2.12](../../../../../docs/tasks/cyberpunk/E8-moteur/2.12-la-file-des-effets-en-attente-et-l-executeur.md#livree),
+[E8/2.13](../../../../../docs/tasks/cyberpunk/E8-moteur/2.13-les-declencheurs-a-mot-clef.md#livree).
 
 ## Ce que le moteur ne fait pas encore
 
-Une partie entière se joue avec les seuls effets que les gestionnaires lisent ([les effets](#les-effets)) — le
-`{PLAY}` d'une Unit qui pioche ; tous les autres sont sautés et comptés. Les autres déclencheurs, verbes, conditions,
+Une partie entière se joue avec les seuls effets que les gestionnaires lisent ([les effets](#les-effets)) — une
+ligne à mot-clef qui pioche ; tous les autres sont sautés et comptés. Les déclencheurs d'événement, les verbes, conditions,
 genres de ligne et les mots-clefs viennent par le palier C, chacun par la [boucle](#la-boucle) ; une concession
 pendant la mise en place est refusée, le Core n'ayant aucune transition de `setup` à `finished`. Ce que l'état ne
 porte pas est nommé là où il entrera — sur la carte (Legend connue : [`CardInstance`](../../Game/State/CardInstance.php)) —,

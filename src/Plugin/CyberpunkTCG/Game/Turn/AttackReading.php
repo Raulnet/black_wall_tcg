@@ -76,6 +76,22 @@ final readonly class AttackReading
         return $skipped;
     }
 
+    /**
+     * The piece `$id` of an area and the Gears equipped to it there, in the area's order — what a trigger of that
+     * piece reaches (11.9.4: a Gear's bottom text is its holder's).
+     *
+     * @param list<CardInstance> $area
+     *
+     * @return list<CardInstance>
+     */
+    public static function piece(array $area, string $id): array
+    {
+        return array_values(array_filter(
+            $area,
+            static fn (CardInstance $card): bool => $card->id === $id || $card->equippedTo === $id,
+        ));
+    }
+
     /** 9.21 → 9.24: the attack ends and the turn player's Main Phase continues, its request open again. */
     public static function ended(GameState $state): GameState
     {

@@ -47,9 +47,9 @@ final readonly class TurnAnswers
             return;
         }
         $pay = new Pay(new Payment($cards));
-        $this->call = new CallALegend($pay, $cards);
+        $this->call = new CallALegend($pay, $cards, $effects);
         $this->play = new PlayACard($pay, $cards, $effects);
-        $this->attack = new AttackAnswers(new AttackReading($cards));
+        $this->attack = new AttackAnswers(new AttackReading($cards), new Triggering($cards, $effects));
     }
 
     /** The fact is a legal answer of a request of the turn ([every one is played](#ce-qui-se-joue)). */

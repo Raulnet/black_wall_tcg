@@ -8,7 +8,10 @@ use App\Plugin\CyberpunkTCG\Game\Ability\AbilityLine;
 use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
 use App\Plugin\CyberpunkTCG\Game\Ability\EffectKind;
 use App\Plugin\CyberpunkTCG\Game\Ability\LineGenre;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\AttackTrigger;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\CallTrigger;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\CompareCondition;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\DefeatedTrigger;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\DrawHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\PlayTrigger;
 
@@ -46,7 +49,12 @@ final readonly class Handlers
     /** What the engine executes today. */
     public static function standard(): self
     {
-        return self::of([new DrawHandler()], [new CompareCondition()], [new PlayTrigger()]);
+        return self::of([new DrawHandler()], [new CompareCondition()], [
+            new PlayTrigger(),
+            new CallTrigger(),
+            new AttackTrigger(),
+            new DefeatedTrigger(),
+        ]);
     }
 
     /**

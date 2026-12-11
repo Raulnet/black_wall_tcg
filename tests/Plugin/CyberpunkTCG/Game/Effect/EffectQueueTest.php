@@ -76,12 +76,12 @@ final class EffectQueueTest extends TestCase
     public function test_a_card_whose_type_the_trigger_does_not_fire_leaves_its_line_skipped(): void
     {
         $engine = new EffectEngine(new SlugCharacteristics(), new LineAbilities([
-            'gear-2' => [LineAbilities::play(0, [LineAbilities::draw(1)])],
+            'gear-2' => [LineAbilities::play(0, [LineAbilities::draw(1, ['modality' => 'may'])], null, 'call')],
         ]));
 
-        $pended = $engine->pend(EffectGames::state(), 'play', 's0-m10');
+        $pended = $engine->pend(EffectGames::state(), 'call', 's0-m10');
 
-        self::assertSame(0, $pended->count, 'a Gear\'s {PLAY} is not a Unit\'s (11.24.2)');
+        self::assertSame(0, $pended->count, 'a Gear\'s {CALL} is no Legend\'s (11.22.1)');
         self::assertTrue($pended->left);
     }
 

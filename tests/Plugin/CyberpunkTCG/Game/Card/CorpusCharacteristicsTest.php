@@ -59,7 +59,9 @@ final class CorpusCharacteristicsTest extends TestCase
                 [$read->type, $read->cost, $read->sellTag, $read->power],
                 $slug,
             );
-            self::assertSame('' !== trim((string) $entry['official_rules_text_en']), $read->effectText);
+            $text = '' !== trim((string) $entry['official_rules_text_en']);
+            $ability = !\in_array($slug, AbilityCharacteristicsTest::WITHOUT_ABILITY, true);
+            self::assertSame($text && $ability, $read->effectText, $slug);
         }
     }
 
