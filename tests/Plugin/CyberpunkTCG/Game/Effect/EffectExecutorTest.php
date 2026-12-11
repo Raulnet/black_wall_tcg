@@ -164,7 +164,7 @@ final class EffectExecutorTest extends TestCase
     {
         $state = EffectGames::state();
         $referee = EffectGames::referee($state, [
-            LineAbilities::play(0, [['kind' => 'instruction', 'verb' => 'defeat', 'text' => 'defeat']]),
+            LineAbilities::play(0, [['kind' => 'instruction', 'verb' => 'steal', 'text' => 'steal']]),
         ]);
 
         $played = EffectGames::play($referee, $state);

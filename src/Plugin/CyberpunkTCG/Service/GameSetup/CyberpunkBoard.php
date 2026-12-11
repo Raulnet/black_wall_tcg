@@ -27,9 +27,11 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *   and its ready Legends that pay, 5.7.2), read from orientations and faces, both public;
  * - `gigs` and `streetCred` — the count of its Gig area and the sum of their values (5.11.3), `null` without a Gig: the
  *   kit's « Null », distinct from 0 (`cp-anim-kit.html`, primitive 20);
- * - `bodies` — each face-up Unit and Legend of its field and Legends area, in area order: `{id, zone, power, state,
- *   lag, gears}` — its current power (3.17.2, [`CurrentPower`](../../Game/Card/CurrentPower.php), its Gears' power
- *   included), its orientation, its Lag, the identities of the Gears equipped to it (11.9.1.3). A face-down card is
+ * - `bodies` — each face-up Unit and Legend of its field and Legends area, in area order: `{id, zone, power,
+ *   modifiers, state, lag, gears}` — its current power (3.17.2, [`CurrentPower`](../../Game/Card/CurrentPower.php),
+ *   its Gears' power and the effects that modify it included), what modifies it beyond its Gears
+ *   ([`CurrentPower::modifiers()`](../../Game/Card/CurrentPower.php#ce-qui-la-modifie), E8/2.15: each `{source, card,
+ *   amount, duration}` — the kit's power over the printed one, up or down), its orientation, its Lag, the identities of the Gears equipped to it (11.9.1.3). A face-down card is
  *   no body here: nobody sees it (5.3.1.2, 5.7.4.1), and its place stays in the state.
  *
  * `attack` is `null` out of an attack, otherwise `{attacker, target}`: the current power of the attacking Unit and of
@@ -92,7 +94,7 @@ final class CyberpunkBoard
         ];
     }
 
-    /** @return list<array{id: string, zone: string, power: int, state: string|null, lag: bool, gears: list<string>}> */
+    /** @return list<array<string, mixed>> */
     private static function bodies(
         GameState $state,
         SeatState $seat,
@@ -110,6 +112,7 @@ final class CyberpunkBoard
                 'id' => $card->id,
                 'zone' => $zone->value,
                 'power' => $power->of($state, $card->id),
+                'modifiers' => $power->modifiers($state, $card->id),
                 'state' => $card->readiness?->value,
                 'lag' => $card->lag,
                 'gears' => array_values(array_map(

@@ -18,7 +18,8 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * its part resolves (10.3.3).
  *
  * **What it reads**: on the left, the Street Cred of « you » (`street_cred` of `ref: you`, 11.2), the Power of « this »
- * (`power` of `ref: this`, 10.1.4: the source — its current Power while it stands in the field or the Legends area it
+ * (`power` of `ref: this`, 10.1.4: the source — the card a Gear is equipped to for its « this Unit », E8/2.15, nothing
+ * once it is not — — its current Power while it stands in the field or the Legends area it
  * was seen in, else the Power `EffectSource::$power` kept, 10.10.1, 11.23.3 — a {DEFEATED} source's is the field's),
  * or the cost of « the card » an earlier `discard` of the line discarded (`cost` of `verb: discard`, E8/2.14: « If the
  * card's cost equals the value of a friendly Gig ») — a card that left no binding compares false (10.6.1); on the
@@ -47,7 +48,7 @@ final readonly class CompareCondition implements ConditionHandler
         if (!\in_array($comparison, self::COMPARISONS, true)) {
             return sprintf('compare: the comparison « %s »', \is_string($comparison) ? $comparison : '?');
         }
-        if (!\in_array(self::side($condition['left'] ?? null), ['you', 'this', 'discarded'], true)) {
+        if (!\in_array(self::side($condition['left'] ?? null), ['you', 'this', 'holder', 'discarded'], true)) {
             return 'compare: its left side';
         }
         $right = $condition['right'] ?? null;
@@ -111,7 +112,8 @@ final readonly class CompareCondition implements ConditionHandler
 
         return match (true) {
             'street_cred' === $property && 'you' === ($of['ref'] ?? null) => 'you',
-            'power' === $property && 'this' === ($of['ref'] ?? null) => 'this',
+            'power' === $property && 'this' === ($of['ref'] ?? null)
+                => 'equipped_card' === ($of['designates'] ?? null) ? 'holder' : 'this',
             'street_cred' === $property && ['rival'] === ($of['players'] ?? null) => 'rival',
             'cost' === $property && 'discard' === ($of['verb'] ?? null) && 'the' === ($of['quantifier'] ?? null)
                 => 'discarded',
@@ -125,6 +127,11 @@ final readonly class CompareCondition implements ConditionHandler
         $source = $context->effect()->source;
         if ('discarded' === $side) {
             return $this->discarded($context);
+        }
+        if ('holder' === $side) {
+            $holder = Designated::holder($context);
+
+            return null === $holder ? null : (new CurrentPower($context->cards))->of($context->state, $holder);
         }
         if ('this' !== $side) {
             return StreetCred::of($context->state, $context->effect()->controller);

@@ -12,8 +12,9 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 
 /**
  * <a id="vaincre"></a>
- * Defeat — 11.6, cyberpunk E8/2.9: a Unit or a Legend of the field leaves it for its owner's trash (11.6.1), its
- * equipped Gears with it (11.6.3, 4.12), no more equipped there (11.6.3.1, 4.12.1): `equippedTo` back to `null`, no
+ * Defeat — 11.6, cyberpunk E8/2.9, E8/2.15: a Unit, a Legend or a Gear of the field or the Legends area leaves it for
+ * its owner's trash (11.6.1) — a Gear alone, a Unit or a Legend with its
+ * equipped Gears (11.6.3, 4.12), no more equipped there (11.6.3.1, 4.12.1): `equippedTo` back to `null`, no
  * orientation, no Lag, face up (5.9.3). The defeated card is put on top of its trash (5.9.4), its Gears under it in
  * their order (5.9.4.1 lets their owner order cards that enter at the same time).
  *
@@ -31,7 +32,11 @@ final readonly class Defeat
     /** @return array{0: GameState, 1: ZoneKind, 2: list<string>} the state, where it went, its Gears in order */
     public function of(GameState $state, int $seat, string $id): array
     {
-        $field = $state->seat($seat)->cards(ZoneKind::Field);
+        $area = $state->seat($seat)->zoneOf($id);
+        if (ZoneKind::Field !== $area && ZoneKind::Legends !== $area) {
+            throw new \LogicException(sprintf('%s is in neither area of seat %d (11.6.1).', $id, $seat));
+        }
+        $field = $state->seat($seat)->cards($area);
         $body = null;
         $gears = [];
         $kept = [];
@@ -45,7 +50,7 @@ final readonly class Defeat
         if (null === $body) {
             throw new \LogicException(sprintf('%s is not in the field of seat %d (11.6.1).', $id, $seat));
         }
-        $state = $state->withSeat($state->seat($seat)->withCards(ZoneKind::Field, $kept));
+        $state = $state->withSeat($state->seat($seat)->withCards($area, $kept));
         $owner = $state->seat($body->owner);
         $legend = CardType::Legend === $this->cards->characteristics($body->card)->type;
         $owner = $legend

@@ -58,7 +58,6 @@ final class CurrentPowerTest extends TestCase
     /** @return iterable<string, array{string, string}> */
     public static function refused(): iterable
     {
-        yield 'an equipped Gear' => ['s0-m3', 'is a Gear'];
         yield 'a Program' => ['s0-m9', 'is a Program'];
         yield 'a card no area holds' => ['s0-m99', 'No area of either seat holds the card s0-m99'];
     }

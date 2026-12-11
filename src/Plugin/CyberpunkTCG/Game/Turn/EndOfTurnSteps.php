@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Turn;
 
+use App\Plugin\CyberpunkTCG\Game\Effect\Lasting;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectDuration;
 use App\Plugin\CyberpunkTCG\Game\State\GameEnd;
 use App\Plugin\CyberpunkTCG\Game\State\GameResult;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
@@ -24,7 +26,7 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *
  * | Last step | Next step | Rules |
  * |---|---|---|
- * | none | `end_of_turn_effects` — no effect at the palier B (ADR 0692) | 8.16 |
+ * | none | `end_of_turn_effects` — the effects of « this turn » end (E8/2.15) | 8.16.2 |
  * | `end_of_turn_effects` | `lose_lag` — every Unit of BOTH fields, « all Units » | 11.3.2 |
  * | `lose_lag` | `reset_turn_actions` — the card sold turned face down, then the sale and the call of both seats | 8.11.1, 11.14.2 |
  * | `reset_turn_actions` | `begin_overtime` when its conditions are met, else `begin_turn` | 8.17, 1.11 |
@@ -60,7 +62,7 @@ final class EndOfTurnSteps
         $seat = (int) $state->activeSeat;
 
         return match ($state->phaseStep) {
-            null => self::taken(TurnStep::EndOfTurnEffects, $seat, $state),
+            null => self::endOfTurnEffects($state, $seat),
             PhaseStep::EndOfTurnEffects => self::loseLag($state, $seat),
             PhaseStep::LoseLag => self::resetTurnActions($state, $seat),
             PhaseStep::ResetTurnActions => self::overtimeBegins($state)
@@ -72,6 +74,17 @@ final class EndOfTurnSteps
                 $state->phaseStep->value,
             )),
         };
+    }
+
+    /**
+     * 8.16.2 (E8/2.15): the effects that last « *this turn* » end ([`Effect\Lasting`](../Effect/Lasting.php#les-durees))
+     * — 8.16.1, the effects « *at the end of your turn* », are the fiche 2.18's. `expired` is served only when one did.
+     */
+    private static function endOfTurnEffects(GameState $state, int $seat): StepTaken
+    {
+        [$state, $ended] = Lasting::ended($state, EffectDuration::ThisTurn, $seat);
+
+        return self::taken(TurnStep::EndOfTurnEffects, $seat, $state, [] === $ended ? [] : ['expired' => $ended]);
     }
 
     /** 11.3.2: « *At the end of each turn, all Units lose the "Lag" condition* » — the fields of both seats. */

@@ -15,6 +15,7 @@ use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\AttackStep;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\Phase;
+use App\Plugin\CyberpunkTCG\Game\Turn\Triggering;
 
 /**
  * <a id="le-moteur-des-effets"></a>
@@ -43,7 +44,7 @@ final readonly class EffectEngine
         $handlers ??= Handlers::standard();
         $this->triggered = new Triggered($abilities, $cards, $handlers);
         $this->queue = new EffectQueue($abilities, $cards, $handlers);
-        $this->executor = new Executor($abilities, $cards, $handlers, $chance);
+        $this->executor = new Executor($abilities, $cards, $handlers, $chance, new Triggering($cards, $this));
         $this->answers = new EffectAnswers($this->queue);
     }
 

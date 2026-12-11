@@ -13,7 +13,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Request\Effect;
  *
  * **Read**:
  *
- * - a `ref` among `this` (the source, 10.1.4), `it`, `them`, `that`, `their` (an antecedent's binding — the pieces
+ * - a `ref` among `this` (the source, 10.1.4; a Gear's « this Unit », `designates: equipped_card`, its holder), `it`, `them`, `that`, `their` (an antecedent's binding — the pieces
  *   chosen there, else the pieces its instruction acted on), `the_rest` (the cards searched still in the deck);
  * - the top of a deck: `position: top`, `zone: deck`, a `count` (« the top 3 cards of your deck », 11.17.1.1);
  * - else the keys {@see PrintedTargets} reads, each value within what {@see PieceFilter} compares: the `types`,
@@ -68,6 +68,10 @@ final class TargetForms
             return sprintf('its target « %s »', \is_string($target['ref']) ? $target['ref'] : '?');
         }
         $extra = array_diff(array_map('strval', array_keys($target)), ['ref', 'text', 'antecedent', 'types', 'zone']);
+        if (['designates'] === array_values($extra) && 'this' === $target['ref']
+            && 'equipped_card' === $target['designates']) {
+            return null; // E8/2.15: « this Unit » of a Gear's line, its holder (`Effect\Handler\Designated#this`)
+        }
 
         return [] === $extra ? null : sprintf('its target: « %s »', implode(', ', $extra));
     }

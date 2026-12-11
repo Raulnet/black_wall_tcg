@@ -14,14 +14,19 @@ use App\Plugin\CyberpunkTCG\Game\Effect\Handler\BottomDeckHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\CallTrigger;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\CompareCondition;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\DefeatedTrigger;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\DefeatHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\DiscardHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\DrawHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\GiveHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\LookAtHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\OrientHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\PlayTrigger;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\PowerHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\ReturnHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\RevealHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\SearchHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\TrashHandler;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectDuration;
 
 /**
  * <a id="le-registre-des-gestionnaires"></a>
@@ -39,6 +44,9 @@ use App\Plugin\CyberpunkTCG\Game\Effect\Handler\TrashHandler;
  * (10.2) — `after` is not read —; the modalities `may` (asked, 2.1.1) and `must` — `can`, `cannot`, `only` are not
  * read —; an instruction's own condition (10.3.3). A cost, a cost change, `{Quick}`, a `choice`, a `delayed` node are
  * not read yet.
+ *
+ * **The durations a verb may give** are those whose end the engine takes ([`Lasting::ENDED`](Lasting.php#les-durees),
+ * E8/2.15): declared with the verbs, so that a line giving another one stays skipped, its cause `duration`.
  */
 final readonly class Handlers
 {
@@ -67,6 +75,12 @@ final readonly class Handlers
             new LookAtHandler(),
             new RevealHandler(),
             new ReturnHandler(),
+            new GiveHandler(),
+            new PowerHandler('gain_power'),
+            new PowerHandler('lose_power'),
+            new DefeatHandler(),
+            new OrientHandler('spend'),
+            new OrientHandler('ready'),
         ], [new CompareCondition()], [
             new PlayTrigger(),
             new CallTrigger(),
@@ -113,6 +127,10 @@ final readonly class Handlers
             'trigger' => $sorted($this->triggers),
             'verb' => $sorted($this->verbs),
             'condition' => $sorted($this->conditions),
+            'duration' => [] === $this->verbs ? [] : array_map(
+                static fn (EffectDuration $duration): string => $duration->value,
+                Lasting::ENDED,
+            ),
         ], static fn (array $values): bool => [] !== $values);
     }
 
@@ -172,6 +190,11 @@ final readonly class Handlers
         }
         if (!\in_array($effect->link, self::LINKS, true) || !\in_array($effect->modality, self::MODALITIES, true)) {
             return sprintf('« %s »: its link or its modality', $effect->text);
+        }
+        if ('instead' === $effect->link && 'may' === $effect->modality) {
+            // E8/2.15: « You may defeat 2 instead » asks before the instruction it replaces, which the executor does
+            // not — the one line that prints it is a Program's (Bonnie and Clyde, the fiche 2.17)
+            return sprintf('« %s »: a « may … instead »', $effect->text);
         }
         if (null === $effect->verb || !isset($this->verbs[$effect->verb])) {
             return sprintf('the verb « %s »', $effect->verb ?? '?');

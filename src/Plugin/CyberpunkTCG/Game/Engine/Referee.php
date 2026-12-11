@@ -10,6 +10,7 @@ use App\Plugin\CyberpunkTCG\Game\Chance\Chance;
 use App\Plugin\CyberpunkTCG\Game\Chance\ChanceSource;
 use App\Plugin\CyberpunkTCG\Game\Chance\DeclaredDraws;
 use App\Plugin\CyberpunkTCG\Game\Effect\EffectEngine;
+use App\Plugin\CyberpunkTCG\Game\Effect\Lasting;
 use App\Plugin\CyberpunkTCG\Game\Fact\Fact;
 use App\Plugin\CyberpunkTCG\Game\Fact\FactApplier;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionVerdict;
@@ -55,6 +56,10 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnSteps;
  * both readers it composes [the effects](../Effect/EffectEngine.php#le-moteur-des-effets) (E8/2.12): a trigger met
  * makes a line pending, its steps come before the phase's, and an answer to an effect request is theirs. Without the
  * CardAst, no effect is pending and every {PLAY} stays skipped, as at the palier B.
+ *
+ * **Every step and every answer leaves the effects with a duration kept** (E8/2.15,
+ * [`Lasting::kept()`](../Effect/Lasting.php#une-piece-partie)): a card that has left the field and the Legends area is
+ * no longer named by them — this loop is the one place every move crosses.
  */
 final readonly class Referee implements FactApplier
 {
@@ -95,7 +100,16 @@ final readonly class Referee implements FactApplier
             return null; // 1.13, 1.17: the game has ended — during a turn, or conceded during the setup (1.16)
         }
 
-        return $this->setup->next($state) ?? $this->turn->next($state);
+        $step = $this->setup->next($state) ?? $this->turn->next($state);
+
+        return null === $step ? null : new StepTaken(
+            $step->step,
+            $step->seat,
+            Lasting::kept($step->state),
+            $step->revealed,
+            $step->draws,
+            $step->skipped,
+        );
     }
 
     /** The offer of the request open, read with this referee's reader of the cards; `null` when nobody is asked. */
@@ -137,11 +151,11 @@ final readonly class Referee implements FactApplier
         if ($kind->isEffect()) {
             $effects = $this->effects ?? throw new \LogicException('An effect request is answered by the executor.');
 
-            return new Answer($verdict, $fact, $effects->answer($state, $fact, $offer->ask));
+            return new Answer($verdict, $fact, Lasting::kept($effects->answer($state, $fact, $offer->ask)));
         }
         $played = $this->answers->consequence($state, $fact);
 
-        return new Answer($verdict, $fact, $played->state, $played->paid, $played->skipped);
+        return new Answer($verdict, $fact, Lasting::kept($played->state), $played->paid, $played->skipped);
     }
 
     public function apply(GameState $state, Fact $fact): GameState

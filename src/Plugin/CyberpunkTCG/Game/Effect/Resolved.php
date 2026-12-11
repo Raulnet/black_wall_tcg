@@ -6,6 +6,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Effect;
 
 use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Game\Turn\SkippedEffect;
 
 /**
  * What a verb handler leaves — cyberpunk E8/2.12: the state, the binding the instruction writes at its own place
@@ -14,8 +15,16 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  */
 final readonly class Resolved
 {
-    /** @param array<string, mixed> $revealed */
-    public function __construct(public GameState $state, public ?Binding $binding, public array $revealed = [])
-    {
+    /**
+     * @param array<string, mixed> $revealed
+     * @param list<SkippedEffect>  $skipped  the effects a gesture of the instruction triggered and left skipped
+     *                                       (a {DEFEATED} not executed, E8/2.15)
+     */
+    public function __construct(
+        public GameState $state,
+        public ?Binding $binding,
+        public array $revealed = [],
+        public array $skipped = [],
+    ) {
     }
 }

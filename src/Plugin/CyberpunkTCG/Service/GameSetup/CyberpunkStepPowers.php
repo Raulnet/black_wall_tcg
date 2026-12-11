@@ -21,6 +21,9 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  * - **an attack declared** (`attack`, B6, « V (10) attaque Screw (7) »): `powers` = `{attacker, target}`, `null` for
  *   the Gig area.
  *
+ * - **a power given** (`resolve_instruction` of `give`, `gain_power`, `lose_power`, E8/2.15, the kit's « le power
+ *   affiché change »): `powers` = `{given: {card: power}}`, the current power of each card given to.
+ *
  * Every card read is face up (revealed when played, 4.6, 4.10, 4.14; on the field when attacking or attacked): what
  * is added here is the same for both seats, and the mask leaves it as it is.
  */
@@ -41,6 +44,15 @@ final class CyberpunkStepPowers
                 'played' => self::isBody($view['played']['printed'], $cards) ? $power->of($after, $played) : null,
                 'holder' => null === $holder ? null : $power->of($after, (string) $holder),
             ];
+        }
+        if (isset($view['revealed']['given']['cards'])) {
+            $view['powers'] = ['given' => array_combine(
+                (array) $view['revealed']['given']['cards'],
+                array_map(
+                    static fn (mixed $id): int => $power->of($after, (string) $id),
+                    (array) $view['revealed']['given']['cards'],
+                ),
+            )];
         }
         if (isset($view['attack']) && null !== $after->attack) {
             $view['powers'] = [

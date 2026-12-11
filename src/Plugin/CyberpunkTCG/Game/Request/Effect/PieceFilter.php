@@ -275,10 +275,13 @@ final readonly class PieceFilter
         };
     }
 
-    /** The current power on the field or the Legends area (3.17.2), the printed one elsewhere, null if none. */
+    /**
+     * The current power on the field or the Legends area (3.17.2, a Gear's 3.17.3.2 — {@see CurrentPower}, E8/2.15),
+     * the printed one elsewhere, null for a Program.
+     */
     private function power(GameState $state, Piece $piece, Characteristics $read): ?int
     {
-        if (CardType::Unit !== $read->type && CardType::Legend !== $read->type) {
+        if (CardType::Program === $read->type) {
             return null;
         }
         $inPlay = ZoneKind::Field === $piece->zone || ZoneKind::Legends === $piece->zone;

@@ -72,7 +72,9 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * asked about; `open_effect` `{effect, card, printed, line, condition}`, `condition` its head condition read (`null`
  * when it has none); `ask_choice` `{effect, at, request}`; `resolve_instruction` `{effect, at}` and either `passed`
  * (`if_you_do`, `otherwise`, `instead`, `condition`, `no_choice`) or `verb` and `done`, plus `drawn` like the draw of
- * the turn — the cards drawn, named by their place for the Rival; `finish_effect` `{effect, card, printed}`;
+ * the turn — the cards drawn, named by their place for the Rival; a `defeat` (E8/2.15) `revealed.defeated` and, like
+ * `fight`, `skipped` and `pending`; a power given `revealed.given` (`{cards, amount, duration}`), `spend` and `ready`
+ * the cards turned; `finish_effect` `{effect, card, printed}`;
  * `resume_main_phase` and `resume_react_step` (E8/2.13) nothing more than their name. An answer to an effect request serves its name and its action.
  *
  * <a id="l-attaque"></a>
@@ -87,8 +89,9 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * field, the trash, the removed pile and the Gig areas are seen by both seats (5.9, 5.11.2, 5.13.1).
  *
  * <a id="la-fin-du-tour"></a>
- * The end of the turn (E8/2.10, B10): `pass_turn` serves nothing more than its name; `end_of_turn_effects` and
- * `begin_turn` neither; `lose_lag` serves `unlagged`, the cards of both fields that lost the Lag (11.3.2);
+ * The end of the turn (E8/2.10, B10): `pass_turn` serves nothing more than its name; `end_of_turn_effects` serves
+ * `revealed.expired` when effects of « this turn » end (8.16.2, E8/2.15) — `start_of_turn_effects` likewise for
+ * « until your next turn » (8.6.2.1) —, each `{source, card, cards, duration}`; `begin_turn` nothing; `lose_lag` serves `unlagged`, the cards of both fields that lost the Lag (11.3.2);
  * `reset_turn_actions` serves `flipped`, the card sold this turn now face down (ADR 0667), named by its place for a
  * seat, as it is hidden to all once turned (ADR 0680); `begin_overtime` serves `revealed.gigs`, the count of each
  * Gig area (1.11.2). **A step that ends the game** (B14) serves `ended`, `{winner, cause}` — the winner's seat, `null`
@@ -139,6 +142,10 @@ final class CyberpunkStepView
             EffectStep::ResolveInstruction => [
                 ...$view,
                 'drawn' => 'draw' === ($step->revealed['verb'] ?? null) ? self::drawn($before, $after) : [],
+                ...('defeat' === ($step->revealed['verb'] ?? null) ? [
+                    'skipped' => self::skipped($step->skipped),
+                    'pending' => self::pending($before, $after),
+                ] : []),
             ],
             TurnStep::Fight => [
                 ...$view,

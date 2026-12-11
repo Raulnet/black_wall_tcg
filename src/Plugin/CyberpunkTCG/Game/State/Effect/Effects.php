@@ -95,6 +95,25 @@ final readonly class Effects
         );
     }
 
+    /**
+     * The effects with a duration rewritten (E8/2.15): one given, one ended (10.23.1), a card it named gone — the rest
+     * kept.
+     *
+     * @param list<LastingEffect> $lasting
+     */
+    public function withLasting(array $lasting): self
+    {
+        return new self(
+            $this->sequence,
+            $this->pending,
+            $this->resolving,
+            $lasting,
+            $this->delayed,
+            $this->oncePerTurn,
+            $this->resolver,
+        );
+    }
+
     /** 10.11.1, 10.18.1: an effect is pending or resolving — no game action may be taken. */
     public function busy(): bool
     {

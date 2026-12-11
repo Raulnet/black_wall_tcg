@@ -25,9 +25,11 @@ final class HandlersTest extends TestCase
     {
         self::assertSame(
             [
-                'condition:compare', 'genre:triggered', 'trigger:attack', 'trigger:call', 'trigger:defeated',
-                'trigger:play', 'verb:add', 'verb:bottom_deck', 'verb:discard', 'verb:draw', 'verb:look_at',
-                'verb:return', 'verb:reveal', 'verb:search', 'verb:trash',
+                'condition:compare', 'duration:this_turn', 'duration:until_your_next_turn', 'genre:triggered',
+                'trigger:attack', 'trigger:call', 'trigger:defeated', 'trigger:play', 'verb:add', 'verb:bottom_deck',
+                'verb:defeat', 'verb:discard', 'verb:draw', 'verb:gain_power', 'verb:give', 'verb:look_at',
+                'verb:lose_power', 'verb:ready', 'verb:return', 'verb:reveal', 'verb:search', 'verb:spend',
+                'verb:trash',
             ],
             EngineCapabilities::declared()->names(),
         );
@@ -63,17 +65,21 @@ final class HandlersTest extends TestCase
                 }
                 self::assertNull($handlers->unread($line), $card['card'] . ' line ' . $line->index);
                 if (true === $line->ability?->triggersOn('play')) {
-                    self::assertSame(CardType::Unit, $corpus->printed($card['card'])->type, $card['card']);
+                    self::assertNotSame(CardType::Program, $corpus->printed($card['card'])->type, $card['card']);
                 }
                 $executed[] = $card['card'] . '#' . $line->index;
             }
         }
 
         self::assertSame([
-            'caliber-totentanz-s-top-dog#1', 'delamain-rideshare-ai#0', 'evelyn-parker-scheming-siren#0',
-            'field-operator#0', 'hacked-corpo#0', 'hanako-arasaka-in-a-gilded-cage#0', 'jackie-welles-ride-or-die-choom#1',
-            'kiroshi-optics#1', 'maman-brigitte-spirit-of-death#0', 'panam-palmer-strength-through-family#1',
-            'placide-voodoo-sentinel#0', 'sasha-yakovleva-won-t-let-you-down#2', 'screw-lovelorn-fool#0',
+            'adam-smasher-ender-of-legends#1', 'adam-smasher-metal-over-meat#0', 'caliber-totentanz-s-top-dog#0',
+            'caliber-totentanz-s-top-dog#1', 'delamain-rideshare-ai#0', 'dum-dum-maelstrom-triggerman#0',
+            'evelyn-parker-scheming-siren#0', 'field-operator#0', 'gilded-mato-n#0', 'hacked-corpo#0',
+            'hanako-arasaka-in-a-gilded-cage#0', 'jackie-welles-ride-or-die-choom#0',
+            'jackie-welles-ride-or-die-choom#1', 'japantown-jonin#0', 'kiroshi-optics#1',
+            'maman-brigitte-spirit-of-death#0', 'minotaur#0', 'offduty-malfini#0',
+            'panam-palmer-strength-through-family#1', 'placide-voodoo-sentinel#0', 'royce-don-t-call-me-simon#0',
+            'sasha-yakovleva-won-t-let-you-down#1', 'sasha-yakovleva-won-t-let-you-down#2', 'screw-lovelorn-fool#0',
             'sketchy-ripper#0', 'swordwise-huscle#0', 'v-streetkid#0', 'viktor-vektor-sit-down-and-relax#0',
         ], $executed);
     }
@@ -85,7 +91,10 @@ final class HandlersTest extends TestCase
         self::assertNull($handlers->unread(self::line([LineAbilities::draw(2)])));
         $actor = self::line([LineAbilities::draw(1, ['actor' => ['x']])]);
         self::assertSame('draw: « actor »', $handlers->unread($actor));
-        self::assertSame('the verb « defeat »', $handlers->unread(self::line([
+        self::assertSame('the verb « steal »', $handlers->unread(self::line([
+            ['kind' => 'instruction', 'verb' => 'steal', 'text' => 'd'],
+        ])));
+        self::assertSame('defeat: its target', $handlers->unread(self::line([
             ['kind' => 'instruction', 'verb' => 'defeat', 'text' => 'd'],
         ])));
         self::assertSame('compare: its left side', $handlers->unread(self::line([LineAbilities::draw(1)], [

@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\CyberpunkTCG\Game\Effect\Handler;
+
+use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
+use App\Plugin\CyberpunkTCG\Game\Effect\Resolved;
+use App\Plugin\CyberpunkTCG\Game\Effect\Resolving;
+use App\Plugin\CyberpunkTCG\Game\Effect\VerbHandler;
+use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
+use App\Plugin\CyberpunkTCG\Game\State\Readiness;
+use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
+
+/**
+ * <a id="spend-ready"></a>
+ * The verbs `spend` and `ready` by an effect — cyberpunk E8/2.15, 3.5, 3.6: each card the target designates
+ * ({@see Designated}: chosen, `this`, `it`) that lies where a card has an orientation (the field, the Legends area,
+ * the Eddies area) and is not already so turned is turned — spent sideways, readied upright. The rulebook has no
+ * glossary entry for either verb: read at the letter of 3.5 and 3.6.
+ *
+ * **A card already so turned is not turned again** and is not in the binding (10.6.2: that part does nothing) — « If
+ * you do » reads only the cards turned. Spending by an effect is not the cost of a {Spend} (11.19.2) and declares no
+ * attack: it triggers nothing a keyword names (« when this Unit is spent » is a trigger written in words, E8/2.18).
+ *
+ * What it does not read: « 1 Eddie » (the type `eddie`), a « can't ready » (`modality: cannot`, a prohibition with a
+ * duration — E8/2.20), each named unread by `NodeForm` or `Handlers`.
+ */
+final readonly class OrientHandler implements VerbHandler
+{
+    public function __construct(private string $verb)
+    {
+        if ('spend' !== $verb && 'ready' !== $verb) {
+            throw new \InvalidArgumentException(sprintf('« %s » turns no card (3.5, 3.6).', $verb));
+        }
+    }
+
+    public function verb(): string
+    {
+        return $this->verb;
+    }
+
+    public function unread(Effect $node): ?string
+    {
+        if (!\is_array($node->fields['target'] ?? null)) {
+            return sprintf('%s: its target', $this->verb);
+        }
+
+        return NodeForm::unread($node, ['target']);
+    }
+
+    public function roles(Effect $node): array
+    {
+        return NodeForm::chosen($node);
+    }
+
+    public function resolve(Resolving $context, Effect $node, string $at): Resolved
+    {
+        $to = 'spend' === $this->verb ? Readiness::Spent : Readiness::Ready;
+        $ids = (new Designated($context))->cards($context, $node, $at);
+        $state = $context->state;
+        $turned = [];
+        foreach ($state->seats as $seat) {
+            foreach ([ZoneKind::Field, ZoneKind::Legends, ZoneKind::Eddies] as $zone) {
+                $cards = $seat->cards($zone);
+                $changed = array_map(static function (CardInstance $card) use ($ids, $to, &$turned): CardInstance {
+                    if (null === $card->readiness || $to === $card->readiness || !\in_array($card->id, $ids, true)) {
+                        return $card;
+                    }
+                    $turned[] = $card->id;
+
+                    return $card->withReadiness($to);
+                }, $cards);
+                if ($changed !== $cards) {
+                    $state = $state->withSeat($state->seat($seat->seat)->withCards($zone, $changed));
+                }
+            }
+        }
+        $turned = array_values(array_filter($ids, static fn (string $id): bool => \in_array($id, $turned, true)));
+
+        return new Resolved($state, [] === $turned ? null : new Binding($at, $turned), [$this->verb => $turned]);
+    }
+}

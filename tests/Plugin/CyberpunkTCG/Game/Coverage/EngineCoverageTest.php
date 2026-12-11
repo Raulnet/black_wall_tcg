@@ -123,19 +123,23 @@ final class EngineCoverageTest extends TestCase
         // 8 cards without a line of ability: 3 print no text, 5 only an ambiance line or a reminder (mantis-blades)
         // E8/2.12: two lines executed, a Unit's {PLAY} that draws (delamain-rideshare-ai, field-operator); E8/2.13: a
         // third, swordwise-huscle's {ATTACK}, and two lines skipped by a form no handler reads (cause `form`); E8/2.14:
-        // seventeen, the verbs of the hand and the deck, one form left (dexter-deshawn's `difference`)
-        self::assertSame([154, 201, 17, 184, 29, 8, 1], [
+        // seventeen, the verbs of the hand and the deck, one form left (dexter-deshawn's `difference`); E8/2.15:
+        // twenty-eight, the power, the durations and the verbs of the field, four forms (heywood-ripperdoc's « its
+        // cost », pacifica-netrunner's « can't ready », sandayu-oda's « for each value-pair »)
+        self::assertSame([154, 201, 28, 173, 29, 8, 4], [
             $total['cards'], $total['lines'], $total['executed'], $total['skipped'], $total['notAbility'],
             $total['cardsWithoutAbility'], $total['byCause']['form'],
         ]);
         self::assertSame(
             [
-                'condition:compare', 'genre:triggered', 'trigger:attack', 'trigger:call', 'trigger:defeated',
-                'trigger:play', 'verb:add', 'verb:bottom_deck', 'verb:discard', 'verb:draw', 'verb:look_at',
-                'verb:return', 'verb:reveal', 'verb:search', 'verb:trash',
+                'condition:compare', 'duration:this_turn', 'duration:until_your_next_turn', 'genre:triggered',
+                'trigger:attack', 'trigger:call', 'trigger:defeated', 'trigger:play', 'verb:add', 'verb:bottom_deck',
+                'verb:defeat', 'verb:discard', 'verb:draw', 'verb:gain_power', 'verb:give', 'verb:look_at',
+                'verb:lose_power', 'verb:ready', 'verb:return', 'verb:reveal', 'verb:search', 'verb:spend',
+                'verb:trash',
             ],
             EngineCapabilities::declared()->names(),
-            'what the handlers of E8/2.14 execute',
+            'what the handlers of E8/2.15 execute',
         );
         self::assertArrayHasKey('welcometonightcityretail', $register['sets']);
     }

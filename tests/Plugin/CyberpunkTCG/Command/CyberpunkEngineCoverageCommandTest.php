@@ -31,7 +31,7 @@ final class CyberpunkEngineCoverageCommandTest extends TestCase
         $file = $directory . '/' . EngineCoverage::PATH;
         mkdir(\dirname($file), 0o777, true);
         $tracked = (string) file_get_contents(self::ROOT . '/' . EngineCoverage::PATH);
-        file_put_contents($file, str_replace('"executed": 0,', '"executed": 1,', $tracked));
+        file_put_contents($file, str_replace('"executed": 2,', '"executed": 1,', $tracked));
         $tester = new CommandTester($this->command($directory));
 
         try {
@@ -54,7 +54,7 @@ final class CyberpunkEngineCoverageCommandTest extends TestCase
         $tester = new CommandTester($this->command(self::ROOT));
 
         $tester->execute(['--check' => true, '--set' => 'arasakademodeck', '--format' => 'markdown']);
-        self::assertStringContainsString('| arasakademodeck | 14 | 2 | 14 | 2 | 12 | 5 |', $tester->getDisplay());
+        self::assertStringContainsString('| arasakademodeck | 14 | 3 | 14 | 3 | 11 | 5 |', $tester->getDisplay());
         self::assertStringNotContainsString('welcometonightcityretail', $tester->getDisplay());
 
         $tester->execute(['--check' => true, '--set' => 'nope']);

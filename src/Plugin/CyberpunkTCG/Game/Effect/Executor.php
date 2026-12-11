@@ -16,6 +16,8 @@ use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\Effects;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Game\Turn\SkippedEffect;
+use App\Plugin\CyberpunkTCG\Game\Turn\Triggering;
 
 /**
  * <a id="l-executeur"></a>
@@ -45,13 +47,14 @@ final readonly class Executor
         private CharacteristicsReader $cards,
         private Handlers $handlers,
         private ?Chance $chance = null,
+        private ?Triggering $triggering = null,
     ) {
         $this->offers = new EffectOffer($cards, $abilities);
     }
 
     public function next(GameState $state): StepTaken
     {
-        $context = Resolving::of($state, $this->abilities, $this->cards, $this->chance);
+        $context = Resolving::of($state, $this->abilities, $this->cards, $this->chance, $this->triggering);
         $at = $context->resolution->next;
         $node = Paths::node($context->ability, $at);
         $effect = $context->effect();
@@ -78,7 +81,7 @@ final readonly class Executor
             'verb' => $node->verb,
             'done' => null !== $resolved->binding,
             ...$resolved->revealed,
-        ]);
+        ], $resolved->skipped);
     }
 
     /** Why the instruction is passed over, `null` when it is not. */
@@ -147,18 +150,23 @@ final readonly class Executor
         return false;
     }
 
-    /** @param array<string, mixed> $revealed */
+    /**
+     * @param array<string, mixed> $revealed
+     * @param list<SkippedEffect>  $skipped
+     */
     private function taken(
         GameState $state,
         Resolving $context,
         string $at,
         array $revealed,
+        array $skipped = [],
     ): StepTaken {
         return new StepTaken(
             EffectStep::ResolveInstruction,
             $context->effect()->controller,
             $state,
             ['effect' => $context->effect()->id, 'at' => $at, ...$revealed],
+            skipped: $skipped,
         );
     }
 

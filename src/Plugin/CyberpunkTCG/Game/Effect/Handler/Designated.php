@@ -19,7 +19,7 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *
  * 1. **chosen** — the seat answered `choose_targets` for it: the binding at `{at}.{role}` (an empty one is « nothing
  *    found », 11.17.4.1);
- * 2. **a `ref`** — `this` the source (10.1.4); `the_rest` the cards the line searched that still lie in a deck
+ * 2. **a `ref`** — `this` the source (10.1.4), [its holder for a Gear's « this Unit »](#this); `the_rest` the cards the line searched that still lie in a deck
  *    (« Bottom-deck the rest »); `their` with `zone: hand` the whole hand of each player acting; else (`it`, `them`,
  *    `that`) its antecedent's binding — the pieces chosen there, or the pieces its instruction acted on (« Trash the
  *    top card of your deck. If it's a Program, … add it », the antecedent `effects.0`);
@@ -107,12 +107,60 @@ final readonly class Designated
     private static function referred(Resolving $context, Effect $node, array $target): array
     {
         return match ($target['ref']) {
-            'this' => [$context->effect()->source->id],
+            'this' => self::self($context, $target),
             'the_rest' => self::rest($context),
             default => 'their' === $target['ref'] && 'hand' === ($target['zone'] ?? null)
                 ? self::hands($context, $node)
                 : self::antecedent($context, $target),
         };
+    }
+
+    /**
+     * The cards a node that designates by itself (`ref`) names — what an amount reads « that card's cost » or « this
+     * Unit's power » of (E8/2.15).
+     *
+     * @param array<string, mixed> $target
+     *
+     * @return list<string>
+     */
+    public static function referredBy(Resolving $context, Effect $node, array $target): array
+    {
+        return isset($target['ref']) ? self::referred($context, $node, $target) : [];
+    }
+
+    /**
+     * <a id="this"></a>
+     * « this »: the source (10.1.4) — but « this Unit » of a Gear's line (`designates: equipped_card`, ADR 0558, 4.11.3:
+     * the bottom textbox reads as printed on the card it is equipped to) is that card, read where the Gear stands now
+     * (E8/2.15). A Gear no longer equipped designates nothing (10.6.1): the state keeps no trace of its holder.
+     *
+     * @param array<string, mixed> $target
+     *
+     * @return list<string>
+     */
+    private static function self(Resolving $context, array $target): array
+    {
+        if ('equipped_card' !== ($target['designates'] ?? null)) {
+            return [$context->effect()->source->id];
+        }
+        $holder = self::holder($context);
+
+        return null === $holder ? [] : [$holder];
+    }
+
+    /** The card the source — a Gear — is equipped to now, `null` when it is equipped to none ([« this »](#this)). */
+    public static function holder(Resolving $context): ?string
+    {
+        $source = $context->effect()->source->id;
+        foreach ($context->state->seats as $seat) {
+            foreach ($seat->allCards() as $card) {
+                if ($card->id === $source) {
+                    return $card->equippedTo;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Turn;
 
+use App\Plugin\CyberpunkTCG\Game\Effect\Lasting;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectDuration;
 use App\Plugin\CyberpunkTCG\Game\State\GameEnd;
 use App\Plugin\CyberpunkTCG\Game\State\GameResult;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
@@ -42,7 +44,7 @@ final class StartPhaseSteps
 
         return match ($state->phaseStep) {
             null => $this->checkSevenGigs($state, $seat),
-            PhaseStep::CheckSevenGigs => $this->taken(TurnStep::StartOfTurnEffects, $seat, $state),
+            PhaseStep::CheckSevenGigs => $this->startOfTurnEffects($state, $seat),
             PhaseStep::StartOfTurnEffects => $this->ready($state, $seat),
             PhaseStep::Ready => $this->draw($state, $seat),
             PhaseStep::Draw => new StepTaken(
@@ -72,6 +74,18 @@ final class StartPhaseSteps
         }
 
         return $this->taken(TurnStep::CheckSevenGigs, $seat, $state, ['gigs' => $gigs]);
+    }
+
+    /**
+     * 8.6.2.1 (E8/2.15): the effects that last « *until your next turn* » end, those of the turn player begun before
+     * this turn ([`Effect\Lasting`](../Effect/Lasting.php#les-durees)); 8.6.2.2 is the fiche 2.18's. `expired` is served
+     * only when one did.
+     */
+    private function startOfTurnEffects(GameState $state, int $seat): StepTaken
+    {
+        [$state, $ended] = Lasting::ended($state, EffectDuration::UntilYourNextTurn, $seat);
+
+        return $this->taken(TurnStep::StartOfTurnEffects, $seat, $state, [] === $ended ? [] : ['expired' => $ended]);
     }
 
     /**
