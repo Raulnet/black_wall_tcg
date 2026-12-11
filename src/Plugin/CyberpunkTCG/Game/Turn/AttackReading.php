@@ -7,6 +7,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Turn;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Card\CurrentPower;
 use App\Plugin\CyberpunkTCG\Game\Card\Trigger;
+use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\StealsFewer;
 use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\Attack;
@@ -23,7 +24,8 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * <a id="combien-de-gigs"></a>
  * **How many Gigs** — 9.20.1.1: power 0 steals 0; 9.20.1.2: power 1+ steals ⌊P / 10⌋ + 1 (1 to 9 → 1, 10 to 19 → 2);
  * 9.20.1.3: never more than the defending Gig area holds — what is left to choose is that many, the chosen ones still
- * in the area until they move together (11.5.1.6.1).
+ * in the area until they move together (11.5.1.6.1). « steals 1 fewer Gig this turn » takes from it
+ * ([`StealsFewer`](../Effect/Persistent/StealsFewer.php#moins-de-gigs), E8/2.23.1), never below 0.
  */
 final readonly class AttackReading
 {
@@ -55,7 +57,10 @@ final readonly class AttackReading
     {
         $defending = $state->seat(1 - (int) $state->activeSeat)->dice(ZoneKind::Gig);
 
-        return min(self::steals($this->power($state, self::of($state)->attacker)), count($defending));
+        $attacker = self::of($state)->attacker;
+        $steals = self::steals($this->power($state, $attacker)) - StealsFewer::of($this->cards, $state, $attacker);
+
+        return max(0, min($steals, count($defending)));
     }
 
     /**

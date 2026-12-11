@@ -24,7 +24,8 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  *
  * - `resolve_effect` `e{id}` (10.12): that pending effect opens (`EffectQueue::open()`, its head condition read);
  * - `apply_effect` (2.1.1): a binding at `{next}.modality` — « applied »; `decline_effect`: `next` moved past the
- *   instruction, which did nothing (an `if_you_do` after it is passed over);
+ *   instruction, which did nothing (an `if_you_do` after it is passed over) — but one seat of « each player … may »
+ *   (`{next}.modality.by.{seat}`, E8/2.23.1) binds its refusal there, and the other seat is asked;
  * - `choose_targets`: a binding at the role (`EffectAsk::$at`), the cards, the dice and the Gig areas (by their seat)
  *   chosen; `choose_no_target` (10.31.1): an EMPTY binding at the role — the choice made, of nothing, so it is not
  *   asked again;
@@ -66,7 +67,8 @@ final readonly class EffectAnswers
         }
         $binding = match ($action->kind) {
             ActionKind::ApplyEffect, ActionKind::ChooseNoTarget => new Binding($at),
-            ActionKind::DeclineEffect => null,
+            // E8/2.23.1: one seat of « each player … may » declines — the other is still asked
+            ActionKind::DeclineEffect => str_contains($at, '.by.') ? new Binding($at, option: self::DECLINED) : null,
             ActionKind::ChooseTargets => self::chosen($at, $action->designates),
             ActionKind::ChooseOption => new Binding($at, option: self::option($action->designates[0] ?? '')),
             ActionKind::ChooseNumber => self::number($at, $action->designates[0] ?? ''),

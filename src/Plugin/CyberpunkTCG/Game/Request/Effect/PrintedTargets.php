@@ -84,7 +84,7 @@ final readonly class PrintedTargets implements Targets
         if (\is_array($source) && 'this' === ($source['ref'] ?? null) && 'target' === $role) {
             return $this->equippedToSource($state, $asked);
         }
-        if (\is_array($source) && 'object' !== $role) {
+        if (\is_array($source) && !\in_array($role, ['object', 'forEach'], true)) { // « for each friendly min Gig »
             return $this->met($state, $asked, $role, $source);
         }
         $controller = $asked->effect->controller;
@@ -98,7 +98,12 @@ final readonly class PrintedTargets implements Targets
             return $this->inAreas($state, [$holder], $zones);
         }
 
-        return $this->inAreas($state, [$controller, 1 - $controller], $this->ofType($asked, $role, $target));
+        $zones = $this->ofType($asked, $role, $target);
+        if ([ZoneKind::Eddies] === $zones && !isset($target['allegiance']) && !isset($target['owner'])) {
+            return $this->inAreas($state, [$controller], $zones); // 5.8.1: « 1 Eddie » is one of your Eddies
+        }
+
+        return $this->inAreas($state, [$controller, 1 - $controller], $zones);
     }
 
     /**
@@ -149,6 +154,7 @@ final readonly class PrintedTargets implements Targets
             ['unit'] === $types => [ZoneKind::Field],
             ['legend'] === $types => [ZoneKind::Legends, ZoneKind::Field],
             ['gear'] === $types, ['unit', 'legend'] === $types => [ZoneKind::Field, ZoneKind::Legends],
+            ['eddie'] === $types => [ZoneKind::Eddies], // E8/2.23.1, 5.8.1.1: every card of the Eddies area
             default => throw UnreadTarget::of($asked, $role, sprintf('the areas of [%s]', implode(', ', $types))),
         };
     }
@@ -201,10 +207,13 @@ final readonly class PrintedTargets implements Targets
             throw UnreadTarget::of($asked, $role, 'its `source` names no earlier instruction of the line');
         }
 
+        // E8/2.23.1: « the top 3 cards of your deck » are those still there — one added already is not met again
+        $zone = self::ZONES[$source['zone'] ?? ''] ?? null;
+
         return array_values(array_filter(array_map(
             static fn (string $id): ?Piece => self::located($state, $id),
             $asked->bound($place)->cards ?? [],
-        )));
+        ), static fn (?Piece $piece): bool => null !== $piece && (null === $zone || $zone === $piece->zone)));
     }
 
     /**

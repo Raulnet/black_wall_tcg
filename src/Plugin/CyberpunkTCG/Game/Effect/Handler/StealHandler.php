@@ -8,12 +8,14 @@ use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
 use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Card\Trigger;
 use App\Plugin\CyberpunkTCG\Game\Effect\Event\Occurrence;
+use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\StealsFewer;
 use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\Action;
 use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\Replaced;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolved;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolving;
 use App\Plugin\CyberpunkTCG\Game\Effect\VerbHandler;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\GigValues;
+use App\Plugin\CyberpunkTCG\Game\Request\Effect\TargetSpan;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\GigDie;
@@ -39,8 +41,12 @@ use App\Plugin\CyberpunkTCG\Game\Turn\SkippedGenre;
  * Gig » once per Gig — when the text names a piece as the actor (« it also steals a Gig », `ref`). With no actor
  * printed, the player steals, and no piece's trigger is reached.
  *
- * What it does not read: a prohibition (« can't steal », `modality: cannot` — the fiche 2.20, refused by `Handlers`);
- * « steals 1 fewer Gig » (`amount.fewer`, Take Control — a modification of the steal, the fiche 2.20); a target
+ * **« A rival Unit steals 1 fewer Gig this turn »** (`amount.fewer`, Take Control, E8/2.23.1) is no steal: the Unit is
+ * chosen and an effect with a duration names it ([`StealsFewer`](../Persistent/StealsFewer.php#moins-de-gigs)), which
+ * this handler reads too — a Unit stealing by an effect steals that many fewer of the Gigs chosen (FAQ A254).
+ *
+ * What it does not read: a prohibition (« can't steal », `modality: cannot` — the fiche 2.20, refused by
+ * `Handlers`); a target
  * whose side is not written rival (« it also steals a Gig », Appetite for Destruction: a Gig of either area would be
  * offered).
  */
@@ -53,6 +59,9 @@ final readonly class StealHandler implements VerbHandler
 
     public function unread(Effect $node): ?string
     {
+        if (self::fewer($node)) {
+            return $this->fewerUnread($node);
+        }
         $target = Designated::role($node, 'target');
         if ('rival' !== ($target['allegiance'] ?? null) || ['gig'] !== ($target['types'] ?? null)) {
             return sprintf('steal: its target « %s », not rival Gigs', (string) ($target['text'] ?? '?'));
@@ -67,15 +76,22 @@ final readonly class StealHandler implements VerbHandler
 
     public function roles(Effect $node): array
     {
-        return NodeForm::chosen($node);
+        return self::fewer($node) ? ['actor'] : NodeForm::chosen($node);
     }
 
     public function resolve(Resolving $context, Effect $node, string $at): Resolved
     {
+        if (self::fewer($node)) { // E8/2.23.1: the Unit chosen steals fewer for a while, read by `StealsFewer`
+            $units = (new Designated($context))->cards($context, $node, $at, 'actor');
+
+            return PowerGift::fewer($context, $node, $at, $units);
+        }
         $controller = $context->effect()->controller;
         $actor = $this->actor($context, $node, $at);
         $actions = [];
-        foreach ($context->bound($at . '.target')->dice ?? [] as $identity) {
+        $chosen = $context->bound($at . '.target')->dice ?? [];
+        $fewer = null === $actor ? 0 : StealsFewer::of($context->cards, $context->state, $actor); // FAQ A254
+        foreach (\array_slice($chosen, 0, max(0, \count($chosen) - $fewer)) as $identity) {
             $located = GigValues::located($context->state, $identity);
             if (null !== $located && $located[0] === 1 - $controller) {
                 $actions[] = Action::steal(1 - $controller, $identity, $actor);
@@ -140,6 +156,23 @@ final readonly class StealHandler implements VerbHandler
         $seen = null === $actor ? null : $triggering->seen($state, $actor);
 
         return $triggering->heard($state, new Occurrence('steal', $seen->seat ?? $controller, $seen, null, $dice));
+    }
+
+    /** « steals 1 fewer Gig this turn » (`amount.fewer`, E8/2.23.1): no steal, a modification of the actor's. */
+    private static function fewer(Effect $node): bool
+    {
+        return true === ($node->fields['amount']['fewer'] ?? null);
+    }
+
+    /** E8/2.23.1: a Unit chosen, a number, a duration the engine ends — Take Control's form. */
+    private function fewerUnread(Effect $node): ?string
+    {
+        $actor = Designated::role($node, 'actor');
+        $read = ['gig'] === (Designated::role($node, 'target')['types'] ?? null)
+            && \is_int($node->fields['amount']['value'] ?? null) && null !== PowerGift::duration($node)
+            && ['unit'] === ($actor['types'] ?? null) && null !== TargetSpan::of($actor);
+
+        return $read ? NodeForm::unread($node, ['target', 'actor', 'amount', 'duration']) : 'steal: « fewer »';
     }
 
     private function actor(Resolving $context, Effect $node, string $at): ?string

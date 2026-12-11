@@ -42,7 +42,7 @@ final class EffectPoliciesTest extends TestCase
     /** « up to 2 » among three Units: the largest selection of the first two, never `choose_no_target`. */
     public function test_it_takes_the_first_targets_the_engine_serves(): void
     {
-        $abilities = EffectStates::abilities([EffectStates::instruction('ready', ['target' => [
+        $abilities = EffectStates::abilities([EffectStates::instruction('defeat', ['target' => [
             'quantifier' => 'up_to', 'count' => 2, 'allegiance' => 'friendly', 'types' => ['unit'], 'text' => 'Units',
         ]])]);
         $answer = CpuBehaviour::Baseline->profile()->answer(

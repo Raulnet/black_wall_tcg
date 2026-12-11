@@ -19,14 +19,16 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * - `types` — a card of one of the types (a Unit anywhere, a Legend on the field too — 4.2.1 —, a Gear, a Program,
  *   `card` any card), a die for `gig`; an equipped Gear is a Gear, never a Unit;
  * - `allegiance` — `friendly` what the effect's controller controls (its areas, 1.7.2), `rival` the other's;
- * - `owner` — `you`, `rival` the same sides; `player` either; `another_player` the side the target of the same
- *   instruction was NOT chosen in (« Set a player's Gig to … another player's Gig »);
+ * - `owner` — `you`, `rival` the same sides; `player` either; `their` the side of the seat asked (E8/2.23.1);
+ *   `another_player` the side the target of the same instruction was NOT chosen in (« Set a player's Gig to …
+ *   another player's Gig »);
  * - `states` — `ready`, `spent`, `face_up`, `face_down`, `equipped` (a Gear equipped to it), `unequipped`, `min`,
  *   `max` (6.3.1, 6.3.2), `lowest_power` (the lowest current power among the others kept);
  * - `filters` — `cost`, `power` (current, 3.17.2) or `value` (6.3) against a number: `le`, `ge`, `lt`, `gt`, `eq`,
  *   `even`, `odd`; a null cost or power is no number and compares false (2.10.2);
- * - `filters` may compare a cost to a `reference`, the values of Gigs ([`GigValues`](GigValues.php), E8/2.14) — `eq`
- *   any of them, or `not_shared` none of them (« a value not shared by a friendly Gig », E8/2.16);
+ * - `filters` may compare to a `reference` ([`Reference`](Reference.php#la-reference), E8/2.23.1): the values of Gigs
+ *   (E8/2.14) — `not_shared` none of them (« a value not shared by a friendly Gig », E8/2.16) —, the power of a Unit
+ *   of a side, the cost of the card discarded; any other comparison holds against one of them;
  * - `tags` — a card printing one of them (3.13, E8/2.14);
  * - `dice` — the shapes named (« a d6 »); `other`, or the quantifier `another` (E8/2.14) — not the source of the
  *   effect, and for a die not the die of the same instruction's target (E8/2.16).
@@ -35,9 +37,12 @@ final readonly class PieceFilter
 {
     private CurrentPower $power;
 
+    private Reference $reference;
+
     public function __construct(private CharacteristicsReader $cards)
     {
         $this->power = new CurrentPower($cards);
+        $this->reference = new Reference($cards);
     }
 
     /**
@@ -81,7 +86,23 @@ final readonly class PieceFilter
             && $this->filters($state, $asked, $role, (array) ($target['filters'] ?? []), $piece)
             && (!isset($target['dice']) || in_array($piece->die?->shape->value, (array) $target['dice'], true))
             && $this->tagged((array) ($target['tags'] ?? []), $piece)
-            && (!self::other($target) || !$this->same($asked, $role, $piece));
+            && (!self::other($target) || !$this->same($asked, $role, $piece))
+            && self::turnable($asked, $role, $piece);
+    }
+
+    /**
+     * E8/2.23.1, 10.5, 10.31.2: the target of `ready` or `spend` is a card it can turn — a card already so turned is
+     * no valid target (« ready 2 Eddies » chooses spent ones; « Spend a rival Unit » a ready one).
+     */
+    private static function turnable(Asked $asked, string $role, Piece $piece): bool
+    {
+        $to = match ($asked->node->verb) {
+            'ready' => Readiness::Ready,
+            'spend' => Readiness::Spent,
+            default => null,
+        };
+
+        return null === $to || 'target' !== $role || null === $piece->card || $to !== $piece->card->readiness;
     }
 
     /**
@@ -146,6 +167,7 @@ final readonly class PieceFilter
                 'legend' => CardType::Legend === $read->type,
                 'gear' => CardType::Gear === $read->type,
                 'program' => CardType::Program === $read->type,
+                'eddie' => ZoneKind::Eddies === $piece->zone, // 5.8.1.1: all cards of the Eddies area are Eddies
                 default => throw UnreadTarget::of($asked, $role, sprintf('the type `%s`', (string) $type)),
             };
             if ($is) {
@@ -167,6 +189,9 @@ final readonly class PieceFilter
             $seat = null === $chosen ? null : self::seatOf($state, $chosen);
 
             return null === $seat || $piece->seat !== $seat;
+        }
+        if ('their' === $owner) { // E8/2.23.1: « one of their Units », the side of the seat that acts and chooses
+            return $piece->seat === ($asked->seat ?? $asked->effect->controller);
         }
         if (null !== $owner && !in_array($owner, ['you', 'rival', 'player'], true)) {
             throw UnreadTarget::of($asked, $role, sprintf('the owner `%s`', (string) $owner));
@@ -242,16 +267,14 @@ final readonly class PieceFilter
                 }
                 continue;
             }
-            $reference = isset($filter['reference']) ? GigValues::reference($filter['reference']) : null;
-            $against = in_array($filter['comparison'] ?? null, ['eq', 'not_shared'], true);
-            if (!in_array($property, ['cost', 'power', 'value'], true)
-                || (isset($filter['reference']) && (null === $reference || !$against))) {
+            $among = isset($filter['reference'])
+                ? $this->reference->values($state, $asked, $filter['reference'])
+                : [];
+            if (!in_array($property, ['cost', 'power', 'value'], true) || null === $among) {
                 throw UnreadTarget::of($asked, $role, sprintf('the filter « %s »', (string) ($filter['text'] ?? '')));
             }
-            if (null !== $reference) {
-                $among = GigValues::of($state, $asked->effect->controller, $reference);
-                $shared = null !== $value && in_array($value, $among, true);
-                if (null === $value || $shared === ('not_shared' === $filter['comparison'])) {
+            if (isset($filter['reference'])) {
+                if (null === $value || !self::against($asked, $role, $value, $filter, $among)) {
                     return false;
                 }
                 continue;
@@ -280,6 +303,28 @@ final readonly class PieceFilter
         }
 
         return $values;
+    }
+
+    /**
+     * E8/2.23.1: a value against the numbers another piece stands for ([`Reference`](Reference.php#la-reference)) —
+     * `not_shared` none of them (Gorilla Arms), any other comparison true for one of them (« less power than a friendly
+     * Unit »: one friendly Unit has more).
+     *
+     * @param array<mixed> $filter
+     * @param list<int>    $among
+     */
+    private static function against(Asked $asked, string $role, int $value, array $filter, array $among): bool
+    {
+        if ('not_shared' === ($filter['comparison'] ?? null)) {
+            return !in_array($value, $among, true);
+        }
+        foreach ($among as $than) {
+            if (self::compares($asked, $role, $value, ['value' => $than] + $filter)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @param array<mixed> $filter */

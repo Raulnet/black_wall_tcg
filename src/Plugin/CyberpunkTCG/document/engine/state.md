@@ -1,4 +1,4 @@
-# Le contrat d'état 1.11 — ce qu'un snapshot Cyberpunk porte
+# Le contrat d'état 1.12 — ce qu'un snapshot Cyberpunk porte
 
 <a id="contrat"></a>
 
@@ -17,16 +17,17 @@ depuis la [E8/2.6](../../../../../docs/tasks/cyberpunk/E8-moteur/2.6-la-start-ph
 tour depuis la [E8/2.18](../../../../../docs/tasks/cyberpunk/E8-moteur/2.18-les-declencheurs-ecrits-en-clair.md), les remplacements depuis la
 [E8/2.21](../../../../../docs/tasks/cyberpunk/E8-moteur/2.21-les-remplacements.md#livree), le mot-clef d'une ligne donné
 pour un temps depuis la [E8/2.22](../../../../../docs/tasks/cyberpunk/E8-moteur/2.22-les-mots-clefs-d-effet.md#livree), le porteur d'un Gear joué par un effet
-depuis la [E8/2.23](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23-le-corpus-entier.md#livree) ; ses versions sont dans
+depuis la [E8/2.23](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23-le-corpus-entier.md#livree), le Gig mesuré, la réponse
+d'un siège et la mémoire d'un Program depuis la [E8/2.23.1](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23.1-les-formes-des-verbes-ecrits.md#livree) ; ses versions sont dans
 [`.agent/database.md`](../../.agent/database.md#versions).
 
 ## La version
 
 <a id="version"></a>
 
-- **`1.11`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
+- **`1.12`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
   jamais dedans ; le `$comment` du schéma nomme la même, et un test tient les deux ensemble.
-- **La relecture lit `1.0` à `1.11`, et lève** (`GameStateVersion::read()`, `UnreadableState`) sur une autre version,
+- **La relecture lit `1.0` à `1.12`, et lève** (`GameStateVersion::read()`, `UnreadableState`) sur une autre version,
   et sur un payload qu'elle ne réécrirait pas à l'identique : une clef manquante ou en trop, un type faux, une valeur
   hors d'un vocabulaire fermé, un dé au-delà de ses faces. Les objets se comparent clefs triées, l'ordre d'une liste
   compte.
@@ -267,6 +268,10 @@ l'`antecedent.at` du CardAst (`triggers.0.event.target`, `effects.0.target`, `ef
 cartes par identité, dés par `{owner, shape}`, joueurs par siège, un nombre choisi ou compté (`10.31.3`), l'option
 choisie (`10.31`) — sur la liaison d'un montant (`effects.0.amount`), `option: 1` dit « diminuer » : un ajustement
 signé garde un nombre jamais négatif et sa direction à part (`6.4`, [l'ajustement](../../Game/Request/Effect/Adjustment.php#l-ajustement)). Une instruction qui a eu lieu écrit une liaison à sa propre place ; « *if you do* » lit sa présence. Un Gear qu'un effet joue lie son porteur à `effects.N.holder`, un rôle qu'aucun texte n'imprime (`4.10.2`, depuis la 1.11).
+Depuis la 1.12, trois places de plus : `effects.N.measured`, le Gig qu'une « *power equal to a … Gig* » mesure ;
+`….by.{siège}`, la réponse d'un siège quand chaque joueur agit (`effects.0.target.by.1`, `effects.1.modality.by.0` —
+un refus y écrit `option: 0`, `10.33`) ; et, dans le `bound` d'un effet, `lines.{L}.…`, ce qu'une ligne plus tôt du
+même Program a lié (`4.14.2`).
 Un « *may … instead* » refusé écrit `option: 0` à sa modalité (`effects.1.modality`), un choix pris l'option à sa
 place (`effects.0`), et un Program joué est la source, `seat`/`zone` à `null`, des effets de son texte : hors de
 toute zone tant qu'ils le tiennent (`4.14.2`), aucun champ de plus ([E8/2.17](../../../../../docs/tasks/cyberpunk/E8-moteur/2.17-les-textes-de-program-et-les-choix.md#livree)).
@@ -303,7 +308,7 @@ lié à l'action qu'il remplace (`effects.0.condition.event.target` ou `triggers
 pas du tour ou d'une instruction, n'a lieu qu'une fois chacun de ses remplacements décidé
 ([les remplacements](../../Game/Effect/Replacement/Replacements.php#les-remplacements)).
 
-## Ce que la 1.11 ne porte pas
+## Ce que la 1.12 ne porte pas
 
 <a id="hors-1-1"></a>
 

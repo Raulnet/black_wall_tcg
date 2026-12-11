@@ -9,6 +9,8 @@ use App\Plugin\CyberpunkTCG\Game\Card\CurrentPower;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolved;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolving;
 use App\Plugin\CyberpunkTCG\Game\Effect\VerbHandler;
+use App\Plugin\CyberpunkTCG\Game\Request\Effect\Asked;
+use App\Plugin\CyberpunkTCG\Game\Request\Effect\GigValues;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\TargetForms;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\TargetSpan;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
@@ -22,7 +24,9 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *
  * The amount read: the printed **cost** of the card a `ref` names (« that card », the antecedent's binding); the
  * current **power** of « this Unit » (`Card\CurrentPower`, the power the source remembers once it has left, 10.10.1).
- * A null cost is no number (2.10.2): nothing is gained. Any other amount (« a friendly max Gig ») is named unread.
+ * A null cost is no number (2.10.2): nothing is gained. **The value of « a friendly max Gig »** (E8/2.23.1, El
+ * Sombrerón): the Gig is chosen (`Request\Effect\Asked::MEASURED`, FAQ A89: any max Gig), its value read at the
+ * resolution and frozen (A90) — no such Gig, nothing chosen and nothing gained. Any other amount is named unread.
  */
 final readonly class PowerHandler implements VerbHandler
 {
@@ -45,6 +49,7 @@ final readonly class PowerHandler implements VerbHandler
         $read = \is_array($of) && match ($equal['property'] ?? null) {
             'cost' => isset($of['ref']) && null === TargetForms::unread($of),
             'power' => 'this' === ($of['ref'] ?? null) && !isset($of['designates']),
+            'value' => null !== Asked::measured($node) && null === TargetForms::unread($of),
             default => false,
         };
         if (!$read || 1 !== \count((array) $node->fields['amount'])) {
@@ -62,12 +67,14 @@ final readonly class PowerHandler implements VerbHandler
 
     public function roles(Effect $node): array
     {
-        return null === TargetSpan::of(Designated::role($node, 'actor')) ? [] : ['actor'];
+        $roles = null === TargetSpan::of(Designated::role($node, 'actor')) ? [] : ['actor'];
+
+        return null === Asked::measured($node) ? $roles : [...$roles, Asked::MEASURED];
     }
 
     public function resolve(Resolving $context, Effect $node, string $at): Resolved
     {
-        $amount = $this->amount($context, $node);
+        $amount = $this->amount($context, $node, $at);
         $ids = (new Designated($context))->cards($context, $node, $at, 'actor');
 
         return PowerGift::given($context, $node, $at, $ids, null === $amount ? null : (
@@ -75,12 +82,18 @@ final readonly class PowerHandler implements VerbHandler
         ));
     }
 
-    private function amount(Resolving $context, Effect $node): ?int
+    private function amount(Resolving $context, Effect $node, string $at): ?int
     {
         /** @var array<string, mixed> $equal */
         $equal = $node->fields['amount']['equalTo'];
         /** @var array<string, mixed> $of */
         $of = $equal['of'];
+        if ('value' === $equal['property']) { // E8/2.23.1: the Gig chosen (FAQ A89), its value now, frozen (A90)
+            $die = $context->bound($at . '.' . Asked::MEASURED)->dice[0] ?? null;
+            $located = null === $die ? null : GigValues::located($context->state, $die);
+
+            return null === $located ? null : $located[1]->value;
+        }
         if ('power' === $equal['property']) {
             $source = $context->effect()->source;
             $there = null !== $source->seat && \in_array(

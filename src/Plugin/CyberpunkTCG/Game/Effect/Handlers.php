@@ -16,6 +16,7 @@ use App\Plugin\CyberpunkTCG\Game\Effect\Handler\AttackTrigger;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\BottomDeckHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\CallHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\CallTrigger;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\ChooseHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\CombinedCondition;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\CompareCondition;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\ControlCondition;
@@ -141,6 +142,7 @@ final readonly class Handlers
             new PayHandler(),
             new CallHandler(),
             new PlayHandler(),
+            new ChooseHandler(),
         ], self::conditions(), [
             new PlayTrigger(),
             new CallTrigger(),
@@ -284,8 +286,9 @@ final readonly class Handlers
      * <a id="un-cout-d-activation"></a>
      * E8/2.19, 10.19, 11.19, 11.20: the activation cost of an activated line, read when it is `{Spend}` (the card
      * itself, `spend: true`) with or without `N €$` (`eddies`) — every activated line of the corpus prints one of
-     * these. A cost on another genre, a `{Spend}` that spends a Gear's holder with the Gear (`spends`), a cost change
-     * of the activation (« This effect costs -1 €$ … », `costChanges` of an activated line) are named unread.
+     * these — a Gear's inherited `{Spend}` its holder (`spends: equipped_card_and_gear`, ADR 0559, E8/2.23.1). A
+     * cost on another genre, a cost change of the activation (« This effect costs -1 €$ … », `costChanges` of an
+     * activated line) are named unread.
      */
     private static function cost(AbilityLine $line): ?string
     {
@@ -295,9 +298,12 @@ final readonly class Handlers
         }
         $cost = $ability->cost ?? [];
         $eddies = $cost['eddies'] ?? null;
+        // E8/2.23.1, ADR 0559: a Gear's inherited {Spend} spends its holder (`Turn\ActivateAnEffect::spender()`)
+        $spends = !isset($cost['spends'])
+            || ('equipped_card_and_gear' === $cost['spends'] && 'equipped_card' === $line->bearer?->by);
         $read = LineGenre::Activated === $line->genre && true === ($cost['spend'] ?? null)
             && (null === $eddies || (\is_int($eddies) && $eddies >= 0))
-            && !isset($cost['spends']) && [] === $ability->costChanges;
+            && $spends && [] === $ability->costChanges;
 
         return $read ? null : sprintf('the activation cost « %s »', $cost['text'] ?? '?');
     }

@@ -23,7 +23,8 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * deck. If it's a Program », what that instruction acted on) — or pieces described, counted by {@see Counting}:
  * `a` one at least, `at_least` N, `all` every one (`whenNone` false: none is no « all »).
  * **The object** says what it is: its states (ready, spent, face-up, equipped…), its types, its tags. A named card is
- * none of them when it is nowhere (10.6.1). Another object (« the chosen type », Misty) is named unread.
+ * none of them when it is nowhere (10.6.1); its tags are « one of them » (« an AI, DRONE, or VEHICLE », 3.13);
+ * « the chosen type » (Misty, E8/2.23.1) is the card type a `choose` of the line chose.
  */
 final readonly class IsCondition implements ConditionHandler
 {
@@ -39,6 +40,9 @@ final readonly class IsCondition implements ConditionHandler
     {
         $subject = $condition['subject'] ?? null;
         $object = $condition['object'] ?? null;
+        if (\is_array($object) && self::chosenType($object) && \is_array($subject) && null !== self::named($subject)) {
+            return null; // E8/2.23.1: « If it's the chosen type » (Misty), the card type a `choose` of the line chose
+        }
         if (!\is_array($subject) || !\is_array($object)
             || [] !== array_diff(array_map('strval', array_keys($object)), self::OBJECT)) {
             return 'is: its object';
@@ -65,6 +69,13 @@ final readonly class IsCondition implements ConditionHandler
     {
         $subject = (array) $condition['subject'];
         $object = (array) $condition['object'];
+        if (self::chosenType($object)) {
+            $type = self::chosen($context);
+            if (null === $type) {
+                return false; // 10.6.1: no type was chosen
+            }
+            $object = ['types' => [strtolower($type->value)]];
+        }
         $named = self::named($subject);
         if (null !== $named) {
             $ids = $this->ids($context, $named, $subject);
@@ -101,6 +112,27 @@ final readonly class IsCondition implements ConditionHandler
         return 'is' !== ($condition['test'] ?? null) || null !== self::named($subject)
             ? []
             : Counting::pieces($context, self::merged($subject, (array) ($condition['object'] ?? [])));
+    }
+
+    /** @param array<mixed> $object « the chosen type »: `ref: chosen` of a card type */
+    private static function chosenType(array $object): bool
+    {
+        return 'chosen' === ($object['ref'] ?? null) && ['card_type'] === ($object['types'] ?? null)
+            && [] === array_diff(array_map('strval', array_keys($object)), ['ref', 'types', 'text']);
+    }
+
+    /** The card type the `choose` of the line chose (`Effect\Handler\ChooseHandler`), `null` when none was. */
+    private static function chosen(Resolving $context): ?CardType
+    {
+        foreach ($context->ability->effects as $index => $effect) {
+            $place = sprintf('effects.%d.target', $index);
+            $option = 'choose' === $effect->verb ? $context->bound($place)?->option : null;
+            if (null !== $option) {
+                return CardType::cases()[$option] ?? null;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -184,7 +216,13 @@ final readonly class IsCondition implements ConditionHandler
             }
         }
 
-        return [] === array_diff((array) ($object['tags'] ?? []), $read->tags);
+        $tags = array_map(
+            static fn (mixed $tag): string => mb_strtolower((string) $tag),
+            (array) ($object['tags'] ?? []),
+        );
+
+        // E8/2.23.1, 3.13: « an AI, DRONE, or VEHICLE » — one of the tags named, case aside
+        return [] === $tags || [] !== array_intersect($tags, array_map('mb_strtolower', $read->tags));
     }
 
     /**

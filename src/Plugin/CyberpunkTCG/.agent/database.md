@@ -23,7 +23,7 @@ est `GameState::toArray()` tel quel, décrit clef par clef dans
 s'appliquent : une version dit ce qu'un payload peut PORTER ; on ne stocke que ce que rien ne redérive ; la relecture
 (`GameStateVersion::read()`) LÈVE `UnreadableState` sur une version, une clef ou une valeur inconnue.
 
-**La dernière est la 1.11.** Chaque ligne dit ce qu'un payload de la version PRÉCÉDENTE signifie.
+**La dernière est la 1.12.** Chaque ligne dit ce qu'un payload de la version PRÉCÉDENTE signifie.
 
 | Version | Date | Task | Ce qu'un payload de la version précédente signifie | ADR |
 |---|---|---|---|---|
@@ -39,3 +39,4 @@ s'appliquent : une version dit ce qu'un payload peut PORTER ; on ne stocke que c
 | **1.9** | 2026-12-11 | [E8/2.21](../../../../docs/tasks/cyberpunk/E8-moteur/2.21-les-remplacements.md#livree) | un payload de 1.5 à 1.8 se relit avec `effects.replaced: []` et `effects.suspended: null` : aucun remplacement offert, aucun effet suspendu derrière l'un d'eux ; un tel payload qui porte déjà l'une de ces clefs lève | — |
 | **1.10** | 2026-12-11 | [E8/2.22](../../../../docs/tasks/cyberpunk/E8-moteur/2.22-les-mots-clefs-d-effet.md#livree) | un payload 1.9 se relit tel quel : la 1.10 n'ajoute aucune clef, seulement une place de `effects.lasting[].at`, le mot-clef d'une ligne (`keywords.N`, {Go Solo} : la Legend peut attaquer ce tour, 11.29.1) ; un payload d'avant la 1.10 qui en porte une lève | — |
 | **1.11** | 2026-12-11 | [E8/2.23](../../../../docs/tasks/cyberpunk/E8-moteur/2.23-le-corpus-entier.md#livree) | un payload 1.10 se relit tel quel : la 1.11 n'ajoute aucune clef, seulement une place de liaison, `effects.N.holder`, le porteur choisi d'un Gear qu'un effet joue (4.10.2, 11.7.3) ; un payload d'avant la 1.11 qui en porte une lève | — |
+| **1.12** | 2026-12-11 | [E8/2.23.1](../../../../docs/tasks/cyberpunk/E8-moteur/2.23.1-les-formes-des-verbes-ecrits.md#livree) | un payload 1.11 se relit tel quel : la 1.12 n'ajoute aucune clef, seulement trois places de liaison — `effects.N.measured` (le Gig mesuré), `….by.{siège}` (la réponse d'un siège quand chaque joueur agit, 10.33) et `lines.{L}.…` (ce qu'une ligne plus tôt du même Program a lié, 4.14.2) ; un payload d'avant la 1.12 qui en porte une lève | — |

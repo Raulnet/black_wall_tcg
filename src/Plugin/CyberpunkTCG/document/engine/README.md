@@ -775,6 +775,18 @@ temps de son texte (4.14.2), un Gear à un porteur ami choisi à `effects.N.hold
 face cachée du Legends area par [`CallALegend::flipped()`](../../Game/Turn/CallALegend.php#appeler), son orientation
 gardée et son `{CALL}` déclenché (11.14.1), une fois par tour (11.14.2, FAQ A209, A274). Le coût d'une carte qu'une
 instruction a désignée se compare (« *its cost* », `CompareCondition`).
+
+<a id="les-formes-ecrites"></a>
+**Les formes des verbes écrits** se lisent dans la classe commune qui les sert, jamais pour une carte : une pièce
+comparée à une autre ou à un dé (« *less power than a friendly Unit* », « *the value of a friendly d20* »), existentielle,
+par [la référence](../../Game/Request/Effect/Reference.php#la-reference) ; un Eddie ami ; « *for each* » multipliant la
+cible choisie (une paire de valeurs, un Gig min) ; le Gig mesuré d'une « *power equal to a friendly max Gig* », demandé
+à `effects.N.measured` ([le rôle mesuré](../../Game/Request/Effect/Asked.php#le-role-mesure)) ; « *each player* »
+répondant siège par siège, le joueur du tour d'abord (10.33, [chaque joueur](../../Game/Request/Effect/Asked.php#chaque-joueur)) ;
+la mémoire d'un Program, une ligne lisant ce qu'une ligne plus tôt a lié (4.14.2, [la mémoire](../../Game/Effect/Held.php#la-memoire-d-un-program)) ;
+« *choose a card type* » ([`choose`](../../Game/Effect/Handler/ChooseHandler.php#choose)) ; « *steals 1 fewer Gig* »,
+compté partout où un vol se compte ([moins de Gigs](../../Game/Effect/Persistent/StealsFewer.php#moins-de-gigs)).
+La cible d'un `ready` ou d'un `spend` n'est jamais une carte déjà ainsi tournée (10.5).
 La livraison et ses doutes :
 [cyberpunk E8/2.12](../../../../../docs/tasks/cyberpunk/E8-moteur/2.12-la-file-des-effets-en-attente-et-l-executeur.md#livree),
 [E8/2.13](../../../../../docs/tasks/cyberpunk/E8-moteur/2.13-les-declencheurs-a-mot-clef.md#livree),
@@ -787,7 +799,8 @@ La livraison et ses doutes :
 [E8/2.20](../../../../../docs/tasks/cyberpunk/E8-moteur/2.20-les-effets-persistants.md#livree),
 [E8/2.21](../../../../../docs/tasks/cyberpunk/E8-moteur/2.21-les-remplacements.md#livree),
 [E8/2.22](../../../../../docs/tasks/cyberpunk/E8-moteur/2.22-les-mots-clefs-d-effet.md#livree),
-[E8/2.23](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23-le-corpus-entier.md#livree).
+[E8/2.23](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23-le-corpus-entier.md#livree),
+[E8/2.23.1](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23.1-les-formes-des-verbes-ecrits.md#livree).
 
 ## Ce que le moteur ne fait pas encore
 

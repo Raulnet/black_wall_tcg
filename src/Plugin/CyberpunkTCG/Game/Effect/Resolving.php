@@ -19,7 +19,8 @@ use App\Plugin\CyberpunkTCG\Game\Turn\Triggering;
  * The effect under resolution, read once per step — cyberpunk E8/2.12: the state, `effects.resolving`, the line of its
  * source's CardAst and its ability, the reader of the cards a handler may need (a Power, a cost), and the game's
  * chance a handler shuffles with (11.15.1.3, E8/2.14 — `null` for an engine composed without it), the trigger keywords
- * a gesture of an instruction meets (`Turn\Triggering`, a {DEFEATED} — E8/2.15). What a verb
+ * a gesture of an instruction meets (`Turn\Triggering`, a {DEFEATED} — E8/2.15), and the abilities of every card —
+ * the other lines of a Program its memory names (E8/2.23.1, `null` read from a single line). What a verb
  * handler and a condition handler receive; nothing of it is stored.
  */
 final readonly class Resolving
@@ -32,6 +33,7 @@ final readonly class Resolving
         public CharacteristicsReader $cards,
         public ?Chance $chance = null,
         public ?Triggering $triggering = null,
+        public ?Abilities $abilities = null,
     ) {
     }
 
@@ -46,7 +48,7 @@ final readonly class Resolving
         $effect = $resolution->effect;
         foreach ($abilities->abilities($effect->source->card)->lines as $line) {
             if ($line->index === $effect->line && null !== $line->ability) {
-                return new self($state, $resolution, $line, $line->ability, $cards, $chance, $triggering);
+                return new self($state, $resolution, $line, $line->ability, $cards, $chance, $triggering, $abilities);
             }
         }
 

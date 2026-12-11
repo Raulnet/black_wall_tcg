@@ -18,7 +18,7 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * and the deck. First match:
  *
  * 1. **chosen** — the seat answered `choose_targets` for it: the binding at `{at}.{role}` (an empty one is « nothing
- *    found », 11.17.4.1);
+ *    found », 11.17.4.1) — when each player acts, what each chose, at `{at}.{role}.by.{seat}` (E8/2.23.1);
  * 2. **a `ref`** — `this` the source (10.1.4), [its holder for a Gear's « this Unit »](#this); `its` a Gear of
  *    that name its antecedent holds ([« its »](#its)); `the_rest` the cards the line searched that still lie in a deck
  *    (« Bottom-deck the rest »); `their` with `zone: hand` the whole hand of each player acting; else (`it`, `them`,
@@ -46,6 +46,15 @@ final readonly class Designated
         $chosen = $context->bound($at . '.' . $role);
         if (null !== $chosen) {
             return $chosen->cards;
+        }
+        if (Asked::eachActs($node)) { // E8/2.23.1: what each player chose, the turn player's first (10.33)
+            $cards = [];
+            foreach (self::actors($context, $node) as $seat) {
+                array_push($cards, ...$context->bound(Asked::placeOf($at, $role, $node, $seat))->cards ?? []);
+            }
+            if ([] !== $cards || null !== TargetSpan::of(self::role($node, $role))) {
+                return $cards;
+            }
         }
         $target = self::role($node, $role);
         if (null === $target) {
@@ -111,6 +120,7 @@ final readonly class Designated
             'this' => self::self($context, $target),
             'its' => self::its($context, $target),
             'the_rest' => self::rest($context),
+            'opposing' => self::opposing($context),
             default => 'their' === $target['ref'] && 'hand' === ($target['zone'] ?? null)
                 ? self::hands($context, $node)
                 : self::antecedent($context, $target),
@@ -191,7 +201,8 @@ final readonly class Designated
      * <a id="its"></a>
      * E8/2.21: « defeat its "DEADMAN TRANSMITTER" » — ONE Gear of that name equipped to the antecedent (« this Unit »
      * that would be defeated): the source itself when it is one of them, else the first in the order of the area
-     * (FAQ A72: two Deadman Transmitters, one defeated). None left, it designates nothing (10.6.1).
+     * (FAQ A72: two Deadman Transmitters, one defeated). None left, it designates nothing (10.6.1). Unnamed, « each of
+     * its equipped Gear » (E8/2.23.1, Dum Dum): every Gear equipped to the antecedent.
      *
      * @param array<string, mixed> $target
      *
@@ -204,15 +215,38 @@ final readonly class Designated
         $named = [];
         foreach ($context->state->seats as $seat) {
             foreach ($seat->allCards() as $card) {
-                $printed = $card->card === $slug || str_starts_with($card->card, $slug . '-');
+                $printed = !isset($target['name'])
+                    || $card->card === $slug || str_starts_with($card->card, $slug . '-');
                 if (null !== $card->equippedTo && \in_array($card->equippedTo, $holders, true) && $printed) {
                     $named[] = $card->id;
                 }
             }
         }
+        if (!isset($target['name'])) {
+            return $named; // E8/2.23.1: « each of its equipped Gear », every one (Dum Dum)
+        }
         $source = $context->effect()->source->id;
 
         return \in_array($source, $named, true) ? [$source] : \array_slice($named, 0, 1);
+    }
+
+    /**
+     * E8/2.23.1: « defeat the opposing rival Unit » (Maelstrom Zealots) — the Unit the source fought, which the fight
+     * its trigger heard bound (`triggers.N.event.target`, `Event\EventMatch`); none, nothing (10.6.1).
+     *
+     * @return list<string>
+     */
+    private static function opposing(Resolving $context): array
+    {
+        foreach ($context->ability->triggers as $index => $trigger) {
+            $fight = [] !== array_intersect($trigger->eventVerbs(), ['win_fight', 'lose_fight']);
+            $bound = $fight ? $context->bound(sprintf('triggers.%d.event.target', $index)) : null;
+            if (null !== $bound) {
+                return $bound->cards;
+            }
+        }
+
+        return [];
     }
 
     /** @return list<string> « the rest »: the cards the line searched that still lie in a deck */

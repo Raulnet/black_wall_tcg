@@ -136,8 +136,9 @@ final class EngineCoverageTest extends TestCase
         // keywords — {Adrenaline}, {Blocker}, {Go Solo}, {Quick} — and « uses {Blocker} », four forms more (dum-dum's
         // « its », overwatch's cost, safety-override's moment, take-control's « Gig »); E8/2.23: 143, play and call by
         // an effect and heywood's « its cost », six forms more (a play that pays, its target, « another », « instead »,
-        // « after », a persistent play) and heywood's one less
-        self::assertSame([154, 201, 143, 58, 29, 8, 31], [
+        // « after », a persistent play) and heywood's one less; E8/2.23.1: 159, the forms of the written verbs, fifteen
+        // forms fewer and misty's verb choose (wraith-marauders' « power equal to the Gig's value » left: its CardAst)
+        self::assertSame([154, 201, 159, 42, 29, 8, 16], [
             $total['cards'], $total['lines'], $total['executed'], $total['skipped'], $total['notAbility'],
             $total['cardsWithoutAbility'], $total['byCause']['form'],
         ]);
@@ -152,8 +153,9 @@ final class EngineCoverageTest extends TestCase
                 'node:choice', 'node:delayed', 'trigger:attack', 'trigger:call', 'trigger:defeated',
                 'trigger:end_of_your_turn', 'trigger:first_time_each_turn', 'trigger:play',
                 'trigger:start_of_your_turn', 'trigger:when', 'verb:add', 'verb:adjust',
-                'verb:bottom_deck', 'verb:call', 'verb:decrease', 'verb:defeat', 'verb:discard', 'verb:draw',
-                'verb:gain_power', 'verb:give', 'verb:increase', 'verb:look_at', 'verb:lose_power', 'verb:move',
+                'verb:bottom_deck', 'verb:call', 'verb:choose', 'verb:decrease', 'verb:defeat', 'verb:discard',
+                'verb:draw', 'verb:gain_power', 'verb:give', 'verb:increase', 'verb:look_at', 'verb:lose_power',
+                'verb:move',
                 'verb:pay', 'verb:play', 'verb:ready', 'verb:reroll', 'verb:return', 'verb:reveal', 'verb:search',
                 'verb:set', 'verb:spend', 'verb:steal', 'verb:swap', 'verb:trash',
             ],

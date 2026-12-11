@@ -24,8 +24,13 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * you do » reads only the cards turned. Spending by an effect is not the cost of a {Spend} (11.19.2) and declares no
  * attack: it triggers nothing a keyword names (« when this Unit is spent » is a trigger written in words, E8/2.18).
  *
- * What it does not read: « 1 Eddie » (the type `eddie`), a « can't ready » (`modality: cannot`, a prohibition with a
- * duration — E8/2.20), each named unread by `NodeForm` or `Handlers`.
+ * **« ready 2 Eddies »** (E8/2.23.1): two of the controller's Eddies (5.8.1.1), chosen among the spent ones;
+ * **« Spend a rival Unit for each friendly value-pair of Gigs »** (`forEach`, counted at the resolution): as many
+ * rival Units chosen as there are pairs ([`EffectOffer`](../../Request/Effect/EffectOffer.php#l-offre)). A card
+ * already so turned is no target to choose (10.5, `Request\Effect\PieceFilter`).
+ *
+ * What it does not read: a « can't ready » (`modality: cannot`, a prohibition with a duration — E8/2.20), named unread
+ * by `Handlers`.
  */
 final readonly class OrientHandler implements VerbHandler
 {
@@ -47,7 +52,11 @@ final readonly class OrientHandler implements VerbHandler
             return sprintf('%s: its target', $this->verb);
         }
 
-        return NodeForm::unread($node, ['target']);
+        if (isset($node->fields['forEach']) !== ('resolution' === ($node->fields['countedAt'] ?? null))) {
+            return sprintf('%s: when it counts', $this->verb);
+        }
+
+        return NodeForm::unread($node, ['target', 'forEach', 'countedAt']);
     }
 
     public function roles(Effect $node): array

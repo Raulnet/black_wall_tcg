@@ -71,6 +71,26 @@ final class PowerGift
      */
     public static function keyword(Resolving $context, Effect $node, string $at, array $ids): Resolved
     {
+        return self::named($context, $node, $at, $ids, ['keyword' => (string) ($node->fields['keyword'] ?? '')]);
+    }
+
+    /**
+     * E8/2.23.1: « A rival Unit steals 1 fewer Gig this turn » — the same effect with a duration, its `amount` `null`,
+     * what is modified read from the node at `at` (`Persistent\StealsFewer`). The view serves `given.fewer`.
+     *
+     * @param list<string> $ids the cards the role designates
+     */
+    public static function fewer(Resolving $context, Effect $node, string $at, array $ids): Resolved
+    {
+        return self::named($context, $node, $at, $ids, ['fewer' => (int) ($node->fields['amount']['value'] ?? 0)]);
+    }
+
+    /**
+     * @param list<string>         $ids
+     * @param array<string, mixed> $what
+     */
+    private static function named(Resolving $context, Effect $node, string $at, array $ids, array $what): Resolved
+    {
         $cards = array_values(array_filter($ids, static fn (string $id): bool => self::body($context, $id)));
         $duration = self::duration($node) ?? throw new \LogicException(sprintf('« %s »: no duration.', $node->text));
         if ([] === $cards) {
@@ -89,12 +109,11 @@ final class PowerGift
             $context->state->turn,
         );
         $effects = $context->state->effects;
-        $keyword = (string) ($node->fields['keyword'] ?? '');
 
         return new Resolved(
             $context->state->withEffects($effects->withLasting([...$effects->lasting, $lasting])),
             new Binding($at, $cards),
-            ['given' => ['cards' => $cards, 'keyword' => $keyword, 'duration' => $duration->value]],
+            ['given' => ['cards' => $cards, ...$what, 'duration' => $duration->value]],
         );
     }
 

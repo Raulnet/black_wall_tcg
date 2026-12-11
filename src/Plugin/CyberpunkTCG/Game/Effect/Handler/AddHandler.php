@@ -21,12 +21,14 @@ use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
  * [trash]`, « Add another Unit from your trash », « add 1 BRAINDANCE Program from your trash »: a Tag, 3.13), or the
  * pieces of an antecedent (« Reveal a Gear and add it to your hand »). Its binding lists the cards added.
  *
- * **Not read**: « add 1 more for each friendly min Gig » (`amount.more` with `forEach`, Three Mouths, One Desire),
- * named unread.
+ * **« You may add 1 more for each friendly min Gig »** (E8/2.23.1, Three Mouths, One Desire): `amount.more` adds to the
+ * hand the add before it added to, as many cards as `forEach` counts at the resolution
+ * ([`EffectOffer`](../../Request/Effect/EffectOffer.php#l-offre)), among the cards searched still in the deck (the
+ * first one added is no longer there, `Request\Effect\PrintedTargets`).
  */
 final readonly class AddHandler implements VerbHandler
 {
-    private const array KEYS = ['target', 'source', 'from', 'to'];
+    private const array KEYS = ['target', 'source', 'from', 'to', 'amount', 'forEach', 'countedAt'];
 
     public function verb(): string
     {
@@ -35,8 +37,13 @@ final readonly class AddHandler implements VerbHandler
 
     public function unread(Effect $node): ?string
     {
-        if ('hand' !== ($node->fields['to'] ?? null)) {
+        $more = ['more' => true] === ($node->fields['amount'] ?? null);
+        if ('hand' !== ($node->fields['to'] ?? ($more ? 'hand' : null))) {
             return 'add: where to';
+        }
+        if (isset($node->fields['amount']) && !$more
+            || isset($node->fields['forEach']) !== ('resolution' === ($node->fields['countedAt'] ?? null))) {
+            return 'add: its amount';
         }
 
         return NodeForm::unread($node, self::KEYS);

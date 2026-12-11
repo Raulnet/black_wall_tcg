@@ -276,10 +276,10 @@ final class GameStateVersionTest extends TestCase
     /** @return iterable<string, array{string}> */
     public static function unknownVersions(): iterable
     {
-        yield 'a later minor' => ['1.12'];
+        yield 'a later minor' => ['1.13'];
         yield 'a later major' => ['2.0'];
         yield 'no version' => [''];
-        yield 'the next minor' => ['1.12'];
+        yield 'the next minor' => ['1.13'];
     }
 
     #[DataProvider('unknownVersions')]

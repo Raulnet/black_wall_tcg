@@ -25,6 +25,13 @@ final readonly class Asked
      */
     public const string HOLDER = 'holder';
 
+    /**
+     * <a id="le-role-mesure"></a>
+     * E8/2.23.1: the role of the piece an amount is measured on — « gains power equal to a friendly max Gig » (El
+     * Sombrerón): the Gig is chosen (FAQ A89), its value read at the resolution (A90), the node `amount.equalTo.of`.
+     */
+    public const string MEASURED = 'measured';
+
     private const array HOLDS = [
         'quantifier' => 'a',
         'types' => ['unit', 'legend'],
@@ -41,7 +48,28 @@ final readonly class Asked
         public string $next,
         public Effect $node,
         public array $done,
+        public ?int $seat = null,
     ) {
+    }
+
+    /**
+     * <a id="chaque-joueur"></a>
+     * E8/2.23.1, 10.2.2, 10.33: « Each player defeats one of their Units », « Each player … may draw 5 » — an
+     * instruction every player acts in, each making their own choices, the turn player first. Each answer is bound at
+     * its seat's place (`{next}.{role}.by.{seat}`, [`place()`](#une-place)).
+     */
+    public static function eachActs(Effect $node): bool
+    {
+        $actor = $node->fields['actor'] ?? null;
+
+        return \is_array($actor) && ['player'] === ($actor['players'] ?? null)
+            && 'each' === ($actor['quantifier'] ?? null);
+    }
+
+    /** The question asked of one seat — whose `their` it reads, and where an « each player » answer is bound. */
+    public function forSeat(int $seat): self
+    {
+        return new self($this->effect, $this->line, $this->ability, $this->next, $this->node, $this->done, $seat);
     }
 
     /** Throws when no effect resolves: the four requests of an instruction are asked during its resolution (10.31). */
@@ -84,10 +112,22 @@ final readonly class Asked
         return null;
     }
 
-    /** `effects.0.target` for the role `target` of the instruction asked about. */
+    /**
+     * <a id="une-place"></a>
+     * `effects.0.target` for the role `target` of the instruction asked about — `effects.0.target.by.1` for the seat
+     * asked when [each player acts](#chaque-joueur) (E8/2.23.1).
+     */
     public function place(string $role): string
     {
-        return $this->next . '.' . $role;
+        return self::placeOf($this->next, $role, $this->node, $this->seat);
+    }
+
+    /** The place of a role's answer — one per seat when [each player acts](#chaque-joueur). */
+    public static function placeOf(string $next, string $role, Effect $node, ?int $seat): string
+    {
+        $place = $next . '.' . $role;
+
+        return null !== $seat && self::eachActs($node) ? $place . '.by.' . $seat : $place;
     }
 
     /** @return array<string, mixed>|null the node of this role (`actor`, `target`, `object`), null when none */
@@ -96,7 +136,7 @@ final readonly class Asked
         if (self::HOLDER === $role) {
             return 'play' === $this->node->verb ? self::HOLDS : null;
         }
-        $node = $this->node->fields[$role] ?? null;
+        $node = self::MEASURED === $role ? self::measured($this->node) : ($this->node->fields[$role] ?? null);
         if (!\is_array($node)) {
             return null;
         }
@@ -106,6 +146,19 @@ final readonly class Asked
         }
 
         return $fields;
+    }
+
+    /**
+     * The piece an amount is measured on when the text chooses it ([`MEASURED`](#le-role-mesure)): a Gig of `a`, `null`
+     * for any other amount.
+     *
+     * @return array<mixed>|null
+     */
+    public static function measured(Effect $node): ?array
+    {
+        $of = $node->fields['amount']['equalTo']['of'] ?? null;
+
+        return \is_array($of) && ['gig'] === ($of['types'] ?? null) && 'a' === ($of['quantifier'] ?? null) ? $of : null;
     }
 
     public function ask(string $at, string $rule, ?int $min = null, ?int $max = null): EffectAsk

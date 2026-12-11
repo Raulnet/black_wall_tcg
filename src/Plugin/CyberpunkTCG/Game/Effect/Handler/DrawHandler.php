@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\Effect\Handler;
 
 use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
+use App\Plugin\CyberpunkTCG\Game\Effect\EffectAnswers;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolved;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolving;
 use App\Plugin\CyberpunkTCG\Game\Effect\VerbHandler;
+use App\Plugin\CyberpunkTCG\Game\Request\Effect\Asked;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
 use App\Plugin\CyberpunkTCG\Game\State\GameEnd;
 use App\Plugin\CyberpunkTCG\Game\State\GameResult;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 
 /**
@@ -26,12 +29,14 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * Rival winning by `empty_deck` — exactly what the draw of the turn does (`Turn\StartPhaseSteps`); the cards already
  * drawn stay drawn. Its binding (`{at}`) lists the cards drawn, in order — none drawn, no binding (10.6.1).
  *
- * **What it does not read**: an `actor` (« Each player … may draw 5 »), a `forEach` that `Counted` does not count:
- * each named unread, and its line stays skipped.
+ * **Who draws** is the actor (10.2.2, E8/2.23.1): the controller, « a Rival », or each player, the turn player first —
+ * « Each player … may draw 5 » asks each their « may » ([each player](../../Request/Effect/Asked.php#chaque-joueur)),
+ * and a seat that declined draws nothing. **What it does not read**: a `forEach` that `Counted` does not count, named
+ * unread, and its line stays skipped.
  */
 final readonly class DrawHandler implements VerbHandler
 {
-    private const array KEYS = ['amount', 'forEach', 'countedAt'];
+    private const array KEYS = ['amount', 'forEach', 'countedAt', 'actor'];
 
     public function verb(): string
     {
@@ -51,7 +56,7 @@ final readonly class DrawHandler implements VerbHandler
             return 'draw: when it counts';
         }
 
-        return NodeForm::unread($node, self::KEYS);
+        return Actor::unread($node) ?? NodeForm::unread($node, self::KEYS);
     }
 
     public function roles(Effect $node): array
@@ -61,19 +66,38 @@ final readonly class DrawHandler implements VerbHandler
 
     public function resolve(Resolving $context, Effect $node, string $at): Resolved
     {
-        $seat = $context->effect()->controller;
         $times = $context->bound($at . '.amount')->amount ?? (int) ($node->fields['amount']['value'] ?? 0);
         if (isset($node->fields['forEach'])) {
             $times *= Counted::times($context, $node, $at);
         }
         $state = $context->state;
         $drawn = [];
+        foreach (Designated::actors($context, $node) as $seat) {
+            $declined = Asked::eachActs($node) && EffectAnswers::DECLINED === $context->bound(
+                Asked::placeOf($at, 'modality', $node, $seat),
+            )?->option;
+            if (!$declined && null === $state->result) {
+                [$state, $cards] = self::drawn($state, $seat, $times);
+                array_push($drawn, ...$cards);
+            }
+        }
+
+        return new Resolved($state, [] === $drawn ? null : new Binding($at, $drawn));
+    }
+
+    /**
+     * `$seat` draws `$times` cards, one at a time (11.8.2.1); an empty deck loses at once (11.8.2.3).
+     *
+     * @return array{0: GameState, 1: list<string>}
+     */
+    private static function drawn(GameState $state, int $seat, int $times): array
+    {
+        $drawn = [];
         for ($i = 0; $i < $times; ++$i) {
             $current = $state->seat($seat);
             $deck = $current->cards(ZoneKind::Deck);
             if ([] === $deck) {
-                $state = $state->withResult(new GameResult(1 - $seat, GameEnd::EmptyDeck));
-                break;
+                return [$state->withResult(new GameResult(1 - $seat, GameEnd::EmptyDeck)), $drawn];
             }
             $drawn[] = $deck[0]->id;
             $state = $state->withSeat($current
@@ -81,6 +105,6 @@ final readonly class DrawHandler implements VerbHandler
                 ->withCards(ZoneKind::Hand, [...$current->cards(ZoneKind::Hand), $deck[0]]));
         }
 
-        return new Resolved($state, [] === $drawn ? null : new Binding($at, $drawn));
+        return [$state, $drawn];
     }
 }

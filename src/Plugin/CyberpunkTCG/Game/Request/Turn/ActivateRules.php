@@ -17,6 +17,7 @@ use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionVerdict;
 use App\Plugin\CyberpunkTCG\Game\Request\Designation;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\EffectOffer;
+use App\Plugin\CyberpunkTCG\Game\Request\Effect\Reference;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectInstance;
@@ -157,8 +158,16 @@ final readonly class ActivateRules implements ActionRules
     private static function standsAlone(Effect $node): bool
     {
         $tied = \in_array($node->link, ['if_you_do', 'otherwise', 'instead'], true);
+        // E8/2.23.1, FAQ A202: « Discard 1 » with an empty hand does not forbid it; a filter on « the discarded card »
+        // is tied to that discard
+        $tied = $tied || 'discard' === $node->verb;
         if (EffectKind::Instruction !== $node->kind || $tied) {
             return false;
+        }
+        foreach ((array) ($node->fields['target']['filters'] ?? []) as $filter) {
+            if ('discarded' === Reference::form(((array) $filter)['reference'] ?? null)) {
+                return false;
+            }
         }
         foreach (['actor', 'target', 'object'] as $role) {
             if (\is_array($node->fields[$role] ?? null) && isset($node->fields[$role]['antecedent'])) {

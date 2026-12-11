@@ -10,11 +10,13 @@ use App\Plugin\CyberpunkTCG\Game\Ability\EffectKind;
 use App\Plugin\CyberpunkTCG\Game\Ability\LineGenre;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Chance\Chance;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\ChooseHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\Designated;
 use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\ReplacementForms;
 use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\Replacements;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\Adjustment;
+use App\Plugin\CyberpunkTCG\Game\Request\Effect\Asked;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\EffectOffer;
 use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
@@ -39,8 +41,9 @@ use App\Plugin\CyberpunkTCG\Game\Turn\Triggering;
  * 1b. **a « may … instead » first** — asked before the instruction it replaces ([`ahead()`](#un-may-instead));
  * 1c. **a choice, a created trigger** — [`EffectNodes`](EffectNodes.php#les-noeuds), once not passed over;
  * 2. **passed over** — `resolve_instruction` with nothing done, `next` moved on: `if_you_do` when the instruction
- *    before did nothing, `otherwise` when it did (a binding at its place is « it did »), the instruction followed by
- *    an `instead` whose condition holds, its own condition false (10.3.3);
+ *    before did nothing, `otherwise` when it did (a binding at its place is « it did »; its condition held, when it
+ *    has one — E8/2.23.1), the instruction followed by an `instead` whose condition holds, its own condition false
+ *    (10.3.3);
  * 3. **a choice first** — `ask_choice`: `may` not answered at `{next}.modality` asks `optional_effect`; a role its
  *    handler chooses (`VerbHandler::roles()`) not bound at `{next}.{role}` asks `choose_targets`; then an « up to »
  *    amount, or the direction of an `adjust`, not chosen at `{next}.amount` asks `choose_number` — after the die it
@@ -195,6 +198,10 @@ final readonly class Executor
     {
         $before = Paths::before($at);
         $did = null !== $before && null !== $context->bound($before);
+        $previous = null === $before ? null : Paths::node($context->ability, $before);
+        if ('otherwise' === $node->link && null !== $previous && \is_array($previous->fields['condition'] ?? null)) {
+            $did = $this->holds($context, $previous); // E8/2.23.1: « If it's …, add it … Otherwise » — its condition
+        }
         $following = Paths::node($context->ability, Paths::after($at));
 
         $replaced = null !== $following && 'instead' === $following->link && $this->holds($context, $following)
@@ -233,42 +240,80 @@ final readonly class Executor
 
     private function asked(Resolving $context, Effect $node, string $at): ?StepTaken
     {
-        $kind = match (true) {
-            'may' === $node->modality && null === $context->bound($at . '.modality') => RequestKind::OptionalEffect,
-            $this->unchosen($context, $node, $at) => RequestKind::ChooseTargets,
-            Adjustment::asks($node) && null === $context->bound($at . '.amount') => RequestKind::ChooseNumber,
-            default => null,
-        };
-        if (null === $kind) {
-            return null;
-        }
-        $seat = Designated::actors($context, $node)[0];
-        $asking = $context->state->withRequest(new PendingRequest($seat, $kind));
-        $offer = $this->offers->offer($asking, new PendingRequest($seat, $kind));
-        if (null === $offer) {
-            return $this->taken($context->moved($context->state, Paths::after($at)), $context, $at, [
-                'passed' => 'no_choice',
+        $each = Asked::eachActs($node); // E8/2.23.1, 10.2.2, 10.33: each player asked in turn, the turn player first
+        foreach ($each ? Designated::actors($context, $node) : [null] as $seat) {
+            [$kind, $place] = $this->unanswered($context, $node, $at, $seat) ?? [null, null];
+            if (null === $kind) {
+                continue;
+            }
+            $asked = $seat ?? Designated::actors($context, $node)[0];
+            $asking = $context->state->withRequest(new PendingRequest($asked, $kind));
+            $offer = $this->offers->offer($asking, new PendingRequest($asked, $kind));
+            if (null === $offer && null !== $seat) { // nothing for this seat (10.7): its answer is « nothing »
+                $none = RequestKind::OptionalEffect === $kind
+                    ? new Binding((string) $place, option: EffectAnswers::DECLINED)
+                    : new Binding((string) $place);
+
+                return $this->next($context->moved($context->state, $at, $none));
+            }
+            if (null === $offer) {
+                return $this->taken($context->moved($context->state, Paths::after($at)), $context, $at, [
+                    'passed' => 'no_choice',
+                ]);
+            }
+
+            return new StepTaken(EffectStep::AskChoice, $asked, $asking, [
+                'effect' => $context->effect()->id,
+                'at' => $offer->ask->at ?? $at,
+                'request' => $kind->value,
             ]);
         }
 
-        return new StepTaken(EffectStep::AskChoice, $seat, $asking, [
-            'effect' => $context->effect()->id,
-            'at' => $offer->ask->at ?? $at,
-            'request' => $kind->value,
-        ]);
+        return null;
     }
 
-    private function unchosen(Resolving $context, Effect $node, string $at): bool
+    /**
+     * The first question of the instruction not answered — of `$seat` when
+     * [each player acts](../Request/Effect/Asked.php#chaque-joueur), a seat that declined its « may » asked nothing
+     * more — and the place its answer binds; `null` when none is left.
+     *
+     * @return array{0: RequestKind, 1: string}|null
+     */
+    private function unanswered(Resolving $context, Effect $node, string $at, ?int $seat): ?array
+    {
+        $modality = Asked::placeOf($at, 'modality', $node, $seat);
+        if ('may' === $node->modality && null === $context->bound($modality)) {
+            return [RequestKind::OptionalEffect, $modality];
+        }
+        if (null !== $seat && EffectAnswers::DECLINED === $context->bound($modality)?->option) {
+            return null;
+        }
+        $role = $this->unchosen($context, $node, $at, $seat);
+        if (null !== $role) {
+            $kind = ChooseHandler::asksOption($node) ? RequestKind::ChooseOption : RequestKind::ChooseTargets;
+
+            return [$kind, Asked::placeOf($at, $role, $node, $seat)]; // E8/2.23.1: « choose a card type », an option
+        }
+
+        return Adjustment::asks($node) && null === $context->bound($at . '.amount')
+            ? [RequestKind::ChooseNumber, $at . '.amount']
+            : null;
+    }
+
+    /** The first role the seat chooses that is not bound yet, `null` when none is left. */
+    private function unchosen(Resolving $context, Effect $node, string $at, ?int $seat = null): ?string
     {
         $handler = $this->handlers->verb((string) $node->verb);
         foreach ($handler->roles($node) as $role) {
-            if (!$context->bound($at . '.' . $role) instanceof Binding) {
-                return true;
+            if (!$context->bound(Asked::placeOf($at, $role, $node, $seat)) instanceof Binding) {
+                return $role;
             }
         }
 
         // E8/2.23: a role asked once the earlier ones are bound (a Gear played asks its holder)
-        return $handler instanceof LaterRoles && [] !== $handler->later($context, $node, $at);
+        $later = $handler instanceof LaterRoles ? $handler->later($context, $node, $at) : [];
+
+        return $later[0] ?? null;
     }
 
     /**

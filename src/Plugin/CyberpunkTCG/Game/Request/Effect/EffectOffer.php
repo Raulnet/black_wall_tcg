@@ -59,8 +59,8 @@ final readonly class EffectOffer
     {
         $choice = match ($request->kind) {
             RequestKind::OrderEffects => $this->order($state, $request->seat),
-            RequestKind::OptionalEffect => $this->optional($state, Asked::of($state, $this->abilities)),
-            RequestKind::ChooseTargets => $this->choose($state, Asked::of($state, $this->abilities)),
+            RequestKind::OptionalEffect => $this->optional($state, $this->asked($state, $request)),
+            RequestKind::ChooseTargets => $this->choose($state, $this->asked($state, $request)),
             RequestKind::ChooseOption => $this->option($state, Asked::of($state, $this->abilities)),
             RequestKind::ChooseNumber => $this->number($state, Asked::of($state, $this->abilities)),
             default => throw new \LogicException(sprintf('`%s` is not an effect request.', $request->kind->value)),
@@ -78,6 +78,12 @@ final readonly class EffectOffer
         }
 
         return self::assembled($state, $request, $choice);
+    }
+
+    /** The instruction asked about, of the seat asked ([each player acting](Asked.php#chaque-joueur), E8/2.23.1). */
+    private function asked(GameState $state, PendingRequest $request): Asked
+    {
+        return Asked::of($state, $this->abilities)->forSeat($request->seat);
     }
 
     /**
@@ -139,7 +145,7 @@ final readonly class EffectOffer
             throw new \LogicException(sprintf('« %s » asks no « may » to answer.', $asked->node->text));
         }
         $seats = $this->actors($state, $asked);
-        if (!$this->possible($state, $asked, $seats[0])) {
+        if (!$this->possible($state, $asked, $asked->seat ?? $seats[0])) {
             return null;
         }
         $rule = match (true) {
@@ -163,14 +169,35 @@ final readonly class EffectOffer
             return null === $this->payment->shortfall($state->seat($seat), $amount, 'the cost');
         }
         foreach (['actor', 'target', 'object'] as $role) {
-            $span = TargetSpan::of($asked->role($role));
+            $span = $this->span($state, $asked, $role);
             $there = null === $span ? 0 : count($this->targets->candidates($state, $asked, $role)->designations);
-            if (null !== $span && (0 === $there || $there < self::all($asked->role($role)))) {
+            if (null !== $span && (0 === $there || 0 === $span->max || $there < self::all($asked->role($role)))) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    /**
+     * How many pieces the role asks ([`TargetSpan`](TargetSpan.php)) — for the target of an instruction that counts
+     * `forEach` at the resolution (E8/2.23.1), the span of one times that count: the value-pairs of a side (6.6.1), or
+     * the pieces its node designates (« each friendly min Gig ») —, unless it multiplies a power or an amount instead.
+     */
+    private function span(GameState $state, Asked $asked, string $role): ?TargetSpan
+    {
+        $span = TargetSpan::of($asked->role($role));
+        $forEach = $asked->role('forEach');
+        $fields = $asked->node->fields;
+        $counts = isset($fields['power']) || isset($fields['amount']['value']); // « +1 power for each … » counts that
+        if (null === $span || 'target' !== $role || null === $forEach || $counts) {
+            return $span;
+        }
+        $pairs = GigValues::pairForm($forEach);
+
+        return $span->times(null !== $pairs
+            ? GigValues::pairs($state, $asked->effect->controller, $pairs)
+            : count($this->targets->candidates($state, $asked, 'forEach')->designations));
     }
 
     /**
@@ -187,8 +214,8 @@ final readonly class EffectOffer
     /** 10.31.2: the pieces of the first role of the instruction still to choose, in the order written (10.32). */
     private function choose(GameState $state, Asked $asked): ?EffectChoice
     {
-        foreach (['actor', 'target', 'object', Asked::HOLDER] as $role) {
-            $span = TargetSpan::of($asked->role($role));
+        foreach (['actor', 'target', 'object', Asked::HOLDER, Asked::MEASURED] as $role) {
+            $span = $this->span($state, $asked, $role);
             if (null === $span || null !== $asked->bound($asked->place($role))) {
                 continue;
             }

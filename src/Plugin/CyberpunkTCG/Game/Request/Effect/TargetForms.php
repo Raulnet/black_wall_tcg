@@ -13,27 +13,30 @@ namespace App\Plugin\CyberpunkTCG\Game\Request\Effect;
  *
  * **Read**:
  *
- * - a `ref` among `this` (the source, 10.1.4; a Gear's « this Unit », `designates: equipped_card`, its holder), `it`, `them`, `that`, `their` (an antecedent's binding — the pieces
- *   chosen there, else the pieces its instruction acted on), `the_rest` (the cards searched still in the deck);
+ * - a `ref` among `opposing` (the opposing Unit of the fight a trigger heard, E8/2.23.1), `this` (the source,
+ *   10.1.4; a Gear's « this Unit », `designates: equipped_card`, its holder), `it`, `them`, `that`, `their` (an
+ *   antecedent's binding — the pieces chosen there, else the pieces its instruction acted on), `the_rest` (the cards
+ *   searched still in the deck);
  * - the top of a deck: `position: top`, `zone: deck`, a `count` (« the top 3 cards of your deck », 11.17.1.1);
  * - else the keys {@see PrintedTargets} reads, each value within what {@see PieceFilter} compares: the `types`,
- *   `states`, `filters` it names; a filter's `reference` only to the values of Gigs (« cost equal to any friendly Gig
- *   values », `eq`; « a value not shared by a friendly Gig », `not_shared`, E8/2.16); and an area named (`zone`,
+ *   `states`, `filters` it names; a filter's `reference` in a form [`Reference`](Reference.php#la-reference) reads (the
+ *   values of Gigs, « not shared » only by them, E8/2.16; a Unit's power, a d20, the card discarded, E8/2.23.1); the
+ *   type `eddie` (5.8.1.1, E8/2.23.1); and an area named (`zone`,
  *   `from`), a `source`, a discard's hand or one of the types it places.
  */
 final class TargetForms
 {
-    private const array REFS = ['this', 'it', 'them', 'that', 'their', 'the_rest', 'its'];
+    private const array REFS = ['this', 'it', 'them', 'that', 'their', 'the_rest', 'its', 'opposing'];
     private const array KEYS = [
         'text', 'quantifier', 'count', 'types', 'allegiance', 'owner', 'states', 'filters', 'other', 'zone', 'dice',
         'tags',
     ];
-    private const array TYPES = ['card', 'unit', 'legend', 'gear', 'program', 'gig'];
+    private const array TYPES = ['card', 'unit', 'legend', 'gear', 'program', 'gig', 'eddie'];
     private const array STATES = [
         'ready', 'spent', 'face_up', 'face_down', 'equipped', 'unequipped', 'min', 'max', 'lowest_power',
     ];
     private const array COMPARISONS = ['le', 'ge', 'lt', 'gt', 'eq', 'even', 'odd', 'not_shared'];
-    private const array PLACED = [['gig'], ['unit'], ['legend'], ['gear'], ['unit', 'legend']];
+    private const array PLACED = [['gig'], ['unit'], ['legend'], ['gear'], ['unit', 'legend'], ['eddie']];
     private const array ZONES = ['hand', 'deck', 'trash', 'field', 'legends_area', 'fixer_area', 'gig_area'];
 
     /**
@@ -69,9 +72,16 @@ final class TargetForms
             return sprintf('its target « %s »', \is_string($target['ref']) ? $target['ref'] : '?');
         }
         $extra = array_diff(array_map('strval', array_keys($target)), ['ref', 'text', 'antecedent', 'types', 'zone']);
+        if ('opposing' === $target['ref']) { // E8/2.23.1: « the opposing rival Unit » of the fight its trigger heard
+            return ['allegiance'] === array_values($extra) || [] === $extra ? null : 'its target « opposing »';
+        }
         if ('its' === $target['ref']) { // E8/2.21: « its "DEADMAN TRANSMITTER" », a Gear its antecedent holds, named
-            return ['name'] === array_values($extra) && \is_string($target['name'])
-                && \is_string($target['antecedent']['at'] ?? null) ? null : 'its target « its »';
+            $named = ['name'] === array_values($extra) && \is_string($target['name']);
+            // E8/2.23.1: « each of its equipped Gear » (Dum Dum), every Gear its antecedent holds
+            $each = ['quantifier', 'states'] === array_values($extra) && 'each' === $target['quantifier']
+                && ['equipped'] === $target['states'] && ['gear'] === ($target['types'] ?? null);
+
+            return ($named || $each) && \is_string($target['antecedent']['at'] ?? null) ? null : 'its target « its »';
         }
         if (['designates'] === array_values($extra) && 'this' === $target['ref']
             && 'equipped_card' === $target['designates']) {
@@ -128,8 +138,8 @@ final class TargetForms
             return 'eq' === $filter['comparison'] ? null : $text;
         }
 
-        $against = \in_array($filter['comparison'], ['eq', 'not_shared'], true);
+        $form = Reference::form($filter['reference']); // E8/2.23.1: a Unit's power, a d20, the card discarded
 
-        return null === GigValues::reference($filter['reference']) || !$against ? $text : null;
+        return null === $form || ('not_shared' === $filter['comparison'] && 'gigs' !== $form) ? $text : null;
     }
 }

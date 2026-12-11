@@ -15,7 +15,9 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *
  * - **a filter's `reference`** that needs no antecedent: « cost equal to any friendly Gig values » (Hanako Arasaka: In a
  *   Gilded Cage) — the values of the Gigs of a side (6.3), a card's cost equal to ANY of them; « a value not shared by
- *   a friendly Gig » (Gorilla Arms, `not_shared`) — a die's value equal to none of them. A reference to an antecedent
+ *   a friendly Gig » (Gorilla Arms, `not_shared`) — a die's value equal to none of them; « the value of a
+ *   friendly d20 » (Over the Edge, E8/2.23.1) only the Gigs of that shape (FAQ A201: a d20 at the Fixer is no Gig). A
+ *   reference to an antecedent
  *   (« that Gig's value ») is not read;
  * - **the value-pairs of a side** (6.6, 6.6.1): two dice of the same value in the same Gig area, each die counted in one
  *   pair at most — « for each friendly value-pair of Gigs » (`forEach` of `types: [value_pair]`);
@@ -35,7 +37,8 @@ final class GigValues
             return null;
         }
         $of = $reference['of'] ?? null;
-        if (!\is_array($of) || ['gig'] !== ($of['types'] ?? null) || isset($of['ref'])) {
+        $dice = \is_array($of) && isset($of['dice']) && !isset($of['types']); // E8/2.23.1: « a friendly d20 »
+        if (!\is_array($of) || (['gig'] !== ($of['types'] ?? null) && !$dice) || isset($of['ref'])) {
             return null;
         }
         if (!\in_array($of['quantifier'] ?? null, ['any', 'a'], true)) {
@@ -73,7 +76,9 @@ final class GigValues
         $values = [];
         foreach (self::seats($controller, $of) as $seat) {
             foreach ($state->seat($seat)->dice(ZoneKind::Gig) as $die) {
-                $values[] = $die->value;
+                if (!isset($of['dice']) || \in_array($die->shape->value, (array) $of['dice'], true)) {
+                    $values[] = $die->value;
+                }
             }
         }
 

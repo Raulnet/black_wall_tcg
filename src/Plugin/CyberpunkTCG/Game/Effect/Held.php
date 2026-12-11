@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\Effect;
 
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectInstance;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\HeldCards;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
@@ -39,7 +41,7 @@ final class Held
     public static function finished(GameState $state): array
     {
         $before = self::cards($state);
-        $effects = $state->effects->queued($state->effects->pending, null);
+        $effects = $state->effects->queued(self::remembered($state), null);
         $state = $state->withEffects([] === $effects->pending ? $effects->resolvedBy(null) : $effects);
         $after = self::cards($state);
         foreach (array_diff_key($before, $after) as $card) {
@@ -50,5 +52,44 @@ final class Held
         }
 
         return [$state, []];
+    }
+
+    /**
+     * <a id="la-memoire-d-un-program"></a>
+     * E8/2.23.1: the lines of ONE Program played are effects of their own, pending together (4.14, E8/2.17) — « Each
+     * player discards their hand … If the total number of discarded cards equals … » (Shattered Memories) reads, in
+     * its second line, what the first did. The effect of a Program held by no area that finishes gives what it bound
+     * to the pending effects of the same card, each place prefixed by its line (`lines.0.effects.0`), with what it had
+     * itself received.
+     *
+     * @return list<EffectInstance> the pending effects, those of the same Program given what this one bound
+     */
+    private static function remembered(GameState $state): array
+    {
+        $resolving = $state->effects->resolving;
+        $source = $resolving?->effect->source;
+        if (null === $resolving || null === $source || null !== $source->zone) {
+            return $state->effects->pending;
+        }
+        $given = array_values(array_filter(
+            $resolving->effect->bound,
+            static fn (Binding $b): bool => str_starts_with($b->at, 'lines.'),
+        ));
+        foreach ($resolving->done as $b) {
+            $at = 'lines.' . $resolving->effect->line . '.' . $b->at;
+            $given[] = new Binding($at, $b->cards, $b->dice, $b->seats, $b->amount, $b->option);
+        }
+        $pending = [];
+        foreach ($state->effects->pending as $e) {
+            $same = $e->source->id === $source->id && null === $e->source->zone;
+            $pending[] = $same
+                ? new EffectInstance($e->id, $e->controller, $e->source, $e->line, $e->trigger, $e->node, [
+                    ...$e->bound,
+                    ...$given,
+                ])
+                : $e;
+        }
+
+        return $pending;
     }
 }

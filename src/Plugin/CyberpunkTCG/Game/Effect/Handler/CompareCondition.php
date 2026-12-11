@@ -29,8 +29,10 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * Gig », `eq` against any of them, E8/2.14), or nothing for `even` and `odd`. **A Null Street Cred is no number**
  * (11.2.3, 2.10.2): every comparison with it is false, `even` and `odd` included. **The gap between two Street
  * Creds** (`difference`, E8/2.16) compares `|you − Rival|` to the value. The cost of a card an earlier instruction met
- * (`cost` of an `antecedent`, E8/2.23: « its cost », the Gear defeated). Any other form — a value or a count of an
- * antecedent — is named unread, and its line stays skipped.
+ * (`cost` of an `antecedent`, E8/2.23: « its cost », the Gear defeated); the value of a Gig an antecedent names
+ * (`value` of an `antecedent`, E8/2.23.1: « if its value is even »); the total number of cards the Program's
+ * `discard` discarded (`count` of `verb: discard`, E8/2.23.1). Any other form is named unread, and its line stays
+ * skipped.
  */
 final readonly class CompareCondition implements ConditionHandler
 {
@@ -55,7 +57,7 @@ final readonly class CompareCondition implements ConditionHandler
         if (!\in_array($comparison, self::COMPARISONS, true)) {
             return sprintf('compare: the comparison « %s »', \is_string($comparison) ? $comparison : '?');
         }
-        $sides = ['you', 'this', 'holder', 'discarded', 'referred'];
+        $sides = ['you', 'this', 'holder', 'discarded', 'referred', 'gig', 'discards'];
         if (!\in_array(self::side($condition['left'] ?? null), $sides, true)) {
             return 'compare: its left side';
         }
@@ -162,6 +164,9 @@ final readonly class CompareCondition implements ConditionHandler
             'cost' === $property && 'discard' === ($of['verb'] ?? null) && 'the' === ($of['quantifier'] ?? null)
                 => 'discarded',
             'cost' === $property && \is_string($of['antecedent']['at'] ?? null) => 'referred',
+            'value' === $property && \is_string($of['antecedent']['at'] ?? null) => 'gig',
+            'count' === $property && 'discard' === ($of['verb'] ?? null) && 'all' === ($of['quantifier'] ?? null)
+                => 'discards',
             null !== GigValues::reference($side) => 'gigs',
             default => null,
         };
@@ -176,6 +181,12 @@ final readonly class CompareCondition implements ConditionHandler
         }
         if ('referred' === $side) {
             return $this->referred($context, (array) ($condition['left']['of'] ?? []));
+        }
+        if ('gig' === $side) {
+            return self::gig($context, (array) ($condition['left']['of'] ?? []));
+        }
+        if ('discards' === $side) {
+            return self::discards($context);
         }
         if ('holder' === $side) {
             $holder = Designated::holder($context);
@@ -215,6 +226,48 @@ final readonly class CompareCondition implements ConditionHandler
         }
 
         return null;
+    }
+
+    /**
+     * E8/2.23.1: the value of the Gig an antecedent names — « if its value is even » (Rogue Amendiares: Preem Solo, the
+     * Gig its event stole, `triggers.0.event.target`), read where the die is now (11.5.1.2: a stolen Gig keeps its
+     * value); `null` when the binding names no die still in a Gig area (10.6.1).
+     *
+     * @param array<mixed> $of
+     */
+    private static function gig(Resolving $context, array $of): ?int
+    {
+        $at = (string) ($of['antecedent']['at'] ?? '');
+        $die = $context->bound($at)->dice[0] ?? null;
+        $located = null === $die ? null : GigValues::located($context->state, $die);
+
+        return null === $located ? null : $located[1]->value;
+    }
+
+    /**
+     * E8/2.23.1: « the total number of discarded cards » (Shattered Memories) — the cards every `discard` of the card
+     * discarded in this resolution: those of this line, and those of the earlier lines of the same Program, which
+     * [its memory](../Held.php#la-memoire-d-un-program) gives at `lines.{L}.effects.{N}`.
+     */
+    private static function discards(Resolving $context): int
+    {
+        $count = 0;
+        foreach ($context->ability->effects as $index => $effect) {
+            $count += 'discard' === $effect->verb ? \count($context->bound('effects.' . $index)->cards ?? []) : 0;
+        }
+        $abilities = $context->abilities;
+        foreach ($context->effect()->bound as $binding) {
+            if (null === $abilities || 1 !== preg_match('/^lines\.(\d+)\.(effects\.\d+)$/', $binding->at, $m)) {
+                continue;
+            }
+            foreach ($abilities->abilities($context->effect()->source->card)->lines as $line) {
+                $ability = $line->index === (int) $m[1] ? $line->ability : null;
+                $node = null === $ability ? null : Paths::node($ability, $m[2]);
+                $count += 'discard' === $node?->verb ? \count($binding->cards) : 0;
+            }
+        }
+
+        return $count;
     }
 
     /** The cost of the card the nearest earlier `discard` of the line discarded, `null` when it discarded none. */

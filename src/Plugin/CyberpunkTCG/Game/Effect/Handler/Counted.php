@@ -24,6 +24,11 @@ final class Counted
             return GigValues::pairs($context->state, $context->effect()->controller, $pairs);
         }
 
+        $forEach = Designated::role($node, 'forEach');
+        if (isset($forEach['ref'])) { // E8/2.23.1: « for each of its equipped Gear », the Gears its antecedent holds
+            return \count(Designated::referredBy($context, $node, $forEach));
+        }
+
         return \count((new PrintedTargets($context->cards))->candidates(
             $context->state,
             Designated::asked($context, $node, $at),

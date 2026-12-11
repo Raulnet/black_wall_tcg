@@ -45,6 +45,15 @@ final readonly class TargetSpan
         };
     }
 
+    /**
+     * E8/2.23.1: « Spend a rival Unit for each friendly value-pair of Gigs », « add 1 more for each friendly min Gig »
+     * — the span of one, times what `forEach` counts at the resolution (10.3.3).
+     */
+    public function times(int $count): self
+    {
+        return new self($this->min * $count, null === $this->max ? null : $this->max * $count);
+    }
+
     public function bounded(Candidates $candidates): self
     {
         $there = count($candidates->designations);

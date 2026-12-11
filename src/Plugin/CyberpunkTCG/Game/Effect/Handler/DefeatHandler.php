@@ -37,8 +37,10 @@ use App\Plugin\CyberpunkTCG\Game\Turn\SkippedGenre;
  * [`Replaced`](../Replacement/Replaced.php#avant-l-instruction)): a replacement met opens and this effect waits,
  * suspended, to do this instruction again once it has finished; a piece whose defeat was replaced is not defeated.
  *
- * A filter « with power 4 or less » reads the CURRENT power (`Request\Effect\PieceFilter`, FAQ A231). Its binding
- * lists the pieces defeated, none defeated no binding (10.6.1: « If you do » reads it).
+ * **Who defeats** is the actor (10.2.2, E8/2.23.1): « Each player defeats one of their Units » — each chooses one of
+ * their own, the turn player first (10.33, [each player](../../Request/Effect/Asked.php#chaque-joueur)), and both are
+ * defeated together. A filter « with power 4 or less » reads the CURRENT power (`Request\Effect\PieceFilter`, FAQ
+ * A231). Its binding lists the pieces defeated, none defeated no binding (10.6.1: « If you do » reads it).
  */
 final readonly class DefeatHandler implements VerbHandler
 {
@@ -53,7 +55,7 @@ final readonly class DefeatHandler implements VerbHandler
             return 'defeat: its target';
         }
 
-        return NodeForm::unread($node, ['target']);
+        return Actor::unread($node) ?? NodeForm::unread($node, ['target', 'actor']);
     }
 
     public function roles(Effect $node): array

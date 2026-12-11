@@ -90,7 +90,7 @@ final class EffectRequestsTest extends TestCase
     /** 10.31.2, 2.8, ADR 0698: « up to 2 » serves the largest selections first, in the written order, none last. */
     public function test_up_to_two_serves_the_largest_selections_first_and_none_last(): void
     {
-        $abilities = EffectStates::abilities([EffectStates::instruction('ready', ['target' => [
+        $abilities = EffectStates::abilities([EffectStates::instruction('defeat', ['target' => [
             'quantifier' => 'up_to', 'count' => 2, 'allegiance' => 'friendly', 'types' => ['unit'], 'text' => 'Units',
         ]])]);
         $offer = $this->offer(EffectStates::resolving(RequestKind::ChooseTargets), $abilities);

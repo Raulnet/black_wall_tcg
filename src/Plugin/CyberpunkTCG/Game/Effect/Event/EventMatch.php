@@ -62,8 +62,10 @@ final readonly class EventMatch
             }
         }
         $target = self::node($trigger->event['target'] ?? null);
-        if (null === $target) {
-            return [$bound];
+        if (null === $target) { // E8/2.23.1: a fight binds the opposing Unit, what « the opposing rival Unit » names
+            $fight = \in_array($event->verb, ['win_fight', 'lose_fight'], true) && null !== $event->target;
+
+            return [$fight ? [...$bound, new Binding($at . '.target', [$event->target->id])] : $bound];
         }
         if (self::dice($target)) {
             return self::gigs($target, $event, $listener, $at . '.target', $bound);
