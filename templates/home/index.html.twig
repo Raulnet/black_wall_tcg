@@ -295,6 +295,29 @@
                 </a>
             </div>
         </div>
+
+        {#
+            Tableau de bord des campagnes (task 4.3, Q8) : le dernier rapport lancé par
+            `riftbound:game:campagne` — débit PHP, winrate agrégé, pic mémoire.
+            Lu depuis var/campaign-latest.json, jamais recalculé.
+        #}
+        {% if campaign is defined and campaign is not null %}
+        <div class="row g-3 mt-2">
+            <div class="col-12">
+                <h2 class="rb-hud-title">Dernière campagne</h2>
+                <div class="rb-tile">
+                    <span class="rb-tile__title">{{ campaign.pairs|length }} paires — débit {{ campaign.games_per_second|number_format(2) }} parties/s</span>
+                    <p class="rb-tile__desc">
+                        Winrate moyen {{ (campaign.winrate * 100)|number_format(1) }}%
+                        (σ {{ (campaign.std_dev * 100)|number_format(1) }}%)
+                        · pic mémoire {{ campaign.peak_memory_mb }} Mo
+                        · durée {{ campaign.elapsed_seconds|number_format(1) }} s
+                    </p>
+                    <span class="rb-tile__go">{{ campaign.pairs|length }} lignes &rarr;</span>
+                </div>
+            </div>
+        </div>
+        {% endif %}
     </main>
 
     <footer class="container-fluid px-4 border-top py-4">

@@ -59,7 +59,14 @@ final class HomeController extends AbstractController
         $ruleCounts = $ruleRepository->countGroupedByGame();
         $survey = $freshness->survey();
 
+        // Dernier rapport de campagne (task 4.3) — lu depuis le fichier, jamais recalculé
+        $campaignPath = $this->getParameter('kernel.project_dir') . '/var/campaign-latest.json';
+        $campaign = is_file($campaignPath)
+            ? json_decode((string) file_get_contents($campaignPath), true)
+            : null;
+
         return $this->render('home/index.html.twig', [
+            'campaign' => $campaign,
             // Un seul jeu chargé : c'est le contexte de l'écran. Plusieurs : l'accueil ne
             // choisit pas à la place de l'utilisateur et n'affiche aucun jeu courant.
             'game' => count($games) === 1 ? $games[0] : null,
