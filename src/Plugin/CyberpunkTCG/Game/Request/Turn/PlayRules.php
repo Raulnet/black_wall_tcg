@@ -113,9 +113,9 @@ final readonly class PlayRules implements ActionRules
         if (null === $printed->cost) {
             return ActionVerdict::refuse('3.11.2.1', sprintf('%s has a null cost, which cannot be paid.', $card->id));
         }
-        $cost = CardType::Program === $type && null !== $this->costs
-            ? $this->costs->of($state, $seat, $card->card, $printed->cost) // E8/2.17: its cost changes, 11.1.2.1
-            : $printed->cost;
+        $cost = null === $this->costs
+            ? $printed->cost
+            : $this->costs->of($state, $seat, $card->card, $printed->cost); // E8/2.17, E8/2.20: 11.1.2.1
 
         return $this->payment->shortfall($owner, $cost, $card->id);
     }

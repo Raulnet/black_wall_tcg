@@ -7,6 +7,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Coverage;
 use App\Plugin\CyberpunkTCG\Game\Ability\AbilityLine;
 use App\Plugin\CyberpunkTCG\Game\Ability\ArtifactReader;
 use App\Plugin\CyberpunkTCG\Game\Ability\CardAbilities;
+use App\Plugin\CyberpunkTCG\Game\Ability\Dimension;
 use App\Plugin\CyberpunkTCG\Game\Ability\LineGenre;
 
 /**
@@ -42,10 +43,10 @@ final class EngineCoverage
         if (null !== $line->bearer && $line->bearer->isUnsaid()) {
             $causes[] = SkipCause::BearerUnsaid;
         }
-        $costLine = $this->capabilities->costLine($line);
+        $persistent = $this->capabilities->persistentLine($line);
         foreach ($line->carries as $capability) {
-            if ($costLine && \in_array($capability->name(), ['genre:persistent', 'verb:play'], true)) {
-                continue; // E8/2.17: the cost of its Program, paid when it is played — its `play` is the cost's
+            if ($persistent && \in_array($capability->dimension, [Dimension::Verb, Dimension::Duration], true)) {
+                continue; // E8/2.17, E8/2.20: a cost's verbs and a persistent form's are read by their reader
             }
             if (!$this->capabilities->executes($capability)) {
                 $causes[] = SkipCause::of($capability->dimension);

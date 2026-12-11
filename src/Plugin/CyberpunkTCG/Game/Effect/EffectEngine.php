@@ -53,7 +53,7 @@ final readonly class EffectEngine
         $this->queue = new EffectQueue($abilities, $cards, $handlers);
         $this->executor = new Executor($abilities, $cards, $handlers, $chance, new Triggering($cards, $this));
         $this->answers = new EffectAnswers($this->queue, $abilities);
-        $this->costs = new ProgramCost($abilities, $handlers);
+        $this->costs = new ProgramCost($abilities, $handlers, $cards);
         $this->hearing = new Hearing($abilities, $cards, $this->triggered);
     }
 
@@ -126,7 +126,7 @@ final readonly class EffectEngine
         throw new \LogicException(sprintf('%s has no activated line %d (10.18).', $card, $index));
     }
 
-    /** What a Program asks to be paid ([its cost changes](ProgramCost.php#le-cout-d-un-program), E8/2.17). */
+    /** What a card of the hand asks to be paid ([its cost changes](ProgramCost.php#le-cout-d-un-program), E8/2.17). */
     public function costs(): ProgramCost
     {
         return $this->costs;

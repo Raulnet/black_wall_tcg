@@ -15,12 +15,16 @@ use App\Plugin\CyberpunkTCG\Game\Effect\Handler\AdjustHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\AttackTrigger;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\BottomDeckHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\CallTrigger;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\CombinedCondition;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\CompareCondition;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\ControlCondition;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\ControlMoreCondition;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\DefeatedTrigger;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\DefeatHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\DiscardHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\DrawHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\GiveHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\IsCondition;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\LookAtHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\MoveHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\OrientHandler;
@@ -34,6 +38,7 @@ use App\Plugin\CyberpunkTCG\Game\Effect\Handler\SetHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\StealHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\SwapHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\TrashHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\PersistentForms;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectDuration;
 
 /**
@@ -44,7 +49,8 @@ use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectDuration;
  * handler to `standard()` and the register of the engine follows (`make cyberpunk-engine-coverage`).
  *
  * The genre `triggered` is declared once a trigger is; `activated` with the verbs (E8/2.19, its cost read by
- * [`cost()`](#un-cout-d-activation)); `persistent`, `replacement` wait for their fiches (2.20, 2.21). **A line
+ * [`cost()`](#un-cout-d-activation)); `persistent` with them (E8/2.20, its forms read by
+ * [`persistentLine()`](#une-ligne-persistante)); `replacement` waits for its fiche (2.21). **A line
  * is executed only if every node of it is read**: its capabilities declared (the register's verdict,
  * `Coverage\EngineCoverage`) and every form of them read (`unread()`, `null`) — a guard test sweeps the corpus so
  * that the two never part.
@@ -77,6 +83,19 @@ final readonly class Handlers
     {
     }
 
+    /**
+     * E8/2.20: the tests of a condition the engine checks — `compare` (2.12), `control`, `control_more`, `is`, and
+     * `all` / `any` joining them.
+     *
+     * @return list<ConditionHandler>
+     */
+    private static function conditions(): array
+    {
+        $leaves = [new CompareCondition(), new ControlCondition(), new ControlMoreCondition(), new IsCondition()];
+
+        return [...$leaves, new CombinedCondition('all', $leaves), new CombinedCondition('any', $leaves)];
+    }
+
     /** What the engine executes today. */
     public static function standard(): self
     {
@@ -104,7 +123,7 @@ final readonly class Handlers
             new RerollHandler(),
             new StealHandler(),
             new MoveHandler(),
-        ], [new CompareCondition()], [
+        ], self::conditions(), [
             new PlayTrigger(),
             new CallTrigger(),
             new AttackTrigger(),
@@ -150,6 +169,7 @@ final readonly class Handlers
             // E8/2.17: a Program's text resolves when played (4.14), the options of a choice with its line (10.31)
             array_push($genres, LineGenre::ChoiceOptions->value, LineGenre::ProgramEffect->value);
             $genres[] = LineGenre::Activated->value; // E8/2.19: 8.14, 10.18 — its cost read by `cost()`
+            $genres[] = LineGenre::Persistent->value; // E8/2.20: 10.22 — its forms read by `persistentLine()`
         }
 
         return array_filter([
@@ -209,15 +229,12 @@ final readonly class Handlers
         if ($ability->quick) {
             return '{Quick}';
         }
+        if (LineGenre::Persistent === $line->genre) {
+            return $this->persistentUnread($line);
+        }
         $unread = self::cost($line);
         if (null !== $unread) {
             return $unread;
-        }
-        foreach ($ability->costChanges as $change) {
-            $unread = ProgramCost::unread($change);
-            if (null !== $unread) {
-                return $unread;
-            }
         }
         foreach ($ability->triggers as $trigger) {
             if (null === $trigger->keyword) {
@@ -260,24 +277,36 @@ final readonly class Handlers
     }
 
     /**
-     * E8/2.17: a line that only changes what this Program costs (« Play this Program for -1 €$ for each … »): a
-     * persistent line read as a cost paid when the card is played (11.1.2.1), never resolved — the one persistent
-     * line the engine executes ([`ProgramCost`](ProgramCost.php#le-cout-d-un-program)).
+     * <a id="une-ligne-persistante"></a>
+     * E8/2.20, 10.22: a persistent line a reader consults — every cost change read by
+     * [`ProgramCost`](ProgramCost.php#le-cout-d-un-program) (« Play this Unit for -1 €$ for each … », paid, never
+     * resolved, 11.1.2.1) and every instruction a form of
+     * [`PersistentForms`](Persistent/PersistentForms.php#les-formes),
+     * each condition read by a handler. Its verbs and durations are those forms, not verbs a handler resolves: the
+     * register does not ask them of the verbs (`Coverage\EngineCoverage`).
      */
-    public function costLine(AbilityLine $line): bool
+    public function persistentLine(AbilityLine $line): bool
     {
-        $ability = $line->ability;
-        if (LineGenre::Persistent !== $line->genre || null === $ability || [] !== $ability->effects
-            || [] === $ability->costChanges || null !== $ability->condition) {
-            return false;
+        return LineGenre::Persistent === $line->genre && null !== $line->ability
+            && null === $this->persistentUnread($line);
+    }
+
+    private function persistentUnread(AbilityLine $line): ?string
+    {
+        $ability = $line->ability ?? throw new \LogicException('A persistent line carries an ability.');
+        $empty = [] === $ability->effects && [] === $ability->costChanges;
+        if ([] !== $ability->triggers || null !== $ability->cost || $empty) {
+            return 'a persistent line of another form';
         }
-        foreach ($ability->costChanges as $change) {
-            if (null !== ProgramCost::unread($change)) {
-                return false;
-            }
+        $unread = null === $ability->condition ? null : $this->conditionUnread($ability->condition);
+        foreach ([...$ability->costChanges, ...$ability->effects] as $index => $node) {
+            $cost = $index < \count($ability->costChanges);
+            $unread ??= $cost ? ProgramCost::unread($node) : PersistentForms::unread($node);
+            $condition = $node->fields['condition'] ?? null;
+            $unread ??= \is_array($condition) ? $this->conditionUnread(self::node($condition)) : null;
         }
 
-        return true;
+        return $unread;
     }
 
     /** @param array<string, mixed> $condition */

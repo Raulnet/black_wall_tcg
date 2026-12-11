@@ -10,6 +10,7 @@ use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Effect\EffectEngine;
 use App\Plugin\CyberpunkTCG\Game\Effect\Event\Occurrence;
 use App\Plugin\CyberpunkTCG\Game\Effect\Event\Seen;
+use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\Persistents;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
 use App\Plugin\CyberpunkTCG\Game\Request\Turn\Board;
@@ -78,15 +79,15 @@ final readonly class PlayACard
             static fn (CardInstance $one): bool => $one->id !== $id,
         ));
         $cost = (int) $printed->cost;
-        if (ActionKind::PlayProgram === $action->kind && null !== $this->effects) {
-            $cost = $this->effects->costs()->of($state, $seat, $card->card, $cost); // E8/2.17, 11.1.2.1
+        if (null !== $this->effects) { // a card of the hand: a Unit, a Gear, a Program
+            $cost = $this->effects->costs()->of($state, $seat, $card->card, $cost); // E8/2.17, E8/2.20, 11.1.2.1
         }
         [$owner, $paid] = $this->pay->spend($owner->withCards(ZoneKind::Hand, $hand), $cost);
         $revealed = $card->withFaceUp(true);
         if (ActionKind::PlayProgram === $action->kind) {
             $text = $this->effects?->program($state->withSeat($owner), $revealed, $seat);
             if (null !== $text && $text->count > 0) { // 4.14.2: held by its effects until they are resolved
-                $skipped = $text->left ? self::skipped($revealed, $printed) : [];
+                $skipped = $text->left ? $this->skipped($revealed, $printed) : [];
                 $events = $this->events($text->state, $seat, new Seen($id, $card->card, $seat), $paid);
 
                 return new Played($events->state->withRequest(null), $paid, [...$skipped, ...$events->skipped]);
@@ -109,7 +110,7 @@ final readonly class PlayACard
         $played = $this->triggering->seen($reached->state, $id) ?? new Seen($id, $card->card, $seat);
         $reached = $reached->then($this->events($reached->state, $seat, $played, $paid));
 
-        return new Played($reached->closed(), $paid, [...$reached->skipped, ...self::skipped($revealed, $printed)]);
+        return new Played($reached->closed(), $paid, [...$reached->skipped, ...$this->skipped($revealed, $printed)]);
     }
 
     /**
@@ -175,15 +176,23 @@ final readonly class PlayACard
      * [What entering would have resolved](SkippedGenre.php#les-genres) besides its {PLAY}: the text of a Program
      * (4.14), the bottom text of a Gear (11.9.4) — a card with a line of ability (`Characteristics::$effectText`).
      *
+     * <a id="le-texte-d-un-gear"></a>
+     * **A Gear's bottom text is inherited, not resolved** (11.9.4, E8/2.20, the doubt 12 of the 5.2): with the
+     * CardAst, its triggered lines are heard at their own event and its persistent lines apply while it is equipped
+     * (`Effect\Persistent\Persistents`), so equipping skips only an inherited persistent line the engine does not
+     * execute — it should apply from now on. Without the CardAst (the palier B) every Gear with a text is counted.
+     *
      * @return list<SkippedEffect>
      */
-    private static function skipped(CardInstance $card, Characteristics $printed): array
+    private function skipped(CardInstance $card, Characteristics $printed): array
     {
         $genres = [];
         if ($printed->effectText && CardType::Program === $printed->type) {
             $genres[] = SkippedGenre::Program;
         }
-        if ($printed->effectText && CardType::Gear === $printed->type) {
+        $persistents = null === $this->effects ? null : Persistents::of($this->cards);
+        $inherited = $persistents?->inheritsUnexecuted($card->card) ?? true;
+        if ($printed->effectText && CardType::Gear === $printed->type && $inherited) {
             $genres[] = SkippedGenre::Equip;
         }
 

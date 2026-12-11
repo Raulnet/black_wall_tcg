@@ -6,6 +6,8 @@ namespace App\Plugin\CyberpunkTCG\Game\Request\Turn;
 
 use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
+use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\AttackPermits;
+use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\Persistents;
 use App\Plugin\CyberpunkTCG\Game\Effect\ProgramCost;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionVerdict;
@@ -92,9 +94,9 @@ final readonly class TurnOffer
             RequestKind::MainPhase => [
                 new SellRules($cards),
                 new CallRules($payment, ActionKind::CallLegend),
-                new PlayRules($cards, $payment, null === $this->abilities ? null : new ProgramCost($this->abilities)),
+                new PlayRules($cards, $payment, $this->costs($cards)),
                 ...$this->activation($cards, $payment),
-                new AttackRules(),
+                new AttackRules($this->permits($cards)),
                 new GestureRules(ActionKind::PassTurn),
             ],
             RequestKind::React => [
@@ -112,5 +114,17 @@ final readonly class TurnOffer
     private function activation(CharacteristicsReader $cards, Payment $payment): array
     {
         return null === $this->abilities ? [] : [new ActivateRules($this->abilities, $cards, $payment)];
+    }
+
+    /** E8/2.20: what the persistent effects change of an attack, when the offer reads the CardAst. */
+    private function permits(CharacteristicsReader $cards): ?AttackPermits
+    {
+        return null === $this->abilities ? null : new AttackPermits(new Persistents($this->abilities, $cards));
+    }
+
+    /** E8/2.17, E8/2.20: the cost changes of a card of the hand, when the offer reads the CardAst. */
+    private function costs(CharacteristicsReader $cards): ?ProgramCost
+    {
+        return null === $this->abilities ? null : new ProgramCost($this->abilities, null, $cards);
     }
 }

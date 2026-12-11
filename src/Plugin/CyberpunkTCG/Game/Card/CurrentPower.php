@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Card;
 
+use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\PersistentPower;
+use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\Persistents;
 use App\Plugin\CyberpunkTCG\Game\State\AttackStep;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectWhile;
@@ -29,7 +31,9 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  * an amount: `amount`, frozen and signed at its resolution (ADR 0574, FAQ A86, A130, A131), counts while its `while`
  * holds (10.23: `while_attacking` — the card attacks —, `while_fighting` — the card is a fighter of an attack at
  * its Fight Step). A lasting effect naming no card (a class read at each reading, 1.7) has no producer: it throws
- * rather than read as nothing.
+ * rather than read as nothing. **The persistent effects** that apply now follow (E8/2.20,
+ * [`PersistentPower`](../Effect/Persistent/PersistentPower.php#la-power)), their duration `persistent`: read only when
+ * the characteristics carry the CardAst, as every effect.
  *
  * **A negative total reads 0** (2.10.1: « *treated as 0 for all references and comparisons* »): the sum is taken
  * first, then floored — a Unit of power 4 given -6 then +3 reads 1, never 3.
@@ -38,8 +42,12 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  */
 final readonly class CurrentPower
 {
+    private ?PersistentPower $persistent;
+
     public function __construct(private CharacteristicsReader $cards)
     {
+        $persistents = Persistents::of($cards);
+        $this->persistent = null === $persistents ? null : new PersistentPower($persistents, $cards);
     }
 
     public function of(GameState $state, string $cardId): int
@@ -71,6 +79,9 @@ final readonly class CurrentPower
     {
         $modifiers = [];
         foreach ($state->effects->lasting as $lasting) {
+            if (null === $lasting->amount) {
+                continue;
+            }
             if ([] === $lasting->cards) {
                 throw new \LogicException(sprintf(
                     'The lasting effect of %s, line %d, names no card: a class read at each reading has no reader.',
@@ -78,7 +89,7 @@ final readonly class CurrentPower
                     $lasting->line,
                 ));
             }
-            if (null === $lasting->amount || !\in_array($cardId, $lasting->cards, true)
+            if (!\in_array($cardId, $lasting->cards, true)
                 || !self::applies($state, $lasting, $cardId)) {
                 continue;
             }
@@ -90,7 +101,7 @@ final readonly class CurrentPower
             ];
         }
 
-        return $modifiers;
+        return [...$modifiers, ...$this->persistent?->modifiers($state, $cardId) ?? []];
     }
 
     /** 10.23: the moment within its duration the effect applies at — always, while attacking, while fighting. */

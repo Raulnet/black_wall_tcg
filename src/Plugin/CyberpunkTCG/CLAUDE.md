@@ -111,6 +111,7 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
   déclencheur créé et un coût modifié ont leur lecteur — [les effets](document/engine/README.md#les-effets). Un
   déclencheur écrit en clair est entendu là où le moteur émet son événement — [les effets](document/engine/README.md#les-effets).
   Un effet activé paie ses coûts dans l'ordre imprimé et se résout aussitôt — [les effets](document/engine/README.md#les-effets).
+  Un effet persistant s'applique tant que sa source est active, relu à chaque lecture — [les effets](document/engine/README.md#les-effets).
 - **Une position s'atteint par une partie déclarée** : une origine sans graine, ses tirages et les réponses de ses
   sièges déclarés par ce qu'ils fixent, jamais par un rang, jouée jusqu'à un point nommé du tour (ADR 0665) — [la
   partie déclarée](document/engine/README.md#la-partie-declaree).

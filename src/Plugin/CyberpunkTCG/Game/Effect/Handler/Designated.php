@@ -174,6 +174,9 @@ final readonly class Designated
         if (!\is_string($at)) {
             return [];
         }
+        if ('condition.subject' === $at) { // E8/2.20: the pieces the head condition described (« ready them »)
+            return IsCondition::described($context, (array) $context->ability->condition);
+        }
         $bound = $context->bound($at);
         if (null === $bound && 1 !== preg_match('/\.\d+$/', $at)) {
             $bound = $context->bound((string) preg_replace('/\.[a-z]+$/', '', $at));

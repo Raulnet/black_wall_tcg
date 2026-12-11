@@ -736,7 +736,12 @@ les effets exécutés à côté des sautés ([`measure.md`](measure.md#effets-ex
 clair** (« When … », « The first time … each turn », « At the start / end of your turn ») est entendu là où le moteur
 émet son événement, un seul endroit chacun ([les événements](../../Game/Turn/Triggering.php#les-evenements),
 [qui entend](../../Game/Effect/Event/Hearing.php#qui-entend)), une fois par occurrence (10.16.3), une première fois
-marquée dans `effects.oncePerTurn` jusqu'à `begin_turn`. La livraison et ses doutes :
+marquée dans `effects.oncePerTurn` jusqu'à `begin_turn`. **Un effet persistant** (10.22) s'applique tant que sa
+source est active — face visible sur le terrain ou dans la zone des Legends, la ligne d'un Gear chez son porteur
+(11.9.4) — et sa condition tenue, relu à chaque lecture et jamais stocké : sa Power par `Card\CurrentPower`, ses
+permissions et interdictions d'attaque par l'offre (`can't` l'emporte, 2.6), le coût qu'il modifie par l'offre et le
+paiement d'un même lecteur ([les persistants](../../Game/Effect/Persistent/Persistents.php#le-lecteur),
+[les formes](../../Game/Effect/Persistent/PersistentForms.php#les-formes)). La livraison et ses doutes :
 [cyberpunk E8/2.12](../../../../../docs/tasks/cyberpunk/E8-moteur/2.12-la-file-des-effets-en-attente-et-l-executeur.md#livree),
 [E8/2.13](../../../../../docs/tasks/cyberpunk/E8-moteur/2.13-les-declencheurs-a-mot-clef.md#livree),
 [E8/2.14](../../../../../docs/tasks/cyberpunk/E8-moteur/2.14-les-verbes-de-la-main-et-du-deck.md#livree),
@@ -744,7 +749,8 @@ marquée dans `effects.oncePerTurn` jusqu'à `begin_turn`. La livraison et ses d
 [E8/2.16](../../../../../docs/tasks/cyberpunk/E8-moteur/2.16-les-verbes-des-gigs.md#livree),
 [E8/2.17](../../../../../docs/tasks/cyberpunk/E8-moteur/2.17-les-textes-de-program-et-les-choix.md#livree),
 [E8/2.18](../../../../../docs/tasks/cyberpunk/E8-moteur/2.18-les-declencheurs-ecrits-en-clair.md#livree),
-[E8/2.19](../../../../../docs/tasks/cyberpunk/E8-moteur/2.19-les-effets-actives-et-leurs-couts.md#livree).
+[E8/2.19](../../../../../docs/tasks/cyberpunk/E8-moteur/2.19-les-effets-actives-et-leurs-couts.md#livree),
+[E8/2.20](../../../../../docs/tasks/cyberpunk/E8-moteur/2.20-les-effets-persistants.md#livree).
 
 ## Ce que le moteur ne fait pas encore
 

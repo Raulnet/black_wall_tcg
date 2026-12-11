@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Request\Turn;
 
+use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\AttackPermits;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionVerdict;
 use App\Plugin\CyberpunkTCG\Game\Request\Designation;
@@ -19,10 +20,19 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * Gig or more (9.3.2.2). No target, no attack (9.3.2.4). It costs nothing: the attacker is spent by the attack (9.3.3).
  *
  * A Unit of the field is any card of it that is not an equipped Gear: a Legend played to the field is a Unit too
- * (4.2.1, 4.5). No effect adds, removes nor restricts a target at palier B (9.3.2.3, ADR 0692).
+ * (4.2.1, 4.5).
+ *
+ * **The persistent effects** (E8/2.20, 9.3.2.3) are read by
+ * [`AttackPermits`](../../Effect/Persistent/AttackPermits.php#l-attaque),
+ * given when the offer reads the CardAst: a prohibition first (2.6), then a restriction, then what a permission lifts
+ * or adds. Without it — the palier B — no effect adds, removes nor restricts a target (ADR 0692).
  */
-final class AttackRules implements ActionRules
+final readonly class AttackRules implements ActionRules
 {
+    public function __construct(private ?AttackPermits $permits = null)
+    {
+    }
+
     public function kinds(): array
     {
         return [ActionKind::Attack];
@@ -63,14 +73,29 @@ final class AttackRules implements ActionRules
                 $seat,
             ));
         }
-        if ($unit->lag) {
+        $forbidding = $this->permits?->forbidding($state, $seat, $unit);
+        if (null !== $forbidding) {
+            return ActionVerdict::refuse('2.6', sprintf(
+                '%s can\'t attack: « %s » (%s) takes precedence.',
+                $attacker,
+                $forbidding->effect->text,
+                $forbidding->source->card,
+            ));
+        }
+        $gigArea = 1 - $seat === Designation::gigAreaOf($target);
+        if ($gigArea && true === $this->permits?->restricted($state, $unit)) {
+            return ActionVerdict::refuse('9.3.2.3', sprintf('%s can only attack rival Units.', $attacker));
+        }
+        $grants = $this->permits?->grants($state, $unit) ?? [];
+        $lifted = \in_array($gigArea ? AttackPermits::LAGGING_GIG_AREA : AttackPermits::LAGGING_UNITS, $grants, true);
+        if ($unit->lag && !$lifted) {
             return ActionVerdict::refuse('9.3.1.1', sprintf('%s is lagging: a lagging Unit can\'t attack.', $attacker));
         }
 
-        return $this->target($state, 1 - $seat, $target);
+        return $this->target($state, 1 - $seat, $target, \in_array(AttackPermits::READY_BLOCKERS, $grants, true));
     }
 
-    private function target(GameState $state, int $rival, string $target): ?ActionVerdict
+    private function target(GameState $state, int $rival, string $target, bool $readyBlockers): ?ActionVerdict
     {
         if ($rival === Designation::gigAreaOf($target)) {
             return [] === $state->seat($rival)->dice(ZoneKind::Gig)
@@ -84,6 +109,10 @@ final class AttackRules implements ActionRules
                 $target,
                 $rival,
             ));
+        }
+
+        if ($readyBlockers && true === $this->permits?->hasBlocker($state, $target)) {
+            return null; // E8/2.20, 2.5: « … can attack ready Units with {Blocker} »
         }
 
         return Readiness::Spent === $unit->readiness ? null : ActionVerdict::refuse('9.3.2.1', sprintf(

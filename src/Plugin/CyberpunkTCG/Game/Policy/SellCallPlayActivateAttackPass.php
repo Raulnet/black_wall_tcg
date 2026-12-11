@@ -31,9 +31,10 @@ use App\Plugin\CyberpunkTCG\Game\Request\Offer;
  * <a id="terminaison"></a>
  * **A Main Phase of this policy ends as long as no effect runs**: each action before `pass_turn` consumes something
  * the Main Phase does not give back — the sale of the turn (8.11.1), the call of the turn (11.14.2), a card leaving
- * the hand or the Legends area, a ready Unit spent by its attack (9.3.3). An activation is never offered while the
- * registry executes no activated line (fiche 1.8); the day it is, a repeatable activation without bound is a defect
- * to name (ADR 0699), which the measure's bound of turns raises.
+ * the hand or the Legends area, a ready Unit spent by its attack (9.3.3), an activation its source: every activated
+ * line the registry executes costs {Spend} (11.20, E8/2.19), and nothing readies a source during the Main Phase but an
+ * effect. An activation whose cost would consume nothing is a defect to name (ADR 0699), which the measure's bound of
+ * turns raises.
  */
 final readonly class SellCallPlayActivateAttackPass implements SeatPolicy
 {

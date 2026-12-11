@@ -59,10 +59,10 @@ final readonly class EngineCapabilities
         return $this->reader?->unread($line);
     }
 
-    /** E8/2.17: a persistent line that only changes the cost of its Program, read when it is paid. */
-    public function costLine(AbilityLine $line): bool
+    /** E8/2.20: a persistent line a reader consults — a cost change paid, a form read at each reading. */
+    public function persistentLine(AbilityLine $line): bool
     {
-        return $this->reader?->costLine($line) ?? false;
+        return $this->reader?->persistentLine($line) ?? false;
     }
 
     public function executes(Capability $capability): bool
