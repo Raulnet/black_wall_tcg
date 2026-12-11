@@ -98,6 +98,11 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * <a id="l-attaque"></a>
  * An attack (E8/2.9, B6, B7, B8): `attack` serves `attack` — `{attacker, target}`, the target a Unit or the Gig area
  * `s{n}-gig` —, `skipped` (its {ATTACK}, and its Gears', not executed) and `pending` (those made pending, E8/2.13); `react_call_legend` serves what `call_legend` serves;
+ * **the keywords' reactions** (E8/2.22, B7): `block` serves `blocked` — `{unit, attacker, from}`, the Unit spent that
+ * is now the target and the target it replaced (a Unit or `s{n}-gig`) —, `skipped` and `pending` (its `spend` and
+ * « uses {Blocker} » heard); `react_play_program` serves what `play_program` serves, `react_activate` what `activate`
+ * serves; `go_solo` (B13) what `play_legend` serves, the Legend `ready` on the field; a Legend sent to a hand, a deck
+ * or a trash is `moved` to `removed` (4.4.1); a keyword given serves `revealed.given` `{cards, keyword, duration}`;
  * `end_react_step` serves `next`, the step the attack goes on to (`fight` or `steal`, 9.14); `steal_gig` serves
  * `chosen`, the die chosen. The imposed steps serve their `revealed`: `open_react_step` nothing more than its name;
  * `fight` serves `revealed.powers` (`attacker`, `defender`), `revealed.losers`, `revealed.defeated` (`{card, zone,
@@ -245,7 +250,8 @@ final class CyberpunkStepView
                 'skipped' => self::skipped($skipped),
                 'pending' => self::pending($before, $after),
             ],
-            ActionKind::PlayUnit, ActionKind::PlayGear, ActionKind::PlayProgram, ActionKind::PlayLegend => [
+            ActionKind::PlayUnit, ActionKind::PlayGear, ActionKind::PlayProgram, ActionKind::PlayLegend,
+            ActionKind::GoSolo, ActionKind::ReactPlayProgram => [
                 ...$view,
                 'paid' => $paid,
                 'played' => self::played($after, $fact->seat, $fact->action->designates[0]),
@@ -258,7 +264,17 @@ final class CyberpunkStepView
                 'skipped' => self::skipped($skipped),
                 'pending' => self::pending($before, $after),
             ],
-            ActionKind::Activate => [
+            ActionKind::Block => [
+                ...$view,
+                'blocked' => [
+                    'unit' => $fact->action->designates[0],
+                    'attacker' => $after->attack?->attacker,
+                    'from' => $before->attack->target ?? Designation::gigArea($fact->seat),
+                ],
+                'skipped' => self::skipped($skipped),
+                'pending' => self::pending($before, $after),
+            ],
+            ActionKind::Activate, ActionKind::ReactActivate => [
                 ...$view,
                 'paid' => $paid,
                 'activated' => self::activated($after),

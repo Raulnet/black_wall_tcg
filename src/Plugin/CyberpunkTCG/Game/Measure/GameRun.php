@@ -18,7 +18,8 @@ namespace App\Plugin\CyberpunkTCG\Game\Measure;
  * - `skipped` the effects not resolved (ADR 0692), by printed card then by genre (`SkippedGenre`): the backlog of the
  *   palier C, read from every answer (`Answer::$skipped`) and every step (`StepTaken::$skipped`); `executed` the
  *   effects resolved to their end (E8/2.12, the step `finish_effect`), by printed card; `replaced` the replacements
- *   applied (E8/2.21, a `finish_effect` whose `revealed.replacement.applied` is true);
+ *   applied (E8/2.21, a `finish_effect` whose `revealed.replacement.applied` is true); `lagged` the attacks declared
+ *   by a lagging piece, {Adrenaline} or {Go Solo} applied (E8/2.22, 11.27.2, 11.29.1) — what no action counts;
  * - `endBytes` and `factsBytes` the sizes, in bytes of `json_encode()`, of the state at the end and of the facts;
  * - `fingerprint` the SHA-256 of the whole trace (every state, every step with what it showed, every fact);
  * - `failure` names what did not replay to the byte, `null` when everything did.
@@ -52,6 +53,7 @@ final readonly class GameRun
         public ?string $failure,
         public array $touched = [],
         public int $replaced = 0,
+        public int $lagged = 0,
     ) {
     }
 

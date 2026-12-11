@@ -82,7 +82,7 @@ final readonly class Referee implements FactApplier
             chance: $chance,
         );
         $this->turn = new TurnSteps($cards, $this->effects);
-        $this->answers = new TurnAnswers($chance, $cards, $this->effects);
+        $this->answers = new TurnAnswers($chance, $cards, $this->effects, $abilities);
     }
 
     public static function for(

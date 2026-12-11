@@ -40,7 +40,7 @@ final readonly class PersistentPower
         $modifiers = [];
         foreach ($this->persistents->active($state) as $active) {
             $fields = $active->effect->fields;
-            if ('have' !== $active->effect->verb || !$this->covers($state, $active, $cardId)
+            if ('have' !== $active->effect->verb || !isset($fields['power']) || !$this->covers($state, $active, $cardId)
                 || !$this->applies($state, $active, $cardId)) {
                 continue;
             }

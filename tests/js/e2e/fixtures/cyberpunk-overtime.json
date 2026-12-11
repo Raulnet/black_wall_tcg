@@ -214,23 +214,23 @@
     "harvestedFrom": "une partie déclarée où personne ne vole avant l'overtime : chaque siège lance ses six dés puis passe, l'overtime commence à la fin du tour 14 (1.11.1, 8.17), et l'humain vole au tour 15 son septième Gig, ce qui le fait gagner sur le champ (1.11) ; le design B8, B10, B14 (cp-anim-kit) ; depuis la cyberpunk E8/2.20, Corpo Security imprime « This Unit can't attack » : l'humain joue au tour 3 l'Augmented Negotiators qui attaque au tour 15",
     "record": {
         "provenance": {
-            "revision": "301004cc3",
+            "revision": "c0b39c741",
             "date": "2026-12-11",
             "schemaVersions": [
-                "1.9"
+                "1.10"
             ],
             "lastRank": 174,
             "end": "the last gesture played, nothing pending for a CPU"
         },
         "sizes": {
-            "points": 119288,
-            "allRanks": 7657047
+            "points": 119291,
+            "allRanks": 7657866
         },
         "points": [
             {
                 "name": "overtime-begins",
                 "rank": 161,
-                "schemaVersion": "1.9",
+                "schemaVersion": "1.10",
                 "turnNumber": 14,
                 "phase": "end",
                 "state": {
@@ -1140,7 +1140,7 @@
             {
                 "name": "overtime-steal",
                 "rank": 172,
-                "schemaVersion": "1.9",
+                "schemaVersion": "1.10",
                 "turnNumber": 15,
                 "phase": "main",
                 "state": {
@@ -2058,7 +2058,7 @@
             {
                 "name": "overtime-won",
                 "rank": 174,
-                "schemaVersion": "1.9",
+                "schemaVersion": "1.10",
                 "turnNumber": 15,
                 "phase": "main",
                 "state": {
@@ -2970,5 +2970,5 @@
             }
         ]
     },
-    "fingerprint": "1e328ce7cd6d6f9992a0d3bb351edf4ba95de5ce6c1bb17eb87aae8fa0d41d53"
+    "fingerprint": "69ea9f248de6e1c962cdcf212e91aa1d06c5c2717694f74c04d0c2ff88c84f7a"
 }

@@ -87,7 +87,8 @@ final readonly class AttackRules implements ActionRules
             return ActionVerdict::refuse('9.3.2.3', sprintf('%s can only attack rival Units.', $attacker));
         }
         $grants = $this->permits?->grants($state, $unit) ?? [];
-        $lifted = \in_array($gigArea ? AttackPermits::LAGGING_GIG_AREA : AttackPermits::LAGGING_UNITS, $grants, true);
+        $lifted = \in_array($gigArea ? AttackPermits::LAGGING_GIG_AREA : AttackPermits::LAGGING_UNITS, $grants, true)
+            || \in_array(AttackPermits::LAGGING, $grants, true); // E8/2.22: {Adrenaline}, {Go Solo}
         if ($unit->lag && !$lifted) {
             return ActionVerdict::refuse('9.3.1.1', sprintf('%s is lagging: a lagging Unit can\'t attack.', $attacker));
         }

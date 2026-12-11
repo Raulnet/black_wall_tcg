@@ -160,11 +160,21 @@ final class TurnPoliciesTest extends TestCase
         (new SellCallPlayActivateAttackPass())->choose($this->engineOffer(TurnStates::react()));
     }
 
-    /** Every answer of `main_phase` has its step: an offer of the engine always holds one, `pass_turn` at least. */
+    /**
+     * Every answer of `main_phase` has its step, but `go_solo`: an offer of the engine always holds one, `pass_turn` at
+     * least. `go_solo` (E8/2.22) came after the order was written (E8/3.3), whose code the fiche 2.22 does not change:
+     * the policy leaves it, and answers what follows — `pass_turn` here.
+     */
     public function test_every_answer_of_the_main_phase_has_a_step_of_the_order(): void
     {
         $policy = new SellCallPlayActivateAttackPass();
-        foreach (RequestKind::MainPhase->answers() as $kind) {
+        $left = $policy->choose($this->offer(0, RequestKind::MainPhase, ['go_solo:s0-l1', 'pass_turn']));
+        self::assertSame('pass_turn', $left->actionId, 'go_solo has no step of the order');
+        $ordered = array_filter(
+            RequestKind::MainPhase->answers(),
+            static fn ($kind): bool => ActionKind::GoSolo !== $kind,
+        );
+        foreach ($ordered as $kind) {
             $id = match ($kind) {
                 ActionKind::PassTurn => 'pass_turn',
                 ActionKind::PlayGear, ActionKind::Attack => $kind->value . ':s0-m1,s1-gig',

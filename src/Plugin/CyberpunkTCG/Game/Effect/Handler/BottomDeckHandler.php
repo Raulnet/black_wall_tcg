@@ -48,7 +48,7 @@ final readonly class BottomDeckHandler implements VerbHandler
     public function resolve(Resolving $context, Effect $node, string $at): Resolved
     {
         $cards = (new Designated($context))->cards($context, $node, $at);
-        [$state, $moved] = Moves::move($context->state, $cards, 'bottom', $context->chance);
+        [$state, $moved] = Moves::move($context->state, $cards, 'bottom', $context->chance, $context->cards);
 
         return new Resolved($state, [] === $cards ? null : new Binding($at, $cards), ['moved' => $moved]);
     }

@@ -17,7 +17,8 @@ namespace App\Plugin\CyberpunkTCG\Game\Request;
  * **What each action of the turn designates** (`LegalAction::$designates`), in that order:
  *
  * - `roll_gig` — the die rolled in (`Designation::die()`, `s0-d6`);
- * - `sell_for_turn`, `call_legend`, `react_call_legend`, `play_unit`, `play_program`, `play_legend` — the card;
+ * - `sell_for_turn`, `call_legend`, `react_call_legend`, `play_unit`, `play_program`, `play_legend`, `go_solo`,
+ *   `react_play_program`, `block` — the card;
  * - `play_gear` — the Gear, then the Unit or face-up Legend it is equipped to (4.10);
  * - `attack` — the attacking Unit, then its target: a rival Unit, or the rival Gig area (`Designation::gigArea()`,
  *   `s1-gig`) — 9.3 knows these two targets only;
@@ -27,7 +28,10 @@ namespace App\Plugin\CyberpunkTCG\Game\Request;
  * Calling a Legend is two answers and not one, because it answers two requests under two rules: an action of the
  * Main Phase (11.14.2.1) and a reaction of the React Step (11.14.2.2, 9.8) — one answer, one request.
  *
- * No keyword opens an action yet: no {BLOCKER} (9.9), no {QUICK} (9.10) — fiche 2.22.
+ * **The keywords open four actions** (E8/2.22), each under its own rule and request, as calling a Legend does:
+ * `go_solo` (11.29.1, Main Phase) plays a face-up Legend as a ready Unit; in the React Step `block` (9.9, 11.28)
+ * redirects the attack to a friendly Unit with {Blocker}, `react_play_program` (9.10.1, 11.30.1.1) plays a {Quick}
+ * Program, `react_activate` (9.10, 11.30.1.2) activates a {Quick} effect — the card and the line, as `activate`.
  *
  * **The answers of the effects** (fiche 1.8, `Effect\EffectOffer`), each designating:
  *
@@ -56,8 +60,12 @@ enum ActionKind: string
     case Attack = 'attack';
     case PassTurn = 'pass_turn';
     case Activate = 'activate';
+    case GoSolo = 'go_solo';
     case ReactCallLegend = 'react_call_legend';
     case EndReactStep = 'end_react_step';
+    case Block = 'block';
+    case ReactPlayProgram = 'react_play_program';
+    case ReactActivate = 'react_activate';
     case StealGig = 'steal_gig';
     case ApplyEffect = 'apply_effect';
     case DeclineEffect = 'decline_effect';
@@ -85,6 +93,10 @@ enum ActionKind: string
             self::PassTurn => '8.9',
             self::ReactCallLegend => '11.14.2.2',
             self::EndReactStep => '9.12',
+            self::GoSolo => '11.29.1',
+            self::Block => '9.9',
+            self::ReactPlayProgram => '9.10.1',
+            self::ReactActivate => '9.10',
             self::StealGig => '11.5.1.4.2',
             self::Activate => '10.18',
             self::ApplyEffect, self::DeclineEffect => '2.1.1',
@@ -104,8 +116,9 @@ enum ActionKind: string
             self::KeepHand, self::UseMulligan => RequestKind::Mulligan,
             self::RollGig => RequestKind::RollIn,
             self::SellForTurn, self::CallLegend, self::PlayUnit, self::PlayGear, self::PlayProgram,
-            self::PlayLegend, self::Attack, self::PassTurn, self::Activate => RequestKind::MainPhase,
-            self::ReactCallLegend, self::EndReactStep => RequestKind::React,
+            self::PlayLegend, self::Attack, self::PassTurn, self::Activate, self::GoSolo => RequestKind::MainPhase,
+            self::ReactCallLegend, self::EndReactStep, self::Block, self::ReactPlayProgram,
+            self::ReactActivate => RequestKind::React,
             self::StealGig => RequestKind::Steal,
             self::ApplyEffect, self::DeclineEffect => RequestKind::OptionalEffect,
             self::ChooseTargets, self::ChooseNoTarget => RequestKind::ChooseTargets,
@@ -137,6 +150,10 @@ enum ActionKind: string
             self::Attack => 'Attaquer',
             self::PassTurn => 'Passer le tour',
             self::EndReactStep => 'Clore le React Step',
+            self::GoSolo => 'Go Solo',
+            self::Block => 'Bloquer',
+            self::ReactPlayProgram => 'Jouer en réaction',
+            self::ReactActivate => 'Activer en réaction',
             self::StealGig => 'Voler',
             self::Activate => 'Activer',
             self::ApplyEffect => 'Appliquer',

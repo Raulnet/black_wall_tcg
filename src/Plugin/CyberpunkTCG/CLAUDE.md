@@ -91,7 +91,7 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).
-- **L'état du moteur a un contrat versionné**, 1.9, qui porte le tour, le pas de sa phase, les effets, leurs
+- **L'état du moteur a un contrat versionné**, 1.10, qui porte le tour, le pas de sa phase, les effets, leurs
   demandes, le siège qui les résout et les remplacements offerts, sa relecture levant sur une version inconnue — [le contrat](document/engine/state.md), [ses
   versions](.agent/database.md#versions).
 - **Les demandes du tour et des effets ont leur offre**, lue de l'état, des caractéristiques des cartes et du CardAst,
@@ -113,6 +113,7 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
   Un effet activé paie ses coûts dans l'ordre imprimé et se résout aussitôt — [les effets](document/engine/README.md#les-effets).
   Un effet persistant s'applique tant que sa source est active, relu à chaque lecture — [les effets](document/engine/README.md#les-effets).
   Un remplacement s'applique avant l'action et à sa place, là où elle se fait — [les effets](document/engine/README.md#les-effets).
+  Les mots-clefs d'effet s'appliquent chacun par sa règle — [les mots-clefs](document/engine/README.md#les-mots-clefs).
 - **Une position s'atteint par une partie déclarée** : une origine sans graine, ses tirages et les réponses de ses
   sièges déclarés par ce qu'ils fixent, jamais par un rang, jouée jusqu'à un point nommé du tour (ADR 0665) — [la
   partie déclarée](document/engine/README.md#la-partie-declaree).

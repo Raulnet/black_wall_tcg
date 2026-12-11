@@ -20,13 +20,20 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  * - **a permission** (`can`, [`granted()`](#permettre)), which grants only what it says (9.3.2.3.1): « … can attack
  *   rival Units the turn it's played » lifts Lag (11.3.1.1) against a rival Unit, still a spent one (FAQ A240);
  *   « … can attack their Gig area the turn it's played » against the Gig area; « … can attack ready Units with
- *   {Blocker} » adds the ready rival Units that have {Blocker}, printed or inherited (FAQ A277).
+ *   {Blocker} » adds the ready rival Units that have {Blocker}, printed or inherited (FAQ A277);
+ * - **a keyword** (E8/2.22, [`LAGGING`](#lag-leve)): {Adrenaline} — printed, inherited, given or had (11.27.2: « may
+ *   attack even if they're lagging. All other criteria for valid attack targets still apply ») — and a Legend played by
+ *   {Go Solo} this turn (11.29.1: « It can attack this turn ») lift Lag against any target; a prohibition still wins
+ *   (FAQ A170, A171).
  */
 final readonly class AttackPermits
 {
     public const string LAGGING_UNITS = 'lagging_units';
     public const string LAGGING_GIG_AREA = 'lagging_gig_area';
     public const string READY_BLOCKERS = 'ready_blockers';
+
+    /** E8/2.22: {Adrenaline} (11.27.2) and {Go Solo} (11.29.1) — « may attack even if they're lagging », any target. */
+    public const string LAGGING = 'lagging';
 
     public function __construct(private Persistents $persistents)
     {
@@ -99,6 +106,11 @@ final readonly class AttackPermits
             if ($attacker->id === $active->self()) {
                 $grants[] = (string) self::granted($active->effect->fields);
             }
+        }
+        // <a id="lag-leve"></a> E8/2.22: 11.27.2, 11.29.1
+        if ($this->persistents->hasKeyword($state, $attacker->id, 'adrenaline')
+            || $this->persistents->soloed($state, $attacker->id)) {
+            $grants[] = self::LAGGING;
         }
 
         return array_values(array_unique($grants));

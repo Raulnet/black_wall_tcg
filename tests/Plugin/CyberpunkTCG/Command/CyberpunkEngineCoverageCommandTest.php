@@ -38,7 +38,7 @@ final class CyberpunkEngineCoverageCommandTest extends TestCase
             self::assertSame(Command::FAILURE, $tester->execute(['--check' => true]));
             self::assertSame(Command::SUCCESS, $tester->execute([]));
             self::assertSame($tracked, file_get_contents($file));
-            file_put_contents($file, str_replace('"cause": "genre"', '"cause": "hard"', $tracked));
+            file_put_contents($file, str_replace('"cause": "verb"', '"cause": "hard"', $tracked));
             $this->expectExceptionMessage('« hard » is not a cause of the register');
             $tester->execute(['--check' => true]);
         } finally {
@@ -54,7 +54,7 @@ final class CyberpunkEngineCoverageCommandTest extends TestCase
         $tester = new CommandTester($this->command(self::ROOT));
 
         $tester->execute(['--check' => true, '--set' => 'arasakademodeck', '--format' => 'markdown']);
-        self::assertStringContainsString('| arasakademodeck | 14 | 8 | 14 | 9 | 5 | 5 |', $tester->getDisplay());
+        self::assertStringContainsString('| arasakademodeck | 14 | 10 | 14 | 12 | 2 | 5 |', $tester->getDisplay());
         self::assertStringNotContainsString('welcometonightcityretail', $tester->getDisplay());
 
         $tester->execute(['--check' => true, '--set' => 'nope']);

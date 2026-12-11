@@ -18,13 +18,14 @@ use App\Plugin\CyberpunkTCG\Game\State\DieIdentity;
  * - `actor` — the piece that does it (« this Unit steals », « a friendly ARASAKA Unit attacks »), `null` for a player;
  * - `target` — the piece it is done to (« is spent », « is defeated », the card played, the opposing Unit of a fight);
  * - `dice` — the Gigs it moved or changed, each with its value after and the seat that controlled it before
- *   (11.5.1.6.2: two Gigs stolen together are two stolen Gigs).
+ *   (11.5.1.6.2: two Gigs stolen together are two stolen Gigs);
+ * - `keyword` — the keyword a piece uses (`use`, E8/2.22: « When this Unit uses {Blocker} », 11.28), `null` else.
  */
 final readonly class Occurrence
 {
     /** What the engine emits today, each at one place (E8/2.18). */
     public const array VERBS = [
-        'adjust', 'attack', 'defeat', 'lose_fight', 'play', 'spend', 'steal', 'swap', 'win_fight',
+        'adjust', 'attack', 'defeat', 'lose_fight', 'play', 'spend', 'steal', 'swap', 'use', 'win_fight',
     ];
 
     /**
@@ -36,6 +37,7 @@ final readonly class Occurrence
         public ?Seen $actor = null,
         public ?Seen $target = null,
         public array $dice = [],
+        public ?string $keyword = null,
     ) {
         if (!\in_array($verb, self::VERBS, true)) {
             throw new \InvalidArgumentException(sprintf('« %s » is no event the engine emits.', $verb));

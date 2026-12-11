@@ -1,4 +1,4 @@
-# Le contrat d'état 1.9 — ce qu'un snapshot Cyberpunk porte
+# Le contrat d'état 1.10 — ce qu'un snapshot Cyberpunk porte
 
 <a id="contrat"></a>
 
@@ -15,16 +15,17 @@ depuis la [E8/2.6](../../../../../docs/tasks/cyberpunk/E8-moteur/2.6-la-start-ph
 [E8/1.7](../../../../../docs/tasks/cyberpunk/E8-moteur/1.7-les-effets-dans-l-etat-et-le-contrat-1-5.md), les demandes des effets depuis la
 [E8/1.8](../../../../../docs/tasks/cyberpunk/E8-moteur/1.8-les-demandes-d-effet.md), le pas des déclencheurs de fin de
 tour depuis la [E8/2.18](../../../../../docs/tasks/cyberpunk/E8-moteur/2.18-les-declencheurs-ecrits-en-clair.md), les remplacements depuis la
-[E8/2.21](../../../../../docs/tasks/cyberpunk/E8-moteur/2.21-les-remplacements.md#livree) ; ses versions sont dans
+[E8/2.21](../../../../../docs/tasks/cyberpunk/E8-moteur/2.21-les-remplacements.md#livree), le mot-clef d'une ligne donné
+pour un temps depuis la [E8/2.22](../../../../../docs/tasks/cyberpunk/E8-moteur/2.22-les-mots-clefs-d-effet.md#livree) ; ses versions sont dans
 [`.agent/database.md`](../../.agent/database.md#versions).
 
 ## La version
 
 <a id="version"></a>
 
-- **`1.9`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
+- **`1.10`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
   jamais dedans ; le `$comment` du schéma nomme la même, et un test tient les deux ensemble.
-- **La relecture lit `1.0` à `1.9`, et lève** (`GameStateVersion::read()`, `UnreadableState`) sur une autre version,
+- **La relecture lit `1.0` à `1.10`, et lève** (`GameStateVersion::read()`, `UnreadableState`) sur une autre version,
   et sur un payload qu'elle ne réécrirait pas à l'identique : une clef manquante ou en trop, un type faux, une valeur
   hors d'un vocabulaire fermé, un dé au-delà de ses faces. Les objets se comparent clefs triées, l'ordre d'une liste
   compte.
@@ -247,7 +248,7 @@ fiches du palier C.
 | `sequence` | le nombre d'effets devenus en attente ou activés dans la partie, le rang du dernier ; `≥ 0` | — |
 | `pending` | les effets en attente, **dans leur ordre d'arrivée** | `10.11` → `10.14` |
 | `resolving` | l'effet en cours de résolution et où il en est, `null` sinon | `10.2`, `10.2.3`, `10.3.3` |
-| `lasting` | les effets à durée qui s'appliquent encore, dans l'ordre où ils ont commencé | `10.23` |
+| `lasting` | les effets à durée qui s'appliquent encore, dans l'ordre où ils ont commencé ; `at` nomme le nœud qui donne — une instruction, ou depuis la 1.10 un mot-clef de la ligne, `keywords.N` (une Legend jouée par {Go Solo} peut attaquer ce tour) ; `amount` est `null` quand ce qui est donné n'est pas une Power (un mot-clef) | `10.23`, `11.29.1` |
 | `delayed` | les déclencheurs qu'un effet a créés, en attente de leur moment | `10.16`, `8.16.1` |
 | `oncePerTurn` | les « first time … each turn » déjà passées ce tour | FAQ Q127, Q227 → Q229, Q299, Q303 |
 | `resolver` | le siège qui résout ses effets en attente, `null` quand rien n'attend ni ne se résout : il les finit tous, nouveaux compris, avant son Rival | `10.14.1` |
@@ -301,7 +302,7 @@ lié à l'action qu'il remplace (`effects.0.condition.event.target` ou `triggers
 pas du tour ou d'une instruction, n'a lieu qu'une fois chacun de ses remplacements décidé
 ([les remplacements](../../Game/Effect/Replacement/Replacements.php#les-remplacements)).
 
-## Ce que la 1.9 ne porte pas
+## Ce que la 1.10 ne porte pas
 
 <a id="hors-1-1"></a>
 

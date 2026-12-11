@@ -37,12 +37,40 @@ final class PersistentForms
         }
         $fields = $effect->fields;
         $read = match ($effect->verb) {
-            'have' => [] === array_diff(array_keys($fields), self::HAVE) && self::have($fields),
+            'have' => isset($fields['keyword']) ? self::hasKeyword($fields)
+                : [] === array_diff(array_keys($fields), self::HAVE) && self::have($fields),
+            'use' => self::useCost($fields),
             'attack' => [] === array_diff(array_keys($fields), self::ATTACK) && self::attack($effect, $fields),
             default => false,
         };
 
         return $read ? null : $unread;
+    }
+
+    /**
+     * E8/2.22: « this Unit has {Adrenaline} » — a keyword the piece has while the line applies, read by
+     * `Persistents::hasKeyword()`.
+     *
+     * @param array<string, mixed> $fields
+     */
+    private static function hasKeyword(array $fields): bool
+    {
+        return [] === array_diff(array_keys($fields), ['kind', 'verb', 'actor', 'keyword', 'text', 'condition'])
+            && 'adrenaline' === $fields['keyword'] && self::self($fields['actor'] ?? null);
+    }
+
+    /**
+     * E8/2.22, 11.29: « Rivals must pay +2 €$ to use {Go Solo} » — read by `Persistents::useCost()`.
+     *
+     * @param array<string, mixed> $fields
+     */
+    private static function useCost(array $fields): bool
+    {
+        $actor = $fields['actor'] ?? null;
+
+        return [] === array_diff(array_keys($fields), ['kind', 'verb', 'actor', 'costChange', 'keyword', 'text'])
+            && 'go_solo' === ($fields['keyword'] ?? null) && \is_int($fields['costChange']['value'] ?? null)
+            && \is_array($actor) && ['rival'] === ($actor['players'] ?? null);
     }
 
     /** @param array<string, mixed> $fields */

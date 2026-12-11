@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Effect\Handler;
 
+use App\Plugin\CyberpunkTCG\Game\Card\CardType;
+use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Chance\Chance;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
@@ -22,6 +24,12 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * - **the bottom of the deck** (11.15.1, 11.15.1.1, 11.15.1.3, 4.12.3): face down, under the last card, the cards
  *   moved together put in a random order drawn from the game's chance when there are two or more of one owner.
  *
+ * <a id="le-retrait-du-jeu"></a>
+ * - **a Legend** (E8/2.22, 4.4, 4.4.1, kit B13): a Legend — of the Legends area, or played to the field by {Go Solo}
+ *   (11.29.1: « If it leaves the field, remove it from the game ») — sent to a hand, a deck or a trash is removed from
+ *   the game instead: face up, last of its owner's removed pile (5.13.2.1), its `to` `removed`; its Gears go where they
+ *   were sent. Read when the caller gives the reader of the cards (`$cards`), as every effect handler does.
+ *
  * Each move answers `[card, from, to, seat]`, what the view of the step serves as `moved`.
  */
 final class Moves
@@ -36,15 +44,29 @@ final class Moves
      *
      * @return array{0: GameState, 1: list<array{card: string, from: string, to: string, seat: int}>}
      */
-    public static function move(GameState $state, array $ids, string $to, ?Chance $chance = null): array
-    {
+    public static function move(
+        GameState $state,
+        array $ids,
+        string $to,
+        ?Chance $chance = null,
+        ?CharacteristicsReader $cards = null,
+    ): array {
         $taken = [];
         $moved = [];
         foreach ($ids as $id) {
             foreach (self::take($state, $id) as [$state, $card, $from]) {
-                $taken[] = $card;
-                $moved[] = ['card' => $card->id, 'from' => $from->value, 'to' => self::TO[$to]->value,
-                    'seat' => $card->owner];
+                $legend = CardType::Legend === $cards?->characteristics($card->card)->type;
+                if ($legend) {
+                    $owner = $state->seat($card->owner);
+                    $state = $state->withSeat($owner->withCards(
+                        ZoneKind::Removed,
+                        [...$owner->cards(ZoneKind::Removed), $card->withFaceUp(true)],
+                    ));
+                } else {
+                    $taken[] = $card;
+                }
+                $moved[] = ['card' => $card->id, 'from' => $from->value,
+                    'to' => ($legend ? ZoneKind::Removed : self::TO[$to])->value, 'seat' => $card->owner];
             }
         }
         if ('bottom' === $to) {

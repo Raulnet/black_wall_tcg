@@ -50,7 +50,7 @@ final readonly class AddHandler implements VerbHandler
     public function resolve(Resolving $context, Effect $node, string $at): Resolved
     {
         $cards = (new Designated($context))->cards($context, $node, $at);
-        [$state, $moved] = Moves::move($context->state, $cards, 'hand');
+        [$state, $moved] = Moves::move($context->state, $cards, 'hand', null, $context->cards);
 
         return new Resolved($state, [] === $cards ? null : new Binding($at, $cards), ['moved' => $moved]);
     }

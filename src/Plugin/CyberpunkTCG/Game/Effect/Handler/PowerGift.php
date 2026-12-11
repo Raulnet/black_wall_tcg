@@ -62,6 +62,42 @@ final class PowerGift
         );
     }
 
+    /**
+     * <a id="un-mot-clef-donne"></a>
+     * E8/2.22: a keyword given for a while — the same effect with a duration, its `amount` `null`: what is given is
+     * the keyword of the node at `at`, read by `Persistent\Persistents::hasKeyword()`. The view serves `given`.
+     *
+     * @param list<string> $ids the cards the role designates
+     */
+    public static function keyword(Resolving $context, Effect $node, string $at, array $ids): Resolved
+    {
+        $cards = array_values(array_filter($ids, static fn (string $id): bool => self::body($context, $id)));
+        $duration = self::duration($node) ?? throw new \LogicException(sprintf('« %s »: no duration.', $node->text));
+        if ([] === $cards) {
+            return new Resolved($context->state, null);
+        }
+        $effect = $context->effect();
+        $lasting = new LastingEffect(
+            $effect->source,
+            $effect->controller,
+            $effect->line,
+            $at,
+            $cards,
+            null,
+            $duration,
+            null,
+            $context->state->turn,
+        );
+        $effects = $context->state->effects;
+        $keyword = (string) ($node->fields['keyword'] ?? '');
+
+        return new Resolved(
+            $context->state->withEffects($effects->withLasting([...$effects->lasting, $lasting])),
+            new Binding($at, $cards),
+            ['given' => ['cards' => $cards, 'keyword' => $keyword, 'duration' => $duration->value]],
+        );
+    }
+
     /** A Unit or a Legend of the field or the Legends area: what has a power of its own to modify (3.17.2). */
     private static function body(Resolving $context, string $id): bool
     {

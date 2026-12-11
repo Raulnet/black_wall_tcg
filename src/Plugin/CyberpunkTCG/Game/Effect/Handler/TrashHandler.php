@@ -58,7 +58,7 @@ final readonly class TrashHandler implements VerbHandler
         $cards = isset($node->fields['amount'])
             ? self::top($context, $node, $at)
             : (new Designated($context))->cards($context, $node, $at);
-        [$state, $moved] = Moves::move($context->state, $cards, 'trash');
+        [$state, $moved] = Moves::move($context->state, $cards, 'trash', null, $context->cards);
 
         return new Resolved($state, [] === $cards ? null : new Binding($at, $cards), ['moved' => $moved]);
     }

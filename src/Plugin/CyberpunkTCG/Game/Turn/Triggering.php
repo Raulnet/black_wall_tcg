@@ -89,6 +89,7 @@ final readonly class Triggering
             'attack' => SkippedGenre::Attack,
             'play' => SkippedGenre::Play,
             'spend' => SkippedGenre::Spend,
+            'use' => SkippedGenre::Use,
             default => SkippedGenre::Adjust,
         };
 

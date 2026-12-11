@@ -37,6 +37,12 @@ final readonly class Attack
         return new self($this->attacker, $this->target, $step, $this->chosen);
     }
 
+    /** E8/2.22, 9.9.1, 11.28.3: a Unit that uses {Blocker} becomes the defending Unit, replacing the target. */
+    public function withTarget(string $target): self
+    {
+        return new self($this->attacker, $target, $this->step, $this->chosen);
+    }
+
     public function withChosen(DieIdentity ...$chosen): self
     {
         return new self($this->attacker, $this->target, $this->step, array_values($chosen));

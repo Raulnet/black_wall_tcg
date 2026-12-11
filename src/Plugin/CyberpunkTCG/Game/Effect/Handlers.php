@@ -60,8 +60,8 @@ use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectDuration;
  *
  * What the executor reads itself, beside the handlers: the links `then`, `also`, `if_you_do`, `otherwise`, `instead`
  * (10.2) — `after` is not read —; the modalities `may` (asked, 2.1.1) and `must` — `can`, `cannot`, `only` are not
- * read —; an instruction's own condition (10.3.3); the activation cost of an activated line (E8/2.19). `{Quick}` and a
- * cost change of an activated line are not read yet.
+ * read —; an instruction's own condition (10.3.3); the activation cost of an activated line (E8/2.19); `{Quick}`
+ * (E8/2.22). A cost change of an activated line is not read yet.
  *
  * **The durations a verb may give** are those whose end the engine takes ([`Lasting::ENDED`](Lasting.php#les-durees),
  * E8/2.15): declared with the verbs, so that a line giving another one stays skipped, its cause `duration`.
@@ -76,6 +76,16 @@ final readonly class Handlers
 
     /** E8/2.17, 8.16.1: the moments a trigger an effect creates fires at, that the end of the turn takes. */
     public const array TIMINGS = ['end_of_this_turn', 'end_of_your_turn'];
+
+    /**
+     * <a id="les-mots-clefs"></a>
+     * E8/2.22, 11.26 to 11.30: the effect keywords the engine applies, each by its rule — {Adrenaline} lifts Lag from
+     * an attack (`Effect\Persistent\AttackPermits`), {Blocker} redirects an attack in the React Step
+     * (`Turn\Block`), {Go Solo} plays a Legend as a ready Unit (`Turn\GoSolo`), {Quick} plays a Program or activates
+     * an effect in the React Step (`Request\Turn\QuickRules`). A keyword line is executed when each of its keywords
+     * is one of them.
+     */
+    public const array KEYWORDS = ['adrenaline', 'blocker', 'go_solo', 'quick'];
 
     /**
      * @param array<string, VerbHandler>      $verbs
@@ -175,6 +185,7 @@ final readonly class Handlers
             $genres[] = LineGenre::Activated->value; // E8/2.19: 8.14, 10.18 — its cost read by `cost()`
             $genres[] = LineGenre::Persistent->value; // E8/2.20: 10.22 — its forms read by `persistentLine()`
             $genres[] = LineGenre::Replacement->value; // E8/2.21: 10.24 — its « would » read by `replacementLine()`
+            $genres[] = LineGenre::Keyword->value; // E8/2.22: 11.26 — [its keywords](#les-mots-clefs)
         }
 
         return array_filter([
@@ -186,6 +197,7 @@ final readonly class Handlers
                 ...EventMatch::MOMENTS,
             ]),
             'event' => [] === $this->triggers ? [] : Occurrence::VERBS,
+            'keyword' => [] === $this->verbs ? [] : self::KEYWORDS,
             'node' => [] === $this->verbs ? [] : ['choice', 'delayed'],
             'verb' => $sorted($this->verbs),
             'condition' => $sorted($this->conditions),
@@ -229,10 +241,12 @@ final readonly class Handlers
         $ability = $line->ability;
         if (null === $ability) {
             // E8/2.17: the options of a choice are read with the line whose choice they fill (`ofLine`)
-            return LineGenre::ChoiceOptions === $line->genre && null !== $line->ofLine ? null : 'no ability';
+            $read = LineGenre::Keyword === $line->genre && [] === array_diff($line->keywords, self::KEYWORDS);
+
+            return $read || (LineGenre::ChoiceOptions === $line->genre && null !== $line->ofLine) ? null : 'no ability';
         }
-        if ($ability->quick) {
-            return '{Quick}';
+        if ($ability->quick && !\in_array($line->genre, [LineGenre::ProgramEffect, LineGenre::Activated], true)) {
+            return '{Quick}'; // E8/2.22, 11.30.1: a Program played, or an effect activated, as a reaction
         }
         if (LineGenre::Persistent === $line->genre) {
             return $this->persistentUnread($line);

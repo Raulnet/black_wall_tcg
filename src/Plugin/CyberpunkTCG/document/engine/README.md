@@ -114,8 +114,8 @@ la refuse et sa règle (`Offer::judge()`, `ActionVerdict` — le refus de la sé
 | `first_or_second` — « Premier ou second » | 7.5.2 | `go_first`, `go_second` (7.5.2) |
 | `mulligan` — « Mulligan ou garder » | 7.9.2 | `keep_hand` (7.9.2), `use_mulligan` (7.9.3) |
 | `roll_in` — « Roll in : choisissez un dé » | 8.6.5.1 | `roll_gig` (8.6.5.1, le d20 seulement s'il est seul — 8.6.5.1.1) |
-| `main_phase` — « Main Phase · à vous » | 8.10 | `sell_for_turn` (8.11.1), `call_legend` (11.14.2.1), `play_unit` (4.6), `play_gear` (4.10), `play_program` (4.14), `play_legend` (4.5), `activate` (10.18, [plus bas](#les-demandes-des-effets)), `attack` (9.3), `pass_turn` (8.9) |
-| `react` — « React Step » | 9.7 | `react_call_legend` (11.14.2.2), `end_react_step` (9.12) |
+| `main_phase` — « Main Phase · à vous » | 8.10 | `sell_for_turn` (8.11.1), `call_legend` (11.14.2.1), `play_unit` (4.6), `play_gear` (4.10), `play_program` (4.14), `play_legend` (4.5), `go_solo` (11.29.1, [les mots-clefs](#les-mots-clefs)), `activate` (10.18, [plus bas](#les-demandes-des-effets)), `attack` (9.3), `pass_turn` (8.9) |
+| `react` — « React Step » | 9.7 | `react_call_legend` (11.14.2.2), `block` (9.9, 11.28), `react_play_program` (9.10.1), `react_activate` (9.10, 11.30.1.2), `end_react_step` (9.12) |
 | `steal` — « Choisissez les Gigs à voler » | 11.5.1.4 | `steal_gig` (11.5.1.4.2), un dé à la fois |
 | `optional_effect` — « Appliquer l'effet ? » | 2.1.1 | `apply_effect`, `decline_effect` (2.1.1 ; 2.7 un coût, 10.26 un remplacement) |
 | `choose_targets` — « Choisissez les cibles » | 10.31.2 | `choose_targets` (une sélection entière), `choose_no_target` (2.8) |
@@ -135,9 +135,10 @@ classe (`RollInRules`, `SellRules`, `CallRules`, `PlayRules`, `AttackRules`, `Ge
 fonction** dit l'offre et le refus ([une seule définition](../../Game/Request/Turn/ActionRules.php#une-seule-definition)).
 Une action dont le coût ne se paie pas en entier n'est pas offerte (11.1.2) ; **le paiement n'est pas un choix du
 siège** : le kit le fait automatique, Eddies d'abord puis Legends (B4, B9, `pay()`), donc l'offre compte les €$
-payables sans demander qui paie ([`Payment`](../../Game/Request/Turn/Payment.php#payable)). Aucun effet ni mot-clef
-n'ouvre d'action ([ADR 0692](../../../../../docs/adr/0692-le-palier-b-joue-chaque-carte-son-effet-saute-et-compte.md)) :
-ni `{BLOCKER}`, ni `{QUICK}` ; un effet activé n'est offert que s'il s'exécute. Un dé se désigne `s0-d6`, le Gig area d'un siège `s1-gig`
+payables sans demander qui paie ([`Payment`](../../Game/Request/Turn/Payment.php#payable)). Les mots-clefs d'effet
+ouvrent quatre actions, chacune sous sa règle et lue du CardAst ([les mots-clefs](#les-mots-clefs)) : `go_solo` en
+phase principale, `block`, `react_play_program` et `react_activate` en React Step ; un effet activé n'est offert que
+s'il s'exécute. Un dé se désigne `s0-d6`, le Gig area d'un siège `s1-gig`
 ([`Designation`](../../Game/Request/Designation.php)).
 
 **L'identifiant d'une action est dérivé de son contenu** — son genre, puis ce qu'elle désigne (`go_first`,
@@ -232,6 +233,9 @@ une carte, une Unit ou un porteur se rangent par l'ordre des octets de leur iden
 facultatif et prend le premier choix servi**
 ([ADR 0698](../../../../../docs/adr/0698-baseline-applique-tout-effet-facultatif-et-prend-le-premier-choix.md)) ; une
 demande d'effet est la seule où la place dans l'offre est l'ordre ([`FirstServed`](../../Game/Policy/FirstServed.php#l-ordre-servi)).
+**`baseline` ne prend aucune action d'un mot-clef** : son ordre de la phase principale n'a pas de pas pour `go_solo`, et
+il clôt toute React Step (`end_react_step`), donc il ne bloque ni ne réagit par un `{Quick}` ; `{Adrenaline}` et les
+`{Quick}` joués ou activés en phase principale s'exercent seuls ([les mots-clefs](#les-mots-clefs)).
 **Son tour se termine** : chaque action de la Main Phase avant `pass_turn` consomme
 ce qu'elle ne rend pas — la vente du tour, l'appel du tour, une carte qui quitte la main ou le Legends area, une Unit
 ready dépensée par son attaque, la carte dépensée par le `{Spend}` de chaque ligne activée exécutée
@@ -353,6 +357,8 @@ alternent jusqu'à ce que la phase principale reprenne (`9.24`) :
 | `attack:…` (réponse) | 9.3, 9.4 | l'attaquant dépensé, `attack` posée | `attack`, `skipped` |
 | `open_react_step` | 9.6, 9.7 | la demande `react` au défenseur, **à chaque attaque** | — |
 | `react_call_legend:…`, `end_react_step` (réponses) | 9.8, 11.14.2.2, 9.12, 9.14 | appeler une Legend, la demande restant ouverte ; clore : l'étape `fight` ou `steal` | `paid`, `called`, `skipped` ; `next` |
+| `block:unit` (réponse) | 9.9, 9.9.1, 11.28 | l'Unit dépensée devient la cible, la demande restant ouverte ; ce que `spend` et « *uses {Blocker}* » rendent en attente se résout d'abord, puis `resume_react_step` | `blocked`, `skipped`, `pending` |
+| `react_play_program:…`, `react_activate:…` (réponses) | 9.10, 9.10.1, 11.30 | un `{Quick}` joué ou activé comme en phase principale, puis `resume_react_step` | ceux de `play_program`, `activate` |
 | `fight` | 9.16, 11.4, 11.6, 9.24 | les Power courantes comparées ; le vaincu au trash de son propriétaire avec ses Gears, une Legend retirée du jeu (4.4.1) ; une Power 0 ne vainc pas (11.4.2.3.2) ; l'attaque finie | `revealed` : `powers`, `losers`, `defeated` ; `skipped` |
 | `open_steal_step` | 9.20, 9.20.1 | ⌊P / 10⌋ + 1 dés au plus ce que le Gig area tient, la demande `steal` à l'attaquant ; sauté quand il n'y a rien à choisir | `revealed` : `power`, `steals`, `toChoose` |
 | `steal_gig:…` (réponse) | 11.5.1.4.2 | un dé choisi, aucun ne bouge ; la demande reste ouverte tant qu'il en reste à choisir | `chosen` |
@@ -747,6 +753,18 @@ paiement d'un même lecteur ([les persistants](../../Game/Effect/Persistent/Pers
 instruction, le vol d'un Gig —, résolu comme un effet ouvert aussitôt, le facultatif demandé au siège affecté (10.26),
 l'impossible fini sans rien faire (10.27), les obligatoires d'abord (10.28), jamais deux fois sur la même action
 (10.29.1) ; l'action remplacée n'a pas lieu et rien ne l'entend ([les remplacements](../../Game/Effect/Replacement/Replacements.php#les-remplacements)).
+
+<a id="les-mots-clefs"></a>
+**Les mots-clefs d'effet** (11.26 à 11.30) s'appliquent chacun par sa règle, lus du CardAst — imprimés, hérités d'un
+Gear, donnés pour un temps (`effects.lasting`, sans montant) ou tenus par une ligne persistante
+([le lecteur](../../Game/Effect/Persistent/Persistents.php#les-mots-clefs)) : `{Adrenaline}` lève le Lag d'une attaque,
+les autres critères tenant (11.27.2) ; `{Blocker}` laisse le défenseur dépenser une Unit ready du field pour devenir la
+cible (9.9, 11.28, [`Block`](../../Game/Turn/Block.php#bloquer)), ce qui émet `spend` puis « *uses {Blocker}* » ;
+`{Go Solo}` paie le coût d'une Legend face visible du Legends area, elle-même comprise, et la pose ready au field, en
+Lag et pouvant attaquer ce tour (11.29.1, [`PlayACard`](../../Game/Turn/PlayACard.php#go-solo)), une Legend envoyée en
+main, au deck ou au trash étant retirée du jeu (4.4.1, [`Moves`](../../Game/Effect/Handler/Moves.php#le-retrait-du-jeu)) ;
+`{Quick}` joue un Program ou active un effet en React Step — une carte face visible au field —, puis
+`resume_react_step` rouvre la step (9.10, 11.30, [`QuickRules`](../../Game/Request/Turn/QuickRules.php#quick)).
 La livraison et ses doutes :
 [cyberpunk E8/2.12](../../../../../docs/tasks/cyberpunk/E8-moteur/2.12-la-file-des-effets-en-attente-et-l-executeur.md#livree),
 [E8/2.13](../../../../../docs/tasks/cyberpunk/E8-moteur/2.13-les-declencheurs-a-mot-clef.md#livree),
@@ -757,13 +775,15 @@ La livraison et ses doutes :
 [E8/2.18](../../../../../docs/tasks/cyberpunk/E8-moteur/2.18-les-declencheurs-ecrits-en-clair.md#livree),
 [E8/2.19](../../../../../docs/tasks/cyberpunk/E8-moteur/2.19-les-effets-actives-et-leurs-couts.md#livree),
 [E8/2.20](../../../../../docs/tasks/cyberpunk/E8-moteur/2.20-les-effets-persistants.md#livree),
-[E8/2.21](../../../../../docs/tasks/cyberpunk/E8-moteur/2.21-les-remplacements.md#livree).
+[E8/2.21](../../../../../docs/tasks/cyberpunk/E8-moteur/2.21-les-remplacements.md#livree),
+[E8/2.22](../../../../../docs/tasks/cyberpunk/E8-moteur/2.22-les-mots-clefs-d-effet.md#livree).
 
 ## Ce que le moteur ne fait pas encore
 
 Une partie entière se joue avec les seuls effets que les gestionnaires lisent ([les effets](#les-effets)) — une
 ligne à mot-clef dont les verbes touchent la main, le deck, la Power, le terrain et les Gigs ; tous les autres sont sautés et comptés. Les déclencheurs d'événement, les verbes, conditions,
-genres de ligne et les mots-clefs viennent par le palier C, chacun par la [boucle](#la-boucle) ; une concession
+genres de ligne et les formes que les gestionnaires ne lisent pas encore viennent par le palier C, chacun par la
+[boucle](#la-boucle) ; une concession
 pendant la mise en place est refusée, le Core n'ayant aucune transition de `setup` à `finished`. Ce que l'état ne
 porte pas est nommé là où il entrera — sur la carte (Legend connue : [`CardInstance`](../../Game/State/CardInstance.php)) —,
 par une version du contrat d'état.

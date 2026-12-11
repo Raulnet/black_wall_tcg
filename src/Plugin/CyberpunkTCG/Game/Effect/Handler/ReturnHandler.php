@@ -46,7 +46,7 @@ final readonly class ReturnHandler implements VerbHandler
                 (int) $context->state->controllerOf($id),
             )->zoneOf($id),
         ));
-        [$state, $moved] = Moves::move($context->state, $cards, 'hand');
+        [$state, $moved] = Moves::move($context->state, $cards, 'hand', null, $context->cards);
 
         return new Resolved($state, [] === $cards ? null : new Binding($at, $cards), ['moved' => $moved]);
     }

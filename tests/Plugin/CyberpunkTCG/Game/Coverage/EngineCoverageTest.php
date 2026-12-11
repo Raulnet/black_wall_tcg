@@ -131,8 +131,11 @@ final class EngineCoverageTest extends TestCase
         // E8/2.18: sixty-five, the triggers written in words, twenty forms (wraith-marauders' « power equal to … »);
         // E8/2.19: seventy, five activated lines, one form more (padre-man-of-the-cross#2, « a player's Gig »); E8/2.20:
         // 103, the persistent lines, their conditions and the costs they modify; E8/2.21: 106, the three replacement
-        // lines, one form more (el-sombrero's `pay` read, its « gain_power » amount still not)
-        self::assertSame([154, 201, 106, 95, 29, 8, 22], [
+        // lines, one form more (el-sombrero's `pay` read, its « gain_power » amount still not); E8/2.22: 137, the
+        // effect
+        // keywords — {Adrenaline}, {Blocker}, {Go Solo}, {Quick} — and « uses {Blocker} », four forms more (dum-dum's
+        // « its », overwatch's cost, safety-override's moment, take-control's « Gig »)
+        self::assertSame([154, 201, 137, 64, 29, 8, 26], [
             $total['cards'], $total['lines'], $total['executed'], $total['skipped'], $total['notAbility'],
             $total['cardsWithoutAbility'], $total['byCause']['form'],
         ]);
@@ -141,8 +144,9 @@ final class EngineCoverageTest extends TestCase
                 'condition:all', 'condition:any', 'condition:compare', 'condition:control', 'condition:control_more',
                 'condition:is', 'duration:this_turn', 'duration:until_your_next_turn', 'event:adjust',
                 'event:attack', 'event:defeat', 'event:lose_fight', 'event:play', 'event:spend', 'event:steal',
-                'event:swap', 'event:win_fight', 'genre:activated', 'genre:choice_options', 'genre:persistent',
-                'genre:program_effect', 'genre:replacement', 'genre:triggered',
+                'event:swap', 'event:use', 'event:win_fight', 'genre:activated', 'genre:choice_options',
+                'genre:keyword', 'genre:persistent', 'genre:program_effect', 'genre:replacement', 'genre:triggered',
+                'keyword:adrenaline', 'keyword:blocker', 'keyword:go_solo', 'keyword:quick',
                 'node:choice', 'node:delayed', 'trigger:attack', 'trigger:call', 'trigger:defeated',
                 'trigger:end_of_your_turn', 'trigger:first_time_each_turn', 'trigger:play',
                 'trigger:start_of_your_turn', 'trigger:when', 'verb:add', 'verb:adjust',

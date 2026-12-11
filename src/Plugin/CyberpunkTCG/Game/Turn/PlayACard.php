@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Turn;
 
+use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
+use App\Plugin\CyberpunkTCG\Game\Ability\LineGenre;
 use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Card\Characteristics;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
@@ -14,7 +16,11 @@ use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\Persistents;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
 use App\Plugin\CyberpunkTCG\Game\Request\Turn\Board;
+use App\Plugin\CyberpunkTCG\Game\Request\Turn\GoSoloRules;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectDuration;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectSource;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\LastingEffect;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\Readiness;
 use App\Plugin\CyberpunkTCG\Game\State\SeatState;
@@ -52,15 +58,18 @@ final readonly class PlayACard
         private Pay $pay,
         private CharacteristicsReader $cards,
         private ?EffectEngine $effects = null,
+        private ?Abilities $abilities = null,
     ) {
         $this->triggering = new Triggering($cards, $effects);
     }
 
     public function consequence(GameState $state, int $seat, LegalAction $action): Played
     {
-        return ActionKind::PlayLegend === $action->kind
-            ? $this->legend($state, $seat, $action->designates[0])
-            : $this->fromHand($state, $seat, $action);
+        return match ($action->kind) {
+            ActionKind::PlayLegend => $this->legend($state, $seat, $action->designates[0]),
+            ActionKind::GoSolo => $this->legend($state, $seat, $action->designates[0], true),
+            default => $this->fromHand($state, $seat, $action),
+        };
     }
 
     private function fromHand(GameState $state, int $seat, LegalAction $action): Played
@@ -141,8 +150,18 @@ final readonly class PlayACard
         ]);
     }
 
-    /** 4.5, 4.5.1, 4.5.2, 4.12: paid without itself, then to the field with its Gears, its orientation kept. */
-    private function legend(GameState $state, int $seat, string $id): Played
+    /**
+     * 4.5, 4.5.1, 4.5.2, 4.12: paid without itself, then to the field with its Gears, its orientation kept.
+     *
+     * <a id="go-solo"></a>
+     * **{Go Solo}** (`$solo`, E8/2.22, 11.29.1, kit B13): its cost plus what its Rival's lines add, the Legend itself
+     * among the payers (FAQ A10); it enters the field **ready** (FAQ A9) and with Lag like any card entering the field
+     * (FAQ A12: no `{Spend}` that turn), and « can attack this turn »: an entry of `effects.lasting` naming it, its
+     * node the keyword of its own line (`keywords.N`, contract 1.10), read by `Persistents::soloed()` and ended with
+     * the turn. Its {PLAY} triggers (FAQ A28). « If it leaves the field, remove it from the game » is 4.4.1 for every
+     * Legend ([`Moves`](../Effect/Handler/Moves.php#le-retrait-du-jeu), `Defeat`).
+     */
+    private function legend(GameState $state, int $seat, string $id, bool $solo = false): Played
     {
         $owner = $state->seat($seat);
         $legend = Board::card($owner, ZoneKind::Legends, $id) ?? throw new \LogicException(sprintf(
@@ -151,11 +170,16 @@ final readonly class PlayACard
             $seat,
         ));
         $printed = $this->cards->characteristics($legend->card);
-        [$owner, $paid] = $this->pay->spend($owner, (int) $printed->cost, $id);
+        $persistents = $solo && null !== $this->abilities ? new Persistents($this->abilities, $this->cards) : null;
+        [$owner, $paid] = null === $persistents
+            ? $this->pay->spend($owner, (int) $printed->cost, $id)
+            : $this->pay->spend($owner, GoSoloRules::cost($persistents, $state, $seat, (int) $printed->cost));
         $moves = static fn (CardInstance $card): bool => $card->id === $id || $card->equippedTo === $id;
         $area = $owner->cards(ZoneKind::Legends);
         $entering = array_map(
-            static fn (CardInstance $card): CardInstance => $card->id === $id ? $card->withLag(true) : $card,
+            static fn (CardInstance $card): CardInstance => $card->id !== $id ? $card : ($solo
+                ? $card->withLag(true)->withReadiness(Readiness::Ready)
+                : $card->withLag(true)),
             array_values(array_filter($area, $moves)),
         );
         $owner = $owner
@@ -165,11 +189,42 @@ final readonly class PlayACard
             )))
             ->withCards(ZoneKind::Field, [...$owner->cards(ZoneKind::Field), ...$entering]);
 
-        $reached = $this->triggering->reach($state->withSeat($owner), SkippedGenre::Play, [$legend]);
+        $entered = $state->withSeat($owner);
+        if ($solo) {
+            $entered = $this->soloed($entered, $seat, $legend);
+        }
+        $reached = $this->triggering->reach($entered, SkippedGenre::Play, [$legend]);
         $played = $this->triggering->seen($reached->state, $id);
         $reached = null === $played ? $reached : $reached->then($this->events($reached->state, $seat, $played, $paid));
 
         return new Played($reached->closed(), $paid, $reached->skipped);
+    }
+
+    /** {Go Solo}'s « It can attack this turn » (11.29.1): an effect lasting this turn, at its own keyword line. */
+    private function soloed(GameState $state, int $seat, CardInstance $legend): GameState
+    {
+        foreach (null === $this->abilities ? [] : $this->abilities->abilities($legend->card)->lines as $line) {
+            $at = array_search('go_solo', $line->keywords, true);
+            if (LineGenre::Keyword !== $line->genre || false === $at) {
+                continue;
+            }
+            $source = new EffectSource($legend->id, $legend->card, $legend->owner, $seat, ZoneKind::Field, true);
+            $lasting = new LastingEffect(
+                $source,
+                $seat,
+                $line->index,
+                'keywords.' . $at,
+                [$legend->id],
+                null,
+                EffectDuration::ThisTurn,
+                null,
+                $state->turn,
+            );
+
+            return $state->withEffects($state->effects->withLasting([...$state->effects->lasting, $lasting]));
+        }
+
+        throw new \LogicException(sprintf('%s has no {Go Solo}: the offer refuses it (11.29).', $legend->card));
     }
 
     /**

@@ -12,9 +12,11 @@ use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Fact\Fact;
 use App\Plugin\CyberpunkTCG\Game\Fact\FactLog;
 use App\Plugin\CyberpunkTCG\Game\Policy\CpuBehaviour;
+use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\State\GameResult;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
+use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 use App\Plugin\CyberpunkTCG\Game\Turn\SkippedEffect;
 use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
 
@@ -83,13 +85,14 @@ final readonly class GameMeasure
             $failure,
             $played['touched'],
             $played['replaced'],
+            $played['lagged'],
         );
     }
 
     /**
      * @return array{state: GameState, log: FactLog, fingerprint: string, steps: array<string, int>,
      *     actions: array<string, int>, stolen: int, skipped: list<SkippedEffect>, executed: array<string, int>,
-     *     touched: array<string, int>, replaced: int}
+     *     touched: array<string, int>, replaced: int, lagged: int}
      */
     private function play(GameState $origin, bool $reread, string $pair): array
     {
@@ -97,7 +100,8 @@ final readonly class GameMeasure
         $hash = hash_init('sha256');
         hash_update($hash, self::json($origin->toArray()));
         $played = ['state' => $origin, 'log' => new FactLog($origin), 'fingerprint' => '', 'steps' => [],
-            'actions' => [], 'stolen' => 0, 'skipped' => [], 'executed' => [], 'touched' => [], 'replaced' => 0];
+            'actions' => [], 'stolen' => 0, 'skipped' => [], 'executed' => [], 'touched' => [], 'replaced' => 0,
+            'lagged' => 0];
         while (!$played['state']->result instanceof GameResult) {
             if ($played['state']->turn > $this->maxTurns) {
                 throw new \LogicException(sprintf('%s : aucune fin après %d tours.', $pair, $this->maxTurns));
@@ -116,11 +120,11 @@ final readonly class GameMeasure
     /**
      * @param array{state: GameState, log: FactLog, fingerprint: string, steps: array<string, int>,
      *     actions: array<string, int>, stolen: int, skipped: list<SkippedEffect>,
-     *     executed: array<string, int>, touched: array<string, int>, replaced: int} $played
+     *     executed: array<string, int>, touched: array<string, int>, replaced: int, lagged: int} $played
      *
      * @return array{played: array{state: GameState, log: FactLog, fingerprint: string, steps: array<string, int>,
      *     actions: array<string, int>, stolen: int, skipped: list<SkippedEffect>, executed: array<string, int>,
-     *     touched: array<string, int>, replaced: int},
+     *     touched: array<string, int>, replaced: int, lagged: int},
      *     trace: array<string, mixed>}
      */
     private static function step(array $played, StepTaken $step): array
@@ -152,11 +156,11 @@ final readonly class GameMeasure
     /**
      * @param array{state: GameState, log: FactLog, fingerprint: string, steps: array<string, int>,
      *     actions: array<string, int>, stolen: int, skipped: list<SkippedEffect>,
-     *     executed: array<string, int>, touched: array<string, int>, replaced: int} $played
+     *     executed: array<string, int>, touched: array<string, int>, replaced: int, lagged: int} $played
      *
      * @return array{played: array{state: GameState, log: FactLog, fingerprint: string, steps: array<string, int>,
      *     actions: array<string, int>, stolen: int, skipped: list<SkippedEffect>, executed: array<string, int>,
-     *     touched: array<string, int>, replaced: int},
+     *     touched: array<string, int>, replaced: int, lagged: int},
      *     trace: array<string, mixed>}
      */
     private static function answer(array $played, Referee $referee, string $pair): array
@@ -173,11 +177,27 @@ final readonly class GameMeasure
         ));
         $kind = $fact->action->kind->value;
         $played['actions'][$kind] = ($played['actions'][$kind] ?? 0) + 1;
+        $played['lagged'] += self::lagged($state, $fact); // E8/2.22: {Adrenaline}, {Go Solo} — Lag lifted
         $played['log'] = $played['log']->append($fact);
         $played['skipped'] = [...$played['skipped'], ...$answer->skipped];
         $played['state'] = $answer->state;
 
         return ['played' => $played, 'trace' => ['fact' => $fact->toArray(), 'state' => $answer->state->toArray()]];
+    }
+
+    /** 1 when the fact is an attack by a lagging piece: {Adrenaline} or {Go Solo} applied (11.27.2, 11.29.1). */
+    private static function lagged(GameState $before, Fact $fact): int
+    {
+        if (ActionKind::Attack !== $fact->action->kind) {
+            return 0;
+        }
+        foreach ($before->seat($fact->seat)->cards(ZoneKind::Field) as $card) {
+            if ($card->id === $fact->action->designates[0] && $card->lag) {
+                return 1;
+            }
+        }
+
+        return 0;
     }
 
     /**

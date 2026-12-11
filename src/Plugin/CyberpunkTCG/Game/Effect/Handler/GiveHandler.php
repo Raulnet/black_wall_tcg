@@ -15,8 +15,13 @@ use App\Plugin\CyberpunkTCG\Game\Effect\VerbHandler;
  * power this turn for each friendly Gig with an even value » — `power.value` signed (« -1 power »), times the pieces
  * `forEach` counts at the resolution (`countedAt: resolution`), [given for its duration](PowerGift.php).
  *
- * What it does not read, each named so that its line stays skipped: a keyword given (`keyword`, « {Blocker} this
- * turn » — the fiche 2.22), « these effects » (`object`, `options` — the fiche 2.17), a duration the engine does not
+ * **A keyword given** (E8/2.22, 11.26): « Give a friendly Unit with cost 4 or less {Blocker} this turn », « Give
+ * another friendly Unit … {Adrenaline} this turn » — {Adrenaline} or {Blocker}, no power, written as an effect with a
+ * duration whose `amount` is `null` ([`PowerGift::keyword()`](PowerGift.php#un-mot-clef-donne)); the reader of a
+ * piece's keywords reads it from the node at `at` (`Effect\Persistent\Persistents::hasKeyword()`).
+ *
+ * What it does not read, each named so that its line stays skipped: another keyword, « these effects » (`object`,
+ * `options` — the fiche 2.17), a duration the engine does not
  * end, a `forEach` whose form `Request\Effect\TargetForms` does not read (« each of its equipped Gears »).
  */
 final readonly class GiveHandler implements VerbHandler
@@ -29,7 +34,10 @@ final readonly class GiveHandler implements VerbHandler
     public function unread(Effect $node): ?string
     {
         if (isset($node->fields['keyword'])) {
-            return 'give: a keyword';
+            $given = \in_array($node->fields['keyword'], ['adrenaline', 'blocker'], true)
+                && null !== PowerGift::duration($node);
+
+            return $given ? NodeForm::unread($node, ['target', 'keyword', 'duration']) : 'give: a keyword';
         }
         if (isset($node->fields['object']) || isset($node->fields['options'])) {
             return 'give: these effects';
@@ -55,6 +63,9 @@ final readonly class GiveHandler implements VerbHandler
 
     public function resolve(Resolving $context, Effect $node, string $at): Resolved
     {
+        if (isset($node->fields['keyword'])) {
+            return PowerGift::keyword($context, $node, $at, (new Designated($context))->cards($context, $node, $at));
+        }
         $amount = (int) ($node->fields['power']['value'] ?? 0);
         if (isset($node->fields['forEach'])) {
             $amount *= Counted::times($context, $node, $at);

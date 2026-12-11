@@ -109,12 +109,22 @@ final class TurnRequestsTest extends TestCase
         self::assertNull(LegalAction::parse('attack:s0-m5,'));
     }
 
-    /** No keyword opens an action yet (fiche 2.22); `activate` (8.14) and the answers of the effects (E8/1.8) do. */
-    public function test_no_action_is_opened_by_a_keyword(): void
+    /** The keywords open four actions (E8/2.22), each under its rule and its request — and no other action does. */
+    public function test_the_keywords_open_four_actions_under_their_rules(): void
     {
+        $opened = [];
         foreach (ActionKind::cases() as $kind) {
-            self::assertDoesNotMatchRegularExpression('/blocker|quick|solo/i', $kind->value);
+            if (1 === preg_match('/block|quick|solo|react_play|react_activate/i', $kind->value)) {
+                $opened[$kind->value] = [$kind->rule(), $kind->request()->value];
+            }
         }
+
+        self::assertSame([
+            'go_solo' => ['11.29.1', 'main_phase'],
+            'block' => ['9.9', 'react'],
+            'react_play_program' => ['9.10.1', 'react'],
+            'react_activate' => ['9.10', 'react'],
+        ], $opened);
     }
 
     private function offer(GameState $state): Offer

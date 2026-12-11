@@ -46,7 +46,8 @@ final readonly class EventMatch
      */
     public function times(AbilityTrigger $trigger, int $index, Occurrence $event, Listener $listener): array
     {
-        if (!\in_array($event->verb, $trigger->eventVerbs(), true)) {
+        if (!\in_array($event->verb, $trigger->eventVerbs(), true)
+            || ($trigger->event['keyword'] ?? null) !== $event->keyword) {
             return [];
         }
         $at = sprintf('triggers.%d.event', $index);
@@ -92,8 +93,9 @@ final readonly class EventMatch
     /**
      * <a id="ce-qui-n-est-pas-lu"></a>
      * What of this trigger no code reads, `null` when all of it is: a moment outside {@see EVENTS} and {@see MOMENTS},
-     * a verb the engine does not emit (`use`, `roll`, `roll_in`, `trash`, `fight`), a keyword or a duration of the
-     * event, an actor or a target whose words are not read (a colour, a zone, a state other than « equipped », a
+     * a verb the engine does not emit (`roll`, `roll_in`, `trash`, `fight`), a keyword or a duration of the
+     * event — but « uses {Blocker} » (E8/2.22), the one keyword a piece uses —, an actor or a target whose words
+     * are not read (a colour, a zone, a state other than « equipped », a
      * filter other than a Gig's value against its actor's Power).
      */
     public static function unread(AbilityTrigger $trigger): ?string
@@ -110,7 +112,10 @@ final readonly class EventMatch
         if ([] === $verbs || [] !== array_diff($verbs, Occurrence::VERBS)) {
             return sprintf('the event « %s »', implode(', ', $verbs));
         }
-        if ([] !== array_diff(array_keys($event), ['kind', 'verbs', 'actor', 'target', 'passive', 'text'])) {
+        $keys = ['use'] === $verbs ? ['kind', 'verbs', 'actor', 'keyword', 'text'] // E8/2.22: « uses {Blocker} »
+            : ['kind', 'verbs', 'actor', 'target', 'passive', 'text'];
+        $used = ['use'] !== $verbs || 'blocker' === ($event['keyword'] ?? null);
+        if ([] !== array_diff(array_keys($event), $keys) || !$used) {
             return sprintf('the event « %s »: a keyword or a duration', (string) ($event['text'] ?? '?'));
         }
 

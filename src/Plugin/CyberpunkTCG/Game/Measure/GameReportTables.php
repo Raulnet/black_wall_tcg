@@ -89,6 +89,10 @@ final class GameReportTables
             self::spread('effets sautés', array_map(static fn (GameRun $run): int => $run->skippedCount(), $runs)),
             self::spread('effets exécutés', array_map(static fn (GameRun $run): int => $run->executedCount(), $runs)),
             self::spread('remplacements appliqués', array_map(static fn (GameRun $run): int => $run->replaced, $runs)),
+            self::spread('attaques en Lag (Adrenaline, Go Solo)', array_map(
+                static fn (GameRun $run): int => $run->lagged,
+                $runs,
+            )),
             self::spread('état final (octets)', array_map(static fn (GameRun $run): int => $run->endBytes, $runs)),
             self::spread('suite des faits (octets)', array_map(
                 static fn (GameRun $run): int => $run->factsBytes,

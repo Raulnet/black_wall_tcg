@@ -23,7 +23,7 @@ est `GameState::toArray()` tel quel, décrit clef par clef dans
 s'appliquent : une version dit ce qu'un payload peut PORTER ; on ne stocke que ce que rien ne redérive ; la relecture
 (`GameStateVersion::read()`) LÈVE `UnreadableState` sur une version, une clef ou une valeur inconnue.
 
-**La dernière est la 1.9.** Chaque ligne dit ce qu'un payload de la version PRÉCÉDENTE signifie.
+**La dernière est la 1.10.** Chaque ligne dit ce qu'un payload de la version PRÉCÉDENTE signifie.
 
 | Version | Date | Task | Ce qu'un payload de la version précédente signifie | ADR |
 |---|---|---|---|---|
@@ -37,3 +37,4 @@ s'appliquent : une version dit ce qu'un payload peut PORTER ; on ne stocke que c
 | **1.7** | 2026-12-11 | [E8/2.13](../../../../docs/tasks/cyberpunk/E8-moteur/2.13-les-declencheurs-a-mot-clef.md) | un payload 1.5 ou 1.6 se relit avec `effects.resolver: null` : personne ne résout, la file sert le joueur du tour (10.13) ; un tel payload qui porte déjà `resolver` lève | — |
 | **1.8** | 2026-12-11 | [E8/2.18](../../../../docs/tasks/cyberpunk/E8-moteur/2.18-les-declencheurs-ecrits-en-clair.md) | un payload 1.7 se relit tel quel : la 1.8 n'ajoute aucune clef, seulement le pas `end_of_turn_triggers` (8.16.1) aux valeurs de `phaseStep` ; un payload d'avant la 1.8 qui le porte lève | — |
 | **1.9** | 2026-12-11 | [E8/2.21](../../../../docs/tasks/cyberpunk/E8-moteur/2.21-les-remplacements.md#livree) | un payload de 1.5 à 1.8 se relit avec `effects.replaced: []` et `effects.suspended: null` : aucun remplacement offert, aucun effet suspendu derrière l'un d'eux ; un tel payload qui porte déjà l'une de ces clefs lève | — |
+| **1.10** | 2026-12-11 | [E8/2.22](../../../../docs/tasks/cyberpunk/E8-moteur/2.22-les-mots-clefs-d-effet.md#livree) | un payload 1.9 se relit tel quel : la 1.10 n'ajoute aucune clef, seulement une place de `effects.lasting[].at`, le mot-clef d'une ligne (`keywords.N`, {Go Solo} : la Legend peut attaquer ce tour, 11.29.1) ; un payload d'avant la 1.10 qui en porte une lève | — |

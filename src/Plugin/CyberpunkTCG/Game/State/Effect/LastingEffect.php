@@ -15,6 +15,7 @@ use App\Plugin\CyberpunkTCG\Game\State\StateReader;
  *   of its CardAst, as for [an effect](EffectInstance.php);
  * - `at` — the place of the instruction that gave it ([`AbilityPath`](AbilityPath.php)): WHAT is given — a Power
  *   bonus, a permission (`modality: can`), a prohibition (`can't`), a keyword — is read from that node, never copied;
+ *   since 1.10, a keyword of a line, `keywords.N` ({Go Solo}'s « It can attack this turn », E8/2.22);
  * - `cards` — the cards it was given to, chosen at resolution, by identity; empty when the node names a class (« rival
  *   Units ») read from the state at each reading;
  * - `amount` — the Power **frozen at resolution** (`+3 for each of its equipped Gears`, `countedAt: resolution`,

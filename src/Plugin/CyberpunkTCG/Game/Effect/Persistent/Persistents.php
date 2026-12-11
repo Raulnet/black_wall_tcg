@@ -13,6 +13,7 @@ use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCapabilities;
 use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCoverage;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handlers;
+use App\Plugin\CyberpunkTCG\Game\Effect\Paths;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
@@ -80,8 +81,91 @@ final class Persistents
         return $active;
     }
 
-    /** Whether the card has this keyword — printed on it, or inherited from a Gear equipped to it (4.11.3). */
+    /**
+     * <a id="les-mots-clefs"></a>
+     * Whether the card has this keyword now (E8/2.22, 11.26) — printed on it, inherited from a Gear equipped to it
+     * (4.11.3), given for a while (« Give … {Blocker} this turn », an entry of `effects.lasting` whose node names the
+     * keyword), or had by an executed persistent line that applies (« … this Unit has {Adrenaline} »).
+     */
     public function hasKeyword(GameState $state, string $cardId, string $keyword): bool
+    {
+        return $this->printsKeyword($state, $cardId, $keyword)
+            || \in_array($keyword, $this->given($state, $cardId), true)
+            || $this->had($state, $cardId, $keyword);
+    }
+
+    /**
+     * <a id="go-solo"></a>
+     * E8/2.22, 11.29.1: whether the card was played by {Go Solo} this turn — « It can attack this turn »: an entry of
+     * `effects.lasting` naming it, its node the keyword `go_solo` of its own keyword line (`keywords.N`).
+     */
+    public function soloed(GameState $state, string $cardId): bool
+    {
+        return \in_array('go_solo', $this->given($state, $cardId), true);
+    }
+
+    /**
+     * E8/2.22, 11.29, 11.1.2.1: what `$seat` pays more to use `$keyword` — « Rivals must pay +2 €$ to use {Go Solo} »,
+     * each applying line of its Rival's.
+     */
+    public function useCost(GameState $state, int $seat, string $keyword): int
+    {
+        $more = 0;
+        foreach ($this->active($state) as $active) {
+            $fields = $active->effect->fields;
+            if ('use' === $active->effect->verb && $keyword === ($fields['keyword'] ?? null)
+                && $seat !== $active->controller) {
+                $more += (int) ($fields['costChange']['value'] ?? 0);
+            }
+        }
+
+        return $more;
+    }
+
+    /**
+     * The keywords the lasting effects naming the card give it: the node at `at` — an instruction `give` with a
+     * `keyword`, or `keywords.N` of a keyword line ({Go Solo}).
+     *
+     * @return list<string>
+     */
+    private function given(GameState $state, string $cardId): array
+    {
+        $given = [];
+        foreach ($state->effects->lasting as $lasting) {
+            if (null !== $lasting->amount || !\in_array($cardId, $lasting->cards, true)) {
+                continue;
+            }
+            foreach ($this->abilities->abilities($lasting->source->card)->lines as $line) {
+                if ($line->index !== $lasting->line) {
+                    continue;
+                }
+                if (str_starts_with($lasting->at, 'keywords.')) {
+                    $given[] = (string) ($line->keywords[(int) substr($lasting->at, 9)] ?? '');
+                } elseif (null !== $line->ability) {
+                    $given[] = (string) (Paths::node($line->ability, $lasting->at)?->fields['keyword'] ?? '');
+                }
+            }
+        }
+
+        return $given;
+    }
+
+    /** « this Unit has {Adrenaline} » (`have` with a `keyword`), applying now to the card. */
+    private function had(GameState $state, string $cardId, string $keyword): bool
+    {
+        foreach ($this->active($state) as $active) {
+            $fields = $active->effect->fields;
+            if ('have' === $active->effect->verb && $keyword === ($fields['keyword'] ?? null)
+                && PersistentForms::self($fields['actor'] ?? null) && $cardId === $active->self()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Printed on the card, or inherited from a Gear equipped to it (4.11.3). */
+    private function printsKeyword(GameState $state, string $cardId, string $keyword): bool
     {
         foreach ($state->seats as $seat) {
             foreach ($seat->allCards() as $card) {
