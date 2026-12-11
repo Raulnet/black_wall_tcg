@@ -50,6 +50,7 @@ PHP vs natif pour l'axe E2.
 - [ ] 4.1 — Commande `riftbound:game:campagne`
 - [ ] 4.2 — Option `--output` pour le fichier de rapport
 - [ ] 4.3 — `GET /api/campaigns/latest` + rendu homepage (tableau de bord)
+- [ ] 4.4 — Option `--workers=N` : parallélisme par processus (1 worker = 1 cœur)
 
 ## Statut
 | Task | Livré | Prêt à tester | Testé | Écart publié |
@@ -67,6 +68,7 @@ PHP vs natif pour l'axe E2.
 | 4.1 | ✅ | ✅ | ✅ | — |
 | 4.2 | ✅ | ✅ | ✅ | — |
 | 4.3 | ✅ | ✅ | ✅ | — |
+| 4.4 | ✅ | ✅ | ✅ | voir mesures ci-dessous |
 
 ## Notes
 - Le débit PHP de référence à la task-36 : **1,51 partie/s** (`game:simulate`), **0,284** (`game:measure`)
@@ -83,3 +85,12 @@ PHP vs natif pour l'axe E2.
 **Constat** : le simulateur PHP met **6 à 12 s par partie** selon les decks (decks lourds type Viktor/Voilbear plus lents que aggro type Vex). C'est **×10 à ×17 plus lent** que la mesure task-36 (0,66 s/partie). À ce rythme, une campagne de 1 000 parties prend ~2 h. Le parallélisme ×8 (E1.4) ramènerait à ~15 min. Le natif (E2) reste conditionné par ce chiffre.
 
 Rapports : `var/campaign-10decks.md`, `var/campaign-5paires.md`
+
+### Test parallélisme `--workers=10` (2026-12-11)
+
+| Mode | 10 paires × 5 graines | s/partie | Pic mémoire |
+|---|---|---|---|
+| Séquentiel (`--workers=1`) | **364,7 s** | 7,29 s | 1 029 Mo |
+| Parallèle ×10 (`--workers=10`) | **472,8 s** | 9,46 s | 207 Mo |
+
+**Constat** : dans le container Docker actuel (1 cœur alloué), le parallélisme ×10 est **contre-productif** (×1,3 plus lent) car les 10 processus se partagent le même cœur. Le parallélisme ne paiera que sur une machine avec N cœurs réels (hors container mono-cœur). La mémoire pic est divisée par ~5 (207 Mo vs 1 029 Mo), ce qui est un bénéfice même en mono-cœur.

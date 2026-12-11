@@ -16,11 +16,12 @@ final class CoreCampaignReportFormatter implements CampaignReportFormatterInterf
     public function formatMarkdown(CampaignReport $report): string
     {
         $lines = [];
+        $firstPair = $report->pairs[0] ?? null;
         $lines[] = sprintf(
             '# Campagne — %s — %d paires × %d parties',
             date('Y-m-d'),
             count($report->pairs),
-            $report->pairs[0] !== null ? ($report->pairs[0]->wins + $report->pairs[0]->losses) : 0
+            $firstPair !== null ? ($firstPair->wins + $firstPair->losses) : 0
         );
         $lines[] = '';
         $lines[] = '| Paire | W-L | Winrate | s/partie |';
