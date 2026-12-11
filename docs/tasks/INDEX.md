@@ -14,7 +14,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E5 | un deck de Cyberpunk TCG s'analyse hors ligne : ses KPI, chacun fondé sur une règle du jeu, se calculent à l'import, se situent dans la ligne de base du corpus de decks et se lisent dans son constructeur. | 28/28 | [README](cyberpunk/E5-analyse-de-deck/README.md) |
 | E6 | l'analyse d'un deck Cyberpunk se lit, d'après le design déposé, sur la fiche du deck et dans le tiroir de son constructeur. | 12/12 | [README](cyberpunk/E6-design-de-l-analyse/README.md) |
 | E7 | les interactions d'un deck Cyberpunk se lisent en trois vues : la liste offre / demande, une matrice cartes × clefs, un Sankey cartes → clef → cartes. | 7/8 | [README](cyberpunk/E7-vues-des-interactions/README.md) |
-| E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 47/52 | [README](cyberpunk/E8-moteur/README.md) |
+| E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 48/52 | [README](cyberpunk/E8-moteur/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -172,7 +172,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [2.20](cyberpunk/E8-moteur/2.20-les-effets-persistants.md) — Les effets persistants · V2
 - [x] [2.21](cyberpunk/E8-moteur/2.21-les-remplacements.md) — Les remplacements · V2
 - [x] [2.22](cyberpunk/E8-moteur/2.22-les-mots-clefs-d-effet.md) — Les mots-clefs d'effet · V2
-- [ ] [2.23](cyberpunk/E8-moteur/2.23-le-corpus-entier.md) — Le corpus entier · V2
+- [x] [2.23](cyberpunk/E8-moteur/2.23-le-corpus-entier.md) — Le corpus entier · V2
 - [x] [3.1](cyberpunk/E8-moteur/3.1-la-politique-d-aveu-de-la-mise-en-place.md) — La politique d'aveu de la mise en place · V3
 - [x] [3.2](cyberpunk/E8-moteur/3.2-la-politique-d-aveu-du-tour.md) — La politique d'aveu du tour · V3
 - [x] [3.3](cyberpunk/E8-moteur/3.3-baseline-devant-les-effets.md) — `baseline` devant les effets · V3
