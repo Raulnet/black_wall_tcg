@@ -18,6 +18,16 @@ final readonly class Reached
     {
     }
 
+    /** This, then `$next` met on its state (E8/2.18: one gesture, several triggers met in turn). */
+    public function then(?self $next): self
+    {
+        return null === $next ? $this : new self(
+            $next->state,
+            $this->count + $next->count,
+            [...$this->skipped, ...$next->skipped],
+        );
+    }
+
     /** The state, its request closed when an effect is pending (10.11.1) — kept as it is otherwise. */
     public function closed(): GameState
     {

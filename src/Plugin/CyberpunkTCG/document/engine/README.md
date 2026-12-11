@@ -302,7 +302,7 @@ chose que l'écran anime (`cp-anim-kit.html`, B2).
 | Pas imposé (`TurnStep`) | Règles | Ce qu'il fait | Ce qu'il rend |
 |---|---|---|---|
 | `check_seven_gigs` | 1.11.1, 8.6.1, 1.10, 1.10.1 | le compte des tours commencés Fixers vides ; sept Gigs ou plus au Gig area du joueur du tour : il gagne, rien d'autre de la phase | `gigs` |
-| `start_of_turn_effects` | 8.6.2 | rien au palier B : nommé, sans effet ([ADR 0692](../../../../../docs/adr/0692-le-palier-b-joue-chaque-carte-son-effet-saute-et-compte.md)) | — |
+| `start_of_turn_effects` | 8.6.2 | les effets « until your next turn » finis (8.6.2.1), puis les lignes « At the start of your turn » du joueur du tour en attente (8.6.2.2) | `expired`, `pending`, `skipped` |
 | `ready` | 8.6.3, 7.7.4 | les cartes spent du Legends area, du field et de l'Eddies area du joueur du tour redressées — le Legends area excepté au tour 1 | `readied` |
 | `draw` | 8.6.4, 8.6.4.1, 1.14 | la carte du dessus en main ; un deck vide perd ; un Gig au Fixer, la demande `roll_in` | `drawn` |
 | `open_main_phase` | 8.8 | la phase `main`, la demande `main_phase` au joueur du tour | — |
@@ -367,7 +367,8 @@ retenu par `phaseStep` :
 
 | Pas imposé | Règles | Ce qu'il fait | Ce que son pas rend |
 |---|---|---|---|
-| `end_of_turn_effects` | 8.16, 8.16.1, 8.16.2 | rien au palier B : nommé, sans effet | — |
+| `end_of_turn_triggers` | 8.16, 8.16.1 | pris seulement quand un déclencheur est dû : les déclencheurs créés et les lignes « At the end of your turn » du joueur du tour, en attente ensemble | `fired`, `pending`, `skipped` |
+| `end_of_turn_effects` | 8.16, 8.16.2 | les effets « this turn » finis, les déclencheurs créés expirés | `expired`, `lapsed` |
 | `lose_lag` | 11.3.2 | toutes les Units des **deux** fields perdent le Lag | `unlagged` |
 | `reset_turn_actions` | 8.11.1, 11.12.1.1, 11.14.2 | la carte vendue ce tour retournée face cachée ([ADR 0667](../../../../../docs/adr/0667-une-carte-vendue-reste-face-visible-jusqu-a-la-fin-du-tour-de-son-joueur.md)), puis `soldThisTurn` et `calledThisTurn` des **deux** sièges à `null` | `flipped` |
 | `begin_overtime` | 8.17, 1.11.1, 1.11.2 | seulement quand deux tours de suite ont commencé Fixers vides et que l'overtime n'a pas commencé ; sept Gigs déjà là gagnent | `revealed.gigs` |
@@ -723,17 +724,22 @@ de « up to N » ne sert que les nombres qu'elles permettent, 0 compris, le dé 
 gagnent aussitôt après l'instruction qui les donne** (1.11, [`Turn\OvertimeWin`](../../Game/Turn/OvertimeWin.php)),
 et un vol par effet est un vol dont les déclencheurs sont sautés (11.5.1.7). **Un choix** (10.31) demande
 `choose_option` à son choisisseur, chaque option offerte (FAQ A79), « both » résolvant ses options dans l'ordre
-imprimé ; **un déclencheur créé** (`delayed`) entre dans `effects.delayed`, se déclenche à `end_of_turn_effects`
+imprimé ; **un déclencheur créé** (`delayed`) entre dans `effects.delayed`, se déclenche à `end_of_turn_triggers`
 (8.16.1) ou expire ([les nœuds](../../Game/Effect/EffectNodes.php#les-noeuds),
 [les déclencheurs créés](../../Game/Effect/Delayed.php#les-declencheurs-crees)) ; un « may … instead » se demande
 avant l'instruction qu'il remplacerait ([l'exécuteur](../../Game/Effect/Executor.php#un-may-instead)). Le pas a sa vue ([les effets](../../Service/GameSetup/CyberpunkStepView.php#les-effets)) ; la mesure compte
-les effets exécutés à côté des sautés ([`measure.md`](measure.md#effets-executes)) ; la livraison et ses doutes :
+les effets exécutés à côté des sautés ([`measure.md`](measure.md#effets-executes)). **Un déclencheur écrit en
+clair** (« When … », « The first time … each turn », « At the start / end of your turn ») est entendu là où le moteur
+émet son événement, un seul endroit chacun ([les événements](../../Game/Turn/Triggering.php#les-evenements),
+[qui entend](../../Game/Effect/Event/Hearing.php#qui-entend)), une fois par occurrence (10.16.3), une première fois
+marquée dans `effects.oncePerTurn` jusqu'à `begin_turn`. La livraison et ses doutes :
 [cyberpunk E8/2.12](../../../../../docs/tasks/cyberpunk/E8-moteur/2.12-la-file-des-effets-en-attente-et-l-executeur.md#livree),
 [E8/2.13](../../../../../docs/tasks/cyberpunk/E8-moteur/2.13-les-declencheurs-a-mot-clef.md#livree),
 [E8/2.14](../../../../../docs/tasks/cyberpunk/E8-moteur/2.14-les-verbes-de-la-main-et-du-deck.md#livree),
 [E8/2.15](../../../../../docs/tasks/cyberpunk/E8-moteur/2.15-la-power-derivee-les-effets-a-duree-et-les-verbes-du-terrain.md#livree),
 [E8/2.16](../../../../../docs/tasks/cyberpunk/E8-moteur/2.16-les-verbes-des-gigs.md#livree),
-[E8/2.17](../../../../../docs/tasks/cyberpunk/E8-moteur/2.17-les-textes-de-program-et-les-choix.md#livree).
+[E8/2.17](../../../../../docs/tasks/cyberpunk/E8-moteur/2.17-les-textes-de-program-et-les-choix.md#livree),
+[E8/2.18](../../../../../docs/tasks/cyberpunk/E8-moteur/2.18-les-declencheurs-ecrits-en-clair.md#livree).
 
 ## Ce que le moteur ne fait pas encore
 

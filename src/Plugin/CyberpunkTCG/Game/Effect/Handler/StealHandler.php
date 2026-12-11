@@ -5,14 +5,19 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\Effect\Handler;
 
 use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
+use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Card\Trigger;
+use App\Plugin\CyberpunkTCG\Game\Effect\Event\Occurrence;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolved;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolving;
 use App\Plugin\CyberpunkTCG\Game\Effect\VerbHandler;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\GigValues;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\GigDie;
+use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 use App\Plugin\CyberpunkTCG\Game\Turn\AttackReading;
+use App\Plugin\CyberpunkTCG\Game\Turn\Reached;
 use App\Plugin\CyberpunkTCG\Game\Turn\SkippedEffect;
 use App\Plugin\CyberpunkTCG\Game\Turn\SkippedGenre;
 
@@ -81,15 +86,62 @@ final readonly class StealHandler implements VerbHandler
             return new Resolved($state, null);
         }
 
+        $heard = $this->heard($context, $node, $at, $state, $moved);
+        $skipped = null === $heard ? $this->skipped($context, $node, $at, \count($moved)) : $heard->skipped;
+
         return new Resolved(
-            $state,
+            $heard->state ?? $state,
             new Binding($at, dice: array_map(GigMoves::identity(...), $moved)),
             ['gigs' => array_map(
                 static fn (GigDie $die): array => GigMoves::seen($die, 1 - $controller, $controller, $die->value),
                 $moved,
-            )],
-            $this->skipped($context, $node, $at, \count($moved)),
+            ), ...(null === $heard ? [] : ['pending' => $heard->count])],
+            $skipped,
         );
+    }
+
+    /**
+     * E8/2.18, 11.5.1.7: the steal heard once the Gigs moved — its actor the piece the instruction names, else the
+     * piece whose line it is (a Gear's: its holder — FAQ A100, Gorilla Arms' Unit triggers its own steal effects),
+     * else the player.
+     *
+     * @param list<GigDie> $moved
+     */
+    private function heard(Resolving $context, Effect $node, string $at, GameState $state, array $moved): ?Reached
+    {
+        $triggering = $context->triggering;
+        if (null === $triggering) {
+            return null;
+        }
+        $controller = $context->effect()->controller;
+        $actor = $this->actor($context, $node, $at);
+        $dice = array_map(
+            static fn (GigDie $die): array => [
+                'die' => GigMoves::identity($die),
+                'value' => $die->value,
+                'seat' => 1 - $controller,
+            ],
+            $moved,
+        );
+        $seen = null === $actor ? null : $triggering->seen($state, $actor);
+
+        return $triggering->heard($state, new Occurrence('steal', $seen->seat ?? $controller, $seen, null, $dice));
+    }
+
+    private function actor(Resolving $context, Effect $node, string $at): ?string
+    {
+        if (null !== Designated::role($node, 'actor')) {
+            return (new Designated($context))->cards($context, $node, $at, 'actor')[0] ?? null;
+        }
+        $source = $context->effect()->source;
+        $zone = $context->state->seat($source->seat ?? 0)->zoneOf($source->id);
+        if (null === $source->seat || (ZoneKind::Field !== $zone && ZoneKind::Legends !== $zone)) {
+            return null;
+        }
+        $printed = $context->cards->characteristics($source->card)->type;
+        $holder = Designated::holder($context);
+
+        return CardType::Gear === $printed ? $holder : (CardType::Program === $printed ? null : $source->id);
     }
 
     /** @return list<SkippedEffect> 11.5.1.7: the actor's steal triggers, not executed (the fiche 2.18) */

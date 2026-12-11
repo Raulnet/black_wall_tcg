@@ -92,20 +92,23 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * `chosen`, the die chosen. The imposed steps serve their `revealed`: `open_react_step` nothing more than its name;
  * `fight` serves `revealed.powers` (`attacker`, `defender`), `revealed.losers`, `revealed.defeated` (`{card, zone,
  * gears}`), `skipped` (the fight's triggers, a {DEFEATED} not executed) and `pending` (the {DEFEATED} made pending,
- * E8/2.13, B6 `A.pending()` after `A.destroy()`); `open_steal_step` `revealed.power`, `steals` and
- * `toChoose`; `steal` `revealed.stolen` (`{die, owner, value}` each) and `skipped`. Everything there is public: the
+ * E8/2.13, B6 `A.pending()` after `A.destroy()`); `open_steal_step` `revealed.power`, `steals` and `toChoose`; `steal`
+ * `revealed.stolen` (`{die, owner, value}` each), `skipped` and `pending` (E8/2.18). Everything there is public: the
  * field, the trash, the removed pile and the Gig areas are seen by both seats (5.9, 5.11.2, 5.13.1).
  *
  * <a id="la-fin-du-tour"></a>
- * The end of the turn (E8/2.10, B10): `pass_turn` serves nothing more than its name; `end_of_turn_effects` serves
- * `revealed.fired` when triggers an effect created fire (8.16.1, E8/2.17, each `{card, printed, at, timing,
- * controller, effect}`, the step taken again once they are resolved), then `revealed.expired` when effects of « this
- * turn » end (8.16.2, E8/2.15) and `revealed.lapsed` when a created trigger is gone without firing —
- * `start_of_turn_effects` likewise for « until your next turn » (8.6.2.1) —, each `{source, card, cards, duration}`; `begin_turn` nothing; `lose_lag` serves `unlagged`, the cards of both fields that lost the Lag (11.3.2);
- * `reset_turn_actions` serves `flipped`, the card sold this turn now face down (ADR 0667), named by its place for a
- * seat, as it is hidden to all once turned (ADR 0680); `begin_overtime` serves `revealed.gigs`, the count of each
- * Gig area (1.11.2). **A step that ends the game** (B14) serves `ended`, `{winner, cause}` — the winner's seat, `null`
- * for a tie — whatever the step: `check_seven_gigs`, `draw`, `steal`, `begin_overtime`.
+ * The end of the turn (E8/2.10, B10): `pass_turn` serves nothing more than its name; `end_of_turn_triggers`, taken only
+ * when a trigger is due (8.16.1, E8/2.18), serves `revealed.fired` when triggers an effect created fire (E8/2.17, each
+ * `{card, printed, at, timing, controller, effect}`), `pending` and `skipped` for the lines « At the end of your
+ * turn »; `end_of_turn_effects` serves `revealed.expired` when effects of « this turn » end (8.16.2, E8/2.15) and
+ * `revealed.lapsed` when a created trigger is gone without firing — `start_of_turn_effects` likewise for « until your
+ * next turn » (8.6.2.1), with `pending` and `skipped` for the lines « At the start of your turn » (8.6.2.2, E8/2.18) —,
+ * each `{source, card, cards, duration}`; `begin_turn` nothing; `lose_lag` serves `unlagged`, the cards of both fields
+ * that lost the Lag (11.3.2); `reset_turn_actions` serves `flipped`, the card sold this turn now face down (ADR 0667),
+ * named by its place for a seat, as it is hidden to all once turned (ADR 0680); `begin_overtime` serves
+ * `revealed.gigs`, the count of each Gig area (1.11.2). **A step that ends the game** (B14) serves `ended`, `{winner,
+ * cause}` — the winner's seat, `null` for a tie — whatever the step: `check_seven_gigs`, `draw`, `steal`,
+ * `begin_overtime`.
  *
  * <a id="la-concession"></a>
  * **A concession** (1.16, E8/4.6) is no answer and no imposed step: its rank is `{kind: concession, seat, rule,
@@ -115,6 +118,9 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  */
 final class CyberpunkStepView
 {
+    /** The verbs of an instruction whose event is heard (E8/2.18): its view serves `skipped` and `pending`. */
+    private const array HEARD = ['defeat', 'steal', 'spend', 'adjust', 'increase', 'decrease', 'swap'];
+
     /** The action identifier a concession is recorded and served under: no offer holds it (1.16). */
     public const string CONCEDE = 'concede';
 
@@ -152,7 +158,7 @@ final class CyberpunkStepView
             EffectStep::ResolveInstruction => [
                 ...$view,
                 'drawn' => 'draw' === ($step->revealed['verb'] ?? null) ? self::drawn($before, $after) : [],
-                ...(\in_array($step->revealed['verb'] ?? null, ['defeat', 'steal'], true) ? [
+                ...(\in_array($step->revealed['verb'] ?? null, self::HEARD, true) ? [
                     'skipped' => self::skipped($step->skipped),
                     'pending' => self::pending($before, $after),
                 ] : []),
@@ -162,7 +168,11 @@ final class CyberpunkStepView
                 'skipped' => self::skipped($step->skipped),
                 'pending' => self::pending($before, $after),
             ],
-            TurnStep::Steal => [...$view, 'skipped' => self::skipped($step->skipped)],
+            TurnStep::Steal, TurnStep::StartOfTurnEffects, TurnStep::EndOfTurnTriggers => [
+                ...$view,
+                'skipped' => self::skipped($step->skipped),
+                'pending' => self::pending($before, $after),
+            ],
             TurnStep::LoseLag => [...$view, 'unlagged' => self::turned(
                 $before,
                 $after,

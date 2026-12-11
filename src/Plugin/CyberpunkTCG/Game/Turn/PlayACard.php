@@ -8,6 +8,8 @@ use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Card\Characteristics;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Effect\EffectEngine;
+use App\Plugin\CyberpunkTCG\Game\Effect\Event\Occurrence;
+use App\Plugin\CyberpunkTCG\Game\Effect\Event\Seen;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
 use App\Plugin\CyberpunkTCG\Game\Request\Turn\Board;
@@ -85,8 +87,9 @@ final readonly class PlayACard
             $text = $this->effects?->program($state->withSeat($owner), $revealed, $seat);
             if (null !== $text && $text->count > 0) { // 4.14.2: held by its effects until they are resolved
                 $skipped = $text->left ? self::skipped($revealed, $printed) : [];
+                $events = $this->events($text->state, $seat, new Seen($id, $card->card, $seat), $paid);
 
-                return new Played($text->state->withRequest(null), $paid, $skipped);
+                return new Played($events->state->withRequest(null), $paid, [...$skipped, ...$events->skipped]);
             }
         }
         $owner = match ($action->kind) {
@@ -101,13 +104,26 @@ final readonly class PlayACard
             ]),
         };
 
-        $reached = $this->triggering->reach(
-            $state->withSeat($owner),
-            SkippedGenre::Play,
-            ActionKind::PlayProgram === $action->kind ? [] : [$revealed],
-        );
+        $entered = ActionKind::PlayProgram === $action->kind ? [] : [$revealed];
+        $reached = $this->triggering->reach($state->withSeat($owner), SkippedGenre::Play, $entered);
+        $played = $this->triggering->seen($reached->state, $id) ?? new Seen($id, $card->card, $seat);
+        $reached = $reached->then($this->events($reached->state, $seat, $played, $paid));
 
         return new Played($reached->closed(), $paid, [...$reached->skipped, ...self::skipped($revealed, $printed)]);
+    }
+
+    /**
+     * E8/2.18: the card played heard (« When you play a BRAINDANCE Program »), then each Legend spent to pay for it
+     * (« When this Unit or Legend is spent », FAQ A192, A310).
+     *
+     * @param list<string> $paid
+     */
+    private function events(GameState $state, int $seat, Seen $played, array $paid): Reached
+    {
+        $reached = (new Reached($state, 0, []))
+            ->then($this->triggering->heard($state, new Occurrence('play', $seat, target: $played)));
+
+        return $reached->then($this->triggering->spent($reached->state, $paid));
     }
 
     /** 4.10, 11.9.1.3: the Gear last of its holder's area, no orientation, no Lag. */
@@ -149,6 +165,8 @@ final readonly class PlayACard
             ->withCards(ZoneKind::Field, [...$owner->cards(ZoneKind::Field), ...$entering]);
 
         $reached = $this->triggering->reach($state->withSeat($owner), SkippedGenre::Play, [$legend]);
+        $played = $this->triggering->seen($reached->state, $id);
+        $reached = null === $played ? $reached : $reached->then($this->events($reached->state, $seat, $played, $paid));
 
         return new Played($reached->closed(), $paid, $reached->skipped);
     }

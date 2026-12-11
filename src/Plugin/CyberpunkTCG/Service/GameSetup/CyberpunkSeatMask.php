@@ -162,6 +162,11 @@ final class CyberpunkSeatMask
         if (isset($step['returned'])) {
             $step['returned'] = array_map(self::hidden($before, $viewer, $abilities)->name(...), $step['returned']);
         }
+        $action = \is_string($step['actionId'] ?? null) ? LegalAction::parse($step['actionId']) : null;
+        if (null !== $action && [] !== $action->designates) { // E8/2.18: a Rival's cards chosen in its hand, by place
+            $named = array_map(self::hidden($before, $viewer, $abilities)->name(...), $action->designates);
+            $step['actionId'] = (new LegalAction($action->kind, $named))->id;
+        }
 
         return self::effect($step, $left);
     }

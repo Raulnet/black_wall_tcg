@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\Effect\Handler;
 
 use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
+use App\Plugin\CyberpunkTCG\Game\Effect\Event\Occurrence;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolved;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolving;
 use App\Plugin\CyberpunkTCG\Game\Effect\VerbHandler;
@@ -54,14 +55,21 @@ final readonly class SwapHandler implements VerbHandler
         [$from, $die] = $one;
         [$to, $theirs] = $other;
         $state = GigMoves::moved(GigMoves::moved($context->state, $from, $to, $die), $to, $from, $theirs);
+        $dice = [
+            ['die' => GigMoves::identity($die), 'value' => $die->value, 'seat' => $from],
+            ['die' => GigMoves::identity($theirs), 'value' => $theirs->value, 'seat' => $to],
+        ];
+        $event = new Occurrence('swap', $context->effect()->controller, dice: $dice);
+        $heard = $context->triggering?->heard($state, $event);
 
         return new Resolved(
-            $state,
+            $heard->state ?? $state,
             new Binding($at, dice: [GigMoves::identity($die), GigMoves::identity($theirs)]),
             ['gigs' => [
                 GigMoves::seen($die, $from, $to, $die->value),
                 GigMoves::seen($theirs, $to, $from, $theirs->value),
-            ]],
+            ], ...(null === $heard ? [] : ['pending' => $heard->count])],
+            $heard->skipped ?? [],
         );
     }
 }

@@ -9,6 +9,7 @@ use App\Plugin\CyberpunkTCG\Game\Ability\KnowledgeAbilities;
 use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCapabilities;
 use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCoverage;
+use App\Plugin\CyberpunkTCG\Game\Effect\Event\Occurrence;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\CompareCondition;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\PlayTrigger;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handlers;
@@ -21,12 +22,41 @@ use PHPUnit\Framework\TestCase;
  */
 final class HandlersTest extends TestCase
 {
+    /** The lines the tracked register executes (E8/2.18: sixty-five). */
+    private const array EXECUTED = [
+        '6th-street-recruits#0', 'adam-smasher-ender-of-legends#1', 'adam-smasher-metal-over-meat#0',
+        'all-is-lost#0', 'alt-cunningham-mother-of-daemons#0', 'caliber-totentanz-s-top-dog#0',
+        'caliber-totentanz-s-top-dog#1', 'carnage-at-the-colosseum#0', 'corporate-surveillance#0',
+        'delamain-rideshare-ai#0', 'dexter-deshawn-off-the-grid#0', 'dexter-deshawn-off-the-grid#1',
+        'dexter-deshawn-one-last-chance#0', 'dexter-deshawn-one-last-chance#1', 'don-t-fear-the-reaper#0',
+        'dum-dum-maelstrom-triggerman#0', 'evelyn-parker-scheming-siren#0', 'field-operator#0', 'gilded-mato-n#0',
+        'gorilla-arms#1', 'hacked-corpo#0', 'hanako-arasaka-daughter-of-the-emperor#1',
+        'hanako-arasaka-in-a-gilded-cage#0', 'jackie-welles-ride-or-die-choom#0',
+        'jackie-welles-ride-or-die-choom#1', 'japantown-jonin#0', 'johnny-silverhand-never-stop-fighting#0',
+        'judy-a-lvarez-braindance-maestro#0', 'kiroshi-optics#1', 'les-e-le-mens#0',
+        'maman-brigitte-spirit-of-death#0', 'maxtac-av#0', 'meredith-stout-stone-cold-corpo#2', 'minotaur#0',
+        'modded-kusanagi#1', 'modded-muramasa#0', 'netwatch-netdriver#1', 'offduty-malfini#0',
+        'padre-man-of-the-cross#0', 'padre-man-of-the-cross#1', 'panam-palmer-strength-through-family#1',
+        'placide-voodoo-sentinel#0', 'rita-wheeler-no-stupid-questions#1', 'river-ward-detective-on-the-hunt#1',
+        'royce-don-t-call-me-simon#0', 'sandevistan#1', 'sasha-yakovleva-won-t-let-you-down#1',
+        'sasha-yakovleva-won-t-let-you-down#2', 'satori-sword-of-saburo#1', 'saul-bright-stormrider#1',
+        'screw-lovelorn-fool#0', 'sketchy-ripper#0', 'swordwise-huscle#0', 'tetratronic-rippler#1', 'towerfall#0',
+        'towerfall#1', 'unlikely-bond#0', 'v-roamer-of-the-badlands#0', 'v-streetkid#0',
+        'viktor-vektor-sit-down-and-relax#0', 'wakako-okada-peace-and-harmony#0',
+        'wakako-okada-peace-and-harmony#1', 'wild-in-the-streets#0', 'yorinobu-arasaka-embracing-destruction#0',
+        'yorinobu-arasaka-steel-dragon#1',
+    ];
+
     public function test_the_engine_declares_what_its_handlers_execute(): void
     {
         self::assertSame(
             [
-                'condition:compare', 'duration:this_turn', 'duration:until_your_next_turn', 'genre:choice_options',
-                'genre:program_effect', 'genre:triggered', 'node:choice', 'node:delayed', 'trigger:attack', 'trigger:call', 'trigger:defeated', 'trigger:play', 'verb:add', 'verb:adjust',
+                'condition:compare', 'duration:this_turn', 'duration:until_your_next_turn', 'event:adjust',
+                'event:attack', 'event:defeat', 'event:lose_fight', 'event:play', 'event:spend', 'event:steal',
+                'event:swap', 'event:win_fight', 'genre:choice_options', 'genre:program_effect', 'genre:triggered',
+                'node:choice', 'node:delayed', 'trigger:attack', 'trigger:call', 'trigger:defeated',
+                'trigger:end_of_your_turn', 'trigger:first_time_each_turn', 'trigger:play',
+                'trigger:start_of_your_turn', 'trigger:when', 'verb:add', 'verb:adjust',
                 'verb:bottom_deck', 'verb:decrease', 'verb:defeat', 'verb:discard', 'verb:draw', 'verb:gain_power',
                 'verb:give', 'verb:increase', 'verb:look_at', 'verb:lose_power', 'verb:move', 'verb:ready',
                 'verb:reroll', 'verb:return', 'verb:reveal', 'verb:search', 'verb:set', 'verb:spend', 'verb:steal',
@@ -35,7 +65,11 @@ final class HandlersTest extends TestCase
             EngineCapabilities::declared()->names(),
         );
         self::assertSame(
-            ['genre' => ['triggered'], 'trigger' => ['play']],
+            [
+                'genre' => ['triggered'],
+                'trigger' => ['end_of_your_turn', 'first_time_each_turn', 'play', 'start_of_your_turn', 'when'],
+                'event' => Occurrence::VERBS,
+            ],
             Handlers::of([], [], [new PlayTrigger()])->capabilities(),
         );
         self::assertSame(['condition' => ['compare']], Handlers::of([], [new CompareCondition()], [])->capabilities());
@@ -72,22 +106,7 @@ final class HandlersTest extends TestCase
             }
         }
 
-        self::assertSame([
-            'adam-smasher-ender-of-legends#1', 'adam-smasher-metal-over-meat#0', 'all-is-lost#0',
-            'caliber-totentanz-s-top-dog#0', 'caliber-totentanz-s-top-dog#1', 'carnage-at-the-colosseum#0',
-            'corporate-surveillance#0', 'delamain-rideshare-ai#0', 'dexter-deshawn-off-the-grid#0',
-            'dexter-deshawn-off-the-grid#1', 'dexter-deshawn-one-last-chance#0', 'dexter-deshawn-one-last-chance#1',
-            'don-t-fear-the-reaper#0', 'dum-dum-maelstrom-triggerman#0', 'evelyn-parker-scheming-siren#0',
-            'field-operator#0', 'gilded-mato-n#0', 'hacked-corpo#0', 'hanako-arasaka-in-a-gilded-cage#0',
-            'jackie-welles-ride-or-die-choom#0', 'jackie-welles-ride-or-die-choom#1', 'japantown-jonin#0',
-            'kiroshi-optics#1', 'les-e-le-mens#0', 'maman-brigitte-spirit-of-death#0', 'maxtac-av#0', 'minotaur#0',
-            'offduty-malfini#0', 'padre-man-of-the-cross#0', 'padre-man-of-the-cross#1',
-            'panam-palmer-strength-through-family#1', 'placide-voodoo-sentinel#0', 'royce-don-t-call-me-simon#0',
-            'sasha-yakovleva-won-t-let-you-down#1', 'sasha-yakovleva-won-t-let-you-down#2', 'screw-lovelorn-fool#0',
-            'sketchy-ripper#0', 'swordwise-huscle#0', 'towerfall#0', 'towerfall#1', 'unlikely-bond#0',
-            'v-streetkid#0', 'viktor-vektor-sit-down-and-relax#0', 'wakako-okada-peace-and-harmony#0',
-            'wakako-okada-peace-and-harmony#1', 'wild-in-the-streets#0',
-        ], $executed);
+        self::assertSame(self::EXECUTED, $executed);
     }
 
     public function test_a_form_no_handler_reads_is_named(): void

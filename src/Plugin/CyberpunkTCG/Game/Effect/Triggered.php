@@ -13,6 +13,7 @@ use App\Plugin\CyberpunkTCG\Game\Card\CurrentPower;
 use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCapabilities;
 use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCoverage;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectInstance;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectSource;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
@@ -118,6 +119,50 @@ final readonly class Triggered
             \count($pending) - \count($state->effects->pending),
             $left,
         );
+    }
+
+    /**
+     * <a id="un-declencheur-ecrit"></a>
+     * E8/2.18, 10.16.1: ONE line met by a trigger written in words — an event heard, or a moment of the turn — pending
+     * once, its trigger `$trigger` (10.17.1), what the event bound at its places (`triggers.N.event.target`, 10.16.3:
+     * one effect per occurrence), its source the card where it stands now, read with `$controller` and `$power` when it
+     * has just left the area that gave them (10.10.1). `null` when the engine does not execute the line: the gesture
+     * names it skipped (ADR 0692).
+     *
+     * @param list<Binding> $bound
+     */
+    public function line(
+        GameState $state,
+        string $cardId,
+        int $line,
+        int $trigger,
+        array $bound,
+        ?int $controller = null,
+        ?int $power = null,
+    ): ?GameState {
+        [$holder, $zone, $card] = self::located($state, $cardId);
+        $printed = null;
+        foreach ($this->abilities->abilities($card->card)->lines as $one) {
+            $printed = $one->index === $line ? $one : $printed;
+        }
+        if (null === $printed || !$this->executes($printed)) {
+            return null;
+        }
+        $seat = $controller ?? $state->controllerOf($cardId) ?? $holder;
+        $source = new EffectSource(
+            $card->id,
+            $card->card,
+            $card->owner,
+            $holder,
+            $zone,
+            $card->faceUp,
+            $power ?? $this->power($state, $card->id, $card->card, $zone),
+        );
+        $sequence = $state->effects->sequence + 1;
+        $instance = new EffectInstance($sequence, $seat, $source, $line, $trigger, null, $bound);
+        $pending = [...$state->effects->pending, $instance];
+
+        return $state->withEffects($state->effects->queued($pending, $state->effects->resolving, $sequence));
     }
 
     /** @return array{int, ZoneKind, CardInstance} the seat whose area holds the card, that area, the card */

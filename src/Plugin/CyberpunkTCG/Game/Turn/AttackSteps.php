@@ -36,8 +36,9 @@ final readonly class AttackSteps
     public function __construct(CharacteristicsReader $cards, ?EffectEngine $effects = null)
     {
         $reading = new AttackReading($cards);
-        $this->fight = new Fight($reading, new Defeat($cards), new Triggering($cards, $effects));
-        $this->steal = new Steal($reading);
+        $triggering = new Triggering($cards, $effects);
+        $this->fight = new Fight($reading, new Defeat($cards), $triggering);
+        $this->steal = new Steal($reading, $triggering);
     }
 
     public function next(GameState $state): StepTaken

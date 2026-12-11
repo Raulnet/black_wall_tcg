@@ -20,7 +20,9 @@ namespace App\Plugin\CyberpunkTCG\Game\State;
  *
  * The End of Turn check (8.1.1, 8.16 → 8.18) — contract 1.4, cyberpunk E8/2.10 (`Turn\EndOfTurnSteps`):
  *
- * - `end_of_turn_effects` — 8.16, a step without effect at the palier B, named;
+ * - `end_of_turn_triggers` — 8.16.1, contract 1.8 (cyberpunk E8/2.18): taken only on a turn whose end has a trigger
+ *   due, its effects resolved before 8.16.2;
+ * - `end_of_turn_effects` — 8.16.2, the effects of « this turn » ended;
  * - `lose_lag` — 11.3.2, every Unit of both fields loses the Lag;
  * - `reset_turn_actions` — the card sold this turn turned face down (ADR 0667), « Sell for Turn » and « Call a Legend »
  *   available again (8.11.1, 11.14.2);
@@ -35,6 +37,7 @@ enum PhaseStep: string
     case StartOfTurnEffects = 'start_of_turn_effects';
     case Ready = 'ready';
     case Draw = 'draw';
+    case EndOfTurnTriggers = 'end_of_turn_triggers';
     case EndOfTurnEffects = 'end_of_turn_effects';
     case LoseLag = 'lose_lag';
     case ResetTurnActions = 'reset_turn_actions';

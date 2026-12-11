@@ -7,8 +7,11 @@ namespace App\Plugin\CyberpunkTCG\Game\Turn;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Card\Trigger;
 use App\Plugin\CyberpunkTCG\Game\Effect\EffectEngine;
+use App\Plugin\CyberpunkTCG\Game\Effect\Event\Occurrence;
+use App\Plugin\CyberpunkTCG\Game\Effect\Event\Seen;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 
 /**
  * <a id="les-declencheurs"></a>
@@ -62,6 +65,100 @@ final readonly class Triggering
         }
 
         return new Reached($state, $count, $skipped);
+    }
+
+    /**
+     * <a id="les-evenements"></a>
+     * An event happened (E8/2.18, 10.16, 10.17): **the single entry of the triggers written in words**, called where
+     * the engine does the thing, whether a gesture of the turn or an effect does it — the attack declared (`attack`,
+     * `spend`), a card played (`play`), a fight's winners and losers (`win_fight`, `lose_fight`), a defeat (`defeat`),
+     * a Gig stolen (`steal`), a Unit or a Legend spent (`spend`), Gigs adjusted or swapped (`adjust`, `swap`). Each
+     * line it meets ([who hears](../Effect/Event/Hearing.php#qui-entend)) becomes pending, or stays skipped and named,
+     * its genre the moment's. `null` without the engine of the effects: the caller keeps the palier B's count.
+     */
+    public function heard(GameState $after, Occurrence $event, ?GameState $before = null): ?Reached
+    {
+        if (null === $this->effects) {
+            return null;
+        }
+        [$state, $count, $left] = $this->effects->heard($after, $event, $before);
+        $genre = match ($event->verb) {
+            'steal' => SkippedGenre::Steal,
+            'win_fight', 'lose_fight' => SkippedGenre::Fight,
+            'defeat' => SkippedGenre::Defeated,
+            'attack' => SkippedGenre::Attack,
+            'play' => SkippedGenre::Play,
+            'spend' => SkippedGenre::Spend,
+            default => SkippedGenre::Adjust,
+        };
+
+        return self::reached($state, $count, $left, $genre);
+    }
+
+    /**
+     * A moment of `$seat`'s turn (E8/2.18): « At the start of your turn » (8.6.2.2, `start_of_your_turn`) or « At the
+     * end of your turn » (8.16.1, `end_of_your_turn`), each line of its pieces in play waiting for it pending once.
+     */
+    public function moment(GameState $state, string $timing, int $seat): Reached
+    {
+        if (null === $this->effects) {
+            return new Reached($state, 0, []);
+        }
+        [$state, $count, $left] = $this->effects->moment($state, $timing, $seat);
+        $genre = 'end_of_your_turn' === $timing ? SkippedGenre::EndOfTurn : SkippedGenre::StartOfTurn;
+
+        return self::reached($state, $count, $left, $genre);
+    }
+
+    /** The piece `$id` as it stands in `$state` ([`Seen`](../Effect/Event/Seen.php)), `null` in no area. */
+    public function seen(GameState $state, string $id): ?Seen
+    {
+        return Seen::of($state, $this->cards, $id);
+    }
+
+    /**
+     * 3.6: each of `$ids` that is a Unit or a Legend on the field or in the Legends area has just been spent — by an
+     * attack declared, a cost paid, an effect — one `spend` event each (10.16.3).
+     *
+     * @param list<string> $ids
+     */
+    public function spent(GameState $state, array $ids): ?Reached
+    {
+        if (null === $this->effects) {
+            return null;
+        }
+        $reached = new Reached($state, 0, []);
+        foreach ($ids as $id) {
+            $seen = Seen::of($reached->state, $this->cards, $id);
+            $zone = null === $seen ? null : $reached->state->seat($seen->seat)->zoneOf($id);
+            if (null === $seen || (ZoneKind::Field !== $zone && ZoneKind::Legends !== $zone)) {
+                continue;
+            }
+            $event = new Occurrence('spend', $seen->seat, target: $seen);
+            $reached = $reached->then($this->heard($reached->state, $event));
+        }
+
+        return $reached;
+    }
+
+    /**
+     * 11.6, 11.6.2: `$id` has just been defeated, by `$seat` (the opposing Unit's, or the effect's controller): « an
+     * ARASAKA Unit is defeated », « a friendly equipped Unit is defeated », read on what it was before (10.10.1).
+     */
+    public function defeated(GameState $before, GameState $after, string $id, int $seat): ?Reached
+    {
+        $seen = Seen::of($before, $this->cards, $id);
+
+        return null === $seen ? null : $this->heard($after, new Occurrence('defeat', $seat, target: $seen), $before);
+    }
+
+    /** @param list<array{0: string, 1: string}> $left */
+    private static function reached(GameState $state, int $count, array $left, SkippedGenre $genre): Reached
+    {
+        return new Reached($state, $count, array_map(
+            static fn (array $one): SkippedEffect => new SkippedEffect($one[0], $one[1], $genre),
+            $left,
+        ));
     }
 
     private function prints(CardInstance $card, SkippedGenre $genre): bool

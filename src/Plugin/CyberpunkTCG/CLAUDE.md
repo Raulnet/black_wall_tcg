@@ -91,7 +91,7 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).
-- **L'état du moteur a un contrat versionné**, 1.7, qui porte le tour, le pas de sa phase, les effets, leurs
+- **L'état du moteur a un contrat versionné**, 1.8, qui porte le tour, le pas de sa phase, les effets, leurs
   demandes et le siège qui les résout, sa relecture levant sur une version inconnue — [le contrat](document/engine/state.md), [ses
   versions](.agent/database.md#versions).
 - **Les demandes du tour et des effets ont leur offre**, lue de l'état, des caractéristiques des cartes et du CardAst,
@@ -108,7 +108,8 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
   durée finissant à son pas — [les effets](document/engine/README.md#les-effets). Un effet sur un Gig garde sa
   valeur dans ses faces, et sept Gigs en overtime gagnent aussitôt — [les effets](document/engine/README.md#les-effets).
   Le texte d'un Program se résout quand il est joué, la carte hors de toute zone jusqu'au trash, et un choix, un
-  déclencheur créé et un coût modifié ont leur lecteur — [les effets](document/engine/README.md#les-effets).
+  déclencheur créé et un coût modifié ont leur lecteur — [les effets](document/engine/README.md#les-effets). Un
+  déclencheur écrit en clair est entendu là où le moteur émet son événement — [les effets](document/engine/README.md#les-effets).
 - **Une position s'atteint par une partie déclarée** : une origine sans graine, ses tirages et les réponses de ses
   sièges déclarés par ce qu'ils fixent, jamais par un rang, jouée jusqu'à un point nommé du tour (ADR 0665) — [la
   partie déclarée](document/engine/README.md#la-partie-declaree).

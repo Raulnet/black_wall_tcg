@@ -70,10 +70,13 @@ final readonly class DefeatHandler implements VerbHandler
             [$seat, $area] = $where;
             $gear = CardType::Gear === $context->cards->characteristics(self::printed($area, $id))->type;
             $power = $gear ? null : (new CurrentPower($context->cards))->of($state, $id);
+            $before = $state;
             [$state, $zone, $gears] = (new Defeat($context->cards))->of($state, $seat, $id);
             if (null !== $power) {
                 $piece = AttackReading::piece($area, $id);
                 $reached = $triggering->reach($state, SkippedGenre::Defeated, $piece, $seat, [$id => $power]);
+                $by = $context->effect()->controller;
+                $reached = $reached->then($triggering->defeated($before, $reached->state, $id, $by)); // E8/2.18
                 $state = $reached->state;
                 $pending += $reached->count;
                 array_push($skipped, ...$reached->skipped);

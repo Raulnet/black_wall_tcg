@@ -13,8 +13,9 @@ use App\Plugin\CyberpunkTCG\Game\State\PhaseStep;
  *
  * - `check_seven_gigs` (1.11.1, 8.6.1, 1.10, 1.10.1) — the turn begun: the turns begun with both fixer areas empty
  *   counted, then seven Gigs or more in the turn player's Gig area win. B2 2.2.
- * - `start_of_turn_effects` (8.6.2) — no effect resolves at the palier B (ADR 0692): a step without effect, named so
- *   that the palier C has its place. B2 has no beat for it.
+ * - `start_of_turn_effects` (8.6.2) — the effects « until your next turn » end (8.6.2.1, E8/2.15), then the lines
+ *   « At the start of your turn » of the turn player's pieces in play become pending (8.6.2.2, E8/2.18). B2 has no
+ *   beat for it.
  * - `ready` (8.6.3, 7.7.4) — every spent card of the turn player's Legends area, field and Eddies area readied, but
  *   on turn 1 the two Legends of 7.7.4. B2 2.5.
  * - `draw` (8.6.4, 8.6.4.1, 1.14) — one card from the top of the deck, or the loss on an empty deck; then, a Gig left
@@ -36,8 +37,11 @@ use App\Plugin\CyberpunkTCG\Game\State\PhaseStep;
  * The steps of the End of Turn check (8.1.1, E8/2.10, B10 — [`EndOfTurnSteps`](EndOfTurnSteps.php#la-fin-du-tour)),
  * after `pass_turn` (8.9):
  *
- * - `end_of_turn_effects` (8.16, 8.16.1, 8.16.2) — no effect resolves nor ends at the palier B (ADR 0692): a step
- *   without effect, named. B10 2.13, 2.14.
+ * - `end_of_turn_triggers` (8.16, 8.16.1) — taken only when a trigger is due at the end of this turn: the triggers
+ *   written in words of the turn player's pieces (« At the end of your turn », E8/2.18) and those effects created
+ *   (E8/2.17), all pending at once (10.16.2), resolved before the next step (contract 1.8).
+ * - `end_of_turn_effects` (8.16, 8.16.2) — the effects of « this turn » end (E8/2.15), the created triggers whose
+ *   moment cannot come lapse. B10 2.13, 2.14.
  * - `lose_lag` (11.3.2) — every Unit of both fields loses the Lag. B10 2.15.
  * - `reset_turn_actions` (8.11.1, 11.12.1.1, 11.14.2) — the card sold this turn turned face down (ADR 0667), the sale
  *   and the call of both seats available again.
@@ -59,6 +63,7 @@ enum TurnStep: string implements ImposedStep
     case Fight = 'fight';
     case OpenStealStep = 'open_steal_step';
     case Steal = 'steal';
+    case EndOfTurnTriggers = 'end_of_turn_triggers';
     case EndOfTurnEffects = 'end_of_turn_effects';
     case LoseLag = 'lose_lag';
     case ResetTurnActions = 'reset_turn_actions';
@@ -77,6 +82,7 @@ enum TurnStep: string implements ImposedStep
             self::Fight => ['9.16', '11.4', '11.6', '9.17', '9.24'],
             self::OpenStealStep => ['9.20', '9.20.1'],
             self::Steal => ['11.5.1.6', '9.20.2', '9.24', '1.11', '1.13'],
+            self::EndOfTurnTriggers => ['8.16', '8.16.1'],
             self::EndOfTurnEffects => ['8.16', '8.16.1', '8.16.2'],
             self::LoseLag => ['11.3.2'],
             self::ResetTurnActions => ['8.11.1', '11.12.1.1', '11.14.2'],

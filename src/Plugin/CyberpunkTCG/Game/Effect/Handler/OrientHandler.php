@@ -78,7 +78,13 @@ final readonly class OrientHandler implements VerbHandler
             }
         }
         $turned = array_values(array_filter($ids, static fn (string $id): bool => \in_array($id, $turned, true)));
+        $heard = 'spend' === $this->verb ? $context->triggering?->spent($state, $turned) : null; // E8/2.18
 
-        return new Resolved($state, [] === $turned ? null : new Binding($at, $turned), [$this->verb => $turned]);
+        return new Resolved(
+            $heard->state ?? $state,
+            [] === $turned ? null : new Binding($at, $turned),
+            [$this->verb => $turned, ...(null === $heard ? [] : ['pending' => $heard->count])],
+            $heard->skipped ?? [],
+        );
     }
 }

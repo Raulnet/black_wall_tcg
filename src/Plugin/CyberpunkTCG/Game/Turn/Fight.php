@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\Turn;
 
 use App\Plugin\CyberpunkTCG\Game\Card\Trigger;
+use App\Plugin\CyberpunkTCG\Game\Effect\Event\Occurrence;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
@@ -49,18 +50,27 @@ final readonly class Fight
         ];
         $skipped = [];
         $losers = [];
+        $pending = 0;
         foreach ([0, 1] as $side) {
             [$seat, $id, $power] = $sides[$side];
             $lost = $power <= $sides[1 - $side][2];
-            $trigger = $lost ? Trigger::FightLost : Trigger::FightWon;
-            $field = $state->seat($seat);
-            $reached = $this->reading->skipped($field, ZoneKind::Field, $id, $trigger, SkippedGenre::Fight);
-            array_push($skipped, ...$reached);
+            $heard = $this->fought($state, $sides[$side], $sides[1 - $side], $lost);
+            if (null === $heard) {
+                $trigger = $lost ? Trigger::FightLost : Trigger::FightWon;
+                $field = $state->seat($seat);
+                $genre = SkippedGenre::Fight;
+                array_push($skipped, ...$this->reading->skipped($field, ZoneKind::Field, $id, $trigger, $genre));
+            } else {
+                $state = $heard->state;
+                $pending += $heard->count;
+                array_push($skipped, ...$heard->skipped);
+            }
             if ($lost) {
                 $losers[] = [$seat, $id, $sides[1 - $side][2] > 0];
             }
         }
-        [$after, $defeated, $onDefeat, $pending] = $this->defeatAll($state, $losers);
+        [$after, $defeated, $onDefeat, $byDefeat] = $this->defeatAll($state, $losers);
+        $pending += $byDefeat;
         $ended = AttackReading::ended($after);
 
         return new StepTaken(TurnStep::Fight, $active, $pending > 0 ? $ended->withRequest(null) : $ended, [
@@ -68,6 +78,25 @@ final readonly class Fight
             'losers' => array_map(static fn (array $loser): string => $loser[1], $losers),
             'defeated' => $defeated,
         ], [], [...$skipped, ...$onDefeat]);
+    }
+
+    /**
+     * E8/2.18, 11.4.2.2.1: « when this Unit wins / loses a fight », heard once the winners and losers are declared and
+     * before the losers are defeated (FAQ A164: Maelstrom Zealots' effect still pending), the opposing Unit its target
+     * (« wins a fight against a rival Unit », FAQ A244: two losers, no winner). `null` without the engine.
+     *
+     * @param array{0: int, 1: string, 2: int} $side
+     * @param array{0: int, 1: string, 2: int} $opposing
+     */
+    private function fought(GameState $state, array $side, array $opposing, bool $lost): ?Reached
+    {
+        $actor = $this->triggering->seen($state, $side[1]);
+        $target = $this->triggering->seen($state, $opposing[1]);
+        $verb = $lost ? 'lose_fight' : 'win_fight';
+
+        return null === $actor
+            ? null
+            : $this->triggering->heard($state, new Occurrence($verb, $side[0], $actor, $target));
     }
 
     /**
@@ -87,8 +116,10 @@ final readonly class Fight
             }
             $piece = AttackReading::piece($state->seat($seat)->cards(ZoneKind::Field), $id);
             $power = $this->reading->power($state, $id);
+            $before = $state;
             [$state, $zone, $gears] = $this->defeat->of($state, $seat, $id);
             $reached = $this->triggering->reach($state, SkippedGenre::Defeated, $piece, $seat, [$id => $power]);
+            $reached = $reached->then($this->triggering->defeated($before, $reached->state, $id, 1 - $seat));
             $state = $reached->state;
             $pending += $reached->count;
             array_push($skipped, ...$reached->skipped);

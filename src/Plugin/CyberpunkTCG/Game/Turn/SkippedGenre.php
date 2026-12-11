@@ -23,6 +23,14 @@ namespace App\Plugin\CyberpunkTCG\Game\Turn;
  * - `defeated` (11.23.2) — the {DEFEATED} trigger of a Unit or Legend defeated in a fight;
  * - `steal` (11.5.1.7) — « this Unit steals », once per steal, or once per Gig for « steals a Gig » (A162).
  *
+ * The triggers written in words (E8/2.18, 10.17) name the moment of their event: `steal`, `fight`, `defeated`,
+ * `attack`, `play` as above when another piece's line hears it (« when a friendly Unit steals »), and four more:
+ *
+ * - `spend` (3.6) — « when this Unit or Legend is spent », « a friendly equipped Unit or Legend »;
+ * - `adjust` (6.4, 6.7) — « when a Rival adjusts or swaps 1 or more friendly Gigs »;
+ * - `start_of_turn` (8.6.2.2) — « At the start of your turn »;
+ * - `end_of_turn` (8.16.1) — « At the end of your turn ».
+ *
  * The four of the attack are read on the piece AND on each Gear equipped to it at that moment: a Gear's bottom text
  * is its holder's (11.9.4), so `{Attack}` printed on a Gear is its holder's {ATTACK}. The skipped effect names the card
  * that prints it.
@@ -39,6 +47,10 @@ enum SkippedGenre: string
     case Fight = 'fight';
     case Defeated = 'defeated';
     case Steal = 'steal';
+    case Spend = 'spend';
+    case Adjust = 'adjust';
+    case StartOfTurn = 'start_of_turn';
+    case EndOfTurn = 'end_of_turn';
 
     public function rule(): string
     {
@@ -51,6 +63,10 @@ enum SkippedGenre: string
             self::Fight => '11.4.2.2.1',
             self::Defeated => '11.23.2',
             self::Steal => '11.5.1.7',
+            self::Spend => '3.6',
+            self::Adjust => '6.4',
+            self::StartOfTurn => '8.6.2.2',
+            self::EndOfTurn => '8.16.1',
         };
     }
 }

@@ -7,6 +7,8 @@ namespace App\Plugin\CyberpunkTCG\Game\Effect;
 use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Chance\Chance;
+use App\Plugin\CyberpunkTCG\Game\Effect\Event\Hearing;
+use App\Plugin\CyberpunkTCG\Game\Effect\Event\Occurrence;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Fact\Fact;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\EffectAsk;
@@ -36,6 +38,7 @@ final readonly class EffectEngine
     private Executor $executor;
     private EffectAnswers $answers;
     private ProgramCost $costs;
+    private Hearing $hearing;
 
     public function __construct(
         CharacteristicsReader $cards,
@@ -49,6 +52,7 @@ final readonly class EffectEngine
         $this->executor = new Executor($abilities, $cards, $handlers, $chance, new Triggering($cards, $this));
         $this->answers = new EffectAnswers($this->queue, $abilities);
         $this->costs = new ProgramCost($abilities, $handlers);
+        $this->hearing = new Hearing($abilities, $cards, $this->triggered);
     }
 
     /** {@see Triggered::pend()}: `$controller` and `$power` what the piece was, when it has just left its area. */
@@ -60,6 +64,27 @@ final readonly class EffectEngine
         ?int $power = null,
     ): Pended {
         return $this->triggered->pend($state, $keyword, $cardId, $controller, $power);
+    }
+
+    /**
+     * [Who hears](Event/Hearing.php#qui-entend) an event (E8/2.18): the lines whose trigger written in words it meets,
+     * pending, read on `$before` when the event moved a piece (10.10.1).
+     *
+     * @return array{0: GameState, 1: int, 2: list<array{0: string, 1: string}>}
+     */
+    public function heard(GameState $after, Occurrence $event, ?GameState $before = null): array
+    {
+        return $this->hearing->heard($after, $event, $before);
+    }
+
+    /**
+     * A moment of `$seat`'s turn (8.6.2.2, 8.16.1), the lines waiting for it pending (E8/2.18).
+     *
+     * @return array{0: GameState, 1: int, 2: list<array{0: string, 1: string}>}
+     */
+    public function moment(GameState $state, string $timing, int $seat): array
+    {
+        return $this->hearing->moment($state, $timing, $seat);
     }
 
     /** {@see Triggered::played()}: the text of a Program just paid (4.14, E8/2.17). */

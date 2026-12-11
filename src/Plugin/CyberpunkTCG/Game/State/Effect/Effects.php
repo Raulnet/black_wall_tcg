@@ -132,6 +132,25 @@ final readonly class Effects
         );
     }
 
+    /**
+     * The « first time … each turn » past rewritten (E8/2.18): one marked when its event happens, all gone when the
+     * turn changes — the rest kept.
+     *
+     * @param list<TurnMark> $oncePerTurn
+     */
+    public function withOncePerTurn(array $oncePerTurn): self
+    {
+        return new self(
+            $this->sequence,
+            $this->pending,
+            $this->resolving,
+            $this->lasting,
+            $this->delayed,
+            $oncePerTurn,
+            $this->resolver,
+        );
+    }
+
     /** 10.11.1, 10.18.1: an effect is pending or resolving — no game action may be taken. */
     public function busy(): bool
     {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\Turn;
 
 use App\Plugin\CyberpunkTCG\Game\Card\Trigger;
+use App\Plugin\CyberpunkTCG\Game\Effect\Event\Occurrence;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Request\Designation;
 use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
@@ -37,7 +38,7 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  */
 final readonly class Steal
 {
-    public function __construct(private AttackReading $reading)
+    public function __construct(private AttackReading $reading, private ?Triggering $triggering = null)
     {
     }
 
@@ -75,22 +76,14 @@ final readonly class Steal
             $area,
             static fn (GigDie $die): bool => !in_array($die, $moved, true),
         ));
-        $reached = fn (Trigger $trigger): array => $this->reading->skipped(
-            $attacking,
-            ZoneKind::Field,
-            $attack->attacker,
-            $trigger,
-            SkippedGenre::Steal,
-        );
-        $skipped = [] === $moved ? [] : [
-            ...$reached(Trigger::Steals),
-            ...self::perGig(count($moved), $reached(Trigger::StealsAGig)),
-        ];
         $attacking = $attacking->withDice(ZoneKind::Gig, [...$attacking->dice(ZoneKind::Gig), ...$moved]);
         $after = $state->withSeat($defending->withDice(ZoneKind::Gig, $kept))->withSeat($attacking);
-        $after = null !== OvertimeWin::winner($after)
-            ? OvertimeWin::checked($after->withAttack(null))
-            : AttackReading::ended($after);
+        if (null !== OvertimeWin::winner($after)) {
+            $after = OvertimeWin::checked($after->withAttack(null));
+            $skipped = [];
+        } else {
+            [$after, $skipped] = $this->heard($after, $attack->attacker, $moved);
+        }
         $stolen = array_map(static fn (GigDie $die): array => [
             'die' => Designation::die(new DieIdentity($die->owner, $die->shape)),
             'owner' => $die->owner,
@@ -98,6 +91,52 @@ final readonly class Steal
         ], $moved);
 
         return new StepTaken(TurnStep::Steal, $active, $after, ['stolen' => $stolen], [], $skipped);
+    }
+
+    /**
+     * <a id="le-vol-entendu"></a>
+     * E8/2.18, 11.5.1.7, 9.20.2: the Gigs moved, the steal is heard — each line it meets pending, once per Gig moved
+     * for « steals a Gig », once for « steals 1 or more Gigs »
+     * ([`EventMatch`](../Effect/Event/EventMatch.php#entendre)) — then the attack ends; with an effect pending the Main
+     * Phase request stays closed until it is resolved (`resume_main_phase`). Nothing is pending while the `steal`
+     * request is open: choosing a Gig triggers nothing. Without the engine of the effects, the attacker's own steal
+     * triggers are skipped as at the palier B.
+     *
+     * @param list<GigDie> $moved
+     *
+     * @return array{0: GameState, 1: list<SkippedEffect>}
+     */
+    private function heard(GameState $after, string $attacker, array $moved): array
+    {
+        $active = (int) $after->activeSeat;
+        if ([] === $moved) {
+            return [AttackReading::ended($after), []];
+        }
+        $dice = array_map(static fn (GigDie $die): array => [
+            'die' => new DieIdentity($die->owner, $die->shape),
+            'value' => $die->value,
+            'seat' => 1 - $active,
+        ], $moved);
+        $seen = $this->triggering?->seen($after, $attacker);
+        $event = null === $seen ? null : new Occurrence('steal', $active, $seen, null, $dice);
+        $heard = null === $event ? null : $this->triggering->heard($after, $event);
+        if (null === $heard) {
+            $reached = fn (Trigger $trigger): array => $this->reading->skipped(
+                $after->seat($active),
+                ZoneKind::Field,
+                $attacker,
+                $trigger,
+                SkippedGenre::Steal,
+            );
+
+            return [AttackReading::ended($after), [
+                ...$reached(Trigger::Steals),
+                ...self::perGig(count($moved), $reached(Trigger::StealsAGig)),
+            ]];
+        }
+        $ended = AttackReading::ended($heard->state);
+
+        return [$heard->count > 0 ? $ended->withRequest(null) : $ended, $heard->skipped];
     }
 
     /**

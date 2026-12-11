@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Turn;
 
+use App\Plugin\CyberpunkTCG\Game\Effect\Event\Occurrence;
 use App\Plugin\CyberpunkTCG\Game\Request\Designation;
 use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
@@ -55,6 +56,12 @@ final readonly class AttackAnswers
             $owner->cards(ZoneKind::Field),
             $attacker,
         ));
+        $seen = $this->triggering->seen($reached->state, $attacker); // E8/2.18: « a friendly ARASAKA Unit attacks »
+        if (null !== $seen) {
+            $attacks = new Occurrence('attack', $seat, $seen);
+            $reached = $reached->then($this->triggering->heard($reached->state, $attacks));
+        }
+        $reached = $reached->then($this->triggering->spent($reached->state, [$attacker])); // 9.4: spent to declare
 
         return new Played($reached->state, [], $reached->skipped);
     }

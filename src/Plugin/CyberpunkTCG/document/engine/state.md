@@ -1,4 +1,4 @@
-# Le contrat d'état 1.7 — ce qu'un snapshot Cyberpunk porte
+# Le contrat d'état 1.8 — ce qu'un snapshot Cyberpunk porte
 
 <a id="contrat"></a>
 
@@ -13,16 +13,17 @@ la [E8/1.4](../../../../../docs/tasks/cyberpunk/E8-moteur/1.4-le-tour-dans-l-eta
 depuis la [E8/2.6](../../../../../docs/tasks/cyberpunk/E8-moteur/2.6-la-start-phase.md), les pas de la fin du tour depuis la
 [E8/2.10](../../../../../docs/tasks/cyberpunk/E8-moteur/2.10-la-fin-du-tour-l-overtime-et-la-fin-de-partie.md), les effets depuis la
 [E8/1.7](../../../../../docs/tasks/cyberpunk/E8-moteur/1.7-les-effets-dans-l-etat-et-le-contrat-1-5.md), les demandes des effets depuis la
-[E8/1.8](../../../../../docs/tasks/cyberpunk/E8-moteur/1.8-les-demandes-d-effet.md) ; ses versions sont dans
+[E8/1.8](../../../../../docs/tasks/cyberpunk/E8-moteur/1.8-les-demandes-d-effet.md), le pas des déclencheurs de fin de
+tour depuis la [E8/2.18](../../../../../docs/tasks/cyberpunk/E8-moteur/2.18-les-declencheurs-ecrits-en-clair.md) ; ses versions sont dans
 [`.agent/database.md`](../../.agent/database.md#versions).
 
 ## La version
 
 <a id="version"></a>
 
-- **`1.7`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
+- **`1.8`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
   jamais dedans ; le `$comment` du schéma nomme la même, et un test tient les deux ensemble.
-- **La relecture lit `1.0` à `1.7`, et lève** (`GameStateVersion::read()`, `UnreadableState`) sur une autre version,
+- **La relecture lit `1.0` à `1.8`, et lève** (`GameStateVersion::read()`, `UnreadableState`) sur une autre version,
   et sur un payload qu'elle ne réécrirait pas à l'identique : une clef manquante ou en trop, un type faux, une valeur
   hors d'un vocabulaire fermé, un dé au-delà de ses faces. Les objets se comparent clefs triées, l'ordre d'une liste
   compte.
@@ -92,7 +93,8 @@ il a commencé (un effet du palier C peut y remettre un dé), et aucune ne dit r
 **`phaseStep` n'est pas dérivé** : après le contrôle des 7 Gigs (`8.6.1`), les effets de début de tour (`8.6.2`) et
 le Ready Step (`8.6.3`), aucune zone ne dit lequel vient d'être pris — un Ready Step qui ne redresse rien laisse les
 zones telles quelles. Ses valeurs : `check_seven_gigs`, `start_of_turn_effects`, `ready`, `draw` dans la Start
-Phase ; `end_of_turn_effects` (`8.16`), `lose_lag` (`11.3.2`), `reset_turn_actions` (ADR 0667, `8.11.1`, `11.14.2`),
+Phase ; `end_of_turn_triggers` (`8.16.1`, 1.8, pris seulement quand un déclencheur est dû), `end_of_turn_effects`
+(`8.16.2`), `lose_lag` (`11.3.2`), `reset_turn_actions` (ADR 0667, `8.11.1`, `11.14.2`),
 `begin_overtime` (`8.17`) dans le contrôle de fin de tour — 1.4, les effets de fin de tour ne laissant, eux non plus,
 aucune trace au palier B ; `null` avant le premier pas d'une phase et dans la Main Phase, que `open_main_phase` et
 `begin_turn` remettent à `null`. **Invariant** — une valeur seulement dans la phase à laquelle elle appartient
@@ -286,7 +288,7 @@ sa borne (`this_turn`, `turn_played`, `next_time_this_turn` le tour même, `next
 `until_your_next_turn` deux), un déclencheur créé dans son échéance ; une première fois passée du tour courant, une
 fois par carte, ligne, siège et pièce ; personne ne résout quand rien n'attend ni ne se résout (`10.14.1`).
 
-## Ce que la 1.7 ne porte pas
+## Ce que la 1.8 ne porte pas
 
 <a id="hors-1-1"></a>
 

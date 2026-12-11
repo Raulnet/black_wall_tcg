@@ -127,15 +127,20 @@ final class EngineCoverageTest extends TestCase
         // twenty-eight, the power, the durations and the verbs of the field, four forms (heywood-ripperdoc's « its
         // cost », pacifica-netrunner's « can't ready », sandayu-oda's « for each value-pair »); E8/2.17: forty-six, the
         // Programs' text, the choices and their options, the created triggers and a Program's cost (carnage), fourteen
-        // forms (bonnie's « up to 2 », three-mouths' « where to », the « cannot » of memory-relapse and muamar…)
-        self::assertSame([154, 201, 46, 155, 29, 8, 14], [
+        // forms (bonnie's « up to 2 », three-mouths' « where to », the « cannot » of memory-relapse and muamar…);
+        // E8/2.18: sixty-five, the triggers written in words, twenty forms (wraith-marauders' « power equal to … »)
+        self::assertSame([154, 201, 65, 136, 29, 8, 20], [
             $total['cards'], $total['lines'], $total['executed'], $total['skipped'], $total['notAbility'],
             $total['cardsWithoutAbility'], $total['byCause']['form'],
         ]);
         self::assertSame(
             [
-                'condition:compare', 'duration:this_turn', 'duration:until_your_next_turn', 'genre:choice_options',
-                'genre:program_effect', 'genre:triggered', 'node:choice', 'node:delayed', 'trigger:attack', 'trigger:call', 'trigger:defeated', 'trigger:play', 'verb:add', 'verb:adjust',
+                'condition:compare', 'duration:this_turn', 'duration:until_your_next_turn', 'event:adjust',
+                'event:attack', 'event:defeat', 'event:lose_fight', 'event:play', 'event:spend', 'event:steal',
+                'event:swap', 'event:win_fight', 'genre:choice_options', 'genre:program_effect', 'genre:triggered',
+                'node:choice', 'node:delayed', 'trigger:attack', 'trigger:call', 'trigger:defeated',
+                'trigger:end_of_your_turn', 'trigger:first_time_each_turn', 'trigger:play',
+                'trigger:start_of_your_turn', 'trigger:when', 'verb:add', 'verb:adjust',
                 'verb:bottom_deck', 'verb:decrease', 'verb:defeat', 'verb:discard', 'verb:draw', 'verb:gain_power',
                 'verb:give', 'verb:increase', 'verb:look_at', 'verb:lose_power', 'verb:move', 'verb:ready',
                 'verb:reroll', 'verb:return', 'verb:reveal', 'verb:search', 'verb:set', 'verb:spend', 'verb:steal',

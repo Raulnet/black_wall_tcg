@@ -72,7 +72,7 @@ final readonly class Designated
             $context->ability,
             $at,
             $node,
-            $context->resolution->done,
+            [...$context->resolution->done, ...$context->effect()->bound], // E8/2.18: what its event bound
         );
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\Effect\Handler;
 
 use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
+use App\Plugin\CyberpunkTCG\Game\Effect\Event\Occurrence;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolved;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolving;
 use App\Plugin\CyberpunkTCG\Game\Effect\VerbHandler;
@@ -71,10 +72,19 @@ final readonly class AdjustHandler implements VerbHandler
             return new Resolved($context->state, null); // 6.4.3, 6.3.3: the effect fails
         }
 
+        $state = GigMoves::valued($context->state, $seat, $die, $value);
+        $dice = [['die' => GigMoves::identity($die), 'value' => $value, 'seat' => $seat]]; // 6.4.1, 6.4.2: an adjust
+        $event = new Occurrence('adjust', $context->effect()->controller, dice: $dice);
+        $heard = $context->triggering?->heard($state, $event);
+
         return new Resolved(
-            GigMoves::valued($context->state, $seat, $die, $value),
+            $heard->state ?? $state,
             new Binding($at, dice: [GigMoves::identity($die)]),
-            ['gigs' => [GigMoves::seen($die, $seat, $seat, $value)]],
+            [
+                'gigs' => [GigMoves::seen($die, $seat, $seat, $value)],
+                ...(null === $heard ? [] : ['pending' => $heard->count]),
+            ],
+            $heard->skipped ?? [],
         );
     }
 }

@@ -32,10 +32,14 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * one exception is 7.7.4: « *These two Legends don't ready on the starting turn* » — on turn 1 the Legends area is not
  * readied, and its spent cards are exactly those two (`document/engine/state.md#legendes-7-7-4`).
  */
-final class StartPhaseSteps
+final readonly class StartPhaseSteps
 {
     /** 1.10: seven Gig dice or more at the start of the turn. */
     private const int WINNING_GIGS = 7;
+
+    public function __construct(private ?Triggering $triggering = null)
+    {
+    }
 
     /** The next step, the state standing in its Start Phase with nobody asked (`TurnSteps`). */
     public function next(GameState $state): StepTaken
@@ -78,14 +82,24 @@ final class StartPhaseSteps
 
     /**
      * 8.6.2.1 (E8/2.15): the effects that last « *until your next turn* » end, those of the turn player begun before
-     * this turn ([`Effect\Lasting`](../Effect/Lasting.php#les-durees)); 8.6.2.2 is the fiche 2.18's. `expired` is served
-     * only when one did.
+     * this turn ([`Effect\Lasting`](../Effect/Lasting.php#les-durees)), `expired` served only when one did; then
+     * 8.6.2.2 (E8/2.18): the lines « At the start of your turn » of the turn player's pieces in play become pending
+     * ([`Triggering::moment()`](Triggering.php#les-evenements)), resolved before `ready` (10.11.1).
      */
     private function startOfTurnEffects(GameState $state, int $seat): StepTaken
     {
         [$state, $ended] = Lasting::ended($state, EffectDuration::UntilYourNextTurn, $seat);
+        $reached = $this->triggering?->moment($state, 'start_of_your_turn', $seat);
+        $state = $reached->state ?? $state;
 
-        return $this->taken(TurnStep::StartOfTurnEffects, $seat, $state, [] === $ended ? [] : ['expired' => $ended]);
+        return new StepTaken(
+            TurnStep::StartOfTurnEffects,
+            $seat,
+            $state->withPhaseStep(PhaseStep::StartOfTurnEffects),
+            [] === $ended ? [] : ['expired' => $ended],
+            [],
+            $reached->skipped ?? [],
+        );
     }
 
     /**

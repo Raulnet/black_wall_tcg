@@ -43,8 +43,9 @@ final readonly class TurnSteps
 
     public function __construct(?CharacteristicsReader $cards = null, private ?EffectEngine $effects = null)
     {
-        $this->start = new StartPhaseSteps();
-        $this->end = new EndOfTurnSteps();
+        $triggering = null === $cards ? null : new Triggering($cards, $effects);
+        $this->start = new StartPhaseSteps($triggering);
+        $this->end = new EndOfTurnSteps($triggering);
         $this->attack = null === $cards ? null : new AttackSteps($cards, $effects);
     }
 

@@ -47,6 +47,7 @@ final readonly class CallALegend
             $owner->cards(ZoneKind::Legends),
         ))->withTurnActions($owner->soldThisTurn, $legendId);
         $reached = $this->triggering->reach($state->withSeat($owner), SkippedGenre::Call, [$legend]);
+        $reached = $reached->then($this->triggering->spent($reached->state, $paid)); // E8/2.18: a Legend paid with
 
         return new Played($reached->closed(), $paid, $reached->skipped);
     }

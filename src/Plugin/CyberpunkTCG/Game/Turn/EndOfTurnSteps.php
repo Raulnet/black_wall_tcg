@@ -27,7 +27,8 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *
  * | Last step | Next step | Rules |
  * |---|---|---|
- * | none | `end_of_turn_effects` — the effects of « this turn » end (E8/2.15) | 8.16.2 |
+ * | none | `end_of_turn_triggers` when a trigger is due (E8/2.18), else `end_of_turn_effects` | 8.16.1 |
+ * | `end_of_turn_triggers` | `end_of_turn_effects` — the effects of « this turn » end (E8/2.15) | 8.16.2 |
  * | `end_of_turn_effects` | `lose_lag` — every Unit of BOTH fields, « all Units » | 11.3.2 |
  * | `lose_lag` | `reset_turn_actions` — the card sold turned face down, then the sale and the call of both seats | 8.11.1, 11.14.2 |
  * | `reset_turn_actions` | `begin_overtime` when its conditions are met, else `begin_turn` | 8.17, 1.11 |
@@ -39,13 +40,17 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * another turn. The sale is the turn player's only (8.11), so only its card is turned face down — **before**
  * `soldThisTurn` falls back to `null`, a face-up Eddie being exactly the card sold this turn (ADR 0667).
  */
-final class EndOfTurnSteps
+final readonly class EndOfTurnSteps
 {
     /** 1.11, 1.11.2: seven Gig dice or more in the friendly Gig area. */
     private const int WINNING_GIGS = 7;
 
     /** 1.11.1: overtime begins after two consecutive turns begun with both fixer areas empty. */
     private const int OVERTIME_AFTER = 2;
+
+    public function __construct(private ?Triggering $triggering = null)
+    {
+    }
 
     /**
      * <a id="passer"></a>
@@ -63,7 +68,8 @@ final class EndOfTurnSteps
         $seat = (int) $state->activeSeat;
 
         return match ($state->phaseStep) {
-            null => self::endOfTurnEffects($state, $seat),
+            null => $this->endOfTurnTriggers($state, $seat) ?? self::endOfTurnEffects($state, $seat),
+            PhaseStep::EndOfTurnTriggers => self::endOfTurnEffects($state, $seat),
             PhaseStep::EndOfTurnEffects => self::loseLag($state, $seat),
             PhaseStep::LoseLag => self::resetTurnActions($state, $seat),
             PhaseStep::ResetTurnActions => self::overtimeBegins($state)
@@ -78,19 +84,40 @@ final class EndOfTurnSteps
     }
 
     /**
-     * 8.16.1 (E8/2.17): the triggers effects created for the end of this turn — and of this player's turn — fire first
-     * ([`Effect\Delayed`](../Effect/Delayed.php#les-declencheurs-crees)): pending, served `fired`, the step taken
-     * without moving `phaseStep`, so that it is taken again once they are resolved (10.11.1). Then 8.16.2 (E8/2.15):
-     * the effects that last « *this turn* » end ([`Effect\Lasting`](../Effect/Lasting.php#les-durees)) and the triggers
-     * whose moment cannot come any more lapse — `expired` and `lapsed` served only when one did. The triggers written
-     * in words at the end of a turn (« At the end of your turn, … ») are the fiche 2.18's.
+     * <a id="les-declencheurs-de-fin-de-tour"></a>
+     * 8.16.1 (E8/2.17, E8/2.18): the triggers due at the end of this turn, all pending at once (10.16.2) — those
+     * effects created ([`Effect\Delayed`](../Effect/Delayed.php#les-declencheurs-crees), served `fired`) and the lines
+     * « At the end of your turn » of the turn player's pieces in play
+     * ([`Triggering::moment()`](Triggering.php#les-evenements), served `pending` and `skipped`). Taken only when one is
+     * due (contract 1.8: `phaseStep` `end_of_turn_triggers`), its effects resolved before 8.16.2 (10.11.1); `null`
+     * otherwise, and the check goes straight to 8.16.2.
+     */
+    private function endOfTurnTriggers(GameState $state, int $seat): ?StepTaken
+    {
+        [$firing, $fired] = Delayed::fired($state);
+        $reached = $this->triggering?->moment($firing, 'end_of_your_turn', $seat);
+        if ([] === $fired && (null === $reached || ([] === $reached->skipped && 0 === $reached->count))) {
+            return null;
+        }
+        $state = $reached->state ?? $firing;
+
+        return new StepTaken(
+            TurnStep::EndOfTurnTriggers,
+            $seat,
+            $state->withPhaseStep(PhaseStep::EndOfTurnTriggers),
+            [] === $fired ? [] : ['fired' => $fired],
+            [],
+            $reached->skipped ?? [],
+        );
+    }
+
+    /**
+     * 8.16.2 (E8/2.15): the effects that last « *this turn* » end
+     * ([`Effect\Lasting`](../Effect/Lasting.php#les-durees)) and the triggers whose moment cannot come any more lapse —
+     * `expired` and `lapsed` served only when one did.
      */
     private static function endOfTurnEffects(GameState $state, int $seat): StepTaken
     {
-        [$firing, $fired] = Delayed::fired($state);
-        if ([] !== $fired) {
-            return new StepTaken(TurnStep::EndOfTurnEffects, $seat, $firing, ['fired' => $fired]);
-        }
         [$state, $ended] = Lasting::ended($state, EffectDuration::ThisTurn, $seat);
         [$state, $lapsed] = Delayed::lapsed($state);
 
@@ -155,10 +182,17 @@ final class EndOfTurnSteps
         return self::taken(TurnStep::BeginOvertime, $seat, $state, ['gigs' => $gigs]);
     }
 
-    /** 8.18: the Rival's turn begins, in its Start Phase, no step taken (`StartPhaseSteps`). */
+    /**
+     * 8.18: the Rival's turn begins, in its Start Phase, no step taken (`StartPhaseSteps`); the marks of « the first
+     * time … each turn » go with the turn that ends.
+     */
     private static function beginTurn(GameState $state, int $seat): StepTaken
     {
         $rival = 1 - $seat;
+
+        $state = [] === $state->effects->oncePerTurn
+            ? $state
+            : $state->withEffects($state->effects->withOncePerTurn([])); // E8/2.18: a first time is of its turn
 
         return new StepTaken(TurnStep::BeginTurn, $rival, $state->withTurn($state->turn + 1, $rival, Phase::Start));
     }

@@ -8,6 +8,8 @@ use App\Plugin\CyberpunkTCG\Game\Ability\AbilityLine;
 use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
 use App\Plugin\CyberpunkTCG\Game\Ability\EffectKind;
 use App\Plugin\CyberpunkTCG\Game\Ability\LineGenre;
+use App\Plugin\CyberpunkTCG\Game\Effect\Event\EventMatch;
+use App\Plugin\CyberpunkTCG\Game\Effect\Event\Occurrence;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\AddHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\AdjustHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\AttackTrigger;
@@ -149,7 +151,13 @@ final readonly class Handlers
         }
         return array_filter([
             'genre' => $genres,
-            'trigger' => $sorted($this->triggers),
+            // E8/2.18: the triggers written in words, and the events the engine emits for them
+            'trigger' => [] === $this->triggers ? [] : self::sortedList([
+                ...array_keys($this->triggers),
+                ...EventMatch::EVENTS,
+                ...EventMatch::MOMENTS,
+            ]),
+            'event' => [] === $this->triggers ? [] : Occurrence::VERBS,
             'node' => [] === $this->verbs ? [] : ['choice', 'delayed'],
             'verb' => $sorted($this->verbs),
             'condition' => $sorted($this->conditions),
@@ -158,6 +166,18 @@ final readonly class Handlers
                 Lasting::ENDED,
             ),
         ], static fn (array $values): bool => [] !== $values);
+    }
+
+    /**
+     * @param list<string> $names
+     *
+     * @return list<string>
+     */
+    private static function sortedList(array $names): array
+    {
+        sort($names);
+
+        return array_values(array_unique($names));
     }
 
     public function verb(string $verb): VerbHandler
@@ -193,8 +213,13 @@ final readonly class Handlers
             }
         }
         foreach ($ability->triggers as $trigger) {
-            if (null === $trigger->keyword || null === $this->trigger($trigger->keyword)) {
-                return sprintf('the trigger « %s »', $trigger->text ?? $trigger->keyword ?? '?');
+            if (null === $trigger->keyword) {
+                $unread = [] === $this->triggers ? 'no trigger' : EventMatch::unread($trigger); // E8/2.18
+                if (null !== $unread) {
+                    return $unread;
+                }
+            } elseif (null === $this->trigger($trigger->keyword)) {
+                return sprintf('the trigger « %s »', $trigger->text ?? $trigger->keyword);
             }
         }
         $unread = null === $ability->condition ? null : $this->conditionUnread($ability->condition);
