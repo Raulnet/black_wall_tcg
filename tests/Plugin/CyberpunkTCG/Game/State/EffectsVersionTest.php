@@ -102,7 +102,7 @@ final class EffectsVersionTest extends TestCase
         $state = States::effects()->withEffects(States::effects()->effects->resolvedBy(null));
         foreach ([GameStateVersion::EFFECTS, GameStateVersion::EFFECT_REQUESTS] as $version) {
             $stored = self::stored($state);
-            unset($stored['effects']['resolver']);
+            unset($stored['effects']['resolver'], $stored['effects']['replaced'], $stored['effects']['suspended']);
             self::assertEquals($state, GameStateVersion::read($version, $stored), $version);
 
             $stored['effects']['resolver'] = null;
@@ -124,9 +124,9 @@ final class EffectsVersionTest extends TestCase
     }
 
     /**
-     * The three fixture games, recorded under 1.4 (cyberpunk E8/4.5, 4.7) and recorded again under the current contract
-     * by E8/2.20, none holding an effect: each point, brought back to the 1.4 payload it was (its `effects` key taken
-     * away), reads under 1.4 to the state it is recorded as now, to the byte.
+     * The three fixture games, recorded under 1.4 (cyberpunk E8/4.5, 4.7) and recorded again under the current
+     * contract by E8/2.20 and E8/2.21, none holding an effect: each point, brought back to the 1.4 payload it was (its
+     * `effects` key taken away), reads under 1.4 to the state it is recorded as now, to the byte.
      */
     #[DataProvider('fixtures')]
     public function test_the_recorded_fixture_points_read_under_1_5_with_no_effect(string $name): void

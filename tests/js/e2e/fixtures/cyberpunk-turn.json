@@ -263,23 +263,23 @@
     "harvestedFrom": "la partie déclarée du tour (cyberpunk E8/2.11, TurnDeclarations), un second take-control au dessus du deck du siège humain pour que sa phase principale du tour 3 offre ensemble une vente, une Unit, un appel de Legend et une attaque ; le design B2, B3, B4, B6, B7, B8, B10, B14 (cp-anim-kit) ; depuis la cyberpunk E8/2.20, Corpo Security imprime « This Unit can't attack » : l'attaquant est l'Augmented Negotiators joué au tour 3, l'attaque et le vol au tour 5, la défense au tour 6",
     "record": {
         "provenance": {
-            "revision": "9fac0d523",
+            "revision": "301004cc3",
             "date": "2026-12-11",
             "schemaVersions": [
-                "1.8"
+                "1.9"
             ],
             "lastRank": 154,
             "end": "the last gesture played, nothing pending for a CPU"
         },
         "sizes": {
-            "points": 278073,
-            "allRanks": 6785332
+            "points": 278542,
+            "allRanks": 6796957
         },
         "points": [
             {
                 "name": "roll-in",
                 "rank": 11,
-                "schemaVersion": "1.8",
+                "schemaVersion": "1.9",
                 "turnNumber": 1,
                 "phase": "start",
                 "state": {
@@ -1181,14 +1181,16 @@
                         "lasting": [],
                         "delayed": [],
                         "oncePerTurn": [],
-                        "resolver": null
+                        "resolver": null,
+                        "replaced": [],
+                        "suspended": null
                     }
                 }
             },
             {
                 "name": "end-of-turn",
                 "rank": 16,
-                "schemaVersion": "1.8",
+                "schemaVersion": "1.9",
                 "turnNumber": 1,
                 "phase": "end",
                 "state": {
@@ -2090,14 +2092,16 @@
                         "lasting": [],
                         "delayed": [],
                         "oncePerTurn": [],
-                        "resolver": null
+                        "resolver": null,
+                        "replaced": [],
+                        "suspended": null
                     }
                 }
             },
             {
                 "name": "main-phase",
                 "rank": 61,
-                "schemaVersion": "1.8",
+                "schemaVersion": "1.9",
                 "turnNumber": 5,
                 "phase": "main",
                 "state": {
@@ -3004,14 +3008,16 @@
                         "lasting": [],
                         "delayed": [],
                         "oncePerTurn": [],
-                        "resolver": null
+                        "resolver": null,
+                        "replaced": [],
+                        "suspended": null
                     }
                 }
             },
             {
                 "name": "steal",
                 "rank": 65,
-                "schemaVersion": "1.8",
+                "schemaVersion": "1.9",
                 "turnNumber": 5,
                 "phase": "main",
                 "state": {
@@ -3923,14 +3929,16 @@
                         "lasting": [],
                         "delayed": [],
                         "oncePerTurn": [],
-                        "resolver": null
+                        "resolver": null,
+                        "replaced": [],
+                        "suspended": null
                     }
                 }
             },
             {
                 "name": "react",
                 "rank": 80,
-                "schemaVersion": "1.8",
+                "schemaVersion": "1.9",
                 "turnNumber": 6,
                 "phase": "main",
                 "state": {
@@ -4842,14 +4850,16 @@
                         "lasting": [],
                         "delayed": [],
                         "oncePerTurn": [],
-                        "resolver": null
+                        "resolver": null,
+                        "replaced": [],
+                        "suspended": null
                     }
                 }
             },
             {
                 "name": "seven-gigs",
                 "rank": 153,
-                "schemaVersion": "1.8",
+                "schemaVersion": "1.9",
                 "turnNumber": 13,
                 "phase": "start",
                 "state": {
@@ -5752,14 +5762,16 @@
                         "lasting": [],
                         "delayed": [],
                         "oncePerTurn": [],
-                        "resolver": null
+                        "resolver": null,
+                        "replaced": [],
+                        "suspended": null
                     }
                 }
             },
             {
                 "name": "game-over",
                 "rank": 154,
-                "schemaVersion": "1.8",
+                "schemaVersion": "1.9",
                 "turnNumber": 13,
                 "phase": "start",
                 "state": {
@@ -6665,11 +6677,13 @@
                         "lasting": [],
                         "delayed": [],
                         "oncePerTurn": [],
-                        "resolver": null
+                        "resolver": null,
+                        "replaced": [],
+                        "suspended": null
                     }
                 }
             }
         ]
     },
-    "fingerprint": "bcc6adca21649b9f2b094d072fc689b83e2c5d0e338cf7a4fe4bf2ed212bf7f1"
+    "fingerprint": "4b7656ebb9409394ba4017a5944785c79476697f706a4547d80ced900134c535"
 }

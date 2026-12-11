@@ -234,13 +234,20 @@ final readonly class PieceFilter
         foreach ($filters as $filter) {
             $filter = (array) $filter;
             $property = (string) ($filter['property'] ?? '');
+            $value = $this->value($state, $piece, $property);
+            $referred = GigValues::referred($filter['reference'] ?? null);
+            if (null !== $referred && 'eq' === ($filter['comparison'] ?? null)) { // E8/2.21: « that Gig's value »
+                if (null === $value || !in_array($value, self::bound($state, $asked, $referred), true)) {
+                    return false;
+                }
+                continue;
+            }
             $reference = isset($filter['reference']) ? GigValues::reference($filter['reference']) : null;
             $against = in_array($filter['comparison'] ?? null, ['eq', 'not_shared'], true);
             if (!in_array($property, ['cost', 'power', 'value'], true)
                 || (isset($filter['reference']) && (null === $reference || !$against))) {
                 throw UnreadTarget::of($asked, $role, sprintf('the filter « %s »', (string) ($filter['text'] ?? '')));
             }
-            $value = $this->value($state, $piece, $property);
             if (null !== $reference) {
                 $among = GigValues::of($state, $asked->effect->controller, $reference);
                 $shared = null !== $value && in_array($value, $among, true);
@@ -255,6 +262,24 @@ final readonly class PieceFilter
         }
 
         return true;
+    }
+
+    /** @return list<int> the values of the Gigs bound at `$at` (the Gig a replacement's event names), now */
+    private static function bound(GameState $state, Asked $asked, string $at): array
+    {
+        $values = [];
+        $bound = $asked->bound($at);
+        foreach ($asked->effect->bound as $binding) { // the event a replacement opened on (`Replacements::open()`)
+            $bound = $binding->at === $at ? $binding : $bound;
+        }
+        foreach ($bound->dice ?? [] as $identity) {
+            $located = GigValues::located($state, $identity);
+            if (null !== $located) {
+                $values[] = $located[1]->value;
+            }
+        }
+
+        return $values;
     }
 
     /** @param array<mixed> $filter */

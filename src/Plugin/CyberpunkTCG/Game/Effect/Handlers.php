@@ -28,6 +28,7 @@ use App\Plugin\CyberpunkTCG\Game\Effect\Handler\IsCondition;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\LookAtHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\MoveHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\OrientHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\PayHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\PlayTrigger;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\PowerHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\RerollHandler;
@@ -39,6 +40,7 @@ use App\Plugin\CyberpunkTCG\Game\Effect\Handler\StealHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\SwapHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\TrashHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\PersistentForms;
+use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\ReplacementForms;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectDuration;
 
 /**
@@ -50,7 +52,8 @@ use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectDuration;
  *
  * The genre `triggered` is declared once a trigger is; `activated` with the verbs (E8/2.19, its cost read by
  * [`cost()`](#un-cout-d-activation)); `persistent` with them (E8/2.20, its forms read by
- * [`persistentLine()`](#une-ligne-persistante)); `replacement` waits for its fiche (2.21). **A line
+ * [`persistentLine()`](#une-ligne-persistante)); `replacement` with them (E8/2.21, its « would » event read by
+ * [`unread()`](#une-ligne-de-remplacement)). **A line
  * is executed only if every node of it is read**: its capabilities declared (the register's verdict,
  * `Coverage\EngineCoverage`) and every form of them read (`unread()`, `null`) — a guard test sweeps the corpus so
  * that the two never part.
@@ -123,6 +126,7 @@ final readonly class Handlers
             new RerollHandler(),
             new StealHandler(),
             new MoveHandler(),
+            new PayHandler(),
         ], self::conditions(), [
             new PlayTrigger(),
             new CallTrigger(),
@@ -170,6 +174,7 @@ final readonly class Handlers
             array_push($genres, LineGenre::ChoiceOptions->value, LineGenre::ProgramEffect->value);
             $genres[] = LineGenre::Activated->value; // E8/2.19: 8.14, 10.18 — its cost read by `cost()`
             $genres[] = LineGenre::Persistent->value; // E8/2.20: 10.22 — its forms read by `persistentLine()`
+            $genres[] = LineGenre::Replacement->value; // E8/2.21: 10.24 — its « would » read by `replacementLine()`
         }
 
         return array_filter([
@@ -232,6 +237,9 @@ final readonly class Handlers
         if (LineGenre::Persistent === $line->genre) {
             return $this->persistentUnread($line);
         }
+        if (LineGenre::Replacement === $line->genre) {
+            return $this->replacementUnread($line);
+        }
         $unread = self::cost($line);
         if (null !== $unread) {
             return $unread;
@@ -289,6 +297,54 @@ final readonly class Handlers
     {
         return LineGenre::Persistent === $line->genre && null !== $line->ability
             && null === $this->persistentUnread($line);
+    }
+
+    /**
+     * <a id="une-ligne-de-remplacement"></a>
+     * E8/2.21, 10.24: a replacement line the engine reads —
+     * [its « would » event](Replacement/ReplacementForms.php#les-formes) one it meets (a condition `event` or a
+     * trigger written in words, read by the replacement and never by a condition handler nor heard as an event), and
+     * each instruction read by its handler, `insteadOf: event` (« … instead ») being the replacement's, or « the Gig
+     * isn't stolen », the action prevented. The register does not ask `condition:event` of it
+     * (`Coverage\EngineCoverage`).
+     */
+    private function replacementUnread(AbilityLine $line): ?string
+    {
+        $ability = $line->ability ?? throw new \LogicException('A replacement line carries an ability.');
+        $event = ReplacementForms::event($line);
+        $headed = null !== $ability->cost || [] !== $ability->costChanges || null !== $ability->condition;
+        if (null === $event || $headed) {
+            return 'a replacement of another form';
+        }
+        $unread = ReplacementForms::eventUnread($event[1]);
+        foreach ($ability->effects as $effect) {
+            if (ReplacementForms::prevents($effect, $line)) {
+                $linked = \in_array($effect->link, self::LINKS, true);
+                $unread ??= $linked ? null : sprintf('« %s »: its link', $effect->text);
+                continue;
+            }
+            $fields = $effect->fields;
+            if (ReplacementForms::would($fields['condition'] ?? null)) {
+                unset($fields['condition']);
+            }
+            if ('event' === ($fields['insteadOf'] ?? null)) {
+                unset($fields['insteadOf']);
+            }
+            $read = new Effect(
+                $effect->kind,
+                $effect->text,
+                $effect->verb,
+                $effect->modality,
+                $effect->link,
+                $effect->effects,
+                $effect->options,
+                $effect->trigger,
+                $fields,
+            );
+            $unread ??= $this->instructionUnread($read);
+        }
+
+        return $unread;
     }
 
     private function persistentUnread(AbilityLine $line): ?string

@@ -19,7 +19,8 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *
  * 1. **chosen** — the seat answered `choose_targets` for it: the binding at `{at}.{role}` (an empty one is « nothing
  *    found », 11.17.4.1);
- * 2. **a `ref`** — `this` the source (10.1.4), [its holder for a Gear's « this Unit »](#this); `the_rest` the cards the line searched that still lie in a deck
+ * 2. **a `ref`** — `this` the source (10.1.4), [its holder for a Gear's « this Unit »](#this); `its` a Gear of
+ *    that name its antecedent holds ([« its »](#its)); `the_rest` the cards the line searched that still lie in a deck
  *    (« Bottom-deck the rest »); `their` with `zone: hand` the whole hand of each player acting; else (`it`, `them`,
  *    `that`) its antecedent's binding — the pieces chosen there, or the pieces its instruction acted on (« Trash the
  *    top card of your deck. If it's a Program, … add it », the antecedent `effects.0`);
@@ -108,6 +109,7 @@ final readonly class Designated
     {
         return match ($target['ref']) {
             'this' => self::self($context, $target),
+            'its' => self::its($context, $target),
             'the_rest' => self::rest($context),
             default => 'their' === $target['ref'] && 'hand' === ($target['zone'] ?? null)
                 ? self::hands($context, $node)
@@ -183,6 +185,34 @@ final readonly class Designated
         }
 
         return $bound->cards ?? [];
+    }
+
+    /**
+     * <a id="its"></a>
+     * E8/2.21: « defeat its "DEADMAN TRANSMITTER" » — ONE Gear of that name equipped to the antecedent (« this Unit »
+     * that would be defeated): the source itself when it is one of them, else the first in the order of the area
+     * (FAQ A72: two Deadman Transmitters, one defeated). None left, it designates nothing (10.6.1).
+     *
+     * @param array<string, mixed> $target
+     *
+     * @return list<string>
+     */
+    private static function its(Resolving $context, array $target): array
+    {
+        $holders = self::antecedent($context, $target);
+        $slug = trim((string) preg_replace('/[^a-z0-9]+/', '-', mb_strtolower((string) ($target['name'] ?? ''))), '-');
+        $named = [];
+        foreach ($context->state->seats as $seat) {
+            foreach ($seat->allCards() as $card) {
+                $printed = $card->card === $slug || str_starts_with($card->card, $slug . '-');
+                if (null !== $card->equippedTo && \in_array($card->equippedTo, $holders, true) && $printed) {
+                    $named[] = $card->id;
+                }
+            }
+        }
+        $source = $context->effect()->source->id;
+
+        return \in_array($source, $named, true) ? [$source] : \array_slice($named, 0, 1);
     }
 
     /** @return list<string> « the rest »: the cards the line searched that still lie in a deck */

@@ -16,6 +16,8 @@ use App\Plugin\CyberpunkTCG\Game\Engine\ImposedStep;
  *   asked. One alone resolves without a request.
  * - `open_effect` (10.11.3, 10.2, 10.16.1.1) — the one pending effect of that seat starts resolving
  *   (`effects.resolving`), its head condition checked now: false, it does nothing (10.3.3).
+ * - `open_replacement` (10.24, 10.25, 10.28) — an action meets a replacement (E8/2.21): it resolves first, in its
+ *   place, the gesture or the instruction that would do the action waiting; `revealed.action` is that action.
  * - `ask_choice` (2.1.1, 10.31, 10.31.2, 10.31.3) — the next instruction needs a choice first: `optional_effect`,
  *   `choose_number`, `choose_targets` asked, the answer resuming it.
  * - `resolve_instruction` (10.2, 10.2.1, 10.3.3, 10.6, 10.7) — the next instruction done, or passed over: its condition
@@ -29,6 +31,7 @@ enum EffectStep: string implements ImposedStep
 {
     case AskEffectOrder = 'ask_effect_order';
     case OpenEffect = 'open_effect';
+    case OpenReplacement = 'open_replacement';
     case AskChoice = 'ask_choice';
     case ResolveInstruction = 'resolve_instruction';
     case FinishEffect = 'finish_effect';
@@ -40,6 +43,7 @@ enum EffectStep: string implements ImposedStep
         return match ($this) {
             self::AskEffectOrder => ['10.12', '10.13'],
             self::OpenEffect => ['10.11.3', '10.2', '10.16.1.1'],
+            self::OpenReplacement => ['10.24', '10.25', '10.28'],
             self::AskChoice => ['2.1.1', '10.31', '10.31.2', '10.31.3'],
             self::ResolveInstruction => ['10.2', '10.2.1', '10.3.3', '10.6', '10.7'],
             self::FinishEffect => ['10.11.3', '10.2.5'],

@@ -88,6 +88,11 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * `both`, and a trigger an effect creates `revealed.created` (`{card, printed, at, timing}`); `ask_choice` of a « may
  * … instead » asked first `instead`, the place of the instruction it would replace; `passed` may be `declined`;
  * `finish_effect` `{effect, card, printed}`, and `program` (`{card, printed, to}`) when a Program enters its trash;
+ * **a replacement** (E8/2.21, 10.24): `open_replacement` — or `fight` itself, under `revealed.replacement` — serves the
+ * action that was coming (`action`, `{verb, seat, cards, dice}`), the replacement's card and line, `optional` and
+ * `suspended` (an effect waits behind it); its `finish_effect` serves `replacement`, the mark decided (`applied` true or
+ * false); the step that settles the action serves `replaced` (the actions that did not happen) and a steal
+ * `prevented` (the dice that stayed), a prevention's `resolve_instruction` `prevented: true`;
  * `resume_main_phase` and `resume_react_step` (E8/2.13) nothing more than their name. An answer to an effect request serves its name and its action.
  *
  * <a id="l-attaque"></a>

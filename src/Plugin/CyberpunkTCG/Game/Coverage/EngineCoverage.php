@@ -48,6 +48,9 @@ final class EngineCoverage
             if ($persistent && \in_array($capability->dimension, [Dimension::Verb, Dimension::Duration], true)) {
                 continue; // E8/2.17, E8/2.20: a cost's verbs and a persistent form's are read by their reader
             }
+            if (LineGenre::Replacement === $line->genre && 'condition:event' === $capability->name()) {
+                continue; // E8/2.21: its « would » event is the action it replaces, read by `Effect\Replacement`
+            }
             if (!$this->capabilities->executes($capability)) {
                 $causes[] = SkipCause::of($capability->dimension);
                 $missing[] = $capability->name();

@@ -46,6 +46,22 @@ final class GigValues
     }
 
     /**
+     * E8/2.21: « that Gig's value » — the place whose binding holds the Gig (`triggers.0.event.target`, the Gig a
+     * replacement's event names), `null` when the reference is not that form.
+     */
+    public static function referred(mixed $reference): ?string
+    {
+        if (!\is_array($reference) || 'value' !== ($reference['property'] ?? null)) {
+            return null;
+        }
+        $of = $reference['of'] ?? null;
+        $at = \is_array($of) ? ($of['antecedent']['at'] ?? null) : null;
+
+        return \is_array($of) && 'that' === ($of['ref'] ?? null) && ['gig'] === ($of['types'] ?? null) && \is_string($at)
+            ? $at : null;
+    }
+
+    /**
      * The values of the Gigs of the side the node names, seen from the effect's controller (6.8: a Gig area's dice).
      *
      * @param array<string, mixed> $of

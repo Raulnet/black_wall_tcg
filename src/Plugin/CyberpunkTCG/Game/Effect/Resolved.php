@@ -19,12 +19,15 @@ final readonly class Resolved
      * @param array<string, mixed> $revealed
      * @param list<SkippedEffect>  $skipped  the effects a gesture of the instruction triggered and left skipped
      *                                       (a {DEFEATED} not executed, E8/2.15)
+     * @param bool                 $replacing a replacement opened before the action (E8/2.21, 10.25): `$state`
+     *                                        has it resolving, this instruction suspended and done again after it
      */
     public function __construct(
         public GameState $state,
         public ?Binding $binding,
         public array $revealed = [],
         public array $skipped = [],
+        public bool $replacing = false,
     ) {
     }
 }

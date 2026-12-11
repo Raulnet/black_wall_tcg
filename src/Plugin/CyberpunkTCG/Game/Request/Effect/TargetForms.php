@@ -23,7 +23,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Request\Effect;
  */
 final class TargetForms
 {
-    private const array REFS = ['this', 'it', 'them', 'that', 'their', 'the_rest'];
+    private const array REFS = ['this', 'it', 'them', 'that', 'their', 'the_rest', 'its'];
     private const array KEYS = [
         'text', 'quantifier', 'count', 'types', 'allegiance', 'owner', 'states', 'filters', 'other', 'zone', 'dice',
         'tags',
@@ -69,6 +69,10 @@ final class TargetForms
             return sprintf('its target « %s »', \is_string($target['ref']) ? $target['ref'] : '?');
         }
         $extra = array_diff(array_map('strval', array_keys($target)), ['ref', 'text', 'antecedent', 'types', 'zone']);
+        if ('its' === $target['ref']) { // E8/2.21: « its "DEADMAN TRANSMITTER" », a Gear its antecedent holds, named
+            return ['name'] === array_values($extra) && \is_string($target['name'])
+                && \is_string($target['antecedent']['at'] ?? null) ? null : 'its target « its »';
+        }
         if (['designates'] === array_values($extra) && 'this' === $target['ref']
             && 'equipped_card' === $target['designates']) {
             return null; // E8/2.15: « this Unit » of a Gear's line, its holder (`Effect\Handler\Designated#this`)
@@ -119,6 +123,9 @@ final class TargetForms
         }
         if (!isset($filter['reference'])) {
             return 'not_shared' === $filter['comparison'] ? $text : null;
+        }
+        if (null !== GigValues::referred($filter['reference'])) { // E8/2.21: « cost equal to that Gig's value »
+            return 'eq' === $filter['comparison'] ? null : $text;
         }
 
         $against = \in_array($filter['comparison'], ['eq', 'not_shared'], true);

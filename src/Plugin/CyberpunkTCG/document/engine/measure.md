@@ -15,12 +15,12 @@ Listes (8) : `gig_control`, `hanako_control`, `ideal_blue_mono`, `ola_rrg`, `ola
 | faits | 3 | 3 | 192 |
 | tirages | 6 | 8 | 394 |
 | états écrits (snapshots) | 8 | 9 | 517 |
-| état d'origine (octets) | 10 636 | 11 717 | 707 686 |
-| état d'arrivée (octets) | 10 631 | 11 712 | 707 366 |
+| état d'origine (octets) | 10 667 | 11 748 | 709 670 |
+| état d'arrivée (octets) | 10 662 | 11 743 | 709 350 |
 | suite des faits (octets) | 273 | 273 | 17 472 |
-| tous les états (octets) | 85 139 | 102 606 | 5 720 359 |
+| tous les états (octets) | 85 387 | 102 885 | 5 736 386 |
 
-**Rejeu à l'octet : 64 sur 64.** Empreinte : `83307f07ac66df1bdc8b9679ddb36bec98f4ae2102f6283efb4a1a184182d8df`.
+**Rejeu à l'octet : 64 sur 64.** Empreinte : `deb58b3c70f84416db9c0324cba8196f5048f0f3188566d855c7c476a27ed779`.
 
 <a id="plans"></a>
 ## Les huit plans écrits
@@ -35,12 +35,12 @@ Les réponses écrites d'avance, pour traverser le mulligan et le second joueur 
 | faits | 3 | 3 | 1 536 |
 | tirages | 6 | 10 | 3 664 |
 | états écrits (snapshots) | 8 | 11 | 4 648 |
-| état d'origine (octets) | 10 636 | 11 717 | 5 661 488 |
-| état d'arrivée (octets) | 10 631 | 11 712 | 5 658 938 |
+| état d'origine (octets) | 10 667 | 11 748 | 5 677 360 |
+| état d'arrivée (octets) | 10 662 | 11 743 | 5 674 810 |
 | suite des faits (octets) | 273 | 287 | 143 360 |
-| tous les états (octets) | 85 139 | 125 391 | 51 422 342 |
+| tous les états (octets) | 85 387 | 125 732 | 51 566 430 |
 
-**Rejeu à l'octet : 512 sur 512.** Empreinte : `44d89ec784bd716a48ef61327b36b56cb76f749fad9f3e440023d8dc0055054b`.
+**Rejeu à l'octet : 512 sur 512.** Empreinte : `d2e96963207634c8c71a0a017bf3f58b66faced598bc9207a99d0bdb93c9d4f6`.
 
 | Plan | Mises en place | Pas | Tirages | Faits | Rejeu à l'octet |
 |---|---:|---|---|---:|---:|
@@ -58,77 +58,77 @@ Les réponses écrites d'avance, pour traverser le mulligan et le second joueur 
 
 | Siège 0 | Siège 1 | Graine | Pas | Lancers | Demandes | Faits | Tirages | États | Origine | Arrivée | Faits (o) | États (o) | Empreinte | Rejeu |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|
-| `gig_control` | `gig_control` | 0 | 4 | 1 | 3 | 3 | 6 | 8 | 10 636 | 10 631 | 273 | 85 139 | `98ffff475e75` | oui |
-| `gig_control` | `hanako_control` | 1 | 4 | 1 | 3 | 3 | 6 | 8 | 10 687 | 10 682 | 273 | 85 547 | `a0f762be4c8d` | oui |
-| `gig_control` | `ideal_blue_mono` | 2 | 4 | 1 | 3 | 3 | 6 | 8 | 11 176 | 11 171 | 273 | 89 459 | `1f50b9610fb1` | oui |
-| `gig_control` | `ola_rrg` | 3 | 4 | 1 | 3 | 3 | 6 | 8 | 10 765 | 10 760 | 273 | 86 171 | `67c60a55c5fe` | oui |
-| `gig_control` | `ola_rry` | 4 | 4 | 1 | 3 | 3 | 6 | 8 | 10 759 | 10 754 | 273 | 86 123 | `30e0056fec30` | oui |
-| `gig_control` | `rare_totem_s_yyr` | 5 | 4 | 1 | 3 | 3 | 6 | 8 | 10 854 | 10 849 | 273 | 86 883 | `4781edb9a1b8` | oui |
-| `gig_control` | `relic_smasher` | 6 | 4 | 1 | 3 | 3 | 6 | 8 | 11 037 | 11 032 | 273 | 88 347 | `11bd4399a3c8` | oui |
-| `gig_control` | `yyr` | 7 | 4 | 1 | 3 | 3 | 6 | 8 | 10 857 | 10 852 | 273 | 86 907 | `a2c62ea48847` | oui |
-| `hanako_control` | `gig_control` | 8 | 4 | 1 | 3 | 3 | 6 | 8 | 10 687 | 10 682 | 273 | 85 547 | `f86ee15c01f5` | oui |
-| `hanako_control` | `hanako_control` | 9 | 4 | 1 | 3 | 3 | 6 | 8 | 10 738 | 10 733 | 273 | 85 955 | `71e200bb979a` | oui |
-| `hanako_control` | `ideal_blue_mono` | 10 | 4 | 1 | 3 | 3 | 6 | 8 | 11 228 | 11 223 | 273 | 89 875 | `b9d45a08a8a9` | oui |
-| `hanako_control` | `ola_rrg` | 11 | 4 | 1 | 3 | 3 | 6 | 8 | 10 817 | 10 812 | 273 | 86 587 | `c1c91f8622a7` | oui |
-| `hanako_control` | `ola_rry` | 12 | 4 | 1 | 3 | 3 | 6 | 8 | 10 811 | 10 806 | 273 | 86 539 | `d793ef4f300f` | oui |
-| `hanako_control` | `rare_totem_s_yyr` | 13 | 4 | 1 | 3 | 3 | 6 | 8 | 10 906 | 10 901 | 273 | 87 299 | `ec20d0d453db` | oui |
-| `hanako_control` | `relic_smasher` | 14 | 4 | 1 | 3 | 3 | 6 | 8 | 11 089 | 11 084 | 273 | 88 763 | `924314b14456` | oui |
-| `hanako_control` | `yyr` | 15 | 4 | 1 | 3 | 3 | 6 | 8 | 10 909 | 10 904 | 273 | 87 323 | `bcb8510ef060` | oui |
-| `ideal_blue_mono` | `gig_control` | 16 | 4 | 1 | 3 | 3 | 6 | 8 | 11 177 | 11 172 | 273 | 89 467 | `aeb45f59df8c` | oui |
-| `ideal_blue_mono` | `hanako_control` | 17 | 4 | 1 | 3 | 3 | 6 | 8 | 11 228 | 11 223 | 273 | 89 875 | `ea9fdbed4fe5` | oui |
-| `ideal_blue_mono` | `ideal_blue_mono` | 18 | 4 | 1 | 3 | 3 | 6 | 8 | 11 717 | 11 712 | 273 | 93 787 | `6f721589ef6c` | oui |
-| `ideal_blue_mono` | `ola_rrg` | 19 | 4 | 1 | 3 | 3 | 6 | 8 | 11 306 | 11 301 | 273 | 90 499 | `bf4dba8ad47e` | oui |
-| `ideal_blue_mono` | `ola_rry` | 20 | 4 | 1 | 3 | 3 | 6 | 8 | 11 300 | 11 295 | 273 | 90 451 | `4f608d61de38` | oui |
-| `ideal_blue_mono` | `rare_totem_s_yyr` | 21 | 4 | 1 | 3 | 3 | 6 | 8 | 11 395 | 11 390 | 273 | 91 211 | `228570cdb544` | oui |
-| `ideal_blue_mono` | `relic_smasher` | 22 | 4 | 1 | 3 | 3 | 6 | 8 | 11 578 | 11 573 | 273 | 92 675 | `a559e7bd67dc` | oui |
-| `ideal_blue_mono` | `yyr` | 23 | 4 | 1 | 3 | 3 | 6 | 8 | 11 398 | 11 393 | 273 | 91 235 | `4a1397afee01` | oui |
-| `ola_rrg` | `gig_control` | 24 | 4 | 1 | 3 | 3 | 6 | 8 | 10 766 | 10 761 | 273 | 86 179 | `698462006ee9` | oui |
-| `ola_rrg` | `hanako_control` | 25 | 4 | 1 | 3 | 3 | 6 | 8 | 10 817 | 10 812 | 273 | 86 587 | `d09029fd873d` | oui |
-| `ola_rrg` | `ideal_blue_mono` | 26 | 4 | 1 | 3 | 3 | 6 | 8 | 11 306 | 11 301 | 273 | 90 499 | `0818e1b47fd1` | oui |
-| `ola_rrg` | `ola_rrg` | 27 | 4 | 1 | 3 | 3 | 6 | 8 | 10 895 | 10 890 | 273 | 87 211 | `e8a53eced36d` | oui |
-| `ola_rrg` | `ola_rry` | 28 | 4 | 1 | 3 | 3 | 6 | 8 | 10 889 | 10 884 | 273 | 87 163 | `ce6e00199a38` | oui |
-| `ola_rrg` | `rare_totem_s_yyr` | 29 | 4 | 1 | 3 | 3 | 6 | 8 | 10 984 | 10 979 | 273 | 87 923 | `0f527585c210` | oui |
-| `ola_rrg` | `relic_smasher` | 30 | 4 | 1 | 3 | 3 | 6 | 8 | 11 167 | 11 162 | 273 | 89 387 | `97188e026d4b` | oui |
-| `ola_rrg` | `yyr` | 31 | 4 | 1 | 3 | 3 | 6 | 8 | 10 987 | 10 982 | 273 | 87 947 | `e18e4b225b68` | oui |
-| `ola_rry` | `gig_control` | 32 | 4 | 1 | 3 | 3 | 6 | 8 | 10 760 | 10 755 | 273 | 86 131 | `44cad85defee` | oui |
-| `ola_rry` | `hanako_control` | 33 | 5 | 2 | 3 | 3 | 8 | 9 | 10 811 | 10 806 | 273 | 97 350 | `83806359fd4f` | oui |
-| `ola_rry` | `ideal_blue_mono` | 34 | 4 | 1 | 3 | 3 | 6 | 8 | 11 300 | 11 295 | 273 | 90 451 | `1389cf106f64` | oui |
-| `ola_rry` | `ola_rrg` | 35 | 4 | 1 | 3 | 3 | 6 | 8 | 10 889 | 10 884 | 273 | 87 163 | `20422a992861` | oui |
-| `ola_rry` | `ola_rry` | 36 | 4 | 1 | 3 | 3 | 6 | 8 | 10 883 | 10 878 | 273 | 87 115 | `b3a17bde1ccc` | oui |
-| `ola_rry` | `rare_totem_s_yyr` | 37 | 4 | 1 | 3 | 3 | 6 | 8 | 10 978 | 10 973 | 273 | 87 875 | `8c5595ee642f` | oui |
-| `ola_rry` | `relic_smasher` | 38 | 4 | 1 | 3 | 3 | 6 | 8 | 11 161 | 11 156 | 273 | 89 339 | `5b16053b990c` | oui |
-| `ola_rry` | `yyr` | 39 | 4 | 1 | 3 | 3 | 6 | 8 | 10 981 | 10 976 | 273 | 87 899 | `a671d04578ad` | oui |
-| `rare_totem_s_yyr` | `gig_control` | 40 | 4 | 1 | 3 | 3 | 6 | 8 | 10 855 | 10 850 | 273 | 86 891 | `fb5a6321db02` | oui |
-| `rare_totem_s_yyr` | `hanako_control` | 41 | 4 | 1 | 3 | 3 | 6 | 8 | 10 906 | 10 901 | 273 | 87 299 | `211d554c378f` | oui |
-| `rare_totem_s_yyr` | `ideal_blue_mono` | 42 | 5 | 2 | 3 | 3 | 8 | 9 | 11 395 | 11 390 | 273 | 102 606 | `cf99bc8fdc7d` | oui |
-| `rare_totem_s_yyr` | `ola_rrg` | 43 | 4 | 1 | 3 | 3 | 6 | 8 | 10 984 | 10 979 | 273 | 87 923 | `9870b7e9b7b8` | oui |
-| `rare_totem_s_yyr` | `ola_rry` | 44 | 5 | 2 | 3 | 3 | 8 | 9 | 10 978 | 10 973 | 273 | 98 853 | `d97a6e044a64` | oui |
-| `rare_totem_s_yyr` | `rare_totem_s_yyr` | 45 | 4 | 1 | 3 | 3 | 6 | 8 | 11 073 | 11 068 | 273 | 88 635 | `26e795d7fb85` | oui |
-| `rare_totem_s_yyr` | `relic_smasher` | 46 | 5 | 2 | 3 | 3 | 8 | 9 | 11 256 | 11 251 | 273 | 101 355 | `7705ac018317` | oui |
-| `rare_totem_s_yyr` | `yyr` | 47 | 4 | 1 | 3 | 3 | 6 | 8 | 11 076 | 11 071 | 273 | 88 659 | `03e0c28e640a` | oui |
-| `relic_smasher` | `gig_control` | 48 | 4 | 1 | 3 | 3 | 6 | 8 | 11 038 | 11 033 | 273 | 88 355 | `9836e4b4b22a` | oui |
-| `relic_smasher` | `hanako_control` | 49 | 4 | 1 | 3 | 3 | 6 | 8 | 11 089 | 11 084 | 273 | 88 763 | `2441bbf49099` | oui |
-| `relic_smasher` | `ideal_blue_mono` | 50 | 4 | 1 | 3 | 3 | 6 | 8 | 11 578 | 11 573 | 273 | 92 675 | `1e52019b5308` | oui |
-| `relic_smasher` | `ola_rrg` | 51 | 5 | 2 | 3 | 3 | 8 | 9 | 11 167 | 11 162 | 273 | 100 554 | `3c8898e3f6a6` | oui |
-| `relic_smasher` | `ola_rry` | 52 | 4 | 1 | 3 | 3 | 6 | 8 | 11 161 | 11 156 | 273 | 89 339 | `dffd435ea7f9` | oui |
-| `relic_smasher` | `rare_totem_s_yyr` | 53 | 4 | 1 | 3 | 3 | 6 | 8 | 11 256 | 11 251 | 273 | 90 099 | `bb7637975327` | oui |
-| `relic_smasher` | `relic_smasher` | 54 | 4 | 1 | 3 | 3 | 6 | 8 | 11 439 | 11 434 | 273 | 91 563 | `78df0087727b` | oui |
-| `relic_smasher` | `yyr` | 55 | 4 | 1 | 3 | 3 | 6 | 8 | 11 259 | 11 254 | 273 | 90 123 | `2f76eebe00e4` | oui |
-| `yyr` | `gig_control` | 56 | 4 | 1 | 3 | 3 | 6 | 8 | 10 858 | 10 853 | 273 | 86 915 | `65f444a403a0` | oui |
-| `yyr` | `hanako_control` | 57 | 4 | 1 | 3 | 3 | 6 | 8 | 10 909 | 10 904 | 273 | 87 323 | `6480e2715d7d` | oui |
-| `yyr` | `ideal_blue_mono` | 58 | 4 | 1 | 3 | 3 | 6 | 8 | 11 398 | 11 393 | 273 | 91 235 | `f468b1f7465f` | oui |
-| `yyr` | `ola_rrg` | 59 | 4 | 1 | 3 | 3 | 6 | 8 | 10 987 | 10 982 | 273 | 87 947 | `4e2625cf6115` | oui |
-| `yyr` | `ola_rry` | 60 | 4 | 1 | 3 | 3 | 6 | 8 | 10 981 | 10 976 | 273 | 87 899 | `1868f90c472b` | oui |
-| `yyr` | `rare_totem_s_yyr` | 61 | 4 | 1 | 3 | 3 | 6 | 8 | 11 076 | 11 071 | 273 | 88 659 | `de45a3c5d431` | oui |
-| `yyr` | `relic_smasher` | 62 | 4 | 1 | 3 | 3 | 6 | 8 | 11 259 | 11 254 | 273 | 90 123 | `e6adb6879ebe` | oui |
-| `yyr` | `yyr` | 63 | 4 | 1 | 3 | 3 | 6 | 8 | 11 079 | 11 074 | 273 | 88 683 | `26e9c6cdd3d6` | oui |
+| `gig_control` | `gig_control` | 0 | 4 | 1 | 3 | 3 | 6 | 8 | 10 667 | 10 662 | 273 | 85 387 | `5f76fead929d` | oui |
+| `gig_control` | `hanako_control` | 1 | 4 | 1 | 3 | 3 | 6 | 8 | 10 718 | 10 713 | 273 | 85 795 | `0f6661dfaa76` | oui |
+| `gig_control` | `ideal_blue_mono` | 2 | 4 | 1 | 3 | 3 | 6 | 8 | 11 207 | 11 202 | 273 | 89 707 | `321f7d041b5f` | oui |
+| `gig_control` | `ola_rrg` | 3 | 4 | 1 | 3 | 3 | 6 | 8 | 10 796 | 10 791 | 273 | 86 419 | `ef93ae644787` | oui |
+| `gig_control` | `ola_rry` | 4 | 4 | 1 | 3 | 3 | 6 | 8 | 10 790 | 10 785 | 273 | 86 371 | `5eb17a685335` | oui |
+| `gig_control` | `rare_totem_s_yyr` | 5 | 4 | 1 | 3 | 3 | 6 | 8 | 10 885 | 10 880 | 273 | 87 131 | `e78c902a1a6d` | oui |
+| `gig_control` | `relic_smasher` | 6 | 4 | 1 | 3 | 3 | 6 | 8 | 11 068 | 11 063 | 273 | 88 595 | `a4ff728db244` | oui |
+| `gig_control` | `yyr` | 7 | 4 | 1 | 3 | 3 | 6 | 8 | 10 888 | 10 883 | 273 | 87 155 | `b513f44761c1` | oui |
+| `hanako_control` | `gig_control` | 8 | 4 | 1 | 3 | 3 | 6 | 8 | 10 718 | 10 713 | 273 | 85 795 | `844ce4785b95` | oui |
+| `hanako_control` | `hanako_control` | 9 | 4 | 1 | 3 | 3 | 6 | 8 | 10 769 | 10 764 | 273 | 86 203 | `a6137b8fd8a1` | oui |
+| `hanako_control` | `ideal_blue_mono` | 10 | 4 | 1 | 3 | 3 | 6 | 8 | 11 259 | 11 254 | 273 | 90 123 | `ca18bca49f93` | oui |
+| `hanako_control` | `ola_rrg` | 11 | 4 | 1 | 3 | 3 | 6 | 8 | 10 848 | 10 843 | 273 | 86 835 | `0a87ddfca6cc` | oui |
+| `hanako_control` | `ola_rry` | 12 | 4 | 1 | 3 | 3 | 6 | 8 | 10 842 | 10 837 | 273 | 86 787 | `24871774f23a` | oui |
+| `hanako_control` | `rare_totem_s_yyr` | 13 | 4 | 1 | 3 | 3 | 6 | 8 | 10 937 | 10 932 | 273 | 87 547 | `85aeaa2c1449` | oui |
+| `hanako_control` | `relic_smasher` | 14 | 4 | 1 | 3 | 3 | 6 | 8 | 11 120 | 11 115 | 273 | 89 011 | `fe445f2e3712` | oui |
+| `hanako_control` | `yyr` | 15 | 4 | 1 | 3 | 3 | 6 | 8 | 10 940 | 10 935 | 273 | 87 571 | `10db63ca15a7` | oui |
+| `ideal_blue_mono` | `gig_control` | 16 | 4 | 1 | 3 | 3 | 6 | 8 | 11 208 | 11 203 | 273 | 89 715 | `1df652846c70` | oui |
+| `ideal_blue_mono` | `hanako_control` | 17 | 4 | 1 | 3 | 3 | 6 | 8 | 11 259 | 11 254 | 273 | 90 123 | `1616c800fde1` | oui |
+| `ideal_blue_mono` | `ideal_blue_mono` | 18 | 4 | 1 | 3 | 3 | 6 | 8 | 11 748 | 11 743 | 273 | 94 035 | `7a1ad4cb1551` | oui |
+| `ideal_blue_mono` | `ola_rrg` | 19 | 4 | 1 | 3 | 3 | 6 | 8 | 11 337 | 11 332 | 273 | 90 747 | `34bad5517286` | oui |
+| `ideal_blue_mono` | `ola_rry` | 20 | 4 | 1 | 3 | 3 | 6 | 8 | 11 331 | 11 326 | 273 | 90 699 | `cb8620a82304` | oui |
+| `ideal_blue_mono` | `rare_totem_s_yyr` | 21 | 4 | 1 | 3 | 3 | 6 | 8 | 11 426 | 11 421 | 273 | 91 459 | `03055181b2c7` | oui |
+| `ideal_blue_mono` | `relic_smasher` | 22 | 4 | 1 | 3 | 3 | 6 | 8 | 11 609 | 11 604 | 273 | 92 923 | `4453a2e7b2e4` | oui |
+| `ideal_blue_mono` | `yyr` | 23 | 4 | 1 | 3 | 3 | 6 | 8 | 11 429 | 11 424 | 273 | 91 483 | `b21c9be34976` | oui |
+| `ola_rrg` | `gig_control` | 24 | 4 | 1 | 3 | 3 | 6 | 8 | 10 797 | 10 792 | 273 | 86 427 | `2a29ecf273c5` | oui |
+| `ola_rrg` | `hanako_control` | 25 | 4 | 1 | 3 | 3 | 6 | 8 | 10 848 | 10 843 | 273 | 86 835 | `0900f96ffa8c` | oui |
+| `ola_rrg` | `ideal_blue_mono` | 26 | 4 | 1 | 3 | 3 | 6 | 8 | 11 337 | 11 332 | 273 | 90 747 | `df771c893c5b` | oui |
+| `ola_rrg` | `ola_rrg` | 27 | 4 | 1 | 3 | 3 | 6 | 8 | 10 926 | 10 921 | 273 | 87 459 | `3f2a2431a7ec` | oui |
+| `ola_rrg` | `ola_rry` | 28 | 4 | 1 | 3 | 3 | 6 | 8 | 10 920 | 10 915 | 273 | 87 411 | `830b81ad1652` | oui |
+| `ola_rrg` | `rare_totem_s_yyr` | 29 | 4 | 1 | 3 | 3 | 6 | 8 | 11 015 | 11 010 | 273 | 88 171 | `83d6cf0ce234` | oui |
+| `ola_rrg` | `relic_smasher` | 30 | 4 | 1 | 3 | 3 | 6 | 8 | 11 198 | 11 193 | 273 | 89 635 | `9c06c7811660` | oui |
+| `ola_rrg` | `yyr` | 31 | 4 | 1 | 3 | 3 | 6 | 8 | 11 018 | 11 013 | 273 | 88 195 | `f6bd3f8ecde3` | oui |
+| `ola_rry` | `gig_control` | 32 | 4 | 1 | 3 | 3 | 6 | 8 | 10 791 | 10 786 | 273 | 86 379 | `b746c747f2a3` | oui |
+| `ola_rry` | `hanako_control` | 33 | 5 | 2 | 3 | 3 | 8 | 9 | 10 842 | 10 837 | 273 | 97 629 | `3ccba5a048f9` | oui |
+| `ola_rry` | `ideal_blue_mono` | 34 | 4 | 1 | 3 | 3 | 6 | 8 | 11 331 | 11 326 | 273 | 90 699 | `1967fa1c6954` | oui |
+| `ola_rry` | `ola_rrg` | 35 | 4 | 1 | 3 | 3 | 6 | 8 | 10 920 | 10 915 | 273 | 87 411 | `a6eadc182d37` | oui |
+| `ola_rry` | `ola_rry` | 36 | 4 | 1 | 3 | 3 | 6 | 8 | 10 914 | 10 909 | 273 | 87 363 | `a9f0a148e789` | oui |
+| `ola_rry` | `rare_totem_s_yyr` | 37 | 4 | 1 | 3 | 3 | 6 | 8 | 11 009 | 11 004 | 273 | 88 123 | `ba7b70339598` | oui |
+| `ola_rry` | `relic_smasher` | 38 | 4 | 1 | 3 | 3 | 6 | 8 | 11 192 | 11 187 | 273 | 89 587 | `7ae96d274a66` | oui |
+| `ola_rry` | `yyr` | 39 | 4 | 1 | 3 | 3 | 6 | 8 | 11 012 | 11 007 | 273 | 88 147 | `11967335416d` | oui |
+| `rare_totem_s_yyr` | `gig_control` | 40 | 4 | 1 | 3 | 3 | 6 | 8 | 10 886 | 10 881 | 273 | 87 139 | `d54042e17588` | oui |
+| `rare_totem_s_yyr` | `hanako_control` | 41 | 4 | 1 | 3 | 3 | 6 | 8 | 10 937 | 10 932 | 273 | 87 547 | `a53300a425b3` | oui |
+| `rare_totem_s_yyr` | `ideal_blue_mono` | 42 | 5 | 2 | 3 | 3 | 8 | 9 | 11 426 | 11 421 | 273 | 102 885 | `680245ce411a` | oui |
+| `rare_totem_s_yyr` | `ola_rrg` | 43 | 4 | 1 | 3 | 3 | 6 | 8 | 11 015 | 11 010 | 273 | 88 171 | `b45c4954b550` | oui |
+| `rare_totem_s_yyr` | `ola_rry` | 44 | 5 | 2 | 3 | 3 | 8 | 9 | 11 009 | 11 004 | 273 | 99 132 | `50f4b03ce1f1` | oui |
+| `rare_totem_s_yyr` | `rare_totem_s_yyr` | 45 | 4 | 1 | 3 | 3 | 6 | 8 | 11 104 | 11 099 | 273 | 88 883 | `fd227f327de0` | oui |
+| `rare_totem_s_yyr` | `relic_smasher` | 46 | 5 | 2 | 3 | 3 | 8 | 9 | 11 287 | 11 282 | 273 | 101 634 | `fb03ae1be169` | oui |
+| `rare_totem_s_yyr` | `yyr` | 47 | 4 | 1 | 3 | 3 | 6 | 8 | 11 107 | 11 102 | 273 | 88 907 | `fa9a861a1298` | oui |
+| `relic_smasher` | `gig_control` | 48 | 4 | 1 | 3 | 3 | 6 | 8 | 11 069 | 11 064 | 273 | 88 603 | `2d02657bbc23` | oui |
+| `relic_smasher` | `hanako_control` | 49 | 4 | 1 | 3 | 3 | 6 | 8 | 11 120 | 11 115 | 273 | 89 011 | `61e07e46ac8d` | oui |
+| `relic_smasher` | `ideal_blue_mono` | 50 | 4 | 1 | 3 | 3 | 6 | 8 | 11 609 | 11 604 | 273 | 92 923 | `b131fb4eb327` | oui |
+| `relic_smasher` | `ola_rrg` | 51 | 5 | 2 | 3 | 3 | 8 | 9 | 11 198 | 11 193 | 273 | 100 833 | `9e8ee8513d9c` | oui |
+| `relic_smasher` | `ola_rry` | 52 | 4 | 1 | 3 | 3 | 6 | 8 | 11 192 | 11 187 | 273 | 89 587 | `67184945edad` | oui |
+| `relic_smasher` | `rare_totem_s_yyr` | 53 | 4 | 1 | 3 | 3 | 6 | 8 | 11 287 | 11 282 | 273 | 90 347 | `d748494bd911` | oui |
+| `relic_smasher` | `relic_smasher` | 54 | 4 | 1 | 3 | 3 | 6 | 8 | 11 470 | 11 465 | 273 | 91 811 | `dd6795ca3418` | oui |
+| `relic_smasher` | `yyr` | 55 | 4 | 1 | 3 | 3 | 6 | 8 | 11 290 | 11 285 | 273 | 90 371 | `04eb418eca38` | oui |
+| `yyr` | `gig_control` | 56 | 4 | 1 | 3 | 3 | 6 | 8 | 10 889 | 10 884 | 273 | 87 163 | `6da786310a5d` | oui |
+| `yyr` | `hanako_control` | 57 | 4 | 1 | 3 | 3 | 6 | 8 | 10 940 | 10 935 | 273 | 87 571 | `f971daf8dee9` | oui |
+| `yyr` | `ideal_blue_mono` | 58 | 4 | 1 | 3 | 3 | 6 | 8 | 11 429 | 11 424 | 273 | 91 483 | `96bb148dac91` | oui |
+| `yyr` | `ola_rrg` | 59 | 4 | 1 | 3 | 3 | 6 | 8 | 11 018 | 11 013 | 273 | 88 195 | `400d48f551ca` | oui |
+| `yyr` | `ola_rry` | 60 | 4 | 1 | 3 | 3 | 6 | 8 | 11 012 | 11 007 | 273 | 88 147 | `9b62ddd811d2` | oui |
+| `yyr` | `rare_totem_s_yyr` | 61 | 4 | 1 | 3 | 3 | 6 | 8 | 11 107 | 11 102 | 273 | 88 907 | `1b83532ea39e` | oui |
+| `yyr` | `relic_smasher` | 62 | 4 | 1 | 3 | 3 | 6 | 8 | 11 290 | 11 285 | 273 | 90 371 | `76adef2ed827` | oui |
+| `yyr` | `yyr` | 63 | 4 | 1 | 3 | 3 | 6 | 8 | 11 110 | 11 105 | 273 | 88 931 | `651e8182fca2` | oui |
 
 <a id="partie-entiere"></a>
 # La partie entière mesurée — palier B
 
 Les mêmes paires et les mêmes graines que la mise en place ([`SetupCampaign`](../../Game/Measure/SetupCampaign.php#les-parties)), puis `baseline` contre `baseline` jusqu'à une fin, les effets que le moteur exécute résolus, les autres sautés (ADR 0692). Ce que chaque colonne compte : [`GameRun`](../../Game/Measure/GameRun.php#les-mesures) ; le rejeu à l'octet et la borne de 200 tours : [`GameMeasure`](../../Game/Measure/GameMeasure.php#le-rejeu).
 
-**Parties : 64, toutes finies. Rejeu à l'octet : 64 sur 64.** Empreinte : `3b046f237b9c97c72c707585a23f657052580fac15d211892aa05397982f5f9f`.
+**Parties : 64, toutes finies. Rejeu à l'octet : 64 sur 64.** Empreinte : `0a8ab24f903e88307463acc15d043a20c05ea513700693145c13fcbc2e216970`.
 
 <a id="issues"></a>
 ## Les issues
@@ -155,7 +155,8 @@ Le premier joueur (7.5.2) gagne **36 parties sur 64** ; le siège 0 joue premier
 | dés touchés par un effet | 0 | 6 | 26 | 434 |
 | effets sautés | 0 | 4 | 11 | 272 |
 | effets exécutés | 2 | 15,5 | 43 | 1 073 |
-| état final (octets) | 10 715 | 11 089 | 11 780 | 712 197 |
+| remplacements appliqués | 0 | 0 | 0 | 0 |
+| état final (octets) | 10 746 | 11 120 | 11 811 | 714 181 |
 | suite des faits (octets) | 7 067 | 14 446,5 | 25 234 | 929 184 |
 
 <a id="actions"></a>
@@ -296,67 +297,67 @@ Les effets résolus jusqu'au bout (E8/2.12, le pas `finish_effect`) : **1073**, 
 
 | Siège 0 | Siège 1 | Graine | Premier | Vainqueur | Cause | Tour | Faits | Pas | Gigs volés | Fights | Effets sautés | État final (o) | Empreinte | Rejeu |
 |---|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---|---|
-| `gig_control` | `gig_control` | 0 | 1 | 0 | `seven_gigs` | 14 | 166 | 324 | 19 | 1 | 2 | 10 715 | `59ea79a6091a` | oui |
-| `gig_control` | `hanako_control` | 1 | 0 | 0 | `seven_gigs` | 13 | 135 | 303 | 9 | 0 | 3 | 10 751 | `61dd198477c6` | oui |
-| `gig_control` | `ideal_blue_mono` | 2 | 1 | 0 | `seven_gigs` | 10 | 78 | 160 | 7 | 1 | 2 | 11 234 | `4260578235f0` | oui |
-| `gig_control` | `ola_rrg` | 3 | 0 | 1 | `seven_gigs` | 14 | 120 | 241 | 11 | 1 | 7 | 10 826 | `f9e3e5411c7f` | oui |
-| `gig_control` | `ola_rry` | 4 | 1 | 1 | `seven_gigs` | 13 | 131 | 244 | 17 | 1 | 2 | 10 824 | `30391c38661b` | oui |
-| `gig_control` | `rare_totem_s_yyr` | 5 | 0 | 0 | `seven_gigs` | 13 | 147 | 282 | 11 | 1 | 8 | 10 938 | `f2620ca7da9d` | oui |
-| `gig_control` | `relic_smasher` | 6 | 1 | 0 | `overtime` | 14 | 163 | 313 | 22 | 1 | 6 | 11 103 | `b4431ab1abca` | oui |
-| `gig_control` | `yyr` | 7 | 1 | 1 | `seven_gigs` | 11 | 93 | 207 | 7 | 1 | 0 | 10 920 | `3cff8fc26dcd` | oui |
-| `hanako_control` | `gig_control` | 8 | 0 | 1 | `overtime` | 14 | 188 | 358 | 24 | 1 | 4 | 10 755 | `60b8567f987b` | oui |
-| `hanako_control` | `hanako_control` | 9 | 1 | 0 | `overtime` | 14 | 199 | 363 | 33 | 0 | 6 | 10 811 | `16c0948af11d` | oui |
-| `hanako_control` | `ideal_blue_mono` | 10 | 0 | 0 | `seven_gigs` | 13 | 136 | 256 | 18 | 0 | 4 | 11 292 | `9049798a9370` | oui |
-| `hanako_control` | `ola_rrg` | 11 | 0 | 1 | `overtime` | 14 | 109 | 232 | 9 | 0 | 4 | 10 872 | `7cef9c5133b0` | oui |
-| `hanako_control` | `ola_rry` | 12 | 0 | 0 | `seven_gigs` | 11 | 100 | 193 | 9 | 2 | 2 | 10 871 | `b238b1eff57f` | oui |
-| `hanako_control` | `rare_totem_s_yyr` | 13 | 0 | 0 | `seven_gigs` | 13 | 137 | 248 | 14 | 0 | 5 | 10 983 | `a4da63d77b18` | oui |
-| `hanako_control` | `relic_smasher` | 14 | 0 | 0 | `seven_gigs` | 13 | 127 | 230 | 16 | 2 | 4 | 11 152 | `135a45686ea5` | oui |
-| `hanako_control` | `yyr` | 15 | 0 | 0 | `seven_gigs` | 11 | 92 | 169 | 9 | 0 | 3 | 10 983 | `2574aef3713f` | oui |
-| `ideal_blue_mono` | `gig_control` | 16 | 0 | 0 | `seven_gigs` | 11 | 106 | 220 | 8 | 1 | 2 | 11 229 | `0f2dd1c8c99e` | oui |
-| `ideal_blue_mono` | `hanako_control` | 17 | 0 | 1 | `overtime` | 14 | 133 | 255 | 19 | 0 | 5 | 11 285 | `cc9200155eff` | oui |
-| `ideal_blue_mono` | `ideal_blue_mono` | 18 | 0 | 1 | `seven_gigs` | 14 | 126 | 222 | 21 | 0 | 10 | 11 780 | `1cf0d06c6c86` | oui |
-| `ideal_blue_mono` | `ola_rrg` | 19 | 1 | 0 | `overtime` | 14 | 179 | 295 | 35 | 0 | 2 | 11 473 | `c1fd040f43ef` | oui |
-| `ideal_blue_mono` | `ola_rry` | 20 | 0 | 0 | `seven_gigs` | 13 | 103 | 196 | 13 | 0 | 2 | 11 367 | `925c00bf767e` | oui |
-| `ideal_blue_mono` | `rare_totem_s_yyr` | 21 | 0 | 1 | `overtime` | 14 | 169 | 310 | 25 | 0 | 5 | 11 470 | `0a702a74b561` | oui |
-| `ideal_blue_mono` | `relic_smasher` | 22 | 1 | 0 | `seven_gigs` | 12 | 102 | 173 | 14 | 1 | 5 | 11 651 | `13ae0b06532d` | oui |
-| `ideal_blue_mono` | `yyr` | 23 | 0 | 1 | `seven_gigs` | 14 | 127 | 234 | 12 | 0 | 4 | 11 469 | `bbc9e5453960` | oui |
-| `ola_rrg` | `gig_control` | 24 | 0 | 0 | `seven_gigs` | 13 | 145 | 264 | 19 | 0 | 3 | 10 846 | `3ccd688732f7` | oui |
-| `ola_rrg` | `hanako_control` | 25 | 0 | 0 | `overtime` | 15 | 144 | 282 | 19 | 0 | 4 | 10 871 | `4237f4e4a598` | oui |
-| `ola_rrg` | `ideal_blue_mono` | 26 | 0 | 0 | `overtime` | 15 | 145 | 249 | 21 | 0 | 5 | 11 360 | `f441e00a7b9b` | oui |
-| `ola_rrg` | `ola_rrg` | 27 | 0 | 0 | `seven_gigs` | 11 | 81 | 178 | 4 | 0 | 2 | 10 941 | `b940a6fa1331` | oui |
-| `ola_rrg` | `ola_rry` | 28 | 1 | 1 | `overtime` | 14 | 139 | 242 | 24 | 0 | 4 | 10 950 | `721f7c8b6c9b` | oui |
-| `ola_rrg` | `rare_totem_s_yyr` | 29 | 1 | 0 | `overtime` | 14 | 185 | 332 | 26 | 0 | 3 | 11 064 | `1a89d93c6f95` | oui |
-| `ola_rrg` | `relic_smasher` | 30 | 1 | 0 | `overtime` | 14 | 148 | 258 | 15 | 0 | 8 | 11 229 | `3aacddf9d2d3` | oui |
-| `ola_rrg` | `yyr` | 31 | 1 | 0 | `seven_gigs` | 14 | 137 | 255 | 10 | 0 | 11 | 11 073 | `e826ab52fd1e` | oui |
-| `ola_rry` | `gig_control` | 32 | 0 | 1 | `overtime` | 14 | 147 | 268 | 21 | 1 | 5 | 10 825 | `ce2e7cd67537` | oui |
-| `ola_rry` | `hanako_control` | 33 | 1 | 1 | `overtime` | 15 | 188 | 346 | 31 | 0 | 3 | 10 878 | `7cc7d691562a` | oui |
-| `ola_rry` | `ideal_blue_mono` | 34 | 0 | 0 | `seven_gigs` | 11 | 91 | 189 | 10 | 0 | 1 | 11 355 | `0d5c747f2b10` | oui |
-| `ola_rry` | `ola_rrg` | 35 | 0 | 0 | `overtime` | 15 | 146 | 267 | 23 | 0 | 4 | 10 947 | `ce0226c2fe41` | oui |
-| `ola_rry` | `ola_rry` | 36 | 1 | 0 | `seven_gigs` | 14 | 125 | 224 | 21 | 0 | 0 | 10 951 | `dea13a3dcadf` | oui |
-| `ola_rry` | `rare_totem_s_yyr` | 37 | 1 | 1 | `overtime` | 15 | 150 | 282 | 21 | 0 | 3 | 11 040 | `9e8a857b2d80` | oui |
-| `ola_rry` | `relic_smasher` | 38 | 1 | 1 | `seven_gigs` | 11 | 71 | 129 | 7 | 1 | 1 | 11 218 | `12bd04cca72f` | oui |
-| `ola_rry` | `yyr` | 39 | 0 | 0 | `seven_gigs` | 13 | 150 | 263 | 19 | 0 | 5 | 11 066 | `27c6f1ca04c9` | oui |
-| `rare_totem_s_yyr` | `gig_control` | 40 | 1 | 1 | `overtime` | 14 | 236 | 443 | 30 | 0 | 4 | 10 933 | `776e6287b642` | oui |
-| `rare_totem_s_yyr` | `hanako_control` | 41 | 1 | 1 | `seven_gigs` | 9 | 67 | 122 | 5 | 0 | 4 | 10 966 | `ea0fece5a19e` | oui |
-| `rare_totem_s_yyr` | `ideal_blue_mono` | 42 | 1 | 1 | `seven_gigs` | 11 | 109 | 217 | 10 | 0 | 6 | 11 459 | `07bc1946ab17` | oui |
-| `rare_totem_s_yyr` | `ola_rrg` | 43 | 0 | 0 | `seven_gigs` | 11 | 82 | 161 | 5 | 0 | 1 | 11 053 | `8e5fe1afb0cd` | oui |
-| `rare_totem_s_yyr` | `ola_rry` | 44 | 0 | 1 | `seven_gigs` | 14 | 150 | 270 | 13 | 0 | 5 | 11 058 | `2ce3c488681f` | oui |
-| `rare_totem_s_yyr` | `rare_totem_s_yyr` | 45 | 1 | 1 | `overtime` | 15 | 201 | 381 | 29 | 0 | 5 | 11 141 | `39ce5b95d7ba` | oui |
-| `rare_totem_s_yyr` | `relic_smasher` | 46 | 0 | 1 | `seven_gigs` | 12 | 109 | 203 | 8 | 0 | 2 | 11 336 | `0be9d39406de` | oui |
-| `rare_totem_s_yyr` | `yyr` | 47 | 1 | 0 | `overtime` | 14 | 231 | 446 | 22 | 0 | 4 | 11 163 | `93ad3f17de5a` | oui |
-| `relic_smasher` | `gig_control` | 48 | 0 | 0 | `seven_gigs` | 13 | 130 | 262 | 11 | 0 | 3 | 11 111 | `77ca57d22a5c` | oui |
-| `relic_smasher` | `hanako_control` | 49 | 1 | 1 | `seven_gigs` | 11 | 110 | 221 | 8 | 0 | 3 | 11 153 | `79fc1c2f4270` | oui |
-| `relic_smasher` | `ideal_blue_mono` | 50 | 0 | 0 | `seven_gigs` | 11 | 71 | 137 | 4 | 0 | 2 | 11 636 | `2894389de763` | oui |
-| `relic_smasher` | `ola_rrg` | 51 | 0 | 1 | `seven_gigs` | 12 | 98 | 197 | 6 | 0 | 7 | 11 225 | `11f2be84fe1a` | oui |
-| `relic_smasher` | `ola_rry` | 52 | 0 | 1 | `seven_gigs` | 12 | 91 | 170 | 9 | 0 | 5 | 11 217 | `1bbb0c9084bf` | oui |
-| `relic_smasher` | `rare_totem_s_yyr` | 53 | 0 | 0 | `overtime` | 15 | 204 | 340 | 31 | 0 | 5 | 11 339 | `3294fa577e3b` | oui |
-| `relic_smasher` | `relic_smasher` | 54 | 0 | 0 | `seven_gigs` | 13 | 133 | 215 | 11 | 0 | 7 | 11 514 | `7293d2932767` | oui |
-| `relic_smasher` | `yyr` | 55 | 0 | 1 | `overtime` | 14 | 204 | 360 | 24 | 0 | 5 | 11 341 | `dddc9c21a34a` | oui |
-| `yyr` | `gig_control` | 56 | 0 | 1 | `overtime` | 14 | 186 | 391 | 16 | 0 | 3 | 10 941 | `628b5b9fc93a` | oui |
-| `yyr` | `hanako_control` | 57 | 1 | 1 | `seven_gigs` | 11 | 104 | 182 | 8 | 0 | 8 | 10 982 | `968aec79977c` | oui |
-| `yyr` | `ideal_blue_mono` | 58 | 0 | 1 | `seven_gigs` | 12 | 105 | 171 | 14 | 1 | 2 | 11 466 | `511baba7baea` | oui |
-| `yyr` | `ola_rrg` | 59 | 0 | 0 | `seven_gigs` | 13 | 141 | 264 | 13 | 0 | 5 | 11 075 | `7e37004f8208` | oui |
-| `yyr` | `ola_rry` | 60 | 0 | 0 | `seven_gigs` | 11 | 99 | 202 | 4 | 0 | 4 | 11 041 | `31f946887c11` | oui |
-| `yyr` | `rare_totem_s_yyr` | 61 | 0 | 1 | `seven_gigs` | 12 | 142 | 269 | 9 | 0 | 5 | 11 162 | `fa720253d9c5` | oui |
-| `yyr` | `relic_smasher` | 62 | 1 | 0 | `overtime` | 14 | 212 | 388 | 23 | 0 | 8 | 11 343 | `e17d8501ff16` | oui |
-| `yyr` | `yyr` | 63 | 0 | 0 | `overtime` | 14 | 213 | 409 | 19 | 0 | 10 | 11 174 | `702164eb4486` | oui |
+| `gig_control` | `gig_control` | 0 | 1 | 0 | `seven_gigs` | 14 | 166 | 324 | 19 | 1 | 2 | 10 746 | `6d5b5dd59e42` | oui |
+| `gig_control` | `hanako_control` | 1 | 0 | 0 | `seven_gigs` | 13 | 135 | 303 | 9 | 0 | 3 | 10 782 | `76d5d0a80e3f` | oui |
+| `gig_control` | `ideal_blue_mono` | 2 | 1 | 0 | `seven_gigs` | 10 | 78 | 160 | 7 | 1 | 2 | 11 265 | `e759f12865ff` | oui |
+| `gig_control` | `ola_rrg` | 3 | 0 | 1 | `seven_gigs` | 14 | 120 | 241 | 11 | 1 | 7 | 10 857 | `be01f30dfa52` | oui |
+| `gig_control` | `ola_rry` | 4 | 1 | 1 | `seven_gigs` | 13 | 131 | 244 | 17 | 1 | 2 | 10 855 | `81a68cef94fc` | oui |
+| `gig_control` | `rare_totem_s_yyr` | 5 | 0 | 0 | `seven_gigs` | 13 | 147 | 282 | 11 | 1 | 8 | 10 969 | `6d169dc59f46` | oui |
+| `gig_control` | `relic_smasher` | 6 | 1 | 0 | `overtime` | 14 | 163 | 313 | 22 | 1 | 6 | 11 134 | `08a1d478557c` | oui |
+| `gig_control` | `yyr` | 7 | 1 | 1 | `seven_gigs` | 11 | 93 | 207 | 7 | 1 | 0 | 10 951 | `be8af76a54a3` | oui |
+| `hanako_control` | `gig_control` | 8 | 0 | 1 | `overtime` | 14 | 188 | 358 | 24 | 1 | 4 | 10 786 | `2e1b98bc7800` | oui |
+| `hanako_control` | `hanako_control` | 9 | 1 | 0 | `overtime` | 14 | 199 | 363 | 33 | 0 | 6 | 10 842 | `d1b216a2a993` | oui |
+| `hanako_control` | `ideal_blue_mono` | 10 | 0 | 0 | `seven_gigs` | 13 | 136 | 256 | 18 | 0 | 4 | 11 323 | `3ecc6d7cbccb` | oui |
+| `hanako_control` | `ola_rrg` | 11 | 0 | 1 | `overtime` | 14 | 109 | 232 | 9 | 0 | 4 | 10 903 | `45e2695f99f9` | oui |
+| `hanako_control` | `ola_rry` | 12 | 0 | 0 | `seven_gigs` | 11 | 100 | 193 | 9 | 2 | 2 | 10 902 | `ba96f8a5f493` | oui |
+| `hanako_control` | `rare_totem_s_yyr` | 13 | 0 | 0 | `seven_gigs` | 13 | 137 | 248 | 14 | 0 | 5 | 11 014 | `ded869deee6f` | oui |
+| `hanako_control` | `relic_smasher` | 14 | 0 | 0 | `seven_gigs` | 13 | 127 | 230 | 16 | 2 | 4 | 11 183 | `409a170f920a` | oui |
+| `hanako_control` | `yyr` | 15 | 0 | 0 | `seven_gigs` | 11 | 92 | 169 | 9 | 0 | 3 | 11 014 | `cc9230237c3e` | oui |
+| `ideal_blue_mono` | `gig_control` | 16 | 0 | 0 | `seven_gigs` | 11 | 106 | 220 | 8 | 1 | 2 | 11 260 | `85a7e6811c02` | oui |
+| `ideal_blue_mono` | `hanako_control` | 17 | 0 | 1 | `overtime` | 14 | 133 | 255 | 19 | 0 | 5 | 11 316 | `1bcb62cf5fb4` | oui |
+| `ideal_blue_mono` | `ideal_blue_mono` | 18 | 0 | 1 | `seven_gigs` | 14 | 126 | 222 | 21 | 0 | 10 | 11 811 | `630f560ad71e` | oui |
+| `ideal_blue_mono` | `ola_rrg` | 19 | 1 | 0 | `overtime` | 14 | 179 | 295 | 35 | 0 | 2 | 11 504 | `f25615d71d15` | oui |
+| `ideal_blue_mono` | `ola_rry` | 20 | 0 | 0 | `seven_gigs` | 13 | 103 | 196 | 13 | 0 | 2 | 11 398 | `3781d03a8d6f` | oui |
+| `ideal_blue_mono` | `rare_totem_s_yyr` | 21 | 0 | 1 | `overtime` | 14 | 169 | 310 | 25 | 0 | 5 | 11 501 | `b59571034310` | oui |
+| `ideal_blue_mono` | `relic_smasher` | 22 | 1 | 0 | `seven_gigs` | 12 | 102 | 173 | 14 | 1 | 5 | 11 682 | `aa4b91ec557a` | oui |
+| `ideal_blue_mono` | `yyr` | 23 | 0 | 1 | `seven_gigs` | 14 | 127 | 234 | 12 | 0 | 4 | 11 500 | `0368550c6b2d` | oui |
+| `ola_rrg` | `gig_control` | 24 | 0 | 0 | `seven_gigs` | 13 | 145 | 264 | 19 | 0 | 3 | 10 877 | `82c87f2c8be1` | oui |
+| `ola_rrg` | `hanako_control` | 25 | 0 | 0 | `overtime` | 15 | 144 | 282 | 19 | 0 | 4 | 10 902 | `971450fc331b` | oui |
+| `ola_rrg` | `ideal_blue_mono` | 26 | 0 | 0 | `overtime` | 15 | 145 | 249 | 21 | 0 | 5 | 11 391 | `494e196a4d05` | oui |
+| `ola_rrg` | `ola_rrg` | 27 | 0 | 0 | `seven_gigs` | 11 | 81 | 178 | 4 | 0 | 2 | 10 972 | `d947ef2dd75d` | oui |
+| `ola_rrg` | `ola_rry` | 28 | 1 | 1 | `overtime` | 14 | 139 | 242 | 24 | 0 | 4 | 10 981 | `87c87dd7bb05` | oui |
+| `ola_rrg` | `rare_totem_s_yyr` | 29 | 1 | 0 | `overtime` | 14 | 185 | 332 | 26 | 0 | 3 | 11 095 | `da8a690491ef` | oui |
+| `ola_rrg` | `relic_smasher` | 30 | 1 | 0 | `overtime` | 14 | 148 | 258 | 15 | 0 | 8 | 11 260 | `92023b719e03` | oui |
+| `ola_rrg` | `yyr` | 31 | 1 | 0 | `seven_gigs` | 14 | 137 | 255 | 10 | 0 | 11 | 11 104 | `1f37f29bca73` | oui |
+| `ola_rry` | `gig_control` | 32 | 0 | 1 | `overtime` | 14 | 147 | 268 | 21 | 1 | 5 | 10 856 | `d5ca298f8e51` | oui |
+| `ola_rry` | `hanako_control` | 33 | 1 | 1 | `overtime` | 15 | 188 | 346 | 31 | 0 | 3 | 10 909 | `1318c31a843b` | oui |
+| `ola_rry` | `ideal_blue_mono` | 34 | 0 | 0 | `seven_gigs` | 11 | 91 | 189 | 10 | 0 | 1 | 11 386 | `c329960bd07e` | oui |
+| `ola_rry` | `ola_rrg` | 35 | 0 | 0 | `overtime` | 15 | 146 | 267 | 23 | 0 | 4 | 10 978 | `457dc7f1896a` | oui |
+| `ola_rry` | `ola_rry` | 36 | 1 | 0 | `seven_gigs` | 14 | 125 | 224 | 21 | 0 | 0 | 10 982 | `41a7bfebcb19` | oui |
+| `ola_rry` | `rare_totem_s_yyr` | 37 | 1 | 1 | `overtime` | 15 | 150 | 282 | 21 | 0 | 3 | 11 071 | `2b24a8230bcb` | oui |
+| `ola_rry` | `relic_smasher` | 38 | 1 | 1 | `seven_gigs` | 11 | 71 | 129 | 7 | 1 | 1 | 11 249 | `a7277dd27182` | oui |
+| `ola_rry` | `yyr` | 39 | 0 | 0 | `seven_gigs` | 13 | 150 | 263 | 19 | 0 | 5 | 11 097 | `55ecc73626cb` | oui |
+| `rare_totem_s_yyr` | `gig_control` | 40 | 1 | 1 | `overtime` | 14 | 236 | 443 | 30 | 0 | 4 | 10 964 | `ac90908923f7` | oui |
+| `rare_totem_s_yyr` | `hanako_control` | 41 | 1 | 1 | `seven_gigs` | 9 | 67 | 122 | 5 | 0 | 4 | 10 997 | `0e7b51a5fb2e` | oui |
+| `rare_totem_s_yyr` | `ideal_blue_mono` | 42 | 1 | 1 | `seven_gigs` | 11 | 109 | 217 | 10 | 0 | 6 | 11 490 | `7f87c45ecfc4` | oui |
+| `rare_totem_s_yyr` | `ola_rrg` | 43 | 0 | 0 | `seven_gigs` | 11 | 82 | 161 | 5 | 0 | 1 | 11 084 | `8efdf3f3dc0c` | oui |
+| `rare_totem_s_yyr` | `ola_rry` | 44 | 0 | 1 | `seven_gigs` | 14 | 150 | 270 | 13 | 0 | 5 | 11 089 | `f4d475692b7a` | oui |
+| `rare_totem_s_yyr` | `rare_totem_s_yyr` | 45 | 1 | 1 | `overtime` | 15 | 201 | 381 | 29 | 0 | 5 | 11 172 | `ac6cc9b420eb` | oui |
+| `rare_totem_s_yyr` | `relic_smasher` | 46 | 0 | 1 | `seven_gigs` | 12 | 109 | 203 | 8 | 0 | 2 | 11 367 | `77e118b8810b` | oui |
+| `rare_totem_s_yyr` | `yyr` | 47 | 1 | 0 | `overtime` | 14 | 231 | 446 | 22 | 0 | 4 | 11 194 | `5c6f0f73be3e` | oui |
+| `relic_smasher` | `gig_control` | 48 | 0 | 0 | `seven_gigs` | 13 | 130 | 262 | 11 | 0 | 3 | 11 142 | `708153b9f183` | oui |
+| `relic_smasher` | `hanako_control` | 49 | 1 | 1 | `seven_gigs` | 11 | 110 | 221 | 8 | 0 | 3 | 11 184 | `e630e9d5081d` | oui |
+| `relic_smasher` | `ideal_blue_mono` | 50 | 0 | 0 | `seven_gigs` | 11 | 71 | 137 | 4 | 0 | 2 | 11 667 | `4a00ef3fd6cc` | oui |
+| `relic_smasher` | `ola_rrg` | 51 | 0 | 1 | `seven_gigs` | 12 | 98 | 197 | 6 | 0 | 7 | 11 256 | `79fb210eb505` | oui |
+| `relic_smasher` | `ola_rry` | 52 | 0 | 1 | `seven_gigs` | 12 | 91 | 170 | 9 | 0 | 5 | 11 248 | `27b343a5dd94` | oui |
+| `relic_smasher` | `rare_totem_s_yyr` | 53 | 0 | 0 | `overtime` | 15 | 204 | 340 | 31 | 0 | 5 | 11 370 | `53b8342805e2` | oui |
+| `relic_smasher` | `relic_smasher` | 54 | 0 | 0 | `seven_gigs` | 13 | 133 | 215 | 11 | 0 | 7 | 11 545 | `3280b05f02d9` | oui |
+| `relic_smasher` | `yyr` | 55 | 0 | 1 | `overtime` | 14 | 204 | 360 | 24 | 0 | 5 | 11 372 | `51e8c993ebbe` | oui |
+| `yyr` | `gig_control` | 56 | 0 | 1 | `overtime` | 14 | 186 | 391 | 16 | 0 | 3 | 10 972 | `a9bfae66d833` | oui |
+| `yyr` | `hanako_control` | 57 | 1 | 1 | `seven_gigs` | 11 | 104 | 182 | 8 | 0 | 8 | 11 013 | `bdf2508304d4` | oui |
+| `yyr` | `ideal_blue_mono` | 58 | 0 | 1 | `seven_gigs` | 12 | 105 | 171 | 14 | 1 | 2 | 11 497 | `9ae38e591486` | oui |
+| `yyr` | `ola_rrg` | 59 | 0 | 0 | `seven_gigs` | 13 | 141 | 264 | 13 | 0 | 5 | 11 106 | `3001dbcfebc6` | oui |
+| `yyr` | `ola_rry` | 60 | 0 | 0 | `seven_gigs` | 11 | 99 | 202 | 4 | 0 | 4 | 11 072 | `46376b9d3f15` | oui |
+| `yyr` | `rare_totem_s_yyr` | 61 | 0 | 1 | `seven_gigs` | 12 | 142 | 269 | 9 | 0 | 5 | 11 193 | `120a4f37b187` | oui |
+| `yyr` | `relic_smasher` | 62 | 1 | 0 | `overtime` | 14 | 212 | 388 | 23 | 0 | 8 | 11 374 | `1b21a76aba39` | oui |
+| `yyr` | `yyr` | 63 | 0 | 0 | `overtime` | 14 | 213 | 409 | 19 | 0 | 10 | 11 205 | `5bafd66d17fb` | oui |

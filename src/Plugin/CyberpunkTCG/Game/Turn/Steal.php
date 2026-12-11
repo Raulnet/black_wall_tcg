@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\Turn;
 
 use App\Plugin\CyberpunkTCG\Game\Card\Trigger;
+use App\Plugin\CyberpunkTCG\Game\Effect\EffectStep;
 use App\Plugin\CyberpunkTCG\Game\Effect\Event\Occurrence;
+use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\Action;
+use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\Replacements;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Request\Designation;
 use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
@@ -28,7 +31,8 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *   attacker's, in the order chosen, each keeping its value (11.5.1.2) and its owner (1.7.3: the controller changes,
  *   never the owner); then the attack ends (9.20.2, 9.21 → 9.24). `revealed.stolen`: `{die, owner, value}` each.
  *   « this Unit steals 1 or more Gigs » of the attacker and its Gears is skipped once, « when this Unit steals a
- *   Gig » once per Gig moved (`steal`, 11.5.1.7, [une fois par Gig](#une-fois-par-gig)).
+ *   Gig » once per Gig moved (`steal`, 11.5.1.7, [une fois par Gig](#une-fois-par-gig)). A Gig whose steal a
+ *   replacement prevents does not move ([protéger](#proteger), E8/2.21, ADR 0528): `revealed.prevented`.
  *
  * <a id="victoire-d-overtime"></a>
  * **A win in overtime falls here** (1.11, 1.13: « *instantly, even in the middle of a game action* »): in overtime,
@@ -38,8 +42,11 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  */
 final readonly class Steal
 {
-    public function __construct(private AttackReading $reading, private ?Triggering $triggering = null)
-    {
+    public function __construct(
+        private AttackReading $reading,
+        private ?Triggering $triggering = null,
+        private ?Replacements $replacing = null,
+    ) {
     }
 
     /** The next step of the Steal Step, nobody asked: open it, or move the dice chosen. */
@@ -68,10 +75,14 @@ final readonly class Steal
     {
         $attack = AttackReading::of($state);
         $active = (int) $state->activeSeat;
+        [$state, $chosen, $prevented, $opened] = $this->protected($state, $attack->chosen, $attack->attacker);
+        if (null !== $opened) {
+            return $opened;
+        }
         $defending = $state->seat(1 - $active);
         $attacking = $state->seat($active);
         $area = $defending->dice(ZoneKind::Gig);
-        $moved = array_map(static fn (DieIdentity $die): GigDie => self::die($area, $die), $attack->chosen);
+        $moved = array_map(static fn (DieIdentity $die): GigDie => self::die($area, $die), $chosen);
         $kept = array_values(array_filter(
             $area,
             static fn (GigDie $die): bool => !in_array($die, $moved, true),
@@ -90,7 +101,42 @@ final readonly class Steal
             'value' => $die->value,
         ], $moved);
 
-        return new StepTaken(TurnStep::Steal, $active, $after, ['stolen' => $stolen], [], $skipped);
+        $revealed = ['stolen' => $stolen, ...([] === $prevented ? [] : ['prevented' => $prevented])];
+
+        return new StepTaken(TurnStep::Steal, $active, $after, $revealed, [], $skipped);
+    }
+
+    /**
+     * <a id="proteger"></a>
+     * E8/2.21, 11.5.1.5, 11.5.1.6, ADR 0528: every Gig chosen, **before any moves**, each one's « would be stolen »
+     * replacements are offered (Alt Cunningham: « … If you do, the Gig isn't stolen »): the first still to decide
+     * opens (`open_replacement`), the attack waiting at this step; every one decided, a Gig whose steal was replaced
+     * stays where it is — its die does not move — and the others move together.
+     *
+     * @param list<DieIdentity> $chosen
+     *
+     * @return array{0: GameState, 1: list<DieIdentity>, 2: list<array{owner: int, shape: string}>, 3: ?StepTaken}
+     */
+    private function protected(GameState $state, array $chosen, string $attacker): array
+    {
+        if (null === $this->replacing || [] === $chosen) {
+            return [$state, $chosen, [], null];
+        }
+        $seat = 1 - (int) $state->activeSeat;
+        $actions = array_map(static fn (DieIdentity $die): Action => Action::steal($seat, $die, $attacker), $chosen);
+        $pass = $this->replacing->pass($state, $actions);
+        if (null !== $pass->open && null !== $pass->for) {
+            [$opened, $revealed] = $this->replacing->open($pass->state, $pass->open, $pass->for);
+            $step = new StepTaken(EffectStep::OpenReplacement, (int) $revealed['controller'], $opened, $revealed);
+
+            return [$opened, $chosen, [], $step];
+        }
+        $kept = array_values(array_filter($chosen, static fn (DieIdentity $die): bool => !$pass->replaces(
+            Action::steal($seat, $die, $attacker),
+        )));
+        $prevented = array_map(static fn (Action $action): array => $action->toArray()['dice'][0], $pass->replaced);
+
+        return [$this->replacing->cleared($pass->state, $actions), $kept, $prevented, null];
     }
 
     /**

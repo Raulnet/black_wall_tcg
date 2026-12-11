@@ -7,8 +7,8 @@ namespace App\Plugin\CyberpunkTCG\Game\State\Effect;
 use App\Plugin\CyberpunkTCG\Game\State\StateReader;
 
 /**
- * The effects of a game, contract 1.5 (cyberpunk E8/1.7, chapter 10): the root key `effects`, and only what nothing
- * re-derives.
+ * The effects of a game, contract 1.5 to 1.9 (cyberpunk E8/1.7, E8/2.21, chapter 10): the root key `effects`, and
+ * only what nothing re-derives.
  *
  * - `sequence` — how many effects have become pending or been activated in the game: the `id` of the last one
  *   ([`EffectInstance`](EffectInstance.php)). Each effect ranks itself by it, never reused;
@@ -20,7 +20,11 @@ use App\Plugin\CyberpunkTCG\Game\State\StateReader;
  * - `oncePerTurn` — [the « first time … each turn » already past](TurnMark.php) this turn;
  * - `resolver` — the seat currently resolving its pending effects (10.14.1, contract 1.7, E8/2.13): set when one of its
  *   effects opens, kept while it has one pending — the new ones included — and `null` once nothing is pending any
- *   more. `null`, the turn player is served first (10.13).
+ *   more. `null`, the turn player is served first (10.13);
+ * - `replaced` — [the replacement effects met by an action that waits](ReplacedMark.php) (contract 1.9, 10.24 to
+ *   10.29): what a gesture stopped by a replacement resumes with, cleared once the action is done or replaced;
+ * - `suspended` — the effect whose instruction a replacement stopped (10.25: it applies BEFORE the action), back to
+ *   `resolving` once the replacement has finished (contract 1.9); `null` when none.
  *
  * Not stored, because it is read: a persistent effect (10.22, from its source's CardAst), the validity of an effect
  * (10.5, 10.10), a condition (10.3.3, 10.16.1.1), a Power (3.17.2), the order a player resolves its pending effects
@@ -31,13 +35,16 @@ use App\Plugin\CyberpunkTCG\Game\State\StateReader;
  */
 final readonly class Effects
 {
-    private const array KEYS = ['sequence', 'pending', 'resolving', 'lasting', 'delayed', 'oncePerTurn', 'resolver'];
+    private const array KEYS = [
+        'sequence', 'pending', 'resolving', 'lasting', 'delayed', 'oncePerTurn', 'resolver', 'replaced', 'suspended',
+    ];
 
     /**
      * @param list<EffectInstance> $pending
      * @param list<LastingEffect>  $lasting
      * @param list<DelayedTrigger> $delayed
      * @param list<TurnMark>       $oncePerTurn
+     * @param list<ReplacedMark>   $replaced
      */
     public function __construct(
         public int $sequence = 0,
@@ -47,7 +54,12 @@ final readonly class Effects
         public array $delayed = [],
         public array $oncePerTurn = [],
         public ?int $resolver = null,
+        public array $replaced = [],
+        public ?Resolution $suspended = null,
     ) {
+        if (null !== $suspended && null === $resolving) {
+            throw new \InvalidArgumentException('An effect is suspended only by a replacement resolving (10.25).');
+        }
         if ($sequence < 0) {
             throw new \InvalidArgumentException(sprintf('Effects are counted from 0, not %d.', $sequence));
         }
@@ -78,6 +90,8 @@ final readonly class Effects
             $this->delayed,
             $this->oncePerTurn,
             $this->resolver,
+            $this->replaced,
+            $this->suspended,
         );
     }
 
@@ -92,6 +106,8 @@ final readonly class Effects
             $this->delayed,
             $this->oncePerTurn,
             $seat,
+            $this->replaced,
+            $this->suspended,
         );
     }
 
@@ -111,6 +127,8 @@ final readonly class Effects
             $this->delayed,
             $this->oncePerTurn,
             $this->resolver,
+            $this->replaced,
+            $this->suspended,
         );
     }
 
@@ -129,6 +147,8 @@ final readonly class Effects
             $delayed,
             $this->oncePerTurn,
             $this->resolver,
+            $this->replaced,
+            $this->suspended,
         );
     }
 
@@ -148,6 +168,47 @@ final readonly class Effects
             $this->delayed,
             $oncePerTurn,
             $this->resolver,
+            $this->replaced,
+            $this->suspended,
+        );
+    }
+
+    /**
+     * The replacements met rewritten (E8/2.21): marked, decided, or cleared once their action is done.
+     *
+     * @param list<ReplacedMark> $replaced
+     */
+    public function withReplaced(array $replaced): self
+    {
+        return new self(
+            $this->sequence,
+            $this->pending,
+            $this->resolving,
+            $this->lasting,
+            $this->delayed,
+            $this->oncePerTurn,
+            $this->resolver,
+            $replaced,
+            $this->suspended,
+        );
+    }
+
+    /**
+     * E8/2.21, 10.25: `$replacement` resolves in place of the effect resolving, which waits in `suspended` — or, with
+     * `null`, the effect suspended resolves again.
+     */
+    public function replacing(?Resolution $replacement): self
+    {
+        return new self(
+            $this->sequence,
+            $this->pending,
+            $replacement ?? $this->suspended,
+            $this->lasting,
+            $this->delayed,
+            $this->oncePerTurn,
+            $this->resolver,
+            $this->replaced,
+            null === $replacement ? null : $this->resolving,
         );
     }
 
@@ -158,13 +219,17 @@ final readonly class Effects
     }
 
     /**
-     * The pending effects in their order of arrival, then the one resolving.
+     * The pending effects in their order of arrival, then the one resolving, then the one a replacement suspended.
      *
      * @return list<EffectInstance>
      */
     public function instances(): array
     {
-        return [...$this->pending, ...(null === $this->resolving ? [] : [$this->resolving->effect])];
+        return [
+            ...$this->pending,
+            ...(null === $this->resolving ? [] : [$this->resolving->effect]),
+            ...(null === $this->suspended ? [] : [$this->suspended->effect]),
+        ];
     }
 
     /** @return array<string, mixed> */
@@ -178,6 +243,8 @@ final readonly class Effects
             'delayed' => array_map(static fn (DelayedTrigger $trigger): array => $trigger->toArray(), $this->delayed),
             'oncePerTurn' => array_map(static fn (TurnMark $mark): array => $mark->toArray(), $this->oncePerTurn),
             'resolver' => $this->resolver,
+            'replaced' => array_map(static fn (ReplacedMark $mark): array => $mark->toArray(), $this->replaced),
+            'suspended' => $this->suspended?->toArray(),
         ];
     }
 
@@ -194,6 +261,8 @@ final readonly class Effects
             array_map(DelayedTrigger::fromArray(...), StateReader::listOfArrays($data, 'delayed')),
             array_map(TurnMark::fromArray(...), StateReader::listOfArrays($data, 'oncePerTurn')),
             StateReader::nullableInt($data, 'resolver'),
+            array_map(ReplacedMark::fromArray(...), StateReader::listOfArrays($data, 'replaced')),
+            null === $data['suspended'] ? null : Resolution::fromArray(StateReader::array($data, 'suspended')),
         );
     }
 }

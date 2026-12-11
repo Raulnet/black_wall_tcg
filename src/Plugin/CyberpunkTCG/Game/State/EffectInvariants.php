@@ -105,6 +105,10 @@ final class EffectInvariants
             array_push($named, ...self::bound($delayed->bound));
         }
         array_push($named, ...self::bound($effects->resolving->done ?? []));
+        array_push($named, ...self::bound($effects->suspended->done ?? [])); // E8/2.21, 10.25
+        foreach ($effects->replaced as $replaced) {
+            array_push($named, $replaced->card, ...$replaced->cards);
+        }
         foreach ($effects->oncePerTurn as $mark) {
             if (null !== $mark->about) {
                 $named[] = $mark->about;

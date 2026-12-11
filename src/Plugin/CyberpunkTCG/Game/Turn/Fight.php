@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\Turn;
 
 use App\Plugin\CyberpunkTCG\Game\Card\Trigger;
+use App\Plugin\CyberpunkTCG\Game\Effect\EffectStep;
 use App\Plugin\CyberpunkTCG\Game\Effect\Event\Occurrence;
+use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\Action;
+use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\Replacements;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
@@ -27,6 +30,11 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * effect pending, the Main Phase request stays closed until it is resolved (9.23, 9.24, 10.11.1), `resume_main_phase`
  * opening it.
  *
+ * **A loser's defeat meets its replacements first** (E8/2.21, 10.25,
+ * [`Effect\Replacement`](../Effect/Replacement/Replacements.php#les-remplacements)): a loser that meets none is
+ * defeated here; for the first that does, the replacement opens (`revealed.replacement`) and the attack waits at this
+ * step, which [resumes](#reprise) once it has finished — the fight already fought, its losers still lost (FAQ A73).
+ *
  * `revealed` serves what the screen animates (B6 « clash », then « destroy »): `powers` (`attacker`, `defender`),
  * `losers` and `defeated` — each `{card, zone, gears}`, the area it went to and the Gears that followed it.
  * The effects it made pending are served by the view of the step (`pending`).
@@ -37,6 +45,7 @@ final readonly class Fight
         private AttackReading $reading,
         private Defeat $defeat,
         private Triggering $triggering,
+        private ?Replacements $replacing = null,
     ) {
     }
 
@@ -44,6 +53,10 @@ final readonly class Fight
     {
         $attack = AttackReading::of($state);
         $active = (int) $state->activeSeat;
+        $waiting = self::waiting($state, [$attack->attacker, (string) $attack->target]);
+        if ([] !== $waiting) {
+            return $this->resumed($state, $waiting);
+        }
         $sides = [
             [$active, $attack->attacker, $this->reading->power($state, $attack->attacker)],
             [1 - $active, (string) $attack->target, $this->reading->power($state, (string) $attack->target)],
@@ -69,15 +82,24 @@ final readonly class Fight
                 $losers[] = [$seat, $id, $sides[1 - $side][2] > 0];
             }
         }
-        [$after, $defeated, $onDefeat, $byDefeat] = $this->defeatAll($state, $losers);
+        [$after, $defeated, $onDefeat, $byDefeat, $opened] = $this->defeatAll($state, $losers);
         $pending += $byDefeat;
-        $ended = AttackReading::ended($after);
-
-        return new StepTaken(TurnStep::Fight, $active, $pending > 0 ? $ended->withRequest(null) : $ended, [
+        $revealed = [
             'powers' => ['attacker' => $sides[0][2], 'defender' => $sides[1][2]],
             'losers' => array_map(static fn (array $loser): string => $loser[1], $losers),
             'defeated' => $defeated,
-        ], [], [...$skipped, ...$onDefeat]);
+        ];
+        $skipped = [...$skipped, ...$onDefeat];
+        if (null !== $opened) { // E8/2.21, 10.25: a loser's defeat waits for its replacement, the attack goes on
+            $revealed['replacement'] = $opened;
+
+            return new StepTaken(TurnStep::Fight, $active, $after, $revealed, [], $skipped);
+        }
+        $ended = AttackReading::ended($after);
+
+        $ended = $pending > 0 ? $ended->withRequest(null) : $ended;
+
+        return new StepTaken(TurnStep::Fight, $active, $ended, $revealed, [], $skipped);
     }
 
     /**
@@ -100,20 +122,105 @@ final readonly class Fight
     }
 
     /**
+     * The losers defeated by the opposing Unit, each once its replacements are decided (E8/2.21): those that meet
+     * none at once, and the first replacement met opened — the attack goes on, and this step resumes once it has
+     * finished ([`resumed()`](#reprise)).
+     *
      * @param list<array{0: int, 1: string, 2: bool}> $losers seat, identity, defeated by the opposing Unit
      *
      * @return array{0: GameState, 1: list<array{card: string, zone: string, gears: list<string>}>,
-     *     2: list<SkippedEffect>, 3: int} the state, the pieces defeated, the effects skipped, how many pending
+     *     2: list<SkippedEffect>, 3: int, 4: array<string, mixed>|null} the state, the pieces defeated, the effects
+     *     skipped, how many pending, the replacement opened
      */
     private function defeatAll(GameState $state, array $losers): array
+    {
+        $actions = [];
+        foreach ($losers as [$seat, $id, $defeatedBy]) {
+            if ($defeatedBy) {
+                $actions[] = Action::defeat($seat, $id);
+            }
+        }
+        $pass = $this->replacing?->pass($state, $actions);
+        [$state, $defeated, $skipped, $pending] = $this->defeated($pass->state ?? $state, $pass->happen ?? $actions);
+        $opened = null;
+        if (null !== $pass && null !== $pass->open && null !== $pass->for) {
+            [$state, $opened] = $this->replacing->open($state, $pass->open, $pass->for);
+        }
+
+        return [$state, $defeated, $skipped, $pending, $opened];
+    }
+
+    /**
+     * <a id="reprise"></a>
+     * E8/2.21: the fight was fought and a loser waits for a replacement — winners, losers and their triggers stay
+     * those of the fight (FAQ A73: a Deadman Transmitter defeated instead, its holder still lost). The next
+     * replacement opens, or, every one decided, the losers not replaced are defeated and the attack ends.
+     *
+     * @param list<Action> $waiting
+     */
+    private function resumed(GameState $state, array $waiting): StepTaken
+    {
+        $replacing = $this->replacing ?? throw new \LogicException('A fight waits for a replacement: no reader.');
+        $active = (int) $state->activeSeat;
+        $pass = $replacing->pass($state, $waiting);
+        if (null !== $pass->open && null !== $pass->for) {
+            [$opened, $revealed] = $replacing->open($pass->state, $pass->open, $pass->for);
+
+            return new StepTaken(EffectStep::OpenReplacement, (int) $revealed['controller'], $opened, $revealed);
+        }
+        [$after, $defeated, $skipped, $pending] = $this->defeated($pass->state, $pass->happen);
+        $ended = AttackReading::ended($replacing->cleared($after, $waiting));
+
+        return new StepTaken(TurnStep::Fight, $active, $pending > 0 ? $ended->withRequest(null) : $ended, [
+            'defeated' => $defeated,
+            'replaced' => array_map(static fn (Action $action): array => $action->toArray(), $pass->replaced),
+        ], [], $skipped);
+    }
+
+    /**
+     * The losers a fight left waiting for a replacement (E8/2.21): a mark names their defeat, and they still lie on
+     * the field.
+     *
+     * @param list<string> $fighters
+     *
+     * @return list<Action>
+     */
+    private static function waiting(GameState $state, array $fighters): array
+    {
+        $waiting = [];
+        foreach ($fighters as $id) {
+            $seat = $state->controllerOf($id);
+            if (null === $seat || ZoneKind::Field !== $state->seat($seat)->zoneOf($id)) {
+                continue;
+            }
+            $action = Action::defeat($seat, $id);
+            foreach ($state->effects->replaced as $mark) {
+                if ($action->names($mark)) {
+                    $waiting[] = $action;
+                    break;
+                }
+            }
+        }
+
+        return $waiting;
+    }
+
+    /**
+     * 11.6: each action's piece defeated by the opposing Unit, its {DEFEATED} reached and its defeat heard.
+     *
+     * @param list<Action> $actions
+     *
+     * @return array{0: GameState, 1: list<array{card: string, zone: string, gears: list<string>}>,
+     *     2: list<SkippedEffect>, 3: int}
+     */
+    private function defeated(GameState $state, array $actions): array
     {
         $defeated = [];
         $skipped = [];
         $pending = 0;
-        foreach ($losers as [$seat, $id, $defeatedBy]) {
-            if (!$defeatedBy) {
-                continue;
-            }
+        foreach ($actions as $action) {
+            $seat = $action->seat;
+            $id = (string) $action->card;
             $piece = AttackReading::piece($state->seat($seat)->cards(ZoneKind::Field), $id);
             $power = $this->reading->power($state, $id);
             $before = $state;

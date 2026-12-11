@@ -9,7 +9,7 @@ use App\Plugin\CyberpunkTCG\Game\State\Effect\Effects;
 /**
  * The version of the state contract (cyberpunk E8/1.3, ADR 0662; 1.1 by E8/1.4; 1.2 by E8/1.5; 1.3 by E8/2.6; 1.4 by
  * E8/2.10; 1.5 by E8/1.7; 1.6 by E8/1.8;
- * 1.7 by E8/2.13), and the one re-read that knows it.
+ * 1.7 by E8/2.13; 1.8 by E8/2.18; 1.9 by E8/2.21), and the one re-read that knows it.
  *
  * <a id="version"></a>
  * **`CURRENT` is what `game_snapshots.schema_version` receives**, BESIDE the payload and never inside it: the payload
@@ -65,6 +65,11 @@ use App\Plugin\CyberpunkTCG\Game\State\Effect\Effects;
  * the one step `end_of_turn_effects`, which still is a value. A payload before 1.8 that carries it is not of its
  * version and throws.
  *
+ * <a id="relecture-1-8"></a>
+ * **A payload 1.5 to 1.8 reads exactly too**: 1.9 adds `effects.replaced` and `effects.suspended` (E8/2.21, 10.24 to
+ * 10.29), the replacements an action waiting has met and the effect a replacement stopped — none before 1.9: `[]` and
+ * `null`. Such a payload that already carries them is not of its version and throws.
+ *
  * It does NOT validate against the JSON schema — `Game/` imports no Core contract (ADR 0662): that is
  * `Schema/GameStateSchema`, through `JsonSchemaValidatorInterface` — and it does not check the invariants, which say
  * whether the rules allow a state and not whether it reads (`GameStateInvariants`).
@@ -76,7 +81,7 @@ final class GameStateVersion
      * reading the same; a MAJOR one (2.0) removes a key or changes what one means.
      */
     public const int MAJOR = 1;
-    public const int MINOR = 8;
+    public const int MINOR = 9;
     public const string CURRENT = self::MAJOR . '.' . self::MINOR;
 
     /** The first contract, the palier A's (E8/1.3). */
@@ -103,6 +108,9 @@ final class GameStateVersion
     /** The contract of the seat resolving its effects (E8/2.13), before the step of the triggers of the end. */
     public const string RESOLVER = self::MAJOR . '.7';
 
+    /** The contract of the step of the triggers of the end (E8/2.18), before the replacements. */
+    public const string END_TRIGGERS = self::MAJOR . '.8';
+
     /** The versions this engine reads. */
     public const array READ = [
         self::FIRST,
@@ -113,6 +121,7 @@ final class GameStateVersion
         self::EFFECTS,
         self::EFFECT_REQUESTS,
         self::RESOLVER,
+        self::END_TRIGGERS,
         self::CURRENT,
     ];
 
@@ -136,6 +145,9 @@ final class GameStateVersion
         'order_effects',
     ];
 
+    /** The keys of `effects` 1.9 adds (E8/2.21), with the value each takes before: no replacement met. */
+    private const array EFFECTS_SINCE_1_9 = ['replaced' => [], 'suspended' => null];
+
     /** The keys 1.1 adds, with the value each takes in a 1.0 payload. */
     private const array ROOT_SINCE_1_1 = [
         'attack' => null,
@@ -158,14 +170,18 @@ final class GameStateVersion
         }
         self::turnRequestSince12($version, $payload);
         $read = self::FIRST === $version ? self::fromFirst($payload) : $payload;
-        $since15 = [self::EFFECTS, self::EFFECT_REQUESTS, self::RESOLVER, self::CURRENT];
+        $since15 = [self::EFFECTS, self::EFFECT_REQUESTS, self::RESOLVER, self::END_TRIGGERS, self::CURRENT];
         if (!in_array($version, [self::PHASE_STEP, self::END_OF_TURN, ...$since15], true)) {
             $read = self::added($read, ['phaseStep' => null], 'game state', '1.3');
         }
         if (!in_array($version, $since15, true)) {
             $read = self::added($read, ['effects' => Effects::none()->toArray()], 'game state', '1.5');
-        } elseif (!in_array($version, [self::RESOLVER, self::CURRENT], true) && is_array($read['effects'] ?? null)) {
+        } elseif (!in_array($version, [self::RESOLVER, self::END_TRIGGERS, self::CURRENT], true)
+            && is_array($read['effects'] ?? null)) {
             $read['effects'] = self::added($read['effects'], ['resolver' => null], 'effects', '1.7');
+        }
+        if (in_array($version, $since15, true) && self::CURRENT !== $version && is_array($read['effects'] ?? null)) {
+            $read['effects'] = self::added($read['effects'], self::EFFECTS_SINCE_1_9, 'effects', '1.9');
         }
         $step = $read['phaseStep'] ?? null;
         self::triggersStepSince18($version, $step);
@@ -197,7 +213,7 @@ final class GameStateVersion
     /** [Before 1.8](#relecture-1-7), no step `end_of_turn_triggers` is taken. */
     private static function triggersStepSince18(string $version, mixed $step): void
     {
-        if (self::CURRENT !== $version && 'end_of_turn_triggers' === $step) {
+        if (!in_array($version, [self::END_TRIGGERS, self::CURRENT], true) && 'end_of_turn_triggers' === $step) {
             throw new UnreadableState(sprintf(
                 'A %s payload takes no step `end_of_turn_triggers`: it is taken since 1.8.',
                 $version,
@@ -259,7 +275,8 @@ final class GameStateVersion
                 $kind,
             ));
         }
-        $since16 = in_array($version, [self::EFFECT_REQUESTS, self::CURRENT], true);
+        $since16 = !in_array($version, [self::FIRST, self::TURN, self::REQUESTS, self::PHASE_STEP, self::END_OF_TURN,
+            self::EFFECTS], true);
         if (!$since16 && is_string($kind) && in_array($kind, self::REQUESTS_SINCE_1_6, true)) {
             throw new UnreadableState(sprintf(
                 'A %s payload asks no request of an effect: `%s` is asked since 1.6.',

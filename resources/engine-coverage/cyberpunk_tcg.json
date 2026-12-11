@@ -38,6 +38,7 @@
         "genre:choice_options",
         "genre:persistent",
         "genre:program_effect",
+        "genre:replacement",
         "genre:triggered",
         "node:choice",
         "node:delayed",
@@ -62,6 +63,7 @@
         "verb:look_at",
         "verb:lose_power",
         "verb:move",
+        "verb:pay",
         "verb:ready",
         "verb:reroll",
         "verb:return",
@@ -75,24 +77,24 @@
     ],
     "total": {
         "cards": 154,
-        "cardsExecuted": 65,
+        "cardsExecuted": 67,
         "cardsWithoutAbility": 8,
         "lines": 201,
-        "executed": 103,
-        "skipped": 98,
+        "executed": 106,
+        "skipped": 95,
         "notAbility": 29,
         "byCause": {
             "unparsed": 0,
             "bearer_unsaid": 0,
-            "genre": 24,
+            "genre": 21,
             "trigger": 0,
             "event": 8,
             "keyword": 15,
             "node": 0,
             "condition": 5,
-            "verb": 25,
+            "verb": 24,
             "duration": 0,
-            "form": 21
+            "form": 22
         }
     },
     "sets": {
@@ -211,13 +213,13 @@
             "cardsExecuted": 15,
             "cardsWithoutAbility": 1,
             "lines": 59,
-            "executed": 32,
-            "skipped": 27,
+            "executed": 33,
+            "skipped": 26,
             "notAbility": 1,
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 11,
+                "genre": 10,
                 "trigger": 0,
                 "event": 3,
                 "keyword": 3,
@@ -431,13 +433,13 @@
             "cardsExecuted": 2,
             "cardsWithoutAbility": 1,
             "lines": 20,
-            "executed": 8,
-            "skipped": 12,
+            "executed": 9,
+            "skipped": 11,
             "notAbility": 2,
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 5,
+                "genre": 4,
                 "trigger": 0,
                 "event": 1,
                 "keyword": 3,
@@ -560,68 +562,68 @@
         },
         "welcometonightcitybeta": {
             "cards": 140,
-            "cardsExecuted": 59,
+            "cardsExecuted": 61,
             "cardsWithoutAbility": 5,
             "lines": 188,
-            "executed": 96,
-            "skipped": 92,
+            "executed": 99,
+            "skipped": 89,
             "notAbility": 28,
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 21,
+                "genre": 18,
                 "trigger": 0,
                 "event": 8,
                 "keyword": 15,
                 "node": 0,
                 "condition": 4,
-                "verb": 23,
+                "verb": 22,
                 "duration": 0,
-                "form": 21
+                "form": 22
             }
         },
         "welcometonightcityretail": {
             "cards": 140,
-            "cardsExecuted": 59,
+            "cardsExecuted": 61,
             "cardsWithoutAbility": 5,
             "lines": 188,
-            "executed": 96,
-            "skipped": 92,
+            "executed": 99,
+            "skipped": 89,
             "notAbility": 28,
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 21,
+                "genre": 18,
                 "trigger": 0,
                 "event": 8,
                 "keyword": 15,
                 "node": 0,
                 "condition": 4,
-                "verb": 23,
+                "verb": 22,
                 "duration": 0,
-                "form": 21
+                "form": 22
             }
         },
         "welcometonightcityretail-fr": {
             "cards": 140,
-            "cardsExecuted": 59,
+            "cardsExecuted": 61,
             "cardsWithoutAbility": 5,
             "lines": 188,
-            "executed": 96,
-            "skipped": 92,
+            "executed": 99,
+            "skipped": 89,
             "notAbility": 28,
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 21,
+                "genre": 18,
                 "trigger": 0,
                 "event": 8,
                 "keyword": 15,
                 "node": 0,
                 "condition": 4,
-                "verb": 23,
+                "verb": 22,
                 "duration": 0,
-                "form": 21
+                "form": 22
             }
         }
     },
@@ -764,11 +766,7 @@
                 {
                     "index": 1,
                     "genre": "replacement",
-                    "state": "skipped",
-                    "cause": "genre",
-                    "missing": [
-                        "genre:replacement"
-                    ]
+                    "state": "executed"
                 }
             ]
         },
@@ -1119,12 +1117,7 @@
                 {
                     "index": 1,
                     "genre": "replacement",
-                    "state": "skipped",
-                    "cause": "genre",
-                    "missing": [
-                        "condition:event",
-                        "genre:replacement"
-                    ]
+                    "state": "executed"
                 }
             ]
         },
@@ -1329,9 +1322,9 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "verb",
+                    "cause": "form",
                     "missing": [
-                        "verb:pay"
+                        "gain_power: its amount"
                     ]
                 }
             ]
@@ -1771,13 +1764,7 @@
                 {
                     "index": 1,
                     "genre": "replacement",
-                    "state": "skipped",
-                    "cause": "genre",
-                    "missing": [
-                        "condition:event",
-                        "genre:replacement",
-                        "verb:pay"
-                    ]
+                    "state": "executed"
                 }
             ]
         },

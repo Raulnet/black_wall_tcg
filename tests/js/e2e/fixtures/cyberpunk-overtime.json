@@ -214,23 +214,23 @@
     "harvestedFrom": "une partie déclarée où personne ne vole avant l'overtime : chaque siège lance ses six dés puis passe, l'overtime commence à la fin du tour 14 (1.11.1, 8.17), et l'humain vole au tour 15 son septième Gig, ce qui le fait gagner sur le champ (1.11) ; le design B8, B10, B14 (cp-anim-kit) ; depuis la cyberpunk E8/2.20, Corpo Security imprime « This Unit can't attack » : l'humain joue au tour 3 l'Augmented Negotiators qui attaque au tour 15",
     "record": {
         "provenance": {
-            "revision": "9fac0d523",
+            "revision": "301004cc3",
             "date": "2026-12-11",
             "schemaVersions": [
-                "1.8"
+                "1.9"
             ],
             "lastRank": 174,
             "end": "the last gesture played, nothing pending for a CPU"
         },
         "sizes": {
-            "points": 119087,
-            "allRanks": 7643922
+            "points": 119288,
+            "allRanks": 7657047
         },
         "points": [
             {
                 "name": "overtime-begins",
                 "rank": 161,
-                "schemaVersion": "1.8",
+                "schemaVersion": "1.9",
                 "turnNumber": 14,
                 "phase": "end",
                 "state": {
@@ -1131,14 +1131,16 @@
                         "lasting": [],
                         "delayed": [],
                         "oncePerTurn": [],
-                        "resolver": null
+                        "resolver": null,
+                        "replaced": [],
+                        "suspended": null
                     }
                 }
             },
             {
                 "name": "overtime-steal",
                 "rank": 172,
-                "schemaVersion": "1.8",
+                "schemaVersion": "1.9",
                 "turnNumber": 15,
                 "phase": "main",
                 "state": {
@@ -2047,14 +2049,16 @@
                         "lasting": [],
                         "delayed": [],
                         "oncePerTurn": [],
-                        "resolver": null
+                        "resolver": null,
+                        "replaced": [],
+                        "suspended": null
                     }
                 }
             },
             {
                 "name": "overtime-won",
                 "rank": 174,
-                "schemaVersion": "1.8",
+                "schemaVersion": "1.9",
                 "turnNumber": 15,
                 "phase": "main",
                 "state": {
@@ -2958,11 +2962,13 @@
                         "lasting": [],
                         "delayed": [],
                         "oncePerTurn": [],
-                        "resolver": null
+                        "resolver": null,
+                        "replaced": [],
+                        "suspended": null
                     }
                 }
             }
         ]
     },
-    "fingerprint": "91cfa61a868dea72ef720daa76993111147b7a2b3acab3670d79669517a43b9f"
+    "fingerprint": "1e328ce7cd6d6f9992a0d3bb351edf4ba95de5ce6c1bb17eb87aae8fa0d41d53"
 }

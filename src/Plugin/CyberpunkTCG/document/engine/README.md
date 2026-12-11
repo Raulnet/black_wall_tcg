@@ -742,7 +742,12 @@ source est active — face visible sur le terrain ou dans la zone des Legends, l
 (11.9.4) — et sa condition tenue, relu à chaque lecture et jamais stocké : sa Power par `Card\CurrentPower`, ses
 permissions et interdictions d'attaque par l'offre (`can't` l'emporte, 2.6), le coût qu'il modifie par l'offre et le
 paiement d'un même lecteur ([les persistants](../../Game/Effect/Persistent/Persistents.php#le-lecteur),
-[les formes](../../Game/Effect/Persistent/PersistentForms.php#les-formes)). La livraison et ses doutes :
+[les formes](../../Game/Effect/Persistent/PersistentForms.php#les-formes)). **Un remplacement** (« *would … instead* »,
+10.24) s'applique avant l'action et à sa place, au point unique où elle se fait — la défaite d'un combat ou d'une
+instruction, le vol d'un Gig —, résolu comme un effet ouvert aussitôt, le facultatif demandé au siège affecté (10.26),
+l'impossible fini sans rien faire (10.27), les obligatoires d'abord (10.28), jamais deux fois sur la même action
+(10.29.1) ; l'action remplacée n'a pas lieu et rien ne l'entend ([les remplacements](../../Game/Effect/Replacement/Replacements.php#les-remplacements)).
+La livraison et ses doutes :
 [cyberpunk E8/2.12](../../../../../docs/tasks/cyberpunk/E8-moteur/2.12-la-file-des-effets-en-attente-et-l-executeur.md#livree),
 [E8/2.13](../../../../../docs/tasks/cyberpunk/E8-moteur/2.13-les-declencheurs-a-mot-clef.md#livree),
 [E8/2.14](../../../../../docs/tasks/cyberpunk/E8-moteur/2.14-les-verbes-de-la-main-et-du-deck.md#livree),
@@ -751,7 +756,8 @@ paiement d'un même lecteur ([les persistants](../../Game/Effect/Persistent/Pers
 [E8/2.17](../../../../../docs/tasks/cyberpunk/E8-moteur/2.17-les-textes-de-program-et-les-choix.md#livree),
 [E8/2.18](../../../../../docs/tasks/cyberpunk/E8-moteur/2.18-les-declencheurs-ecrits-en-clair.md#livree),
 [E8/2.19](../../../../../docs/tasks/cyberpunk/E8-moteur/2.19-les-effets-actives-et-leurs-couts.md#livree),
-[E8/2.20](../../../../../docs/tasks/cyberpunk/E8-moteur/2.20-les-effets-persistants.md#livree).
+[E8/2.20](../../../../../docs/tasks/cyberpunk/E8-moteur/2.20-les-effets-persistants.md#livree),
+[E8/2.21](../../../../../docs/tasks/cyberpunk/E8-moteur/2.21-les-remplacements.md#livree).
 
 ## Ce que le moteur ne fait pas encore
 

@@ -8,6 +8,8 @@ use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
 use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Card\Trigger;
 use App\Plugin\CyberpunkTCG\Game\Effect\Event\Occurrence;
+use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\Action;
+use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\Replaced;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolved;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolving;
 use App\Plugin\CyberpunkTCG\Game\Effect\VerbHandler;
@@ -71,11 +73,23 @@ final readonly class StealHandler implements VerbHandler
     public function resolve(Resolving $context, Effect $node, string $at): Resolved
     {
         $controller = $context->effect()->controller;
-        $state = $context->state;
-        $moved = [];
+        $actor = $this->actor($context, $node, $at);
+        $actions = [];
         foreach ($context->bound($at . '.target')->dice ?? [] as $identity) {
-            $located = GigValues::located($state, $identity);
+            $located = GigValues::located($context->state, $identity);
             if (null !== $located && $located[0] === 1 - $controller) {
+                $actions[] = Action::steal(1 - $controller, $identity, $actor);
+            }
+        }
+        $replacing = Replaced::of($context, $actions);
+        if ($replacing->opened instanceof Resolved) {
+            return $replacing->opened; // E8/2.21, 11.5.1.5: a protection first, this instruction done again after it
+        }
+        $state = $replacing->state;
+        $moved = [];
+        foreach ($replacing->happen as $action) {
+            $located = null === $action->die ? null : GigValues::located($state, $action->die);
+            if (null !== $located) {
                 $moved[] = $located[1];
             }
         }
@@ -83,7 +97,7 @@ final readonly class StealHandler implements VerbHandler
             $state = GigMoves::moved($state, 1 - $controller, $controller, $die);
         }
         if ([] === $moved) {
-            return new Resolved($state, null);
+            return new Resolved($state, null, $replacing->revealed());
         }
 
         $heard = $this->heard($context, $node, $at, $state, $moved);
@@ -95,7 +109,7 @@ final readonly class StealHandler implements VerbHandler
             ['gigs' => array_map(
                 static fn (GigDie $die): array => GigMoves::seen($die, 1 - $controller, $controller, $die->value),
                 $moved,
-            ), ...(null === $heard ? [] : ['pending' => $heard->count])],
+            ), ...(null === $heard ? [] : ['pending' => $heard->count]), ...$replacing->revealed()],
             $skipped,
         );
     }

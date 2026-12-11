@@ -149,12 +149,13 @@ final class GameStateVersionTest extends TestCase
 
     /**
      * 1.8 (E8/2.18) adds no key, only the step of the triggers of the end (8.16.1): a 1.7 payload reads exactly, and a
-     * payload before 1.8 taking it throws.
+     * payload before 1.8 taking it throws. Both carry no key of 1.9 (E8/2.21).
      */
     #[DataProvider('states')]
     public function test_a_1_7_payload_reads_exactly(GameState $state): void
     {
-        self::assertEquals($state, GameStateVersion::read(GameStateVersion::RESOLVER, self::stored($state)));
+        $stored = self::before19(self::stored($state));
+        self::assertEquals($state, GameStateVersion::read(GameStateVersion::RESOLVER, $stored));
     }
 
     public function test_a_payload_before_1_8_taking_the_step_of_the_triggers_of_the_end_throws(): void
@@ -164,11 +165,44 @@ final class GameStateVersionTest extends TestCase
         $stored['request'] = null;
         $stored['phaseStep'] = 'end_of_turn_triggers';
         $read = GameStateVersion::read(GameStateVersion::CURRENT, $stored);
+        self::assertSame('end_of_turn_triggers', $read->phaseStep?->value, 'read under 1.9');
+        $read = GameStateVersion::read(GameStateVersion::END_TRIGGERS, self::before19($stored));
         self::assertSame('end_of_turn_triggers', $read->phaseStep?->value, 'read under 1.8');
 
         $this->expectException(UnreadableState::class);
         $this->expectExceptionMessage('it is taken since 1.8');
-        GameStateVersion::read(GameStateVersion::RESOLVER, $stored);
+        GameStateVersion::read(GameStateVersion::RESOLVER, self::before19($stored));
+    }
+
+    /**
+     * 1.9 (E8/2.21) adds `effects.replaced` and `effects.suspended`: a 1.8 payload reads exactly with no replacement
+     * met, and one carrying either key throws.
+     */
+    #[DataProvider('states')]
+    public function test_a_1_8_payload_reads_exactly_and_throws_carrying_a_key_of_1_9(GameState $state): void
+    {
+        $stored = self::stored($state);
+        self::assertEquals($state, GameStateVersion::read(GameStateVersion::END_TRIGGERS, self::before19($stored)));
+
+        $this->expectException(UnreadableState::class);
+        $this->expectExceptionMessage('those keys are 1.9\'s');
+        GameStateVersion::read(GameStateVersion::END_TRIGGERS, $stored);
+    }
+
+    /**
+     * A payload brought back before 1.9: no `effects.replaced`, no `effects.suspended`.
+     *
+     * @param array<string, mixed> $stored
+     *
+     * @return array<string, mixed>
+     */
+    private static function before19(array $stored): array
+    {
+        if (\is_array($stored['effects'] ?? null)) {
+            unset($stored['effects']['replaced'], $stored['effects']['suspended']);
+        }
+
+        return $stored;
     }
 
     /** @return iterable<string, array{string, string}> */
@@ -242,10 +276,10 @@ final class GameStateVersionTest extends TestCase
     /** @return iterable<string, array{string}> */
     public static function unknownVersions(): iterable
     {
-        yield 'a later minor' => ['1.10'];
+        yield 'a later minor' => ['1.11'];
         yield 'a later major' => ['2.0'];
         yield 'no version' => [''];
-        yield 'the next minor' => ['1.9'];
+        yield 'the next minor' => ['1.10'];
     }
 
     #[DataProvider('unknownVersions')]

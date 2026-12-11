@@ -39,6 +39,15 @@ final class CyberpunkEffectsMask
             $effects['resolving']['effect'] = self::instance($effects['resolving']['effect'], $hidden);
             $effects['resolving']['done'] = self::bindings($effects['resolving']['done'], $hidden);
         }
+        if (null !== $effects['suspended']) { // E8/2.21: the effect a replacement stopped, masked as the one resolving
+            $effects['suspended']['effect'] = self::instance($effects['suspended']['effect'], $hidden);
+            $effects['suspended']['done'] = self::bindings($effects['suspended']['done'], $hidden);
+        }
+        $effects['replaced'] = array_map(static fn (array $one): array => [
+            ...$one,
+            'card' => $hidden->name($one['card']),
+            'cards' => array_map($hidden->name(...), $one['cards']),
+        ], $effects['replaced']);
         $effects['lasting'] = array_map(static fn (array $one): array => [
             ...$one,
             'source' => self::source($one['source'], $hidden),

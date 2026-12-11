@@ -130,8 +130,9 @@ final class EngineCoverageTest extends TestCase
         // forms (bonnie's « up to 2 », three-mouths' « where to », the « cannot » of memory-relapse and muamar…);
         // E8/2.18: sixty-five, the triggers written in words, twenty forms (wraith-marauders' « power equal to … »);
         // E8/2.19: seventy, five activated lines, one form more (padre-man-of-the-cross#2, « a player's Gig »); E8/2.20:
-        // 103, the persistent lines, their conditions and the costs they modify
-        self::assertSame([154, 201, 103, 98, 29, 8, 21], [
+        // 103, the persistent lines, their conditions and the costs they modify; E8/2.21: 106, the three replacement
+        // lines, one form more (el-sombrero's `pay` read, its « gain_power » amount still not)
+        self::assertSame([154, 201, 106, 95, 29, 8, 22], [
             $total['cards'], $total['lines'], $total['executed'], $total['skipped'], $total['notAbility'],
             $total['cardsWithoutAbility'], $total['byCause']['form'],
         ]);
@@ -141,12 +142,12 @@ final class EngineCoverageTest extends TestCase
                 'condition:is', 'duration:this_turn', 'duration:until_your_next_turn', 'event:adjust',
                 'event:attack', 'event:defeat', 'event:lose_fight', 'event:play', 'event:spend', 'event:steal',
                 'event:swap', 'event:win_fight', 'genre:activated', 'genre:choice_options', 'genre:persistent',
-                'genre:program_effect', 'genre:triggered',
+                'genre:program_effect', 'genre:replacement', 'genre:triggered',
                 'node:choice', 'node:delayed', 'trigger:attack', 'trigger:call', 'trigger:defeated',
                 'trigger:end_of_your_turn', 'trigger:first_time_each_turn', 'trigger:play',
                 'trigger:start_of_your_turn', 'trigger:when', 'verb:add', 'verb:adjust',
                 'verb:bottom_deck', 'verb:decrease', 'verb:defeat', 'verb:discard', 'verb:draw', 'verb:gain_power',
-                'verb:give', 'verb:increase', 'verb:look_at', 'verb:lose_power', 'verb:move', 'verb:ready',
+                'verb:give', 'verb:increase', 'verb:look_at', 'verb:lose_power', 'verb:move', 'verb:pay', 'verb:ready',
                 'verb:reroll', 'verb:return', 'verb:reveal', 'verb:search', 'verb:set', 'verb:spend', 'verb:steal',
                 'verb:swap', 'verb:trash',
             ],

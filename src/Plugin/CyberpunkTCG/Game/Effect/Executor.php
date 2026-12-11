@@ -7,9 +7,12 @@ namespace App\Plugin\CyberpunkTCG\Game\Effect;
 use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
 use App\Plugin\CyberpunkTCG\Game\Ability\EffectKind;
+use App\Plugin\CyberpunkTCG\Game\Ability\LineGenre;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Chance\Chance;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\Designated;
+use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\ReplacementForms;
+use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\Replacements;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\Adjustment;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\EffectOffer;
@@ -44,7 +47,11 @@ use App\Plugin\CyberpunkTCG\Game\Turn\Triggering;
  *    adjusts, in the order written (10.32, E8/2.16: « Increase a Gig by up to 4 »). Each is asked only when
  *    `EffectOffer` serves an offer: none is 10.7, and the instruction is passed over (10.6.1, 10.31.1). The answer
  *    writes its binding and the next step resumes here (`EffectAnswers`);
- * 4. **done** — `resolve_instruction`: the verb's handler, as much as it can (10.2.1, 10.10), its binding at `{next}`;
+ * 4. **done** — `resolve_instruction`: the verb's handler, as much as it can (10.2.1, 10.10), its binding at `{next}`
+ *    — unless the action it performs meets a replacement (E8/2.21, 10.25): `open_replacement`, the handler having
+ *    opened it and suspended this effect, which resumes at the same instruction once it has finished. A replacement's
+ *    own « the Gig isn't stolen » (`cannot`) is the action prevented, done without a handler, and a replacement with
+ *    no instruction left [finishes](Replacement/Replacements.php#fini) applied or not;
  *    then 1.11 is read at once (1.13: a seat with seven Gigs in overtime wins in the middle of the effect,
  *    [`Turn\OvertimeWin`](../Turn/OvertimeWin.php#victoire-d-overtime), E8/2.16).
  */
@@ -53,6 +60,8 @@ final readonly class Executor
     private EffectOffer $offers;
 
     private EffectNodes $nodes;
+
+    private Replacements $replacements;
 
     public function __construct(
         private Abilities $abilities,
@@ -63,6 +72,7 @@ final readonly class Executor
     ) {
         $this->offers = new EffectOffer($cards, $abilities);
         $this->nodes = new EffectNodes();
+        $this->replacements = new Replacements($abilities, $cards, $handlers);
     }
 
     public function next(GameState $state): StepTaken
@@ -73,21 +83,8 @@ final readonly class Executor
         if (null === $node && Paths::onward($context->ability, $at) !== $at) {
             return $this->next($context->moved($state, Paths::onward($context->ability, $at))); // 10.31: an option done
         }
-        $effect = $context->effect();
         if (null === $node) {
-            [$finished, $program] = Held::finished($state);
-
-            return new StepTaken(
-                EffectStep::FinishEffect,
-                $effect->controller,
-                $finished,
-                [
-                    'effect' => $effect->id,
-                    'card' => $effect->source->id,
-                    'printed' => $effect->source->card,
-                    ...$program,
-                ],
-            );
+            return $this->finish($context);
         }
         $ahead = $this->ahead($context, $at);
         if (null !== $ahead) {
@@ -100,11 +97,22 @@ final readonly class Executor
         if (EffectKind::Instruction !== $node->kind) {
             return $this->nodes->taken($context, $node, $at, $this->offers);
         }
+        if (ReplacementForms::prevents($node, $context->line)) { // E8/2.21: « the Gig isn't stolen »
+            return $this->prevented($context, $node, $at);
+        }
         $asked = $this->asked($context, $node, $at);
         if (null !== $asked) {
             return $asked;
         }
         $resolved = $this->handlers->verb((string) $node->verb)->resolve($context, $node, $at);
+        if ($resolved->replacing) { // E8/2.21, 10.25: a replacement first, this instruction suspended
+            $seat = (int) ($resolved->revealed['controller'] ?? $context->effect()->controller);
+
+            return new StepTaken(EffectStep::OpenReplacement, $seat, $resolved->state, [
+                'at' => $at,
+                ...$resolved->revealed,
+            ]);
+        }
         $moved = OvertimeWin::checked($context->moved($resolved->state, Paths::after($at), $resolved->binding));
 
         return $this->taken($moved, $context, $at, [
@@ -112,6 +120,41 @@ final readonly class Executor
             'done' => null !== $resolved->binding,
             ...$resolved->revealed,
         ], $resolved->skipped);
+    }
+
+    /** 10.11.3: the effect done — a replacement's mark decided with it (E8/2.21, 10.25), a Program's card held. */
+    private function finish(Resolving $context): StepTaken
+    {
+        $effect = $context->effect();
+        if (LineGenre::Replacement === $context->line->genre) {
+            [$finished, $revealed] = $this->replacements->finished($context);
+
+            return new StepTaken(EffectStep::FinishEffect, $effect->controller, $finished, $revealed);
+        }
+        [$finished, $program] = Held::finished($context->state);
+
+        return new StepTaken(EffectStep::FinishEffect, $effect->controller, $finished, [
+            'effect' => $effect->id,
+            'card' => $effect->source->id,
+            'printed' => $effect->source->card,
+            ...$program,
+        ]);
+    }
+
+    /**
+     * E8/2.21, ADR 0528: « the Gig isn't stolen » — nothing is done here; the instruction binds the Gig of the event,
+     * which is what makes the replacement applied, and the steal leaves that die where it is.
+     */
+    private function prevented(Resolving $context, Effect $node, string $at): StepTaken
+    {
+        $event = ReplacementForms::event($context->line)[0] ?? '';
+        $prevented = $context->bound($event . '.target');
+        $binding = new Binding($at, $prevented->cards ?? [], $prevented->dice ?? []);
+
+        return $this->taken($context->moved($context->state, Paths::after($at), $binding), $context, $at, [
+            'verb' => $node->verb,
+            'prevented' => true,
+        ]);
     }
 
     /**
@@ -173,11 +216,15 @@ final readonly class Executor
         return EffectAnswers::DECLINED === $context->bound($at . '.modality')?->option;
     }
 
-    /** 10.3.3: its own condition, read now — none holds. */
+    /**
+     * 10.3.3: its own condition, read now — none holds. The « would » event of a replacement's instruction holds: the
+     * replacement opened because the action came (E8/2.21).
+     */
     private function holds(Resolving $context, Effect $node): bool
     {
         $condition = $node->fields['condition'] ?? null;
-        if (!\is_array($condition)) {
+        if (!\is_array($condition)
+            || LineGenre::Replacement === $context->line->genre && ReplacementForms::would($condition)) {
             return true;
         }
         /** @var array<string, mixed> $condition */

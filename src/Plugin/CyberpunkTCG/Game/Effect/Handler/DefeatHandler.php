@@ -7,6 +7,8 @@ namespace App\Plugin\CyberpunkTCG\Game\Effect\Handler;
 use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
 use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Card\CurrentPower;
+use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\Action;
+use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\Replaced;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolved;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolving;
 use App\Plugin\CyberpunkTCG\Game\Effect\VerbHandler;
@@ -30,6 +32,10 @@ use App\Plugin\CyberpunkTCG\Game\Turn\SkippedGenre;
  * `CurrentPower`, effects included) — the pending effects wait for this one to finish (10.2.4) and are served by
  * 10.13, 10.14.1. **A Gear defeated alone triggers nothing**: its bottom textbox is its holder's (4.11.3.1), and no
  * Gear of the corpus prints a {DEFEATED} of its own.
+ *
+ * **Each defeat meets its replacements first** (E8/2.21, 10.25,
+ * [`Replaced`](../Replacement/Replaced.php#avant-l-instruction)): a replacement met opens and this effect waits,
+ * suspended, to do this instruction again once it has finished; a piece whose defeat was replaced is not defeated.
  *
  * A filter « with power 4 or less » reads the CURRENT power (`Request\Effect\PieceFilter`, FAQ A231). Its binding
  * lists the pieces defeated, none defeated no binding (10.6.1: « If you do » reads it).
@@ -58,11 +64,16 @@ final readonly class DefeatHandler implements VerbHandler
     public function resolve(Resolving $context, Effect $node, string $at): Resolved
     {
         $triggering = $context->triggering ?? throw new \LogicException('A defeat meets {DEFEATED}: no Triggering.');
-        $state = $context->state;
+        $replacing = Replaced::of($context, $this->actions($context, $node, $at));
+        if ($replacing->opened instanceof Resolved) {
+            return $replacing->opened; // E8/2.21, 10.25: a replacement first, this instruction done again after it
+        }
+        $state = $replacing->state;
         $defeated = [];
         $skipped = [];
         $pending = 0;
-        foreach ((new Designated($context))->cards($context, $node, $at) as $id) {
+        foreach ($replacing->happen as $action) {
+            $id = (string) $action->card;
             $where = self::inPlay($state, $id);
             if (null === $where) {
                 continue; // 10.6.2: gone already — an earlier defeat of this instruction took it with its holder
@@ -88,9 +99,27 @@ final readonly class DefeatHandler implements VerbHandler
         return new Resolved(
             $state,
             [] === $ids ? null : new Binding($at, $ids),
-            ['defeated' => $defeated, 'pending' => $pending],
+            ['defeated' => $defeated, 'pending' => $pending, ...$replacing->revealed()],
             $skipped,
         );
+    }
+
+    /**
+     * The defeats this instruction would make, one per piece designated still in play (E8/2.21).
+     *
+     * @return list<Action>
+     */
+    private function actions(Resolving $context, Effect $node, string $at): array
+    {
+        $actions = [];
+        foreach ((new Designated($context))->cards($context, $node, $at) as $id) {
+            $where = self::inPlay($context->state, $id);
+            if (null !== $where) {
+                $actions[] = Action::defeat($where[0], $id);
+            }
+        }
+
+        return $actions;
     }
 
     /**
