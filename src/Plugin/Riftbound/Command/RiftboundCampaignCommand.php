@@ -122,6 +122,10 @@ final class RiftboundCampaignCommand extends Command
 
         for ($w = 0; $w < $workers; $w++) {
             $partialOut = $partialDir . '/worker-' . $w . '.json';
+            // Décale chaque boot d'une seconde pour éviter la saturation CPU au démarrage
+            if ($w > 0) {
+                sleep(1);
+            }
             $cmd = array_merge(
                 [$phpBin, $console, 'riftbound:game:campagne'],
                 array_map(fn (string $p) => '--paire=' . $p, $rawPairs),
