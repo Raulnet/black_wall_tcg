@@ -14,7 +14,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E5 | un deck de Cyberpunk TCG s'analyse hors ligne : ses KPI, chacun fondé sur une règle du jeu, se calculent à l'import, se situent dans la ligne de base du corpus de decks et se lisent dans son constructeur. | 28/28 | [README](cyberpunk/E5-analyse-de-deck/README.md) |
 | E6 | l'analyse d'un deck Cyberpunk se lit, d'après le design déposé, sur la fiche du deck et dans le tiroir de son constructeur. | 12/12 | [README](cyberpunk/E6-design-de-l-analyse/README.md) |
 | E7 | les interactions d'un deck Cyberpunk se lisent en trois vues : la liste offre / demande, une matrice cartes × clefs, un Sankey cartes → clef → cartes. | 7/8 | [README](cyberpunk/E7-vues-des-interactions/README.md) |
-| E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 38/52 | [README](cyberpunk/E8-moteur/README.md) |
+| E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 39/52 | [README](cyberpunk/E8-moteur/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -163,7 +163,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [2.11](cyberpunk/E8-moteur/2.11-la-partie-declaree-joue-un-tour.md) — La partie déclarée joue un tour · V2
 - [x] [2.12](cyberpunk/E8-moteur/2.12-la-file-des-effets-en-attente-et-l-executeur.md) — La file des effets en attente et l'exécuteur · V2
 - [x] [2.13](cyberpunk/E8-moteur/2.13-les-declencheurs-a-mot-clef.md) — Les déclencheurs à mot-clef · V2
-- [ ] [2.14](cyberpunk/E8-moteur/2.14-les-verbes-de-la-main-et-du-deck.md) — Les verbes de la main et du deck · V2
+- [x] [2.14](cyberpunk/E8-moteur/2.14-les-verbes-de-la-main-et-du-deck.md) — Les verbes de la main et du deck · V2
 - [ ] [2.15](cyberpunk/E8-moteur/2.15-la-power-derivee-les-effets-a-duree-et-les-verbes-du-terrain.md) — La Power dérivée, les effets à durée et les verbes du terrain · V2
 - [ ] [2.16](cyberpunk/E8-moteur/2.16-les-verbes-des-gigs.md) — Les verbes des Gigs · V2
 - [ ] [2.17](cyberpunk/E8-moteur/2.17-les-textes-de-program-et-les-choix.md) — Les textes de Program et les choix · V2
