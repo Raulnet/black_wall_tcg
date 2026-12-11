@@ -54,5 +54,17 @@ Sert de métrique de référence pour décider si PHP reste suffisant à chaque 
 | 4.3 | ✅ | ✅ | ✅ | — |
 
 ## Notes
-- Le débit PHP actuel de référence : **1,51 partie/s** (`game:simulate`), **0,284** (`game:measure`)
-- À chaque évolution majeure, relancer la campagne et publier l'écart de débit dans `.agent/mesures.md`
+- Le débit PHP de référence à la task-36 : **1,51 partie/s** (`game:simulate`), **0,284** (`game:measure`)
+- À chaque évolution majeure, relancer la campagne et publier l'écart de débit
+
+## Mesures constatées (2026-12-11)
+
+| Campagne | Parties | Durée | s/partie | Pic mémoire |
+|---|---|---|---|---|
+| 2 paires × 5 graines | 10 | 111,1 s | 11,1 s | 383 Mo |
+| 10 paires × 5 graines | 50 | 364,7 s | 7,29 s | 1 029 Mo |
+| 5 paires × 1 graine | 5 | 40,6 s | 8,12 s | 197 Mo |
+
+**Constat** : le simulateur PHP met **6 à 12 s par partie** selon les decks (decks lourds type Viktor/Voilbear plus lents que aggro type Vex). C'est **×10 à ×17 plus lent** que la mesure task-36 (0,66 s/partie). À ce rythme, une campagne de 1 000 parties prend ~2 h. Le parallélisme ×8 (E1.4) ramènerait à ~15 min. Le natif (E2) reste conditionné par ce chiffre.
+
+Rapports : `var/campaign-10decks.md`, `var/campaign-5paires.md`
