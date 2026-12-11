@@ -101,10 +101,10 @@
     "harvestedFrom": "le design B1 · mise en place (cp-anim-kit) : le siège humain gagne le d20 14 contre 9, joue premier, six cartes distinctes en main, garde sa main ; le CPU garde la sienne",
     "record": {
         "provenance": {
-            "revision": "c0b39c741",
+            "revision": "ebf27c74c",
             "date": "2026-12-11",
             "schemaVersions": [
-                "1.10"
+                "1.11"
             ],
             "lastRank": 11,
             "end": "the last gesture played, nothing pending for a CPU"
@@ -117,7 +117,7 @@
             {
                 "name": "first-or-second",
                 "rank": 1,
-                "schemaVersion": "1.10",
+                "schemaVersion": "1.11",
                 "turnNumber": 0,
                 "phase": "setup",
                 "state": {
@@ -1026,7 +1026,7 @@
             {
                 "name": "mulligan",
                 "rank": 3,
-                "schemaVersion": "1.10",
+                "schemaVersion": "1.11",
                 "turnNumber": 0,
                 "phase": "setup",
                 "state": {
@@ -1937,7 +1937,7 @@
             {
                 "name": "first-turn",
                 "rank": 7,
-                "schemaVersion": "1.10",
+                "schemaVersion": "1.11",
                 "turnNumber": 1,
                 "phase": "start",
                 "state": {
@@ -2844,5 +2844,5 @@
             }
         ]
     },
-    "fingerprint": "d62a1ca587c92a68778366b9e0db71535dc81b2eb706a64fc533f201220cdbf8"
+    "fingerprint": "e54147966e38d0a5160a105c2e33a702b0f6bca3e0aef9d3553f2a797a980620"
 }

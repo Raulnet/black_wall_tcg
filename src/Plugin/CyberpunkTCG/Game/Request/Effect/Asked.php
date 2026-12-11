@@ -19,6 +19,20 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  */
 final readonly class Asked
 {
+    /**
+     * E8/2.23, 4.10.2: the role a Gear played by an effect asks after it is chosen — its holder, « a friendly Unit or
+     * face-up Legend », the node no text prints and the rule writes (`Effect\Handler\PlayHandler`).
+     */
+    public const string HOLDER = 'holder';
+
+    private const array HOLDS = [
+        'quantifier' => 'a',
+        'types' => ['unit', 'legend'],
+        'allegiance' => 'friendly',
+        'states' => ['face_up'],
+        'text' => 'a friendly Unit or face-up Legend',
+    ];
+
     /** @param list<Binding> $done */
     public function __construct(
         public EffectInstance $effect,
@@ -79,6 +93,9 @@ final readonly class Asked
     /** @return array<string, mixed>|null the node of this role (`actor`, `target`, `object`), null when none */
     public function role(string $role): ?array
     {
+        if (self::HOLDER === $role) {
+            return 'play' === $this->node->verb ? self::HOLDS : null;
+        }
         $node = $this->node->fields[$role] ?? null;
         if (!\is_array($node)) {
             return null;

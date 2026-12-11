@@ -42,13 +42,33 @@ final readonly class CallALegend
             $seat,
         ));
         [$owner, $paid] = $this->pay->spend($state->seat($seat), 1);
-        $owner = $owner->withCards(ZoneKind::Legends, array_map(
-            static fn (CardInstance $card): CardInstance => $card->id === $legendId ? $card->withFaceUp(true) : $card,
-            $owner->cards(ZoneKind::Legends),
-        ))->withTurnActions($owner->soldThisTurn, $legendId);
-        $reached = $this->triggering->reach($state->withSeat($owner), SkippedGenre::Call, [$legend]);
-        $reached = $reached->then($this->triggering->spent($reached->state, $paid)); // E8/2.18: a Legend paid with
+        $reached = self::flipped($this->triggering, $state->withSeat($owner), $seat, $legend, $paid);
 
         return new Played($reached->closed(), $paid, $reached->skipped);
+    }
+
+    /**
+     * <a id="appeler"></a>
+     * The Legend flipped face up and kept as the seat's call of the turn (11.14.1.3, 11.14.2), its {CALL} pending, the
+     * Legends that paid heard spent — **the one writing of a call**: the gesture's once paid, and an effect's « Call a
+     * Legend for free » (E8/2.23, `Effect\Handler\CallHandler`), which pays nothing.
+     *
+     * @param list<string> $paid
+     */
+    public static function flipped(
+        Triggering $triggering,
+        GameState $state,
+        int $seat,
+        CardInstance $legend,
+        array $paid = [],
+    ): Reached {
+        $owner = $state->seat($seat);
+        $owner = $owner->withCards(ZoneKind::Legends, array_map(
+            static fn (CardInstance $card): CardInstance => $card->id === $legend->id ? $card->withFaceUp(true) : $card,
+            $owner->cards(ZoneKind::Legends),
+        ))->withTurnActions($owner->soldThisTurn, $legend->id);
+        $reached = $triggering->reach($state->withSeat($owner), SkippedGenre::Call, [$legend]);
+
+        return $reached->then($triggering->spent($reached->state, $paid)); // E8/2.18: a Legend paid with
     }
 }

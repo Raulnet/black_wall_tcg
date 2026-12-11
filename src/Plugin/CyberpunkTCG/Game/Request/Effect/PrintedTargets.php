@@ -88,7 +88,10 @@ final readonly class PrintedTargets implements Targets
             return $this->met($state, $asked, $role, $source);
         }
         $controller = $asked->effect->controller;
-        $zones = $this->named($asked, $role, $target);
+        if ('call' === $asked->node->verb && 'target' === $role) {
+            return self::callable($state, $controller);
+        }
+        $zones = Asked::HOLDER === $role ? null : $this->named($asked, $role, $target); // `from` is the card's
         if (null !== $zones) {
             $holder = $this->holder($state, $asked, $target);
 
@@ -220,6 +223,28 @@ final readonly class PrintedTargets implements Targets
                         $pieces[] = new Piece($seat->seat, $zone, $card);
                     }
                 }
+            }
+        }
+
+        return $pieces;
+    }
+
+    /**
+     * E8/2.23, 11.14.1.1, 11.14.2: the Legends a seat may call — its face-down ones of the Legends area, none once it
+     * has called this turn (`Effect\Handler\CallHandler`).
+     *
+     * @return list<Piece>
+     */
+    private static function callable(GameState $state, int $seat): array
+    {
+        $owner = $state->seat($seat);
+        if (null !== $owner->calledThisTurn) {
+            return [];
+        }
+        $pieces = [];
+        foreach ($owner->cards(ZoneKind::Legends) as $card) {
+            if (!$card->faceUp && null === $card->equippedTo) {
+                $pieces[] = new Piece($seat, ZoneKind::Legends, $card);
             }
         }
 

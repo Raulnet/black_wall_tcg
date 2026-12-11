@@ -765,6 +765,16 @@ Lag et pouvant attaquer ce tour (11.29.1, [`PlayACard`](../../Game/Turn/PlayACar
 main, au deck ou au trash étant retirée du jeu (4.4.1, [`Moves`](../../Game/Effect/Handler/Moves.php#le-retrait-du-jeu)) ;
 `{Quick}` joue un Program ou active un effet en React Step — une carte face visible au field —, puis
 `resume_react_step` rouvre la step (9.10, 11.30, [`QuickRules`](../../Game/Request/Turn/QuickRules.php#quick)).
+
+<a id="jouer-par-un-effet"></a>
+**Un effet qui joue ou appelle une carte** passe par le geste du tour, jamais par une seconde écriture : `play`
+(11.7.2, 11.7.3) la retire de la main, du trash ou du deck et l'entre par
+[`PlayACard::byEffect()`](../../Game/Turn/PlayACard.php#jouer-par-un-effet) — un Program tenu hors de toute zone le
+temps de son texte (4.14.2), un Gear à un porteur ami choisi à `effects.N.holder` (4.10.2), une Unit au field en Lag,
+« *when you play* » entendu (FAQ A142) —, une carte invalide n'étant pas jouée (11.7.1.1) ; `call` retourne une Legend
+face cachée du Legends area par [`CallALegend::flipped()`](../../Game/Turn/CallALegend.php#appeler), son orientation
+gardée et son `{CALL}` déclenché (11.14.1), une fois par tour (11.14.2, FAQ A209, A274). Le coût d'une carte qu'une
+instruction a désignée se compare (« *its cost* », `CompareCondition`).
 La livraison et ses doutes :
 [cyberpunk E8/2.12](../../../../../docs/tasks/cyberpunk/E8-moteur/2.12-la-file-des-effets-en-attente-et-l-executeur.md#livree),
 [E8/2.13](../../../../../docs/tasks/cyberpunk/E8-moteur/2.13-les-declencheurs-a-mot-clef.md#livree),
@@ -776,7 +786,8 @@ La livraison et ses doutes :
 [E8/2.19](../../../../../docs/tasks/cyberpunk/E8-moteur/2.19-les-effets-actives-et-leurs-couts.md#livree),
 [E8/2.20](../../../../../docs/tasks/cyberpunk/E8-moteur/2.20-les-effets-persistants.md#livree),
 [E8/2.21](../../../../../docs/tasks/cyberpunk/E8-moteur/2.21-les-remplacements.md#livree),
-[E8/2.22](../../../../../docs/tasks/cyberpunk/E8-moteur/2.22-les-mots-clefs-d-effet.md#livree).
+[E8/2.22](../../../../../docs/tasks/cyberpunk/E8-moteur/2.22-les-mots-clefs-d-effet.md#livree),
+[E8/2.23](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23-le-corpus-entier.md#livree).
 
 ## Ce que le moteur ne fait pas encore
 

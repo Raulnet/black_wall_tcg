@@ -134,8 +134,10 @@ final class EngineCoverageTest extends TestCase
         // lines, one form more (el-sombrero's `pay` read, its « gain_power » amount still not); E8/2.22: 137, the
         // effect
         // keywords — {Adrenaline}, {Blocker}, {Go Solo}, {Quick} — and « uses {Blocker} », four forms more (dum-dum's
-        // « its », overwatch's cost, safety-override's moment, take-control's « Gig »)
-        self::assertSame([154, 201, 137, 64, 29, 8, 26], [
+        // « its », overwatch's cost, safety-override's moment, take-control's « Gig »); E8/2.23: 143, play and call by
+        // an effect and heywood's « its cost », six forms more (a play that pays, its target, « another », « instead »,
+        // « after », a persistent play) and heywood's one less
+        self::assertSame([154, 201, 143, 58, 29, 8, 31], [
             $total['cards'], $total['lines'], $total['executed'], $total['skipped'], $total['notAbility'],
             $total['cardsWithoutAbility'], $total['byCause']['form'],
         ]);
@@ -150,10 +152,10 @@ final class EngineCoverageTest extends TestCase
                 'node:choice', 'node:delayed', 'trigger:attack', 'trigger:call', 'trigger:defeated',
                 'trigger:end_of_your_turn', 'trigger:first_time_each_turn', 'trigger:play',
                 'trigger:start_of_your_turn', 'trigger:when', 'verb:add', 'verb:adjust',
-                'verb:bottom_deck', 'verb:decrease', 'verb:defeat', 'verb:discard', 'verb:draw', 'verb:gain_power',
-                'verb:give', 'verb:increase', 'verb:look_at', 'verb:lose_power', 'verb:move', 'verb:pay', 'verb:ready',
-                'verb:reroll', 'verb:return', 'verb:reveal', 'verb:search', 'verb:set', 'verb:spend', 'verb:steal',
-                'verb:swap', 'verb:trash',
+                'verb:bottom_deck', 'verb:call', 'verb:decrease', 'verb:defeat', 'verb:discard', 'verb:draw',
+                'verb:gain_power', 'verb:give', 'verb:increase', 'verb:look_at', 'verb:lose_power', 'verb:move',
+                'verb:pay', 'verb:play', 'verb:ready', 'verb:reroll', 'verb:return', 'verb:reveal', 'verb:search',
+                'verb:set', 'verb:spend', 'verb:steal', 'verb:swap', 'verb:trash',
             ],
             EngineCapabilities::declared()->names(),
             'what the handlers of E8/2.15 execute',

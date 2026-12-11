@@ -92,8 +92,61 @@ final readonly class PlayACard
             $cost = $this->effects->costs()->of($state, $seat, $card->card, $cost); // E8/2.17, E8/2.20, 11.1.2.1
         }
         [$owner, $paid] = $this->pay->spend($owner->withCards(ZoneKind::Hand, $hand), $cost);
+
+        return $this->enter($state, $owner, $seat, $card, $action->kind, $action->designates[1] ?? '', $paid);
+    }
+
+    /**
+     * <a id="jouer-par-un-effet"></a>
+     * E8/2.23, 11.7.2, 11.7.3: a card an effect plays « for free » — from its player's hand, trash or deck (the top
+     * card revealed, Judy Álvarez) —, by the same rules as a card played from the hand: revealed, then its type
+     * followed, its {PLAY} and « When you play » met (FAQ A142). A Gear needs `$holder`, a friendly Unit of the field or
+     * face-up Legend (4.10.2); a card that cannot follow its type's rules — a Gear without a holder, a Legend — is not
+     * played (11.7.1.1): `null`, the state untouched.
+     */
+    public function byEffect(GameState $state, int $seat, string $id, ?string $holder): ?Played
+    {
+        $owner = $state->seat($seat);
+        $zone = $owner->zoneOf($id);
+        if (!\in_array($zone, [ZoneKind::Hand, ZoneKind::Trash, ZoneKind::Deck], true)) {
+            return null;
+        }
+        $card = Board::card($owner, $zone, $id) ?? throw new \LogicException(sprintf('%s is not in its zone.', $id));
+        $kind = match ($this->cards->characteristics($card->card)->type) {
+            CardType::Unit => ActionKind::PlayUnit,
+            CardType::Program => ActionKind::PlayProgram,
+            CardType::Gear => null === $holder ? null : ActionKind::PlayGear,
+            default => null,
+        };
+        if (null === $kind) {
+            return null;
+        }
+        $owner = $owner->withCards($zone, array_values(array_filter(
+            $owner->cards($zone),
+            static fn (CardInstance $one): bool => $one->id !== $id,
+        )));
+
+        return $this->enter($state, $owner, $seat, $card->withLag(false), $kind, (string) $holder, []);
+    }
+
+    /**
+     * The card out of its zone and paid for, revealed and entering by its type (11.7.1).
+     *
+     * @param list<string> $paid
+     */
+    private function enter(
+        GameState $state,
+        SeatState $owner,
+        int $seat,
+        CardInstance $card,
+        ActionKind $kind,
+        string $holder,
+        array $paid,
+    ): Played {
+        $id = $card->id;
+        $printed = $this->cards->characteristics($card->card);
         $revealed = $card->withFaceUp(true);
-        if (ActionKind::PlayProgram === $action->kind) {
+        if (ActionKind::PlayProgram === $kind) {
             $text = $this->effects?->program($state->withSeat($owner), $revealed, $seat);
             if (null !== $text && $text->count > 0) { // 4.14.2: held by its effects until they are resolved
                 $skipped = $text->left ? $this->skipped($revealed, $printed) : [];
@@ -102,8 +155,8 @@ final readonly class PlayACard
                 return new Played($events->state->withRequest(null), $paid, [...$skipped, ...$events->skipped]);
             }
         }
-        $owner = match ($action->kind) {
-            ActionKind::PlayGear => self::equip($owner, $revealed, $action->designates[1] ?? ''),
+        $owner = match ($kind) {
+            ActionKind::PlayGear => self::equip($owner, $revealed, $holder),
             ActionKind::PlayProgram => $owner->withCards(
                 ZoneKind::Trash,
                 [$revealed, ...$owner->cards(ZoneKind::Trash)],
@@ -114,7 +167,7 @@ final readonly class PlayACard
             ]),
         };
 
-        $entered = ActionKind::PlayProgram === $action->kind ? [] : [$revealed];
+        $entered = ActionKind::PlayProgram === $kind ? [] : [$revealed];
         $reached = $this->triggering->reach($state->withSeat($owner), SkippedGenre::Play, $entered);
         $played = $this->triggering->seen($reached->state, $id) ?? new Seen($id, $card->card, $seat);
         $reached = $reached->then($this->events($reached->state, $seat, $played, $paid));

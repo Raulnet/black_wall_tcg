@@ -14,6 +14,7 @@ use App\Plugin\CyberpunkTCG\Game\Effect\Handler\AddHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\AdjustHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\AttackTrigger;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\BottomDeckHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\CallHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\CallTrigger;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\CombinedCondition;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\CompareCondition;
@@ -29,6 +30,7 @@ use App\Plugin\CyberpunkTCG\Game\Effect\Handler\LookAtHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\MoveHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\OrientHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\PayHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\PlayHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\PlayTrigger;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\PowerHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\RerollHandler;
@@ -137,6 +139,8 @@ final readonly class Handlers
             new StealHandler(),
             new MoveHandler(),
             new PayHandler(),
+            new CallHandler(),
+            new PlayHandler(),
         ], self::conditions(), [
             new PlayTrigger(),
             new CallTrigger(),

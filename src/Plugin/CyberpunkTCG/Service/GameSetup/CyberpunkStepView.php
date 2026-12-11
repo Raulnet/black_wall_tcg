@@ -103,6 +103,8 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * « uses {Blocker} » heard); `react_play_program` serves what `play_program` serves, `react_activate` what `activate`
  * serves; `go_solo` (B13) what `play_legend` serves, the Legend `ready` on the field; a Legend sent to a hand, a deck
  * or a trash is `moved` to `removed` (4.4.1); a keyword given serves `revealed.given` `{cards, keyword, duration}`;
+ * a card an effect plays (E8/2.23, 11.7.3) serves `revealed.played` `{cards, holder}`, revealed as it is played, and
+ * a Legend an effect calls `revealed.called` `{card, pending}` (11.14), with `skipped` like the gestures;
  * `end_react_step` serves `next`, the step the attack goes on to (`fight` or `steal`, 9.14); `steal_gig` serves
  * `chosen`, the die chosen. The imposed steps serve their `revealed`: `open_react_step` nothing more than its name;
  * `fight` serves `revealed.powers` (`attacker`, `defender`), `revealed.losers`, `revealed.defeated` (`{card, zone,

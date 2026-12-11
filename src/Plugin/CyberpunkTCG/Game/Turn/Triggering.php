@@ -9,6 +9,7 @@ use App\Plugin\CyberpunkTCG\Game\Card\Trigger;
 use App\Plugin\CyberpunkTCG\Game\Effect\EffectEngine;
 use App\Plugin\CyberpunkTCG\Game\Effect\Event\Occurrence;
 use App\Plugin\CyberpunkTCG\Game\Effect\Event\Seen;
+use App\Plugin\CyberpunkTCG\Game\Request\Turn\Payment;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
@@ -109,6 +110,15 @@ final readonly class Triggering
         $genre = 'end_of_your_turn' === $timing ? SkippedGenre::EndOfTurn : SkippedGenre::StartOfTurn;
 
         return self::reached($state, $count, $left, $genre);
+    }
+
+    /**
+     * E8/2.23, 11.7.3: a card an effect plays is played by the gesture of the turn, [`PlayACard`](PlayACard.php#jouer-par-un-effet)
+     * — never a second writing of it.
+     */
+    public function playing(): PlayACard
+    {
+        return new PlayACard(new Pay(new Payment($this->cards)), $this->cards, $this->effects);
     }
 
     /** The piece `$id` as it stands in `$state` ([`Seen`](../Effect/Event/Seen.php)), `null` in no area. */

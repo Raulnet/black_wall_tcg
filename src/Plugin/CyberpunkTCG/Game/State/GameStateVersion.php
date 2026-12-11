@@ -75,6 +75,11 @@ use App\Plugin\CyberpunkTCG\Game\State\Effect\Effects;
  * of a line, `keywords.N` (E8/2.22, 11.29.1: a Legend played by {Go Solo} « can attack this turn »), where every
  * place before was an instruction. A payload before 1.10 that carries one is not of its version and throws.
  *
+ * <a id="relecture-1-10"></a>
+ * **A payload before 1.11 reads exactly too**: 1.11 adds no key, only a place of a binding (`effects.resolving.done`,
+ * `effects.suspended.done`) — `effects.N.holder`, the holder chosen for a Gear an effect plays (E8/2.23, 4.10.2,
+ * 11.7.3), a role no text prints. A payload before 1.11 that carries one is not of its version and throws.
+ *
  * It does NOT validate against the JSON schema — `Game/` imports no Core contract (ADR 0662): that is
  * `Schema/GameStateSchema`, through `JsonSchemaValidatorInterface` — and it does not check the invariants, which say
  * whether the rules allow a state and not whether it reads (`GameStateInvariants`).
@@ -86,7 +91,7 @@ final class GameStateVersion
      * reading the same; a MAJOR one (2.0) removes a key or changes what one means.
      */
     public const int MAJOR = 1;
-    public const int MINOR = 10;
+    public const int MINOR = 11;
     public const string CURRENT = self::MAJOR . '.' . self::MINOR;
 
     /** The first contract, the palier A's (E8/1.3). */
@@ -119,6 +124,9 @@ final class GameStateVersion
     /** The contract of the replacements (E8/2.21), before the effect keywords. */
     public const string REPLACEMENTS = self::MAJOR . '.9';
 
+    /** The contract of the effect keywords (E8/2.22), before the holder of a Gear an effect plays. */
+    public const string KEYWORD_PLACES = self::MAJOR . '.10';
+
     /** The versions this engine reads. */
     public const array READ = [
         self::FIRST,
@@ -131,6 +139,7 @@ final class GameStateVersion
         self::RESOLVER,
         self::END_TRIGGERS,
         self::REPLACEMENTS,
+        self::KEYWORD_PLACES,
         self::CURRENT,
     ];
 
@@ -179,7 +188,7 @@ final class GameStateVersion
         }
         self::turnRequestSince12($version, $payload);
         $read = self::FIRST === $version ? self::fromFirst($payload) : $payload;
-        $since17 = [self::RESOLVER, self::END_TRIGGERS, self::REPLACEMENTS, self::CURRENT];
+        $since17 = [self::RESOLVER, self::END_TRIGGERS, self::REPLACEMENTS, self::KEYWORD_PLACES, self::CURRENT];
         $since15 = [self::EFFECTS, self::EFFECT_REQUESTS, ...$since17];
         if (!in_array($version, [self::PHASE_STEP, self::END_OF_TURN, ...$since15], true)) {
             $read = self::added($read, ['phaseStep' => null], 'game state', '1.3');
@@ -189,12 +198,13 @@ final class GameStateVersion
         } elseif (!in_array($version, $since17, true) && is_array($read['effects'] ?? null)) {
             $read['effects'] = self::added($read['effects'], ['resolver' => null], 'effects', '1.7');
         }
-        $since19 = [self::REPLACEMENTS, self::CURRENT];
+        $since19 = [self::REPLACEMENTS, self::KEYWORD_PLACES, self::CURRENT];
         if (in_array($version, $since15, true) && !in_array($version, $since19, true)
             && is_array($read['effects'] ?? null)) {
             $read['effects'] = self::added($read['effects'], self::EFFECTS_SINCE_1_9, 'effects', '1.9');
         }
         self::keywordPlaceSince110($version, $read['effects']['lasting'] ?? []);
+        self::holderPlaceSince111($version, $read['effects'] ?? []);
         $step = $read['phaseStep'] ?? null;
         self::triggersStepSince18($version, $step);
         $endSteps = in_array($version, [self::END_OF_TURN, ...$since15], true);
@@ -225,7 +235,7 @@ final class GameStateVersion
     /** [Before 1.10](#relecture-1-9), no lasting effect lies at a keyword of a line (`keywords.N`). */
     private static function keywordPlaceSince110(string $version, mixed $lasting): void
     {
-        if (self::CURRENT === $version || !is_array($lasting)) {
+        if (in_array($version, [self::KEYWORD_PLACES, self::CURRENT], true) || !is_array($lasting)) {
             return;
         }
         foreach ($lasting as $effect) {
@@ -240,10 +250,31 @@ final class GameStateVersion
         }
     }
 
+    /** [Before 1.11](#relecture-1-10), no binding lies at the holder of a Gear an effect plays (`effects.N.holder`). */
+    private static function holderPlaceSince111(string $version, mixed $effects): void
+    {
+        if (self::CURRENT === $version || !is_array($effects)) {
+            return;
+        }
+        foreach ([$effects['resolving'] ?? null, $effects['suspended'] ?? null] as $resolution) {
+            $done = is_array($resolution) && is_array($resolution['done'] ?? null) ? $resolution['done'] : [];
+            foreach ($done as $binding) {
+                $at = is_array($binding) ? ($binding['at'] ?? null) : null;
+                if (is_string($at) && str_ends_with($at, '.holder')) {
+                    throw new UnreadableState(sprintf(
+                        'A %s payload binds no holder of a Gear played by an effect (`%s`): it is chosen since 1.11.',
+                        $version,
+                        $at,
+                    ));
+                }
+            }
+        }
+    }
+
     /** [Before 1.8](#relecture-1-7), no step `end_of_turn_triggers` is taken. */
     private static function triggersStepSince18(string $version, mixed $step): void
     {
-        $since18 = [self::END_TRIGGERS, self::REPLACEMENTS, self::CURRENT];
+        $since18 = [self::END_TRIGGERS, self::REPLACEMENTS, self::KEYWORD_PLACES, self::CURRENT];
         if (!in_array($version, $since18, true) && 'end_of_turn_triggers' === $step) {
             throw new UnreadableState(sprintf(
                 'A %s payload takes no step `end_of_turn_triggers`: it is taken since 1.8.',

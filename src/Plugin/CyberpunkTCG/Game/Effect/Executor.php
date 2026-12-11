@@ -260,13 +260,15 @@ final readonly class Executor
 
     private function unchosen(Resolving $context, Effect $node, string $at): bool
     {
-        foreach ($this->handlers->verb((string) $node->verb)->roles($node) as $role) {
+        $handler = $this->handlers->verb((string) $node->verb);
+        foreach ($handler->roles($node) as $role) {
             if (!$context->bound($at . '.' . $role) instanceof Binding) {
                 return true;
             }
         }
 
-        return false;
+        // E8/2.23: a role asked once the earlier ones are bound (a Gear played asks its holder)
+        return $handler instanceof LaterRoles && [] !== $handler->later($context, $node, $at);
     }
 
     /**

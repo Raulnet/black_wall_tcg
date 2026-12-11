@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Effect\Handler;
 
+use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
+use App\Plugin\CyberpunkTCG\Game\Ability\EffectKind;
 use App\Plugin\CyberpunkTCG\Game\Card\CurrentPower;
 use App\Plugin\CyberpunkTCG\Game\Effect\ConditionHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Paths;
@@ -26,7 +28,8 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * right, a printed `value`, the Street Cred of « a Rival », the values of the Gigs of a side (« the value of a friendly
  * Gig », `eq` against any of them, E8/2.14), or nothing for `even` and `odd`. **A Null Street Cred is no number**
  * (11.2.3, 2.10.2): every comparison with it is false, `even` and `odd` included. **The gap between two Street
- * Creds** (`difference`, E8/2.16) compares `|you − Rival|` to the value. Any other form — a value or a count of an
+ * Creds** (`difference`, E8/2.16) compares `|you − Rival|` to the value. The cost of a card an earlier instruction met
+ * (`cost` of an `antecedent`, E8/2.23: « its cost », the Gear defeated). Any other form — a value or a count of an
  * antecedent — is named unread, and its line stays skipped.
  */
 final readonly class CompareCondition implements ConditionHandler
@@ -52,7 +55,8 @@ final readonly class CompareCondition implements ConditionHandler
         if (!\in_array($comparison, self::COMPARISONS, true)) {
             return sprintf('compare: the comparison « %s »', \is_string($comparison) ? $comparison : '?');
         }
-        if (!\in_array(self::side($condition['left'] ?? null), ['you', 'this', 'holder', 'discarded'], true)) {
+        $sides = ['you', 'this', 'holder', 'discarded', 'referred'];
+        if (!\in_array(self::side($condition['left'] ?? null), $sides, true)) {
             return 'compare: its left side';
         }
         $right = $condition['right'] ?? null;
@@ -73,7 +77,7 @@ final readonly class CompareCondition implements ConditionHandler
         if (isset($condition['difference'])) {
             return $this->differs($context, $condition);
         }
-        $left = $this->number($context, self::side($condition['left'] ?? null));
+        $left = $this->number($context, self::side($condition['left'] ?? null), $condition);
         if (null === $left) {
             return false; // 11.2.3, 2.10.2: Null is no number — neither even nor odd, nor more nor less
         }
@@ -157,16 +161,21 @@ final readonly class CompareCondition implements ConditionHandler
             'street_cred' === $property && ['rival'] === ($of['players'] ?? null) => 'rival',
             'cost' === $property && 'discard' === ($of['verb'] ?? null) && 'the' === ($of['quantifier'] ?? null)
                 => 'discarded',
+            'cost' === $property && \is_string($of['antecedent']['at'] ?? null) => 'referred',
             null !== GigValues::reference($side) => 'gigs',
             default => null,
         };
     }
 
-    private function number(Resolving $context, ?string $side): ?int
+    /** @param array<string, mixed> $condition */
+    private function number(Resolving $context, ?string $side, array $condition = []): ?int
     {
         $source = $context->effect()->source;
         if ('discarded' === $side) {
             return $this->discarded($context);
+        }
+        if ('referred' === $side) {
+            return $this->referred($context, (array) ($condition['left']['of'] ?? []));
         }
         if ('holder' === $side) {
             $holder = Designated::holder($context);
@@ -183,6 +192,29 @@ final readonly class CompareCondition implements ConditionHandler
         }
 
         return (new CurrentPower($context->cards))->of($context->state, $source->id);
+    }
+
+    /**
+     * E8/2.23: the printed cost of the card an earlier instruction of the line met — « If its cost equals the value of
+     * a friendly Gig » (Heywood Ripperdoc: the Gear defeated, now in the trash), `null` when it met none (10.6.1).
+     *
+     * @param array<mixed> $of
+     */
+    private function referred(Resolving $context, array $of): ?int
+    {
+        $target = ['ref' => 'that', 'antecedent' => $of['antecedent'] ?? null];
+        $node = new Effect(EffectKind::Instruction, (string) ($of['text'] ?? ''));
+        foreach (Designated::referredBy($context, $node, $target) as $id) {
+            foreach ($context->state->seats as $seat) {
+                foreach ($seat->allCards() as $instance) {
+                    if ($instance->id === $id) {
+                        return $context->cards->characteristics($instance->card)->cost;
+                    }
+                }
+            }
+        }
+
+        return null;
     }
 
     /** The cost of the card the nearest earlier `discard` of the line discarded, `null` when it discarded none. */
