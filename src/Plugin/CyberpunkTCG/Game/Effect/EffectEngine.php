@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\Effect;
 
 use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
+use App\Plugin\CyberpunkTCG\Game\Ability\AbilityLine;
+use App\Plugin\CyberpunkTCG\Game\Ability\LineGenre;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Chance\Chance;
 use App\Plugin\CyberpunkTCG\Game\Effect\Event\Hearing;
@@ -42,7 +44,7 @@ final readonly class EffectEngine
 
     public function __construct(
         CharacteristicsReader $cards,
-        Abilities $abilities,
+        private Abilities $abilities,
         ?Handlers $handlers = null,
         ?Chance $chance = null,
     ) {
@@ -91,6 +93,37 @@ final readonly class EffectEngine
     public function program(GameState $state, CardInstance $card, int $seat): Pended
     {
         return $this->triggered->played($state, $card, $seat);
+    }
+
+    /**
+     * <a id="activer"></a>
+     * E8/2.19, 10.20.6: the activated line `$line` of `$cardId`, its cost paid, opened at once — not pending: it
+     * resolves before the effects its payment made pending (11.19.3.1, FAQ A191), which wait (10.14). Its rank is
+     * the next of `effects.sequence`; its source stays what it was (10.21).
+     *
+     * @return array{GameState, array<string, mixed>} the state, and what the opening shows
+     */
+    public function activate(GameState $state, string $cardId, int $line, int $seat): array
+    {
+        $effect = $this->triggered->activated($state, $cardId, $line, $seat);
+        $effects = $state->effects;
+
+        return $this->queue->open(
+            $state->withEffects($effects->queued($effects->pending, $effects->resolving, $effect->id)),
+            $effect,
+        );
+    }
+
+    /** The activated line `$index` of the printed card `$card` (E8/2.19): its cost is the gesture's to pay. */
+    public function activatedLine(string $card, int $index): AbilityLine
+    {
+        foreach ($this->abilities->abilities($card)->lines as $line) {
+            if ($line->index === $index && LineGenre::Activated === $line->genre && null !== $line->ability) {
+                return $line;
+            }
+        }
+
+        throw new \LogicException(sprintf('%s has no activated line %d (10.18).', $card, $index));
     }
 
     /** What a Program asks to be paid ([its cost changes](ProgramCost.php#le-cout-d-un-program), E8/2.17). */

@@ -69,6 +69,11 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * revealed (4.6, 4.10, 4.14),
  * so `played`, `skipped` and `pending` are seen by both seats; `paid` is masked by place like any payment.
  *
+ * <a id="activer"></a>
+ * An effect activated (E8/2.19, 10.20, kit B7's spend then glow) serves `paid` — the cards spent to pay its costs in
+ * printed order, the `{Spend}` card included —, `activated` `{effect, card, printed, line}`, the effect opened at once
+ * and resolving (10.20.5: communicated to the Rival), `skipped` and `pending` — what its `{Spend}` made heard.
+ *
  * <a id="les-effets"></a>
  * The effects (E8/2.12, B6 `A.pending()` then `A.resolvePending()`): the imposed steps of
  * [`EffectStep`](../../Game/Effect/EffectStep.php#les-pas) serve their `revealed` — `ask_effect_order` the `effects`
@@ -248,6 +253,13 @@ final class CyberpunkStepView
                 'skipped' => self::skipped($skipped),
                 'pending' => self::pending($before, $after),
             ],
+            ActionKind::Activate => [
+                ...$view,
+                'paid' => $paid,
+                'activated' => self::activated($after),
+                'skipped' => self::skipped($skipped),
+                'pending' => self::pending($before, $after),
+            ],
             ActionKind::EndReactStep => [...$view, 'next' => $after->attack?->step->value],
             ActionKind::StealGig => [...$view, 'chosen' => $fact->action->designates[0]],
             default => $view,
@@ -405,6 +417,23 @@ final class CyberpunkStepView
         }
 
         return $spent;
+    }
+
+    /**
+     * E8/2.19, 10.20.5: the effect an activation opened — public, like its source and its line.
+     *
+     * @return array{effect: int, card: string, printed: string, line: int}|null
+     */
+    private static function activated(GameState $after): ?array
+    {
+        $effect = $after->effects->resolving?->effect;
+
+        return null === $effect ? null : [
+            'effect' => $effect->id,
+            'card' => $effect->source->id,
+            'printed' => $effect->source->card,
+            'line' => $effect->line,
+        ];
     }
 
     /**

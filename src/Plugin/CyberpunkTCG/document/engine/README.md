@@ -149,7 +149,8 @@ ni `{BLOCKER}`, ni `{QUICK}` ; un effet activé n'est offert que s'il s'exécute
 `LegalActions::offer($state, $cards, $abilities)`) : elle sert ses réponses dans un ordre écrit, jamais trié, la
 première étant celle que prend `baseline` (ADR 0698), et dit sur quoi elle porte (`request.effect`) ; aucune option
 légale, aucune demande (10.7). `activate` (`Turn\ActivateRules`) n'est offert que pour une ligne que le registre
-exécute ([les capacités](#les-capacites)) — aucune aujourd'hui. Les formes, les ordres et les refus :
+exécute ([les capacités](#les-capacites)), son coût payable et son effet valide ([valide](../../Game/Request/Turn/ActivateRules.php#valide)),
+et seulement par une offre qui lit le CardAst. Les formes, les ordres et les refus :
 [cyberpunk E8/1.8](../../../../../docs/tasks/cyberpunk/E8-moteur/1.8-les-demandes-d-effet.md#livree).
 
 <a id="faits"></a>
@@ -226,14 +227,14 @@ le **genre** de l'action, jamais par sa place dans la liste. Un test tient la fr
 [ADR 0693](../../../../../docs/adr/0693-baseline-joue-la-premiere-action-legale-dans-un-ordre-ecrit.md)) : aucun
 seuil, aucun nombre, aucune lecture de la main. « Premier » ne dépend jamais de la place d'une action dans l'offre :
 une carte, une Unit ou un porteur se rangent par l'ordre des octets de leur identité, un dé par son nombre de faces.
-**`baseline` appelle une Legend et activera un effet**
+**`baseline` appelle une Legend et active un effet**
 ([ADR 0699](../../../../../docs/adr/0699-baseline-appelle-une-legend-et-active-un-effet.md)), **applique tout effet
 facultatif et prend le premier choix servi**
 ([ADR 0698](../../../../../docs/adr/0698-baseline-applique-tout-effet-facultatif-et-prend-le-premier-choix.md)) ; une
 demande d'effet est la seule où la place dans l'offre est l'ordre ([`FirstServed`](../../Game/Policy/FirstServed.php#l-ordre-servi)).
-**Son tour se termine tant qu'aucun effet ne s'exécute** : chaque action de la Main Phase avant `pass_turn` consomme
+**Son tour se termine** : chaque action de la Main Phase avant `pass_turn` consomme
 ce qu'elle ne rend pas — la vente du tour, l'appel du tour, une carte qui quitte la main ou le Legends area, une Unit
-ready dépensée par son attaque
+ready dépensée par son attaque, la carte dépensée par le `{Spend}` de chaque ligne activée exécutée
 ([`SellCallPlayActivateAttackPass`](../../Game/Policy/SellCallPlayActivateAttackPass.php#terminaison)). **Une offre d'une seule action n'est pas une décision** : la
 réponse dit `only_legal_action` et la politique n'est pas consultée — après qu'elle a été trouvée, de sorte qu'un
 profil incomplet se dit dès la première demande ([`SeatProfile`](../../Game/Policy/SeatProfile.php#repondre)).
@@ -727,7 +728,10 @@ et un vol par effet est un vol dont les déclencheurs sont sautés (11.5.1.7). *
 imprimé ; **un déclencheur créé** (`delayed`) entre dans `effects.delayed`, se déclenche à `end_of_turn_triggers`
 (8.16.1) ou expire ([les nœuds](../../Game/Effect/EffectNodes.php#les-noeuds),
 [les déclencheurs créés](../../Game/Effect/Delayed.php#les-declencheurs-crees)) ; un « may … instead » se demande
-avant l'instruction qu'il remplacerait ([l'exécuteur](../../Game/Effect/Executor.php#un-may-instead)). Le pas a sa vue ([les effets](../../Service/GameSetup/CyberpunkStepView.php#les-effets)) ; la mesure compte
+avant l'instruction qu'il remplacerait ([l'exécuteur](../../Game/Effect/Executor.php#un-may-instead)). **Un effet
+activé** (`activate`, 8.14, 10.20) paie ses coûts dans l'ordre imprimé — `N €$`, puis `{Spend}` sa carte — et s'ouvre
+aussitôt, avant ce que ses dépenses ont rendu en attente (11.19.3.1), la phase principale rouverte quand tout est
+résolu ([activer un effet](../../Game/Turn/ActivateAnEffect.php#activer-un-effet)). Le pas a sa vue ([les effets](../../Service/GameSetup/CyberpunkStepView.php#les-effets)) ; la mesure compte
 les effets exécutés à côté des sautés ([`measure.md`](measure.md#effets-executes)). **Un déclencheur écrit en
 clair** (« When … », « The first time … each turn », « At the start / end of your turn ») est entendu là où le moteur
 émet son événement, un seul endroit chacun ([les événements](../../Game/Turn/Triggering.php#les-evenements),
@@ -739,7 +743,8 @@ marquée dans `effects.oncePerTurn` jusqu'à `begin_turn`. La livraison et ses d
 [E8/2.15](../../../../../docs/tasks/cyberpunk/E8-moteur/2.15-la-power-derivee-les-effets-a-duree-et-les-verbes-du-terrain.md#livree),
 [E8/2.16](../../../../../docs/tasks/cyberpunk/E8-moteur/2.16-les-verbes-des-gigs.md#livree),
 [E8/2.17](../../../../../docs/tasks/cyberpunk/E8-moteur/2.17-les-textes-de-program-et-les-choix.md#livree),
-[E8/2.18](../../../../../docs/tasks/cyberpunk/E8-moteur/2.18-les-declencheurs-ecrits-en-clair.md#livree).
+[E8/2.18](../../../../../docs/tasks/cyberpunk/E8-moteur/2.18-les-declencheurs-ecrits-en-clair.md#livree),
+[E8/2.19](../../../../../docs/tasks/cyberpunk/E8-moteur/2.19-les-effets-actives-et-leurs-couts.md#livree).
 
 ## Ce que le moteur ne fait pas encore
 

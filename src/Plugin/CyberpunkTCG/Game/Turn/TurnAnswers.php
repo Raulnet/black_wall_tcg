@@ -23,8 +23,9 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  * (8.13, 11.7, [`PlayACard`](PlayACard.php#jouer-une-carte)) — E8/2.8 —, the Main Phase request staying open after
  * each; `attack`, and every answer of the React Step and the Steal Step — `react_call_legend`, `end_react_step`,
  * `steal_gig` ([`AttackAnswers`](AttackAnswers.php#les-reponses)) — E8/2.9; and `pass_turn` (8.9,
- * [`EndOfTurnSteps::pass()`](EndOfTurnSteps.php#passer)) — E8/2.10. A CPU seat is therefore asked every request of
- * the turn, and no legal action is refused for being « not played yet » any more.
+ * [`EndOfTurnSteps::pass()`](EndOfTurnSteps.php#passer)) — E8/2.10; `activate` (8.14, 10.20,
+ * [`ActivateAnEffect`](ActivateAnEffect.php#activer-un-effet)) — E8/2.19. A CPU seat is therefore asked every request
+ * of the turn, and no legal action is refused for being « not played yet » any more.
  */
 final readonly class TurnAnswers
 {
@@ -36,6 +37,8 @@ final readonly class TurnAnswers
 
     private ?AttackAnswers $attack;
 
+    private ?ActivateAnEffect $activate;
+
     public function __construct(Chance $chance, ?CharacteristicsReader $cards = null, ?EffectEngine $effects = null)
     {
         $this->rollIn = new RollIn($chance);
@@ -43,6 +46,7 @@ final readonly class TurnAnswers
             $this->call = null;
             $this->play = null;
             $this->attack = null;
+            $this->activate = null;
 
             return;
         }
@@ -50,6 +54,7 @@ final readonly class TurnAnswers
         $this->call = new CallALegend($pay, $cards, $effects);
         $this->play = new PlayACard($pay, $cards, $effects);
         $this->attack = new AttackAnswers(new AttackReading($cards), new Triggering($cards, $effects));
+        $this->activate = null === $effects ? null : new ActivateAnEffect($pay, $cards, $effects);
     }
 
     /** The fact is a legal answer of a request of the turn ([every one is played](#ce-qui-se-joue)). */
@@ -70,6 +75,9 @@ final readonly class TurnAnswers
                     'A card played pays and reads its card: this referee has no reader of the cards.',
                 )
             )->consequence($state, $fact->seat, $fact->action),
+            ActionKind::Activate => ($this->activate ?? throw new \LogicException(
+                'An activation resolves an effect: this referee has no reader of the CardAst (E8/2.19).',
+            ))->consequence($state, $fact->seat, $fact->action),
             ActionKind::PassTurn => EndOfTurnSteps::pass($state),
             default => throw new \LogicException(sprintf(
                 '"%s" answers a request of the pre-game setup: its consequence is `Setup\\SetupAnswers`\'.',

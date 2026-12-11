@@ -6,6 +6,8 @@ namespace App\Plugin\CyberpunkTCG\Game\Request\Turn;
 
 use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Ability\AbilityLine;
+use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
+use App\Plugin\CyberpunkTCG\Game\Ability\EffectKind;
 use App\Plugin\CyberpunkTCG\Game\Ability\LineGenre;
 use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
@@ -14,8 +16,12 @@ use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCoverage;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionVerdict;
 use App\Plugin\CyberpunkTCG\Game\Request\Designation;
+use App\Plugin\CyberpunkTCG\Game\Request\Effect\EffectOffer;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectInstance;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectSource;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\Resolution;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\Readiness;
 use App\Plugin\CyberpunkTCG\Game\State\SeatState;
@@ -37,13 +43,16 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * keeps today's games unchanged: while `EngineCapabilities::declared()` has no `genre:activated`, no line is
  * offered; `{Spend}` on a spent card (10.19.2) or on a lagging Unit (8.14.1, 11.3.1.2); `N €$` not paid in full by
  * what is left once the
- * card spent for `{Spend}` is set aside (11.1.2, 10.19.2, the example of 11.20.1.1). A line that changes its own cost
- * (`costChanges`) throws: its reading is fiche 2.19's. No corpus cost asks a choice or a target (10.8: the CardAst's
- * `cost` is `eddies` and `spend` only), and no line prints an activation condition (10.9).
+ * card spent for `{Spend}` is set aside (11.1.2, 10.19.2, the example of 11.20.1.1); [an invalid effect](#valide)
+ * (10.20.1, 10.7). A line that changes its own cost (`costChanges`) is never executed (`Effect\Handlers`, E8/2.19)
+ * and throws if it reaches the cost. No corpus cost asks a choice or a target (10.8: the CardAst's `cost` is
+ * `eddies` and `spend` only), and no line prints an activation condition (10.9).
  */
 final readonly class ActivateRules implements ActionRules
 {
     private EngineCoverage $coverage;
+
+    private EffectOffer $offers;
 
     public function __construct(
         private Abilities $abilities,
@@ -52,6 +61,7 @@ final readonly class ActivateRules implements ActionRules
         ?EngineCapabilities $capabilities = null,
     ) {
         $this->coverage = new EngineCoverage($capabilities ?? EngineCapabilities::declared());
+        $this->offers = new EffectOffer($cards, $abilities);
     }
 
     public function kinds(): array
@@ -107,7 +117,56 @@ final readonly class ActivateRules implements ActionRules
             ));
         }
 
-        return $this->cost($state, $owner, $card, $line);
+        return $this->cost($state, $owner, $card, $line) ?? $this->invalid($state, $seat, $card, $line);
+    }
+
+    /**
+     * <a id="valide"></a>
+     * E8/2.19, 10.20.1, 10.5 to 10.7: an effect that cannot apply is not activated — read as « every instruction that
+     * chooses a piece has none to choose ». Each instruction that stands on its own is asked (`EffectOffer::applies()`,
+     * the effect set resolving there on a copy of the state): not one tied to the one before (`if_you_do`,
+     * `otherwise`, `instead`) or naming its pieces by an antecedent (« that Unit »). One that can apply makes the
+     * effect valid (10.6.2: the rest is ignored); an instruction that chooses nothing (« draw 2 ») always can, which is
+     * why an empty deck or hand does not forbid it (FAQ A146, A202) and nor do Gigs of one value (A206).
+     */
+    private function invalid(GameState $state, int $seat, CardInstance $card, AbilityLine $line): ?ActionVerdict
+    {
+        $zone = $state->seat($seat)->zoneOf($card->id);
+        $source = new EffectSource($card->id, $card->card, $card->owner, $seat, $zone, true);
+        $effect = new EffectInstance($state->effects->sequence + 1, $seat, $source, $line->index);
+        $asked = false;
+        foreach ($line->ability->effects ?? [] as $index => $node) {
+            if (!self::standsAlone($node)) {
+                continue;
+            }
+            $asked = true;
+            $at = new Resolution($effect, 'effects.' . $index);
+            $resolving = $state->withEffects($state->effects->queued($state->effects->pending, $at));
+            if ($this->offers->applies($resolving, $seat)) {
+                return null;
+            }
+        }
+
+        return $asked ? ActionVerdict::refuse('10.20.1', sprintf(
+            'Line %d of %s has no piece to choose: the effect is invalid (10.7) and cannot be activated.',
+            $line->index,
+            $card->card,
+        )) : null;
+    }
+
+    private static function standsAlone(Effect $node): bool
+    {
+        $tied = \in_array($node->link, ['if_you_do', 'otherwise', 'instead'], true);
+        if (EffectKind::Instruction !== $node->kind || $tied) {
+            return false;
+        }
+        foreach (['actor', 'target', 'object'] as $role) {
+            if (\is_array($node->fields[$role] ?? null) && isset($node->fields[$role]['antecedent'])) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** 10.19.2, 10.19.3: the costs in printed order — `{Spend}` the card (or the Gear's holder), then `N €$`. */
@@ -116,7 +175,7 @@ final readonly class ActivateRules implements ActionRules
         $ability = $line->ability ?? throw new \LogicException('An activated line carries an ability.');
         if ([] !== $ability->costChanges) {
             throw new \LogicException(sprintf(
-                'The cost change of %s, line %d, is read by fiche 2.19.',
+                'The cost change of %s, line %d, is not read: the line is not executed (E8/2.19).',
                 $card->card,
                 $line->index,
             ));

@@ -80,6 +80,15 @@ final readonly class EffectOffer
         return self::assembled($state, $request, $choice);
     }
 
+    /**
+     * E8/2.19, 10.7, 10.20.1: whether the instruction at `effects.resolving.next` can apply — a piece for each role
+     * to choose ([`possible()`](#possible)) —, asked of an activated effect before it is activated.
+     */
+    public function applies(GameState $state, int $seat): bool
+    {
+        return $this->possible($state, Asked::of($state, $this->abilities), $seat);
+    }
+
     private static function assembled(GameState $state, PendingRequest $request, EffectChoice $choice): ?Offer
     {
         $rules = $choice->rules;
@@ -143,7 +152,10 @@ final readonly class EffectOffer
         return new EffectChoice(new ListedRules($listed, $rule), $asked->ask($asked->place('modality'), $rule), $seats);
     }
 
-    /** Whether some of the instruction can happen: a cost paid in full (11.1.2), a piece for each role to choose. */
+    /**
+     * <a id="possible"></a>
+     * Whether some of the instruction can happen: a cost paid in full (11.1.2), a piece for each role to choose.
+     */
     private function possible(GameState $state, Asked $asked, int $seat): bool
     {
         $amount = $asked->node->fields['amount']['value'] ?? null;

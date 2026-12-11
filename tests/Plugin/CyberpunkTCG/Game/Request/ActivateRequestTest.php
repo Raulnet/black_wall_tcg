@@ -19,20 +19,24 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * `activate` (cyberpunk E8/1.8, 8.14, 10.18-10.20): the activated lines of the friendly face-up cards, refused with
- * the rule that stops each, and left out of today's offer while the engine executes no activated line.
+ * the rule that stops each; the Main Phase offers them since E8/2.19.
  */
 final class ActivateRequestTest extends TestCase
 {
-    public function test_today_the_main_phase_offers_no_activation_with_or_without_the_cardast(): void
+    /**
+     * E8/2.19: the engine executes activated lines (`genre:activated`) — the Main Phase offer reading the CardAst
+     * offers the line executed; without the CardAst (a game of the palier B, no effect engine) it offers none.
+     */
+    public function test_the_main_phase_offers_an_executed_activation_only_with_the_cardast(): void
     {
-        $abilities = self::abilities(['spend' => true]);
+        $with = LegalActions::offer(TurnStates::main(), new SlugCharacteristics(), self::abilities(['spend' => true]));
         $without = LegalActions::offer(TurnStates::main(), new SlugCharacteristics());
-        $with = LegalActions::offer(TurnStates::main(), new SlugCharacteristics(), $abilities);
 
-        self::assertNotNull($without);
         self::assertNotNull($with);
-        self::assertSame(self::ids($without->actions), self::ids($with->actions));
-        self::assertSame('8.14', $with->judge(0, 'activate:s0-m5,l0')->rule, 'the engine does not execute it yet');
+        self::assertNotNull($without);
+        self::assertContains('activate:s0-m5,l0', self::ids($with->actions));
+        self::assertSame([], array_filter(self::ids($without->actions), static fn (string $id): bool
+            => str_starts_with($id, 'activate:')));
     }
 
     public function test_an_executed_spend_line_is_offered_on_a_ready_unit_only(): void
@@ -78,7 +82,10 @@ final class ActivateRequestTest extends TestCase
     /** @param array<string, mixed> $cost */
     private static function abilities(array $cost): HandAbilities
     {
-        $ability = ArtifactNodes::ability(['effects' => [EffectStates::instruction('draw')], 'cost' => $cost]);
+        $ability = ArtifactNodes::ability([
+            'effects' => [EffectStates::instruction('draw', ['amount' => ['value' => 1]])],
+            'cost' => $cost,
+        ]);
         $line = new AbilityLine(
             0,
             'line 0',

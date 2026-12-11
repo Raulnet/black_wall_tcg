@@ -5,10 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\Request\Turn;
 
 use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
-use App\Plugin\CyberpunkTCG\Game\Ability\Capability;
-use App\Plugin\CyberpunkTCG\Game\Ability\Dimension;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
-use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCapabilities;
 use App\Plugin\CyberpunkTCG\Game\Effect\ProgramCost;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionVerdict;
@@ -34,8 +31,10 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  *
  * <a id="activer"></a>
  * **`activate` (E8/1.8) reads the CardAst** (`Ability\Abilities`): composed without that reader, the offer leaves it
- * out while the engine executes no activated line (`EngineCapabilities` declares no `genre:activated`) — today's
- * games read no CardAst for it — and throws once it does, rather than hiding an action in silence.
+ * out. Since E8/2.19 the engine executes activated lines, and a game without the CardAst is the palier B's — its
+ * referee composes no `Effect\EffectEngine`, so no effect of any genre resolves and none can be activated; the throw
+ * the fiche 1.8 wrote for that case would have stopped every such game (a declaration judged, the tests of the turn)
+ * for an action it could not play anyway.
  */
 final readonly class TurnOffer
 {
@@ -109,18 +108,9 @@ final readonly class TurnOffer
         };
     }
 
-    /** @return list<ActionRules> [`activate`](#activer), when it reads the CardAst or no activated line executes */
+    /** @return list<ActionRules> [`activate`](#activer), when the offer reads the CardAst */
     private function activation(CharacteristicsReader $cards, Payment $payment): array
     {
-        if (null !== $this->abilities) {
-            return [new ActivateRules($this->abilities, $cards, $payment)];
-        }
-        if (EngineCapabilities::declared()->executes(Capability::of(Dimension::Genre->value . ':activated'))) {
-            throw new \LogicException(
-                'The offer of the Main Phase reads the CardAst for `activate`: give it an Abilities.',
-            );
-        }
-
-        return [];
+        return null === $this->abilities ? [] : [new ActivateRules($this->abilities, $cards, $payment)];
     }
 }

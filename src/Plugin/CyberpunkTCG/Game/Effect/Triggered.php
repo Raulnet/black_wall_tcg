@@ -165,6 +165,28 @@ final readonly class Triggered
         return $state->withEffects($state->effects->queued($pending, $state->effects->resolving, $sequence));
     }
 
+    /**
+     * <a id="un-effet-active"></a>
+     * E8/2.19, 10.20: the activated line `$line` of `$cardId` as an effect of `$seat`, ranked after the last
+     * (`effects.sequence`), its source the card where it stands now with its Power — what 10.21 resolves even if the
+     * source leaves that area. Never pending: the activation opens it at once (10.20.6, 11.19.3).
+     */
+    public function activated(GameState $state, string $cardId, int $line, int $seat): EffectInstance
+    {
+        [$holder, $zone, $card] = self::located($state, $cardId);
+        $source = new EffectSource(
+            $card->id,
+            $card->card,
+            $card->owner,
+            $holder,
+            $zone,
+            $card->faceUp,
+            $this->power($state, $card->id, $card->card, $zone),
+        );
+
+        return new EffectInstance($state->effects->sequence + 1, $seat, $source, $line);
+    }
+
     /** @return array{int, ZoneKind, CardInstance} the seat whose area holds the card, that area, the card */
     private static function located(GameState $state, string $cardId): array
     {

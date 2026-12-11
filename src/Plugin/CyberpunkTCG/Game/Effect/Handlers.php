@@ -43,15 +43,16 @@ use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectDuration;
  * `Coverage\EngineCapabilities::declared()` is `capabilities()` of `standard()`, so a fiche that adds a verb adds its
  * handler to `standard()` and the register of the engine follows (`make cyberpunk-engine-coverage`).
  *
- * The genre `triggered` is declared once a trigger is; `activated`, `static`, `replacement` wait for their fiches
- * (2.14, 2.15, 2.17). **A line is executed only if every node of it is read**: its capabilities declared (the
- * register's verdict, `Coverage\EngineCoverage`) and every form of them read (`unread()`, `null`) — a guard test sweeps
- * the corpus so that the two never part.
+ * The genre `triggered` is declared once a trigger is; `activated` with the verbs (E8/2.19, its cost read by
+ * [`cost()`](#un-cout-d-activation)); `persistent`, `replacement` wait for their fiches (2.20, 2.21). **A line
+ * is executed only if every node of it is read**: its capabilities declared (the register's verdict,
+ * `Coverage\EngineCoverage`) and every form of them read (`unread()`, `null`) — a guard test sweeps the corpus so
+ * that the two never part.
  *
  * What the executor reads itself, beside the handlers: the links `then`, `also`, `if_you_do`, `otherwise`, `instead`
  * (10.2) — `after` is not read —; the modalities `may` (asked, 2.1.1) and `must` — `can`, `cannot`, `only` are not
- * read —; an instruction's own condition (10.3.3). A cost, a cost change, `{Quick}`, a `choice`, a `delayed` node are
- * not read yet.
+ * read —; an instruction's own condition (10.3.3); the activation cost of an activated line (E8/2.19). `{Quick}` and a
+ * cost change of an activated line are not read yet.
  *
  * **The durations a verb may give** are those whose end the engine takes ([`Lasting::ENDED`](Lasting.php#les-durees),
  * E8/2.15): declared with the verbs, so that a line giving another one stays skipped, its cause `duration`.
@@ -148,7 +149,9 @@ final readonly class Handlers
         if ([] !== $this->verbs) {
             // E8/2.17: a Program's text resolves when played (4.14), the options of a choice with its line (10.31)
             array_push($genres, LineGenre::ChoiceOptions->value, LineGenre::ProgramEffect->value);
+            $genres[] = LineGenre::Activated->value; // E8/2.19: 8.14, 10.18 — its cost read by `cost()`
         }
+
         return array_filter([
             'genre' => $genres,
             // E8/2.18: the triggers written in words, and the events the engine emits for them
@@ -203,8 +206,12 @@ final readonly class Handlers
             // E8/2.17: the options of a choice are read with the line whose choice they fill (`ofLine`)
             return LineGenre::ChoiceOptions === $line->genre && null !== $line->ofLine ? null : 'no ability';
         }
-        if (null !== $ability->cost || $ability->quick) {
-            return 'a cost or {Quick}';
+        if ($ability->quick) {
+            return '{Quick}';
+        }
+        $unread = self::cost($line);
+        if (null !== $unread) {
+            return $unread;
         }
         foreach ($ability->costChanges as $change) {
             $unread = ProgramCost::unread($change);
@@ -228,6 +235,28 @@ final readonly class Handlers
         }
 
         return $unread;
+    }
+
+    /**
+     * <a id="un-cout-d-activation"></a>
+     * E8/2.19, 10.19, 11.19, 11.20: the activation cost of an activated line, read when it is `{Spend}` (the card
+     * itself, `spend: true`) with or without `N €$` (`eddies`) — every activated line of the corpus prints one of
+     * these. A cost on another genre, a `{Spend}` that spends a Gear's holder with the Gear (`spends`), a cost change
+     * of the activation (« This effect costs -1 €$ … », `costChanges` of an activated line) are named unread.
+     */
+    private static function cost(AbilityLine $line): ?string
+    {
+        $ability = $line->ability;
+        if (null === $ability || (null === $ability->cost && LineGenre::Activated !== $line->genre)) {
+            return null;
+        }
+        $cost = $ability->cost ?? [];
+        $eddies = $cost['eddies'] ?? null;
+        $read = LineGenre::Activated === $line->genre && true === ($cost['spend'] ?? null)
+            && (null === $eddies || (\is_int($eddies) && $eddies >= 0))
+            && !isset($cost['spends']) && [] === $ability->costChanges;
+
+        return $read ? null : sprintf('the activation cost « %s »', $cost['text'] ?? '?');
     }
 
     /**

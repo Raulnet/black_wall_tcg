@@ -128,8 +128,9 @@ final class EngineCoverageTest extends TestCase
         // cost », pacifica-netrunner's « can't ready », sandayu-oda's « for each value-pair »); E8/2.17: forty-six, the
         // Programs' text, the choices and their options, the created triggers and a Program's cost (carnage), fourteen
         // forms (bonnie's « up to 2 », three-mouths' « where to », the « cannot » of memory-relapse and muamar…);
-        // E8/2.18: sixty-five, the triggers written in words, twenty forms (wraith-marauders' « power equal to … »)
-        self::assertSame([154, 201, 65, 136, 29, 8, 20], [
+        // E8/2.18: sixty-five, the triggers written in words, twenty forms (wraith-marauders' « power equal to … »);
+        // E8/2.19: seventy, five activated lines, one form more (padre-man-of-the-cross#2, « a player's Gig »)
+        self::assertSame([154, 201, 70, 131, 29, 8, 21], [
             $total['cards'], $total['lines'], $total['executed'], $total['skipped'], $total['notAbility'],
             $total['cardsWithoutAbility'], $total['byCause']['form'],
         ]);
@@ -137,7 +138,8 @@ final class EngineCoverageTest extends TestCase
             [
                 'condition:compare', 'duration:this_turn', 'duration:until_your_next_turn', 'event:adjust',
                 'event:attack', 'event:defeat', 'event:lose_fight', 'event:play', 'event:spend', 'event:steal',
-                'event:swap', 'event:win_fight', 'genre:choice_options', 'genre:program_effect', 'genre:triggered',
+                'event:swap', 'event:win_fight', 'genre:activated', 'genre:choice_options', 'genre:program_effect',
+                'genre:triggered',
                 'node:choice', 'node:delayed', 'trigger:attack', 'trigger:call', 'trigger:defeated',
                 'trigger:end_of_your_turn', 'trigger:first_time_each_turn', 'trigger:play',
                 'trigger:start_of_your_turn', 'trigger:when', 'verb:add', 'verb:adjust',
