@@ -24,6 +24,7 @@ final class CoreCampaignAggregator implements CampaignAggregatorInterface
 
         $winrate = $totalGames > 0 ? $totalWins / $totalGames : 0.0;
         $gamesPerSecond = $elapsedSeconds > 0 ? $totalGames / $elapsedSeconds : 0.0;
+        $secondsPerGame = $totalGames > 0 ? $elapsedSeconds / $totalGames : 0.0;
 
         // écart-type population des winrates par paire
         $stdDev = 0.0;
@@ -41,6 +42,7 @@ final class CoreCampaignAggregator implements CampaignAggregatorInterface
             winrate: $winrate,
             stdDev: $stdDev,
             gamesPerSecond: $gamesPerSecond,
+            secondsPerGame: $secondsPerGame,
             peakMemoryMb: $peakMemoryMb,
             elapsedSeconds: $elapsedSeconds,
         );

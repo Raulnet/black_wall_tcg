@@ -23,7 +23,7 @@ final class CoreCampaignReportFormatter implements CampaignReportFormatterInterf
             $report->pairs[0] !== null ? ($report->pairs[0]->wins + $report->pairs[0]->losses) : 0
         );
         $lines[] = '';
-        $lines[] = '| Paire | W-L | Winrate | parties/s |';
+        $lines[] = '| Paire | W-L | Winrate | s/partie |';
         $lines[] = '|---|---|---|---|';
         foreach ($report->pairs as $p) {
             $lines[] = sprintf(
@@ -33,12 +33,12 @@ final class CoreCampaignReportFormatter implements CampaignReportFormatterInterf
                 $p->wins,
                 $p->losses,
                 $p->winrate * 100,
-                $p->gamesPerSecond
+                $p->secondsPerGame
             );
         }
         $lines[] = '';
         $lines[] = sprintf('**Moyenne pondérée** : %.1f%% (σ %.1f%%)', $report->winrate * 100, $report->stdDev * 100);
-        $lines[] = sprintf('**Débit global** : %.2f parties/s', $report->gamesPerSecond);
+        $lines[] = sprintf('**Temps par partie** : %.2f s (%.2f parties/s)', $report->secondsPerGame, $report->gamesPerSecond);
         $lines[] = sprintf('**Pic mémoire** : %d Mo', $report->peakMemoryMb);
         $lines[] = sprintf('**Durée** : %.1f s', $report->elapsedSeconds);
 

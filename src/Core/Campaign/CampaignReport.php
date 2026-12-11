@@ -21,6 +21,7 @@ final readonly class CampaignReport implements \JsonSerializable
         public float $winrate,
         public float $stdDev,
         public float $gamesPerSecond,
+        public float $secondsPerGame,
         public int $peakMemoryMb,
         public float $elapsedSeconds,
     ) {
@@ -36,10 +37,12 @@ final readonly class CampaignReport implements \JsonSerializable
                 'losses' => $p->losses,
                 'winrate' => $p->winrate,
                 'games_per_second' => $p->gamesPerSecond,
+                'seconds_per_game' => $p->secondsPerGame,
             ], $this->pairs),
             'winrate' => $this->winrate,
             'std_dev' => $this->stdDev,
             'games_per_second' => $this->gamesPerSecond,
+            'seconds_per_game' => $this->secondsPerGame,
             'peak_memory_mb' => $this->peakMemoryMb,
             'elapsed_seconds' => $this->elapsedSeconds,
         ];

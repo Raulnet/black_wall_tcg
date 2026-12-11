@@ -20,6 +20,7 @@ final readonly class PairResult
         public int $losses,
         public float $winrate,
         public float $gamesPerSecond,
+        public float $secondsPerGame,
     ) {
     }
 }

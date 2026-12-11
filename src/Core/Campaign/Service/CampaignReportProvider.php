@@ -39,6 +39,7 @@ final class CampaignReportProvider
                 losses: $p['losses'],
                 winrate: $p['winrate'],
                 gamesPerSecond: $p['games_per_second'],
+                secondsPerGame: $p['seconds_per_game'] ?? 0.0,
             ),
             $data['pairs'] ?? []
         );
@@ -48,6 +49,7 @@ final class CampaignReportProvider
             winrate: $data['winrate'] ?? 0.0,
             stdDev: $data['std_dev'] ?? 0.0,
             gamesPerSecond: $data['games_per_second'] ?? 0.0,
+            secondsPerGame: $data['seconds_per_game'] ?? 0.0,
             peakMemoryMb: $data['peak_memory_mb'] ?? 0,
             elapsedSeconds: $data['elapsed_seconds'] ?? 0.0,
         );

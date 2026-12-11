@@ -74,6 +74,7 @@ final class RiftboundCampaignService implements CampaignInterface
                 losses: $runs - $wins,
                 winrate: $runs > 0 ? $wins / $runs : 0.0,
                 gamesPerSecond: $pairElapsed > 0 ? $runs / $pairElapsed : 0.0,
+                secondsPerGame: $runs > 0 ? $pairElapsed / $runs : 0.0,
             );
         }
 
