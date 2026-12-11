@@ -2,8 +2,23 @@
 
 ## Objectif
 Une commande qui enchaîne plusieurs paires de decks et publie un rapport agrégé
-(taux par paire + moyenne pondérée + écart-type + **débit mesuré en parties/s**).
+(taux par paire + moyenne pondérée + écart-type + **temps par partie en s**).
 Sert de métrique de référence pour décider si PHP reste suffisant à chaque évolution.
+
+## Découplage moteur — la campagne est indépendante de l'implémentation
+
+```
+riftbound:game:campagne
+  → CampaignInterface (contrat Core)
+    → GameSimulatorInterface (contrat Core)
+      ├── RiftboundGameSimulator      ← PHP aujourd'hui
+      └── RiftboundNativeSimulator    ← C++/Rust demain, même contrat
+```
+
+La campagne ne connaît pas le moteur : elle passe par `GameSimulatorInterface`.
+Brancher un simulateur natif ne change **aucune ligne** de la campagne —
+elle mesurera automatiquement le nouveau débit. C'est la jauge objective
+PHP vs natif pour l'axe E2.
 
 ## User stories
 - [ ] En tant que développeur, je lance une campagne sur N paires de decks et j'obtiens un rapport lisible
