@@ -40,6 +40,7 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  * - `choose_option`, `next` (a choice) or `next.target` (a card type): `o0`, `o1`… in printed order, the card types in
  *   `CardType` order — the card's own order;
  * - `choose_number`, `next.amount`: `n{N}` down to `n1` (an adjustment `n{N}`, `n-{N}`…), then `n0` — « up to N »;
+ *   for a Gig, only the numbers its faces allow (E8/2.16), and asked after the die (10.32: in the order written);
  * - `order_effects`: `e{id}` in order of arrival (10.11).
  */
 final readonly class EffectOffer
@@ -227,24 +228,36 @@ final readonly class EffectOffer
         throw new \LogicException(sprintf('« %s » offers no option to choose.', $node->text));
     }
 
-    /** 10.31.3, 2.8: « by up to N », « draw up to N » — a non-negative number, signed for an adjustment (6.4). */
-    private function number(GameState $state, Asked $asked): EffectChoice
+    /**
+     * 10.31.3, 2.8: « by up to N », « draw up to N » — a non-negative number, signed for an adjustment (6.4), and for a
+     * Gig bounded by the faces of the die chosen ([`Adjustment`](Adjustment.php#l-ajustement), E8/2.16). `null` when
+     * only 0 is left (10.7: no choice — a die at its bound).
+     */
+    private function number(GameState $state, Asked $asked): ?EffectChoice
     {
-        $amount = $asked->node->fields['amount'] ?? null;
-        if (!\is_array($amount) || true !== ($amount['upTo'] ?? null) || !\is_int($amount['value'] ?? null)) {
-            throw new \LogicException(sprintf('« %s » asks no number.', $asked->node->text));
+        $node = $asked->node;
+        $amount = $node->fields['amount'] ?? null;
+        if (!\is_array($amount) || !Adjustment::asks($node)) {
+            throw new \LogicException(sprintf('« %s » asks no number.', $node->text));
         }
-        $top = $amount['value'];
-        $numbers = [];
-        for ($n = $top; $n >= 1; --$n) {
-            $numbers = [...$numbers, $n, ...('adjust' === $asked->node->verb ? [-$n] : [])];
+        $die = null;
+        if (\in_array($node->verb, Adjustment::VERBS, true)) {
+            $chosen = GigValues::chosen($asked, 'target');
+            $die = null === $chosen ? null : GigValues::located($state, $chosen)[1] ?? null;
+            if (null === $die) {
+                return null; // no die to adjust: 10.7
+            }
         }
-        $numbers[] = 0;
+        $signed = 'adjust' === $node->verb;
+        $numbers = array_map(static fn (int $n): int => $signed ? $n : abs($n), Adjustment::numbers($node, $die));
+        if ([] === $numbers || [0] === $numbers) {
+            return null;
+        }
         $listed = array_map(
             static fn (int $n): LegalAction => new LegalAction(ActionKind::ChooseNumber, [Designation::number($n)]),
             $numbers,
         );
-        $ask = $asked->ask($asked->place('amount'), '10.31.3', 'adjust' === $asked->node->verb ? -$top : 0, $top);
+        $ask = $asked->ask($asked->place('amount'), '10.31.3', min($numbers), max($numbers));
 
         return new EffectChoice(new ListedRules($listed, '10.31.3'), $ask, $this->actors($state, $asked));
     }

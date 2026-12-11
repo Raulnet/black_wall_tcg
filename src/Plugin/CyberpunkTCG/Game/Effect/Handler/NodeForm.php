@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\Effect\Handler;
 
 use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
+use App\Plugin\CyberpunkTCG\Game\Request\Effect\GigValues;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\TargetForms;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\TargetSpan;
 
 /**
  * What of an instruction's node a verb handler does not read — cyberpunk E8/2.14, the `unread()` of the verbs of the
  * hand and the deck: a key outside the handler's, then each role the handler reads (`target`, `source`, `forEach`)
- * whose form [`TargetForms`](../../Request/Effect/TargetForms.php#les-formes) does not read.
+ * whose form [`TargetForms`](../../Request/Effect/TargetForms.php#les-formes) does not read — a `forEach` of value-pairs
+ * read by [`Counted`](Counted.php#pour-chaque) (E8/2.16).
  */
 final class NodeForm
 {
@@ -28,9 +30,9 @@ final class NodeForm
         $placed = isset($node->fields['from']) || isset($node->fields['source']) || 'discard' === $node->verb;
         foreach (['target', 'source', 'forEach'] as $role) {
             $form = Designated::role($node, $role);
-            $unread = 'source' === $role && 'among_them' === ($form['ref'] ?? null)
-                ? null
-                : TargetForms::unread($form, $placed && 'target' === $role);
+            $read = 'source' === $role && 'among_them' === ($form['ref'] ?? null)
+                || 'forEach' === $role && null !== GigValues::pairForm($form);
+            $unread = $read ? null : TargetForms::unread($form, $placed && 'target' === $role);
             if (null !== $unread) {
                 return sprintf('%s: %s', $node->verb, $unread);
             }

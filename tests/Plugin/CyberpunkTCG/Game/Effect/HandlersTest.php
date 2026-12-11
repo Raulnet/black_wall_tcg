@@ -26,10 +26,11 @@ final class HandlersTest extends TestCase
         self::assertSame(
             [
                 'condition:compare', 'duration:this_turn', 'duration:until_your_next_turn', 'genre:triggered',
-                'trigger:attack', 'trigger:call', 'trigger:defeated', 'trigger:play', 'verb:add', 'verb:bottom_deck',
-                'verb:defeat', 'verb:discard', 'verb:draw', 'verb:gain_power', 'verb:give', 'verb:look_at',
-                'verb:lose_power', 'verb:ready', 'verb:return', 'verb:reveal', 'verb:search', 'verb:spend',
-                'verb:trash',
+                'trigger:attack', 'trigger:call', 'trigger:defeated', 'trigger:play', 'verb:add', 'verb:adjust',
+                'verb:bottom_deck', 'verb:decrease', 'verb:defeat', 'verb:discard', 'verb:draw', 'verb:gain_power',
+                'verb:give', 'verb:increase', 'verb:look_at', 'verb:lose_power', 'verb:move', 'verb:ready',
+                'verb:reroll', 'verb:return', 'verb:reveal', 'verb:search', 'verb:set', 'verb:spend', 'verb:steal',
+                'verb:swap', 'verb:trash',
             ],
             EngineCapabilities::declared()->names(),
         );
@@ -73,11 +74,12 @@ final class HandlersTest extends TestCase
 
         self::assertSame([
             'adam-smasher-ender-of-legends#1', 'adam-smasher-metal-over-meat#0', 'caliber-totentanz-s-top-dog#0',
-            'caliber-totentanz-s-top-dog#1', 'delamain-rideshare-ai#0', 'dum-dum-maelstrom-triggerman#0',
+            'caliber-totentanz-s-top-dog#1', 'delamain-rideshare-ai#0', 'dexter-deshawn-one-last-chance#0',
+            'dexter-deshawn-one-last-chance#1', 'dum-dum-maelstrom-triggerman#0',
             'evelyn-parker-scheming-siren#0', 'field-operator#0', 'gilded-mato-n#0', 'hacked-corpo#0',
             'hanako-arasaka-in-a-gilded-cage#0', 'jackie-welles-ride-or-die-choom#0',
             'jackie-welles-ride-or-die-choom#1', 'japantown-jonin#0', 'kiroshi-optics#1',
-            'maman-brigitte-spirit-of-death#0', 'minotaur#0', 'offduty-malfini#0',
+            'maman-brigitte-spirit-of-death#0', 'maxtac-av#0', 'minotaur#0', 'offduty-malfini#0',
             'panam-palmer-strength-through-family#1', 'placide-voodoo-sentinel#0', 'royce-don-t-call-me-simon#0',
             'sasha-yakovleva-won-t-let-you-down#1', 'sasha-yakovleva-won-t-let-you-down#2', 'screw-lovelorn-fool#0',
             'sketchy-ripper#0', 'swordwise-huscle#0', 'v-streetkid#0', 'viktor-vektor-sit-down-and-relax#0',
@@ -91,7 +93,10 @@ final class HandlersTest extends TestCase
         self::assertNull($handlers->unread(self::line([LineAbilities::draw(2)])));
         $actor = self::line([LineAbilities::draw(1, ['actor' => ['x']])]);
         self::assertSame('draw: « actor »', $handlers->unread($actor));
-        self::assertSame('the verb « steal »', $handlers->unread(self::line([
+        self::assertSame('the verb « attack »', $handlers->unread(self::line([
+            ['kind' => 'instruction', 'verb' => 'attack', 'text' => 'd'],
+        ])));
+        self::assertSame('steal: its target « ? », not rival Gigs', $handlers->unread(self::line([
             ['kind' => 'instruction', 'verb' => 'steal', 'text' => 'd'],
         ])));
         self::assertSame('defeat: its target', $handlers->unread(self::line([

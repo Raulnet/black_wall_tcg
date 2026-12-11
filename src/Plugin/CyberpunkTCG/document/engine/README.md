@@ -705,24 +705,30 @@ suivant reprenant l'instruction ([les réponses](../../Game/Effect/EffectAnswers
 est ce qui est enregistré** ([les gestionnaires](../../Game/Effect/Handlers.php#le-registre-des-gestionnaires)) : un
 gestionnaire par verbe ([`draw`](../../Game/Effect/Handler/DrawHandler.php#draw) et les verbes de la main et du deck, `discard`,
 `trash`, `add`, `search`, `look_at`, `reveal`, `bottom_deck`, `return` ; les verbes du terrain, `give`,
-`gain_power`, `lose_power`, `defeat`, `spend`, `ready`), par condition
+`gain_power`, `lose_power`, `defeat`, `spend`, `ready` ; les verbes des Gigs, `adjust`, `increase`, `decrease`,
+`set`, `swap`, `reroll`, `steal`, et `move` d'un Gear), par condition
 ([`compare`](../../Game/Effect/Handler/CompareCondition.php#compare)), par déclencheur
 ([`{PLAY}`](../../Game/Effect/Handler/PlayTrigger.php#play), `{CALL}`, `{ATTACK}`, `{DEFEATED}`), et `Coverage\EngineCapabilities::declared()` en est
 dérivé. **La Power courante a un seul lecteur**, [`Card\CurrentPower`](../../Game/Card/CurrentPower.php#le-lecteur) :
 l'imprimée, les Gears et les effets à durée de `effects.lasting`, recalculée à chaque lecture (3.17.2) ; un effet
 `this_turn` finit à `end_of_turn_effects` (8.16.2), `until_your_next_turn` à `start_of_turn_effects` du tour
 suivant de son contrôleur (8.6.2.1), et une pièce qui quitte le field en sort ([les
-durées](../../Game/Effect/Lasting.php#les-durees)). Le pas a sa vue ([les effets](../../Service/GameSetup/CyberpunkStepView.php#les-effets)) ; la mesure compte
+durées](../../Game/Effect/Lasting.php#les-durees)). **Une valeur de dé reste entre 1 et ses faces** (6.3.3) : l'offre
+de « up to N » ne sert que les nombres qu'elles permettent, 0 compris, le dé demandé avant le nombre (10.32), un
+`adjust` signé ([l'ajustement](../../Game/Request/Effect/Adjustment.php#l-ajustement)) ; **en overtime, sept Gigs
+gagnent aussitôt après l'instruction qui les donne** (1.11, [`Turn\OvertimeWin`](../../Game/Turn/OvertimeWin.php)),
+et un vol par effet est un vol dont les déclencheurs sont sautés (11.5.1.7). Le pas a sa vue ([les effets](../../Service/GameSetup/CyberpunkStepView.php#les-effets)) ; la mesure compte
 les effets exécutés à côté des sautés ([`measure.md`](measure.md#effets-executes)) ; la livraison et ses doutes :
 [cyberpunk E8/2.12](../../../../../docs/tasks/cyberpunk/E8-moteur/2.12-la-file-des-effets-en-attente-et-l-executeur.md#livree),
 [E8/2.13](../../../../../docs/tasks/cyberpunk/E8-moteur/2.13-les-declencheurs-a-mot-clef.md#livree),
 [E8/2.14](../../../../../docs/tasks/cyberpunk/E8-moteur/2.14-les-verbes-de-la-main-et-du-deck.md#livree),
-[E8/2.15](../../../../../docs/tasks/cyberpunk/E8-moteur/2.15-la-power-derivee-les-effets-a-duree-et-les-verbes-du-terrain.md#livree).
+[E8/2.15](../../../../../docs/tasks/cyberpunk/E8-moteur/2.15-la-power-derivee-les-effets-a-duree-et-les-verbes-du-terrain.md#livree),
+[E8/2.16](../../../../../docs/tasks/cyberpunk/E8-moteur/2.16-les-verbes-des-gigs.md#livree).
 
 ## Ce que le moteur ne fait pas encore
 
 Une partie entière se joue avec les seuls effets que les gestionnaires lisent ([les effets](#les-effets)) — une
-ligne à mot-clef dont les verbes touchent la main, le deck, la Power et le terrain ; tous les autres sont sautés et comptés. Les déclencheurs d'événement, les verbes, conditions,
+ligne à mot-clef dont les verbes touchent la main, le deck, la Power, le terrain et les Gigs ; tous les autres sont sautés et comptés. Les déclencheurs d'événement, les verbes, conditions,
 genres de ligne et les mots-clefs viennent par le palier C, chacun par la [boucle](#la-boucle) ; une concession
 pendant la mise en place est refusée, le Core n'ayant aucune transition de `setup` à `finished`. Ce que l'état ne
 porte pas est nommé là où il entrera — sur la carte (Legend connue : [`CardInstance`](../../Game/State/CardInstance.php)) —,

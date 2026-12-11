@@ -12,7 +12,9 @@ namespace App\Plugin\CyberpunkTCG\Game\Measure;
  * - the issue: `winner` (the seat, `null` for a tie), `cause` (`GameEnd`), `turn` the turn it ended on, and
  *   `firstPlayer` the seat that went first (7.5.2);
  * - `steps` the imposed steps by name (`check_seven_gigs`, `fight`, `steal`, `begin_overtime`…), `actions` the answers
- *   accepted by `ActionKind` — the setup's included —, `facts` their total, `stolen` the Gigs moved by the steals;
+ *   accepted by `ActionKind` — the setup's included —, `facts` their total, `stolen` the Gigs moved by the steals of
+ *   an attack; `touched` the dice an effect's instruction touched, by verb (`steal`, `swap`, `adjust`…, E8/2.16 — the
+ *   `revealed.gigs` of each `resolve_instruction`);
  * - `skipped` the effects not resolved (ADR 0692), by printed card then by genre (`SkippedGenre`): the backlog of the
  *   palier C, read from every answer (`Answer::$skipped`) and every step (`StepTaken::$skipped`); `executed` the
  *   effects resolved to their end (E8/2.12, the step `finish_effect`), by printed card;
@@ -27,6 +29,7 @@ final readonly class GameRun
      * @param array<string, int>                $actions
      * @param array<string, array<string, int>> $skipped
      * @param array<string, int>                $executed
+     * @param array<string, int>                $touched
      */
     public function __construct(
         public string $first,
@@ -46,6 +49,7 @@ final readonly class GameRun
         public int $factsBytes,
         public string $fingerprint,
         public ?string $failure,
+        public array $touched = [],
     ) {
     }
 

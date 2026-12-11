@@ -253,7 +253,8 @@ vue (`10.10.1`) — `seat`/`zone` à `null` pour une carte hors de toute zone, `
 liaison** (`bound`, `done`) est `{at, cards, dice, seats, amount, option}` : une place de la capacité écrite comme
 l'`antecedent.at` du CardAst (`triggers.0.event.target`, `effects.0.target`, `effects.0`), et ce qu'elle désigne —
 cartes par identité, dés par `{owner, shape}`, joueurs par siège, un nombre choisi ou compté (`10.31.3`), l'option
-choisie (`10.31`). Une instruction qui a eu lieu écrit une liaison à sa propre place ; « *if you do* » lit sa présence.
+choisie (`10.31`) — sur la liaison d'un montant (`effects.0.amount`), `option: 1` dit « diminuer » : un ajustement
+signé garde un nombre jamais négatif et sa direction à part (`6.4`, [l'ajustement](../../Game/Request/Effect/Adjustment.php#l-ajustement)). Une instruction qui a eu lieu écrit une liaison à sa propre place ; « *if you do* » lit sa présence.
 
 **L'effet en cours** est `{effect, next, done}` : `next` la place de la prochaine instruction (celle qui attend une
 réponse quand une demande est ouverte), **passé la dernière de sa liste quand il ne reste rien** (`effects.1` d'une

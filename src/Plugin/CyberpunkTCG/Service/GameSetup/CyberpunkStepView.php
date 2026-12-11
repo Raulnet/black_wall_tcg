@@ -74,7 +74,9 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * (`if_you_do`, `otherwise`, `instead`, `condition`, `no_choice`) or `verb` and `done`, plus `drawn` like the draw of
  * the turn — the cards drawn, named by their place for the Rival; a `defeat` (E8/2.15) `revealed.defeated` and, like
  * `fight`, `skipped` and `pending`; a power given `revealed.given` (`{cards, amount, duration}`), `spend` and `ready`
- * the cards turned; `finish_effect` `{effect, card, printed}`;
+ * the cards turned; a verb of the Gigs (E8/2.16, B11) `revealed.gigs`, each die touched `{die, owner, from, to,
+ * before, after}` — the Gig area it left and lies in, its value before and after —, a steal `skipped` too; a Gear
+ * moved `revealed.equipped` (`{card, from, to}`); `finish_effect` `{effect, card, printed}`;
  * `resume_main_phase` and `resume_react_step` (E8/2.13) nothing more than their name. An answer to an effect request serves its name and its action.
  *
  * <a id="l-attaque"></a>
@@ -142,7 +144,7 @@ final class CyberpunkStepView
             EffectStep::ResolveInstruction => [
                 ...$view,
                 'drawn' => 'draw' === ($step->revealed['verb'] ?? null) ? self::drawn($before, $after) : [],
-                ...('defeat' === ($step->revealed['verb'] ?? null) ? [
+                ...(\in_array($step->revealed['verb'] ?? null, ['defeat', 'steal'], true) ? [
                     'skipped' => self::skipped($step->skipped),
                     'pending' => self::pending($before, $after),
                 ] : []),

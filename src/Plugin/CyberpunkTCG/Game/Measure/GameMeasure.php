@@ -81,12 +81,14 @@ final readonly class GameMeasure
             strlen(self::json(array_map(static fn (Fact $fact): array => $fact->toArray(), $played['log']->facts))),
             $played['fingerprint'],
             $failure,
+            $played['touched'],
         );
     }
 
     /**
      * @return array{state: GameState, log: FactLog, fingerprint: string, steps: array<string, int>,
-     *     actions: array<string, int>, stolen: int, skipped: list<SkippedEffect>, executed: array<string, int>}
+     *     actions: array<string, int>, stolen: int, skipped: list<SkippedEffect>, executed: array<string, int>,
+     *     touched: array<string, int>}
      */
     private function play(GameState $origin, bool $reread, string $pair): array
     {
@@ -94,7 +96,7 @@ final readonly class GameMeasure
         $hash = hash_init('sha256');
         hash_update($hash, self::json($origin->toArray()));
         $played = ['state' => $origin, 'log' => new FactLog($origin), 'fingerprint' => '', 'steps' => [],
-            'actions' => [], 'stolen' => 0, 'skipped' => [], 'executed' => []];
+            'actions' => [], 'stolen' => 0, 'skipped' => [], 'executed' => [], 'touched' => []];
         while (!$played['state']->result instanceof GameResult) {
             if ($played['state']->turn > $this->maxTurns) {
                 throw new \LogicException(sprintf('%s : aucune fin après %d tours.', $pair, $this->maxTurns));
@@ -113,10 +115,11 @@ final readonly class GameMeasure
     /**
      * @param array{state: GameState, log: FactLog, fingerprint: string, steps: array<string, int>,
      *     actions: array<string, int>, stolen: int, skipped: list<SkippedEffect>,
-     *     executed: array<string, int>} $played
+     *     executed: array<string, int>, touched: array<string, int>} $played
      *
      * @return array{played: array{state: GameState, log: FactLog, fingerprint: string, steps: array<string, int>,
-     *     actions: array<string, int>, stolen: int, skipped: list<SkippedEffect>, executed: array<string, int>},
+     *     actions: array<string, int>, stolen: int, skipped: list<SkippedEffect>, executed: array<string, int>,
+     *     touched: array<string, int>},
      *     trace: array<string, mixed>}
      */
     private static function step(array $played, StepTaken $step): array
@@ -125,6 +128,12 @@ final readonly class GameMeasure
         $played['steps'][$name] = ($played['steps'][$name] ?? 0) + 1;
         if (TurnStep::Steal === $step->step) {
             $played['stolen'] += count((array) ($step->revealed['stolen'] ?? []));
+        }
+        $gigs = count((array) ($step->revealed['gigs'] ?? []));
+        if (EffectStep::ResolveInstruction === $step->step && $gigs > 0) {
+            $verb = (string) ($step->revealed['verb'] ?? '');
+            $played['touched'][$verb] = ($played['touched'][$verb] ?? 0) + $gigs;
+            ksort($played['touched']);
         }
         if (EffectStep::FinishEffect === $step->step) {
             $printed = (string) ($step->revealed['printed'] ?? '');
@@ -140,10 +149,11 @@ final readonly class GameMeasure
     /**
      * @param array{state: GameState, log: FactLog, fingerprint: string, steps: array<string, int>,
      *     actions: array<string, int>, stolen: int, skipped: list<SkippedEffect>,
-     *     executed: array<string, int>} $played
+     *     executed: array<string, int>, touched: array<string, int>} $played
      *
      * @return array{played: array{state: GameState, log: FactLog, fingerprint: string, steps: array<string, int>,
-     *     actions: array<string, int>, stolen: int, skipped: list<SkippedEffect>, executed: array<string, int>},
+     *     actions: array<string, int>, stolen: int, skipped: list<SkippedEffect>, executed: array<string, int>,
+     *     touched: array<string, int>},
      *     trace: array<string, mixed>}
      */
     private static function answer(array $played, Referee $referee, string $pair): array

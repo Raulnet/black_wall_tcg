@@ -126,17 +126,18 @@ final class EngineCoverageTest extends TestCase
         // seventeen, the verbs of the hand and the deck, one form left (dexter-deshawn's `difference`); E8/2.15:
         // twenty-eight, the power, the durations and the verbs of the field, four forms (heywood-ripperdoc's « its
         // cost », pacifica-netrunner's « can't ready », sandayu-oda's « for each value-pair »)
-        self::assertSame([154, 201, 28, 173, 29, 8, 4], [
+        self::assertSame([154, 201, 31, 170, 29, 8, 5], [
             $total['cards'], $total['lines'], $total['executed'], $total['skipped'], $total['notAbility'],
             $total['cardsWithoutAbility'], $total['byCause']['form'],
         ]);
         self::assertSame(
             [
                 'condition:compare', 'duration:this_turn', 'duration:until_your_next_turn', 'genre:triggered',
-                'trigger:attack', 'trigger:call', 'trigger:defeated', 'trigger:play', 'verb:add', 'verb:bottom_deck',
-                'verb:defeat', 'verb:discard', 'verb:draw', 'verb:gain_power', 'verb:give', 'verb:look_at',
-                'verb:lose_power', 'verb:ready', 'verb:return', 'verb:reveal', 'verb:search', 'verb:spend',
-                'verb:trash',
+                'trigger:attack', 'trigger:call', 'trigger:defeated', 'trigger:play', 'verb:add', 'verb:adjust',
+                'verb:bottom_deck', 'verb:decrease', 'verb:defeat', 'verb:discard', 'verb:draw', 'verb:gain_power',
+                'verb:give', 'verb:increase', 'verb:look_at', 'verb:lose_power', 'verb:move', 'verb:ready',
+                'verb:reroll', 'verb:return', 'verb:reveal', 'verb:search', 'verb:set', 'verb:spend', 'verb:steal',
+                'verb:swap', 'verb:trash',
             ],
             EngineCapabilities::declared()->names(),
             'what the handlers of E8/2.15 execute',

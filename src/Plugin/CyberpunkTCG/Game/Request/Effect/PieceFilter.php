@@ -25,10 +25,11 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *   `max` (6.3.1, 6.3.2), `lowest_power` (the lowest current power among the others kept);
  * - `filters` — `cost`, `power` (current, 3.17.2) or `value` (6.3) against a number: `le`, `ge`, `lt`, `gt`, `eq`,
  *   `even`, `odd`; a null cost or power is no number and compares false (2.10.2);
- * - `filters` may compare a cost to a `reference`, the values of Gigs ([`GigValues`](GigValues.php), E8/2.14);
+ * - `filters` may compare a cost to a `reference`, the values of Gigs ([`GigValues`](GigValues.php), E8/2.14) — `eq`
+ *   any of them, or `not_shared` none of them (« a value not shared by a friendly Gig », E8/2.16);
  * - `tags` — a card printing one of them (3.13, E8/2.14);
  * - `dice` — the shapes named (« a d6 »); `other`, or the quantifier `another` (E8/2.14) — not the source of the
- *   effect.
+ *   effect, and for a die not the die of the same instruction's target (E8/2.16).
  */
 final readonly class PieceFilter
 {
@@ -80,7 +81,7 @@ final readonly class PieceFilter
             && $this->filters($state, $asked, $role, (array) ($target['filters'] ?? []), $piece)
             && (!isset($target['dice']) || in_array($piece->die?->shape->value, (array) $target['dice'], true))
             && $this->tagged((array) ($target['tags'] ?? []), $piece)
-            && (!self::other($target) || $piece->card?->id !== $asked->effect->source->id);
+            && (!self::other($target) || !$this->same($asked, $role, $piece));
     }
 
     /**
@@ -91,6 +92,20 @@ final readonly class PieceFilter
     private static function other(array $target): bool
     {
         return true === ($target['other'] ?? null) || 'another' === ($target['quantifier'] ?? null);
+    }
+
+    /**
+     * The piece « another » excludes: the source of the effect for a card; for a die, the die the target of the same
+     * instruction designates (« the value of another Gig », Peace Offering, E8/2.16).
+     */
+    private function same(Asked $asked, string $role, Piece $piece): bool
+    {
+        if (null !== $piece->card) {
+            return $piece->card->id === $asked->effect->source->id;
+        }
+        $chosen = 'target' === $role ? null : GigValues::chosen($asked, 'target');
+
+        return null !== $chosen && null !== $piece->die && $chosen->names($piece->die);
     }
 
     /**
@@ -220,14 +235,16 @@ final readonly class PieceFilter
             $filter = (array) $filter;
             $property = (string) ($filter['property'] ?? '');
             $reference = isset($filter['reference']) ? GigValues::reference($filter['reference']) : null;
+            $against = in_array($filter['comparison'] ?? null, ['eq', 'not_shared'], true);
             if (!in_array($property, ['cost', 'power', 'value'], true)
-                || (isset($filter['reference']) && (null === $reference || 'eq' !== ($filter['comparison'] ?? null)))) {
+                || (isset($filter['reference']) && (null === $reference || !$against))) {
                 throw UnreadTarget::of($asked, $role, sprintf('the filter « %s »', (string) ($filter['text'] ?? '')));
             }
             $value = $this->value($state, $piece, $property);
             if (null !== $reference) {
                 $among = GigValues::of($state, $asked->effect->controller, $reference);
-                if (null === $value || !in_array($value, $among, true)) {
+                $shared = null !== $value && in_array($value, $among, true);
+                if (null === $value || $shared === ('not_shared' === $filter['comparison'])) {
                     return false;
                 }
                 continue;

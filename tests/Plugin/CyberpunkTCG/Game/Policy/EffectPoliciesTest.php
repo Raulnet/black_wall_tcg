@@ -94,7 +94,7 @@ final class EffectPoliciesTest extends TestCase
         $profile = CpuBehaviour::Baseline->profile();
 
         $number = $profile->answer($this->engineOffer($state, EffectStates::abilities([$increase])));
-        self::assertSame('choose_number:n4', $number->actionId);
+        self::assertSame('choose_number:n1', $number->actionId); // the d4 shows 3: the highest its faces allow (6.3.3)
         self::assertSame('highest_number', $number->decidedBy);
 
         $adjust = [...$increase, 'verb' => 'adjust', 'amount' => ['value' => 1, 'upTo' => true]];

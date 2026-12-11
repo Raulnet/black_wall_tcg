@@ -10,8 +10,6 @@ use App\Plugin\CyberpunkTCG\Game\Request\Designation;
 use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\DieIdentity;
-use App\Plugin\CyberpunkTCG\Game\State\GameEnd;
-use App\Plugin\CyberpunkTCG\Game\State\GameResult;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\GigDie;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
@@ -35,13 +33,10 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * **A win in overtime falls here** (1.11, 1.13: « *instantly, even in the middle of a game action* »): in overtime,
  * the attacking player who now has seven Gig dice or more in the friendly Gig area wins (`GameEnd::Overtime`); the
  * attack is over, and nobody is asked anything more (1.17). Overtime itself begins at the end of a turn (8.17, fiche
- * 2.10).
+ * 2.10); the check is [`OvertimeWin`](OvertimeWin.php#victoire-d-overtime), shared with the effects (E8/2.16).
  */
 final readonly class Steal
 {
-    /** 1.11: seven Gig dice or more in the friendly Gig area. */
-    private const int WINNING_GIGS = 7;
-
     public function __construct(private AttackReading $reading)
     {
     }
@@ -93,8 +88,8 @@ final readonly class Steal
         ];
         $attacking = $attacking->withDice(ZoneKind::Gig, [...$attacking->dice(ZoneKind::Gig), ...$moved]);
         $after = $state->withSeat($defending->withDice(ZoneKind::Gig, $kept))->withSeat($attacking);
-        $after = $after->overtime && count($attacking->dice(ZoneKind::Gig)) >= self::WINNING_GIGS
-            ? $after->withAttack(null)->withRequest(null)->withResult(new GameResult($active, GameEnd::Overtime))
+        $after = null !== OvertimeWin::winner($after)
+            ? OvertimeWin::checked($after->withAttack(null))
             : AttackReading::ended($after);
         $stolen = array_map(static fn (GigDie $die): array => [
             'die' => Designation::die(new DieIdentity($die->owner, $die->shape)),

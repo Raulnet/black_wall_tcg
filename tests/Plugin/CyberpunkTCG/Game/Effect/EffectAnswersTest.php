@@ -9,6 +9,7 @@ use App\Plugin\CyberpunkTCG\Game\Effect\EffectEngine;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\CompareCondition;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolving;
 use App\Plugin\CyberpunkTCG\Game\Fact\Fact;
+use App\Plugin\CyberpunkTCG\Game\Request\Effect\Adjustment;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\EffectAsk;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
@@ -59,10 +60,15 @@ final class EffectAnswersTest extends TestCase
         self::assertSame('effects.1', $resolving->next, 'the instruction did nothing');
     }
 
-    public function test_a_negative_number_waits_for_the_adjustments(): void
+    /** E8/2.16, 10.31.3: `n-1` of an adjustment is the number 1 and the direction « decrease », never a negative. */
+    public function test_a_negative_number_is_a_decrease_by_its_absolute_value(): void
     {
-        $this->expectExceptionMessage('the fiche 2.16');
-        self::answer(RequestKind::ChooseNumber, 'choose_number:n-1');
+        $after = self::answer(RequestKind::ChooseNumber, 'choose_number:n-1');
+
+        self::assertEquals(
+            [new Binding(self::AT, amount: 1, option: Adjustment::DECREASE)],
+            $after->effects->resolving?->done,
+        );
     }
 
     public function test_compare_reads_the_street_cred_and_the_power_null_being_no_number(): void

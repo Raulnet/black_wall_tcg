@@ -18,7 +18,8 @@ namespace App\Plugin\CyberpunkTCG\Game\Request\Effect;
  * - the top of a deck: `position: top`, `zone: deck`, a `count` (« the top 3 cards of your deck », 11.17.1.1);
  * - else the keys {@see PrintedTargets} reads, each value within what {@see PieceFilter} compares: the `types`,
  *   `states`, `filters` it names; a filter's `reference` only to the values of Gigs (« cost equal to any friendly Gig
- *   values »); and an area named (`zone`, `from`), a `source`, a discard's hand or one of the types it places.
+ *   values », `eq`; « a value not shared by a friendly Gig », `not_shared`, E8/2.16); and an area named (`zone`,
+ *   `from`), a `source`, a discard's hand or one of the types it places.
  */
 final class TargetForms
 {
@@ -31,7 +32,7 @@ final class TargetForms
     private const array STATES = [
         'ready', 'spent', 'face_up', 'face_down', 'equipped', 'unequipped', 'min', 'max', 'lowest_power',
     ];
-    private const array COMPARISONS = ['le', 'ge', 'lt', 'gt', 'eq', 'even', 'odd'];
+    private const array COMPARISONS = ['le', 'ge', 'lt', 'gt', 'eq', 'even', 'odd', 'not_shared'];
     private const array PLACED = [['gig'], ['unit'], ['legend'], ['gear'], ['unit', 'legend']];
     private const array ZONES = ['hand', 'deck', 'trash', 'field', 'legends_area', 'fixer_area', 'gig_area'];
 
@@ -117,9 +118,11 @@ final class TargetForms
             return $text;
         }
         if (!isset($filter['reference'])) {
-            return null;
+            return 'not_shared' === $filter['comparison'] ? $text : null;
         }
 
-        return null === GigValues::reference($filter['reference']) || 'eq' !== $filter['comparison'] ? $text : null;
+        $against = \in_array($filter['comparison'], ['eq', 'not_shared'], true);
+
+        return null === GigValues::reference($filter['reference']) || !$against ? $text : null;
     }
 }

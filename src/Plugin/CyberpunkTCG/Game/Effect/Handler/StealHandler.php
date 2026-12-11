@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\CyberpunkTCG\Game\Effect\Handler;
+
+use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
+use App\Plugin\CyberpunkTCG\Game\Card\Trigger;
+use App\Plugin\CyberpunkTCG\Game\Effect\Resolved;
+use App\Plugin\CyberpunkTCG\Game\Effect\Resolving;
+use App\Plugin\CyberpunkTCG\Game\Effect\VerbHandler;
+use App\Plugin\CyberpunkTCG\Game\Request\Effect\GigValues;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
+use App\Plugin\CyberpunkTCG\Game\State\GigDie;
+use App\Plugin\CyberpunkTCG\Game\Turn\AttackReading;
+use App\Plugin\CyberpunkTCG\Game\Turn\SkippedEffect;
+use App\Plugin\CyberpunkTCG\Game\Turn\SkippedGenre;
+
+/**
+ * <a id="steal"></a>
+ * The verb `steal` by an effect — cyberpunk E8/2.16, 6.8, 11.5: « steal a rival Gig with a value not shared by a
+ * friendly Gig » (Gorilla Arms). The rival dice are chosen (`choose_targets`, one at a time is one selection of
+ * `TargetSpan`, 11.5.1.4.2), then move **together** to the end of the friendly Gig area (11.5.1.6.1), each keeping
+ * its value (11.5.1.2) and its owner (1.7.3): the controller of the effect takes control of them (11.5.1.6), and both
+ * Street Creds follow. In overtime, the seventh Gig wins at once (1.11, 1.13): the executor reads
+ * [`Turn\OvertimeWin`](../../Turn/OvertimeWin.php#victoire-d-overtime) after the instruction, as the steal of an attack
+ * does; outside overtime, 1.10 waits for the Start Phase.
+ *
+ * **A steal by an effect is a steal** (11.5.1: a game process, whoever its actor — 11.5.1.1.2): what triggers when a
+ * Gig is stolen triggers after it moved (11.5.1.7). Those triggers are written in words (the fiche 2.18): like the
+ * steal of an attack (`Turn\Steal`), the actor's « this Unit steals 1 or more Gigs » is skipped once and « steals a
+ * Gig » once per Gig — when the text names a piece as the actor (« it also steals a Gig », `ref`). With no actor
+ * printed, the player steals, and no piece's trigger is reached.
+ *
+ * What it does not read: a prohibition (« can't steal », `modality: cannot` — the fiche 2.20, refused by `Handlers`);
+ * « steals 1 fewer Gig » (`amount.fewer`, Take Control — a modification of the steal, the fiche 2.20); a target
+ * whose side is not written rival (« it also steals a Gig », Appetite for Destruction: a Gig of either area would be
+ * offered).
+ */
+final readonly class StealHandler implements VerbHandler
+{
+    public function verb(): string
+    {
+        return 'steal';
+    }
+
+    public function unread(Effect $node): ?string
+    {
+        $target = Designated::role($node, 'target');
+        if ('rival' !== ($target['allegiance'] ?? null) || ['gig'] !== ($target['types'] ?? null)) {
+            return sprintf('steal: its target « %s », not rival Gigs', (string) ($target['text'] ?? '?'));
+        }
+        $actor = Designated::role($node, 'actor');
+        if (null !== $actor && !\in_array($actor['ref'] ?? null, ['this', 'it'], true)) {
+            return sprintf('steal: its actor « %s »', (string) ($actor['text'] ?? '?'));
+        }
+
+        return NodeForm::unread($node, ['target', 'actor']);
+    }
+
+    public function roles(Effect $node): array
+    {
+        return NodeForm::chosen($node);
+    }
+
+    public function resolve(Resolving $context, Effect $node, string $at): Resolved
+    {
+        $controller = $context->effect()->controller;
+        $state = $context->state;
+        $moved = [];
+        foreach ($context->bound($at . '.target')->dice ?? [] as $identity) {
+            $located = GigValues::located($state, $identity);
+            if (null !== $located && $located[0] === 1 - $controller) {
+                $moved[] = $located[1];
+            }
+        }
+        foreach ($moved as $die) {
+            $state = GigMoves::moved($state, 1 - $controller, $controller, $die);
+        }
+        if ([] === $moved) {
+            return new Resolved($state, null);
+        }
+
+        return new Resolved(
+            $state,
+            new Binding($at, dice: array_map(GigMoves::identity(...), $moved)),
+            ['gigs' => array_map(
+                static fn (GigDie $die): array => GigMoves::seen($die, 1 - $controller, $controller, $die->value),
+                $moved,
+            )],
+            $this->skipped($context, $node, $at, \count($moved)),
+        );
+    }
+
+    /** @return list<SkippedEffect> 11.5.1.7: the actor's steal triggers, not executed (the fiche 2.18) */
+    private function skipped(Resolving $context, Effect $node, string $at, int $gigs): array
+    {
+        $actors = null === Designated::role($node, 'actor')
+            ? []
+            : (new Designated($context))->cards($context, $node, $at, 'actor');
+        $actor = $actors[0] ?? null;
+        $seat = null === $actor ? null : $context->state->controllerOf($actor);
+        if (null === $actor || null === $seat) {
+            return [];
+        }
+        $zone = $context->state->seat($seat)->zoneOf($actor);
+        if (null === $zone) {
+            return [];
+        }
+        $reading = new AttackReading($context->cards);
+        $holder = $context->state->seat($seat);
+        $skipped = $reading->skipped($holder, $zone, $actor, Trigger::Steals, SkippedGenre::Steal);
+        $perGig = $reading->skipped($holder, $zone, $actor, Trigger::StealsAGig, SkippedGenre::Steal);
+        for ($gig = 0; $gig < $gigs; ++$gig) {
+            array_push($skipped, ...$perGig);
+        }
+
+        return $skipped;
+    }
+}

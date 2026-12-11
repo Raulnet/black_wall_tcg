@@ -9,6 +9,7 @@ use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
 use App\Plugin\CyberpunkTCG\Game\Ability\EffectKind;
 use App\Plugin\CyberpunkTCG\Game\Ability\LineGenre;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\AddHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\AdjustHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\AttackTrigger;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\BottomDeckHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\CallTrigger;
@@ -19,12 +20,17 @@ use App\Plugin\CyberpunkTCG\Game\Effect\Handler\DiscardHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\DrawHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\GiveHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\LookAtHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\MoveHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\OrientHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\PlayTrigger;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\PowerHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\RerollHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\ReturnHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\RevealHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\SearchHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\SetHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\StealHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\SwapHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\TrashHandler;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectDuration;
 
@@ -81,6 +87,14 @@ final readonly class Handlers
             new DefeatHandler(),
             new OrientHandler('spend'),
             new OrientHandler('ready'),
+            new AdjustHandler('adjust'),
+            new AdjustHandler('increase'),
+            new AdjustHandler('decrease'),
+            new SetHandler(),
+            new SwapHandler(),
+            new RerollHandler(),
+            new StealHandler(),
+            new MoveHandler(),
         ], [new CompareCondition()], [
             new PlayTrigger(),
             new CallTrigger(),

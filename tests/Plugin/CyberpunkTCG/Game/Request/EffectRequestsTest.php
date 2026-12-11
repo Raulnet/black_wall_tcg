@@ -172,9 +172,10 @@ final class EffectRequestsTest extends TestCase
             EffectStates::resolving(RequestKind::ChooseNumber, done: $done),
             EffectStates::abilities([$increase]),
         );
-        self::assertSame(['n4', 'n3', 'n2', 'n1', 'n0'], self::designated($number));
-        self::assertSame(['effects.0.amount', 0, 4], [$number->ask?->at, $number->ask?->min, $number->ask?->max]);
-        self::assertSame('10.31.3', $number->judge(0, 'choose_number:n5')->rule);
+        // E8/2.16, 6.3.3: the d4 shows 3, so « up to 4 » offers what its faces allow — 1, then 0 (2.8, FAQ A154)
+        self::assertSame(['n1', 'n0'], self::designated($number));
+        self::assertSame(['effects.0.amount', 0, 1], [$number->ask?->at, $number->ask?->min, $number->ask?->max]);
+        self::assertSame('10.31.3', $number->judge(0, 'choose_number:n2')->rule);
 
         $adjust = EffectStates::abilities([
             [...$increase, 'verb' => 'adjust', 'amount' => ['value' => 1, 'upTo' => true]],

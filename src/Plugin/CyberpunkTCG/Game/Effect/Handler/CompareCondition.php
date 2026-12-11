@@ -25,12 +25,13 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * card's cost equals the value of a friendly Gig ») — a card that left no binding compares false (10.6.1); on the
  * right, a printed `value`, the Street Cred of « a Rival », the values of the Gigs of a side (« the value of a friendly
  * Gig », `eq` against any of them, E8/2.14), or nothing for `even` and `odd`. **A Null Street Cred is no number**
- * (11.2.3, 2.10.2): every comparison with it is false, `even` and `odd` included. Any other form — a value or a count
- * of an antecedent, `difference` — is named unread, and its line stays skipped.
+ * (11.2.3, 2.10.2): every comparison with it is false, `even` and `odd` included. **The gap between two Street
+ * Creds** (`difference`, E8/2.16) compares `|you − Rival|` to the value. Any other form — a value or a count of an
+ * antecedent — is named unread, and its line stays skipped.
  */
 final readonly class CompareCondition implements ConditionHandler
 {
-    private const array KEYS = ['kind', 'test', 'text', 'left', 'right', 'comparison', 'value'];
+    private const array KEYS = ['kind', 'test', 'text', 'left', 'right', 'comparison', 'value', 'difference'];
     private const array COMPARISONS = ['even', 'odd', 'gt', 'lt', 'ge', 'le', 'eq'];
 
     public function test(): string
@@ -45,6 +46,9 @@ final readonly class CompareCondition implements ConditionHandler
             return sprintf('compare: « %s »', implode(', ', $extra));
         }
         $comparison = $condition['comparison'] ?? null;
+        if (isset($condition['difference'])) {
+            return self::differenceUnread($condition);
+        }
         if (!\in_array($comparison, self::COMPARISONS, true)) {
             return sprintf('compare: the comparison « %s »', \is_string($comparison) ? $comparison : '?');
         }
@@ -66,6 +70,9 @@ final readonly class CompareCondition implements ConditionHandler
 
     public function holds(Resolving $context, array $condition): bool
     {
+        if (isset($condition['difference'])) {
+            return $this->differs($context, $condition);
+        }
         $left = $this->number($context, self::side($condition['left'] ?? null));
         if (null === $left) {
             return false; // 11.2.3, 2.10.2: Null is no number — neither even nor odd, nor more nor less
@@ -88,6 +95,39 @@ final readonly class CompareCondition implements ConditionHandler
             'odd' => 0 !== $left % 2,
             default => \is_int($right) && self::compared($left, (string) $condition['comparison'], $right),
         };
+    }
+
+    /**
+     * « your ☆ differs from a Rival's by 10+ » (Dexter DeShawn: One Last Chance, E8/2.16): `difference` — the Street
+     * Cred of « you » and of « a Rival », the gap between them against the printed value.
+     *
+     * @param array<string, mixed> $condition
+     */
+    private static function differenceUnread(array $condition): ?string
+    {
+        $sides = [self::side($condition['left'] ?? null), self::side($condition['right'] ?? null)];
+        $read = true === $condition['difference'] && ['you', 'rival'] === $sides && \is_int($condition['value'] ?? null)
+            && \in_array($condition['comparison'] ?? null, ['gt', 'lt', 'ge', 'le', 'eq'], true);
+
+        return $read ? null : 'compare: its difference';
+    }
+
+    /**
+     * The gap between two Street Creds, never negative; a Null one is no number (11.2.3, 2.10.2) and the comparison
+     * is false.
+     *
+     * @param array<string, mixed> $condition
+     */
+    private function differs(Resolving $context, array $condition): bool
+    {
+        $controller = $context->effect()->controller;
+        $mine = StreetCred::of($context->state, $controller);
+        $theirs = StreetCred::of($context->state, 1 - $controller);
+        if (null === $mine || null === $theirs) {
+            return false;
+        }
+
+        return self::compared(abs($mine - $theirs), (string) $condition['comparison'], (int) $condition['value']);
     }
 
     private static function compared(int $left, string $comparison, int $right): bool

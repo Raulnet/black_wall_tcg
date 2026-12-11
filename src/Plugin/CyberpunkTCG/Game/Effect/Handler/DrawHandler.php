@@ -8,7 +8,6 @@ use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolved;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolving;
 use App\Plugin\CyberpunkTCG\Game\Effect\VerbHandler;
-use App\Plugin\CyberpunkTCG\Game\Request\Effect\PrintedTargets;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
 use App\Plugin\CyberpunkTCG\Game\State\GameEnd;
 use App\Plugin\CyberpunkTCG\Game\State\GameResult;
@@ -20,14 +19,15 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * their hand, **one card at a time** (11.8.2, 11.8.2.1), as many times as the amount says — a printed `value`, or the
  * number chosen for « up to » (11.8.2.2, `choose_number` answered at `{at}.amount`) —, **times the pieces counted**
  * when it reads « draw 1 for each friendly Gig with an odd value » (`forEach`, counted at the resolution:
- * `countedAt: resolution`, 10.3.3; E8/2.14) — the pieces a target node of that form designates ({@see PrintedTargets}).
+ * `countedAt: resolution`, 10.3.3; E8/2.14) — the pieces a target node of that form designates, or the value-pairs of
+ * « each friendly value-pair of Gigs » (6.6, E8/2.16) — [`Counted`](Counted.php#pour-chaque).
  *
  * **An empty deck loses at once** (11.8.2.3, 1.14, 1.14.1): the first card that cannot be drawn ends the game, the
  * Rival winning by `empty_deck` — exactly what the draw of the turn does (`Turn\StartPhaseSteps`); the cards already
  * drawn stay drawn. Its binding (`{at}`) lists the cards drawn, in order — none drawn, no binding (10.6.1).
  *
- * **What it does not read**: an `actor` (« Each player … may draw 5 »), a `forEach` whose pieces are no type of
- * {@see PrintedTargets} (« each friendly value-pair of Gigs »): each named unread, and its line stays skipped.
+ * **What it does not read**: an `actor` (« Each player … may draw 5 »), a `forEach` that `Counted` does not count:
+ * each named unread, and its line stays skipped.
  */
 final readonly class DrawHandler implements VerbHandler
 {
@@ -64,11 +64,7 @@ final readonly class DrawHandler implements VerbHandler
         $seat = $context->effect()->controller;
         $times = $context->bound($at . '.amount')->amount ?? (int) ($node->fields['amount']['value'] ?? 0);
         if (isset($node->fields['forEach'])) {
-            $times *= \count((new PrintedTargets($context->cards))->candidates(
-                $context->state,
-                Designated::asked($context, $node, $at),
-                'forEach',
-            )->designations);
+            $times *= Counted::times($context, $node, $at);
         }
         $state = $context->state;
         $drawn = [];

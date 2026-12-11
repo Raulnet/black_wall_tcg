@@ -105,7 +105,8 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
   qu'il exécute étant ce que ses gestionnaires enregistrent — [les effets](document/engine/README.md#les-effets). Un
   effet regarde, cherche ou révèle sans rien stocker : qui voit quoi se dérive du CardAst — [les
   vues](document/engine/README.md#la-projection-par-siege). La Power courante se dérive à chaque lecture, un effet à
-  durée finissant à son pas — [les effets](document/engine/README.md#les-effets).
+  durée finissant à son pas — [les effets](document/engine/README.md#les-effets). Un effet sur un Gig garde sa
+  valeur dans ses faces, et sept Gigs en overtime gagnent aussitôt — [les effets](document/engine/README.md#les-effets).
 - **Une position s'atteint par une partie déclarée** : une origine sans graine, ses tirages et les réponses de ses
   sièges déclarés par ce qu'ils fixent, jamais par un rang, jouée jusqu'à un point nommé du tour (ADR 0665) — [la
   partie déclarée](document/engine/README.md#la-partie-declaree).

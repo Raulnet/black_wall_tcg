@@ -10,12 +10,14 @@ use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Chance\Chance;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\Designated;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
+use App\Plugin\CyberpunkTCG\Game\Request\Effect\Adjustment;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\EffectOffer;
 use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\Effects;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Game\Turn\OvertimeWin;
 use App\Plugin\CyberpunkTCG\Game\Turn\SkippedEffect;
 use App\Plugin\CyberpunkTCG\Game\Turn\Triggering;
 
@@ -27,16 +29,20 @@ use App\Plugin\CyberpunkTCG\Game\Turn\Triggering;
  * For the instruction at `next`, first match:
  *
  * 1. **no instruction left** — `finish_effect`: the effect stops resolving (10.11.3); the rule processing of 10.2.5
- *    has nothing to do yet, the only consequence the executed verbs reach — an empty deck — ending the game at once;
+ *    has nothing to do yet, the consequences the executed verbs reach — an empty deck (1.14), seven Gigs in overtime
+ *    (1.11) — ending the game at once, at the instruction itself (1.13);
  * 2. **passed over** — `resolve_instruction` with nothing done, `next` moved on: `if_you_do` when the instruction
  *    before did nothing, `otherwise` when it did (a binding at its place is « it did »), the instruction followed by
  *    an `instead` whose condition holds, its own condition false (10.3.3);
- * 3. **a choice first** — `ask_choice`: `may` not answered at `{next}.modality` asks `optional_effect`; an « up to »
- *    amount not chosen at `{next}.amount` asks `choose_number`; a role its handler chooses (`VerbHandler::roles()`)
- *    not bound at `{next}.{role}` asks `choose_targets`. Each is asked only when `EffectOffer` serves an offer: none is
- *    10.7, and the instruction is passed over (10.6.1, 10.31.1). The answer writes its binding and the next step
- *    resumes here (`EffectAnswers`);
- * 4. **done** — `resolve_instruction`: the verb's handler, as much as it can (10.2.1, 10.10), its binding at `{next}`.
+ * 3. **a choice first** — `ask_choice`: `may` not answered at `{next}.modality` asks `optional_effect`; a role its
+ *    handler chooses (`VerbHandler::roles()`) not bound at `{next}.{role}` asks `choose_targets`; then an « up to »
+ *    amount, or the direction of an `adjust`, not chosen at `{next}.amount` asks `choose_number` — after the die it
+ *    adjusts, in the order written (10.32, E8/2.16: « Increase a Gig by up to 4 »). Each is asked only when
+ *    `EffectOffer` serves an offer: none is 10.7, and the instruction is passed over (10.6.1, 10.31.1). The answer
+ *    writes its binding and the next step resumes here (`EffectAnswers`);
+ * 4. **done** — `resolve_instruction`: the verb's handler, as much as it can (10.2.1, 10.10), its binding at `{next}`;
+ *    then 1.11 is read at once (1.13: a seat with seven Gigs in overtime wins in the middle of the effect,
+ *    [`Turn\OvertimeWin`](../Turn/OvertimeWin.php#victoire-d-overtime), E8/2.16).
  */
 final readonly class Executor
 {
@@ -75,7 +81,7 @@ final readonly class Executor
             return $asked;
         }
         $resolved = $this->handlers->verb((string) $node->verb)->resolve($context, $node, $at);
-        $moved = $context->moved($resolved->state, Paths::after($at), $resolved->binding);
+        $moved = OvertimeWin::checked($context->moved($resolved->state, Paths::after($at), $resolved->binding));
 
         return $this->taken($moved, $context, $at, [
             'verb' => $node->verb,
@@ -115,9 +121,8 @@ final readonly class Executor
     {
         $kind = match (true) {
             'may' === $node->modality && null === $context->bound($at . '.modality') => RequestKind::OptionalEffect,
-            true === ($node->fields['amount']['upTo'] ?? null) && null === $context->bound($at . '.amount')
-                => RequestKind::ChooseNumber,
             $this->unchosen($context, $node, $at) => RequestKind::ChooseTargets,
+            Adjustment::asks($node) && null === $context->bound($at . '.amount') => RequestKind::ChooseNumber,
             default => null,
         };
         if (null === $kind) {

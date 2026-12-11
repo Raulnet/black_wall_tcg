@@ -8,6 +8,7 @@ use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Fact\Fact;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\Designation;
+use App\Plugin\CyberpunkTCG\Game\Request\Effect\Adjustment;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\EffectAsk;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectInstance;
@@ -26,8 +27,9 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  *   chosen; `choose_no_target` (10.31.1): an EMPTY binding at the role — the choice made, of nothing, so it is not
  *   asked again;
  * - `choose_option` `o{i}`: the option at `EffectAsk::$at`; a card type by its rank in `CardType`;
- * - `choose_number` `n{N}`: the amount at `{next}.amount`. **A negative number throws**: no executed instruction
- *   adjusts yet (6.4), and its reading is the fiche 2.16's.
+ * - `choose_number` `n{N}`: the amount at `{next}.amount`. **A number chosen is never negative** (10.31.3): `n-1` of an
+ *   adjustment (6.4, E8/2.16) is the number 1 and the direction « decrease », written `amount: 1, option: 1`
+ *   ([`Adjustment::DECREASE`](../Request/Effect/Adjustment.php#l-ajustement)).
  */
 final readonly class EffectAnswers
 {
@@ -52,7 +54,7 @@ final readonly class EffectAnswers
             ActionKind::DeclineEffect => null,
             ActionKind::ChooseTargets => self::chosen($at, $action->designates),
             ActionKind::ChooseOption => new Binding($at, option: self::option($action->designates[0] ?? '')),
-            ActionKind::ChooseNumber => new Binding($at, amount: self::number($action->designates[0] ?? '')),
+            ActionKind::ChooseNumber => self::number($at, $action->designates[0] ?? ''),
             default => throw new \LogicException(sprintf('« %s » answers no effect request.', $action->id)),
         };
         $next = null === $binding ? Paths::after($resolution->next) : $resolution->next;
@@ -110,17 +112,11 @@ final readonly class EffectAnswers
         throw new \LogicException(sprintf('« %s » names no option (10.31).', $designation));
     }
 
-    private static function number(string $designation): int
+    private static function number(string $at, string $designation): Binding
     {
         $number = Designation::indexOf('n', $designation)
             ?? throw new \LogicException(sprintf('« %s » names no number.', $designation));
-        if ($number < 0) {
-            throw new \LogicException(sprintf(
-                '« %s »: a negative adjustment (6.4) is read by the fiche 2.16, no executed instruction asks one.',
-                $designation,
-            ));
-        }
 
-        return $number;
+        return new Binding($at, amount: abs($number), option: $number < 0 ? Adjustment::DECREASE : null);
     }
 }

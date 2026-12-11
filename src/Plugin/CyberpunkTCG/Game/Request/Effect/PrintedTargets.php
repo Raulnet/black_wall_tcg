@@ -14,7 +14,8 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * The {@see Targets} of the engine — cyberpunk E8/1.8: the candidates of a target node of the CardAst, in
  * [the order written](Targets.php#ordre).
  *
- * **Where the pieces lie**, first match: the pieces an earlier instruction of the line met (`source`, ADR 0537: the
+ * **Where the pieces lie**, first match: the Gears equipped to the source (`source: this`, « a Gear from this Legend »,
+ * E8/2.16); the pieces an earlier instruction of the line met (`source`, ADR 0537: the
  * cards searched — the binding that instruction wrote at its own place; `source: among_them`, the instruction just
  * before, E8/2.14); the areas the instruction names (`from`) or the target names (`zone`), the player's own (`owner:
  * rival` the rival's); the hand of the one who discards (`discard`); else the areas of its type — a Unit the field
@@ -80,7 +81,10 @@ final readonly class PrintedTargets implements Targets
     private function pieces(GameState $state, Asked $asked, string $role, array $target): array
     {
         $source = $asked->node->fields['source'] ?? null;
-        if (\is_array($source)) {
+        if (\is_array($source) && 'this' === ($source['ref'] ?? null) && 'target' === $role) {
+            return $this->equippedToSource($state, $asked);
+        }
+        if (\is_array($source) && 'object' !== $role) {
             return $this->met($state, $asked, $role, $source);
         }
         $controller = $asked->effect->controller;
@@ -198,6 +202,28 @@ final readonly class PrintedTargets implements Targets
             static fn (string $id): ?Piece => self::located($state, $id),
             $asked->bound($place)->cards ?? [],
         )));
+    }
+
+    /**
+     * « a Gear from this Legend » (E8/2.16, `source: this`): the cards equipped to the source of the effect, where they
+     * lie.
+     *
+     * @return list<Piece>
+     */
+    private function equippedToSource(GameState $state, Asked $asked): array
+    {
+        $pieces = [];
+        foreach ($state->seats as $seat) {
+            foreach ([ZoneKind::Field, ZoneKind::Legends] as $zone) {
+                foreach ($seat->cards($zone) as $card) {
+                    if ($card->equippedTo === $asked->effect->source->id) {
+                        $pieces[] = new Piece($seat->seat, $zone, $card);
+                    }
+                }
+            }
+        }
+
+        return $pieces;
     }
 
     /** « from among them » (E8/2.14): the cards the instruction just before acted on (« Trash 3 »). */

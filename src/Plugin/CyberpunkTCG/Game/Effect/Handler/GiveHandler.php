@@ -8,7 +8,6 @@ use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolved;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolving;
 use App\Plugin\CyberpunkTCG\Game\Effect\VerbHandler;
-use App\Plugin\CyberpunkTCG\Game\Request\Effect\PrintedTargets;
 
 /**
  * <a id="give"></a>
@@ -58,11 +57,7 @@ final readonly class GiveHandler implements VerbHandler
     {
         $amount = (int) ($node->fields['power']['value'] ?? 0);
         if (isset($node->fields['forEach'])) {
-            $amount *= \count((new PrintedTargets($context->cards))->candidates(
-                $context->state,
-                Designated::asked($context, $node, $at),
-                'forEach',
-            )->designations);
+            $amount *= Counted::times($context, $node, $at);
         }
         $ids = (new Designated($context))->cards($context, $node, $at);
 

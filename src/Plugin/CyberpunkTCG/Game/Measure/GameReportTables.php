@@ -77,7 +77,15 @@ final class GameReportTables
             self::spread('tour de fin', array_map(static fn (GameRun $run): int => $run->turn, $runs)),
             self::spread('faits (réponses acceptées)', array_map(static fn (GameRun $run): int => $run->facts, $runs)),
             self::spread('pas imposés', array_map(static fn (GameRun $run): int => array_sum($run->steps), $runs)),
-            self::spread('Gigs volés', array_map(static fn (GameRun $run): int => $run->stolen, $runs)),
+            self::spread('Gigs volés au combat', array_map(static fn (GameRun $run): int => $run->stolen, $runs)),
+            self::spread('Gigs volés par un effet', array_map(
+                static fn (GameRun $run): int => $run->touched['steal'] ?? 0,
+                $runs,
+            )),
+            self::spread('dés touchés par un effet', array_map(
+                static fn (GameRun $run): int => array_sum($run->touched),
+                $runs,
+            )),
             self::spread('effets sautés', array_map(static fn (GameRun $run): int => $run->skippedCount(), $runs)),
             self::spread('effets exécutés', array_map(static fn (GameRun $run): int => $run->executedCount(), $runs)),
             self::spread('état final (octets)', array_map(static fn (GameRun $run): int => $run->endBytes, $runs)),
