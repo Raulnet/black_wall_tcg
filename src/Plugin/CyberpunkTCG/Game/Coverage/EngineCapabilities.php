@@ -59,6 +59,12 @@ final readonly class EngineCapabilities
         return $this->reader?->unread($line);
     }
 
+    /** E8/2.17: a persistent line that only changes the cost of its Program, read when it is paid. */
+    public function costLine(AbilityLine $line): bool
+    {
+        return $this->reader?->costLine($line) ?? false;
+    }
+
     public function executes(Capability $capability): bool
     {
         return isset($this->executed[$capability->name()]);

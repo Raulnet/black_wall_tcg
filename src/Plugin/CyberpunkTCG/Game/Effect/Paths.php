@@ -19,6 +19,9 @@ use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectInstance;
  */
 final class Paths
 {
+    /** An instruction of an option of a choice: the choice's place, the option's index. */
+    private const string IN_OPTION = '/^(.+)\.options\.(\d+)\.effects\.\d+$/';
+
     /** The first instruction of an effect: its line's `effects`, or the `effects` of the created trigger it brings. */
     public static function first(EffectInstance $effect): string
     {
@@ -54,6 +57,25 @@ final class Paths
         $segments[array_key_last($segments)] = (string) count(self::siblings($ability, $path));
 
         return implode('.', $segments);
+    }
+
+    /**
+     * <a id="sortir-d-une-option"></a>
+     * The place to go on from once `$path` is past the last instruction of an option (E8/2.17, 10.31, FAQ A215, A269):
+     * the next option of a choice of both, in printed order, else the node after the choice — climbing as long as that
+     * one is past its list too. A place outside any option is returned as is: nothing is left of the effect.
+     */
+    public static function onward(Ability $ability, string $path): string
+    {
+        while (null === self::node($ability, $path) && 1 === preg_match(self::IN_OPTION, $path, $m)) {
+            $choice = AbilityNode::at($ability, $m[1]);
+            $option = (int) $m[2] + 1;
+            $path = 'both' === ($choice->fields['mode'] ?? null) && isset($choice->options[$option])
+                ? $m[1] . '.options.' . $option . '.effects.0'
+                : self::after($m[1]);
+        }
+
+        return $path;
     }
 
     /** The instruction at that place, `null` past the last of its list. */

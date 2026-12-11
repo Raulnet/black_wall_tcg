@@ -82,7 +82,7 @@ final class EffectInvariants
     /** @return list<string> */
     private static function pieces(GameState $state): array
     {
-        $cards = [];
+        $cards = HeldCards::of($state); // E8/2.17, 4.14.2: a Program being played, held by its effects
         foreach ($state->seats as $seat) {
             foreach ($seat->allCards() as $card) {
                 $cards[$card->id] = $card;

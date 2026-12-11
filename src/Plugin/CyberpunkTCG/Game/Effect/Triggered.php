@@ -6,6 +6,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Effect;
 
 use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Ability\AbilityLine;
+use App\Plugin\CyberpunkTCG\Game\Ability\LineGenre;
 use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Card\CurrentPower;
@@ -80,6 +81,36 @@ final readonly class Triggered
                 continue;
             }
             $pending[] = new EffectInstance(++$sequence, $seat, $source, $line->index, $trigger);
+        }
+
+        return new Pended(
+            $state->withEffects($state->effects->queued($pending, $state->effects->resolving, $sequence)),
+            \count($pending) - \count($state->effects->pending),
+            $left,
+        );
+    }
+
+    /**
+     * <a id="le-texte-d-un-program"></a>
+     * E8/2.17, 4.14, 4.14.2: the text of a Program just paid — each of its lines (`program_effect`) the engine executes
+     * becomes a pending effect of the seat that played it, its source the card in no area, face up, with no Power (the
+     * Program is held by its effects, [`Held`](Held.php#un-program-joue)); `Pended::$left` says a line is skipped.
+     */
+    public function played(GameState $state, CardInstance $card, int $seat): Pended
+    {
+        $source = new EffectSource($card->id, $card->card, $card->owner, null, null, true);
+        $pending = $state->effects->pending;
+        $sequence = $state->effects->sequence;
+        $left = false;
+        foreach ($this->abilities->abilities($card->card)->lines as $line) {
+            if (LineGenre::ProgramEffect !== $line->genre) {
+                continue;
+            }
+            if (!$this->executes($line)) {
+                $left = true;
+                continue;
+            }
+            $pending[] = new EffectInstance(++$sequence, $seat, $source, $line->index);
         }
 
         return new Pended(

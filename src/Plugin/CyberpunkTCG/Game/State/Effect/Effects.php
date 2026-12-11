@@ -114,6 +114,24 @@ final readonly class Effects
         );
     }
 
+    /**
+     * The triggers effects created rewritten (E8/2.17): one created, one fired or gone at its deadline — the rest kept.
+     *
+     * @param list<DelayedTrigger> $delayed
+     */
+    public function withDelayed(array $delayed): self
+    {
+        return new self(
+            $this->sequence,
+            $this->pending,
+            $this->resolving,
+            $this->lasting,
+            $delayed,
+            $this->oncePerTurn,
+            $this->resolver,
+        );
+    }
+
     /** 10.11.1, 10.18.1: an effect is pending or resolving — no game action may be taken. */
     public function busy(): bool
     {

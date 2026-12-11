@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Turn;
 
+use App\Plugin\CyberpunkTCG\Game\Effect\Delayed;
 use App\Plugin\CyberpunkTCG\Game\Effect\Lasting;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
@@ -77,14 +78,26 @@ final class EndOfTurnSteps
     }
 
     /**
-     * 8.16.2 (E8/2.15): the effects that last « *this turn* » end ([`Effect\Lasting`](../Effect/Lasting.php#les-durees))
-     * — 8.16.1, the effects « *at the end of your turn* », are the fiche 2.18's. `expired` is served only when one did.
+     * 8.16.1 (E8/2.17): the triggers effects created for the end of this turn — and of this player's turn — fire first
+     * ([`Effect\Delayed`](../Effect/Delayed.php#les-declencheurs-crees)): pending, served `fired`, the step taken
+     * without moving `phaseStep`, so that it is taken again once they are resolved (10.11.1). Then 8.16.2 (E8/2.15):
+     * the effects that last « *this turn* » end ([`Effect\Lasting`](../Effect/Lasting.php#les-durees)) and the triggers
+     * whose moment cannot come any more lapse — `expired` and `lapsed` served only when one did. The triggers written
+     * in words at the end of a turn (« At the end of your turn, … ») are the fiche 2.18's.
      */
     private static function endOfTurnEffects(GameState $state, int $seat): StepTaken
     {
+        [$firing, $fired] = Delayed::fired($state);
+        if ([] !== $fired) {
+            return new StepTaken(TurnStep::EndOfTurnEffects, $seat, $firing, ['fired' => $fired]);
+        }
         [$state, $ended] = Lasting::ended($state, EffectDuration::ThisTurn, $seat);
+        [$state, $lapsed] = Delayed::lapsed($state);
 
-        return self::taken(TurnStep::EndOfTurnEffects, $seat, $state, [] === $ended ? [] : ['expired' => $ended]);
+        return self::taken(TurnStep::EndOfTurnEffects, $seat, $state, array_filter(
+            ['expired' => $ended, 'lapsed' => $lapsed],
+            static fn (array $listed): bool => [] !== $listed,
+        ));
     }
 
     /** 11.3.2: « *At the end of each turn, all Units lose the "Lag" condition* » — the fields of both seats. */

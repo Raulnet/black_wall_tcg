@@ -15,6 +15,7 @@ use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\DieIdentity;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectInstance;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Game\State\HeldCards;
 use App\Plugin\CyberpunkTCG\Game\State\Readiness;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 use App\Plugin\CyberpunkTCG\Game\Turn\SkippedEffect;
@@ -60,10 +61,12 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * <a id="jouer-une-carte"></a>
  * A card played (E8/2.8, B3, B5 — `play_unit`, `play_gear`, `play_program`, `play_legend`) serves `paid`, then
  * `played` — `{card, printed, zone, state, lag, holder, gears}`: the card revealed, the area it went to (`field`, the
- * holder's area for a Gear, `trash` for a Program), its orientation and Lag, the holder a Gear is equipped to, and
+ * holder's area for a Gear, `trash` for a Program whose text is skipped, `null` for one held by its effects until
+ * they are resolved — E8/2.17, 4.14.2), its orientation and Lag, the holder a Gear is equipped to, and
  * the Gears that followed a Legend to the field (4.12) — and `skipped`: its {PLAY}, a Program's text, a Gear's bottom
  * text ([`SkippedGenre`](../../Game/Turn/SkippedGenre.php#les-genres)) — and `pending`, the effects it made pending
- * (E8/2.12, a Unit's {PLAY}), each `{effect, card, printed, line}`. The card played is revealed (4.6, 4.10, 4.14),
+ * (E8/2.12, a Unit's {PLAY}; E8/2.17, a Program's text), each `{effect, card, printed, line}`. The card played is
+ * revealed (4.6, 4.10, 4.14),
  * so `played`, `skipped` and `pending` are seen by both seats; `paid` is masked by place like any payment.
  *
  * <a id="les-effets"></a>
@@ -76,7 +79,10 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * `fight`, `skipped` and `pending`; a power given `revealed.given` (`{cards, amount, duration}`), `spend` and `ready`
  * the cards turned; a verb of the Gigs (E8/2.16, B11) `revealed.gigs`, each die touched `{die, owner, from, to,
  * before, after}` — the Gig area it left and lies in, its value before and after —, a steal `skipped` too; a Gear
- * moved `revealed.equipped` (`{card, from, to}`); `finish_effect` `{effect, card, printed}`;
+ * moved `revealed.equipped` (`{card, from, to}`); a choice (E8/2.17, 10.31) `revealed.choice`, the option taken or
+ * `both`, and a trigger an effect creates `revealed.created` (`{card, printed, at, timing}`); `ask_choice` of a « may
+ * … instead » asked first `instead`, the place of the instruction it would replace; `passed` may be `declined`;
+ * `finish_effect` `{effect, card, printed}`, and `program` (`{card, printed, to}`) when a Program enters its trash;
  * `resume_main_phase` and `resume_react_step` (E8/2.13) nothing more than their name. An answer to an effect request serves its name and its action.
  *
  * <a id="l-attaque"></a>
@@ -92,8 +98,10 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  *
  * <a id="la-fin-du-tour"></a>
  * The end of the turn (E8/2.10, B10): `pass_turn` serves nothing more than its name; `end_of_turn_effects` serves
- * `revealed.expired` when effects of « this turn » end (8.16.2, E8/2.15) — `start_of_turn_effects` likewise for
- * « until your next turn » (8.6.2.1) —, each `{source, card, cards, duration}`; `begin_turn` nothing; `lose_lag` serves `unlagged`, the cards of both fields that lost the Lag (11.3.2);
+ * `revealed.fired` when triggers an effect created fire (8.16.1, E8/2.17, each `{card, printed, at, timing,
+ * controller, effect}`, the step taken again once they are resolved), then `revealed.expired` when effects of « this
+ * turn » end (8.16.2, E8/2.15) and `revealed.lapsed` when a created trigger is gone without firing —
+ * `start_of_turn_effects` likewise for « until your next turn » (8.6.2.1) —, each `{source, card, cards, duration}`; `begin_turn` nothing; `lose_lag` serves `unlagged`, the cards of both fields that lost the Lag (11.3.2);
  * `reset_turn_actions` serves `flipped`, the card sold this turn now face down (ADR 0667), named by its place for a
  * seat, as it is hidden to all once turned (ADR 0680); `begin_overtime` serves `revealed.gigs`, the count of each
  * Gig area (1.11.2). **A step that ends the game** (B14) serves `ended`, `{winner, cause}` — the winner's seat, `null`
@@ -268,7 +276,7 @@ final class CyberpunkStepView
         $owner = $after->seat($seat);
         $zone = $owner->zoneOf($id);
         $area = null === $zone ? [] : $owner->cards($zone);
-        $card = null === $zone ? null : Board::card($owner, $zone, $id);
+        $card = null === $zone ? HeldCards::of($after)[$id] ?? null : Board::card($owner, $zone, $id);
 
         return [
             'card' => $id,

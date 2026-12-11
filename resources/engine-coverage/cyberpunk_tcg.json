@@ -20,7 +20,11 @@
         "condition:compare",
         "duration:this_turn",
         "duration:until_your_next_turn",
+        "genre:choice_options",
+        "genre:program_effect",
         "genre:triggered",
+        "node:choice",
+        "node:delayed",
         "trigger:attack",
         "trigger:call",
         "trigger:defeated",
@@ -51,24 +55,24 @@
     ],
     "total": {
         "cards": 154,
-        "cardsExecuted": 22,
+        "cardsExecuted": 29,
         "cardsWithoutAbility": 8,
         "lines": 201,
-        "executed": 31,
-        "skipped": 170,
+        "executed": 46,
+        "skipped": 155,
         "notAbility": 29,
         "byCause": {
             "unparsed": 0,
             "bearer_unsaid": 0,
-            "genre": 110,
-            "trigger": 39,
-            "event": 0,
-            "keyword": 1,
-            "node": 4,
-            "condition": 3,
-            "verb": 8,
+            "genre": 65,
+            "trigger": 38,
+            "event": 7,
+            "keyword": 7,
+            "node": 0,
+            "condition": 13,
+            "verb": 11,
             "duration": 0,
-            "form": 5
+            "form": 14
         }
     },
     "sets": {
@@ -96,24 +100,24 @@
         },
         "arasakademodeck": {
             "cards": 14,
-            "cardsExecuted": 3,
+            "cardsExecuted": 4,
             "cardsWithoutAbility": 2,
             "lines": 14,
-            "executed": 3,
-            "skipped": 11,
+            "executed": 4,
+            "skipped": 10,
             "notAbility": 5,
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 8,
+                "genre": 5,
                 "trigger": 2,
                 "event": 0,
                 "keyword": 0,
                 "node": 0,
-                "condition": 1,
+                "condition": 2,
                 "verb": 0,
                 "duration": 0,
-                "form": 0
+                "form": 1
             }
         },
         "boxtoppersbeta": {
@@ -187,87 +191,87 @@
             "cardsExecuted": 3,
             "cardsWithoutAbility": 1,
             "lines": 59,
-            "executed": 8,
-            "skipped": 51,
+            "executed": 14,
+            "skipped": 45,
             "notAbility": 1,
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 35,
+                "genre": 27,
                 "trigger": 11,
                 "event": 0,
                 "keyword": 0,
-                "node": 4,
-                "condition": 1,
+                "node": 0,
+                "condition": 5,
                 "verb": 0,
                 "duration": 0,
-                "form": 0
+                "form": 2
             }
         },
         "embracingpowerbetastarterdeck": {
             "cards": 20,
-            "cardsExecuted": 4,
+            "cardsExecuted": 5,
             "cardsWithoutAbility": 2,
             "lines": 21,
-            "executed": 4,
-            "skipped": 17,
+            "executed": 5,
+            "skipped": 16,
             "notAbility": 7,
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 11,
+                "genre": 6,
                 "trigger": 4,
                 "event": 0,
                 "keyword": 0,
                 "node": 0,
-                "condition": 1,
+                "condition": 2,
                 "verb": 0,
                 "duration": 0,
-                "form": 1
+                "form": 4
             }
         },
         "embracingpowerretailstarterde-fr": {
             "cards": 20,
-            "cardsExecuted": 4,
+            "cardsExecuted": 5,
             "cardsWithoutAbility": 2,
             "lines": 21,
-            "executed": 4,
-            "skipped": 17,
+            "executed": 5,
+            "skipped": 16,
             "notAbility": 7,
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 11,
+                "genre": 6,
                 "trigger": 4,
                 "event": 0,
                 "keyword": 0,
                 "node": 0,
-                "condition": 1,
+                "condition": 2,
                 "verb": 0,
                 "duration": 0,
-                "form": 1
+                "form": 4
             }
         },
         "embracingpowerretailstarterdeck": {
             "cards": 20,
-            "cardsExecuted": 4,
+            "cardsExecuted": 5,
             "cardsWithoutAbility": 2,
             "lines": 21,
-            "executed": 4,
-            "skipped": 17,
+            "executed": 5,
+            "skipped": 16,
             "notAbility": 7,
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 11,
+                "genre": 6,
                 "trigger": 4,
                 "event": 0,
                 "keyword": 0,
                 "node": 0,
-                "condition": 1,
+                "condition": 2,
                 "verb": 0,
                 "duration": 0,
-                "form": 1
+                "form": 4
             }
         },
         "judgepromos": {
@@ -303,12 +307,12 @@
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 7,
-                "trigger": 3,
-                "event": 0,
-                "keyword": 0,
+                "genre": 4,
+                "trigger": 2,
+                "event": 1,
+                "keyword": 1,
                 "node": 0,
-                "condition": 0,
+                "condition": 2,
                 "verb": 0,
                 "duration": 0,
                 "form": 0
@@ -316,44 +320,44 @@
         },
         "nightcitybrawls1": {
             "cards": 18,
-            "cardsExecuted": 3,
+            "cardsExecuted": 4,
             "cardsWithoutAbility": 0,
             "lines": 22,
-            "executed": 4,
-            "skipped": 18,
+            "executed": 5,
+            "skipped": 17,
             "notAbility": 5,
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 12,
-                "trigger": 6,
-                "event": 0,
-                "keyword": 0,
+                "genre": 6,
+                "trigger": 5,
+                "event": 1,
+                "keyword": 1,
                 "node": 0,
-                "condition": 0,
-                "verb": 0,
+                "condition": 2,
+                "verb": 2,
                 "duration": 0,
                 "form": 0
             }
         },
         "nightcitybrawls1-FR": {
             "cards": 18,
-            "cardsExecuted": 3,
+            "cardsExecuted": 4,
             "cardsWithoutAbility": 0,
             "lines": 22,
-            "executed": 4,
-            "skipped": 18,
+            "executed": 5,
+            "skipped": 17,
             "notAbility": 5,
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 12,
-                "trigger": 6,
-                "event": 0,
-                "keyword": 0,
+                "genre": 6,
+                "trigger": 5,
+                "event": 1,
+                "keyword": 1,
                 "node": 0,
-                "condition": 0,
-                "verb": 0,
+                "condition": 2,
+                "verb": 2,
                 "duration": 0,
                 "form": 0
             }
@@ -429,21 +433,21 @@
             "cardsExecuted": 0,
             "cardsWithoutAbility": 0,
             "lines": 25,
-            "executed": 2,
-            "skipped": 23,
+            "executed": 8,
+            "skipped": 17,
             "notAbility": 1,
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 16,
+                "genre": 12,
                 "trigger": 3,
                 "event": 0,
                 "keyword": 0,
-                "node": 4,
+                "node": 0,
                 "condition": 0,
                 "verb": 0,
                 "duration": 0,
-                "form": 0
+                "form": 2
             }
         },
         "prereleaseretail-FR": {
@@ -451,21 +455,21 @@
             "cardsExecuted": 0,
             "cardsWithoutAbility": 0,
             "lines": 25,
-            "executed": 2,
-            "skipped": 23,
+            "executed": 8,
+            "skipped": 17,
             "notAbility": 1,
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 16,
+                "genre": 12,
                 "trigger": 3,
                 "event": 0,
                 "keyword": 0,
-                "node": 4,
+                "node": 0,
                 "condition": 0,
                 "verb": 0,
                 "duration": 0,
-                "form": 0
+                "form": 2
             }
         },
         "theheistbetastarterdeck": {
@@ -479,12 +483,12 @@
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 7,
-                "trigger": 5,
-                "event": 0,
-                "keyword": 0,
+                "genre": 4,
+                "trigger": 4,
+                "event": 1,
+                "keyword": 1,
                 "node": 0,
-                "condition": 0,
+                "condition": 2,
                 "verb": 1,
                 "duration": 0,
                 "form": 1
@@ -501,12 +505,12 @@
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 7,
-                "trigger": 5,
-                "event": 0,
-                "keyword": 0,
+                "genre": 4,
+                "trigger": 4,
+                "event": 1,
+                "keyword": 1,
                 "node": 0,
-                "condition": 0,
+                "condition": 2,
                 "verb": 1,
                 "duration": 0,
                 "form": 1
@@ -523,12 +527,12 @@
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 7,
-                "trigger": 5,
-                "event": 0,
-                "keyword": 0,
+                "genre": 4,
+                "trigger": 4,
+                "event": 1,
+                "keyword": 1,
                 "node": 0,
-                "condition": 0,
+                "condition": 2,
                 "verb": 1,
                 "duration": 0,
                 "form": 1
@@ -536,68 +540,68 @@
         },
         "welcometonightcitybeta": {
             "cards": 140,
-            "cardsExecuted": 19,
+            "cardsExecuted": 26,
             "cardsWithoutAbility": 5,
             "lines": 188,
-            "executed": 27,
-            "skipped": 161,
+            "executed": 42,
+            "skipped": 146,
             "notAbility": 28,
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 105,
-                "trigger": 37,
-                "event": 0,
-                "keyword": 1,
-                "node": 4,
-                "condition": 1,
-                "verb": 8,
+                "genre": 60,
+                "trigger": 36,
+                "event": 7,
+                "keyword": 7,
+                "node": 0,
+                "condition": 11,
+                "verb": 11,
                 "duration": 0,
-                "form": 5
+                "form": 14
             }
         },
         "welcometonightcityretail": {
             "cards": 140,
-            "cardsExecuted": 19,
+            "cardsExecuted": 26,
             "cardsWithoutAbility": 5,
             "lines": 188,
-            "executed": 27,
-            "skipped": 161,
+            "executed": 42,
+            "skipped": 146,
             "notAbility": 28,
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 105,
-                "trigger": 37,
-                "event": 0,
-                "keyword": 1,
-                "node": 4,
-                "condition": 1,
-                "verb": 8,
+                "genre": 60,
+                "trigger": 36,
+                "event": 7,
+                "keyword": 7,
+                "node": 0,
+                "condition": 11,
+                "verb": 11,
                 "duration": 0,
-                "form": 5
+                "form": 14
             }
         },
         "welcometonightcityretail-fr": {
             "cards": 140,
-            "cardsExecuted": 19,
+            "cardsExecuted": 26,
             "cardsWithoutAbility": 5,
             "lines": 188,
-            "executed": 27,
-            "skipped": 161,
+            "executed": 42,
+            "skipped": 146,
             "notAbility": 28,
             "byCause": {
                 "unparsed": 0,
                 "bearer_unsaid": 0,
-                "genre": 105,
-                "trigger": 37,
-                "event": 0,
-                "keyword": 1,
-                "node": 4,
-                "condition": 1,
-                "verb": 8,
+                "genre": 60,
+                "trigger": 36,
+                "event": 7,
+                "keyword": 7,
+                "node": 0,
+                "condition": 11,
+                "verb": 11,
                 "duration": 0,
-                "form": 5
+                "form": 14
             }
         }
     },
@@ -713,10 +717,9 @@
                     "index": 0,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "condition",
                     "missing": [
-                        "condition:control",
-                        "genre:program_effect"
+                        "condition:control"
                     ]
                 }
             ]
@@ -732,11 +735,7 @@
                 {
                     "index": 0,
                     "genre": "program_effect",
-                    "state": "skipped",
-                    "cause": "genre",
-                    "missing": [
-                        "genre:program_effect"
-                    ]
+                    "state": "executed"
                 }
             ]
         },
@@ -832,12 +831,9 @@
                     "index": 0,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "event",
                     "missing": [
-                        "event:win_fight",
-                        "genre:program_effect",
-                        "node:delayed",
-                        "trigger:next_time_this_turn"
+                        "event:win_fight"
                     ]
                 }
             ]
@@ -917,10 +913,9 @@
                     "index": 0,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "condition",
                     "missing": [
-                        "condition:control_more",
-                        "genre:program_effect"
+                        "condition:control_more"
                     ]
                 }
             ]
@@ -939,9 +934,8 @@
                     "index": 0,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "verb",
                     "missing": [
-                        "genre:program_effect",
                         "verb:sell"
                     ]
                 },
@@ -949,11 +943,10 @@
                     "index": 1,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "condition",
                     "missing": [
                         "condition:all",
-                        "condition:control",
-                        "genre:program_effect"
+                        "condition:control"
                     ]
                 }
             ]
@@ -989,20 +982,15 @@
                 {
                     "index": 0,
                     "genre": "persistent",
-                    "state": "skipped",
-                    "cause": "genre",
-                    "missing": [
-                        "genre:persistent",
-                        "verb:play"
-                    ]
+                    "state": "executed"
                 },
                 {
                     "index": 1,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "form",
                     "missing": [
-                        "genre:program_effect"
+                        "defeat: the filter « less power than a friendly Unit »"
                     ]
                 }
             ]
@@ -1041,10 +1029,9 @@
                     "index": 0,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "condition",
                     "missing": [
                         "condition:control",
-                        "genre:program_effect",
                         "verb:attack",
                         "verb:call"
                     ]
@@ -1102,11 +1089,7 @@
                 {
                     "index": 0,
                     "genre": "program_effect",
-                    "state": "skipped",
-                    "cause": "genre",
-                    "missing": [
-                        "genre:program_effect"
-                    ]
+                    "state": "executed"
                 }
             ]
         },
@@ -1124,15 +1107,12 @@
                     "index": 0,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "event",
                     "missing": [
                         "condition:event",
                         "event:fight",
                         "event:steal",
-                        "genre:program_effect",
-                        "keyword:quick",
-                        "node:delayed",
-                        "trigger:end_of_this_turn"
+                        "keyword:quick"
                     ]
                 }
             ]
@@ -1230,9 +1210,8 @@
                     "index": 0,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "keyword",
                     "missing": [
-                        "genre:program_effect",
                         "keyword:quick"
                     ]
                 }
@@ -1252,20 +1231,12 @@
                 {
                     "index": 0,
                     "genre": "triggered",
-                    "state": "skipped",
-                    "cause": "node",
-                    "missing": [
-                        "node:choice"
-                    ]
+                    "state": "executed"
                 },
                 {
                     "index": 1,
                     "genre": "choice_options",
-                    "state": "skipped",
-                    "cause": "genre",
-                    "missing": [
-                        "genre:choice_options"
-                    ]
+                    "state": "executed"
                 },
                 {
                     "index": 2,
@@ -1312,11 +1283,7 @@
                 {
                     "index": 0,
                     "genre": "program_effect",
-                    "state": "skipped",
-                    "cause": "genre",
-                    "missing": [
-                        "genre:program_effect"
-                    ]
+                    "state": "executed"
                 }
             ]
         },
@@ -1372,11 +1339,9 @@
                     "index": 1,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "trigger",
+                    "cause": "condition",
                     "missing": [
-                        "condition:named",
-                        "node:delayed",
-                        "trigger:end_of_your_turn"
+                        "condition:named"
                     ]
                 }
             ]
@@ -1513,9 +1478,8 @@
                     "index": 0,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "keyword",
                     "missing": [
-                        "genre:program_effect",
                         "keyword:quick"
                     ]
                 }
@@ -1533,12 +1497,10 @@
                     "index": 0,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "event",
                     "missing": [
                         "condition:event",
-                        "event:trash",
-                        "genre:program_effect",
-                        "node:choice"
+                        "event:trash"
                     ]
                 }
             ]
@@ -1690,11 +1652,9 @@
                     "index": 0,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "event",
                     "missing": [
                         "event:attack",
-                        "genre:program_effect",
-                        "node:choice",
                         "verb:attack"
                     ]
                 },
@@ -1702,9 +1662,10 @@
                     "index": 1,
                     "genre": "choice_options",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "event",
                     "missing": [
-                        "genre:choice_options"
+                        "event:attack",
+                        "verb:attack"
                     ]
                 }
             ]
@@ -1814,10 +1775,9 @@
                     "index": 0,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "condition",
                     "missing": [
-                        "condition:control",
-                        "genre:program_effect"
+                        "condition:control"
                     ]
                 }
             ]
@@ -2173,11 +2133,7 @@
                 {
                     "index": 0,
                     "genre": "program_effect",
-                    "state": "skipped",
-                    "cause": "genre",
-                    "missing": [
-                        "genre:program_effect"
-                    ]
+                    "state": "executed"
                 }
             ]
         },
@@ -2193,9 +2149,9 @@
                     "index": 0,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "form",
                     "missing": [
-                        "genre:program_effect"
+                        "defeat: « actor »"
                     ]
                 }
             ]
@@ -2460,9 +2416,9 @@
                     "index": 0,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "form",
                     "missing": [
-                        "genre:program_effect"
+                        "« It can't ready until your next turn »: its link or its modality"
                     ]
                 }
             ]
@@ -2678,18 +2634,18 @@
                     "index": 0,
                     "genre": "triggered",
                     "state": "skipped",
-                    "cause": "node",
+                    "cause": "form",
                     "missing": [
-                        "node:choice"
+                        "« A friendly Unit can't be defeated in a fight this turn »: its link or its modality"
                     ]
                 },
                 {
                     "index": 1,
                     "genre": "choice_options",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "form",
                     "missing": [
-                        "genre:choice_options"
+                        "« A friendly Unit can't be defeated in a fight this turn »: its link or its modality"
                     ]
                 },
                 {
@@ -2764,12 +2720,10 @@
                     "index": 0,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "keyword",
                     "missing": [
                         "condition:empty",
-                        "genre:program_effect",
                         "keyword:go_solo",
-                        "node:choice",
                         "verb:attack",
                         "verb:play",
                         "verb:use"
@@ -2779,9 +2733,13 @@
                     "index": 1,
                     "genre": "choice_options",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "keyword",
                     "missing": [
-                        "genre:choice_options"
+                        "condition:empty",
+                        "keyword:go_solo",
+                        "verb:attack",
+                        "verb:play",
+                        "verb:use"
                     ]
                 }
             ]
@@ -2840,9 +2798,9 @@
                     "index": 0,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "form",
                     "missing": [
-                        "genre:program_effect"
+                        "defeat: the filter « power equal to or less than the value of a friendly d20 »"
                     ]
                 }
             ]
@@ -2905,20 +2863,12 @@
                 {
                     "index": 0,
                     "genre": "triggered",
-                    "state": "skipped",
-                    "cause": "node",
-                    "missing": [
-                        "node:choice"
-                    ]
+                    "state": "executed"
                 },
                 {
                     "index": 1,
                     "genre": "choice_options",
-                    "state": "skipped",
-                    "cause": "genre",
-                    "missing": [
-                        "genre:choice_options"
-                    ]
+                    "state": "executed"
                 },
                 {
                     "index": 2,
@@ -3001,10 +2951,9 @@
                     "index": 0,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "condition",
                     "missing": [
-                        "condition:control",
-                        "genre:program_effect"
+                        "condition:control"
                     ]
                 }
             ]
@@ -3074,20 +3023,18 @@
                     "index": 0,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "condition",
                     "missing": [
-                        "condition:is",
-                        "genre:program_effect",
-                        "node:choice"
+                        "condition:is"
                     ]
                 },
                 {
                     "index": 1,
                     "genre": "choice_options",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "condition",
                     "missing": [
-                        "genre:choice_options"
+                        "condition:is"
                     ]
                 }
             ]
@@ -3115,13 +3062,10 @@
                     "index": 0,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "event",
                     "missing": [
                         "event:fight",
-                        "genre:program_effect",
-                        "keyword:quick",
-                        "node:delayed",
-                        "trigger:next_time_this_turn"
+                        "keyword:quick"
                     ]
                 }
             ]
@@ -3442,13 +3386,10 @@
                     "index": 0,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "event",
                     "missing": [
                         "event:lose_fight",
-                        "genre:program_effect",
-                        "keyword:quick",
-                        "node:delayed",
-                        "trigger:next_time_this_turn"
+                        "keyword:quick"
                     ]
                 }
             ]
@@ -3666,18 +3607,18 @@
                     "index": 0,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "form",
                     "missing": [
-                        "genre:program_effect"
+                        "draw: « actor »"
                     ]
                 },
                 {
                     "index": 1,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "form",
                     "missing": [
-                        "genre:program_effect"
+                        "compare: its left side"
                     ]
                 }
             ]
@@ -3733,10 +3674,9 @@
                     "index": 0,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "keyword",
                     "missing": [
                         "duration:while_fighting",
-                        "genre:program_effect",
                         "keyword:quick",
                         "verb:have"
                     ]
@@ -3777,10 +3717,9 @@
                     "index": 0,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "keyword",
                     "missing": [
                         "condition:is",
-                        "genre:program_effect",
                         "keyword:quick"
                     ]
                 }
@@ -3826,9 +3765,8 @@
                     "index": 0,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "verb",
                     "missing": [
-                        "genre:program_effect",
                         "verb:play"
                     ]
                 }
@@ -3865,9 +3803,9 @@
                     "index": 0,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "form",
                     "missing": [
-                        "genre:program_effect"
+                        "add: where to"
                     ]
                 }
             ]
@@ -3883,21 +3821,12 @@
                 {
                     "index": 0,
                     "genre": "program_effect",
-                    "state": "skipped",
-                    "cause": "genre",
-                    "missing": [
-                        "genre:program_effect",
-                        "node:choice"
-                    ]
+                    "state": "executed"
                 },
                 {
                     "index": 1,
                     "genre": "choice_options",
-                    "state": "skipped",
-                    "cause": "genre",
-                    "missing": [
-                        "genre:choice_options"
-                    ]
+                    "state": "executed"
                 }
             ]
         },
@@ -3934,10 +3863,9 @@
                     "index": 0,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "condition",
                     "missing": [
-                        "condition:control",
-                        "genre:program_effect"
+                        "condition:control"
                     ]
                 }
             ]
@@ -3977,11 +3905,7 @@
                 {
                     "index": 0,
                     "genre": "program_effect",
-                    "state": "skipped",
-                    "cause": "genre",
-                    "missing": [
-                        "genre:program_effect"
-                    ]
+                    "state": "executed"
                 }
             ]
         },
@@ -4180,20 +4104,12 @@
                 {
                     "index": 0,
                     "genre": "triggered",
-                    "state": "skipped",
-                    "cause": "node",
-                    "missing": [
-                        "node:choice"
-                    ]
+                    "state": "executed"
                 },
                 {
                     "index": 1,
                     "genre": "choice_options",
-                    "state": "skipped",
-                    "cause": "genre",
-                    "missing": [
-                        "genre:choice_options"
-                    ]
+                    "state": "executed"
                 },
                 {
                     "index": 2,
@@ -4231,9 +4147,8 @@
                     "index": 1,
                     "genre": "program_effect",
                     "state": "skipped",
-                    "cause": "genre",
+                    "cause": "verb",
                     "missing": [
-                        "genre:program_effect",
                         "verb:play"
                     ]
                 }
@@ -4269,11 +4184,7 @@
                 {
                     "index": 0,
                     "genre": "program_effect",
-                    "state": "skipped",
-                    "cause": "genre",
-                    "missing": [
-                        "genre:program_effect"
-                    ]
+                    "state": "executed"
                 }
             ]
         },

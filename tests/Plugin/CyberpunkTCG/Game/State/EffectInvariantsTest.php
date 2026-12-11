@@ -85,8 +85,8 @@ final class EffectInvariantsTest extends TestCase
                 's9-x',
                 'card-6',
                 0,
-                null,
-                null,
+                0,
+                ZoneKind::Field, // E8/2.17: in no area, it would be a Program held by its effect (4.14.2)
                 true,
             ), 0)])),
             'The source s9-x',

@@ -6,6 +6,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Request\Turn;
 
 use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
+use App\Plugin\CyberpunkTCG\Game\Effect\ProgramCost;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionVerdict;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
@@ -35,6 +36,7 @@ final readonly class PlayRules implements ActionRules
     public function __construct(
         private CharacteristicsReader $cards,
         private Payment $payment,
+        private ?ProgramCost $costs = null,
     ) {
     }
 
@@ -108,9 +110,14 @@ final readonly class PlayRules implements ActionRules
             }
         }
 
-        return null === $printed->cost
-            ? ActionVerdict::refuse('3.11.2.1', sprintf('%s has a null cost, which cannot be paid.', $card->id))
-            : $this->payment->shortfall($owner, $printed->cost, $card->id);
+        if (null === $printed->cost) {
+            return ActionVerdict::refuse('3.11.2.1', sprintf('%s has a null cost, which cannot be paid.', $card->id));
+        }
+        $cost = CardType::Program === $type && null !== $this->costs
+            ? $this->costs->of($state, $seat, $card->card, $printed->cost) // E8/2.17: its cost changes, 11.1.2.1
+            : $printed->cost;
+
+        return $this->payment->shortfall($owner, $cost, $card->id);
     }
 
     /**

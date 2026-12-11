@@ -25,8 +25,8 @@ final class HandlersTest extends TestCase
     {
         self::assertSame(
             [
-                'condition:compare', 'duration:this_turn', 'duration:until_your_next_turn', 'genre:triggered',
-                'trigger:attack', 'trigger:call', 'trigger:defeated', 'trigger:play', 'verb:add', 'verb:adjust',
+                'condition:compare', 'duration:this_turn', 'duration:until_your_next_turn', 'genre:choice_options',
+                'genre:program_effect', 'genre:triggered', 'node:choice', 'node:delayed', 'trigger:attack', 'trigger:call', 'trigger:defeated', 'trigger:play', 'verb:add', 'verb:adjust',
                 'verb:bottom_deck', 'verb:decrease', 'verb:defeat', 'verb:discard', 'verb:draw', 'verb:gain_power',
                 'verb:give', 'verb:increase', 'verb:look_at', 'verb:lose_power', 'verb:move', 'verb:ready',
                 'verb:reroll', 'verb:return', 'verb:reveal', 'verb:search', 'verb:set', 'verb:spend', 'verb:steal',
@@ -59,9 +59,9 @@ final class HandlersTest extends TestCase
         $handlers = Handlers::standard();
         $executed = [];
         foreach ($register['cards'] as $card) {
+            $states = array_column($card['lines'], 'state', 'index'); // E8/2.17: an option has its choice's verdict
             foreach ($abilities->abilities($card['card'])->lines as $line) {
-                $verdict = (new EngineCoverage(EngineCapabilities::declared()))->verdict($line);
-                if ('executed' !== $verdict->state) {
+                if ('executed' !== ($states[$line->index] ?? null)) {
                     continue;
                 }
                 self::assertNull($handlers->unread($line), $card['card'] . ' line ' . $line->index);
@@ -73,16 +73,20 @@ final class HandlersTest extends TestCase
         }
 
         self::assertSame([
-            'adam-smasher-ender-of-legends#1', 'adam-smasher-metal-over-meat#0', 'caliber-totentanz-s-top-dog#0',
-            'caliber-totentanz-s-top-dog#1', 'delamain-rideshare-ai#0', 'dexter-deshawn-one-last-chance#0',
-            'dexter-deshawn-one-last-chance#1', 'dum-dum-maelstrom-triggerman#0',
-            'evelyn-parker-scheming-siren#0', 'field-operator#0', 'gilded-mato-n#0', 'hacked-corpo#0',
-            'hanako-arasaka-in-a-gilded-cage#0', 'jackie-welles-ride-or-die-choom#0',
-            'jackie-welles-ride-or-die-choom#1', 'japantown-jonin#0', 'kiroshi-optics#1',
-            'maman-brigitte-spirit-of-death#0', 'maxtac-av#0', 'minotaur#0', 'offduty-malfini#0',
+            'adam-smasher-ender-of-legends#1', 'adam-smasher-metal-over-meat#0', 'all-is-lost#0',
+            'caliber-totentanz-s-top-dog#0', 'caliber-totentanz-s-top-dog#1', 'carnage-at-the-colosseum#0',
+            'corporate-surveillance#0', 'delamain-rideshare-ai#0', 'dexter-deshawn-off-the-grid#0',
+            'dexter-deshawn-off-the-grid#1', 'dexter-deshawn-one-last-chance#0', 'dexter-deshawn-one-last-chance#1',
+            'don-t-fear-the-reaper#0', 'dum-dum-maelstrom-triggerman#0', 'evelyn-parker-scheming-siren#0',
+            'field-operator#0', 'gilded-mato-n#0', 'hacked-corpo#0', 'hanako-arasaka-in-a-gilded-cage#0',
+            'jackie-welles-ride-or-die-choom#0', 'jackie-welles-ride-or-die-choom#1', 'japantown-jonin#0',
+            'kiroshi-optics#1', 'les-e-le-mens#0', 'maman-brigitte-spirit-of-death#0', 'maxtac-av#0', 'minotaur#0',
+            'offduty-malfini#0', 'padre-man-of-the-cross#0', 'padre-man-of-the-cross#1',
             'panam-palmer-strength-through-family#1', 'placide-voodoo-sentinel#0', 'royce-don-t-call-me-simon#0',
             'sasha-yakovleva-won-t-let-you-down#1', 'sasha-yakovleva-won-t-let-you-down#2', 'screw-lovelorn-fool#0',
-            'sketchy-ripper#0', 'swordwise-huscle#0', 'v-streetkid#0', 'viktor-vektor-sit-down-and-relax#0',
+            'sketchy-ripper#0', 'swordwise-huscle#0', 'towerfall#0', 'towerfall#1', 'unlikely-bond#0',
+            'v-streetkid#0', 'viktor-vektor-sit-down-and-relax#0', 'wakako-okada-peace-and-harmony#0',
+            'wakako-okada-peace-and-harmony#1', 'wild-in-the-streets#0',
         ], $executed);
     }
 

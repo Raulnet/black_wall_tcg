@@ -681,6 +681,10 @@ une Legend appelée ne le déclenche pas, FAQ A27) ; `{CALL}` à l'appel, en pha
 (`Turn\CallALegend`, 11.22.2) ; `{ATTACK}` à la déclaration (`Turn\AttackAnswers`, 11.25.2.2), résolu avant la React
 Step ; `{DEFEATED}` d'une pièce vaincue au combat et des Gears qu'elle porte (`Turn\Fight`, 11.23.2), lu de la
 carte au trash avec la Power du field (10.10.1, 11.23.3). Une ligne à deux mots-clefs se déclenche à chacun (10.17.1).
+**Le texte d'un Program joué** (4.14) rend en attente chacune de ses lignes exécutées, la carte payée n'étant dans
+aucune zone tant que ses effets la tiennent (4.14.2, [un Program joué](../../Game/Effect/Held.php#un-program-joue)),
+puis sur le dessus du trash de son propriétaire au dernier `finish_effect` ; son coût modifié par une ligne lue est ce
+qu'offre et paie `play_program` ([le coût d'un Program](../../Game/Effect/ProgramCost.php#le-cout-d-un-program)).
 La demande ouverte se ferme (10.11.1) et les pas des effets passent avant ceux du tour ([le moteur des
 effets](../../Game/Effect/EffectEngine.php#le-moteur-des-effets)). Une ligne qu'un gestionnaire ne lit pas reste
 sautée et comptée, entière (ADR 0692).
@@ -691,7 +695,7 @@ sautée et comptée, entière (ADR 0692).
 | `open_effect` | 10.11.3, 10.2, 10.16.1.1 | son seul effet en attente se résout ; sa condition de tête lue maintenant, fausse il ne fait rien | `effect`, `card`, `printed`, `line`, `condition` |
 | `ask_choice` | 2.1.1, 10.31, 10.31.2, 10.31.3 | l'instruction suivante demande d'abord `optional_effect`, `choose_number` ou `choose_targets` | `effect`, `at`, `request` |
 | `resolve_instruction` | 10.2, 10.2.1, 10.3.3, 10.6, 10.7 | l'instruction faite par son gestionnaire, ou passée (lien, condition, aucun choix légal) | `effect`, `at`, `verb` et `done`, ou `passed` |
-| `finish_effect` | 10.11.3, 10.2.5 | plus d'instruction : l'effet cesse de se résoudre | `effect`, `card`, `printed` |
+| `finish_effect` | 10.11.3, 10.2.5, 4.14.2 | plus d'instruction : l'effet cesse de se résoudre, un Program qu'il tenait entre au trash | `effect`, `card`, `printed`, `program` |
 | `resume_main_phase` | 10.11.1, 8.10 | plus rien en attente en phase principale : la demande `main_phase` rouverte | — |
 | `resume_react_step` | 9.11, 9.7 | plus rien en attente pendant la React Step d'une attaque : la demande `react` rouverte au défenseur | — |
 
@@ -717,13 +721,19 @@ durées](../../Game/Effect/Lasting.php#les-durees)). **Une valeur de dé reste e
 de « up to N » ne sert que les nombres qu'elles permettent, 0 compris, le dé demandé avant le nombre (10.32), un
 `adjust` signé ([l'ajustement](../../Game/Request/Effect/Adjustment.php#l-ajustement)) ; **en overtime, sept Gigs
 gagnent aussitôt après l'instruction qui les donne** (1.11, [`Turn\OvertimeWin`](../../Game/Turn/OvertimeWin.php)),
-et un vol par effet est un vol dont les déclencheurs sont sautés (11.5.1.7). Le pas a sa vue ([les effets](../../Service/GameSetup/CyberpunkStepView.php#les-effets)) ; la mesure compte
+et un vol par effet est un vol dont les déclencheurs sont sautés (11.5.1.7). **Un choix** (10.31) demande
+`choose_option` à son choisisseur, chaque option offerte (FAQ A79), « both » résolvant ses options dans l'ordre
+imprimé ; **un déclencheur créé** (`delayed`) entre dans `effects.delayed`, se déclenche à `end_of_turn_effects`
+(8.16.1) ou expire ([les nœuds](../../Game/Effect/EffectNodes.php#les-noeuds),
+[les déclencheurs créés](../../Game/Effect/Delayed.php#les-declencheurs-crees)) ; un « may … instead » se demande
+avant l'instruction qu'il remplacerait ([l'exécuteur](../../Game/Effect/Executor.php#un-may-instead)). Le pas a sa vue ([les effets](../../Service/GameSetup/CyberpunkStepView.php#les-effets)) ; la mesure compte
 les effets exécutés à côté des sautés ([`measure.md`](measure.md#effets-executes)) ; la livraison et ses doutes :
 [cyberpunk E8/2.12](../../../../../docs/tasks/cyberpunk/E8-moteur/2.12-la-file-des-effets-en-attente-et-l-executeur.md#livree),
 [E8/2.13](../../../../../docs/tasks/cyberpunk/E8-moteur/2.13-les-declencheurs-a-mot-clef.md#livree),
 [E8/2.14](../../../../../docs/tasks/cyberpunk/E8-moteur/2.14-les-verbes-de-la-main-et-du-deck.md#livree),
 [E8/2.15](../../../../../docs/tasks/cyberpunk/E8-moteur/2.15-la-power-derivee-les-effets-a-duree-et-les-verbes-du-terrain.md#livree),
-[E8/2.16](../../../../../docs/tasks/cyberpunk/E8-moteur/2.16-les-verbes-des-gigs.md#livree).
+[E8/2.16](../../../../../docs/tasks/cyberpunk/E8-moteur/2.16-les-verbes-des-gigs.md#livree),
+[E8/2.17](../../../../../docs/tasks/cyberpunk/E8-moteur/2.17-les-textes-de-program-et-les-choix.md#livree).
 
 ## Ce que le moteur ne fait pas encore
 

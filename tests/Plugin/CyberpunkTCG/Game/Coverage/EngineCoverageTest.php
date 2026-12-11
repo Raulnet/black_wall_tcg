@@ -125,15 +125,17 @@ final class EngineCoverageTest extends TestCase
         // third, swordwise-huscle's {ATTACK}, and two lines skipped by a form no handler reads (cause `form`); E8/2.14:
         // seventeen, the verbs of the hand and the deck, one form left (dexter-deshawn's `difference`); E8/2.15:
         // twenty-eight, the power, the durations and the verbs of the field, four forms (heywood-ripperdoc's « its
-        // cost », pacifica-netrunner's « can't ready », sandayu-oda's « for each value-pair »)
-        self::assertSame([154, 201, 31, 170, 29, 8, 5], [
+        // cost », pacifica-netrunner's « can't ready », sandayu-oda's « for each value-pair »); E8/2.17: forty-six, the
+        // Programs' text, the choices and their options, the created triggers and a Program's cost (carnage), fourteen
+        // forms (bonnie's « up to 2 », three-mouths' « where to », the « cannot » of memory-relapse and muamar…)
+        self::assertSame([154, 201, 46, 155, 29, 8, 14], [
             $total['cards'], $total['lines'], $total['executed'], $total['skipped'], $total['notAbility'],
             $total['cardsWithoutAbility'], $total['byCause']['form'],
         ]);
         self::assertSame(
             [
-                'condition:compare', 'duration:this_turn', 'duration:until_your_next_turn', 'genre:triggered',
-                'trigger:attack', 'trigger:call', 'trigger:defeated', 'trigger:play', 'verb:add', 'verb:adjust',
+                'condition:compare', 'duration:this_turn', 'duration:until_your_next_turn', 'genre:choice_options',
+                'genre:program_effect', 'genre:triggered', 'node:choice', 'node:delayed', 'trigger:attack', 'trigger:call', 'trigger:defeated', 'trigger:play', 'verb:add', 'verb:adjust',
                 'verb:bottom_deck', 'verb:decrease', 'verb:defeat', 'verb:discard', 'verb:draw', 'verb:gain_power',
                 'verb:give', 'verb:increase', 'verb:look_at', 'verb:lose_power', 'verb:move', 'verb:ready',
                 'verb:reroll', 'verb:return', 'verb:reveal', 'verb:search', 'verb:set', 'verb:spend', 'verb:steal',

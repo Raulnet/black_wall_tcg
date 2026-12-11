@@ -128,7 +128,7 @@ Les réponses écrites d'avance, pour traverser le mulligan et le second joueur 
 
 Les mêmes paires et les mêmes graines que la mise en place ([`SetupCampaign`](../../Game/Measure/SetupCampaign.php#les-parties)), puis `baseline` contre `baseline` jusqu'à une fin, les effets que le moteur exécute résolus, les autres sautés (ADR 0692). Ce que chaque colonne compte : [`GameRun`](../../Game/Measure/GameRun.php#les-mesures) ; le rejeu à l'octet et la borne de 200 tours : [`GameMeasure`](../../Game/Measure/GameMeasure.php#le-rejeu).
 
-**Parties : 64, toutes finies. Rejeu à l'octet : 64 sur 64.** Empreinte : `ab054e5a7f6e8b8f50e9a017168e9ce3eb4294735c010f948694badf25b802bc`.
+**Parties : 64, toutes finies. Rejeu à l'octet : 64 sur 64.** Empreinte : `b93ecd31f82098f19ca702e131ff87d2f9af751b1994de30a510862879df0598`.
 
 <a id="issues"></a>
 ## Les issues
@@ -147,16 +147,16 @@ Le premier joueur (7.5.2) gagne **33 parties sur 64** ; le siège 0 joue premier
 
 | Mesure | Min | Médiane | Max | Total |
 |---|---:|---:|---:|---:|
-| tour de fin | 9 | 14 | 15 | 823 |
-| faits (réponses acceptées) | 50 | 125,5 | 198 | 7 773 |
-| pas imposés | 90 | 204 | 357 | 12 939 |
-| Gigs volés au combat | 3 | 15,5 | 36 | 1 072 |
+| tour de fin | 9 | 14 | 15 | 828 |
+| faits (réponses acceptées) | 50 | 123 | 198 | 7 853 |
+| pas imposés | 95 | 210,5 | 357 | 13 206 |
+| Gigs volés au combat | 3 | 15,5 | 36 | 1 088 |
 | Gigs volés par un effet | 0 | 0 | 0 | 0 |
-| dés touchés par un effet | 0 | 0 | 12 | 105 |
-| effets sautés | 3 | 7 | 18 | 478 |
-| effets exécutés | 0 | 3 | 23 | 316 |
-| état final (octets) | 10 714 | 11 086 | 11 781 | 711 991 |
-| suite des faits (octets) | 5 158 | 13 029 | 21 040 | 811 087 |
+| dés touchés par un effet | 0 | 0 | 12 | 107 |
+| effets sautés | 3 | 6 | 18 | 450 |
+| effets exécutés | 1 | 4 | 23 | 348 |
+| état final (octets) | 10 714 | 11 086 | 11 781 | 711 985 |
+| suite des faits (octets) | 5 158 | 12 839,5 | 21 040 | 819 744 |
 
 <a id="actions"></a>
 ## Les actions et les pas de l'attaque
@@ -167,30 +167,30 @@ Le premier joueur (7.5.2) gagne **33 parties sur 64** ; le siège 0 joue premier
 | `go_second` | 0 | 0 | 0 | 0 |
 | `keep_hand` | 2 | 2 | 2 | 128 |
 | `use_mulligan` | 0 | 0 | 0 | 0 |
-| `roll_gig` | 8 | 12 | 12 | 718 |
+| `roll_gig` | 8 | 12 | 12 | 722 |
 | `sell_for_turn` | 8 | 11 | 15 | 717 |
 | `call_legend` | 6 | 6 | 6 | 384 |
-| `play_unit` | 3 | 8 | 13 | 501 |
+| `play_unit` | 3 | 8 | 13 | 508 |
 | `play_gear` | 0 | 1 | 9 | 119 |
-| `play_program` | 0 | 3 | 9 | 209 |
+| `play_program` | 0 | 3 | 9 | 207 |
 | `play_legend` | 0 | 1 | 3 | 75 |
-| `attack` | 3 | 21 | 37 | 1 264 |
-| `pass_turn` | 8 | 13 | 14 | 779 |
+| `attack` | 3 | 20 | 37 | 1 268 |
+| `pass_turn` | 8 | 13 | 14 | 784 |
 | `activate` | 0 | 0 | 0 | 0 |
 | `react_call_legend` | 0 | 0 | 0 | 0 |
-| `end_react_step` | 3 | 21 | 37 | 1 264 |
-| `steal_gig` | 3 | 15,5 | 36 | 1 072 |
-| `apply_effect` | 0 | 1 | 9 | 111 |
+| `end_react_step` | 3 | 20 | 37 | 1 268 |
+| `steal_gig` | 3 | 15,5 | 36 | 1 088 |
+| `apply_effect` | 0 | 1 | 9 | 112 |
 | `decline_effect` | 0 | 0 | 0 | 0 |
-| `choose_targets` | 0 | 3 | 22 | 280 |
+| `choose_targets` | 0 | 3 | 22 | 305 |
 | `choose_no_target` | 0 | 0 | 0 | 0 |
-| `choose_option` | 0 | 0 | 0 | 0 |
-| `choose_number` | 0 | 0 | 13 | 88 |
+| `choose_option` | 0 | 0 | 2 | 17 |
+| `choose_number` | 0 | 0 | 13 | 87 |
 | `resolve_effect` | 0 | 0 | 0 | 0 |
-| pas `open_react_step` | 3 | 21 | 37 | 1 264 |
-| pas `fight` | 0 | 0 | 2 | 14 |
-| pas `open_steal_step` | 3 | 15 | 36 | 1 062 |
-| pas `steal` | 3 | 21 | 37 | 1 250 |
+| pas `open_react_step` | 3 | 20 | 37 | 1 268 |
+| pas `fight` | 0 | 0 | 2 | 13 |
+| pas `open_steal_step` | 3 | 15 | 36 | 1 073 |
+| pas `steal` | 3 | 20 | 37 | 1 255 |
 | pas `begin_overtime` | 0 | 0 | 1 | 28 |
 
 <a id="effets-sautes"></a>
@@ -198,11 +198,11 @@ Le premier joueur (7.5.2) gagne **33 parties sur 64** ; le siège 0 joue premier
 
 | Genre | Règle | Effets sautés | Parties | Cartes |
 |---|---|---:|---:|---:|
-| `call` | 11.14.1.4 | 32 | 28 | 2 |
-| `play` | 11.24.1 | 59 | 36 | 5 |
-| `program` | 4.14 | 209 | 60 | 25 |
+| `call` | 11.14.1.4 | 16 | 15 | 1 |
+| `play` | 11.24.1 | 57 | 36 | 5 |
+| `program` | 4.14 | 195 | 60 | 21 |
 | `equip` | 11.9.4 | 100 | 39 | 10 |
-| `attack` | 11.25.2 | 78 | 19 | 1 |
+| `attack` | 11.25.2 | 82 | 21 | 1 |
 | `fight` | 11.4.2.2.1 | 0 | 0 | 0 |
 | `defeated` | 11.23.2 | 0 | 0 | 0 |
 | `steal` | 11.5.1.7 | 0 | 0 | 0 |
@@ -214,7 +214,7 @@ Toutes les cartes dont un effet a été sauté, de la plus sautée à la moins s
 
 | Carte | Effets sautés | Par genre |
 |---|---:|---|
-| `pepe-najarro-working-doubles` | 78 | `attack` 78 |
+| `pepe-najarro-working-doubles` | 82 | `attack` 82 |
 | `zetatech-faceplate` | 29 | `equip` 29 |
 | `live-with-the-aftermath` | 25 | `program` 25 |
 | `peace-offering` | 25 | `program` 25 |
@@ -223,16 +223,15 @@ Toutes les cartes dont un effet a été sauté, de la plus sautée à la moins s
 | `lizzy-wizzy-delicate-weapon` | 22 | `play` 22 |
 | `synapse-burnout` | 18 | `program` 18 |
 | `muamar-reyes-el-capita-n` | 16 | `call` 16 |
-| `padre-man-of-the-cross` | 16 | `call` 16 |
 | `arasaka-emergency-radioport` | 15 | `equip` 15 |
-| `bonnie-and-clyde` | 15 | `program` 15 |
 | `bootleg-black-sapphire-show` | 15 | `program` 15 |
+| `bonnie-and-clyde` | 13 | `program` 13 |
 | `mandibular-upgrade` | 12 | `equip` 12 |
 | `sandayu-oda-hanako-s-guardian` | 11 | `play` 11 |
-| `yorinobu-arasaka-steel-dragon` | 11 | `play` 11 |
 | `adrenaline-converter` | 10 | `equip` 10 |
 | `memory-relapse` | 9 | `program` 9 |
 | `mox-inciters` | 9 | `play` 9 |
+| `yorinobu-arasaka-steel-dragon` | 9 | `play` 9 |
 | `afterparty-at-lizzie-s` | 8 | `program` 8 |
 | `the-heist` | 8 | `program` 8 |
 | `cyberpsychosis` | 7 | `program` 7 |
@@ -242,16 +241,12 @@ Toutes les cartes dont un effet a été sauté, de la plus sautée à la moins s
 | `heywood-ripperdoc` | 6 | `play` 6 |
 | `pyramid-song` | 6 | `program` 6 |
 | `take-control` | 6 | `program` 6 |
-| `all-is-lost` | 5 | `program` 5 |
 | `reboot-optics` | 4 | `program` 4 |
 | `floor-it` | 3 | `program` 3 |
-| `les-e-le-mens` | 3 | `program` 3 |
 | `nocturne-op55-n1` | 3 | `program` 3 |
 | `safety-override` | 3 | `program` 3 |
 | `trust-no-one` | 3 | `program` 3 |
 | `riot-shield` | 2 | `equip` 2 |
-| `towerfall` | 2 | `program` 2 |
-| `unlikely-bond` | 2 | `program` 2 |
 | `carnage-at-the-colosseum` | 1 | `program` 1 |
 | `chrome-reverie` | 1 | `program` 1 |
 | `dying-night-v-s-pistol` | 1 | `equip` 1 |
@@ -261,23 +256,28 @@ Toutes les cartes dont un effet a été sauté, de la plus sautée à la moins s
 <a id="effets-executes"></a>
 ## Les effets exécutés, par carte
 
-Les effets résolus jusqu'au bout (E8/2.12, le pas `finish_effect`) : **316**, contre **478** sautés.
+Les effets résolus jusqu'au bout (E8/2.12, le pas `finish_effect`) : **348**, contre **450** sautés.
 
 | Carte | Effets exécutés |
 |---|---:|
 | `adam-smasher-ender-of-legends` | 13 |
+| `all-is-lost` | 5 |
 | `caliber-totentanz-s-top-dog` | 7 |
-| `dexter-deshawn-one-last-chance` | 89 |
+| `dexter-deshawn-one-last-chance` | 88 |
 | `dum-dum-maelstrom-triggerman` | 16 |
 | `hanako-arasaka-in-a-gilded-cage` | 11 |
 | `jackie-welles-ride-or-die-choom` | 6 |
-| `maman-brigitte-spirit-of-death` | 23 |
-| `maxtac-av` | 25 |
+| `les-e-le-mens` | 3 |
+| `maman-brigitte-spirit-of-death` | 27 |
+| `maxtac-av` | 26 |
 | `minotaur` | 2 |
 | `offduty-malfini` | 5 |
+| `padre-man-of-the-cross` | 16 |
 | `placide-voodoo-sentinel` | 3 |
 | `royce-don-t-call-me-simon` | 3 |
 | `sketchy-ripper` | 49 |
+| `towerfall` | 2 |
+| `unlikely-bond` | 2 |
 | `v-streetkid` | 32 |
 | `viktor-vektor-sit-down-and-relax` | 32 |
 
@@ -286,64 +286,64 @@ Les effets résolus jusqu'au bout (E8/2.12, le pas `finish_effect`) : **316**, c
 
 | Siège 0 | Siège 1 | Graine | Premier | Vainqueur | Cause | Tour | Faits | Pas | Gigs volés | Fights | Effets sautés | État final (o) | Empreinte | Rejeu |
 |---|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---|---|
-| `gig_control` | `gig_control` | 0 | 1 | 0 | `overtime` | 14 | 178 | 259 | 36 | 0 | 5 | 10 714 | `a313a1da6580` | oui |
-| `gig_control` | `hanako_control` | 1 | 0 | 0 | `seven_gigs` | 11 | 73 | 128 | 6 | 0 | 6 | 10 744 | `2302cf4d2485` | oui |
-| `gig_control` | `ideal_blue_mono` | 2 | 1 | 0 | `seven_gigs` | 10 | 70 | 121 | 7 | 1 | 4 | 11 235 | `3f3b8258c4a8` | oui |
-| `gig_control` | `ola_rrg` | 3 | 0 | 1 | `overtime` | 14 | 127 | 202 | 21 | 0 | 10 | 10 826 | `0b854c6b7907` | oui |
-| `gig_control` | `ola_rry` | 4 | 1 | 0 | `overtime` | 14 | 159 | 241 | 31 | 0 | 10 | 10 831 | `2dbc12673edc` | oui |
-| `gig_control` | `rare_totem_s_yyr` | 5 | 0 | 0 | `seven_gigs` | 11 | 113 | 202 | 8 | 1 | 10 | 10 928 | `4193d6d67bbb` | oui |
-| `gig_control` | `relic_smasher` | 6 | 1 | 0 | `overtime` | 14 | 135 | 221 | 21 | 0 | 7 | 11 104 | `09318d63d16a` | oui |
-| `gig_control` | `yyr` | 7 | 1 | 1 | `overtime` | 15 | 158 | 244 | 29 | 0 | 6 | 10 922 | `4b0e4dedd253` | oui |
-| `hanako_control` | `gig_control` | 8 | 0 | 1 | `overtime` | 14 | 146 | 222 | 28 | 0 | 8 | 10 756 | `0d157bee1e48` | oui |
+| `gig_control` | `gig_control` | 0 | 1 | 0 | `overtime` | 14 | 182 | 273 | 36 | 0 | 3 | 10 714 | `c08c4667012a` | oui |
+| `gig_control` | `hanako_control` | 1 | 0 | 0 | `seven_gigs` | 13 | 93 | 178 | 9 | 0 | 5 | 10 747 | `a307f6074a1e` | oui |
+| `gig_control` | `ideal_blue_mono` | 2 | 1 | 0 | `seven_gigs` | 10 | 72 | 128 | 7 | 1 | 3 | 11 235 | `8f67f44110f9` | oui |
+| `gig_control` | `ola_rrg` | 3 | 0 | 1 | `overtime` | 14 | 129 | 209 | 21 | 0 | 9 | 10 826 | `6e190fbca2d0` | oui |
+| `gig_control` | `ola_rry` | 4 | 1 | 1 | `overtime` | 15 | 169 | 269 | 33 | 0 | 5 | 10 821 | `6677498252e5` | oui |
+| `gig_control` | `rare_totem_s_yyr` | 5 | 0 | 0 | `seven_gigs` | 11 | 115 | 209 | 8 | 1 | 9 | 10 928 | `288e41d5fc33` | oui |
+| `gig_control` | `relic_smasher` | 6 | 1 | 0 | `overtime` | 14 | 137 | 228 | 21 | 0 | 6 | 11 104 | `0f53a59aafba` | oui |
+| `gig_control` | `yyr` | 7 | 1 | 1 | `overtime` | 15 | 160 | 251 | 29 | 0 | 5 | 10 922 | `9ac03d438cdb` | oui |
+| `hanako_control` | `gig_control` | 8 | 0 | 1 | `overtime` | 14 | 148 | 229 | 28 | 0 | 7 | 10 756 | `2ed1fc276b17` | oui |
 | `hanako_control` | `hanako_control` | 9 | 1 | 1 | `overtime` | 14 | 151 | 235 | 30 | 0 | 18 | 10 804 | `7a83c52eb47f` | oui |
-| `hanako_control` | `ideal_blue_mono` | 10 | 0 | 1 | `overtime` | 14 | 141 | 211 | 27 | 0 | 13 | 11 293 | `3ad77b4228b3` | oui |
+| `hanako_control` | `ideal_blue_mono` | 10 | 0 | 0 | `seven_gigs` | 13 | 107 | 169 | 17 | 0 | 10 | 11 290 | `034cf233d8a9` | oui |
 | `hanako_control` | `ola_rrg` | 11 | 0 | 0 | `seven_gigs` | 13 | 82 | 155 | 7 | 0 | 7 | 10 873 | `d8fe752728ad` | oui |
 | `hanako_control` | `ola_rry` | 12 | 0 | 0 | `seven_gigs` | 11 | 81 | 138 | 9 | 2 | 5 | 10 864 | `4540a1557063` | oui |
 | `hanako_control` | `rare_totem_s_yyr` | 13 | 0 | 0 | `seven_gigs` | 13 | 122 | 198 | 14 | 0 | 6 | 10 982 | `37e08b6311cf` | oui |
 | `hanako_control` | `relic_smasher` | 14 | 0 | 0 | `seven_gigs` | 13 | 110 | 182 | 16 | 1 | 8 | 11 157 | `4c85744d8255` | oui |
 | `hanako_control` | `yyr` | 15 | 0 | 0 | `seven_gigs` | 11 | 89 | 152 | 9 | 0 | 3 | 10 984 | `c98ad42243af` | oui |
-| `ideal_blue_mono` | `gig_control` | 16 | 0 | 1 | `overtime` | 14 | 160 | 254 | 31 | 0 | 5 | 11 242 | `000a7a36fb39` | oui |
-| `ideal_blue_mono` | `hanako_control` | 17 | 0 | 0 | `seven_gigs` | 13 | 113 | 180 | 18 | 0 | 6 | 11 296 | `8d4e28599743` | oui |
+| `ideal_blue_mono` | `gig_control` | 16 | 0 | 1 | `overtime` | 14 | 162 | 261 | 31 | 0 | 4 | 11 242 | `8a1398dc7d07` | oui |
+| `ideal_blue_mono` | `hanako_control` | 17 | 0 | 1 | `overtime` | 14 | 123 | 215 | 20 | 0 | 6 | 11 287 | `ec6d596f8b7d` | oui |
 | `ideal_blue_mono` | `ideal_blue_mono` | 18 | 0 | 1 | `seven_gigs` | 14 | 120 | 195 | 21 | 0 | 6 | 11 781 | `6c1ad3293aaa` | oui |
 | `ideal_blue_mono` | `ola_rrg` | 19 | 1 | 0 | `overtime` | 14 | 175 | 256 | 36 | 0 | 14 | 11 387 | `67541cb674cb` | oui |
 | `ideal_blue_mono` | `ola_rry` | 20 | 0 | 0 | `seven_gigs` | 11 | 75 | 133 | 8 | 1 | 4 | 11 356 | `8b8b5d5ecec2` | oui |
 | `ideal_blue_mono` | `rare_totem_s_yyr` | 21 | 0 | 1 | `overtime` | 14 | 162 | 280 | 25 | 0 | 6 | 11 473 | `ec3fa44f4651` | oui |
 | `ideal_blue_mono` | `relic_smasher` | 22 | 1 | 0 | `seven_gigs` | 12 | 100 | 166 | 14 | 1 | 6 | 11 651 | `8d352745a912` | oui |
-| `ideal_blue_mono` | `yyr` | 23 | 0 | 1 | `overtime` | 14 | 151 | 249 | 18 | 0 | 7 | 11 467 | `f5f881dc8858` | oui |
-| `ola_rrg` | `gig_control` | 24 | 0 | 1 | `overtime` | 14 | 161 | 234 | 33 | 0 | 11 | 10 840 | `58d485236a8c` | oui |
-| `ola_rrg` | `hanako_control` | 25 | 0 | 0 | `overtime` | 15 | 126 | 211 | 19 | 0 | 12 | 10 872 | `f1f9d2b1cf45` | oui |
+| `ideal_blue_mono` | `yyr` | 23 | 0 | 1 | `seven_gigs` | 14 | 123 | 217 | 12 | 0 | 6 | 11 468 | `bb708bcfdd39` | oui |
+| `ola_rrg` | `gig_control` | 24 | 0 | 1 | `overtime` | 14 | 163 | 241 | 33 | 0 | 10 | 10 840 | `0586c58cda67` | oui |
+| `ola_rrg` | `hanako_control` | 25 | 0 | 0 | `overtime` | 15 | 123 | 212 | 19 | 0 | 11 | 10 870 | `84ebd071212d` | oui |
 | `ola_rrg` | `ideal_blue_mono` | 26 | 0 | 0 | `overtime` | 15 | 135 | 215 | 21 | 0 | 11 | 11 356 | `03dd3ecd2227` | oui |
 | `ola_rrg` | `ola_rrg` | 27 | 0 | 0 | `seven_gigs` | 11 | 70 | 126 | 4 | 0 | 11 | 10 940 | `4031c814faa9` | oui |
-| `ola_rrg` | `ola_rry` | 28 | 1 | 1 | `overtime` | 15 | 138 | 231 | 23 | 0 | 6 | 10 947 | `3b21a6e4cfac` | oui |
+| `ola_rrg` | `ola_rry` | 28 | 1 | 1 | `overtime` | 14 | 135 | 223 | 24 | 0 | 6 | 10 950 | `0208bce9469e` | oui |
 | `ola_rrg` | `rare_totem_s_yyr` | 29 | 1 | 0 | `overtime` | 14 | 153 | 261 | 25 | 0 | 9 | 11 055 | `bae2b78a20ab` | oui |
 | `ola_rrg` | `relic_smasher` | 30 | 1 | 0 | `overtime` | 14 | 125 | 202 | 15 | 0 | 13 | 11 223 | `e089df6e6f1e` | oui |
 | `ola_rrg` | `yyr` | 31 | 1 | 0 | `seven_gigs` | 14 | 127 | 233 | 9 | 0 | 13 | 11 070 | `483a8912bd01` | oui |
-| `ola_rry` | `gig_control` | 32 | 0 | 1 | `overtime` | 14 | 146 | 227 | 28 | 0 | 8 | 10 824 | `770874d407cd` | oui |
-| `ola_rry` | `hanako_control` | 33 | 1 | 1 | `seven_gigs` | 11 | 77 | 134 | 8 | 1 | 8 | 10 869 | `ac8f7b8fa505` | oui |
-| `ola_rry` | `ideal_blue_mono` | 34 | 0 | 0 | `seven_gigs` | 11 | 81 | 137 | 10 | 0 | 4 | 11 363 | `b154da6069a6` | oui |
+| `ola_rry` | `gig_control` | 32 | 0 | 1 | `overtime` | 14 | 148 | 234 | 28 | 0 | 7 | 10 824 | `1d3c82d90c78` | oui |
+| `ola_rry` | `hanako_control` | 33 | 1 | 0 | `overtime` | 14 | 157 | 249 | 32 | 0 | 12 | 10 885 | `a74de92967f9` | oui |
+| `ola_rry` | `ideal_blue_mono` | 34 | 0 | 0 | `seven_gigs` | 11 | 81 | 142 | 10 | 0 | 3 | 11 360 | `1751f1fbaa84` | oui |
 | `ola_rry` | `ola_rrg` | 35 | 0 | 0 | `overtime` | 15 | 136 | 225 | 23 | 0 | 12 | 10 946 | `2bb8b4930f35` | oui |
 | `ola_rry` | `ola_rry` | 36 | 1 | 0 | `seven_gigs` | 14 | 122 | 206 | 21 | 0 | 3 | 10 951 | `8bf741171040` | oui |
 | `ola_rry` | `rare_totem_s_yyr` | 37 | 1 | 1 | `seven_gigs` | 11 | 88 | 163 | 8 | 1 | 6 | 11 036 | `9f4f780ce441` | oui |
 | `ola_rry` | `relic_smasher` | 38 | 1 | 1 | `seven_gigs` | 11 | 71 | 129 | 7 | 1 | 3 | 11 218 | `12bd04cca72f` | oui |
 | `ola_rry` | `yyr` | 39 | 0 | 0 | `seven_gigs` | 13 | 134 | 231 | 18 | 0 | 4 | 11 059 | `fac22907c09e` | oui |
-| `rare_totem_s_yyr` | `gig_control` | 40 | 1 | 0 | `overtime` | 14 | 169 | 273 | 24 | 0 | 8 | 10 922 | `12c75179fd04` | oui |
+| `rare_totem_s_yyr` | `gig_control` | 40 | 1 | 0 | `overtime` | 14 | 171 | 280 | 24 | 0 | 7 | 10 922 | `e8280ad90d9f` | oui |
 | `rare_totem_s_yyr` | `hanako_control` | 41 | 1 | 1 | `seven_gigs` | 9 | 64 | 108 | 5 | 1 | 6 | 10 967 | `415c0ae631b9` | oui |
 | `rare_totem_s_yyr` | `ideal_blue_mono` | 42 | 1 | 1 | `seven_gigs` | 11 | 103 | 192 | 10 | 0 | 5 | 11 462 | `ba48a422d176` | oui |
 | `rare_totem_s_yyr` | `ola_rrg` | 43 | 0 | 0 | `seven_gigs` | 11 | 69 | 125 | 5 | 0 | 9 | 11 044 | `534b443142ba` | oui |
-| `rare_totem_s_yyr` | `ola_rry` | 44 | 0 | 1 | `seven_gigs` | 14 | 140 | 238 | 13 | 0 | 10 | 11 058 | `8fb5c3a0aa78` | oui |
+| `rare_totem_s_yyr` | `ola_rry` | 44 | 0 | 1 | `seven_gigs` | 14 | 139 | 243 | 13 | 0 | 6 | 11 056 | `e3c8e0c9e94d` | oui |
 | `rare_totem_s_yyr` | `rare_totem_s_yyr` | 45 | 1 | 1 | `overtime` | 15 | 158 | 256 | 29 | 0 | 5 | 11 139 | `e2a8ee3af972` | oui |
 | `rare_totem_s_yyr` | `relic_smasher` | 46 | 0 | 1 | `seven_gigs` | 12 | 106 | 198 | 8 | 0 | 6 | 11 336 | `5c92820a782c` | oui |
 | `rare_totem_s_yyr` | `yyr` | 47 | 1 | 1 | `overtime` | 15 | 198 | 357 | 21 | 0 | 9 | 11 161 | `67e1183a7f49` | oui |
-| `relic_smasher` | `gig_control` | 48 | 0 | 1 | `seven_gigs` | 12 | 103 | 175 | 14 | 0 | 4 | 11 101 | `c5bc6dfb7bfe` | oui |
+| `relic_smasher` | `gig_control` | 48 | 0 | 1 | `seven_gigs` | 12 | 105 | 182 | 14 | 0 | 3 | 11 101 | `c5794b4e50fd` | oui |
 | `relic_smasher` | `hanako_control` | 49 | 1 | 1 | `seven_gigs` | 11 | 83 | 149 | 8 | 0 | 7 | 11 153 | `45d41857af97` | oui |
-| `relic_smasher` | `ideal_blue_mono` | 50 | 0 | 0 | `seven_gigs` | 9 | 50 | 90 | 3 | 0 | 4 | 11 631 | `efbf4e1af2a7` | oui |
+| `relic_smasher` | `ideal_blue_mono` | 50 | 0 | 0 | `seven_gigs` | 9 | 50 | 95 | 3 | 0 | 3 | 11 631 | `1276900f6577` | oui |
 | `relic_smasher` | `ola_rrg` | 51 | 0 | 1 | `seven_gigs` | 14 | 95 | 164 | 11 | 0 | 10 | 11 230 | `ed1953289658` | oui |
 | `relic_smasher` | `ola_rry` | 52 | 0 | 1 | `seven_gigs` | 12 | 83 | 149 | 9 | 0 | 6 | 11 217 | `6ed096f46c06` | oui |
 | `relic_smasher` | `rare_totem_s_yyr` | 53 | 0 | 0 | `overtime` | 15 | 187 | 297 | 31 | 0 | 4 | 11 336 | `5f3e9cc095c0` | oui |
 | `relic_smasher` | `relic_smasher` | 54 | 0 | 1 | `overtime` | 14 | 155 | 246 | 23 | 0 | 4 | 11 512 | `65c9b211806c` | oui |
 | `relic_smasher` | `yyr` | 55 | 0 | 1 | `overtime` | 14 | 159 | 262 | 23 | 0 | 8 | 11 341 | `89a4ab74e2c8` | oui |
-| `yyr` | `gig_control` | 56 | 0 | 1 | `seven_gigs` | 10 | 80 | 135 | 5 | 2 | 5 | 10 918 | `8afe32673f34` | oui |
-| `yyr` | `hanako_control` | 57 | 1 | 1 | `seven_gigs` | 11 | 101 | 166 | 8 | 0 | 10 | 10 984 | `92cbbb9ffbdf` | oui |
+| `yyr` | `gig_control` | 56 | 0 | 1 | `seven_gigs` | 10 | 82 | 142 | 5 | 2 | 4 | 10 918 | `c1eb75aefbef` | oui |
+| `yyr` | `hanako_control` | 57 | 1 | 1 | `seven_gigs` | 11 | 102 | 173 | 8 | 0 | 9 | 10 984 | `ab3ed11c3cb4` | oui |
 | `yyr` | `ideal_blue_mono` | 58 | 0 | 1 | `seven_gigs` | 12 | 105 | 167 | 14 | 1 | 4 | 11 466 | `1ad9f6e33223` | oui |
 | `yyr` | `ola_rrg` | 59 | 0 | 0 | `seven_gigs` | 13 | 127 | 220 | 13 | 0 | 7 | 11 071 | `234385d6b0b8` | oui |
 | `yyr` | `ola_rry` | 60 | 0 | 0 | `seven_gigs` | 11 | 93 | 180 | 4 | 0 | 8 | 11 040 | `2f57ba9f155d` | oui |

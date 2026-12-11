@@ -255,6 +255,9 @@ l'`antecedent.at` du CardAst (`triggers.0.event.target`, `effects.0.target`, `ef
 cartes par identité, dés par `{owner, shape}`, joueurs par siège, un nombre choisi ou compté (`10.31.3`), l'option
 choisie (`10.31`) — sur la liaison d'un montant (`effects.0.amount`), `option: 1` dit « diminuer » : un ajustement
 signé garde un nombre jamais négatif et sa direction à part (`6.4`, [l'ajustement](../../Game/Request/Effect/Adjustment.php#l-ajustement)). Une instruction qui a eu lieu écrit une liaison à sa propre place ; « *if you do* » lit sa présence.
+Un « *may … instead* » refusé écrit `option: 0` à sa modalité (`effects.1.modality`), un choix pris l'option à sa
+place (`effects.0`), et un Program joué est la source, `seat`/`zone` à `null`, des effets de son texte : hors de
+toute zone tant qu'ils le tiennent (`4.14.2`), aucun champ de plus ([E8/2.17](../../../../../docs/tasks/cyberpunk/E8-moteur/2.17-les-textes-de-program-et-les-choix.md#livree)).
 
 **L'effet en cours** est `{effect, next, done}` : `next` la place de la prochaine instruction (celle qui attend une
 réponse quand une demande est ouverte), **passé la dernière de sa liste quand il ne reste rien** (`effects.1` d'une
@@ -276,7 +279,8 @@ lit, la pièce que « *this Unit* » désigne ou `null`, le tour.
 (lue de `duration`, `turn` et `controller`), l'ordre qu'un joueur choisit pour ses effets en attente (`10.12`, demandé).
 **Invariants** ([`EffectInvariants`](../../Game/State/EffectInvariants.php)) — aucun effet avant le premier tour ; la
 file dans son ordre d'arrivée, chaque rang au plus `sequence`, l'effet en cours hors de la file ; une source est cette
-carte de ce propriétaire dans la partie (`1.7.3`), toute carte nommée est dans la partie ; aucune action du tour
+carte de ce propriétaire dans la partie (`1.7.3`) — hors de toute zone, la source d'un effet en attente ou en cours
+l'y tient (`4.14.2`) —, toute carte nommée est dans la partie ; aucune action du tour
 (`roll_in`, `main_phase`, `react`, `steal`) demandée tant qu'un effet attend ou se résout (`10.11.1`) ; une durée dans
 sa borne (`this_turn`, `turn_played`, `next_time_this_turn` le tour même, `next_turn` un tour de plus,
 `until_your_next_turn` deux), un déclencheur créé dans son échéance ; une première fois passée du tour courant, une

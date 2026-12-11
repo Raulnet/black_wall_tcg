@@ -13,6 +13,7 @@ use App\Plugin\CyberpunkTCG\Game\Request\Effect\EffectAsk;
 use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\AttackStep;
+use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\Phase;
 use App\Plugin\CyberpunkTCG\Game\Turn\Triggering;
@@ -34,6 +35,7 @@ final readonly class EffectEngine
     private EffectQueue $queue;
     private Executor $executor;
     private EffectAnswers $answers;
+    private ProgramCost $costs;
 
     public function __construct(
         CharacteristicsReader $cards,
@@ -45,7 +47,8 @@ final readonly class EffectEngine
         $this->triggered = new Triggered($abilities, $cards, $handlers);
         $this->queue = new EffectQueue($abilities, $cards, $handlers);
         $this->executor = new Executor($abilities, $cards, $handlers, $chance, new Triggering($cards, $this));
-        $this->answers = new EffectAnswers($this->queue);
+        $this->answers = new EffectAnswers($this->queue, $abilities);
+        $this->costs = new ProgramCost($abilities, $handlers);
     }
 
     /** {@see Triggered::pend()}: `$controller` and `$power` what the piece was, when it has just left its area. */
@@ -57,6 +60,18 @@ final readonly class EffectEngine
         ?int $power = null,
     ): Pended {
         return $this->triggered->pend($state, $keyword, $cardId, $controller, $power);
+    }
+
+    /** {@see Triggered::played()}: the text of a Program just paid (4.14, E8/2.17). */
+    public function program(GameState $state, CardInstance $card, int $seat): Pended
+    {
+        return $this->triggered->played($state, $card, $seat);
+    }
+
+    /** What a Program asks to be paid ([its cost changes](ProgramCost.php#le-cout-d-un-program), E8/2.17). */
+    public function costs(): ProgramCost
+    {
+        return $this->costs;
     }
 
     /** `null` when no effect is pending nor resolving and no Main Phase waits to resume. */

@@ -88,7 +88,7 @@ final class ActivateRequestTest extends TestCase
             carries: [Capability::of('genre:activated'), Capability::of('verb:draw')],
         );
         $cards = ['unit-3' => HandAbilities::card('unit-3', [$line])];
-        foreach (['gear-2', 'legend-4-sell', 'legend-2', 'unit-2', 'unit-1'] as $slug) {
+        foreach (['gear-2', 'legend-4-sell', 'legend-2', 'unit-2', 'unit-1', 'program-3-sell'] as $slug) {
             $cards[$slug] = HandAbilities::card($slug, []);
         }
 

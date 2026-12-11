@@ -6,6 +6,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Effect;
 
 use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
+use App\Plugin\CyberpunkTCG\Game\Ability\EffectKind;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Chance\Chance;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\Designated;
@@ -15,7 +16,6 @@ use App\Plugin\CyberpunkTCG\Game\Request\Effect\EffectOffer;
 use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
-use App\Plugin\CyberpunkTCG\Game\State\Effect\Effects;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\Turn\OvertimeWin;
 use App\Plugin\CyberpunkTCG\Game\Turn\SkippedEffect;
@@ -30,7 +30,11 @@ use App\Plugin\CyberpunkTCG\Game\Turn\Triggering;
  *
  * 1. **no instruction left** — `finish_effect`: the effect stops resolving (10.11.3); the rule processing of 10.2.5
  *    has nothing to do yet, the consequences the executed verbs reach — an empty deck (1.14), seven Gigs in overtime
- *    (1.11) — ending the game at once, at the instruction itself (1.13);
+ *    (1.11) — ending the game at once, at the instruction itself (1.13); a Program held by no area enters its
+ *    owner's trash once its last effect finishes ([`Held`](Held.php#un-program-joue), 4.14.2). The end of an
+ *    option goes on to the next option of a choice of both, or past the choice ([`Paths::onward()`](Paths.php));
+ * 1b. **a « may … instead » first** — asked before the instruction it replaces ([`ahead()`](#un-may-instead));
+ * 1c. **a choice, a created trigger** — [`EffectNodes`](EffectNodes.php#les-noeuds), once not passed over;
  * 2. **passed over** — `resolve_instruction` with nothing done, `next` moved on: `if_you_do` when the instruction
  *    before did nothing, `otherwise` when it did (a binding at its place is « it did »), the instruction followed by
  *    an `instead` whose condition holds, its own condition false (10.3.3);
@@ -48,6 +52,8 @@ final readonly class Executor
 {
     private EffectOffer $offers;
 
+    private EffectNodes $nodes;
+
     public function __construct(
         private Abilities $abilities,
         private CharacteristicsReader $cards,
@@ -56,6 +62,7 @@ final readonly class Executor
         private ?Triggering $triggering = null,
     ) {
         $this->offers = new EffectOffer($cards, $abilities);
+        $this->nodes = new EffectNodes();
     }
 
     public function next(GameState $state): StepTaken
@@ -63,18 +70,35 @@ final readonly class Executor
         $context = Resolving::of($state, $this->abilities, $this->cards, $this->chance, $this->triggering);
         $at = $context->resolution->next;
         $node = Paths::node($context->ability, $at);
+        if (null === $node && Paths::onward($context->ability, $at) !== $at) {
+            return $this->next($context->moved($state, Paths::onward($context->ability, $at))); // 10.31: an option done
+        }
         $effect = $context->effect();
         if (null === $node) {
+            [$finished, $program] = Held::finished($state);
+
             return new StepTaken(
                 EffectStep::FinishEffect,
                 $effect->controller,
-                $state->withEffects(self::finished($state)),
-                ['effect' => $effect->id, 'card' => $effect->source->id, 'printed' => $effect->source->card],
+                $finished,
+                [
+                    'effect' => $effect->id,
+                    'card' => $effect->source->id,
+                    'printed' => $effect->source->card,
+                    ...$program,
+                ],
             );
+        }
+        $ahead = $this->ahead($context, $at);
+        if (null !== $ahead) {
+            return $ahead;
         }
         $why = $this->passed($context, $node, $at);
         if (null !== $why) {
             return $this->taken($context->moved($state, Paths::after($at)), $context, $at, ['passed' => $why]);
+        }
+        if (EffectKind::Instruction !== $node->kind) {
+            return $this->nodes->taken($context, $node, $at, $this->offers);
         }
         $asked = $this->asked($context, $node, $at);
         if (null !== $asked) {
@@ -90,6 +114,39 @@ final readonly class Executor
         ], $resolved->skipped);
     }
 
+    /**
+     * <a id="un-may-instead"></a>
+     * E8/2.17: « Defeat a rival Unit … You may defeat 2 instead if … » — the instruction after this one replaces it
+     * (`instead`), its condition holds, and it is optional: its « may » is asked BEFORE this one is done (2.1.1, 10.26),
+     * `next` standing on it. Applied, this one is passed and that one done; declined (`EffectAnswers::DECLINED` at its
+     * modality), `next` comes back here and this one is done, that one passed. No offer is a refusal (10.7, 10.27).
+     */
+    private function ahead(Resolving $context, string $at): ?StepTaken
+    {
+        $then = Paths::after($at);
+        $following = Paths::node($context->ability, $then);
+        if (null === $following || 'instead' !== $following->link || 'may' !== $following->modality
+            || EffectKind::Instruction !== $following->kind
+            || null !== $context->bound($then . '.modality') || !$this->holds($context, $following)) {
+            return null;
+        }
+        $seat = Designated::actors($context, $following)[0];
+        $request = new PendingRequest($seat, RequestKind::OptionalEffect);
+        $asking = $context->moved($context->state, $then)->withRequest($request);
+        if (null === $this->offers->offer($asking, $request)) {
+            $declined = new Binding($then . '.modality', option: EffectAnswers::DECLINED);
+
+            return $this->next($context->moved($context->state, $at, $declined));
+        }
+
+        return new StepTaken(EffectStep::AskChoice, $seat, $asking, [
+            'effect' => $context->effect()->id,
+            'at' => $then . '.modality',
+            'request' => RequestKind::OptionalEffect->value,
+            'instead' => $at,
+        ]);
+    }
+
     /** Why the instruction is passed over, `null` when it is not. */
     private function passed(Resolving $context, Effect $node, string $at): ?string
     {
@@ -97,13 +154,23 @@ final readonly class Executor
         $did = null !== $before && null !== $context->bound($before);
         $following = Paths::node($context->ability, Paths::after($at));
 
+        $replaced = null !== $following && 'instead' === $following->link && $this->holds($context, $following)
+            && !self::declined($context, Paths::after($at));
+
         return match (true) {
+            self::declined($context, $at) => 'declined',
             'if_you_do' === $node->link && !$did => 'if_you_do',
             'otherwise' === $node->link && $did => 'otherwise',
-            'instead' === $following?->link && $this->holds($context, $following) => 'instead',
+            $replaced => 'instead',
             !$this->holds($context, $node) => 'condition',
             default => null,
         };
+    }
+
+    /** E8/2.17: a « may … instead » asked before the instruction it replaces, and declined. */
+    private static function declined(Resolving $context, string $at): bool
+    {
+        return EffectAnswers::DECLINED === $context->bound($at . '.modality')?->option;
     }
 
     /** 10.3.3: its own condition, read now — none holds. */
@@ -175,11 +242,4 @@ final readonly class Executor
         );
     }
 
-    /** 10.11.3: nothing resolves any more; 10.14.1: nobody is resolving pending effects once none is left. */
-    private static function finished(GameState $state): Effects
-    {
-        $effects = $state->effects->queued($state->effects->pending, null);
-
-        return [] === $effects->pending ? $effects->resolvedBy(null) : $effects;
-    }
 }

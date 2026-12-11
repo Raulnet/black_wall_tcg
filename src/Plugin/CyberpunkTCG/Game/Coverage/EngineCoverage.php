@@ -7,6 +7,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Coverage;
 use App\Plugin\CyberpunkTCG\Game\Ability\AbilityLine;
 use App\Plugin\CyberpunkTCG\Game\Ability\ArtifactReader;
 use App\Plugin\CyberpunkTCG\Game\Ability\CardAbilities;
+use App\Plugin\CyberpunkTCG\Game\Ability\LineGenre;
 
 /**
  * <a id="le-registre"></a>
@@ -41,7 +42,11 @@ final class EngineCoverage
         if (null !== $line->bearer && $line->bearer->isUnsaid()) {
             $causes[] = SkipCause::BearerUnsaid;
         }
+        $costLine = $this->capabilities->costLine($line);
         foreach ($line->carries as $capability) {
+            if ($costLine && \in_array($capability->name(), ['genre:persistent', 'verb:play'], true)) {
+                continue; // E8/2.17: the cost of its Program, paid when it is played — its `play` is the cost's
+            }
             if (!$this->capabilities->executes($capability)) {
                 $causes[] = SkipCause::of($capability->dimension);
                 $missing[] = $capability->name();
@@ -70,7 +75,7 @@ final class EngineCoverage
         $total = self::empty();
         $sets = [];
         foreach ($cards as $card) {
-            $verdicts = array_map($this->verdict(...), $card->lines);
+            $verdicts = self::options(array_map($this->verdict(...), $card->lines), $card->lines);
             $entries[] = [
                 'card' => $card->card,
                 'sets' => $card->sets,
@@ -106,6 +111,32 @@ final class EngineCoverage
                 LineVerdict::fromArray((array) $line);
             }
         }
+    }
+
+    /**
+     * E8/2.17, 10.31: the options of a choice (`choice_options`) are executed or skipped with the line whose choice
+     * they fill (`ofLine`), its cause and what it misses theirs.
+     *
+     * @param list<LineVerdict> $verdicts
+     * @param list<AbilityLine> $lines
+     *
+     * @return list<LineVerdict>
+     */
+    private static function options(array $verdicts, array $lines): array
+    {
+        $byIndex = [];
+        foreach ($verdicts as $verdict) {
+            $byIndex[$verdict->index] = $verdict;
+        }
+        foreach ($lines as $rank => $line) {
+            $of = null === $line->ofLine ? null : ($byIndex[$line->ofLine] ?? null);
+            if (LineGenre::ChoiceOptions === $line->genre && null !== $of) {
+                $genre = $line->genre->value;
+                $verdicts[$rank] = new LineVerdict($line->index, $genre, $of->state, $of->cause, $of->missing);
+            }
+        }
+
+        return array_values($verdicts);
     }
 
     /** @return array<string, mixed> */

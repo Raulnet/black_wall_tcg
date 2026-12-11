@@ -54,7 +54,7 @@ final class CyberpunkEngineCoverageCommandTest extends TestCase
         $tester = new CommandTester($this->command(self::ROOT));
 
         $tester->execute(['--check' => true, '--set' => 'arasakademodeck', '--format' => 'markdown']);
-        self::assertStringContainsString('| arasakademodeck | 14 | 3 | 14 | 3 | 11 | 5 |', $tester->getDisplay());
+        self::assertStringContainsString('| arasakademodeck | 14 | 4 | 14 | 4 | 10 | 5 |', $tester->getDisplay());
         self::assertStringNotContainsString('welcometonightcityretail', $tester->getDisplay());
 
         $tester->execute(['--check' => true, '--set' => 'nope']);

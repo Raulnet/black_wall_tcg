@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Effect;
 
+use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Fact\Fact;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\Designation;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\Adjustment;
+use App\Plugin\CyberpunkTCG\Game\Request\Effect\Asked;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\EffectAsk;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectInstance;
@@ -33,7 +35,13 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  */
 final readonly class EffectAnswers
 {
-    public function __construct(private EffectQueue $queue)
+    /**
+     * E8/2.17: the option of the binding a « may … instead » declined before the instruction it replaces writes at its
+     * modality ([the executor](Executor.php#un-may-instead)) — an applied « may » has none.
+     */
+    public const int DECLINED = 0;
+
+    public function __construct(private EffectQueue $queue, private ?Abilities $abilities = null)
     {
     }
 
@@ -49,6 +57,13 @@ final readonly class EffectAnswers
             $action->id,
         ));
         $at = ($ask ?? throw new \LogicException('An answer to an instruction has what it asks about.'))->at;
+        if (ActionKind::DeclineEffect === $action->kind && $this->ahead($state, $resolution, $at)) {
+            return $state->withEffects($state->effects->queued($state->effects->pending, new Resolution(
+                $resolution->effect,
+                (string) Paths::before($resolution->next),
+                [...$resolution->done, new Binding($at, option: self::DECLINED)],
+            )));
+        }
         $binding = match ($action->kind) {
             ActionKind::ApplyEffect, ActionKind::ChooseNoTarget => new Binding($at),
             ActionKind::DeclineEffect => null,
@@ -64,6 +79,17 @@ final readonly class EffectAnswers
             $state->effects->pending,
             new Resolution($resolution->effect, $next, $done),
         ));
+    }
+
+    /** E8/2.17: a « may … instead » asked before the instruction it replaces — declined, that one is done. */
+    private function ahead(GameState $state, Resolution $resolution, string $at): bool
+    {
+        if (null === $this->abilities || $at !== $resolution->next . '.modality') {
+            return false;
+        }
+        $node = Asked::of($state, $this->abilities)->node;
+
+        return 'instead' === $node->link && 'may' === $node->modality && null !== Paths::before($resolution->next);
     }
 
     private function pending(GameState $state, string $designation): EffectInstance

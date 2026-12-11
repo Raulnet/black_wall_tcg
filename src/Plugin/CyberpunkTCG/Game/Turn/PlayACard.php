@@ -48,7 +48,7 @@ final readonly class PlayACard
     public function __construct(
         private Pay $pay,
         private CharacteristicsReader $cards,
-        ?EffectEngine $effects = null,
+        private ?EffectEngine $effects = null,
     ) {
         $this->triggering = new Triggering($cards, $effects);
     }
@@ -75,8 +75,20 @@ final readonly class PlayACard
             $owner->cards(ZoneKind::Hand),
             static fn (CardInstance $one): bool => $one->id !== $id,
         ));
-        [$owner, $paid] = $this->pay->spend($owner->withCards(ZoneKind::Hand, $hand), (int) $printed->cost);
+        $cost = (int) $printed->cost;
+        if (ActionKind::PlayProgram === $action->kind && null !== $this->effects) {
+            $cost = $this->effects->costs()->of($state, $seat, $card->card, $cost); // E8/2.17, 11.1.2.1
+        }
+        [$owner, $paid] = $this->pay->spend($owner->withCards(ZoneKind::Hand, $hand), $cost);
         $revealed = $card->withFaceUp(true);
+        if (ActionKind::PlayProgram === $action->kind) {
+            $text = $this->effects?->program($state->withSeat($owner), $revealed, $seat);
+            if (null !== $text && $text->count > 0) { // 4.14.2: held by its effects until they are resolved
+                $skipped = $text->left ? self::skipped($revealed, $printed) : [];
+
+                return new Played($text->state->withRequest(null), $paid, $skipped);
+            }
+        }
         $owner = match ($action->kind) {
             ActionKind::PlayGear => self::equip($owner, $revealed, $action->designates[1] ?? ''),
             ActionKind::PlayProgram => $owner->withCards(

@@ -59,6 +59,12 @@ final readonly class Handlers
     private const array LINKS = [null, 'then', 'also', 'if_you_do', 'otherwise', 'instead'];
     private const array MODALITIES = [null, 'may', 'must'];
 
+    /** E8/2.17, 10.31: « Choose one effect », « choose both instead », « A Rival chooses whether ». */
+    private const array CHOICES = ['one', 'both', 'whether'];
+
+    /** E8/2.17, 8.16.1: the moments a trigger an effect creates fires at, that the end of the turn takes. */
+    public const array TIMINGS = ['end_of_this_turn', 'end_of_your_turn'];
+
     /**
      * @param array<string, VerbHandler>      $verbs
      * @param array<string, ConditionHandler> $conditions
@@ -136,9 +142,15 @@ final readonly class Handlers
             return $names;
         };
 
+        $genres = [] === $this->triggers ? [] : [LineGenre::Triggered->value];
+        if ([] !== $this->verbs) {
+            // E8/2.17: a Program's text resolves when played (4.14), the options of a choice with its line (10.31)
+            array_push($genres, LineGenre::ChoiceOptions->value, LineGenre::ProgramEffect->value);
+        }
         return array_filter([
-            'genre' => [] === $this->triggers ? [] : [LineGenre::Triggered->value],
+            'genre' => $genres,
             'trigger' => $sorted($this->triggers),
+            'node' => [] === $this->verbs ? [] : ['choice', 'delayed'],
             'verb' => $sorted($this->verbs),
             'condition' => $sorted($this->conditions),
             'duration' => [] === $this->verbs ? [] : array_map(
@@ -168,10 +180,17 @@ final readonly class Handlers
     {
         $ability = $line->ability;
         if (null === $ability) {
-            return 'no ability';
+            // E8/2.17: the options of a choice are read with the line whose choice they fill (`ofLine`)
+            return LineGenre::ChoiceOptions === $line->genre && null !== $line->ofLine ? null : 'no ability';
         }
-        if (null !== $ability->cost || [] !== $ability->costChanges || $ability->quick) {
+        if (null !== $ability->cost || $ability->quick) {
             return 'a cost or {Quick}';
+        }
+        foreach ($ability->costChanges as $change) {
+            $unread = ProgramCost::unread($change);
+            if (null !== $unread) {
+                return $unread;
+            }
         }
         foreach ($ability->triggers as $trigger) {
             if (null === $trigger->keyword || null === $this->trigger($trigger->keyword)) {
@@ -184,6 +203,27 @@ final readonly class Handlers
         }
 
         return $unread;
+    }
+
+    /**
+     * E8/2.17: a line that only changes what this Program costs (« Play this Program for -1 €$ for each … »): a
+     * persistent line read as a cost paid when the card is played (11.1.2.1), never resolved — the one persistent
+     * line the engine executes ([`ProgramCost`](ProgramCost.php#le-cout-d-un-program)).
+     */
+    public function costLine(AbilityLine $line): bool
+    {
+        $ability = $line->ability;
+        if (LineGenre::Persistent !== $line->genre || null === $ability || [] !== $ability->effects
+            || [] === $ability->costChanges || null !== $ability->condition) {
+            return false;
+        }
+        foreach ($ability->costChanges as $change) {
+            if (null !== ProgramCost::unread($change)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** @param array<string, mixed> $condition */
@@ -199,16 +239,17 @@ final readonly class Handlers
 
     private function instructionUnread(Effect $effect): ?string
     {
-        if (EffectKind::Instruction !== $effect->kind) {
-            return sprintf('the node « %s »', $effect->kind->value);
-        }
         if (!\in_array($effect->link, self::LINKS, true) || !\in_array($effect->modality, self::MODALITIES, true)) {
             return sprintf('« %s »: its link or its modality', $effect->text);
         }
-        if ('instead' === $effect->link && 'may' === $effect->modality) {
-            // E8/2.15: « You may defeat 2 instead » asks before the instruction it replaces, which the executor does
-            // not — the one line that prints it is a Program's (Bonnie and Clyde, the fiche 2.17)
-            return sprintf('« %s »: a « may … instead »', $effect->text);
+        if (EffectKind::Choice === $effect->kind) {
+            return $this->choiceUnread($effect);
+        }
+        if (EffectKind::Delayed === $effect->kind) {
+            return $this->delayedUnread($effect);
+        }
+        if (EffectKind::Instruction !== $effect->kind) {
+            return sprintf('the node « %s »', $effect->kind->value);
         }
         if (null === $effect->verb || !isset($this->verbs[$effect->verb])) {
             return sprintf('the verb « %s »', $effect->verb ?? '?');
@@ -217,6 +258,46 @@ final readonly class Handlers
         $unread = \is_array($condition) ? $this->conditionUnread(self::node($condition)) : null;
 
         return $unread ?? $this->verbs[$effect->verb]->unread($effect);
+    }
+
+    /** E8/2.17, 10.31: a choice of the modes read, its chooser a player, each option read in full. */
+    private function choiceUnread(Effect $choice): ?string
+    {
+        if (!\in_array($choice->fields['mode'] ?? null, self::CHOICES, true)) {
+            return sprintf('« %s »: its mode', $choice->text);
+        }
+        $condition = $choice->fields['condition'] ?? null;
+        $unread = \is_array($condition) ? $this->conditionUnread(self::node($condition)) : null;
+        foreach ($choice->options as $option) {
+            foreach ($option as $effect) {
+                $unread ??= $this->instructionUnread($effect);
+            }
+        }
+
+        return $unread;
+    }
+
+    /**
+     * E8/2.17, 8.16.1: a trigger an effect creates at a moment of the turn the end of the turn takes, its condition
+     * checked when it is created (`checkedAt: resolution`), its effects read in full. « The next time … this turn »
+     * waits for an event (a fight, a steal): the triggers written in words, the fiche 2.18.
+     */
+    private function delayedUnread(Effect $delayed): ?string
+    {
+        $trigger = $delayed->trigger;
+        if (null === $trigger || !\in_array($trigger->timing, self::TIMINGS, true) || null !== $trigger->event) {
+            return sprintf('« %s »: its moment', $delayed->text);
+        }
+        $condition = $delayed->fields['condition'] ?? null;
+        if (\is_array($condition) && 'resolution' !== ($condition['checkedAt'] ?? null)) {
+            return sprintf('« %s »: a condition checked when it fires', $delayed->text);
+        }
+        $unread = \is_array($condition) ? $this->conditionUnread(self::node($condition)) : null;
+        foreach ($delayed->effects as $effect) {
+            $unread ??= $this->instructionUnread($effect);
+        }
+
+        return $unread;
     }
 
     /**

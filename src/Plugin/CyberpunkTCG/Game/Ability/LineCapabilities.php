@@ -12,7 +12,8 @@ namespace App\Plugin\CyberpunkTCG\Game\Ability;
  * Its genre; each keyword it carries alone and `{Quick}`; then, walking its ability in depth, every node by its kind —
  * a keyword trigger (`trigger:play`), a trigger in words (`trigger:` its timing), an event (`event:` each verb, and a
  * keyword it names), an instruction (`verb:`, a keyword it names, its `duration` and `while`), a `choice` or a
- * `delayed` (`node:`), a condition (`condition:` its test). Targets, filters and amounts are the verb's: the fiche that
+ * `delayed` (`node:`, its moment read by the handlers and only its event named, E8/2.17), a condition (`condition:`
+ * its test). Targets, filters and amounts are the verb's: the fiche that
  * declares a verb executed executes every form of it the corpus prints.
  */
 final class LineCapabilities
@@ -51,8 +52,11 @@ final class LineCapabilities
             $names[$name] = true;
         }
         $unparsed = $unparsed || 'unparsed' === ($node['kind'] ?? null);
-        foreach ($node as $child) {
-            self::walk($child, $names, $unparsed);
+        $delayed = 'delayed' === ($node['kind'] ?? null);
+        foreach ($node as $key => $child) {
+            // E8/2.17: the moment a created trigger fires at is the `delayed` node's own — its event only is named
+            $moment = $delayed && 'trigger' === $key && \is_array($child);
+            self::walk($moment ? ($child['event'] ?? null) : $child, $names, $unparsed);
         }
     }
 

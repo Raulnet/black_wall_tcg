@@ -262,8 +262,9 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
                 ['human', 'first_or_second', 'accepted', null], ['human', 'mulligan', 'accepted', null],
                 ['human', 'mulligan', 'refused', null], ['cpu', 'mulligan', 'accepted', 'keep_hand'],
                 ['human', 'roll_in', 'accepted', null], ['human', 'main_phase', 'accepted', null],
+                ['human', 'main_phase', 'accepted', null], ['human', 'choose_option', 'accepted', null],
                 ['human', 'main_phase', 'accepted', null], ['human', 'main_phase', 'accepted', null],
-                ['human', 'main_phase', 'accepted', null], ['cpu', 'roll_in', 'accepted', 'roll_smallest_gig'],
+                ['cpu', 'roll_in', 'accepted', 'roll_smallest_gig'],
                 ['cpu', 'main_phase', 'accepted', 'sell_call_play_activate_attack_pass']],
             $this->lines($id),
         );
@@ -347,8 +348,14 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
         self::assertSame(['card' => $legend, 'state' => $kept->readiness?->value], $called['step']['called']);
         self::assertTrue($kept->faceUp, '11.14.1');
         self::assertIsArray($called['step']['skipped']);
-        self::assertSame(['seat' => 0, 'kind' => 'main_phase'], array_slice($called['awaiting'], 0, 2, true));
         self::assertCount($before + 2, $this->snapshots($id), 'one snapshot per answer');
+        if (null === $called['awaiting']) { // E8/2.17: its {CALL} « Choose one effect » is executed, pending
+            $asked = $this->advanceUntilRest($id, last: true);
+            self::assertSame(['seat' => 0, 'kind' => 'choose_option'], array_slice($asked['awaiting'], 0, 2, true));
+            $this->act($id, $asked['legalActions'][0]['id']);
+            $called = $this->advanceUntilRest($id, last: true);
+        }
+        self::assertSame(['seat' => 0, 'kind' => 'main_phase'], array_slice($called['awaiting'], 0, 2, true));
     }
 
     /**

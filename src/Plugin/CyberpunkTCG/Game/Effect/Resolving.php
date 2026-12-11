@@ -63,10 +63,13 @@ final readonly class Resolving
         return $this->resolution->effect;
     }
 
-    /** The binding an instruction or an answer wrote at this place, `null` when none was. */
+    /**
+     * The binding an instruction or an answer wrote at this place, `null` when none was — or, for the effect a created
+     * trigger brings, what the effect that created it bound (« defeat it at the end of this turn », E8/2.17).
+     */
     public function bound(string $at): ?Binding
     {
-        foreach ($this->resolution->done as $binding) {
+        foreach ([...$this->resolution->done, ...$this->effect()->bound] as $binding) {
             if ($binding->at === $at) {
                 return $binding;
             }

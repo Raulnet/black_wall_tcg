@@ -9,6 +9,7 @@ use App\Plugin\CyberpunkTCG\Game\Ability\Capability;
 use App\Plugin\CyberpunkTCG\Game\Ability\Dimension;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCapabilities;
+use App\Plugin\CyberpunkTCG\Game\Effect\ProgramCost;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionVerdict;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
@@ -92,7 +93,7 @@ final readonly class TurnOffer
             RequestKind::MainPhase => [
                 new SellRules($cards),
                 new CallRules($payment, ActionKind::CallLegend),
-                new PlayRules($cards, $payment),
+                new PlayRules($cards, $payment, null === $this->abilities ? null : new ProgramCost($this->abilities)),
                 ...$this->activation($cards, $payment),
                 new AttackRules(),
                 new GestureRules(ActionKind::PassTurn),

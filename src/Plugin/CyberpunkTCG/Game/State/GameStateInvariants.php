@@ -199,6 +199,9 @@ final class GameStateInvariants
     private static function identities(GameState $state): array
     {
         $identities = [];
+        foreach (HeldCards::of($state) as $card) { // E8/2.17, 4.14.2: a Program being played is in the game
+            $identities[$card->id] = $card->card . '@' . $card->owner;
+        }
         foreach ($state->seats as $seat) {
             foreach ($seat->allCards() as $card) {
                 $identities[$card->id] = $card->card . '@' . $card->owner;
