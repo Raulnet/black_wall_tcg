@@ -11,6 +11,12 @@ services:
     App\:
         resource: '../src/'
 
+    # Dernier rapport de campagne (écrit par riftbound:game:campagne --output=...),
+    # lu par la homepage et l'API. Le chemin est injecté pour les tests.
+    App\Core\Campaign\Service\CampaignReportProvider:
+        arguments:
+            $latestJsonPath: '%kernel.project_dir%/var/campaign-latest.json'
+
     # Generated CardAst artifacts: the deterministic source of what a card does, read by
     # the deck usage bound (`docs/DECK_ANALYSE.md` §9). Injected as a directory so tests
     # can point at a fixture tree.

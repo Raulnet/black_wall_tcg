@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Core\Campaign\Service\CampaignReportProvider;
 use App\Core\Contract\PipelineBreakdownInterface;
 use App\Core\Contract\PipelineHealthInterface;
 use App\Core\Deck\Health\DeckAnalysisFreshness;
@@ -54,19 +55,17 @@ final class HomeController extends AbstractController
         PipelineBreakdownInterface $pipelineBreakdown,
         DeckAnalysisHealth $analysisHealth,
         DeckAnalysisFreshness $freshness,
+        CampaignReportProvider $campaignProvider,
     ): Response {
         $games = $gameRepository->findAllOrderedByName();
         $ruleCounts = $ruleRepository->countGroupedByGame();
         $survey = $freshness->survey();
 
-        // Dernier rapport de campagne (task 4.3) — lu depuis le fichier, jamais recalculé
-        $campaignPath = $this->getParameter('kernel.project_dir') . '/var/campaign-latest.json';
-        $campaign = is_file($campaignPath)
-            ? json_decode((string) file_get_contents($campaignPath), true)
-            : null;
+        // Dernier rapport de campagne (task 4.3) — lu par le service partagé, jamais recalculé
+        $campaign = $campaignProvider->latest();
 
         return $this->render('home/index.html.twig', [
-            'campaign' => $campaign,
+            'campaign' => $campaign?->jsonSerialize(),
             // Un seul jeu chargé : c'est le contexte de l'écran. Plusieurs : l'accueil ne
             // choisit pas à la place de l'utilisateur et n'affiche aucun jeu courant.
             'game' => count($games) === 1 ? $games[0] : null,
