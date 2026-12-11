@@ -66,9 +66,9 @@ final class DeclaredTurnTest extends TestCase
 
     public function test_a_react_step_and_a_steal_under_way_are_points_of_the_attack(): void
     {
-        $react = self::game()->to(DeclaredPoint::attack(3, AttackStep::React));
+        $react = self::game()->to(DeclaredPoint::attack(5, AttackStep::React));
         self::assertSame(['seat' => 1, 'kind' => 'react'], $react->state->request?->toArray());
-        self::assertSame(['attacker' => 's0-m01', 'target' => null], [
+        self::assertSame(['attacker' => 's0-m04', 'target' => null], [
             'attacker' => $react->state->attack?->attacker,
             'target' => $react->state->attack?->target,
         ]);
@@ -78,7 +78,7 @@ final class DeclaredTurnTest extends TestCase
         self::assertSame(['open_react_step', 'open_steal_step'], array_slice(self::steps($steal), -2));
 
         $defends = self::game()->to(DeclaredPoint::request(RequestKind::React, 0));
-        self::assertSame([4, 1, 's1-m01', 's0-m01'], [
+        self::assertSame([6, 1, 's1-m01', 's0-m04'], [
             $defends->state->turn,
             $defends->state->activeSeat,
             $defends->state->attack?->attacker,

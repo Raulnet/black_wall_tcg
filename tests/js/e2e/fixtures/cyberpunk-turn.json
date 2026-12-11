@@ -40,12 +40,13 @@
                 "play_unit:s0-m01",
                 "pass_turn",
                 "roll_gig:s0-d6",
-                "attack:s0-m01,s1-gig",
+                "play_unit:s0-m04",
+                "pass_turn",
+                "roll_gig:s0-d8",
+                "attack:s0-m04,s1-gig",
                 "steal_gig:s1-d4",
                 "pass_turn",
                 "end_react_step",
-                "roll_gig:s0-d8",
-                "pass_turn",
                 "roll_gig:s0-d10",
                 "pass_turn",
                 "roll_gig:s0-d12",
@@ -58,11 +59,11 @@
                 "roll_gig:s1-d4",
                 "play_unit:s1-m01",
                 "pass_turn",
-                "end_react_step",
                 "roll_gig:s1-d6",
-                "attack:s1-m01,s0-m01",
                 "pass_turn",
+                "end_react_step",
                 "roll_gig:s1-d8",
+                "attack:s1-m01,s0-m04",
                 "pass_turn",
                 "roll_gig:s1-d10",
                 "pass_turn",
@@ -122,7 +123,19 @@
         ],
         [
             0,
-            "attack:s0-m01,s1-gig"
+            "play_unit:s0-m04"
+        ],
+        [
+            0,
+            "pass_turn"
+        ],
+        [
+            0,
+            "roll_gig:s0-d8"
+        ],
+        [
+            0,
+            "attack:s0-m04,s1-gig"
         ],
         [
             0,
@@ -135,14 +148,6 @@
         [
             0,
             "end_react_step"
-        ],
-        [
-            0,
-            "roll_gig:s0-d8"
-        ],
-        [
-            0,
-            "pass_turn"
         ],
         [
             0,
@@ -195,10 +200,10 @@
         },
         {
             "name": "main-phase",
-            "rank": 38,
+            "rank": 61,
             "seat": 0,
             "expect": {
-                "turn": 3,
+                "turn": 5,
                 "activeSeat": 0,
                 "phase": "main",
                 "awaiting.kind": "main_phase",
@@ -207,10 +212,10 @@
         },
         {
             "name": "steal",
-            "rank": 42,
+            "rank": 65,
             "seat": 0,
             "expect": {
-                "turn": 3,
+                "turn": 5,
                 "activeSeat": 0,
                 "phase": "main",
                 "awaiting.kind": "steal",
@@ -220,10 +225,10 @@
         },
         {
             "name": "react",
-            "rank": 57,
+            "rank": 80,
             "seat": 0,
             "expect": {
-                "turn": 4,
+                "turn": 6,
                 "activeSeat": 1,
                 "phase": "main",
                 "awaiting.kind": "react",
@@ -233,7 +238,7 @@
         },
         {
             "name": "seven-gigs",
-            "rank": 152,
+            "rank": 153,
             "seat": 0,
             "expect": {
                 "turn": 13,
@@ -245,7 +250,7 @@
         },
         {
             "name": "game-over",
-            "rank": 153,
+            "rank": 154,
             "seat": 0,
             "expect": {
                 "turn": 13,
@@ -255,26 +260,26 @@
             }
         }
     ],
-    "harvestedFrom": "la partie déclarée du tour (cyberpunk E8/2.11, TurnDeclarations), un second take-control au dessus du deck du siège humain pour que sa phase principale du tour 3 offre ensemble une vente, une Unit, un appel de Legend et une attaque ; le design B2, B3, B4, B6, B7, B8, B10, B14 (cp-anim-kit)",
+    "harvestedFrom": "la partie déclarée du tour (cyberpunk E8/2.11, TurnDeclarations), un second take-control au dessus du deck du siège humain pour que sa phase principale du tour 3 offre ensemble une vente, une Unit, un appel de Legend et une attaque ; le design B2, B3, B4, B6, B7, B8, B10, B14 (cp-anim-kit) ; depuis la cyberpunk E8/2.20, Corpo Security imprime « This Unit can't attack » : l'attaquant est l'Augmented Negotiators joué au tour 3, l'attaque et le vol au tour 5, la défense au tour 6",
     "record": {
         "provenance": {
-            "revision": "76be10164",
-            "date": "2026-12-10",
+            "revision": "9fac0d523",
+            "date": "2026-12-11",
             "schemaVersions": [
-                "1.4"
+                "1.8"
             ],
-            "lastRank": 153,
+            "lastRank": 154,
             "end": "the last gesture played, nothing pending for a CPU"
         },
         "sizes": {
-            "points": 276144,
-            "allRanks": 6691218
+            "points": 278073,
+            "allRanks": 6785332
         },
         "points": [
             {
                 "name": "roll-in",
                 "rank": 11,
-                "schemaVersion": "1.4",
+                "schemaVersion": "1.8",
                 "turnNumber": 1,
                 "phase": "start",
                 "state": {
@@ -1168,13 +1173,22 @@
                     "emptyFixerTurns": 0,
                     "overtime": false,
                     "result": null,
-                    "phaseStep": "draw"
+                    "phaseStep": "draw",
+                    "effects": {
+                        "sequence": 0,
+                        "pending": [],
+                        "resolving": null,
+                        "lasting": [],
+                        "delayed": [],
+                        "oncePerTurn": [],
+                        "resolver": null
+                    }
                 }
             },
             {
                 "name": "end-of-turn",
                 "rank": 16,
-                "schemaVersion": "1.4",
+                "schemaVersion": "1.8",
                 "turnNumber": 1,
                 "phase": "end",
                 "state": {
@@ -2068,19 +2082,28 @@
                     "emptyFixerTurns": 0,
                     "overtime": false,
                     "result": null,
-                    "phaseStep": null
+                    "phaseStep": null,
+                    "effects": {
+                        "sequence": 0,
+                        "pending": [],
+                        "resolving": null,
+                        "lasting": [],
+                        "delayed": [],
+                        "oncePerTurn": [],
+                        "resolver": null
+                    }
                 }
             },
             {
                 "name": "main-phase",
-                "rank": 38,
-                "schemaVersion": "1.4",
-                "turnNumber": 3,
+                "rank": 61,
+                "schemaVersion": "1.8",
+                "turnNumber": 5,
                 "phase": "main",
                 "state": {
                     "seed": null,
-                    "randomDraws": 9,
-                    "turn": 3,
+                    "randomDraws": 11,
+                    "turn": 5,
                     "firstPlayer": 0,
                     "activeSeat": 0,
                     "phase": "main",
@@ -2117,15 +2140,6 @@
                                         "equippedTo": null
                                     },
                                     {
-                                        "id": "s0-m04",
-                                        "card": "augmented-negotiators",
-                                        "owner": 0,
-                                        "faceUp": false,
-                                        "state": null,
-                                        "lag": false,
-                                        "equippedTo": null
-                                    },
-                                    {
                                         "id": "s0-m05",
                                         "card": "augmented-negotiators",
                                         "owner": 0,
@@ -2142,9 +2156,7 @@
                                         "state": null,
                                         "lag": false,
                                         "equippedTo": null
-                                    }
-                                ],
-                                "deck": [
+                                    },
                                     {
                                         "id": "s0-m07",
                                         "card": "maxtac-squadron",
@@ -2153,7 +2165,9 @@
                                         "state": null,
                                         "lag": false,
                                         "equippedTo": null
-                                    },
+                                    }
+                                ],
+                                "deck": [
                                     {
                                         "id": "s0-m08",
                                         "card": "maxtac-squadron",
@@ -2443,6 +2457,15 @@
                                         "state": "ready",
                                         "lag": false,
                                         "equippedTo": null
+                                    },
+                                    {
+                                        "id": "s0-m04",
+                                        "card": "augmented-negotiators",
+                                        "owner": 0,
+                                        "faceUp": true,
+                                        "state": "ready",
+                                        "lag": false,
+                                        "equippedTo": null
                                     }
                                 ],
                                 "legends": [
@@ -2501,11 +2524,6 @@
                                         "owner": 0,
                                         "shape": "d10",
                                         "value": 10
-                                    },
-                                    {
-                                        "owner": 0,
-                                        "shape": "d8",
-                                        "value": 8
                                     }
                                 ],
                                 "gig": [
@@ -2518,6 +2536,11 @@
                                         "owner": 0,
                                         "shape": "d6",
                                         "value": 5
+                                    },
+                                    {
+                                        "owner": 0,
+                                        "shape": "d8",
+                                        "value": 7
                                     }
                                 ],
                                 "removed": []
@@ -2582,9 +2605,7 @@
                                         "state": null,
                                         "lag": false,
                                         "equippedTo": null
-                                    }
-                                ],
-                                "deck": [
+                                    },
                                     {
                                         "id": "s1-m08",
                                         "card": "lizzy-wizzy-delicate-weapon",
@@ -2593,7 +2614,9 @@
                                         "state": null,
                                         "lag": false,
                                         "equippedTo": null
-                                    },
+                                    }
+                                ],
+                                "deck": [
                                     {
                                         "id": "s1-m09",
                                         "card": "maman-brigitte-spirit-of-death",
@@ -2900,7 +2923,7 @@
                                         "card": "alt-cunningham-soulkiller-architect",
                                         "owner": 1,
                                         "faceUp": false,
-                                        "state": "spent",
+                                        "state": "ready",
                                         "lag": false,
                                         "equippedTo": null
                                     },
@@ -2909,7 +2932,7 @@
                                         "card": "hanako-arasaka-daughter-of-the-emperor",
                                         "owner": 1,
                                         "faceUp": false,
-                                        "state": "spent",
+                                        "state": "ready",
                                         "lag": false,
                                         "equippedTo": null
                                     },
@@ -2945,11 +2968,6 @@
                                         "owner": 1,
                                         "shape": "d8",
                                         "value": 8
-                                    },
-                                    {
-                                        "owner": 1,
-                                        "shape": "d6",
-                                        "value": 6
                                     }
                                 ],
                                 "gig": [
@@ -2957,6 +2975,11 @@
                                         "owner": 1,
                                         "shape": "d4",
                                         "value": 2
+                                    },
+                                    {
+                                        "owner": 1,
+                                        "shape": "d6",
+                                        "value": 4
                                     }
                                 ],
                                 "removed": []
@@ -2973,19 +2996,28 @@
                     "emptyFixerTurns": 0,
                     "overtime": false,
                     "result": null,
-                    "phaseStep": null
+                    "phaseStep": null,
+                    "effects": {
+                        "sequence": 0,
+                        "pending": [],
+                        "resolving": null,
+                        "lasting": [],
+                        "delayed": [],
+                        "oncePerTurn": [],
+                        "resolver": null
+                    }
                 }
             },
             {
                 "name": "steal",
-                "rank": 42,
-                "schemaVersion": "1.4",
-                "turnNumber": 3,
+                "rank": 65,
+                "schemaVersion": "1.8",
+                "turnNumber": 5,
                 "phase": "main",
                 "state": {
                     "seed": null,
-                    "randomDraws": 9,
-                    "turn": 3,
+                    "randomDraws": 11,
+                    "turn": 5,
                     "firstPlayer": 0,
                     "activeSeat": 0,
                     "phase": "main",
@@ -3022,15 +3054,6 @@
                                         "equippedTo": null
                                     },
                                     {
-                                        "id": "s0-m04",
-                                        "card": "augmented-negotiators",
-                                        "owner": 0,
-                                        "faceUp": false,
-                                        "state": null,
-                                        "lag": false,
-                                        "equippedTo": null
-                                    },
-                                    {
                                         "id": "s0-m05",
                                         "card": "augmented-negotiators",
                                         "owner": 0,
@@ -3047,9 +3070,7 @@
                                         "state": null,
                                         "lag": false,
                                         "equippedTo": null
-                                    }
-                                ],
-                                "deck": [
+                                    },
                                     {
                                         "id": "s0-m07",
                                         "card": "maxtac-squadron",
@@ -3058,7 +3079,9 @@
                                         "state": null,
                                         "lag": false,
                                         "equippedTo": null
-                                    },
+                                    }
+                                ],
+                                "deck": [
                                     {
                                         "id": "s0-m08",
                                         "card": "maxtac-squadron",
@@ -3345,6 +3368,15 @@
                                         "card": "corpo-security",
                                         "owner": 0,
                                         "faceUp": true,
+                                        "state": "ready",
+                                        "lag": false,
+                                        "equippedTo": null
+                                    },
+                                    {
+                                        "id": "s0-m04",
+                                        "card": "augmented-negotiators",
+                                        "owner": 0,
+                                        "faceUp": true,
                                         "state": "spent",
                                         "lag": false,
                                         "equippedTo": null
@@ -3406,11 +3438,6 @@
                                         "owner": 0,
                                         "shape": "d10",
                                         "value": 10
-                                    },
-                                    {
-                                        "owner": 0,
-                                        "shape": "d8",
-                                        "value": 8
                                     }
                                 ],
                                 "gig": [
@@ -3423,6 +3450,11 @@
                                         "owner": 0,
                                         "shape": "d6",
                                         "value": 5
+                                    },
+                                    {
+                                        "owner": 0,
+                                        "shape": "d8",
+                                        "value": 7
                                     }
                                 ],
                                 "removed": []
@@ -3487,9 +3519,7 @@
                                         "state": null,
                                         "lag": false,
                                         "equippedTo": null
-                                    }
-                                ],
-                                "deck": [
+                                    },
                                     {
                                         "id": "s1-m08",
                                         "card": "lizzy-wizzy-delicate-weapon",
@@ -3498,7 +3528,9 @@
                                         "state": null,
                                         "lag": false,
                                         "equippedTo": null
-                                    },
+                                    }
+                                ],
+                                "deck": [
                                     {
                                         "id": "s1-m09",
                                         "card": "maman-brigitte-spirit-of-death",
@@ -3805,7 +3837,7 @@
                                         "card": "alt-cunningham-soulkiller-architect",
                                         "owner": 1,
                                         "faceUp": false,
-                                        "state": "spent",
+                                        "state": "ready",
                                         "lag": false,
                                         "equippedTo": null
                                     },
@@ -3814,7 +3846,7 @@
                                         "card": "hanako-arasaka-daughter-of-the-emperor",
                                         "owner": 1,
                                         "faceUp": false,
-                                        "state": "spent",
+                                        "state": "ready",
                                         "lag": false,
                                         "equippedTo": null
                                     },
@@ -3850,11 +3882,6 @@
                                         "owner": 1,
                                         "shape": "d8",
                                         "value": 8
-                                    },
-                                    {
-                                        "owner": 1,
-                                        "shape": "d6",
-                                        "value": 6
                                     }
                                 ],
                                 "gig": [
@@ -3862,6 +3889,11 @@
                                         "owner": 1,
                                         "shape": "d4",
                                         "value": 2
+                                    },
+                                    {
+                                        "owner": 1,
+                                        "shape": "d6",
+                                        "value": 4
                                     }
                                 ],
                                 "removed": []
@@ -3875,7 +3907,7 @@
                         "kind": "steal"
                     },
                     "attack": {
-                        "attacker": "s0-m01",
+                        "attacker": "s0-m04",
                         "target": null,
                         "step": "steal",
                         "chosen": []
@@ -3883,19 +3915,28 @@
                     "emptyFixerTurns": 0,
                     "overtime": false,
                     "result": null,
-                    "phaseStep": null
+                    "phaseStep": null,
+                    "effects": {
+                        "sequence": 0,
+                        "pending": [],
+                        "resolving": null,
+                        "lasting": [],
+                        "delayed": [],
+                        "oncePerTurn": [],
+                        "resolver": null
+                    }
                 }
             },
             {
                 "name": "react",
-                "rank": 57,
-                "schemaVersion": "1.4",
-                "turnNumber": 4,
+                "rank": 80,
+                "schemaVersion": "1.8",
+                "turnNumber": 6,
                 "phase": "main",
                 "state": {
                     "seed": null,
-                    "randomDraws": 10,
-                    "turn": 4,
+                    "randomDraws": 12,
+                    "turn": 6,
                     "firstPlayer": 0,
                     "activeSeat": 1,
                     "phase": "main",
@@ -3932,15 +3973,6 @@
                                         "equippedTo": null
                                     },
                                     {
-                                        "id": "s0-m04",
-                                        "card": "augmented-negotiators",
-                                        "owner": 0,
-                                        "faceUp": false,
-                                        "state": null,
-                                        "lag": false,
-                                        "equippedTo": null
-                                    },
-                                    {
                                         "id": "s0-m05",
                                         "card": "augmented-negotiators",
                                         "owner": 0,
@@ -3957,9 +3989,7 @@
                                         "state": null,
                                         "lag": false,
                                         "equippedTo": null
-                                    }
-                                ],
-                                "deck": [
+                                    },
                                     {
                                         "id": "s0-m07",
                                         "card": "maxtac-squadron",
@@ -3968,7 +3998,9 @@
                                         "state": null,
                                         "lag": false,
                                         "equippedTo": null
-                                    },
+                                    }
+                                ],
+                                "deck": [
                                     {
                                         "id": "s0-m08",
                                         "card": "maxtac-squadron",
@@ -4255,6 +4287,15 @@
                                         "card": "corpo-security",
                                         "owner": 0,
                                         "faceUp": true,
+                                        "state": "ready",
+                                        "lag": false,
+                                        "equippedTo": null
+                                    },
+                                    {
+                                        "id": "s0-m04",
+                                        "card": "augmented-negotiators",
+                                        "owner": 0,
+                                        "faceUp": true,
                                         "state": "spent",
                                         "lag": false,
                                         "equippedTo": null
@@ -4316,11 +4357,6 @@
                                         "owner": 0,
                                         "shape": "d10",
                                         "value": 10
-                                    },
-                                    {
-                                        "owner": 0,
-                                        "shape": "d8",
-                                        "value": 8
                                     }
                                 ],
                                 "gig": [
@@ -4333,6 +4369,11 @@
                                         "owner": 0,
                                         "shape": "d6",
                                         "value": 5
+                                    },
+                                    {
+                                        "owner": 0,
+                                        "shape": "d8",
+                                        "value": 7
                                     },
                                     {
                                         "owner": 1,
@@ -4411,9 +4452,7 @@
                                         "state": null,
                                         "lag": false,
                                         "equippedTo": null
-                                    }
-                                ],
-                                "deck": [
+                                    },
                                     {
                                         "id": "s1-m09",
                                         "card": "maman-brigitte-spirit-of-death",
@@ -4422,7 +4461,9 @@
                                         "state": null,
                                         "lag": false,
                                         "equippedTo": null
-                                    },
+                                    }
+                                ],
+                                "deck": [
                                     {
                                         "id": "s1-m10",
                                         "card": "maman-brigitte-spirit-of-death",
@@ -4760,11 +4801,6 @@
                                         "owner": 1,
                                         "shape": "d10",
                                         "value": 10
-                                    },
-                                    {
-                                        "owner": 1,
-                                        "shape": "d8",
-                                        "value": 8
                                     }
                                 ],
                                 "gig": [
@@ -4772,6 +4808,11 @@
                                         "owner": 1,
                                         "shape": "d6",
                                         "value": 4
+                                    },
+                                    {
+                                        "owner": 1,
+                                        "shape": "d8",
+                                        "value": 6
                                     }
                                 ],
                                 "removed": []
@@ -4786,20 +4827,29 @@
                     },
                     "attack": {
                         "attacker": "s1-m01",
-                        "target": "s0-m01",
+                        "target": "s0-m04",
                         "step": "react",
                         "chosen": []
                     },
                     "emptyFixerTurns": 0,
                     "overtime": false,
                     "result": null,
-                    "phaseStep": null
+                    "phaseStep": null,
+                    "effects": {
+                        "sequence": 0,
+                        "pending": [],
+                        "resolving": null,
+                        "lasting": [],
+                        "delayed": [],
+                        "oncePerTurn": [],
+                        "resolver": null
+                    }
                 }
             },
             {
                 "name": "seven-gigs",
-                "rank": 152,
-                "schemaVersion": "1.4",
+                "rank": 153,
+                "schemaVersion": "1.8",
                 "turnNumber": 13,
                 "phase": "start",
                 "state": {
@@ -4842,15 +4892,6 @@
                                         "equippedTo": null
                                     },
                                     {
-                                        "id": "s0-m04",
-                                        "card": "augmented-negotiators",
-                                        "owner": 0,
-                                        "faceUp": false,
-                                        "state": null,
-                                        "lag": false,
-                                        "equippedTo": null
-                                    },
-                                    {
                                         "id": "s0-m05",
                                         "card": "augmented-negotiators",
                                         "owner": 0,
@@ -5159,7 +5200,17 @@
                                         "equippedTo": null
                                     }
                                 ],
-                                "field": [],
+                                "field": [
+                                    {
+                                        "id": "s0-m01",
+                                        "card": "corpo-security",
+                                        "owner": 0,
+                                        "faceUp": true,
+                                        "state": "ready",
+                                        "lag": false,
+                                        "equippedTo": null
+                                    }
+                                ],
                                 "legends": [
                                     {
                                         "id": "s0-l1",
@@ -5202,8 +5253,8 @@
                                 ],
                                 "trash": [
                                     {
-                                        "id": "s0-m01",
-                                        "card": "corpo-security",
+                                        "id": "s0-m04",
+                                        "card": "augmented-negotiators",
                                         "owner": 0,
                                         "faceUp": true,
                                         "state": null,
@@ -5224,14 +5275,14 @@
                                         "value": 5
                                     },
                                     {
-                                        "owner": 1,
-                                        "shape": "d4",
-                                        "value": 2
-                                    },
-                                    {
                                         "owner": 0,
                                         "shape": "d8",
                                         "value": 7
+                                    },
+                                    {
+                                        "owner": 1,
+                                        "shape": "d4",
+                                        "value": 2
                                     },
                                     {
                                         "owner": 0,
@@ -5693,13 +5744,22 @@
                     "emptyFixerTurns": 0,
                     "overtime": false,
                     "result": null,
-                    "phaseStep": null
+                    "phaseStep": null,
+                    "effects": {
+                        "sequence": 0,
+                        "pending": [],
+                        "resolving": null,
+                        "lasting": [],
+                        "delayed": [],
+                        "oncePerTurn": [],
+                        "resolver": null
+                    }
                 }
             },
             {
                 "name": "game-over",
-                "rank": 153,
-                "schemaVersion": "1.4",
+                "rank": 154,
+                "schemaVersion": "1.8",
                 "turnNumber": 13,
                 "phase": "start",
                 "state": {
@@ -5735,15 +5795,6 @@
                                     {
                                         "id": "s0-m03",
                                         "card": "corpo-security",
-                                        "owner": 0,
-                                        "faceUp": false,
-                                        "state": null,
-                                        "lag": false,
-                                        "equippedTo": null
-                                    },
-                                    {
-                                        "id": "s0-m04",
-                                        "card": "augmented-negotiators",
                                         "owner": 0,
                                         "faceUp": false,
                                         "state": null,
@@ -6059,7 +6110,17 @@
                                         "equippedTo": null
                                     }
                                 ],
-                                "field": [],
+                                "field": [
+                                    {
+                                        "id": "s0-m01",
+                                        "card": "corpo-security",
+                                        "owner": 0,
+                                        "faceUp": true,
+                                        "state": "ready",
+                                        "lag": false,
+                                        "equippedTo": null
+                                    }
+                                ],
                                 "legends": [
                                     {
                                         "id": "s0-l1",
@@ -6102,8 +6163,8 @@
                                 ],
                                 "trash": [
                                     {
-                                        "id": "s0-m01",
-                                        "card": "corpo-security",
+                                        "id": "s0-m04",
+                                        "card": "augmented-negotiators",
                                         "owner": 0,
                                         "faceUp": true,
                                         "state": null,
@@ -6124,14 +6185,14 @@
                                         "value": 5
                                     },
                                     {
-                                        "owner": 1,
-                                        "shape": "d4",
-                                        "value": 2
-                                    },
-                                    {
                                         "owner": 0,
                                         "shape": "d8",
                                         "value": 7
+                                    },
+                                    {
+                                        "owner": 1,
+                                        "shape": "d4",
+                                        "value": 2
                                     },
                                     {
                                         "owner": 0,
@@ -6596,10 +6657,19 @@
                         "winner": 0,
                         "cause": "seven_gigs"
                     },
-                    "phaseStep": "check_seven_gigs"
+                    "phaseStep": "check_seven_gigs",
+                    "effects": {
+                        "sequence": 0,
+                        "pending": [],
+                        "resolving": null,
+                        "lasting": [],
+                        "delayed": [],
+                        "oncePerTurn": [],
+                        "resolver": null
+                    }
                 }
             }
         ]
     },
-    "fingerprint": "4437c060c1358bdf2be9573e0ff1aa66534a8173ccdef9112fce3fc590d8fc50"
+    "fingerprint": "bcc6adca21649b9f2b094d072fc689b83e2c5d0e338cf7a4fe4bf2ed212bf7f1"
 }

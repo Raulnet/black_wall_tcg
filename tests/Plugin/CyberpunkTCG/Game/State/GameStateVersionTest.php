@@ -6,7 +6,6 @@ namespace App\Tests\Plugin\CyberpunkTCG\Game\State;
 
 use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
-use App\Plugin\CyberpunkTCG\Game\State\Effect\Effects;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
 use App\Plugin\CyberpunkTCG\Game\State\Phase;
@@ -215,9 +214,9 @@ final class GameStateVersionTest extends TestCase
         self::assertNotEmpty($points);
 
         foreach ($points as $point) {
-            self::assertSame(GameStateVersion::END_OF_TURN, $point['schemaVersion'], $point['name']);
+            self::assertSame(GameStateVersion::CURRENT, $point['schemaVersion'], $point['name']);
             $read = GameStateVersion::read(GameStateVersion::FIRST, self::firstContract($point['state']));
-            self::assertSame([...$point['state'], 'effects' => Effects::none()->toArray()], $read->toArray());
+            self::assertSame($point['state'], $read->toArray());
         }
     }
 

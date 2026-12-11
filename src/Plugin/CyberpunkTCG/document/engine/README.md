@@ -567,10 +567,11 @@ dans le dépôt (`tests/js/e2e/fixtures/{slug}.json`) avec ses points nommés, p
   7.9.2 au siège humain), `first-turn` (rang 7, le tour 1 commencé).
 - **Les fixtures du tour** ([la 4.7](../../../../../docs/tasks/cyberpunk/E8-moteur/4.7-les-parties-de-fixture-du-tour.md#livree-4-7)),
   les mêmes sièges : **`cyberpunk-turn`**, la partie de `TurnDeclarations` jusqu'à sa victoire par sept Gigs —
-  `roll-in` (11), `end-of-turn` (16), `main-phase` (38 : vente, Unit, Legend et attaque offertes ensemble), `steal`
-  (42), `react` (57, posée à l'humain), `seven-gigs` (152), `game-over` (153) ; **`cyberpunk-overtime`**, une partie
-  sans vol jusqu'à l'overtime — `overtime-begins` (160), `overtime-steal` (171, six Gigs au choix, le septième gagne,
-  1.11), `overtime-won` (173).
+  `roll-in` (11), `end-of-turn` (16), `main-phase` (61, tour 5 : vente, Unit, Legend et attaque offertes ensemble),
+  `steal` (65), `react` (80, posée à l'humain, tour 6), `seven-gigs` (153), `game-over` (154) ; **`cyberpunk-overtime`**,
+  une partie sans vol jusqu'à l'overtime — `overtime-begins` (161), `overtime-steal` (172, six Gigs au choix, le
+  septième gagne, 1.11), `overtime-won` (174). L'attaquant de l'humain est l'Augmented Negotiators joué au tour 3,
+  Corpo Security ne pouvant pas attaquer ([E8/2.20](../../../../../docs/tasks/cyberpunk/E8-moteur/2.20-les-effets-persistants.md#arret-2-20)).
 - **Le garde** est `tests/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkE2eFixturesTest.php` : l'empreinte de chaque
   fixture, chaque point relu sous le contrat d'état courant et atteint par sa déclaration, les deux portes refusées
   hors de leur base et de leur environnement. `tests/Api/GameSessionCyberpunkFixturePointsTest.php` ouvre chaque point

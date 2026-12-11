@@ -39,6 +39,7 @@
                 "play_unit:s0-m01",
                 "pass_turn",
                 "roll_gig:s0-d6",
+                "play_unit:s0-m04",
                 "pass_turn",
                 "roll_gig:s0-d8",
                 "pass_turn",
@@ -49,7 +50,7 @@
                 "roll_gig:s0-d20",
                 "pass_turn",
                 "pass_turn",
-                "attack:s0-m01,s1-gig",
+                "attack:s0-m04,s1-gig",
                 "steal_gig:s1-d4"
             ],
             [
@@ -120,6 +121,10 @@
         ],
         [
             0,
+            "play_unit:s0-m04"
+        ],
+        [
+            0,
             "pass_turn"
         ],
         [
@@ -160,7 +165,7 @@
         ],
         [
             0,
-            "attack:s0-m01,s1-gig"
+            "attack:s0-m04,s1-gig"
         ],
         [
             0,
@@ -170,7 +175,7 @@
     "points": [
         {
             "name": "overtime-begins",
-            "rank": 160,
+            "rank": 161,
             "seat": 0,
             "expect": {
                 "turn": 14,
@@ -182,7 +187,7 @@
         },
         {
             "name": "overtime-steal",
-            "rank": 171,
+            "rank": 172,
             "seat": 0,
             "expect": {
                 "turn": 15,
@@ -195,7 +200,7 @@
         },
         {
             "name": "overtime-won",
-            "rank": 173,
+            "rank": 174,
             "seat": 0,
             "expect": {
                 "turn": 15,
@@ -206,26 +211,26 @@
             }
         }
     ],
-    "harvestedFrom": "une partie déclarée où personne ne vole avant l'overtime : chaque siège lance ses six dés puis passe, l'overtime commence à la fin du tour 14 (1.11.1, 8.17), et l'humain vole au tour 15 son septième Gig, ce qui le fait gagner sur le champ (1.11) ; le design B8, B10, B14 (cp-anim-kit)",
+    "harvestedFrom": "une partie déclarée où personne ne vole avant l'overtime : chaque siège lance ses six dés puis passe, l'overtime commence à la fin du tour 14 (1.11.1, 8.17), et l'humain vole au tour 15 son septième Gig, ce qui le fait gagner sur le champ (1.11) ; le design B8, B10, B14 (cp-anim-kit) ; depuis la cyberpunk E8/2.20, Corpo Security imprime « This Unit can't attack » : l'humain joue au tour 3 l'Augmented Negotiators qui attaque au tour 15",
     "record": {
         "provenance": {
-            "revision": "76be10164",
-            "date": "2026-12-10",
+            "revision": "9fac0d523",
+            "date": "2026-12-11",
             "schemaVersions": [
-                "1.4"
+                "1.8"
             ],
-            "lastRank": 173,
+            "lastRank": 174,
             "end": "the last gesture played, nothing pending for a CPU"
         },
         "sizes": {
-            "points": 118280,
-            "allRanks": 7548052
+            "points": 119087,
+            "allRanks": 7643922
         },
         "points": [
             {
                 "name": "overtime-begins",
-                "rank": 160,
-                "schemaVersion": "1.4",
+                "rank": 161,
+                "schemaVersion": "1.8",
                 "turnNumber": 14,
                 "phase": "end",
                 "state": {
@@ -252,15 +257,6 @@
                                     {
                                         "id": "s0-m03",
                                         "card": "corpo-security",
-                                        "owner": 0,
-                                        "faceUp": false,
-                                        "state": null,
-                                        "lag": false,
-                                        "equippedTo": null
-                                    },
-                                    {
-                                        "id": "s0-m04",
-                                        "card": "augmented-negotiators",
                                         "owner": 0,
                                         "faceUp": false,
                                         "state": null,
@@ -589,6 +585,15 @@
                                     {
                                         "id": "s0-m01",
                                         "card": "corpo-security",
+                                        "owner": 0,
+                                        "faceUp": true,
+                                        "state": "ready",
+                                        "lag": false,
+                                        "equippedTo": null
+                                    },
+                                    {
+                                        "id": "s0-m04",
+                                        "card": "augmented-negotiators",
                                         "owner": 0,
                                         "faceUp": true,
                                         "state": "ready",
@@ -1118,13 +1123,22 @@
                     "emptyFixerTurns": 2,
                     "overtime": false,
                     "result": null,
-                    "phaseStep": "reset_turn_actions"
+                    "phaseStep": "reset_turn_actions",
+                    "effects": {
+                        "sequence": 0,
+                        "pending": [],
+                        "resolving": null,
+                        "lasting": [],
+                        "delayed": [],
+                        "oncePerTurn": [],
+                        "resolver": null
+                    }
                 }
             },
             {
                 "name": "overtime-steal",
-                "rank": 171,
-                "schemaVersion": "1.4",
+                "rank": 172,
+                "schemaVersion": "1.8",
                 "turnNumber": 15,
                 "phase": "main",
                 "state": {
@@ -1151,15 +1165,6 @@
                                     {
                                         "id": "s0-m03",
                                         "card": "corpo-security",
-                                        "owner": 0,
-                                        "faceUp": false,
-                                        "state": null,
-                                        "lag": false,
-                                        "equippedTo": null
-                                    },
-                                    {
-                                        "id": "s0-m04",
-                                        "card": "augmented-negotiators",
                                         "owner": 0,
                                         "faceUp": false,
                                         "state": null,
@@ -1488,6 +1493,15 @@
                                     {
                                         "id": "s0-m01",
                                         "card": "corpo-security",
+                                        "owner": 0,
+                                        "faceUp": true,
+                                        "state": "ready",
+                                        "lag": false,
+                                        "equippedTo": null
+                                    },
+                                    {
+                                        "id": "s0-m04",
+                                        "card": "augmented-negotiators",
                                         "owner": 0,
                                         "faceUp": true,
                                         "state": "spent",
@@ -2017,7 +2031,7 @@
                         "kind": "steal"
                     },
                     "attack": {
-                        "attacker": "s0-m01",
+                        "attacker": "s0-m04",
                         "target": null,
                         "step": "steal",
                         "chosen": []
@@ -2025,13 +2039,22 @@
                     "emptyFixerTurns": 3,
                     "overtime": true,
                     "result": null,
-                    "phaseStep": null
+                    "phaseStep": null,
+                    "effects": {
+                        "sequence": 0,
+                        "pending": [],
+                        "resolving": null,
+                        "lasting": [],
+                        "delayed": [],
+                        "oncePerTurn": [],
+                        "resolver": null
+                    }
                 }
             },
             {
                 "name": "overtime-won",
-                "rank": 173,
-                "schemaVersion": "1.4",
+                "rank": 174,
+                "schemaVersion": "1.8",
                 "turnNumber": 15,
                 "phase": "main",
                 "state": {
@@ -2058,15 +2081,6 @@
                                     {
                                         "id": "s0-m03",
                                         "card": "corpo-security",
-                                        "owner": 0,
-                                        "faceUp": false,
-                                        "state": null,
-                                        "lag": false,
-                                        "equippedTo": null
-                                    },
-                                    {
-                                        "id": "s0-m04",
-                                        "card": "augmented-negotiators",
                                         "owner": 0,
                                         "faceUp": false,
                                         "state": null,
@@ -2395,6 +2409,15 @@
                                     {
                                         "id": "s0-m01",
                                         "card": "corpo-security",
+                                        "owner": 0,
+                                        "faceUp": true,
+                                        "state": "ready",
+                                        "lag": false,
+                                        "equippedTo": null
+                                    },
+                                    {
+                                        "id": "s0-m04",
+                                        "card": "augmented-negotiators",
                                         "owner": 0,
                                         "faceUp": true,
                                         "state": "spent",
@@ -2927,10 +2950,19 @@
                         "winner": 0,
                         "cause": "overtime"
                     },
-                    "phaseStep": null
+                    "phaseStep": null,
+                    "effects": {
+                        "sequence": 0,
+                        "pending": [],
+                        "resolving": null,
+                        "lasting": [],
+                        "delayed": [],
+                        "oncePerTurn": [],
+                        "resolver": null
+                    }
                 }
             }
         ]
     },
-    "fingerprint": "7bb69c9af1eaf0478114a6757c83b0ddd123a5a79775755b52119236c6b63aab"
+    "fingerprint": "91cfa61a868dea72ef720daa76993111147b7a2b3acab3670d79669517a43b9f"
 }

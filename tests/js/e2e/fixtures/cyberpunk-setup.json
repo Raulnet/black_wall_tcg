@@ -101,23 +101,23 @@
     "harvestedFrom": "le design B1 · mise en place (cp-anim-kit) : le siège humain gagne le d20 14 contre 9, joue premier, six cartes distinctes en main, garde sa main ; le CPU garde la sienne",
     "record": {
         "provenance": {
-            "revision": "76be10164",
-            "date": "2026-12-10",
+            "revision": "9fac0d523",
+            "date": "2026-12-11",
             "schemaVersions": [
-                "1.4"
+                "1.8"
             ],
             "lastRank": 11,
             "end": "the last gesture played, nothing pending for a CPU"
         },
         "sizes": {
-            "points": 117917,
-            "allRanks": 516990
+            "points": 118718,
+            "allRanks": 520626
         },
         "points": [
             {
                 "name": "first-or-second",
                 "rank": 1,
-                "schemaVersion": "1.4",
+                "schemaVersion": "1.8",
                 "turnNumber": 0,
                 "phase": "setup",
                 "state": {
@@ -1009,13 +1009,22 @@
                     "emptyFixerTurns": 0,
                     "overtime": false,
                     "result": null,
-                    "phaseStep": null
+                    "phaseStep": null,
+                    "effects": {
+                        "sequence": 0,
+                        "pending": [],
+                        "resolving": null,
+                        "lasting": [],
+                        "delayed": [],
+                        "oncePerTurn": [],
+                        "resolver": null
+                    }
                 }
             },
             {
                 "name": "mulligan",
                 "rank": 3,
-                "schemaVersion": "1.4",
+                "schemaVersion": "1.8",
                 "turnNumber": 0,
                 "phase": "setup",
                 "state": {
@@ -1909,13 +1918,22 @@
                     "emptyFixerTurns": 0,
                     "overtime": false,
                     "result": null,
-                    "phaseStep": null
+                    "phaseStep": null,
+                    "effects": {
+                        "sequence": 0,
+                        "pending": [],
+                        "resolving": null,
+                        "lasting": [],
+                        "delayed": [],
+                        "oncePerTurn": [],
+                        "resolver": null
+                    }
                 }
             },
             {
                 "name": "first-turn",
                 "rank": 7,
-                "schemaVersion": "1.4",
+                "schemaVersion": "1.8",
                 "turnNumber": 1,
                 "phase": "start",
                 "state": {
@@ -2806,10 +2824,19 @@
                     "emptyFixerTurns": 0,
                     "overtime": false,
                     "result": null,
-                    "phaseStep": null
+                    "phaseStep": null,
+                    "effects": {
+                        "sequence": 0,
+                        "pending": [],
+                        "resolving": null,
+                        "lasting": [],
+                        "delayed": [],
+                        "oncePerTurn": [],
+                        "resolver": null
+                    }
                 }
             }
         ]
     },
-    "fingerprint": "22db44dc84498031a2c9fd801535406a1ac03834c32e41f6a03a2fa0b3073d3f"
+    "fingerprint": "a18459495baec900b4356023301da67088f61ceaeac291dab305d4b81031b813"
 }

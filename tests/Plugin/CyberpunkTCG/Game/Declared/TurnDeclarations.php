@@ -16,13 +16,17 @@ use App\Tests\Plugin\CyberpunkTCG\Game\Engine\Setups;
  * opening hand holds a card to sell and a Unit to play.
  *
  * - **turn 1** (seat 0): it rolls its d4 in, sells `s0-m37`, plays `s0-m01` (Corpo Security, cost 2, power 2) paid by
- *   the card sold and its ready Legend, passes; its Unit loses the Lag at the end of the turn (11.3.2);
+ *   the card sold and its ready Legend, passes; its Unit loses the Lag at the end of the turn (11.3.2) — but Corpo
+ *   Security prints « This Unit can't attack » (E8/2.20, 2.6): it stays on the field and never attacks;
  * - **turn 2** (seat 1): it rolls its d4 in, plays `s1-m01` (Jacked-In Voodoo Boy, cost 2, power 2), passes;
- * - **turn 3** (seat 0): it rolls its d6 in, attacks seat 1's Gig area with `s0-m01`; seat 1 ends its React Step;
+ * - **turn 3** (seat 0): it rolls its d6 in, plays `s0-m04` (Augmented Negotiators, cost 3, power 2) paid by its
+ *   Legends, passes;
+ * - **turn 4** (seat 1): it rolls its d6 in and passes;
+ * - **turn 5** (seat 0): it rolls its d8 in, attacks seat 1's Gig area with `s0-m04`; seat 1 ends its React Step;
  *   no defender, no fight; seat 0 steals seat 1's d4 (9.20, a power of 1 to 9) and passes;
- * - **turn 4** (seat 1): it rolls its d6 in, attacks `s0-m01` (spent by its attack) with `s1-m01`; seat 0 ends its
+ * - **turn 6** (seat 1): it rolls its d8 in, attacks `s0-m04` (spent by its attack) with `s1-m01`; seat 0 ends its
  *   React Step; the fight leaves both Units defeated (equal powers, 9.17); it passes;
- * - **turns 5 to 12**: each seat rolls its next die in and passes;
+ * - **turns 7 to 12**: each seat rolls its next die in and passes;
  * - **turn 13**: seat 0 begins it holding its six Gigs and the one stolen — seven (8.6.1, 1.10.1): it wins.
  */
 final class TurnDeclarations
@@ -30,9 +34,9 @@ final class TurnDeclarations
     public const array SEAT_0 = [
         'go_first', 'keep_hand',
         'roll_gig:s0-d4', 'sell_for_turn:s0-m37', 'play_unit:s0-m01', 'pass_turn',
-        'roll_gig:s0-d6', 'attack:s0-m01,s1-gig', 'steal_gig:s1-d4', 'pass_turn',
+        'roll_gig:s0-d6', 'play_unit:s0-m04', 'pass_turn',
+        'roll_gig:s0-d8', 'attack:s0-m04,s1-gig', 'steal_gig:s1-d4', 'pass_turn',
         'end_react_step',
-        'roll_gig:s0-d8', 'pass_turn',
         'roll_gig:s0-d10', 'pass_turn',
         'roll_gig:s0-d12', 'pass_turn',
         'roll_gig:s0-d20', 'pass_turn',
@@ -41,9 +45,9 @@ final class TurnDeclarations
     public const array SEAT_1 = [
         'keep_hand',
         'roll_gig:s1-d4', 'play_unit:s1-m01', 'pass_turn',
+        'roll_gig:s1-d6', 'pass_turn',
         'end_react_step',
-        'roll_gig:s1-d6', 'attack:s1-m01,s0-m01', 'pass_turn',
-        'roll_gig:s1-d8', 'pass_turn',
+        'roll_gig:s1-d8', 'attack:s1-m01,s0-m04', 'pass_turn',
         'roll_gig:s1-d10', 'pass_turn',
         'roll_gig:s1-d12', 'pass_turn',
         'roll_gig:s1-d20', 'pass_turn',

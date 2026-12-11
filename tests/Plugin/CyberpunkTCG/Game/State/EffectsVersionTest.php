@@ -124,8 +124,9 @@ final class EffectsVersionTest extends TestCase
     }
 
     /**
-     * The three fixture games, recorded under 1.4 (cyberpunk E8/4.5, 4.7) and recorded again by E8/4.9 only: each point
-     * reads under the version it was recorded with, to the byte of what it was, with no effect.
+     * The three fixture games, recorded under 1.4 (cyberpunk E8/4.5, 4.7) and recorded again under the current contract
+     * by E8/2.20, none holding an effect: each point, brought back to the 1.4 payload it was (its `effects` key taken
+     * away), reads under 1.4 to the state it is recorded as now, to the byte.
      */
     #[DataProvider('fixtures')]
     public function test_the_recorded_fixture_points_read_under_1_5_with_no_effect(string $name): void
@@ -137,9 +138,12 @@ final class EffectsVersionTest extends TestCase
         self::assertNotEmpty($points);
 
         foreach ($points as $point) {
-            self::assertSame(GameStateVersion::END_OF_TURN, $point['schemaVersion'], $point['name']);
-            $read = GameStateVersion::read($point['schemaVersion'], $point['state']);
-            self::assertSame([...$point['state'], 'effects' => Effects::none()->toArray()], $read->toArray());
+            self::assertSame(GameStateVersion::CURRENT, $point['schemaVersion'], $point['name']);
+            self::assertSame(Effects::none()->toArray(), $point['state']['effects'], $point['name']);
+            $before = $point['state'];
+            unset($before['effects']);
+            $read = GameStateVersion::read(GameStateVersion::END_OF_TURN, $before);
+            self::assertSame($point['state'], $read->toArray());
         }
     }
 

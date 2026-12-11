@@ -20,9 +20,10 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The trigger keywords on a declared game — cyberpunk E8/2.13: the game of {@see TurnDeclarations}, its
- * `corpo-security` given by hand « {Play} {Attack} Draw 1. » and « {Defeated} Draw 1. », its `jacked-in-voodoo-boy`
- * « {Defeated} Draw 1. » (the corpus prints none the engine executes in these lists). Seat 0 plays its Corpo Security
- * on turn 1, attacks with it on turn 3, and both Units are defeated by the fight of turn 4, seat 1's turn.
+ * `augmented-negotiators` given by hand « {Play} {Attack} Draw 1. » and « {Defeated} Draw 1. », its
+ * `jacked-in-voodoo-boy` « {Defeated} Draw 1. » (the corpus prints none the engine executes in these lists). Seat 0
+ * plays its Augmented Negotiators on turn 3, attacks with it on turn 5, and both Units are defeated by the fight of
+ * turn 6, seat 1's turn (E8/2.20: its Corpo Security can't attack).
  */
 final class DeclaredTriggersTest extends TestCase
 {
@@ -33,15 +34,15 @@ final class DeclaredTriggersTest extends TestCase
 
         self::assertSame(
             [
-                [1, 'open_effect', 0, 's0-m01', 0, 0, 'field'],
-                [1, 'resume_main_phase', 0],
-                [3, 'open_effect', 0, 's0-m01', 0, 1, 'field'],
-                [3, 'open_react_step', 1],
-                [4, 'open_react_step', 0],
-                [4, 'fight', 1],
-                [4, 'open_effect', 1, 's1-m01', 0, 0, 'trash'],
-                [4, 'open_effect', 0, 's0-m01', 1, 0, 'trash'],
-                [4, 'resume_main_phase', 1],
+                [3, 'open_effect', 0, 's0-m04', 0, 0, 'field'],
+                [3, 'resume_main_phase', 0],
+                [5, 'open_effect', 0, 's0-m04', 0, 1, 'field'],
+                [5, 'open_react_step', 1],
+                [6, 'open_react_step', 0],
+                [6, 'fight', 1],
+                [6, 'open_effect', 1, 's1-m01', 0, 0, 'trash'],
+                [6, 'open_effect', 0, 's0-m04', 1, 0, 'trash'],
+                [6, 'resume_main_phase', 1],
             ],
             self::moments($end->steps),
             '10.17.1: the line of two keywords pends at each; 10.13: the turn player\'s {DEFEATED} first',
@@ -57,10 +58,10 @@ final class DeclaredTriggersTest extends TestCase
     {
         $steps = self::game()->to(DeclaredPoint::end())->steps;
         $fight = array_values(array_filter($steps, static fn (StepTaken $one): bool => TurnStep::Fight === $one->step))[0];
-        $resumed = array_values(array_filter($steps, static fn (StepTaken $one): bool => 4 === $one->state->turn
+        $resumed = array_values(array_filter($steps, static fn (StepTaken $one): bool => 6 === $one->state->turn
             && EffectStep::ResumeMainPhase === $one->step))[0];
 
-        foreach ([0 => 's0-m01', 1 => 's1-m01'] as $seat => $unit) {
+        foreach ([0 => 's0-m04', 1 => 's1-m01'] as $seat => $unit) {
             self::assertSame(ZoneKind::Trash, $fight->state->seat($seat)->zoneOf($unit), '9.17');
             self::assertCount(
                 \count($fight->state->seat($seat)->cards(ZoneKind::Hand)) + 1,
@@ -100,7 +101,7 @@ final class DeclaredTriggersTest extends TestCase
     private static function game(): DeclaredGame
     {
         $abilities = new LineAbilities([
-            'corpo-security' => [
+            'augmented-negotiators' => [
                 [...LineAbilities::play(0, [LineAbilities::draw(1)]), 'ability' => [
                     'triggers' => [['kind' => 'keyword', 'keyword' => 'play'], ['kind' => 'keyword', 'keyword' => 'attack']],
                     'quick' => false, 'cost' => null, 'condition' => null, 'effects' => [LineAbilities::draw(1)],

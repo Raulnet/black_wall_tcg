@@ -263,7 +263,10 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
                 ['human', 'mulligan', 'refused', null], ['cpu', 'mulligan', 'accepted', 'keep_hand'],
                 ['human', 'roll_in', 'accepted', null], ['human', 'main_phase', 'accepted', null],
                 ['human', 'main_phase', 'accepted', null], ['human', 'choose_option', 'accepted', null],
-                ['human', 'main_phase', 'accepted', null], ['human', 'main_phase', 'accepted', null],
+                ['human', 'main_phase', 'accepted', null],
+                // E8/2.20: the Program played executes its text, its condition read — a target, then an amount
+                ['human', 'choose_targets', 'accepted', null], ['human', 'choose_number', 'accepted', null],
+                ['human', 'main_phase', 'accepted', null],
                 ['cpu', 'roll_in', 'accepted', 'roll_smallest_gig'],
                 ['cpu', 'main_phase', 'accepted', 'sell_call_play_activate_attack_pass']],
             $this->lines($id),
@@ -370,11 +373,21 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
         $played = $this->act($id, $play)['data'];
         $card = explode(',', substr($play, (int) strpos($play, ':') + 1))[0];
         self::assertSame($card, $played['step']['played']['card']);
-        self::assertContains($played['step']['played']['zone'], ['field', 'legends', 'trash']);
         self::assertIsArray($played['step']['paid']);
         self::assertIsArray($played['step']['skipped']);
-        self::assertSame(['seat' => 0, 'kind' => 'main_phase'], array_slice($played['awaiting'], 0, 2, true));
         self::assertCount($before + 1, $this->snapshots($id), 'one snapshot for the card played');
+        if (null === $played['awaiting']) { // E8/2.17, E8/2.20: a Program whose text executes, held by its effects
+            self::assertNull($played['step']['played']['zone'], '4.14.2: outside of any area while they resolve');
+            $played = $this->advanceUntilRest($id, last: true);
+            while ('main_phase' !== ($played['awaiting']['kind'] ?? null)) { // the first answer offered to each
+                $this->act($id, $played['legalActions'][0]['id']);
+                $played = $this->advanceUntilRest($id, last: true);
+            }
+
+            return $play;
+        }
+        self::assertContains($played['step']['played']['zone'], ['field', 'legends', 'trash']);
+        self::assertSame(['seat' => 0, 'kind' => 'main_phase'], array_slice($played['awaiting'], 0, 2, true));
 
         return $play;
     }
@@ -541,14 +554,15 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
      * E8/2.9 — the human attacks the CPU's Gig area by `/action`; `/advance` opens the React Step, the CPU closes it
      * (`end_react_step`, declared), opens the Steal Step and stops on the human's `steal`; the human chooses its Gig,
      * `/advance` moves it and the Main Phase is open again. The game is the declared one of `TurnDeclarations`, copied
-     * at the Main Phase of turn 3 (E8/2.11): its Unit played on turn 1 has lost its Lag, seat 1's d4 is in its Gig area.
+     * at the Main Phase of turn 5 (E8/2.11, E8/2.20): its Augmented Negotiators played on turn 3 has lost its Lag (its
+     * Corpo Security can't attack), seat 1's d4 is in its Gig area.
      */
     public function test_a_human_attacks_the_gig_area_and_the_cpu_answers_the_react_step(): void
     {
-        $id = $this->declaredAt(DeclaredPoint::phase(3, Phase::Main));
+        $id = $this->declaredAt(DeclaredPoint::phase(5, Phase::Main));
 
-        $attack = $this->act($id, 'attack:s0-m01,s1-gig')['data']['step'];
-        self::assertSame(['attacker' => 's0-m01', 'target' => 's1-gig'], $attack['attack']);
+        $attack = $this->act($id, 'attack:s0-m04,s1-gig')['data']['step'];
+        self::assertSame(['attacker' => 's0-m04', 'target' => 's1-gig'], $attack['attack']);
         $steps = $this->advanceUntilRest($id);
         self::assertSame(
             ['imposed:open_react_step', 'end_react_step', 'imposed:open_steal_step'],
@@ -561,13 +575,13 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
         self::assertSame([['die' => 's1-d4', 'owner' => 1, 'value' => 2]], $steal[0]['detail']['revealed']['stolen']);
         $after = $this->latestState($id);
         self::assertSame(['seat' => 0, 'kind' => 'main_phase'], $after->request?->toArray());
-        self::assertCount(3, $after->seat(0)->dice(ZoneKind::Gig), 'its d4, its d6 and the one stolen');
+        self::assertCount(4, $after->seat(0)->dice(ZoneKind::Gig), 'its d4, d6, d8 and the one stolen');
         self::assertSame([['human', 'main_phase', 'accepted', null], ['cpu', 'react', 'accepted', 'declared'],
             ['human', 'steal', 'accepted', null]], $this->lines($id));
     }
 
     /**
-     * E8/2.9 — the human defends: the React Step is asked to it (the declared game copied there, turn 4, the CPU's
+     * E8/2.9 — the human defends: the React Step is asked to it (the declared game copied there, turn 6, the CPU's
      * Unit attacking the human's, spent by its own attack), it calls a Legend by `/action` (9.8, once per turn), closes
      * the React Step, and `/advance` takes the Fight; the CPU's Main Phase is open again, where the test rests.
      */
@@ -593,7 +607,7 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
 
     /**
      * E8/2.10 — the game ends at the start of a turn (1.10, B14): the declared game copied at the Start Phase of turn 13,
-     * the human holding its six Gigs and the CPU's d4 it stole on turn 3. `/advance` takes `check_seven_gigs`, whose
+     * the human holding its six Gigs and the CPU's d4 it stole on turn 5. `/advance` takes `check_seven_gigs`, whose
      * step serves `ended`, and the session is concluded, the human's seat its winner; nothing more is taken nor asked.
      */
     public function test_seven_gigs_at_the_start_of_a_turn_conclude_the_session(): void

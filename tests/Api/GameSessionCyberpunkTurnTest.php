@@ -132,7 +132,7 @@ final class GameSessionCyberpunkTurnTest extends WebTestCase
     /** `board` at a Main Phase of the human: what the screen paints and the state does not write. */
     public function test_the_projection_serves_the_board_of_a_turn(): void
     {
-        $id = $this->declaredAt(DeclaredPoint::phase(3, Phase::Main));
+        $id = $this->declaredAt(DeclaredPoint::phase(5, Phase::Main));
 
         $projection = $this->stateOf($id)['projection'];
 
@@ -159,8 +159,8 @@ final class GameSessionCyberpunkTurnTest extends WebTestCase
      */
     public function test_the_human_concedes_while_the_cpu_is_asked_and_the_session_is_concluded(): void
     {
-        $id = $this->declaredAt(DeclaredPoint::phase(3, Phase::Main));
-        $this->act($id, 'attack:s0-m01,s1-gig');
+        $id = $this->declaredAt(DeclaredPoint::phase(5, Phase::Main));
+        $this->act($id, 'attack:s0-m04,s1-gig');
         $this->advance($id); // open_react_step: the CPU is asked
         self::assertSame(1, $this->stateOf($id)['projection']['awaiting']['seat']);
         $before = count($this->snapshots($id));
@@ -213,12 +213,12 @@ final class GameSessionCyberpunkTurnTest extends WebTestCase
     /** A refusal of the turn rends its rule: a card the offer does not hold, and an answer while the CPU is asked. */
     public function test_each_refusal_of_a_turn_renders_its_rule(): void
     {
-        $id = $this->declaredAt(DeclaredPoint::phase(3, Phase::Main));
+        $id = $this->declaredAt(DeclaredPoint::phase(5, Phase::Main));
 
         $offered = $this->act($id, 'play_unit:s0-m40', 422);
         self::assertSame('not_offered', $offered['error']['code']);
         self::assertNotSame('', $offered['error']['rule']);
-        $this->act($id, 'attack:s0-m01,s1-gig');
+        $this->act($id, 'attack:s0-m04,s1-gig');
         $this->advance($id);
         $asked = $this->act($id, 'end_react_step', 422);
         self::assertSame(['not_asked', '9.7'], [$asked['error']['code'], $asked['error']['rule']]);
