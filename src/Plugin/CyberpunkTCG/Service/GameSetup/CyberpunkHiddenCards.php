@@ -19,7 +19,10 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *   (5.4.2, 5.4.3): the deck stays unseen by its own player too (5.5.4);
  * - a card of a **public** area is seen by both seats when it is face up (5.3.1.1) and by **neither** when it is face
  *   down (5.3.1.2): a face-down Legend (5.7.4.1, its own player included — the palier A has no « known » Legend,
- *   5.7.4.2, all three being shuffled, 7.7.1), a face-down Eddie (5.8.3.1).
+ *   5.7.4.2, all three being shuffled, 7.7.1), a face-down Eddie (5.8.3.1);
+ * - **while an effect resolves**, a card it looked at or searched is seen by its controller, a card it revealed by
+ *   both seats, until the effect moves it or finishes (E8/2.14, séquence B12) — derived from the CardAst by
+ *   `Effect\Sights`, given here as `$sights`.
  *
  * <a id="nom-de-place"></a>
  * **A hidden card is named by its PLACE** — `s{seat}-{area}-{rank}`, the rank counted from index 0 of the area
@@ -34,13 +37,18 @@ final readonly class CyberpunkHiddenCards
     {
     }
 
-    public static function for(GameState $state, int $viewer): self
+    /**
+     * @param array<string, list<int>> $sights the cards an effect resolving shows beyond their area
+     *                                        ([`Effect\Sights`](../../Game/Effect/Sights.php#qui-voit), E8/2.14)
+     */
+    public static function for(GameState $state, int $viewer, array $sights = []): self
     {
         $names = [];
         foreach ($state->seats as $seat) {
             foreach (ZoneKind::cardZones() as $zone) {
                 foreach ($seat->cards($zone) as $rank => $card) {
-                    if (!self::sees($zone, $card, $seat->seat, $viewer)) {
+                    $shown = \in_array($viewer, $sights[$card->id] ?? [], true);
+                    if (!$shown && !self::sees($zone, $card, $seat->seat, $viewer)) {
                         $names[$card->id] = sprintf('s%d-%s-%02d', $seat->seat, $zone->value, $rank);
                     }
                 }

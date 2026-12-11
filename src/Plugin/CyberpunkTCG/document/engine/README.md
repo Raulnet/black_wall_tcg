@@ -608,6 +608,9 @@ et à l'appelant sans siège (`forSeat: null`) l'état entier.
 - **Les effets ne nomment aucune carte que le siège ne voit pas** ([le plancher](../../Service/GameSetup/CyberpunkEffectsMask.php#effets)) :
   une source, une carte liée par un effet par sa place ; une première fois passée seulement pour une carte dont le
   siège voit un exemplaire.
+- **Un effet en cours de résolution montre ce qu'il regarde, cherche ou révèle** ([les vues](../../Game/Effect/Sights.php#qui-voit)) :
+  une carte cherchée ou regardée au contrôleur de l'effet, une carte révélée aux deux sièges, tant qu'aucune
+  instruction ne la déplace et que l'effet n'a pas fini (`5.7.4.3`, `11.18.4`) ; dérivé du CardAst, jamais stocké.
 
 <a id="le-palier-a"></a>
 ## Le palier A : une partie démarrée et mesurée — `cyberpunk:game:measure`
@@ -700,18 +703,20 @@ effet en attente pendant une résolution attend sa fin (10.14). **L'exécuteur**
 instruction dit qu'il ne reste rien. Une réponse à une demande d'effet écrit sa liaison et ferme la demande, le pas
 suivant reprenant l'instruction ([les réponses](../../Game/Effect/EffectAnswers.php#les-reponses)). **Ce qui s'exécute
 est ce qui est enregistré** ([les gestionnaires](../../Game/Effect/Handlers.php#le-registre-des-gestionnaires)) : un
-gestionnaire par verbe ([`draw`](../../Game/Effect/Handler/DrawHandler.php#draw)), par condition
+gestionnaire par verbe ([`draw`](../../Game/Effect/Handler/DrawHandler.php#draw) et les verbes de la main et du deck, `discard`,
+`trash`, `add`, `search`, `look_at`, `reveal`, `bottom_deck`, `return`), par condition
 ([`compare`](../../Game/Effect/Handler/CompareCondition.php#compare)), par déclencheur
 ([`{PLAY}`](../../Game/Effect/Handler/PlayTrigger.php#play), `{CALL}`, `{ATTACK}`, `{DEFEATED}`), et `Coverage\EngineCapabilities::declared()` en est
 dérivé. Le pas a sa vue ([les effets](../../Service/GameSetup/CyberpunkStepView.php#les-effets)) ; la mesure compte
 les effets exécutés à côté des sautés ([`measure.md`](measure.md#effets-executes)) ; la livraison et ses doutes :
 [cyberpunk E8/2.12](../../../../../docs/tasks/cyberpunk/E8-moteur/2.12-la-file-des-effets-en-attente-et-l-executeur.md#livree),
-[E8/2.13](../../../../../docs/tasks/cyberpunk/E8-moteur/2.13-les-declencheurs-a-mot-clef.md#livree).
+[E8/2.13](../../../../../docs/tasks/cyberpunk/E8-moteur/2.13-les-declencheurs-a-mot-clef.md#livree),
+[E8/2.14](../../../../../docs/tasks/cyberpunk/E8-moteur/2.14-les-verbes-de-la-main-et-du-deck.md#livree).
 
 ## Ce que le moteur ne fait pas encore
 
 Une partie entière se joue avec les seuls effets que les gestionnaires lisent ([les effets](#les-effets)) — une
-ligne à mot-clef qui pioche ; tous les autres sont sautés et comptés. Les déclencheurs d'événement, les verbes, conditions,
+ligne à mot-clef dont les verbes touchent la main et le deck ; tous les autres sont sautés et comptés. Les déclencheurs d'événement, les verbes, conditions,
 genres de ligne et les mots-clefs viennent par le palier C, chacun par la [boucle](#la-boucle) ; une concession
 pendant la mise en place est refusée, le Core n'ayant aucune transition de `setup` à `finished`. Ce que l'état ne
 porte pas est nommé là où il entrera — sur la carte (Legend connue : [`CardInstance`](../../Game/State/CardInstance.php)) —,

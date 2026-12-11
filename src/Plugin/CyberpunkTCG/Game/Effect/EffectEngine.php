@@ -6,6 +6,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Effect;
 
 use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
+use App\Plugin\CyberpunkTCG\Game\Chance\Chance;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Fact\Fact;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\EffectAsk;
@@ -33,12 +34,16 @@ final readonly class EffectEngine
     private Executor $executor;
     private EffectAnswers $answers;
 
-    public function __construct(CharacteristicsReader $cards, Abilities $abilities, ?Handlers $handlers = null)
-    {
+    public function __construct(
+        CharacteristicsReader $cards,
+        Abilities $abilities,
+        ?Handlers $handlers = null,
+        ?Chance $chance = null,
+    ) {
         $handlers ??= Handlers::standard();
         $this->triggered = new Triggered($abilities, $cards, $handlers);
         $this->queue = new EffectQueue($abilities, $cards, $handlers);
-        $this->executor = new Executor($abilities, $cards, $handlers);
+        $this->executor = new Executor($abilities, $cards, $handlers, $chance);
         $this->answers = new EffectAnswers($this->queue);
     }
 

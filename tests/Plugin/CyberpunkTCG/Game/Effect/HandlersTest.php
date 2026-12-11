@@ -26,7 +26,8 @@ final class HandlersTest extends TestCase
         self::assertSame(
             [
                 'condition:compare', 'genre:triggered', 'trigger:attack', 'trigger:call', 'trigger:defeated',
-                'trigger:play', 'verb:draw',
+                'trigger:play', 'verb:add', 'verb:bottom_deck', 'verb:discard', 'verb:draw', 'verb:look_at',
+                'verb:return', 'verb:reveal', 'verb:search', 'verb:trash',
             ],
             EngineCapabilities::declared()->names(),
         );
@@ -68,7 +69,13 @@ final class HandlersTest extends TestCase
             }
         }
 
-        self::assertSame(['delamain-rideshare-ai#0', 'field-operator#0', 'swordwise-huscle#0'], $executed);
+        self::assertSame([
+            'caliber-totentanz-s-top-dog#1', 'delamain-rideshare-ai#0', 'evelyn-parker-scheming-siren#0',
+            'field-operator#0', 'hacked-corpo#0', 'hanako-arasaka-in-a-gilded-cage#0', 'jackie-welles-ride-or-die-choom#1',
+            'kiroshi-optics#1', 'maman-brigitte-spirit-of-death#0', 'panam-palmer-strength-through-family#1',
+            'placide-voodoo-sentinel#0', 'sasha-yakovleva-won-t-let-you-down#2', 'screw-lovelorn-fool#0',
+            'sketchy-ripper#0', 'swordwise-huscle#0', 'v-streetkid#0', 'viktor-vektor-sit-down-and-relax#0',
+        ], $executed);
     }
 
     public function test_a_form_no_handler_reads_is_named(): void

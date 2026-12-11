@@ -24,11 +24,16 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * - `$play` — whether it prints a {PLAY} trigger (11.24.1, « When you play this card »), the one playing it would
  *   resolve: at palier B it is skipped and counted (E8/2.8);
  * - `$triggers` — the triggers of an attack it prints ({@see Trigger}, E8/2.9), each skipped and counted at the step
- *   of the attack that reaches it; {@see prints()} asks one.
+ *   of the attack that reaches it; {@see prints()} asks one;
+ * - `$tags` — its printed Tags (3.13), as the corpus writes them (`classifications`), read by a target that names one
+ *   (« 1 BRAINDANCE Program », E8/2.14) without regard to case: the card prints them in capitals.
  */
 final readonly class Characteristics
 {
-    /** @param list<Trigger> $triggers */
+    /**
+     * @param list<Trigger> $triggers
+     * @param list<string>  $tags
+     */
     public function __construct(
         public CardType $type,
         public ?int $cost,
@@ -38,6 +43,7 @@ final readonly class Characteristics
         public bool $call = false,
         public bool $play = false,
         public array $triggers = [],
+        public array $tags = [],
     ) {
         if (null !== $cost && $cost < 0) {
             throw new \InvalidArgumentException(sprintf('A cost value is not negative, not %d.', $cost));

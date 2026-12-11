@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 
+use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
+use App\Plugin\CyberpunkTCG\Game\Effect\Sights;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
 use App\Plugin\CyberpunkTCG\Game\Request\Offer;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
@@ -48,9 +50,9 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 final class CyberpunkSeatMask
 {
     /** @return array<string, mixed> */
-    public static function state(GameState $state, int $viewer): array
+    public static function state(GameState $state, int $viewer, ?Abilities $abilities = null): array
     {
-        $hidden = CyberpunkHiddenCards::for($state, $viewer);
+        $hidden = self::hidden($state, $viewer, $abilities);
         $data = $state->toArray();
         unset($data['seed'], $data['randomDraws']);
         foreach ($data['seats'] as $index => $seat) {
@@ -97,9 +99,9 @@ final class CyberpunkSeatMask
      *
      * @return list<array{id: string, kind: string, label: string, rule: string, designates: list<string>}>
      */
-    public static function actions(Offer $offer, GameState $state, int $viewer): array
+    public static function actions(Offer $offer, GameState $state, int $viewer, ?Abilities $abilities = null): array
     {
-        $hidden = CyberpunkHiddenCards::for($state, $viewer);
+        $hidden = self::hidden($state, $viewer, $abilities);
         $served = [];
         foreach ($offer->actions as $action) {
             $named = new LegalAction($action->kind, array_map($hidden->name(...), $action->designates));
@@ -113,13 +115,13 @@ final class CyberpunkSeatMask
     }
 
     /** The identifier a seat composed from [its masked offer](#offre), its places read back to identities. */
-    public static function unmask(string $actionId, GameState $state, int $seat): string
+    public static function unmask(string $actionId, GameState $state, int $seat, ?Abilities $abilities = null): string
     {
         $action = LegalAction::parse($actionId);
         if (null === $action || [] === $action->designates) {
             return $actionId;
         }
-        $hidden = CyberpunkHiddenCards::for($state, $seat);
+        $hidden = self::hidden($state, $seat, $abilities);
 
         return (new LegalAction($action->kind, array_map($hidden->identity(...), $action->designates)))->id;
     }
@@ -129,8 +131,13 @@ final class CyberpunkSeatMask
      *
      * @return array<string, mixed>
      */
-    public static function step(array $step, GameState $before, GameState $after, int $viewer): array
-    {
+    public static function step(
+        array $step,
+        GameState $before,
+        GameState $after,
+        int $viewer,
+        ?Abilities $abilities = null,
+    ): array {
         unset($step['draws']);
         if (isset($step['shuffled'])) {
             $step['shuffled'] = array_map(static function (array $pile): array {
@@ -140,7 +147,7 @@ final class CyberpunkSeatMask
             }, $step['shuffled']);
         }
         unset($step['rolled']['rank']);
-        $left = CyberpunkHiddenCards::for($after, $viewer);
+        $left = self::hidden($after, $viewer, $abilities);
         foreach (['spent', 'readied', 'paid', 'unlagged', 'flipped'] as $named) {
             if (isset($step[$named])) {
                 $step[$named] = array_map($left->name(...), $step[$named]);
@@ -153,9 +160,39 @@ final class CyberpunkSeatMask
             ], $step['drawn']);
         }
         if (isset($step['returned'])) {
-            $step['returned'] = array_map(CyberpunkHiddenCards::for($before, $viewer)->name(...), $step['returned']);
+            $step['returned'] = array_map(self::hidden($before, $viewer, $abilities)->name(...), $step['returned']);
+        }
+
+        return self::effect($step, $left);
+    }
+
+    /**
+     * What an instruction of an effect showed and moved (E8/2.14): `revealed.shown` and `revealed.moved`, each card
+     * named for the seat by the state the step left — a card shown to the other seat only, or moved to a hidden
+     * area, by its place.
+     *
+     * @param array<string, mixed> $step
+     *
+     * @return array<string, mixed>
+     */
+    private static function effect(array $step, CyberpunkHiddenCards $left): array
+    {
+        if (isset($step['revealed']['shown'])) {
+            $step['revealed']['shown']['cards'] = array_map($left->name(...), $step['revealed']['shown']['cards']);
+        }
+        if (isset($step['revealed']['moved'])) {
+            $step['revealed']['moved'] = array_map(static fn (array $move): array => [
+                ...$move,
+                'card' => $left->name($move['card']),
+            ], $step['revealed']['moved']);
         }
 
         return $step;
+    }
+
+    /** The cards the seat does not see, the cards an effect resolving shows it included (E8/2.14). */
+    private static function hidden(GameState $state, int $viewer, ?Abilities $abilities): CyberpunkHiddenCards
+    {
+        return CyberpunkHiddenCards::for($state, $viewer, null === $abilities ? [] : Sights::of($state, $abilities));
     }
 }

@@ -71,7 +71,7 @@ final readonly class CyberpunkStepReplay
             return $view;
         }
 
-        return CyberpunkSeatMask::step($view, $before, $state, $forSeat);
+        return CyberpunkSeatMask::step($view, $before, $state, $forSeat, $this->cards->abilities());
     }
 
     /**

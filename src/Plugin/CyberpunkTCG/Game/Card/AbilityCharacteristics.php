@@ -69,6 +69,7 @@ final class AbilityCharacteristics implements CharacteristicsReader
             $abilities->triggersOn('call'),
             $abilities->triggersOn('play'),
             Trigger::among($abilities->triggers()),
+            $printed->tags,
         );
     }
 }

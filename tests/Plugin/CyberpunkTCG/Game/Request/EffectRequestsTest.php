@@ -253,11 +253,11 @@ final class EffectRequestsTest extends TestCase
     public function test_a_target_form_not_read_yet_throws(): void
     {
         $abilities = EffectStates::abilities([EffectStates::instruction('defeat', ['target' => [
-            'quantifier' => 'a', 'tags' => ['ARASAKA'], 'types' => ['unit'], 'text' => 'an ARASAKA Unit',
+            'quantifier' => 'a', 'designates' => 'equipped_card', 'types' => ['unit'], 'text' => 'the equipped Unit',
         ]])]);
 
         $this->expectException(UnreadTarget::class);
-        $this->expectExceptionMessage('its key `tags`');
+        $this->expectExceptionMessage('its key `designates`');
         $this->offer(EffectStates::resolving(RequestKind::ChooseTargets), $abilities);
     }
 

@@ -106,7 +106,7 @@ final readonly class CyberpunkSessionAdvance
             kind: 'imposed',
             rule: implode(', ', $step->step->rules()),
             seatIndex: $step->seat ?? $step->state->firstPlayer ?? 0,
-            detail: self::seen($session, CyberpunkStepView::imposed($step, $state), $state, $step->state),
+            detail: $this->seen($session, CyberpunkStepView::imposed($step, $state), $state, $step->state),
             endsTurn: $step->state->turn !== $state->turn,
         );
     }
@@ -138,7 +138,7 @@ final readonly class CyberpunkSessionAdvance
             rule: $fact->rule(),
             seatIndex: $index,
             decidedBy: $decidedBy,
-            detail: self::seen(
+            detail: $this->seen(
                 $session,
                 CyberpunkStepPowers::add(CyberpunkStepView::answer(
                     $fact,
@@ -161,11 +161,11 @@ final readonly class CyberpunkSessionAdvance
      *
      * @return array<string, mixed>
      */
-    private static function seen(GameSession $session, array $view, GameState $before, GameState $after): array
+    private function seen(GameSession $session, array $view, GameState $before, GameState $after): array
     {
         $human = CyberpunkSeats::human($session);
 
-        return null === $human ? $view : CyberpunkSeatMask::step($view, $before, $after, $human);
+        return null === $human ? $view : CyberpunkSeatMask::step($view, $before, $after, $human, $this->cards->abilities());
     }
 
     /** @return array{0: string, 1: string}|null the action and who decided it, `null` when nothing is declared */

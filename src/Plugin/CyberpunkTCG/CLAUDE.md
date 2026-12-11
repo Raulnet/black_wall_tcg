@@ -102,7 +102,9 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
   (`resources/engine-coverage/cyberpunk_tcg.json`) dit, ligne par ligne et par Set, ce qu'il exécute — [les
   capacités](document/engine/README.md#les-capacites).
 - **Un effet en attente se résout par la file et l'exécuteur** (`Game/Effect/`), une instruction par pas imposé, ce
-  qu'il exécute étant ce que ses gestionnaires enregistrent — [les effets](document/engine/README.md#les-effets).
+  qu'il exécute étant ce que ses gestionnaires enregistrent — [les effets](document/engine/README.md#les-effets). Un
+  effet regarde, cherche ou révèle sans rien stocker : qui voit quoi se dérive du CardAst — [les
+  vues](document/engine/README.md#la-projection-par-siege).
 - **Une position s'atteint par une partie déclarée** : une origine sans graine, ses tirages et les réponses de ses
   sièges déclarés par ce qu'ils fixent, jamais par un rang, jouée jusqu'à un point nommé du tour (ADR 0665) — [la
   partie déclarée](document/engine/README.md#la-partie-declaree).

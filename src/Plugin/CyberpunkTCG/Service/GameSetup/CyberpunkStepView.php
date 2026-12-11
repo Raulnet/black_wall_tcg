@@ -135,7 +135,11 @@ final class CyberpunkStepView
             ],
             SetupStep::SpendLegends => [...$view, 'spent' => self::spent($before, $after)],
             TurnStep::Ready => [...$view, 'readied' => self::readied($before, $after)],
-            TurnStep::Draw, EffectStep::ResolveInstruction => [...$view, 'drawn' => self::drawn($before, $after)],
+            TurnStep::Draw => [...$view, 'drawn' => self::drawn($before, $after)],
+            EffectStep::ResolveInstruction => [
+                ...$view,
+                'drawn' => 'draw' === ($step->revealed['verb'] ?? null) ? self::drawn($before, $after) : [],
+            ],
             TurnStep::Fight => [
                 ...$view,
                 'skipped' => self::skipped($step->skipped),

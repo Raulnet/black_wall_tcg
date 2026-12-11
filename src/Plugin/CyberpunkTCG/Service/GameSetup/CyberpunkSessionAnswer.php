@@ -30,6 +30,7 @@ final readonly class CyberpunkSessionAnswer
         private CyberpunkSessionState $states,
         private CyberpunkSessionEngine $engine,
         private DecisionJournal $journal,
+        private CyberpunkCards $cards,
     ) {
     }
 
@@ -39,7 +40,12 @@ final readonly class CyberpunkSessionAnswer
         $referee = $this->engine->referee($session, $state);
         $offer = $referee->offer($state);
         $controller = CyberpunkSeats::at($session, $bySeat)->getController();
-        $answer = $referee->answer($state, $bySeat, CyberpunkSeatMask::unmask($actionId, $state, $bySeat));
+        $answer = $referee->answer($state, $bySeat, CyberpunkSeatMask::unmask(
+            $actionId,
+            $state,
+            $bySeat,
+            $this->cards->abilities(),
+        ));
         if (null === $answer->fact || null === $offer) {
             [$rule, $reason, $code] = self::refusal($state, $answer->verdict, $offer?->request->seat, $bySeat);
             $row = CyberpunkDecisionRow::refused($bySeat, $controller, $offer, $actionId, $rule);

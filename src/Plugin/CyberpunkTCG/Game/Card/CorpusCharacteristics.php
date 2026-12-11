@@ -38,7 +38,9 @@ final class CorpusCharacteristics
         if ((null !== $cost && $cost < 0) || (null !== $power && $power < 0)) {
             return 'a printed cost or power is not negative';
         }
-        return new Characteristics($type, $cost, true === ($card['is_eddiable'] ?? null), $power);
+        $tags = array_values(array_filter((array) ($card['classifications'] ?? []), 'is_string'));
+
+        return new Characteristics($type, $cost, true === ($card['is_eddiable'] ?? null), $power, tags: $tags);
     }
 
     /** @param array<mixed> $card */

@@ -6,8 +6,10 @@ namespace App\Plugin\CyberpunkTCG\Game\Effect\Handler;
 
 use App\Plugin\CyberpunkTCG\Game\Card\CurrentPower;
 use App\Plugin\CyberpunkTCG\Game\Effect\ConditionHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Paths;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolving;
 use App\Plugin\CyberpunkTCG\Game\Effect\StreetCred;
+use App\Plugin\CyberpunkTCG\Game\Request\Effect\GigValues;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 
 /**
@@ -15,13 +17,15 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * The `compare` condition — cyberpunk E8/2.12: a number of the game against a printed number or another, read when
  * its part resolves (10.3.3).
  *
- * **What it reads**, the forms the corpus prints that need no antecedent: on the left, the Street Cred of « you »
- * (`street_cred` of `ref: you`, 11.2) or the Power of « this » (`power` of `ref: this`, 10.1.4: the source — its
- * current Power while it stands in the field or the Legends area it was seen in, else the Power `EffectSource::$power`
- * kept, 10.10.1, 11.23.3 — a {DEFEATED} source's is the field's); on the right, a printed `value`, the Street Cred
- * of « a Rival », or nothing for `even` and `odd`. **A Null Street Cred is no number** (11.2.3, 2.10.2): every comparison with it is
- * false, `even` and `odd` included. Any other form — a cost, a value or a count of an antecedent, `difference` — is
- * named unread, and its line stays skipped.
+ * **What it reads**: on the left, the Street Cred of « you » (`street_cred` of `ref: you`, 11.2), the Power of « this »
+ * (`power` of `ref: this`, 10.1.4: the source — its current Power while it stands in the field or the Legends area it
+ * was seen in, else the Power `EffectSource::$power` kept, 10.10.1, 11.23.3 — a {DEFEATED} source's is the field's),
+ * or the cost of « the card » an earlier `discard` of the line discarded (`cost` of `verb: discard`, E8/2.14: « If the
+ * card's cost equals the value of a friendly Gig ») — a card that left no binding compares false (10.6.1); on the
+ * right, a printed `value`, the Street Cred of « a Rival », the values of the Gigs of a side (« the value of a friendly
+ * Gig », `eq` against any of them, E8/2.14), or nothing for `even` and `odd`. **A Null Street Cred is no number**
+ * (11.2.3, 2.10.2): every comparison with it is false, `even` and `odd` included. Any other form — a value or a count
+ * of an antecedent, `difference` — is named unread, and its line stays skipped.
  */
 final readonly class CompareCondition implements ConditionHandler
 {
@@ -43,7 +47,7 @@ final readonly class CompareCondition implements ConditionHandler
         if (!\in_array($comparison, self::COMPARISONS, true)) {
             return sprintf('compare: the comparison « %s »', \is_string($comparison) ? $comparison : '?');
         }
-        if (!\in_array(self::side($condition['left'] ?? null), ['you', 'this'], true)) {
+        if (!\in_array(self::side($condition['left'] ?? null), ['you', 'this', 'discarded'], true)) {
             return 'compare: its left side';
         }
         $right = $condition['right'] ?? null;
@@ -51,7 +55,8 @@ final readonly class CompareCondition implements ConditionHandler
         if ($parity !== (null === $right && !isset($condition['value']))) {
             return 'compare: its right side';
         }
-        if (null !== $right && 'rival' !== self::side($right)) {
+        $side = null === $right ? null : self::side($right);
+        if (null !== $right && 'rival' !== $side && ('gigs' !== $side || 'eq' !== $comparison)) {
             return 'compare: its right side';
         }
 
@@ -61,12 +66,21 @@ final readonly class CompareCondition implements ConditionHandler
     public function holds(Resolving $context, array $condition): bool
     {
         $left = $this->number($context, self::side($condition['left'] ?? null));
-        $right = null === ($condition['right'] ?? null)
-            ? ($condition['value'] ?? null)
-            : StreetCred::of($context->state, 1 - $context->effect()->controller);
         if (null === $left) {
             return false; // 11.2.3, 2.10.2: Null is no number — neither even nor odd, nor more nor less
         }
+        $right = $condition['right'] ?? null;
+        if ('gigs' === self::side($right)) {
+            return \in_array($left, GigValues::of(
+                $context->state,
+                $context->effect()->controller,
+                (array) GigValues::reference($right),
+            ), true);
+        }
+        $right = null === $right ? ($condition['value'] ?? null) : StreetCred::of(
+            $context->state,
+            1 - $context->effect()->controller,
+        );
 
         return match ($condition['comparison'] ?? null) {
             'even' => 0 === $left % 2,
@@ -86,7 +100,7 @@ final readonly class CompareCondition implements ConditionHandler
         };
     }
 
-    /** `you`, `this` or `rival` — the side read —, `null` for a form not read. */
+    /** `you`, `this`, `rival`, `discarded` or `gigs` — the side read —, `null` for a form not read. */
     private static function side(mixed $side): ?string
     {
         if (!\is_array($side) || !\is_array($side['of'] ?? null)) {
@@ -99,6 +113,9 @@ final readonly class CompareCondition implements ConditionHandler
             'street_cred' === $property && 'you' === ($of['ref'] ?? null) => 'you',
             'power' === $property && 'this' === ($of['ref'] ?? null) => 'this',
             'street_cred' === $property && ['rival'] === ($of['players'] ?? null) => 'rival',
+            'cost' === $property && 'discard' === ($of['verb'] ?? null) && 'the' === ($of['quantifier'] ?? null)
+                => 'discarded',
+            null !== GigValues::reference($side) => 'gigs',
             default => null,
         };
     }
@@ -106,6 +123,9 @@ final readonly class CompareCondition implements ConditionHandler
     private function number(Resolving $context, ?string $side): ?int
     {
         $source = $context->effect()->source;
+        if ('discarded' === $side) {
+            return $this->discarded($context);
+        }
         if ('this' !== $side) {
             return StreetCred::of($context->state, $context->effect()->controller);
         }
@@ -116,5 +136,29 @@ final readonly class CompareCondition implements ConditionHandler
         }
 
         return (new CurrentPower($context->cards))->of($context->state, $source->id);
+    }
+
+    /** The cost of the card the nearest earlier `discard` of the line discarded, `null` when it discarded none. */
+    private function discarded(Resolving $context): ?int
+    {
+        $place = Paths::before($context->resolution->next);
+        while (null !== $place) {
+            $card = $context->bound($place)->cards[0] ?? null;
+            if ('discard' === Paths::node($context->ability, $place)?->verb) {
+                $id = $card ?? null;
+                foreach ($context->state->seats as $seat) {
+                    foreach ($seat->allCards() as $instance) {
+                        if ($instance->id === $id) {
+                            return $context->cards->characteristics($instance->card)->cost;
+                        }
+                    }
+                }
+
+                return null;
+            }
+            $place = Paths::before($place);
+        }
+
+        return null;
     }
 }

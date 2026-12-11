@@ -25,7 +25,10 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *   `max` (6.3.1, 6.3.2), `lowest_power` (the lowest current power among the others kept);
  * - `filters` — `cost`, `power` (current, 3.17.2) or `value` (6.3) against a number: `le`, `ge`, `lt`, `gt`, `eq`,
  *   `even`, `odd`; a null cost or power is no number and compares false (2.10.2);
- * - `dice` — the shapes named (« a d6 »); `other` — not the source of the effect.
+ * - `filters` may compare a cost to a `reference`, the values of Gigs ([`GigValues`](GigValues.php), E8/2.14);
+ * - `tags` — a card printing one of them (3.13, E8/2.14);
+ * - `dice` — the shapes named (« a d6 »); `other`, or the quantifier `another` (E8/2.14) — not the source of the
+ *   effect.
  */
 final readonly class PieceFilter
 {
@@ -43,7 +46,8 @@ final readonly class PieceFilter
      */
     public static function hasCriterion(array $target): bool
     {
-        return ['card'] !== ($target['types'] ?? ['card']) || isset($target['filters']) || isset($target['states']);
+        return ['card'] !== ($target['types'] ?? ['card']) || isset($target['filters']) || isset($target['states'])
+            || isset($target['tags']);
     }
 
     /**
@@ -75,7 +79,41 @@ final readonly class PieceFilter
             && $this->states($state, $asked, $role, (array) ($target['states'] ?? []), $piece)
             && $this->filters($state, $asked, $role, (array) ($target['filters'] ?? []), $piece)
             && (!isset($target['dice']) || in_array($piece->die?->shape->value, (array) $target['dice'], true))
-            && (true !== ($target['other'] ?? null) || $piece->card?->id !== $asked->effect->source->id);
+            && $this->tagged((array) ($target['tags'] ?? []), $piece)
+            && (!self::other($target) || $piece->card?->id !== $asked->effect->source->id);
+    }
+
+    /**
+     * `other`, or « another Unit » (E8/2.14): not the source of the effect.
+     *
+     * @param array<string, mixed> $target
+     */
+    private static function other(array $target): bool
+    {
+        return true === ($target['other'] ?? null) || 'another' === ($target['quantifier'] ?? null);
+    }
+
+    /**
+     * 3.13, E8/2.14: a card that prints one of the Tags named (« an AI, DRONE, or VEHICLE »), case aside.
+     *
+     * @param array<mixed> $tags
+     */
+    private function tagged(array $tags, Piece $piece): bool
+    {
+        if ([] === $tags) {
+            return true;
+        }
+        if (null === $piece->card) {
+            return false;
+        }
+        $printed = array_map('mb_strtolower', $this->cards->characteristics($piece->card->card)->tags);
+        foreach ($tags as $tag) {
+            if (\is_string($tag) && \in_array(mb_strtolower($tag), $printed, true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @param array<mixed> $types */
@@ -181,10 +219,19 @@ final readonly class PieceFilter
         foreach ($filters as $filter) {
             $filter = (array) $filter;
             $property = (string) ($filter['property'] ?? '');
-            if (!in_array($property, ['cost', 'power', 'value'], true) || isset($filter['reference'])) {
+            $reference = isset($filter['reference']) ? GigValues::reference($filter['reference']) : null;
+            if (!in_array($property, ['cost', 'power', 'value'], true)
+                || (isset($filter['reference']) && (null === $reference || 'eq' !== ($filter['comparison'] ?? null)))) {
                 throw UnreadTarget::of($asked, $role, sprintf('the filter « %s »', (string) ($filter['text'] ?? '')));
             }
             $value = $this->value($state, $piece, $property);
+            if (null !== $reference) {
+                $among = GigValues::of($state, $asked->effect->controller, $reference);
+                if (null === $value || !in_array($value, $among, true)) {
+                    return false;
+                }
+                continue;
+            }
             if (null === $value || !self::compares($asked, $role, $value, $filter)) {
                 return false;
             }

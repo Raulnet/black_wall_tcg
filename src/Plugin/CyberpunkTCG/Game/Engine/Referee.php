@@ -71,7 +71,11 @@ final readonly class Referee implements FactApplier
         private ?Abilities $abilities = null,
     ) {
         $this->setup = new SetupSteps($chance);
-        $this->effects = null === $cards || null === $abilities ? null : new EffectEngine($cards, $abilities);
+        $this->effects = null === $cards || null === $abilities ? null : new EffectEngine(
+            $cards,
+            $abilities,
+            chance: $chance,
+        );
         $this->turn = new TurnSteps($cards, $this->effects);
         $this->answers = new TurnAnswers($chance, $cards, $this->effects);
     }

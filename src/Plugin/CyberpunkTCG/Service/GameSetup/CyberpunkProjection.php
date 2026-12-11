@@ -40,6 +40,7 @@ final readonly class CyberpunkProjection
     public function project(GameSession $session, GameSnapshot $snapshot, ?int $forSeat): array
     {
         $state = CyberpunkSessionState::read($snapshot);
+        $abilities = $this->cards->abilities();
         $legal = LegalActions::offer($state, $this->cards->reader(), $this->cards->abilities());
         $offer = $legal?->toArray();
         $asked = null !== $legal && null !== $forSeat && $forSeat === $legal->request->seat;
@@ -54,10 +55,10 @@ final readonly class CyberpunkProjection
             'firstPlayer' => $state->firstPlayer,
             'activeSeat' => $state->activeSeat,
             'awaiting' => $offer['request'] ?? null,
-            'legalActions' => $asked ? CyberpunkSeatMask::actions($legal, $state, $forSeat) : [],
+            'legalActions' => $asked ? CyberpunkSeatMask::actions($legal, $state, $forSeat, $abilities) : [],
             'step' => $this->steps->of($session, $snapshot, $state, $forSeat),
             'board' => CyberpunkBoard::of($state, $this->cards->reader()),
-            'state' => null === $forSeat ? $state->toArray() : CyberpunkSeatMask::state($state, $forSeat),
+            'state' => null === $forSeat ? $state->toArray() : CyberpunkSeatMask::state($state, $forSeat, $abilities),
         ];
     }
 }

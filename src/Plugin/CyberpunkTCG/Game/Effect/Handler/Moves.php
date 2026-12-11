@@ -1,0 +1,116 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\CyberpunkTCG\Game\Effect\Handler;
+
+use App\Plugin\CyberpunkTCG\Game\Chance\Chance;
+use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
+
+/**
+ * <a id="deplacer"></a>
+ * Moving a card from the area it lies in to another — cyberpunk E8/2.14, common to the verbs of the hand and the deck.
+ * A card always goes to its OWNER's area (1.7.3; 11.15.1.2 for a bottom-deck), and leaves what only its old area gave
+ * it: no orientation, no Lag, no equipment (5.3.2.2 for a hidden area, 4.12.1 for a Gear moved along).
+ *
+ * - **its Gears move with it** (4.12): a Unit or a Legend of the field or the Legends area takes the Gears equipped
+ *   to it, unequipped, to the same kind of area;
+ * - **the trash** (5.9.3, 5.9.4): face up, on top — index 0 —, each card on the one moved before it;
+ * - **the hand** (5.4): face down, last;
+ * - **the bottom of the deck** (11.15.1, 11.15.1.1, 11.15.1.3, 4.12.3): face down, under the last card, the cards
+ *   moved together put in a random order drawn from the game's chance when there are two or more of one owner.
+ *
+ * Each move answers `[card, from, to, seat]`, what the view of the step serves as `moved`.
+ */
+final class Moves
+{
+    /** @var array<string, ZoneKind> */
+    public const array TO = ['trash' => ZoneKind::Trash, 'hand' => ZoneKind::Hand, 'bottom' => ZoneKind::Deck];
+
+    /**
+     * The cards — and the Gears that go with them — moved to their owner's `$to`.
+     *
+     * @param list<string> $ids
+     *
+     * @return array{0: GameState, 1: list<array{card: string, from: string, to: string, seat: int}>}
+     */
+    public static function move(GameState $state, array $ids, string $to, ?Chance $chance = null): array
+    {
+        $taken = [];
+        $moved = [];
+        foreach ($ids as $id) {
+            foreach (self::take($state, $id) as [$state, $card, $from]) {
+                $taken[] = $card;
+                $moved[] = ['card' => $card->id, 'from' => $from->value, 'to' => self::TO[$to]->value,
+                    'seat' => $card->owner];
+            }
+        }
+        if ('bottom' === $to) {
+            return [self::bottom($state, $taken, $chance), $moved];
+        }
+        foreach ($taken as $card) {
+            $owner = $state->seat($card->owner);
+            $state = $state->withSeat('hand' === $to
+                ? $owner->withCards(ZoneKind::Hand, [...$owner->cards(ZoneKind::Hand), $card->withFaceUp(false)])
+                : $owner->withCards(ZoneKind::Trash, [$card->withFaceUp(true), ...$owner->cards(ZoneKind::Trash)]));
+        }
+
+        return [$state, $moved];
+    }
+
+    /**
+     * The card out of its area, then each Gear equipped to it there, each with the state after it left.
+     *
+     * @return list<array{0: GameState, 1: CardInstance, 2: ZoneKind}>
+     */
+    private static function take(GameState $state, string $id): array
+    {
+        foreach ($state->seats as $seat) {
+            $zone = $seat->zoneOf($id);
+            if (null === $zone) {
+                continue;
+            }
+            $left = [];
+            $out = [];
+            foreach ($seat->cards($zone) as $card) {
+                $goes = $card->id === $id || (null !== $card->equippedTo && $card->equippedTo === $id);
+                $goes ? $out[] = self::loose($card) : $left[] = $card;
+            }
+            usort($out, static fn (CardInstance $a, CardInstance $b): int => ($b->id === $id) <=> ($a->id === $id));
+            $state = $state->withSeat($seat->withCards($zone, $left));
+
+            return array_map(static fn (CardInstance $card): array => [$state, $card, $zone], $out);
+        }
+
+        throw new \LogicException(sprintf('The card %s lies in no area.', $id));
+    }
+
+    /** @param list<CardInstance> $cards */
+    private static function bottom(GameState $state, array $cards, ?Chance $chance): GameState
+    {
+        foreach ([0, 1] as $owner) {
+            $own = array_values(array_filter($cards, static fn (CardInstance $c): bool => $c->owner === $owner));
+            if (\count($own) > 1) {
+                $drawn = ($chance ?? throw new \LogicException(
+                    '11.15.1.3: two cards or more are bottom-decked in a random order, and no chance is composed.',
+                ))->shuffle($state, $own);
+                $state = $drawn->state;
+                $own = $drawn->value;
+            }
+            $seat = $state->seat($owner);
+            $state = $state->withSeat($seat->withCards(ZoneKind::Deck, [
+                ...$seat->cards(ZoneKind::Deck),
+                ...array_map(static fn (CardInstance $c): CardInstance => $c->withFaceUp(false), $own),
+            ]));
+        }
+
+        return $state;
+    }
+
+    private static function loose(CardInstance $card): CardInstance
+    {
+        return $card->withEquippedTo(null)->withReadiness(null)->withLag(false);
+    }
+}

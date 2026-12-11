@@ -8,12 +8,20 @@ use App\Plugin\CyberpunkTCG\Game\Ability\AbilityLine;
 use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
 use App\Plugin\CyberpunkTCG\Game\Ability\EffectKind;
 use App\Plugin\CyberpunkTCG\Game\Ability\LineGenre;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\AddHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\AttackTrigger;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\BottomDeckHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\CallTrigger;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\CompareCondition;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\DefeatedTrigger;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\DiscardHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\DrawHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\LookAtHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\PlayTrigger;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\ReturnHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\RevealHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\SearchHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\TrashHandler;
 
 /**
  * <a id="le-registre-des-gestionnaires"></a>
@@ -49,7 +57,17 @@ final readonly class Handlers
     /** What the engine executes today. */
     public static function standard(): self
     {
-        return self::of([new DrawHandler()], [new CompareCondition()], [
+        return self::of([
+            new DrawHandler(),
+            new DiscardHandler(),
+            new TrashHandler(),
+            new BottomDeckHandler(),
+            new AddHandler(),
+            new SearchHandler(),
+            new LookAtHandler(),
+            new RevealHandler(),
+            new ReturnHandler(),
+        ], [new CompareCondition()], [
             new PlayTrigger(),
             new CallTrigger(),
             new AttackTrigger(),

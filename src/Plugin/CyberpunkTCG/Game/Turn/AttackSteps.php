@@ -11,6 +11,7 @@ use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\AttackStep;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 
 /**
  * The imposed steps of an attack — 9.4 → 9.24, cyberpunk E8/2.9, kit B6, B7, B8. `TurnSteps` asks it in the Main
@@ -51,13 +52,20 @@ final readonly class AttackSteps
 
     /**
      * 9.6, 9.7: the {ATTACK} effects resolved (the steps of the effects come first, 10.11.1, 11.25.2.2), the attack
-     * goes on — the defending player is asked to react. 9.6's « the attacker or the defending Unit is no longer in the
-     * field » cannot hold yet: no effect executed moves a piece (E8/2.13; the verbs of the field are E8/2.15's).
+     * goes on — the defending player is asked to react. **9.6**: once they are resolved, if the attacker or the
+     * defending Unit is no longer in the field — an {ATTACK} that bottom-decks a rival Unit, E8/2.14 —, the attack
+     * ends instead (9.21 → 9.24), the step serving `revealed.ended`.
      */
     private static function openReactStep(GameState $state): StepTaken
     {
-        $defending = 1 - (int) $state->activeSeat;
+        $active = (int) $state->activeSeat;
+        $defending = 1 - $active;
         $attack = AttackReading::of($state)->withStep(AttackStep::React);
+        $gone = ZoneKind::Field !== $state->seat($active)->zoneOf($attack->attacker)
+            || (null !== $attack->target && ZoneKind::Field !== $state->seat($defending)->zoneOf($attack->target));
+        if ($gone) {
+            return new StepTaken(TurnStep::OpenReactStep, $active, AttackReading::ended($state), ['ended' => '9.6']);
+        }
 
         return new StepTaken(
             TurnStep::OpenReactStep,

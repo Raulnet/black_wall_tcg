@@ -151,12 +151,24 @@ final readonly class EffectOffer
         }
         foreach (['actor', 'target', 'object'] as $role) {
             $span = TargetSpan::of($asked->role($role));
-            if (null !== $span && [] === $this->targets->candidates($state, $asked, $role)->designations) {
+            $there = null === $span ? 0 : count($this->targets->candidates($state, $asked, $role)->designations);
+            if (null !== $span && (0 === $there || $there < self::all($asked->role($role)))) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    /**
+     * FAQ A165 (E8/2.14): « You may discard 2 Programs » cannot be done with one — an optional instruction of a fixed
+     * count (`count: N`, no quantifier) happens in full or not at all; any other span asks one piece at least.
+     *
+     * @param array<string, mixed>|null $target
+     */
+    private static function all(?array $target): int
+    {
+        return null === ($target['quantifier'] ?? null) && \is_int($target['count'] ?? null) ? $target['count'] : 1;
     }
 
     /** 10.31.2: the pieces of the first role of the instruction still to choose, in the order written (10.32). */

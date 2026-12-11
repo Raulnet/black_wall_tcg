@@ -15,21 +15,23 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * [the order written](Targets.php#ordre).
  *
  * **Where the pieces lie**, first match: the pieces an earlier instruction of the line met (`source`, ADR 0537: the
- * cards searched — the binding that instruction wrote at its own place); the areas the instruction names (`from`) or
- * the target names (`zone`), the player's own (`owner: rival` the rival's); the hand of the one who discards
- * (`discard`); else the areas of its type — a Unit the field (4.2.1: a Legend there too), a Legend the Legends area
- * then the field, a Gear the field then the Legends area (an equipped Gear lies in its holder's area, 11.9.1.3), a Gig
- * the Gig areas (6.1).
+ * cards searched — the binding that instruction wrote at its own place; `source: among_them`, the instruction just
+ * before, E8/2.14); the areas the instruction names (`from`) or the target names (`zone`), the player's own (`owner:
+ * rival` the rival's); the hand of the one who discards (`discard`); else the areas of its type — a Unit the field
+ * (4.2.1: a Legend there too), a Legend the Legends area then the field, a Gear the field then the Legends area (an
+ * equipped Gear lies in its holder's area, 11.9.1.3), a Gig the Gig areas (6.1).
  *
  * **What it keeps** ([`PieceFilter`](PieceFilter.php)): `types`, `allegiance`, `owner`, `states`, `filters` (`cost`,
- * `power`, `value` against a number), `dice`, `other`. Any other key of the node, an area for a type it does not
- * place, or a filter it does not compare throws {@see UnreadTarget}.
+ * `power`, `value` against a number, or `eq` any value of the Gigs of a side, E8/2.14), `dice`, `other`, `tags`
+ * (3.13). Any other key of the node, an area for a type it does not place, or a filter it does not compare throws
+ * {@see UnreadTarget}.
  */
 final readonly class PrintedTargets implements Targets
 {
     /** The keys of a target node read here — any other is a form to read first. */
     private const array READ = [
         'text', 'quantifier', 'count', 'types', 'allegiance', 'owner', 'states', 'filters', 'other', 'zone', 'dice',
+        'tags',
     ];
 
     private const array ZONES = [
@@ -179,18 +181,32 @@ final readonly class PrintedTargets implements Targets
      */
     private function met(GameState $state, Asked $asked, string $role, array $source): array
     {
+        $place = null;
+        if ('among_them' === ($source['ref'] ?? null)) {
+            $place = self::before($asked->next);
+        }
         foreach ($asked->ability->effects as $index => $effect) {
-            if (($effect->fields['target'] ?? null) == $source) {
-                $cards = $asked->bound('effects.' . $index)->cards ?? [];
-
-                return array_values(array_filter(array_map(
-                    static fn (string $id): ?Piece => self::located($state, $id),
-                    $cards,
-                )));
+            if (null === $place && ($effect->fields['target'] ?? null) == $source) {
+                $place = 'effects.' . $index;
             }
         }
+        if (null === $place) {
+            throw UnreadTarget::of($asked, $role, 'its `source` names no earlier instruction of the line');
+        }
 
-        throw UnreadTarget::of($asked, $role, 'its `source` names no earlier instruction of the line');
+        return array_values(array_filter(array_map(
+            static fn (string $id): ?Piece => self::located($state, $id),
+            $asked->bound($place)->cards ?? [],
+        )));
+    }
+
+    /** « from among them » (E8/2.14): the cards the instruction just before acted on (« Trash 3 »). */
+    private static function before(string $place): ?string
+    {
+        $segments = explode('.', $place);
+        $last = (int) array_pop($segments);
+
+        return 0 === $last ? null : implode('.', [...$segments, (string) ($last - 1)]);
     }
 
     private static function located(GameState $state, string $id): ?Piece

@@ -7,6 +7,8 @@ namespace App\Plugin\CyberpunkTCG\Game\Effect;
 use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
+use App\Plugin\CyberpunkTCG\Game\Chance\Chance;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\Designated;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\EffectOffer;
 use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
@@ -42,13 +44,14 @@ final readonly class Executor
         private Abilities $abilities,
         private CharacteristicsReader $cards,
         private Handlers $handlers,
+        private ?Chance $chance = null,
     ) {
         $this->offers = new EffectOffer($cards, $abilities);
     }
 
     public function next(GameState $state): StepTaken
     {
-        $context = Resolving::of($state, $this->abilities, $this->cards);
+        $context = Resolving::of($state, $this->abilities, $this->cards, $this->chance);
         $at = $context->resolution->next;
         $node = Paths::node($context->ability, $at);
         $effect = $context->effect();
@@ -117,7 +120,7 @@ final readonly class Executor
         if (null === $kind) {
             return null;
         }
-        $seat = $context->effect()->controller;
+        $seat = Designated::actors($context, $node)[0];
         $asking = $context->state->withRequest(new PendingRequest($seat, $kind));
         $offer = $this->offers->offer($asking, new PendingRequest($seat, $kind));
         if (null === $offer) {

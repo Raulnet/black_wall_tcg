@@ -1,0 +1,186 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\CyberpunkTCG\Game\Effect\Handler;
+
+use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
+use App\Plugin\CyberpunkTCG\Game\Effect\Resolving;
+use App\Plugin\CyberpunkTCG\Game\Request\Effect\Asked;
+use App\Plugin\CyberpunkTCG\Game\Request\Effect\Chooser;
+use App\Plugin\CyberpunkTCG\Game\Request\Effect\PrintedTargets;
+use App\Plugin\CyberpunkTCG\Game\Request\Effect\TargetSpan;
+use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
+
+/**
+ * <a id="designer"></a>
+ * The cards ONE role of an instruction acts on, at its resolution — cyberpunk E8/2.14, common to the verbs of the hand
+ * and the deck. First match:
+ *
+ * 1. **chosen** — the seat answered `choose_targets` for it: the binding at `{at}.{role}` (an empty one is « nothing
+ *    found », 11.17.4.1);
+ * 2. **a `ref`** — `this` the source (10.1.4); `the_rest` the cards the line searched that still lie in a deck
+ *    (« Bottom-deck the rest »); `their` with `zone: hand` the whole hand of each player acting; else (`it`, `them`,
+ *    `that`) its antecedent's binding — the pieces chosen there, or the pieces its instruction acted on (« Trash the
+ *    top card of your deck. If it's a Program, … add it », the antecedent `effects.0`);
+ * 3. **the top of a deck** — « the top 3 cards of your deck » (`position: top`, 11.17.1.1): as many as there are, up
+ *    to the count (10.2.1, 11.17.3);
+ * 4. **every candidate** — a node that designates by itself (« all friendly face-down Legends »), in the order
+ *    written ({@see PrintedTargets}).
+ *
+ * A role the seat chooses and never answered designates nothing: the executor asks before it resolves.
+ */
+final readonly class Designated
+{
+    private PrintedTargets $targets;
+
+    public function __construct(Resolving $context)
+    {
+        $this->targets = new PrintedTargets($context->cards);
+    }
+
+    /** @return list<string> the identities of the cards, in the order chosen, met or written */
+    public function cards(Resolving $context, Effect $node, string $at, string $role = 'target'): array
+    {
+        $chosen = $context->bound($at . '.' . $role);
+        if (null !== $chosen) {
+            return $chosen->cards;
+        }
+        $target = self::role($node, $role);
+        if (null === $target) {
+            return [];
+        }
+        if (isset($target['ref'])) {
+            return self::referred($context, $node, $target);
+        }
+        if ('top' === ($target['position'] ?? null)) {
+            return self::top($context, $target);
+        }
+        if (null !== TargetSpan::of($target)) {
+            return [];
+        }
+
+        return $this->targets->candidates($context->state, self::asked($context, $node, $at), $role)->designations;
+    }
+
+    /** The question the request of 1.8 asks about this instruction, built from what is resolving. */
+    public static function asked(Resolving $context, Effect $node, string $at): Asked
+    {
+        return new Asked(
+            $context->effect(),
+            $context->line,
+            $context->ability,
+            $at,
+            $node,
+            $context->resolution->done,
+        );
+    }
+
+    /** @return list<int> who acts in the instruction (10.1.6, 10.2.2): the turn player first when each does */
+    public static function actors(Resolving $context, Effect $node): array
+    {
+        $actor = self::role($node, 'actor');
+
+        return Chooser::seats($actor, $context->effect()->controller, $context->turnPlayer());
+    }
+
+    /** @return array<string, mixed>|null */
+    public static function role(Effect $node, string $role): ?array
+    {
+        $value = $node->fields[$role] ?? null;
+        if (!\is_array($value)) {
+            return null;
+        }
+        $fields = [];
+        foreach ($value as $key => $item) {
+            $fields[(string) $key] = $item;
+        }
+
+        return $fields;
+    }
+
+    /**
+     * @param array<string, mixed> $target
+     *
+     * @return list<string>
+     */
+    private static function referred(Resolving $context, Effect $node, array $target): array
+    {
+        return match ($target['ref']) {
+            'this' => [$context->effect()->source->id],
+            'the_rest' => self::rest($context),
+            default => 'their' === $target['ref'] && 'hand' === ($target['zone'] ?? null)
+                ? self::hands($context, $node)
+                : self::antecedent($context, $target),
+        };
+    }
+
+    /**
+     * @param array<string, mixed> $target
+     *
+     * @return list<string>
+     */
+    private static function antecedent(Resolving $context, array $target): array
+    {
+        $at = $target['antecedent']['at'] ?? null;
+        if (!\is_string($at)) {
+            return [];
+        }
+        $bound = $context->bound($at);
+        if (null === $bound && 1 !== preg_match('/\.\d+$/', $at)) {
+            $bound = $context->bound((string) preg_replace('/\.[a-z]+$/', '', $at));
+        }
+
+        return $bound->cards ?? [];
+    }
+
+    /** @return list<string> « the rest »: the cards the line searched that still lie in a deck */
+    private static function rest(Resolving $context): array
+    {
+        $rest = [];
+        foreach ($context->ability->effects as $index => $effect) {
+            if ('search' !== $effect->verb) {
+                continue;
+            }
+            foreach ($context->bound('effects.' . $index)->cards ?? [] as $id) {
+                foreach ($context->state->seats as $seat) {
+                    if (ZoneKind::Deck === $seat->zoneOf($id)) {
+                        $rest[] = $id;
+                    }
+                }
+            }
+        }
+
+        return $rest;
+    }
+
+    /** @return list<string> */
+    private static function hands(Resolving $context, Effect $node): array
+    {
+        $cards = [];
+        foreach (self::actors($context, $node) as $seat) {
+            foreach ($context->state->seat($seat)->cards(ZoneKind::Hand) as $card) {
+                $cards[] = $card->id;
+            }
+        }
+
+        return $cards;
+    }
+
+    /**
+     * @param array<string, mixed> $target
+     *
+     * @return list<string>
+     */
+    private static function top(Resolving $context, array $target): array
+    {
+        $controller = $context->effect()->controller;
+        $seat = 'rival' === ($target['owner'] ?? null) ? 1 - $controller : $controller;
+        $deck = $context->state->seat($seat)->cards(ZoneKind::Deck);
+
+        return array_map(
+            static fn ($card): string => $card->id,
+            array_slice($deck, 0, max(0, (int) ($target['count'] ?? 1))),
+        );
+    }
+}
