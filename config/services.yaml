@@ -17,6 +17,12 @@ services:
         arguments:
             $latestJsonPath: '%kernel.project_dir%/var/campaign-latest.json'
 
+    # Pont HTTP vers le moteur natif C++ Cyberpunk (localhost:9100)
+    App\Plugin\CyberpunkTCG\Native\CyberpunkNativeSimulator:
+        arguments:
+            $host: '127.0.0.1'
+            $port: 9100
+
     # Generated CardAst artifacts: the deterministic source of what a card does, read by
     # the deck usage bound (`docs/DECK_ANALYSE.md` §9). Injected as a directory so tests
     # can point at a fixture tree.
