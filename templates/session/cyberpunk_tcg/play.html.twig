@@ -1,47 +1,80 @@
 {% extends 'base.html.twig' %}
 
 {#
-    PLATEAU CYBERPUNK TCG — V7.1 (Human vs CPU natif).
-    Basé sur les maquettes `.local/design/cyberpunk/cp-board-kit.html` et `cp-anim-kit.html`.
-    Le CPU joue via le moteur natif C++ (appel HTTP à chaque décision, task 7.2).
-    Aucun état dans le HTML : le JS lit GET /api/sessions/{id}/state.
+    PLATEAU CYBERPUNK TCG — V7.1/V7.3 (Human vs CPU).
+    Structure HTML reprise du kit `.local/design/cyberpunk/cp-board-kit.html` (classes cp-*),
+    remplie dynamiquement par board.js depuis GET /api/sessions/{id}/state.
+    Animations: cp-anim.js / cp-anim-kit.html.
 #}
 
 {% block title %}Cyberpunk TCG — Partie #{{ session.id }}{% endblock %}
 
 {% block stylesheets %}
-    <link href="/design/cyberpunk/theme-cp-2077.css" rel="stylesheet">
+    <link href="/design/cyberpunk/theme-cp-night.css" rel="stylesheet">
     <link href="/design/cyberpunk/cp-anim.css" rel="stylesheet">
 {% endblock %}
 
 {% block body %}
-    <main class="cp-board"
-          style="min-height: 100vh; background: #0a0e14; color: #e0e0e0; padding: 2rem;"
-          data-session-id="{{ session.id }}"
-          data-state-url="{{ path('api_session_state', {id: session.id}) }}"
-          data-advance-url="{{ path('api_session_advance', {id: session.id}) }}"
-          data-action-url="{{ path('api_session_action', {id: session.id}) }}">
-        <h1 style="color: #ff2d78; font-family: monospace;">Cyberpunk TCG — Partie #{{ session.id }}</h1>
-        <div class="cp-board__seat cp-board__seat--theirs" data-seat="1" style="border: 1px solid #333; padding: 1rem; margin: 1rem 0;">
-            <strong>Adversaire (Kevin)</strong>
-            <div class="cp-gigs"></div>
-            <div class="cp-deck-count"></div>
-            <div class="cp-hand-count"></div>
-            <div class="cp-legends-count"></div>
+    <div class="cp-night cp-game cp-board"
+         id="game"
+         data-side="right"
+         data-session-id="{{ session.id }}"
+         data-state-url="{{ path('api_session_state', {id: session.id}) }}"
+         data-advance-url="{{ path('api_session_advance', {id: session.id}) }}"
+         data-action-url="{{ path('api_session_action', {id: session.id}) }}">
+        <div class="cp-fit">
+            <div class="cp-main">
+                {# Barre de tour #}
+                <header class="cp-turnbar" data-k="turnbar">
+                    <span class="cp-turnbar__n">TOUR <span class="cp-turn-num">0</span></span>
+                    <span class="cp-turnbar__who">Vous jouez</span>
+                    <span class="cp-phases" data-k="phases">
+                        <span class="cp-phase cp-phase-start">START</span>
+                        <span class="cp-phase cp-phase-main">MAIN</span>
+                        <span class="cp-phase cp-phase-end">END OF TURN</span>
+                    </span>
+                </header>
+
+                <div class="cp-bd" id="board" aria-label="Plateau de la partie">
+                    {# ====== SIÈGE ADVERSAIRE (seat 1) ====== #}
+                    <section class="cp-seat cp-seat--theirs" data-seat="1">
+                        <div class="cp-zone cp-gigs__area" data-zone="gig" data-seat="1" title="Gigs adverses"></div>
+                        <div class="cp-zone cp-fixer" data-zone="fixer" data-seat="1" title="Fixer adverse"></div>
+                        <div class="cp-zone cp-field" data-zone="field" data-seat="1" title="Field adverse"></div>
+                        <div class="cp-zone cp-legends" data-zone="legends" data-seat="1" title="Legends adverse"></div>
+                        <div class="cp-zone cp-eddies" data-zone="eddies" data-seat="1" title="Eddies adverse"></div>
+                        <div class="cp-zone cp-deck" data-zone="deck" data-seat="1" title="Deck adverse">
+                            <span class="cp-count cp-deck-count">0</span>
+                        </div>
+                        <div class="cp-zone cp-trash" data-zone="trash" data-seat="1" title="Trash adverse">
+                            <span class="cp-count cp-trash-count">0</span>
+                        </div>
+                    </section>
+
+                    {# ====== SIÈGE JOUEUR (seat 0) ====== #}
+                    <section class="cp-seat cp-seat--mine" data-seat="0">
+                        <div class="cp-zone cp-hand" data-zone="hand" data-seat="0" title="Votre main">
+                            <span class="cp-count cp-hand-count">0</span>
+                        </div>
+                        <div class="cp-zone cp-gigs__area" data-zone="gig" data-seat="0" title="Vos Gigs"></div>
+                        <div class="cp-zone cp-fixer" data-zone="fixer" data-seat="0" title="Votre fixer"></div>
+                        <div class="cp-zone cp-field" data-zone="field" data-seat="0" title="Votre field"></div>
+                        <div class="cp-zone cp-legends" data-zone="legends" data-seat="0" title="Vos Legends"></div>
+                        <div class="cp-zone cp-eddies" data-zone="eddies" data-seat="0" title="Vos Eddies"></div>
+                        <div class="cp-zone cp-deck" data-zone="deck" data-seat="0" title="Votre deck">
+                            <span class="cp-count cp-deck-count">0</span>
+                        </div>
+                        <div class="cp-zone cp-trash" data-zone="trash" data-seat="0" title="Votre trash">
+                            <span class="cp-count cp-trash-count">0</span>
+                        </div>
+                    </section>
+                </div>
+            </div>
         </div>
-        <div class="cp-board__center" style="text-align: center; margin: 1rem 0; font-family: monospace;">
-            <span class="cp-phase"></span> — <span class="cp-turn"></span>
-        </div>
-        <div class="cp-board__seat cp-board__seat--mine" data-seat="0" style="border: 1px solid #ff2d78; padding: 1rem; margin: 1rem 0;">
-            <strong>Vous</strong>
-            <div class="cp-gigs"></div>
-            <div class="cp-deck-count"></div>
-            <div class="cp-hand-count"></div>
-            <div class="cp-legends-count"></div>
-        </div>
-    </main>
+    </div>
 {% endblock %}
 
 {% block javascripts %}
+    <script src="/design/cyberpunk/cp-anim.js"></script>
     <script src="/design/cyberpunk/board.js"></script>
 {% endblock %}

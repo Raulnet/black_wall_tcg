@@ -1,0 +1,483 @@
+/* ============================================================================
+   Night City — thème du plateau Cyberpunk TCG
+   LE CSS FAIT FOI : cp-board-kit.html se régénère depuis ce fichier (build-cp-board-kit.py).
+   Disposition d'un côté : la Fig. 4 du règlement (Comprehensive Rules, NOV 17 2026).
+     fixer (gauche, d20 en haut → d4 en bas) · field · deck / trash (droite)
+     sous le field : legends (3, l'ordre gauche → droite compte) · eddies
+   Le côté adverse est la même Fig. 4 tournée de 180° ; les deux Gig areas se rejoignent au centre
+   (RIVAL GIGS à gauche = le Gig area adverse, FRIENDLY GIGS à droite = le vôtre).
+
+   Une règle par couleur :
+     jaune   --cp-ask     la question ouverte : phase allumée, attaque en cours, demande, cible déclarée
+     cyan    --cp-answer  ce qui répond : carte jouable, Unit qui peut attaquer, dé ou cible à choisir
+     bleu    --cp-me      vous (pastille V)       rouge --cp-opp  l'adversaire (pastille A)
+     orange  --cp-lag     le Lag                  vert  --cp-eddie les Eddies (€$) et le Sell Tag
+   ============================================================================ */
+
+.cp-night {
+  --cp-bg: #05060A;
+  --cp-surface-1: #0A0D13;
+  --cp-surface-2: #10151F;
+  --cp-surface-3: #18202E;
+  --cp-line: rgba(252, 238, 10, .28);
+  --cp-line-strong: rgba(252, 238, 10, .72);
+  --cp-ink: #E6EDF3;
+  --cp-ink-dim: #9AA6B2;
+  --cp-ask: #FCEE0A;
+  --cp-ask-ink: #05060A;
+  --cp-answer: #2DE2E6;
+  --cp-me: #5AA9FF;
+  --cp-opp: #FF4D6D;
+  --cp-lag: #FF9F1C;
+  --cp-eddie: #3DDC84;
+  --cc-red: #ED1C2A;
+  --cc-blue: #3B82F6;
+  --cc-green: #33A94C;
+  --cc-yellow: #FCEE17;
+  /* taille de carte du plateau, dans la scène de 884 px de haut (voir .cp-fit) */
+  --chb: 112px;
+  --ch: var(--chb);
+  --cw: calc(var(--chb) * .716);
+  --peek: 22px;   /* ce qui dépasse d'un Gear glissé sous sa carte */
+  --ds: 56px;
+  /* polices (étude UI de Cyberpunk 2077, Part 2) : Rajdhani = chrome, libellés, boutons, valeurs de jeu ;
+     Orbitron = habillage seul (numéro du tour, titres) — ses chiffres se lisent mal, aucune valeur de jeu en Orbitron */
+  --f-cond: Rajdhani, 'Arial Narrow', sans-serif;
+  --f-display: Orbitron, Rajdhani, sans-serif;
+  --f-body: Inter, system-ui, sans-serif;
+  --f-mono: 'JetBrains Mono', ui-monospace, monospace;
+  color: var(--cp-ink);
+  font-family: var(--f-body);
+}
+.cp-night *, .cp-night *::before, .cp-night *::after { box-sizing: border-box }
+.cp-night kbd { font-family: var(--f-mono); font-size: 11px; border: 1px solid currentColor; padding: 0 5px; border-radius: 2px; opacity: .85 }
+.cp-night button { font: inherit; color: inherit }
+.cp-night :focus-visible { outline: 2px solid var(--cp-answer); outline-offset: 2px }
+
+/* ------------------------------------------------------------------ cadre de la partie */
+/* 16/9 : la partie remplit tout son cadre, sans marge à gauche ni à droite.
+   - .cp-fit (le plateau, barre du tour comprise) est une scène de 884 px de haut mise à l'échelle sur la hauteur
+     (--k = hauteur / 884) ; sa largeur suit le cadre, le field absorbe la différence.
+   - la sidebar garde sa taille en pixels réels ; elle ne fait que rétrécir (zoom --ks ≤ 1) sur un petit écran.
+   Le script cp-fit pose --k, --ks et la largeur de la scène. */
+.cp-game { box-sizing: border-box; position: relative; display: flex; gap: 8px; width: 100%; height: 100%; padding: 8px; background: var(--cp-bg) }
+.cp-fit { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden }
+.cp-fit > .cp-main { position: absolute; left: 0; top: 0; height: 884px; transform: scale(var(--k, 1)); transform-origin: 0 0 }
+.cp-game[data-side="left"] { flex-direction: row-reverse }
+.cp-main { display: flex; flex-direction: column; gap: 8px }
+
+/* data-when : une section ne se montre que pour la demande ouverte (data-ask sur #game) */
+.cp-game[data-ask="main"]  [data-when]:not([data-when~="main"]),
+.cp-game[data-ask="roll"]  [data-when]:not([data-when~="roll"]),
+.cp-game[data-ask="react"] [data-when]:not([data-when~="react"]),
+.cp-game[data-ask="steal"] [data-when]:not([data-when~="steal"]),
+.cp-game[data-ask="peek"]  [data-when]:not([data-when~="peek"]) { display: none !important }
+
+/* ------------------------------------------------------------------ barre du tour */
+.cp-turnbar { flex: none; height: 44px; display: flex; align-items: center; gap: 14px; padding: 0 12px; border: 1px solid var(--cp-line-strong); background: var(--cp-bg); font-family: var(--f-cond) }
+.cp-turnbar__n { font: 700 17px var(--f-display); letter-spacing: .08em; color: var(--cp-ask) }
+.cp-turnbar__who { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px }
+.cp-turnbar__who::before { content: ""; width: 10px; height: 10px; background: var(--cp-me) }
+.cp-turnbar__who[data-seat="p2"]::before { background: var(--cp-opp) }
+.cp-phases { display: flex; gap: 2px }
+.cp-phase { font-weight: 700; font-size: 13px; letter-spacing: .05em; padding: 5px 16px 5px 12px; background: var(--cp-surface-3); color: var(--cp-ink-dim); white-space: nowrap;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%, 8px 50%) }
+.cp-phase__step { font-weight: 600; display: none }
+.cp-game[data-ask="main"]  .cp-phase[data-lit~="main"],
+.cp-game[data-ask="roll"]  .cp-phase[data-lit~="roll"],
+.cp-game[data-ask="react"] .cp-phase[data-lit~="react"],
+.cp-game[data-ask="steal"] .cp-phase[data-lit~="steal"],
+.cp-game[data-ask="peek"]  .cp-phase[data-lit~="peek"] { background: var(--cp-ask); color: var(--cp-ask-ink) }
+.cp-game[data-ask="main"]  .cp-phase[data-lit~="main"]  .cp-phase__step[data-when~="main"],
+.cp-game[data-ask="roll"]  .cp-phase[data-lit~="roll"]  .cp-phase__step[data-when~="roll"],
+.cp-game[data-ask="react"] .cp-phase[data-lit~="react"] .cp-phase__step[data-when~="react"],
+.cp-game[data-ask="steal"] .cp-phase[data-lit~="steal"] .cp-phase__step[data-when~="steal"],
+.cp-game[data-ask="peek"]  .cp-phase[data-lit~="peek"]  .cp-phase__step[data-when~="peek"] { display: inline }
+.cp-turnbar__state { font-weight: 700; font-size: 12px; letter-spacing: .08em; padding: 3px 8px; border: 1px solid var(--cp-ask); color: var(--cp-ask) }
+.cp-turnbar__hint { margin-left: auto; font-weight: 600; font-size: 13px; color: var(--cp-ink-dim) }
+
+/* ------------------------------------------------------------------ plateau */
+.cp-bd { flex: 1; min-height: 0; display: flex; gap: 8px }
+.cp-bd__tools { flex: none; width: 56px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0; border: 1px solid var(--cp-line-strong); background: var(--cp-surface-1) }
+.cp-bd__tool { position: relative; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; border: 1px solid var(--cp-line-strong); background: var(--cp-surface-1); color: var(--cp-ink) }
+.cp-bd__tool svg { width: 22px; height: 22px }
+.cp-bd__tool:hover:not([disabled]) { background: var(--cp-surface-3) }
+.cp-bd__tool[aria-pressed="true"], .cp-bd__tool[aria-expanded="true"] { background: var(--cp-ask); color: var(--cp-ask-ink); border-color: var(--cp-ask) }
+.cp-bd__tool[disabled] { color: #4A4A2A; border-color: #3A3A20; cursor: default }
+.cp-bd__tool-key { position: absolute; right: -1px; bottom: -1px; font: 500 9px/12px var(--f-mono); background: var(--cp-ink); color: var(--cp-bg); padding: 0 2px }
+.cp-bd__tools-label { margin-top: auto; font: 600 11px var(--f-cond); color: var(--cp-ink-dim) }
+
+.cp-bd__play { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 12px 10px 10px; overflow: hidden;
+  border: 2px solid var(--cp-line-strong);
+  background-color: var(--cp-bg);
+  background-image: radial-gradient(rgba(252, 238, 10, .10) 1px, transparent 1.4px);
+  background-size: 24px 24px }
+
+/* une zone de la Fig. 4 : cadre jaune fin, étiquette à chevrons posée sur le filet */
+.cp-zone { position: relative; min-width: 0; min-height: 0; border: 1px solid var(--cp-line-strong); border-radius: 4px; background: rgba(5, 6, 10, .82); padding: 11px 8px; display: flex; align-items: center; gap: 8px }
+.cp-tag { position: absolute; left: 50%; z-index: 3; transform: translate(-50%, -50%); top: 0; font: 700 11px/1 var(--f-cond); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap;
+  padding: 4px 14px; background: var(--cp-ask); color: var(--cp-ask-ink);
+  clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0 50%) }
+.cp-tag[data-at="bottom"] { top: auto; bottom: 0; transform: translate(-50%, 50%) }
+.cp-game[data-labels="hidden"] .cp-tag { display: none }
+.cp-count { position: absolute; right: 4px; bottom: 4px; z-index: 2; font: 500 12px var(--f-mono); padding: 1px 6px; background: var(--cp-surface-3); border: 1px solid var(--cp-line-strong); color: var(--cp-ink) }
+.cp-zone__note { position: absolute; top: 4px; right: 8px; font: 600 12px var(--f-cond); color: var(--cp-ink-dim); white-space: nowrap }
+.cp-zone__note b { color: var(--cp-ink) }
+
+/* un côté = la Fig. 4 ; le côté adverse est tourné de 180° */
+.cp-mat { flex: 1 1 0; min-height: 0; display: grid; gap: 8px;
+  grid-template-columns: 84px minmax(0, 1fr) calc(var(--cw) + 26px);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "fixer field deck" "fixer lower trash" }
+.cp-mat--top { grid-template-columns: calc(var(--cw) + 26px) minmax(0, 1fr) 84px; grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "trash lower fixer" "deck field fixer" }
+.cp-mat--top .cp-tag { top: auto; bottom: 0; transform: translate(-50%, 50%) }
+.cp-mat--top .cp-tag[data-at="bottom"] { top: 0; bottom: auto; transform: translate(-50%, -50%) }
+.cp-mat--top .cp-count { bottom: auto; top: 4px }
+.cp-mat--top .cp-zone__note { top: auto; bottom: 4px }
+.cp-fixer { grid-area: fixer; flex-direction: column; justify-content: space-evenly; gap: 0; padding: 6px 4px 12px }
+.cp-mat--top .cp-fixer { flex-direction: column-reverse; padding: 12px 4px 6px }
+.cp-field { grid-area: field; justify-content: center; flex-wrap: wrap; align-content: center }
+.cp-deck { grid-area: deck; justify-content: center }
+.cp-trash { grid-area: trash; justify-content: center; cursor: pointer }
+.cp-lower { grid-area: lower; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px }
+.cp-mat--top .cp-lower { grid-template-columns: minmax(0, 1fr) auto }
+.cp-mat--top .cp-legends { order: 2 }
+.cp-legends { justify-content: center; gap: 10px; padding: 14px 12px 12px }
+.cp-mat--top .cp-legends { flex-direction: row-reverse }   /* sa Legend la plus à gauche apparaît à votre droite */
+.cp-eddies { justify-content: flex-start; padding-left: 16px }
+.cp-mat--top .cp-eddies { justify-content: flex-end; padding-right: 16px; flex-direction: row-reverse }
+.cp-legend-slot { position: relative; min-width: var(--cw); min-height: var(--ch); display: flex; align-items: center; justify-content: center }
+/* ------------------------------------------------------------------ cartes */
+.cp-card { --cc: #6B7280; --cc-ink: #fff; position: relative; flex: none; width: var(--cw); height: var(--ch); border-radius: 5px; overflow: hidden;
+  display: flex; flex-direction: column; background: #0E121A; border: 1px solid var(--cc); font-size: calc(var(--cw) * .139); cursor: pointer; transition: transform .15s, box-shadow .15s }
+.cp-card[data-color="red"]    { --cc: var(--cc-red) }
+.cp-card[data-color="blue"]   { --cc: var(--cc-blue) }
+.cp-card[data-color="green"]  { --cc: var(--cc-green); --cc-ink: #05060A }
+.cp-card[data-color="yellow"] { --cc: var(--cc-yellow); --cc-ink: #05060A }
+.cp-card__head { flex: none; display: flex; align-items: center; gap: .3em; padding: .3em; height: 2.2em; background: linear-gradient(90deg, color-mix(in srgb, var(--cc) 35%, transparent), transparent) }
+.cp-card__cost { flex: none; width: 1.75em; height: 1.75em; display: flex; align-items: center; justify-content: center; font: 700 1.25em/1 var(--f-cond); background: var(--cc); color: var(--cc-ink);
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%) }
+.cp-card__type { font: 700 .8em var(--f-cond); letter-spacing: .06em; text-transform: uppercase; color: var(--cp-ink); white-space: nowrap; overflow: hidden }
+.cp-card__art { flex: 1; min-height: 0; margin: 0 .3em; display: flex; align-items: center; justify-content: center; font: 700 3.2em var(--f-cond); color: color-mix(in srgb, var(--cc) 75%, #fff);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--cc) 22%, #0E121A), #0B0E14 70%); border: 1px solid color-mix(in srgb, var(--cc) 40%, transparent) }
+.cp-card__foot { flex: none; display: flex; align-items: center; gap: .3em; padding: .25em .3em .3em; min-height: 2.1em }
+.cp-card__name { flex: 1; min-width: 0; font: 600 1em/1.1 var(--f-cond); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.cp-card__power { flex: none; min-width: 1.7em; text-align: center; font: 700 1.3em/1.2 var(--f-cond); padding: 0 .25em; background: var(--cp-ask); color: var(--cp-ask-ink) }
+.cp-card__power.is-up { background: var(--cp-answer) }
+.cp-card__power.is-up::after { content: "▲"; font-size: .55em; vertical-align: top; margin-left: 1px }
+.cp-card__sell { position: absolute; left: .3em; bottom: 2.3em; font: 700 .75em/1 var(--f-cond); padding: .15em .3em; background: var(--cp-eddie); color: #05060A }
+.cp-card:hover { box-shadow: 0 0 0 1px var(--cp-ink) }
+
+/* carte réelle (épreuve d'animation) : l'image imprimée ; un power courant différent se pose sur le power imprimé (8.7) */
+.cp-card.has-img { border: 0; background: #000; border-radius: calc(var(--cw) * .05) }
+.cp-card.has-img .cp-card__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none }
+.cp-card.has-img .cp-card__power { position: absolute; z-index: 2; right: 3.5%; bottom: 3.2%; min-width: 20%; padding: 0; font-size: calc(var(--cw) * .17); line-height: 1.25; text-align: center }
+.cp-card.has-img .cp-card__power.is-down { background: var(--cp-ink) }
+.cp-card.has-img:hover { box-shadow: 0 0 0 2px var(--cp-ink) }
+
+/* tailles */
+.cp-card--hand { --cw: 100px; --ch: 139px }
+.cp-card--l { --cw: 150px; --ch: 209px; cursor: default }
+.cp-card--xl { --cw: 200px; --ch: 279px; cursor: default }
+.cp-card--s { --cw: 56px; --ch: 78px }
+
+/* dos de carte (images injectées par le build : --cp-back-card, --cp-back-legend) */
+.cp-back { position: relative; flex: none; width: var(--cw); height: var(--ch); border-radius: 5px; border: 1px solid #2A2A10;
+  background: var(--cp-back-card, repeating-linear-gradient(135deg, #FCEE0A 0 6px, #05060A 6px 14px)) center / cover }
+.cp-back--legend { background: var(--cp-back-legend, repeating-linear-gradient(135deg, #05060A 0 6px, #FCEE0A 6px 9px)) center / cover }
+.cp-back.is-known { transform: translateY(-7px); box-shadow: 0 0 0 2px var(--cp-me) }   /* « un écart » (5.7.4.2) */
+.cp-back.is-known::after { content: "CONNUE"; position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); font: 700 10px/1 var(--f-cond); letter-spacing: .06em; padding: 2px 5px; background: var(--cp-me); color: #05060A }
+
+/* ready / spent — la rotation EST l'état (3.5 à 3.8) */
+.cp-spot { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: var(--cw); min-height: var(--ch) }
+.cp-spot.is-spent { width: var(--ch) }
+.cp-spot.is-spent > .cp-card, .cp-spot.is-spent > .cp-back, .cp-spot.is-spent > .cp-equip { transform: rotate(90deg) }
+.cp-spot.is-spent > .cp-card, .cp-spot.is-spent .cp-equip > .cp-card:last-child { filter: saturate(.55) brightness(.8) }
+.cp-mat--top .cp-spot.is-spent > :not(.cp-marks) { transform: rotate(-90deg) }
+
+/* Gear équipé : glissé sous la carte, seul son bas dépasse (11.9.1.1) */
+/* un ou plusieurs Gears : --g leur nombre, --k le rang de chacun (1 = juste sous la carte) */
+.cp-equip { --g: 1; position: relative; flex: none; width: var(--cw); height: calc(var(--ch) + var(--g) * var(--peek)) }
+.cp-equip > .cp-card { position: absolute; left: 0 }
+.cp-equip > [data-gear] { top: calc(var(--k) * var(--peek)); z-index: calc(10 - var(--k)) }
+.cp-equip > .cp-card:last-child { top: 0; z-index: 11 }
+.cp-mat--top .cp-equip > [data-gear] { top: calc((var(--g) - var(--k)) * var(--peek)) }
+.cp-mat--top .cp-equip > .cp-card:last-child { top: calc(var(--g) * var(--peek)) }
+.cp-mat--top .cp-equip > [data-gear] .cp-card__foot { position: absolute; top: 0; left: 0; right: 0; background: #0E121A }
+/* le field garde la place d'un Gear sous chaque carte, même sans Gear */
+.cp-field { min-height: calc(var(--ch) + var(--peek) * 2 + 24px) }
+
+/* marques posées sur une carte */
+.cp-marks { position: absolute; left: 50%; top: -9px; z-index: 4; transform: translateX(-50%); display: flex; gap: 2px; pointer-events: none }
+.cp-mat--top .cp-marks { top: auto; bottom: -9px }
+.cp-mark { font: 700 10px/1 var(--f-cond); letter-spacing: .05em; padding: 2px 5px; white-space: nowrap; background: var(--cp-surface-3); border: 1px solid var(--cp-ink-dim); color: var(--cp-ink) }
+.cp-mark--lag { background: var(--cp-lag); border-color: var(--cp-lag); color: #05060A }
+.cp-mark--adr { background: var(--cp-answer); border-color: var(--cp-answer); color: #05060A }
+.cp-mark--atk { background: var(--cp-opp); border-color: var(--cp-opp); color: #05060A }
+.cp-mark--tgt { background: var(--cp-ask); border-color: var(--cp-ask); color: #05060A }
+.cp-mark--wait { border-style: dashed; color: var(--cp-ask); border-color: var(--cp-ask) }
+.cp-mark--solo { background: #C084FC; border-color: #C084FC; color: #05060A }
+
+/* états de lecture */
+.cp-card.is-attacker { box-shadow: 0 0 0 2px var(--cp-opp), 0 0 14px rgba(255, 77, 109, .55) }
+.cp-card.is-target { outline: 2px dashed var(--cp-ask); outline-offset: 3px }
+.cp-card.is-off, .cp-hcard.is-off { filter: grayscale(.7) brightness(.55) }
+
+/* ce qui répond à la demande ouverte : data-hl porte la liste des demandes */
+.cp-game[data-ask="main"]  [data-hl~="main"],
+.cp-game[data-ask="roll"]  [data-hl~="roll"],
+.cp-game[data-ask="react"] [data-hl~="react"],
+.cp-game[data-ask="steal"] [data-hl~="steal"] { outline: 2px solid var(--cp-answer); outline-offset: 3px; box-shadow: 0 0 14px rgba(45, 226, 230, .45) }
+.cp-game[data-ask="main"]  .cp-hcard:not([data-hl~="main"]),
+.cp-game[data-ask="react"] .cp-hcard:not([data-hl~="react"]) { filter: grayscale(.7) brightness(.55) }
+
+/* ------------------------------------------------------------------ dés de Gig (6.1) */
+/* Un dé est un polyèdre à facettes (svg dans le html, tracé relevé sur gigs.html). Sa couleur est UNE variable, --die :
+   celle de son propriétaire. Les cinq tons des facettes en sont dérivés (1 = face éclairée, 5 = face à l'ombre), le
+   contour la porte pure. --stroke ne colore que le contour : c'est lui que la sélection change (cyan, jaune). */
+.cp-die { --die: #8E9AA8; --stroke: var(--die); position: relative; flex: none; width: var(--ds); height: var(--ds); display: flex; align-items: center; justify-content: center; cursor: default }
+.cp-die svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible }
+.cp-die__f { stroke: color-mix(in srgb, var(--die) 70%, #05060A); stroke-width: 1.2; stroke-linejoin: round }
+.cp-die__f--1 { fill: color-mix(in srgb, var(--die) 52%, #fff) }
+.cp-die__f--2 { fill: color-mix(in srgb, var(--die) 78%, #fff) }
+.cp-die__f--3 { fill: var(--die) }
+.cp-die__f--4 { fill: color-mix(in srgb, var(--die) 66%, #05060A) }
+.cp-die__f--5 { fill: color-mix(in srgb, var(--die) 42%, #05060A) }
+.cp-die__edge { fill: none; stroke: var(--stroke); stroke-width: 5; stroke-linejoin: round }
+/* le chiffre : Rajdhani, encre sombre de la couleur du dé, liseré clair — il se lit sur les cinq tons */
+.cp-die__v, .cp-die__d { position: relative; z-index: 1; font: 700 calc(var(--ds) * .5)/1 var(--f-cond); font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--die) 20%, #05060A); -webkit-text-stroke: calc(var(--ds) * .075) color-mix(in srgb, var(--die) 30%, #fff); paint-order: stroke fill }
+.cp-die[data-d="4"] .cp-die__v, .cp-die[data-d="4"] .cp-die__d { top: 13%; font-size: calc(var(--ds) * .4) }
+.cp-die[data-d="10"] .cp-die__v, .cp-die[data-d="12"] .cp-die__v, .cp-die[data-d="20"] .cp-die__v { letter-spacing: -.03em }
+.cp-die__d { font-size: calc(var(--ds) * .34); letter-spacing: 0 }
+.cp-die[data-d="4"] .cp-die__d { font-size: calc(var(--ds) * .27) }
+.cp-gig { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px }
+/* type, min et max : masqués par défaut, le bouton « Détail des dés » (D) les montre */
+.cp-gig__cap { font: 600 11px/1 var(--f-mono); color: var(--cp-ink-dim) }
+.cp-game[data-dice="plain"] .cp-gig__cap { display: none }
+.cp-gig__cap b { font-family: var(--f-cond); font-weight: 700; padding: 1px 4px; margin-left: 2px }
+.cp-gig[data-ext="max"] .cp-gig__cap b { background: var(--cp-ask); color: #05060A }
+.cp-gig[data-ext="min"] .cp-gig__cap b { background: var(--cp-surface-3); color: var(--cp-ink); border: 1px solid var(--cp-ink-dim) }
+/* couleur d'un dé = son propriétaire : bleu à vous, rouge à l'adversaire, quelle que soit la zone où il est.
+   Le siège de la zone (tapis, Gig area) la donne ; data-owner, posé sur un Gig, l'emporte (un dé volé garde sa couleur). */
+[data-seat="p1"] .cp-die { --die: var(--cp-me) }
+[data-seat="p2"] .cp-die { --die: var(--cp-opp) }
+[data-seat] .cp-gig[data-owner="p1"] .cp-die, .cp-gig[data-owner="p1"] .cp-die { --die: var(--cp-me) }
+[data-seat] .cp-gig[data-owner="p2"] .cp-die, .cp-gig[data-owner="p2"] .cp-die { --die: var(--cp-opp) }
+/* fixer area : le dé qui attend est plein, son type écrit dessus ; lancé, il laisse son empreinte sur le tapis —
+   les arêtes seules, en tirets, sans facette (5.10.3) */
+.cp-fixer .cp-die { --ds: 46px }
+.cp-fixer .cp-die[data-d="20"] { --ds: 52px }
+.cp-fixer .cp-die.is-gone .cp-die__f { fill: none; stroke: color-mix(in srgb, var(--die) 55%, transparent); stroke-width: 1; stroke-dasharray: 3 3 }
+.cp-fixer .cp-die.is-gone .cp-die__edge { stroke: color-mix(in srgb, var(--die) 55%, transparent); stroke-width: 1.6; stroke-dasharray: 6 4 }
+.cp-fixer .cp-die.is-gone .cp-die__d { color: color-mix(in srgb, var(--die) 55%, transparent); -webkit-text-stroke: 0; font-weight: 600 }
+/* sélection : jet (roll in) et vol (steal) — le contour seul change, la couleur du dé reste celle de son propriétaire */
+.cp-die.is-picked { --stroke: var(--cp-ask) }
+.cp-game[data-ask="roll"]  .cp-die[data-hl~="roll"],
+.cp-game[data-ask="steal"] .cp-die[data-hl~="steal"] { outline: none; box-shadow: none; --stroke: var(--cp-answer); filter: drop-shadow(0 0 5px rgba(45, 226, 230, .8)); cursor: pointer }
+.cp-game[data-ask="roll"]  .cp-die.is-picked[data-hl~="roll"],
+.cp-game[data-ask="steal"] .cp-die.is-picked[data-hl~="steal"] { --stroke: var(--cp-ask); filter: drop-shadow(0 0 6px rgba(252, 238, 10, .9)) }
+.cp-pick-n { position: absolute; top: -7px; left: -7px; z-index: 2; width: 16px; height: 16px; display: none; align-items: center; justify-content: center; font: 700 11px var(--f-cond); background: var(--cp-ask); color: #05060A }
+.cp-gig.is-picked .cp-pick-n { display: flex }
+
+/* ------------------------------------------------------------------ bande centrale : les deux Gig areas et le Street Cred */
+/* Les deux Gig areas se partagent la largeur selon leur nombre de dés (--n, posé par le serveur) : jusqu'à 12 d'un
+   seul côté (tous les dés volés), l'autre restant lisible. La taille du dé suit la place : 56 px au plus, 26 au moins. */
+.cp-gigs { flex: none; height: 84px; margin: 4px 0; display: flex; gap: 8px }
+.cp-gigs > .cp-cred { flex: none; width: 260px }
+.cp-gigs__area { --n: 4; --dsmax: 56px; flex: calc(var(--n) + 3) 1 0; container-type: inline-size }
+.cp-gigs__area .cp-die { --ds: clamp(26px, calc((100cqw - (var(--n) - 1) * 10px) / max(var(--n), 1)), var(--dsmax)) }
+.cp-gigs__set { display: contents }
+.cp-game[data-gigs="normal"] .cp-gigs__set:not([data-set="normal"]),
+.cp-game[data-gigs="all"] .cp-gigs__set:not([data-set="all"]) { display: none }
+.cp-gigs__area { justify-content: center; gap: 10px; padding: 10px }
+.cp-gigs__area[data-seat="p2"] { border-color: color-mix(in srgb, var(--cp-opp) 70%, transparent) }
+.cp-gigs__area[data-seat="p1"] { border-color: color-mix(in srgb, var(--cp-me) 70%, transparent) }
+.cp-gigs__area .cp-tag[data-seat="p2"] { background: var(--cp-opp) }
+.cp-gigs__area .cp-tag[data-seat="p1"] { background: var(--cp-me) }
+.cp-gigs__area.is-target { outline: 2px dashed var(--cp-ask); outline-offset: 3px }
+.cp-gigs__empty { font: 600 12px var(--f-cond); color: var(--cp-ink-dim) }
+.cp-cred { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 6px 10px; border: 1px solid var(--cp-line-strong); background: var(--cp-surface-1) }
+.cp-cred__title { display: flex; justify-content: space-between; font: 700 11px var(--f-cond); letter-spacing: .1em; color: var(--cp-ask) }
+.cp-cred__title span { color: var(--cp-ink-dim); letter-spacing: 0; font-weight: 600 }
+.cp-cred__row .cp-gigs__set { display: contents }
+.cp-cred__row { display: grid; grid-template-columns: 38px 44px minmax(0, 1fr); align-items: center; gap: 6px }
+.cp-cred__who { font: 700 11px var(--f-cond); letter-spacing: .06em; color: var(--cp-opp) }
+.cp-cred__row[data-seat="p1"] .cp-cred__who { color: var(--cp-me) }
+.cp-cred__v { font: 700 22px/1 var(--f-cond); text-align: right }
+.cp-cred__v small { font-size: 12px; color: var(--cp-ask); margin-right: 2px }
+.cp-cred__v.is-null { font-size: 15px; color: var(--cp-ink-dim) }
+.cp-pips { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px }
+.cp-pips i { height: 9px; background: var(--cp-surface-3); border: 1px solid #2B3443 }
+.cp-pips i.is-on { background: var(--cp-opp); border-color: var(--cp-opp) }
+.cp-cred__row[data-seat="p1"] .cp-pips i.is-on { background: var(--cp-me); border-color: var(--cp-me) }
+.cp-pips i:last-child { border-color: var(--cp-ask) }
+
+/* ------------------------------------------------------------------ piles : deck, trash */
+.cp-pile { position: relative; display: flex; align-items: center; justify-content: center }
+.cp-pile > .cp-back, .cp-pile > .cp-card { box-shadow: 3px 3px 0 #0A0D13, 4px 4px 0 rgba(252, 238, 10, .5) }
+.cp-pile__empty { width: var(--cw); height: var(--ch); border: 1px dashed var(--cp-line); border-radius: 5px; display: flex; align-items: center; justify-content: center; font: 600 11px var(--f-cond); color: var(--cp-ink-dim); text-align: center; padding: 4px }
+
+/* Eddies : cartes vendues, face cachée ; chacune vaut 1 €$ */
+.cp-eddies__stack { display: flex; align-items: center }
+.cp-eddies__stack > .cp-spot { margin-right: -36px }
+.cp-eddies__stack > .cp-spot.is-spent { margin-right: -48px; margin-left: 14px }
+.cp-mat--top .cp-eddies__stack { flex-direction: row-reverse }
+.cp-mat--top .cp-eddies__stack > .cp-spot { margin-right: 0; margin-left: -36px }
+.cp-mat--top .cp-eddies__stack > .cp-spot.is-spent { margin-left: -48px; margin-right: 14px }
+/* compteur d'Eddies : une étiquette verte posée sur le filet, comme les noms de zone, à l'opposé du nom ;
+   « 3 / 5 » = prêts / total (5.8.1.3), le détail au survol */
+.cp-eddies__sum { position: absolute; top: 0; right: 14px; z-index: 3; transform: translateY(-50%); display: flex; align-items: baseline; gap: 4px;
+  font: 700 13px/1 var(--f-cond); letter-spacing: .04em; white-space: nowrap; padding: 4px 12px; background: var(--cp-eddie); color: #05060A;
+  clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0 50%) }
+.cp-eddies__sum b { font-size: 15px }
+.cp-eddies__sum small { font-size: 12px; font-weight: 600; opacity: .7 }
+.cp-mat--top .cp-eddies__sum { top: auto; bottom: 0; right: auto; left: 14px; transform: translateY(50%) }
+
+/* ------------------------------------------------------------------ mains */
+/* Les mains passent AU-DESSUS du plateau (d'où F9 pour les abaisser), en éventail courbe.
+   --n : nombre de cartes, --i : rang ; --o : écart au centre, qui fait la rotation et la courbe. */
+.cp-hand, .cp-hand-top { position: absolute; left: 0; right: 0; height: 0; z-index: 8; pointer-events: none; transition: transform .25s ease }
+.cp-hand { bottom: 0 }
+.cp-hand-top { top: 0 }
+.cp-hcard, .cp-hand-top > .cp-back { --o: calc(var(--i) - (var(--n) - 1) / 2); --lift: 0px; position: absolute; left: 50%; pointer-events: auto; transition: transform .15s ease, filter .15s }
+.cp-hcard { bottom: -46px; transform-origin: 50% 140%;
+  transform: translateX(calc(-50% + var(--o) * 70px)) translateY(calc(var(--o) * var(--o) * 5px + var(--lift))) rotate(calc(var(--o) * 5deg)) }
+.cp-hcard .cp-card { --ch: calc(var(--chb) * 1.08); --cw: calc(var(--chb) * 1.08 * .716); box-shadow: 0 6px 18px rgba(0, 0, 0, .7) }
+.cp-hcard:hover, .cp-hcard:focus-within { --lift: -40px; z-index: 4 }
+.cp-game[data-ask="main"] .cp-hcard[data-hl~="main"], .cp-game[data-ask="react"] .cp-hcard[data-hl~="react"] { --lift: -10px }
+.cp-game[data-ask="main"] .cp-hcard[data-hl~="main"]:hover, .cp-game[data-ask="react"] .cp-hcard[data-hl~="react"]:hover { --lift: -40px }
+.cp-hand-top > .cp-back { --cw: 62px; --ch: 86px; top: -40px; transform-origin: 50% 50%; box-shadow: 0 6px 14px rgba(0, 0, 0, .7);
+  transform: translateX(calc(-50% + var(--o) * 44px)) translateY(calc(var(--o) * var(--o) * -4px)) rotate(calc(180deg - var(--o) * 6deg)) }
+.cp-hcard__why { position: absolute; left: 50%; top: -10px; transform: translateX(-50%); z-index: 3; white-space: nowrap; font: 700 10px/1 var(--f-cond); padding: 2px 5px; background: var(--cp-surface-3); border: 1px solid var(--cp-ink-dim); color: var(--cp-ink) }
+.cp-handbar { position: absolute; z-index: 9; font: 600 12px var(--f-cond); color: var(--cp-ink-dim); background: var(--cp-bg); padding: 1px 8px; border: 1px solid var(--cp-line) }
+.cp-handbar b { color: var(--cp-ink) }
+.cp-handbar--top { right: 10px; top: 4px }
+.cp-handbar--bottom { left: 10px; bottom: 6px }
+.cp-game[data-hands="hidden"] .cp-hand { transform: translateY(78px) }
+.cp-game[data-hands="hidden"] .cp-hand-top { transform: translateY(-26px) }
+
+/* ------------------------------------------------------------------ panneau latéral : journal, en jeu, actions, demande */
+.cp-side { flex: none; width: 340px; zoom: var(--ks, 1); display: flex; flex-direction: column; gap: 12px; padding: 12px 14px 0; overflow: hidden; border: 1px solid var(--cp-line-strong); background: var(--cp-surface-1) }
+.cp-side__btns { flex: 1; display: flex; justify-content: flex-end; gap: 6px }
+.cp-side__btns .cp-side__toggle { white-space: nowrap; padding: 0 8px; font-size: 12px !important }
+.cp-side__view { display: flex; align-items: center; justify-content: space-between; font: 700 11px var(--f-cond); letter-spacing: .12em; color: var(--cp-ink-dim) }
+.cp-side__toggle { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 10px; cursor: pointer; background: transparent; border: 1px solid var(--cp-line-strong); font: 700 13px var(--f-cond) !important; letter-spacing: .02em }
+.cp-side__toggle[aria-pressed="true"] { background: var(--cp-ask); color: var(--cp-ask-ink) !important }
+.cp-side__sec { display: flex; flex-direction: column; gap: 6px; min-height: 0 }
+.cp-side__sec--grow { flex: 1; overflow: auto }
+.cp-side__head { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+.cp-side__head b { font: 700 14px var(--f-cond); letter-spacing: .14em; color: var(--cp-ask); border-bottom: 1px solid var(--cp-line-strong); padding: 0 2px 1px }
+.cp-side__head span { font: 500 11px var(--f-mono); color: var(--cp-ink-dim) }
+.cp-side p { margin: 0; font-size: 13px; line-height: 1.45 }
+.cp-side__mono { font: 500 12px/1.5 var(--f-mono) !important; color: var(--cp-ink-dim) }
+.cp-side__mono.is-answer { color: var(--cp-answer) }
+.cp-log { list-style: none; margin: 0; padding: 0 }
+.cp-log li { display: grid; grid-template-columns: 26px 36px minmax(0, 1fr); gap: 6px; align-items: baseline; padding: 5px 0; border-top: 1px solid var(--cp-line) }
+.cp-log li > span:nth-child(1) { font: 500 11px var(--f-mono); color: var(--cp-ink-dim) }
+.cp-log li > span:nth-child(2) { font: 700 13px var(--f-cond); color: var(--cp-me) }
+.cp-log li > span:nth-child(2)[data-seat="p2"] { color: var(--cp-opp) }
+.cp-log li > span:nth-child(3) { font-size: 13px; line-height: 1.35 }
+.cp-log li > span.is-key { color: var(--cp-ask) }
+.cp-log li:last-child > span:nth-child(3) { font-weight: 600 }
+
+/* les gestes de la Main Phase : chacun dit s'il est possible et pourquoi */
+.cp-acts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px }
+.cp-act { width: 100%; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; text-align: left; cursor: pointer;
+  background: var(--cp-surface-2); border: 1px solid var(--cp-line); color: var(--cp-ink) }
+.cp-act svg { width: 20px; height: 20px; color: var(--cp-answer) }
+.cp-act b { display: block; font: 700 15px/1.1 var(--f-cond); letter-spacing: .02em }
+.cp-act small { display: block; font-size: 12px; color: var(--cp-ink-dim) }
+.cp-act kbd { font-size: 11px }
+.cp-act:hover:not([disabled]) { border-color: var(--cp-answer) }
+.cp-act[disabled] { cursor: default; opacity: .55 }
+.cp-act[disabled] svg { color: var(--cp-ink-dim) }
+.cp-act__used { font: 700 10px var(--f-cond); letter-spacing: .06em; padding: 2px 5px; border: 1px solid var(--cp-ink-dim); color: var(--cp-ink-dim) }
+.cp-pay { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px }
+.cp-pay div { padding: 6px 8px; background: var(--cp-surface-2); border: 1px solid var(--cp-line) }
+.cp-pay small { display: block; font: 600 11px var(--f-cond); letter-spacing: .06em; color: var(--cp-ink-dim); text-transform: uppercase }
+.cp-pay b { font: 700 20px/1.1 var(--f-cond) }
+.cp-pay b.is-eddie { color: var(--cp-eddie) }
+
+/* l'attaque en cours */
+.cp-duel { display: grid; grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr); gap: 8px; align-items: center }
+.cp-duel__side { display: flex; flex-direction: column; align-items: center; gap: 6px }
+.cp-duel__side h3 { margin: 0; font: 700 12px var(--f-cond); letter-spacing: .08em; color: var(--cp-opp) }
+.cp-duel__side[data-seat="p1"] h3 { color: var(--cp-me) }
+.cp-duel__vs { font: 700 14px var(--f-cond); color: var(--cp-ink-dim); text-align: center }
+.cp-duel__pw { font: 700 28px/1 var(--f-cond) }
+.cp-duel__pw small { font-size: 12px; color: var(--cp-ink-dim); font-weight: 600 }
+.cp-duel .cp-card { --cw: 90px; --ch: 126px }
+
+/* la demande : toujours en bas, toujours jaune */
+.cp-ask { margin: auto -14px 0; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: var(--cp-ask); color: var(--cp-ask-ink) }
+.cp-ask__q { font: 700 22px/1.1 var(--f-cond) !important }
+.cp-ask__rule { font: 500 11px var(--f-mono); border-bottom: 1px dashed currentColor }
+.cp-ask__btns { display: flex; flex-direction: column; gap: 8px }
+.cp-ask__btn { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 14px; cursor: pointer; font: 700 15px var(--f-cond) !important; letter-spacing: .1em; text-transform: uppercase;
+  background: transparent; color: var(--cp-ask-ink) !important; border: 2px solid var(--cp-ask-ink) }
+.cp-ask__btn--primary { background: var(--cp-ask-ink); color: var(--cp-ask) !important }
+.cp-ask__btn[disabled] { opacity: .45; cursor: default }
+.cp-ask__btn kbd { border-color: currentColor }
+
+/* ------------------------------------------------------------------ fenêtres */
+.cp-modal { position: absolute; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; background: rgba(5, 6, 10, .78) }
+.cp-game[data-modal="keys"] .cp-modal[data-modal="keys"],
+.cp-game[data-modal="mull"] .cp-modal[data-modal="mull"],
+.cp-game[data-modal="trash"] .cp-modal[data-modal="trash"],
+.cp-game[data-modal="detail"] .cp-modal[data-modal="detail"] { display: flex }
+.cp-modal__box { position: relative; width: min(520px, 92%); max-height: 90%; overflow: auto; padding: 20px 22px; background: var(--cp-surface-1); border: 1px solid var(--cp-ask); box-shadow: 0 0 0 4px var(--cp-bg), 0 0 0 5px var(--cp-line-strong) }
+.cp-modal__box--wide { width: min(1000px, 94%) }
+.cp-modal__box--mull { width: min(1180px, 96%); padding: 26px 30px }
+.cp-mull .cp-grid { justify-content: center; gap: 18px; padding: 14px 0 6px }
+.cp-mull h2 { font-size: 28px }
+.cp-mull .cp-modal__sub { font-size: 15px }
+.cp-modal__box--detail { width: min(760px, 94%) }
+.cp-modal__box h2 { margin: 0 0 4px; font: 700 22px var(--f-cond); letter-spacing: .08em; color: var(--cp-ask); text-transform: uppercase }
+.cp-modal__sub { margin: 0 0 14px; font-size: 13px; color: var(--cp-ink-dim) }
+.cp-modal__close { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; cursor: pointer; font-size: 22px; line-height: 1; background: transparent; border: 1px solid var(--cp-line-strong); color: var(--cp-ink) }
+.cp-modal__row { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px; padding: 6px 0; border-top: 1px solid var(--cp-line); font-size: 13px }
+.cp-modal__rule { font: 500 11px var(--f-mono); color: var(--cp-ink-dim) }
+.cp-modal__foot { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 16px }
+.cp-btn { min-height: 44px; padding: 0 16px; cursor: pointer; font: 700 14px var(--f-cond) !important; letter-spacing: .08em; text-transform: uppercase; background: transparent; border: 1px solid var(--cp-line-strong) }
+.cp-btn--primary { background: var(--cp-ask); color: var(--cp-ask-ink) !important; border-color: var(--cp-ask) }
+.cp-btn:disabled { opacity: .4; cursor: not-allowed }
+.cp-grid { display: flex; flex-wrap: wrap; gap: 12px; padding: 6px 0 }
+.cp-tabs { display: flex; gap: 4px; margin-bottom: 12px }
+.cp-tab { min-height: 36px; padding: 0 12px; cursor: pointer; font: 700 13px var(--f-cond) !important; background: var(--cp-surface-2); border: 1px solid var(--cp-line) }
+.cp-tab[aria-selected="true"] { background: var(--cp-ask); color: var(--cp-ask-ink) !important; border-color: var(--cp-ask) }
+.cp-mull[data-choice="redo"] .cp-grid .cp-card { opacity: .35 }
+.cp-detail { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 22px }
+.cp-detail__name { margin: 0; font: 700 26px/1.1 var(--f-cond) }
+.cp-detail__type { margin: 2px 0 12px; font: 600 13px var(--f-cond); letter-spacing: .06em; color: var(--cp-ink-dim); text-transform: uppercase }
+.cp-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px }
+.cp-stat { padding: 6px 8px; background: var(--cp-surface-2); border: 1px solid var(--cp-line) }
+.cp-stat small { display: block; font: 600 11px var(--f-cond); letter-spacing: .06em; text-transform: uppercase; color: var(--cp-ink-dim) }
+.cp-stat b { font: 700 22px/1.1 var(--f-cond) }
+.cp-stat span { display: block; font-size: 11px; color: var(--cp-ink-dim) }
+.cp-stat.is-changed b { color: var(--cp-answer) }
+.cp-detail__text { margin: 0 0 10px; font-size: 14px; line-height: 1.5 }
+.cp-kws { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px }
+.cp-kws li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: baseline }
+.cp-kw { font: 700 12px var(--f-cond); letter-spacing: .06em; padding: 1px 6px; background: var(--cp-ask); color: var(--cp-ask-ink) }
+.cp-now { list-style: none; margin: 0; padding: 0; font-size: 13px }
+.cp-now li { display: flex; justify-content: space-between; padding: 5px 0; border-top: 1px solid var(--cp-line) }
+.cp-now li span { color: var(--cp-ink-dim) }
+
+@keyframes cp-refuse { 0%, 100% { transform: translateX(0) } 25% { transform: translateX(-5px) } 75% { transform: translateX(5px) } }
+.is-refused { animation: cp-refuse .25s 2 }
+@media (prefers-reduced-motion: reduce) { .cp-night * { transition: none !important; animation: none !important } }
+
+/* attaque déclarée, selon la demande ouverte : data-atk (attaquant) et data-tgt (cible) portent la liste des demandes */
+.cp-game[data-ask="react"] .cp-card[data-atk~="react"],
+.cp-game[data-ask="steal"] .cp-card[data-atk~="steal"] { box-shadow: 0 0 0 2px var(--cp-opp), 0 0 14px rgba(255, 77, 109, .55) }
+.cp-game[data-ask="steal"] .cp-mat--bottom .cp-card[data-atk~="steal"] { box-shadow: 0 0 0 2px var(--cp-me), 0 0 14px rgba(90, 169, 255, .6) }
+.cp-game[data-ask="react"] [data-tgt~="react"],
+.cp-game[data-ask="steal"] [data-tgt~="steal"] { outline: 2px dashed var(--cp-ask); outline-offset: 3px }
+.cp-mat--bottom .cp-mark--atk { background: var(--cp-me); border-color: var(--cp-me) }
+.cp-game[data-dice="detail"] .cp-gigs { height: 84px }
+.cp-game[data-dice="detail"] .cp-gigs__area { --dsmax: 46px }
+/* la carte d'Eddies la plus au bord ne déborde jamais de sa zone (côté adverse : la dernière, à gauche) */
+.cp-eddies__stack > .cp-spot:last-child { margin-right: 0 }
+.cp-mat--top .cp-eddies__stack > .cp-spot:last-child { margin-left: 0 }
