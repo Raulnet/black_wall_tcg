@@ -37,6 +37,17 @@
       // Legends
       var legZone = root.querySelector('[data-zone="legends"][data-seat="' + index + '"]');
       if (legZone) legZone.setAttribute('data-count', counts.legends || 0);
+
+      // Fixer: affiche les 6 dés (d4 en bas, d20 en haut)
+      var fixerZone = root.querySelector('[data-zone="fixer"][data-seat="' + index + '"]');
+      if (fixerZone) {
+        var state = (data.state || {});
+        var seatState = (state.seats || [])[index];
+        var dice = (seatState && seatState.zones && seatState.zones.fixer) || [];
+        fixerZone.innerHTML = dice.map(function (d) {
+          return '<span class="cp-die" data-d="' + d.shape + '" title="' + d.shape + '">' + d.shape + '</span>';
+        }).join('');
+      }
     });
   }
 
