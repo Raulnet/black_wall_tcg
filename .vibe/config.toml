@@ -1,0 +1,35 @@
+# Config projet black_wall_tcg — chargée uniquement si le dossier est trusté
+# (vibe --trust ou /trusted-folders).
+
+default_approval_policy = "accept-edits"
+
+[tools.bash]
+allowlist_extra = [
+  "git add *",
+  "git commit *",
+  "git log *",
+  "git status *",
+  "git rm *",
+  "git mv *",
+  "docker compose exec *",
+  "docker compose run *",
+  "docker compose ps",
+  "make *",
+  "vendor/bin/phpunit *",
+  "php -l *",
+  "php bin/console *",
+  "g++ *",
+  "curl *",
+  "node --test *",
+  "ls *",
+  "cat *",
+  "grep *",
+  "head *",
+  "tail *",
+  "find *",
+  "wc *",
+  "cp *",
+  "mkdir *",
+  "rm -f *",
+  "python3 *",
+]
