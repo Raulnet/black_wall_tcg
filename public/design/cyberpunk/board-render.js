@@ -115,6 +115,38 @@ export function renderBanner(data, root) {
   }
 }
 
+export function renderGigs(root, index, gigs) {
+  // 2.2: affiche les Gigs (dés lancés) dans le Gig area
+  var zone = root.querySelector('[data-zone="gig"][data-seat="' + index + '"]');
+  if (!zone) return;
+  zone.setAttribute('data-gigs', gigs || 0);
+  var pips = '';
+  for (var i = 0; i < 7; i++) pips += '<i class="' + (i < (gigs || 0) ? 'is-on' : '') + '"></i>';
+  if (!zone.querySelector('.cp-pips')) {
+    var div = document.createElement('div');
+    div.className = 'cp-pips';
+    div.innerHTML = pips;
+    zone.appendChild(div);
+  } else {
+    zone.querySelector('.cp-pips').innerHTML = pips;
+  }
+}
+
+export function renderField(root, index, cards) {
+  // 2.5/3.5: affiche les cartes du field
+  var zone = root.querySelector('[data-zone="field"][data-seat="' + index + '"]');
+  if (!zone) return;
+  if (zone.querySelectorAll('.cp-card--field').length !== cards.length) {
+    zone.querySelectorAll('.cp-card--field').forEach(function (c) { c.remove(); });
+    cards.forEach(function (c) {
+      var el = document.createElement('div');
+      el.className = 'cp-card cp-card--field' + (c.lag ? ' has-lag' : '') + (c.state === 'spent' ? ' is-spent' : '');
+      el.textContent = c.card || '?';
+      zone.appendChild(el);
+    });
+  }
+}
+
 export function render(data, root) {
   renderRollD20(data, root);
   renderTurn(data, root);
@@ -127,6 +159,8 @@ export function render(data, root) {
     renderDeckBack(root, index);
     renderLegends(root, index, (data.projection?.board?.seats?.[index]?.counts?.legends) || 0, state.firstPlayer ?? -1);
     renderFixer(root, index, seat.zones?.fixer || []);
+    renderGigs(root, index, (data.projection?.board?.seats?.[index]?.gigs) || 0);
+    renderField(root, index, seat.zones?.field || []);
     if (index === 0) renderHand(root, seat.zones?.hand || []);
   });
 }
