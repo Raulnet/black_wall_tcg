@@ -25,16 +25,22 @@ du moteur via `GameSimulatorInterface`).
 - [ ] 1.2 — Format d'échange PHP ↔ natif (JSON sur stdin/stdout, ou HTTP local)
 - [ ] 1.3 — Schéma des opérations compilées (mêmes opérations que le moteur PHP)
 
-### V2 — Services logiques
-- [ ] 2.1 — Sérialiseur d'état Cyberpunk → JSON
-- [ ] 2.2 — Désérialiseur JSON → état natif
+### V2 — Services logiques (C++ + pont PHP)
+- [ ] 2.1 — Sérialiseur d'état Cyberpunk PHP → JSON (board, decks, mains, graine)
+- [ ] 2.2 — Désérialiseur JSON → état C++ (struct Board natif)
+- [ ] 2.3 — Sérialiseur opérations compilées (CardAst PHP → JSON ops)
+- [ ] 2.4 — Interpréteur d'opérations en C++ (exécute les ops compilées)
+- [ ] 2.5 — Boucle de simulation C++ (tour par tour jusqu'à victoire)
+- [ ] 2.6 — Générateur aléatoire déterministe C++ (même graine = même partie que PHP)
 
 ### V3 — Services métier
-- [ ] 3.1 — Orchestrateur natif (lance le binaire, envoie l'état, reçoit le résultat)
+- [ ] 3.1 — Orchestrateur natif PHP (envoie état+ops, reçoit résultat, convertit en SimulatedMatch)
+- [ ] 3.2 — Parité PHP vs natif (mêmes graines, comparer état final)
 
 ### V4 — Exposition
-- [ ] 4.1 — Commande `cyberpunk:game:simulate --native`
-- [ ] 4.2 — Campagne multi-decks branchée sur le natif (même contrat)
+- [ ] 4.1 — `cyberpunk:native:simulate` avec vraie simu (remplace le stub)
+- [ ] 4.2 — Campagne multi-decks branchée sur le natif (même contrat GameSimulatorInterface)
+- [ ] 4.3 — Tableau de bord homepage : comparatif PHP vs natif
 
 ## Notes
 - La campagne multi-decks est prête : elle mesure n'importe quel `GameSimulatorInterface`
