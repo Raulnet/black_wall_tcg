@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A generic multi-TCG compiler/engine framework (PHP 8.2 / Symfony 7.4), currently focused
+A generic multi-TCG compiler/engine framework (PHP 8.4 in the container — `Dockerfile` pins `php:8.4.26`, `composer.json` asks `>=8.2` — / Symfony 7.4), currently focused
 entirely on one plugin: **Riftbound**. It is personal R&D, local/non-commercial — no
 scalability or multi-tenant concerns. Priority is architectural clarity and
 explainability, not raw performance.
@@ -39,11 +39,16 @@ Read the relevant one before touching anything under `src/Core/Deck/`, `src/Core
 `src/Plugin/Riftbound/Kpi/`. Cross-references between them use **named anchors**
 (`usage-bound.md#flow`), not section numbers — numbers have drifted twice.
 
-Riftbound is the only plugin with a game engine. One Piece Card Game has its rulebook and its card corpus, both loaded by `make db`, a deck analysis, an offline compiler of its English card text
-([its entry point](src/Plugin/OnePieceCardGame/document/ast/README.md)), and neither engine nor AI
-([its roadmap](docs/tasks/one-piece/ROADMAP.md)). Cyberpunk TCG has its rulebook, its card
-corpus and its deck lists with their legality checklist, all loaded by `make db`
-([its decks](docs/tasks/cyberpunk/E4-construction-de-deck/README.md)).
+Three plugins have a game engine, each its own and none sharing a class with another (ADR 0064). Riftbound's
+is the only one a decision chain plays. One Piece Card Game has its rulebook and its card corpus, both loaded by
+`make db`, a deck analysis, an offline compiler of its English card text
+([its entry point](src/Plugin/OnePieceCardGame/document/ast/README.md)) and a Draft engine played CPU against CPU
+([its roadmap](docs/tasks/one-piece/ROADMAP.md)). Cyberpunk TCG has its rulebook, its card corpus, its compiler,
+its deck lists with their legality checklist and their analysis, all loaded by `make db`, and a PHP engine
+(`src/Plugin/CyberpunkTCG/Game/`) that plays a game CPU against CPU from the setup to the win under the named
+policy `baseline` ([its roadmap](docs/tasks/cyberpunk/ROADMAP.md),
+[its engine](docs/tasks/cyberpunk/E8-moteur/README.md)). **That PHP engine is the only Cyberpunk engine**: `native/`
+is a C++ skeleton that plays no card, and nothing may be measured or labelled `native` on it.
 Magic exists as a **rulebook only** — `src/Plugin/Magic/` holds a `document/` folder and a thirty-line
 import command, nothing else: no card entity, no corpus, none of the four plugin interfaces.
 That is enough to give it a `game` row and a navigable rulebook, and it is deliberately the
@@ -83,7 +88,7 @@ tant qu'il n'y a pas de code à écrire contre.
 **Cyberpunk a ses trois fichiers et son règlement est en base** : `cyberpunk:rules:import` le lit
 par le parseur de son plugin, `make db` l'enchaîne après `cyberpunk:game:create`, et `/rules` le
 sert ([ADR 0513](docs/adr/0513-le-reglement-cyberpunk-recoit-son-parseur-et-revient-en-base.md)) ;
-aucune règle n'est implémentée. Son outillage vit dans `tools/rules/cyberpunk/` et **n'importe rien de
+ses règles sont implémentées par son moteur, sous `Game/`. Son outillage vit dans `tools/rules/cyberpunk/` et **n'importe rien de
 celui de Riftbound** ([ADR 0064](docs/adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md)) :
 ce qui se partage entre deux jeux est le contrat `make rules-index GAME=…`, jamais une fonction.
 

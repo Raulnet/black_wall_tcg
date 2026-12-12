@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**636 ADR.**
+**637 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -642,3 +642,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0697](0697-le-palier-c-cyberpunk-execute-tout-le-corpus-set-par-set.md) | 2026-12-10 | acceptée | Le palier C Cyberpunk exécute tout le corpus, Set par Set |
 | [0698](0698-baseline-applique-tout-effet-facultatif-et-prend-le-premier-choix.md) | 2026-12-10 | acceptée | `baseline` applique tout effet facultatif et prend le premier choix |
 | [0699](0699-baseline-appelle-une-legend-et-active-un-effet.md) | 2026-12-10 | acceptée | `baseline` appelle une Legend et active un effet |
+| [0700](0700-le-moteur-cyberpunk-sera-remplace-par-du-cpp-pour-la-vitesse-des-simulations.md) | 2026-12-12 | acceptée | Le moteur Cyberpunk sera remplacé par du C++, pour la vitesse des simulations |
