@@ -61,7 +61,7 @@ du moteur via `GameSimulatorInterface`).
 ### V7 — BO Human vs CPU (Cyberpunk natif)
 - [ ] 7.1 — Boardgame Cyberpunk dans le BO (création de partie humain vs CPU natif)
 - [ ] 7.2 — Le CPU joue via le natif (appel HTTP à chaque décision)
-- [ ] 7.3 — Affichage du board en temps réel (état reçu du natif)
+- [ ] 7.3 — Affichage du board en temps réel (maquettes: `.local/design/cyberpunk/cp-board-kit.html`, animations: `cp-anim-kit.html`, zones: `cp-board-zones.md`)
 
 ## Architecture native (décision Raulnet 2026-12-12)
 Un seul binaire Core, dispatch par jeu — même doctrine que le Core PHP :
