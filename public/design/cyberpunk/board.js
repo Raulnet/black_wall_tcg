@@ -12,10 +12,24 @@
     if (el) el.textContent = n;
   }
 
+  function renderRollD20(data, root) {
+    // 1.3: affiche les deux d20 du tirage et le chooser (7.5.1)
+    var state = data.state || {};
+    if (state.firstPlayer === null || state.firstPlayer === undefined) {
+      var el = root.querySelector('.cp-roll-d20');
+      if (el) {
+        // Les rolls sont dans le step ou le request; pour V1 on affiche juste l'attente
+        el.textContent = 'Tirage au sort: d20 chacun, le plus grand choisit qui commence…';
+      }
+    }
+  }
+
   function render(data, root) {
     var proj = data.projection || {};
     var board = proj.board || {};
     var seats = board.seats || [];
+
+    renderRollD20(data, root);
 
     // Tour + phase
     var turnEl = root.querySelector('.cp-turn-num');
