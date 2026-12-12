@@ -34,13 +34,16 @@
     function refresh() {
       fetch(stateUrl, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
         .then(function (r) { return r.json(); })
-        .then(function (state) {
+        .then(function (data) {
+          if (!data.success) { console.error('state error:', data.error); return; }
+          var state = data.state || data;
           render(state, root);
           // Si c'est au CPU de jouer, avance
           if (state.activeSeat && state.activeSeat !== 0 && state.request) {
             fetch(advanceUrl, { method: 'POST', credentials: 'same-origin' }).then(refresh);
           }
-        });
+        })
+        .catch(function (e) { console.error('fetch state failed:', e); });
     }
     refresh();
     setInterval(refresh, 2000); // poll toutes les 2s
