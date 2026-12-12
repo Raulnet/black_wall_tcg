@@ -214,7 +214,7 @@ final readonly class EffectOffer
     /** 10.31.2: the pieces of the first role of the instruction still to choose, in the order written (10.32). */
     private function choose(GameState $state, Asked $asked): ?EffectChoice
     {
-        foreach (['actor', 'target', 'object', Asked::HOLDER, Asked::MEASURED] as $role) {
+        foreach (['actor', 'target', 'object', Asked::HOLDER, Asked::MEASURED, Asked::AWAITED] as $role) {
             $span = $this->span($state, $asked, $role);
             if (null === $span || null !== $asked->bound($asked->place($role))) {
                 continue;

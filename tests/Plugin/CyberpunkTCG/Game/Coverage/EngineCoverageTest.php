@@ -139,27 +139,32 @@ final class EngineCoverageTest extends TestCase
         // « after », a persistent play) and heywood's one less; E8/2.23.1: 159, the forms of the written verbs, fifteen
         // forms fewer and misty's verb choose (wraith-marauders' « power equal to the Gig's value » left: its CardAst);
         // E8/2.23.2: 176, the attack by an effect, the prohibitions with a duration, « have », a cost changed by an
-        // activated line and « this turn » looked back on, six forms fewer
-        self::assertSame([154, 201, 176, 25, 29, 8, 10], [
+        // activated line and « this turn » looked back on, six forms fewer; E8/2.23.3: 188, the events and conditions
+        // left — fight, roll, roll_in, « the next time … wins / loses a fight », has, named, empty, becomes — and the
+        // verbs ignore and use, two forms fewer
+        self::assertSame([154, 201, 188, 13, 29, 8, 8], [
             $total['cards'], $total['lines'], $total['executed'], $total['skipped'], $total['notAbility'],
             $total['cardsWithoutAbility'], $total['byCause']['form'],
         ]);
         self::assertSame(
             [
-                'condition:all', 'condition:any', 'condition:compare', 'condition:control', 'condition:control_more',
-                'condition:event', 'condition:is', 'duration:next_turn', 'duration:this_turn', 'duration:turn_played',
+                'condition:all', 'condition:any', 'condition:becomes', 'condition:compare', 'condition:control',
+                'condition:control_more', 'condition:empty', 'condition:event', 'condition:has', 'condition:is',
+                'condition:named', 'duration:next_turn', 'duration:this_turn', 'duration:turn_played',
                 'duration:until_your_next_turn', 'duration:while_attacking', 'duration:while_fighting', 'event:adjust',
-                'event:attack', 'event:defeat', 'event:lose_fight', 'event:play', 'event:spend', 'event:steal',
-                'event:swap', 'event:use', 'event:win_fight', 'genre:activated', 'genre:choice_options',
+                'event:attack', 'event:defeat', 'event:fight', 'event:lose_fight', 'event:play', 'event:roll',
+                'event:roll_in', 'event:spend', 'event:steal', 'event:swap', 'event:trash', 'event:use',
+                'event:win_fight', 'genre:activated', 'genre:choice_options',
                 'genre:keyword', 'genre:persistent', 'genre:program_effect', 'genre:replacement', 'genre:triggered',
                 'keyword:adrenaline', 'keyword:blocker', 'keyword:go_solo', 'keyword:quick', 'node:choice',
                 'node:delayed', 'trigger:attack', 'trigger:call', 'trigger:defeated', 'trigger:end_of_your_turn',
                 'trigger:first_time_each_turn', 'trigger:play', 'trigger:start_of_your_turn', 'trigger:when',
                 'verb:add', 'verb:adjust', 'verb:attack', 'verb:bottom_deck', 'verb:call', 'verb:choose', 'verb:cost',
                 'verb:decrease', 'verb:defeat', 'verb:discard', 'verb:draw', 'verb:gain_power', 'verb:give',
-                'verb:have', 'verb:increase', 'verb:look_at', 'verb:lose_power', 'verb:move', 'verb:pay', 'verb:play',
+                'verb:have', 'verb:ignore', 'verb:increase', 'verb:look_at', 'verb:lose_power', 'verb:move', 'verb:pay',
+                'verb:play',
                 'verb:ready', 'verb:reroll', 'verb:return', 'verb:reveal', 'verb:search', 'verb:set', 'verb:spend',
-                'verb:steal', 'verb:swap', 'verb:trash',
+                'verb:steal', 'verb:swap', 'verb:trash', 'verb:use',
             ],
             EngineCapabilities::declared()->names(),
             'what the handlers of E8/2.15 execute',

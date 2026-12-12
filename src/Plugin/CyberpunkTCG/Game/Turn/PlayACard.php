@@ -226,7 +226,7 @@ final readonly class PlayACard
         $persistents = $solo && null !== $this->abilities ? new Persistents($this->abilities, $this->cards) : null;
         [$owner, $paid] = null === $persistents
             ? $this->pay->spend($owner, (int) $printed->cost, $id)
-            : $this->pay->spend($owner, GoSoloRules::cost($persistents, $state, $seat, (int) $printed->cost));
+            : $this->pay->spend($owner, GoSoloRules::cost($persistents, $state, $seat, (int) $printed->cost, $id));
         $moves = static fn (CardInstance $card): bool => $card->id === $id || $card->equippedTo === $id;
         $area = $owner->cards(ZoneKind::Legends);
         $entering = array_map(

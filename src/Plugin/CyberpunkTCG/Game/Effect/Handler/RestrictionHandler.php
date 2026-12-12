@@ -36,6 +36,9 @@ use App\Plugin\CyberpunkTCG\Game\State\Effect\LastingEffect;
  * - `ready` `cannot` — « a rival Unit can't ready until your next turn »: `Turn\StartPhaseSteps`, `OrientHandler`;
  * - `defeat` `cannot`, passive, in a fight — « A friendly Unit can't be defeated in a fight this turn »: `Turn\Fight`
  *   (11.4.2.3.4);
+ * - `defeat` `cannot`, its actor the Unit « the next time » awaits — « it doesn't defeat the opposing friendly Unit »
+ *   ([a bound](../EffectNodes.php#une-borne), ADR 0702): `Turn\Fight`, ended by that Unit's next fight
+ *   (`Effect\Lasting::fought()`);
  * - `steal` `cannot` — « rival Units can't steal friendly Gigs with value higher than their power »: `StealRules`,
  *   `AttackReading`, `StealHandler`.
  *
@@ -85,7 +88,7 @@ final readonly class RestrictionHandler implements VerbHandler
         $piece = Designated::role($node, $role) ?? [];
         $class = null === TargetSpan::of($piece) && !isset($piece['ref']);
         $cards = $class ? [] : (new Designated($context))->cards($context, self::piece($node), $at, $role);
-        $duration = self::nextAttack($node->fields)
+        $duration = self::nextAttack($node->fields) || self::spares($node->fields)
             ? EffectDuration::NextTimeThisTurn
             : EffectDuration::from((string) ($node->fields['duration'] ?? ''));
         if (!$class && [] === $cards) {
@@ -157,6 +160,22 @@ final readonly class RestrictionHandler implements VerbHandler
             && [] === array_diff(array_keys($event), ['kind', 'verbs', 'actor', 'text']);
     }
 
+    /**
+     * E8/2.23.3, ADR 0702: « it doesn't defeat the opposing friendly Unit » — no duration of its own, its actor the
+     * Unit the created trigger awaits (`effects.N.trigger.event.actor`), what it does not defeat « the opposing » Unit.
+     *
+     * @param array<string, mixed> $fields
+     */
+    public static function spares(array $fields): bool
+    {
+        $at = $fields['actor']['antecedent']['at'] ?? null;
+
+        return !isset($fields['duration'])
+            && 'it' === ($fields['actor']['ref'] ?? null)
+            && \is_string($at) && 1 === preg_match('/^effects\.\d+\.trigger\.event\.actor$/', $at)
+            && 'opposing' === ($fields['target']['ref'] ?? null);
+    }
+
     /** The role naming the pieces it is about: the one defeated for a passive « can't be defeated », else the actor. */
     public static function role(Effect $node): string
     {
@@ -175,7 +194,8 @@ final readonly class RestrictionHandler implements VerbHandler
             'attack:must' => 'next_turn' === $duration && null === $target,
             'attack:can' => self::permission($duration, $target)
                 || (null === $duration && self::nextAttack($fields) && self::readyUnits($target)),
-            'defeat:cannot' => 'this_turn' === $duration && true === ($fields['inFight'] ?? null),
+            'defeat:cannot' => ('this_turn' === $duration && true === ($fields['inFight'] ?? null))
+                || self::spares($fields),
             'steal:cannot' => $lasting && null === StealFilter::unread($node),
             default => false,
         };

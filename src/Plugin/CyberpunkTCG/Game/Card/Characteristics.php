@@ -26,7 +26,9 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * - `$triggers` — the triggers of an attack it prints ({@see Trigger}, E8/2.9), each skipped and counted at the step
  *   of the attack that reaches it; {@see prints()} asks one;
  * - `$tags` — its printed Tags (3.13), as the corpus writes them (`classifications`), read by a target that names one
- *   (« 1 BRAINDANCE Program », E8/2.14) without regard to case: the card prints them in capitals.
+ *   (« 1 BRAINDANCE Program », E8/2.14) without regard to case: the card prints them in capitals;
+ * - `$name` — its printed name (3.9), what « this Unit is named "V" » compares (E8/2.23.3), `null` when not read;
+ * - `$color` — its printed colour, lower-cased (« a Blue Unit or Blue Gear », E8/2.23.3), `null` for none.
  */
 final readonly class Characteristics
 {
@@ -44,6 +46,8 @@ final readonly class Characteristics
         public bool $play = false,
         public array $triggers = [],
         public array $tags = [],
+        public ?string $name = null,
+        public ?string $color = null,
     ) {
         if (null !== $cost && $cost < 0) {
             throw new \InvalidArgumentException(sprintf('A cost value is not negative, not %d.', $cost));

@@ -73,13 +73,21 @@ final readonly class GoSoloRules implements ActionRules
             return ActionVerdict::refuse('4.5.3', sprintf('%s has a null cost: it cannot be played.', $id));
         }
 
-        return $this->payment->shortfall($owner, self::cost($this->persistents, $state, $seat, $cost), $id);
+        return $this->payment->shortfall($owner, self::cost($this->persistents, $state, $seat, $cost, $id), $id);
     }
 
-    /** What {Go Solo} costs `$seat`: the Legend's cost, plus what its Rival's lines add (11.1.2.1). */
-    public static function cost(Persistents $persistents, GameState $state, int $seat, int $printed): int
-    {
-        return max(0, $printed + $persistents->useCost($state, $seat, 'go_solo'));
+    /**
+     * What {Go Solo} costs `$seat` for the Legend `$legend`: its cost, plus what its Rival's lines add, changed by what
+     * an effect lets it pay (11.1.2.1, E8/2.23.3).
+     */
+    public static function cost(
+        Persistents $persistents,
+        GameState $state,
+        int $seat,
+        int $printed,
+        string $legend,
+    ): int {
+        return $persistents->useCost($state, $seat, 'go_solo', $printed, $legend);
     }
 
     private function printsGoSolo(string $card): bool

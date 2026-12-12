@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\Effect\Handler;
 
 use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
+use App\Plugin\CyberpunkTCG\Game\Effect\Event\Occurrence;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolved;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolving;
 use App\Plugin\CyberpunkTCG\Game\Effect\VerbHandler;
@@ -19,7 +20,8 @@ use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
  * `frequency: once` is the instruction itself: it rerolls once.
  *
  * The same value rolled again is a reroll all the same (a roll is not an adjustment, 6.4.3 does not apply): the die is
- * bound. An engine composed without its chance cannot roll and throws.
+ * bound. An engine composed without its chance cannot roll and throws. **The roll is heard** (`roll`, E8/2.23.3):
+ * « When you roll a min or max value on a Gig » meets a reroll too (FAQ A147), the effect's controller rolling.
  */
 final readonly class RerollHandler implements VerbHandler
 {
@@ -52,11 +54,19 @@ final readonly class RerollHandler implements VerbHandler
         [$seat, $die] = $located;
         $chance = $context->chance ?? throw new \LogicException('A reroll draws from the chance of the game (6.2).');
         $rolled = $chance->between($context->state, 1, $die->shape->sides());
+        $state = GigMoves::valued($rolled->state, $seat, $die, $rolled->value);
+        $dice = [['die' => GigMoves::identity($die), 'value' => $rolled->value, 'seat' => $seat]];
+        $roll = new Occurrence('roll', $context->effect()->controller, dice: $dice);
+        $heard = $context->triggering?->heard($state, $roll);
 
         return new Resolved(
-            GigMoves::valued($rolled->state, $seat, $die, $rolled->value),
+            $heard->state ?? $state,
             new Binding($at, dice: [GigMoves::identity($die)]),
-            ['gigs' => [GigMoves::seen($die, $seat, $seat, $rolled->value)]],
+            [
+                'gigs' => [GigMoves::seen($die, $seat, $seat, $rolled->value)],
+                ...(null === $heard ? [] : ['pending' => $heard->count]),
+            ],
+            $heard->skipped ?? [],
         );
     }
 }

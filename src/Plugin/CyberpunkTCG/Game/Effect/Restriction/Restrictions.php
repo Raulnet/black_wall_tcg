@@ -31,7 +31,8 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *   `Request\Turn\PassRules` (« must attack next turn if it can », FAQ A92, A93);
  * - **the ready** — the step `ready` of the Start Phase (8.6.3, `Turn\StartPhaseSteps`) and a `ready` by an effect
  *   (`Effect\Handler\OrientHandler`): « can't ready until your next turn »;
- * - **the defeat in a fight** — `Turn\Fight` (11.4.2.3.3, 11.4.2.3.4: the Unit still loses, FAQ A185 to A187);
+ * - **the defeat in a fight** — `Turn\Fight` (11.4.2.3.3, 11.4.2.3.4: the Unit still loses, FAQ A185 to A187), and
+ *   the Unit that « doesn't defeat the opposing friendly Unit » at its next fight (ADR 0702, E8/2.23.3);
  * - **the steal** — the choice of a Gig (11.5.1.3, `Request\Turn\StealRules`), how many the attack steals
  *   (`Turn\AttackReading::toSteal()`) and a steal by an effect (`Effect\Handler\StealHandler`): « can't steal friendly
  *   Gigs with value higher than their power » (FAQ A57 to A61).
@@ -99,11 +100,16 @@ final readonly class Restrictions
         return \is_array($role) && $this->ofClass($state, $role, $inForce->controller, $id, $seat);
     }
 
-    /** The first prohibition of `$verb` covering the piece, `null` when none does (« can't » wins, 2.6). */
-    public function forbids(GameState $state, string $verb, string $id, int $seat): ?InForce
+    /**
+     * The first prohibition of `$verb` covering the piece, `null` when none does (« can't » wins, 2.6) — with
+     * `$passive`, only those that forbid it to undergo the verb (`true`, « can't be defeated ») or to do it (`false`,
+     * « it doesn't defeat », E8/2.23.3).
+     */
+    public function forbids(GameState $state, string $verb, string $id, int $seat, ?bool $passive = null): ?InForce
     {
         foreach ($this->inForce($state, $verb, 'cannot') as $inForce) {
-            if ($this->covers($state, $inForce, $id, $seat)) {
+            $undergoes = true === ($inForce->node->fields['passive'] ?? null);
+            if ((null === $passive || $passive === $undergoes) && $this->covers($state, $inForce, $id, $seat)) {
                 return $inForce;
             }
         }

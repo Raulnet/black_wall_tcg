@@ -93,12 +93,16 @@ final readonly class AttackReading
     }
 
     /**
-     * E8/2.23.2, 11.4.2.3.3, 11.4.2.3.4: whether the loser `$id` of `$seat` is defeated by the opposing Unit — not when
-     * an effect says it « can't be defeated in a fight »: it still loses (FAQ A186), each fight of the turn (A185).
+     * E8/2.23.2, 11.4.2.3.3, 11.4.2.3.4: whether the loser `$id` of `$seat` is defeated by the opposing Unit `$by` —
+     * not when an effect says it « can't be defeated in a fight »: it still loses (FAQ A186), each fight of the turn
+     * (A185); nor when the opposing Unit « doesn't defeat the opposing friendly Unit » (ADR 0702, E8/2.23.3).
      */
-    public function defeatedInFight(GameState $state, string $id, int $seat): bool
+    public function defeatedInFight(GameState $state, string $id, int $seat, string $by): bool
     {
-        return null === Restrictions::of($this->cards)?->forbids($state, 'defeat', $id, $seat);
+        $restrictions = Restrictions::of($this->cards);
+
+        return null === $restrictions?->forbids($state, 'defeat', $id, $seat, true)
+            && null === $restrictions?->forbids($state, 'defeat', $by, 1 - $seat, false);
     }
 
     /**

@@ -22,7 +22,10 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * | `until_your_next_turn` | the step `start_of_turn_effects` of its controller's next turn | 8.6.2.1 |
  * | `turn_played` | with `this_turn`: « the turn it's played » is this one (E8/2.23.2) | 8.16.2 |
  * | `next_turn` | the step `end_of_turn_effects` of the turn after it began, applying only then (E8/2.23.2) | 8.16.2 |
- * | `next_time_this_turn` | its piece's next attack ({@see attacked()}), else the end of the turn (ADR 0543) | 8.16.2 |
+ * | `next_time_this_turn` | its piece's next attack, or fight for [a bound](EffectNodes.php#une-borne) | 8.16.2 |
+ *
+ * `next_time_this_turn` ends at the attack ({@see attacked()}, ADR 0543) or, written by a created trigger, at the
+ * fight ({@see fought()}, ADR 0702).
  *
  * The other durations of the corpus (`during_your_turn`) end nowhere yet: {@see ENDED} does not
  * declare them, so no handler gives them and the register keeps their lines skipped (cause `duration`).
@@ -91,10 +94,34 @@ final class Lasting
      */
     public static function attacked(GameState $state, string $attacker): GameState
     {
+        return self::met($state, [$attacker], false);
+    }
+
+    /**
+     * E8/2.23.3, ADR 0702: « the next time a rival Unit fights this turn » has come — the prohibitions [a created
+     * trigger bounded](EffectNodes.php#une-borne) that name one of `$fighters` end once the fight is fought, applied
+     * during it.
+     *
+     * @param list<string> $fighters
+     */
+    public static function fought(GameState $state, array $fighters): GameState
+    {
+        return self::met($state, $fighters, true);
+    }
+
+    /**
+     * The `next_time_this_turn` effects naming one of `$pieces` ended — those a created trigger wrote (at a place
+     * `effects.N.effects.M`, its fight) or the others (its attack).
+     *
+     * @param list<string> $pieces
+     */
+    private static function met(GameState $state, array $pieces, bool $bounded): GameState
+    {
         $kept = array_values(array_filter(
             $state->effects->lasting,
             static fn (LastingEffect $lasting): bool => EffectDuration::NextTimeThisTurn !== $lasting->duration
-                || !\in_array($attacker, $lasting->cards, true),
+                || $bounded !== (1 === preg_match('/^effects\.\d+\.effects\.\d+$/', $lasting->at))
+                || [] === array_intersect($pieces, $lasting->cards),
         ));
 
         return \count($kept) === \count($state->effects->lasting)

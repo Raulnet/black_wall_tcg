@@ -45,10 +45,11 @@ use App\Plugin\CyberpunkTCG\Game\Turn\SkippedGenre;
  * chosen and an effect with a duration names it ([`StealsFewer`](../Persistent/StealsFewer.php#moins-de-gigs)), which
  * this handler reads too — a Unit stealing by an effect steals that many fewer of the Gigs chosen (FAQ A254).
  *
+ * **A Gig whose side is not written is a rival one** (« it also steals a Gig », Appetite for Destruction, E8/2.23.3):
+ * a steal takes control of rival Gigs (11.5.1), which is what `Request\Effect\Asked::role()` offers.
+ *
  * What it does not read: a prohibition (« can't steal », `modality: cannot` — the fiche 2.20, refused by
- * `Handlers`); a target
- * whose side is not written rival (« it also steals a Gig », Appetite for Destruction: a Gig of either area would be
- * offered).
+ * `Handlers`); a target written friendly.
  */
 final readonly class StealHandler implements VerbHandler
 {
@@ -63,7 +64,7 @@ final readonly class StealHandler implements VerbHandler
             return $this->fewerUnread($node);
         }
         $target = Designated::role($node, 'target');
-        if ('rival' !== ($target['allegiance'] ?? null) || ['gig'] !== ($target['types'] ?? null)) {
+        if ('rival' !== ($target['allegiance'] ?? 'rival') || ['gig'] !== ($target['types'] ?? null)) {
             return sprintf('steal: its target « %s », not rival Gigs', (string) ($target['text'] ?? '?'));
         }
         $actor = Designated::role($node, 'actor');

@@ -9,7 +9,6 @@ use App\Plugin\CyberpunkTCG\Game\Ability\KnowledgeAbilities;
 use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCapabilities;
 use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCoverage;
-use App\Plugin\CyberpunkTCG\Game\Effect\Event\Occurrence;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\CompareCondition;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\PlayTrigger;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handlers;
@@ -24,29 +23,32 @@ final class HandlersTest extends TestCase
 {
     /**
      * The lines the tracked register executes (E8/2.19: seventy; E8/2.20: 103, the persistent lines; E8/2.22: 137, the
-     * effect keywords).
+     * effect keywords; E8/2.23.3: 188, the events and conditions left).
      */
     private const array EXECUTED = [
         '6th-street-recruits#0', 'adam-smasher-ender-of-legends#0', 'adam-smasher-ender-of-legends#1',
         'adam-smasher-metal-over-meat#0', 'adrenaline-converter#1', 'afterparty-at-lizzie-s#0', 'all-is-lost#0',
-        'alt-cunningham-mother-of-daemons#0', 'alt-cunningham-mother-of-daemons#1', 'augmented-negotiators#0',
-        'augmented-negotiators#1', 'bonnie-and-clyde#0', 'bootleg-black-sapphire-show#1',
-        'caliber-totentanz-s-top-dog#0', 'caliber-totentanz-s-top-dog#1', 'carnage-at-the-colosseum#0',
-        'carnage-at-the-colosseum#1', 'chrome-fang#0', 'chrome-reverie#0', 'corpo-security#0', 'corpo-security#1',
-        'corporate-surveillance#0', 'deadman-transmitter#1', 'delamain-cab#0', 'delamain-rideshare-ai#0', 'detonate#0',
+        'alt-cunningham-mother-of-daemons#0', 'alt-cunningham-mother-of-daemons#1', 'appetite-for-destruction#0',
+        'arasaka-emergency-radioport#1', 'augmented-negotiators#0', 'augmented-negotiators#1', 'bonnie-and-clyde#0',
+        'bootleg-black-sapphire-show#1', 'caliber-totentanz-s-top-dog#0', 'caliber-totentanz-s-top-dog#1',
+        'carnage-at-the-colosseum#0', 'carnage-at-the-colosseum#1', 'chrome-fang#0', 'chrome-reverie#0',
+        'corpo-security#0', 'corpo-security#1', 'corporate-surveillance#0', 'cyberpsychosis#0',
+        'deadman-transmitter#1', 'delamain-cab#0', 'delamain-rideshare-ai#0', 'detonate#0',
         'dexter-deshawn-off-the-grid#0', 'dexter-deshawn-off-the-grid#1', 'dexter-deshawn-off-the-grid#2',
         'dexter-deshawn-one-last-chance#0', 'dexter-deshawn-one-last-chance#1', 'don-t-fear-the-reaper#0',
-        'dum-dum-maelstrom-triggerman#0', 'dum-dum-maelstrom-triggerman#1', 'el-sombrero-n-la-venganza-lenta#0',
-        'evelyn-parker-beautiful-enigma#0', 'evelyn-parker-beautiful-enigma#1', 'evelyn-parker-scheming-siren#0',
-        'field-operator#0', 'floor-it#0', 'gilded-mato-n#0', 'gorilla-arms#1', 'goro-takemura-hands-unclean#0',
-        'goro-takemura-hands-unclean#1', 'goro-takemura-losing-his-way#0', 'goro-takemura-vengeful-bodyguard#0',
-        'goro-takemura-vengeful-bodyguard#1', 'gunpoint-diplomacy#0', 'gunpoint-diplomacy#1', 'hacked-corpo#0',
-        'hanako-arasaka-daughter-of-the-emperor#0', 'hanako-arasaka-daughter-of-the-emperor#1',
-        'hanako-arasaka-in-a-gilded-cage#0', 'heywood-ripperdoc#0', 'industrial-assembly#0', 'jacked-in-voodoo-boy#0',
-        'jackie-welles-mama-s-favorite#0', 'jackie-welles-mama-s-favorite#1', 'jackie-welles-ride-or-die-choom#0',
+        'dum-dum-maelstrom-triggerman#0', 'dum-dum-maelstrom-triggerman#1', 'dying-night-v-s-pistol#1',
+        'el-sombrero-n-la-venganza-lenta#0', 'evelyn-parker-beautiful-enigma#0', 'evelyn-parker-beautiful-enigma#1',
+        'evelyn-parker-scheming-siren#0', 'field-operator#0', 'floor-it#0', 'fool-on-the-hill#0', 'gilded-mato-n#0',
+        'gorilla-arms#1', 'goro-takemura-hands-unclean#0', 'goro-takemura-hands-unclean#1',
+        'goro-takemura-losing-his-way#0', 'goro-takemura-vengeful-bodyguard#0', 'goro-takemura-vengeful-bodyguard#1',
+        'gunpoint-diplomacy#0', 'gunpoint-diplomacy#1', 'hacked-corpo#0', 'hanako-arasaka-daughter-of-the-emperor#0',
+        'hanako-arasaka-daughter-of-the-emperor#1', 'hanako-arasaka-in-a-gilded-cage#0', 'heywood-ripperdoc#0',
+        'industrial-assembly#0', 'jacked-in-voodoo-boy#0', 'jackie-welles-mama-s-favorite#0',
+        'jackie-welles-mama-s-favorite#1', 'jackie-welles-pour-one-out-for-me#0', 'jackie-welles-ride-or-die-choom#0',
         'jackie-welles-ride-or-die-choom#1', 'japantown-jonin#0', 'johnny-silverhand-never-stop-fighting#0',
         'johnny-silverhand-rocking-renegade#0', 'judy-a-lvarez-braindance-maestro#0',
         'judy-a-lvarez-braindance-maestro#1', 'judy-a-lvarez-nothing-to-doubt#0',
+        'kerry-eurodyne-axe-attitude-audience#0', 'kerry-eurodyne-axe-attitude-audience#1',
         'kerry-eurodyne-the-last-rockerboy#0', 'kiroshi-optics#1', 'la-llorona-ghost-of-the-past#0',
         'la-llorona-ghost-of-the-past#1', 'les-e-le-mens#0', 'live-with-the-aftermath#0',
         'lizzy-wizzy-delicate-weapon#1', 'lucyna-kushinada-fresh-beginnings#0', 'maelstrom-goons#0',
@@ -56,20 +58,22 @@ final class HandlersTest extends TestCase
         'minotaur#0', 'misty-olszewski-mender-of-broken-spirits#0', 'misty-olszewski-mender-of-broken-spirits#1',
         'modded-kusanagi#0', 'modded-kusanagi#1', 'modded-muramasa#0', 'mox-inciters#0', 'mox-inciters#1',
         'muamar-reyes-el-capita-n#0', 'muamar-reyes-el-capita-n#1', 'muamar-reyes-el-capita-n#2',
-        'nadia-fighting-through-grief#0', 'netwatch-netdriver#1', 'octant#0', 'offduty-malfini#0', 'over-the-edge#0',
-        'overwatch-panam-s-gift#1', 'pacifica-netrunner#0', 'padre-man-of-the-cross#0', 'padre-man-of-the-cross#1',
-        'panam-palmer-nomad-cavalry#0', 'panam-palmer-nomad-cavalry#1', 'panam-palmer-strength-through-family#1',
-        'peace-offering#0', 'pepe-najarro-working-doubles#0', 'placide-voodoo-sentinel#0', 'pyramid-song#0',
-        'pyramid-song#1', 'riding-nomad#0', 'riot-shield#1', 'riot-shield#2', 'rita-wheeler-no-stupid-questions#0',
+        'nadia-fighting-through-grief#0', 'netwatch-netdriver#1', 'nocturne-op55-n1#0', 'nocturne-op55-n1#1',
+        'octant#0', 'offduty-malfini#0', 'over-the-edge#0', 'overwatch-panam-s-gift#1', 'pacifica-netrunner#0',
+        'padre-man-of-the-cross#0', 'padre-man-of-the-cross#1', 'panam-palmer-nomad-cavalry#0',
+        'panam-palmer-nomad-cavalry#1', 'panam-palmer-strength-through-family#1', 'peace-offering#0',
+        'pepe-najarro-working-doubles#0', 'placide-voodoo-sentinel#0', 'pyramid-song#0', 'pyramid-song#1',
+        'reboot-optics#0', 'riding-nomad#0', 'riot-shield#1', 'riot-shield#2', 'rita-wheeler-no-stupid-questions#0',
         'rita-wheeler-no-stupid-questions#1', 'river-ward-detective-on-the-hunt#0',
         'river-ward-detective-on-the-hunt#1', 'rogue-amendiares-preem-solo#0', 'rogue-amendiares-preem-solo#1',
         'rogue-amendiares-queen-of-the-afterlife#0', 'rogue-amendiares-queen-of-the-afterlife#1',
         'royce-don-t-call-me-simon#0', 'royce-psycho-on-the-edge#0', 'royce-psycho-on-the-edge#1',
-        'ruthless-lowlife#0', 'saburo-arasaka-stubborn-patriarch#0', 'sandayu-oda-hanako-s-guardian#0',
-        'sandayu-oda-hanako-s-guardian#1', 'sandevistan#1', 'sasha-yakovleva-won-t-let-you-down#0',
-        'sasha-yakovleva-won-t-let-you-down#1', 'sasha-yakovleva-won-t-let-you-down#2', 'satori-sword-of-saburo#1',
-        'saul-bright-stormrider#0', 'saul-bright-stormrider#1', 'screw-lovelorn-fool#0', 'secondhand-bombus#0',
-        'shattered-memories#0', 'shattered-memories#1', 'sketchy-ripper#0', 'swordwise-huscle#0', 'synapse-burnout#0',
+        'ruthless-lowlife#0', 'saburo-arasaka-stubborn-patriarch#0', 'safety-override#0',
+        'sandayu-oda-hanako-s-guardian#0', 'sandayu-oda-hanako-s-guardian#1', 'sandevistan#1',
+        'sasha-yakovleva-won-t-let-you-down#0', 'sasha-yakovleva-won-t-let-you-down#1',
+        'sasha-yakovleva-won-t-let-you-down#2', 'satori-sword-of-saburo#1', 'saul-bright-stormrider#0',
+        'saul-bright-stormrider#1', 'screw-lovelorn-fool#0', 'secondhand-bombus#0', 'shattered-memories#0',
+        'shattered-memories#1', 'sketchy-ripper#0', 'swordwise-huscle#0', 'synapse-burnout#0',
         't-bug-amateur-philosopher#0', 'take-control#0', 'tetratronic-rippler#1', 'three-mouths-one-desire#0',
         'towerfall#0', 'towerfall#1', 'trauma-team-operatives#0', 'trust-no-one#0', 'tyger-s-whisper#0',
         'unlikely-bond#0', 'v-corporate-exile#0', 'v-roamer-of-the-badlands#0', 'v-roamer-of-the-badlands#1',
@@ -85,20 +89,23 @@ final class HandlersTest extends TestCase
     {
         self::assertSame(
             [
-                'condition:all', 'condition:any', 'condition:compare', 'condition:control', 'condition:control_more',
-                'condition:event', 'condition:is', 'duration:next_turn', 'duration:this_turn', 'duration:turn_played',
+                'condition:all', 'condition:any', 'condition:becomes', 'condition:compare', 'condition:control',
+                'condition:control_more', 'condition:empty', 'condition:event', 'condition:has', 'condition:is',
+                'condition:named', 'duration:next_turn', 'duration:this_turn', 'duration:turn_played',
                 'duration:until_your_next_turn', 'duration:while_attacking', 'duration:while_fighting', 'event:adjust',
-                'event:attack', 'event:defeat', 'event:lose_fight', 'event:play', 'event:spend', 'event:steal',
-                'event:swap', 'event:use', 'event:win_fight', 'genre:activated', 'genre:choice_options',
+                'event:attack', 'event:defeat', 'event:fight', 'event:lose_fight', 'event:play', 'event:roll',
+                'event:roll_in', 'event:spend', 'event:steal', 'event:swap', 'event:trash', 'event:use',
+                'event:win_fight', 'genre:activated', 'genre:choice_options',
                 'genre:keyword', 'genre:persistent', 'genre:program_effect', 'genre:replacement', 'genre:triggered',
                 'keyword:adrenaline', 'keyword:blocker', 'keyword:go_solo', 'keyword:quick', 'node:choice',
                 'node:delayed', 'trigger:attack', 'trigger:call', 'trigger:defeated', 'trigger:end_of_your_turn',
                 'trigger:first_time_each_turn', 'trigger:play', 'trigger:start_of_your_turn', 'trigger:when',
                 'verb:add', 'verb:adjust', 'verb:attack', 'verb:bottom_deck', 'verb:call', 'verb:choose', 'verb:cost',
                 'verb:decrease', 'verb:defeat', 'verb:discard', 'verb:draw', 'verb:gain_power', 'verb:give',
-                'verb:have', 'verb:increase', 'verb:look_at', 'verb:lose_power', 'verb:move', 'verb:pay', 'verb:play',
+                'verb:have', 'verb:ignore', 'verb:increase', 'verb:look_at', 'verb:lose_power', 'verb:move', 'verb:pay',
+                'verb:play',
                 'verb:ready', 'verb:reroll', 'verb:return', 'verb:reveal', 'verb:search', 'verb:set', 'verb:spend',
-                'verb:steal', 'verb:swap', 'verb:trash',
+                'verb:steal', 'verb:swap', 'verb:trash', 'verb:use',
             ],
             EngineCapabilities::declared()->names(),
         );
@@ -106,7 +113,10 @@ final class HandlersTest extends TestCase
             [
                 'genre' => ['triggered'],
                 'trigger' => ['end_of_your_turn', 'first_time_each_turn', 'play', 'start_of_your_turn', 'when'],
-                'event' => Occurrence::VERBS,
+                'event' => [
+                    'adjust', 'attack', 'defeat', 'fight', 'lose_fight', 'play', 'roll', 'roll_in', 'spend', 'steal',
+                    'swap', 'trash', 'use', 'win_fight',
+                ],
             ],
             Handlers::of([], [], [new PlayTrigger()])->capabilities(),
         );

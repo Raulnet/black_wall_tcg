@@ -71,6 +71,32 @@ final class TextTriggersTest extends TestCase
         yield 'defeat (river-ward)' => [self::when(['defeat'], null, $unit), new Occurrence('defeat', 1, null, $mine)];
         yield 'adjust (meredith)' => [self::when(['adjust'], null, $gig), new Occurrence('adjust', 0, dice: $die)];
         yield 'swap (meredith)' => [self::when(['swap'], null, $gig), new Occurrence('swap', 0, dice: $die)];
+        // E8/2.23.3: each fighter of a fight (11.4.2.2.1), a Gig rolled in (8.6.5) and a Gig rolled (11.6)
+        $fought = new Occurrence('fight', 1, $theirs, $mine);
+        yield 'fight (reboot-optics)' => [self::when(['fight'], $rival, null), $fought];
+        $you = ['ref' => 'you', 'text' => 'you'];
+        $fixer = [...$gig, 'zone' => 'fixer_area'];
+        $rolled = [['die' => new DieIdentity(0, DieShape::D4), 'value' => 4, 'seat' => 0]];
+        $rolledIn = new Occurrence('roll_in', 0, dice: $rolled);
+        yield 'roll_in (kerry#0)' => [self::when(['roll_in'], $you, $fixer), $rolledIn];
+        $faced = [...$gig, 'states' => ['min', 'max']];
+        yield 'roll (kerry#1)' => [self::when(['roll'], $you, $faced), new Occurrence('roll', 0, dice: $rolled)];
+    }
+
+    /** E8/2.23.3, 11.6: « When you roll a min or max value on a Gig » — a d4 showing 2 is neither (FAQ A147). */
+    public function test_a_roll_neither_min_nor_max_is_not_heard(): void
+    {
+        $state = self::placed(TurnStates::main(), 0, 's0-m6', 'unit-3-listen');
+        $gig = ['quantifier' => 'a', 'types' => ['gig'], 'text' => 'a Gig', 'states' => ['min', 'max']];
+        $engine = self::engine(['unit-3-listen' => [self::when(['roll'], ['ref' => 'you', 'text' => 'you'], $gig)]]);
+        $die = static fn (int $value): array => [['die' => new DieIdentity(0, DieShape::D4), 'value' => $value,
+            'seat' => 0]];
+
+        [, $middle] = $engine->heard($state, new Occurrence('roll', 0, dice: $die(2)));
+        [, $min] = $engine->heard($state, new Occurrence('roll', 0, dice: $die(1)));
+        [, $theirs] = $engine->heard($state, new Occurrence('roll', 1, dice: $die(4)));
+
+        self::assertSame([0, 1, 0], [$middle, $min, $theirs], 'neither; the min; a rival\'s roll is not yours');
     }
 
     /**

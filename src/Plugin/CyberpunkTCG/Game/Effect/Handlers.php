@@ -8,11 +8,13 @@ use App\Plugin\CyberpunkTCG\Game\Ability\AbilityLine;
 use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
 use App\Plugin\CyberpunkTCG\Game\Ability\EffectKind;
 use App\Plugin\CyberpunkTCG\Game\Ability\LineGenre;
+use App\Plugin\CyberpunkTCG\Game\Effect\Event\Awaited;
 use App\Plugin\CyberpunkTCG\Game\Effect\Event\EventMatch;
 use App\Plugin\CyberpunkTCG\Game\Effect\Event\Occurrence;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\AddHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\AdjustHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\AttackTrigger;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\BecomesCondition;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\BottomDeckHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\CallHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\CallTrigger;
@@ -25,12 +27,16 @@ use App\Plugin\CyberpunkTCG\Game\Effect\Handler\DefeatedTrigger;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\DefeatHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\DiscardHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\DrawHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\EmptyCondition;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\EventCondition;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\GiveHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\HasCondition;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\HaveHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\IgnoreHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\IsCondition;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\LookAtHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\MoveHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\NamedCondition;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\OrientHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\PayHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\PlayHandler;
@@ -45,6 +51,7 @@ use App\Plugin\CyberpunkTCG\Game\Effect\Handler\SetHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\StealHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\SwapHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\TrashHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\UseHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\PersistentForms;
 use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\ReplacementForms;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectDuration;
@@ -106,7 +113,7 @@ final readonly class Handlers
 
     /**
      * E8/2.20: the tests of a condition the engine checks — `compare` (2.12), `control`, `control_more`, `is`, `event`
-     * looked back over this turn (E8/2.23.2), and
+     * looked back over this turn (E8/2.23.2), `has`, `named`, `empty`, `becomes` (E8/2.23.3), and
      * `all` / `any` joining them.
      *
      * @return list<ConditionHandler>
@@ -119,6 +126,10 @@ final readonly class Handlers
             new ControlMoreCondition(),
             new IsCondition(),
             new EventCondition(), // E8/2.23.2: an event looked back over this turn
+            new HasCondition(), // E8/2.23.3: « has {Go Solo} »
+            new NamedCondition(), // E8/2.23.3: « is named "V" »
+            new EmptyCondition(), // E8/2.23.3: « your fixer area is empty »
+            new BecomesCondition(), // E8/2.23.3: « it becomes a min Gig »
         ];
 
         return [...$leaves, new CombinedCondition('all', $leaves), new CombinedCondition('any', $leaves)];
@@ -156,6 +167,8 @@ final readonly class Handlers
             new PlayHandler(),
             new ChooseHandler(),
             new HaveHandler(),
+            new IgnoreHandler(), // E8/2.23.3: « ignore the result »
+            new UseHandler(), // E8/2.23.3: « may use {Go Solo} for -2 €$ this turn »
         ], self::conditions(), [
             new PlayTrigger(),
             new CallTrigger(),
@@ -215,7 +228,8 @@ final readonly class Handlers
                 ...EventMatch::EVENTS,
                 ...EventMatch::MOMENTS,
             ]),
-            'event' => [] === $this->triggers ? [] : Occurrence::VERBS,
+            // E8/2.23.3: and the verbs a condition looks for among the instructions done (« If you trash them »)
+            'event' => [] === $this->triggers ? [] : self::sortedList([...Occurrence::VERBS, ...EventCondition::DONE]),
             'keyword' => [] === $this->verbs ? [] : self::KEYWORDS,
             'node' => [] === $this->verbs ? [] : ['choice', 'delayed'],
             // E8/2.23.2: `attack` is only ever given for a while — « can't », « can », « must » —, read by the handler
@@ -487,17 +501,20 @@ final readonly class Handlers
 
     /**
      * E8/2.17, 8.16.1: a trigger an effect creates at a moment of the turn the end of the turn takes, its condition
-     * checked when it is created (`checkedAt: resolution`), its effects read in full. « The next time … this turn »
-     * waits for an event (a fight, a steal): the triggers written in words, the fiche 2.18.
+     * checked when it is created (`checkedAt: resolution`) — or, an event since the resolution, when it fires
+     * (E8/2.23.3, [`EventCondition`](Handler/EventCondition.php#depuis-la-resolution)) —, its effects read in full.
+     * « The next time … this turn » waits for an event ([`Awaited`](Event/Awaited.php#la-prochaine-fois), E8/2.23.3).
      */
     private function delayedUnread(Effect $delayed): ?string
     {
         $trigger = $delayed->trigger;
-        if (null === $trigger || !\in_array($trigger->timing, self::TIMINGS, true) || null !== $trigger->event) {
+        $timed = null !== $trigger && \in_array($trigger->timing, self::TIMINGS, true) && null === $trigger->event;
+        if (!$timed && (null === $trigger || null !== Awaited::unread($trigger))) {
             return sprintf('« %s »: its moment', $delayed->text);
         }
         $condition = $delayed->fields['condition'] ?? null;
-        if (\is_array($condition) && 'resolution' !== ($condition['checkedAt'] ?? null)) {
+        $fires = \is_array($condition) && null !== EventCondition::since($condition);
+        if (\is_array($condition) && 'resolution' !== ($condition['checkedAt'] ?? null) && !$fires) {
             return sprintf('« %s »: a condition checked when it fires', $delayed->text);
         }
         $unread = \is_array($condition) ? $this->conditionUnread(self::node($condition)) : null;

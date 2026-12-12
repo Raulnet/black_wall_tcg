@@ -800,7 +800,11 @@ une Unit sont tenus par elle ([`GivenEffects`](../../Game/Effect/GivenEffects.ph
 regarde le tour en arrière (« *unless you played a Program this turn* ») lit la marque que son événement écrit
 ([`EventCondition`](../../Game/Effect/Handler/EventCondition.php#un-evenement-de-ce-tour)) ; « *This effect costs -1 €$
 for each …* » se compte au paiement d'une activation
-([`ActivationCost`](../../Game/Effect/ActivationCost.php#le-cout-d-une-activation)).
+([`ActivationCost`](../../Game/Effect/ActivationCost.php#le-cout-d-une-activation)). « *The next time a friendly Unit
+loses a fight this turn* » attend l'Unit choisie à la résolution
+([`Awaited`](../../Game/Effect/Event/Awaited.php#la-prochaine-fois)), et « *the next time a rival Unit fights this turn,
+it doesn't defeat …* » est une borne écrite sur l'Unit choisie, tenue pendant ce combat
+([`EffectNodes`](../../Game/Effect/EffectNodes.php#une-borne), ADR 0702).
 La livraison et ses doutes :
 [cyberpunk E8/2.12](../../../../../docs/tasks/cyberpunk/E8-moteur/2.12-la-file-des-effets-en-attente-et-l-executeur.md#livree),
 [E8/2.13](../../../../../docs/tasks/cyberpunk/E8-moteur/2.13-les-declencheurs-a-mot-clef.md#livree),
@@ -815,7 +819,8 @@ La livraison et ses doutes :
 [E8/2.22](../../../../../docs/tasks/cyberpunk/E8-moteur/2.22-les-mots-clefs-d-effet.md#livree),
 [E8/2.23](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23-le-corpus-entier.md#livree),
 [E8/2.23.1](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23.1-les-formes-des-verbes-ecrits.md#livree),
-[E8/2.23.2](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23.2-l-attaque-par-un-effet-et-les-interdictions-a-duree.md#livree).
+[E8/2.23.2](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23.2-l-attaque-par-un-effet-et-les-interdictions-a-duree.md#livree),
+[E8/2.23.3](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23.3-les-evenements-et-les-conditions-restants.md#livree).
 
 ## Ce que le moteur ne fait pas encore
 

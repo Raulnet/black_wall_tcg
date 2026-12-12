@@ -23,9 +23,13 @@ use App\Plugin\CyberpunkTCG\Game\State\DieIdentity;
  */
 final readonly class Occurrence
 {
-    /** What the engine emits today, each at one place (E8/2.18). */
+    /**
+     * What the engine emits today, each at one place (E8/2.18) — `fight` each fighter of a fight (11.4.2.2.1),
+     * `roll_in` the Gig rolled in (8.6.5) and `roll` every roll of a Gig, rolled in or rerolled (6.2), since E8/2.23.3.
+     */
     public const array VERBS = [
-        'adjust', 'attack', 'defeat', 'lose_fight', 'play', 'spend', 'steal', 'swap', 'use', 'win_fight',
+        'adjust', 'attack', 'defeat', 'fight', 'lose_fight', 'play', 'roll', 'roll_in', 'spend', 'steal', 'swap', 'use',
+        'win_fight',
     ];
 
     /**

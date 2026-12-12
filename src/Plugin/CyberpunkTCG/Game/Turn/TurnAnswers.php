@@ -52,7 +52,7 @@ final readonly class TurnAnswers
         ?EffectEngine $effects = null,
         ?Abilities $abilities = null,
     ) {
-        $this->rollIn = new RollIn($chance);
+        $this->rollIn = new RollIn($chance, null === $cards ? null : new Triggering($cards, $effects));
         if (null === $cards) {
             $this->call = null;
             $this->play = null;
@@ -76,7 +76,7 @@ final readonly class TurnAnswers
         $designated = $fact->action->designates[0] ?? '';
 
         return match ($fact->action->kind) {
-            ActionKind::RollGig => new Played($this->rollIn->consequence($state, $fact->seat, $designated)),
+            ActionKind::RollGig => $this->rollIn->consequence($state, $fact->seat, $designated),
             ActionKind::SellForTurn => SellForTurn::consequence($state, $fact->seat, $designated),
             ActionKind::CallLegend, ActionKind::ReactCallLegend => ($this->call ?? throw new \LogicException(
                 'A call of a Legend pays and reads its card: this referee has no reader of the cards.',

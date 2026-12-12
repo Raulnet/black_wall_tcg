@@ -77,7 +77,7 @@ final readonly class EffectQueue
         $queued = $state->effects->queued($pending, new Resolution($effect, $first));
         $state = $state->withEffects($queued->resolvedBy($effect->controller)); // 10.14.1: its seat resolves now
         $context = Resolving::of($state, $this->abilities, $this->cards);
-        $condition = $context->ability->condition;
+        $condition = self::condition($context);
         $holds = null === $condition
             ? null
             : $this->handlers->condition((string) ($condition['test'] ?? ''))->holds($context, $condition);
@@ -92,6 +92,28 @@ final readonly class EffectQueue
             'line' => $effect->line,
             'condition' => $holds,
         ]];
+    }
+
+    /**
+     * The condition read when the effect opens: the line's head condition (10.16.1.1) — or, for the effects a created
+     * trigger brings, its own condition when it is checked when it fires (E8/2.23.3, `since: resolution`, ADR 0544:
+     * one `checkedAt: resolution` was checked when the trigger was created).
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function condition(Resolving $context): ?array
+    {
+        $node = $context->effect()->node;
+        $condition = null === $node ? null : (Paths::node($context->ability, $node)?->fields['condition'] ?? null);
+        if (!\is_array($condition) || 'resolution' === ($condition['checkedAt'] ?? null)) {
+            return $context->ability->condition;
+        }
+        $fields = [];
+        foreach ($condition as $key => $value) {
+            $fields[(string) $key] = $value;
+        }
+
+        return $fields;
     }
 
     /**

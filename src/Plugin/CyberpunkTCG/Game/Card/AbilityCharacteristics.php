@@ -59,6 +59,7 @@ final class AbilityCharacteristics implements CharacteristicsReader
     {
         $printed = $this->corpus->printed($card);
         $abilities = $this->abilities->abilities($card);
+        $named = $this->corpus->card($card);
 
         return new Characteristics(
             $printed->type,
@@ -70,6 +71,8 @@ final class AbilityCharacteristics implements CharacteristicsReader
             $abilities->triggersOn('play'),
             Trigger::among($abilities->triggers()),
             $printed->tags,
+            $named->name,
+            null === $named->color ? null : strtolower($named->color->value),
         );
     }
 }

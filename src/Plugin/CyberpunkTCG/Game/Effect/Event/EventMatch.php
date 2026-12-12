@@ -31,9 +31,14 @@ final readonly class EventMatch
     public const array MOMENTS = ['start_of_your_turn', 'end_of_your_turn'];
 
     private const array PIECE_KEYS = [
-        'ref', 'quantifier', 'allegiance', 'types', 'tags', 'designates', 'states', 'text',
+        'ref', 'quantifier', 'allegiance', 'types', 'tags', 'designates', 'states', 'colors', 'text',
     ];
-    private const array DICE_KEYS = ['quantifier', 'count', 'allegiance', 'types', 'dice', 'filters', 'text'];
+    private const array DICE_KEYS = [
+        'quantifier', 'count', 'allegiance', 'types', 'dice', 'filters', 'states', 'zone', 'text',
+    ];
+
+    /** E8/2.23.3, 6.3.1: « a min or max value on a Gig » — the faces a Gig rolled may show. */
+    private const array FACES = ['min', 'max'];
 
     public function __construct(private CharacteristicsReader $cards)
     {
@@ -63,7 +68,7 @@ final readonly class EventMatch
         }
         $target = self::node($trigger->event['target'] ?? null);
         if (null === $target) { // E8/2.23.1: a fight binds the opposing Unit, what « the opposing rival Unit » names
-            $fight = \in_array($event->verb, ['win_fight', 'lose_fight'], true) && null !== $event->target;
+            $fight = \in_array($event->verb, ['fight', 'win_fight', 'lose_fight'], true) && null !== $event->target;
 
             return [$fight ? [...$bound, new Binding($at . '.target', [$event->target->id])] : $bound];
         }
@@ -95,9 +100,10 @@ final readonly class EventMatch
     /**
      * <a id="ce-qui-n-est-pas-lu"></a>
      * What of this trigger no code reads, `null` when all of it is: a moment outside {@see EVENTS} and {@see MOMENTS},
-     * a verb the engine does not emit (`roll`, `roll_in`, `trash`, `fight`), a keyword or a duration of the
+     * a verb the engine does not emit (`trash`), a keyword or a duration of the
      * event — but « uses {Blocker} » (E8/2.22), the one keyword a piece uses —, an actor or a target whose words
-     * are not read (a colour, a zone, a state other than « equipped », a
+     * are not read (a zone other than the fixer area a Gig is rolled in from, a state other than « equipped » — or
+     * « min », « max » of a Gig rolled —, a
      * filter other than a Gig's value against its actor's Power).
      */
     public static function unread(AbilityTrigger $trigger): ?string
@@ -140,7 +146,10 @@ final readonly class EventMatch
         $dice = self::dice($node);
         $keys = $dice ? self::DICE_KEYS : self::PIECE_KEYS;
         $quantifiers = $dice ? ['a', 'at_least'] : ['a', 'another', null];
-        $states = array_diff((array) ($node['states'] ?? []), ['equipped']);
+        $states = array_diff((array) ($node['states'] ?? []), $dice ? self::FACES : ['equipped']);
+        if ($dice && 'fixer_area' !== ($node['zone'] ?? 'fixer_area')) {
+            return sprintf('the Gig « %s »: its area', $text); // E8/2.23.3: « roll in a Gig from your fixer area »
+        }
         if ([] !== array_diff(array_keys($node), $keys) || !\in_array($node['quantifier'] ?? null, $quantifiers, true)
             || (isset($node['ref']) && 'this' !== $node['ref']) || [] !== $states) {
             return sprintf('the piece « %s »', $text);
@@ -185,7 +194,23 @@ final readonly class EventMatch
         return self::allied($node, $piece->seat, $listener->seat)
             && ([] === $types || \in_array(strtolower($printed->type->value), $types, true))
             && ([] === $tags || [] !== array_intersect($tags, $own))
+            && self::coloured($node, $printed->color)
             && (!\in_array('equipped', (array) ($node['states'] ?? []), true) || $piece->equipped);
+    }
+
+    /**
+     * E8/2.23.3: « a Blue Unit or Blue Gear » — the printed colour among those named.
+     *
+     * @param array<string, mixed> $node
+     */
+    private static function coloured(array $node, ?string $color): bool
+    {
+        $colors = array_map(
+            static fn (mixed $one): string => strtolower((string) $one),
+            (array) ($node['colors'] ?? []),
+        );
+
+        return [] === $colors || \in_array($color, $colors, true);
     }
 
     /**
@@ -201,6 +226,7 @@ final readonly class EventMatch
         foreach ($event->dice as $die) {
             if (!self::allied($node, $die['seat'], $listener->seat)
                 || ([] !== $shapes && !\in_array($die['die']->shape->value, $shapes, true))
+                || !self::faced($node, $die['value'], $die['die']->shape->sides())
                 || !self::filtered($node, $die['value'], $event)) {
                 continue;
             }
@@ -211,6 +237,19 @@ final readonly class EventMatch
         }
 
         return array_map(static fn ($die): array => [...$bound, new Binding($at, dice: [$die])], $met);
+    }
+
+    /**
+     * E8/2.23.3, 6.3.1: « a min or max value » — the lowest face (1) or the highest (its sides); any value without.
+     *
+     * @param array<string, mixed> $node
+     */
+    private static function faced(array $node, int $value, int $sides): bool
+    {
+        $faces = (array) ($node['states'] ?? []);
+
+        return [] === $faces || (\in_array('min', $faces, true) && 1 === $value)
+            || (\in_array('max', $faces, true) && $sides === $value);
     }
 
     /** @param array<string, mixed> $node */

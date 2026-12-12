@@ -34,6 +34,9 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *   names — and only an occurrence that writes it triggers, once (FAQ A127, A227, A228, A229, A299, A300, A303).
  * - **An event a condition looks back over this turn** (E8/2.23.2, « unless you played a Program this turn ») writes
  *   the same mark for every copy, and makes nothing pending.
+ * - **The triggers effects created** (E8/2.23.3): « the next time … this turn » met becomes pending, and an event a
+ *   created trigger's condition awaits since the resolution writes its mark ([`Awaited`](Awaited.php)) — before the
+ *   lines of the cards, in the order they were created.
  * - **A moment of the turn** (« At the start of your turn », « At the end of your turn », 8.6.2.2, 8.16.1): each line
  *   of the turn player's pieces in play that waits for it, once.
  *
@@ -44,6 +47,8 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 final class Hearing
 {
     private EventMatch $match;
+
+    private Awaited $awaited;
 
     /** @var array<string, list<array{AbilityLine, int}>> by printed card, its lines' triggers written in words */
     private array $worded = [];
@@ -57,6 +62,7 @@ final class Hearing
         private readonly Triggered $triggered,
     ) {
         $this->match = new EventMatch($reader);
+        $this->awaited = new Awaited($abilities);
     }
 
     /**
@@ -105,7 +111,10 @@ final class Hearing
             $after = $after->withEffects($after->effects->withOncePerTurn($all));
         }
 
-        return $this->pended($after, $met, null === $before ? null : $read);
+        [$after, $awaited] = $this->awaited->heard($after, $event);
+        [$after, $count, $left] = $this->pended($after, $met, null === $before ? null : $read);
+
+        return [$after, $count + $awaited, $left];
     }
 
     /**

@@ -10,6 +10,7 @@ use App\Plugin\CyberpunkTCG\Game\Ability\EffectKind;
 use App\Plugin\CyberpunkTCG\Game\Ability\LineGenre;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Chance\Chance;
+use App\Plugin\CyberpunkTCG\Game\Effect\Event\Awaited;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\ChooseHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\Designated;
 use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\ReplacementForms;
@@ -100,6 +101,10 @@ final readonly class Executor
         $why = $this->passed($context, $node, $at);
         if (null !== $why) {
             return $this->taken($context->moved($state, Paths::after($at)), $context, $at, ['passed' => $why]);
+        }
+        $awaited = $this->awaited($context, $node, $at);
+        if (null !== $awaited) {
+            return $awaited;
         }
         if (EffectKind::Instruction !== $node->kind) {
             return $this->nodes->taken($context, $node, $at, $this->offers);
@@ -341,6 +346,34 @@ final readonly class Executor
         $later = $handler instanceof LaterRoles ? $handler->later($context, $node, $at) : [];
 
         return $later[0] ?? null;
+    }
+
+    /**
+     * E8/2.23.3: « The next time a friendly Unit … this turn » — the Unit it awaits is chosen first (`choose_targets`,
+     * FAQ A42, A237, ADR 0573), bound at `{at}.trigger.event.actor`; none to choose, nothing is created (10.6.1).
+     */
+    private function awaited(Resolving $context, Effect $node, string $at): ?StepTaken
+    {
+        $place = $at . '.' . Asked::AWAITED;
+        $awaits = EffectKind::Delayed === $node->kind && null !== Awaited::awaited($node);
+        if (!$awaits || null !== $context->bound($place)) {
+            return null;
+        }
+        $seat = $context->effect()->controller;
+        $request = new PendingRequest($seat, RequestKind::ChooseTargets);
+        $asking = $context->state->withRequest($request);
+        $offer = $this->offers->offer($asking, $request);
+        if (null === $offer) {
+            return $this->taken($context->moved($context->state, Paths::after($at)), $context, $at, [
+                'passed' => 'no_choice',
+            ]);
+        }
+
+        return new StepTaken(EffectStep::AskChoice, $seat, $asking, [
+            'effect' => $context->effect()->id,
+            'at' => $offer->ask->at ?? $place,
+            'request' => RequestKind::ChooseTargets->value,
+        ]);
     }
 
     /**

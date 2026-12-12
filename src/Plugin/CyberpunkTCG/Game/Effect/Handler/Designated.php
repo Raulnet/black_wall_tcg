@@ -235,12 +235,19 @@ final readonly class Designated
 
     /**
      * E8/2.23.1: « defeat the opposing rival Unit » (Maelstrom Zealots) — the Unit the source fought, which the fight
-     * its trigger heard bound (`triggers.N.event.target`, `Event\EventMatch`); none, nothing (10.6.1).
+     * its trigger heard bound (`triggers.N.event.target`, `Event\EventMatch`) — or, for the effects « the next time »
+     * brings, the fight that met it (`{node}.trigger.event.target`, `Event\Awaited`, E8/2.23.3); none, nothing
+     * (10.6.1).
      *
      * @return list<string>
      */
     private static function opposing(Resolving $context): array
     {
+        $node = $context->effect()->node;
+        $met = null === $node ? null : $context->bound($node . '.trigger.event.target');
+        if (null !== $met) {
+            return $met->cards;
+        }
         foreach ($context->ability->triggers as $index => $trigger) {
             $fight = [] !== array_intersect($trigger->eventVerbs(), ['win_fight', 'lose_fight']);
             $bound = $fight ? $context->bound(sprintf('triggers.%d.event.target', $index)) : null;

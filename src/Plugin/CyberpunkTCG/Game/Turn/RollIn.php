@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\Turn;
 
 use App\Plugin\CyberpunkTCG\Game\Chance\Chance;
+use App\Plugin\CyberpunkTCG\Game\Effect\Event\Occurrence;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\GigMoves;
 use App\Plugin\CyberpunkTCG\Game\Request\Designation;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\GigDie;
@@ -19,14 +21,19 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * The roll belongs to the answer and not to a step of its own: choosing, rolling and placing are the three steps of
  * ONE action of the Start Phase (8.6.5), the screen plays them in one stroke (B2 2.8 → 2.10, « Lancer le d10 »), and
  * a die chosen but not rolled would be a state the rules never stand in. The fact is legal (`Offer::judge()`).
+ *
+ * **The roll is heard** (E8/2.23.3, [`Triggering::heard()`](Triggering.php#les-evenements)): `roll_in` (« When you
+ * roll in a Gig from your fixer area ») then `roll` (« When you roll a min or max value on a Gig »), the Gig placed,
+ * its value the one rolled. Each line they meet becomes pending — the Main Phase opens once they have resolved
+ * (10.11.1) — and the others stay skipped and named. Without the engine of the effects, nothing is heard.
  */
 final readonly class RollIn
 {
-    public function __construct(private Chance $chance)
+    public function __construct(private Chance $chance, private ?Triggering $triggering = null)
     {
     }
 
-    public function consequence(GameState $state, int $seat, string $designation): GameState
+    public function consequence(GameState $state, int $seat, string $designation): Played
     {
         $die = Designation::dieOf($designation) ?? throw new \LogicException(sprintf(
             '%s names no Gig: the offer of `roll_in` names one.',
@@ -42,9 +49,14 @@ final readonly class RollIn
         $after = $rolled->state;
         $placed = new GigDie($die->owner, $die->shape, $rolled->value);
 
-        return $after->withSeat($after->seat($seat)
+        $rolledIn = $after->withSeat($after->seat($seat)
             ->withDice(ZoneKind::Fixer, $kept)
             ->withDice(ZoneKind::Gig, [...$current->dice(ZoneKind::Gig), $placed]))
             ->withRequest(null);
+        $dice = [['die' => GigMoves::identity($placed), 'value' => $placed->value, 'seat' => $seat]];
+        $heard = $this->triggering?->heard($rolledIn, new Occurrence('roll_in', $seat, dice: $dice));
+        $heard = $heard?->then($this->triggering?->heard($heard->state, new Occurrence('roll', $seat, dice: $dice)));
+
+        return new Played($heard->state ?? $rolledIn, [], $heard->skipped ?? []);
     }
 }

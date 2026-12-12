@@ -40,6 +40,9 @@ final readonly class IsCondition implements ConditionHandler
     {
         $subject = $condition['subject'] ?? null;
         $object = $condition['object'] ?? null;
+        if (\is_array($object) && isset($object['dice'])) {
+            return null === self::shapes($condition) ? 'is: its shape' : null; // E8/2.23.3: « If it's a d20 »
+        }
         if (\is_array($object) && self::chosenType($object) && \is_array($subject) && null !== self::named($subject)) {
             return null; // E8/2.23.1: « If it's the chosen type » (Misty), the card type a `choose` of the line chose
         }
@@ -69,6 +72,13 @@ final readonly class IsCondition implements ConditionHandler
     {
         $subject = (array) $condition['subject'];
         $object = (array) $condition['object'];
+        $shapes = self::shapes($condition);
+        if (null !== $shapes) {
+            $dice = $context->bound($shapes[0])->dice ?? [];
+            $other = array_filter($dice, static fn ($die): bool => !\in_array($die->shape->value, $shapes[1], true));
+
+            return [] !== $dice && [] === $other;
+        }
         if (self::chosenType($object)) {
             $type = self::chosen($context);
             if (null === $type) {
@@ -112,6 +122,27 @@ final readonly class IsCondition implements ConditionHandler
         return 'is' !== ($condition['test'] ?? null) || null !== self::named($subject)
             ? []
             : Counting::pieces($context, self::merged($subject, (array) ($condition['object'] ?? [])));
+    }
+
+    /**
+     * E8/2.23.3: « If it's a d20 » (Kerry Eurodyne) — the Gig a trigger bound (`it`, antecedent
+     * `triggers.N.event.target`) is of one of these shapes (6.1.1): the place of the binding and the shapes, `null`
+     * for another form.
+     *
+     * @param array<mixed> $condition
+     *
+     * @return array{0: string, 1: list<string>}|null
+     */
+    private static function shapes(array $condition): ?array
+    {
+        $subject = $condition['subject'] ?? null;
+        $object = $condition['object'] ?? null;
+        $at = \is_array($subject) && 'it' === ($subject['ref'] ?? null) ? ($subject['antecedent']['at'] ?? null) : null;
+        $read = \is_string($at) && 1 === preg_match('/^triggers\.\d+\.event\.target$/', $at) && \is_array($object)
+            && [] === array_diff(array_map('strval', array_keys($object)), ['quantifier', 'dice', 'text'])
+            && \is_array($object['dice'] ?? null);
+
+        return $read ? [$at, array_values(array_map('strval', $object['dice']))] : null;
     }
 
     /** @param array<mixed> $object « the chosen type »: `ref: chosen` of a card type */

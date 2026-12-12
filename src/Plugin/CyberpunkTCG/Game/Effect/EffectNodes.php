@@ -6,6 +6,8 @@ namespace App\Plugin\CyberpunkTCG\Game\Effect;
 
 use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
 use App\Plugin\CyberpunkTCG\Game\Ability\EffectKind;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\Designated;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\RestrictionHandler;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\Chooser;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\EffectOffer;
@@ -29,7 +31,9 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  * - **A created trigger** (`delayed`, 10.16, 8.16.1): « defeat it at the end of this turn » becomes an entry of
  *   `effects.delayed`, its source, controller and line those of the effect, the turn it was created in, and what the
  *   effect bound so far (« it ») with what bound its own trigger — read when it fires
- *   ([`Delayed`](Delayed.php#les-declencheurs-crees)). The step serves `created`.
+ *   ([`Delayed`](Delayed.php#les-declencheurs-crees)), a Gear's line binding the holder it has now (`{at}.holder`,
+ *   10.10.1). The step serves `created`. « The next time » whose effects are all prohibitions is [a
+ *   bound](#une-borne) instead (ADR 0702).
  *
  * Each writes a binding at its place, so that « if you do » after it reads that it took place.
  */
@@ -79,6 +83,10 @@ final readonly class EffectNodes
     {
         $effect = $context->effect();
         $timing = DelayedTiming::from((string) $node->trigger?->timing);
+        if (self::bounding($node)) {
+            return $this->bounded($context, $node, $at);
+        }
+        $holder = null === $context->line->bearer ? null : Designated::holder($context);
         $created = new DelayedTrigger(
             $effect->source,
             $effect->controller,
@@ -86,7 +94,11 @@ final readonly class EffectNodes
             $at,
             $timing,
             $context->state->turn,
-            [...$effect->bound, ...$context->resolution->done],
+            [
+                ...$effect->bound,
+                ...$context->resolution->done,
+                ...(null === $holder ? [] : [new Binding($at . '.holder', [$holder])]), // 10.10.1, FAQ A87
+            ],
         );
         $effects = $context->state->effects;
         $state = $context->state->withEffects($effects->withDelayed([...$effects->delayed, $created]));
@@ -98,6 +110,57 @@ final readonly class EffectNodes
                 'at' => $at,
                 'timing' => $timing->value,
             ],
+        ]);
+    }
+
+    /**
+     * <a id="une-borne"></a>
+     * E8/2.23.3, ADR 0702: « The next time a rival Unit fights this turn, it doesn't defeat the opposing friendly
+     * Unit » — a prohibition bounded to that occurrence, applied DURING it, as Gunpoint Diplomacy's permission is (ADR 0543):
+     * « the next time » whose effects are all a prohibition, a permission or an obligation.
+     */
+    private static function bounding(Effect $node): bool
+    {
+        if (DelayedTiming::NextTimeThisTurn->value !== $node->trigger?->timing || [] === $node->effects) {
+            return false;
+        }
+        foreach ($node->effects as $effect) {
+            if (!RestrictionHandler::applies($effect)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Each prohibition written as an effect with a duration, `next_time_this_turn`, naming the piece chosen
+     * ([`RestrictionHandler`](Handler/RestrictionHandler.php#interdire)), ended by that occurrence or the turn
+     * (`Effect\Lasting::fought()`); the step serves `restricted`.
+     */
+    private function bounded(Resolving $context, Effect $node, string $at): StepTaken
+    {
+        $handler = new RestrictionHandler();
+        $state = $context->state;
+        $restricted = [];
+        foreach ($node->effects as $index => $effect) {
+            $place = $at . '.effects.' . $index;
+            $resolved = $handler->resolve(new Resolving(
+                $state,
+                $context->resolution,
+                $context->line,
+                $context->ability,
+                $context->cards,
+                $context->chance,
+                $context->triggering,
+                $context->abilities,
+            ), $effect, $place);
+            $state = $resolved->state;
+            $restricted[] = $resolved->revealed['restricted'] ?? null;
+        }
+
+        return self::step($context->moved($state, Paths::after($at), new Binding($at)), $context, $at, [
+            'restricted' => array_values(array_filter($restricted)),
         ]);
     }
 

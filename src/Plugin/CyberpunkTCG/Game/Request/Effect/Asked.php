@@ -8,6 +8,7 @@ use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Ability\Ability;
 use App\Plugin\CyberpunkTCG\Game\Ability\AbilityLine;
 use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
+use App\Plugin\CyberpunkTCG\Game\Effect\Event\Awaited;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectInstance;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
@@ -31,6 +32,13 @@ final readonly class Asked
      * Sombrerón): the Gig is chosen (FAQ A89), its value read at the resolution (A90), the node `amount.equalTo.of`.
      */
     public const string MEASURED = 'measured';
+
+    /**
+     * E8/2.23.3: the role of the Unit « the next time » awaits, chosen when the effect resolves (FAQ A42, A237, ADR
+     * 0573) — the node `trigger.event.actor` of a `delayed`, bound at `{next}.trigger.event.actor`, the place its
+     * « it » names ([`Effect\Event\Awaited`](../../Effect/Event/Awaited.php#la-prochaine-fois)).
+     */
+    public const string AWAITED = 'trigger.event.actor';
 
     private const array HOLDS = [
         'quantifier' => 'a',
@@ -136,6 +144,9 @@ final readonly class Asked
         if (self::HOLDER === $role) {
             return 'play' === $this->node->verb ? self::HOLDS : null;
         }
+        if (self::AWAITED === $role) {
+            return Awaited::awaited($this->node);
+        }
         $node = self::MEASURED === $role ? self::measured($this->node) : ($this->node->fields[$role] ?? null);
         if (!\is_array($node)) {
             return null;
@@ -143,6 +154,9 @@ final readonly class Asked
         $fields = [];
         foreach ($node as $key => $value) {
             $fields[(string) $key] = $value;
+        }
+        if ('steal' === $this->node->verb && 'target' === $role && !isset($fields['allegiance'])) {
+            $fields['allegiance'] = 'rival'; // E8/2.23.3, 11.5.1: « it also steals a Gig » — a rival one, by rule
         }
 
         return $fields;

@@ -6,6 +6,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Effect\Persistent;
 
 use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Ability\AbilityLine;
+use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
 use App\Plugin\CyberpunkTCG\Game\Ability\LineGenre;
 use App\Plugin\CyberpunkTCG\Game\Card\AbilityCharacteristics;
 use App\Plugin\CyberpunkTCG\Game\Card\CardType;
@@ -16,6 +17,7 @@ use App\Plugin\CyberpunkTCG\Game\Effect\Handlers;
 use App\Plugin\CyberpunkTCG\Game\Effect\Paths;
 use App\Plugin\CyberpunkTCG\Game\Effect\Restriction\Restrictions;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\LastingEffect;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 
@@ -115,10 +117,28 @@ final class Persistents
     }
 
     /**
-     * E8/2.22, 11.29, 11.1.2.1: what `$seat` pays more to use `$keyword` — « Rivals must pay +2 €$ to use {Go Solo} »,
-     * each applying line of its Rival's.
+     * E8/2.22, 11.29, 11.1.2.1: what `$seat` pays to use `$keyword`, printed `$cost` — « Rivals must pay +2 €$ to use
+     * {Go Solo} », each applying line of its Rival's; then, for the card `$cardId`, « A friendly Legend may use {Go
+     * Solo} for -2 €$ this turn, to a minimum of 1 €$ » (E8/2.23.3, `Effect\Handler\UseHandler`), never under its
+     * minimum nor 0.
      */
-    public function useCost(GameState $state, int $seat, string $keyword): int
+    public function useCost(GameState $state, int $seat, string $keyword, int $cost, ?string $cardId = null): int
+    {
+        $paid = $cost + $this->useMore($state, $seat, $keyword);
+        foreach (null === $cardId ? [] : $state->effects->lasting as $lasting) {
+            $node = \in_array($cardId, $lasting->cards, true) ? $this->lastingNode($lasting) : null;
+            if (null !== $node && 'use' === $node->verb && $keyword === ($node->fields['keyword'] ?? null)) {
+                $minimum = $node->fields['minimum'] ?? 0;
+                $changed = $paid + (int) ($node->fields['costChange']['value'] ?? 0);
+                $paid = max(min($paid, \is_int($minimum) ? $minimum : 0), $changed);
+            }
+        }
+
+        return max(0, $paid);
+    }
+
+    /** What `$seat` pays more to use `$keyword`: each applying line of its Rival's. */
+    private function useMore(GameState $state, int $seat, string $keyword): int
     {
         $more = 0;
         foreach ($this->active($state) as $active) {
@@ -149,15 +169,30 @@ final class Persistents
                 if ($line->index !== $lasting->line) {
                     continue;
                 }
+                $node = null === $line->ability || str_starts_with($lasting->at, 'keywords.')
+                    ? null : Paths::node($line->ability, $lasting->at);
                 if (str_starts_with($lasting->at, 'keywords.')) {
                     $given[] = (string) ($line->keywords[(int) substr($lasting->at, 9)] ?? '');
-                } elseif (null !== $line->ability) {
-                    $given[] = (string) (Paths::node($line->ability, $lasting->at)?->fields['keyword'] ?? '');
+                } elseif (null !== $node && 'use' !== $node->verb) { // E8/2.23.3: a keyword used cheaper, not given
+                    $given[] = (string) ($node->fields['keyword'] ?? '');
                 }
             }
         }
 
         return $given;
+    }
+
+    /** The instruction an effect with a duration writes, `null` for a keyword of a line. */
+    private function lastingNode(LastingEffect $lasting): ?Effect
+    {
+        foreach ($this->abilities->abilities($lasting->source->card)->lines as $line) {
+            $keyword = str_starts_with($lasting->at, 'keywords.');
+            if ($line->index === $lasting->line && null !== $line->ability && !$keyword) {
+                return Paths::node($line->ability, $lasting->at);
+            }
+        }
+
+        return null;
     }
 
     /** « this Unit has {Adrenaline} » (`have` with a `keyword`), applying now to the card. */
