@@ -805,6 +805,11 @@ loses a fight this turn* » attend l'Unit choisie à la résolution
 ([`Awaited`](../../Game/Effect/Event/Awaited.php#la-prochaine-fois)), et « *the next time a rival Unit fights this turn,
 it doesn't defeat …* » est une borne écrite sur l'Unit choisie, tenue pendant ce combat
 ([`EffectNodes`](../../Game/Effect/EffectNodes.php#une-borne), ADR 0702).
+Un persistant qui change un geste — un combat gagné, un blocage interdit, un appel gratuit, le premier Gear d'une
+sorte moins cher chaque tour, « *your next Program* » — se lit là où le geste se fait
+([`Gestures`](../../Game/Effect/Persistent/Gestures.php#les-gestes)), et plusieurs remplacements de même sorte sur une
+action se demandent au joueur affecté
+([`ReplacementOrder`](../../Game/Effect/Replacement/ReplacementOrder.php#l-ordre), ADR 0710).
 La livraison et ses doutes :
 [cyberpunk E8/2.12](../../../../../docs/tasks/cyberpunk/E8-moteur/2.12-la-file-des-effets-en-attente-et-l-executeur.md#livree),
 [E8/2.13](../../../../../docs/tasks/cyberpunk/E8-moteur/2.13-les-declencheurs-a-mot-clef.md#livree),
@@ -820,7 +825,8 @@ La livraison et ses doutes :
 [E8/2.23](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23-le-corpus-entier.md#livree),
 [E8/2.23.1](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23.1-les-formes-des-verbes-ecrits.md#livree),
 [E8/2.23.2](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23.2-l-attaque-par-un-effet-et-les-interdictions-a-duree.md#livree),
-[E8/2.23.3](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23.3-les-evenements-et-les-conditions-restants.md#livree).
+[E8/2.23.3](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23.3-les-evenements-et-les-conditions-restants.md#livree),
+[E8/2.23.4](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23.4-les-persistants-et-les-remplacements-restants.md#livree).
 
 ## Ce que le moteur ne fait pas encore
 

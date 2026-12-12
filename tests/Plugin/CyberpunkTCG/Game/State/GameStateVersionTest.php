@@ -235,6 +235,23 @@ final class GameStateVersionTest extends TestCase
     }
 
     /**
+     * [Before 1.13](../../../../../src/Plugin/CyberpunkTCG/Game/State/GameStateVersion.php#relecture-1-12) — cyberpunk
+     * E8/2.23.4: a 1.12 payload reads exactly, and one asking the order of the replacements (10.28.1) is not of its
+     * version; under 1.13 the same payload reads.
+     */
+    public function test_a_1_12_payload_reads_exactly_and_throws_asking_the_order_of_the_replacements(): void
+    {
+        self::assertEquals(States::midGame(), GameStateVersion::read('1.12', self::stored(States::midGame())));
+        $asked = States::midGame()->withRequest(new PendingRequest(1, RequestKind::OrderReplacements));
+        self::assertEquals($asked, GameStateVersion::read(GameStateVersion::CURRENT, self::stored($asked)));
+
+        $this->expectException(UnreadableState::class);
+        $this->expectExceptionMessage('A 1.12 payload asks no order of the replacements');
+
+        GameStateVersion::read('1.12', self::stored($asked));
+    }
+
+    /**
      * The fixture game of the palier A, recorded under 1.0 until cyberpunk E8/4.7 and since under the current contract:
      * each of its points, brought back to the 1.0 payload it was recorded as (the 4.7 compared both files key by key),
      * reads under 1.0 to the current state it is recorded as now, to the byte.
@@ -276,10 +293,10 @@ final class GameStateVersionTest extends TestCase
     /** @return iterable<string, array{string}> */
     public static function unknownVersions(): iterable
     {
-        yield 'a later minor' => ['1.13'];
+        yield 'a later minor' => ['1.14'];
         yield 'a later major' => ['2.0'];
         yield 'no version' => [''];
-        yield 'the next minor' => ['1.13'];
+        yield 'the next minor' => ['1.14'];
     }
 
     #[DataProvider('unknownVersions')]

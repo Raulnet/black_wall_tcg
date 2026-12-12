@@ -20,8 +20,10 @@ use App\Plugin\CyberpunkTCG\Game\Ability\EffectKind;
  * - `attack` `can` — « … can attack rival Units / their Gig area the turn it's played », « … can attack ready Units
  *   with {Blocker} »: `AttackPermits`.
  *
- * A keyword given (`have` {Adrenaline}), a cost of another card (`play` your first CYBERWARE Gear), `block`, `call`,
- * `use`, `win_fight`: not read — their fiches name them.
+ * - `have` {Adrenaline}, `use` {Go Solo} for more: `Persistents` (E8/2.22);
+ * - `win_fight` — « This Unit wins all fights against CORPO Units » (11.4.1.4), `block` `cannot` — « this Unit can't
+ *   be blocked », `call` « for free » `during_your_turn`, `play` « your first CYBERWARE Gear each turn for -3 €$ »:
+ *   read by [`Gestures`](Gestures.php#les-gestes) (E8/2.23.4).
  */
 final class PersistentForms
 {
@@ -41,6 +43,7 @@ final class PersistentForms
                 : [] === array_diff(array_keys($fields), self::HAVE) && self::have($fields),
             'use' => self::useCost($fields),
             'attack' => [] === array_diff(array_keys($fields), self::ATTACK) && self::attack($effect, $fields),
+            'win_fight', 'block', 'call', 'play' => Gestures::reads($effect),
             default => false,
         };
 

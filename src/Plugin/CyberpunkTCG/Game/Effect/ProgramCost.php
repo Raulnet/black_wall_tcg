@@ -11,6 +11,8 @@ use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCapabilities;
 use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCoverage;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\Counting;
+use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\Gestures;
+use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\Persistents;
 use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\Placed;
 use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\Standing;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
@@ -32,8 +34,9 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * Program for N €$ » (`amount.value`), under a condition or not (« If a Rival controls at least 2 more Gigs than you »,
  * checked when the card is offered and paid, [`Standing`](Persistent/Standing.php#une-condition-qui-tient)). **Where
  * it is active (10.22.3)**: in the hand, the card it changes being the one played — a cost change of another card
- * (« Play your first CYBERWARE Gear each turn for -3 €$ ») is not read. **Only a line the register says executed
- * changes the cost**: a line skipped is skipped whole (ADR 0692), its cost change with it.
+ * (« Play your first CYBERWARE Gear each turn for -3 €$ », « Your next Program this turn plays for -1 €$ … ») is
+ * read after the card's own, by [`Gestures`](Persistent/Gestures.php#les-gestes) (E8/2.23.4). **Only a line the
+ * register says executed changes the cost**: a line skipped is skipped whole (ADR 0692), its cost change with it.
  */
 final readonly class ProgramCost
 {
@@ -85,8 +88,10 @@ final readonly class ProgramCost
                 }
             }
         }
+        $gestures = null === $this->cards
+            ? null : new Gestures($this->abilities, $this->cards, new Persistents($this->abilities, $this->cards));
 
-        return $cost;
+        return $gestures?->playCost($state, $seat, $card, $cost) ?? $cost; // E8/2.23.4: another card's line
     }
 
     private function executes(AbilityLine $line): bool

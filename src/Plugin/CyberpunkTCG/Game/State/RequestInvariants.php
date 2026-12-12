@@ -21,8 +21,9 @@ use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
  * - **the effects** (fiche 1.8): `order_effects` while no effect resolves, to a seat with two pending effects or more
  *   (10.2.3, 10.12); the four others while an effect resolves (10.31: a choice is made when the effect instructs
  *   it). They are not actions of the turn: `EffectInvariants` keeps the four of the turn away while an effect waits
- *   or resolves (10.11.1) and lets these through. Who may choose reads the CardAst (10.1.6, 10.2.2): the offer checks
- *   it, not the state.
+ *   or resolves (10.11.1) and lets these through. `order_replacements` (E8/2.23.4) while an action has met several
+ *   replacements of the same kind, none of them decided (10.28.1, 10.28.2). Who may choose reads the CardAst (10.1.6,
+ *   10.2.2): the offer checks it, not the state.
  *
  * How many Gigs a steal takes (9.20.1) reads the power of the attacker, a card: the state alone cannot say when the
  * steal is over — the step that asks again says it (fiche 2.9).
@@ -134,6 +135,9 @@ final class RequestInvariants
     private static function effect(GameState $state, PendingRequest $request): array
     {
         $effects = $state->effects;
+        if (RequestKind::OrderReplacements === $request->kind) {
+            return self::replacements($effects);
+        }
         if (RequestKind::OrderEffects !== $request->kind) {
             return null === $effects->resolving
                 ? [sprintf('The `%s` request is asked while an effect resolves (10.31).', $request->kind->value)]
@@ -152,6 +156,23 @@ final class RequestInvariants
         }
 
         return $violations;
+    }
+
+    /** @return list<string> 10.28.1, 10.28.2: two replacements met by one action wait, at least */
+    private static function replacements(Effect\Effects $effects): array
+    {
+        foreach ($effects->replaced as $one) {
+            $same = array_filter(
+                $effects->replaced,
+                static fn (Effect\ReplacedMark $other): bool => null === $other->applied && $other->about($one),
+            );
+            if (null === $one->applied && count($same) > 1) {
+                return [];
+            }
+        }
+
+        return ['The affected player chooses among the replacements one action meets only when it meets several '
+            . '(10.28.1).'];
     }
 
     /** @return list<string> */

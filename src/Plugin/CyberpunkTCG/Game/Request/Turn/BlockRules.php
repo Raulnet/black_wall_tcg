@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Request\Turn;
 
+use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\Gestures;
 use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\Persistents;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionVerdict;
@@ -20,7 +21,8 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * one (4.2.1), never one of the Legends area (FAQ A7, A102) — that is ready (9.9: « on a ready Unit »; 3.6: spending
  * it is its cost), has {Blocker} now (printed, inherited from a Gear, given this turn or had — [the
  * reader](../../Effect/Persistent/Persistents.php#les-mots-clefs)) and is not already the attack's target (11.28.3.1,
- * FAQ A4, A277). Lag does not forbid it (FAQ A2, A107: {Blocker} is no `{Spend}` effect, 8.14.1). Blocking twice in
+ * FAQ A4, A277), never on an attacker that « can't be blocked » now (E8/2.23.4, FAQ A183). Lag does not forbid it
+ * (FAQ A2, A107: {Blocker} is no `{Spend}` effect, 8.14.1). Blocking twice in
  * one React Step is allowed (FAQ A3, A153): the second Unit becomes the target in turn.
  *
  * The consequence is [`Turn\Block`](../../Turn/Block.php). Without the CardAst (the palier B) it is not offered
@@ -28,7 +30,7 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  */
 final readonly class BlockRules implements ActionRules
 {
-    public function __construct(private Persistents $persistents)
+    public function __construct(private Persistents $persistents, private ?Gestures $gestures = null)
     {
     }
 
@@ -58,6 +60,11 @@ final readonly class BlockRules implements ActionRules
         }
         if (!$this->persistents->hasKeyword($state, $id, 'blocker')) {
             return ActionVerdict::refuse('11.28.1', sprintf('%s has no {Blocker}.', $id));
+        }
+
+        $attacker = (string) $state->attack?->attacker;
+        if (true === $this->gestures?->unblockable($state, $attacker)) { // E8/2.23.4: « … can't be blocked » (FAQ A183)
+            return ActionVerdict::refuse('10.22', sprintf('%s, the attacking Unit, can\'t be blocked.', $attacker));
         }
 
         return $id === $state->attack?->target

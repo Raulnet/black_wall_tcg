@@ -7,10 +7,13 @@ namespace App\Plugin\CyberpunkTCG\Game\Effect\Handler;
 use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
 use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Effect\LaterRoles;
+use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\Gestures;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolved;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolving;
 use App\Plugin\CyberpunkTCG\Game\Effect\VerbHandler;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectDuration;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\LastingEffect;
 
 /**
  * <a id="play"></a>
@@ -22,6 +25,12 @@ use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
  * and « When you play » met (FAQ A142), a Program's text pending (4.14). **A Gear asks its holder after it is chosen**
  * ([`LaterRoles`](../LaterRoles.php#un-role-plus-tard), `holder`): a friendly Unit of the field or face-up Legend
  * (4.10.2, FAQ A220: not necessarily the source); none, it is not played (11.7.1.1, FAQ A219).
+ *
+ * <a id="le-prochain-program"></a>
+ * **« Your next Program this turn plays for -1 €$ for each friendly min Gig, to a minimum of 1 €$ »** (E8/2.23.4, Alt
+ * Cunningham: Soulkiller Architect) plays nothing: it writes an effect with a duration for its controller
+ * (`effects.lasting`, no card, `this_turn`), its reduction counted now (FAQ A41) in `amount`, read and spent by
+ * [`Gestures`](../Persistent/Gestures.php#le-prochain-program).
  *
  * Read: « for free » only. Named unread — a play that pays its cost (Alt Cunningham), « another » Unit of a Gear's
  * line (the card it was equipped to, which the state does not keep: The Relic), a play `instead` of the instruction
@@ -37,6 +46,11 @@ final readonly class PlayHandler implements VerbHandler, LaterRoles
     public function unread(Effect $node): ?string
     {
         $target = Designated::role($node, 'target');
+        if (Gestures::nextProgram($node)) {
+            return 'this_turn' === ($node->fields['duration'] ?? null)
+                ? NodeForm::unread($node, ['actor', 'costChange', 'minimum', 'duration', 'forEach', 'countedAt'])
+                : 'play: the next Program, another duration';
+        }
 
         return match (true) {
             null === $target => 'play: its target',
@@ -49,7 +63,7 @@ final readonly class PlayHandler implements VerbHandler, LaterRoles
 
     public function roles(Effect $node): array
     {
-        return NodeForm::chosen($node);
+        return Gestures::nextProgram($node) ? [] : NodeForm::chosen($node);
     }
 
     public function later(Resolving $context, Effect $node, string $at): array
@@ -72,6 +86,9 @@ final readonly class PlayHandler implements VerbHandler, LaterRoles
 
     public function resolve(Resolving $context, Effect $node, string $at): Resolved
     {
+        if (Gestures::nextProgram($node)) {
+            return self::next($context, $node, $at);
+        }
         $triggering = $context->triggering ?? throw new \LogicException('A card played meets {PLAY}: no Triggering.');
         $plays = $triggering->playing();
         $seat = $context->effect()->controller;
@@ -94,6 +111,33 @@ final readonly class PlayHandler implements VerbHandler, LaterRoles
             [] === $played ? null : new Binding($at, $played),
             ['played' => ['cards' => $played, 'holder' => $holder]],
             $skipped,
+        );
+    }
+
+    /** [The next Program](#le-prochain-program) of the controller cheaper this turn, by what is counted now. */
+    private static function next(Resolving $context, Effect $node, string $at): Resolved
+    {
+        $forEach = $node->fields['forEach'] ?? null;
+        $times = \is_array($forEach) ? Counting::count($context, $forEach) : 1;
+        $amount = (int) ($node->fields['costChange']['value'] ?? 0) * $times;
+        $effect = $context->effect();
+        $lasting = new LastingEffect(
+            $effect->source,
+            $effect->controller,
+            $effect->line,
+            $at,
+            [],
+            $amount,
+            EffectDuration::ThisTurn,
+            null,
+            $context->state->turn,
+        );
+        $effects = $context->state->effects;
+
+        return new Resolved(
+            $context->state->withEffects($effects->withLasting([...$effects->lasting, $lasting])),
+            new Binding($at),
+            ['nextProgram' => ['seat' => $effect->controller, 'change' => $amount]],
         );
     }
 }

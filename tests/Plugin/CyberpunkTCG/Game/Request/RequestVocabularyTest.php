@@ -57,6 +57,8 @@ final class RequestVocabularyTest extends TestCase
         'choose_number' => 'must choose a non-negative whole number',
         'order_effects' => 'you may resolve them in any order',
         'resolve_effect' => 'you may resolve them in any order',
+        'order_replacements' => 'chooses which one to apply',
+        'apply_replacement' => 'chooses which one to apply',
     ];
 
     /** @var array<string, string>|null */

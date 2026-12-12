@@ -13,7 +13,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Policy;
  * — `go_first` (7.5.2), `keep_hand` (7.9.2), `roll_smallest_gig` (8.6.5.1), `sell_call_play_activate_attack_pass`
  * (8.10), `end_react_step` (9.12), `steal_first_gig` (11.5.1.4.2), and to the effects (ADR 0698) `apply_effect`
  * (2.1.1), `first_targets` (10.31.2), `first_option` (10.31), `highest_number` (10.31.3) and `first_arrived_effect`
- * (10.12) (`PolicyName#aveux`). Each palier adds the policies of
+ * (10.12), and `first_met_replacement` (10.28.1, E8/2.23.4) (`PolicyName#aveux`). Each palier adds the policies of
  * its requests to it; a behaviour that reads a hand enters with its measure, under its own name.
  *
  * <a id="ce-que-la-4-1-lit"></a>
@@ -72,6 +72,7 @@ enum CpuBehaviour: string
                 new FirstServed(PolicyName::FirstOption),
                 new HighestNumber(),
                 new FirstServed(PolicyName::FirstArrivedEffect),
+                new FirstServed(PolicyName::FirstMetReplacement),
             ),
         };
     }

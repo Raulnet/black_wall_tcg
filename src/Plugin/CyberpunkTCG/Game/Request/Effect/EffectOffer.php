@@ -9,6 +9,7 @@ use App\Plugin\CyberpunkTCG\Game\Ability\EffectKind;
 use App\Plugin\CyberpunkTCG\Game\Ability\LineGenre;
 use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
+use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\ReplacementOrder;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionVerdict;
 use App\Plugin\CyberpunkTCG\Game\Request\Designation;
@@ -41,7 +42,9 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  *   `CardType` order — the card's own order;
  * - `choose_number`, `next.amount`: `n{N}` down to `n1` (an adjustment `n{N}`, `n-{N}`…), then `n0` — « up to N »;
  *   for a Gig, only the numbers its faces allow (E8/2.16), and asked after the die (10.32: in the order written);
- * - `order_effects`: `e{id}` in order of arrival (10.11).
+ * - `order_effects`: `e{id}` in order of arrival (10.11);
+ * - `order_replacements`: `r{i}`, the replacements of the same kind one action meets, in the order of the areas
+ *   (10.28.1, 10.28.2, E8/2.23.4, `Replacement\ReplacementOrder::ordered()`).
  */
 final readonly class EffectOffer
 {
@@ -59,6 +62,7 @@ final readonly class EffectOffer
     {
         $choice = match ($request->kind) {
             RequestKind::OrderEffects => $this->order($state, $request->seat),
+            RequestKind::OrderReplacements => self::replacements($state, $request->seat),
             RequestKind::OptionalEffect => $this->optional($state, $this->asked($state, $request)),
             RequestKind::ChooseTargets => $this->choose($state, $this->asked($state, $request)),
             RequestKind::ChooseOption => $this->option($state, Asked::of($state, $this->abilities)),
@@ -112,6 +116,20 @@ final readonly class EffectOffer
             static fn (LegalAction $action): ?ActionVerdict => $rules->refusal($state, $request->seat, $action),
             $choice->ask,
         );
+    }
+
+    /** 10.28.1, 10.28.2: which replacement an action meets applies first — asked only when it meets several. */
+    private static function replacements(GameState $state, int $seat): ?EffectChoice
+    {
+        $listed = array_map(
+            static fn (int $index): LegalAction => new LegalAction(
+                ActionKind::ApplyReplacement,
+                [Designation::replacement($index)],
+            ),
+            ReplacementOrder::ordered($state),
+        );
+
+        return [] === $listed ? null : new EffectChoice(new ListedRules($listed, '10.28.1'), null, [$seat]);
     }
 
     /** 10.12: which of its pending effects the seat resolves next — asked only when it has several. */

@@ -1,4 +1,4 @@
-# Le contrat d'état 1.12 — ce qu'un snapshot Cyberpunk porte
+# Le contrat d'état 1.13 — ce qu'un snapshot Cyberpunk porte
 
 <a id="contrat"></a>
 
@@ -25,9 +25,9 @@ d'un siège et la mémoire d'un Program depuis la [E8/2.23.1](../../../../../doc
 
 <a id="version"></a>
 
-- **`1.12`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
+- **`1.13`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
   jamais dedans ; le `$comment` du schéma nomme la même, et un test tient les deux ensemble.
-- **La relecture lit `1.0` à `1.12`, et lève** (`GameStateVersion::read()`, `UnreadableState`) sur une autre version,
+- **La relecture lit `1.0` à `1.13`, et lève** (`GameStateVersion::read()`, `UnreadableState`) sur une autre version,
   et sur un payload qu'elle ne réécrirait pas à l'identique : une clef manquante ou en trop, un type faux, une valeur
   hors d'un vocabulaire fermé, un dé au-delà de ses faces. Les objets se comparent clefs triées, l'ordre d'une liste
   compte.
@@ -53,6 +53,9 @@ d'un siège et la mémoire d'un Program depuis la [E8/2.23.1](../../../../../doc
   qui le porte lève.
 - **Un payload de `1.5` à `1.8` se relit avec `effects.replaced: []` et `effects.suspended: null`** : aucun
   remplacement ne s'y offrait. Un tel payload qui porte déjà l'une de ces clefs lève.
+- **Un payload d'avant la `1.13` se relit tel quel** : la 1.13 n'ajoute aucune clef, seulement la demande
+  `order_replacements` aux valeurs de `request.kind` ([ADR 0710](../../../../../docs/adr/0710-l-ordre-des-remplacements-d-une-action-se-demande-au-joueur-affecte.md)).
+  Un payload d'avant la 1.13 qui la pose lève.
 - **La validation contre le schéma** est une seconde vérification, de la FORME seule : `Schema/GameStateSchema`, par le
   contrat `JsonSchemaValidatorInterface` du Core, que `Schema/CyberpunkJsonSchemaValidator` implémente. Elle vit hors
   de `Game/` parce que le moteur n'importe aucun contrat du Core
@@ -196,14 +199,16 @@ lui-même ni un Gear équipé, face visible dans le Legends area (`4.10.1`).
 `{seat, kind}` ou `null` : le siège qui doit répondre et ce qu'on lui demande — à la mise en place `first_or_second`
 (`7.5.2`) ou `mulligan` (`7.9.2`) ; depuis la 1.2, pendant un tour, `roll_in` (`8.6.5.1`), `main_phase` (`8.10`),
 `react` (`9.7`) ou `steal` (`11.5.1.4`) ; depuis la 1.6, pendant un effet, `optional_effect` (`2.1.1`),
-`choose_targets` (`10.31.2`), `choose_option` (`10.31`), `choose_number` (`10.31.3`) ou `order_effects` (`10.12`).
+`choose_targets` (`10.31.2`), `choose_option` (`10.31`), `choose_number` (`10.31.3`) ou `order_effects` (`10.12`) ;
+depuis la 1.13, `order_replacements` (`10.28.1`), au joueur affecté par une action qui rencontre plusieurs
+remplacements de même sorte, aucun encore décidé dans `effects.replaced`.
 **Ses réponses ne sont pas écrites** : `LegalActions::offer()` les lit de
 l'état ([les demandes](README.md#demandes)). Chaque demande a son moment, tenu par
 [`RequestInvariants`](../../Game/State/RequestInvariants.php) : `roll_in` au joueur du tour dans sa Start Phase, un dé
 restant dans son Fixer ; `main_phase` au joueur du tour dans sa Main Phase, hors d'une attaque ; `react` au défenseur
 dans la React Step ; `steal` à l'attaquant dans la Steal Step, un dé restant à choisir. Les quatre premières des
 effets pendant qu'un effet se résout, `order_effects` quand rien ne se résout, au siège qui a deux effets en attente
-ou plus.
+ou plus ; `order_replacements` tant que deux marques au moins, non décidées, portent sur la même action.
 
 ## L'attaque en cours — `attack`
 
@@ -308,7 +313,7 @@ lié à l'action qu'il remplace (`effects.0.condition.event.target` ou `triggers
 pas du tour ou d'une instruction, n'a lieu qu'une fois chacun de ses remplacements décidé
 ([les remplacements](../../Game/Effect/Replacement/Replacements.php#les-remplacements)).
 
-## Ce que la 1.12 ne porte pas
+## Ce que la 1.13 ne porte pas
 
 <a id="hors-1-1"></a>
 

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\Turn;
 
 use App\Plugin\CyberpunkTCG\Game\Card\Trigger;
-use App\Plugin\CyberpunkTCG\Game\Effect\EffectStep;
 use App\Plugin\CyberpunkTCG\Game\Effect\Event\Occurrence;
 use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\Action;
+use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\ReplacementOrder;
 use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\Replacements;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Request\Designation;
@@ -127,7 +127,8 @@ final readonly class Steal
         $pass = $this->replacing->pass($state, $actions);
         if (null !== $pass->open && null !== $pass->for) {
             [$opened, $revealed] = $this->replacing->open($pass->state, $pass->open, $pass->for);
-            $step = new StepTaken(EffectStep::OpenReplacement, (int) $revealed['controller'], $opened, $revealed);
+            $taken = ReplacementOrder::step($revealed); // E8/2.23.4: or asked, 10.28.1
+            $step = new StepTaken($taken, (int) $revealed['controller'], $opened, $revealed);
 
             return [$opened, $chosen, [], $step];
         }

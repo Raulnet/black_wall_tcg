@@ -41,6 +41,8 @@ namespace App\Plugin\CyberpunkTCG\Game\Request;
  * - `choose_option` (10.31) — the option, `o0` (`Designation::option()`), or a card type, `unit`;
  * - `choose_number` (10.31.3) — the number, `n3`, signed for an adjustment, `n-1` (6.4);
  * - `resolve_effect` (10.12) — the pending effect, `e4` (`Designation::effect()`);
+ * - `apply_replacement` (10.28.1, E8/2.23.4) — the replacement met, `r2`, its place in `effects.replaced`
+ *   (`Designation::replacement()`);
  * - `activate` (10.18, 8.14), an action of the Main Phase — the card whose CardAst carries the line, then the line,
  *   `activate:s0-m05,l2` (`Designation::line()`).
  */
@@ -74,6 +76,7 @@ enum ActionKind: string
     case ChooseOption = 'choose_option';
     case ChooseNumber = 'choose_number';
     case ResolveEffect = 'resolve_effect';
+    case ApplyReplacement = 'apply_replacement';
 
     /** The rule that founds this answer — the one its refusal cites when no narrower condition does. */
     public function rule(): string
@@ -105,6 +108,7 @@ enum ActionKind: string
             self::ChooseOption => '10.31',
             self::ChooseNumber => '10.31.3',
             self::ResolveEffect => '10.12',
+            self::ApplyReplacement => '10.28.1',
         };
     }
 
@@ -125,6 +129,7 @@ enum ActionKind: string
             self::ChooseOption => RequestKind::ChooseOption,
             self::ChooseNumber => RequestKind::ChooseNumber,
             self::ResolveEffect => RequestKind::OrderEffects,
+            self::ApplyReplacement => RequestKind::OrderReplacements,
         };
     }
 
@@ -163,6 +168,7 @@ enum ActionKind: string
             self::ChooseOption => 'Choisir cet effet',
             self::ChooseNumber => 'Choisir ce nombre',
             self::ResolveEffect => 'Résoudre cet effet',
+            self::ApplyReplacement => 'Appliquer ce remplacement',
         };
     }
 }

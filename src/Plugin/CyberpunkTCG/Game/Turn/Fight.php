@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\Turn;
 
 use App\Plugin\CyberpunkTCG\Game\Card\Trigger;
-use App\Plugin\CyberpunkTCG\Game\Effect\EffectStep;
 use App\Plugin\CyberpunkTCG\Game\Effect\Event\Occurrence;
 use App\Plugin\CyberpunkTCG\Game\Effect\Lasting;
+use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\Gestures;
 use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\Action;
+use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\ReplacementOrder;
 use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\Replacements;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
@@ -47,6 +48,7 @@ final readonly class Fight
         private Defeat $defeat,
         private Triggering $triggering,
         private ?Replacements $replacing = null,
+        private ?Gestures $gestures = null,
     ) {
     }
 
@@ -99,7 +101,7 @@ final readonly class Fight
         foreach ([0, 1] as $side) {
             [$seat, $id, $power] = $sides[$side];
             $opposing = $sides[1 - $side];
-            $lost = $power <= $opposing[2];
+            $lost = $this->lost($state, $id, $power, $opposing);
             $heard = $this->fought($state, $sides[$side], $opposing, $lost);
             if (null === $heard) {
                 $trigger = $lost ? Trigger::FightLost : Trigger::FightWon;
@@ -118,6 +120,22 @@ final readonly class Fight
         }
 
         return [$state, $losers, $pending, $skipped];
+    }
+
+    /**
+     * 11.4.1.2, 11.4.1.3: the side loses with a power equal or lower — unless an effect says who wins (11.4.1.4,
+     * E8/2.23.4: « This Unit wins all fights against CORPO Units »), the opposing Unit then losing (11.4.1.1.1). Two
+     * effects that would each make its side win cancel out, the powers deciding: the corpus prints none against the
+     * other.
+     *
+     * @param array{0: int, 1: string, 2: int} $opposing
+     */
+    private function lost(GameState $state, string $id, int $power, array $opposing): bool
+    {
+        $wins = true === $this->gestures?->winsFight($state, $id, $opposing[1]);
+        $loses = true === $this->gestures?->winsFight($state, $opposing[1], $id);
+
+        return $wins !== $loses ? $loses : $power <= $opposing[2];
     }
 
     /**
@@ -189,7 +207,9 @@ final readonly class Fight
         if (null !== $pass->open && null !== $pass->for) {
             [$opened, $revealed] = $replacing->open($pass->state, $pass->open, $pass->for);
 
-            return new StepTaken(EffectStep::OpenReplacement, (int) $revealed['controller'], $opened, $revealed);
+            $step = ReplacementOrder::step($revealed); // E8/2.23.4: or asked, 10.28.1
+
+            return new StepTaken($step, (int) $revealed['controller'], $opened, $revealed);
         }
         [$after, $defeated, $skipped, $pending] = $this->defeated($pass->state, $pass->happen);
         $ended = AttackReading::ended($replacing->cleared($after, $waiting));

@@ -61,6 +61,7 @@ final class EffectPoliciesTest extends TestCase
             [RequestKind::ChooseTargets, ['choose_targets:s1-m9', 'choose_targets:s1-m1', 'choose_no_target']],
             [RequestKind::ChooseOption, ['choose_option:o1', 'choose_option:o0']],
             [RequestKind::OrderEffects, ['resolve_effect:e7', 'resolve_effect:e2']],
+            [RequestKind::OrderReplacements, ['apply_replacement:r1', 'apply_replacement:r0']],
         ];
         foreach ($cases as [$kind, $ids]) {
             self::assertSame($ids[0], $profile->answer($this->offer($kind, $ids))->actionId, $kind->value);
@@ -118,6 +119,16 @@ final class EffectPoliciesTest extends TestCase
 
         self::assertSame('resolve_effect:e1', $answer->actionId);
         self::assertSame('first_arrived_effect', $answer->decidedBy);
+    }
+
+    /** E8/2.23.4, 10.28.1: among the replacements of one action, the first met — the order of the areas. */
+    public function test_it_applies_the_first_replacement_met(): void
+    {
+        $offer = $this->offer(RequestKind::OrderReplacements, ['apply_replacement:r0', 'apply_replacement:r1']);
+        $answer = CpuBehaviour::Baseline->profile()->answer($offer);
+
+        self::assertSame('apply_replacement:r0', $answer->actionId);
+        self::assertSame('first_met_replacement', $answer->decidedBy);
     }
 
     public function test_a_policy_of_the_effects_refuses_the_offer_of_another_request(): void

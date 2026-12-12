@@ -6,6 +6,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Turn;
 
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Effect\EffectEngine;
+use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\Gestures;
 use App\Plugin\CyberpunkTCG\Game\Request\Turn\Board;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
@@ -26,12 +27,15 @@ final readonly class CallALegend
 {
     private Triggering $triggering;
 
+    private ?Gestures $gestures;
+
     public function __construct(
         private Pay $pay,
         CharacteristicsReader $cards,
         ?EffectEngine $effects = null,
     ) {
         $this->triggering = new Triggering($cards, $effects);
+        $this->gestures = null === $effects ? null : Gestures::of($cards); // E8/2.23.4: none at the palier B
     }
 
     public function consequence(GameState $state, int $seat, string $legendId): Played
@@ -41,7 +45,8 @@ final readonly class CallALegend
             $legendId,
             $seat,
         ));
-        [$owner, $paid] = $this->pay->spend($state->seat($seat), 1);
+        $cost = $this->gestures?->callCost($state, $seat, 1) ?? 1; // E8/2.23.4: « Call a Legend for free »
+        [$owner, $paid] = $this->pay->spend($state->seat($seat), $cost);
         $reached = self::flipped($this->triggering, $state->withSeat($owner), $seat, $legend, $paid);
 
         return new Played($reached->closed(), $paid, $reached->skipped);

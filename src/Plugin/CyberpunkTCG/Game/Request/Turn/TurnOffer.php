@@ -7,6 +7,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Request\Turn;
 use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\AttackPermits;
+use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\Gestures;
 use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\Persistents;
 use App\Plugin\CyberpunkTCG\Game\Effect\ProgramCost;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
@@ -98,14 +99,14 @@ final readonly class TurnOffer
         return match ($kind) {
             RequestKind::MainPhase => [
                 new SellRules($cards),
-                new CallRules($payment, ActionKind::CallLegend),
+                new CallRules($payment, ActionKind::CallLegend, $this->gestures($cards)),
                 new PlayRules($cards, $payment, $this->costs($cards)),
                 ...$this->goSolo($cards, $payment),
                 ...$this->activation($cards, $payment),
                 ...$this->attackAndPass($cards),
             ],
             RequestKind::React => [
-                new CallRules($payment, ActionKind::ReactCallLegend),
+                new CallRules($payment, ActionKind::ReactCallLegend, $this->gestures($cards)),
                 ...$this->reactions($cards, $payment),
                 new GestureRules(ActionKind::EndReactStep),
             ],
@@ -139,7 +140,7 @@ final readonly class TurnOffer
         $plays = new PlayRules($cards, $payment, $this->costs($cards));
 
         return [
-            new BlockRules(new Persistents($this->abilities, $cards)),
+            new BlockRules(new Persistents($this->abilities, $cards), $this->gestures($cards)),
             new QuickRules($this->abilities, $plays, new ActivateRules($this->abilities, $cards, $payment)),
         ];
     }
@@ -159,6 +160,14 @@ final readonly class TurnOffer
             $attacks,
             null === $permits ? new GestureRules(ActionKind::PassTurn) : new PassRules($attacks, $permits),
         ];
+    }
+
+    /** E8/2.23.4: what the persistent effects change of a gesture, when the offer reads the CardAst. */
+    private function gestures(CharacteristicsReader $cards): ?Gestures
+    {
+        return null === $this->abilities
+            ? null
+            : new Gestures($this->abilities, $cards, new Persistents($this->abilities, $cards));
     }
 
     /** E8/2.20: what the persistent effects change of an attack, when the offer reads the CardAst. */

@@ -64,12 +64,13 @@ final class Replacements
     }
 
     /**
-     * The replacements `$action` meets now and not met already (10.29.1), **the mandatory ones first** (10.28), in
-     * the order of the areas — seat by seat, field then Legends area.
+     * The replacements `$action` meets now and not met already (10.29.1), **the mandatory ones if any, else the
+     * optional ones** (10.28), in the order of the areas — seat by seat, field then Legends area. Two or more of the
+     * same kind wait for the affected player's choice ([the order](ReplacementOrder.php#l-ordre), 10.28.1, 10.28.2).
      *
      * @return list<ReplacedMark>
      */
-    public function candidates(GameState $state, Action $action): array
+    private function met(GameState $state, Action $action): array
     {
         $met = [[], []];
         foreach ($state->seats as $seat) {
@@ -89,7 +90,7 @@ final class Replacements
             }
         }
 
-        return [...$met[0], ...$met[1]];
+        return [] === $met[0] ? $met[1] : $met[0];
     }
 
     /** Whether the line of `$card`, active, replaces `$action` and has not met it yet (10.29.1). */
@@ -112,14 +113,14 @@ final class Replacements
 
     /**
      * <a id="le-passage"></a>
-     * The actions of one gesture, before any happens: each one's replacements marked (one at a time, the next once
-     * the first is declined — 10.29), `open` the first still to be offered, those that happen (none met, or every one
-     * declined) and those that were replaced (10.25: they do not happen at all). An action still waiting is in neither
-     * list: a gesture does none of them while one is open, except a fight, whose losers met by nothing are defeated at
-     * once.
+     * The actions of one gesture, before any happens: each one's replacements marked (those of one kind at a time,
+     * the others once they are declined — 10.29), `open` the first still to be offered, those that happen (none met,
+     * or every one declined) and those that were replaced (10.25: they do not happen at all). An action still waiting
+     * is in neither list: a gesture does none of them while one is open, except a fight, whose losers met by nothing
+     * are defeated at once.
      *
-     * 10.28.1 and 10.28.2 let the affected player choose among several of the same kind: the corpus can only meet two
-     * Deadman Transmitters on one piece (FAQ A72) — the same text — and the first in the order of the area is taken.
+     * 10.28.1 and 10.28.2 let the affected player choose among several of the same kind
+     * ([the order](ReplacementOrder.php#l-ordre), E8/2.23.4): FAQ A72, two Deadman Transmitters on one piece.
      *
      * @param list<Action> $actions
      */
@@ -132,11 +133,11 @@ final class Replacements
             $own = array_values(array_filter($marks, $action->names(...)));
             $applied = array_filter($own, static fn (ReplacedMark $mark): bool => true === $mark->applied);
             $waiting = array_filter($own, static fn (ReplacedMark $mark): bool => null === $mark->applied);
-            $next = [] === $applied && [] === $waiting ? $this->candidates($state, $action)[0] ?? null : null;
+            $next = [] === $applied && [] === $waiting ? $this->met($state, $action) : [];
             if ([] !== $applied) {
                 $replaced[] = $action;
-            } elseif (null !== $next) {
-                $marks[] = $next;
+            } elseif ([] !== $next) {
+                array_push($marks, ...$next);
             } elseif ([] === $waiting) {
                 $happen[] = $action;
             }
@@ -181,11 +182,16 @@ final class Replacements
      * The replacement `$mark` opens as the effect resolving, at its first instruction, its event binding the action's
      * piece or die (and the piece that steals) — an effect already resolving waits in `effects.suspended` (10.25).
      * It ranks after the last (`effects.sequence`); its controller is the seat that controls its piece (10.1.6).
+     * **With two or more of the same kind met, none opens**: `order_replacements` is asked of the affected player
+     * ([the order](ReplacementOrder.php#l-ordre), E8/2.23.4), `revealed.request` saying so.
      *
      * @return array{0: GameState, 1: array<string, mixed>} the state, and what the step shows
      */
     public function open(GameState $state, ReplacedMark $mark, Action $action): array
     {
+        if (ReplacementOrder::asks($state, $action)) {
+            return ReplacementOrder::asked($state, $action);
+        }
         [$seat, $zone, $card] = self::located($state, $mark->card);
         $line = $this->line($card->card, $mark->line);
         [$at, $event] = ReplacementForms::event($line)

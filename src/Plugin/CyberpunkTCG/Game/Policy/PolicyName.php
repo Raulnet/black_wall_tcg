@@ -21,7 +21,8 @@ use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
  *   more than one answer: `roll_smallest_gig` (8.6.5.1, `FirstDie`), `steal_first_gig` (11.5.1.4.2, `FirstDie`) and
  *   `sell_call_play_activate_attack_pass` (8.10, `SellCallPlayActivateAttackPass`), `highest_number` (10.31.3,
  *   `HighestNumber`) and, in the order the engine serves an effect request (ADR 0698, `FirstServed`),
- *   `first_targets` (10.31.2), `first_option` (10.31) and `first_arrived_effect` (10.12).
+ *   `first_targets` (10.31.2), `first_option` (10.31), `first_arrived_effect` (10.12) and, by E8/2.23.4, its twin
+ *   for the replacements `first_met_replacement` (10.28.1, 10.28.2).
  *
  * `apply_effect` (2.1.1) is an admission of the first form: `baseline` applies every optional effect (ADR 0698).
  *
@@ -41,6 +42,7 @@ enum PolicyName: string
     case FirstOption = 'first_option';
     case HighestNumber = 'highest_number';
     case FirstArrivedEffect = 'first_arrived_effect';
+    case FirstMetReplacement = 'first_met_replacement';
 
     /** The one answer this policy gives whatever the offer, `null` for a policy that follows an order. */
     public function gives(): ?ActionKind
@@ -51,7 +53,7 @@ enum PolicyName: string
             self::EndReactStep => ActionKind::EndReactStep,
             self::ApplyEffect => ActionKind::ApplyEffect,
             self::RollSmallestGig, self::SellCallPlayActivateAttackPass, self::StealFirstGig, self::FirstTargets,
-            self::FirstOption, self::HighestNumber, self::FirstArrivedEffect => null,
+            self::FirstOption, self::HighestNumber, self::FirstArrivedEffect, self::FirstMetReplacement => null,
         };
     }
 
@@ -70,6 +72,7 @@ enum PolicyName: string
             self::FirstOption => RequestKind::ChooseOption,
             self::HighestNumber => RequestKind::ChooseNumber,
             self::FirstArrivedEffect => RequestKind::OrderEffects,
+            self::FirstMetReplacement => RequestKind::OrderReplacements,
         };
     }
 }

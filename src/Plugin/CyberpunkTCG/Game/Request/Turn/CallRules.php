@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Request\Turn;
 
+use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\Gestures;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionVerdict;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
@@ -15,7 +16,8 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * Call a Legend (11.14) — `call_legend` in the Main Phase (8.12, 11.14.2.1) or `react_call_legend` in the React Step
  * (8.12.2, 11.14.2.2, 9.8), the same conditions under the two rules: once per turn for the seat (11.14.2, 8.12.1 —
  * each seat counts its own, `SeatState::$calledThisTurn`), one friendly face-down Legend of its Legends area
- * (11.14.1.1), and 1 €$ paid in full (11.14.1, 11.1.2).
+ * (11.14.1.1), and 1 €$ paid in full (11.14.1, 11.1.2) — none in its turn under « you may Call a Legend for free »
+ * (E8/2.23.4, [`Gestures`](../../Effect/Persistent/Gestures.php#les-gestes)).
  *
  * The Legend called may pay for its own call: a face-down Legend pays 1 €$ (5.7.2) and nothing in 11.14 excludes it —
  * a doubt of rule, named in the fiche.
@@ -25,6 +27,7 @@ final readonly class CallRules implements ActionRules
     public function __construct(
         private Payment $payment,
         private ActionKind $kind,
+        private ?Gestures $gestures = null,
     ) {
         if (ActionKind::CallLegend !== $kind && ActionKind::ReactCallLegend !== $kind) {
             throw new \InvalidArgumentException(sprintf('`%s` is not a call of a Legend.', $kind->value));
@@ -67,6 +70,8 @@ final readonly class CallRules implements ActionRules
             ));
         }
 
-        return $this->payment->shortfall($owner, 1, 'Call a Legend');
+        $cost = $this->gestures?->callCost($state, $seat, 1) ?? 1; // E8/2.23.4: « Call a Legend for free »
+
+        return $this->payment->shortfall($owner, $cost, 'Call a Legend');
     }
 }

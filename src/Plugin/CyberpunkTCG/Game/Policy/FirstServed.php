@@ -14,7 +14,9 @@ use App\Plugin\CyberpunkTCG\Game\Request\Offer;
  * - `first_targets` — to `choose_targets` (10.31.2): the first selection served, the largest one, of the first
  *   candidates in their written order — as many targets as asked; `choose_no_target` is served last;
  * - `first_option` — to `choose_option` (10.31): the option printed first, `o0`, or the first card type served;
- * - `first_arrived_effect` — to `order_effects` (10.12): the pending effect that arrived first.
+ * - `first_arrived_effect` — to `order_effects` (10.12): the pending effect that arrived first;
+ * - `first_met_replacement` — to `order_replacements` (10.28.1, 10.28.2, E8/2.23.4): the replacement met first, in
+ *   the order of the areas the engine reads them in — the same order of arrival, for the replacements.
  *
  * <a id="l-ordre-servi"></a>
  * **Here, and here only, the place in the offer IS the order**: the offer of the setup and of the turn is sorted by
@@ -26,7 +28,8 @@ final readonly class FirstServed implements SeatPolicy
 {
     public function __construct(private PolicyName $name)
     {
-        $served = [PolicyName::FirstTargets, PolicyName::FirstOption, PolicyName::FirstArrivedEffect];
+        $served = [PolicyName::FirstTargets, PolicyName::FirstOption, PolicyName::FirstArrivedEffect,
+            PolicyName::FirstMetReplacement];
         if (!\in_array($name, $served, true)) {
             throw new \LogicException(sprintf('The policy `%s` does not take the first served.', $name->value));
         }

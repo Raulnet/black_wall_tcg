@@ -6,6 +6,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Effect;
 
 use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Card\CardType;
+use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\ReplacementOrder;
 use App\Plugin\CyberpunkTCG\Game\Fact\Fact;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\Designation;
@@ -23,6 +24,8 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  * closed, and the answer kept where the executor reads it; the instruction itself resumes at the next step.
  *
  * - `resolve_effect` `e{id}` (10.12): that pending effect opens (`EffectQueue::open()`, its head condition read);
+ * - `apply_replacement` `r{i}` (10.28.1, E8/2.23.4): the replacement met at `effects.replaced[i]` is the one kept, the
+ *   others of its kind for the same action unmarked — offered again if it is not applied (10.29);
  * - `apply_effect` (2.1.1): a binding at `{next}.modality` — « applied »; `decline_effect`: `next` moved past the
  *   instruction, which did nothing (an `if_you_do` after it is passed over) — but one seat of « each player … may »
  *   (`{next}.modality.by.{seat}`, E8/2.23.1) binds its refusal there, and the other seat is asked;
@@ -52,6 +55,12 @@ final readonly class EffectAnswers
         $action = $fact->action;
         if (ActionKind::ResolveEffect === $action->kind) {
             return $this->queue->open($state, $this->pending($state, $action->designates[0] ?? ''))[0];
+        }
+        if (ActionKind::ApplyReplacement === $action->kind) {
+            $index = Designation::indexOf('r', $action->designates[0] ?? '')
+                ?? throw new \LogicException(sprintf('« %s » names no replacement (10.28.1).', $action->id));
+
+            return ReplacementOrder::chosen($state, $index);
         }
         $resolution = $state->effects->resolving ?? throw new \LogicException(sprintf(
             '« %s » answers an instruction: no effect resolves (10.2).',

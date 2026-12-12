@@ -21,9 +21,11 @@ use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
 use App\Plugin\CyberpunkTCG\Game\State\GigDie;
 use App\Plugin\CyberpunkTCG\Game\State\Phase;
 use App\Plugin\CyberpunkTCG\Game\State\Readiness;
+use App\Plugin\CyberpunkTCG\Game\State\RequestInvariants;
 use App\Plugin\CyberpunkTCG\Game\State\SeatState;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 use App\Tests\Plugin\CyberpunkTCG\Game\Card\Corpus;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -89,22 +91,56 @@ final class ReplacementsTest extends TestCase
         self::assertSame([], $after->state->effects->replaced);
     }
 
-    /** FAQ A72: two Deadman Transmitters on one Unit — one is defeated, and the same one never twice (10.29.1). */
-    public function test_two_deadman_transmitters_defeat_only_one(): void
-    {
+    /**
+     * FAQ A72, 10.28.1 (E8/2.23.4): two Deadman Transmitters on one Unit — two mandatory replacements of one defeat:
+     * the affected player, seat 1, chooses which applies, `order_replacements` served in the order of the area; the
+     * one chosen is defeated, the other is not offered (10.25: the defeat no longer comes), never twice (10.29.1).
+     */
+    #[DataProvider('deadmanOrders')]
+    public function test_two_deadman_transmitters_ask_the_affected_player_which_one_is_defeated(
+        string $answer,
+        string $defeated,
+        string $kept,
+    ): void {
         $state = self::fighting([
             self::gear('s1-g', 'deadman-transmitter', 's1-x'),
             self::gear('s1-h', 'deadman-transmitter', 's1-x'),
         ]);
-        $settled = self::referee($state)->settle($state);
+        $referee = self::referee($state);
+        $settled = $referee->settle($state);
+        self::assertSame('order_replacements', $settled->state->request?->kind->value, '10.28.1: asked');
+        self::assertSame(1, $settled->state->request->seat, 'of the affected player');
+        $asked = self::first($settled, 'fight')['replacement'];
+        self::assertSame('order_replacements', $asked['request'], 'the fight asks, in its own step');
+        self::assertSame(['s1-g', 's1-h'], array_column($asked['replacements'], 'card'));
+        self::assertSame([], RequestInvariants::violations($settled->state), 'asked while two are undecided');
+        $none = $settled->state->withEffects($settled->state->effects->withReplaced([]));
+        self::assertStringContainsString('(10.28.1)', implode("\n", RequestInvariants::violations($none)));
+        $offer = $referee->offer($settled->state);
+        self::assertNotNull($offer);
+        self::assertSame(
+            ['apply_replacement:r0', 'apply_replacement:r1'],
+            array_map(static fn ($action): string => $action->id, $offer->actions),
+            'in the order of the area',
+        );
 
+        $after = $referee->settle($referee->answer($settled->state, 1, $answer)->state);
         $finished = array_filter(
-            $settled->steps,
+            $after->steps,
             static fn ($step): bool => 'finish_effect' === $step->step->value && isset($step->revealed['replacement']),
         );
-        self::assertCount(1, $finished, 'the second Deadman is not offered: the defeat no longer comes (10.25)');
-        self::assertContains('s1-x', self::ids($settled->state, 1, ZoneKind::Field));
-        self::assertCount(1, $settled->state->seat(1)->cards(ZoneKind::Trash), 'one Deadman defeated');
+        self::assertCount(1, $finished, 'the other Deadman is not offered: the defeat no longer comes (10.25)');
+        self::assertContains('s1-x', self::ids($after->state, 1, ZoneKind::Field));
+        self::assertSame([$defeated], self::ids($after->state, 1, ZoneKind::Trash), 'the one chosen defeated');
+        self::assertContains($kept, self::ids($after->state, 1, ZoneKind::Field), 'the other still equipped');
+        self::assertSame([], $after->state->effects->replaced);
+    }
+
+    /** @return iterable<string, array{string, string, string}> */
+    public static function deadmanOrders(): iterable
+    {
+        yield 'the first met' => ['apply_replacement:r0', 's1-g', 's1-h'];
+        yield 'the second met' => ['apply_replacement:r1', 's1-h', 's1-g'];
     }
 
     /** 10.26: Jackie's « you may pay 1 €$ » is asked of her controller; accepted, she is defeated instead. */

@@ -79,15 +79,10 @@ final readonly class CurrentPower
     {
         $modifiers = [];
         foreach ($state->effects->lasting as $lasting) {
-            if (null === $lasting->amount) {
+            // E8/2.23.4: an amount naming no card is a seat's — « your next Program plays for -1 €$ … », read by
+            // `Effect\Persistent\Gestures` —, never a Power
+            if (null === $lasting->amount || [] === $lasting->cards) {
                 continue;
-            }
-            if ([] === $lasting->cards) {
-                throw new \LogicException(sprintf(
-                    'The lasting effect of %s, line %d, names no card: a class read at each reading has no reader.',
-                    $lasting->source->card,
-                    $lasting->line,
-                ));
             }
             if (!\in_array($cardId, $lasting->cards, true)
                 || !self::applies($state, $lasting, $cardId)) {

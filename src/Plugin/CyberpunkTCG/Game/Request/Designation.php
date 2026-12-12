@@ -68,6 +68,12 @@ final class Designation
         return 'n' . $number;
     }
 
+    /** E8/2.23.4: a replacement met, by its place in `effects.replaced`. */
+    public static function replacement(int $index): string
+    {
+        return 'r' . $index;
+    }
+
     public static function line(int $index): string
     {
         return 'l' . $index;

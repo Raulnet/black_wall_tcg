@@ -23,8 +23,8 @@ namespace App\Plugin\CyberpunkTCG\Game\Request;
  * - `react` (9.7) — the defending player's React Step, at every attack (B6, B7, B8);
  * - `steal` (11.5.1.4) — the attacker chooses the next Gig it steals, one at a time (11.5.1.4.2, B8).
  *
- * **The five of the effects** (palier C, fiche 1.8), asked while an effect resolves or waits (10.2, 10.11) —
- * their offer is `Effect\EffectOffer`, served in a WRITTEN order (ADR 0698), never sorted:
+ * **The six of the effects** (palier C, fiche 1.8, the sixth by E8/2.23.4), asked while an effect resolves or waits
+ * (10.2, 10.11) — their offer is `Effect\EffectOffer`, served in a WRITTEN order (ADR 0698), never sorted:
  *
  * - `optional_effect` (2.1.1) — apply or not a « you may » instruction, an optional replacement (10.26), an optional
  *   cost (2.7);
@@ -32,7 +32,9 @@ namespace App\Plugin\CyberpunkTCG\Game\Request;
  *   « up to N » from 0 (2.8);
  * - `choose_option` (10.31) — an option of « Choose one effect », « chooses whether », or a card type;
  * - `choose_number` (10.31.3) — the number of « by up to N », « draw up to N »;
- * - `order_effects` (10.12) — which of its pending effects a player resolves next, asked only when it has several.
+ * - `order_effects` (10.12) — which of its pending effects a player resolves next, asked only when it has several;
+ * - `order_replacements` (10.28.1, 10.28.2) — which of the replacements of the same kind an action meets applies
+ *   first, asked of the affected player only when it meets several (E8/2.23.4).
  */
 enum RequestKind: string
 {
@@ -47,6 +49,7 @@ enum RequestKind: string
     case ChooseOption = 'choose_option';
     case ChooseNumber = 'choose_number';
     case OrderEffects = 'order_effects';
+    case OrderReplacements = 'order_replacements';
 
     /** The rule that gives the choice — the one a refusal of this request cites when no action rule says more. */
     public function rule(): string
@@ -63,6 +66,7 @@ enum RequestKind: string
             self::ChooseOption => '10.31',
             self::ChooseNumber => '10.31.3',
             self::OrderEffects => '10.12',
+            self::OrderReplacements => '10.28.1',
         };
     }
 
@@ -84,6 +88,7 @@ enum RequestKind: string
             self::ChooseOption => 'Choisissez un effet',
             self::ChooseNumber => 'Choisissez un nombre',
             self::OrderEffects => 'Choisissez l\'effet à résoudre',
+            self::OrderReplacements => 'Choisissez le remplacement à appliquer',
         };
     }
 
@@ -102,6 +107,7 @@ enum RequestKind: string
             self::ChooseOption,
             self::ChooseNumber,
             self::OrderEffects,
+            self::OrderReplacements,
         ], true);
     }
 

@@ -14,6 +14,7 @@ use App\Plugin\CyberpunkTCG\Game\Effect\Event\Awaited;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\ChooseHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\Designated;
 use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\ReplacementForms;
+use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\ReplacementOrder;
 use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\Replacements;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\Adjustment;
@@ -120,7 +121,7 @@ final readonly class Executor
         if ($resolved->replacing) { // E8/2.21, 10.25: a replacement first, this instruction suspended
             $seat = (int) ($resolved->revealed['controller'] ?? $context->effect()->controller);
 
-            return new StepTaken(EffectStep::OpenReplacement, $seat, $resolved->state, [
+            return new StepTaken(ReplacementOrder::step($resolved->revealed), $seat, $resolved->state, [
                 'at' => $at,
                 ...$resolved->revealed,
             ]);

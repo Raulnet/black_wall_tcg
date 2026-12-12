@@ -141,8 +141,10 @@ final class EngineCoverageTest extends TestCase
         // E8/2.23.2: 176, the attack by an effect, the prohibitions with a duration, « have », a cost changed by an
         // activated line and « this turn » looked back on, six forms fewer; E8/2.23.3: 188, the events and conditions
         // left — fight, roll, roll_in, « the next time … wins / loses a fight », has, named, empty, becomes — and the
-        // verbs ignore and use, two forms fewer
-        self::assertSame([154, 201, 188, 13, 29, 8, 8], [
+        // verbs ignore and use, two forms fewer; E8/2.23.4: 193, the persistent forms of a gesture — a fight won, a
+        // block forbidden, a call for free, the first Gear of a kind each turn cheaper — and « your next Program », two
+        // forms fewer
+        self::assertSame([154, 201, 193, 8, 29, 8, 6], [
             $total['cards'], $total['lines'], $total['executed'], $total['skipped'], $total['notAbility'],
             $total['cardsWithoutAbility'], $total['byCause']['form'],
         ]);

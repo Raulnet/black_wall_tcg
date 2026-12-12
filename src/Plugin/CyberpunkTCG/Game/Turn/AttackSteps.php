@@ -6,6 +6,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Turn;
 
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Effect\EffectEngine;
+use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\Gestures;
 use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\Replacements;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
@@ -39,7 +40,8 @@ final readonly class AttackSteps
         $reading = new AttackReading($cards);
         $triggering = new Triggering($cards, $effects);
         $replacing = null === $effects ? null : Replacements::of($cards); // E8/2.21: none at the palier B
-        $this->fight = new Fight($reading, new Defeat($cards), $triggering, $replacing);
+        $gestures = null === $effects ? null : Gestures::of($cards); // E8/2.23.4: a fight won by an effect
+        $this->fight = new Fight($reading, new Defeat($cards), $triggering, $replacing, $gestures);
         $this->steal = new Steal($reading, $triggering, $replacing);
     }
 

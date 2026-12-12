@@ -12,6 +12,7 @@ use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Effect\EffectEngine;
 use App\Plugin\CyberpunkTCG\Game\Effect\Event\Occurrence;
 use App\Plugin\CyberpunkTCG\Game\Effect\Event\Seen;
+use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\Gestures;
 use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\Persistents;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
@@ -146,6 +147,9 @@ final readonly class PlayACard
         $id = $card->id;
         $printed = $this->cards->characteristics($card->card);
         $revealed = $card->withFaceUp(true);
+        if (null !== $this->effects) { // E8/2.23.4: « your first … each turn », « your next Program »
+            $state = Gestures::of($this->cards)?->played($state, $seat, $card->card) ?? $state;
+        }
         if (ActionKind::PlayProgram === $kind) {
             $text = $this->effects?->program($state->withSeat($owner), $revealed, $seat);
             if (null !== $text && $text->count > 0) { // 4.14.2: held by its effects until they are resolved
