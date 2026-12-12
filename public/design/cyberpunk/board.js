@@ -9,6 +9,19 @@ function boot() {
   var stateUrl = root.dataset.stateUrl;
   var advanceUrl = root.dataset.advanceUrl;
 
+  /* cp-fit : la scène .cp-main fait 884 px de haut ; on pose --k = hauteur du cadre / 884
+     et la largeur de la scène = largeur du cadre / k, pour qu'après scale(k) elle remplisse le cadre. */
+  function fitScene() {
+    var fit = root.querySelector('.cp-fit');
+    var main = fit && fit.querySelector('.cp-main');
+    if (!fit || !main || !fit.clientHeight) return;
+    var k = fit.clientHeight / 884;
+    fit.style.setProperty('--k', k);
+    main.style.width = (fit.clientWidth / k) + 'px';
+  }
+  fitScene();
+  window.addEventListener('resize', fitScene);
+
   function refresh() {
     fetch(stateUrl, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
       .then(function (r) { return r.json(); })
