@@ -26,9 +26,9 @@ du moteur via `GameSimulatorInterface`).
 - [ ] 1.3 — Schéma des opérations compilées (mêmes opérations que le moteur PHP)
 
 ### V2 — Services logiques (C++ + pont PHP)
-- [ ] 2.1 — Sérialiseur d'état Cyberpunk PHP → JSON (board, decks, mains, graine)
+- [x] 2.1 — Sérialiseur d'état Cyberpunk PHP → JSON (GameState::toArray) ✅
 - [x] 2.2 — Board natif C++ (struct miroir GameState, parse/serialize JSON) ✅
-- [ ] 2.3 — Sérialiseur opérations compilées (CardAst PHP → JSON ops)
+- [x] 2.3 — Sérialiseur opérations compilées (CardAst PHP → JSON ops) ✅
 - [ ] 2.4 — Interpréteur d'opérations en C++ (exécute les ops compilées)
 - [ ] 2.5 — Boucle de simulation C++ (tour par tour jusqu'à victoire)
 - [x] 2.6 — Générateur aléatoire déterministe C++ (splitmix64, testé) ✅
