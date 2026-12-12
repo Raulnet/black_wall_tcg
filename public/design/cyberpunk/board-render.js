@@ -147,12 +147,35 @@ export function renderField(root, index, cards) {
   }
 }
 
+export function renderActions(data, root, actionUrl) {
+  // 3.x: affiche les actions légales du joueur (boutons play/sell/call/attack/pass)
+  var ask = data.projection?.awaiting || data.state?.request;
+  var legal = data.projection?.legalActions || [];
+  var zone = root.querySelector('.cp-actions');
+  if (!zone) return;
+  if (!ask || legal.length === 0) { zone.innerHTML = ''; return; }
+  zone.innerHTML = legal.map(function (a) {
+    return '<button class="cp-btn cp-act" data-action="' + a.id + '">' + (a.label || a.id) + '</button>';
+  }).join('');
+  zone.querySelectorAll('[data-action]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      fetch(actionUrl, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: btn.dataset.action }),
+      }).then(function () { if (root._refresh) root._refresh(); });
+    });
+  });
+}
+
 export function render(data, root) {
   renderRollD20(data, root);
   renderTurn(data, root);
   renderCounts(data, root);
   renderMulligan(data, root);
   renderBanner(data, root);
+  renderActions(data, root, root.dataset?.actionUrl);
   var state = data.state || {};
   var seats = state.seats || [];
   seats.forEach(function (seat, index) {
