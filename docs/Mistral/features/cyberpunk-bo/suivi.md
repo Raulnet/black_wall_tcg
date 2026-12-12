@@ -28,10 +28,10 @@ plateau (cp-board-kit.html) et les animations (cp-anim-kit.html).
 - [x] 1.3 — Zone tirage d20 (le plus grand choisit qui commence, 7.5.1) ✅
 - [x] 1.4 — Annonce du first player après le choix (7.5.2) ✅
 - [x] 1.6 — Deck posé face cachée dans sa zone (dos de carte) ✅
-- [ ] 1.7 — Mélanger les 3 Legends — anim mélange (tampon)
-- [ ] 1.8 — Poser 3 Legends face cachée — anim → Legends area
-- [ ] 1.9 — Dépenser 2 Legends (premier joueur) — ready → spent
-- [ ] 1.11 — Piocher main de départ (6 cartes) — deck → main
+- [x] 1.7/1.8 — 3 Legends mélangées puis posées face cachée ✅
+- [x] 1.9 — 2 premières Legends du first player en spent (7.7.4) ✅
+- [x] 1.11 — Main de départ affichée (cartes face visible pour le viewer) ✅
+- [ ] 1.11.1 — Refactor testable: extraire render() dans board-render.js (module ES) + tests node:test dans tests/js/unit/cyberpunk-board.test.js
 - [ ] 1.12 — Mulligan (rendre, mélanger, repiocher 6) — main → deck → main
 - [ ] 1.14 — Début de partie, premier joueur commence — bannière
 
