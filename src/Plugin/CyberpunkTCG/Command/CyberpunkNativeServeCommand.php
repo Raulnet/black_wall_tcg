@@ -18,7 +18,7 @@ use Symfony\Component\Process\Process;
 )]
 final class CyberpunkNativeServeCommand extends Command
 {
-    private const NATIVE_DIR = __DIR__ . '/../Native';
+    private const NATIVE_DIR = __DIR__ . '/../../../../native';
 
     protected function configure(): void
     {
@@ -29,7 +29,7 @@ final class CyberpunkNativeServeCommand extends Command
     {
         $io = new SymfonyStyle($input, $output);
         $port = (int) $input->getOption('port');
-        $binary = self::NATIVE_DIR . '/cyberpunk-native';
+        $binary = self::NATIVE_DIR . '/native-engine';
 
         if (!is_file($binary)) {
             $io->info('Build du moteur natif...');

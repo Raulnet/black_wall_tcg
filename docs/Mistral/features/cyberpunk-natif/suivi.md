@@ -31,7 +31,7 @@ du moteur via `GameSimulatorInterface`).
 - [ ] 2.3 — Sérialiseur opérations compilées (CardAst PHP → JSON ops)
 - [ ] 2.4 — Interpréteur d'opérations en C++ (exécute les ops compilées)
 - [ ] 2.5 — Boucle de simulation C++ (tour par tour jusqu'à victoire)
-- [ ] 2.6 — Générateur aléatoire déterministe C++ (même graine = même partie que PHP)
+- [x] 2.6 — Générateur aléatoire déterministe C++ (splitmix64, testé) ✅
 - [ ] 2.7 — **IA côté natif** : politique de décision C++ (lit l'état, choisit un coup) — décision Raulnet 2026-12-12
 - [ ] 2.8 — **IA par jeu, pas globale** : chaque plugin fournit sa propre IA native (Cyberpunk ≠ Riftbound ≠ One Piece) — même doctrine que le Core PHP (`CoreKnowsNoPluginTest`)
 - [ ] 2.9 — **Niveaux d'information pour l'IA native** (décision Raulnet 2026-12-12) : N1 = voit seulement le board public, N2 = + decklist adverse (pour simulation), N3 "GodMode" = voit mains, pioches, tout — même échelle que les cases d'information PHP (guideline §2.2), pour mesurer l'impact de l'information sur le winrate
@@ -45,6 +45,24 @@ du moteur via `GameSimulatorInterface`).
 - [ ] 4.1 — `cyberpunk:native:simulate` avec vraie simu (remplace le stub)
 - [ ] 4.2 — Campagne multi-decks branchée sur le natif (même contrat GameSimulatorInterface)
 - [ ] 4.3 — Tableau de bord homepage : comparatif PHP vs natif
+
+## Architecture native (décision Raulnet 2026-12-12)
+Un seul binaire Core, dispatch par jeu — même doctrine que le Core PHP :
+
+```
+native/
+├── core/
+│   ├── main.cpp          ← serveur HTTP, reçoit {"game": "...", ...}
+│   ├── game_plugin.h     ← contrat GamePlugin (interface)
+│   └── registry.h        ← registre des plugins (REGISTER_NATIVE_PLUGIN)
+├── plugins/
+│   └── cyberpunk/        ← moteur + IA Cyberpunk (rng, board, ops, IA)
+│   └── riftbound/        ← à venir
+│   └── onepiece/         ← à venir
+└── build.sh              ← compile core + tous les plugins
+```
+
+Le Core ne connaît aucun jeu. Ajouter un jeu = ajouter un dossier `plugins/<jeu>/`.
 
 ## Notes
 - La campagne multi-decks est prête : elle mesure n'importe quel `GameSimulatorInterface`
