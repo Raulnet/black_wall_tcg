@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Effect;
 
+use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\BottomDeckHandler;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectInstance;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\LastingEffect;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\HeldCards;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
@@ -21,8 +24,10 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *
  * **It enters its owner's trash, on top (5.9.4), once its last effect has finished** (« *After you resolve the program,
  * it enters your trash* »): `finish_effect` puts it there and serves `program` (`{card, printed, to}`).
- * « Bottom-deck it after you play it » (11.15.3, the link `after`) would send it under its owner's deck instead: both lines that print
- * it play a Program by an effect (`verb: play`), which no handler executes — the destination stays the trash.
+ * **« Bottom-deck it after you play it »** (11.15.3, the link `after`, E8/2.23.5) sends it under its owner's deck
+ * instead, face down: the effect lasting this turn that names it, written by that instruction
+ * ([`BottomDeckHandler`](Handler/BottomDeckHandler.php#apres-l-avoir-joue)), is read here and ends with it; the step
+ * serves `program.to` `bottom`.
  */
 final class Held
 {
@@ -38,7 +43,7 @@ final class Held
      *
      * @return array{GameState, array<string, mixed>} the state, and what the step shows of the Program
      */
-    public static function finished(GameState $state): array
+    public static function finished(GameState $state, ?Abilities $abilities = null): array
     {
         $before = self::cards($state);
         $effects = $state->effects->queued(self::remembered($state), null);
@@ -46,12 +51,46 @@ final class Held
         $after = self::cards($state);
         foreach (array_diff_key($before, $after) as $card) {
             $owner = $state->seat($card->owner);
+            $lasting = $state->effects->lasting;
+            $bottom = null === $abilities ? null : self::afterPlayed($lasting, $card->id, $abilities);
+            if (null !== $bottom) { // 11.15.3, E8/2.23.5: « Bottom-deck it after you play it »
+                unset($lasting[$bottom]);
+                $state = $state->withEffects($state->effects->withLasting(array_values($lasting)))->withSeat(
+                    $owner->withCards(ZoneKind::Deck, [...$owner->cards(ZoneKind::Deck), $card->withFaceUp(false)]),
+                );
+
+                return [$state, ['program' => ['card' => $card->id, 'printed' => $card->card, 'to' => 'bottom']]];
+            }
             $state = $state->withSeat($owner->withCards(ZoneKind::Trash, [$card, ...$owner->cards(ZoneKind::Trash)]));
 
             return [$state, ['program' => ['card' => $card->id, 'printed' => $card->card, 'to' => 'trash']]];
         }
 
         return [$state, []];
+    }
+
+    /**
+     * The rank of the effect lasting this turn that « Bottom-deck it after you play it » wrote for `$card`
+     * ([`BottomDeckHandler`](Handler/BottomDeckHandler.php#apres-l-avoir-joue)), `null` when none names it.
+     *
+     * @param list<LastingEffect> $lasting
+     */
+    private static function afterPlayed(array $lasting, string $card, Abilities $abilities): ?int
+    {
+        foreach ($lasting as $rank => $one) {
+            if (!\in_array($card, $one->cards, true)) {
+                continue;
+            }
+            foreach ($abilities->abilities($one->source->card)->lines as $line) {
+                $ability = $line->index === $one->line ? $line->ability : null;
+                $node = null === $ability ? null : Paths::node($ability, $one->at);
+                if (null !== $node && BottomDeckHandler::afterPlay($node)) {
+                    return $rank;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**

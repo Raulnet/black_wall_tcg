@@ -9,6 +9,8 @@ use App\Plugin\CyberpunkTCG\Game\Ability\Ability;
 use App\Plugin\CyberpunkTCG\Game\Ability\AbilityLine;
 use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
 use App\Plugin\CyberpunkTCG\Game\Effect\Event\Awaited;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\EquipHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Paths;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectInstance;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
@@ -142,7 +144,7 @@ final readonly class Asked
     public function role(string $role): ?array
     {
         if (self::HOLDER === $role) {
-            return 'play' === $this->node->verb ? self::HOLDS : null;
+            return 'play' === $this->node->verb ? $this->holds() : null;
         }
         if (self::AWAITED === $role) {
             return Awaited::awaited($this->node);
@@ -157,6 +159,29 @@ final readonly class Asked
         }
         if ('steal' === $this->node->verb && 'target' === $role && !isset($fields['allegiance'])) {
             $fields['allegiance'] = 'rival'; // E8/2.23.3, 11.5.1: « it also steals a Gig » — a rival one, by rule
+        }
+
+        return $fields;
+    }
+
+    /**
+     * <a id="le-porteur"></a>
+     * The holder a Gear played by an effect is equipped to: « a friendly Unit or face-up Legend » (4.10.1) — or, when
+     * the next instruction says « Equip it only to another friendly Unit » (E8/2.23.5, Viktor Vektor), its `object`
+     * ([`EquipHandler`](../../Effect/Handler/EquipHandler.php#equip)).
+     *
+     * @return array<string, mixed>
+     */
+    private function holds(): array
+    {
+        $next = Paths::node($this->ability, Paths::after($this->next));
+        $object = null !== $next && EquipHandler::narrows($next) ? $next->fields['object'] : null;
+        if (!\is_array($object)) {
+            return self::HOLDS;
+        }
+        $fields = [];
+        foreach ($object as $key => $value) {
+            $fields[(string) $key] = $value;
         }
 
         return $fields;

@@ -18,6 +18,7 @@ use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
 use App\Plugin\CyberpunkTCG\Game\Request\Turn\Board;
 use App\Plugin\CyberpunkTCG\Game\Request\Turn\GoSoloRules;
+use App\Plugin\CyberpunkTCG\Game\Request\Turn\Payment;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectDuration;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectSource;
@@ -100,12 +101,14 @@ final readonly class PlayACard
     /**
      * <a id="jouer-par-un-effet"></a>
      * E8/2.23, 11.7.2, 11.7.3: a card an effect plays « for free » — from its player's hand, trash or deck (the top
-     * card revealed, Judy Álvarez) —, by the same rules as a card played from the hand: revealed, then its type
+     * card revealed, Judy Álvarez) —, or paying its cost when the effect does not say « for free » (`$free` false,
+     * E8/2.23.5: what the effects on its cost give, a card that cannot be paid for not played, 11.7.1.1), by the same
+     * rules as a card played from the hand: revealed, then its type
      * followed, its {PLAY} and « When you play » met (FAQ A142). A Gear needs `$holder`, a friendly Unit of the field or
      * face-up Legend (4.10.2); a card that cannot follow its type's rules — a Gear without a holder, a Legend — is not
      * played (11.7.1.1): `null`, the state untouched.
      */
-    public function byEffect(GameState $state, int $seat, string $id, ?string $holder): ?Played
+    public function byEffect(GameState $state, int $seat, string $id, ?string $holder, bool $free = true): ?Played
     {
         $owner = $state->seat($seat);
         $zone = $owner->zoneOf($id);
@@ -126,8 +129,17 @@ final readonly class PlayACard
             $owner->cards($zone),
             static fn (CardInstance $one): bool => $one->id !== $id,
         )));
+        $paid = [];
+        if (!$free) { // E8/2.23.5: « (You still pay its cost.) », 11.7.1
+            $cost = (int) $this->cards->characteristics($card->card)->cost;
+            $cost = $this->effects?->costs()->of($state, $seat, $card->card, $cost) ?? $cost; // 11.11.2
+            if ((new Payment($this->cards))->payable($owner) < $cost) {
+                return null; // 11.7.1.1, 11.7.1.2: it cannot be paid for, the attempt is undone
+            }
+            [$owner, $paid] = $this->pay->spend($owner, $cost);
+        }
 
-        return $this->enter($state, $owner, $seat, $card->withLag(false), $kind, (string) $holder, []);
+        return $this->enter($state, $owner, $seat, $card->withLag(false), $kind, (string) $holder, $paid);
     }
 
     /**

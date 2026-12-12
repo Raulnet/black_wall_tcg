@@ -85,7 +85,8 @@ final class PronounAntecedents
             'event' => $node['verbs'],
             default => $verbs,
         };
-        if (\is_string($node['ref'] ?? null) && isset(self::PRONOUNS[$node['ref']]) && !isset($node['antecedent'])) {
+        $pronoun = \is_string($node['ref'] ?? null) && isset(self::PRONOUNS[$node['ref']]);
+        if (($pronoun || self::definite($node)) && !isset($node['antecedent'])) {
             $node = $this->antecedent($node, $hint);
         }
         $keys = array_keys($node);
@@ -148,21 +149,42 @@ final class PronounAntecedents
      */
     private function antecedent(array $node, array $hint): array
     {
-        $number = self::PRONOUNS[$node['ref']];
-        $possessive = \in_array($node['ref'], ['its', 'their'], true);
+        $ref = $node['ref'] ?? 'that'; // a definite description reads as « that X »
+        $number = self::PRONOUNS[$ref];
+        $possessive = \in_array($ref, ['its', 'their'], true);
         $wanted = $possessive ? self::possessor($node) ?? $hint : $node['types'] ?? $hint;
         if (isset($node['players'])) {
             $wanted = ['player'];
         }
         foreach (array_reverse($this->mentions) as $mention) {
             // « that » sets its phrase apart from « this »: it never designates the card that prints it.
-            $demonstrative = 'that' === $node['ref'] && 'this' === ($mention['ref'] ?? null);
+            $demonstrative = 'that' === $ref && 'this' === ($mention['ref'] ?? null);
             if (!$demonstrative && self::fits($mention, $number, $wanted)) {
                 return FaqForms::before($node, ['antecedent' => $mention]);
             }
         }
 
         return $node;
+    }
+
+    /**
+     * <a id="la-description-definie"></a>
+     * A **definite description** (cyberpunk E8/2.23.5): « the Gig » — `quantifier: the`, one type of card or a Gig,
+     * nothing else read of it (no count, zone, position, participle or filter) — names a piece its line has already
+     * named, as « that Gig » would (« When this Unit steals a Gig, ready … with power equal to the Gig's value »). It
+     * is resolved like that pronoun; none fits, it keeps no antecedent. « the card » is not one: ADR 0545 reads it
+     * after a discard only, as « the discarded card », and leaves it as printed elsewhere; « the result » is no piece.
+     *
+     * @param array<mixed> $node
+     */
+    private static function definite(array $node): bool
+    {
+        $types = $node['types'] ?? null;
+
+        return 'the' === ($node['quantifier'] ?? null) && !isset($node['ref'])
+            && \is_array($types) && 1 === \count($types)
+            && \in_array($types[0], ['unit', 'legend', 'gear', 'program', 'gig'], true)
+            && [] === array_diff(array_keys($node), ['quantifier', 'types', 'text']);
     }
 
     /**
@@ -221,6 +243,9 @@ final class PronounAntecedents
         $ref = \is_string($node['ref'] ?? null) ? $node['ref'] : null;
         if (null !== $ref && !\in_array($ref, ['this', 'its', 'their'], true)) {
             return \is_array($node['antecedent'] ?? null) ? $node['antecedent'] : null;
+        }
+        if (null === $ref && \is_array($node['antecedent'] ?? null)) { // a definite description: what it names
+            return $node['antecedent'];
         }
         $mention = ['at' => $at, 'role' => $role] + ([] === $verbs ? [] : ['verbs' => $verbs]);
         if ('this' === ($node['ref'] ?? null)) {

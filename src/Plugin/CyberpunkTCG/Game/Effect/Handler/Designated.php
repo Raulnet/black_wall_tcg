@@ -11,6 +11,8 @@ use App\Plugin\CyberpunkTCG\Game\Request\Effect\Asked;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\Chooser;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\PrintedTargets;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\TargetSpan;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectInstance;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 
 /**
@@ -146,8 +148,9 @@ final readonly class Designated
      * <a id="this"></a>
      * « this »: the source (10.1.4) — but « this Unit » of a Gear's line (`designates: equipped_card`, ADR 0558,
      * 4.11.3: the bottom textbox reads as printed on the card it is equipped to) is that card, read where the Gear
-     * stands now (E8/2.15). A Gear no longer equipped designates nothing (10.6.1): the state keeps no trace of its
-     * holder.
+     * stands now (E8/2.15) — or, once its holder is defeated, the card it was equipped to when its {Defeated} met,
+     * which the pending effect keeps ([`bearer()`](#le-porteur-vaincu), E8/2.23.5). A Gear no longer equipped otherwise
+     * designates nothing (10.6.1).
      *
      * @param array<string, mixed> $target
      *
@@ -163,15 +166,32 @@ final readonly class Designated
         return null === $holder ? [] : [$holder];
     }
 
-    /** The card the source — a Gear — is equipped to now, `null` when it is equipped to none ([« this »](#this)). */
+    /** The card the source — a Gear — is equipped to ([« this »](#this), [`bearer()`](#le-porteur-vaincu)). */
     public static function holder(Resolving $context): ?string
     {
-        $source = $context->effect()->source->id;
-        foreach ($context->state->seats as $seat) {
+        return self::bearer($context->state, $context->effect());
+    }
+
+    /**
+     * <a id="le-porteur-vaincu"></a>
+     * The card the source of `$effect` — a Gear — is equipped to now; else the card it was equipped to when its
+     * {Defeated} met (E8/2.23.5, 11.23.2, 11.6.3: the Gear goes to the trash with its holder, no longer equipped,
+     * 4.12.1), which the pending effect keeps at the place of that trigger (`triggers.N`, contract 1.14 — The Relic:
+     * « Play another Unit … Then, bottom-deck this Unit »); `null` for none.
+     */
+    public static function bearer(GameState $state, EffectInstance $effect): ?string
+    {
+        foreach ($state->seats as $seat) {
             foreach ($seat->allCards() as $card) {
-                if ($card->id === $source) {
+                if ($card->id === $effect->source->id && null !== $card->equippedTo) {
                     return $card->equippedTo;
                 }
+            }
+        }
+        $place = null === $effect->trigger ? null : 'triggers.' . $effect->trigger;
+        foreach ($effect->bound as $binding) {
+            if ($binding->at === $place) {
+                return $binding->cards[0] ?? null;
             }
         }
 

@@ -57,7 +57,9 @@ final readonly class Triggering
             if (!$this->prints($card, $genre)) {
                 continue;
             }
-            $pended = $this->effects?->pend($state, $genre->value, $card->id, $controller, $powers[$card->id] ?? null);
+            $holder = SkippedGenre::Defeated === $genre ? $card->equippedTo : null; // E8/2.23.5, 11.6.3
+            $power = $powers[$card->id] ?? null;
+            $pended = $this->effects?->pend($state, $genre->value, $card->id, $controller, $power, $holder);
             $state = $pended->state ?? $state;
             $count += $pended->count ?? 0;
             if (null === $pended || $pended->left) {

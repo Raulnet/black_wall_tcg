@@ -28,6 +28,7 @@ use App\Plugin\CyberpunkTCG\Game\Effect\Handler\DefeatHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\DiscardHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\DrawHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\EmptyCondition;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\EquipHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\EventCondition;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\GiveHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\HasCondition;
@@ -47,6 +48,7 @@ use App\Plugin\CyberpunkTCG\Game\Effect\Handler\RestrictionHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\ReturnHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\RevealHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\SearchHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\SellHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\SetHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\StealHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\SwapHandler;
@@ -73,8 +75,9 @@ use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectWhile;
  * that the two never part.
  *
  * What the executor reads itself, beside the handlers: the links `then`, `also`, `if_you_do`, `otherwise`, `instead`
- * (10.2) — `after` is not read —; the modalities `may` (asked, 2.1.1) and `must` — `can`, `cannot`, `only` are not
- * read here, a `can`, `cannot` or a `must` with a duration choosing [its handler](#la-modalite) —; an instruction's own
+ * (10.2) — `after` only in « Bottom-deck it after you play it », its handler's (E8/2.23.5) —; the modalities `may`
+ * (asked, 2.1.1) and `must` — `can`, `cannot` are not read here, a `can`, `cannot` or a `must` with a duration
+ * choosing [its handler](#la-modalite), and `only` read in « Equip it only to … » alone —; an instruction's own
  * condition (10.3.3); the activation cost of an activated line (E8/2.19) and its cost change (E8/2.23.2); `{Quick}`
  * (E8/2.22).
  *
@@ -169,6 +172,8 @@ final readonly class Handlers
             new HaveHandler(),
             new IgnoreHandler(), // E8/2.23.3: « ignore the result »
             new UseHandler(), // E8/2.23.3: « may use {Go Solo} for -2 €$ this turn »
+            new SellHandler(), // E8/2.23.5: « Sell the top card of your deck »
+            new EquipHandler(), // E8/2.23.5: « Equip it only to another friendly Unit »
         ], self::conditions(), [
             new PlayTrigger(),
             new CallTrigger(),
@@ -455,7 +460,9 @@ final readonly class Handlers
 
             return $unread ?? (new RestrictionHandler())->unread($effect);
         }
-        if (!\in_array($effect->link, self::LINKS, true) || !\in_array($effect->modality, self::MODALITIES, true)) {
+        $linked = \in_array($effect->link, self::LINKS, true) || BottomDeckHandler::afterPlay($effect); // E8/2.23.5
+        $modal = \in_array($effect->modality, self::MODALITIES, true) || EquipHandler::narrows($effect);
+        if (!$linked || !$modal) {
             return sprintf('« %s »: its link or its modality', $effect->text);
         }
         if (EffectKind::Choice === $effect->kind) {

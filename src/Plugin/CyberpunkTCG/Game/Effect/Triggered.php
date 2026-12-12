@@ -47,6 +47,8 @@ final readonly class Triggered
      * `$controller` and `$power` say what the piece WAS when it has just left the area that gave them (10.10.1,
      * 11.23.3: a {DEFEATED} piece is in its owner's trash, controlled by the seat whose field held it, its Power that
      * of the field); `null`, they are read from where it stands — its controller there (10.1.6), its current Power.
+     * `$equippedTo` is the card a Gear was equipped to when its holder was defeated with it (E8/2.23.5, 11.6.3): kept
+     * at the place of the trigger (`triggers.N`), what « this Unit » of its line designates once no longer equipped.
      */
     public function pend(
         GameState $state,
@@ -54,6 +56,7 @@ final readonly class Triggered
         string $cardId,
         ?int $controller = null,
         ?int $power = null,
+        ?string $equippedTo = null,
     ): Pended {
         [$holder, $zone, $card] = self::located($state, $cardId);
         $seat = $controller ?? $state->controllerOf($cardId)
@@ -81,7 +84,8 @@ final readonly class Triggered
                 $left = true;
                 continue;
             }
-            $pending[] = new EffectInstance(++$sequence, $seat, $source, $line->index, $trigger);
+            $bound = null === $equippedTo ? [] : [new Binding('triggers.' . $trigger, [$equippedTo])]; // E8/2.23.5
+            $pending[] = new EffectInstance(++$sequence, $seat, $source, $line->index, $trigger, null, $bound);
         }
 
         return new Pended(

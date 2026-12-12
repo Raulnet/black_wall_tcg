@@ -1,4 +1,4 @@
-# Le contrat d'état 1.13 — ce qu'un snapshot Cyberpunk porte
+# Le contrat d'état 1.14 — ce qu'un snapshot Cyberpunk porte
 
 <a id="contrat"></a>
 
@@ -25,9 +25,9 @@ d'un siège et la mémoire d'un Program depuis la [E8/2.23.1](../../../../../doc
 
 <a id="version"></a>
 
-- **`1.13`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
+- **`1.14`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
   jamais dedans ; le `$comment` du schéma nomme la même, et un test tient les deux ensemble.
-- **La relecture lit `1.0` à `1.13`, et lève** (`GameStateVersion::read()`, `UnreadableState`) sur une autre version,
+- **La relecture lit `1.0` à `1.14`, et lève** (`GameStateVersion::read()`, `UnreadableState`) sur une autre version,
   et sur un payload qu'elle ne réécrirait pas à l'identique : une clef manquante ou en trop, un type faux, une valeur
   hors d'un vocabulaire fermé, un dé au-delà de ses faces. Les objets se comparent clefs triées, l'ordre d'une liste
   compte.
@@ -56,6 +56,11 @@ d'un siège et la mémoire d'un Program depuis la [E8/2.23.1](../../../../../doc
 - **Un payload d'avant la `1.13` se relit tel quel** : la 1.13 n'ajoute aucune clef, seulement la demande
   `order_replacements` aux valeurs de `request.kind` ([ADR 0710](../../../../../docs/adr/0710-l-ordre-des-remplacements-d-une-action-se-demande-au-joueur-affecte.md)).
   Un payload d'avant la 1.13 qui la pose lève.
+- **Un payload d'avant la `1.14` se relit tel quel** : la 1.14 n'ajoute aucune clef, seulement deux places — une
+  liaison `triggers.N`, l'Unit qu'un Gear portait quand son {Defeated} s'est déclenché (`11.6.3`), et un effet à durée
+  qui nomme un Program qu'aucune zone ne tient, envoyé sous le deck une fois résolu (`11.15.3`)
+  ([ADR 0711](../../../../../docs/adr/0711-le-porteur-d-un-gear-vaincu-et-le-program-envoye-sous-le-deck-sont-deux-places-du-contrat-1-14.md)).
+  Un payload d'avant la 1.14 qui en porte une lève.
 - **La validation contre le schéma** est une seconde vérification, de la FORME seule : `Schema/GameStateSchema`, par le
   contrat `JsonSchemaValidatorInterface` du Core, que `Schema/CyberpunkJsonSchemaValidator` implémente. Elle vit hors
   de `Game/` parce que le moteur n'importe aucun contrat du Core
@@ -313,7 +318,7 @@ lié à l'action qu'il remplace (`effects.0.condition.event.target` ou `triggers
 pas du tour ou d'une instruction, n'a lieu qu'une fois chacun de ses remplacements décidé
 ([les remplacements](../../Game/Effect/Replacement/Replacements.php#les-remplacements)).
 
-## Ce que la 1.13 ne porte pas
+## Ce que la 1.14 ne porte pas
 
 <a id="hors-1-1"></a>
 

@@ -18,8 +18,9 @@ use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
  * shows the second's value, in its place. **A value not on its faces cannot be set** (6.5.1: a d6 to 8): that part
  * fails, as does a die that already shows it — nothing changes, no binding (FAQ A212: the Program plays all the same).
  *
- * What it does not read: a value printed (« set a Gig to 3 ») — no card prints one —; « a player's Gig … another
- * player's Gig » (Padre: Man of the Cross), whose two roles carry no quantifier ({@see GigTarget}).
+ * « Set a player's Gig to the same value as another player's Gig » (Padre: Man of the Cross, FAQ A206, E8/2.23.5):
+ * any player's die, then one of the other side's. What it does not read: a value printed (« set a Gig to 3 ») — no
+ * card prints one.
  */
 final readonly class SetHandler implements VerbHandler
 {

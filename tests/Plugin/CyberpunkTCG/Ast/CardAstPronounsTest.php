@@ -95,6 +95,20 @@ final class CardAstPronounsTest extends TestCase
         yield 'a printed side stays' => ['Legend', '2 €$, {Spend} A friendly Unit can attack spent rival Units this turn.', [
             self::E.'0.target.allegianceByRule' => '∅ allegianceByRule',
         ]];
+        yield 'the Gig is the one the trigger names' => ['Unit', 'When this Unit steals a Gig, ready another friendly Unit with power equal to the Gig\'s value.', [
+            self::E.'0.target.filters.0.reference.of.antecedent.at' => 'triggers.0.event.target',
+            self::E.'0.target.filters.0.reference.of.quantifier' => 'the',
+        ]];
+        yield 'the card is left as printed' => ['Legend', '{Spend} Reveal the top card of your deck. Draw 1 if the card is a Unit.', [
+            self::E.'1.condition.subject.text' => 'the card',
+            self::E.'1.condition.subject.antecedent' => '∅ antecedent',
+        ]];
+        yield 'a player\'s Gig is one Gig' => ['Legend', '{Spend} Set a player\'s Gig to the same value as another player\'s Gig.', [
+            self::E.'0.target.quantifier' => 'a',
+            self::E.'0.target.owner' => 'player',
+            self::E.'0.object.quantifier' => 'a',
+            self::E.'0.object.owner' => 'another_player',
+        ]];
         yield 'all other keeps its all' => ['Unit', '{Play} Defeat all other Units.', [
             self::E.'0.target.quantifier' => 'all',
             self::E.'0.target.other' => true,

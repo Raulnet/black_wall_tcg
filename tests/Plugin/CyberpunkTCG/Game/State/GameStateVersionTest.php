@@ -6,10 +6,17 @@ namespace App\Tests\Plugin\CyberpunkTCG\Game\State;
 
 use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectDuration;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectInstance;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\Effects;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectSource;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\LastingEffect;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
 use App\Plugin\CyberpunkTCG\Game\State\Phase;
 use App\Plugin\CyberpunkTCG\Game\State\UnreadableState;
+use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -252,6 +259,38 @@ final class GameStateVersionTest extends TestCase
     }
 
     /**
+     * [Before 1.14](../../../../../src/Plugin/CyberpunkTCG/Game/State/GameStateVersion.php#relecture-1-13) — cyberpunk
+     * E8/2.23.5, ADR 0711: a 1.13 payload reads exactly; one binding the holder of a Gear at a trigger keyword
+     * (`triggers.0`, 11.6.3), or giving an effect for a while to a Program no area holds (11.15.3), is not of its
+     * version; under 1.14 both read.
+     */
+    public function test_a_1_13_payload_reads_exactly_and_throws_on_the_places_of_1_14(): void
+    {
+        self::assertEquals(States::midGame(), GameStateVersion::read('1.13', self::stored(States::midGame())));
+        $source = new EffectSource('s0-g', 'gear-1', 0, 0, ZoneKind::Trash, true);
+        $holder = States::midGame()->withEffects(new Effects(1, [
+            new EffectInstance(1, 0, $source, 0, 0, null, [new Binding('triggers.0', ['s0-u'])]),
+        ]));
+        $under = States::midGame()->withEffects(new Effects(0, [], null, [
+            new LastingEffect($source, 0, 0, 'effects.1', ['s0-held'], null, EffectDuration::ThisTurn, null, 3),
+        ]));
+        foreach ([$holder, $under] as $state) {
+            self::assertEquals($state, GameStateVersion::read(GameStateVersion::CURRENT, self::stored($state)));
+        }
+        try {
+            GameStateVersion::read('1.13', self::stored($holder));
+            self::fail('a 1.13 payload keeps no holder');
+        } catch (UnreadableState $refused) {
+            self::assertStringContainsString('binds nothing at a trigger keyword', $refused->getMessage());
+        }
+
+        $this->expectException(UnreadableState::class);
+        $this->expectExceptionMessage('A 1.13 payload gives nothing for a while to a card no area holds (s0-held)');
+
+        GameStateVersion::read('1.13', self::stored($under));
+    }
+
+    /**
      * The fixture game of the palier A, recorded under 1.0 until cyberpunk E8/4.7 and since under the current contract:
      * each of its points, brought back to the 1.0 payload it was recorded as (the 4.7 compared both files key by key),
      * reads under 1.0 to the current state it is recorded as now, to the byte.
@@ -293,10 +332,10 @@ final class GameStateVersionTest extends TestCase
     /** @return iterable<string, array{string}> */
     public static function unknownVersions(): iterable
     {
-        yield 'a later minor' => ['1.14'];
+        yield 'a later minor' => ['1.15'];
         yield 'a later major' => ['2.0'];
         yield 'no version' => [''];
-        yield 'the next minor' => ['1.14'];
+        yield 'the next minor' => ['1.15'];
     }
 
     #[DataProvider('unknownVersions')]

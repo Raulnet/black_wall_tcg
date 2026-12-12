@@ -275,10 +275,10 @@
     "harvestedFrom": "la partie déclarée du tour (cyberpunk E8/2.11, TurnDeclarations), un second take-control au dessus du deck du siège humain pour que sa phase principale du tour 3 offre ensemble une vente, une Unit, un appel de Legend et une attaque ; le design B2, B3, B4, B6, B7, B8, B10, B14 (cp-anim-kit) ; depuis la cyberpunk E8/2.20, Corpo Security imprime « This Unit can't attack » : l'attaquant est l'Augmented Negotiators joué au tour 3, l'attaque et le vol au tour 5, la défense au tour 6",
     "record": {
         "provenance": {
-            "revision": "35e492b72",
+            "revision": "03dd55723",
             "date": "2026-12-12",
             "schemaVersions": [
-                "1.13"
+                "1.14"
             ],
             "lastRank": 161,
             "end": "the last gesture played, nothing pending for a CPU"
@@ -291,7 +291,7 @@
             {
                 "name": "roll-in",
                 "rank": 11,
-                "schemaVersion": "1.13",
+                "schemaVersion": "1.14",
                 "turnNumber": 1,
                 "phase": "start",
                 "state": {
@@ -1202,7 +1202,7 @@
             {
                 "name": "end-of-turn",
                 "rank": 16,
-                "schemaVersion": "1.13",
+                "schemaVersion": "1.14",
                 "turnNumber": 1,
                 "phase": "end",
                 "state": {
@@ -2113,7 +2113,7 @@
             {
                 "name": "main-phase",
                 "rank": 61,
-                "schemaVersion": "1.13",
+                "schemaVersion": "1.14",
                 "turnNumber": 5,
                 "phase": "main",
                 "state": {
@@ -3029,7 +3029,7 @@
             {
                 "name": "steal",
                 "rank": 65,
-                "schemaVersion": "1.13",
+                "schemaVersion": "1.14",
                 "turnNumber": 5,
                 "phase": "main",
                 "state": {
@@ -3950,7 +3950,7 @@
             {
                 "name": "react",
                 "rank": 87,
-                "schemaVersion": "1.13",
+                "schemaVersion": "1.14",
                 "turnNumber": 6,
                 "phase": "main",
                 "state": {
@@ -4880,7 +4880,7 @@
             {
                 "name": "seven-gigs",
                 "rank": 160,
-                "schemaVersion": "1.13",
+                "schemaVersion": "1.14",
                 "turnNumber": 13,
                 "phase": "start",
                 "state": {
@@ -5792,7 +5792,7 @@
             {
                 "name": "game-over",
                 "rank": 161,
-                "schemaVersion": "1.13",
+                "schemaVersion": "1.14",
                 "turnNumber": 13,
                 "phase": "start",
                 "state": {
@@ -6706,5 +6706,5 @@
             }
         ]
     },
-    "fingerprint": "ff41930a5abf665a9d0f6c74345d4cbdf287e4fa4410052fcd8f568a6ecf448c"
+    "fingerprint": "f775c7dade2f77b53e7a74698232fc27587b662255bffdf6668edb3b29bc2c47"
 }

@@ -64,8 +64,9 @@ final readonly class EffectEngine
         string $cardId,
         ?int $controller = null,
         ?int $power = null,
+        ?string $equippedTo = null,
     ): Pended {
-        return $this->triggered->pend($state, $keyword, $cardId, $controller, $power);
+        return $this->triggered->pend($state, $keyword, $cardId, $controller, $power, $equippedTo);
     }
 
     /**

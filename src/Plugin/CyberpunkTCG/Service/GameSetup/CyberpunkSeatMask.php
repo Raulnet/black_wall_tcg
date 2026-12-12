@@ -174,7 +174,8 @@ final class CyberpunkSeatMask
     /**
      * What an instruction of an effect showed and moved (E8/2.14): `revealed.shown` and `revealed.moved`, each card
      * named for the seat by the state the step left — a card shown to the other seat only, or moved to a hidden
-     * area, by its place.
+     * area, by its place; so too the Program a `finish_effect` sends under its owner's deck (`revealed.program.to`
+     * `bottom`, E8/2.23.5, 11.15.3), its card named by its place there, its printed name public since it was played.
      *
      * @param array<string, mixed> $step
      *
@@ -184,6 +185,10 @@ final class CyberpunkSeatMask
     {
         if (isset($step['revealed']['shown'])) {
             $step['revealed']['shown']['cards'] = array_map($left->name(...), $step['revealed']['shown']['cards']);
+        }
+        if ('bottom' === ($step['revealed']['program']['to'] ?? null)) {
+            $step['revealed']['card'] = $left->name($step['revealed']['card']);
+            $step['revealed']['program']['card'] = $left->name($step['revealed']['program']['card']);
         }
         if (isset($step['revealed']['moved'])) {
             $step['revealed']['moved'] = array_map(static fn (array $move): array => [

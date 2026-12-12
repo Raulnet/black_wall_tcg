@@ -80,6 +80,7 @@
         "verb:defeat",
         "verb:discard",
         "verb:draw",
+        "verb:equip",
         "verb:gain_power",
         "verb:give",
         "verb:have",
@@ -95,6 +96,7 @@
         "verb:return",
         "verb:reveal",
         "verb:search",
+        "verb:sell",
         "verb:set",
         "verb:spend",
         "verb:steal",
@@ -104,11 +106,11 @@
     ],
     "total": {
         "cards": 154,
-        "cardsExecuted": 138,
+        "cardsExecuted": 146,
         "cardsWithoutAbility": 8,
         "lines": 201,
-        "executed": 193,
-        "skipped": 8,
+        "executed": 201,
+        "skipped": 0,
         "notAbility": 29,
         "byCause": {
             "unparsed": 0,
@@ -119,9 +121,9 @@
             "keyword": 0,
             "node": 0,
             "condition": 0,
-            "verb": 2,
+            "verb": 0,
             "duration": 0,
-            "form": 6
+            "form": 0
         }
     },
     "sets": {
@@ -237,11 +239,11 @@
         },
         "edgerunneropens1": {
             "cards": 35,
-            "cardsExecuted": 32,
+            "cardsExecuted": 34,
             "cardsWithoutAbility": 1,
             "lines": 59,
-            "executed": 57,
-            "skipped": 2,
+            "executed": 59,
+            "skipped": 0,
             "notAbility": 1,
             "byCause": {
                 "unparsed": 0,
@@ -254,7 +256,7 @@
                 "condition": 0,
                 "verb": 0,
                 "duration": 0,
-                "form": 2
+                "form": 0
             }
         },
         "embracingpowerbetastarterdeck": {
@@ -369,11 +371,11 @@
         },
         "nightcitybrawls1": {
             "cards": 18,
-            "cardsExecuted": 16,
+            "cardsExecuted": 18,
             "cardsWithoutAbility": 0,
             "lines": 22,
-            "executed": 20,
-            "skipped": 2,
+            "executed": 22,
+            "skipped": 0,
             "notAbility": 5,
             "byCause": {
                 "unparsed": 0,
@@ -384,18 +386,18 @@
                 "keyword": 0,
                 "node": 0,
                 "condition": 0,
-                "verb": 1,
+                "verb": 0,
                 "duration": 0,
-                "form": 1
+                "form": 0
             }
         },
         "nightcitybrawls1-FR": {
             "cards": 18,
-            "cardsExecuted": 16,
+            "cardsExecuted": 18,
             "cardsWithoutAbility": 0,
             "lines": 22,
-            "executed": 20,
-            "skipped": 2,
+            "executed": 22,
+            "skipped": 0,
             "notAbility": 5,
             "byCause": {
                 "unparsed": 0,
@@ -406,9 +408,9 @@
                 "keyword": 0,
                 "node": 0,
                 "condition": 0,
-                "verb": 1,
+                "verb": 0,
                 "duration": 0,
-                "form": 1
+                "form": 0
             }
         },
         "nightcityshowdowns1": {
@@ -457,11 +459,11 @@
         },
         "prereleasebeta": {
             "cards": 11,
-            "cardsExecuted": 9,
+            "cardsExecuted": 10,
             "cardsWithoutAbility": 1,
             "lines": 20,
-            "executed": 19,
-            "skipped": 1,
+            "executed": 20,
+            "skipped": 0,
             "notAbility": 2,
             "byCause": {
                 "unparsed": 0,
@@ -474,16 +476,16 @@
                 "condition": 0,
                 "verb": 0,
                 "duration": 0,
-                "form": 1
+                "form": 0
             }
         },
         "prereleaseretail": {
             "cards": 11,
-            "cardsExecuted": 9,
+            "cardsExecuted": 11,
             "cardsWithoutAbility": 0,
             "lines": 25,
-            "executed": 23,
-            "skipped": 2,
+            "executed": 25,
+            "skipped": 0,
             "notAbility": 1,
             "byCause": {
                 "unparsed": 0,
@@ -496,16 +498,16 @@
                 "condition": 0,
                 "verb": 0,
                 "duration": 0,
-                "form": 2
+                "form": 0
             }
         },
         "prereleaseretail-FR": {
             "cards": 11,
-            "cardsExecuted": 9,
+            "cardsExecuted": 11,
             "cardsWithoutAbility": 0,
             "lines": 25,
-            "executed": 23,
-            "skipped": 2,
+            "executed": 25,
+            "skipped": 0,
             "notAbility": 1,
             "byCause": {
                 "unparsed": 0,
@@ -518,7 +520,7 @@
                 "condition": 0,
                 "verb": 0,
                 "duration": 0,
-                "form": 2
+                "form": 0
             }
         },
         "theheistbetastarterdeck": {
@@ -589,11 +591,11 @@
         },
         "welcometonightcitybeta": {
             "cards": 140,
-            "cardsExecuted": 127,
+            "cardsExecuted": 135,
             "cardsWithoutAbility": 5,
             "lines": 188,
-            "executed": 180,
-            "skipped": 8,
+            "executed": 188,
+            "skipped": 0,
             "notAbility": 28,
             "byCause": {
                 "unparsed": 0,
@@ -604,18 +606,18 @@
                 "keyword": 0,
                 "node": 0,
                 "condition": 0,
-                "verb": 2,
+                "verb": 0,
                 "duration": 0,
-                "form": 6
+                "form": 0
             }
         },
         "welcometonightcityretail": {
             "cards": 140,
-            "cardsExecuted": 127,
+            "cardsExecuted": 135,
             "cardsWithoutAbility": 5,
             "lines": 188,
-            "executed": 180,
-            "skipped": 8,
+            "executed": 188,
+            "skipped": 0,
             "notAbility": 28,
             "byCause": {
                 "unparsed": 0,
@@ -626,18 +628,18 @@
                 "keyword": 0,
                 "node": 0,
                 "condition": 0,
-                "verb": 2,
+                "verb": 0,
                 "duration": 0,
-                "form": 6
+                "form": 0
             }
         },
         "welcometonightcityretail-fr": {
             "cards": 140,
-            "cardsExecuted": 127,
+            "cardsExecuted": 135,
             "cardsWithoutAbility": 5,
             "lines": 188,
-            "executed": 180,
-            "skipped": 8,
+            "executed": 188,
+            "skipped": 0,
             "notAbility": 28,
             "byCause": {
                 "unparsed": 0,
@@ -648,9 +650,9 @@
                 "keyword": 0,
                 "node": 0,
                 "condition": 0,
-                "verb": 2,
+                "verb": 0,
                 "duration": 0,
-                "form": 6
+                "form": 0
             }
         }
     },
@@ -807,11 +809,7 @@
                 {
                     "index": 1,
                     "genre": "activated",
-                    "state": "skipped",
-                    "cause": "form",
-                    "missing": [
-                        "play: its cost"
-                    ]
+                    "state": "executed"
                 }
             ]
         },
@@ -916,11 +914,7 @@
                 {
                     "index": 0,
                     "genre": "program_effect",
-                    "state": "skipped",
-                    "cause": "verb",
-                    "missing": [
-                        "verb:sell"
-                    ]
+                    "state": "executed"
                 },
                 {
                     "index": 1,
@@ -1912,11 +1906,7 @@
                 {
                     "index": 0,
                     "genre": "triggered",
-                    "state": "skipped",
-                    "cause": "form",
-                    "missing": [
-                        "« Bottom-deck it after you play it »: its link or its modality"
-                    ]
+                    "state": "executed"
                 },
                 {
                     "index": 1,
@@ -2459,11 +2449,7 @@
                 {
                     "index": 2,
                     "genre": "activated",
-                    "state": "skipped",
-                    "cause": "form",
-                    "missing": [
-                        "set: its target « a player's Gig », not one Gig"
-                    ]
+                    "state": "executed"
                 }
             ]
         },
@@ -3163,11 +3149,7 @@
                 {
                     "index": 0,
                     "genre": "program_effect",
-                    "state": "skipped",
-                    "cause": "form",
-                    "missing": [
-                        "play: « instead » of the instruction that chooses its card"
-                    ]
+                    "state": "executed"
                 }
             ]
         },
@@ -3182,11 +3164,7 @@
                 {
                     "index": 0,
                     "genre": "triggered",
-                    "state": "skipped",
-                    "cause": "form",
-                    "missing": [
-                        "play: « another », the card a Gear was equipped to"
-                    ]
+                    "state": "executed"
                 }
             ]
         },
@@ -3429,11 +3407,7 @@
                 {
                     "index": 0,
                     "genre": "triggered",
-                    "state": "skipped",
-                    "cause": "verb",
-                    "missing": [
-                        "verb:equip"
-                    ]
+                    "state": "executed"
                 }
             ]
         },
@@ -3530,11 +3504,7 @@
                 {
                     "index": 0,
                     "genre": "triggered",
-                    "state": "skipped",
-                    "cause": "form",
-                    "missing": [
-                        "ready: the filter « power equal to the Gig's value »"
-                    ]
+                    "state": "executed"
                 }
             ]
         },

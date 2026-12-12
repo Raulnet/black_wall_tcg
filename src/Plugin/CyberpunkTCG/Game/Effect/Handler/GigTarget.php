@@ -14,8 +14,8 @@ use App\Plugin\CyberpunkTCG\Game\State\GigDie;
  * <a id="un-gig"></a>
  * The ONE Gig a role of a verb of the Gigs designates — cyberpunk E8/2.16: a die the seat chooses (« a Gig », « a
  * friendly Gig », « another Gig » — one, a `TargetSpan` of 1) or the die an antecedent's binding names (« increase
- * it », `ref`). Any other form is named unread — « a player's Gig » (Padre: Man of the Cross), whose CardAst carries no
- * quantifier and no count, so that how many it designates is not written.
+ * it », `ref`). « a player's Gig » carries `quantifier: a` since E8/2.23.5 (Padre: Man of the Cross), so one die
+ * either seat owns. Any other form is named unread.
  */
 final class GigTarget
 {

@@ -53,6 +53,19 @@ final class CyberpunkEffectStepViewTest extends TestCase
     }
 
     /** E8/2.13: the call of a Legend serves the {CALL} it makes pending, as a played Unit serves its {PLAY}. */
+    /** E8/2.23.5, 11.15.3: a Program sent under its owner's deck is named by its place there, to the Rival. */
+    public function test_a_program_sent_under_the_deck_is_named_by_its_place(): void
+    {
+        $state = EffectGames::state();
+        $view = ['step' => 'finish_effect', 'revealed' => ['effect' => 1, 'card' => 's0-m23', 'printed' => 'program-1',
+            'program' => ['card' => 's0-m23', 'printed' => 'program-1', 'to' => 'bottom']]];
+
+        $rival = CyberpunkSeatMask::step($view, $state, $state, 1);
+        self::assertNotSame('s0-m23', $rival['revealed']['card']);
+        self::assertSame($rival['revealed']['card'], $rival['revealed']['program']['card']);
+        self::assertSame('program-1', $rival['revealed']['program']['printed'], 'played face up: public');
+    }
+
     public function test_a_call_serves_the_effect_it_makes_pending(): void
     {
         $main = TurnStates::main();

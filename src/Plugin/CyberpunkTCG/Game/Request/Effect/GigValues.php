@@ -60,8 +60,10 @@ final class GigValues
         $of = $reference['of'] ?? null;
         $at = \is_array($of) ? ($of['antecedent']['at'] ?? null) : null;
 
-        return \is_array($of) && 'that' === ($of['ref'] ?? null) && ['gig'] === ($of['types'] ?? null) && \is_string($at)
-            ? $at : null;
+        $named = \is_array($of) && ('that' === ($of['ref'] ?? null) // E8/2.23.5: « the Gig's value », the same
+            || (!isset($of['ref']) && 'the' === ($of['quantifier'] ?? null)));
+
+        return $named && ['gig'] === ($of['types'] ?? null) && \is_string($at) ? $at : null;
     }
 
     /**

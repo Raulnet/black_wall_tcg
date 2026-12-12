@@ -753,6 +753,13 @@ paiement d'un même lecteur ([les persistants](../../Game/Effect/Persistent/Pers
 instruction, le vol d'un Gig —, résolu comme un effet ouvert aussitôt, le facultatif demandé au siège affecté (10.26),
 l'impossible fini sans rien faire (10.27), les obligatoires d'abord (10.28), jamais deux fois sur la même action
 (10.29.1) ; l'action remplacée n'a pas lieu et rien ne l'entend ([les remplacements](../../Game/Effect/Replacement/Replacements.php#les-remplacements)).
+**Un Program joué par « Bottom-deck it after you play it »** (11.15.3) part sous le deck de son propriétaire au dernier
+`finish_effect` de ses lignes, jamais au trash (FAQ A160 ; [après l'avoir
+joué](../../Game/Effect/Handler/BottomDeckHandler.php#apres-l-avoir-joue)) ; **le porteur d'un Gear vaincu** est lié à
+l'effet de son {Defeated} (`triggers.N`, [le porteur vaincu](../../Game/Effect/Handler/Designated.php#le-porteur-vaincu)) ;
+`equip` resserre le porteur que le jeu du Gear demande, `sell` vend face cachée et prête (11.12.2.1) — [ADR
+0711](../../../../../docs/adr/0711-le-porteur-d-un-gear-vaincu-et-le-program-envoye-sous-le-deck-sont-deux-places-du-contrat-1-14.md),
+[la fiche](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23.5-la-destination-d-un-program-et-la-memoire-d-un-gear.md#livree).
 
 <a id="les-mots-clefs"></a>
 **Les mots-clefs d'effet** (11.26 à 11.30) s'appliquent chacun par sa règle, lus du CardAst — imprimés, hérités d'un

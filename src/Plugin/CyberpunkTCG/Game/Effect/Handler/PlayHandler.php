@@ -32,9 +32,15 @@ use App\Plugin\CyberpunkTCG\Game\State\Effect\LastingEffect;
  * (`effects.lasting`, no card, `this_turn`), its reduction counted now (FAQ A41) in `amount`, read and spent by
  * [`Gestures`](../Persistent/Gestures.php#le-prochain-program).
  *
- * Read: « for free » only. Named unread — a play that pays its cost (Alt Cunningham), « another » Unit of a Gear's
- * line (the card it was equipped to, which the state does not keep: The Relic), a play `instead` of the instruction
- * that chooses its card (The Heist: the Gear must be chosen before its « may … instead » is asked).
+ * <a id="jouer-en-payant"></a>
+ * **A play that is not « for free » pays the card's cost** (E8/2.23.5, 11.7.1, 11.7.3 — Alt Cunningham: Soulkiller
+ * Architect, « (You still pay its cost.) »): the amount every effect on that card's cost gives (11.11.2), paid as from
+ * the hand; a card its player cannot pay for is not played (11.7.1.1, 11.7.1.2: the attempt is undone).
+ *
+ * « another » Unit of a Gear's line is another than the card the Gear was equipped to (The Relic: `PieceFilter`); a
+ * play `instead` of the instruction that chooses its card (The Heist) is asked once that card is chosen (the
+ * executor's [« may … instead »](../Executor.php#un-may-instead)); « Equip it only to another friendly Unit » (Viktor
+ * Vektor) narrows the holder asked ([`EquipHandler`](EquipHandler.php#equip)).
  */
 final readonly class PlayHandler implements VerbHandler, LaterRoles
 {
@@ -52,13 +58,7 @@ final readonly class PlayHandler implements VerbHandler, LaterRoles
                 : 'play: the next Program, another duration';
         }
 
-        return match (true) {
-            null === $target => 'play: its target',
-            true !== ($node->fields['free'] ?? null) => 'play: its cost',
-            'another' === ($target['quantifier'] ?? null) => 'play: « another », the card a Gear was equipped to',
-            'instead' === $node->link => 'play: « instead » of the instruction that chooses its card',
-            default => NodeForm::unread($node, ['target', 'from', 'free']),
-        };
+        return null === $target ? 'play: its target' : NodeForm::unread($node, ['target', 'from', 'free']);
     }
 
     public function roles(Effect $node): array
@@ -96,10 +96,11 @@ final readonly class PlayHandler implements VerbHandler, LaterRoles
         $state = $context->state;
         $played = [];
         $skipped = [];
+        $free = true === ($node->fields['free'] ?? null);
         foreach ((new Designated($context))->cards($context, $node, $at) as $id) {
-            $done = $plays->byEffect($state, $seat, $id, $holder);
+            $done = $plays->byEffect($state, $seat, $id, $holder, $free);
             if (null === $done) {
-                continue; // 11.7.1.1: it cannot follow the rules of its type
+                continue; // 11.7.1.1: it cannot follow the rules of its type, or cannot be paid for
             }
             $state = $done->state;
             $played[] = $id;

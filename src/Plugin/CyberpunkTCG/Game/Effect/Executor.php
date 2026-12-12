@@ -166,7 +166,7 @@ final readonly class Executor
 
             return new StepTaken(EffectStep::FinishEffect, $effect->controller, $finished, $revealed);
         }
-        [$finished, $program] = Held::finished($context->state);
+        [$finished, $program] = Held::finished($context->state, $this->abilities);
 
         return new StepTaken(EffectStep::FinishEffect, $effect->controller, $finished, [
             'effect' => $effect->id,
@@ -196,17 +196,28 @@ final readonly class Executor
      * <a id="un-may-instead"></a>
      * E8/2.17: « Defeat a rival Unit … You may defeat 2 instead if … » — the instruction after this one replaces it
      * (`instead`), its condition holds, and it is optional: its « may » is asked BEFORE this one is done (2.1.1,
-     * 10.26), `next` standing on it. Applied, this one is passed and that one done; declined (`EffectAnswers::DECLINED`
-     * at its modality), `next` comes back here and this one is done, that one passed. No offer is a refusal (10.7,
-     * 10.27).
+     * 10.26), `next` standing on it. When it names a piece this one chooses (E8/2.23.5, The Heist: « Add a Gear from
+     * among them … If that Gear's cost equals …, you may play it for free instead »), that piece is chosen first, then
+     * its condition read on it (FAQ A263: a Gear is added or played; A264: playing it is not forced). Applied, this
+     * one is passed and that one done; declined (`EffectAnswers::DECLINED` at its modality), `next` comes back here
+     * and this one is done, that one passed. No offer is a refusal (10.7, 10.27).
      */
     private function ahead(Resolving $context, string $at): ?StepTaken
     {
         $then = Paths::after($at);
         $following = Paths::node($context->ability, $then);
         if (null === $following || 'instead' !== $following->link || 'may' !== $following->modality
-            || EffectKind::Instruction !== $following->kind
-            || null !== $context->bound($then . '.modality') || !$this->holds($context, $following)) {
+            || EffectKind::Instruction !== $following->kind || null !== $context->bound($then . '.modality')) {
+            return null;
+        }
+        $node = Paths::node($context->ability, $at);
+        if (null !== $node && EffectKind::Instruction === $node->kind && self::refers($following->fields, $at . '.')) {
+            $asked = $this->asked($context, $node, $at); // E8/2.23.5: the card it names chosen first (FAQ A263, A264)
+            if (null !== $asked) {
+                return $asked;
+            }
+        }
+        if (!$this->holds($context, $following)) {
             return null;
         }
         $seat = Designated::actors($context, $following)[0];
@@ -224,6 +235,27 @@ final readonly class Executor
             'request' => RequestKind::OptionalEffect->value,
             'instead' => $at,
         ]);
+    }
+
+    /**
+     * Whether a node names, by an antecedent, a piece a role of the instruction at `$prefix` chooses (« If that Gear's
+     * cost equals …, you may play it for free instead » of « Add a Gear from among them »).
+     *
+     * @param array<mixed> $fields
+     */
+    private static function refers(array $fields, string $prefix): bool
+    {
+        foreach ($fields as $key => $value) {
+            if (!\is_array($value)) {
+                continue;
+            }
+            $at = 'antecedent' === $key ? ($value['at'] ?? null) : null;
+            if ((\is_string($at) && str_starts_with($at, $prefix)) || self::refers($value, $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Why the instruction is passed over, `null` when it is not. */

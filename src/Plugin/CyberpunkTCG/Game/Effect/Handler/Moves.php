@@ -9,6 +9,7 @@ use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Chance\Chance;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Game\State\Readiness;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 
 /**
@@ -21,6 +22,7 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *   to it, unequipped, to the same kind of area;
  * - **the trash** (5.9.3, 5.9.4): face up, on top — index 0 —, each card on the one moved before it;
  * - **the hand** (5.4): face down, last;
+ * - **the Eddies area** (11.12.1.1, 11.12.2.1, ADR 0690): face down and ready, last — a card sold by an effect;
  * - **the bottom of the deck** (11.15.1, 11.15.1.1, 11.15.1.3, 4.12.3): face down, under the last card, the cards
  *   moved together put in a random order drawn from the game's chance when there are two or more of one owner.
  *
@@ -35,7 +37,12 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 final class Moves
 {
     /** @var array<string, ZoneKind> */
-    public const array TO = ['trash' => ZoneKind::Trash, 'hand' => ZoneKind::Hand, 'bottom' => ZoneKind::Deck];
+    public const array TO = [
+        'trash' => ZoneKind::Trash,
+        'hand' => ZoneKind::Hand,
+        'bottom' => ZoneKind::Deck,
+        'eddies' => ZoneKind::Eddies,
+    ];
 
     /**
      * The cards — and the Gears that go with them — moved to their owner's `$to`.
@@ -74,9 +81,20 @@ final class Moves
         }
         foreach ($taken as $card) {
             $owner = $state->seat($card->owner);
-            $state = $state->withSeat('hand' === $to
-                ? $owner->withCards(ZoneKind::Hand, [...$owner->cards(ZoneKind::Hand), $card->withFaceUp(false)])
-                : $owner->withCards(ZoneKind::Trash, [$card->withFaceUp(true), ...$owner->cards(ZoneKind::Trash)]));
+            $state = $state->withSeat(match ($to) {
+                'hand' => $owner->withCards(ZoneKind::Hand, [
+                    ...$owner->cards(ZoneKind::Hand),
+                    $card->withFaceUp(false),
+                ]),
+                'eddies' => $owner->withCards(ZoneKind::Eddies, [
+                    ...$owner->cards(ZoneKind::Eddies),
+                    $card->withFaceUp(false)->withReadiness(Readiness::Ready),
+                ]),
+                default => $owner->withCards(ZoneKind::Trash, [
+                    $card->withFaceUp(true),
+                    ...$owner->cards(ZoneKind::Trash),
+                ]),
+            });
         }
 
         return [$state, $moved];

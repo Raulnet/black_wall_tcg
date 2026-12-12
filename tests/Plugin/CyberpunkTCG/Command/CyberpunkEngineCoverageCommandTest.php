@@ -38,7 +38,9 @@ final class CyberpunkEngineCoverageCommandTest extends TestCase
             self::assertSame(Command::FAILURE, $tester->execute(['--check' => true]));
             self::assertSame(Command::SUCCESS, $tester->execute([]));
             self::assertSame($tracked, file_get_contents($file));
-            file_put_contents($file, str_replace('"cause": "verb"', '"cause": "hard"', $tracked));
+            // E8/2.23.5: no line is skipped any more, so the unknown cause is given to the first one executed
+            $hard = preg_replace('/"state": "executed"/', '"state": "skipped", "cause": "hard"', $tracked, 1);
+            file_put_contents($file, (string) $hard);
             $this->expectExceptionMessage('« hard » is not a cause of the register');
             $tester->execute(['--check' => true]);
         } finally {

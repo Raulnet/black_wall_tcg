@@ -8,6 +8,7 @@ use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Card\Characteristics;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Card\CurrentPower;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\Designated;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\Readiness;
@@ -86,7 +87,7 @@ final readonly class PieceFilter
             && $this->filters($state, $asked, $role, (array) ($target['filters'] ?? []), $piece)
             && (!isset($target['dice']) || in_array($piece->die?->shape->value, (array) $target['dice'], true))
             && $this->tagged((array) ($target['tags'] ?? []), $piece)
-            && (!self::other($target) || !$this->same($asked, $role, $piece))
+            && (!self::other($target) || !$this->same($state, $asked, $role, $piece))
             && self::turnable($asked, $role, $piece);
     }
 
@@ -116,13 +117,19 @@ final readonly class PieceFilter
     }
 
     /**
-     * The piece « another » excludes: the source of the effect for a card; for a die, the die the target of the same
-     * instruction designates (« the value of another Gig », Peace Offering, E8/2.16).
+     * The piece « another » excludes: the source of the effect for a card — for a Gear's line its holder borne
+     * (`bearer: equipped_card`, 4.11.3: the line reads as printed on it; E8/2.23.5, The Relic: the one it was equipped
+     * to when its {Defeated} met) —; for a die, the die the target of the same instruction designates (« the value of
+     * another Gig », Peace Offering, E8/2.16).
      */
-    private function same(Asked $asked, string $role, Piece $piece): bool
+    private function same(GameState $state, Asked $asked, string $role, Piece $piece): bool
     {
         if (null !== $piece->card) {
-            return $piece->card->id === $asked->effect->source->id;
+            $self = 'equipped_card' === $asked->line->bearer?->by
+                ? Designated::bearer($state, $asked->effect)
+                : $asked->effect->source->id;
+
+            return $piece->card->id === $self;
         }
         $chosen = 'target' === $role ? null : GigValues::chosen($asked, 'target');
 

@@ -7,6 +7,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Effect;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectDuration;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\LastingEffect;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Game\State\HeldCards;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 
 /**
@@ -35,7 +36,9 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * gives exists only where a power is read (3.17.2; 11.23.3 keeps the last power of the field for a {DEFEATED}, which
  * the effect's source remembers, 10.10.1). The card is dropped from the effects that named it, and an effect left
  * with no card ends: a card played again the same turn is a card without the bonus. `Engine\Referee` applies it after
- * every step and every answer, the one funnel every move crosses.
+ * every step and every answer, the one funnel every move crosses. A Program held by no area while its effects resolve
+ * (4.14.2, [`HeldCards`](../State/HeldCards.php)) is not gone: « Bottom-deck it after you play it » names it until
+ * [`Held`](Held.php#un-program-joue) sends it under its owner's deck (E8/2.23.5, 11.15.3).
  */
 final class Lasting
 {
@@ -137,10 +140,11 @@ final class Lasting
         }
         $kept = [];
         $changed = false;
+        $held = HeldCards::of($state);
         foreach ($state->effects->lasting as $lasting) {
             $cards = array_values(array_filter(
                 $lasting->cards,
-                static fn (string $id): bool => self::inPlay($state, $id),
+                static fn (string $id): bool => self::inPlay($state, $id) || isset($held[$id]),
             ));
             if ($cards === $lasting->cards) {
                 $kept[] = $lasting;
