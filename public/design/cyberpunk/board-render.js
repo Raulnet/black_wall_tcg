@@ -90,10 +90,37 @@ export function renderTurn(data, root) {
   });
 }
 
+export function renderMulligan(data, root) {
+  // 1.12: si un mulligan est en cours (request de type mulligan), affiche l'info
+  var req = data.projection?.awaiting || data.state?.request;
+  var el = root.querySelector('.cp-mulligan');
+  if (!el) return;
+  if (req && /mulligan|keep/i.test(JSON.stringify(req))) {
+    el.textContent = 'Mulligan: rendre toute la main, mélanger, repiocher 6 cartes (7.9.2)';
+    el.hidden = false;
+  } else {
+    el.hidden = true;
+  }
+}
+
+export function renderBanner(data, root) {
+  // 1.14: bannière de début de partie quand turn passe à 1
+  var el = root.querySelector('.cp-banner');
+  if (!el) return;
+  if (data.turn === 1 && data.phase) {
+    el.textContent = 'Début de partie — ' + (data.state?.firstPlayer === 0 ? 'vous commencez' : 'l\'adversaire commence');
+    el.hidden = false;
+  } else {
+    el.hidden = true;
+  }
+}
+
 export function render(data, root) {
   renderRollD20(data, root);
   renderTurn(data, root);
   renderCounts(data, root);
+  renderMulligan(data, root);
+  renderBanner(data, root);
   var state = data.state || {};
   var seats = state.seats || [];
   seats.forEach(function (seat, index) {
