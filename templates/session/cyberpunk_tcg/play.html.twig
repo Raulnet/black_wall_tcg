@@ -23,17 +23,21 @@
           data-action-url="{{ path('api_session_action', {id: session.id}) }}">
         <h1 style="color: #ff2d78; font-family: monospace;">Cyberpunk TCG — Partie #{{ session.id }}</h1>
         <div class="cp-board__seat cp-board__seat--theirs" data-seat="1" style="border: 1px solid #333; padding: 1rem; margin: 1rem 0;">
-            <strong>Adversaire</strong>
+            <strong>Adversaire (Kevin)</strong>
             <div class="cp-gigs"></div>
             <div class="cp-deck-count"></div>
+            <div class="cp-hand-count"></div>
+            <div class="cp-legends-count"></div>
         </div>
-        <div class="cp-board__center" style="text-align: center; margin: 1rem 0;">
+        <div class="cp-board__center" style="text-align: center; margin: 1rem 0; font-family: monospace;">
             <span class="cp-phase"></span> — <span class="cp-turn"></span>
         </div>
         <div class="cp-board__seat cp-board__seat--mine" data-seat="0" style="border: 1px solid #ff2d78; padding: 1rem; margin: 1rem 0;">
             <strong>Vous</strong>
             <div class="cp-gigs"></div>
             <div class="cp-deck-count"></div>
+            <div class="cp-hand-count"></div>
+            <div class="cp-legends-count"></div>
         </div>
     </main>
 {% endblock %}
