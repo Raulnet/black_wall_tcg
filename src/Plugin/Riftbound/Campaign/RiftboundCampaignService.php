@@ -34,7 +34,7 @@ final class RiftboundCampaignService implements CampaignInterface
     ) {
     }
 
-    public function run(array $pairs, int $runs, bool $withSnapshots): CampaignReport
+    public function run(array $pairs, int $runs, bool $withSnapshots, string $engine = 'php'): CampaignReport
     {
         $game = $this->gameRepository->findOneBy(['slug' => self::GAME_SLUG]);
         if ($game === null) {

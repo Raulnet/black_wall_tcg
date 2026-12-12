@@ -42,7 +42,7 @@ du moteur via `GameSimulatorInterface`).
 - [x] 3.2 — Parité: déterminisme natif vérifié (V1 mock, vraie parité avec les règles en V2.5+) ✅
 
 ### V4 — Exposition
-- [ ] 4.1 — `cyberpunk:native:simulate` avec vraie simu (remplace le stub)
+- [x] 4.1 — `cyberpunk:native:simulate` branchée sur le Core natif (native-engine) ✅ 0.0002 s/partie
 - [ ] 4.2 — Campagne multi-decks branchée sur le natif (même contrat GameSimulatorInterface)
 - [ ] 4.3 — Tableau de bord homepage : comparatif PHP vs natif
 

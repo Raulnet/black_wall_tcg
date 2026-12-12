@@ -39,6 +39,7 @@ final class RiftboundCampaignCommand extends Command
             ->addOption('output', null, InputOption::VALUE_REQUIRED, 'Fichier de sortie du rapport markdown')
             ->addOption('output-json', null, InputOption::VALUE_REQUIRED, 'Fichier de sortie du rapport JSON (interne, workers)')
             ->addOption('workers', null, InputOption::VALUE_REQUIRED, 'Nombre de workers parallèles (1 worker = 1 cœur)', '1')
+            ->addOption('engine', null, InputOption::VALUE_REQUIRED, 'Moteur de simulation: php ou native', 'php')
             ->addOption('worker-id', null, InputOption::VALUE_REQUIRED, 'Index du worker (interne)', '0')
             ->addOption('is-child', null, InputOption::VALUE_NONE, 'Indique un sous-processus worker (interne)')
         ;
@@ -68,7 +69,7 @@ final class RiftboundCampaignCommand extends Command
 
         // Mode parallèle : seul le processus parent (non-child) lance les sous-processus
         if ($workers > 1 && !$input->getOption('is-child')) {
-            return $this->runParallel($io, $rawPairs, $runs, $withSnapshots, $workers, $input->getOption('output'));
+            return $this->runParallel($io, $rawPairs, $runs, $withSnapshots, $workers, $input->getOption('output'), (string) $input->getOption('engine'));
         }
 
         // Sélection des paires de ce worker : index % workers == workerId
@@ -85,7 +86,7 @@ final class RiftboundCampaignCommand extends Command
 
         $io->info(sprintf('Campagne : %d paires × %d parties (worker %d/%d)', count($workerPairs), $runs, $workerId + 1, $workers));
 
-        $report = $this->campaign->run($workerPairs, $runs, $withSnapshots);
+        $report = $this->campaign->run($workerPairs, $runs, $withSnapshots, (string) $input->getOption('engine'));
 
         $markdown = $this->formatter->formatMarkdown($report);
         $outputPath = $input->getOption('output');
@@ -109,7 +110,7 @@ final class RiftboundCampaignCommand extends Command
     /**
      * Lance N workers en parallèle via proc_open, agrège les rapports partiels.
      */
-    private function runParallel(SymfonyStyle $io, array $rawPairs, int $runs, bool $withSnapshots, int $workers, ?string $output): int
+    private function runParallel(SymfonyStyle $io, array $rawPairs, int $runs, bool $withSnapshots, int $workers, ?string $output, string $engine = 'php'): int
     {
         $io->info(sprintf('Campagne parallèle : %d workers', $workers));
 
@@ -125,7 +126,7 @@ final class RiftboundCampaignCommand extends Command
             $cmd = array_merge(
                 [$phpBin, $console, 'riftbound:game:campagne'],
                 array_map(fn (string $p) => '--paire=' . $p, $rawPairs),
-                ['--runs=' . $runs, '--workers=' . $workers, '--worker-id=' . $w, '--is-child', '--output-json=' . $partialOut]
+                ['--runs=' . $runs, '--workers=' . $workers, '--worker-id=' . $w, '--is-child', '--engine=' . $engine, '--output-json=' . $partialOut]
             );
             if ($withSnapshots) {
                 $cmd[] = '--with-snapshots';

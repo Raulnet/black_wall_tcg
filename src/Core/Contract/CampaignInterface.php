@@ -26,5 +26,5 @@ interface CampaignInterface
      * @param int $runs  Graines 1..N, identiques pour chaque paire
      * @param bool $withSnapshots  false = simulate (rapide), true = measure (snapshots écrits)
      */
-    public function run(array $pairs, int $runs, bool $withSnapshots): CampaignReport;
+    public function run(array $pairs, int $runs, bool $withSnapshots, string $engine = 'php'): CampaignReport;
 }
