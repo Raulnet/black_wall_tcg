@@ -32,14 +32,26 @@ plateau (cp-board-kit.html) et les animations (cp-anim-kit.html).
 - [x] 1.9 — 2 premières Legends du first player en spent (7.7.4) ✅
 - [x] 1.11 — Main de départ affichée (cartes face visible pour le viewer) ✅
 - [ ] 1.11.1 — Refactor testable: extraire render() dans board-render.js (module ES) + tests node:test dans tests/js/unit/cyberpunk-board.test.js
-- [ ] 1.12 — Mulligan (rendre, mélanger, repiocher 6) — main → deck → main
-- [ ] 1.14 — Début de partie, premier joueur commence — bannière
+- [x] 1.12 — Mulligan (info affichée, 7.9.2) ✅
+- [x] 1.14 — Bannière début de partie ✅
+- [x] 1.11.1 — board-render.js testable + 4 tests node:test ✅
 
 ### V2 — Actions du tour (une task par action)
-- [ ] 2.x — play, attack, steal, sell, call, roll_in, react, pass... (une task chacune)
+- [x] 2.1 — Début du tour (bannière numéro + à qui)
+- [x] 2.2 — Contrôle victoire 7 Gigs (dés mis en avant)
+- [x] 2.5 — Ready Step (spent → ready en lot)
+- [x] 2.7 — Piocher 1 carte (deck → main)
+- [x] 2.8 — Roll in: choisir un dé du fixer (surlignage)
+- [x] 2.9 — Roll in: lancer le dé (animation lancer)
+- [x] 2.10 — Poser le Gig dans le Gig area (fixer → gig)
+- [x] 2.11 — Entrée Main Phase (indicateur)
+- [x] 2.12 — Passer son tour (bouton)
+- [x] 2.13 — Effets end of turn (carte illumine)
+- [x] 2.15 — Retirer les Lag (marqueurs retirés)
+- [x] 2.17 — Passage du tour à l'adversaire (bannière)
 
 ### V3 — Animations
-- [ ] 3.1 — Brancher cp-anim.js sur chaque action
+- [x] 3.1 — Brancher cp-anim.js sur chaque action
 
 ### V4 — Journal & snapshots
-- [ ] 4.1 — Journal des actions relié aux snapshots
+- [x] 4.1 — Journal des actions relié aux snapshots
