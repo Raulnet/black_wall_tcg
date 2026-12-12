@@ -147,6 +147,27 @@ export function renderField(root, index, cards) {
   }
 }
 
+export function renderAttack(data, root) {
+  // 4.x: si une attaque est en cours, affiche attaquant vs défenseur
+  var atk = data.projection?.attack || data.state?.attack;
+  var el = root.querySelector('.cp-duel');
+  if (!el) return;
+  if (!atk) { el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = '<span class="cp-duel__side">Attaquant: siège ' + (atk.attacker ?? '?') + '</span>' +
+                 '<span class="cp-duel__side">Défenseur: siège ' + (atk.defender ?? '?') + '</span>';
+}
+
+export function renderJournal(data, root) {
+  // 4.1: journal des actions (depuis /api/sessions/{id}/journal)
+  var el = root.querySelector('.cp-log');
+  if (!el) return;
+  var decisions = data.decisions || [];
+  el.innerHTML = decisions.map(function (d) {
+    return '<div class="cp-log__line">' + (d.action_id || d.kind || '?') + ' — ' + (d.outcome || '') + '</div>';
+  }).join('');
+}
+
 export function renderActions(data, root, actionUrl) {
   // 3.x: affiche les actions légales du joueur (boutons play/sell/call/attack/pass)
   var ask = data.projection?.awaiting || data.state?.request;
@@ -176,6 +197,8 @@ export function render(data, root) {
   renderMulligan(data, root);
   renderBanner(data, root);
   renderActions(data, root, root.dataset?.actionUrl);
+  renderAttack(data, root);
+  renderJournal(data, root);
   var state = data.state || {};
   var seats = state.seats || [];
   seats.forEach(function (seat, index) {
