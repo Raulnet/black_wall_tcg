@@ -2,7 +2,7 @@
 #include "ai.h"
 #include "ops.h"
 #include "win_condition.h"
-#include "effects.h"
+#include "effect_engine.h"
 #include "turn_steps.h"
 
 // Ordre des étapes d'un tour (miroir de TurnSteps.php)
@@ -47,7 +47,8 @@ SimResult runGame(Board& board, Rng& rng) {
                                   : (op.kind == OpKind::Play) ? "play"
                                   : (op.kind == OpKind::Attack) ? "attack" : "";
                 if (!event.empty()) {
-                    effects.onEvent(board, event, board.activeSeat);
+                    effects.pend(event, board.activeSeat, "", 0, "");
+                    while (effects.next(board)) {}
                 }
             }
 

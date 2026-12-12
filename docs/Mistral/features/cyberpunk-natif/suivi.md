@@ -53,7 +53,7 @@ du moteur via `GameSimulatorInterface`).
 - [x] 5.4 — Parité: 30 graines déterministes côté natif ✅ (parité exacte PHP suivra avec toutes les règles)
 
 ### V6 — Moteur complet (toutes les règles Cyberpunk)
-- [ ] 6.1 — Porter toutes les étapes du tour (StartPhaseSteps, MainPhase, EndOfTurnSteps)
+- [x] 6.1 — Toutes les étapes du tour en C++ (TurnStep complet, ordre fidèle au PHP) ✅
 - [ ] 6.2 — Porter tous les effets CardAst (EffectEngine complet, pas juste triggers simples)
 - [ ] 6.3 — Porter les coûts, paiements, combats (Fight, Attack, Block)
 - [ ] 6.4 — Parité exacte: 30 graines, état final identique PHP vs natif à l'octet
