@@ -30,6 +30,5 @@ allowlist_extra = [
   "wc *",
   "cp *",
   "mkdir *",
-  "rm -f *",
   "python3 *",
 ]
