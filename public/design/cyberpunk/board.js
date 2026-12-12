@@ -57,9 +57,21 @@
       // Gigs = nombre de pips allumés
       var gigZone = root.querySelector('[data-zone="gig"][data-seat="' + index + '"]');
       if (gigZone) gigZone.setAttribute('data-gigs', seat.gigs || 0);
-      // Legends
+      // Legends (1.7/1.8): 3 dos de carte face cachée, de gauche à droite
       var legZone = root.querySelector('[data-zone="legends"][data-seat="' + index + '"]');
-      if (legZone) legZone.setAttribute('data-count', counts.legends || 0);
+      if (legZone) {
+        legZone.setAttribute('data-count', counts.legends || 0);
+        var n = counts.legends || 0;
+        if (legZone.querySelectorAll('.cp-card--back').length !== n) {
+          legZone.querySelectorAll('.cp-card--back').forEach(function (c) { c.remove(); });
+          for (var i = 0; i < n; i++) {
+            var back = document.createElement('div');
+            back.className = 'cp-card cp-card--back cp-legend';
+            back.setAttribute('aria-label', 'Legend face cachée');
+            legZone.appendChild(back);
+          }
+        }
+      }
 
       // Fixer: affiche les 6 dés (d4 en bas, d20 en haut)
       var fixerZone = root.querySelector('[data-zone="fixer"][data-seat="' + index + '"]');
