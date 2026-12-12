@@ -24,6 +24,7 @@ final readonly class CampaignReport implements \JsonSerializable
         public float $secondsPerGame,
         public int $peakMemoryMb,
         public float $elapsedSeconds,
+        public string $engine = 'php',
     ) {
     }
 
@@ -45,6 +46,7 @@ final readonly class CampaignReport implements \JsonSerializable
             'seconds_per_game' => $this->secondsPerGame,
             'peak_memory_mb' => $this->peakMemoryMb,
             'elapsed_seconds' => $this->elapsedSeconds,
+            'engine' => $this->engine,
         ];
     }
 }

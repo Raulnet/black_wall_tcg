@@ -195,7 +195,7 @@ final class RiftboundCampaignCommand extends Command
             ),
             $allPairs
         );
-        $report = $this->aggregator->aggregate($results, $totalElapsed, $peakMem);
+        $report = $this->aggregator->aggregate($results, $totalElapsed, $peakMem, $engine);
 
         $markdown = $this->formatter->formatMarkdown($report);
         if (is_string($output) && $output !== '') {

@@ -43,7 +43,7 @@ du moteur via `GameSimulatorInterface`).
 
 ### V4 — Exposition
 - [x] 4.1 — `cyberpunk:native:simulate` branchée sur le Core natif (native-engine) ✅ 0.0002 s/partie
-- [ ] 4.2 — Campagne multi-decks branchée sur le natif (même contrat GameSimulatorInterface)
+- [x] 4.2 — Campagne multi-decks avec --engine=native (même contrat, même rapport) ✅
 - [ ] 4.3 — Tableau de bord homepage : comparatif PHP vs natif
 
 ## Architecture native (décision Raulnet 2026-12-12)

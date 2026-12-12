@@ -16,5 +16,5 @@ interface CampaignAggregatorInterface
      * @param list<PairResult> $results
      * @return CampaignReport
      */
-    public function aggregate(array $results, float $elapsedSeconds, int $peakMemoryMb): CampaignReport;
+    public function aggregate(array $results, float $elapsedSeconds, int $peakMemoryMb, string $engine = 'php'): CampaignReport;
 }

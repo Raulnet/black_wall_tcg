@@ -52,6 +52,7 @@ final class CampaignReportProvider
             secondsPerGame: $data['seconds_per_game'] ?? 0.0,
             peakMemoryMb: $data['peak_memory_mb'] ?? 0,
             elapsedSeconds: $data['elapsed_seconds'] ?? 0.0,
+            engine: $data['engine'] ?? 'php',
         );
     }
 }

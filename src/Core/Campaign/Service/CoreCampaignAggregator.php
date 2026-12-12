@@ -13,7 +13,7 @@ use App\Core\Contract\CampaignAggregatorInterface;
  */
 final class CoreCampaignAggregator implements CampaignAggregatorInterface
 {
-    public function aggregate(array $results, float $elapsedSeconds, int $peakMemoryMb): CampaignReport
+    public function aggregate(array $results, float $elapsedSeconds, int $peakMemoryMb, string $engine = 'php'): CampaignReport
     {
         $totalGames = 0;
         $totalWins = 0;
@@ -45,6 +45,7 @@ final class CoreCampaignAggregator implements CampaignAggregatorInterface
             secondsPerGame: $secondsPerGame,
             peakMemoryMb: $peakMemoryMb,
             elapsedSeconds: $elapsedSeconds,
+            engine: $engine,
         );
     }
 }

@@ -79,6 +79,6 @@ final class RiftboundCampaignService implements CampaignInterface
         }
 
         $perf = $this->meter->stop();
-        return $this->aggregator->aggregate($results, $perf['elapsed_seconds'], $perf['peak_memory_mb']);
+        return $this->aggregator->aggregate($results, $perf['elapsed_seconds'], $perf['peak_memory_mb'], $engine);
     }
 }

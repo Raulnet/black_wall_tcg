@@ -306,7 +306,7 @@
             <div class="col-12">
                 <h2 class="rb-hud-title">Dernière campagne</h2>
                 <div class="rb-tile">
-                    <span class="rb-tile__title">{{ campaign.pairs|length }} paires — {{ campaign.seconds_per_game|number_format(2) }} s/partie</span>
+                    <span class="rb-tile__title">{{ campaign.pairs|length }} paires — {{ campaign.seconds_per_game|number_format(2) }} s/partie — moteur {{ campaign.engine|default('php')|upper }}</span>
                     <p class="rb-tile__desc">
                         Winrate moyen {{ (campaign.winrate * 100)|number_format(1) }}%
                         (σ {{ (campaign.std_dev * 100)|number_format(1) }}%)
