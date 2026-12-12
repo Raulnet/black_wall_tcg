@@ -39,3 +39,12 @@ du moteur via `GameSimulatorInterface`).
 ## Notes
 - La campagne multi-decks est prête : elle mesure n'importe quel `GameSimulatorInterface`
 - Métriques PHP de référence : 6-12 s/partie (Riftbound)
+
+## Mesures constatées (2026-12-11)
+
+| Moteur | s/partie | parties/s | Note |
+|---|---|---|---|
+| PHP Riftbound (simulateur) | 6–12 s | 0,08–0,15 | mesure campagne-multi-decks |
+| **Natif C++ (stub V1)** | **0,0002 s** | **4 421** | stub déterministe, pas de vraie simu |
+
+Le contrat HTTP est validé. V2 = vraie boucle de simulation avec opérations compilées.
