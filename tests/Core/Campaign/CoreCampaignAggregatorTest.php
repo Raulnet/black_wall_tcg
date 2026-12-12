@@ -20,8 +20,8 @@ final class CoreCampaignAggregatorTest extends TestCase
     public function testAggregateWeightedWinrate(): void
     {
         $results = [
-            new PairResult('lux', 'garen', 20, 10, 20/30, 1.5),
-            new PairResult('lee_sin', 'garen', 21, 9, 21/30, 1.5),
+            new PairResult('lux', 'garen', 20, 10, 20/30, 1.5, 0.67),
+            new PairResult('lee_sin', 'garen', 21, 9, 21/30, 1.5, 0.67),
         ];
         $report = $this->aggregator->aggregate($results, 40.0, 128);
 
@@ -35,8 +35,8 @@ final class CoreCampaignAggregatorTest extends TestCase
     public function testStdDevZeroForIdenticalWinrates(): void
     {
         $results = [
-            new PairResult('a', 'b', 15, 15, 0.5, 1.0),
-            new PairResult('c', 'd', 15, 15, 0.5, 1.0),
+            new PairResult('a', 'b', 15, 15, 0.5, 1.0, 1.0),
+            new PairResult('c', 'd', 15, 15, 0.5, 1.0, 1.0),
         ];
         $report = $this->aggregator->aggregate($results, 30.0, 64);
         self::assertSame(0.0, $report->stdDev);
