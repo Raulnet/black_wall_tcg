@@ -13,14 +13,15 @@
   }
 
   function renderRollD20(data, root) {
-    // 1.3: affiche les deux d20 du tirage et le chooser (7.5.1)
+    // 1.3 + 1.4: tirage d20 puis annonce du choix premier/second (7.5.1, 7.5.2)
     var state = data.state || {};
+    var el = root.querySelector('.cp-roll-d20');
+    if (!el) return;
     if (state.firstPlayer === null || state.firstPlayer === undefined) {
-      var el = root.querySelector('.cp-roll-d20');
-      if (el) {
-        // Les rolls sont dans le step ou le request; pour V1 on affiche juste l'attente
-        el.textContent = 'Tirage au sort: d20 chacun, le plus grand choisit qui commence…';
-      }
+      el.textContent = 'Tirage au sort: d20 chacun, le plus grand choisit qui commence…';
+    } else {
+      var names = ['Vous', 'Adversaire'];
+      el.textContent = (names[state.firstPlayer] || ('Siège ' + state.firstPlayer)) + ' commence.';
     }
   }
 
