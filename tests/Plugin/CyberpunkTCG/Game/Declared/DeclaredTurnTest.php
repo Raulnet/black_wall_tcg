@@ -156,11 +156,9 @@ final class DeclaredTurnTest extends TestCase
     ): void {
         $data = TurnDeclarations::data($answers);
         $data['gigs'] = $gigs ?? $data['gigs'];
-        $game = DeclaredGame::of(
-            TurnDeclarations::origin(),
-            Declaration::fromArray($data),
-            Corpus::cards(),
-        );
+        $cards = Corpus::cards();
+        $declaration = Declaration::fromArray($data);
+        $game = DeclaredGame::of(TurnDeclarations::origin(), $declaration, $cards, $cards->abilities());
         try {
             $game->to($point ?? DeclaredPoint::end());
             self::fail('The declaration passes through its point.');
@@ -173,10 +171,13 @@ final class DeclaredTurnTest extends TestCase
     /** @param array{0?: list<string>, 1?: list<string>} $answers */
     private static function game(array $answers = []): DeclaredGame
     {
+        $cards = Corpus::cards();
+
         return DeclaredGame::of(
             TurnDeclarations::origin(),
             TurnDeclarations::declaration($answers),
-            Corpus::cards(),
+            $cards,
+            $cards->abilities(),
         );
     }
 

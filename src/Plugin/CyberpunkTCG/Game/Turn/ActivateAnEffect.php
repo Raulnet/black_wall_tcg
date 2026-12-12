@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\Turn;
 
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
+use App\Plugin\CyberpunkTCG\Game\Effect\ActivationCost;
 use App\Plugin\CyberpunkTCG\Game\Effect\EffectEngine;
 use App\Plugin\CyberpunkTCG\Game\Request\Designation;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
@@ -47,9 +48,10 @@ final readonly class ActivateAnEffect
         $owner = $state->seat($seat);
         $card = self::card($owner, $action->designates[0] ?? '');
         $index = Designation::indexOf('l', $action->designates[1] ?? '') ?? -1;
-        $cost = $this->effects->activatedLine($card->card, $index)->ability->cost ?? [];
+        $ability = $this->effects->activatedLine($card->card, $index)->ability;
+        $cost = $ability->cost ?? [];
         $spender = true === ($cost['spend'] ?? null) ? self::spender($owner, $card) : null;
-        $eddies = \is_int($cost['eddies'] ?? null) ? $cost['eddies'] : 0;
+        $eddies = null === $ability ? 0 : ActivationCost::eddies($ability, $owner); // E8/2.23.2, its cost change
         $spendFirst = null !== $spender && self::spendFirst((string) ($cost['text'] ?? ''));
         $spent = $spendFirst ? [$spender->id] : [];
         if ($eddies > 0) {

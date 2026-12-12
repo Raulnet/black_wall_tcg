@@ -57,7 +57,8 @@ final class ArtifactNodes
         $string = static fn (string $key): ?string => \is_string($node[$key] ?? null) ? $node[$key] : null;
         $trigger = $node['trigger'] ?? null;
         $options = [];
-        foreach (EffectKind::Choice === $kind ? (array) ($node['options'] ?? []) : [] as $option) {
+        // a choice's options, and the effects an instruction gives (« Give a friendly Unit these effects », E8/2.23.2)
+        foreach (EffectKind::Delayed !== $kind ? (array) ($node['options'] ?? []) : [] as $option) {
             $options[] = self::effects(\is_array($option) ? ($option['effects'] ?? []) : []);
         }
 

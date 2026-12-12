@@ -20,10 +20,12 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * |---|---|---|
  * | `this_turn` | the step `end_of_turn_effects` of the turn, whoever's turn it began in | 8.16.2 |
  * | `until_your_next_turn` | the step `start_of_turn_effects` of its controller's next turn | 8.6.2.1 |
+ * | `turn_played` | with `this_turn`: « the turn it's played » is this one (E8/2.23.2) | 8.16.2 |
+ * | `next_turn` | the step `end_of_turn_effects` of the turn after it began, applying only then (E8/2.23.2) | 8.16.2 |
+ * | `next_time_this_turn` | its piece's next attack ({@see attacked()}), else the end of the turn (ADR 0543) | 8.16.2 |
  *
- * The other durations of the corpus (`turn_played`, `next_turn`, `during_your_turn`, `next_time_this_turn`) end nowhere
- * yet: {@see ENDED} does not declare them, so no handler gives them and the register keeps their lines skipped
- * (cause `duration`).
+ * The other durations of the corpus (`during_your_turn`) end nowhere yet: {@see ENDED} does not
+ * declare them, so no handler gives them and the register keeps their lines skipped (cause `duration`).
  *
  * <a id="une-piece-partie"></a>
  * **A card that leaves the field and the Legends area is no longer modified** ({@see kept()}): the power an effect
@@ -35,11 +37,17 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 final class Lasting
 {
     /** The durations whose end the engine takes, so the only ones a handler may give (`duration:` of the register). */
-    public const array ENDED = [EffectDuration::ThisTurn, EffectDuration::UntilYourNextTurn];
+    public const array ENDED = [
+        EffectDuration::ThisTurn,
+        EffectDuration::UntilYourNextTurn,
+        EffectDuration::TurnPlayed,
+        EffectDuration::NextTurn,
+    ];
 
     /**
-     * The effects with `$duration` ended: every one for `this_turn`; for `until_your_next_turn` those `$seat` controls
-     * that began before this turn.
+     * The effects ended at the moment `$duration` names: at `this_turn`'s, every `this_turn` and `turn_played` one and
+     * the `next_turn` ones that began before this turn; at `until_your_next_turn`'s, those `$seat` controls that began
+     * before this turn.
      *
      * @return array{0: GameState, 1: list<array{source: string, card: string, cards: list<string>, duration: string}>}
      */
@@ -48,9 +56,7 @@ final class Lasting
         $kept = [];
         $ended = [];
         foreach ($state->effects->lasting as $lasting) {
-            $ends = $lasting->duration === $duration && (EffectDuration::ThisTurn === $duration
-                || ($lasting->controller === $seat && $lasting->turn < $state->turn));
-            if (!$ends) {
+            if (!self::ends($lasting, $duration, $seat, $state->turn)) {
                 $kept[] = $lasting;
                 continue;
             }
@@ -63,6 +69,37 @@ final class Lasting
         }
 
         return [[] === $ended ? $state : $state->withEffects($state->effects->withLasting($kept)), $ended];
+    }
+
+    private static function ends(LastingEffect $lasting, EffectDuration $moment, int $seat, int $turn): bool
+    {
+        if (EffectDuration::UntilYourNextTurn === $moment) {
+            return $lasting->duration === $moment && $lasting->controller === $seat && $lasting->turn < $turn;
+        }
+
+        return match ($lasting->duration) {
+            EffectDuration::ThisTurn, EffectDuration::TurnPlayed, EffectDuration::NextTimeThisTurn
+                => EffectDuration::ThisTurn === $moment,
+            EffectDuration::NextTurn => EffectDuration::ThisTurn === $moment && $lasting->turn < $turn,
+            default => false,
+        };
+    }
+
+    /**
+     * E8/2.23.2, ADR 0543: « the next time this Unit attacks this turn » has come — the effects bound to it that name
+     * `$attacker` end once it has declared its attack (9.3), their permission used for that one.
+     */
+    public static function attacked(GameState $state, string $attacker): GameState
+    {
+        $kept = array_values(array_filter(
+            $state->effects->lasting,
+            static fn (LastingEffect $lasting): bool => EffectDuration::NextTimeThisTurn !== $lasting->duration
+                || !\in_array($attacker, $lasting->cards, true),
+        ));
+
+        return \count($kept) === \count($state->effects->lasting)
+            ? $state
+            : $state->withEffects($state->effects->withLasting($kept));
     }
 
     /** [A card gone](#une-piece-partie) dropped from every effect that named it; the state as it is when none is. */

@@ -14,6 +14,7 @@ use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCapabilities;
 use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCoverage;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handlers;
 use App\Plugin\CyberpunkTCG\Game\Effect\Paths;
+use App\Plugin\CyberpunkTCG\Game\Effect\Restriction\Restrictions;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
@@ -57,6 +58,15 @@ final class Persistents
     public static function of(CharacteristicsReader $cards): ?self
     {
         return $cards instanceof AbilityCharacteristics ? new self($cards->abilities(), $cards) : null;
+    }
+
+    /**
+     * E8/2.23.2: the reader of what an effect forbids, permits or obliges, persistent lines and effects with a
+     * duration together ([`Restrictions`](../Restriction/Restrictions.php#le-lecteur)).
+     */
+    public function restrictions(): Restrictions
+    {
+        return new Restrictions($this->abilities, $this->cards, $this);
     }
 
     /** @return list<ActivePersistent> what applies now, seat by seat, area by area, in the order of the areas */

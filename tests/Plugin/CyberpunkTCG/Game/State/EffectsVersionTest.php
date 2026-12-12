@@ -126,7 +126,9 @@ final class EffectsVersionTest extends TestCase
     /**
      * The three fixture games, recorded under 1.4 (cyberpunk E8/4.5, 4.7) and recorded again under the current
      * contract by E8/2.20 and E8/2.21, none holding an effect: each point, brought back to the 1.4 payload it was (its
-     * `effects` key taken away), reads under 1.4 to the state it is recorded as now, to the byte.
+     * `effects` key taken away), reads under 1.4 to the state it is recorded as now, to the byte. Since E8/2.23.2 the
+     * turn-6 points of `turn` follow Peace Offering, played so that Jacked-In Voodoo Boy may attack (FAQ A121): they
+     * hold its effect and its mark, and are not of a 1.4 payload.
      */
     #[DataProvider('fixtures')]
     public function test_the_recorded_fixture_points_read_under_1_5_with_no_effect(string $name): void
@@ -138,6 +140,10 @@ final class EffectsVersionTest extends TestCase
         self::assertNotEmpty($points);
 
         foreach ($points as $point) {
+            if ('turn' === $name && $point['turnNumber'] >= 6) {
+                self::assertSame(1, $point['state']['effects']['sequence'], $point['name']);
+                continue;
+            }
             self::assertSame(GameStateVersion::CURRENT, $point['schemaVersion'], $point['name']);
             self::assertSame(Effects::none()->toArray(), $point['state']['effects'], $point['name']);
             $before = $point['state'];

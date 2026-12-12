@@ -11,6 +11,7 @@ use App\Plugin\CyberpunkTCG\Game\Effect\Resolved;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolving;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectDuration;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectWhile;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\LastingEffect;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 
@@ -33,9 +34,18 @@ final class PowerGift
         return \in_array($duration, Lasting::ENDED, true) ? $duration : null;
     }
 
-    /** @param list<string> $ids the cards the role designates */
-    public static function given(Resolving $context, Effect $node, string $at, array $ids, ?int $amount): Resolved
-    {
+    /**
+     * @param list<string> $ids   the cards the role designates
+     * @param ?EffectWhile $while when within its duration it applies (E8/2.23.2: « while fighting rival Units »)
+     */
+    public static function given(
+        Resolving $context,
+        Effect $node,
+        string $at,
+        array $ids,
+        ?int $amount,
+        ?EffectWhile $while = null,
+    ): Resolved {
         $cards = array_values(array_filter($ids, static fn (string $id): bool => self::body($context, $id)));
         $duration = self::duration($node) ?? throw new \LogicException(sprintf('« %s »: no duration.', $node->text));
         if ([] === $cards || null === $amount) {
@@ -50,7 +60,7 @@ final class PowerGift
             $cards,
             $amount,
             $duration,
-            null,
+            $while,
             $context->state->turn,
         );
         $effects = $context->state->effects;

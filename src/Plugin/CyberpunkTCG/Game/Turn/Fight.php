@@ -78,8 +78,9 @@ final readonly class Fight
                 $pending += $heard->count;
                 array_push($skipped, ...$heard->skipped);
             }
-            if ($lost) {
-                $losers[] = [$seat, $id, $sides[1 - $side][2] > 0];
+            $defeats = $lost && $sides[1 - $side][2] > 0; // 11.4.2.3.2
+            if ($lost) { // E8/2.23.2, 11.4.2.3.4: « can't be defeated in a fight » — it still loses
+                $losers[] = [$seat, $id, $defeats && $this->reading->defeatedInFight($state, $id, $seat)];
             }
         }
         [$after, $defeated, $onDefeat, $byDefeat, $opened] = $this->defeatAll($state, $losers);
@@ -96,7 +97,6 @@ final readonly class Fight
             return new StepTaken(TurnStep::Fight, $active, $after, $revealed, [], $skipped);
         }
         $ended = AttackReading::ended($after);
-
         $ended = $pending > 0 ? $ended->withRequest(null) : $ended;
 
         return new StepTaken(TurnStep::Fight, $active, $ended, $revealed, [], $skipped);

@@ -24,8 +24,10 @@ use App\Tests\Plugin\CyberpunkTCG\Game\Engine\Setups;
  * - **turn 4** (seat 1): it rolls its d6 in and passes;
  * - **turn 5** (seat 0): it rolls its d8 in, attacks seat 1's Gig area with `s0-m04`; seat 1 ends its React Step;
  *   no defender, no fight; seat 0 steals seat 1's d4 (9.20, a power of 1 to 9) and passes;
- * - **turn 6** (seat 1): it rolls its d8 in, attacks `s0-m04` (spent by its attack) with `s1-m01`; seat 0 ends its
- *   React Step; the fight leaves both Units defeated (equal powers, 9.17); it passes;
+ * - **turn 6** (seat 1): it rolls its d8 in, plays `s1-m14` (Peace Offering, cost 1, drawn ninth: its deck declared
+ *   so) and declines its « You may » — Jacked-In Voodoo Boy « can't attack unless you played a Program this turn »
+ *   (E8/2.23.2, FAQ A121) —, attacks `s0-m04` (spent by its attack) with `s1-m01`; seat 0 ends its React Step; the
+ *   fight leaves both Units defeated (equal powers, 9.17); it passes;
  * - **turns 7 to 12**: each seat rolls its next die in and passes;
  * - **turn 13**: seat 0 begins it holding its six Gigs and the one stolen — seven (8.6.1, 1.10.1): it wins.
  */
@@ -47,10 +49,15 @@ final class TurnDeclarations
         'roll_gig:s1-d4', 'play_unit:s1-m01', 'pass_turn',
         'roll_gig:s1-d6', 'pass_turn',
         'end_react_step',
-        'roll_gig:s1-d8', 'attack:s1-m01,s0-m04', 'pass_turn',
+        'roll_gig:s1-d8', 'play_program:s1-m14', 'decline_effect', 'attack:s1-m01,s0-m04', 'pass_turn',
         'roll_gig:s1-d10', 'pass_turn',
         'roll_gig:s1-d12', 'pass_turn',
         'roll_gig:s1-d20', 'pass_turn',
+    ];
+
+    /** Seat 1's deck, its list's order but Peace Offering (`s1-m14`) drawn ninth, on turn 6. */
+    public const array SEAT_1_DECK = [
+        's1-m01', 's1-m02', 's1-m03', 's1-m04', 's1-m05', 's1-m06', 's1-m07', 's1-m08', 's1-m14',
     ];
 
     public static function origin(): GameState
@@ -69,7 +76,7 @@ final class TurnDeclarations
     {
         return [
             'rolls' => [[14, 9]],
-            'decks' => [['corpo-security', 'take-control'], []],
+            'decks' => [['corpo-security', 'take-control'], self::SEAT_1_DECK],
             'answers' => [$answers[0] ?? self::SEAT_0, $answers[1] ?? self::SEAT_1],
             'gigs' => [[3, 5, 7, 9, 11, 20], [2, 4, 6, 8, 10, 12]],
         ];

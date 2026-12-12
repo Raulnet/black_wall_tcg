@@ -6,6 +6,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Turn;
 
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Effect\EffectEngine;
+use App\Plugin\CyberpunkTCG\Game\Effect\Restriction\Restrictions;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\Phase;
@@ -44,7 +45,7 @@ final readonly class TurnSteps
     public function __construct(?CharacteristicsReader $cards = null, private ?EffectEngine $effects = null)
     {
         $triggering = null === $cards ? null : new Triggering($cards, $effects);
-        $this->start = new StartPhaseSteps($triggering);
+        $this->start = new StartPhaseSteps($triggering, null === $cards ? null : Restrictions::of($cards));
         $this->end = new EndOfTurnSteps($triggering);
         $this->attack = null === $cards ? null : new AttackSteps($cards, $effects);
     }

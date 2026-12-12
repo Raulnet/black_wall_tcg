@@ -39,7 +39,8 @@ use App\Plugin\CyberpunkTCG\Game\Turn\Triggering;
  *    owner's trash once its last effect finishes ([`Held`](Held.php#un-program-joue), 4.14.2). The end of an
  *    option goes on to the next option of a choice of both, or past the choice ([`Paths::onward()`](Paths.php));
  * 1b. **a « may … instead » first** — asked before the instruction it replaces ([`ahead()`](#un-may-instead));
- * 1c. **a choice, a created trigger** — [`EffectNodes`](EffectNodes.php#les-noeuds), once not passed over;
+ * 1c. **a choice, a created trigger** — [`EffectNodes`](EffectNodes.php#les-noeuds), once not passed over; [effects
+ *     given](GivenEffects.php#ces-effets) — their Unit chosen, then their options or the choice that replaces them;
  * 2. **passed over** — `resolve_instruction` with nothing done, `next` moved on: `if_you_do` when the instruction
  *    before did nothing, `otherwise` when it did (a binding at its place is « it did »; its condition held, when it
  *    has one — E8/2.23.1), the instruction followed by an `instead` whose condition holds, its own condition false
@@ -93,6 +94,9 @@ final readonly class Executor
         if (null !== $ahead) {
             return $ahead;
         }
+        if (GivenEffects::is($node)) {
+            return $this->given($context, $node, $at);
+        }
         $why = $this->passed($context, $node, $at);
         if (null !== $why) {
             return $this->taken($context->moved($state, Paths::after($at)), $context, $at, ['passed' => $why]);
@@ -107,7 +111,7 @@ final readonly class Executor
         if (null !== $asked) {
             return $asked;
         }
-        $resolved = $this->handlers->verb((string) $node->verb)->resolve($context, $node, $at);
+        $resolved = $this->handlers->handler($node)->resolve($context, $node, $at);
         if ($resolved->replacing) { // E8/2.21, 10.25: a replacement first, this instruction suspended
             $seat = (int) ($resolved->revealed['controller'] ?? $context->effect()->controller);
 
@@ -123,6 +127,28 @@ final readonly class Executor
             'done' => null !== $resolved->binding,
             ...$resolved->revealed,
         ], $resolved->skipped);
+    }
+
+    /**
+     * E8/2.23.2: [« Give a friendly Unit these effects »](GivenEffects.php#ces-effets) — the Unit chosen first, even
+     * when the `instead` choice after it holds (FAQ A112); then its options in order, or that choice.
+     */
+    private function given(Resolving $context, Effect $node, string $at): StepTaken
+    {
+        $asked = $this->asked($context, $node, $at);
+        if (null !== $asked) {
+            return $asked;
+        }
+        $resolved = $this->handlers->handler($node)->resolve($context, $node, $at);
+        $following = Paths::node($context->ability, Paths::after($at));
+        $replaced = null !== $following && 'instead' === $following->link && $this->holds($context, $following);
+        $next = $replaced ? Paths::after($at) : $at . '.options.0.effects.0';
+
+        return $this->taken($context->moved($resolved->state, $next, $resolved->binding), $context, $at, [
+            'verb' => $node->verb,
+            'done' => null !== $resolved->binding,
+            ...($replaced ? ['passed' => 'instead'] : []),
+        ]);
     }
 
     /** 10.11.3: the effect done — a replacement's mark decided with it (E8/2.21, 10.25), a Program's card held. */
@@ -163,9 +189,10 @@ final readonly class Executor
     /**
      * <a id="un-may-instead"></a>
      * E8/2.17: « Defeat a rival Unit … You may defeat 2 instead if … » — the instruction after this one replaces it
-     * (`instead`), its condition holds, and it is optional: its « may » is asked BEFORE this one is done (2.1.1, 10.26),
-     * `next` standing on it. Applied, this one is passed and that one done; declined (`EffectAnswers::DECLINED` at its
-     * modality), `next` comes back here and this one is done, that one passed. No offer is a refusal (10.7, 10.27).
+     * (`instead`), its condition holds, and it is optional: its « may » is asked BEFORE this one is done (2.1.1,
+     * 10.26), `next` standing on it. Applied, this one is passed and that one done; declined (`EffectAnswers::DECLINED`
+     * at its modality), `next` comes back here and this one is done, that one passed. No offer is a refusal (10.7,
+     * 10.27).
      */
     private function ahead(Resolving $context, string $at): ?StepTaken
     {
@@ -303,7 +330,7 @@ final readonly class Executor
     /** The first role the seat chooses that is not bound yet, `null` when none is left. */
     private function unchosen(Resolving $context, Effect $node, string $at, ?int $seat = null): ?string
     {
-        $handler = $this->handlers->verb((string) $node->verb);
+        $handler = $this->handlers->handler($node);
         foreach ($handler->roles($node) as $role) {
             if (!$context->bound(Asked::placeOf($at, $role, $node, $seat)) instanceof Binding) {
                 return $role;

@@ -17,7 +17,7 @@ final readonly class Effect
 {
     /**
      * @param list<Effect>         $effects the effects of a `delayed`
-     * @param list<list<Effect>>   $options the effects of each option of a choice
+     * @param list<list<Effect>>   $options the effects of each option of a choice, or of the effects given (E8/2.23.2)
      * @param array<string, mixed> $fields  the CardAst node as is
      */
     public function __construct(

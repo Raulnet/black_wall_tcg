@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\Effect\Handler;
 
 use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
+use App\Plugin\CyberpunkTCG\Game\Effect\GivenEffects;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolved;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolving;
 use App\Plugin\CyberpunkTCG\Game\Effect\VerbHandler;
+use App\Plugin\CyberpunkTCG\Game\Request\Effect\TargetSpan;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
 
 /**
  * <a id="give"></a>
@@ -20,8 +23,10 @@ use App\Plugin\CyberpunkTCG\Game\Effect\VerbHandler;
  * duration whose `amount` is `null` ([`PowerGift::keyword()`](PowerGift.php#un-mot-clef-donne)); the reader of a
  * piece's keywords reads it from the node at `at` (`Effect\Persistent\Persistents::hasKeyword()`).
  *
- * What it does not read, each named so that its line stays skipped: another keyword, « these effects » (`object`,
- * `options` — the fiche 2.17), a duration the engine does not
+ * **These effects** (E8/2.23.2): « Give a friendly Unit these effects » binds the Unit chosen; the executor resolves
+ * the options ([`GivenEffects`](../GivenEffects.php#ces-effets)).
+ *
+ * What it does not read, each named so that its line stays skipped: another keyword, a duration the engine does not
  * end, a `forEach` whose form `Request\Effect\TargetForms` does not read (« each of its equipped Gears »).
  */
 final readonly class GiveHandler implements VerbHandler
@@ -38,6 +43,10 @@ final readonly class GiveHandler implements VerbHandler
                 && null !== PowerGift::duration($node);
 
             return $given ? NodeForm::unread($node, ['target', 'keyword', 'duration']) : 'give: a keyword';
+        }
+        if (GivenEffects::is($node)) { // E8/2.23.2: its options are read by `Effect\Handlers`
+            return null === TargetSpan::of(Designated::role($node, 'target')) ? 'give: these effects, to what'
+                : NodeForm::unread($node, ['target', 'object', 'options']);
         }
         if (isset($node->fields['object']) || isset($node->fields['options'])) {
             return 'give: these effects';
@@ -63,6 +72,11 @@ final readonly class GiveHandler implements VerbHandler
 
     public function resolve(Resolving $context, Effect $node, string $at): Resolved
     {
+        if (GivenEffects::is($node)) { // E8/2.23.2: the Unit chosen; the executor walks its options
+            $ids = (new Designated($context))->cards($context, $node, $at);
+
+            return new Resolved($context->state, [] === $ids ? null : new Binding($at, $ids));
+        }
         if (isset($node->fields['keyword'])) {
             return PowerGift::keyword($context, $node, $at, (new Designated($context))->cards($context, $node, $at));
         }

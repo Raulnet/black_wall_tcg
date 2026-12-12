@@ -113,6 +113,8 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
   Un effet activé paie ses coûts dans l'ordre imprimé et se résout aussitôt — [les effets](document/engine/README.md#les-effets).
   Un effet persistant s'applique tant que sa source est active, relu à chaque lecture — [les effets](document/engine/README.md#les-effets).
   Un remplacement s'applique avant l'action et à sa place, là où elle se fait — [les effets](document/engine/README.md#les-effets).
+  Une interdiction, une permission ou une obligation à durée s'écrit sans montant et se lit là où son verbe se fait —
+  [les interdictions](document/engine/README.md#les-interdictions-a-duree).
   Les mots-clefs d'effet s'appliquent chacun par sa règle — [les mots-clefs](document/engine/README.md#les-mots-clefs).
   Un effet qui joue ou appelle une carte passe par le geste du tour — [les effets](document/engine/README.md#les-effets).
   Une forme écrite se lit dans la classe commune qui la sert, jamais pour une carte — [les formes](document/engine/README.md#les-formes-ecrites).

@@ -6,10 +6,12 @@ namespace App\Plugin\CyberpunkTCG\Game\Effect\Event;
 
 use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Ability\AbilityLine;
+use App\Plugin\CyberpunkTCG\Game\Ability\AbilityTrigger;
 use App\Plugin\CyberpunkTCG\Game\Ability\Bearer;
 use App\Plugin\CyberpunkTCG\Game\Ability\LineGenre;
 use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\EventCondition;
 use App\Plugin\CyberpunkTCG\Game\Effect\Triggered;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\TurnMark;
@@ -30,6 +32,8 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *   first occurrence of the turn, read for EVERY copy of the game, in play or not, writes its
  *   [mark](../../State/Effect/TurnMark.php) — the corpus card, its line, the seat it is read for, the piece « this »
  *   names — and only an occurrence that writes it triggers, once (FAQ A127, A227, A228, A229, A299, A300, A303).
+ * - **An event a condition looks back over this turn** (E8/2.23.2, « unless you played a Program this turn ») writes
+ *   the same mark for every copy, and makes nothing pending.
  * - **A moment of the turn** (« At the start of your turn », « At the end of your turn », 8.6.2.2, 8.16.1): each line
  *   of the turn player's pieces in play that waits for it, once.
  *
@@ -43,6 +47,9 @@ final class Hearing
 
     /** @var array<string, list<array{AbilityLine, int}>> by printed card, its lines' triggers written in words */
     private array $worded = [];
+
+    /** @var array<string, list<array{0: AbilityLine, 1: AbilityTrigger}>> by printed card, its conditions' events */
+    private array $lookedBack = [];
 
     public function __construct(
         private readonly Abilities $abilities,
@@ -92,12 +99,38 @@ final class Hearing
                 }
             }
         }
+        $marks = [...$marks, ...$this->lookedBackMarks($read, $event, $after->turn, $known)];
         if ([] !== $marks) {
             $all = [...$after->effects->oncePerTurn, ...array_values($marks)];
             $after = $after->withEffects($after->effects->withOncePerTurn($all));
         }
 
         return $this->pended($after, $met, null === $before ? null : $read);
+    }
+
+    /**
+     * E8/2.23.2: the marks of the lines whose condition looks back over this turn and `$event` meets — written, never
+     * pending —, those the turn already has left out.
+     *
+     * @param array<string, true> $known
+     *
+     * @return array<string, TurnMark>
+     */
+    private function lookedBackMarks(GameState $read, Occurrence $event, int $turn, array $known): array
+    {
+        $marks = [];
+        foreach ($this->lookingBack($read) as [$listener, $line, $trigger]) {
+            if ([] === $this->match->times($trigger, 0, $event, $listener)) {
+                continue;
+            }
+            $about = EventMatch::about($trigger, $listener);
+            $mark = new TurnMark($listener->card, $line->index, $listener->seat, $about, $turn);
+            if (!isset($known[$mark->key()])) {
+                $marks[$mark->key()] = $mark;
+            }
+        }
+
+        return $marks;
     }
 
     /**
@@ -183,6 +216,44 @@ final class Hearing
         $controller = $state->controllerOf($card->id) ?? $seat;
 
         return new Listener($card->id, $card->card, $controller, $self ?? $card->id, $inPlay);
+    }
+
+    /**
+     * E8/2.23.2: every copy of the game with a line whose condition looks back over this turn, with that line and the
+     * event as the trigger that would wait for it
+     * ([`EventCondition`](../Handler/EventCondition.php#un-evenement-de-ce-tour)).
+     *
+     * @return list<array{0: Listener, 1: AbilityLine, 2: AbilityTrigger}>
+     */
+    private function lookingBack(GameState $state): array
+    {
+        $found = [];
+        foreach ($state->seats as $seat) {
+            foreach (ZoneKind::cases() as $zone) {
+                foreach ($zone->holdsDice() ? [] : $seat->cards($zone) as $card) {
+                    foreach ($this->lookedBack($card->card) as [$line, $trigger]) {
+                        $found[] = [$this->listener($state, $seat->seat, $zone, $card, $line), $line, $trigger];
+                    }
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    /** @return list<array{0: AbilityLine, 1: AbilityTrigger}> by printed card, read once */
+    private function lookedBack(string $card): array
+    {
+        if (!isset($this->lookedBack[$card])) {
+            $this->lookedBack[$card] = [];
+            foreach ($this->abilities->abilities($card)->lines as $line) {
+                foreach (EventCondition::lookedBack($line) as $trigger) {
+                    $this->lookedBack[$card][] = [$line, $trigger];
+                }
+            }
+        }
+
+        return $this->lookedBack[$card];
     }
 
     /** @return list<array{0: AbilityLine, 1: int}> */

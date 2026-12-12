@@ -7,6 +7,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Effect\Handler;
 use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolved;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolving;
+use App\Plugin\CyberpunkTCG\Game\Effect\Restriction\Restrictions;
 use App\Plugin\CyberpunkTCG\Game\Effect\VerbHandler;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
@@ -29,8 +30,8 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * rival Units chosen as there are pairs ([`EffectOffer`](../../Request/Effect/EffectOffer.php#l-offre)). A card
  * already so turned is no target to choose (10.5, `Request\Effect\PieceFilter`).
  *
- * What it does not read: a « can't ready » (`modality: cannot`, a prohibition with a duration — E8/2.20), named unread
- * by `Handlers`.
+ * A « can't ready » (`modality: cannot`, a prohibition with a duration) is not this verb: the modality chooses
+ * [`RestrictionHandler`](RestrictionHandler.php#interdire) (E8/2.23.2), and a card it covers is not readied here.
  */
 final readonly class OrientHandler implements VerbHandler
 {
@@ -67,7 +68,7 @@ final readonly class OrientHandler implements VerbHandler
     public function resolve(Resolving $context, Effect $node, string $at): Resolved
     {
         $to = 'spend' === $this->verb ? Readiness::Spent : Readiness::Ready;
-        $ids = (new Designated($context))->cards($context, $node, $at);
+        $ids = $this->turnable($context, (new Designated($context))->cards($context, $node, $at));
         $state = $context->state;
         $turned = [];
         foreach ($state->seats as $seat) {
@@ -95,5 +96,32 @@ final readonly class OrientHandler implements VerbHandler
             [$this->verb => $turned, ...(null === $heard ? [] : ['pending' => $heard->count])],
             $heard->skipped ?? [],
         );
+    }
+
+    /**
+     * E8/2.23.2, 2.6: a card an effect says « can't ready » is not readied (Pacifica Netrunner, Memory Relapse —
+     * [`Restrictions`](../Restriction/Restrictions.php#le-lecteur)); spending is never forbidden in the corpus.
+     *
+     * @param list<string> $ids
+     *
+     * @return list<string>
+     */
+    private function turnable(Resolving $context, array $ids): array
+    {
+        $restrictions = 'ready' === $this->verb ? Restrictions::of($context->cards) : null;
+        if (null === $restrictions) {
+            return $ids;
+        }
+        $state = $context->state;
+
+        return array_values(array_filter($ids, static function (string $id) use ($state, $restrictions): bool {
+            foreach ($state->seats as $seat) {
+                if (null !== $seat->zoneOf($id)) {
+                    return null === $restrictions->forbids($state, 'ready', $id, $seat->seat);
+                }
+            }
+
+            return true;
+        }));
     }
 }

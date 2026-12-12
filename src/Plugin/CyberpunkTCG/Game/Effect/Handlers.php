@@ -25,7 +25,9 @@ use App\Plugin\CyberpunkTCG\Game\Effect\Handler\DefeatedTrigger;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\DefeatHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\DiscardHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\DrawHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\EventCondition;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\GiveHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\HaveHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\IsCondition;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\LookAtHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\MoveHandler;
@@ -35,6 +37,7 @@ use App\Plugin\CyberpunkTCG\Game\Effect\Handler\PlayHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\PlayTrigger;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\PowerHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\RerollHandler;
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\RestrictionHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\ReturnHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\RevealHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handler\SearchHandler;
@@ -45,6 +48,7 @@ use App\Plugin\CyberpunkTCG\Game\Effect\Handler\TrashHandler;
 use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\PersistentForms;
 use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\ReplacementForms;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectDuration;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectWhile;
 
 /**
  * <a id="le-registre-des-gestionnaires"></a>
@@ -63,8 +67,9 @@ use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectDuration;
  *
  * What the executor reads itself, beside the handlers: the links `then`, `also`, `if_you_do`, `otherwise`, `instead`
  * (10.2) — `after` is not read —; the modalities `may` (asked, 2.1.1) and `must` — `can`, `cannot`, `only` are not
- * read —; an instruction's own condition (10.3.3); the activation cost of an activated line (E8/2.19); `{Quick}`
- * (E8/2.22). A cost change of an activated line is not read yet.
+ * read here, a `can`, `cannot` or a `must` with a duration choosing [its handler](#la-modalite) —; an instruction's own
+ * condition (10.3.3); the activation cost of an activated line (E8/2.19) and its cost change (E8/2.23.2); `{Quick}`
+ * (E8/2.22).
  *
  * **The durations a verb may give** are those whose end the engine takes ([`Lasting::ENDED`](Lasting.php#les-durees),
  * E8/2.15): declared with the verbs, so that a line giving another one stays skipped, its cause `duration`.
@@ -100,14 +105,21 @@ final readonly class Handlers
     }
 
     /**
-     * E8/2.20: the tests of a condition the engine checks — `compare` (2.12), `control`, `control_more`, `is`, and
+     * E8/2.20: the tests of a condition the engine checks — `compare` (2.12), `control`, `control_more`, `is`, `event`
+     * looked back over this turn (E8/2.23.2), and
      * `all` / `any` joining them.
      *
      * @return list<ConditionHandler>
      */
     private static function conditions(): array
     {
-        $leaves = [new CompareCondition(), new ControlCondition(), new ControlMoreCondition(), new IsCondition()];
+        $leaves = [
+            new CompareCondition(),
+            new ControlCondition(),
+            new ControlMoreCondition(),
+            new IsCondition(),
+            new EventCondition(), // E8/2.23.2: an event looked back over this turn
+        ];
 
         return [...$leaves, new CombinedCondition('all', $leaves), new CombinedCondition('any', $leaves)];
     }
@@ -143,6 +155,7 @@ final readonly class Handlers
             new CallHandler(),
             new PlayHandler(),
             new ChooseHandler(),
+            new HaveHandler(),
         ], self::conditions(), [
             new PlayTrigger(),
             new CallTrigger(),
@@ -205,12 +218,15 @@ final readonly class Handlers
             'event' => [] === $this->triggers ? [] : Occurrence::VERBS,
             'keyword' => [] === $this->verbs ? [] : self::KEYWORDS,
             'node' => [] === $this->verbs ? [] : ['choice', 'delayed'],
-            'verb' => $sorted($this->verbs),
+            // E8/2.23.2: `attack` is only ever given for a while — « can't », « can », « must » —, read by the handler
+            // the modality chooses ([`handler()`](#la-modalite)); `cost`, an activation's cost change, by `cost()`
+            'verb' => [] === $this->verbs ? [] : self::sortedList([...$sorted($this->verbs), 'attack', 'cost']),
             'condition' => $sorted($this->conditions),
-            'duration' => [] === $this->verbs ? [] : array_map(
-                static fn (EffectDuration $duration): string => $duration->value,
-                Lasting::ENDED,
-            ),
+            // E8/2.23.2: and the moments within a duration a power applies at, read by `Card\CurrentPower` (10.23)
+            'duration' => [] === $this->verbs ? [] : [
+                ...array_map(static fn (EffectDuration $duration): string => $duration->value, Lasting::ENDED),
+                ...array_map(static fn (EffectWhile $while): string => $while->value, EffectWhile::cases()),
+            ],
         ], static fn (array $values): bool => [] !== $values);
     }
 
@@ -226,7 +242,20 @@ final readonly class Handlers
         return array_values(array_unique($names));
     }
 
-    public function verb(string $verb): VerbHandler
+    /**
+     * <a id="la-modalite"></a>
+     * E8/2.23.2, 10.23: the handler of an instruction — the one its modality chooses when it gives a prohibition, a
+     * permission or an obligation for a while ([`RestrictionHandler`](Handler/RestrictionHandler.php#interdire)), the
+     * one of its verb otherwise.
+     */
+    public function handler(Effect $node): VerbHandler
+    {
+        return RestrictionHandler::applies($node) && [] !== $this->verbs
+            ? new RestrictionHandler()
+            : $this->verb((string) $node->verb);
+    }
+
+    private function verb(string $verb): VerbHandler
     {
         return $this->verbs[$verb] ?? throw new \LogicException(sprintf('No handler executes the verb « %s ».', $verb));
     }
@@ -286,9 +315,9 @@ final readonly class Handlers
      * <a id="un-cout-d-activation"></a>
      * E8/2.19, 10.19, 11.19, 11.20: the activation cost of an activated line, read when it is `{Spend}` (the card
      * itself, `spend: true`) with or without `N €$` (`eddies`) — every activated line of the corpus prints one of
-     * these — a Gear's inherited `{Spend}` its holder (`spends: equipped_card_and_gear`, ADR 0559, E8/2.23.1). A
-     * cost on another genre, a cost change of the activation (« This effect costs -1 €$ … », `costChanges` of an
-     * activated line) are named unread.
+     * these — a Gear's inherited `{Spend}` its holder (`spends: equipped_card_and_gear`, ADR 0559, E8/2.23.1), and a
+     * cost change of the activation (« This effect costs -1 €$ … », E8/2.23.2) a form
+     * [`ActivationCost`](ActivationCost.php#le-cout-d-une-activation) reads. A cost on another genre is named unread.
      */
     private static function cost(AbilityLine $line): ?string
     {
@@ -303,7 +332,10 @@ final readonly class Handlers
             || ('equipped_card_and_gear' === $cost['spends'] && 'equipped_card' === $line->bearer?->by);
         $read = LineGenre::Activated === $line->genre && true === ($cost['spend'] ?? null)
             && (null === $eddies || (\is_int($eddies) && $eddies >= 0))
-            && $spends && [] === $ability->costChanges;
+            && $spends && [] === array_filter(
+                $ability->costChanges,
+                static fn (Effect $change): bool => null !== ActivationCost::unread($change),
+            );
 
         return $read ? null : sprintf('the activation cost « %s »', $cost['text'] ?? '?');
     }
@@ -402,6 +434,13 @@ final readonly class Handlers
 
     private function instructionUnread(Effect $effect): ?string
     {
+        if (EffectKind::Instruction === $effect->kind && RestrictionHandler::applies($effect)) { // E8/2.23.2
+            $condition = $effect->fields['condition'] ?? null;
+            $unread = \in_array($effect->link, self::LINKS, true) ? null : sprintf('« %s »: its link', $effect->text);
+            $unread ??= \is_array($condition) ? $this->conditionUnread(self::node($condition)) : null;
+
+            return $unread ?? (new RestrictionHandler())->unread($effect);
+        }
         if (!\in_array($effect->link, self::LINKS, true) || !\in_array($effect->modality, self::MODALITIES, true)) {
             return sprintf('« %s »: its link or its modality', $effect->text);
         }
@@ -419,8 +458,14 @@ final readonly class Handlers
         }
         $condition = $effect->fields['condition'] ?? null;
         $unread = \is_array($condition) ? $this->conditionUnread(self::node($condition)) : null;
+        $unread ??= $this->verbs[$effect->verb]->unread($effect);
+        foreach (GivenEffects::is($effect) ? $effect->options : [] as $option) { // E8/2.23.2: « these effects »
+            foreach ($option as $given) {
+                $unread ??= $this->instructionUnread($given);
+            }
+        }
 
-        return $unread ?? $this->verbs[$effect->verb]->unread($effect);
+        return $unread;
     }
 
     /** E8/2.17, 10.31: a choice of the modes read, its chooser a player, each option read in full. */

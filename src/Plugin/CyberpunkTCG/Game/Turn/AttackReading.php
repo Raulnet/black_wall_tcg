@@ -8,11 +8,13 @@ use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Card\CurrentPower;
 use App\Plugin\CyberpunkTCG\Game\Card\Trigger;
 use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\StealsFewer;
+use App\Plugin\CyberpunkTCG\Game\Effect\Restriction\Restrictions;
 use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\Attack;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Game\State\GigDie;
 use App\Plugin\CyberpunkTCG\Game\State\SeatState;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 
@@ -55,12 +57,48 @@ final readonly class AttackReading
     /** 9.20.1, 9.20.1.3: the Gigs the attacker steals in this state, at most what the defending Gig area holds. */
     public function toSteal(GameState $state): int
     {
-        $defending = $state->seat(1 - (int) $state->activeSeat)->dice(ZoneKind::Gig);
+        $defending = $this->stealable($state);
 
         $attacker = self::of($state)->attacker;
         $steals = self::steals($this->power($state, $attacker)) - StealsFewer::of($this->cards, $state, $attacker);
 
         return max(0, min($steals, count($defending)));
+    }
+
+    /**
+     * <a id="les-gigs-volables"></a>
+     * E8/2.23.2, 11.5.1.3: the Gigs of the defending Gig area the attacker may steal — all of them, but those an effect
+     * forbids it (« rival Units can't steal friendly Gigs with value higher than their power », FAQ A57, A59, A61),
+     * read by [`Restrictions`](../Effect/Restriction/Restrictions.php#le-lecteur) with its power now. An attack on the
+     * Gig area is still declared (FAQ A60): it steals fewer, or none.
+     *
+     * @return list<GigDie>
+     */
+    public function stealable(GameState $state): array
+    {
+        $active = (int) $state->activeSeat;
+        $defending = $state->seat(1 - $active)->dice(ZoneKind::Gig);
+        $restrictions = Restrictions::of($this->cards);
+        if (null === $restrictions) {
+            return $defending;
+        }
+        $attacker = self::of($state)->attacker;
+        $power = $this->power($state, $attacker);
+
+        return array_values(array_filter(
+            $defending,
+            static fn (GigDie $die): bool => null
+                === $restrictions->barsSteal($state, $attacker, $active, $power, $die),
+        ));
+    }
+
+    /**
+     * E8/2.23.2, 11.4.2.3.3, 11.4.2.3.4: whether the loser `$id` of `$seat` is defeated by the opposing Unit — not when
+     * an effect says it « can't be defeated in a fight »: it still loses (FAQ A186), each fight of the turn (A185).
+     */
+    public function defeatedInFight(GameState $state, string $id, int $seat): bool
+    {
+        return null === Restrictions::of($this->cards)?->forbids($state, 'defeat', $id, $seat);
     }
 
     /**

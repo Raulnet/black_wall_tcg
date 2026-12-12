@@ -102,8 +102,7 @@ final readonly class TurnOffer
                 new PlayRules($cards, $payment, $this->costs($cards)),
                 ...$this->goSolo($cards, $payment),
                 ...$this->activation($cards, $payment),
-                new AttackRules($this->permits($cards)),
-                new GestureRules(ActionKind::PassTurn),
+                ...$this->attackAndPass($cards),
             ],
             RequestKind::React => [
                 new CallRules($payment, ActionKind::ReactCallLegend),
@@ -142,6 +141,23 @@ final readonly class TurnOffer
         return [
             new BlockRules(new Persistents($this->abilities, $cards)),
             new QuickRules($this->abilities, $plays, new ActivateRules($this->abilities, $cards, $payment)),
+        ];
+    }
+
+    /**
+     * `attack` and `pass_turn` — E8/2.23.2: when the offer reads the CardAst, the turn does not pass while a Unit
+     * that must attack can ([`PassRules`](PassRules.php#passer)).
+     *
+     * @return list<ActionRules>
+     */
+    private function attackAndPass(CharacteristicsReader $cards): array
+    {
+        $permits = $this->permits($cards);
+        $attacks = new AttackRules($permits);
+
+        return [
+            $attacks,
+            null === $permits ? new GestureRules(ActionKind::PassTurn) : new PassRules($attacks, $permits),
         ];
     }
 

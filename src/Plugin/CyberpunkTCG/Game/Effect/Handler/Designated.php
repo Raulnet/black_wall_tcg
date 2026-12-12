@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\Effect\Handler;
 
 use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
+use App\Plugin\CyberpunkTCG\Game\Effect\GivenEffects;
 use App\Plugin\CyberpunkTCG\Game\Effect\Resolving;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\Asked;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\Chooser;
@@ -19,7 +20,8 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *
  * 1. **chosen** — the seat answered `choose_targets` for it: the binding at `{at}.{role}` (an empty one is « nothing
  *    found », 11.17.4.1) — when each player acts, what each chose, at `{at}.{role}.by.{seat}` (E8/2.23.1);
- * 2. **a `ref`** — `this` the source (10.1.4), [its holder for a Gear's « this Unit »](#this); `its` a Gear of
+ * 2. **a `ref`** — `this` the source (10.1.4), [its holder for a Gear's « this Unit »](#this), the Unit [effects were
+ *    given to](../GivenEffects.php#le-porteur) in their options; `its` a Gear of
  *    that name its antecedent holds ([« its »](#its)); `the_rest` the cards the line searched that still lie in a deck
  *    (« Bottom-deck the rest »); `their` with `zone: hand` the whole hand of each player acting; else (`it`, `them`,
  *    `that`) its antecedent's binding — the pieces chosen there, or the pieces its instruction acted on (« Trash the
@@ -142,9 +144,10 @@ final readonly class Designated
 
     /**
      * <a id="this"></a>
-     * « this »: the source (10.1.4) — but « this Unit » of a Gear's line (`designates: equipped_card`, ADR 0558, 4.11.3:
-     * the bottom textbox reads as printed on the card it is equipped to) is that card, read where the Gear stands now
-     * (E8/2.15). A Gear no longer equipped designates nothing (10.6.1): the state keeps no trace of its holder.
+     * « this »: the source (10.1.4) — but « this Unit » of a Gear's line (`designates: equipped_card`, ADR 0558,
+     * 4.11.3: the bottom textbox reads as printed on the card it is equipped to) is that card, read where the Gear
+     * stands now (E8/2.15). A Gear no longer equipped designates nothing (10.6.1): the state keeps no trace of its
+     * holder.
      *
      * @param array<string, mixed> $target
      *
@@ -153,7 +156,7 @@ final readonly class Designated
     private static function self(Resolving $context, array $target): array
     {
         if ('equipped_card' !== ($target['designates'] ?? null)) {
-            return [$context->effect()->source->id];
+            return GivenEffects::holder($context) ?? [$context->effect()->source->id]; // E8/2.23.2: the Unit given
         }
         $holder = self::holder($context);
 

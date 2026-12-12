@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\Turn;
 
 use App\Plugin\CyberpunkTCG\Game\Effect\Lasting;
+use App\Plugin\CyberpunkTCG\Game\Effect\Restriction\Restrictions;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
@@ -37,7 +38,7 @@ final readonly class StartPhaseSteps
     /** 1.10: seven Gig dice or more at the start of the turn. */
     private const int WINNING_GIGS = 7;
 
-    public function __construct(private ?Triggering $triggering = null)
+    public function __construct(private ?Triggering $triggering = null, private ?Restrictions $restrictions = null)
     {
     }
 
@@ -104,24 +105,36 @@ final readonly class StartPhaseSteps
 
     /**
      * 8.6.3: every spent card of the Legends area, the field and the Eddies area readied — [but on turn
-     * 1](#le-tour-1).
+     * 1](#le-tour-1) — and but a card an effect says « can't ready » (E8/2.23.2, 2.6: Pacifica Netrunner, Memory
+     * Relapse, [`Restrictions`](../Effect/Restriction/Restrictions.php#le-lecteur)), which stays spent; `revealed.kept`
+     * names it.
      */
     private function ready(GameState $state, int $seat): StepTaken
     {
         $current = $state->seat($seat);
+        $kept = [];
         foreach ([ZoneKind::Legends, ZoneKind::Field, ZoneKind::Eddies] as $zone) {
             if (ZoneKind::Legends === $zone && 1 === $state->turn) {
                 continue;
             }
             $current = $current->withCards($zone, array_map(
-                static fn (CardInstance $card): CardInstance => Readiness::Spent === $card->readiness
-                    ? $card->withReadiness(Readiness::Ready)
-                    : $card,
+                function (CardInstance $card) use ($state, $seat, &$kept): CardInstance {
+                    if (Readiness::Spent !== $card->readiness) {
+                        return $card;
+                    }
+                    if (null !== $this->restrictions?->forbids($state, 'ready', $card->id, $seat)) {
+                        $kept[] = $card->id;
+
+                        return $card;
+                    }
+
+                    return $card->withReadiness(Readiness::Ready);
+                },
                 $current->cards($zone),
             ));
         }
 
-        return $this->taken(TurnStep::Ready, $seat, $state->withSeat($current));
+        return $this->taken(TurnStep::Ready, $seat, $state->withSeat($current), [] === $kept ? [] : ['kept' => $kept]);
     }
 
     /**

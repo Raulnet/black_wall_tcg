@@ -787,6 +787,20 @@ la mémoire d'un Program, une ligne lisant ce qu'une ligne plus tôt a lié (4.1
 « *choose a card type* » ([`choose`](../../Game/Effect/Handler/ChooseHandler.php#choose)) ; « *steals 1 fewer Gig* »,
 compté partout où un vol se compte ([moins de Gigs](../../Game/Effect/Persistent/StealsFewer.php#moins-de-gigs)).
 La cible d'un `ready` ou d'un `spend` n'est jamais une carte déjà ainsi tournée (10.5).
+
+<a id="les-interdictions-a-duree"></a>
+**Une interdiction, une permission ou une obligation à durée** (`cannot`, `can`, `must` : « *can't attack until your
+next turn* », « *can attack rival Units this turn* », « *must attack next turn if it can* ») n'accomplit pas son verbe :
+[`RestrictionHandler`](../../Game/Effect/Handler/RestrictionHandler.php) écrit un effet à durée sans montant sur les
+pièces qu'elle nomme, qui survit à sa source (10.23, FAQ A58, A294), et
+[`Restrictions`](../../Game/Effect/Restriction/Restrictions.php#le-lecteur) le lit au ready, à l'attaque, au passage
+du tour, au vol et à la défaite d'un combat, « *can't* » l'emportant (2.6). « *The next time this Unit attacks this
+turn* » finit à cette attaque ([`Lasting::attacked()`](../../Game/Effect/Lasting.php)) ; « *these effects* » donnés à
+une Unit sont tenus par elle ([`GivenEffects`](../../Game/Effect/GivenEffects.php#ces-effets)) ; une condition qui
+regarde le tour en arrière (« *unless you played a Program this turn* ») lit la marque que son événement écrit
+([`EventCondition`](../../Game/Effect/Handler/EventCondition.php#un-evenement-de-ce-tour)) ; « *This effect costs -1 €$
+for each …* » se compte au paiement d'une activation
+([`ActivationCost`](../../Game/Effect/ActivationCost.php#le-cout-d-une-activation)).
 La livraison et ses doutes :
 [cyberpunk E8/2.12](../../../../../docs/tasks/cyberpunk/E8-moteur/2.12-la-file-des-effets-en-attente-et-l-executeur.md#livree),
 [E8/2.13](../../../../../docs/tasks/cyberpunk/E8-moteur/2.13-les-declencheurs-a-mot-clef.md#livree),
@@ -800,7 +814,8 @@ La livraison et ses doutes :
 [E8/2.21](../../../../../docs/tasks/cyberpunk/E8-moteur/2.21-les-remplacements.md#livree),
 [E8/2.22](../../../../../docs/tasks/cyberpunk/E8-moteur/2.22-les-mots-clefs-d-effet.md#livree),
 [E8/2.23](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23-le-corpus-entier.md#livree),
-[E8/2.23.1](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23.1-les-formes-des-verbes-ecrits.md#livree).
+[E8/2.23.1](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23.1-les-formes-des-verbes-ecrits.md#livree),
+[E8/2.23.2](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23.2-l-attaque-par-un-effet-et-les-interdictions-a-duree.md#livree).
 
 ## Ce que le moteur ne fait pas encore
 

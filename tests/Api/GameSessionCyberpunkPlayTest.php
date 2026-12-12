@@ -643,7 +643,8 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
         \assert($setup instanceof CyberpunkSessionSetup && $cards instanceof CyberpunkCards);
         \assert($writer instanceof CyberpunkPointCopy);
         $origin = $setup->origin($seats, null);
-        $state = DeclaredGame::of($origin, TurnDeclarations::declaration(), $cards->reader())->to($point)->state;
+        $declaration = TurnDeclarations::declaration();
+        $state = DeclaredGame::of($origin, $declaration, $cards->reader(), $cards->abilities())->to($point)->state;
 
         return (int) $writer->write($this->game, $seats, new E2eFixtureCopy([
             'name' => $point->name(),

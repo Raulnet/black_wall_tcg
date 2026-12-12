@@ -29,7 +29,17 @@
                 "take-control",
                 "take-control"
             ],
-            []
+            [
+                "s1-m01",
+                "s1-m02",
+                "s1-m03",
+                "s1-m04",
+                "s1-m05",
+                "s1-m06",
+                "s1-m07",
+                "s1-m08",
+                "s1-m14"
+            ]
         ],
         "answers": [
             [
@@ -63,6 +73,8 @@
                 "pass_turn",
                 "end_react_step",
                 "roll_gig:s1-d8",
+                "play_program:s1-m14",
+                "decline_effect",
                 "attack:s1-m01,s0-m04",
                 "pass_turn",
                 "roll_gig:s1-d10",
@@ -225,7 +237,7 @@
         },
         {
             "name": "react",
-            "rank": 80,
+            "rank": 87,
             "seat": 0,
             "expect": {
                 "turn": 6,
@@ -238,7 +250,7 @@
         },
         {
             "name": "seven-gigs",
-            "rank": 153,
+            "rank": 160,
             "seat": 0,
             "expect": {
                 "turn": 13,
@@ -250,7 +262,7 @@
         },
         {
             "name": "game-over",
-            "rank": 154,
+            "rank": 161,
             "seat": 0,
             "expect": {
                 "turn": 13,
@@ -263,17 +275,17 @@
     "harvestedFrom": "la partie déclarée du tour (cyberpunk E8/2.11, TurnDeclarations), un second take-control au dessus du deck du siège humain pour que sa phase principale du tour 3 offre ensemble une vente, une Unit, un appel de Legend et une attaque ; le design B2, B3, B4, B6, B7, B8, B10, B14 (cp-anim-kit) ; depuis la cyberpunk E8/2.20, Corpo Security imprime « This Unit can't attack » : l'attaquant est l'Augmented Negotiators joué au tour 3, l'attaque et le vol au tour 5, la défense au tour 6",
     "record": {
         "provenance": {
-            "revision": "eb972d9d7",
-            "date": "2026-12-11",
+            "revision": "fc660588c",
+            "date": "2026-12-12",
             "schemaVersions": [
                 "1.12"
             ],
-            "lastRank": 154,
+            "lastRank": 161,
             "end": "the last gesture played, nothing pending for a CPU"
         },
         "sizes": {
-            "points": 278549,
-            "allRanks": 6797716
+            "points": 278830,
+            "allRanks": 7110551
         },
         "points": [
             {
@@ -806,6 +818,15 @@
                                         "equippedTo": null
                                     },
                                     {
+                                        "id": "s1-m14",
+                                        "card": "peace-offering",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null,
+                                        "lag": false,
+                                        "equippedTo": null
+                                    },
+                                    {
                                         "id": "s1-m09",
                                         "card": "maman-brigitte-spirit-of-death",
                                         "owner": 1,
@@ -844,15 +865,6 @@
                                     {
                                         "id": "s1-m13",
                                         "card": "floor-it",
-                                        "owner": 1,
-                                        "faceUp": false,
-                                        "state": null,
-                                        "lag": false,
-                                        "equippedTo": null
-                                    },
-                                    {
-                                        "id": "s1-m14",
-                                        "card": "peace-offering",
                                         "owner": 1,
                                         "faceUp": false,
                                         "state": null,
@@ -1720,6 +1732,15 @@
                                         "equippedTo": null
                                     },
                                     {
+                                        "id": "s1-m14",
+                                        "card": "peace-offering",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null,
+                                        "lag": false,
+                                        "equippedTo": null
+                                    },
+                                    {
                                         "id": "s1-m09",
                                         "card": "maman-brigitte-spirit-of-death",
                                         "owner": 1,
@@ -1758,15 +1779,6 @@
                                     {
                                         "id": "s1-m13",
                                         "card": "floor-it",
-                                        "owner": 1,
-                                        "faceUp": false,
-                                        "state": null,
-                                        "lag": false,
-                                        "equippedTo": null
-                                    },
-                                    {
-                                        "id": "s1-m14",
-                                        "card": "peace-offering",
                                         "owner": 1,
                                         "faceUp": false,
                                         "state": null,
@@ -2622,6 +2634,15 @@
                                 ],
                                 "deck": [
                                     {
+                                        "id": "s1-m14",
+                                        "card": "peace-offering",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null,
+                                        "lag": false,
+                                        "equippedTo": null
+                                    },
+                                    {
                                         "id": "s1-m09",
                                         "card": "maman-brigitte-spirit-of-death",
                                         "owner": 1,
@@ -2660,15 +2681,6 @@
                                     {
                                         "id": "s1-m13",
                                         "card": "floor-it",
-                                        "owner": 1,
-                                        "faceUp": false,
-                                        "state": null,
-                                        "lag": false,
-                                        "equippedTo": null
-                                    },
-                                    {
-                                        "id": "s1-m14",
-                                        "card": "peace-offering",
                                         "owner": 1,
                                         "faceUp": false,
                                         "state": null,
@@ -3538,6 +3550,15 @@
                                 ],
                                 "deck": [
                                     {
+                                        "id": "s1-m14",
+                                        "card": "peace-offering",
+                                        "owner": 1,
+                                        "faceUp": false,
+                                        "state": null,
+                                        "lag": false,
+                                        "equippedTo": null
+                                    },
+                                    {
                                         "id": "s1-m09",
                                         "card": "maman-brigitte-spirit-of-death",
                                         "owner": 1,
@@ -3576,15 +3597,6 @@
                                     {
                                         "id": "s1-m13",
                                         "card": "floor-it",
-                                        "owner": 1,
-                                        "faceUp": false,
-                                        "state": null,
-                                        "lag": false,
-                                        "equippedTo": null
-                                    },
-                                    {
-                                        "id": "s1-m14",
-                                        "card": "peace-offering",
                                         "owner": 1,
                                         "faceUp": false,
                                         "state": null,
@@ -3937,7 +3949,7 @@
             },
             {
                 "name": "react",
-                "rank": 80,
+                "rank": 87,
                 "schemaVersion": "1.12",
                 "turnNumber": 6,
                 "phase": "main",
@@ -4460,7 +4472,9 @@
                                         "state": null,
                                         "lag": false,
                                         "equippedTo": null
-                                    },
+                                    }
+                                ],
+                                "deck": [
                                     {
                                         "id": "s1-m09",
                                         "card": "maman-brigitte-spirit-of-death",
@@ -4469,9 +4483,7 @@
                                         "state": null,
                                         "lag": false,
                                         "equippedTo": null
-                                    }
-                                ],
-                                "deck": [
+                                    },
                                     {
                                         "id": "s1-m10",
                                         "card": "maman-brigitte-spirit-of-death",
@@ -4502,15 +4514,6 @@
                                     {
                                         "id": "s1-m13",
                                         "card": "floor-it",
-                                        "owner": 1,
-                                        "faceUp": false,
-                                        "state": null,
-                                        "lag": false,
-                                        "equippedTo": null
-                                    },
-                                    {
-                                        "id": "s1-m14",
-                                        "card": "peace-offering",
                                         "owner": 1,
                                         "faceUp": false,
                                         "state": null,
@@ -4769,7 +4772,7 @@
                                         "card": "alt-cunningham-soulkiller-architect",
                                         "owner": 1,
                                         "faceUp": false,
-                                        "state": "ready",
+                                        "state": "spent",
                                         "lag": false,
                                         "equippedTo": null
                                     },
@@ -4793,7 +4796,17 @@
                                     }
                                 ],
                                 "eddies": [],
-                                "trash": [],
+                                "trash": [
+                                    {
+                                        "id": "s1-m14",
+                                        "card": "peace-offering",
+                                        "owner": 1,
+                                        "faceUp": true,
+                                        "state": null,
+                                        "lag": false,
+                                        "equippedTo": null
+                                    }
+                                ],
                                 "fixer": [
                                     {
                                         "owner": 1,
@@ -4844,12 +4857,20 @@
                     "result": null,
                     "phaseStep": null,
                     "effects": {
-                        "sequence": 0,
+                        "sequence": 1,
                         "pending": [],
                         "resolving": null,
                         "lasting": [],
                         "delayed": [],
-                        "oncePerTurn": [],
+                        "oncePerTurn": [
+                            {
+                                "card": "jacked-in-voodoo-boy",
+                                "line": 0,
+                                "seat": 1,
+                                "about": null,
+                                "turn": 6
+                            }
+                        ],
                         "resolver": null,
                         "replaced": [],
                         "suspended": null
@@ -4858,7 +4879,7 @@
             },
             {
                 "name": "seven-gigs",
-                "rank": 153,
+                "rank": 160,
                 "schemaVersion": "1.12",
                 "turnNumber": 13,
                 "phase": "start",
@@ -5408,7 +5429,9 @@
                                         "state": null,
                                         "lag": false,
                                         "equippedTo": null
-                                    },
+                                    }
+                                ],
+                                "deck": [
                                     {
                                         "id": "s1-m12",
                                         "card": "floor-it",
@@ -5417,21 +5440,10 @@
                                         "state": null,
                                         "lag": false,
                                         "equippedTo": null
-                                    }
-                                ],
-                                "deck": [
+                                    },
                                     {
                                         "id": "s1-m13",
                                         "card": "floor-it",
-                                        "owner": 1,
-                                        "faceUp": false,
-                                        "state": null,
-                                        "lag": false,
-                                        "equippedTo": null
-                                    },
-                                    {
-                                        "id": "s1-m14",
-                                        "card": "peace-offering",
                                         "owner": 1,
                                         "faceUp": false,
                                         "state": null,
@@ -5708,6 +5720,15 @@
                                     {
                                         "id": "s1-m01",
                                         "card": "jacked-in-voodoo-boy",
+                                        "owner": 1,
+                                        "faceUp": true,
+                                        "state": null,
+                                        "lag": false,
+                                        "equippedTo": null
+                                    },
+                                    {
+                                        "id": "s1-m14",
+                                        "card": "peace-offering",
                                         "owner": 1,
                                         "faceUp": true,
                                         "state": null,
@@ -5756,7 +5777,7 @@
                     "result": null,
                     "phaseStep": null,
                     "effects": {
-                        "sequence": 0,
+                        "sequence": 1,
                         "pending": [],
                         "resolving": null,
                         "lasting": [],
@@ -5770,7 +5791,7 @@
             },
             {
                 "name": "game-over",
-                "rank": 154,
+                "rank": 161,
                 "schemaVersion": "1.12",
                 "turnNumber": 13,
                 "phase": "start",
@@ -6320,7 +6341,9 @@
                                         "state": null,
                                         "lag": false,
                                         "equippedTo": null
-                                    },
+                                    }
+                                ],
+                                "deck": [
                                     {
                                         "id": "s1-m12",
                                         "card": "floor-it",
@@ -6329,21 +6352,10 @@
                                         "state": null,
                                         "lag": false,
                                         "equippedTo": null
-                                    }
-                                ],
-                                "deck": [
+                                    },
                                     {
                                         "id": "s1-m13",
                                         "card": "floor-it",
-                                        "owner": 1,
-                                        "faceUp": false,
-                                        "state": null,
-                                        "lag": false,
-                                        "equippedTo": null
-                                    },
-                                    {
-                                        "id": "s1-m14",
-                                        "card": "peace-offering",
                                         "owner": 1,
                                         "faceUp": false,
                                         "state": null,
@@ -6620,6 +6632,15 @@
                                     {
                                         "id": "s1-m01",
                                         "card": "jacked-in-voodoo-boy",
+                                        "owner": 1,
+                                        "faceUp": true,
+                                        "state": null,
+                                        "lag": false,
+                                        "equippedTo": null
+                                    },
+                                    {
+                                        "id": "s1-m14",
+                                        "card": "peace-offering",
                                         "owner": 1,
                                         "faceUp": true,
                                         "state": null,
@@ -6671,7 +6692,7 @@
                     },
                     "phaseStep": "check_seven_gigs",
                     "effects": {
-                        "sequence": 0,
+                        "sequence": 1,
                         "pending": [],
                         "resolving": null,
                         "lasting": [],
@@ -6685,5 +6706,5 @@
             }
         ]
     },
-    "fingerprint": "c8a2eba463f39bc0b84a3c09842fcc7dda97dc30049da3b15ddae49d5f9d3e92"
+    "fingerprint": "7f8ee59c7e8c4b2e4105a5a7c5c6b6783cf911abc1cc375198823677b70d5ea2"
 }

@@ -78,25 +78,26 @@ final readonly class AttackRules implements ActionRules
             return ActionVerdict::refuse('2.6', sprintf(
                 '%s can\'t attack: « %s » (%s) takes precedence.',
                 $attacker,
-                $forbidding->effect->text,
-                $forbidding->source->card,
+                $forbidding->node->text,
+                $forbidding->card,
             ));
         }
         $gigArea = 1 - $seat === Designation::gigAreaOf($target);
         if ($gigArea && true === $this->permits?->restricted($state, $unit)) {
             return ActionVerdict::refuse('9.3.2.3', sprintf('%s can only attack rival Units.', $attacker));
         }
-        $grants = $this->permits?->grants($state, $unit) ?? [];
+        $grants = $this->permits?->grants($state, $seat, $unit) ?? [];
         $lifted = \in_array($gigArea ? AttackPermits::LAGGING_GIG_AREA : AttackPermits::LAGGING_UNITS, $grants, true)
             || \in_array(AttackPermits::LAGGING, $grants, true); // E8/2.22: {Adrenaline}, {Go Solo}
         if ($unit->lag && !$lifted) {
             return ActionVerdict::refuse('9.3.1.1', sprintf('%s is lagging: a lagging Unit can\'t attack.', $attacker));
         }
 
-        return $this->target($state, 1 - $seat, $target, \in_array(AttackPermits::READY_BLOCKERS, $grants, true));
+        return $this->target($state, 1 - $seat, $target, $grants);
     }
 
-    private function target(GameState $state, int $rival, string $target, bool $readyBlockers): ?ActionVerdict
+    /** @param list<string> $grants */
+    private function target(GameState $state, int $rival, string $target, array $grants): ?ActionVerdict
     {
         if ($rival === Designation::gigAreaOf($target)) {
             return [] === $state->seat($rival)->dice(ZoneKind::Gig)
@@ -112,8 +113,12 @@ final readonly class AttackRules implements ActionRules
             ));
         }
 
+        $readyBlockers = \in_array(AttackPermits::READY_BLOCKERS, $grants, true);
         if ($readyBlockers && true === $this->permits?->hasBlocker($state, $target)) {
             return null; // E8/2.20, 2.5: « … can attack ready Units with {Blocker} »
+        }
+        if (\in_array(AttackPermits::READY_UNITS, $grants, true)) {
+            return null; // E8/2.23.2, ADR 0543: « it may attack ready Units », its next attack this turn
         }
 
         return Readiness::Spent === $unit->readiness ? null : ActionVerdict::refuse('9.3.2.1', sprintf(

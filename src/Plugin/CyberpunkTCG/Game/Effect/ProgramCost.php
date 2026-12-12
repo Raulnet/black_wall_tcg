@@ -140,7 +140,7 @@ final readonly class ProgramCost
      *
      * @return list<array{string, int}>|null each `[comparison, value]`
      */
-    private static function gigsBy(mixed $forEach): ?array
+    public static function gigsBy(mixed $forEach): ?array
     {
         if (!\is_array($forEach) || ['gig'] !== ($forEach['types'] ?? null)
             || 'friendly' !== ($forEach['allegiance'] ?? null)
@@ -160,7 +160,7 @@ final readonly class ProgramCost
     }
 
     /** @param list<array{string, int}> $filters */
-    private static function matches(GigDie $die, array $filters): bool
+    public static function matches(GigDie $die, array $filters): bool
     {
         foreach ($filters as [$comparison, $value]) {
             $holds = match ($comparison) {

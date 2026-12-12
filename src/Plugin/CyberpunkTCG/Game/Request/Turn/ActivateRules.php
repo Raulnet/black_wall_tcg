@@ -13,6 +13,7 @@ use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCapabilities;
 use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCoverage;
+use App\Plugin\CyberpunkTCG\Game\Effect\ActivationCost;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionVerdict;
 use App\Plugin\CyberpunkTCG\Game\Request\Designation;
@@ -45,9 +46,10 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * offered; `{Spend}` on a spent card (10.19.2) or on a lagging Unit (8.14.1, 11.3.1.2); `N €$` not paid in full by
  * what is left once the
  * card spent for `{Spend}` is set aside (11.1.2, 10.19.2, the example of 11.20.1.1); [an invalid effect](#valide)
- * (10.20.1, 10.7). A line that changes its own cost (`costChanges`) is never executed (`Effect\Handlers`, E8/2.19)
- * and throws if it reaches the cost. No corpus cost asks a choice or a target (10.8: the CardAst's `cost` is
- * `eddies` and `spend` only), and no line prints an activation condition (10.9).
+ * (10.20.1, 10.7). A line that changes its own cost pays what
+ * [`Effect\ActivationCost`](../../Effect/ActivationCost.php#le-cout-d-une-activation) counts (E8/2.23.2). No
+ * corpus cost asks a choice or a target (10.8: the CardAst's `cost` is `eddies` and `spend` only), and no line
+ * prints an activation condition (10.9).
  */
 final readonly class ActivateRules implements ActionRules
 {
@@ -182,13 +184,6 @@ final readonly class ActivateRules implements ActionRules
     private function cost(GameState $state, SeatState $owner, CardInstance $card, AbilityLine $line): ?ActionVerdict
     {
         $ability = $line->ability ?? throw new \LogicException('An activated line carries an ability.');
-        if ([] !== $ability->costChanges) {
-            throw new \LogicException(sprintf(
-                'The cost change of %s, line %d, is not read: the line is not executed (E8/2.19).',
-                $card->card,
-                $line->index,
-            ));
-        }
         $spend = true === ($ability->cost['spend'] ?? false);
         $spender = $this->spender($owner, $card);
         if ($spend && Readiness::Ready !== $spender->readiness) {
@@ -200,9 +195,9 @@ final readonly class ActivateRules implements ActionRules
                 $spender->id,
             ));
         }
-        $eddies = $ability->cost['eddies'] ?? null;
+        $eddies = ActivationCost::eddies($ability, $owner); // E8/2.23.2: « This effect costs -1 €$ for each … »
 
-        return \is_int($eddies) && $eddies > 0
+        return $eddies > 0
             ? $this->payment->shortfall($owner, $eddies, 'This effect', $spend ? $spender->id : null)
             : null;
     }

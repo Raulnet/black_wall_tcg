@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\Turn;
 
 use App\Plugin\CyberpunkTCG\Game\Effect\Event\Occurrence;
+use App\Plugin\CyberpunkTCG\Game\Effect\Lasting;
 use App\Plugin\CyberpunkTCG\Game\Request\Designation;
 use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
@@ -49,7 +50,7 @@ final readonly class AttackAnswers
             $owner->cards(ZoneKind::Field),
         ));
         $aimed = null === Designation::gigAreaOf($target) ? $target : null;
-        $declared = $state->withSeat($owner)
+        $declared = Lasting::attacked($state, $attacker)->withSeat($owner) // E8/2.23.2: « the next time … attacks »
             ->withAttack(new Attack($attacker, $aimed, AttackStep::Declare))
             ->withRequest(null);
         $reached = $this->triggering->reach($declared, SkippedGenre::Attack, AttackReading::piece(

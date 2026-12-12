@@ -76,12 +76,14 @@ final class CyberpunkE2eFixturesTest extends KernelTestCase
         self::bootKernel();
         $schema = self::service(GameStateSchema::class);
         $setup = self::service(CyberpunkSessionSetup::class);
+        $cards = self::service(CyberpunkCards::class);
         foreach (self::fixtures() as $file) {
             $origin = $setup->origin(self::seats($file), null);
             $declared = DeclaredGame::of(
                 $origin,
                 Declaration::fromArray((array) $file->data['declaration']),
-                self::service(CyberpunkCards::class)->reader(),
+                $cards->reader(),
+                $cards->abilities(),
             );
             foreach ($file->record()['points'] as $point) {
                 $where = sprintf('%s, point %s', $file->slug, $point['name']);
