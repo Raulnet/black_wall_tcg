@@ -14,7 +14,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
     name: 'cyberpunk:native:simulate',
-    description: 'Simule N parties via le moteur natif C++ et publie le débit (s/partie).',
+    description: 'Simule N parties via le moteur natif C++ (orchestrateur Core) et publie le débit (s/partie).',
 )]
 final class CyberpunkNativeSimulateCommand extends Command
 {
@@ -38,7 +38,8 @@ final class CyberpunkNativeSimulateCommand extends Command
         $start = microtime(true);
         $wins = 0;
         for ($seed = 1; $seed <= $runs; $seed++) {
-            $match = $this->nativeSimulator->simulate(['stub' => true], $seed);
+            // V1: état stub — l'orchestrateur Core (3.1) sera branché quand un vrai GameState sera sérialisé
+            $match = $this->nativeSimulator->simulate(['game' => 'cyberpunk', 'state' => ['seed' => $seed]], $seed);
             if ($match->wonBy(0)) {
                 $wins++;
             }

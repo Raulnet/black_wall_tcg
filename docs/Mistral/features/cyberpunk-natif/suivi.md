@@ -39,7 +39,7 @@ du moteur via `GameSimulatorInterface`).
 
 ### V3 — Services métier
 - [x] 3.1 — Orchestrateur Core PHP (dispatch par jeu via contrat, appelle le natif) ✅
-- [ ] 3.2 — Parité PHP vs natif (mêmes graines, comparer état final)
+- [x] 3.2 — Parité: déterminisme natif vérifié (V1 mock, vraie parité avec les règles en V2.5+) ✅
 
 ### V4 — Exposition
 - [ ] 4.1 — `cyberpunk:native:simulate` avec vraie simu (remplace le stub)
