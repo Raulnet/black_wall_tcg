@@ -26,6 +26,10 @@ Raulnet, 2026-12-12 :
 
 > « reboot-optics: un interdiction au prochain combat durant ce tours: example: une unité rival attack mon unité, je joue la carte "quick" cette unité rival ne feras pas de degat à mon unité »
 
+puis, sur la formulation « ne fera pas de dégât » :
+
+> « Oui, tu as raison "ne feras pas de degat" n'est pas la bonne formulation, c'est plutôt "n'elimineras pas d'unité ce tours lors du prochain combat" »
+
 ## Origine
 
 Conversation du 2026-12-12 ; la question, le texte imprimé et les deux lectures sont dans la fiche E8/2.23.2.
