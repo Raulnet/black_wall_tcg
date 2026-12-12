@@ -33,6 +33,7 @@ du moteur via `GameSimulatorInterface`).
 - [ ] 2.5 — Boucle de simulation C++ (tour par tour jusqu'à victoire)
 - [ ] 2.6 — Générateur aléatoire déterministe C++ (même graine = même partie que PHP)
 - [ ] 2.7 — **IA côté natif** : politique de décision C++ (lit l'état, choisit un coup) — décision Raulnet 2026-12-12
+- [ ] 2.8 — **IA par jeu, pas globale** : chaque plugin fournit sa propre IA native (Cyberpunk ≠ Riftbound ≠ One Piece) — même doctrine que le Core PHP (`CoreKnowsNoPluginTest`)
 
 ### V3 — Services métier
 - [ ] 3.1 — Orchestrateur natif PHP (envoie état+ops, reçoit résultat, convertit en SimulatedMatch)
