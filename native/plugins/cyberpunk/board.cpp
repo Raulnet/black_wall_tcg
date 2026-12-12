@@ -30,8 +30,12 @@ Board Board::fromJson(const std::string& json) {
     b.overtime = json.find("\"overtime\":true") != std::string::npos;
     b.finished = json.find("\"finished\":true") != std::string::npos
                  || jsonStr(json, "result") != "";
-    // Les sièges et cartes seront parsés en V2.5 (boucle complète)
-    // Pour l'instant on garde les champs scalaires essentiels.
+    // Sièges présents dans le JSON → on crée les sièges (même vides)
+    if (json.find("\"seats\":[") != std::string::npos) {
+        b.seats.resize(2);
+        b.seats[0].index = 0;
+        b.seats[1].index = 1;
+    }
     return b;
 }
 

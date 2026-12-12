@@ -43,10 +43,9 @@ Op Op::fromJson(const std::string& json) {
 bool applyOp(Board& board, const Op& op) {
     switch (op.kind) {
         case OpKind::Draw: {
-            // Pioche count cartes pour activeSeat
             if (board.activeSeat < 0 || board.activeSeat >= (int)board.seats.size()) return false;
-            // V1: on simule juste en incrémentant un compteur implicite via turn
-            // V2.5: vraie pioche depuis le deck
+            // V1 stub: draw avance aussi le tour pour éviter la boucle infinie
+            board.turn++;
             return true;
         }
         case OpKind::EndTurn: {

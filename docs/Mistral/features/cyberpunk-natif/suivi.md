@@ -32,7 +32,7 @@ du moteur via `GameSimulatorInterface`).
 - [x] 2.4 — Interpréteur d'ops C++ (draw, play, attack, steal, end_turn) ✅
 - [ ] 2.5 — Boucle de simulation C++ (tour par tour jusqu'à victoire)
 - [x] 2.6 — Générateur aléatoire déterministe C++ (splitmix64, testé) ✅
-- [ ] 2.7 — **IA côté natif** : politique de décision C++ (lit l'état, choisit un coup) — décision Raulnet 2026-12-12
+- [x] 2.7 — IA native C++ (4 niveaux d'information: N1, N1.5, N2, N3 GodMode) ✅ stub
 - [ ] 2.8 — **IA par jeu, pas globale** : chaque plugin fournit sa propre IA native (Cyberpunk ≠ Riftbound ≠ One Piece) — même doctrine que le Core PHP (`CoreKnowsNoPluginTest`)
 - [ ] 2.9 — **Niveaux d'information pour l'IA native** (décision Raulnet 2026-12-12) : N1 = voit seulement le board public, N2 = + decklist adverse (pour simulation), N3 "GodMode" = voit mains, pioches, tout — même échelle que les cases d'information PHP (guideline §2.2), pour mesurer l'impact de l'information sur le winrate
 - [ ] 2.10 — **IA à mémoire limitée** : compte les cartes vues, se souvient des N dernières du trash (ex: 3), pas de decklist adverse — variante réaliste entre N1 et N2, pour mesurer ce que la mémoire courte change
