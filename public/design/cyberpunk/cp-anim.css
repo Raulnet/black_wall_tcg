@@ -1,0 +1,248 @@
+/* ==========================================================================
+   cp-anim.css — la couche d'animation du plateau Cyberpunk TCG (thème Night City)
+
+   LE TEMPS EST ICI, et seulement ici : cp-anim.js lit chaque durée dans ces variables, multipliée par --ca-speed.
+   Changer une vitesse, passer en « geste adverse rejoué » (×1,5) ou en mouvement réduit ne touche aucun JS.
+
+   Ce fichier ne porte AUCUN état de jeu : une carte dépensée l'est par le thème (.cp-spot.is-spent), le Lag aussi
+   (.cp-mark--lag), un Gig volé garde sa couleur par data-owner. Il ne dessine que le geste entre deux états, et les
+   pièces éphémères (fantôme en vol, flèche, choc, bannière, bulle de refus, barre d'attente).
+
+   Les couleurs gardent leur règle (theme-cp-night.css) : jaune = la question ouverte, cyan = ce qui répond,
+   bleu = vous, rouge = l'adversaire. L'illumination est blanche : un effet qui s'active n'est ni une question ni
+   une réponse.
+   ========================================================================== */
+
+.cp-night {
+  --ca-speed: 1;
+  --ca-ease: cubic-bezier(.2, 0, 0, 1);
+
+  --ca-t-move: 340ms;        /* 1  déplacement d'une zone à l'autre                                */
+  --ca-t-stagger: 70ms;      /* 2  décalage entre deux pièces d'un même lot                        */
+  --ca-t-spend: 200ms;       /* 3  dépenser / redresser                                            */
+  --ca-t-flip: 280ms;        /* 4  retourner (deux demi-temps)                                     */
+  --ca-t-shuffle: 150ms;     /* 5  un passe du mélange (×6)                                        */
+                             /* 6  montrer au centre : --ca-t-move pour y aller, --ca-t-hold pour la lire */
+  --ca-t-glow: 450ms;        /* 7  un anneau d'illumination (×2)                                   */
+  --ca-t-arrow: 300ms;       /* 8  la flèche se trace (×0,6 pour se rétracter)                     */
+  --ca-t-clash: 340ms;       /* 9  entrée des deux power                                           */
+  --ca-t-destroy: 520ms;     /* 10 tampon, secousse et ternissement d'une destruction              */
+  --ca-t-value: 220ms;       /* 11 la valeur gonfle                                                */
+  --ca-t-mark: 200ms;        /* 12 badge qui entre (sortie : ×0,6)                                 */
+  --ca-t-offer: 160ms;       /* 13 une candidate s'entoure (+ --ca-t-offer-step chacune)           */
+  --ca-t-offer-step: 40ms;
+  --ca-t-band: 260ms;        /* 14 bannière et segment de phase ; 24 barre d'attente               */
+  --ca-t-banner: 1300ms;     /* 14 bannière : se déroule, tient, s'en va                           */
+  --ca-t-shake: 320ms;       /* 15 refus : secousse                                                */
+  --ca-t-roll: 900ms;        /* 16 un dé lancé : monte, tourne deux fois, retombe, rebondit        */
+  --ca-t-die: 280ms;         /* 17 le dé bascule d'une face quand sa valeur change                 */
+  --ca-t-glitch: 360ms;     /* G  le signal décroche : bannière, carte vaincue (8 bandes)          */
+  --ca-t-remove: 520ms;      /* 25 retrait du jeu : la carte se vide, se dissout                   */
+  --ca-t-hold: 900ms;        /* ce qui est MONTRÉ reste lisible ce temps, même accéléré            */
+  --ca-t-bubble: 2400ms;     /* bulle de refus                                                     */
+
+  --ca-glow: #F4F7FA;        /* l'illumination : un effet s'active                                 */
+}
+/* Mouvement réduit : les trajets disparaissent (durée nulle), l'information reste. */
+@media (prefers-reduced-motion: reduce) { .cp-night { --ca-reduced: 1; } }
+.cp-night.ca-reduced { --ca-reduced: 1; }
+
+/* 3 · le geste de la rotation (l'état reste au thème) */
+.cp-night .cp-spot { transition: width calc(var(--ca-t-spend) * var(--ca-speed)) var(--ca-ease) }
+.cp-night .cp-spot > .cp-card, .cp-night .cp-spot > .cp-back, .cp-night .cp-spot > .cp-equip { transition: transform calc(var(--ca-t-spend) * var(--ca-speed)) var(--ca-ease), filter calc(var(--ca-t-spend) * var(--ca-speed)) }
+.cp-night.ca-reduced .cp-spot, .cp-night.ca-reduced .cp-spot > * { transition: none }
+@media (prefers-reduced-motion: reduce) { .cp-night .cp-spot, .cp-night .cp-spot > * { transition: none } }
+
+/* ---- la couche des pièces en vol : au-dessus de tout, hors de la scène mise à l'échelle ---- */
+.ca-layer { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+.ca-ghost { position: absolute; transform-origin: 0 0; will-change: transform; filter: drop-shadow(0 12px 16px rgba(0, 0, 0, .6)); }
+.ca-ghost > :not(.ca-say) { width: 100% !important; height: 100% !important; margin: 0 !important; transform-origin: 50% 50%; }
+.ca-ghost > .cp-hcard, .ca-ghost > .cp-card, .ca-ghost > .cp-spot { position: relative !important; left: auto !important; top: auto !important; bottom: auto !important; transform: none !important; }
+.ca-ghost .cp-marks { display: none }
+.ca-ghost.ca-shown { filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .8)); }
+.cp-game.ca-busy { cursor: progress; }
+
+/* 6 · montrer au centre : la carte grandit au-dessus de la bande des Gigs ; l'étiquette dit pourquoi */
+.ca-say { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); z-index: 5; padding: 2px 10px; white-space: nowrap;
+  font: 700 14px var(--f-cond, Rajdhani, sans-serif); letter-spacing: .08em; text-transform: uppercase;
+  background: #05060A; color: var(--ca-glow); border: 1px solid var(--ca-glow); }
+.ca-say--fixed { position: absolute; bottom: auto; }
+
+/* 7 · illumination : deux anneaux blancs qui s'écartent */
+.ca-ring { position: absolute; border: 2px solid var(--ca-glow); border-radius: 6px; pointer-events: none; box-shadow: 0 0 12px rgba(244, 247, 250, .55); }
+
+/* 8 · flèche d'attaque ou de ciblage : la couleur du joueur qui agit */
+.ca-arrow { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ca-arrow path { fill: none; stroke: #5AA9FF; stroke-width: 4; stroke-linecap: round; }
+.ca-arrow path.ca-arrow__halo { stroke: #05060A; stroke-width: 9; }
+.ca-arrow polygon { fill: #5AA9FF; stroke: #05060A; stroke-width: 1.5; }
+.ca-arrow[data-seat="p2"] path:not(.ca-arrow__halo) { stroke: #FF4D6D; }
+.ca-arrow[data-seat="p2"] polygon { fill: #FF4D6D; }
+
+/* 9 · choc : au centre de la table, deux power et le résultat écrit */
+.ca-clash { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 18px; padding: 12px 20px;
+  background: rgba(5, 6, 10, .94); border: 2px solid #FCEE0A; font-family: Rajdhani, sans-serif; color: #E6EDF3; }
+.ca-clash i { font: 700 26px Orbitron, Rajdhani, sans-serif; font-style: normal; color: #FCEE0A; }
+.ca-clash__side { display: grid; justify-items: center; min-width: 120px; }
+.ca-clash__side small { font: 700 13px Rajdhani, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #5AA9FF; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ca-clash__side[data-seat="p2"] small { color: #FF4D6D; }
+.ca-clash__side b { font: 700 46px/1 Rajdhani, sans-serif; }
+.ca-clash__side em { min-height: 20px; font: 700 15px Rajdhani, sans-serif; font-style: normal; letter-spacing: .14em; padding: 0 8px; }
+.ca-clash__side[data-res="win"] em { background: #FCEE0A; color: #05060A; }
+.ca-clash__side[data-res="lose"] em { background: #E6EDF3; color: #05060A; }
+
+/* 10 · destruction : un tampon « DEFEATED » frappé sur la carte, la carte se ternit */
+.ca-stamp { position: absolute; left: 50%; top: 50%; z-index: 4; padding: 2px 8px; white-space: nowrap; pointer-events: none;
+  font: 700 calc(var(--cw, 80px) * .19) Rajdhani, sans-serif; letter-spacing: .1em; color: #FF4D6D; background: rgba(5, 6, 10, .82);
+  border: 2px solid #FF4D6D; transform: translate(-50%, -50%) rotate(-14deg); }
+.cp-card.ca-dying { filter: grayscale(1) brightness(.55); }
+
+/* G · glitch : deux copies teintées, tranchées en bandes, décalées de quelques pixels ; aucune lumière ajoutée */
+.ca-glitch { pointer-events: none; z-index: 6; mix-blend-mode: screen; background: none !important; border-color: transparent !important; box-shadow: none !important; }
+.ca-glitch--c { filter: sepia(1) saturate(8) hue-rotate(135deg) brightness(.9); }
+.ca-glitch--r { filter: sepia(1) saturate(8) hue-rotate(-40deg) brightness(.9); }
+.cp-card.ca-dying .ca-glitch { filter: grayscale(1) brightness(.8); }
+
+/* 11 · valeur qui change : l'écart s'envole à côté */
+.ca-delta { position: absolute; z-index: 6; padding: 0 6px; white-space: nowrap; pointer-events: none;
+  font: 700 15px Rajdhani, sans-serif; background: #05060A; color: #E6EDF3; border: 1px solid #9AA6B2; }
+.ca-delta[data-dir="up"] { color: #2DE2E6; border-color: #2DE2E6; }
+.ca-delta[data-dir="down"] { color: #FF9F1C; border-color: #FF9F1C; }
+
+/* 13 · surlignage : cyan pour les candidates, jaune pour la choisie */
+.cp-night .ca-offer { outline: 2px solid #2DE2E6; outline-offset: 3px; box-shadow: 0 0 14px rgba(45, 226, 230, .45); }
+.cp-night .ca-picked { outline: 3px solid #FCEE0A; outline-offset: 3px; box-shadow: 0 0 14px rgba(252, 238, 10, .5); }
+@keyframes ca-offer-in { from { outline-offset: 12px; outline-color: transparent; } }
+.ca-offer-in { animation: ca-offer-in calc(var(--ca-t-offer) * var(--ca-speed)) var(--ca-ease); }
+.cp-die.ca-offer, .cp-die.ca-picked { outline: none; box-shadow: none; }
+.cp-die.ca-offer { --stroke: #2DE2E6; filter: drop-shadow(0 0 6px rgba(45, 226, 230, .8)); }
+.cp-die.ca-picked { --stroke: #FCEE0A; filter: drop-shadow(0 0 7px rgba(252, 238, 10, .9)); }
+.cp-gig.ca-picked .cp-pick-n { display: flex; }
+.cp-gig.ca-picked, .cp-gig.ca-offer { outline: none; box-shadow: none; }
+.cp-gig.ca-offer .cp-die { --stroke: #2DE2E6; filter: drop-shadow(0 0 6px rgba(45, 226, 230, .8)); }
+.cp-gig.ca-picked .cp-die { --stroke: #FCEE0A; filter: drop-shadow(0 0 7px rgba(252, 238, 10, .9)); }
+
+/* 14 · bannière : posée sur l'aire de jeu, jamais sur le panneau ; le segment de phase s'allume sans bannière */
+.ca-banner { position: absolute; left: 0; right: 0; top: 50%; z-index: 30; transform: translateY(-50%); padding: 16px 0; text-align: center; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(5, 6, 10, .95) 16%, rgba(5, 6, 10, .95) 84%, transparent);
+  border-block: 2px solid #FCEE0A; }
+.ca-banner b { display: block; font: 700 40px Orbitron, Rajdhani, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #FCEE0A; }
+.ca-banner span { display: block; margin-top: 4px; font: 700 18px Rajdhani, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #E6EDF3; }
+.ca-banner--loss { border-color: #E6EDF3; } .ca-banner--loss b { color: #E6EDF3; }
+.ca-banner--attack { top: 50%; padding: 8px 0; border-color: #FCEE0A; } .ca-banner--attack b { font-size: 24px; }
+.cp-night .cp-phase.is-on { background: #FCEE0A; color: #05060A; }
+.cp-night .cp-phase .ca-crumb { font-weight: 600; }
+
+/* 15 · refus : la bulle dit ce qui manque */
+.ca-bubble { position: absolute; z-index: 7; max-width: 280px; padding: 7px 11px; pointer-events: none;
+  font: 400 13px/1.4 Inter, system-ui, sans-serif; background: #E6EDF3; color: #05060A; border: 1px solid #05060A; }
+.ca-bubble::after { content: ""; position: absolute; left: 18px; top: 100%; border: 7px solid transparent; border-top-color: #E6EDF3; }
+.ca-bubble b { font-weight: 700; }
+.cp-night .ca-refused { outline: 2px solid #E6EDF3; outline-offset: 2px; }
+
+/* 16 · un dé roule : il prend la couleur du joueur qui le lance */
+.ca-rolling .cp-die { --die: #8E9AA8; }
+.ca-rolling[data-seat="p1"] .cp-die { --die: #5AA9FF; }
+.ca-rolling[data-seat="p2"] .cp-die { --die: #FF4D6D; }
+/* le dé lancé : il quitte la table (l'ombre rétrécit dessous), tourne, retombe, rebondit une fois */
+.ca-rolling { filter: none; }
+.ca-rolling .cp-die__solid { transform-box: fill-box; transform-origin: 50% 50%; }
+.ca-roll-shadow { position: absolute; left: 12%; right: 12%; bottom: -9%; height: 14%; border-radius: 50%; background: rgba(0, 0, 0, .55); filter: blur(3px); }
+/* 17 · la valeur change : le polyèdre bascule d'une face, le chiffre change au milieu ; MAX / MIN se dit un instant */
+.cp-die .cp-die__solid { transform-box: fill-box; transform-origin: 50% 50%; }
+.ca-ext { position: absolute; left: 50%; top: -14px; z-index: 3; translate: -50% 0; padding: 0 5px; white-space: nowrap; pointer-events: none;
+  font: 700 12px/1.4 Rajdhani, sans-serif; letter-spacing: .08em; background: #FCEE0A; color: #05060A; }
+.ca-ext--min { background: #1D242F; color: #E6EDF3; box-shadow: inset 0 0 0 1px #9AA6B2; }
+
+/* 19 · value-pair : le trait se trace, puis chaque dé garde sa marque « = » */
+.ca-pairline { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ca-pairline line { stroke: #2DE2E6; stroke-width: 3; stroke-linecap: round; }
+.ca-pair { position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); z-index: 2; min-width: 16px; padding: 0 3px; text-align: center;
+  font: 700 12px/16px Rajdhani, sans-serif; background: #2DE2E6; color: #05060A; }
+.cp-gig { position: relative; }
+
+/* 24 · attente : la Demande passe à l'adversaire ; la file des effets en attente, dans le panneau */
+.ca-wait { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-top: 4px; background: #05060A; color: #E6EDF3; border: 1px dashed #E6EDF3;
+  font: 700 15px Rajdhani, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+.ca-wait__dot { width: 10px; height: 10px; background: #FF4D6D; }
+.ca-queue { display: flex; flex-direction: column; gap: 6px; }
+.ca-queue[hidden] { display: none; }
+.ca-queue__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ca-queue__item { display: grid; gap: 2px; padding: 6px 10px; border: 1px dashed #FCEE0A; font-size: 13px; line-height: 1.35; overflow: hidden; }
+.ca-queue__item.is-now { border-style: solid; background: rgba(252, 238, 10, .1); }
+.ca-queue__src { font: 700 14px Rajdhani, sans-serif; color: #FCEE0A; }
+
+/* 25 · retrait du jeu : la carte se vide de sa couleur et se dissout en lignes */
+.ca-removing { filter: none; }
+.ca-removing > * { background-image: repeating-linear-gradient(to bottom, rgba(255, 255, 255, .25) 0 1px, transparent 1px 3px); }
+
+/* le centre de la table, pendant une tenue : la bande des Gigs s'efface un peu pour laisser lire la carte */
+.cp-night.ca-center .cp-gigs { opacity: .35; transition: opacity .2s; }
+
+/* Mouvement réduit : les rotations du geste de dé et les anneaux n'ont pas lieu (durées nulles dans le JS) */
+@media (prefers-reduced-motion: reduce) { .ca-offer-in { animation: none; } }
+
+/* ---------------------------------------------------------------- F · fenêtre de consultation (Search, Look at)
+   Une fenêtre posée sur la table, pas une modale : la table reste visible autour. Les cartes regardées n'ont pas
+   quitté leur zone : la fenêtre le dit dans son titre. Privé : seul le joueur qui regarde voit les faces. */
+.cp-night .ca-look {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 60;
+  display: flex; flex-direction: column; gap: 12px; padding: 14px 18px 16px;
+  background: color-mix(in srgb, var(--cp-bg) 94%, transparent);
+  border: 1px solid var(--cp-answer); box-shadow: 0 0 0 1px rgba(0,0,0,.6), 0 18px 48px rgba(0,0,0,.7);
+}
+.cp-night .ca-look__t { margin: 0; font: 700 13px/1.2 var(--f-cond); letter-spacing: .08em; text-transform: uppercase; color: var(--cp-answer); }
+.cp-night .ca-look__t small { font-weight: 500; letter-spacing: .02em; text-transform: none; color: var(--cp-ink-dim); }
+.cp-night .ca-look__row { display: flex; gap: 14px; justify-content: center; min-height: calc(var(--ch) * 1.35); }
+.cp-night .ca-look__row .cp-card { --chb: 150px; width: calc(var(--chb) * .716); height: var(--chb); }
+.cp-night .ca-look__foot { display: flex; gap: 10px; justify-content: flex-end; }
+
+/* ---------------------------------------------------------------- M · le menu d'actions (clic droit sur une carte de la main)
+   (.cp-night devant chaque règle : le thème remet la police des boutons à « inherit »)
+   Il s'ouvre AU-DESSUS de la carte, qui reste levée et cerclée de jaune : la question ouverte. Chaque action dit son prix ;
+   une action impossible reste là, éteinte, avec sa raison en une ligne — jamais un menu qui change de longueur. */
+.cp-night .cp-menu { position: absolute; z-index: 70; min-width: 250px; padding: 6px; pointer-events: auto;
+  background: #0A0D13; border: 1px solid #FCEE0A; box-shadow: 0 0 0 3px #05060A, 0 14px 36px rgba(0, 0, 0, .75); }
+.cp-night .cp-menu__t { margin: 2px 6px 6px; font: 700 12px Rajdhani, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #9AA6B2; white-space: nowrap; }
+.cp-night .cp-menu__item { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 40px; padding: 4px 10px;
+  cursor: pointer; text-align: left; background: none; border: 0; border-left: 2px solid transparent; color: #E6EDF3;
+  font: 700 16px Rajdhani, sans-serif; letter-spacing: .04em; }
+.cp-night .cp-menu__item:hover, .cp-night .cp-menu__item:focus-visible, .cp-night .cp-menu__item.is-hot { outline: none; background: rgba(45, 226, 230, .14); border-left-color: #2DE2E6; }
+.cp-night .cp-menu__l { display: grid; }
+.cp-night .cp-menu__l small { font: 500 12px Inter, sans-serif; letter-spacing: 0; color: #FF4D6D; }
+.cp-night .cp-menu__item[aria-disabled="true"] { cursor: not-allowed; color: #6E7F92; }
+.cp-night .cp-menu__item[aria-disabled="true"]:hover { background: rgba(255, 255, 255, .03); border-left-color: transparent; }
+.cp-night .cp-menu__cost { flex: none; padding: 1px 7px; font: 700 13px Rajdhani, sans-serif; color: #E6EDF3; border: 1px solid rgba(230, 237, 243, .35); }
+.cp-night .cp-menu__cost.is-gain { color: #3DDC84; border-color: rgba(61, 220, 132, .55); }
+.cp-night .cp-hcard.is-menu { --lift: -40px; z-index: 5; }
+.cp-night .cp-hcard.is-menu .cp-card { outline: 2px solid #FCEE0A; outline-offset: 2px; }
+
+/* ---------------------------------------------------------------- D · le glisser-déposer
+   La carte se lève (×1,06), porte l'ombre de la saisie et penche dans le sens du geste ; elle laisse un creux à son rang.
+   Les destinations ont la forme de ce qui va s'y poser, en pointillé cyan (ce qui répond) ; survolée, la destination
+   prend l'aplat et un cartouche dit ce que le geste va faire, avec son prix. Ce qui ne peut pas se payer est en rouge. */
+.ca-ghost.ca-drag { z-index: 80; filter: drop-shadow(0 22px 26px rgba(0, 0, 0, .75)); cursor: grabbing; transform-origin: 50% 50%; }
+.cp-night .cp-hcard.is-hollow .cp-card { visibility: hidden; }
+.cp-night .cp-hcard.is-hollow { outline: 2px dashed rgba(252, 238, 10, .45); outline-offset: -2px; }
+.cp-night.is-dragging, .cp-night.is-dragging * { cursor: grabbing; user-select: none; }
+.cp-night .cp-hcard { user-select: none; -webkit-user-select: none; }
+.cp-night .cp-hcard img { -webkit-user-drag: none; }
+.cp-night.is-dragging .cp-hcard:not(.is-hollow) { --lift: 0px; pointer-events: none; }
+.cp-spot.cp-drop { display: flex; }
+.cp-drop__sil { display: block; width: var(--cw); height: var(--ch); box-sizing: border-box; border: 2px dashed #2DE2E6; border-radius: 5px; background: rgba(45, 226, 230, .04); }
+.cp-drop.is-over .cp-drop__sil, .cp-drop--center.is-over { border-style: solid; background: rgba(45, 226, 230, .16); }
+.cp-drop--center { position: absolute; box-sizing: border-box; border: 2px dashed #2DE2E6; border-radius: 8px; background: rgba(5, 6, 10, .55); pointer-events: none; }
+.cp-night .cp-drop-target { outline: 2px dashed #2DE2E6; outline-offset: 4px; }
+.cp-night .cp-zone.cp-drop-target, .cp-night .cp-eddies.cp-drop-target { outline-offset: -5px; }
+.cp-night .cp-drop-target.is-over { outline-style: solid; outline-width: 3px; background-color: rgba(45, 226, 230, .1); }
+.cp-drop.is-short .cp-drop__sil, .cp-drop--center.is-short { border-color: #FF4D6D; }
+.cp-night .cp-drop-target.is-short { outline-color: #FF4D6D; }
+.cp-drop__tag { position: absolute; z-index: 85; transform: translateX(-50%); padding: 3px 10px; white-space: nowrap; pointer-events: none;
+  font: 700 14px Rajdhani, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #05060A; background: #2DE2E6; }
+.cp-drop__tag.is-short { background: #FF4D6D; color: #05060A; }
+
+/* l'épreuve seulement : le pointeur qui rejoue les deux gestes */
+.ca-pointer { position: absolute; z-index: 95; width: 26px; height: 26px; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .8)); }
+.ca-pointer svg { display: block; width: 100%; height: 100%; fill: #F4F7FA; stroke: #05060A; stroke-width: 1.4; }
+.ca-press { position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #2DE2E6; }
+.ca-press--right { border-color: #FCEE0A; }

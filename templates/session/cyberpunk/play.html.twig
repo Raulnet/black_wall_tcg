@@ -1,0 +1,34 @@
+{% extends 'base.html.twig' %}
+
+{#
+    PLATEAU CYBERPUNK TCG — V7.1 (Human vs CPU natif).
+    Basé sur les maquettes `.local/design/cyberpunk/cp-board-kit.html` et `cp-anim-kit.html`.
+    Le CPU joue via le moteur natif C++ (appel HTTP à chaque décision, task 7.2).
+    Aucun état dans le HTML : le JS lit GET /api/sessions/{id}/state.
+#}
+
+{% block title %}Cyberpunk TCG — Partie #{{ session.id }}{% endblock %}
+
+{% block stylesheets %}
+    <link href="/design/cyberpunk/theme-cp-2077.css" rel="stylesheet">
+    <link href="/design/cyberpunk/cp-anim.css" rel="stylesheet">
+{% endblock %}
+
+{% block body %}
+    <main class="cp-board"
+          data-session-id="{{ session.id }}"
+          data-state-url="{{ path('api_session_state', {id: session.id}) }}"
+          data-advance-url="{{ path('api_session_advance', {id: session.id}) }}"
+          data-action-url="{{ path('api_session_action', {id: session.id}) }}">
+        <div class="cp-board__seat cp-board__seat--theirs" data-seat="1">
+            {# Zone adverse: Legends, Field, Gig area, Fixer area, Deck, Eddies, Trash #}
+        </div>
+        <div class="cp-board__center">
+            {# Phase courante, tour, bouton advance #}
+        </div>
+        <div class="cp-board__seat cp-board__seat--mine" data-seat="0">
+            {# Ma zone: main, field, gigs, legends #}
+        </div>
+    </main>
+    <script src="/design/cyberpunk/cp-play.js"></script>
+{% endblock %}

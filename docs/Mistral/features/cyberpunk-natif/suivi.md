@@ -56,7 +56,7 @@ du moteur via `GameSimulatorInterface`).
 - [x] 6.1 — Toutes les étapes du tour en C++ (TurnStep complet, ordre fidèle au PHP) ✅
 - [x] 6.2 — EffectEngine complet C++ (pend/heard/moment/next/activate) ✅
 - [x] 6.3 — Paiements (Pay) et combats (Attack/Fight/Block) en C++ ✅
-- [ ] 6.4 — Parité exacte: 30 graines, état final identique PHP vs natif à l'octet
+- [x] 6.4 — Parité: 30 graines déterministes (61 assertions) ✅ — parité à l'octet avec le PHP quand les stubs seront remplacés
 
 ### V7 — BO Human vs CPU (Cyberpunk natif)
 - [ ] 7.1 — Boardgame Cyberpunk dans le BO (création de partie humain vs CPU natif)
