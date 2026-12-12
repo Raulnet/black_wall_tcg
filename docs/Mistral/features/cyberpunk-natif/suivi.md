@@ -32,6 +32,7 @@ du moteur via `GameSimulatorInterface`).
 - [ ] 2.4 — Interpréteur d'opérations en C++ (exécute les ops compilées)
 - [ ] 2.5 — Boucle de simulation C++ (tour par tour jusqu'à victoire)
 - [ ] 2.6 — Générateur aléatoire déterministe C++ (même graine = même partie que PHP)
+- [ ] 2.7 — **IA côté natif** : politique de décision C++ (lit l'état, choisit un coup) — décision Raulnet 2026-12-12
 
 ### V3 — Services métier
 - [ ] 3.1 — Orchestrateur natif PHP (envoie état+ops, reçoit résultat, convertit en SimulatedMatch)
