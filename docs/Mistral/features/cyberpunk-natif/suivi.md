@@ -61,7 +61,14 @@ du moteur via `GameSimulatorInterface`).
 ### V7 — BO Human vs CPU (Cyberpunk natif)
 - [x] 7.1 — Boardgame Cyberpunk dans le BO (screenless supprimé, template play.html.twig) ✅
 - [x] 7.2 — Comportement CPU 'native' (CpuBehaviour::Native + NativeCpuPolicy) ✅ V1 repli, V2 vrai appel HTTP
-- [ ] 7.3 — Affichage du board en temps réel (maquettes: `.local/design/cyberpunk/cp-board-kit.html`, animations: `cp-anim-kit.html`, zones: `cp-board-zones.md`)
+- [x] 7.3 — Board en temps réel (structure cp-board-kit, zones remplies depuis l'API) ✅
+
+### V8 — Découpage implémentation BO (nouvelle feature à cadrer)
+- [ ] 8.1 — Start game (setup, mulligan, choix first player) avec animations
+- [ ] 8.2 — Action par action avec son animation (play, attack, steal, sell, call...) depuis cp-anim-kit.html
+- [ ] 8.3 — Remplissage des zones du board (cartes, dés, gigs) depuis l'API state
+- [ ] 8.4 — Panneau détail carte (cp-detail) branché sur les vraies cartes
+- [ ] 8.5 — Journal des actions (log) alimenté par l'API journal
 
 ## Architecture native (décision Raulnet 2026-12-12)
 Un seul binaire Core, dispatch par jeu — même doctrine que le Core PHP :
