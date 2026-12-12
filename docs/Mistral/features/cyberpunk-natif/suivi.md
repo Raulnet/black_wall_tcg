@@ -29,7 +29,7 @@ du moteur via `GameSimulatorInterface`).
 - [x] 2.1 — Sérialiseur d'état Cyberpunk PHP → JSON (GameState::toArray) ✅
 - [x] 2.2 — Board natif C++ (struct miroir GameState, parse/serialize JSON) ✅
 - [x] 2.3 — Sérialiseur opérations compilées (CardAst PHP → JSON ops) ✅
-- [ ] 2.4 — Interpréteur d'opérations en C++ (exécute les ops compilées)
+- [x] 2.4 — Interpréteur d'ops C++ (draw, play, attack, steal, end_turn) ✅
 - [ ] 2.5 — Boucle de simulation C++ (tour par tour jusqu'à victoire)
 - [x] 2.6 — Générateur aléatoire déterministe C++ (splitmix64, testé) ✅
 - [ ] 2.7 — **IA côté natif** : politique de décision C++ (lit l'état, choisit un coup) — décision Raulnet 2026-12-12
