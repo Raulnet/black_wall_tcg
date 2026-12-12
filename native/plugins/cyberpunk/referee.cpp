@@ -1,6 +1,7 @@
 #include "referee.h"
 #include "ai.h"
 #include "ops.h"
+#include "win_condition.h"
 
 // Boucle de partie avec les 3 phases du tour (start/main/end)
 // V5.1: structure fidèle au Referee PHP, effets en stub
@@ -20,10 +21,21 @@ SimResult runGame(Board& board, Rng& rng) {
             applyOp(board, op);
             steps++;
 
-            // Fin de partie V5 stub: 20 tours OU plus de cartes
-            if (board.turn >= 20) {
+            // Vraie condition de victoire (5.2): 7 Gigs ou deck vide
+            std::string cause;
+            int seat = board.activeSeat >= 0 ? board.activeSeat : 0;
+            int deckSize = seat < (int)board.seats.size() ? board.seats[seat].deckSize : 40;
+            int gigs0 = board.seats.size() > 0 ? board.seats[0].gigs : 0;
+            int gigs1 = board.seats.size() > 1 ? board.seats[1].gigs : 0;
+            int winner = checkWin(board, gigs0, gigs1, deckSize, cause);
+            if (winner >= 0) {
                 board.finished = true;
-                board.winner = board.activeSeat;
+                board.winner = winner;
+            }
+            // Plafond de sécurité anti-boucle
+            if (board.turn >= 200) {
+                board.finished = true;
+                board.winner = -1;
             }
         }
         board.turn++;

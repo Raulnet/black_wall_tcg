@@ -25,6 +25,8 @@ struct Seat {
     int index = 0;
     std::vector<Card> cards;
     std::vector<Die> dice;
+    int gigs = 0;        // nombre de dés Gig (victoire à 7)
+    int deckSize = 40;   // taille du deck restant
     std::string soldThisTurn;
     std::string calledThisTurn;
 };

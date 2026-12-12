@@ -47,7 +47,7 @@ du moteur via `GameSimulatorInterface`).
 - [x] 4.3 — Homepage affiche le moteur (PHP/NATIVE) + s/partie du dernier rapport ✅
 
 ### V5 — Vraies règles Cyberpunk dans le natif
-- [ ] 5.1 — Porter la boucle de tour PHP → C++ (phases, étapes)
+- [x] 5.1 — Boucle de tour C++ (setup + 3 phases: start/main/end) ✅ stub effets
 - [ ] 5.2 — Porter la condition de victoire réelle (pas le stub tour 20)
 - [ ] 5.3 — Porter les effets de cartes (ops CardAst réelles appliquées)
 - [ ] 5.4 — Parité réelle: 30 graines, état final identique PHP vs natif
