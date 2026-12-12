@@ -1,0 +1,40 @@
+{#
+    Le deck d'un siège d'une partie One Piece — one-piece E6/4.1 : seulement les listes que le compte peut présenter
+    (les siennes, ou importées) et dont la checklist du plugin ne porte aucun `fail` (`PlayableDecks`). Le serveur les
+    a jugées ; ce gabarit les rend.
+
+    Chaque option nomme son Leader (5.1.2 : un Leader par deck) et porte de quoi le montrer sous le champ
+    (`data-preview-text`, `data-preview-image`) : le JS recopie ce que l'option sélectionnée porte, il ne compose rien.
+#}
+{% set offered = playableDecks ?? [] %}
+<div class="mb-3">
+    <label class="form-label" for="deck-{{ seat }}">Deck</label>
+    {% if offered is empty %}
+        <p class="form-text text-danger mb-0" data-no-legal-deck>
+            No legal deck to present: build one, or import the demonstration lists.
+        </p>
+    {% else %}
+        <select class="form-select" id="deck-{{ seat }}" data-deck aria-describedby="deck-help-{{ seat }}">
+            <option value="random">Random — draw one of these legal decks</option>
+            {% for deck in offered %}
+                {% set leaderLine = deck.deckCards|filter(line => line.section == 'leader')|first %}
+                {% set leader = leaderLine ? leaderLine.card : null %}
+                <option value="{{ deck.id }}"
+                        {% if leader %}
+                            data-preview-text="Leader — {{ leader.name }} · {{ leader.cardNumber }}"
+                            data-preview-image="{{ leader.imgUrl }}"
+                        {% endif %}>
+                    {{ deck.name }}{{ leader ? ' — ' ~ leader.name : '' }}
+                </option>
+            {% endfor %}
+        </select>
+        <div class="rb-legend-card mt-2" data-deck-preview hidden>
+            <img class="rb-legend-card__art" data-deck-preview-image alt="" hidden>
+            <span class="rb-legend-card__name d-block" data-deck-preview-text></span>
+        </div>
+        <p class="form-text" id="deck-help-{{ seat }}">
+            Only your decks and the imported lists whose construction holds are offered. Random draws among them
+            when the form is submitted.
+        </p>
+    {% endif %}
+</div>
