@@ -30,7 +30,7 @@ du moteur via `GameSimulatorInterface`).
 - [x] 2.2 — Board natif C++ (struct miroir GameState, parse/serialize JSON) ✅
 - [x] 2.3 — Sérialiseur opérations compilées (CardAst PHP → JSON ops) ✅
 - [x] 2.4 — Interpréteur d'ops C++ (draw, play, attack, steal, end_turn) ✅
-- [ ] 2.5 — Boucle de simulation C++ (tour par tour jusqu'à victoire)
+- [x] 2.5 — Boucle de simulation C++ (IA choisit → applyOp → victoire) ✅ stub
 - [x] 2.6 — Générateur aléatoire déterministe C++ (splitmix64, testé) ✅
 - [x] 2.7 — IA native C++ (4 niveaux d'information: N1, N1.5, N2, N3 GodMode) ✅ stub
 - [ ] 2.8 — **IA par jeu, pas globale** : chaque plugin fournit sa propre IA native (Cyberpunk ≠ Riftbound ≠ One Piece) — même doctrine que le Core PHP (`CoreKnowsNoPluginTest`)
