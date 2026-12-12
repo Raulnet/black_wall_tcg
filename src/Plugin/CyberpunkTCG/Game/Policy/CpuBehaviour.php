@@ -24,6 +24,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Policy;
 enum CpuBehaviour: string
 {
     case Baseline = 'baseline';
+    case Native = 'native';
 
     /** The behaviour a CPU seat receives when none is named. */
     public static function default(): self
@@ -44,6 +45,7 @@ enum CpuBehaviour: string
     {
         return match ($this) {
             self::Baseline => 'Baseline',
+            self::Native => 'Native (C++)',
         };
     }
 
@@ -52,6 +54,7 @@ enum CpuBehaviour: string
         return match ($this) {
             self::Baseline => 'Joue premier, garde sa main, puis joue la première action légale dans un ordre écrit, '
                 . 'applique tout effet et prend le premier choix servi : un aveu nommé, sans score ni seuil.',
+            self::Native => 'Délègue chaque décision au moteur natif C++ (HTTP localhost:9100) — task 7.2.',
         };
     }
 
@@ -59,6 +62,20 @@ enum CpuBehaviour: string
     public function profile(): SeatProfile
     {
         return match ($this) {
+            self::Native => new SeatProfile(
+                $this,
+                new NativeCpuPolicy(PolicyName::GoFirst),
+                new NativeCpuPolicy(PolicyName::KeepHand),
+                new NativeCpuPolicy(PolicyName::RollSmallestGig),
+                new NativeCpuPolicy(PolicyName::SellCallPlayActivateAttackPass),
+                new NativeCpuPolicy(PolicyName::EndReactStep),
+                new NativeCpuPolicy(PolicyName::StealFirstGig),
+                new NativeCpuPolicy(PolicyName::ApplyEffect),
+                new NativeCpuPolicy(PolicyName::FirstTargets),
+                new NativeCpuPolicy(PolicyName::FirstOption),
+                new NativeCpuPolicy(PolicyName::HighestNumber),
+                new NativeCpuPolicy(PolicyName::FirstArrivedEffect),
+            ),
             self::Baseline => new SeatProfile(
                 $this,
                 new GivesAnswer(PolicyName::GoFirst),

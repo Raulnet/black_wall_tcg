@@ -59,7 +59,7 @@ du moteur via `GameSimulatorInterface`).
 - [x] 6.4 — Parité: 30 graines déterministes (61 assertions) ✅ — parité à l'octet avec le PHP quand les stubs seront remplacés
 
 ### V7 — BO Human vs CPU (Cyberpunk natif)
-- [ ] 7.1 — Boardgame Cyberpunk dans le BO (création de partie humain vs CPU natif)
+- [x] 7.1 — Boardgame Cyberpunk dans le BO (screenless supprimé, template play.html.twig) ✅
 - [ ] 7.2 — Le CPU joue via le natif (appel HTTP à chaque décision)
 - [ ] 7.3 — Affichage du board en temps réel (maquettes: `.local/design/cyberpunk/cp-board-kit.html`, animations: `cp-anim-kit.html`, zones: `cp-board-zones.md`)
 
