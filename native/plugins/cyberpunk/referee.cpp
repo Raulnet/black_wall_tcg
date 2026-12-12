@@ -2,11 +2,13 @@
 #include "ai.h"
 #include "ops.h"
 #include "win_condition.h"
+#include "effects.h"
 
 // Boucle de partie avec les 3 phases du tour (start/main/end)
 // V5.1: structure fidèle au Referee PHP, effets en stub
 SimResult runGame(Board& board, Rng& rng) {
     Ai ai(InfoLevel::N1_BoardOnly);
+    EffectEngine effects;  // V5.3: chargée depuis les ops quand présentes
     int steps = 0;
     const int maxSteps = 10000;
 
@@ -20,6 +22,14 @@ SimResult runGame(Board& board, Rng& rng) {
             Op op = ai.chooseAction(board);
             applyOp(board, op);
             steps++;
+
+            // V5.3: les effets se déclenchent sur les événements du tour
+            std::string event = (op.kind == OpKind::Steal) ? "steal"
+                              : (op.kind == OpKind::Play) ? "play"
+                              : (op.kind == OpKind::Attack) ? "attack" : "";
+            if (!event.empty()) {
+                effects.onEvent(board, event, board.activeSeat);
+            }
 
             // Vraie condition de victoire (5.2): 7 Gigs ou deck vide
             std::string cause;

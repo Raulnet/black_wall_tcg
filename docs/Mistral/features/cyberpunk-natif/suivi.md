@@ -48,7 +48,7 @@ du moteur via `GameSimulatorInterface`).
 
 ### V5 — Vraies règles Cyberpunk dans le natif
 - [x] 5.1 — Boucle de tour C++ (setup + 3 phases: start/main/end) ✅ stub effets
-- [ ] 5.2 — Porter la condition de victoire réelle (pas le stub tour 20)
+- [x] 5.2 — Vraie condition de victoire (7 Gigs, deck vide, overtime) ✅
 - [ ] 5.3 — Porter les effets de cartes (ops CardAst réelles appliquées)
 - [ ] 5.4 — Parité réelle: 30 graines, état final identique PHP vs natif
 
