@@ -53,6 +53,21 @@
         deckZone.prepend(back);
       }
       setCount(root, index, 'hand', counts.hand || 0);
+      // 1.11: la main du joueur (seat 0 = viewer) affiche ses cartes face visible
+      var handZone = root.querySelector('[data-zone="hand"][data-seat="' + index + '"]');
+      if (handZone && index === 0) {
+        var hand = ((data.state?.seats?.[0]?.zones?.hand) || []);
+        var existing = handZone.querySelectorAll('.cp-card--hand').length;
+        if (existing !== hand.length) {
+          handZone.querySelectorAll('.cp-card--hand').forEach(function (c) { c.remove(); });
+          hand.forEach(function (c) {
+            var el = document.createElement('div');
+            el.className = 'cp-card cp-card--hand';
+            el.textContent = c.card || '?';
+            handZone.appendChild(el);
+          });
+        }
+      }
       setCount(root, index, 'trash', counts.trash || 0);
       // Gigs = nombre de pips allumés
       var gigZone = root.querySelector('[data-zone="gig"][data-seat="' + index + '"]');
