@@ -64,10 +64,11 @@
         var n = counts.legends || 0;
         if (legZone.querySelectorAll('.cp-card--back').length !== n) {
           legZone.querySelectorAll('.cp-card--back').forEach(function (c) { c.remove(); });
+          var spent = (index === (data.state?.firstPlayer ?? -1)) ? 2 : 0; // 1.9: 2 Legends spent pour le premier joueur
           for (var i = 0; i < n; i++) {
             var back = document.createElement('div');
-            back.className = 'cp-card cp-card--back cp-legend';
-            back.setAttribute('aria-label', 'Legend face cachée');
+            back.className = 'cp-card cp-card--back cp-legend' + (i < spent ? ' is-spent' : '');
+            back.setAttribute('aria-label', 'Legend face cachée' + (i < spent ? ' (spent)' : ''));
             legZone.appendChild(back);
           }
         }
