@@ -49,7 +49,7 @@ du moteur via `GameSimulatorInterface`).
 ### V5 — Vraies règles Cyberpunk dans le natif
 - [x] 5.1 — Boucle de tour C++ (setup + 3 phases: start/main/end) ✅ stub effets
 - [x] 5.2 — Vraie condition de victoire (7 Gigs, deck vide, overtime) ✅
-- [ ] 5.3 — Porter les effets de cartes (ops CardAst réelles appliquées)
+- [x] 5.3 — Moteur d'effets C++ (triggers CardAst appliqués dans la boucle) ✅
 - [ ] 5.4 — Parité réelle: 30 graines, état final identique PHP vs natif
 
 ## Architecture native (décision Raulnet 2026-12-12)
