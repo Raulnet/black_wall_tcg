@@ -34,6 +34,7 @@ du moteur via `GameSimulatorInterface`).
 - [ ] 2.6 — Générateur aléatoire déterministe C++ (même graine = même partie que PHP)
 - [ ] 2.7 — **IA côté natif** : politique de décision C++ (lit l'état, choisit un coup) — décision Raulnet 2026-12-12
 - [ ] 2.8 — **IA par jeu, pas globale** : chaque plugin fournit sa propre IA native (Cyberpunk ≠ Riftbound ≠ One Piece) — même doctrine que le Core PHP (`CoreKnowsNoPluginTest`)
+- [ ] 2.9 — **Niveaux d'information pour l'IA native** (décision Raulnet 2026-12-12) : N1 = voit seulement le board public, N2 = + decklist adverse (pour simulation), N3 "GodMode" = voit mains, pioches, tout — même échelle que les cases d'information PHP (guideline §2.2), pour mesurer l'impact de l'information sur le winrate
 
 ### V3 — Services métier
 - [ ] 3.1 — Orchestrateur natif PHP (envoie état+ops, reçoit résultat, convertit en SimulatedMatch)
