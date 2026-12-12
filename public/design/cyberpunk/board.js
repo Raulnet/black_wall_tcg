@@ -32,13 +32,13 @@
     var advanceUrl = root.dataset.advanceUrl;
 
     function refresh() {
-      fetch(stateUrl, { headers: { 'Accept': 'application/json' } })
+      fetch(stateUrl, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
         .then(function (r) { return r.json(); })
         .then(function (state) {
           render(state, root);
           // Si c'est au CPU de jouer, avance
           if (state.activeSeat && state.activeSeat !== 0 && state.request) {
-            fetch(advanceUrl, { method: 'POST' }).then(refresh);
+            fetch(advanceUrl, { method: 'POST', credentials: 'same-origin' }).then(refresh);
           }
         });
     }
