@@ -16,21 +16,28 @@
 
 {% block body %}
     <main class="cp-board"
+          style="min-height: 100vh; background: #0a0e14; color: #e0e0e0; padding: 2rem;"
           data-session-id="{{ session.id }}"
           data-state-url="{{ path('api_session_state', {id: session.id}) }}"
           data-advance-url="{{ path('api_session_advance', {id: session.id}) }}"
           data-action-url="{{ path('api_session_action', {id: session.id}) }}">
-        <div class="cp-board__seat cp-board__seat--theirs" data-seat="1">
-            {# Zone adverse: Legends, Field, Gig area, Fixer area, Deck, Eddies, Trash #}
+        <h1 style="color: #ff2d78; font-family: monospace;">Cyberpunk TCG — Partie #{{ session.id }}</h1>
+        <div class="cp-board__seat cp-board__seat--theirs" data-seat="1" style="border: 1px solid #333; padding: 1rem; margin: 1rem 0;">
+            <strong>Adversaire</strong>
+            <div class="cp-gigs"></div>
+            <div class="cp-deck-count"></div>
         </div>
-        <div class="cp-board__center">
-            {# Phase courante, tour, bouton advance #}
+        <div class="cp-board__center" style="text-align: center; margin: 1rem 0;">
+            <span class="cp-phase"></span> — <span class="cp-turn"></span>
         </div>
-        <div class="cp-board__seat cp-board__seat--mine" data-seat="0">
-            {# Ma zone: main, field, gigs, legends #}
+        <div class="cp-board__seat cp-board__seat--mine" data-seat="0" style="border: 1px solid #ff2d78; padding: 1rem; margin: 1rem 0;">
+            <strong>Vous</strong>
+            <div class="cp-gigs"></div>
+            <div class="cp-deck-count"></div>
         </div>
     </main>
-    <script src="/design/cyberpunk/cp-anim.js"></script>
-    <script src="/design/cyberpunk/cp-play.js"></script>
+{% endblock %}
+
+{% block javascripts %}
     <script src="/design/cyberpunk/board.js"></script>
 {% endblock %}
