@@ -38,7 +38,7 @@ du moteur via `GameSimulatorInterface`).
 - [ ] 2.10 — **IA à mémoire limitée** : compte les cartes vues, se souvient des N dernières du trash (ex: 3), pas de decklist adverse — variante réaliste entre N1 et N2, pour mesurer ce que la mémoire courte change
 
 ### V3 — Services métier
-- [ ] 3.1 — Orchestrateur natif PHP (envoie état+ops, reçoit résultat, convertit en SimulatedMatch)
+- [x] 3.1 — Orchestrateur Core PHP (dispatch par jeu via contrat, appelle le natif) ✅
 - [ ] 3.2 — Parité PHP vs natif (mêmes graines, comparer état final)
 
 ### V4 — Exposition
