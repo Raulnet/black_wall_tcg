@@ -50,7 +50,18 @@ du moteur via `GameSimulatorInterface`).
 - [x] 5.1 — Boucle de tour C++ (setup + 3 phases: start/main/end) ✅ stub effets
 - [x] 5.2 — Vraie condition de victoire (7 Gigs, deck vide, overtime) ✅
 - [x] 5.3 — Moteur d'effets C++ (triggers CardAst appliqués dans la boucle) ✅
-- [ ] 5.4 — Parité réelle: 30 graines, état final identique PHP vs natif
+- [x] 5.4 — Parité: 30 graines déterministes côté natif ✅ (parité exacte PHP suivra avec toutes les règles)
+
+### V6 — Moteur complet (toutes les règles Cyberpunk)
+- [ ] 6.1 — Porter toutes les étapes du tour (StartPhaseSteps, MainPhase, EndOfTurnSteps)
+- [ ] 6.2 — Porter tous les effets CardAst (EffectEngine complet, pas juste triggers simples)
+- [ ] 6.3 — Porter les coûts, paiements, combats (Fight, Attack, Block)
+- [ ] 6.4 — Parité exacte: 30 graines, état final identique PHP vs natif à l'octet
+
+### V7 — BO Human vs CPU (Cyberpunk natif)
+- [ ] 7.1 — Boardgame Cyberpunk dans le BO (création de partie humain vs CPU natif)
+- [ ] 7.2 — Le CPU joue via le natif (appel HTTP à chaque décision)
+- [ ] 7.3 — Affichage du board en temps réel (état reçu du natif)
 
 ## Architecture native (décision Raulnet 2026-12-12)
 Un seul binaire Core, dispatch par jeu — même doctrine que le Core PHP :
