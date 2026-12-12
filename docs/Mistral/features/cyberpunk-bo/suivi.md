@@ -20,6 +20,7 @@ plateau (cp-board-kit.html) et les animations (cp-anim-kit.html).
 
 ### V0 — Inventaire des actions
 - [ ] 0.1 — Lister toutes les actions du jeu Cyberpunk (depuis cp-board-actions-animations.md)
+- [ ] 0.2 — Principe snapshot/tampon (retenu de OnePiece, ADR 0363): snapshot = stream état adversaire, tampon = mouvements non persistés
 
 ### V1 — Start game
 - [ ] 1.1 — Écran de création de partie (deck, comportement CPU)
