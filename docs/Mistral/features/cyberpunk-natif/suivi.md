@@ -55,7 +55,7 @@ du moteur via `GameSimulatorInterface`).
 ### V6 — Moteur complet (toutes les règles Cyberpunk)
 - [x] 6.1 — Toutes les étapes du tour en C++ (TurnStep complet, ordre fidèle au PHP) ✅
 - [x] 6.2 — EffectEngine complet C++ (pend/heard/moment/next/activate) ✅
-- [ ] 6.3 — Porter les coûts, paiements, combats (Fight, Attack, Block)
+- [x] 6.3 — Paiements (Pay) et combats (Attack/Fight/Block) en C++ ✅
 - [ ] 6.4 — Parité exacte: 30 graines, état final identique PHP vs natif à l'octet
 
 ### V7 — BO Human vs CPU (Cyberpunk natif)
