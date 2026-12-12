@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**639 ADR.**
+**640 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -628,7 +628,7 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0683](0683-un-appelant-sans-siege-recoit-l-etat-entier-d-une-partie-cyberpunk.md) | 2026-12-09 | acceptée | Un appelant sans siège reçoit l'état entier d'une partie Cyberpunk |
 | [0684](0684-la-declaration-d-une-fixture-cyberpunk-repete-les-reponses-du-siege-humain.md) | 2026-12-09 | acceptée | La déclaration d'une fixture Cyberpunk répète les réponses du siège humain |
 | [0685](0685-le-rang-de-la-prochaine-reponse-declaree-se-rederive-des-faits-il-n-entre-pas-dans-l-etat.md) | 2026-12-09 | acceptée | Le rang de la prochaine réponse déclarée se redérive des faits, il n'entre pas dans l'état |
-| [0686](0686-new-game-est-masque-pour-cyberpunk-jusqu-a-son-plateau.md) | 2026-12-09 | acceptée | New game est masqué pour Cyberpunk jusqu'à son plateau |
+| [0686](0686-new-game-est-masque-pour-cyberpunk-jusqu-a-son-plateau.md) | 2026-12-09 | remplacée par ADR-0703 | New game est masqué pour Cyberpunk jusqu'à son plateau |
 | [0687](0687-un-gig-se-lance-a-la-start-phase.md) | 2026-12-09 | acceptée | Un Gig se lance à la Start Phase |
 | [0688](0688-les-jets-de-des-cyberpunk-se-tirent-de-la-graine-de-la-partie.md) | 2026-12-09 | acceptée | Les jets de dés Cyberpunk se tirent de la graine de la partie |
 | [0689](0689-une-carte-vendue-paie-des-le-tour-de-sa-vente.md) | 2026-12-09 | acceptée | Une carte vendue paie dès le tour de sa vente |
@@ -645,3 +645,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0700](0700-le-moteur-cyberpunk-sera-remplace-par-du-cpp-pour-la-vitesse-des-simulations.md) | 2026-12-12 | acceptée | Le moteur Cyberpunk sera remplacé par du C++, pour la vitesse des simulations |
 | [0701](0701-la-recherche-par-arbre-ne-sert-qu-aux-simulations-de-decouverte.md) | 2026-12-12 | acceptée | La recherche par arbre ne sert qu'aux simulations de découverte |
 | [0702](0702-reboot-optics-interdit-la-defaite-au-prochain-combat-du-tour.md) | 2026-12-12 | acceptée | Reboot Optics interdit la défaite au prochain combat du tour |
+| [0703](0703-new-game-est-rouvert-pour-cyberpunk-son-plateau-reste-ouvert.md) | 2026-12-12 | acceptée | New game est rouvert pour Cyberpunk, son plateau reste ouvert |

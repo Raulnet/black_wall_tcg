@@ -15,10 +15,10 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * Cyberpunk E8/4.1.1 (ADR 0686) — « New game » is hidden for a game whose sessions have no screen yet
- * (`GameSessionScreenlessInterface`), on the game's page and on `/sessions`, and its creation screen answers `404`
- * saying so; Riftbound and One Piece keep both buttons and their screen. `POST /api/sessions` creating a Cyberpunk
- * game is `GameSessionCyberpunkTest`'s first test, untouched.
+ * « New game » is offered for every game with a screen, on the game's page and on `/sessions`, and its creation
+ * screen answers: Riftbound, One Piece, and Cyberpunk since its board stays open (ADR 0703, which replaces ADR 0686).
+ * The contract that hides it (`GameSessionScreenlessInterface`) has no implementer today; its own test is
+ * `GameSessionScreenServiceTest`.
  *
  * The One Piece game is not in `make db-test`: it is written here, inside a transaction rolled back after each test,
  * the technique of `SessionOnePiecePagesTest`.
@@ -53,7 +53,7 @@ final class SessionNewGameScreenlessTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function test_the_game_page_hides_new_game_for_cyberpunk_only(): void
+    public function test_the_game_page_offers_new_game_for_every_game(): void
     {
         foreach ($this->games() as $slug => [$game, $offered]) {
             $crawler = $this->client->request('GET', sprintf('/games/%d', (int) $game->getId()));
@@ -65,7 +65,7 @@ final class SessionNewGameScreenlessTest extends WebTestCase
         }
     }
 
-    public function test_the_session_list_hides_new_game_for_cyberpunk_only(): void
+    public function test_the_session_list_offers_new_game_for_every_game(): void
     {
         foreach ($this->games() as $slug => [$game, $offered]) {
             $crawler = $this->client->request('GET', '/sessions?game=' . (int) $game->getId());
@@ -78,22 +78,9 @@ final class SessionNewGameScreenlessTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.rb-pagehead__actions a.btn-primary'), 'all games: the list of games');
     }
 
-    public function test_the_creation_screen_answers_404_for_cyberpunk_and_says_why(): void
+    public function test_the_creation_screen_is_open_for_every_game(): void
     {
-        [$cyberpunk] = $this->games()[CyberpunkGame::SLUG];
-
-        $this->client->request('GET', sprintf('/games/%d/sessions/new', (int) $cyberpunk->getId()));
-
-        self::assertResponseStatusCodeSame(404);
-        self::assertStringContainsString(
-            'games have no game screen yet',
-            (string) $this->client->getResponse()->getContent(),
-        );
-    }
-
-    public function test_the_creation_screen_stays_open_for_riftbound_and_one_piece(): void
-    {
-        foreach ([OnePieceGame::SLUG, 'riftbound'] as $slug) {
+        foreach ([OnePieceGame::SLUG, 'riftbound', CyberpunkGame::SLUG] as $slug) {
             [$game] = $this->games()[$slug];
 
             $this->client->request('GET', sprintf('/games/%d/sessions/new', (int) $game->getId()));
@@ -107,7 +94,7 @@ final class SessionNewGameScreenlessTest extends WebTestCase
     {
         $repository = $this->entityManager()->getRepository(Game::class);
         $games = [];
-        foreach (['riftbound' => true, CyberpunkGame::SLUG => false] as $slug => $offered) {
+        foreach (['riftbound' => true, CyberpunkGame::SLUG => true] as $slug => $offered) {
             $game = $repository->findOneBy(['slug' => $slug]);
             if (!$game instanceof Game) {
                 self::markTestSkipped(sprintf('No %s game in the test database (make db-test).', $slug));

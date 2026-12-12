@@ -1,7 +1,7 @@
 # ADR 0686 — New game est masqué pour Cyberpunk jusqu'à son plateau
 
 **Date** : 2026-12-09
-**Statut** : acceptée
+**Statut** : remplacée par ADR-0703
 **Décideur** : Raulnet (question 15 sur 16 du palier A, 2026-12-09, réponse « *Masquer « New game »* ») — rédigé par Fable
 **Task** : `docs/tasks/cyberpunk/E8-moteur/5.1-la-mesure-du-palier-a.md`, doute ouvert n°15
 
