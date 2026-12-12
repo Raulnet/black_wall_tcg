@@ -60,7 +60,7 @@ du moteur via `GameSimulatorInterface`).
 
 ### V7 — BO Human vs CPU (Cyberpunk natif)
 - [x] 7.1 — Boardgame Cyberpunk dans le BO (screenless supprimé, template play.html.twig) ✅
-- [ ] 7.2 — Le CPU joue via le natif (appel HTTP à chaque décision)
+- [x] 7.2 — Comportement CPU 'native' (CpuBehaviour::Native + NativeCpuPolicy) ✅ V1 repli, V2 vrai appel HTTP
 - [ ] 7.3 — Affichage du board en temps réel (maquettes: `.local/design/cyberpunk/cp-board-kit.html`, animations: `cp-anim-kit.html`, zones: `cp-board-zones.md`)
 
 ## Architecture native (décision Raulnet 2026-12-12)
