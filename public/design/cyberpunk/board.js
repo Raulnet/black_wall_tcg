@@ -26,7 +26,9 @@
   }
 
   function boot() {
+    console.log('[cp-board] boot, readyState=', document.readyState);
     var root = document.querySelector('.cp-board');
+    console.log('[cp-board] root=', root);
     if (!root) return;
     var stateUrl = root.dataset.stateUrl;
     var advanceUrl = root.dataset.advanceUrl;
@@ -35,8 +37,9 @@
       fetch(stateUrl, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
         .then(function (r) { return r.json(); })
         .then(function (data) {
-          if (!data.success) { console.error('state error:', data.error); return; }
-          var state = data.state || data;
+          console.log('[cp-board] state reçu:', data);
+          if (!data.success) { console.error('[cp-board] state error:', data.error); return; }
+          var state = data.data || data.state || data;
           render(state, root);
           // Si c'est au CPU de jouer, avance
           if (state.activeSeat && state.activeSeat !== 0 && state.request) {
