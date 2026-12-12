@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**641 ADR.**
+**642 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -647,3 +647,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0702](0702-reboot-optics-interdit-la-defaite-au-prochain-combat-du-tour.md) | 2026-12-12 | acceptée | Reboot Optics interdit la défaite au prochain combat du tour |
 | [0703](0703-new-game-est-rouvert-pour-cyberpunk-son-plateau-reste-ouvert.md) | 2026-12-12 | acceptée | New game est rouvert pour Cyberpunk, son plateau reste ouvert |
 | [0704](0704-nocturne-la-legend-de-la-remise-go-solo-est-choisie-a-la-resolution.md) | 2026-12-12 | acceptée | Nocturne : la Legend de la remise {Go Solo} est choisie à la résolution |
+| [0705](0705-la-recherche-par-arbre-sert-aussi-le-what-if-et-l-analyse-brute-d-un-deck.md) | 2026-12-12 | acceptée | La recherche par arbre sert aussi le « What if » et l'analyse brute d'un deck |
