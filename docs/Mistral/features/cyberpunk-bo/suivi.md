@@ -26,7 +26,7 @@ plateau (cp-board-kit.html) et les animations (cp-anim-kit.html).
 - [x] 1.1 — Pièces du setup affichées (deck 40, 3 legends, 6 dés fixer) ✅
 - [x] 1.2 — Écran de création de partie (partials BO, decks Cyberpunk) ✅
 - [x] 1.3 — Zone tirage d20 (le plus grand choisit qui commence, 7.5.1) ✅
-- [ ] 1.4 — Choix premier/second — annonce
+- [x] 1.4 — Annonce du first player après le choix (7.5.2) ✅
 - [ ] 1.6 — Poser le deck dans sa zone — anim → zone Deck
 - [ ] 1.7 — Mélanger les 3 Legends — anim mélange (tampon)
 - [ ] 1.8 — Poser 3 Legends face cachée — anim → Legends area

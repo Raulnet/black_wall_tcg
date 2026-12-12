@@ -44,6 +44,14 @@
     seats.forEach(function (seat, index) {
       var counts = seat.counts || {};
       setCount(root, index, 'deck', counts.deck || 0);
+      // 1.6: le deck est posé face cachée (dos de carte) dans sa zone
+      var deckZone = root.querySelector('[data-zone="deck"][data-seat="' + index + '"]');
+      if (deckZone && !deckZone.querySelector('.cp-card--back')) {
+        var back = document.createElement('div');
+        back.className = 'cp-card cp-card--back';
+        back.setAttribute('aria-label', 'Deck face cachée');
+        deckZone.prepend(back);
+      }
       setCount(root, index, 'hand', counts.hand || 0);
       setCount(root, index, 'trash', counts.trash || 0);
       // Gigs = nombre de pips allumés
