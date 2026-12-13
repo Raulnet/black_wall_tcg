@@ -1,7 +1,7 @@
 # ADR 0799 — Memory Relapse peut choisir une Unit déjà dépensée, Offduty Malfini seulement une prête
 
 **Date** : 2026-12-13
-**Statut** : acceptée
+**Statut** : remplacée par ADR-0803
 **Décideur** : Raulnet (question reposée le 2026-12-13) — rédigé par Fable
 **Task** : `docs/tasks/cyberpunk/E8-moteur/2.23.8-spend-a-rival-unit-n-offre-que-les-units-pretes.md`
 

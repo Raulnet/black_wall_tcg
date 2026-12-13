@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**726 ADR.**
+**727 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -700,7 +700,7 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0768](0768-caliber-sans-carte-defaussee-la-condition-de-cout-est-fausse.md) | 2026-12-13 | acceptée | Caliber : sans carte défaussée, la condition de coût est fausse |
 | [0769](0769-cinq-doutes-sans-carte-au-corpus-restent-enregistres.md) | 2026-12-13 | acceptée | Cinq doutes sans carte au corpus restent enregistrés |
 | [0770](0770-une-piece-rejouee-est-un-nouvel-objet-et-perd-son-bonus.md) | 2026-12-13 | acceptée | Une pièce rejouée est un nouvel objet et perd son bonus |
-| [0771](0771-offduty-malfini-ne-peut-choisir-qu-une-unit-rivale-prete.md) | 2026-12-13 | acceptée | Offduty Malfini ne peut choisir qu'une Unit rivale prête |
+| [0771](0771-offduty-malfini-ne-peut-choisir-qu-une-unit-rivale-prete.md) | 2026-12-13 | remplacée par ADR-0803 | Offduty Malfini ne peut choisir qu'une Unit rivale prête |
 | [0772](0772-heywood-ripperdoc-its-cost-est-le-cout-du-gear-vaincu.md) | 2026-12-13 | acceptée | Heywood Ripperdoc : « its cost » est le coût du Gear vaincu |
 | [0773](0773-un-effet-active-sans-aucune-cible-n-est-pas-offert.md) | 2026-12-13 | acceptée | Un effet activé sans aucune cible n'est pas offert |
 | [0774](0774-l-ordre-des-remplacements-reste-demande-au-joueur-affecte.md) | 2026-12-13 | acceptée | L'ordre des remplacements reste demandé au joueur affecté |
@@ -728,7 +728,8 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0796](0796-la-banniere-de-fin-se-ferme-sans-croix-et-ne-se-rouvre-pas.md) | 2026-12-13 | acceptée | La bannière de fin se ferme sans croix et ne se rouvre pas |
 | [0797](0797-la-carte-lachee-reste-droite-et-immobile.md) | 2026-12-13 | acceptée | La carte lâchée reste droite et immobile |
 | [0798](0798-le-defeated-de-the-relic-se-declenche-quand-son-porteur-est-vaincu-la-faq-fait-foi.md) | 2026-12-13 | acceptée | Le {Defeated} de The Relic se déclenche quand son porteur est vaincu : la FAQ fait foi |
-| [0799](0799-memory-relapse-peut-choisir-une-unit-deja-depensee-offduty-malfini-seulement-une-prete.md) | 2026-12-13 | acceptée | Memory Relapse peut choisir une Unit déjà dépensée, Offduty Malfini seulement une prête |
+| [0799](0799-memory-relapse-peut-choisir-une-unit-deja-depensee-offduty-malfini-seulement-une-prete.md) | 2026-12-13 | remplacée par ADR-0803 | Memory Relapse peut choisir une Unit déjà dépensée, Offduty Malfini seulement une prête |
 | [0800](0800-les-gestes-du-cpu-jouent-a-la-vitesse-du-joueur.md) | 2026-12-13 | acceptée | Les gestes du CPU jouent à la vitesse du joueur |
 | [0801](0801-le-quick-d-une-legend-du-legends-area-s-offre-en-react-step-la-faq-fait-foi.md) | 2026-12-13 | acceptée | Le {Quick} d'une Legend du Legends area s'offre en React Step : la FAQ fait foi |
 | [0802](0802-une-legend-sur-le-field-est-aussi-une-unit.md) | 2026-12-13 | acceptée | Une Legend sur le field est aussi une Unit |
+| [0803](0803-spend-a-rival-unit-peut-choisir-une-unit-deja-depensee.md) | 2026-12-13 | acceptée | « Spend a rival Unit » peut choisir une Unit déjà dépensée |
