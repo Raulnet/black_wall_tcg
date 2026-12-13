@@ -17,6 +17,12 @@
  * les dés que l'offre désigne entourés, celui que le joueur choisit passé au jaune, et le lancer : le dé roule
  * au-dessus de son emplacement du fixer et va se poser dans le Gig area, sur le Gig peint avec la valeur SERVIE (le
  * chiffre qui défile pendant le roulement est celui de la couche, et s'arrête sur la face servie).
+ *
+ * E9/5.14 (la séquence B14) : le pas qui a écrit la fin (`step.ended`) — les Gigs du joueur du tour entourés quand c'est
+ * le contrôle des sept Gigs qui l'a écrite (7.1), puis la bannière de fin qui reste (primitive 14, `stay`). Ses titre
+ * et cause sont ceux de l'écran de fin DÉJÀ PEINT (`board-end.js`, depuis `state.result`), masqué le temps du geste ;
+ * la bannière jouée s'efface sur lui. Le dé volé n'est pas rendu à son propriétaire : l'état servi le garde où il est
+ * (fiche 5.14, « Question de forme »).
  */
 
 import { plain } from './board-html.js';
@@ -195,6 +201,29 @@ async function rollIn(A, root, model, seat, ctx) {
     }
 }
 
+/**
+ * B14 — la fin : le contrôle des sept Gigs s'il l'a écrite (2.2 · 7.1), puis la bannière qui reste, reprise de l'écran
+ * de fin peint (titre, cause, classe de défaite), qui se montre à sa place une fois le geste fini.
+ */
+async function end(A, root, side, gesture) {
+    const painted = root.querySelector('[data-end] .cp-end');
+    if (!painted) {
+        return;
+    }
+    painted.classList.add('cp-landing');
+    try {
+        if (gesture.count && side !== null) {
+            await count(A, root, side);
+        }
+        const shown = await A.banner(root.querySelector('[data-k="play"]') ?? root,
+            painted.querySelector('b')?.innerHTML ?? '', painted.querySelector('span')?.innerHTML ?? '',
+            { stay: true, cls: painted.classList.contains('ca-banner--loss') ? 'ca-banner--loss' : '' });
+        shown?.remove();
+    } finally {
+        painted.classList.remove('cp-landing');
+    }
+}
+
 /** Les gestes de B2, le plateau déjà peint dans l'état d'après. */
 function turnGesture(A, root, model, gesture, ctx) {
     const side = gesture.seat === null ? null : sideOf(model, gesture.seat);
@@ -245,6 +274,8 @@ export async function playGesture(gesture, root, model, ctx) {
             return banner(A, root, plain(ctx.t, 'banner.begin'), side ? plain(ctx.t, `banner.begin_${side}`) : '');
         case 'chosen':
             return side ? banner(A, root, plain(ctx.t, `banner.${gesture.step.actionId}_${side}`), '') : undefined;
+        case 'end':
+            return end(A, root, side, gesture);
         default:
             return turnGesture(A, root, model, gesture, ctx);
     }

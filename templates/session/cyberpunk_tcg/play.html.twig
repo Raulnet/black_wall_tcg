@@ -32,6 +32,10 @@
 
     E9/5.3 (le roll in, B2) : les textes du début du tour (la bannière « Tour N », l'étape écrite après START) et de la
     demande du roll in (la consigne avant le choix d'un dé, le nom d'un dé offert).
+
+    E9/5.14 (la fin de partie, B14) : l'emplacement de l'écran de fin (`data-end`, la bannière qui reste, peinte depuis
+    `state.result`), ses textes (un titre par issue, une cause par cause servie et par côté) et le lien de retour vers
+    la liste des parties (`data-end-back`), caché tant que la partie continue.
 #}
 
 {% block title %}Cyberpunk TCG — Partie #{{ session.id }}{% endblock %}
@@ -138,6 +142,23 @@
         'banner.turn': 'Tour {n}',
         'banner.turn_p1': 'à vous',
         'banner.turn_p2': "à l'adversaire",
+        'end.title_win': 'Victoire',
+        'end.title_loss': 'Défaite',
+        'end.title_tie': 'Égalité',
+        'end.title_over': 'Partie terminée',
+        'end.cause.seven_gigs_p1': '7 Gigs au début de votre tour',
+        'end.cause.seven_gigs_p2': "7 Gigs au début du tour de l'adversaire",
+        'end.cause.seven_gigs': '7 Gigs au début du tour',
+        'end.cause.overtime_p1': '7 Gigs en overtime',
+        'end.cause.overtime_p2': "7 Gigs en overtime pour l'adversaire",
+        'end.cause.overtime': '7 Gigs en overtime',
+        'end.cause.empty_deck_p1': "l'adversaire pioche dans un deck vide",
+        'end.cause.empty_deck_p2': 'deck vide',
+        'end.cause.empty_deck': 'pioche dans un deck vide',
+        'end.cause.concession_p1': "l'adversaire concède",
+        'end.cause.concession_p2': 'vous concédez',
+        'end.cause.concession': 'concession',
+        'end.back': 'Retour aux parties',
     } %}
 
     <div class="cp-night cp-stage">
@@ -157,6 +178,7 @@
                             <section class="cp-mat cp-mat--top" aria-label="Côté adverse" data-seat="p2"
                                      data-mat="p2"></section>
                             <div class="cp-gigs" aria-label="Les deux Gig areas" data-gigs-band></div>
+                            <div class="cp-end-slot" data-end></div>
                             <section class="cp-mat cp-mat--bottom" aria-label="Votre côté" data-seat="p1"
                                      data-mat="p1"></section>
                             <div class="cp-hand-top" aria-hidden="true" data-k="p2-hand"></div>
@@ -171,6 +193,8 @@
                 <section class="cp-side__sec cp-side__sec--grow">
                     <div class="cp-side__head"><b>{{ texts['ask.title'] }}</b><span>{{ texts['ask.hint'] }}</span></div>
                     <div data-ask></div>
+                    <p class="cp-end-nav"><a class="cp-ask__btn cp-ask__btn--primary cp-end-back" data-end-back hidden
+                       href="{{ path('app_session_index') }}">{{ texts['end.back'] }}</a></p>
                 </section>
             </aside>
             <div class="cp-modal" data-modal="mull" data-mull></div>

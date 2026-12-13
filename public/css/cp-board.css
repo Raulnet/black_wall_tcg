@@ -164,3 +164,13 @@
 .cp-game .cp-board-refused { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 25;
     max-width: 70%; margin: 0; padding: 10px 14px; border: 1px solid var(--cp-opp); background: var(--cp-surface-2);
     color: var(--cp-ink); font: 500 13px/1.4 var(--f-mono) }
+
+/* 6. La fin de partie (E9/5.14). L'écran de fin est la bannière de l'épreuve (`.ca-banner` de la couche, qui reste) :
+ * son emplacement ne fait aucune boîte (l'aire de jeu est une colonne flexible, un enfant vide y ajouterait un écart),
+ * et la bannière se place sur l'aire de jeu comme celle que la couche pose.
+ * Le lien de retour prend la forme d'un bouton de la Demande ; le thème donne `display: flex` à `.cp-ask__btn`, qui
+ * l'emporterait sur l'attribut `hidden` tant que la partie continue, et ne prévoit pas de lien (soulignement). */
+.cp-night .cp-end-slot { display: contents }
+.cp-night .cp-end-nav { margin: 12px 0 0 }
+.cp-night a.cp-end-back { text-decoration: none }
+.cp-night a.cp-end-back[hidden] { display: none }

@@ -27,6 +27,11 @@
  * et son identifiant servis, envoyés par `POST /action` comme toute réponse. Le Gig posé est celui que l'état d'après
  * sert, valeur comprise.
  *
+ * E9/5.14 (la fin de partie, B14) : une partie finie (`state.result`) porte l'écran de fin (`board-end.js`), la bannière
+ * qui reste, son vainqueur et sa cause tels que servis, et le lien de retour vers la liste des parties que le gabarit
+ * sert (`data-end-back`) ; elle n'offre plus rien et le lecteur n'avance plus. Le pas qui a écrit la fin joue son geste
+ * (le contrôle des sept Gigs, puis la bannière) ; une partie ouverte déjà finie montre l'écran sans rejouer le geste.
+ *
  * Ce qu'il ne fait pas encore, et que les fiches suivantes de E9 apportent : les autres gestes du tour (un pas sans geste
  * dessiné se peint par le simple repeint de l'état servi), concéder, les fenêtres du trash, du détail, des touches, le
  * journal.
@@ -47,6 +52,7 @@ import { closeMulligan, offerDice, openMulligan, pickDie, playGesture, returnHan
 import { rollInOf, turnGestureOf } from './board-roll-in.js';
 import { sendAction } from './board-act.js';
 import { stepReader } from './board-advance.js';
+import { endGestureOf, endHtml } from './board-end.js';
 
 const root = document.querySelector('[data-cyberpunk-board]');
 
@@ -90,6 +96,8 @@ export function paint(model, ctx) {
     set('[data-handbar="p1"]', mine.bar);
     set('[data-ask]', askHtml(model, ctx.t));
     set('[data-mull]', mulliganHtml(model, ctx));
+    set('[data-end]', endHtml(model, ctx.t));
+    root.querySelector('[data-end-back]')?.toggleAttribute('hidden', !model.result);
     root.dataset.sequence = String(model.sequence ?? '');
 }
 
@@ -117,7 +125,7 @@ async function show(model) {
     current = model;
     picked = null;
     paint(current, ctx);
-    const gesture = gestureOf(current.step) ?? turnGestureOf(current.step);
+    const gesture = gestureOf(current.step) ?? endGestureOf(current.step) ?? turnGestureOf(current.step);
     root.dataset.gesture = gesture?.name ?? '';
     await playGesture(gesture, root, current, ctx);
 }
