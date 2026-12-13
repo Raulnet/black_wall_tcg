@@ -13,6 +13,10 @@
  * Choisir une entrée appelle `send(actionId, élément)` — la page l'envoie par `POST /action` et laisse le lecteur de
  * pas reprendre —, ou `info(élément)` pour « Info ». Rien d'autre ne part.
  *
+ * E9/5.10 : un Gig d'un Gig area (`cp-gig`) est une cible par l'identité servie de son dé (`data-die`, `s1-d4`), celle
+ * que l'offre `steal_gig` désigne : son menu porte les offres qui le désignent. Entrée sur un Gig offert au vol le
+ * choisit (la page), comme un dé du roll in ; le menu s'y ouvre par le clic droit, `Menu` ou `Maj` + `F10`.
+ *
  * Le glisser-déposer du kit (le second chemin de `cp-play.js`) n'a pas de destination tant que la fiche 5.17 ne les
  * sert pas (`dests: []`) : un clic gauche maintenu sur une carte de la main ne la soulève pas — l'écouteur ci-dessous
  * arrête l'appui avant `cp-play.js`, hors d'un geste en cours (que l'appui fait filer, §7 bis).
@@ -27,10 +31,16 @@ const HAND = '[data-k="p1-hand"] .cp-hcard';
 /** Une carte peinte dans une fenêtre (le mulligan, le détail) n'a pas de menu : elle est déjà regardée. */
 const IN_MODAL = '.cp-modal';
 
-/** La cible d'un élément du plateau : une carte, une zone désignée, le tour ; ou `null`. */
+/** Un Gig posé : la pièce d'un Gig area, nommée par l'identité servie de son dé. */
+const GIG = '.cp-gig:has(.cp-die[data-die])';
+
+/** La cible d'un élément du plateau : une carte, un Gig, une zone désignée, le tour ; ou `null`. */
 export function targetOf(el) {
     if (el?.matches?.('.cp-card[data-id]')) {
         return { kind: 'card', key: el.dataset.id };
+    }
+    if (el?.matches?.(GIG) || el?.matches?.(`${GIG} .cp-die[data-die]`)) {
+        return { kind: 'die', key: (el.matches(GIG) ? el.querySelector('.cp-die[data-die]') : el).dataset.die };
     }
     if (el?.matches?.('[data-place]')) {
         return { kind: 'zone', key: el.dataset.place };
@@ -45,16 +55,20 @@ function sourceOf(node) {
         return null;
     }
 
-    return node.closest('.cp-card[data-id]') ?? node.closest('[data-place]') ?? node.closest('[data-k="turnbar"]');
+    return node.closest('.cp-card[data-id]') ?? node.closest(GIG) ?? node.closest('[data-place]')
+        ?? node.closest('[data-k="turnbar"]');
 }
 
 /**
  * `CpPlay.open(hc)` ouvre le menu de la carte que `hc` contient (`hc.querySelector('.cp-card')`) et lève `hc` : une
  * carte du field n'a pas de `.cp-hcard`, et sous une carte équipée la première `.cp-card` est un Gear. Le porteur
- * rendu est donc l'élément lui-même, vu par les trois lectures que le menu en fait.
+ * rendu est donc l'élément lui-même, vu par les trois lectures que le menu en fait ; pour un Gig, le menu prend le nom
+ * de son dé (`aria-label`, « d4, valeur 2 »), la pièce levée restant le Gig.
  */
 function holder(el) {
-    return { querySelector: () => el, classList: el.classList, matches: (selector) => el.matches(selector) };
+    const named = el.matches(GIG) ? el.querySelector('.cp-die[data-die]') : el;
+
+    return { querySelector: () => named, classList: el.classList, matches: (selector) => el.matches(selector) };
 }
 
 /**
@@ -89,7 +103,10 @@ export function bindMenu(root, hooks) {
     });
     root.addEventListener('keydown', (event) => {
         const el = sourceOf(event.target);
-        const asked = event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey) || event.key === 'Enter';
+        // Entrée sur un dé offert (roll in, Steal) le choisit : la page le sert, pas le menu.
+        const picks = el?.matches?.('[data-roll], [data-steal]') ?? false;
+        const asked = event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)
+            || (event.key === 'Enter' && !picks);
         if (!el || el !== event.target || !asked || !hooks.enabled()) {
             return;
         }

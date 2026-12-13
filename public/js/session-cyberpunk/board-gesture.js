@@ -41,6 +41,9 @@
  *
  * E9/5.9 (la séquence B6, attaquer une Unit) : la déclaration, l'étape de la React Step et le Fight, joués par
  * `board-gesture-attack.js` (une famille de gestes à part, à qui ce module passe la couche : il reste sa seule porte).
+ *
+ * E9/5.10 (la séquence B8, attaquer un Gig) : la déclaration sur un Gig area (la même famille), puis l'ouverture du Steal
+ * Step, les Gigs offerts au vol et le vol, joués par `board-gesture-steal.js`, à qui ce module passe aussi la couche.
  */
 
 import { plain, say } from './board-html.js';
@@ -48,6 +51,7 @@ import { sideOf } from './board-read.js';
 import { rollsOf } from './board-setup.js';
 import { drawnOf, readiedOf, rolledOf } from './board-roll-in.js';
 import { declare, fight, react, settleArrow } from './board-gesture-attack.js';
+import { offerSteal as offerStealOf, steal, stealOpen } from './board-gesture-steal.js';
 
 const anim = () => window.CpAnim ?? null;
 
@@ -501,6 +505,10 @@ export async function playGesture(gesture, root, model, ctx, kept = null) {
             return react(A, root, ctx);
         case 'fight':
             return fight(A, root, model, gesture, kept, ctx);
+        case 'stealOpen':
+            return stealOpen(A, root, model, gesture, ctx);
+        case 'steal':
+            return steal(A, root, model, gesture, kept, ctx);
         default:
             return turnGesture(A, root, model, gesture, ctx);
     }
@@ -526,10 +534,29 @@ export function offerDice(root, dice, ctx) {
     return A.offer(dice);
 }
 
-/** Le dé choisi passe au jaune, les autres restent entourés (la couche : `pick(el, others, keep)`). */
+/**
+ * La demande du Steal posée au joueur (4.4.3) : l'étape « Attaque › Steal », et les Gigs que l'offre désigne
+ * s'entourent l'un après l'autre, DANS L'ORDRE SERVI. Sans la couche, ils s'entourent sans geste.
+ *
+ * @param {HTMLElement} root
+ * @param {HTMLElement[]} gigs les Gigs offerts, déjà marqués par la page
+ * @param {{t: object}} ctx
+ */
+export function offerSteal(root, gigs, ctx) {
+    const A = anim();
+    if (!A) {
+        gigs.forEach((gig) => gig.classList.add('ca-offer'));
+
+        return Promise.resolve();
+    }
+
+    return offerStealOf(A, root, gigs, ctx);
+}
+
+/** Le dé choisi (un dé du roll in, un Gig du Steal) passe au jaune, les autres restent entourés (`pick()`). */
 export function pickDie(root, die) {
     const A = anim();
-    const offered = [...root.querySelectorAll('[data-roll]')];
+    const offered = [...root.querySelectorAll('[data-roll], [data-steal]')];
     offered.forEach((one) => {
         one.classList.remove('ca-picked');
         one.classList.add('ca-offer');

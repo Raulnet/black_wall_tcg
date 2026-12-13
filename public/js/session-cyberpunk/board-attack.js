@@ -5,7 +5,8 @@
  * Une attaque sur une Unit est servie en QUATRE pas (fiche E8/2.9), chacun peint dans son ordre par le lecteur de pas :
  *
  *   1. la réponse `attack` (9.3) : le pas sert `attack` (`{attacker, target}`) et `powers` ; `attackGestureOf()`
- *      nomme le geste de la déclaration quand la cible est une Unit — le Gig area (`s{n}-gig`) est la fiche 5.10 ;
+ *      nomme le geste de la déclaration, que la cible soit une Unit ou un Gig area (`s{n}-gig`, E9/5.10 : la suite
+ *      de cette attaque-là est le Steal, `board-steal.js`) ;
  *   2. le pas imposé `open_react_step` (9.6, 9.7) : la demande `react` posée au défenseur ; `reactGestureOf()` nomme le
  *      seul geste que cette fiche en peint, l'étape écrite après MAIN (« Attaque › React ») — la React Step elle-même,
  *      ses réponses et leur geste, sont la fiche 5.11 ;
@@ -19,7 +20,7 @@
  * L'identifiant de l'action ne se lit pas : l'attaquant et la cible sont ceux que le pas sert.
  */
 
-/** Une cible qui est un Gig area, dans le vocabulaire du plugin (`s1-gig`) : la fiche 5.10, pas celle-ci. */
+/** Une cible qui est un Gig area, dans le vocabulaire du plugin (`s1-gig`) : son attaque finit par un Steal. */
 const GIG_AREA = /^s\d+-gig$/;
 
 const seatOf = (step) => (Number.isInteger(step.seat) ? step.seat : null);
@@ -27,7 +28,7 @@ const seatOf = (step) => (Number.isInteger(step.seat) ? step.seat : null);
 const ids = (value) => (Array.isArray(value) ? value.filter((id) => typeof id === 'string' && id !== '') : []);
 
 /**
- * Le geste de la déclaration d'une attaque sur une Unit que nomme un pas servi, ou `null`.
+ * Le geste de la déclaration d'une attaque que nomme un pas servi, ou `null` ; la cible est une Unit ou un Gig area.
  *
  * @param {object|null} step `projection.step`
  * @returns {{name: 'attack', seat: number|null, attacker: string, target: string, step: object}|null}
@@ -38,8 +39,7 @@ export function attackGestureOf(step) {
     }
     const attacker = step.attack?.attacker;
     const target = step.attack?.target;
-    if (typeof attacker !== 'string' || attacker === '' || typeof target !== 'string' || target === ''
-        || GIG_AREA.test(target)) {
+    if (typeof attacker !== 'string' || attacker === '' || typeof target !== 'string' || target === '') {
         return null;
     }
 
@@ -85,6 +85,11 @@ export function fightGestureOf(step, before = null) {
     return { name: 'fight', seat: seatOf(step), attacker: attack?.attacker ?? null, defender,
         powers: { attacker: power(revealed.powers?.attacker), defender: power(revealed.powers?.defender) },
         losers: ids(revealed.losers), defeated, step };
+}
+
+/** La cible est-elle un Gig area (`s1-gig`) et non une Unit ? */
+export function isGigArea(target) {
+    return typeof target === 'string' && GIG_AREA.test(target);
 }
 
 /**

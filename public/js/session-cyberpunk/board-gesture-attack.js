@@ -14,6 +14,10 @@
  *     trash de son propriétaire (`A.destroy`, primitive 10) — ou au Removed from game quand le pas l'y dit
  *     (`zone: removed`).
  *
+ * E9/5.10 (B8) : la déclaration vaut aussi pour un Gig area visé (`s1-gig`) — la flèche va au Gig area, l'attaquant se
+ * couche et sa marque « ATTAQUE » entre ; ni « CIBLE » ni bannière, que B8 ne montre pas (l'état ne sert pas de cible
+ * Unit). Le Steal qui suit est `board-gesture-steal.js`, qui retire la flèche après le vol (`retractArrow()`).
+ *
  * La flèche est la seule pièce qui survit d'un pas à l'autre : tracée à la déclaration, gardée dans la couche pendant
  * les rangs où l'état sert l'attaque, retirée après le choc, et retirée sans geste dès qu'un état ne sert plus
  * d'attaque.
@@ -26,29 +30,38 @@
 import { escape, plain, say } from './board-html.js';
 import { sideOf } from './board-read.js';
 import { nameOf } from './board-menu.js';
-import { outcomeOf } from './board-attack.js';
+import { isGigArea, outcomeOf } from './board-attack.js';
 
 const zone = (root, key) => root.querySelector(`[data-k="${key}"]`);
 
 const cardIn = (scope, id) => scope?.querySelector(`.cp-card[data-id="${CSS.escape(id)}"]`) ?? null;
 
-/** La flèche de l'attaque en cours : `{arrow, attacker, target}`, ou `null`. */
+/** La flèche de l'attaque en cours : `{arrow, attacker, target}` (la cible telle que l'état la sert), ou `null`. */
 let held = null;
 
 /**
  * Retire sans geste la flèche d'une attaque que l'état ne sert plus (une autre partie, un retour arrière, une attaque
- * finie sans le choc) ; le Fight la retire lui-même, après le choc.
+ * finie sans le choc) ; le Fight et le vol la retirent eux-mêmes, après leur geste.
  *
  * @param {object} model
  * @param {{name: string}|null} gesture
  */
 export function settleArrow(model, gesture) {
-    if (!held || gesture?.name === 'fight') {
+    if (!held || gesture?.name === 'fight' || gesture?.name === 'steal') {
         return;
     }
     if (model.attack?.attacker !== held.attacker || model.attack?.target !== held.target) {
         held.arrow.el.remove();
         held = null;
+    }
+}
+
+/** La flèche de l'attaque en cours se rétracte (4.5.1), le geste fini ; sans flèche, rien. */
+export async function retractArrow() {
+    const arrow = held?.arrow ?? null;
+    held = null;
+    if (arrow) {
+        await arrow.retract();
     }
 }
 
@@ -67,8 +80,26 @@ function markIn(A, root, mark) {
         A.t(root, '--ca-t-mark'));
 }
 
+/** La cible peinte d'une attaque : une Unit du field, ou le Gig area visé (sa place servie, `data-place`). */
+function targetIn(root, target) {
+    return isGigArea(target) ? root.querySelector(`[data-place="${CSS.escape(target)}"]`)
+        : cardIn(root.querySelector('[data-k="play"]'), target);
+}
+
+/** La bannière de l'attaque d'une Unit (B6) ; l'attaque d'un Gig area n'en a pas (B8). */
+function bannerOf(A, root, model, gesture, ctx) {
+    if (isGigArea(gesture.target)) {
+        return null;
+    }
+
+    return A.banner(root.querySelector('[data-k="play"]') ?? root, say(ctx.t, 'banner.attack'),
+        say(ctx.t, 'banner.attack_sub', { a: nameOf(model, gesture.attacker, ctx), b: nameOf(model, gesture.target, ctx) }),
+        { cls: 'ca-banner--attack' });
+}
+
 /**
- * B6, 4.1.1 → 4.1.5 — l'attaque déclarée : la flèche, l'attaquant qui se couche, les deux marques et la bannière.
+ * B6, 4.1.1 → 4.1.5 — l'attaque déclarée : la flèche, l'attaquant qui se couche, les marques et la bannière ; B8, la
+ * même sur un Gig area, sans bannière.
  *
  * @param {object} A la couche d'animation
  * @param {HTMLElement} root
@@ -79,7 +110,7 @@ function markIn(A, root, mark) {
 export async function declare(A, root, model, gesture, ctx) {
     const side = gesture.seat === null ? 'p1' : sideOf(model, gesture.seat);
     const attacker = cardIn(root.querySelector('[data-k="play"]'), gesture.attacker);
-    const target = cardIn(root.querySelector('[data-k="play"]'), gesture.target);
+    const target = targetIn(root, gesture.target);
     if (!attacker || !target) {
         return;
     }
@@ -91,14 +122,12 @@ export async function declare(A, root, model, gesture, ctx) {
     spot?.classList.remove('is-spent');
     try {
         held?.arrow.el.remove();
-        held = { arrow: await A.arrow(attacker, target, side), attacker: gesture.attacker, target: gesture.target };
+        held = { arrow: await A.arrow(attacker, target, side), attacker: gesture.attacker,
+            target: model.attack?.target ?? null };
         if (spot && spent) {
             await A.spend(spot, true);
         }
-        await Promise.all([...marks.map((mark) => markIn(A, root, mark)),
-            A.banner(root.querySelector('[data-k="play"]') ?? root, say(ctx.t, 'banner.attack'),
-                say(ctx.t, 'banner.attack_sub', { a: nameOf(model, gesture.attacker, ctx),
-                    b: nameOf(model, gesture.target, ctx) }), { cls: 'ca-banner--attack' })]);
+        await Promise.all([...marks.map((mark) => markIn(A, root, mark)), bannerOf(A, root, model, gesture, ctx)]);
     } finally {
         marks.forEach((mark) => mark.classList.remove('cp-landing'));
         if (spent) {

@@ -13,12 +13,16 @@
  *
  * E9/5.3 (le roll in, B2) : la demande `roll_in` posée au siège qui regarde porte la même boîte jaune
  * (`board-roll-in.js`) — la consigne avant un choix, puis le bouton de l'offre du dé choisi (`picked`).
+ *
+ * E9/5.10 (le Steal, B8) : la demande `steal` posée au siège qui regarde porte la même boîte (`board-steal.js`), le
+ * bouton étant l'offre du Gig choisi.
  */
 
 import { escape, say } from './board-html.js';
 import { sideOf } from './board-read.js';
 import { questionOf, waitOf } from './board-setup.js';
 import { rollInAskHtml } from './board-roll-in.js';
+import { stealAskHtml } from './board-steal.js';
 
 /** Les boutons d'une question : un par offre servie, `data-action` portant son identifiant tel quel. */
 export function actionButtonsHtml(actions, cls) {
@@ -46,7 +50,7 @@ function setupHtml(model, t) {
  *
  * @param {object} model
  * @param {object} t
- * @param {string|null} picked l'offre du dé choisi au roll in (un identifiant servi), ou `null`
+ * @param {string|null} picked l'offre du dé choisi au roll in ou au Steal (un identifiant servi), ou `null`
  */
 export function askHtml(model, t, picked = null) {
     if (model.result) {
@@ -63,5 +67,5 @@ export function askHtml(model, t, picked = null) {
 
     return `<p class="cp-side__mono is-answer" data-ask-kind="${escape(model.awaiting.kind ?? '')}">`
         + `${escape(model.awaiting.label ?? model.awaiting.kind ?? '')}${rule}</p><p>${who}</p>${setupHtml(model, t)}`
-        + rollInAskHtml(model, t, picked);
+        + rollInAskHtml(model, t, picked) + stealAskHtml(model, t, picked);
 }

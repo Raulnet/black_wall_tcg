@@ -9,6 +9,9 @@
  * les sept pastilles s'allument jusqu'au nombre de Gigs servi. Les marques MIN / MAX de l'épreuve ne sont pas peintes :
  * la projection ne sert pas qu'un Gig est au plus bas ou au plus haut (6.3.1, 6.3.2), et l'écran ne le déduit pas
  * (nommé dans la fiche) — l'épreuve ne les montre d'ailleurs qu'en « Détail des dés ».
+ *
+ * E9/5.10 (le Steal, B8) : un Gig déjà choisi pendant un Steal (`state.attack.chosen`, recopié par `readBoard()`)
+ * porte la marque de la sélection de l'épreuve (`is-picked`, sa coche `cp-pick-n`) ; aucun dé ne bouge avant le vol.
  */
 
 import { escape, say } from './board-html.js';
@@ -22,8 +25,11 @@ function gigHtml(die, model, t) {
         return '';
     }
 
-    return `<div class="cp-gig" data-owner="${sideOf(model, die.owner)}">`
-        + dieHtml(n, die.value, '', say(t, 'die.gig', { d: `d${n}`, v: die.value }), dieId(die))
+    const id = dieId(die);
+    const chosen = id !== null && (model.attack?.chosen ?? []).includes(id) ? ' is-picked' : '';
+
+    return `<div class="cp-gig${chosen}" data-owner="${sideOf(model, die.owner)}"><span class="cp-pick-n">✓</span>`
+        + dieHtml(n, die.value, '', say(t, 'die.gig', { d: `d${n}`, v: die.value }), id)
         + `<span class="cp-gig__cap">d${n}</span></div>`;
 }
 

@@ -58,8 +58,7 @@ test('attackGestureOf : l\'attaque du CPU sur une Unit du joueur nomme le même 
         step: cpu });
 });
 
-test('attackGestureOf : ni le Gig area (5.10), ni un pas sans attaque, ni un pas imposé', () => {
-    assert.equal(attackGestureOf({ ...DECLARED, attack: { attacker: 's0-m04', target: 's1-gig' } }), null);
+test('attackGestureOf : ni un pas sans attaque, ni un pas imposé (le Gig area est une cible depuis la 5.10)', () => {
     assert.equal(attackGestureOf({ ...DECLARED, attack: undefined }), null);
     assert.equal(attackGestureOf({ ...DECLARED, attack: { attacker: '', target: 's1-m01' } }), null);
     assert.equal(attackGestureOf({ ...DECLARED, kind: 'imposed' }), null);
@@ -115,9 +114,9 @@ test('aucun autre lecteur ne revendique les pas de l\'attaque', () => {
 test('readBoard recopie l\'attaque que l\'état sert, et `null` sans attaque', () => {
     const data = (attack) => ({ projection: { state: { seats: [], attack }, board: { seats: [] } } });
     assert.deepEqual(readBoard(data({ attacker: 's0-m04', target: 's1-m01', step: 'react', chosen: [] })).attack,
-        { attacker: 's0-m04', target: 's1-m01', step: 'react' });
+        { attacker: 's0-m04', target: 's1-m01', step: 'react', chosen: [] });
     assert.deepEqual(readBoard(data({ attacker: 's0-m04', target: null, step: 'declare', chosen: [] })).attack,
-        { attacker: 's0-m04', target: null, step: 'declare' });
+        { attacker: 's0-m04', target: null, step: 'declare', chosen: [] });
     assert.equal(readBoard(data(null)).attack, null);
 });
 

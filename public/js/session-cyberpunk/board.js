@@ -55,6 +55,12 @@
  * vaincu servi au trash. Le Fight se lit avec le modèle du rang d'avant (l'attaque qu'il servait) et ce que la page
  * peignait avant lui (`keepBefore()`), gardé avant de peindre l'état d'après.
  *
+ * E9/5.10 (attaquer un Gig, B8) : la déclaration sur un Gig area, l'ouverture du Steal Step et le vol jouent leur geste
+ * (`board-steal.js`) ; à la demande `steal` posée au siège qui regarde, les Gigs que l'offre désigne s'entourent dans
+ * la bande des Gigs (`data-steal`, l'offre servie), un clic ou Entrée sur l'un le choisit et la boîte jaune porte le
+ * bouton de son offre, envoyé par `POST /action` comme toute réponse. Le vol se lit avec la bande que la page peignait
+ * avant lui (`keepSteal()`) : les dés volés y sont encore.
+ *
  * Ce qu'il ne fait pas encore, et que les fiches suivantes de E9 apportent : les autres gestes du tour (un pas sans geste
  * dessiné se peint par le simple repeint de l'état servi), concéder, les fenêtres du trash, du détail, des touches, le
  * journal.
@@ -71,8 +77,8 @@ import { fit } from './board-fit.js';
 import { escape, plain, say } from './board-html.js';
 import { mulliganHtml } from './board-mulligan.js';
 import { gestureOf, questionOf } from './board-setup.js';
-import { closeModal, closeMulligan, offerDice, openModal, openMulligan, pickDie, playGesture, returnHand }
-    from './board-gesture.js';
+import { closeModal, closeMulligan, offerDice, offerSteal, openModal, openMulligan, pickDie, playGesture,
+    returnHand } from './board-gesture.js';
 import { rollInOf, turnGestureOf } from './board-roll-in.js';
 import { sendAction } from './board-act.js';
 import { stepReader } from './board-advance.js';
@@ -83,6 +89,8 @@ import { callGestureOf } from './board-call.js';
 import { gearGestureOf } from './board-gear.js';
 import { attackGestureOf, fightGestureOf, reactGestureOf } from './board-attack.js';
 import { keepBefore } from './board-gesture-attack.js';
+import { stealGestureOf, stealOf, stealOpenGestureOf } from './board-steal.js';
+import { keepSteal } from './board-gesture-steal.js';
 import { instanceOf } from './board-menu.js';
 import { bindMenu } from './board-play.js';
 import { detailHtml } from './board-detail.js';
@@ -161,8 +169,8 @@ async function show(model) {
     const step = model.step;
     const gesture = gestureOf(step) ?? endGestureOf(step) ?? turnGestureOf(step) ?? sellGestureOf(step)
         ?? unitGestureOf(step, ctx.cards) ?? callGestureOf(step) ?? gearGestureOf(step) ?? attackGestureOf(step)
-        ?? reactGestureOf(step) ?? fightGestureOf(step, before);
-    const kept = keepBefore(root, gesture, before, ctx);
+        ?? reactGestureOf(step) ?? fightGestureOf(step, before) ?? stealOpenGestureOf(step) ?? stealGestureOf(step);
+    const kept = keepBefore(root, gesture, before, ctx) ?? keepSteal(root, gesture, before);
     current = model;
     picked = null;
     paint(current, ctx);
@@ -215,6 +223,10 @@ async function refresh() {
         if (roll) {
             await offerDice(root, markOffers(roll), ctx);
         }
+        const steal = live ? stealOf(current) : null;
+        if (steal) {
+            await offerSteal(root, markSteal(steal), ctx);
+        }
         root.dataset.painted = 'true';
     } catch (failure) {
         failed(failure.message);
@@ -242,12 +254,33 @@ function markOffers(roll) {
     }).filter(Boolean);
 }
 
+/**
+ * Les Gigs que l'offre du Steal désigne, marqués dans la bande des Gigs : l'identifiant servi de leur offre
+ * (`data-steal`) posé sur le Gig (`cp-gig`, la pièce que l'épreuve entoure), et de quoi les choisir au clavier.
+ */
+function markSteal(steal) {
+    const band = root.querySelector('[data-gigs-band]');
+
+    return steal.offers.map((offer) => {
+        const gig = band?.querySelector(`.cp-die[data-die="${CSS.escape(offer.die)}"]`)?.closest('.cp-gig') ?? null;
+        if (gig) {
+            gig.dataset.steal = offer.id;
+            gig.setAttribute('role', 'button');
+            gig.setAttribute('tabindex', '0');
+            gig.setAttribute('aria-label', plain(ctx.t, 'die.offer', { d: gig.querySelector('.cp-gig__cap')
+                ?.textContent ?? offer.die, label: offer.label ?? offer.id }));
+        }
+
+        return gig;
+    }).filter(Boolean);
+}
+
 /** Un dé offert choisi : il passe au jaune, la boîte porte le bouton de son offre, qui prend le focus. */
 async function choose(die) {
     if (sending || reader.busy() || !current) {
         return;
     }
-    picked = die.dataset.roll;
+    picked = die.dataset.roll ?? die.dataset.steal;
     set('[data-ask]', askHtml(current, ctx.t, picked));
     root.querySelector('[data-ask] [data-action]')?.focus({ preventScroll: true });
     await pickDie(root, die);
@@ -342,7 +375,7 @@ if (root) {
 
             return;
         }
-        const die = event.target.closest('[data-roll]');
+        const die = event.target.closest('[data-roll], [data-steal]');
         if (die && root.contains(die)) {
             choose(die);
         }
@@ -355,7 +388,7 @@ if (root) {
         }
     });
     root.addEventListener('keydown', (event) => {
-        const die = event.target.closest?.('[data-roll]');
+        const die = event.target.closest?.('[data-roll], [data-steal]');
         if (die && (event.key === 'Enter' || event.key === ' ')) {
             event.preventDefault();
             choose(die);
