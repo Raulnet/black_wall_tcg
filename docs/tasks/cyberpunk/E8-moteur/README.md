@@ -17,6 +17,8 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 *Recopié mot pour mot de la feuille de route du chantier.* **Ce critère est celui de l'étape, pas du palier A** : le
 palier A se ferme sur sa fiche `5.1` — une partie démarrée, enregistrée, arrivée au début du premier tour.
 
+**Étape fermée le 2026-12-13** : 58 tasks livrées sur 58, registre du moteur à 201 lignes exécutées sur 201, backlog vide, 64 parties rejouées à l'octet ([5.3](5.3-la-mesure-de-cloture.md)). Rejoué sur `main` : `make js-e2e-full` à `abf2a7792`, 322 verts, 1 rouge en 1,5 h — `session-drag.spec.js:272` (Riftbound, « taper puis poser sur sa Base joue la carte »), le rouge connu, rejoué seul et rouge encore ; `make test SUITE=core` 5 462 tests, 1 erreur connue (`HomeConsoleTest::test_the_engine_line_lands_on_the_table_that_breaks_it_down`, `var/effects-coverage-run.json` absent), mémoire 511 Mo sur 512 ; `make test SUITE=engine` 5 012 OK, 184 308 assertions, 51 min — ces deux suites jouées pendant les merges de E9/5.10 et 5.11, qui ne touchent aucun PHP. Restent ouverts, hors moteur : les 53 doutes de règle de la 5.3, à trancher par Raulnet un par un.
+
 ## Tasks
 
 Quinze tasks cadrées par Fable le 2026-12-08 (douze, puis la 2.4 et la 4.5, puis la 1.1.1 sur les réponses de Raulnet aux doutes de la 1.1 — [ADR 0666](../../../adr/0666-un-de-de-gig-au-fixer-montre-sa-valeur-maximale.md), [ADR 0665](../../../adr/0665-les-tests-cyberpunk-suivent-la-forme-de-one-piece-parties-declarees-fixtures-enregistrees-plusieurs-workers.md)) : le **palier A, démarrer une partie** — le chapitre `07` du règlement,

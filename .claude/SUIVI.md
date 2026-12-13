@@ -21,6 +21,14 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 
 Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
 
+### 2026-12-13 — cyberpunk : E8 fermée, le plateau (E9) action par action
+
+- **Ordre fixé par Raulnet** (ADR 0725, 0726) : Cyberpunk seul ; finir le moteur PHP, puis le plateau une task par action avec son point de test, puis la migration en Rust action par action, puis la comparaison PHP / Rust. Une task ne rejoue que son action ; un fichier partagé touché fait rejouer `make js-e2e-cyberpunk`.
+- **E8 fermée** (58/58) : registre 201/201, backlog vide, 64 parties à l'octet, `cyberpunk:game:measure --speed` (8,64 parties/s médiane, la base de comparaison du Rust). Sur `main` : `js-e2e-full` 322 verts, 1 rouge connu (`session-drag.spec.js:272`) ; core 5 462, 1 erreur connue (`HomeConsoleTest`), mémoire 511 Mo / 512 ; engine 5 012 OK (51 min).
+- **E9** : 15/22 livrées à `dcc3fdc57` (3.1, 3.2, 4.1, 5.1 à 5.11, 5.14) — parties de test `cyberpunk-board` et `cyberpunk-effects`, lecteur de pas, menu, vendre, Unit, Legend, Gear, attaquer une Unit, attaquer un Gig et voler, React Step sans réponse, fin de partie ; 44 scénarios `js-e2e-cyberpunk`, 948 tests JS. 5.12 lancée ; restent 5.13, 5.17, 5.18, 4.2, et 5.15 / 5.16 qui attendent la forme.
+- **Attendent Raulnet** : les 53 doutes de règle (E8/5.3), l'ordre d'activation d'Alt Cunningham, le journal non masqué, les images des cartes Cyberpunk, les questions de forme des fiches E9, la mémoire de la suite de tests (classe One Piece), le fichier `var/effects-coverage-run.json` absent qui rougit `HomeConsoleTest`.
+- **Rien n'est poussé** (`git push` refusé par règle) ; worktree `agent-a5a507bd241aa2d44` (E9/5.3, mergé) encore verrouillé.
+
 ### 2026-11-14 — le chantier `one-piece` ouvert et E0 cadrée (ADR 0178)
 
 - **Demande Raulnet** : une side-roadmap pour One Piece Card Game, `.agent/roadmap.md` gardée telle quelle pour l'IA de Riftbound. Périmètre ouvert : règles, cartes + mots-clefs, construction de deck « si possible » (E0 → E2) ; E3 → E7 décrites, non ouvertes.

@@ -3,10 +3,11 @@
 Ce fichier est chargé **uniquement quand on travaille dans ce répertoire**. C'est tout le
 mécanisme : travailler sur Riftbound charge la guidance de Riftbound, jamais celle-ci.
 
-## Ce que ce plugin EST — un règlement et un corpus de cartes
+## Ce que ce plugin EST — un règlement, un corpus de cartes et un moteur
 
 Un `document/`, une commande d'import du règlement et son parseur, chargés par `make db`, et le **corpus de cartes** : aucune des quatre
-interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors ligne.
+interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors ligne, et son moteur PHP (`Game/`) joue une partie
+de la mise en place à la victoire.
 
 - **Les cartes sont en base** : `make db` crée le jeu `cyberpunk_tcg` et importe, sans requête, le corpus suivi
   `Cards/cards.json` par `cyberpunk:game:create` — ses Sets (`card_set.origin_id` = le code de la source), et **une

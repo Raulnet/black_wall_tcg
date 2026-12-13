@@ -1,6 +1,6 @@
 # Cyberpunk TCG — feuille de route
 
-**Chantier :** `cyberpunk` · **Statut :** écrite le 2026-12-08, E0 → E6 fermées, E7 à une task de sa fermeture, E8 cadrée pour ses paliers A, B et C, E9 et E10 décrites et non cadrées
+**Chantier :** `cyberpunk` · **Statut :** écrite le 2026-12-08, E0 → E6 fermées, E7 à une task de sa fermeture, E8 fermée le 2026-12-13, E9 en cours (paliers A et B cadrés), E10 décrite et non cadrée
 ([ADR 0661](../../adr/0661-cyberpunk-et-one-piece-recoivent-une-ia-cyberpunk-commence-par-son-moteur-et-le-demarrage-d-une-partie.md)) ·
 **Source :** demande Raulnet du 2026-12-08 (« *il va donc falloir prévoir une IA aussi pour cyberpunk et OnePiece* »,
 « *en premier il faut le moteur et démarer une partie* »), [`.agent/plugin.md`](../../../.agent/plugin.md)
@@ -23,7 +23,7 @@ tasks avec Raulnet **au moment de la démarrer**, jamais avant.
 | **E5** | [Analyse de deck](E5-analyse-de-deck/README.md) | mesurer un deck et le situer dans la ligne de base du corpus | fermée (28/28) |
 | **E6** | [Design de l'analyse](E6-design-de-l-analyse/README.md) | montrer l'analyse sur la fiche du deck et dans le tiroir du constructeur | fermée (12/12) |
 | **E7** | [Vues des interactions](E7-vues-des-interactions/README.md) | lire les interactions d'un deck en liste, en matrice et en Sankey | 7/8, reste la 5.3 |
-| **E8** | [**Moteur**](E8-moteur/README.md) | **démarrer une partie**, puis la jouer CPU contre CPU jusqu'à la victoire | **palier A cadré le 2026-12-08** (quinze fiches — ADR 0662 à 0668), **palier B le 2026-12-09** (treize fiches — ADR 0688 à 0693), **palier C le 2026-12-10** (vingt fiches — ADR 0697 à 0699) |
+| **E8** | [**Moteur**](E8-moteur/README.md) | **démarrer une partie**, puis la jouer CPU contre CPU jusqu'à la victoire | **palier A cadré le 2026-12-08** (quinze fiches — ADR 0662 à 0668), **palier B le 2026-12-09** (treize fiches — ADR 0688 à 0693), **palier C le 2026-12-10** (vingt fiches — ADR 0697 à 0699) ; **fermée le 2026-12-13**, 58 fiches sur 58 |
 | **E9** | [Plateau](E9-plateau/README.md) | jouer une partie humain contre CPU dans le navigateur | paliers A et B cadrés le 2026-12-13 (cinq et seize fiches — ADR 0708, 0725, 0726), palier C à cadrer |
 | **E10** | IA | décider par la chaîne à quatre étages, avec les lectures, portes et plans du jeu | non cadrée |
 

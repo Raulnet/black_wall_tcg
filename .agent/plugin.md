@@ -78,8 +78,8 @@ quoi répondre**. Ils suivent tous la même forme, celle de `DeckChainsInterface
 | `DeckBuilderInterface` | le gabarit de l'écran de construction d'un deck et son contexte, Riftbound restant le chemin par défaut ([ADR 0197](../docs/adr/0197-le-constructeur-de-deck-d-un-jeu-est-un-contrat-optionnel.md)) | `DeckBuilderService` |
 | `DeckSheetInterface` | les morceaux d'un jeu dans la fiche commune d'un deck, un gabarit par emplacement fermé, dont la légalité qui remplace la checklist commune, la fiche restant inchangée sans fournisseur ([ADR 0634](../docs/adr/0634-la-fiche-commune-d-un-deck-recoit-les-morceaux-d-un-jeu-par-un-contrat-optionnel.md), [ADR 0643](../docs/adr/0643-la-legalite-se-replie-sur-la-fiche-d-un-deck-cyberpunk-comme-le-design.md)) | `DeckSheetService` |
 
-**Ne pas les implémenter est une réponse, jamais un manque** : Magic n'a ni corpus ni compilateur, Cyberpunk n'a
-ni moteur ni index d'interactions, donc ils n'ont ni chaînes ni backlog — et l'appelant demande `supports()` avant
+**Ne pas les implémenter est une réponse, jamais un manque** : Magic n'a ni corpus ni compilateur, donc il n'a ni chaînes ni backlog ; Cyberpunk a son moteur et publie son
+backlog, sans fournir de chaînes — et l'appelant demande `supports()` avant
 de rendre quoi que ce soit. Un rapport vide confondrait les deux.
 
 **Le Core transporte, il ne lit pas.** Le vocabulaire de ces payloads appartient au plugin
@@ -92,7 +92,7 @@ côté Core devrait énumérer celui de tous les jeux.
 |------------------|-------------------------------------------|-----------------------|
 | riftbound        | Plugin\Riftbound\RiftboundPlugin          | En cours              |
 | magic            | Plugin\Magic\MagicPlugin                  | Règlement seul        |
-| cyberpunk_tcg    | Plugin\CyberpunkTCG\CyberpunkPlugin       | Règlement, corpus de cartes, compilateur du texte, import, légalité, constructeur et analyse d'un deck, que sa fiche montre par `DeckSheetInterface` |
+| cyberpunk_tcg    | Plugin\CyberpunkTCG\CyberpunkPlugin       | Règlement, corpus de cartes, compilateur du texte, import, légalité, constructeur et analyse d'un deck, que sa fiche montre par `DeckSheetInterface`, moteur PHP (`Game/`) joué CPU contre CPU, plateau en cours |
 | one_piece        | Plugin\OnePieceCardGame\OnePiecePlugin    | Règlement, corpus, analyse de deck et compilateur du texte intégrés |
 | flesh_and_blood  | Plugin\FleshAndBlood\FaBPlugin            | Prévu                 |
 
@@ -103,6 +103,7 @@ commande `{jeu}:rules:import` de trente lignes. Cela suffit à leur donner une l
 livrer : le reste du plugin se construit ensuite contre des règles qu'on peut enfin citer
 par numéro. Parmi les `plugin_class` ci-dessus, seul celui de Riftbound existe. Cyberpunk a son corpus de cartes
 (`CardCyberpunk`, une ligne par impression), la checklist et le constructeur de ses decks (`DeckLegalityInterface`,
-`DeckBuilderInterface`), leur analyse (`DeckAnalyseInterface`, rejouée par `make db`) et aucune des quatre
+`DeckBuilderInterface`), leur analyse (`DeckAnalyseInterface`, rejouée par `make db`), son moteur (`Game/`,
+[E8](../docs/tasks/cyberpunk/E8-moteur/README.md)) et aucune des quatre
 interfaces obligatoires ([cyberpunk E4](../docs/tasks/cyberpunk/E4-construction-de-deck/README.md),
 [E5](../docs/tasks/cyberpunk/E5-analyse-de-deck/README.md)).
