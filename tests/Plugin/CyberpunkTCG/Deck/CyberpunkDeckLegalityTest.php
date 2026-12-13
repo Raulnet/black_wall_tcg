@@ -343,8 +343,8 @@ final class CyberpunkDeckLegalityTest extends KernelTestCase
 
     /**
      * The two cards of Burn Bright (cyberpunk E1/1.7, ADR 0806) are in the database with their Set, and a deck that holds
-     * either is refused by the format line — today by the corpus source, which says both `not-legal` in `standard`; the
-     * hand-curated list says nothing of them yet (ADR 0807 waits on how its rows are laid, the task file says why).
+     * either is refused by the format line by the corpus source, which says both `not-legal` in `standard`; nothing is
+     * laid in the hand-curated list (ADR 0809).
      */
     public function testTheTwoCardsOfBurnBrightAreInTheDatabaseAndRefusedByTheFormatLine(): void
     {

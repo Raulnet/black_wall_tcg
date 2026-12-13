@@ -22,8 +22,8 @@ use App\Plugin\CyberpunkTCG\Service\RuleImport\CyberpunkRulebookParser;
  *   (`☆` → « Street Cred ») or as printed (`€$`).
  *
  * A keyword the dictionary does not declare serves its identifier as `name`, `definition` and `rule` `null`; a rule
- * with no first rule in the rulebook serves `definition: null`. Neither happens on the corpus today: the eleven
- * entries all have their `{rule}.1`.
+ * with no first rule in the rulebook serves `definition: null`. The eleven entries the rulebook defines all have their
+ * `{rule}.1`; the two it does not define yet (`[BREACH]`, `[CHROME X]`, ADR 0805) serve `rule` and `definition` `null`.
  */
 final class CyberpunkKeywordRules
 {

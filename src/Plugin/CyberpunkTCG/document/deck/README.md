@@ -187,7 +187,7 @@ passage, comme son coût. `legal` passe, `not-legal` rougit et accuse la carte ;
 pour ce format laisse la ligne OPEN (un format que la source ne connaît pas n'est pas « tout légal »). Les deux cartes
 de Burn Bright, Wired Reaver et Zhuo: Maine's Answer, sont `not-legal` en `standard` et en `sealed` pour la source :
 c'est elle qui les refuse aujourd'hui, la liste saisie à la main ne portant aucune ligne pour elles
-([la fiche](../../../../../docs/tasks/cyberpunk/E1-corpus/1.7-les-deux-cartes-de-burn-bright-entrent-au-corpus-interdites.md#livree-cyberpunk-e1-1-7)).
+([la fiche](../../../../../docs/tasks/cyberpunk/E1-corpus/1.7-les-deux-cartes-de-burn-bright-entrent-au-corpus-refusees-par-la-source.md#livree-cyberpunk-e1-1-7)).
 
 **La ligne lit aussi la liste saisie à la main** ([ADR 0568](../../../../../docs/adr/0568-la-ligne-format-de-la-checklist-cyberpunk-lit-la-source-et-l-interdiction-saisie-a-la-main.md)),
 par `CardLegalityResolver` du Core pour le jeu du deck et ce format : les lignes `card_legality` du format, ou le
