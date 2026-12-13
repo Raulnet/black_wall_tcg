@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**718 ADR.**
+**721 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -724,3 +724,6 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0792](0792-le-message-d-un-envoi-non-abouti-reste-tel-quel.md) | 2026-12-13 | acceptée | Le message d'un envoi non abouti reste tel quel |
 | [0793](0793-l-etat-d-overtime-de-la-barre-du-tour-reste-jaune.md) | 2026-12-13 | acceptée | L'état d'overtime de la barre du tour reste jaune |
 | [0794](0794-les-rouges-connus-hors-cyberpunk-restent-notes.md) | 2026-12-13 | acceptée | Les rouges connus hors Cyberpunk restent notés |
+| [0795](0795-le-bouton-abandonner-est-peint-du-rouge-vif-cc-red.md) | 2026-12-13 | acceptée | Le bouton « Abandonner » est peint du rouge vif `--cc-red` |
+| [0796](0796-la-banniere-de-fin-se-ferme-sans-croix-et-ne-se-rouvre-pas.md) | 2026-12-13 | acceptée | La bannière de fin se ferme sans croix et ne se rouvre pas |
+| [0797](0797-la-carte-lachee-reste-droite-et-immobile.md) | 2026-12-13 | acceptée | La carte lâchée reste droite et immobile |
