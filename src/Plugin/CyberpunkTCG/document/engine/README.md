@@ -652,6 +652,14 @@ et à l'appelant sans siège (`forSeat: null`) l'état entier.
   réponse cite la règle de l'action jouée, le pas `fight` nomme l'attaque qu'il a jugée (`fought`), un Gear joué la
   Power de son porteur avant lui (`powers.holderBefore`) —
   [cyberpunk E9/4.2](../../../../../docs/tasks/cyberpunk/E9-plateau/4.2-ce-que-la-projection-sert-au-plateau.md#livree).
+  S'y ajoutent le gain `gain` de chaque offre, 1 €$ pour une vente et `null` sinon
+  ([le gain](../../Service/GameSetup/CyberpunkOfferPrices.php#le-gain)), `cards[].keywordDefinitions`, chaque mot-clef
+  avec son nom, sa définition lue du règlement et sa règle ([un mot-clef](../../Service/GameSetup/CyberpunkKeywordRules.php#un-mot-clef)),
+  le libellé `label` du pas `roll_for_chooser`, « Égalité · on relance » sur une égalité
+  ([l'égalité](../../Service/GameSetup/CyberpunkStepView.php#l-egalite)), et le message d'un refus `422` qui nomme les
+  cartes pour le siège refusé, une carte qu'il ne voit pas par sa place
+  ([un refus lisible](../../Service/GameSetup/CyberpunkRefusalText.php#un-refus-lisible)) —
+  [cyberpunk E9/4.4](../../../../../docs/tasks/cyberpunk/E9-plateau/4.4-ce-que-la-projection-sert-encore.md#livree-cyberpunk-e9-4-4).
 - **La réponse à une demande d'effet dit ce qu'elle a répondu** ([la vue](../../Service/GameSetup/CyberpunkStepView.php#une-reponse-d-effet)) :
   `about`, l'effet en cours à la place demandée, et `chosen`, ce que l'action désigne ; sa ligne `session_decisions`
   porte `detail.effect`, l'objet de la demande ([la ligne](../../Service/GameSetup/CyberpunkDecisionRow.php#forme)) —

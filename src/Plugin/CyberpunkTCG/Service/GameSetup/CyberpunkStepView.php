@@ -40,6 +40,11 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  *
  * `shuffle_and_draw` serves `shuffled` then `drawn`, `mulligan_redraw` the same for one deck, `spend_legends` `spent`.
  *
+ * <a id="l-egalite"></a>
+ * `roll_for_chooser` serves `label` (E9/4.4, ADR 0790): « Égalité · on relance » when both d20 show the same value —
+ * `revealed.chooser` is `null`, nobody is asked and the next step throws again (7.5.1) —, `null` when one is higher
+ * and its seat is asked (7.5.2). No other step serves `label`: the request open has its own (`awaiting.label`).
+ *
  * <a id="le-debut-du-tour"></a>
  * The Start Phase (E8/2.6, B2): `check_seven_gigs` serves `revealed.gigs`, the count of the turn player's Gig area
  * (the result, when it wins, is in the state); `ready` serves `readied`, the identities readied (8.6.3); `draw` serves
@@ -145,6 +150,9 @@ final class CyberpunkStepView
     /** The action identifier a concession is recorded and served under: no offer holds it (1.16). */
     public const string CONCEDE = 'concede';
 
+    /** [The tie of the d20](#l-egalite), in French like the setup's other labels (`RequestKind::label()`). */
+    public const string TIE = 'Égalité · on relance';
+
     /** The piles a `shuffle_and_draw` shuffles, in the order `SetupSteps` draws them. */
     private const array PILES = [
         [ZoneKind::Deck, 0],
@@ -174,6 +182,10 @@ final class CyberpunkStepView
                 'drawn' => self::drawn($before, $after),
             ],
             SetupStep::SpendLegends => [...$view, 'spent' => self::spent($before, $after)],
+            SetupStep::RollForChooser => [
+                ...$view,
+                'label' => null === ($step->revealed['chooser'] ?? null) ? self::TIE : null,
+            ],
             TurnStep::Ready => [...$view, 'readied' => self::readied($before, $after)],
             TurnStep::Draw => [...$view, 'drawn' => self::drawn($before, $after)],
             EffectStep::ResolveInstruction => [

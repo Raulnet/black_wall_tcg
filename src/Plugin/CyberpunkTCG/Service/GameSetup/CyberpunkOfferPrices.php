@@ -37,9 +37,19 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *   sold entering the Eddies area, 11.12.1.1, not a price), an attack, a pass, a choice cost nothing.
  *
  * Without the CardAst (`$abilities` null) the printed cost is served, as the offer then judges it.
+ *
+ * <a id="le-gain"></a>
+ * **The gain of an offer** — cyberpunk E9/4.4, ADR 0743: the €$ an action gives, `gain` of a served action beside its
+ * `cost`. **`sell_for_turn` gives 1**: the card sold enters the Eddies area face down and ready (11.12.1.1), each
+ * face-down card there is one Eddie (5.8.1.2), and one Eddie spent pays 1 €$ (5.8.1.3) — the « +1 €$ » of the kit.
+ * No card of the corpus changes it: the one that sells (« Sell the top card of your deck ») is an effect, not the
+ * action (11.12.2.2). **`null` for every other action**: none of them gives €$.
  */
 final readonly class CyberpunkOfferPrices
 {
+    /** 11.12.1.1, 5.8.1.2, 5.8.1.3: the card sold is one ready Eddie, which pays 1 €$. */
+    public const int SELL_GAIN = 1;
+
     private ?Persistents $persistents;
 
     public function __construct(private CharacteristicsReader $cards, private ?Abilities $abilities = null)
@@ -66,6 +76,12 @@ final readonly class CyberpunkOfferPrices
             ActionKind::Activate, ActionKind::ReactActivate => $this->activated($state, $seat, $action),
             default => null,
         };
+    }
+
+    /** [The gain of an offer](#le-gain): the €$ the action gives, `null` when it gives none. */
+    public static function gain(LegalAction $action): ?int
+    {
+        return ActionKind::SellForTurn === $action->kind ? self::SELL_GAIN : null;
     }
 
     /** The €$ to pay for the card `$id` of the hand of `$seat`, `null` for a null cost or a card not there. */

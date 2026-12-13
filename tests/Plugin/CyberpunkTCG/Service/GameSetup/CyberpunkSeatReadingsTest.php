@@ -85,7 +85,7 @@ final class CyberpunkSeatReadingsTest extends TestCase
         $state = BoardPoints::state('cyberpunk-board', 'play-gear');
         $cards = self::readings($points, $state, 0)['cards'];
 
-        self::assertSame(['name', 'text', 'keywords', 'ram'], array_keys($cards['riot-shield']));
+        self::assertSame(['name', 'text', 'keywords', 'keywordDefinitions', 'ram'], array_keys($cards['riot-shield']));
         self::assertContains('blocker', $cards['riot-shield']['keywords']);
         self::assertNotEmpty($cards['riot-shield']['text']);
         self::assertSame(['color' => 'Green', 'amount' => 2], $cards['riot-shield']['ram']);

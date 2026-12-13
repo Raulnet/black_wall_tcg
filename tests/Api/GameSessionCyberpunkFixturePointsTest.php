@@ -54,11 +54,12 @@ final class GameSessionCyberpunkFixturePointsTest extends WebTestCase
 
     /**
      * The action the screen of the refusal sends at the point (cyberpunk E9/4.1, 5.13): a card the seat lacks the €$
-     * to play, absent from `legalActions`, refused by the server with the code of the rule and no state written.
+     * to play, absent from `legalActions`, refused by the server with the code of the rule and no state written; its
+     * message names the card by its name (E9/4.4, ADR 0741).
      */
     private const array REFUSED = ['cyberpunk-board:refused' => [
         'play_unit:s0-m04',
-        'Missing 3 €$: s0-m04 costs 3, seat 0 has 0 €$ payable. A cost is paid in full.',
+        'Missing 3 €$: Augmented Negotiators costs 3, seat 0 has 0 €$ payable. A cost is paid in full.',
     ]];
 
     private KernelBrowser $client;

@@ -19,7 +19,9 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  * definition of legal). **Accepted**: the fact, one snapshot (the state just after the answer, the steps that follow
  * left to `/advance`), one line `accepted` with `decided_by` null. **Refused**: one line `refused` at the rank it was
  * tried from, `refused_reason` the engine's sentence word for word and `refused_code` its name
- * (`CyberpunkRefusal::ofAnswer()`), **no** snapshot — then a `422` carrying the rule. Every legal action is played
+ * (`CyberpunkRefusal::ofAnswer()`), **no** snapshot — then a `422` carrying the rule and the same sentence with its
+ * cards named for the seat ([a readable refusal](CyberpunkRefusalText.php#un-refus-lisible), E9/4.4, ADR 0741), the
+ * journal keeping the engine's words. Every legal action is played
  * since E8/2.10: a refusal is an identifier off the offer, a seat not asked, nothing asked, or the game over
  * (`game_over`, the rule of its end — E8/4.6). The identifier may name a card by the place the seat was served
  * ([its masked offer](CyberpunkSeatMask.php#offre)): it is read back to identities before it is judged.
@@ -52,7 +54,10 @@ final readonly class CyberpunkSessionAnswer
             $this->journal->refuse($session, $latest->getSequence(), $row, $reason, $code);
             $this->states->flush();
 
-            throw new SessionActionRefusedException($reason, $rule, $code);
+            $cards = $this->cards;
+            $readable = CyberpunkRefusalText::readable($reason, $state, $bySeat, $cards->abilities(), $cards->corpus());
+
+            throw new SessionActionRefusedException($readable, $rule, $code);
         }
         $snapshot = $this->states->write($session, $answer->state);
         $this->journal->record($session, $snapshot, CyberpunkDecisionRow::of($answer->fact, $offer, $controller, null));

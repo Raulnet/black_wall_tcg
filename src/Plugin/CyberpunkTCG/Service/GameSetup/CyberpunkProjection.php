@@ -38,7 +38,9 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  * ([`CyberpunkAwaiting`](CyberpunkAwaiting.php#le-libelle)), the €$ each card of its hand asks, what « Info » shows
  * of each card it sees and the rule of the end (`costs`, `cards`, `result`,
  * [`CyberpunkSeatReadings`](CyberpunkSeatReadings.php#lectures)); the board's dice, Eddies, marks and steals are in
- * `board`.
+ * `board`. Since E9/4.4, what an action gives (`legalActions[].gain`, [the gain](CyberpunkOfferPrices.php#le-gain)),
+ * each keyword's definition and rule (`cards[].keywordDefinitions`, [a keyword](CyberpunkKeywordRules.php#un-mot-clef))
+ * and the label of a tied d20 (`step.label`, [the tie](CyberpunkStepView.php#l-egalite)).
  *
  * **Without a seat** (`forSeat: null` — an internal caller, a test, and the Core's routes for an account that holds
  * no seat or a game without a human), the state whole (`masked: false`), the request open whoever it asks, no offer,

@@ -21,6 +21,8 @@ final class CyberpunkCards
 
     private ?AbilityCharacteristics $cards = null;
 
+    private ?CyberpunkKeywordRules $keywords = null;
+
     public function reader(): CharacteristicsReader
     {
         return $this->read();
@@ -36,6 +38,12 @@ final class CyberpunkCards
     public function corpus(): TrackedPrintedCorpus
     {
         return $this->read()->corpus();
+    }
+
+    /** The name, definition and rule of each keyword (E9/4.4, ADR 0788). */
+    public function keywords(): CyberpunkKeywordRules
+    {
+        return $this->keywords ??= new CyberpunkKeywordRules(self::PLUGIN);
     }
 
     private function read(): AbilityCharacteristics
