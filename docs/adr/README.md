@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**733 ADR.**
+**735 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -739,3 +739,5 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0807](0807-les-deux-cartes-de-burn-bright-sont-interdites-par-la-banlist.md) | 2026-12-13 | remplacée par ADR-0809 | Les deux cartes de Burn Bright sont interdites par la banlist |
 | [0808](0808-une-legend-rivale-du-field-reduit-le-cout-de-maxtac-heavy.md) | 2026-12-13 | acceptée | Une Legend rivale du field réduit le coût de MaxTac Heavy |
 | [0809](0809-la-legalite-declaree-par-la-source-suffit-a-refuser-les-deux-cartes-de-burn-bright.md) | 2026-12-13 | acceptée | La légalité déclarée par la source suffit à refuser les deux cartes de Burn Bright |
+| [0810](0810-le-quick-d-un-gear-equipe-a-une-legend-du-legends-area-s-offre-en-react-step.md) | 2026-12-13 | acceptée | Le {Quick} d'un Gear équipé à une Legend du Legends area s'offre en React Step |
+| [0811](0811-river-ward-s-active-sans-gear-jouable-en-main-la-faq-fait-foi.md) | 2026-12-13 | acceptée | River Ward s'active sans Gear jouable en main : la FAQ fait foi |
