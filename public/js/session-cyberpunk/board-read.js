@@ -17,12 +17,13 @@
  *     (`designates`, l'identité servie d'un dé `s0-d10`), pour que le roll in entoure le dé que l'offre nomme.
  *     E9/5.9 recopie l'attaque en cours (`projection.state.attack`, `{attacker, target, step}`, la cible `s{n}-gig` ou
  *     `null` pour un Gig area) : qui attaque et qui est la cible, tels que servis, jamais déduits d'un geste. E9/5.10
- *     recopie les Gigs déjà choisis pendant un Steal (`state.attack.chosen`, `{owner, shape}`), nommés par `dieId()`.
+ *     recopie les Gigs déjà choisis pendant un Steal, par l'identifiant que le plateau sert (`board.attack.chosen`).
  *     E9/5.11 recopie le `kind` servi de chaque offre : la React Step reconnaît l'offre qui la clôt
  *     (`end_react_step`) par lui, jamais par une position ni un libellé.
+ *   - E9/4.2 : les dés du Fixer area et du Gig area sont ceux du plateau (`board.seats[].dice`), chacun avec
+ *     l'identifiant que les offres désignent (`id`, `s0-d10`) : l'écran ne le compose plus. Sans `board.dice` (une
+ *     réponse d'avant), les dés de l'état, sans identifiant.
  */
-
-import { dieId } from './board-die.js';
 
 const ZONES = ['hand', 'deck', 'field', 'legends', 'eddies', 'trash', 'fixer', 'gig', 'removed'];
 
@@ -37,6 +38,11 @@ function bodiesById(bodies) {
 
 function readSeat(seat, board) {
     const zones = Object.fromEntries(ZONES.map((zone) => [zone, list(seat?.zones?.[zone])]));
+    for (const zone of ['fixer', 'gig']) {
+        if (Array.isArray(board?.dice?.[zone])) {
+            zones[zone] = board.dice[zone];
+        }
+    }
 
     return {
         seat: seat?.seat ?? board?.seat ?? null,
@@ -49,14 +55,14 @@ function readSeat(seat, board) {
     };
 }
 
-/** L'attaque en cours que l'état sert (9.3), ou `null` : son attaquant, sa cible, son étape, ses Gigs choisis. */
-function attackOf(attack) {
+/** L'attaque en cours que l'état sert (9.3), ou `null` : attaquant, cible, étape ; les Gigs choisis, du plateau. */
+function attackOf(attack, board) {
     if (!attack || typeof attack.attacker !== 'string' || attack.attacker === '') {
         return null;
     }
 
     return { attacker: attack.attacker, target: typeof attack.target === 'string' ? attack.target : null,
-        step: attack.step ?? null, chosen: list(attack.chosen).map(dieId).filter((id) => id !== null) };
+        step: attack.step ?? null, chosen: list(board?.chosen).filter((id) => typeof id === 'string') };
 }
 
 /**
@@ -88,7 +94,7 @@ export function readBoard(data) {
                 rule: offer.rule ?? null, designates: list(offer.designates).filter((one) => typeof one === 'string') })),
         step: projection.step ?? null,
         overtime: state.overtime ?? null,
-        attack: attackOf(state.attack),
+        attack: attackOf(state.attack, projection.board?.attack),
         result: state.result ?? null,
         seats,
     };

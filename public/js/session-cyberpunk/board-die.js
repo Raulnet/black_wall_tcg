@@ -4,7 +4,8 @@
  * 100×100, un ton par facette ; la couleur vient du thème, `--die`, jamais du tracé).
  *
  * Deux formes, celles de l'épreuve : un dé du Fixer area porte sa forme écrite (`d12`), un Gig posé porte sa valeur
- * servie (`cp-die__v`). Aucune valeur n'est calculée ici : la forme et la valeur sont celles de l'état.
+ * servie (`cp-die__v`). Aucune valeur n'est calculée ici : la forme et la valeur sont celles de l'état, l'identité celle
+ * que le plateau sert (E9/4.2 : l'écran ne recompose plus `s0-d10` de la règle du moteur).
  */
 
 import { escape } from './board-html.js';
@@ -60,7 +61,7 @@ function svg(n) {
  * @param {number|null} value
  * @param {string} cls
  * @param {string} label
- * @param {string|null} id l'identité du dé, `dieId()`, ou `null` pour un emplacement vide
+ * @param {string|null} id l'identité servie (`board.seats[].dice[].id`, E9/4.2), `null` pour un emplacement vide
  */
 export function dieHtml(n, value, cls, label, id = null) {
     const inner = value === null
@@ -70,20 +71,4 @@ export function dieHtml(n, value, cls, label, id = null) {
 
     return `<div class="cp-die${cls ? ` ${cls}` : ''}" data-d="${n}"${named} role="img" aria-label="${label}">`
         + `${svg(n)}${inner}</div>`;
-}
-
-/**
- * L'identité d'un dé servi (`{owner, shape}`) : `s{propriétaire}-{forme}`, `s0-d10` — la forme que le moteur donne à
- * un dé (`Designation::die()`, 7.2 : un dé est nommé par son propriétaire et sa forme) et que l'offre du roll in
- * désigne (`legalActions[].designates`). L'écran la COMPOSE de ce qu'il dessine déjà, comme un identifiant de geste
- * (`.agent/plateau.md`) ; `null` pour un dé incomplet.
- *
- * @param {{owner?: number, shape?: string}|null} die
- */
-export function dieId(die) {
-    if (!Number.isInteger(die?.owner) || sides(die?.shape) === null) {
-        return null;
-    }
-
-    return `s${die.owner}-d${sides(die.shape)}`;
 }

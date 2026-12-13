@@ -52,19 +52,23 @@ const STOLEN = { kind: 'imposed', step: 'steal', rules: ['11.5.1.6', '9.20.2', '
 
 /** La projection servie au rang 112, réduite à ce que la page lit. */
 function opened(chosen = []) {
+    const die = (owner, shape, value) => ({ id: `s${owner}-${shape}`, owner, shape, value });
+    const gigs = [[die(0, 'd6', 5), die(0, 'd8', 7), die(0, 'd10', 9)],
+        [die(1, 'd4', 2), die(1, 'd6', 4), die(0, 'd4', 3), die(1, 'd8', 6)]];
+    const strip = (list) => list.map(({ id, ...rest }) => rest);
     return readBoard({ projection: {
         sequence: 4, viewer: 0, turn: 7, phase: 'main', activeSeat: 0,
         awaiting: { seat: 0, kind: 'steal', label: 'Choisissez les Gigs à voler', rule: '11.5.1.4' },
-        legalActions: ['s0-d4', 's1-d4', 's1-d6', 's1-d8'].map((die) => ({ id: `steal_gig:${die}`, label: 'Voler',
-            rule: '11.5.1.4.2', designates: [die] })),
+        legalActions: ['s0-d4', 's1-d4', 's1-d6', 's1-d8'].map((one) => ({ id: `steal_gig:${one}`, label: 'Voler',
+            rule: '11.5.1.4.2', designates: [one] })),
         step: OPENED,
         state: { attack: { attacker: 's0-m04', target: null, step: 'steal', chosen }, seats: [
-            { seat: 0, zones: { gig: [{ owner: 0, shape: 'd6', value: 5 }, { owner: 0, shape: 'd8', value: 7 },
-                { owner: 0, shape: 'd10', value: 9 }] } },
-            { seat: 1, zones: { gig: [{ owner: 1, shape: 'd4', value: 2 }, { owner: 1, shape: 'd6', value: 4 },
-                { owner: 0, shape: 'd4', value: 3 }, { owner: 1, shape: 'd8', value: 6 }] } }] },
-        board: { seats: [{ seat: 0, gigs: 3, streetCred: 21, bodies: [] }, { seat: 1, gigs: 4, streetCred: 15,
-            bodies: [] }] },
+            { seat: 0, zones: { gig: strip(gigs[0]) } }, { seat: 1, zones: { gig: strip(gigs[1]) } }] },
+        // E9/4.2 : le plateau sert les dés avec leur identifiant et les Gigs choisis par lui.
+        board: { attack: { attacker: 3, target: null, chosen: chosen.map((one) => `s${one.owner}-${one.shape}`),
+            toSteal: 1 }, seats: [
+            { seat: 0, gigs: 3, streetCred: 21, bodies: [], dice: { fixer: [], gig: gigs[0] } },
+            { seat: 1, gigs: 4, streetCred: 15, bodies: [], dice: { fixer: [], gig: gigs[1] } }] },
     } });
 }
 

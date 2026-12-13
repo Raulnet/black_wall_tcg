@@ -10,12 +10,12 @@
  * la projection ne sert pas qu'un Gig est au plus bas ou au plus haut (6.3.1, 6.3.2), et l'écran ne le déduit pas
  * (nommé dans la fiche) — l'épreuve ne les montre d'ailleurs qu'en « Détail des dés ».
  *
- * E9/5.10 (le Steal, B8) : un Gig déjà choisi pendant un Steal (`state.attack.chosen`, recopié par `readBoard()`)
+ * E9/5.10 (le Steal, B8) : un Gig déjà choisi pendant un Steal (`board.attack.chosen`, recopié par `readBoard()`)
  * porte la marque de la sélection de l'épreuve (`is-picked`, sa coche `cp-pick-n`) ; aucun dé ne bouge avant le vol.
  */
 
 import { escape, say } from './board-html.js';
-import { dieHtml, dieId, sides } from './board-die.js';
+import { dieHtml, sides } from './board-die.js';
 import { sideOf } from './board-read.js';
 import { gigPlace } from './board-menu.js';
 
@@ -25,7 +25,7 @@ function gigHtml(die, model, t) {
         return '';
     }
 
-    const id = dieId(die);
+    const id = typeof die.id === 'string' ? die.id : null;
     const chosen = id !== null && (model.attack?.chosen ?? []).includes(id) ? ' is-picked' : '';
 
     return `<div class="cp-gig${chosen}" data-owner="${sideOf(model, die.owner)}"><span class="cp-pick-n">✓</span>`

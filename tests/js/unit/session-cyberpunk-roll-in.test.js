@@ -17,7 +17,6 @@ import { readBoard, seatAt } from '../../../public/js/session-cyberpunk/board-re
 import { drawnOf, readiedOf, rolledOf, rollInAskHtml, rollInOf, turnGestureOf }
     from '../../../public/js/session-cyberpunk/board-roll-in.js';
 import { askHtml } from '../../../public/js/session-cyberpunk/board-ask.js';
-import { dieId } from '../../../public/js/session-cyberpunk/board-die.js';
 import { fixerZoneHtml } from '../../../public/js/session-cyberpunk/board-fixer.js';
 import { gigAreaHtml } from '../../../public/js/session-cyberpunk/board-gigs.js';
 
@@ -99,15 +98,16 @@ test('rolledOf, drawnOf, readiedOf : ce que le pas sert, recopié', () => {
     assert.deepEqual(readiedOf(STEPS.begin), []);
 });
 
-test('dieId, le fixer et le Gig area : un dé servi porte son identité, un emplacement vide n\'en porte pas', () => {
-    assert.equal(dieId({ owner: 0, shape: 'd10' }), 's0-d10');
-    assert.equal(dieId({ owner: 1, shape: 'd3' }), null);
-    assert.equal(dieId(null), null);
+test('le fixer et le Gig area : un dé porte l\'identité servie (E9/4.2), un emplacement vide n\'en porte pas', () => {
     const m = point('cyberpunk-turn/roll-in');
+    const served = FIXTURE.points['cyberpunk-turn/roll-in'].projection.board.seats[0].dice.fixer.map((die) => die.id);
+    assert.deepEqual(seatAt(m, 'p1').zones.fixer.map((die) => die.id), served, 'recopiée du plateau, jamais composée');
     assert.deepEqual(ids(fixerZoneHtml(seatAt(m, 'p1'), 'p1', CTX), 'data-die'),
         ['s0-d20', 's0-d12', 's0-d10', 's0-d8', 's0-d6', 's0-d4']);
     const seat = { ...seatAt(m, 'p1'), zones: { ...seatAt(m, 'p1').zones,
-        fixer: [{ owner: 0, shape: 'd20', value: 20 }], gig: [{ owner: 1, shape: 'd4', value: 2 }] } };
+        fixer: [{ id: 's0-d20', owner: 0, shape: 'd20', value: 20 }],
+        gig: [{ id: 's1-d4', owner: 1, shape: 'd4', value: 2 }, { owner: 1, shape: 'd6', value: 3 }] } };
     assert.deepEqual(ids(fixerZoneHtml(seat, 'p1', CTX), 'data-die'), ['s0-d20']);
-    assert.deepEqual(ids(gigAreaHtml(seat, 'p1', m, T), 'data-die'), ['s1-d4'], 'un dé volé garde son identité');
+    assert.deepEqual(ids(gigAreaHtml(seat, 'p1', m, T), 'data-die'), ['s1-d4'],
+        'un dé volé garde son identité ; un dé sans identité servie n\'en reçoit aucune de l\'écran');
 });
