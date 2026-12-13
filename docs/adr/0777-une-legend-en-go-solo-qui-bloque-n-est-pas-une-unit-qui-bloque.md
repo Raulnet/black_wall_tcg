@@ -1,7 +1,7 @@
 # ADR 0777 — Une Legend en {Go Solo} qui bloque n'est pas une Unit qui bloque
 
 **Date** : 2026-12-13
-**Statut** : acceptée
+**Statut** : remplacée par ADR-0802
 **Décideur** : Raulnet (question posée le 2026-12-13, une par une) — rédigé par Fable
 **Task** : `docs/tasks/cyberpunk/E8-moteur/5.3-la-mesure-de-cloture.md`
 

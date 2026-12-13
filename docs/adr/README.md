@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**724 ADR.**
+**726 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -705,8 +705,8 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0773](0773-un-effet-active-sans-aucune-cible-n-est-pas-offert.md) | 2026-12-13 | acceptée | Un effet activé sans aucune cible n'est pas offert |
 | [0774](0774-l-ordre-des-remplacements-reste-demande-au-joueur-affecte.md) | 2026-12-13 | acceptée | L'ordre des remplacements reste demandé au joueur affecté |
 | [0775](0775-rien-n-est-remplace-a-l-interieur-d-un-remplacement.md) | 2026-12-13 | acceptée | Rien n'est remplacé à l'intérieur d'un remplacement |
-| [0776](0776-le-quick-d-une-legend-du-legends-area-ne-s-active-pas-en-react-step.md) | 2026-12-13 | acceptée | Le {Quick} d'une Legend du Legends area ne s'active pas en React Step |
-| [0777](0777-une-legend-en-go-solo-qui-bloque-n-est-pas-une-unit-qui-bloque.md) | 2026-12-13 | acceptée | Une Legend en {Go Solo} qui bloque n'est pas une Unit qui bloque |
+| [0776](0776-le-quick-d-une-legend-du-legends-area-ne-s-active-pas-en-react-step.md) | 2026-12-13 | remplacée par ADR-0801 | Le {Quick} d'une Legend du Legends area ne s'active pas en React Step |
+| [0777](0777-une-legend-en-go-solo-qui-bloque-n-est-pas-une-unit-qui-bloque.md) | 2026-12-13 | remplacée par ADR-0802 | Une Legend en {Go Solo} qui bloque n'est pas une Unit qui bloque |
 | [0778](0778-une-legend-ne-paie-son-propre-go-solo-qu-avec-un-sell-tag.md) | 2026-12-13 | acceptée | Une Legend ne paie son propre {Go Solo} qu'avec un Sell Tag |
 | [0779](0779-the-turn-it-s-played-se-lit-du-lag.md) | 2026-12-13 | acceptée | « The turn it's played » se lit du Lag |
 | [0780](0780-while-fighting-ne-vaut-que-pendant-le-fight-step.md) | 2026-12-13 | acceptée | « While fighting » ne vaut que pendant le Fight Step |
@@ -730,3 +730,5 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0798](0798-le-defeated-de-the-relic-se-declenche-quand-son-porteur-est-vaincu-la-faq-fait-foi.md) | 2026-12-13 | acceptée | Le {Defeated} de The Relic se déclenche quand son porteur est vaincu : la FAQ fait foi |
 | [0799](0799-memory-relapse-peut-choisir-une-unit-deja-depensee-offduty-malfini-seulement-une-prete.md) | 2026-12-13 | acceptée | Memory Relapse peut choisir une Unit déjà dépensée, Offduty Malfini seulement une prête |
 | [0800](0800-les-gestes-du-cpu-jouent-a-la-vitesse-du-joueur.md) | 2026-12-13 | acceptée | Les gestes du CPU jouent à la vitesse du joueur |
+| [0801](0801-le-quick-d-une-legend-du-legends-area-s-offre-en-react-step-la-faq-fait-foi.md) | 2026-12-13 | acceptée | Le {Quick} d'une Legend du Legends area s'offre en React Step : la FAQ fait foi |
+| [0802](0802-une-legend-sur-le-field-est-aussi-une-unit.md) | 2026-12-13 | acceptée | Une Legend sur le field est aussi une Unit |
