@@ -165,20 +165,26 @@ final class EffectKeywordsTest extends TestCase
         self::assertSame(AttackStep::React, $settled->state->attack?->step);
     }
 
-    /** 11.30.1.2: a {Quick} activated line of a card face up in the Legends area is not activated as a reaction. */
-    public function test_a_quick_line_activates_as_a_reaction_only_from_the_field(): void
+    /**
+     * 11.30.1.2, ADR 0801 (E8/2.23.10): a {Quick} activated line is activated as a reaction from the field, and from
+     * the Legends area by a face-up Legend; never by a face-down one.
+     */
+    public function test_a_quick_line_activates_as_a_reaction_from_the_field_or_a_legend_of_the_legends_area(): void
     {
         $origin = self::renamed(TurnStates::react(), 1, ['s1-m2' => 'unit-3-qa']);
         $origin = $origin->withAttack(new Attack('s0-m5', null, AttackStep::React));
         $one = $origin->seat(1);
-        $legends = [...\array_slice($one->cards(ZoneKind::Legends), 0, 2),
-            new CardInstance('s1-l3', 'unit-3-qa', 1, true, Readiness::Ready)];
+        $legends = [...\array_slice($one->cards(ZoneKind::Legends), 0, 1),
+            new CardInstance('s1-l2', 'legend-x-qa', 1, false, Readiness::Ready),
+            new CardInstance('s1-l3', 'legend-x-qa', 1, true, Readiness::Ready)];
         $origin = $origin->withSeat($one->withCards(ZoneKind::Legends, $legends)
             ->withCards(ZoneKind::Deck, [new CardInstance('s1-m9', 'unit-1', 1)]));
-        $referee = self::referee($origin, ['unit-3-qa' => [self::quickActivated(0)]]);
+        $quick = [self::quickActivated(0)];
+        $referee = self::referee($origin, ['unit-3-qa' => $quick, 'legend-x-qa' => $quick]);
 
         self::assertContains('react_activate:s1-m2,l0', self::offered($referee, $origin));
-        self::assertSame('11.30.1.2', $referee->offer($origin)?->judge(1, 'react_activate:s1-l3,l0')->rule);
+        self::assertContains('react_activate:s1-l3,l0', self::offered($referee, $origin), 'ADR 0801');
+        self::assertSame('8.14', $referee->offer($origin)?->judge(1, 'react_activate:s1-l2,l0')->rule, 'face down');
     }
 
     /**

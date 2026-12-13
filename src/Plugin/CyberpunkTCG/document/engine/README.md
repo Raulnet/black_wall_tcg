@@ -119,7 +119,7 @@ la refuse et sa règle (`Offer::judge()`, `ActionVerdict` — le refus de la sé
 | `mulligan` — « Mulligan ou garder » | 7.9.2 | `keep_hand` (7.9.2), `use_mulligan` (7.9.3) |
 | `roll_in` — « Roll in : choisissez un dé » | 8.6.5.1 | `roll_gig` (8.6.5.1, le d20 seulement s'il est seul — 8.6.5.1.1) |
 | `main_phase` — « Main Phase · à vous » | 8.10 | `sell_for_turn` (8.11.1), `call_legend` (11.14.2.1), `play_unit` (4.6), `play_gear` (4.10), `play_program` (4.14), `play_legend` (4.5), `go_solo` (11.29.1, [les mots-clefs](#les-mots-clefs)), `activate` (10.18, [plus bas](#les-demandes-des-effets)), `attack` (9.3), `pass_turn` (8.9) |
-| `react` — « React Step » | 9.7 | `react_call_legend` (11.14.2.2), `block` (9.9, 11.28), `react_play_program` (9.10.1), `react_activate` (9.10, 11.30.1.2), `end_react_step` (9.12) |
+| `react` — « React Step » | 9.7 | `react_call_legend` (11.14.2.2), `block` (9.9, 11.28), `react_play_program` (9.10.1), `react_activate` (9.10, 11.30.1.2, ADR 0801), `end_react_step` (9.12) |
 | `steal` — « Choisissez les Gigs à voler » | 11.5.1.4 | `steal_gig` (11.5.1.4.2), un dé à la fois |
 | `optional_effect` — « Appliquer l'effet ? » | 2.1.1 | `apply_effect`, `decline_effect` (2.1.1 ; 2.7 un coût, 10.26 un remplacement) |
 | `choose_targets` — « Choisissez les cibles » | 10.31.2 | `choose_targets` (une sélection entière), `choose_no_target` (2.8) |
@@ -832,7 +832,9 @@ cible (9.9, 11.28, [`Block`](../../Game/Turn/Block.php#bloquer)), ce qui émet `
 `{Go Solo}` paie le coût d'une Legend face visible du Legends area, elle-même comprise, et la pose ready au field, en
 Lag et pouvant attaquer ce tour (11.29.1, [`PlayACard`](../../Game/Turn/PlayACard.php#go-solo)), une Legend envoyée en
 main, au deck ou au trash étant retirée du jeu (4.4.1, [`Moves`](../../Game/Effect/Handler/Moves.php#le-retrait-du-jeu)) ;
-`{Quick}` joue un Program ou active un effet en React Step — une carte face visible au field —, puis
+`{Quick}` joue un Program ou active un effet en React Step — une carte face visible au field, ou une Legend face
+visible du Legends area ([ADR 0801](../../../../../docs/adr/0801-le-quick-d-une-legend-du-legends-area-s-offre-en-react-step-la-faq-fait-foi.md),
+FAQ A107, [`QuickRules`](../../Game/Request/Turn/QuickRules.php#le-legends-area)) —, puis
 `resume_react_step` rouvre la step (9.10, 11.30, [`QuickRules`](../../Game/Request/Turn/QuickRules.php#quick)).
 
 <a id="jouer-par-un-effet"></a>

@@ -6,12 +6,15 @@ namespace App\Plugin\CyberpunkTCG\Game\Request\Turn;
 
 use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Ability\LineGenre;
+use App\Plugin\CyberpunkTCG\Game\Card\CardType;
+use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCapabilities;
 use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCoverage;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionVerdict;
 use App\Plugin\CyberpunkTCG\Game\Request\Designation;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
+use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 
@@ -25,8 +28,15 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *   `play_program` ([`PlayRules`](PlayRules.php): its cost, modified, payable in full);
  * - `react_activate` (9.10, 11.30.1.2) — a {Quick} activated line the engine executes, judged as `activate`
  *   ([`ActivateRules`](ActivateRules.php#refus): `{Spend}` on a ready card without Lag — FAQ A16, A226 —, `N €$`
- *   payable, the effect valid), **of a card face up on the field** — read to the letter: « While this card is face-up
- *   on the field » (11.30.1.2) — a Legend of the Legends area activates its {Quick} line in the Main Phase only.
+ *   payable, the effect valid), of a card face up on the field (11.30.1.2) **or of a Legend face up in the Legends
+ *   area** — [the Legends area](#le-legends-area).
+ *
+ * <a id="le-legends-area"></a>
+ * **A Legend of the Legends area activates its {Quick} line in the React Step** — E8/2.23.10, ADR 0801, FAQ A107:
+ * Goro Takemura: Vengeful Bodyguard, a Legend with no cost that never goes to the field, gives {Blocker} « during the
+ * React step ». 11.30.1.2 reads « face-up on the field »; the FAQ is followed. A face-down Legend shows no effect
+ * (`ActivateRules`: not offered). A Gear equipped to a Legend of the Legends area is not lifted with it: that case is
+ * not decided (Overwatch: Panam's Gift) and stays refused under 11.30.1.2.
  *
  * A {Quick} line the engine skips is never offered as a reaction (as `activate`, E8/2.19): the Program is still played
  * in the Main Phase, its text skipped and counted (ADR 0692).
@@ -39,6 +49,7 @@ final readonly class QuickRules implements ActionRules
         private Abilities $abilities,
         private PlayRules $plays,
         private ActivateRules $activations,
+        private CharacteristicsReader $cards,
     ) {
         $this->coverage = new EngineCoverage(EngineCapabilities::declared());
     }
@@ -71,11 +82,11 @@ final readonly class QuickRules implements ActionRules
         $program = ActionKind::ReactPlayProgram === $action->kind;
         $card = $action->designates[0] ?? '';
         $zone = $state->seat($seat)->zoneOf($card);
-        if ($program ? ZoneKind::Hand !== $zone : ZoneKind::Field !== $zone) {
+        if ($program ? ZoneKind::Hand !== $zone : !$this->activatedFrom($state, $seat, $card, $zone)) {
             return ActionVerdict::refuse($program ? '9.10.1' : '11.30.1.2', sprintf(
                 '%s is not %s.',
                 $card,
-                $program ? 'a card of the hand' : 'a card face up on the field',
+                $program ? 'a card of the hand' : 'a card face up on the field, or a Legend of the Legends area',
             ));
         }
         $inner = new LegalAction($program ? ActionKind::PlayProgram : ActionKind::Activate, $action->designates);
@@ -89,13 +100,33 @@ final readonly class QuickRules implements ActionRules
             : ActionVerdict::refuse('11.30.1', sprintf('%s has no {Quick} line the engine executes.', $card));
     }
 
+    /** 11.30.1.2, [ADR 0801](#le-legends-area): the field, or the Legends area for a Legend itself. */
+    private function activatedFrom(GameState $state, int $seat, string $id, ?ZoneKind $zone): bool
+    {
+        if (ZoneKind::Field === $zone) {
+            return true;
+        }
+        $legend = ZoneKind::Legends === $zone ? self::card($state, $seat, $id) : null;
+
+        return null !== $legend && null === $legend->equippedTo
+            && CardType::Legend === $this->cards->characteristics($legend->card)->type;
+    }
+
+    private static function card(GameState $state, int $seat, string $id): ?CardInstance
+    {
+        foreach ($state->seat($seat)->allCards() as $one) {
+            if ($one->id === $id) {
+                return $one;
+            }
+        }
+
+        return null;
+    }
+
     /** Whether the card's line — the Program's text, or the activated line `$line` — is {Quick} and executed. */
     private function quick(GameState $state, int $seat, string $id, ?string $line): bool
     {
-        $card = null;
-        foreach ($state->seat($seat)->allCards() as $one) {
-            $card = $one->id === $id ? $one : $card;
-        }
+        $card = self::card($state, $seat, $id);
         $index = null === $line ? null : Designation::indexOf('l', $line);
         foreach (null === $card ? [] : $this->abilities->abilities($card->card)->lines as $one) {
             $genre = null === $index ? LineGenre::ProgramEffect : LineGenre::Activated;

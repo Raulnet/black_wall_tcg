@@ -141,7 +141,7 @@ final readonly class TurnOffer
 
         return [
             new BlockRules(new Persistents($this->abilities, $cards), $this->gestures($cards)),
-            new QuickRules($this->abilities, $plays, new ActivateRules($this->abilities, $cards, $payment)),
+            new QuickRules($this->abilities, $plays, new ActivateRules($this->abilities, $cards, $payment), $cards),
         ];
     }
 
