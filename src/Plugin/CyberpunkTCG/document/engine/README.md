@@ -584,6 +584,11 @@ dans le dépôt (`tests/js/e2e/fixtures/{slug}.json`) avec ses points nommés, p
   (107), `search-reveal` (109), `go-solo` (167), `defeat-choice` (195), `removed` (210). **Une déclaration ne porte
   aucun ordre tiré au tour** : un effet qui met deux cartes ou plus sous le deck dans un ordre au hasard (11.15.1.3)
   l'arrête, et la partie est déclarée pour n'en jouer aucun.
+- **La partie de test du plateau, `cyberpunk-board`** ([E9/4.1](../../../../../docs/tasks/cyberpunk/E9-plateau/4.1-la-partie-de-test-du-plateau.md#livree-cyberpunk-e9-4-1)),
+  humain `gig control` contre CPU `Hanako Control`, un point par action de la phase principale du palier B, chacun
+  pris juste avant le geste de l'humain et sans demande d'effet : `sell` (13), `play-unit` (14), `refused` (15, une
+  Unit qu'il manque des €$ pour jouer, `play_unit:s0-m04` refusé `422 not_offered`), `call-legend` (38),
+  `play-gear` (78), `attack-unit` (79, un Fight qui vainc), `attack-gig` (108), `pass` (114).
 - **Le garde** est `tests/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkE2eFixturesTest.php` : l'empreinte de chaque
   fixture, chaque point relu sous le contrat d'état courant et atteint par sa déclaration, les deux portes refusées
   hors de leur base et de leur environnement. `tests/Api/GameSessionCyberpunkFixturePointsTest.php` ouvre chaque point

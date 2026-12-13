@@ -52,6 +52,15 @@ final class GameSessionCyberpunkFixturePointsTest extends WebTestCase
 {
     private const string FIXTURES = __DIR__ . '/../js/e2e/fixtures';
 
+    /**
+     * The action the screen of the refusal sends at the point (cyberpunk E9/4.1, 5.13): a card the seat lacks the €$
+     * to play, absent from `legalActions`, refused by the server with the code of the rule and no state written.
+     */
+    private const array REFUSED = ['cyberpunk-board:refused' => [
+        'play_unit:s0-m04',
+        'Missing 3 €$: s0-m04 costs 3, seat 0 has 0 €$ payable. A cost is paid in full.',
+    ]];
+
     private KernelBrowser $client;
 
     private Connection $connection;
@@ -99,12 +108,21 @@ final class GameSessionCyberpunkFixturePointsTest extends WebTestCase
                 $this->assertNothingHiddenIsServed($where, $snapshot, $projection, 0);
                 $other = $this->service(GameSessionPlayService::class)->project($session, $snapshot, 1);
                 $this->assertNothingHiddenIsServed($where, $snapshot, $other, 1);
+                $this->assertRefused($file->slug . ':' . $point['name'], $session, $projection);
                 $opened[] = $file->slug . ':' . $point['name'] . ':' . $this->goOn($where, $session, $projection);
                 $this->forget();
             }
         }
 
         self::assertSame([
+            'cyberpunk-board:sell:answered',
+            'cyberpunk-board:play-unit:answered',
+            'cyberpunk-board:refused:answered',
+            'cyberpunk-board:call-legend:answered',
+            'cyberpunk-board:play-gear:answered',
+            'cyberpunk-board:attack-unit:answered',
+            'cyberpunk-board:attack-gig:answered',
+            'cyberpunk-board:pass:answered',
             'cyberpunk-effects:choose-one:answered',
             'cyberpunk-effects:block:answered',
             'cyberpunk-effects:effect-order:answered',
@@ -174,6 +192,27 @@ final class GameSessionCyberpunkFixturePointsTest extends WebTestCase
         self::assertNotNull($this->post($id, 'advance', ['seq' => 0])['data']['step'], $where);
 
         return 'advanced';
+    }
+
+    /**
+     * At a point of `REFUSED`, the action is not offered, `/action` answers it `422 not_offered` and writes no snapshot.
+     *
+     * @param array<string, mixed> $projection
+     */
+    private function assertRefused(string $key, GameSession $session, array $projection): void
+    {
+        if (!isset(self::REFUSED[$key])) {
+            return;
+        }
+        [$actionId, $message] = self::REFUSED[$key];
+        $offered = array_map(static fn (array $a): string => (string) $a['id'], (array) $projection['legalActions']);
+        self::assertNotContains($actionId, $offered, $key);
+        $before = $this->latest($session)->getSequence();
+        $error = $this->post((int) $session->getId(), 'action', ['seq' => 0, 'actionId' => $actionId], 422)['error'];
+        self::assertSame('not_offered', $error['code'], $key);
+        self::assertSame($message, $error['message'], $key);
+        self::assertSame('11.1.2', $error['rule'] ?? null, $key);
+        self::assertSame($before, $this->latest($session)->getSequence(), $key . ': no state written');
     }
 
     /**
