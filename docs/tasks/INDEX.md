@@ -15,7 +15,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E6 | l'analyse d'un deck Cyberpunk se lit, d'après le design déposé, sur la fiche du deck et dans le tiroir de son constructeur. | 12/12 | [README](cyberpunk/E6-design-de-l-analyse/README.md) |
 | E7 | les interactions d'un deck Cyberpunk se lisent en trois vues : la liste offre / demande, une matrice cartes × clefs, un Sankey cartes → clef → cartes. | 7/8 | [README](cyberpunk/E7-vues-des-interactions/README.md) |
 | E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 57/58 | [README](cyberpunk/E8-moteur/README.md) |
-| E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 9/22 | [README](cyberpunk/E9-plateau/README.md) |
+| E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 10/22 | [README](cyberpunk/E9-plateau/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -211,7 +211,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [5.4](cyberpunk/E9-plateau/5.4-le-menu-d-actions.md) — Le menu d'actions d'une carte · V5
 - [x] [5.5](cyberpunk/E9-plateau/5.5-sell-for-turn.md) — Sell for Turn · V5
 - [ ] [5.6](cyberpunk/E9-plateau/5.6-call-a-legend.md) — Call a Legend · V5
-- [ ] [5.7](cyberpunk/E9-plateau/5.7-jouer-une-unit.md) — Jouer une Unit · V5
+- [x] [5.7](cyberpunk/E9-plateau/5.7-jouer-une-unit.md) — Jouer une Unit · V5
 - [ ] [5.8](cyberpunk/E9-plateau/5.8-jouer-un-gear.md) — Jouer un Gear · V5
 - [ ] [5.9](cyberpunk/E9-plateau/5.9-attaquer-une-unit.md) — Attaquer une Unit : le Fight · V5
 - [ ] [5.10](cyberpunk/E9-plateau/5.10-attaquer-un-gig.md) — Attaquer un Gig : le Steal · V5
