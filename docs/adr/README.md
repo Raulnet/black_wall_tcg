@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**646 ADR.**
+**647 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -650,5 +650,6 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0705](0705-la-recherche-par-arbre-sert-aussi-le-what-if-et-l-analyse-brute-d-un-deck.md) | 2026-12-12 | acceptée | La recherche par arbre sert aussi le « What if » et l'analyse brute d'un deck |
 | [0706](0706-une-analyse-par-recherche-compare-plusieurs-scenarios-d-une-meme-partie.md) | 2026-12-12 | acceptée | Une analyse par recherche compare plusieurs scénarios d'une même partie |
 | [0707](0707-alt-cunningham-n-offre-que-les-programs-payables.md) | 2026-12-13 | acceptée | Alt Cunningham n'offre que les Programs payables |
+| [0708](0708-le-plateau-cyberpunk-est-repris-de-zero-en-night-city-dans-le-dossier-du-jeu.md) | 2026-12-13 | acceptée | Le plateau Cyberpunk est repris de zéro, en Night City, dans le dossier du jeu |
 | [0710](0710-l-ordre-des-remplacements-d-une-action-se-demande-au-joueur-affecte.md) | 2026-12-12 | acceptée | L'ordre des remplacements d'une action se demande au joueur affecté |
 | [0711](0711-le-porteur-d-un-gear-vaincu-et-le-program-envoye-sous-le-deck-sont-deux-places-du-contrat-1-14.md) | 2026-12-13 | acceptée | Le porteur d'un Gear vaincu et le Program envoyé sous le deck sont deux places du contrat 1.14 |
