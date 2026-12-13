@@ -56,7 +56,8 @@ export function offerSteal(A, root, gigs, ctx) {
  * @param {object|null} before le modèle du rang d'avant
  */
 export function keepSteal(root, gesture, before) {
-    if (gesture?.name !== 'steal') {
+    // Le Steal qui gagne en overtime (`stealWon`, E9/5.15) garde la même bande : son vol se joue avant la fin.
+    if (gesture?.name !== 'steal' && gesture?.name !== 'stealWon') {
         return null;
     }
     const band = root.querySelector('[data-gigs-band]')?.cloneNode(true) ?? null;

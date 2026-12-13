@@ -32,6 +32,11 @@
  * sert (`data-end-back`) ; elle n'offre plus rien et le lecteur n'avance plus. Le pas qui a écrit la fin joue son geste
  * (le contrôle des sept Gigs, puis la bannière) ; une partie ouverte déjà finie montre l'écran sans rejouer le geste.
  *
+ * E9/5.15 (l'overtime) : le pas qui ouvre l'overtime (`begin_overtime`) joue la bannière « OVERTIME »
+ * (`board-overtime.js`), et la barre du tour porte l'état allumé tant que `state.overtime` est servi — une page ouverte
+ * en plein overtime le montre sans rejouer la bannière. Le Steal qui gagne en overtime joue le vol servi (5.10) puis la
+ * bannière de fin de la 5.14 (`stealWonGestureOf()`).
+ *
  * E9/5.4 (le menu d'actions, M) : le clic droit (ou `Menu`, `Maj` + `F10`, `Entrée`) sur une carte, une zone désignée ou
  * le bandeau du tour ouvre le menu de ce que le serveur y offre, plus « Info » pour une carte (`board-play.js`, la seule
  * porte de `CpPlay` ; son contenu, `board-menu.js`). Une entrée choisie part par le même envoi qu'un bouton (`send`) ;
@@ -114,6 +119,7 @@ import { refusalHtml, sendAction } from './board-act.js';
 import { disarm, rearm, sayUnreached } from './board-unreached.js';
 import { stepReader } from './board-advance.js';
 import { endGestureOf, endHtml } from './board-end.js';
+import { overtimeGestureOf, stealWonGestureOf } from './board-overtime.js';
 import { sellGestureOf } from './board-sell.js';
 import { unitGestureOf } from './board-unit.js';
 import { callGestureOf } from './board-call.js';
@@ -219,7 +225,9 @@ function dragged(gesture, step) {
 async function show(model) {
     const before = current;
     const step = model.step;
-    const named = gestureOf(step) ?? endGestureOf(step) ?? turnGestureOf(step) ?? sellGestureOf(step)
+    const named = gestureOf(step) ?? stealWonGestureOf(step) ?? endGestureOf(step) ?? overtimeGestureOf(step)
+        ?? turnGestureOf(step)
+        ?? sellGestureOf(step)
         ?? unitGestureOf(step, ctx.cards) ?? callGestureOf(step) ?? gearGestureOf(step) ?? attackGestureOf(step)
         ?? reactGestureOf(step) ?? fightGestureOf(step) ?? stealOpenGestureOf(step) ?? stealGestureOf(step)
         ?? reactEndGestureOf(step) ?? endTurnGestureOf(step);

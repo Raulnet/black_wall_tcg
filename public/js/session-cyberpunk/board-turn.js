@@ -5,12 +5,13 @@
  * « mise en place »), le siège actif servi
  * (`projection.activeSeat` : « Vous jouez » s'il est celui qui regarde), les trois phases de l'épreuve dont s'allume
  * celle que la projection sert (`projection.phase`), puis l'état : la demande ouverte, son libellé tel que le moteur le
- * sert (`awaiting.label`) ; l'overtime servi (`state.overtime`, que l'épreuve ne dessine pas — nommé dans la fiche) ;
- * une partie finie (`state.result`).
+ * sert (`awaiting.label`) ; l'overtime servi (`state.overtime`), un état ALLUMÉ (`is-lit`) qui reste jusqu'à la fin
+ * de la partie, la forme tranchée par Raulnet en E9/5.15 (`board-overtime.js`) ; une partie finie (`state.result`).
  */
 
 import { escape, say } from './board-html.js';
 import { PHASES, sideOf } from './board-read.js';
+import { inOvertime } from './board-overtime.js';
 
 function stateHtml(model, t) {
     const parts = [];
@@ -20,11 +21,13 @@ function stateHtml(model, t) {
     } else if (model.awaiting) {
         parts.push(escape(model.awaiting.label ?? model.awaiting.kind ?? ''));
     }
-    if (model.overtime) {
-        parts.push(say(t, 'turn.overtime'));
+    const states = parts.map((part) => `<span class="cp-turnbar__state">${part}</span>`);
+    if (inOvertime(model)) {
+        states.push(`<span class="cp-turnbar__state cp-turnbar__overtime is-lit" data-overtime>`
+            + `${say(t, 'turn.overtime')}</span>`);
     }
 
-    return parts.map((part) => `<span class="cp-turnbar__state">${part}</span>`).join('');
+    return states.join('');
 }
 
 /** Le contenu de `.cp-turnbar`. */

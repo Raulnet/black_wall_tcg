@@ -39,6 +39,10 @@
 /* 3. La phase que la projection sert (`projection.phase`), allumée de la couleur de la question ouverte du thème. */
 .cp-game .cp-phase.is-lit { background: var(--cp-ask); color: var(--cp-ask-ink) }
 
+/* L'overtime servi (`state.overtime`, E9/5.15) : un état ALLUMÉ de la barre du tour, plein de la couleur de la question
+   ouverte comme la phase allumée, là où les autres états du thème ne sont qu'encadrés ; l'épreuve n'en dessine pas. */
+.cp-game .cp-turnbar__overtime.is-lit { background: var(--cp-ask); color: var(--cp-ask-ink) }
+
 /* Le message d'erreur de lecture, posé sur le plateau quand `/state` ne répond pas. */
 .cp-game .cp-board-error { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 50;
     padding: 10px 14px; border: 1px solid var(--cp-opp); background: var(--cp-surface-2); color: var(--cp-ink) }

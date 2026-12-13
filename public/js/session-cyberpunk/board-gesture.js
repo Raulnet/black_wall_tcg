@@ -70,6 +70,7 @@ import { declare, fight, settleArrow } from './board-gesture-attack.js';
 import { offerReact as offerReactOf, reactEnd, reactOpen } from './board-gesture-react.js';
 import { offerSteal as offerStealOf, steal, stealOpen } from './board-gesture-steal.js';
 import { endEffects, endTriggers, loseLag, passed, resetTurn } from './board-gesture-end.js';
+import { overtimeGigsOf } from './board-overtime.js';
 
 const anim = () => window.CpAnim ?? null;
 
@@ -505,6 +506,32 @@ async function shownGear(A, root, { card, side, spend, n }, ctx) {
     }
 }
 
+/**
+ * L'entrée en overtime (E9/5.15, 2.16 · 7.2) : la bannière « OVERTIME » au centre (primitive 14), le compte des Gigs
+ * que le pas révèle dessous s'il est servi ; la barre du tour porte déjà l'état allumé, peint de `state.overtime`.
+ */
+function overtime(A, root, model, gesture, ctx) {
+    const gigs = overtimeGigsOf(model, gesture.step);
+
+    return banner(A, root, plain(ctx.t, 'banner.overtime'), gigs ? plain(ctx.t, 'banner.overtime_gigs', gigs) : '');
+}
+
+/**
+ * Le Steal qui gagne en overtime (E9/5.15, 1.11) : le vol servi (B8), l'écran de fin peint masqué le temps du trajet,
+ * puis la bannière de fin qui reste (B14).
+ */
+async function stealWon(A, root, model, gesture, kept, ctx) {
+    const painted = root.querySelector('[data-end] .cp-end');
+    painted?.classList.add('cp-landing');
+    try {
+        await steal(A, root, model, gesture, kept, ctx);
+    } finally {
+        painted?.classList.remove('cp-landing');
+    }
+
+    return end(A, root, gesture.seat === null ? null : sideOf(model, gesture.seat), gesture);
+}
+
 /** Les gestes de B2, le plateau déjà peint dans l'état d'après. */
 function turnGesture(A, root, model, gesture, ctx) {
     const side = gesture.seat === null ? null : sideOf(model, gesture.seat);
@@ -591,6 +618,10 @@ export async function playGesture(gesture, root, model, ctx, kept = null) {
             return loseLag(A, root, model, gesture, ctx, spotOf);
         case 'resetTurn':
             return resetTurn(A, root, model, gesture, kept, spotOf);
+        case 'overtime':
+            return overtime(A, root, model, gesture, ctx);
+        case 'stealWon':
+            return stealWon(A, root, model, gesture, kept, ctx);
         default:
             return turnGesture(A, root, model, gesture, ctx);
     }
