@@ -26,6 +26,9 @@
     l'octet du design sous `public/cyberpunk/night-city/` (`cp-anim.css`, `cp-anim.js`, qui pose `window.CpAnim` et que
     seul `board-gesture.js` appelle), la fenêtre du mulligan de l'épreuve (`data-modal="mull"`, vide tant que la
     question n'est pas posée au siège qui regarde) et la ligne d'un refus, écrite telle que le serveur la sert.
+
+    E9/5.2 (le lecteur de pas) : l'adresse de `POST /advance` (`data-advance-url`), que la page appelle un pas à la fois
+    tant qu'aucune demande n'est posée au siège qui regarde, et le texte d'un serveur qui ne fait plus avancer la partie.
 #}
 
 {% block title %}Cyberpunk TCG — Partie #{{ session.id }}{% endblock %}
@@ -53,6 +56,7 @@
     {% endfor %}
     {% set texts = {
         'board.error': "Le plateau n'a pas pu lire l'état de la partie.",
+        'board.stalled': "La partie n'avance plus : le rang {sequence} est revenu sans demande ni fin.",
         'board.aria': 'Plateau de la partie',
         'tools.aria': 'Outils de la partie',
         'tools.label': 'outils',
@@ -130,6 +134,7 @@
              data-labels="shown" data-dice="plain" data-gigs="normal" data-modal=""
              data-state-url="{{ path('api_session_state', { id: session.id }) }}"
              data-action-url="{{ path('api_session_action', { id: session.id }) }}"
+             data-advance-url="{{ path('api_session_advance', { id: session.id }) }}"
              data-cards="{{ cards|json_encode }}"
              data-texts="{{ texts|json_encode }}">
             <div class="cp-fit">

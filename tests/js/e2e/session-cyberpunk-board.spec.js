@@ -9,18 +9,20 @@
  * (relue dans l'état brut que le Core sert à côté, ADR 0012 — le seul usage de `data.state` du parcours, pour
  * prouver que la page ne le peint pas).
  *
- * Une capture par point, déposée dans `docs/tasks/cyberpunk/E9-plateau/3.1-captures/`, pour être comparée à l'épreuve
+ * La page s'ouvre AU RANG du point (`?sequence=N`, E9/5.2) : une page ouverte à un rang est une lecture, le lecteur de
+ * pas n'y avance rien — sans quoi un point sans demande au siège 0 (`first-turn`, `end-of-turn`, `overtime-begins`)
+ * serait peint au rang où la partie s'arrête, pas au sien.
+ *
+ * Une capture par point (`CP_CAPTURES=1`), déposée dans `docs/tasks/cyberpunk/E9-plateau/3.1-captures/`, pour être comparée à l'épreuve
  * `cp-board-kit.html`. Les images des cartes ne sont pas en base d'e2e (le corpus s'importe sans elles) : les cartes
  * se dessinent en fiche de repli de l'épreuve.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { openPoint } from './_cyberpunk-fixture.js';
+import { capture, openPoint } from './_cyberpunk-fixture.js';
 
 test.describe.configure({ mode: 'parallel' });
-
-const CAPTURES = '../../docs/tasks/cyberpunk/E9-plateau/3.1-captures';
 
 const POINTS = [
     ['cyberpunk-setup', 'first-or-second'], ['cyberpunk-setup', 'mulligan'], ['cyberpunk-setup', 'first-turn'],
@@ -45,7 +47,13 @@ for (const [slug, point] of POINTS) {
         expect(projection.viewer, 'le compte player tient le siège 0').toBe(0);
         expect(projection.masked).toBe(true);
 
-        await page.goto(`/sessions/${id}`);
+        const advanced = [];
+        page.on('request', (request) => {
+            if (request.url().includes('/advance')) {
+                advanced.push(request.url());
+            }
+        });
+        await page.goto(`/sessions/${id}?sequence=${data.sequence}`);
         const board = page.locator('[data-cyberpunk-board]');
         await expect(board).toHaveAttribute('data-painted', 'true');
         await expect(page.locator('[data-state-error]')).toBeHidden();
@@ -102,6 +110,7 @@ for (const [slug, point] of POINTS) {
 
         // La barre de débogage du serveur `dev` de l'e2e n'appartient pas à l'écran.
         await page.addStyleTag({ content: '.sf-toolbar, .sf-minitoolbar { display: none !important; }' });
-        await page.screenshot({ path: `${CAPTURES}/${slug}-${point}.png` });
+        await capture(page, '3.1-captures', `${slug}-${point}`);
+        expect(advanced, 'une page ouverte à un rang n\'avance rien').toEqual([]);
     });
 }

@@ -14,8 +14,16 @@
  * nomme (`board-gesture.js`, la seule porte de `CpAnim`), ouvre la fenêtre du mulligan (`board-mulligan.js`), et ne
  * pose `data-painted` qu'une fois le geste fini — l'écran est alors celui de l'état servi.
  *
- * Ce qu'il ne fait pas encore, et que les fiches suivantes de E9 apportent : avancer la partie (`/advance`, la 5.2 —
- * il ne l'appelle JAMAIS), les gestes du tour, concéder, les fenêtres du trash, du détail, des touches, le journal.
+ * E9/5.2 (le lecteur de pas) : après le chargement et après chaque réponse acceptée, il fait AVANCER la partie par
+ * `POST /advance`, un pas à la fois (`board-advance.js`), tant qu'aucune demande n'est posée au siège qui regarde et que
+ * la partie n'est pas finie — un pas imposé comme un pas du CPU. Chaque pas servi est peint depuis la réponse (jamais
+ * une relecture de `/state`), son geste joué sous le jeton `CpAnim.step()` ; un clic sur le plateau pendant un geste
+ * le fait filer à sa fin (`skip()`). Un refus ou un serveur qui ne fait plus avancer la partie s'affiche tel quel.
+ * Une page ouverte à un rang passé (`?sequence=N`) est une LECTURE : elle n'avance rien et n'envoie rien.
+ *
+ * Ce qu'il ne fait pas encore, et que les fiches suivantes de E9 apportent : les gestes du tour (un pas sans geste
+ * dessiné se peint par le simple repeint de l'état servi), concéder, les fenêtres du trash, du détail, des touches, le
+ * journal.
  */
 
 import { readBoard, seatAt } from './board-read.js';
@@ -26,11 +34,12 @@ import { removedToolHtml } from './board-piles.js';
 import { turnbarHtml } from './board-turn.js';
 import { askHtml } from './board-ask.js';
 import { fit } from './board-fit.js';
-import { escape, say } from './board-html.js';
+import { escape, plain, say } from './board-html.js';
 import { mulliganHtml } from './board-mulligan.js';
 import { gestureOf, questionOf } from './board-setup.js';
 import { closeMulligan, openMulligan, playGesture, returnHand } from './board-gesture.js';
 import { sendAction } from './board-act.js';
+import { stepReader } from './board-advance.js';
 
 const root = document.querySelector('[data-cyberpunk-board]');
 
@@ -78,6 +87,7 @@ export function paint(model, ctx) {
 }
 
 const ctx = { cards: json(root?.dataset.cards, {}), t: json(root?.dataset.texts, {}) };
+const live = new URLSearchParams(window.location.search).get('sequence') === null;
 let current = null;
 let sending = false;
 
@@ -94,24 +104,59 @@ async function read() {
     return model;
 }
 
-/** Lit `/state`, peint, joue le geste que le pas servi nomme, ouvre la fenêtre du mulligan s'il est demandé. */
-async function refresh() {
+/** Peint un état et joue le geste que son pas nomme (un pas sans geste dessiné : le repeint seul). */
+async function show(model) {
+    current = model;
+    paint(current, ctx);
+    const gesture = gestureOf(current.step);
+    root.dataset.gesture = gesture?.name ?? '';
+    await playGesture(gesture, root, current, ctx);
+}
+
+const reader = stepReader({
+    url: root?.dataset.advanceUrl ?? '',
+    show,
+    token: () => window.CpAnim?.step(root) ?? null,
+});
+
+function failed(message) {
     const error = root.querySelector('[data-state-error]');
+    if (error) {
+        error.textContent = message;
+        error.hidden = false;
+    }
+}
+
+/** Les pas que la partie fait seule, lus jusqu'à la prochaine demande au siège qui regarde. */
+async function advance() {
+    if (!live) {
+        return;
+    }
+    root.dataset.reading = 'true';
+    const issue = await reader.run(current);
+    root.dataset.reading = 'false';
+    current = issue.model;
+    if (issue.error !== undefined) {
+        failed(issue.error);
+    } else if (issue.stalled) {
+        failed(plain(ctx.t, 'board.stalled', { sequence: String(current.sequence ?? '') }));
+    }
+}
+
+/**
+ * Lit `/state`, peint, joue le geste que le pas servi nomme, lit les pas que la partie fait seule, puis ouvre la
+ * fenêtre du mulligan s'il est demandé.
+ */
+async function refresh() {
     try {
-        current = await read();
-        paint(current, ctx);
-        const gesture = gestureOf(current.step);
-        root.dataset.gesture = gesture?.name ?? '';
-        await playGesture(gesture, root, current, ctx);
+        await show(await read());
+        await advance();
         if (questionOf(current)?.kind === 'mulligan') {
             await openMulligan(root);
         }
         root.dataset.painted = 'true';
     } catch (failure) {
-        if (error) {
-            error.textContent = failure.message;
-            error.hidden = false;
-        }
+        failed(failure.message);
     }
 }
 
@@ -153,6 +198,12 @@ async function answer(button) {
 }
 
 if (root) {
+    // §7 bis : un clic sur le plateau pendant le geste d'un pas le fait filer à son état d'après.
+    root.addEventListener('pointerdown', () => {
+        if (reader.busy()) {
+            reader.skip();
+        }
+    });
     root.addEventListener('click', (event) => {
         const button = event.target.closest('[data-action]');
         if (button && root.contains(button) && !button.disabled) {

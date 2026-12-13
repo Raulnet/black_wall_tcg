@@ -1,0 +1,151 @@
+/*
+ * LE LECTEUR DE PAS — cyberpunk E9/5.2. Logique PURE, sans DOM : `fetch`, le jeton de pas et le rendu sont injectés,
+ * pour que la boucle s'éprouve sans navigateur (`tests/js/unit/session-cyberpunk-advance.test.js`).
+ *
+ * `POST /api/sessions/{id}/advance` fait UN pas (`.agent/routing.md`, ADR 0089) : la décision d'un siège CPU, ou une
+ * tâche que les règles imposent. Le lecteur ne sait pas quel pas vient — il ne lit que deux choses de la projection :
+ *
+ *   - `mayAdvance()` : il demande un pas tant que la partie n'est pas finie (`result`) et qu'aucune demande n'est posée
+ *     au siège qui regarde (`awaiting.seat` = `viewer`) ; une demande posée à l'autre siège (le CPU) se résout par un
+ *     pas comme une tâche imposée. Sans siège (`viewer` à `null`), il ne demande rien : la route exige un siège ;
+ *   - la réponse : `data.projection`, l'état d'après, rendu tel quel (`show`) sous un JETON DE PAS (`CpAnim.step()`,
+ *     guide des animations §7 bis) ouvert pour ce pas et refermé à la fin de son geste ; `skip()` fait filer le geste
+ *     en cours vers son état d'après. Le pas suivant n'est demandé qu'une fois le précédent peint.
+ *
+ * Il s'arrête sur trois choses, et le dit : une demande au siège qui regarde ou la partie finie (`stopped`), un refus du
+ * serveur, son message tel qu'il l'a écrit (`error`), et un serveur qui ne fait plus avancer la partie — le même rang
+ * rendu sans demande ni fin (`stalled`), le garde-fou contre une boucle sans fin. `step: null` n'est pas une erreur
+ * (ADR 0089) : il arrête le lecteur, et n'est un blocage que si rien ne l'explique.
+ *
+ * Aucune interrogation de `/state` : chaque état vient de la réponse au pas qui l'a écrit.
+ */
+
+import { readBoard } from './board-read.js';
+
+/**
+ * Le lecteur peut-il demander un pas à partir de cet état ?
+ *
+ * @param {object|null} model le modèle de `readBoard()`
+ */
+export function mayAdvance(model) {
+    if (!model || model.result || model.viewer === null) {
+        return false;
+    }
+
+    return !(model.awaiting && model.awaiting.seat === model.viewer);
+}
+
+/**
+ * La lecture d'une réponse de `/advance` : `{ok: true, model, stepped}` ou `{ok: false, message}`.
+ *
+ * @param {number} status
+ * @param {object|null} body
+ */
+export function readAdvance(status, body) {
+    if (status >= 200 && status < 300 && body?.success !== false) {
+        const model = readBoard({ projection: body?.data?.projection ?? null });
+        if (model) {
+            return { ok: true, model, stepped: body.data.step !== null && body.data.step !== undefined };
+        }
+    }
+    const error = body?.error ?? {};
+
+    return {
+        ok: false,
+        message: typeof error.message === 'string' && error.message !== '' ? error.message : `HTTP ${status}`,
+    };
+}
+
+/**
+ * Un pas demandé au rang peint.
+ *
+ * @param {string} url l'adresse de `/advance` que le gabarit sert
+ * @param {number} seq
+ * @param {typeof fetch} fetchImpl
+ */
+export async function requestStep(url, seq, fetchImpl = fetch) {
+    const response = await fetchImpl(url, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ seq }),
+    });
+    let body = null;
+    try {
+        body = await response.json();
+    } catch {
+        body = null;
+    }
+
+    return readAdvance(response.status, body);
+}
+
+/** Le jeton d'un pas : celui de la couche d'animation, ou un jeton muet quand elle n'a pas chargé. */
+const MUTE = { skip() {}, end() {} };
+
+/**
+ * Le lecteur.
+ *
+ * @param {{url: string, show: function(object): Promise<void>, token?: function(): {skip: function, end: function},
+ *          fetchImpl?: typeof fetch, limit?: number}} options `show(model)` peint l'état d'un pas et joue son geste ;
+ *        `token()` ouvre le jeton du pas ; `limit` borne le nombre de pas d'une lecture (garde-fou)
+ */
+export function stepReader({ url, show, token = () => MUTE, fetchImpl = fetch, limit = 10000 }) {
+    let open = null;
+
+    /** Un pas : demandé, puis peint sous son jeton. Rend l'issue, ou le nouvel état. */
+    async function once(model) {
+        const answer = await requestStep(url, model.sequence, fetchImpl);
+        if (!answer.ok) {
+            return { model, error: answer.message };
+        }
+        const next = answer.model;
+        const moved = Number.isInteger(next.sequence) && Number.isInteger(model.sequence)
+            && next.sequence > model.sequence;
+        if (!moved) {
+            return mayAdvance(next) ? { model, stalled: true } : { model: next, stopped: true };
+        }
+        open = token() ?? MUTE;
+        try {
+            await show(next);
+        } finally {
+            open.end();
+            open = null;
+        }
+
+        return answer.stepped ? { model: next } : { model: next, stopped: true };
+    }
+
+    return {
+        /**
+         * Lit les pas à partir d'un état déjà peint, jusqu'à l'arrêt.
+         *
+         * @param {object} start
+         * @returns {Promise<{model: object, steps: number, error?: string, stalled?: boolean}>}
+         */
+        async run(start) {
+            let model = start;
+            for (let steps = 0; steps < limit; steps += 1) {
+                if (!mayAdvance(model)) {
+                    return { model, steps };
+                }
+                const issue = await once(model);
+                if (issue.error !== undefined || issue.stalled || issue.stopped) {
+                    return { ...issue, steps: steps + (issue.model === model ? 0 : 1) };
+                }
+                model = issue.model;
+            }
+
+            return { model, steps: limit, stalled: true };
+        },
+
+        /** Saute à la fin du geste en cours (§7 bis) ; sans pas en cours, ne fait rien. */
+        skip() {
+            open?.skip();
+        },
+
+        /** Un pas se joue-t-il en ce moment ? */
+        busy() {
+            return open !== null;
+        },
+    };
+}

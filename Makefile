@@ -1135,14 +1135,16 @@ js-e2e-onepiece: ## Run the One Piece board parcours in parallel (WORKERS=4 by d
 # par MOTIF, joués à `WORKERS` workers contre un `php -S` à autant de processus sur `E2E_PARALLEL_PORT`, devant la MÊME
 # base e2e. Chaque scénario part d'un point d'une partie de fixture, la copie de SON worker (`_cyberpunk-fixture.js`) :
 # `db-e2e` en écrit `E2E_FIXTURE_COPIES` (= `WORKERS`). Le serveur est redémarré à chaque passage, comme pour One Piece.
-# `make js-e2e-cyberpunk E2E_CYBERPUNK_FILES=session-cyberpunk-board WORKERS=1 ARGS=--headed`.
+# `make js-e2e-cyberpunk E2E_CYBERPUNK_FILES=session-cyberpunk-board WORKERS=1 ARGS=--headed`. Les captures des fiches
+# ne s'écrivent dans `docs/` que sur demande : `make js-e2e-cyberpunk CP_CAPTURES=1` (E9/5.2).
 js-e2e-cyberpunk: ## Run the Cyberpunk board parcours in parallel (WORKERS=4 by default; needs `make start` + `make db-e2e`)
 	@$(MAKE) --no-print-directory e2e-server-stop E2E_PORT=$(E2E_PARALLEL_PORT)
 	@docker compose exec -d -e DATABASE_URL="$(E2E_DATABASE_URL)" -e PHP_CLI_SERVER_WORKERS=$(WORKERS) \
 		php php -S 0.0.0.0:$(E2E_PARALLEL_PORT) -t public
 	@docker compose exec -T php bash -c 'for i in $$(seq 1 60); do (exec 3<>/dev/tcp/127.0.0.1/$(E2E_PARALLEL_PORT)) >/dev/null 2>&1 && exit 0; sleep 0.25; done; exit 1' \
 		&& echo "e2e-server : démarré sur $(E2E_PARALLEL_PORT), $(WORKERS) processus, base $(E2E_DB)"
-	HOST_UID=$(JS_UID) HOST_GID=$(JS_GID) docker compose run --rm -e E2E_BASE_URL=http://php:$(E2E_PARALLEL_PORT) node \
+	HOST_UID=$(JS_UID) HOST_GID=$(JS_GID) docker compose run --rm -e E2E_BASE_URL=http://php:$(E2E_PARALLEL_PORT) \
+		$(if $(CP_CAPTURES),-e CP_CAPTURES=$(CP_CAPTURES)) node \
 		npx playwright test --workers=$(WORKERS) --output=/app/var/e2e-parallel/test-results \
 		$(E2E_CYBERPUNK_FILES) $(ARGS)
 

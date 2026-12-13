@@ -8,6 +8,10 @@
  * page (`409 ALREADY_AT_TARGET` : déjà au point). Le retour arrière n'efface rien, il ajoute un rang.
  *
  * Écrit pour Cyberpunk et n'importe rien des aides d'un autre jeu (ADR 0064) : la forme est celle du manifeste du Core.
+ *
+ * Les CAPTURES (E9/5.2) : `capture()` n'écrit dans `docs/tasks/cyberpunk/E9-plateau/{dossier}/` que si on le demande
+ * (`CP_CAPTURES=1`, `make js-e2e-cyberpunk CP_CAPTURES=1`) ; par défaut, un passage n'écrit rien dans `docs/`, et
+ * rejouer les specs ne salit pas l'arbre.
  */
 
 import { readFileSync } from 'node:fs';
@@ -59,4 +63,18 @@ export async function openPoint(page, slug, point) {
     }
 
     return id;
+}
+
+/**
+ * Une capture de l'écran, écrite seulement quand `CP_CAPTURES=1` le demande.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {string} folder le dossier de la fiche, sous `docs/tasks/cyberpunk/E9-plateau/` (`5.2-captures`)
+ * @param {string} name
+ */
+export async function capture(page, folder, name) {
+    if (process.env.CP_CAPTURES !== '1') {
+        return;
+    }
+    await page.screenshot({ path: `../../docs/tasks/cyberpunk/E9-plateau/${folder}/${name}.png` });
 }
