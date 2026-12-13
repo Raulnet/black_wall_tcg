@@ -19,6 +19,11 @@
  * peint et ne redemande rien de lui-même ; la page le dit et le joueur le relance. `step: null` n'est pas une erreur
  * (ADR 0089) : il arrête le lecteur, et n'est un blocage que si rien ne l'explique.
  *
+ * E9/5.16 (la concession) : la page peut RETENIR le lecteur (`hold()`) pendant que sa fenêtre de confirmation est
+ * ouverte — le pas en cours se finit, le suivant n'est pas demandé — puis le relâcher (`release()`), où il reprend, ou
+ * l'arrêter (`release(true)`), où la lecture en cours rend `halted` sans demander d'autre pas : la concession écrit un
+ * rang, et un pas demandé au rang d'avant serait refusé (`409`).
+ *
  * Aucune interrogation de `/state` : chaque état vient de la réponse au pas qui l'a écrit.
  */
 
@@ -99,6 +104,17 @@ const MUTE = { skip() {}, end() {} };
  */
 export function stepReader({ url, show, token = () => MUTE, fetchImpl = fetch, limit = 10000 }) {
     let open = null;
+    let held = null;
+    let halted = false;
+
+    /** Attend que la page relâche le lecteur ; rend `true` si elle l'a arrêté. */
+    async function gate() {
+        while (held) {
+            await held.promise;
+        }
+
+        return halted;
+    }
 
     /** Un pas : demandé, puis peint sous son jeton. Rend l'issue, ou le nouvel état. */
     async function once(model) {
@@ -131,13 +147,17 @@ export function stepReader({ url, show, token = () => MUTE, fetchImpl = fetch, l
          * Lit les pas à partir d'un état déjà peint, jusqu'à l'arrêt.
          *
          * @param {object} start
-         * @returns {Promise<{model: object, steps: number, error?: string, stalled?: boolean, unreached?: boolean}>}
+         * @returns {Promise<{model: object, steps: number, error?: string, stalled?: boolean, unreached?: boolean,
+         *     halted?: boolean}>}
          */
         async run(start) {
             let model = start;
             for (let steps = 0; steps < limit; steps += 1) {
                 if (!mayAdvance(model)) {
                     return { model, steps };
+                }
+                if (await gate()) {
+                    return { model, steps, halted: true };
                 }
                 const issue = await once(model);
                 if (issue.error !== undefined || issue.stalled || issue.stopped || issue.unreached) {
@@ -152,6 +172,24 @@ export function stepReader({ url, show, token = () => MUTE, fetchImpl = fetch, l
         /** Saute à la fin du geste en cours (§7 bis) ; sans pas en cours, ne fait rien. */
         skip() {
             open?.skip();
+        },
+
+        /** Retient le lecteur avant son prochain pas (E9/5.16) ; le pas en cours se finit. */
+        hold() {
+            halted = false;
+            if (!held) {
+                let open_ = null;
+                const promise = new Promise((resolve) => { open_ = resolve; });
+                held = { promise, open: open_ };
+            }
+        },
+
+        /** Relâche le lecteur retenu : il reprend, ou, `stop` vrai, la lecture en cours s'arrête sur `halted`. */
+        release(stop = false) {
+            halted = stop;
+            const was = held;
+            held = null;
+            was?.open();
         },
 
         /** Un pas se joue-t-il en ce moment ? */

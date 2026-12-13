@@ -96,8 +96,12 @@
  * abouti sans que sa réponse arrive, le serveur refuse le rang périmé (`409`) et la page relit l'état servi, le chemin de
  * la 5.13 —, une lecture arrêtée se relance par le bouton « Reprendre » que la ligne porte alors.
  *
+ * E9/5.16 (la concession) : le bouton « Abandonner » de la colonne d'outils, offert sur une page en direct au siège qui
+ * joue tant que la partie n'est pas finie, ouvre une fenêtre de confirmation ; seule la confirmation envoie
+ * `POST /concede`, à tout moment, puis la page relit `/state` et peint l'écran de fin servi (`board-concede-flow.js`).
+ *
  * Ce qu'il ne fait pas encore, et que les fiches suivantes de E9 apportent : les autres gestes du tour (un pas sans geste
- * dessiné se peint par le simple repeint de l'état servi), concéder, les fenêtres du trash, du détail, des touches, le
+ * dessiné se peint par le simple repeint de l'état servi), les fenêtres du trash, du détail, des touches, le
  * journal.
  */
 
@@ -135,6 +139,8 @@ import { keepFlip } from './board-gesture-end.js';
 import { instanceOf } from './board-menu.js';
 import { bindMenu } from './board-play.js';
 import { detailHtml } from './board-detail.js';
+import { concedeToolHtml } from './board-concede.js';
+import { bindConcede } from './board-concede-flow.js';
 
 const root = document.querySelector('[data-cyberpunk-board]');
 
@@ -169,7 +175,7 @@ export function paint(model, base) {
     set('[data-mat="p1"]', matHtml(bottom, 'p1', ctx));
     set('[data-gigs-band]', gigsBandHtml(model, top, bottom, ctx.t));
     set('[data-removed-tools]', removedToolHtml(top, 'p2', ctx) + removedToolHtml(bottom, 'p1', ctx)
-        + `<span class="cp-bd__tools-label">${say(ctx.t, 'tools.label')}</span>`);
+        + concedeToolHtml(model, ctx) + `<span class="cp-bd__tools-label">${say(ctx.t, 'tools.label')}</span>`);
     const theirs = topHandHtml(top, ctx);
     set('[data-k="p2-hand"]', theirs.list)?.setAttribute('data-cp-n', String(theirs.n));
     set('[data-handbar="p2"]', theirs.bar);
@@ -192,6 +198,7 @@ let current = null;
 let sending = false;
 let picked = null;
 let drop = null;
+let concede = null;
 
 async function read() {
     const sequence = new URLSearchParams(window.location.search).get('sequence');
@@ -401,7 +408,7 @@ async function refused(result, source) {
  * relecture qui n'aboutit pas après lui, rend la main sur l'écran peint (E9/5.20).
  */
 async function send(actionId, source, held = null) {
-    if (sending || !current || !live) {
+    if (sending || !current || !live || concede?.busy()) {
         held?.hand?.classList.remove('cp-landing');
 
         return;
@@ -505,6 +512,9 @@ if (root) {
 
             return;
         }
+        if (concede.click(event)) {
+            return;
+        }
         if (event.target.closest('[data-resume]')) {
             resume();
 
@@ -524,6 +534,9 @@ if (root) {
     // La fenêtre du détail se ferme à Échap où que soit le focus (le kit écoute le document) ; `P` presse le bouton
     // « Passer le tour » quand la boîte le porte (E9/5.12), comme la touche que le kit écrit dessus.
     document.addEventListener('keydown', (event) => {
+        if (concede.key(event)) {
+            return;
+        }
         if (root.dataset.modal === 'detail' && event.key === 'Escape') {
             event.preventDefault();
             closeInfo();
@@ -544,6 +557,14 @@ if (root) {
             event.preventDefault();
             choose(die);
         }
+    });
+    concede = bindConcede(root, {
+        t: ctx.t,
+        reader,
+        model: () => current,
+        busy: () => sending || root.dataset.reading === 'true',
+        refused,
+        refresh,
     });
     bindMenu(root, {
         model: () => current,

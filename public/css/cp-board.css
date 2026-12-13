@@ -203,3 +203,10 @@
 .cp-night .cp-end__rule { display: block; margin-top: 6px; font: 500 12px var(--f-mono); letter-spacing: .04em;
     color: var(--cp-ink-dim); border-bottom: 1px dashed currentColor; width: max-content; margin-inline: auto }
 .cp-night .cp-kws .cp-kw { text-transform: uppercase }
+
+/* 9. La concession (E9/5.16). Le kit ne la montre pas (`cp-board-actions-animations.md` 3.18) : sa fenêtre est une
+ * `.cp-modal` du thème, qui n'affiche que les fenêtres qu'il nomme (`keys`, `mull`, `trash`, `detail`) — la page
+ * nomme la sienne. Son bouton est un outil de la colonne (`.cp-bd__tool`), posé en bas, au-dessus du libellé. */
+.cp-game[data-modal="concede"] .cp-modal[data-modal="concede"] { display: flex }
+.cp-night .cp-concede-tool { margin-top: auto }
+.cp-night .cp-concede-tool + .cp-bd__tools-label { margin-top: 0 }

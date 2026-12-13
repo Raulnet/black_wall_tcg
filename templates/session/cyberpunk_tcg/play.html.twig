@@ -53,6 +53,10 @@
 
     E9/5.12 (passer le tour, B10) : la touche du bouton « Passer le tour » (`P`) et le texte du kit sur une carte dont
     un déclencheur de fin de tour s'illumine ; le libellé du bouton est celui que le serveur sert.
+
+    E9/5.16 (la concession) : l'adresse de `POST /concede` (`data-concede-url`), la fenêtre de confirmation
+    (`data-modal="concede"`, vide tant que le bouton « Abandonner » de la colonne d'outils n'est pas pressé) et leurs
+    textes ; la cause servie d'une partie concédée garde ceux de la 5.14 (`end.cause.concession…`).
 #}
 
 {% block title %}Cyberpunk TCG — Partie #{{ session.id }}{% endblock %}
@@ -218,6 +222,11 @@
         'detail.printed': 'imprimé {n}',
         'detail.ram': 'RAM',
         'detail.text_none': 'Pas de texte.',
+        'concede.tool': 'Abandonner la partie',
+        'concede.title': 'Abandonner la partie ?',
+        'concede.sub': "L'adversaire gagne la partie. Rien ne se rejoue après.",
+        'concede.cancel': 'Annuler',
+        'concede.confirm': 'Abandonner',
     } %}
 
     <div class="cp-night cp-stage">
@@ -226,6 +235,7 @@
              data-state-url="{{ path('api_session_state', { id: session.id }) }}"
              data-action-url="{{ path('api_session_action', { id: session.id }) }}"
              data-advance-url="{{ path('api_session_advance', { id: session.id }) }}"
+             data-concede-url="{{ path('api_session_concede', { id: session.id }) }}"
              data-cards="{{ cards|json_encode }}"
              data-texts="{{ texts|json_encode }}">
             <div class="cp-fit">
@@ -259,6 +269,7 @@
             </aside>
             <div class="cp-modal" data-modal="mull" data-mull></div>
             <div class="cp-modal" data-modal="detail" data-detail></div>
+            <div class="cp-modal" data-modal="concede" data-concede-modal></div>
             <p class="cp-board-refused" role="alert" data-refused hidden></p>
             <p class="cp-board-error" role="alert" data-state-error hidden></p>
         </div>
