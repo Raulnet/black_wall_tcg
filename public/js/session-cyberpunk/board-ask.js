@@ -24,6 +24,9 @@
  *
  * E9/5.12 (B10) : la demande `main_phase` posée au siège qui regarde porte la même boîte (`board-pass.js`), le bouton
  * « Passer le tour » de l'offre `pass_turn` servie, absent d'une lecture.
+ *
+ * E9/5.21 (le tour de l'adversaire, ADR 0739) : pendant le tour servi de l'adversaire, sans demande au siège qui
+ * regarde, la barre « L'adversaire joue » du kit (`board-pace.js`) ; absente d'une lecture et d'une partie finie.
  */
 
 import { escape, offerText, say } from './board-html.js';
@@ -33,6 +36,7 @@ import { rollInAskHtml } from './board-roll-in.js';
 import { stealAskHtml } from './board-steal.js';
 import { reactAskHtml } from './board-react.js';
 import { passAskHtml } from './board-pass.js';
+import { opponentWaitHtml } from './board-pace.js';
 
 /**
  * Les boutons d'une question : un par offre servie, `data-action` portant son identifiant tel quel, son libellé servi
@@ -74,12 +78,12 @@ export function askHtml(model, t, picked = null, cards = {}, live = true) {
         return `<p class="cp-side__mono">${say(t, winner ? `turn.over_${winner}` : 'turn.over')}</p>`;
     }
     if (!model.awaiting) {
-        return `<p class="cp-side__mono">${say(t, 'ask.none')}</p>`;
+        return `<p class="cp-side__mono">${say(t, 'ask.none')}</p>${opponentWaitHtml(model, t, live)}`;
     }
     const rule = model.awaiting.rule ? ` <span class="cp-ask__rule">${escape(model.awaiting.rule)}</span>` : '';
 
     return `<p class="cp-side__mono is-answer" data-ask-kind="${escape(model.awaiting.kind ?? '')}">`
         + `${escape(model.awaiting.label ?? model.awaiting.kind ?? '')}${rule}</p>${setupHtml(model, t)}`
         + rollInAskHtml(model, t, picked) + stealAskHtml(model, t, picked) + reactAskHtml(model, { t, cards })
-        + passAskHtml(model, { t, live });
+        + passAskHtml(model, { t, live }) + opponentWaitHtml(model, t, live);
 }

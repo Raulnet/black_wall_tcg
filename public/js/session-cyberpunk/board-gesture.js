@@ -60,6 +60,9 @@
  * E9/5.13 (la séquence B9, le refus) : la pièce qui a envoyé la réponse refusée secoue NON et la bulle de la couche
  * (`CpAnim.refuse`, primitive 15) porte le refus tel que la page l'affiche (`refusalHtml()`) ; la secousse finie et la
  * bulle tenue, la marque et la bulle sont retirées. Le jeton du lecteur de pas (`CpAnim.step()`) passe aussi par ici.
+ *
+ * E9/5.21 (le tour de l'adversaire) : l'entrée et la sortie de la barre « L'adversaire joue », et la tenue d'un pas du
+ * CPU sans geste dessiné, jouées par `board-gesture-wait.js`, à qui ce module passe la couche.
  */
 
 import { plain, say } from './board-html.js';
@@ -71,6 +74,7 @@ import { offerReact as offerReactOf, reactEnd, reactOpen } from './board-gesture
 import { offerSteal as offerStealOf, steal, stealOpen } from './board-gesture-steal.js';
 import { endEffects, endTriggers, loseLag, passed, resetTurn } from './board-gesture-end.js';
 import { overtimeGigsOf } from './board-overtime.js';
+import { opponentBar, opponentWait, rest } from './board-gesture-wait.js';
 
 const anim = () => window.CpAnim ?? null;
 
@@ -818,4 +822,29 @@ export function refuse(source, html) {
 /** Le jeton d'un pas du lecteur (§7 bis, `CpAnim.step()`), `null` sans la couche. */
 export function stepToken(root) {
     return anim()?.step(root) ?? null;
+}
+
+/** La barre « L'adversaire joue » que la page peint (E9/5.21), gardée avant un repeint ; `null` sans elle. */
+export function keepOpponentBar(root) {
+    return opponentBar(root);
+}
+
+/**
+ * L'entrée ou la sortie de la barre « L'adversaire joue » autour du geste d'un pas (E9/5.21) ; sans la couche, rien.
+ *
+ * @param {HTMLElement} root
+ * @param {HTMLElement|null} before la barre peinte avant le pas
+ * @param {Promise<*>} gesture le geste du pas, en cours
+ */
+export function playOpponentWait(root, before, gesture) {
+    const A = anim();
+
+    return A ? opponentWait(A, root, before, gesture) : Promise.resolve();
+}
+
+/** La tenue d'un pas du CPU sans geste dessiné, en millisecondes (E9/5.21) ; `0` sans la couche. */
+export function restMs(root) {
+    const A = anim();
+
+    return A ? rest(A, root) : 0;
 }

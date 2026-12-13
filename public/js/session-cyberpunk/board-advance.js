@@ -24,6 +24,10 @@
  * l'arrêter (`release(true)`), où la lecture en cours rend `halted` sans demander d'autre pas : la concession écrit un
  * rang, et un pas demandé au rang d'avant serait refusé (`409`).
  *
+ * E9/5.21 (le tour de l'adversaire, ADR 0782) : un pas peint peut TENIR avant le suivant — `rest(model, drawn)` rend le
+ * temps de la tenue (`drawn`, ce que `show()` a rendu : un geste a-t-il été nommé ?), `0` pour aucune. La tenue se joue
+ * sous le jeton du pas : `busy()` reste vrai, et `skip()` la coupe comme il fait filer un geste (§7 bis).
+ *
  * Aucune interrogation de `/state` : chaque état vient de la réponse au pas qui l'a écrit.
  */
 
@@ -98,14 +102,31 @@ const MUTE = { skip() {}, end() {} };
 /**
  * Le lecteur.
  *
- * @param {{url: string, show: function(object): Promise<void>, token?: function(): {skip: function, end: function},
- *          fetchImpl?: typeof fetch, limit?: number}} options `show(model)` peint l'état d'un pas et joue son geste ;
- *        `token()` ouvre le jeton du pas ; `limit` borne le nombre de pas d'une lecture (garde-fou)
+ * @param {{url: string, show: function(object): Promise<*>, token?: function(): {skip: function, end: function},
+ *          rest?: function(object, *): number, fetchImpl?: typeof fetch, limit?: number}} options `show(model)` peint
+ *        l'état d'un pas et joue son geste ; `token()` ouvre le jeton du pas ; `rest(model, drawn)` le temps que tient
+ *        un pas peint (E9/5.21) ; `limit` borne le nombre de pas d'une lecture (garde-fou)
  */
-export function stepReader({ url, show, token = () => MUTE, fetchImpl = fetch, limit = 10000 }) {
+export function stepReader({ url, show, token = () => MUTE, rest = () => 0, fetchImpl = fetch, limit = 10000 }) {
     let open = null;
     let held = null;
     let halted = false;
+    let cut = null;
+
+    /** La tenue d'un pas peint : `ms` millisecondes, ou moins si `skip()` la coupe. */
+    function pause(ms) {
+        return new Promise((resolve) => {
+            const timer = setTimeout(() => {
+                cut = null;
+                resolve();
+            }, ms);
+            cut = () => {
+                clearTimeout(timer);
+                cut = null;
+                resolve();
+            };
+        });
+    }
 
     /** Attend que la page relâche le lecteur ; rend `true` si elle l'a arrêté. */
     async function gate() {
@@ -133,7 +154,11 @@ export function stepReader({ url, show, token = () => MUTE, fetchImpl = fetch, l
         }
         open = token() ?? MUTE;
         try {
-            await show(next);
+            const drawn = await show(next);
+            const ms = answer.stepped ? Number(rest(next, drawn)) || 0 : 0;
+            if (ms > 0) {
+                await pause(ms);
+            }
         } finally {
             open.end();
             open = null;
@@ -169,9 +194,10 @@ export function stepReader({ url, show, token = () => MUTE, fetchImpl = fetch, l
             return { model, steps: limit, stalled: true };
         },
 
-        /** Saute à la fin du geste en cours (§7 bis) ; sans pas en cours, ne fait rien. */
+        /** Saute à la fin du geste en cours (§7 bis) et coupe la tenue en cours ; sans pas en cours, ne fait rien. */
         skip() {
             open?.skip();
+            cut?.();
         },
 
         /** Retient le lecteur avant son prochain pas (E9/5.16) ; le pas en cours se finit. */

@@ -221,3 +221,9 @@
 /* La carte lâchée reste où elle l'est pendant la requête (ADR 0742) : la copie du fantôme du kit, sans le curseur
  * « saisie » du glisser fini. */
 .cp-night .ca-ghost.cp-dropped { cursor: default }
+
+/* E9/5.21 (ADR 0782) — la vitesse « geste adverse rejoué » du guide des animations (§3, `--ca-speed: 1.5`), posée sur le
+   plateau pendant le tour servi de l'adversaire (`data-pace`, `board.js`) : la couche lit chaque durée multipliée par
+   elle, et son jeton de pas (`CpAnim.step()`) ne touche que la propriété en ligne, qui reprend la main le temps d'un
+   `skip()` puis la rend à cette règle. La couche (`cp-anim.css`) n'est pas éditée. */
+.cp-night.cp-game[data-pace="opponent"] { --ca-speed: 1.5 }

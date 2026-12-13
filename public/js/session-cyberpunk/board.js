@@ -100,6 +100,13 @@
  * joue tant que la partie n'est pas finie, ouvre une fenêtre de confirmation ; seule la confirmation envoie
  * `POST /concede`, à tout moment, puis la page relit `/state` et peint l'écran de fin servi (`board-concede-flow.js`).
  *
+ * E9/5.21 (le tour de l'adversaire, ADR 0739, 0782, 0789) : pendant le tour servi de l'adversaire sans demande au siège
+ * qui regarde (`board-pace.js`), la Demande porte la barre « L'adversaire joue », déroulée après le geste du pas qui la
+ * fait paraître (la bannière de son tour) et retirée quand une demande revient au joueur ou que son tour commence ; le
+ * plateau porte `data-pace="opponent"`, où `cp-board.css` pose la vitesse « geste adverse rejoué » du guide
+ * (`--ca-speed: 1.5`) ; un pas du CPU sans geste dessiné tient `--ca-t-hold` avant le suivant, rien en mouvement réduit,
+ * et le clic sur le plateau qui fait filer un geste coupe aussi la tenue. Le lancer du CPU n'a pas d'annonce propre.
+ *
  * Ce qu'il ne fait pas encore, et que les fiches suivantes de E9 apportent : les autres gestes du tour (un pas sans geste
  * dessiné se peint par le simple repeint de l'état servi), les fenêtres du trash, du détail, des touches, le
  * journal.
@@ -116,8 +123,10 @@ import { fit } from './board-fit.js';
 import { plain, say } from './board-html.js';
 import { mulliganHtml } from './board-mulligan.js';
 import { gestureOf, questionOf } from './board-setup.js';
-import { bubbles, closeModal, closeMulligan, offerDice, offerReact, offerSteal, openModal, openMulligan, pickDie,
-    playGesture, refuse, returnHand, stepToken } from './board-gesture.js';
+import { bubbles, closeModal, closeMulligan, keepOpponentBar, offerDice, offerReact, offerSteal, openModal,
+    openMulligan, pickDie, playGesture, playOpponentWait, refuse, restMs, returnHand, stepToken }
+    from './board-gesture.js';
+import { opponentTurnOf, restOf } from './board-pace.js';
 import { rollInOf, turnGestureOf } from './board-roll-in.js';
 import { refusalHtml, sendAction } from './board-act.js';
 import { disarm, rearm, sayLine, sayUnreached } from './board-unreached.js';
@@ -236,7 +245,10 @@ function dragged(gesture, step) {
     return own ? { ...gesture, from: drop.from } : gesture;
 }
 
-/** Peint un état et joue le geste que son pas nomme (un pas sans geste dessiné : le repeint seul). */
+/**
+ * Peint un état et joue le geste que son pas nomme (un pas sans geste dessiné : le repeint seul). Rend `true` si un
+ * geste a été nommé — le lecteur de pas en tire la tenue d'un pas du CPU sans geste (E9/5.21).
+ */
 async function show(model) {
     const before = current;
     const step = model.step;
@@ -251,19 +263,30 @@ async function show(model) {
     drop = null;
     const kept = keepBefore(root, gesture, model, ctx) ?? keepSteal(root, gesture, before) ?? keepWait(root, gesture)
         ?? keepFlip(root, gesture, model);
+    const bar = keepOpponentBar(root);
     current = model;
     picked = null;
+    // E9/5.21 : la vitesse « geste adverse rejoué » pendant le tour servi de l'adversaire, celle de la page sinon.
+    if (opponentTurnOf(current, live)) {
+        root.dataset.pace = 'opponent';
+    } else {
+        delete root.dataset.pace;
+    }
     paint(current, ctx);
     root.dataset.gesture = gesture?.name ?? '';
     // La carte lâchée restait où elle l'a été (ADR 0742) : le geste en part maintenant, sa copie se retire.
     still?.remove();
-    await playGesture(gesture, root, current, ctx, kept);
+    const played = playGesture(gesture, root, current, ctx, kept);
+    await Promise.all([played, playOpponentWait(root, bar, played)]);
+
+    return Boolean(gesture);
 }
 
 const reader = stepReader({
     url: root?.dataset.advanceUrl ?? '',
     show,
     token: () => stepToken(root),
+    rest: (model, drawn) => (restOf(model, drawn, live) ? restMs(root) : 0),
 });
 
 function failed(message) {
