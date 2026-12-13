@@ -21,9 +21,26 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [3.1](3.1-la-page-de-partie-et-ses-zones.md) | La page de partie et ses zones, à la place du plateau de Mistral | V3 |
 | [3.2](3.2-les-ecrans-de-creation.md) | Les écrans de création d'une partie Cyberpunk | V3 |
 | [5.1](5.1-la-mise-en-place-a-l-ecran.md) | La mise en place à l'écran | V5 |
-| [5.2](5.2-le-lecteur-de-pas-et-le-debut-du-tour.md) | Le lecteur de pas et le début du tour | V5 |
+| [4.1](4.1-la-partie-de-test-du-plateau.md) | La partie de test du plateau | V4 |
+| [5.2](5.2-le-lecteur-de-pas.md) | Le lecteur de pas | V5 |
+| [5.3](5.3-le-roll-in.md) | Le roll in | V5 |
+| [5.4](5.4-le-menu-d-actions.md) | Le menu d'actions d'une carte | V5 |
+| [5.5](5.5-sell-for-turn.md) | Sell for Turn | V5 |
+| [5.6](5.6-call-a-legend.md) | Call a Legend | V5 |
+| [5.7](5.7-jouer-une-unit.md) | Jouer une Unit | V5 |
+| [5.8](5.8-jouer-un-gear.md) | Jouer un Gear | V5 |
+| [5.9](5.9-attaquer-une-unit.md) | Attaquer une Unit : le Fight | V5 |
+| [5.10](5.10-attaquer-un-gig.md) | Attaquer un Gig : le Steal | V5 |
+| [5.11](5.11-la-react-step.md) | La React Step, sans réponse | V5 |
+| [5.12](5.12-passer-le-tour.md) | Passer le tour et la fin du tour | V5 |
+| [5.13](5.13-le-refus.md) | Le refus | V5 |
+| [5.14](5.14-la-fin-de-partie.md) | La fin de partie | V5 |
+| [5.15](5.15-l-overtime.md) | L'overtime | V5 |
+| [5.16](5.16-la-concession.md) | La concession | V5 |
+| [5.17](5.17-le-glisser-deposer.md) | Le glisser-déposer | V5 |
+| [5.18](5.18-la-partie-jouee-en-entier.md) | La partie jouée en entier, et la clôture du palier B | V5 |
 
-**Ordre de lancement** : 3.1 ; puis 3.2 ‖ 5.1 ; puis 5.2. Ce sont les fiches du **palier A**, celles qui n'attendent rien de E8.
+**Ordre de lancement** : 3.1 ; puis 3.2 ‖ 5.1 ; puis 5.2 ; puis 5.3 — le palier A. Puis 4.1 ; 5.4 ; puis les actions 5.5 à 5.16, deux de front au plus, chacune validée sur son seul spec ; puis 5.17 ; la 5.18 ferme le palier B.
 
 ## Vagues
 
@@ -31,13 +48,13 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 - **V1** contrats — rien de cadré
 - **V2** logique — rien de cadré
 - **V3** métier — 3.1, 3.2
-- **V4** exposants — rien de cadré
-- **V5** consommateurs — 5.1, 5.2
+- **V4** exposants — 4.1
+- **V5** consommateurs — 5.1 à 5.18
 
 ### Les paliers
 
-- **Palier A, cadré le 2026-12-13** — la page, la création, la mise en place (B1), le lecteur de pas et le début du tour (B2). Il se joue sur `cyberpunk-setup` et `cyberpunk-turn`, déjà enregistrées.
-- **Palier B, à cadrer** — le tour sans effet : jouer une carte (B3, B3b, B5), Sell et Call (B4), l'attaque, le Fight et le Steal (B6, B8), le refus (B9), la fin du tour (B10), la fin de partie et l'overtime (B14), la concession, le menu d'actions et le glisser-déposer, l'unique partie jouée en entier.
+- **Palier A, cadré le 2026-12-13** — la page, la création, la mise en place (B1), le lecteur de pas, le roll in (B2) : 3.1, 3.2, 5.1, 5.2, 5.3. Il se joue sur `cyberpunk-setup` et `cyberpunk-turn`, déjà enregistrées.
+- **Palier B, cadré le 2026-12-13** — le tour sans effet, une task par action, sur **une seule** partie de test (4.1) : 4.1, 5.4 à 5.18. `play_program`, `play_legend`, `activate`, `go_solo`, `block` et les réponses de la React Step sont au palier C.
 - **Palier C, à cadrer après E8/4.8 et 4.9** — les demandes d'effet : la file et l'effet en cours, B7, B11, B12, B13, `choose_option`, l'ordre de la file, la fenêtre de consultation.
 
 ## ⚖️ à trancher au cadrage de l'étape

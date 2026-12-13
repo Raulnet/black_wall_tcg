@@ -19,13 +19,18 @@ Une task par action sert à ne tester et ne valider qu'une action, et non toute 
 - **Les gardes d'une task de la migration sont ceux de son action** : son test Rust et sa parité contre le PHP sur cette action, pas la comparaison de toutes les parties.
 - **La suite entière se joue à la fermeture d'un palier ou d'une étape**, consignée dans son README — la règle du 2026-11-07 étendue au Rust, dont la comparaison complète est l'étape finale de l'ADR 0725.
 - **Ce que Raulnet valide d'une task est une action** : une capture ou un geste à l'écran, un résultat de parité.
-- **Un merge qui touche un fichier partagé par plusieurs actions** (le gabarit, le lecteur de pas, l'arbitre) rejoue les specs des actions qui le lisent *(lecture de Fable)* : c'est la seule exception.
+- **Un merge qui touche un fichier partagé par plusieurs actions** (le gabarit, le lecteur de pas, l'arbitre) rejoue les specs des actions qui le lisent *(lecture de Fable, confirmée par Raulnet le même jour)* : c'est la seule exception.
+- **Le plateau se teste sur UNE partie de test**, dont chaque action est un point : on ne rejoue pas toutes les parties mesurées du moteur pour une task d'écran.
 
 ## Corps
 
 Raulnet, 2026-12-13 :
 
 > « Important aussi pour le workflow, le faite d'avoir une Task par Action, c'est pour n'avoir à tester est valider q'une action et pas Tout le E2E à chauqe fois sinon çà seras trop long, même chose pour le Rust »
+
+puis, sur l'exception et le cadrage du palier B du plateau :
+
+> « Ok pour l'exception, cadre le palier B du plateau, mais on ne lance que une partie de test, pas besoin de rejouer les 36 parties »
 
 ## Origine
 

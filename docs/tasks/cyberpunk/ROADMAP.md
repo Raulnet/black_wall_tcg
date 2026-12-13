@@ -24,7 +24,7 @@ tasks avec Raulnet **au moment de la démarrer**, jamais avant.
 | **E6** | [Design de l'analyse](E6-design-de-l-analyse/README.md) | montrer l'analyse sur la fiche du deck et dans le tiroir du constructeur | fermée (12/12) |
 | **E7** | [Vues des interactions](E7-vues-des-interactions/README.md) | lire les interactions d'un deck en liste, en matrice et en Sankey | 7/8, reste la 5.3 |
 | **E8** | [**Moteur**](E8-moteur/README.md) | **démarrer une partie**, puis la jouer CPU contre CPU jusqu'à la victoire | **palier A cadré le 2026-12-08** (quinze fiches — ADR 0662 à 0668), **palier B le 2026-12-09** (treize fiches — ADR 0688 à 0693), **palier C le 2026-12-10** (vingt fiches — ADR 0697 à 0699) |
-| **E9** | [Plateau](E9-plateau/README.md) | jouer une partie humain contre CPU dans le navigateur | palier A cadré le 2026-12-13 (quatre fiches — ADR 0708) |
+| **E9** | [Plateau](E9-plateau/README.md) | jouer une partie humain contre CPU dans le navigateur | palier A cadré le 2026-12-13 , palier B le même jour (vingt-deux fiches — ADR 0708, 0725, 0726) |
 | **E10** | IA | décider par la chaîne à quatre étages, avec les lectures, portes et plans du jeu | non cadrée |
 
 **L'ordre est celui de Raulnet** (2026-12-08) : le moteur d'abord, et dans le moteur, le démarrage d'une partie
