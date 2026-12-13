@@ -10,7 +10,9 @@
  *   - `endHtml()` : l'écran de fin de l'épreuve, la bannière qui RESTE (`ca-banner`, primitive 14 avec `stay`) : son
  *     titre (« Victoire », « Défaite », la classe `ca-banner--loss` de l'épreuve) et sa cause, un texte du gabarit par
  *     cause servie et par côté ; une cause que le gabarit ne nomme pas s'écrit telle que le serveur la sert ; sous elle,
- *     la règle de la fin telle que servie (`result.rule`, `1.10`, E9/5.19), rien quand elle ne l'est pas ;
+ *     la règle de la fin telle que servie (`result.rule`, `1.10`, E9/5.19), rien quand elle ne l'est pas. Elle se
+ *     ferme au clic (`data-end-close`, son invite `end.close` en `title`) ou à Échap, et laisse voir le plateau figé
+ *     (E9/5.22, ADR 0785) : le panneau garde le résultat écrit (`turn.over_*`) ;
  *   - `endGestureOf()` : le geste de B14 que nomme le pas qui a ÉCRIT la fin (`step.ended`, E8/4.6), avec le contrôle
  *     des sept Gigs quand c'est lui qui l'a écrite (`check_seven_gigs`, 2.2 · 7.1). Une partie ouverte déjà finie sert un
  *     autre pas (ou `origin`) : aucun geste ne se rejoue, l'écran de fin est peint d'emblée.
@@ -67,7 +69,8 @@ export function endHtml(model, t) {
     const loss = end.outcome === 'loss' ? ' ca-banner--loss' : '';
 
     return `<div class="ca-banner cp-end${loss}" role="status" data-end="${end.outcome}"`
-        + ` data-cause="${escape(end.cause)}" data-winner="${end.winner ?? ''}">`
+        + ` data-cause="${escape(end.cause)}" data-winner="${end.winner ?? ''}" data-end-close`
+        + ` title="${say(t, 'end.close')}">`
         + `<b>${say(t, `end.title_${end.outcome}`)}</b><span>${causeHtml(end, t)}</span>`
         + `${end.rule === null ? '' : `<small class="cp-end__rule" data-end-rule>${escape(end.rule)}</small>`}</div>`;
 }

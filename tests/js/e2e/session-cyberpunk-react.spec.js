@@ -101,6 +101,16 @@ test('react : l\'attaque du CPU se lit, le joueur ne répond pas, le Fight servi
     await expect(board.locator('.cp-hcard.ca-offer .cp-card[data-id="s0-m38"]')).toHaveCount(1);
     await expect(board.locator('[data-place^="s0-legends-"].ca-offer')).toHaveCount(3);
     await capture(page, FOLDER, 'react-offered');
+    // E9/5.22 (ADR 0786) : la main grise ce qui ne peut pas répondre, comme le kit (`data-hl`) ; s0-m38 reste vive.
+    await expect(board).toHaveAttribute('data-ask', 'react');
+    const lit = board.locator('[data-k="p1-hand"] .cp-hcard[data-hl~="react"]');
+    await expect(lit).toHaveCount(1);
+    await expect(lit.locator('.cp-card[data-id="s0-m38"]')).toHaveCount(1);
+    await expect(lit).toHaveCSS('filter', 'none');
+    const filters = await board.locator('[data-k="p1-hand"] .cp-hcard:not([data-hl~="react"])')
+        .evaluateAll((all) => all.map((one) => getComputedStyle(one).filter));
+    filters.forEach((filter) => expect(filter).toContain('grayscale'));
+    await capture(page, '5.22-captures', '04-react-grey');
 
     // Les autres réponses sont au menu de ce qu'elles désignent (le contrat de la 5.4), et la clôture à celui du tour.
     expect(await menuLabels(page, board.locator('[data-k="p1-field"] .cp-card[data-id="s0-m01"]')))
@@ -138,6 +148,8 @@ test('react : l\'attaque du CPU se lit, le joueur ne répond pas, le Fight servi
     await expect(board.locator(`[data-k="p2-field"] .cp-card[data-id="${ATTACKER}"]`)).toHaveCount(0);
     await expect(board.locator(`[data-k="p1-field"] .cp-card[data-id="${TARGET}"]`)).toHaveCount(0);
     await expect(board.locator('[data-attack-mark], [data-react-ask]')).toHaveCount(0);
+    await expect(board).not.toHaveAttribute('data-ask', 'react');
+    await expect(board.locator('[data-k="p1-hand"] [data-hl]')).toHaveCount(0);
     // Seuls les dés de la demande `roll_in` restent entourés (5.3) ; plus rien de ce qui pouvait répondre.
     await expect(board.locator('.ca-offer:not([data-roll])')).toHaveCount(0);
     await expect(board.locator('[data-roll].ca-offer')).toHaveCount(after.legalActions.length);

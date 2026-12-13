@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 
 import { UNREACHED, sendAction } from '../../../public/js/session-cyberpunk/board-act.js';
 import { requestStep, stepReader } from '../../../public/js/session-cyberpunk/board-advance.js';
-import { disarm, rearm, sayUnreached, unreachedHtml } from '../../../public/js/session-cyberpunk/board-unreached.js';
+import { disarm, lineRole, rearm, sayLine, sayUnreached, unreachedHtml } from '../../../public/js/session-cyberpunk/board-unreached.js';
 import { readBoard } from '../../../public/js/session-cyberpunk/board-read.js';
 
 const FIXTURE = JSON.parse(readFileSync(new URL('./fixtures/cyberpunk-projections.json', import.meta.url), 'utf8'));
@@ -82,7 +82,9 @@ test('unreachedHtml : le texte du gabarit échappé, sans règle ; « Reprendre 
 
 /** Un plateau de test : ses boutons de réponse et sa ligne du refus. */
 function fakeRoot(buttons) {
-    const line = { innerHTML: '', hidden: true, dataset: {} };
+    const line = { innerHTML: '', hidden: true, dataset: {}, attrs: {},
+        setAttribute(name, value) { this.attrs[name] = value; },
+        removeAttribute(name) { delete this.attrs[name]; } };
 
     return {
         line,
@@ -109,4 +111,19 @@ test('sayUnreached : la ligne du refus, marquée, montrée', () => {
     assert.equal(root.line.hidden, false);
     assert.equal(root.line.dataset.unreached, 'true');
     assert.match(root.line.innerHTML, /data-resume/);
+    assert.equal(root.line.attrs.role, 'alert', 'aucune bulle ne dit la panne : la ligne est annoncée');
+});
+
+test('E9/5.22 — un refus annoncé une fois : la ligne se tait quand la bulle du kit le dit', () => {
+    assert.equal(lineRole(true), null);
+    assert.equal(lineRole(false), 'alert');
+    const root = fakeRoot([]);
+    root.line.attrs.role = 'alert';
+    root.line.dataset.unreached = 'true';
+    sayLine(root, 'Refusé <span class="pf-rule">8.1</span>', { bubbled: true });
+    assert.equal(root.line.hidden, false, 'la ligne reste montrée jusqu\'au prochain envoi');
+    assert.equal(root.line.attrs.role, undefined, 'la bulle annonce, la ligne ne redit rien');
+    assert.equal(root.line.dataset.unreached, undefined);
+    sayLine(root, 'Refusé', { bubbled: false });
+    assert.equal(root.line.attrs.role, 'alert', 'sans bulle, la ligne est seule à le dire');
 });

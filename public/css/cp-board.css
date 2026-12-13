@@ -210,3 +210,14 @@
 .cp-game[data-modal="concede"] .cp-modal[data-modal="concede"] { display: flex }
 .cp-night .cp-concede-tool { margin-top: auto }
 .cp-night .cp-concede-tool + .cp-bd__tools-label { margin-top: 0 }
+/* Le bouton qui confirme la concession est rouge d'alerte (E9/5.22, ADR 0747). Le thème n'a ni bouton d'alerte ni
+ * variable « alerte » : le rouge est celui du thème qui borde déjà la ligne d'un refus (`--cp-opp`), le texte garde
+ * l'encre sombre du bouton principal (`.cp-btn--primary`). */
+.cp-night .cp-btn--alert { background: var(--cp-opp); border-color: var(--cp-opp) }
+
+/* 10. Les retouches de forme (E9/5.22). La bannière de fin se ferme au clic (ADR 0785) : la couche la pose sans
+ * pointeur (`.ca-banner { pointer-events: none }`, une bannière qui passe), la page rend le clic à celle qui reste. */
+.cp-night .cp-end[data-end-close] { pointer-events: auto; cursor: pointer }
+/* La carte lâchée reste où elle l'est pendant la requête (ADR 0742) : la copie du fantôme du kit, sans le curseur
+ * « saisie » du glisser fini. */
+.cp-night .ca-ghost.cp-dropped { cursor: default }

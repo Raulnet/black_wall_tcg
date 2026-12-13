@@ -116,11 +116,11 @@ import { fit } from './board-fit.js';
 import { plain, say } from './board-html.js';
 import { mulliganHtml } from './board-mulligan.js';
 import { gestureOf, questionOf } from './board-setup.js';
-import { closeModal, closeMulligan, offerDice, offerReact, offerSteal, openModal, openMulligan, pickDie, playGesture,
-    refuse, returnHand, stepToken } from './board-gesture.js';
+import { bubbles, closeModal, closeMulligan, offerDice, offerReact, offerSteal, openModal, openMulligan, pickDie,
+    playGesture, refuse, returnHand, stepToken } from './board-gesture.js';
 import { rollInOf, turnGestureOf } from './board-roll-in.js';
 import { refusalHtml, sendAction } from './board-act.js';
-import { disarm, rearm, sayUnreached } from './board-unreached.js';
+import { disarm, rearm, sayLine, sayUnreached } from './board-unreached.js';
 import { stepReader } from './board-advance.js';
 import { endGestureOf, endHtml } from './board-end.js';
 import { overtimeGestureOf, stealWonGestureOf } from './board-overtime.js';
@@ -137,7 +137,7 @@ import { keepWait } from './board-gesture-react.js';
 import { endTurnGestureOf } from './board-pass.js';
 import { keepFlip } from './board-gesture-end.js';
 import { instanceOf } from './board-menu.js';
-import { bindMenu } from './board-play.js';
+import { bindMenu, released } from './board-play.js';
 import { detailHtml } from './board-detail.js';
 import { concedeToolHtml } from './board-concede.js';
 import { bindConcede } from './board-concede-flow.js';
@@ -186,9 +186,17 @@ export function paint(model, base) {
     set('[data-handbar="p1"]', mine.bar);
     set('[data-ask]', askHtml(model, ctx.t, null, ctx.cards, ctx.live !== false));
     set('[data-mull]', mulliganHtml(model, ctx));
-    set('[data-end]', endHtml(model, ctx.t));
+    // ADR 0785 : la bannière de fin fermée d'un clic ne se repeint plus ; le panneau garde le résultat écrit.
+    set('[data-end]', ctx.endClosed ? '' : endHtml(model, ctx.t));
     root.querySelector('[data-end-back]')?.toggleAttribute('hidden', !model.result);
     root.dataset.sequence = String(model.sequence ?? '');
+    // ADR 0786 : la React Step posée au joueur grise les cartes de la main qui ne peuvent pas répondre (le kit,
+    // `.cp-game[data-ask="react"] .cp-hcard:not([data-hl~="react"])`) ; `data-hl` est posé par `bottomHandHtml()`.
+    if (ctx.live !== false && reactOf(model)) {
+        root.dataset.ask = 'react';
+    } else {
+        delete root.dataset.ask;
+    }
 }
 
 const ctx = { cards: json(root?.dataset.cards, {}), t: json(root?.dataset.texts, {}) };
@@ -239,6 +247,7 @@ async function show(model) {
         ?? reactGestureOf(step) ?? fightGestureOf(step) ?? stealOpenGestureOf(step) ?? stealGestureOf(step)
         ?? reactEndGestureOf(step) ?? endTurnGestureOf(step);
     const gesture = dragged(named, step);
+    const still = drop?.still ?? null;
     drop = null;
     const kept = keepBefore(root, gesture, model, ctx) ?? keepSteal(root, gesture, before) ?? keepWait(root, gesture)
         ?? keepFlip(root, gesture, model);
@@ -246,6 +255,8 @@ async function show(model) {
     picked = null;
     paint(current, ctx);
     root.dataset.gesture = gesture?.name ?? '';
+    // La carte lâchée restait où elle l'a été (ADR 0742) : le geste en part maintenant, sa copie se retire.
+    still?.remove();
     await playGesture(gesture, root, current, ctx, kept);
 }
 
@@ -392,12 +403,8 @@ async function choose(die) {
  */
 async function refused(result, source) {
     const html = refusalHtml(result);
-    const line = root.querySelector('[data-refused]');
-    if (line) {
-        line.innerHTML = html;
-        delete line.dataset.unreached;
-        line.hidden = false;
-    }
+    // ADR 0787 : la ligne reste jusqu'au prochain envoi ; la bulle annonce le refus, la ligne seulement sans bulle.
+    sayLine(root, html, { bubbled: bubbles(source) });
     await refuse(source, html);
 }
 
@@ -409,18 +416,18 @@ async function refused(result, source) {
  */
 async function send(actionId, source, held = null) {
     if (sending || !current || !live || concede?.busy()) {
-        held?.hand?.classList.remove('cp-landing');
+        released(held);
 
         return;
     }
     sending = true;
-    drop = held ? { actionId, from: held.from } : null;
+    drop = held ? { actionId, from: held.from, still: held.still } : null;
     const lit = disarm(root);
     hideLine();
     const result = await sendAction(root.dataset.actionUrl, current.sequence, actionId);
     if (result.unreached) {
         drop = null;
-        held?.hand?.classList.remove('cp-landing');
+        released(held);
         sayUnreached(root, ctx.t, false);
         rearm(lit);
         sending = false;
@@ -429,7 +436,7 @@ async function send(actionId, source, held = null) {
     }
     if (!result.ok) {
         drop = null;
-        held?.hand?.classList.remove('cp-landing');
+        released(held);
         await refused(result, source);
     } else if (root.dataset.modal === 'mull') {
         await closeMulligan(root);
@@ -440,7 +447,7 @@ async function send(actionId, source, held = null) {
     root.dataset.painted = 'false';
     if (!await refresh()) {
         drop = null;
-        held?.hand?.classList.remove('cp-landing');
+        released(held);
         rearm(lit);
     }
     sending = false;
@@ -470,6 +477,12 @@ async function resume() {
 /** Un bouton de réponse. */
 function answer(button) {
     return send(button.dataset.action, button);
+}
+
+/** La bannière de fin fermée (ADR 0785) : le plateau figé se lit, le résultat reste écrit dans le panneau. */
+function closeEnd() {
+    ctx.endClosed = true;
+    set('[data-end]', '');
 }
 
 let detailFrom = null;
@@ -515,6 +528,11 @@ if (root) {
         if (concede.click(event)) {
             return;
         }
+        if (event.target.closest('[data-end-close]')) {
+            closeEnd();
+
+            return;
+        }
         if (event.target.closest('[data-resume]')) {
             resume();
 
@@ -535,6 +553,12 @@ if (root) {
     // « Passer le tour » quand la boîte le porte (E9/5.12), comme la touche que le kit écrit dessus.
     document.addEventListener('keydown', (event) => {
         if (concede.key(event)) {
+            return;
+        }
+        if (event.key === 'Escape' && !root.dataset.modal && root.querySelector('[data-end-close]')) {
+            event.preventDefault();
+            closeEnd();
+
             return;
         }
         if (root.dataset.modal === 'detail' && event.key === 'Escape') {

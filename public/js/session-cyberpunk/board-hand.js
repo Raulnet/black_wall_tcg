@@ -9,10 +9,15 @@
  *
  * Le nombre de cartes et le rang de chacune dans l'éventail passent par `data-cp-n` / `data-cp-i`, que la feuille de
  * la page traduit en `--n` / `--i` (la géométrie de l'éventail est celle du thème).
+ *
+ * E9/5.22 (ADR 0786) : pendant la React Step posée au siège qui regarde, une carte de la main que désigne une autre
+ * réponse servie (`respondersOf()`) porte `data-hl="react"`, la marque du kit ; le thème grise les autres quand la page
+ * pose `data-ask="react"` sur le plateau. Rien n'est jugé ici : la liste est celle de l'offre servie.
  */
 
 import { escape, plain, say } from './board-html.js';
 import { backHtml, cardHtml } from './board-card.js';
+import { respondersOf } from './board-react.js';
 
 const count = (seat) => seat.counts?.hand ?? null;
 
@@ -20,8 +25,10 @@ const count = (seat) => seat.counts?.hand ?? null;
 export function bottomHandHtml(model, seat, ctx) {
     const n = count(seat);
     const shown = model.viewer !== null && model.viewer === seat.seat;
+    const responders = shown ? new Set(respondersOf(model)) : new Set();
+    const hl = (card) => (responders.has(card.id) ? ' data-hl="react"' : '');
     const cards = shown
-        ? seat.zones.hand.map((card, i) => `<div class="cp-hcard" role="listitem" data-cp-i="${i}">`
+        ? seat.zones.hand.map((card, i) => `<div class="cp-hcard" role="listitem" data-cp-i="${i}"${hl(card)}>`
             + `${cardHtml(card, ctx, { cost: model.costs?.[card.id] ?? null })}</div>`)
         : Array.from({ length: n ?? 0 }, (_, i) => `<div class="cp-hcard" role="listitem" data-cp-i="${i}">`
             + `${backHtml(false, say(ctx.t, 'card.facedown'))}</div>`);

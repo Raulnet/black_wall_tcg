@@ -801,6 +801,11 @@ export function closeMulligan(root) {
  * @param {HTMLElement|null} source
  * @param {string} html le refus déjà échappé (`refusalHtml()`)
  */
+/** La bulle du refus sera-t-elle peinte sur cette pièce (la couche est là, la pièce aussi) ? */
+export function bubbles(source) {
+    return !!anim() && !!source?.isConnected;
+}
+
 export function refuse(source, html) {
     const A = anim();
     if (!A || !source?.isConnected) {

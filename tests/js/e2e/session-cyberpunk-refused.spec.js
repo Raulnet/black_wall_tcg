@@ -104,9 +104,14 @@ test('refused : le 422 de la règle affiché mot pour mot, puis l\'état servi, 
     await expect(board.locator('.ca-refused')).toHaveCount(1);
     const line = board.locator('[data-refused]');
     await expect(line).toBeVisible();
-    await expect(line).toHaveAttribute('role', 'alert');
     await expect(line).toHaveText(shown);
+    // E9/5.22 (ADR 0787) : le refus n'est annoncé qu'une fois — la bulle du kit le dit, la ligne ne le redit pas.
+    await expect(line).not.toHaveAttribute('role');
+    expect(await page.evaluate(() => [...document.querySelectorAll('[role="alert"]')]
+        .filter((one) => !one.hidden && one.checkVisibility()).map((one) => one.className)), 'une seule annonce')
+        .toEqual(['ca-bubble']);
     await capture(page, FOLDER, 'refused-bubble');
+    await capture(page, '5.22-captures', '05-refused-once');
 
     // L'état servi : rien n'a été écrit, la page a relu `/state` et repeint les mêmes zones, sans marque ni bulle.
     await expect(bubble).toHaveCount(0, { timeout: 10000 });

@@ -12,7 +12,7 @@
  *     `8.2.1`, et sur une partie finie), et son refus s'affiche tel qu'elle l'écrit ;
  *   - `concedeToolHtml()` : le bouton d'outil de l'épreuve (`cp-bd__tool`), son libellé du gabarit ;
  *   - `concedeDialogHtml()` : la fenêtre (`cp-modal__box`, `role="dialog"`), « Annuler » d'abord (le focus s'y pose),
- *     puis « Abandonner » ;
+ *     puis « Abandonner », en rouge d'alerte (`cp-btn--alert`, E9/5.22, ADR 0747) ;
  *   - `sendConcession()` : `POST /concede` SANS corps ni `seq` (la route n'en lit aucun), la réponse lue comme celle de
  *     `/action` (`readAnswer()`) ; une requête sans réponse rend `UNREACHED` (E9/5.20).
  */
@@ -61,7 +61,7 @@ export function concedeDialogHtml(t) {
         + `<p class="cp-modal__sub" id="cp-concede-sub">${say(t, 'concede.sub')}</p>`
         + '<div class="cp-modal__foot">'
         + `<button type="button" class="cp-btn" data-concede-cancel>${say(t, 'concede.cancel')}</button>`
-        + `<button type="button" class="cp-btn cp-btn--primary" data-concede-confirm>${say(t, 'concede.confirm')}`
+        + `<button type="button" class="cp-btn cp-btn--primary cp-btn--alert" data-concede-confirm>${say(t, 'concede.confirm')}`
         + '</button></div></div>';
 }
 

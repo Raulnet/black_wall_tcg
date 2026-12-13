@@ -16,12 +16,13 @@ import { reactGestureOf } from '../../../public/js/session-cyberpunk/board-attac
 import { stealGestureOf } from '../../../public/js/session-cyberpunk/board-steal.js';
 import { readBoard } from '../../../public/js/session-cyberpunk/board-read.js';
 import { askHtml } from '../../../public/js/session-cyberpunk/board-ask.js';
+import { bottomHandHtml } from '../../../public/js/session-cyberpunk/board-hand.js';
 import { menuOf, TURN } from '../../../public/js/session-cyberpunk/board-menu.js';
 
 // E9/5.19 : le gabarit ne porte plus `ask.react_q` ; la question est celle que le serveur sert (`awaiting.question`).
 const T = { 'ask.react_hint': 'Ce qui peut répondre est encadré.', 'offer.priced': '{label} · {cost} €$',
-    'ask.react_key': 'Entrée', 'ask.waiting': "En attente de l'adversaire · {label}", 'ask.who_p1': 'À vous',
-    'ask.who_p2': 'Adversaire', 'card.facedown': 'Carte face cachée' };
+    'ask.react_key': 'Entrée', 'ask.waiting': "En attente de l'adversaire · {label}",
+    'card.facedown': 'Carte face cachée', 'hand.p1': 'Votre main', 'hand.p1_aria': 'Votre main, {n} cartes' };
 const CARDS = { 'cp-a': { name: 'Jacked-In Voodoo Boy' }, 'cp-b': { name: 'Augmented Negotiators' } };
 const CTX = { t: T, cards: CARDS };
 
@@ -91,6 +92,18 @@ test('reactOf / reactWaitOf : la demande au siège qui regarde, ou la barre quan
 test('respondersOf : ce que les autres réponses désignent, que le kit encadre ; rien hors de la demande', () => {
     assert.deepEqual(respondersOf(asked()), ['s0-m01', 's0-legends-00', 's0-legends-01', 's0-legends-02', 's0-m38']);
     assert.deepEqual(respondersOf(asked({ awaiting: { seat: 1, kind: 'react' } })), []);
+});
+
+test('E9/5.22 — la main : la carte qu\'une autre réponse désigne porte la marque du kit, pas les autres', () => {
+    const hand = [{ id: 's0-m38', card: 'cp-d' }, { id: 's0-m10', card: 'cp-e' }];
+    const seat = (model) => ({ ...model.seats.find((one) => one.seat === 0), counts: { hand: 2 },
+        zones: { ...model.seats.find((one) => one.seat === 0).zones, hand } });
+    const m = asked();
+    const html = bottomHandHtml(m, seat(m), CTX).list;
+    assert.match(html, /data-cp-i="0" data-hl="react">/, 'Jouer en réaction désigne s0-m38');
+    assert.match(html, /data-cp-i="1">/, 'aucune réponse ne désigne s0-m10 : le thème la grise');
+    const closed = asked({ awaiting: { seat: 0, kind: 'main_phase' } });
+    assert.doesNotMatch(bottomHandHtml(closed, seat(closed), CTX).list, /data-hl/, 'hors de la React Step, rien');
 });
 
 test('reactAskHtml : la question servie, la consigne, UN seul bouton, celui de l\'offre qui clôt, son libellé servi', () => {

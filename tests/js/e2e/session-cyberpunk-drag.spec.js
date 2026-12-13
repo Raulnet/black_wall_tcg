@@ -111,9 +111,29 @@ test('play-unit : Corpo Security glissée sur le field, l’offre servie envoyé
     await capture(page, FOLDER, 'unit-over');
     await capture(page, '5.19-captures', '08-drop-cost');
     expect(sent.actions, 'rien ne part avant le lâcher').toEqual([]);
+    // E9/5.22 (ADR 0742) : la réponse du serveur est retenue, le temps de voir la carte rester où elle est lâchée.
+    let answer;
+    const gate = new Promise((resolve) => { answer = resolve; });
+    await page.route(`**/api/sessions/${id}/action`, async (route) => {
+        await gate;
+        await route.continue();
+    }, { times: 1 });
+    const at = centre(await field.locator('.cp-drop .cp-drop__sil').boundingBox());
     await page.mouse.up();
 
     await expect.poll(() => sent.actions.length, READ).toBe(1);
+    const still = page.locator('.ca-layer .cp-dropped');
+    await expect(still).toBeVisible();
+    await expect(still.locator('[data-id]')).toHaveCount(0);
+    const kept = centre(await still.boundingBox());
+    expect(Math.abs(kept.x - at.x), 'la carte reste au point de lâcher').toBeLessThan(40);
+    expect(Math.abs(kept.y - at.y)).toBeLessThan(40);
+    await expect(hand).toBeHidden();
+    await capture(page, '5.22-captures', '06-drag-held');
+    const answered = page.waitForResponse((one) => one.url().includes(`/api/sessions/${id}/action`));
+    answer();
+    expect((await answered).status()).toBe(200);
+    await expect(board).toHaveAttribute('data-sequence', String(start.sequence + 1), READ);
     expect(sent.actions).toEqual([{ seq: start.sequence, actionId: play.id }]);
     await expect(board).toHaveAttribute('data-painted', 'true', READ);
     await expect(page.locator('[data-refused]')).toBeHidden();
@@ -135,7 +155,7 @@ test('play-unit : Corpo Security glissée sur le field, l’offre servie envoyé
     await expect(field.locator(`.cp-spot > .cp-card[data-id="${UNIT}"]`)).toBeVisible();
     await expect(field.locator('.cp-spot')).toHaveCount(fieldBefore + 1);
     await expect(board.locator('.cp-drop, .cp-drop-target, .cp-landing, .is-hollow')).toHaveCount(0);
-    await expect(page.locator('.ca-layer .ca-ghost')).toHaveCount(0);
+    await expect(page.locator('.ca-layer .ca-ghost, .ca-layer .cp-dropped')).toHaveCount(0);
     expect(sent.advanced, 'une demande au siège 0 : rien à avancer').toEqual([]);
     await capture(page, FOLDER, 'unit-after');
     expect(sent.actions, 'une seule action envoyée').toHaveLength(1);
@@ -245,6 +265,32 @@ test('play-gear : Riot Shield glissé sur Augmented Negotiators, l’offre servi
     expect(sent.advanced, 'une demande au siège 0 : rien à avancer').toEqual([]);
     await capture(page, FOLDER, 'gear-after');
     expect(sent.actions, 'une seule action envoyée').toHaveLength(1);
+});
+
+test('play-unit sans réponse : la carte lâchée reste au point de lâcher, puis revient à sa place, rien d’écrit', async ({ page }) => {
+    const UNIT = 's0-m01';
+    const { id, start, sent, board } = await open(page, 'play-unit');
+    const play = offersOf(start.projection, UNIT).find((one) => one.kind === 'play_unit');
+    expect(play, 'Corpo Security est offerte au field au point play-unit').toBeTruthy();
+    const hand = board.locator(`[data-k="p1-hand"] .cp-card[data-id="${UNIT}"]`);
+    const field = board.locator('[data-k="p1-field"]');
+
+    // ADR 0742 : la requête ne reçoit aucune réponse (E9/5.20) — la copie se retire, la carte revient à son rang.
+    await page.route(`**/api/sessions/${id}/action`, (route) => route.abort('failed'), { times: 1 });
+    await grab(page, hand);
+    await carry(page, field.locator('.cp-drop .cp-drop__sil'));
+    await page.mouse.up();
+
+    await expect.poll(() => sent.actions.length, READ).toBe(1);
+    const line = board.locator('[data-refused]');
+    await expect(line).toBeVisible();
+    await expect(line).toHaveAttribute('data-unreached', 'true');
+    await expect(page.locator('.ca-layer .cp-dropped, .ca-layer .ca-ghost')).toHaveCount(0);
+    await expect(board.locator('.cp-landing, .is-hollow')).toHaveCount(0);
+    await expect(hand).toBeVisible();
+    await expect(board).toHaveAttribute('data-sequence', String(start.sequence));
+    expect((await served(page, id)).sequence, 'rien n\'a été écrit').toBe(start.sequence);
+    await capture(page, '5.22-captures', '07-drag-back');
 });
 
 test('hors cible : lâchée sur la bande des Gigs puis sur des Eddies non offerts, la carte revient, rien ne part', async ({ page }) => {

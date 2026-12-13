@@ -77,6 +77,15 @@ async function expectEnd(board, result) {
     await expect(back).toHaveText('Retour aux parties');
 }
 
+/** La bannière fermée : plus de bannière, les Gigs se lisent, le résultat reste écrit dans le bandeau et la Demande. */
+async function expectClosed(board) {
+    await expect(board.locator('[data-end] .cp-end, [data-k="play"] .ca-banner')).toHaveCount(0);
+    await expect(board.locator('[data-gigs-band]')).toBeVisible();
+    await expect(board.locator('[data-k="turnbar"]')).toContainText('VOUS GAGNEZ');
+    await expect(board.locator('[data-k="side"] [data-ask]')).toContainText('VOUS GAGNEZ');
+    await expect(board.locator('[data-end-back]')).toBeVisible();
+}
+
 test('seven-gigs : le contrôle des sept Gigs écrit la fin, la page peint l\'écran de fin et n\'avance plus', async ({ page }) => {
     const { id, start, sent, board } = await open(page, 'seven-gigs');
     expect(start.projection.state.result).toBeNull();
@@ -93,6 +102,9 @@ test('seven-gigs : le contrôle des sept Gigs écrit la fin, la page peint l\'é
     await expect(board).toHaveAttribute('data-sequence', String(now.sequence));
     await expectEnd(board, now.projection.result);
     expect(await page.evaluate(() => window.cpGestures)).toContain('end');
+    // E9/5.22 (ADR 0785) : Échap, l'alternative au clic, ferme aussi la bannière.
+    await page.keyboard.press('Escape');
+    await expectClosed(board);
 
     // Les Gigs peints sont ceux que l'état fige, le dé volé compris, chez le siège qui l'a gagné (1.7.3.2 : son retour
     // n'est pas servi, nommé dans la fiche).
@@ -113,6 +125,14 @@ test('game-over : la partie ouverte déjà finie montre le même écran de fin, 
     expect(sent.actions).toEqual([]);
     expect(await page.evaluate(() => window.cpGestures)).not.toContain('end');
     await capture(page, FOLDER, 'game-over-opened');
+    await capture(page, '5.22-captures', '03-end-banner');
+
+    // E9/5.22 (ADR 0785) : un clic sur la bannière la retire ; le plateau figé se lit, le panneau garde le résultat.
+    await board.locator('[data-end] .cp-end').click();
+    await expectClosed(board);
+    expect(sent.actions, 'fermer la bannière n\'envoie rien').toEqual([]);
+    expect(sent.advanced).toEqual([]);
+    await capture(page, '5.22-captures', '03-end-closed');
 
     await board.locator('[data-end-back]').click();
     await expect(page).toHaveURL(/\/sessions$/);

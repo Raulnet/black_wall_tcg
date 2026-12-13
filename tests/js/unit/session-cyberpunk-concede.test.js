@@ -75,7 +75,8 @@ test('concedeDialogHtml : un dialogue modal, « Annuler » d\'abord, « Abandonn
     const cancel = html.indexOf('data-concede-cancel');
     const confirm = html.indexOf('data-concede-confirm');
     assert.ok(cancel > 0 && confirm > cancel, '« Annuler » précède « Abandonner »');
-    assert.match(html, /class="cp-btn cp-btn--primary" data-concede-confirm>Abandonner<\/button>/);
+    // E9/5.22 (ADR 0747) : le bouton qui confirme est rouge d'alerte.
+    assert.match(html, /class="cp-btn cp-btn--primary cp-btn--alert" data-concede-confirm>Abandonner<\/button>/);
     assert.doesNotMatch(html, /data-action|cp-modal__rule/);
 });
 

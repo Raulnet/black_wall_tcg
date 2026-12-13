@@ -27,7 +27,7 @@ import { askHtml } from '../../../public/js/session-cyberpunk/board-ask.js';
 
 const T = { 'ask.steal_pick': 'Choisissez un Gig dans le Gig area visé : rien ne bouge avant le vol.',
     'die.gig': '{d}, valeur {v}', 'gigs.empty': 'Aucun Gig', 'gigs.p1': 'Friendly Gigs', 'gigs.p2': 'Rival Gigs',
-    'gigs.title_p1': 'Friendly Gigs', 'gigs.title_p2': 'Rival Gigs', 'ask.who_p1': 'à vous', 'ask.who_p2': 'adversaire' };
+    'gigs.title_p1': 'Friendly Gigs', 'gigs.title_p2': 'Rival Gigs' };
 
 /** Rang 109 (+1) : la réponse `attack` du siège 0, la cible le Gig area du CPU. */
 const DECLARED = { kind: 'answer', seat: 0, request: 'main_phase', rule: '8.10', actionId: 'attack:s0-m04,s1-gig',

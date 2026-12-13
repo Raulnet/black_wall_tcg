@@ -2,7 +2,8 @@
  * LA DEMANDE, DANS LE PANNEAU — cyberpunk E9/3.1 (`cp-board-kit.html`, `cp-side`). Logique PURE, sans DOM.
  *
  * Ce qu'attend la partie, en lecture : la demande ouverte servie aux deux sièges (`projection.awaiting`, ADR 0681) —
- * son libellé, sa règle, le siège interrogé —, ou rien à demander, ou la partie finie.
+ * son libellé et sa règle —, ou rien à demander, ou la partie finie. Le siège interrogé est dans le libellé servi
+ * (« … · à vous », « … · à l'adversaire ») : la boîte ne le redit pas (E9/5.22, ADR 0748).
  *
  * E9/5.1 lui donne ses premiers gestes, ceux de la mise en place (B1) : la question `first_or_second` posée au siège
  * qui regarde porte la boîte jaune de l'épreuve (`cp-ask`), un bouton par entrée de `legalActions` dans l'ordre
@@ -75,12 +76,10 @@ export function askHtml(model, t, picked = null, cards = {}, live = true) {
     if (!model.awaiting) {
         return `<p class="cp-side__mono">${say(t, 'ask.none')}</p>`;
     }
-    const side = Number.isInteger(model.awaiting.seat) ? sideOf(model, model.awaiting.seat) : null;
-    const who = side ? say(t, `ask.who_${side}`) : '';
     const rule = model.awaiting.rule ? ` <span class="cp-ask__rule">${escape(model.awaiting.rule)}</span>` : '';
 
     return `<p class="cp-side__mono is-answer" data-ask-kind="${escape(model.awaiting.kind ?? '')}">`
-        + `${escape(model.awaiting.label ?? model.awaiting.kind ?? '')}${rule}</p><p>${who}</p>${setupHtml(model, t)}`
+        + `${escape(model.awaiting.label ?? model.awaiting.kind ?? '')}${rule}</p>${setupHtml(model, t)}`
         + rollInAskHtml(model, t, picked) + stealAskHtml(model, t, picked) + reactAskHtml(model, { t, cards })
         + passAskHtml(model, { t, live });
 }

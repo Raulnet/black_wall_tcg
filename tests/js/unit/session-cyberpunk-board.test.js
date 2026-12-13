@@ -225,7 +225,8 @@ test('la barre du tour : le tour, le siège actif, la phase servie allumée, la 
 test('la demande : le libellé et la règle servis, qui répond, rien à demander, la partie finie', () => {
     const roll = model('cyberpunk-turn/roll-in');
     assert.match(askHtml(roll, T), /data-ask-kind="roll_in"/);
-    assert.match(askHtml(roll, T), /ask.who_p1/);
+    // E9/5.22 (ADR 0748) : le libellé servi dit qui répond, la boîte ne le redit plus.
+    assert.doesNotMatch(askHtml(roll, T), /ask\.who_|<p><\/p>/);
     assert.match(askHtml(model('cyberpunk-turn/end-of-turn'), T), /ask.none/);
     assert.match(askHtml(model('cyberpunk-overtime/overtime-won'), T), /turn.over_p1/);
     assert.doesNotMatch(askHtml(roll, T), /<button/, 'cette tâche n\'envoie rien');

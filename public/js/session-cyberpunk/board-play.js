@@ -23,6 +23,12 @@
  * area (`zone`), la carte du porteur désigné (`card`). Lâchée sur l'une d'elles, `act` reçoit l'identifiant servi de
  * l'offre et l'envoie par le même `send` que le menu, avec le point de lâcher (le fantôme du kit, mesuré avant qu'il ne
  * s'efface) pour que le geste du pas parte de là ; la carte de la main reste masquée (`cp-landing`) jusqu'au repeint.
+ *
+ * E9/5.22 (ADR 0742) : la carte RESTE VISIBLE où elle est lâchée jusqu'à la réponse du serveur. `cp-play.js` masque son
+ * fantôme dès que `act` rend la main, et la page ne touche pas au kit : elle pose à sa place une COPIE de ce fantôme
+ * (`cp-dropped`, prise avant qu'il ne soit masqué, sans identité de carte), dans la même couche, au même point. La page
+ * la retire quand le geste du pas part de là (`board.js`, `show()`), ou sur un refus, une panne (`released()`) — la
+ * carte de la main revient alors à son rang, comme avant.
  * Lâchée ailleurs (ou Échap), `cp-play.js` la ramène à son rang et rien ne part. Le glisser n'a pas de chemin clavier
  * propre : le menu est son alternative (guide §6 bis, « Les deux pour tous »).
  */
@@ -102,15 +108,44 @@ function offerOf(root, el, hooks) {
 }
 
 /**
+ * La copie du fantôme lâché, posée à côté de lui dans la couche : ce qui reste visible pendant la requête (ADR 0742).
+ * Elle ne porte aucune identité de carte (une carte se cherche par `data-id`, et elle n'en est pas une).
+ */
+function stillOf(from) {
+    if (!from?.cloneNode || !from.parentNode) {
+        return null;
+    }
+    const still = from.cloneNode(true);
+    still.classList.remove('ca-drag');
+    still.classList.add('cp-dropped');
+    still.removeAttribute('id');
+    still.querySelectorAll('[data-id], [id]').forEach((one) => {
+        one.removeAttribute('data-id');
+        one.removeAttribute('id');
+    });
+    from.after(still);
+
+    return still;
+}
+
+/**
  * Le dépôt d'une carte sur une destination offerte : le point de lâcher (le fantôme du kit, `from`, mesuré ici avant
- * que `cp-play.js` ne le masque), et la carte de la main, masquée jusqu'au repeint (la page la rend sur un refus).
+ * que `cp-play.js` ne le masque), la carte de la main, masquée jusqu'au repeint (la page la rend sur un refus), et la
+ * copie qui reste où la carte est lâchée (`still`).
  */
 function dropped(el, from) {
     const hand = el.closest('.cp-hcard');
     hand?.classList.add('cp-landing');
     const box = from?.getBoundingClientRect?.() ?? null;
 
-    return { hand, from: box ? { left: box.left, top: box.top, width: box.width, height: box.height } : null };
+    return { hand, from: box ? { left: box.left, top: box.top, width: box.width, height: box.height } : null,
+        still: stillOf(from) };
+}
+
+/** Un dépôt qui n'aboutit pas (refus, panne, page occupée) : la copie retirée, la carte de la main rendue. */
+export function released(held) {
+    held?.still?.remove();
+    held?.hand?.classList.remove('cp-landing');
 }
 
 /**

@@ -21,7 +21,7 @@ import { gestureOf } from '../../../public/js/session-cyberpunk/board-setup.js';
 import { reactEndGestureOf } from '../../../public/js/session-cyberpunk/board-react.js';
 import { sellGestureOf } from '../../../public/js/session-cyberpunk/board-sell.js';
 
-const T = { 'ask.pass_key': 'P', 'ask.who_p1': 'À vous de répondre.' };
+const T = { 'ask.pass_key': 'P' };
 
 /** Le modèle du point `pass` (siège 0 qui regarde), réduit à ce que la demande lit. */
 const PASS_POINT = {

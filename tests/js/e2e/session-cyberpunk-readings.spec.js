@@ -39,6 +39,17 @@ async function open(page, point) {
     return { projection, board };
 }
 
+test('main-phase : la Demande ne redit pas qui répond, le libellé servi le dit (E9/5.22, ADR 0748)', async ({ page }) => {
+    const { projection, board } = await open(page, 'main-phase');
+    expect(projection.awaiting.label).toBe('Main Phase · à vous');
+    const side = board.locator('[data-k="side"] [data-ask]');
+    await expect(side.locator('[data-ask-kind="main_phase"]')).toContainText(projection.awaiting.label);
+    await expect(side).not.toContainText('À vous de répondre');
+    await expect(side).not.toContainText('L\'adversaire répond');
+    await expect(side.locator(':scope > p'), 'le libellé seul, sans seconde ligne').toHaveCount(1);
+    await capture(page, '5.22-captures', '02-label-alone');
+});
+
 test('main-phase : les Eddies prêts / total, le coût servi des cartes de la main, le prix au menu, le libellé servi', async ({ page }) => {
     const { projection, board } = await open(page, 'main-phase');
     const mine = projection.board.seats.find((seat) => seat.seat === 0);

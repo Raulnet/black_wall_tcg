@@ -58,7 +58,7 @@ test('endHtml : l\'écran de fin porte le titre et la cause servis, rien tant qu
     assert.equal(endHtml(point('cyberpunk-turn/seven-gigs'), T), '');
     const html = endHtml(point('cyberpunk-turn/game-over'), T);
     assert.match(html, /class="ca-banner cp-end"/);
-    assert.match(html, /data-end="win" data-cause="seven_gigs" data-winner="0"/);
+    assert.match(html, /data-end="win" data-cause="seven_gigs" data-winner="0" data-end-close title="end\.close"/);
     assert.match(html, /<b>Victoire<\/b><span>7 Gigs au début de votre tour<\/span>/);
     assert.match(html, /<\/span><small class="cp-end__rule" data-end-rule>1\.10<\/small><\/div>$/);
     assert.match(endHtml(point('cyberpunk-overtime/overtime-won'), T), /<b>Victoire<\/b><span>7 Gigs en overtime</);
