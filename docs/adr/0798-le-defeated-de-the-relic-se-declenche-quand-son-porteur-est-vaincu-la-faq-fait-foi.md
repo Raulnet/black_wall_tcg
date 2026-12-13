@@ -3,7 +3,7 @@
 **Date** : 2026-12-13
 **Statut** : acceptée
 **Décideur** : Raulnet (question reposée le 2026-12-13) — rédigé par Fable
-**Task** : `docs/tasks/cyberpunk/E8-moteur/2.23.7-le-defeated-d-un-gear-ne-se-lit-que-s-il-est-vise.md`
+**Task** : `docs/tasks/cyberpunk/E8-moteur/2.23.7-le-defeated-d-un-gear-se-lit-sur-son-porteur-vaincu.md`
 
 ## Contexte
 

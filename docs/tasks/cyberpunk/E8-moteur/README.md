@@ -69,8 +69,8 @@ en vingt tasks, sur tout le corpus, Set par Set (ADR 0697 à 0699).
 | [2.23.4](2.23.4-les-persistants-et-les-remplacements-restants.md) | Les persistants et les remplacements restants | V2 |
 | [2.23.5](2.23.5-la-destination-d-un-program-et-la-memoire-d-un-gear.md) | La destination d'un Program et la mémoire d'un Gear | V2 |
 | [2.23.6](2.23.6-un-effet-n-offre-que-les-cartes-payables.md) | Un effet qui fait jouer en payant n'offre que les cartes payables | V2 |
-| [2.23.7](2.23.7-le-defeated-d-un-gear-ne-se-lit-que-s-il-est-vise.md) | Le {Defeated} d'un Gear ne se lit que s'il est visé | V2 |
-| [2.23.8](2.23.8-spend-a-rival-unit-n-offre-que-les-units-pretes.md) | « Spend a rival Unit » n'offre que les Units prêtes | V2 |
+| [2.23.7](2.23.7-le-defeated-d-un-gear-se-lit-sur-son-porteur-vaincu.md) | Le {Defeated} d'un Gear se lit sur son porteur vaincu | V2 |
+| [2.23.8](2.23.8-spend-a-rival-unit-offre-toute-unit-rivale.md) | « Spend a rival Unit » offre toute Unit rivale | V2 |
 | [2.23.9](2.23.9-une-legend-sur-le-field-est-aussi-une-unit.md) | Une Legend sur le field est aussi une Unit | V2 |
 | [2.23.10](2.23.10-le-quick-d-une-legend-du-legends-area-s-offre-en-react-step.md) | Le {Quick} d'une Legend du Legends area s'offre en React Step | V2 |
 | [3.1](3.1-la-politique-d-aveu-de-la-mise-en-place.md) | La politique d'aveu de la mise en place | V3 |
@@ -96,7 +96,7 @@ en vingt tasks, sur tout le corpus, Set par Set (ADR 0697 à 0699).
 2.4 ‖ 4.1 ; puis 4.2 ; puis 4.3 ‖ 4.4 ‖ 4.5 (deux de front au plus) ; puis 5.1. Puis, sur les réponses de Raulnet du 2026-12-09 aux doutes de la 5.1
 (ADR 0672 à 0687) : 2.2.1 ‖ 2.3.1 ; puis 4.1.1 ‖ 4.3.1. **Palier B** : 1.4 ; puis 1.5 ; puis 2.5 ‖ 3.2 ; puis 2.6 ; 2.7 ; 2.8 ;
 2.9 ; 2.10, une à la fois (chacune écrit dans le même moteur) ; puis 2.11 ‖ 5.2 ; puis 4.6 ; puis 4.7. **Palier C** : 1.6 ; 1.7 ;
-1.8 ; 3.3 ; puis 2.12 à 2.23, une à la fois (chacune écrit dans le même exécuteur) ; puis les cinq lots que la 2.23 a nommés, 2.23.1 à 2.23.5, une à la fois ; puis 4.8 ‖ 4.10 ; puis 2.23.6 ; puis 4.9 ; puis 5.3. **Après la clôture**, sur deux réponses de Raulnet du 2026-12-13 (ADR 0798, ADR 0799, ADR 0802, ADR 0801) : 2.23.7 ; puis 2.23.8 ; puis 2.23.9 ; puis 2.23.10.
+1.8 ; 3.3 ; puis 2.12 à 2.23, une à la fois (chacune écrit dans le même exécuteur) ; puis les cinq lots que la 2.23 a nommés, 2.23.1 à 2.23.5, une à la fois ; puis 4.8 ‖ 4.10 ; puis 2.23.6 ; puis 4.9 ; puis 5.3. **Après la clôture**, sur deux réponses de Raulnet du 2026-12-13 (ADR 0798, ADR 0803, ADR 0802, ADR 0801) : 2.23.7 ; puis 2.23.8 ; puis 2.23.9 ; puis 2.23.10.
 
 <a id="tests"></a>
 **Les tests** ([ADR 0665](../../../adr/0665-les-tests-cyberpunk-suivent-la-forme-de-one-piece-parties-declarees-fixtures-enregistrees-plusieurs-workers.md)) — Cyberpunk prend dès le départ la forme que One Piece n'a trouvée qu'après coup :

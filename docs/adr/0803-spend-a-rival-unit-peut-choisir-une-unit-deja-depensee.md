@@ -3,7 +3,7 @@
 **Date** : 2026-12-13
 **Statut** : acceptée
 **Décideur** : Raulnet (question reposée le 2026-12-13) — rédigé par Fable
-**Task** : `docs/tasks/cyberpunk/E8-moteur/2.23.8-spend-a-rival-unit-n-offre-que-les-units-pretes.md`
+**Task** : `docs/tasks/cyberpunk/E8-moteur/2.23.8-spend-a-rival-unit-offre-toute-unit-rivale.md`
 
 ## Contexte
 
